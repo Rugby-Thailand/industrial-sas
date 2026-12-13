@@ -206,6 +206,10 @@ describe("representative registered coverage of every shipping public module", (
 
 describe("representative registered payloads and safe HR capability gates", () => {
   it("keeps batch, product, pallet and storage detail fields used by existing clients", async () => {
+    vi.stubEnv("R2_BUCKET", "photos-test");
+    vi.stubEnv("R2_ENDPOINT", "https://account.r2.test");
+    vi.stubEnv("R2_ACCESS_KEY_ID", "test-access-key");
+    vi.stubEnv("R2_SECRET_ACCESS_KEY", "test-secret-key");
     const world = await createPublicApiWorld(MODULES);
     await world.t.mutation(internal.staffLine.provision.enableForOrganization, {
       orgId: world.orgA,
@@ -327,7 +331,8 @@ describe("representative registered payloads and safe HR capability gates", () =
       "customers/workspace:getCustomerPendingReview": null,
       "finishedGoods/attachments:beginUpload": {
         status: "pending",
-        method: "POST",
+        method: "PUT",
+        contentType: "image/jpeg",
         assetId: expect.any(String),
         uploadUrl: expect.any(String),
       },

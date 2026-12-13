@@ -39,7 +39,6 @@ async function asset(
     readonly orgId?: Id<"organizations">;
     readonly warehouseId?: Id<"warehouses">;
     readonly state?: "PENDING" | "READY" | "ATTACHED";
-    readonly r2?: boolean;
   } = {},
 ): Promise<Id<"jobTicketAssets">> {
   const orgId = fields.orgId ?? w.orgA;
@@ -50,9 +49,9 @@ async function asset(
       createdByUserId: w.userA,
       state: fields.state ?? "READY",
       expiresAt: Date.now() + 60_000,
-      ...(fields.r2 === false
-        ? {}
-        : { r2Key: `org/${orgId}/job-tickets/${crypto.randomUUID()}` }),
+      r2Key: `org/${orgId}/job-tickets/${crypto.randomUUID()}`,
+      mimeType: "image/jpeg",
+      size: 123,
     }),
   );
 }
@@ -78,7 +77,7 @@ it("signs short-lived links for uploaded R2 photos in the warehouse, in request 
   const result = await sign(w, [attached, ready, attached]);
   if (!result.ok) throw new Error("signing refused");
   expect(result.value.map((row) => row.assetId)).toEqual([attached, ready]);
-  const key = await w.t.run(async (ctx) => (await ctx.db.get(ready))!.r2Key!);
+  const key = await w.t.run(async (ctx) => (await ctx.db.get(ready))!.r2Key);
   const link = new URL(result.value[1]!.url);
   expect(link.host).toBe("photos-test.account.r2.test");
   expect(link.pathname).toBe(`/${key}`);
@@ -95,7 +94,7 @@ it("signs distinct keys concurrently and preserves input order when the first fi
   const first = await asset(w);
   const second = await asset(w);
   const pending = await asset(w, { state: "PENDING" });
-  const firstKey = (await w.t.run((ctx) => ctx.db.get(first)))!.r2Key!;
+  const firstKey = (await w.t.run((ctx) => ctx.db.get(first)))!.r2Key;
   let release!: () => void;
   const blocked = new Promise<void>((resolve) => {
     release = resolve;
@@ -126,12 +125,11 @@ it("signs distinct keys concurrently and preserves input order when the first fi
   }
 });
 
-it("omits assets without an R2 key, still pending, or in another warehouse", async () => {
+it("omits pending assets and assets in another warehouse", async () => {
   const w = await createPublicApiWorld(modules);
-  const convexStored = await asset(w, { r2: false });
   const pending = await asset(w, { state: "PENDING" });
   const otherWarehouse = await asset(w, { warehouseId: w.warehouses.bravoA });
-  const result = await sign(w, [convexStored, pending, otherWarehouse]);
+  const result = await sign(w, [pending, otherWarehouse]);
   expect(result).toMatchObject({ ok: true, value: [] });
 });
 

@@ -1100,14 +1100,20 @@ describe("retained rows and scan recovery", () => {
   });
 });
 
-it("renders a saved provider URL in the record thumbnail and full photo dialog", async () => {
+it("signs a saved asset for the record thumbnail and full photo dialog", async () => {
   const user = userEvent.setup();
-  const imageUrl = "https://example.ufs.sh/f/saved-ticket.jpg";
+  const url = "https://bucket.r2.example/signed-ticket";
+  const photoAssetId = "saved-ticket";
+  registerTestMutation(fgRefs.signTicketPhotoUrls, async () =>
+    querySuccess([
+      { assetId: photoAssetId, url, expiresAt: Date.now() + 60_000 },
+    ]),
+  );
   mocks.listJobScans = () =>
     querySuccess({
       status: "ready",
       scanned: 1,
-      items: [{ ...originalRecords[0], imageUrl }],
+      items: [{ ...originalRecords[0], photoAssetId }],
       isDone: true,
       continueCursor: null,
     });
@@ -1117,14 +1123,16 @@ it("renders a saved provider URL in the record thumbnail and full photo dialog",
     workspace: false,
   });
   const trigger = await screen.findByRole("button", { name: "Open photo" });
-  expect(container.querySelector("img")).toHaveAttribute("src", imageUrl);
+  await waitFor(() =>
+    expect(container.querySelector("img")).toHaveAttribute("src", url),
+  );
   await user.click(trigger);
   expect(
     within(screen.getByRole("dialog", { name: "Open photo" })).getByRole(
       "img",
       { name: "Open photo" },
     ),
-  ).toHaveAttribute("src", imageUrl);
+  ).toHaveAttribute("src", url);
 });
 
 it("native Back closes Location assignment and retains the selected records", async () => {

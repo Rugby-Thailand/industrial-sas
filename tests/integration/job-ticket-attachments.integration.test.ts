@@ -1,5 +1,5 @@
-import { expect, it, vi } from "vitest";
-import type { Id } from "../../convex/_generated/dataModel";
+import { beforeEach, expect, it, vi } from "vitest";
+import type * as PhotoStorage from "../../convex/lib/ticketPhotoStorage";
 import { api, internal } from "../../convex/_generated/api";
 import { seedSecondActorForOrgA } from "../fixtures/convex-tenant-world";
 import {
@@ -27,46 +27,25 @@ const item = {
 };
 type World = Awaited<ReturnType<typeof createPublicApiWorld>>;
 
-it("refuses an arbitrary URL at the registered save boundary without writing a scan", async () => {
-  const w = await createPublicApiWorld(modules);
-  const result = await w.t
-    .withIdentity(PUBLIC_API_ACTOR)
-    .mutation(api.finishedGoods.jobScans.saveJobScans, {
-      warehouseId: w.warehouses.alphaA,
-      requestId: "url-injection",
-      locationText: "Dock",
-      items: [{ ...item, imageUrl: "https://foreign.example/f/foreign-file" }],
-    });
-  expect(result).toMatchObject({
-    value: { written: false, error: { code: "ATTACHMENT_INVALID" } },
-  });
-  expect(
-    await w.t.run((ctx) => ctx.db.query("finishedGoodsJobScans").collect()),
-  ).toEqual([]);
+const photo = { contentType: "image/jpeg", size: 123 };
+
+vi.mock("../../convex/lib/ticketPhotoStorage", async (importOriginal) => ({
+  ...(await importOriginal<typeof PhotoStorage>()),
+  deleteTicketPhoto: vi.fn(),
+}));
+
+beforeEach(() => {
+  vi.stubEnv("R2_BUCKET", "photos-test");
+  vi.stubEnv("R2_ENDPOINT", "https://account.r2.test");
+  vi.stubEnv("R2_ACCESS_KEY_ID", "test-access-key");
+  vi.stubEnv("R2_SECRET_ACCESS_KEY", "test-secret-key");
 });
 
-/** What the browser's POST to the upload URL stores. */
-function storeFile(
-  w: World,
-  { contentType = "image/webp", size = 123 } = {},
-): Promise<Id<"_storage">> {
-  return w.t.run(async (ctx) => {
-    const id = await ctx.storage.store(new Blob([new Uint8Array(size)]));
-    // convex-test does not record the upload's Content-Type header, and the
-    // typed writer refuses system tables, so set it on the fake row directly.
-    const writer = ctx.db as unknown as {
-      patch: (id: string, fields: { contentType: string }) => Promise<void>;
-    };
-    await writer.patch(id, { contentType });
-    return id;
-  });
-}
-const fileExists = (w: World, id: Id<"_storage">) =>
-  w.t.run(async (ctx) => (await ctx.db.system.get(id)) !== null);
-async function begin(w: World, identity = PUBLIC_API_ACTOR) {
+async function begin(w: World) {
   const intent = await w.t
-    .withIdentity(identity)
+    .withIdentity(PUBLIC_API_ACTOR)
     .mutation(api.finishedGoods.attachments.beginUpload, {
+      ...photo,
       warehouseId: w.warehouses.alphaA,
     });
   if (!intent.ok || intent.value.status !== "pending")
@@ -75,154 +54,19 @@ async function begin(w: World, identity = PUBLIC_API_ACTOR) {
 }
 async function uploaded(w: World) {
   const { assetId } = await begin(w);
-  const storageId = await storeFile(w);
   const finished = await w.t
     .withIdentity(PUBLIC_API_ACTOR)
     .mutation(api.finishedGoods.attachments.finishUpload, {
       warehouseId: w.warehouses.alphaA,
       assetId,
-      storageId,
     });
-  if (!finished.ok || !finished.value || !("url" in finished.value))
-    throw new Error("upload refused");
-  return { assetId, storageId, url: finished.value.url };
+  if (!finished.ok || !finished.value) throw new Error("upload refused");
+  return finished.value;
 }
 const cleanup = (w: World) =>
   w.t.mutation(internal.finishedGoods.attachments.cleanupExpired, {
     orgId: w.orgA,
   });
-
-it("opens an intent with a Convex upload URL and binds the stored photo idempotently", async () => {
-  const w = await createPublicApiWorld(modules);
-  const intent = await begin(w);
-  expect(intent).toMatchObject({ method: "POST" });
-  const { assetId, uploadUrl } = intent;
-  expect(uploadUrl).toMatch(/^https:\/\//);
-  const storageId = await storeFile(w);
-  const args = { warehouseId: w.warehouses.alphaA, assetId, storageId };
-  const actor = w.t.withIdentity(PUBLIC_API_ACTOR);
-  const first = await actor.mutation(
-    api.finishedGoods.attachments.finishUpload,
-    args,
-  );
-  expect(first).toMatchObject({
-    ok: true,
-    value: { assetId, url: expect.stringMatching(/^https:\/\//) },
-  });
-  // A retry after a lost answer receives the same attachment.
-  expect(
-    await actor.mutation(api.finishedGoods.attachments.finishUpload, args),
-  ).toEqual({ ...first, requestId: expect.any(String) });
-  expect(await w.t.run((ctx) => ctx.db.get(assetId))).toMatchObject({
-    state: "READY",
-    storageId,
-    size: 123,
-    mimeType: "image/webp",
-  });
-  // A different file cannot replace the bound one.
-  expect(
-    await actor.mutation(api.finishedGoods.attachments.finishUpload, {
-      ...args,
-      storageId: await storeFile(w),
-    }),
-  ).toMatchObject({ ok: true, value: null });
-});
-
-it("refuses a second claim across organizations and preserves the referenced file", async () => {
-  const w = await createPublicApiWorld(modules);
-  const { assetId } = await begin(w);
-  const foreign = w.t.withIdentity(PUBLIC_API_FOREIGN_ACTOR);
-  const warehouseId = w.warehouses.alphaB;
-  const second = await foreign.mutation(
-    api.finishedGoods.attachments.beginUpload,
-    { warehouseId },
-  );
-  if (!second.ok || second.value.status !== "pending")
-    throw new Error("second intent refused");
-  const secondId = second.value.assetId;
-  const storageId = await storeFile(w);
-  await expect(
-    w.t
-      .withIdentity(PUBLIC_API_ACTOR)
-      .mutation(api.finishedGoods.attachments.finishUpload, {
-        warehouseId: w.warehouses.alphaA,
-        assetId,
-        storageId,
-      }),
-  ).resolves.toMatchObject({ ok: true, value: { assetId } });
-  await expect(
-    foreign.mutation(api.finishedGoods.attachments.finishUpload, {
-      warehouseId,
-      assetId: secondId,
-      storageId,
-    }),
-  ).resolves.toMatchObject({ ok: true, value: null });
-  expect(await w.t.run((ctx) => ctx.db.get(secondId))).toMatchObject({
-    state: "PENDING",
-  });
-  expect(await fileExists(w, storageId)).toBe(true);
-});
-
-it("binds only the uploader's own intent and only a file stored after it opened", async () => {
-  const w = await createPublicApiWorld(modules);
-  const earlier = await storeFile(w);
-  const { assetId } = await begin(w);
-  const actor = w.t.withIdentity(PUBLIC_API_ACTOR);
-  const warehouseId = w.warehouses.alphaA;
-  expect(
-    await actor.mutation(api.finishedGoods.attachments.finishUpload, {
-      warehouseId,
-      assetId,
-      storageId: earlier,
-    }),
-  ).toMatchObject({ ok: true, value: null });
-  expect(await fileExists(w, earlier)).toBe(true);
-  const other = await seedSecondActorForOrgA(w, "ORG_ADMIN");
-  const storageId = await storeFile(w);
-  expect(
-    await w.t
-      .withIdentity({ ...PUBLIC_API_ACTOR, subject: other.clerkUserId })
-      .mutation(api.finishedGoods.attachments.finishUpload, {
-        warehouseId,
-        assetId,
-        storageId,
-      }),
-  ).toMatchObject({ ok: true, value: null });
-  await expect(
-    w.t
-      .withIdentity(PUBLIC_API_FOREIGN_ACTOR)
-      .mutation(api.finishedGoods.attachments.finishUpload, {
-        warehouseId: w.warehouses.alphaB,
-        assetId,
-        storageId,
-      }),
-  ).resolves.toMatchObject({ ok: true, value: null });
-  expect(await w.t.run((ctx) => ctx.db.get(assetId))).toMatchObject({
-    state: "PENDING",
-  });
-});
-
-it.each([{ contentType: "image/svg+xml" }, { size: 16 * 1024 * 1024 + 1 }])(
-  "deletes an unusable stored file %j instead of attaching it",
-  async (invalid) => {
-    const w = await createPublicApiWorld(modules);
-    const { assetId } = await begin(w);
-    const storageId = await storeFile(w, invalid);
-    expect(
-      await w.t
-        .withIdentity(PUBLIC_API_ACTOR)
-        .mutation(api.finishedGoods.attachments.finishUpload, {
-          warehouseId: w.warehouses.alphaA,
-          assetId,
-          storageId,
-        }),
-    ).toMatchObject({ ok: true, value: null });
-    expect(await fileExists(w, storageId)).toBe(false);
-    expect(await w.t.run((ctx) => ctx.db.get(assetId))).toMatchObject({
-      state: "PENDING",
-    });
-  },
-);
 
 it("refuses a cross-org attachment, attaches only once in its warehouse and preserves it on correction", async () => {
   const w = await createPublicApiWorld(modules);
@@ -282,7 +126,6 @@ it("refuses a cross-org attachment, attaches only once in its warehouse and pres
   );
   expect(scan).toMatchObject({
     imageAssetId: receipt.assetId,
-    imageUrl: receipt.url,
   });
   const read = await w.t
     .withIdentity(PUBLIC_API_ACTOR)
@@ -293,7 +136,10 @@ it("refuses a cross-org attachment, attaches only once in its warehouse and pres
   expect(read).toMatchObject({
     value: {
       items: [
-        expect.objectContaining({ id: scan!._id, imageUrl: receipt.url }),
+        expect.objectContaining({
+          id: scan!._id,
+          photoAssetId: receipt.assetId,
+        }),
       ],
     },
   });
@@ -315,63 +161,9 @@ it("refuses a cross-org attachment, attaches only once in its warehouse and pres
     });
   expect(await w.t.run((ctx) => ctx.db.get(scan!._id))).toMatchObject({
     imageAssetId: receipt.assetId,
-    imageUrl: receipt.url,
   });
 });
-it("accepts legacy UploadThing rows and hides their photo URLs", async () => {
-  const w = await createPublicApiWorld(modules);
-  const actor = w.t.withIdentity(PUBLIC_API_ACTOR);
-  const warehouseId = w.warehouses.alphaA;
-  const scanArgs = { warehouseId, locationText: "Dock" };
-  await expect(
-    actor.mutation(api.finishedGoods.jobScans.saveJobScans, {
-      ...scanArgs,
-      requestId: "legacy-scan",
-      items: [item],
-    }),
-  ).resolves.toMatchObject({ value: { written: true } });
-  const readyId = await w.t.run(async (ctx) => {
-    const scan = await ctx.db.query("finishedGoodsJobScans").unique();
-    if (!scan) throw new Error("scan missing");
-    const legacy = {
-      orgId: w.orgA,
-      warehouseId,
-      createdByUserId: w.userA,
-      expiresAt: Date.now() + 60_000,
-      fileKey: "old-uploadthing-key",
-      awaitingRegistration: false,
-      url: "https://example.test/legacy-photo.jpg",
-    };
-    const imageAssetId = await ctx.db.insert("jobTicketAssets", {
-      ...legacy,
-      state: "DELETING",
-      jobScanId: scan._id,
-    });
-    await ctx.db.patch(scan._id, { imageAssetId, imageUrl: legacy.url });
-    return ctx.db.insert("jobTicketAssets", { ...legacy, state: "READY" });
-  });
-  const result = await actor.query(api.finishedGoods.jobScans.listJobScans, {
-    warehouseId,
-    filter: "ALL",
-  });
-  expect(result).toMatchObject({
-    ok: true,
-    value: { items: [{ factoryOrder: item.factoryOrder }] },
-  });
-  if (!result.ok) throw new Error("scan list refused");
-  expect(result.value.items[0]?.imageUrl).toBeUndefined();
-  await expect(
-    actor.mutation(api.finishedGoods.jobScans.saveJobScans, {
-      ...scanArgs,
-      requestId: "legacy-attach",
-      items: [{ ...item, imageAssetId: readyId }],
-    }),
-  ).resolves.toMatchObject({
-    value: { written: false, error: { code: "ATTACHMENT_INVALID" } },
-  });
-});
-
-it("deletes expired unattached photos with their files and refuses them afterwards", async () => {
+it("refuses expired photos and removes their pending and ready rows", async () => {
   const w = await createPublicApiWorld(modules);
   const receipt = await uploaded(w);
   const { assetId: pendingId } = await begin(w);
@@ -391,60 +183,6 @@ it("deletes expired unattached photos with their files and refuses them afterwar
   expect(await cleanup(w)).toEqual({ deleted: 2 });
   expect(await w.t.run((ctx) => ctx.db.get(receipt.assetId))).toBeNull();
   expect(await w.t.run((ctx) => ctx.db.get(pendingId))).toBeNull();
-  expect(await fileExists(w, receipt.storageId)).toBe(false);
-});
-
-it("still forgets an expired row whose file is already gone", async () => {
-  const w = await createPublicApiWorld(modules);
-  const receipt = await uploaded(w);
-  await w.t.run(async (ctx) => {
-    await ctx.storage.delete(receipt.storageId);
-    await ctx.db.patch(receipt.assetId, { expiresAt: 1 });
-  });
-  expect(await cleanup(w)).toEqual({ deleted: 1 });
-  expect(await w.t.run((ctx) => ctx.db.get(receipt.assetId))).toBeNull();
-});
-
-it("never sweeps attached photos and releases a deleted scan's asset after a recovery grace period", async () => {
-  const w = await createPublicApiWorld(modules);
-  const receipt = await uploaded(w);
-  await w.t
-    .withIdentity(PUBLIC_API_ACTOR)
-    .mutation(api.finishedGoods.jobScans.saveJobScans, {
-      warehouseId: w.warehouses.alphaA,
-      requestId: "attach",
-      locationText: "Dock",
-      items: [{ ...item, imageAssetId: receipt.assetId }],
-    });
-  const scan = await w.t.run((ctx) =>
-    ctx.db.query("finishedGoodsJobScans").unique(),
-  );
-  await w.t.run(async (ctx) => {
-    await ctx.db.patch(receipt.assetId, { expiresAt: 1 });
-    // A duplicate created before the claim check must not delete the live photo.
-    await ctx.db.insert("jobTicketAssets", {
-      orgId: w.orgA,
-      warehouseId: w.warehouses.alphaA,
-      createdByUserId: w.userA,
-      state: "READY",
-      expiresAt: 1,
-      storageId: receipt.storageId,
-    });
-  });
-  expect(await cleanup(w)).toEqual({ deleted: 1 });
-  expect(await fileExists(w, receipt.storageId)).toBe(true);
-  await w.t
-    .withIdentity(PUBLIC_API_ACTOR)
-    .mutation(api.finishedGoods.jobScans.deleteJobScans, {
-      warehouseId: w.warehouses.alphaA,
-      requestId: "delete",
-      expectedVersions: [{ id: scan!._id, version: scan!.version ?? 1 }],
-      ids: [scan!._id],
-    });
-  const asset = await w.t.run((ctx) => ctx.db.get(receipt.assetId));
-  expect(asset).toMatchObject({ state: "READY" });
-  expect(asset?.jobScanId).toBeUndefined();
-  expect(asset!.expiresAt).toBeGreaterThan(Date.now() + 6 * 86_400_000);
 });
 
 it("allows uploads to job-scan creators, not to read-only scan viewers", async () => {
@@ -452,6 +190,7 @@ it("allows uploads to job-scan creators, not to read-only scan viewers", async (
     w.t
       .withIdentity({ ...PUBLIC_API_ACTOR, subject })
       .mutation(api.finishedGoods.attachments.beginUpload, {
+        ...photo,
         warehouseId: w.warehouses.alphaA,
       });
   const viewers = await createPublicApiWorld(modules, "SUPERVISOR");
@@ -460,21 +199,8 @@ it("allows uploads to job-scan creators, not to read-only scan viewers", async (
   const manager = await seedSecondActorForOrgA(w, "WAREHOUSE_MANAGER");
   expect(await beginAs(w, manager.clerkUserId)).toMatchObject({
     ok: true,
-    value: { status: "pending", method: "POST" },
+    value: { status: "pending", method: "PUT" },
   });
-});
-
-it("refuses to finish a Convex Storage intent without its storage ID", async () => {
-  const w = await createPublicApiWorld(modules);
-  const { assetId } = await begin(w);
-  expect(
-    await w.t
-      .withIdentity(PUBLIC_API_ACTOR)
-      .mutation(api.finishedGoods.attachments.finishUpload, {
-        warehouseId: w.warehouses.alphaA,
-        assetId,
-      }),
-  ).toMatchObject({ ok: true, value: null });
 });
 
 it("rejects foreign and inactive upload intents at their registered permission boundary", async () => {
@@ -483,7 +209,10 @@ it("rejects foreign and inactive upload intents at their registered permission b
     await expect(
       w.t
         .withIdentity(PUBLIC_API_ACTOR)
-        .mutation(api.finishedGoods.attachments.beginUpload, { warehouseId }),
+        .mutation(api.finishedGoods.attachments.beginUpload, {
+          warehouseId,
+          ...photo,
+        }),
     ).rejects.toThrow();
   }
   expect(
@@ -491,7 +220,7 @@ it("rejects foreign and inactive upload intents at their registered permission b
   ).toEqual([]);
 });
 
-it("does not partially attach a valid photo when another ticket in the same command is invalid", async () => {
+it("does not partially attach a valid photo when another ticket in the same command repeats it", async () => {
   const w = await createPublicApiWorld(modules);
   const receipt = await uploaded(w);
   const result = await w.t
@@ -502,7 +231,7 @@ it("does not partially attach a valid photo when another ticket in the same comm
       locationText: "Dock",
       items: [
         { ...item, imageAssetId: receipt.assetId },
-        { ...item, imageUrl: "https://foreign.example/f/foreign-file" },
+        { ...item, imageAssetId: receipt.assetId },
       ],
     });
   expect(result).toMatchObject({ value: { written: false } });
@@ -537,33 +266,6 @@ it("allows only one concurrent attachment command to consume a finalized asset",
   ).toHaveLength(1);
 });
 
-it("removes old unclaimed files one page at a time and leaves referenced or recent files", async () => {
-  vi.useFakeTimers({ toFake: ["Date"] });
-  try {
-    vi.setSystemTime(new Date("2026-12-01T00:00:00Z"));
-    const w = await createPublicApiWorld(modules);
-    const { storageId: referenced } = await uploaded(w);
-    for (let i = 0; i < 49; i++) await storeFile(w);
-    const lastOrphan = await storeFile(w);
-
-    vi.setSystemTime(new Date("2026-12-02T01:00:00Z"));
-    const recent = await storeFile(w);
-    const sweep = () =>
-      w.t.mutation(internal.finishedGoods.attachments.sweepOrphanFiles, {});
-    const files = async () =>
-      w.t.run(async (ctx) =>
-        (await ctx.db.system.query("_storage").collect()).map((row) => row._id),
-      );
-
-    await sweep();
-    expect(await files()).toEqual([referenced, lastOrphan, recent]);
-    await sweep();
-    expect(await files()).toEqual([referenced, recent]);
-  } finally {
-    vi.useRealTimers();
-  }
-});
-
 it("runs the registered scheduled dispatcher and bounds each tenant expiry batch", async () => {
   const w = await createPublicApiWorld(modules);
   await w.t.run(async (ctx) => {
@@ -574,6 +276,9 @@ it("runs the registered scheduled dispatcher and bounds each tenant expiry batch
         createdByUserId: w.userA,
         state: "PENDING",
         expiresAt: 1,
+        mimeType: photo.contentType,
+        size: photo.size,
+        r2Key: `org/${w.orgA}/job-tickets/${i}`,
       });
     await ctx.db.insert("jobTicketAssets", {
       orgId: w.orgB,
@@ -581,6 +286,9 @@ it("runs the registered scheduled dispatcher and bounds each tenant expiry batch
       createdByUserId: w.userA,
       state: "PENDING",
       expiresAt: 1,
+      mimeType: photo.contentType,
+      size: photo.size,
+      r2Key: `org/${w.orgB}/job-tickets/test`,
     });
   });
   vi.useFakeTimers();
@@ -606,7 +314,7 @@ it("runs the registered scheduled dispatcher and bounds each tenant expiry batch
 it("returns a UTC reset at the upload limit", async () => {
   const w = await createPublicApiWorld(modules);
   const actor = w.t.withIdentity(PUBLIC_API_ACTOR);
-  const args = { warehouseId: w.warehouses.alphaA };
+  const args = { warehouseId: w.warehouses.alphaA, ...photo };
   const limit = 86400000;
   const windowStart = Math.floor(Date.now() / limit) * limit;
   await w.t.run((ctx) =>

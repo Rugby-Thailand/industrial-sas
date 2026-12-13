@@ -75,12 +75,9 @@ import type * as finishedGoods_dailyHistorySweep from "../finishedGoods/dailyHis
 import type * as finishedGoods_history from "../finishedGoods/history.js";
 import type * as finishedGoods_jobScanDates from "../finishedGoods/jobScanDates.js";
 import type * as finishedGoods_jobScanLocations from "../finishedGoods/jobScanLocations.js";
-import type * as finishedGoods_jobScanPhotos from "../finishedGoods/jobScanPhotos.js";
 import type * as finishedGoods_jobScanSelection from "../finishedGoods/jobScanSelection.js";
 import type * as finishedGoods_jobScans from "../finishedGoods/jobScans.js";
 import type * as finishedGoods_jobShipments from "../finishedGoods/jobShipments.js";
-import type * as finishedGoods_legacyPhotoRows from "../finishedGoods/legacyPhotoRows.js";
-import type * as finishedGoods_legacyPhotos from "../finishedGoods/legacyPhotos.js";
 import type * as finishedGoods_locationImage from "../finishedGoods/locationImage.js";
 import type * as finishedGoods_palletShipments from "../finishedGoods/palletShipments.js";
 import type * as finishedGoods_records from "../finishedGoods/records.js";
@@ -367,12 +364,9 @@ declare const fullApi: ApiFromModules<{
   "finishedGoods/history": typeof finishedGoods_history;
   "finishedGoods/jobScanDates": typeof finishedGoods_jobScanDates;
   "finishedGoods/jobScanLocations": typeof finishedGoods_jobScanLocations;
-  "finishedGoods/jobScanPhotos": typeof finishedGoods_jobScanPhotos;
   "finishedGoods/jobScanSelection": typeof finishedGoods_jobScanSelection;
   "finishedGoods/jobScans": typeof finishedGoods_jobScans;
   "finishedGoods/jobShipments": typeof finishedGoods_jobShipments;
-  "finishedGoods/legacyPhotoRows": typeof finishedGoods_legacyPhotoRows;
-  "finishedGoods/legacyPhotos": typeof finishedGoods_legacyPhotos;
   "finishedGoods/locationImage": typeof finishedGoods_locationImage;
   "finishedGoods/palletShipments": typeof finishedGoods_palletShipments;
   "finishedGoods/records": typeof finishedGoods_records;

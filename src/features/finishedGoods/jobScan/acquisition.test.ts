@@ -21,7 +21,6 @@ function deferred<T>() {
 
 const file = new File(["photo"], "ticket.jpg", { type: "image/jpeg" });
 const attachment = {
-  url: "https://example.com/ticket.webp",
   assetId: "asset-a",
 };
 const extracted: Extraction = {
@@ -205,7 +204,7 @@ it.each(["rejected", "unreadable", "rateLimited"] as const)(
     await work;
     expect(h.first()).toMatchObject({
       status: "ready",
-      imageUrl: attachment.url,
+      previewUrl: expect.any(String),
       imageAssetId: attachment.assetId,
       values: {},
       notice: failure === "rateLimited" ? "aiRateLimited" : "aiFailed",
@@ -462,8 +461,7 @@ it("keeps an R2 photo by asset id, not by its short-lived signed link", async ()
   await h.controller.acquire(file);
   expect(h.first()).toMatchObject({
     uploadState: "stored",
-    photoAssetId: "asset-a",
     imageAssetId: "asset-a",
   });
-  expect(h.first().imageUrl).toBeUndefined();
+  expect(h.first()).not.toHaveProperty("imageUrl");
 });

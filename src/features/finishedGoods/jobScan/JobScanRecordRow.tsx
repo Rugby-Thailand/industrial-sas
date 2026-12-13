@@ -65,7 +65,6 @@ export function JobScanRecordRow({
   const format = useFormatter();
   const photo = useTicketPhotoUrl({
     warehouseId,
-    imageUrl: record.imageUrl,
     photoAssetId: record.photoAssetId,
   });
   const placeholder = useThumbhashBackground(record.photoThumbhash);

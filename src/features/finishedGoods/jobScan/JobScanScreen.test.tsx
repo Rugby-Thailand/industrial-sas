@@ -42,7 +42,6 @@ const mocks = vi.hoisted(() => ({
   ] as { id: string; code: string; name: string }[],
   resize: vi.fn(),
   prepareUpload: vi.fn(),
-  /** The browser's POST of the photo to its Convex Storage upload URL. */
   upload: vi.fn(),
   beginUpload: vi.fn(),
   finishUpload: vi.fn(),
@@ -229,9 +228,10 @@ beforeEach(() => {
   registerTestMutation(fgRefs.finishTicketUpload, mocks.finishUpload);
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (_url: string, init: RequestInit) =>
-      Response.json({ storageId: await mocks.upload(init.body) }),
-    ),
+    vi.fn(async (_url: string, init: RequestInit) => {
+      await mocks.upload(init.body);
+      return new Response(null);
+    }),
   );
 
   mocks.realPhotos = false;
@@ -240,15 +240,8 @@ beforeEach(() => {
   mocks.warehouseId = "warehouse-a";
   mocks.actorId = "actor-a";
   window.history.replaceState({ __NA: true }, "", "/en/finished-goods/scan");
-  mocks.beginUpload.mockReset().mockResolvedValue(
-    querySuccess({
-      status: "pending",
-      method: "POST",
-      assetId: "asset-owned",
-      uploadUrl: "https://example.convex.cloud/api/storage/upload",
-    }),
-  );
-  mocks.upload.mockReset().mockResolvedValue("storage-owned");
+  mocks.beginUpload.mockReset().mockResolvedValue(uploadIntent("asset-owned"));
+  mocks.upload.mockReset().mockResolvedValue(undefined);
   mocks.finishUpload.mockReset().mockResolvedValue(querySuccess(null));
   mocks.extract
     .mockReset()
@@ -1107,7 +1100,15 @@ it("opts only its location step into the job-scan scanner presentation", () => {
   expect(mocks.pickerPresentation.at(-1)).toBe("jobScan");
 });
 
-const storedPhotoUrl = "https://example.convex.cloud/api/storage/job-ticket";
+function uploadIntent(assetId: string) {
+  return querySuccess({
+    status: "pending",
+    method: "PUT",
+    assetId,
+    uploadUrl: `https://bucket.r2.example/org/job-tickets/${assetId}`,
+    contentType: "image/jpeg",
+  });
+}
 function successfulExtraction() {
   return querySuccess({
     ok: true,
@@ -1188,16 +1189,13 @@ it("keeps the next batch editable when an uploaded photo expires before save", a
       createdByUserId: world.userA,
       state: "READY",
       expiresAt: Date.now() + 60_000,
-      storageId: await ctx.storage.store(new Blob(["photo"])),
-      url: storedPhotoUrl,
+      r2Key: `org/${world.orgA}/job-tickets/test`,
+      mimeType: "image/jpeg",
+      size: 5,
     }),
   );
-  mocks.beginUpload.mockResolvedValue(
-    querySuccess({ status: "pending", method: "POST", assetId }),
-  );
-  mocks.finishUpload.mockResolvedValue(
-    querySuccess({ url: storedPhotoUrl, assetId }),
-  );
+  mocks.beginUpload.mockResolvedValue(uploadIntent(assetId));
+  mocks.finishUpload.mockResolvedValue(querySuccess({ assetId }));
   mocks.resize.mockResolvedValue(
     new File(["photo"], "ticket.jpg", { type: "image/jpeg" }),
   );
@@ -1289,7 +1287,7 @@ it("uploads one resized image, extracts independently, and saves its owned asset
   const resized = new File(["resized"], "resized.jpg", { type: "image/jpeg" });
   mocks.resize.mockResolvedValue(resized);
   mocks.finishUpload.mockResolvedValue(
-    querySuccess({ url: storedPhotoUrl, assetId: "asset-owned" }),
+    querySuccess({ assetId: "asset-owned" }),
   );
   mocks.extract.mockResolvedValue(successfulExtraction());
   const { container } = start();
@@ -1301,14 +1299,13 @@ it("uploads one resized image, extracts independently, and saves its owned asset
   expect(mocks.finishUpload).toHaveBeenCalledExactlyOnceWith({
     warehouseId: "warehouse-a",
     assetId: "asset-owned",
-    storageId: "storage-owned",
   });
   expect(mocks.toDataUrl).toHaveBeenCalledExactlyOnceWith(resized);
   expect(mocks.extract).toHaveBeenCalledExactlyOnceWith({
     warehouseId: "warehouse-a",
     imageUrl: "data:image/jpeg;base64,AA",
   });
-  expect(container.querySelector("img")).toHaveAttribute("src", storedPhotoUrl);
+  expect(container.querySelector("img")).toHaveAttribute("src", "blob:demo");
   fireEvent.click(screen.getByRole("button", { name: /Save 1/ }));
   await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
   expect(mocks.save.mock.calls[0]![0].items).toEqual([
@@ -1336,7 +1333,7 @@ it("starts AI before the stored JPEG is ready and uploads it without waiting for
     () => new Promise((resolve) => (extracted = resolve)),
   );
   mocks.finishUpload.mockResolvedValue(
-    querySuccess({ url: storedPhotoUrl, assetId: "asset-owned" }),
+    querySuccess({ assetId: "asset-owned" }),
   );
   start();
   submitPhoto();
@@ -1357,7 +1354,7 @@ it("shows editable AI fields during upload and enables Save only after a timed-o
   mocks.resize.mockResolvedValue(image);
   mocks.extract.mockResolvedValue(successfulExtraction());
   mocks.finishUpload.mockResolvedValue(
-    querySuccess({ url: storedPhotoUrl, assetId: "asset-owned" }),
+    querySuccess({ assetId: "asset-owned" }),
   );
   const uploadError = vi.spyOn(console, "error").mockImplementation(() => {});
   let uploadSignal: AbortSignal | null | undefined;
@@ -1459,7 +1456,7 @@ it.each(["oversized", "unreadable"])(
       mocks.toDataUrl.mockResolvedValue("x".repeat(4_000_001));
     else mocks.toDataUrl.mockRejectedValue(new Error("Reader failed"));
     mocks.finishUpload.mockResolvedValue(
-      querySuccess({ url: storedPhotoUrl, assetId: "asset-owned" }),
+      querySuccess({ assetId: "asset-owned" }),
     );
     start();
     submitPhoto();
@@ -1532,7 +1529,7 @@ it("retains a successful upload when extraction fails and allows manual completi
     new File(["photo"], "photo.jpg", { type: "image/jpeg" }),
   );
   mocks.finishUpload.mockResolvedValue(
-    querySuccess({ url: storedPhotoUrl, assetId: "asset-owned" }),
+    querySuccess({ assetId: "asset-owned" }),
   );
   mocks.extract.mockRejectedValue(new Error("AI unavailable"));
   const { container } = start();
@@ -1540,7 +1537,7 @@ it("retains a successful upload when extraction fails and allows manual completi
   await screen.findByText(
     "AI could not read this photo. Fill in the fields by hand.",
   );
-  expect(container.querySelector("img")).toHaveAttribute("src", storedPhotoUrl);
+  expect(container.querySelector("img")).toHaveAttribute("src", "blob:demo");
   fireEvent.change(screen.getByRole("textbox", { name: /Job No\./ }), {
     target: { value: "FO69070073" },
   });
@@ -1562,7 +1559,7 @@ it.each(["remove", "unmount"])(
       new File(["photo"], "photo.jpg", { type: "image/jpeg" }),
     );
     mocks.finishUpload.mockResolvedValue(
-      querySuccess({ url: storedPhotoUrl, assetId: "asset-owned" }),
+      querySuccess({ assetId: "asset-owned" }),
     );
     const uploadError = vi.spyOn(console, "error").mockImplementation(() => {});
     // Like a browser, the pending upload rejects with the abort reason.
@@ -1601,24 +1598,12 @@ it.each(["warehouse", "actor"] as const)(
     );
     mocks.extract.mockResolvedValue(successfulExtraction());
     mocks.beginUpload
-      .mockResolvedValueOnce(
-        querySuccess({
-          status: "pending",
-          method: "POST",
-          assetId: "old-asset",
-        }),
-      )
-      .mockResolvedValueOnce(
-        querySuccess({
-          status: "pending",
-          method: "POST",
-          assetId: "new-asset",
-        }),
-      );
-    let finishOld!: (storageId: string) => void;
+      .mockResolvedValueOnce(uploadIntent("old-asset"))
+      .mockResolvedValueOnce(uploadIntent("new-asset"));
+    let finishOld!: () => void;
     mocks.upload.mockImplementationOnce(
       () =>
-        new Promise((resolve) => {
+        new Promise<void>((resolve) => {
           finishOld = resolve;
         }),
     );
@@ -1639,13 +1624,13 @@ it.each(["warehouse", "actor"] as const)(
       screen.queryByRole("textbox", { name: /Job No\./ }),
     ).not.toBeInTheDocument();
     mocks.finishUpload.mockResolvedValue(
-      querySuccess({ url: storedPhotoUrl, assetId: "new-asset" }),
+      querySuccess({ assetId: "new-asset" }),
     );
     submitPhoto();
     await waitFor(() =>
       expect(screen.getByRole("button", { name: /Save 1/ })).toBeEnabled(),
     );
-    await act(async () => finishOld("storage-old"));
+    await act(async () => finishOld());
     expect(screen.getAllByRole("textbox", { name: /Job No\./ })).toHaveLength(
       1,
     );
@@ -1669,7 +1654,7 @@ it("acquires photos after StrictMode lifetime replay and releases each preview o
   );
   mocks.extract.mockResolvedValue(successfulExtraction());
   mocks.finishUpload.mockResolvedValue(
-    querySuccess({ url: storedPhotoUrl, assetId: "asset-owned" }),
+    querySuccess({ assetId: "asset-owned" }),
   );
   const view = renderWithIntl(
     <StrictMode>
@@ -1898,7 +1883,7 @@ it.each([
       new File(["photo"], "photo.jpg", { type: "image/jpeg" }),
     );
     mocks.finishUpload.mockResolvedValue(
-      querySuccess({ url: storedPhotoUrl, assetId: "asset-owned" }),
+      querySuccess({ assetId: "asset-owned" }),
     );
     mocks.extract.mockResolvedValue(
       querySuccess({
@@ -1981,7 +1966,7 @@ it("shows translated quota refusal while retaining the independently uploaded ph
     new File(["photo"], "photo.webp", { type: "image/webp" }),
   );
   mocks.finishUpload.mockResolvedValue(
-    querySuccess({ url: storedPhotoUrl, assetId: "asset-owned" }),
+    querySuccess({ assetId: "asset-owned" }),
   );
   mocks.extract.mockResolvedValue(
     querySuccess({
@@ -1995,7 +1980,7 @@ it("shows translated quota refusal while retaining the independently uploaded ph
   await screen.findByText(
     "Too many AI photo requests. Wait up to 10 minutes, then try again. You can enter the details manually.",
   );
-  expect(container.querySelector("img")).toHaveAttribute("src", storedPhotoUrl);
+  expect(container.querySelector("img")).toHaveAttribute("src", "blob:demo");
   fireEvent.change(screen.getByRole("textbox", { name: /Job No\./ }), {
     target: { value: "FO69070073" },
   });
@@ -2134,7 +2119,7 @@ it("binds the original stored photo on retry after AI and upload acknowledgement
   });
   expect(screen.getByRole("button", { name: /Save 1/ })).toBeDisabled();
   mocks.finishUpload.mockResolvedValue(
-    querySuccess({ assetId: "asset-owned", url: storedPhotoUrl }),
+    querySuccess({ assetId: "asset-owned" }),
   );
   fireEvent.click(screen.getByRole("button", { name: "Retry photo upload" }));
   await screen.findByText("Photo stored");
@@ -2149,7 +2134,6 @@ it("binds the original stored photo on retry after AI and upload acknowledgement
   expect(mocks.finishUpload).toHaveBeenLastCalledWith({
     warehouseId: "warehouse-a",
     assetId: "asset-owned",
-    storageId: "storage-owned",
   });
   expect(mocks.extract).toHaveBeenCalledOnce();
 });
@@ -2158,30 +2142,11 @@ it("starts a fresh upload after finishUpload definitively rejects the stored pho
     new File(["photo"], "ticket.jpg", { type: "image/jpeg" }),
   );
   mocks.beginUpload
-    .mockResolvedValueOnce(
-      querySuccess({
-        status: "pending",
-        method: "POST",
-        assetId: "rejected-asset",
-        uploadUrl: "https://example.convex.cloud/api/storage/upload",
-      }),
-    )
-    .mockResolvedValueOnce(
-      querySuccess({
-        status: "pending",
-        method: "POST",
-        assetId: "fresh-asset",
-        uploadUrl: "https://example.convex.cloud/api/storage/upload",
-      }),
-    );
-  mocks.upload
-    .mockResolvedValueOnce("rejected-storage")
-    .mockResolvedValueOnce("fresh-storage");
+    .mockResolvedValueOnce(uploadIntent("rejected-asset"))
+    .mockResolvedValueOnce(uploadIntent("fresh-asset"));
   mocks.finishUpload
     .mockResolvedValueOnce(querySuccess(null))
-    .mockResolvedValueOnce(
-      querySuccess({ assetId: "fresh-asset", url: storedPhotoUrl }),
-    );
+    .mockResolvedValueOnce(querySuccess({ assetId: "fresh-asset" }));
 
   mocks.extract.mockResolvedValue(successfulExtraction());
   start();
@@ -2199,14 +2164,12 @@ it("starts a fresh upload after finishUpload definitively rejects the stored pho
       {
         warehouseId: "warehouse-a",
         assetId: "rejected-asset",
-        storageId: "rejected-storage",
       },
     ],
     [
       {
         warehouseId: "warehouse-a",
         assetId: "fresh-asset",
-        storageId: "fresh-storage",
       },
     ],
   ]);

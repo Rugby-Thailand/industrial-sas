@@ -1,36 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-  jobPhotoStorage,
-  parseJobPhotoStorage,
   signTicketPhotoUpload,
   signTicketPhotoView,
   ticketPhotoKey,
   ticketPhotoPrefix,
 } from "./ticketPhotoStorage";
-
-describe("JOB_PHOTO_STORAGE", () => {
-  afterEach(() => vi.unstubAllEnvs());
-
-  it.each([
-    [undefined, "convex"],
-    ["", "convex"],
-    ["convex", "convex"],
-    ["R2", "convex"],
-    ["s3", "convex"],
-    ["r2", "r2"],
-    [" r2\n", "r2"],
-  ] as const)("reads %j as %s", (value, expected) => {
-    expect(parseJobPhotoStorage(value)).toBe(expected);
-  });
-
-  it("defaults to Convex Storage when unset", () => {
-    vi.stubEnv("JOB_PHOTO_STORAGE", undefined);
-    expect(jobPhotoStorage()).toBe("convex");
-    vi.stubEnv("JOB_PHOTO_STORAGE", "r2");
-    expect(jobPhotoStorage()).toBe("r2");
-  });
-});
 
 describe("ticketPhotoKey", () => {
   it("puts each photo under its organization with a fresh UUID", () => {

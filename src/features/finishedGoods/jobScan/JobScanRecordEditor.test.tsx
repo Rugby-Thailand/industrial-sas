@@ -42,7 +42,6 @@ const record: RefValue<typeof fgRefs.listJobScans>["items"][number] = {
   quantity: undefined,
   factoryQuantity: undefined,
   customerQuantity: undefined,
-  imageUrl: undefined,
   storageFormat: undefined,
   locationCode: undefined,
   locationName: undefined,

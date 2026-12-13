@@ -402,6 +402,8 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
     pageSize: 20,
   })),
   example("finishedGoods/attachments:beginUpload", "mutation", (w) => ({
+    contentType: "image/jpeg",
+    size: 123,
     warehouseId: w.warehouses.alphaA,
   })),
   example("finishedGoods/batchManagement:get", "query", (w) => ({

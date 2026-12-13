@@ -349,42 +349,27 @@ export const finishedGoodsTables = {
       createdByUserId: v.id("users"),
     }),
   ).index("by_orgId_warehouseId", byOrg("warehouseId")),
-  /** Job tickets captured by the scan page. Location stays free text until mapped to a zone. */
+  /** Upload intents and attached R2 photos for job scans. */
   jobTicketAssets: defineTable(
     tenantFields({
       warehouseId: v.id("warehouses"),
       createdByUserId: v.id("users"),
-      // UploadThing's DELETING state, fileKey, and awaitingRegistration are legacy and never written.
       state: v.union(
         v.literal("PENDING"),
         v.literal("READY"),
         v.literal("ATTACHED"),
-        v.literal("DELETING"),
       ),
-      fileKey: v.optional(v.string()),
-      awaitingRegistration: v.optional(v.boolean()),
       expiresAt: v.number(),
-      storageId: v.optional(v.id("_storage")),
-      /** R2 object key, `org/<orgId>/job-tickets/<uuid>`; set instead of storageId. */
-      r2Key: v.optional(v.string()),
+      r2Key: v.string(),
       /** The list thumbnail's R2 key, `<r2Key>-thumb`; its object may be missing. */
       thumbR2Key: v.optional(v.string()),
       /** Base64 ThumbHash of the photo, drawn as the placeholder while it loads. */
       thumbhash: v.optional(v.string()),
-      /** Deprecated: no longer written. */
-      verifyRequestedAt: v.optional(v.number()),
-      url: v.optional(v.string()),
-      size: v.optional(v.number()),
-      mimeType: v.optional(v.string()),
+      size: v.number(),
+      mimeType: v.string(),
       jobScanId: v.optional(v.id("finishedGoodsJobScans")),
     }),
-  )
-    .index("by_orgId_state_expiresAt", byOrg("state", "expiresAt"))
-    .index("by_storageId", ["storageId"]),
-  jobTicketStorageSweep: defineTable({
-    cutoff: v.number(),
-    cursor: v.string(),
-  }),
+  ).index("by_orgId_state_expiresAt", byOrg("state", "expiresAt")),
   finishedGoodsJobScans: defineTable(
     tenantFields({
       version: v.optional(v.number()),
@@ -431,7 +416,6 @@ export const finishedGoodsTables = {
         v.literal("MANUAL"),
       ),
       imageAssetId: v.optional(v.id("jobTicketAssets")),
-      imageUrl: v.optional(v.string()),
       aiRaw: v.optional(v.string()),
       aiUsageOperationId: v.optional(v.string()),
       locationText: v.string(),
