@@ -1,7 +1,7 @@
 // Publishes the five README clips in output/readme/final to the orphan
 // `readme-media` branch as one commit, replacing the previous one. The clips
 // never enter main's history; a default clone still fetches this branch
-// (about 7.5 MB). The README links to
+// (about 9 MB). The README links to
 // https://github.com/<owner>/<repo>/raw/readme-media/<file>.
 import { execFileSync } from "node:child_process";
 import {
@@ -9,6 +9,7 @@ import {
   existsSync,
   mkdtempSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -25,6 +26,12 @@ const missing = CLIPS.filter((f) => !existsSync(join(source, f)));
 if (missing.length)
   throw new Error(
     `Refusing to publish: ${missing.join(", ")} missing from ${source}. Run pnpm readme:capture first.`,
+  );
+const review = join(ROOT, "output/readme/review.png");
+const newest = Math.max(...CLIPS.map((f) => statSync(join(source, f)).mtimeMs));
+if (!existsSync(review) || statSync(review).mtimeMs < newest)
+  throw new Error(
+    "Refusing to publish: output/readme/review.png is missing or older than the clips. Run pnpm readme:capture --encode-only and check it first.",
   );
 
 const git = (args, cwd = ROOT) =>

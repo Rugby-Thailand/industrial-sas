@@ -2,10 +2,12 @@
 // Records the README demo clips from this worktree's local app.
 //   pnpm readme:demo-data   # once: fictional English demo data
 //   pnpm readme:capture [scene ...]   # tour storage scan goods hr
-// Raw frames go to output/readme/<scene>/, finished clips to output/readme/final/.
+//   pnpm readme:capture --encode-only [scene ...]   # re-encode saved frames; no app needed
+// Raw frames go to output/readme/<scene>/, finished clips to output/readme/final/,
+// and a sheet to check before publishing to output/readme/review.png.
 // Needs ffmpeg and img2webp (`brew install ffmpeg webp`).
 import { execFileSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createElement } from "react";
@@ -16,6 +18,7 @@ import { chromium } from "@playwright/test";
 import { localEnvironment, signedInContext } from "./demo-data.mjs";
 import { Director, record } from "./director.mjs";
 import { encode } from "./encode.mjs";
+import { reviewSheet } from "./review.mjs";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const OUT = resolve(ROOT, "output/readme");
@@ -82,7 +85,6 @@ const SCENES = {
     kind: "desktop",
     title: "Yongkit",
     start: "/finished-goods",
-    quality: 70,
     warm: ["/finished-goods/scan/records", "/master-data/storage-layouts"],
     async prepare(page, app) {
       // Compile the building route, then come back to the start.
@@ -178,7 +180,6 @@ const SCENES = {
     title: "Finished goods",
     start: "/finished-goods",
     fps: 15,
-    quality: 72,
     async prepare(page, app) {
       // Open a pallet once so its route is compiled before recording.
       await page
@@ -271,7 +272,6 @@ const SCENES = {
     start: "/hr/today",
     warm: ["/hr/leave"],
     fps: 15,
-    quality: 70,
     async run(d, page) {
       await d.wait(900);
       // Punch when the day allows it (the first run of a day); otherwise show the finished day.
@@ -355,6 +355,22 @@ ${code("Product", "8850999400024")}</div>
   return feed;
 }
 
+async function encodeScene(browser, name, { frames, end }) {
+  const scene = SCENES[name];
+  mkdirSync(resolve(OUT, "final"), { recursive: true });
+  const size = await encode(browser, {
+    dir: resolve(OUT, name),
+    frames,
+    end,
+    viewport: scene.viewport,
+    kind: scene.kind,
+    title: scene.title,
+    out: resolve(OUT, "final", name),
+    fps: scene.fps ?? 20,
+  });
+  console.log(`${name}: ${(size / 1e6).toFixed(2)} MB`);
+}
+
 async function capture(name, env) {
   const scene = SCENES[name];
   const dir = resolve(OUT, name);
@@ -410,19 +426,7 @@ async function capture(name, env) {
     await scene.run(d, page);
     const { frames, end } = await d.recorder.stop();
     writeFileSync(resolve(dir, "meta.json"), JSON.stringify({ frames, end }));
-    mkdirSync(resolve(OUT, "final"), { recursive: true });
-    const size = await encode(browser, {
-      dir,
-      frames,
-      end,
-      viewport: scene.viewport,
-      kind: scene.kind,
-      title: scene.title,
-      out: resolve(OUT, "final", name),
-      fps: scene.fps ?? 20,
-      quality: scene.quality ?? 74,
-    });
-    console.log(`${name}: ${(size / 1e6).toFixed(2)} MB`);
+    await encodeScene(browser, name, { frames, end });
   } catch (error) {
     await page
       .screenshot({ path: resolve(OUT, `${name}-error.png`) })
@@ -434,12 +438,40 @@ async function capture(name, env) {
   }
 }
 
-const env = await localEnvironment();
-const names = process.argv.slice(2).length
-  ? process.argv.slice(2)
-  : Object.keys(SCENES);
-for (const name of names) {
+const args = process.argv.slice(2);
+const encodeOnly = args.includes("--encode-only");
+const picked = args.filter((a) => a !== "--encode-only");
+const names = picked.length ? picked : Object.keys(SCENES);
+for (const name of names)
   if (!SCENES[name])
     throw new Error(`Unknown scene ${name}: ${Object.keys(SCENES).join(", ")}`);
-  await capture(name, env);
+if (encodeOnly) {
+  const browser = await chromium.launch();
+  try {
+    for (const name of names) {
+      const meta = resolve(OUT, name, "meta.json");
+      if (!existsSync(meta))
+        throw new Error(
+          `No saved frames for ${name}: run pnpm readme:capture ${name}`,
+        );
+      await encodeScene(browser, name, JSON.parse(readFileSync(meta, "utf8")));
+    }
+  } finally {
+    await browser.close();
+  }
+} else {
+  const env = await localEnvironment();
+  for (const name of names) await capture(name, env);
+}
+const browser = await chromium.launch();
+try {
+  const sheet = await reviewSheet(
+    browser,
+    resolve(OUT, "final"),
+    Object.keys(SCENES),
+    resolve(OUT, "review.png"),
+  );
+  console.log(`Check ${sheet} before pnpm readme:publish.`);
+} finally {
+  await browser.close();
 }
