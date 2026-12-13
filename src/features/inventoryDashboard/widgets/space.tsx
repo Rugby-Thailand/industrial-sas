@@ -151,7 +151,7 @@ export function ZoneList({ ctx, size, definition }: WidgetProps) {
           return (
             <>
               <TopRows rows={zones}>
-                {(some) => (
+                {(some, all) => (
                   <ChartFrame
                     table={{
                       caption: t("listTitle"),
@@ -174,7 +174,7 @@ export function ZoneList({ ctx, size, definition }: WidgetProps) {
                   >
                     <BarList
                       label={t("listTitle")}
-                      max={zones[0]?.pct ?? 0}
+                      max={Math.max(...all.map((zone) => zone.pct!))}
                       bars={some.map((zone) => {
                         const level: Bar["step"] =
                           zone.pct! >= fullPct

@@ -2,14 +2,23 @@ import {
   server,
   nativeBack,
   lastArgs,
+  publishQueries,
   router,
-  READ,
   NOW,
-  SIAM,
+  READ,
+  TODAY,
+  count,
+  job,
   quality,
+  zone,
 } from "@tests/fixtures/inventory-ui";
+import {
+  dashboardContext,
+  renderWidget,
+} from "@tests/fixtures/inventory-widgets";
 import { zeroCounts } from "@tests/fixtures/dashboard-counts";
 import {
+  act,
   cleanup,
   fireEvent,
   screen,
@@ -17,60 +26,29 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { EffectiveGrantsProvider } from "@/components/providers/EffectiveGrantsContext";
 import { trackAppHistory } from "@/lib/browser/appHistory";
 import { jobScanRecordSearchPath } from "@/lib/navigation";
-import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { DEFAULT_DASHBOARD_SETTINGS } from "../../../../convex/model/dashboard/settings";
-import type { DashboardContext } from "../dashboardApi";
-import { NO_FILTERS } from "../dashboardState";
-import { pagePeriod } from "../period";
 import { WIDGET_COMPONENTS } from "./components";
-import { WIDGETS, type WidgetKey } from "./registry";
+import type { WidgetKey } from "./registry";
 
-const TODAY = "2026-12-12";
 const PREVIOUS = "/en/finished-goods";
 const DASHBOARD = "/en/finished-goods/dashboard";
 const SCAN_RECORDS = "finishedGoods.scanRecords.read";
-const count = (value: number) => ({ count: value, capped: false });
 
-const job = (n: number) => ({
-  id: `job-${n}`,
-  factoryOrder: `FO-${n}`,
-  customerId: SIAM,
-  customerName: "Siam Steel",
-  partName: "Steel bracket",
-  quantity: 10,
-  deliveryOn: "2026-12-02",
-  daysLate: 40 - n,
-  scannedOn: "2026-08-01",
-  daysInStock: 133,
-  buildingId: null,
-  zoneId: null,
-  location: "A3",
-  storageFormat: "PALLET",
-});
+/** Late jobs FO-from to FO-to, most days late first. */
 const jobs = (from: number, to: number) =>
-  Array.from({ length: to - from + 1 }, (_, index) => job(from + index));
-
-const zone = (n: number) => ({
-  id: `zone-${n}`,
-  locationId: `location-${n}`,
-  buildingId: "building-a",
-  floorId: "floor-a",
-  code: `Z${String(n).padStart(2, "0")}`,
-  label: `Z${n}`,
-  xMm: 0,
-  yMm: 0,
-  widthMm: 1000,
-  depthMm: 1000,
-  storageCondition: null,
-  pct: 100 - n,
-  held: 2,
-  full: 100 - n >= 95,
-  daysFull: 0,
-  recordedDays: 7,
+  Array.from({ length: to - from + 1 }, (_, index) =>
+    job(String(from + index), { daysLate: 40 - from - index }),
+  );
+const latePage = (from: number, to: number, next: string | null) => ({
+  ok: true,
+  items: jobs(from, to),
+  isDone: next === null,
+  continueCursor: next ?? "",
 });
+
+/** Zones Z01 (99% used) down by one point each. */
 const zones = (total: number) => ({
   ok: true,
   period: { from: "2026-12-01", to: TODAY },
@@ -82,7 +60,9 @@ const zones = (total: number) => ({
   hasPlacements: true,
   buildings: [],
   floors: [],
-  zones: Array.from({ length: total }, (_, index) => zone(index + 1)),
+  zones: Array.from({ length: total }, (_, index) =>
+    zone(`Z${String(index + 1).padStart(2, "0")}`, 99 - index),
+  ),
 });
 
 const customer = (n: number) => ({
@@ -170,18 +150,6 @@ const aging = () => ({
   oldest: [],
 });
 
-function context(): DashboardContext {
-  return {
-    warehouseId: "warehouse-a",
-    today: TODAY,
-    timezone: "Asia/Bangkok",
-    filters: NO_FILTERS,
-    page: pagePeriod(null, TODAY, 25),
-    settings: DEFAULT_DASHBOARD_SETTINGS,
-    hasPlacements: true,
-  };
-}
-
 let stop: (() => void) | undefined;
 beforeEach(() => {
   vi.spyOn(Date, "now").mockReturnValue(NOW);
@@ -190,18 +158,8 @@ beforeEach(() => {
     // 23 late jobs, read 20 at a time.
     "dashboard/delivery:late": (args) =>
       args["cursor"] === "page-2"
-        ? {
-            ok: true,
-            items: jobs(21, 23),
-            isDone: true,
-            continueCursor: "",
-          }
-        : {
-            ok: true,
-            items: jobs(1, 20),
-            isDone: false,
-            continueCursor: "page-2",
-          },
+        ? latePage(21, 23, null)
+        : latePage(1, 20, "page-2"),
     "dashboard/space:zones": () => zones(12),
     "dashboard/stock:byCustomer": () => byCustomer(7),
     "dashboard/stock:aging": () => aging(),
@@ -220,28 +178,15 @@ afterEach(() => {
   stop?.();
 });
 
-function render(key: WidgetKey, grants: readonly string[] = [READ]) {
-  const Widget = WIDGET_COMPONENTS[key];
-  return renderWithIntl(
-    <EffectiveGrantsProvider value={{ ready: true, grantedCodes: grants }}>
-      <div className="grid grid-cols-2">
-        <Widget ctx={context()} size="full" definition={WIDGETS[key]} />
-      </div>
-    </EffectiveGrantsProvider>,
-    {
-      finishedGoodsWorkflow: "inventoryDashboard",
-      locale: "en",
-      workspace: false,
-    },
-  );
-}
+const render = (key: WidgetKey, grants?: readonly string[]) =>
+  renderWidget(key, WIDGET_COMPONENTS[key], grants && { grants });
 
 /** A phone's width: below Tailwind's `sm`. */
 function phone() {
   const matchMedia = window.matchMedia;
   vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
     ...matchMedia(query),
-    matches: query === "(max-width: 639px)",
+    matches: query === "(width < 40rem)",
   }));
 }
 
@@ -273,9 +218,12 @@ describe("long lists: the top five, then the sheet", () => {
     expect(bars(sheet)).toHaveLength(10);
     // Scaled to the whole list, so a later page's bars stay comparable.
     expect(bars(sheet)[0]).toBe(
-      "Z01: 99% of floor used by registered pallets · Full 0 of 7 recorded days",
+      "Z01: 99% of floor used by registered pallets · Full 3 of 7 recorded days",
     );
-    expect(within(sheet).getByText("1–10 of 12")).toBeVisible();
+    // Its pages are named with the card's title.
+    expect(
+      within(sheet).getByRole("navigation", { name: "Fullest zones" }),
+    ).toHaveTextContent("1–10 of 12");
     const url = location.href;
     fireEvent.click(within(sheet).getByRole("button", { name: "Next page" }));
     expect(within(sheet).getByText("11–12 of 12")).toBeVisible();
@@ -312,6 +260,38 @@ describe("long lists: the top five, then the sheet", () => {
     server.answers["dashboard/space:zones"] = () => zones(5);
     render("zoneList");
     expect(bars(region("Fullest zones"))).toHaveLength(5);
+    expect(screen.queryByRole("button", { name: /^See all/ })).toBeNull();
+  });
+
+  it("lists six rows on one page, and eleven on two", () => {
+    server.answers["dashboard/space:zones"] = () => zones(6);
+    const { unmount } = render("zoneList");
+    fireEvent.click(screen.getByRole("button", { name: /^See all \(6\)/ }));
+    let sheet = screen.getByRole("dialog", { name: "Fullest zones" });
+    expect(bars(sheet)).toHaveLength(6);
+    // One page: no pager.
+    expect(within(sheet).queryByRole("navigation")).toBeNull();
+    unmount();
+    server.answers["dashboard/space:zones"] = () => zones(11);
+    render("zoneList");
+    fireEvent.click(screen.getByRole("button", { name: /^See all \(11\)/ }));
+    sheet = screen.getByRole("dialog", { name: "Fullest zones" });
+    expect(bars(sheet)).toHaveLength(10);
+    fireEvent.click(within(sheet).getByRole("button", { name: "Next page" }));
+    expect(bars(sheet).map((bar) => bar?.split(":")[0])).toEqual(["Z11"]);
+    expect(within(sheet).getByText("11–11 of 11")).toBeVisible();
+  });
+
+  it("keeps an open sheet while its list shrinks to five rows or fewer", async () => {
+    render("zoneList");
+    fireEvent.click(screen.getByRole("button", { name: /^See all \(12\)/ }));
+    server.answers["dashboard/space:zones"] = () => zones(4);
+    act(() => publishQueries());
+    const sheet = screen.getByRole("dialog", { name: "Fullest zones" });
+    expect(bars(sheet)).toHaveLength(4);
+    fireEvent.click(within(sheet).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    // Closed, four rows need no sheet.
     expect(screen.queryByRole("button", { name: /^See all/ })).toBeNull();
   });
 
@@ -397,6 +377,43 @@ describe("late jobs", () => {
   });
 });
 
+describe("late jobs: when the list changes", () => {
+  it("offers no sheet for exactly five late jobs", () => {
+    server.answers["dashboard/alerts:summary"] = () => alerts(count(5));
+    server.answers["dashboard/delivery:late"] = () => latePage(1, 5, null);
+    render("lateList");
+    expect(within(region("Late jobs")).getAllByRole("listitem")).toHaveLength(
+      5,
+    );
+    expect(screen.queryByRole("button", { name: /^See all/ })).toBeNull();
+  });
+
+  it("starts the sheet again from page 1 on a new day", () => {
+    const { readWith } = render("lateList");
+    fireEvent.click(screen.getByRole("button", { name: /^See all/ }));
+    const sheet = screen.getByRole("dialog", { name: "Late jobs" });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Next page" }));
+    expect(within(sheet).getByText("Page 2")).toBeVisible();
+    readWith({ ...dashboardContext(), today: "2026-12-13" });
+    // The old cursor read the old day's list: page 1, no cursor.
+    expect(within(sheet).getByText("Page 1")).toBeVisible();
+    expect(lastArgs("dashboard/delivery:late")).toMatchObject({
+      cursor: null,
+    });
+    expect(within(sheet).getAllByRole("listitem")).toHaveLength(20);
+  });
+
+  it("keeps an open sheet when the late jobs drop to five or fewer", () => {
+    render("lateList");
+    fireEvent.click(screen.getByRole("button", { name: /^See all/ }));
+    server.answers["dashboard/alerts:summary"] = () => alerts(count(3));
+    server.answers["dashboard/delivery:late"] = () => latePage(1, 3, null);
+    act(() => publishQueries());
+    const sheet = screen.getByRole("dialog", { name: "Late jobs" });
+    expect(within(sheet).getAllByRole("listitem")).toHaveLength(3);
+  });
+});
+
 describe("folded cards on a phone", () => {
   const folded = [
     ["byCustomer", "Who has the most jobs", "dashboard/stock:byCustomer"],
@@ -410,14 +427,15 @@ describe("folded cards on a phone", () => {
       phone();
       render(key);
       const card = region(title);
-      const show = within(card).getByRole("button", { name: `Show ${title}` });
+      // Named with the title; aria-expanded says whether it is open.
+      const show = within(card).getByRole("button", { name: title });
       expect(show).toHaveAttribute("aria-expanded", "false");
       expect(reads(query)).toBe(0);
       expect(within(card).queryByRole("status")).toBeNull();
       show.focus();
       fireEvent.click(show);
       expect(show).toHaveAttribute("aria-expanded", "true");
-      expect(show).toHaveAccessibleName(`Hide ${title}`);
+      expect(show).toHaveAccessibleName(title);
       expect(show).toHaveFocus();
       expect(reads(query)).toBeGreaterThan(0);
       expect(
@@ -433,7 +451,7 @@ describe("folded cards on a phone", () => {
     const { unmount } = render("dataQuality");
     expect(
       within(region("Data quality")).getByRole("button", {
-        name: "Show Data quality",
+        name: "Data quality",
       }),
     ).toHaveAttribute("aria-expanded", "false");
     // It keeps its ⓘ while folded.
@@ -448,10 +466,25 @@ describe("folded cards on a phone", () => {
     render("dataQuality");
     expect(
       within(region("Data quality")).getByRole("button", {
-        name: "Hide Data quality",
+        name: "Data quality",
       }),
     ).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByTestId("quality-located")).toBeVisible();
+  });
+
+  it("still folds data quality when no job was read by AI", () => {
+    phone();
+    // No AI reads: that share has no data, which is not a bad share.
+    server.answers["dashboard/quality:summary"] = () =>
+      quality({
+        jobs: { ...quality().jobs, located: 49, aiRead: 0, aiAccepted: 0 },
+      });
+    render("dataQuality");
+    expect(
+      within(region("Data quality")).getByRole("button", {
+        name: "Data quality",
+      }),
+    ).toHaveAttribute("aria-expanded", "false");
   });
 
   it.each([...folded, ["dataQuality", "Data quality", ""]] as const)(
@@ -459,7 +492,7 @@ describe("folded cards on a phone", () => {
     (key, title) => {
       render(key);
       expect(
-        within(region(title)).queryByRole("button", { name: /^(Show|Hide) / }),
+        within(region(title)).queryByRole("button", { name: title }),
       ).toBeNull();
     },
   );
@@ -470,16 +503,11 @@ describe("trend cards on a phone", () => {
     phone();
     render("flow");
     const card = region("Jobs in vs shipped");
-    const show = within(card).getByRole("button", {
+    const toggle = within(card).getByRole("button", {
       name: "Show chart: Jobs in vs shipped",
     });
-    expect(show).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(within(card).queryByRole("img", { name: /^Line chart/ })).toBeNull();
-    // The card's switch still reaches the table.
-    fireEvent.click(within(card).getByRole("button", { name: "Table" }));
-    expect(within(card).getByRole("table")).toBeVisible();
-    fireEvent.click(within(card).getByRole("button", { name: "Chart" }));
-    const toggle = within(card).getByRole("button", { name: /^Show chart/ });
     toggle.focus();
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
@@ -490,6 +518,18 @@ describe("trend cards on a phone", () => {
     ).toBeVisible();
     // Inline, not a foreground: no Back step.
     expect(historyIndex()).toBe(1);
+    // The card's switch still reaches the table, and the chart stays open.
+    fireEvent.click(within(card).getByRole("button", { name: "Table" }));
+    expect(within(card).getByRole("table")).toBeVisible();
+    fireEvent.click(within(card).getByRole("button", { name: "Chart" }));
+    expect(
+      within(card).getByRole("button", {
+        name: "Hide chart: Jobs in vs shipped",
+      }),
+    ).toHaveAttribute("aria-expanded", "true");
+    expect(
+      within(card).getByRole("img", { name: /^Line chart of jobs scanned/ }),
+    ).toBeVisible();
   });
 
   it("draws the small line in the two series colours", () => {
@@ -498,6 +538,10 @@ describe("trend cards on a phone", () => {
     const show = screen.getByRole("button", { name: /^Show chart/ });
     expect(show.querySelector("polyline.stroke-series-1")).not.toBeNull();
     expect(show.querySelector("polyline.stroke-series-2")).not.toBeNull();
+    // Decoration: the toggle names what it opens.
+    const line = show.querySelector("svg")!;
+    expect(line).toHaveAttribute("aria-hidden", "true");
+    expect(line).not.toHaveAttribute("role");
   });
 
   it("starts old stock share small too, and shows full charts from sm up", () => {

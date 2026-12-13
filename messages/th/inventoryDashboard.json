@@ -119,10 +119,6 @@
       "seeAllUncountedLabel": "ดูทั้งหมด {title}",
       "close": "ปิด"
     },
-    "fold": {
-      "show": "แสดง{title}",
-      "hide": "ซ่อน{title}"
-    },
     "trend": {
       "show": "แสดงกราฟ",
       "showLabel": "แสดงกราฟ{title}",

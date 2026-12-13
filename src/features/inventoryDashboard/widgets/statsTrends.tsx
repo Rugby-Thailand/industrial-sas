@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useStatsByCustomer, type DashboardContext } from "../dashboardApi";
 import { inclusiveDayCount } from "../../../../convex/model/hr/calendar";
 import { formatDay } from "../period";
-import { BarList, ChartFrame, LineChart, LineLegend } from "./charts";
+import { BarList, ChartFrame, LineChart } from "./charts";
 import { TopRows } from "./ListSheet";
 import { SmallTrend } from "./sparkline";
 import {
@@ -19,7 +19,6 @@ import {
   IN_COLOR,
   MAX_DAILY_POINTS,
   SHIPPED_COLOR,
-  SeriesSparkline,
   StatsCard,
   countedFrom,
   n,
@@ -105,7 +104,9 @@ function PalletChart({
     },
   ];
   return (
-    <ChartFrame
+    <SmallTrend
+      series={series}
+      legend
       table={{
         caption: t("palletFlowTitle"),
         columns: [
@@ -119,18 +120,15 @@ function PalletChart({
         })),
       }}
     >
-      <SmallTrend preview={<SeriesSparkline series={series} />}>
-        <LineChart
-          label={t("palletFlowLabel", {
-            received: n(stats.totals, "palletsIn"),
-            shipped: n(stats.totals, "palletsOut"),
-          })}
-          labels={points.map((point) => label(point.date))}
-          series={series}
-        />
-      </SmallTrend>
-      <LineLegend series={series} />
-    </ChartFrame>
+      <LineChart
+        label={t("palletFlowLabel", {
+          received: n(stats.totals, "palletsIn"),
+          shipped: n(stats.totals, "palletsOut"),
+        })}
+        labels={points.map((point) => label(point.date))}
+        series={series}
+      />
+    </SmallTrend>
   );
 }
 
@@ -212,7 +210,9 @@ function ShareChart({
         }
       />
       <div className="mt-2">
-        <ChartFrame
+        {/* One series: its end label names it, so no legend. */}
+        <SmallTrend
+          series={series}
           table={{
             caption: t("oldShareTitle"),
             columns: [
@@ -232,16 +232,13 @@ function ShareChart({
             })),
           }}
         >
-          {/* One series: its end label names it, so no legend. */}
-          <SmallTrend preview={<SeriesSparkline series={series} />}>
-            <LineChart
-              label={t("oldShareLabel", { pct: numbers.pct(last.pct) })}
-              labels={nights.map((night) => label(night.date))}
-              series={series}
-              format={(value) => numbers.pct(oneDecimal(value))}
-            />
-          </SmallTrend>
-        </ChartFrame>
+          <LineChart
+            label={t("oldShareLabel", { pct: numbers.pct(last.pct) })}
+            labels={nights.map((night) => label(night.date))}
+            series={series}
+            format={(value) => numbers.pct(oneDecimal(value))}
+          />
+        </SmallTrend>
       </div>
       {/* Nightly counts began after the period (and history) started. */}
       {started !== null && started > countedFrom(stats) ? (

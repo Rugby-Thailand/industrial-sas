@@ -119,10 +119,6 @@
       "seeAllUncountedLabel": "See all: {title}",
       "close": "Close"
     },
-    "fold": {
-      "show": "Show {title}",
-      "hide": "Hide {title}"
-    },
     "trend": {
       "show": "Show chart",
       "showLabel": "Show chart: {title}",

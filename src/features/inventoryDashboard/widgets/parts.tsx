@@ -153,7 +153,7 @@ export function useFilterScope(
 }
 
 /** Below Tailwind's `sm` (40rem): the phone layout. */
-const PHONE = "(max-width: 639px)";
+const PHONE = "(width < 40rem)";
 /** A phone's width, where secondary cards fold and trends start small. */
 export const usePhone = () => useMediaQuery(PHONE);
 
@@ -268,7 +268,7 @@ export function WidgetCard({
               <IconButton
                 {...fold.toggle}
                 variant="ghost"
-                label={t(fold.open ? "fold.hide" : "fold.show", { title })}
+                label={title}
                 className="relative size-8 min-h-8! min-w-8! rounded-lg text-muted after:absolute after:-inset-2"
               >
                 <ChevronDown

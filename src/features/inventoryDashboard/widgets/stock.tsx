@@ -135,7 +135,7 @@ export function StockAge({ ctx, size, definition }: WidgetProps) {
   const numbers = useNumbers();
   const count = useCountText();
   const fold = useFold(true);
-  const state = useAging(ctx, undefined, isFolded(fold));
+  const state = useAging(ctx, { skip: isFolded(fold) });
   const limit = ctx.settings.oldStockDays;
   const bandLabel = (minDays: number, maxDays: number | null) =>
     maxDays === null
@@ -227,6 +227,26 @@ export function StockAge({ ctx, size, definition }: WidgetProps) {
 }
 
 /**
+ * What a customer list leaves out: the stock read lists 50 customers and
+ * sums the rest ("12 other customers: 30 jobs in stock").
+ */
+export function OtherCustomersNote({
+  others,
+}: {
+  readonly others: { readonly customers: number; readonly jobs: number };
+}) {
+  const t = useTranslations("InventoryDashboard.stock");
+  return others.customers > 0 ? (
+    <p className="text-xs text-muted">
+      {t("customerDetail", {
+        name: t("otherCustomers", { count: others.customers }),
+        count: others.jobs,
+      })}
+    </p>
+  ) : null;
+}
+
+/**
  * Who has the most jobs in stock: the top five, then every customer the
  * read lists (50 at most; the rest are summed in a note). Folded on a phone
  * until opened.
@@ -234,7 +254,7 @@ export function StockAge({ ctx, size, definition }: WidgetProps) {
 export function ByCustomer({ ctx, size, definition }: WidgetProps) {
   const t = useTranslations("InventoryDashboard.stock");
   const fold = useFold(true);
-  const state = useByCustomer(ctx, isFolded(fold));
+  const state = useByCustomer(ctx, { skip: isFolded(fold) });
   return (
     <WidgetCard ctx={ctx} definition={definition} size={size} fold={fold}>
       <WhenReady state={state}>
@@ -251,18 +271,9 @@ export function ByCustomer({ ctx, size, definition }: WidgetProps) {
             <TopRows
               rows={rows}
               capped={others.customers > 0}
-              note={
-                others.customers > 0 ? (
-                  <p className="text-xs text-muted">
-                    {t("customerDetail", {
-                      name: t("otherCustomers", { count: others.customers }),
-                      count: others.jobs,
-                    })}
-                  </p>
-                ) : null
-              }
+              note={<OtherCustomersNote others={others} />}
             >
-              {(some) => (
+              {(some, all) => (
                 <ChartFrame
                   table={{
                     caption: t("byCustomerTitle"),
@@ -278,7 +289,7 @@ export function ByCustomer({ ctx, size, definition }: WidgetProps) {
                 >
                   <BarList
                     label={t("byCustomerTitle")}
-                    max={rows[0]!.jobs}
+                    max={Math.max(...all.map((row) => row.jobs))}
                     bars={some.map((row) => ({
                       id: row.id,
                       label: row.name,

@@ -6,6 +6,12 @@ import type { ReactNode } from "react";
 import { useCollapsible } from "@/components/ui/CollapsibleSection";
 import type { OccupancyStep } from "@/features/storageLayouts";
 import { cn } from "@/lib/utils";
+import {
+  ChartFrame,
+  LineLegend,
+  type LineSeries,
+  type TableView,
+} from "./charts";
 import { STEP_SWATCH } from "./mapScale";
 import { useCardTitle, usePhone } from "./parts";
 
@@ -71,7 +77,8 @@ export function Sparkline({
   readonly strip?: readonly (OccupancyStep | null)[] | undefined;
   /** Labels under the line's start and end. */
   readonly axis?: { readonly from: string; readonly to: string } | undefined;
-  readonly label: string;
+  /** Its name; without one it is decoration, hidden from assistive tech. */
+  readonly label?: string | undefined;
 }) {
   const x = (value: number) =>
     PAD + (xMax > 0 ? Math.min(1, value / xMax) : 0) * (W - PAD * 2);
@@ -95,8 +102,9 @@ export function Sparkline({
       <svg
         viewBox={`0 0 ${W} ${H}`}
         width="100%"
-        role="img"
-        aria-label={label}
+        role={label ? "img" : undefined}
+        aria-label={label || undefined}
+        aria-hidden={label ? undefined : true}
         className="block overflow-visible"
       >
         {threshold !== undefined ? (
@@ -216,47 +224,78 @@ export function Sparkline({
 }
 
 /**
- * A trend card's chart on a phone: a small line first, which a tap expands
- * to the full chart in place (no foreground, so no Back step) and folds
- * again. One toggle with `aria-expanded`, named with the card's title. From
- * `sm` up the full chart shows as before. Inside a `ChartFrame`, so the
- * card's Chart / Table switch still reaches the table.
+ * A trend's one or two lines as a small line in the series colours, scaled
+ * to their largest value: the phone's first look, inside `SmallTrend`'s
+ * toggle (which names it), so it has no name of its own.
+ */
+export function SeriesSparkline({
+  series,
+}: {
+  readonly series: readonly { readonly values: readonly number[] }[];
+}) {
+  const [first, second] = series.map((line) =>
+    line.values.map((value, x) => ({ x, pct: value })),
+  );
+  return (
+    <Sparkline
+      points={first ?? []}
+      second={second}
+      max={Math.max(1, ...series.flatMap((line) => line.values))}
+      xMax={Math.max(0, (first?.length ?? 1) - 1)}
+    />
+  );
+}
+
+/**
+ * A trend card's chart, with its table view (`ChartFrame`). On a phone the
+ * chart starts as a small line, which a tap expands to the full chart in
+ * place (no foreground, so no Back step) and folds again: one toggle with
+ * `aria-expanded`, named with the card's title. Its state sits above the
+ * frame, so the card's Chart / Table switch keeps it. From `sm` up the full
+ * chart shows as before.
  */
 export function SmallTrend({
-  preview,
+  series,
+  table,
+  legend = false,
   children,
 }: {
-  /** The small line: decoration, as the toggle names what it opens. */
-  readonly preview: ReactNode;
+  readonly series: readonly LineSeries[];
+  readonly table: TableView;
+  /** Key the lines under the chart (a single line's end label names it). */
+  readonly legend?: boolean;
+  /** The full chart. */
   readonly children: ReactNode;
 }) {
   const t = useTranslations("InventoryDashboard.trend");
   const title = useCardTitle();
   const phone = usePhone();
   const { open, panelId, toggle } = useCollapsible();
-  if (!phone) return <>{children}</>;
   const Chevron = open ? ChevronUp : ChevronDown;
   return (
-    <div className="space-y-2">
-      <button
-        {...toggle}
-        aria-label={t(open ? "hideLabel" : "showLabel", { title })}
-        className={cn(
-          "w-full rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-ring",
-          open && "flex min-h-touch items-center justify-end",
-        )}
-      >
-        {open ? null : (
-          <span aria-hidden className="block">
-            {preview}
-          </span>
-        )}
-        <span className="flex min-h-8 items-center justify-end gap-1 text-xs font-semibold text-link">
-          {t(open ? "hide" : "show")}
-          <Chevron aria-hidden className="size-4" />
-        </span>
-      </button>
-      {open ? <div id={panelId}>{children}</div> : null}
-    </div>
+    <ChartFrame table={table}>
+      {phone ? (
+        <div className="space-y-2">
+          <button
+            {...toggle}
+            aria-label={t(open ? "hideLabel" : "showLabel", { title })}
+            className={cn(
+              "w-full rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              open && "flex min-h-touch items-center justify-end",
+            )}
+          >
+            {open ? null : <SeriesSparkline series={series} />}
+            <span className="flex min-h-8 items-center justify-end gap-1 text-xs font-semibold text-link">
+              {t(open ? "hide" : "show")}
+              <Chevron aria-hidden className="size-4" />
+            </span>
+          </button>
+          {open ? <div id={panelId}>{children}</div> : null}
+        </div>
+      ) : (
+        children
+      )}
+      {legend ? <LineLegend series={series} /> : null}
+    </ChartFrame>
   );
 }

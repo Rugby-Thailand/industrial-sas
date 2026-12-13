@@ -91,7 +91,11 @@ vi.mock("@/components/system/QueryGate", () => ({
     children(server.warehouseId),
 }));
 vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, ...props }: ComponentProps<"a">) => (
+  Link: ({
+    children,
+    prefetch: _prefetch,
+    ...props
+  }: ComponentProps<"a"> & { prefetch?: boolean }) => (
     <a {...props}>{children}</a>
   ),
   useRouter: () => ({
@@ -127,5 +131,55 @@ export const quality = (extra: Record<string, unknown> = {}) => ({
     aiAccepted: 19,
   },
   pallets: { total: 30, measured: 30 },
+  ...extra,
+});
+
+/** The dashboard's today in these tests (`NOW` in Bangkok). */
+export const TODAY = "2026-12-12";
+export const BUILDING_A = "kd7b2buildinga000000000000000004";
+/** An exact count, as the dashboard reads report one. */
+export const count = (value: number) => ({ count: value, capped: false });
+
+/** A job in stock, as the late and stock reads list one. */
+export const job = (id: string, extra: Record<string, unknown> = {}) => ({
+  id,
+  factoryOrder: `FO-${id}`,
+  customerId: SIAM,
+  customerName: "Siam Steel",
+  partName: "Steel bracket",
+  quantity: 10,
+  deliveryOn: "2026-12-02",
+  daysLate: 10,
+  scannedOn: "2026-08-01",
+  daysInStock: 133,
+  buildingId: null,
+  zoneId: null,
+  location: "A3",
+  storageFormat: "PALLET",
+  ...extra,
+});
+
+/** A zone of the space map; full (3 of 7 recorded days) from 95%. */
+export const zone = (
+  code: string,
+  pct: number,
+  extra: Record<string, unknown> = {},
+) => ({
+  id: `zone-${code}`,
+  locationId: `location-${code}`,
+  buildingId: BUILDING_A,
+  floorId: "floor-a",
+  code,
+  label: code,
+  xMm: 0,
+  yMm: 0,
+  widthMm: 1000,
+  depthMm: 1000,
+  storageCondition: null,
+  pct,
+  held: 2,
+  full: pct >= 95,
+  daysFull: pct >= 95 ? 3 : 0,
+  recordedDays: 7,
   ...extra,
 });

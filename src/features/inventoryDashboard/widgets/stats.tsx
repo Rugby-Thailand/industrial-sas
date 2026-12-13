@@ -9,7 +9,7 @@ import {
 import { useStats, type DashboardContext, type Ready } from "../dashboardApi";
 import { NO_FILTERS } from "../dashboardState";
 import { formatDay } from "../period";
-import { ChartFrame, LineChart, LineLegend } from "./charts";
+import { LineChart } from "./charts";
 import {
   DeltaChip,
   KpiTile,
@@ -20,7 +20,7 @@ import {
   useNumbers,
   type WidgetProps,
 } from "./parts";
-import { SmallTrend, Sparkline } from "./sparkline";
+import { SmallTrend } from "./sparkline";
 
 export type Stats = Ready<"stats">;
 type Counts = Stats["totals"];
@@ -127,11 +127,10 @@ export function StatsCard({
 }) {
   const t = useTranslations("InventoryDashboard.stats");
   const fold = useFold(folds);
-  const state = useStats(
-    ctx,
-    allCustomers ? NO_FILTERS : undefined,
-    isFolded(fold),
-  );
+  const state = useStats(ctx, {
+    filters: allCustomers ? NO_FILTERS : undefined,
+    skip: isFolded(fold),
+  });
   return (
     <WidgetCard
       ctx={ctx}
@@ -386,7 +385,9 @@ function FlowChart({
     },
   ];
   return (
-    <ChartFrame
+    <SmallTrend
+      series={series}
+      legend
       table={{
         caption: t("flowTitle"),
         columns: [
@@ -400,41 +401,14 @@ function FlowChart({
         })),
       }}
     >
-      <SmallTrend preview={<SeriesSparkline series={series} />}>
-        <LineChart
-          label={t("flowLabel", {
-            received: n(stats.totals, "jobsIn"),
-            shipped: n(stats.totals, "jobsShipped"),
-          })}
-          labels={points.map((point) => label(point.date))}
-          series={series}
-        />
-      </SmallTrend>
-      <LineLegend series={series} />
-    </ChartFrame>
-  );
-}
-
-/**
- * A trend's one or two lines as a small line in the series colours, scaled
- * to their largest value: the phone's first look, inside `SmallTrend`'s
- * toggle (which names it), so it has no name of its own.
- */
-export function SeriesSparkline({
-  series,
-}: {
-  readonly series: readonly { readonly values: readonly number[] }[];
-}) {
-  const [first, second] = series.map((line) =>
-    line.values.map((value, x) => ({ x, pct: value })),
-  );
-  return (
-    <Sparkline
-      label=""
-      points={first ?? []}
-      second={second}
-      max={Math.max(1, ...series.flatMap((line) => line.values))}
-      xMax={Math.max(0, (first?.length ?? 1) - 1)}
-    />
+      <LineChart
+        label={t("flowLabel", {
+          received: n(stats.totals, "jobsIn"),
+          shipped: n(stats.totals, "jobsShipped"),
+        })}
+        labels={points.map((point) => label(point.date))}
+        series={series}
+      />
+    </SmallTrend>
   );
 }

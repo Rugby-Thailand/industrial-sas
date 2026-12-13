@@ -14,6 +14,7 @@ import {
   type DashboardContext,
   type Ready,
 } from "../dashboardApi";
+import { queryFilters } from "../dashboardState";
 import { formatDay } from "../period";
 import { BarList, ChartFrame } from "./charts";
 import { CARD_ROWS, RowLink, SeeAll, TopRows } from "./ListSheet";
@@ -25,10 +26,10 @@ import {
   useNumbers,
   type WidgetProps,
 } from "./parts";
+import { OtherCustomersNote } from "./stock";
 
-const rowGrid =
-  "grid min-h-10 grid-cols-[1fr_auto] items-center gap-x-3 py-1.5";
-const listClass = `${rowGrid} border-t border-border first:border-t-0`;
+const rowGrid = "grid grid-cols-[1fr_auto] items-center gap-x-3 py-1.5";
+const listClass = `${rowGrid} min-h-10 border-t border-border first:border-t-0`;
 
 type LateJob = Ready<"late">["items"][number];
 
@@ -85,12 +86,13 @@ function LateRows({
                   ctx.warehouseId,
                   job.factoryOrder,
                 )}
-                className={`${rowGrid} rounded outline-none focus-visible:ring-2 focus-visible:ring-ring`}
+                // A tap target: at least the touch height.
+                className={`${rowGrid} min-h-touch rounded outline-none focus-visible:ring-2 focus-visible:ring-ring`}
               >
                 {body}
               </RowLink>
             ) : (
-              <div className={rowGrid}>{body}</div>
+              <div className={`${rowGrid} min-h-10`}>{body}</div>
             )}
           </li>
         );
@@ -102,16 +104,24 @@ function LateRows({
 /**
  * The most late jobs, then "See all": the list is read a page at a time on
  * the server, so the sheet pages it the same way (from page 1 each time it
- * opens). Its total is the one the Late cards count.
+ * opens, and again when the day or the filters change). Its total is the
+ * one the Late cards count. An open sheet stays while the list changes.
  */
 export function LateList({ ctx, size, definition }: WidgetProps) {
   const t = useTranslations("InventoryDashboard.lateList");
   const count = useCountText();
+  const [open, setOpen] = useState(false);
   const state = useLatePage(ctx, null);
   const alerts = useAlerts(ctx);
   const total = alerts.status === "ready" ? alerts.value.late : null;
   const exact =
     total && total.count !== null && !total.capped ? total.count : null;
+  const page = state.status === "ready" ? state.value : null;
+  const more =
+    page !== null &&
+    (exact !== null
+      ? exact > Math.min(page.items.length, CARD_ROWS)
+      : !page.isDone || page.items.length > CARD_ROWS);
   return (
     <WidgetCard
       ctx={ctx}
@@ -120,36 +130,33 @@ export function LateList({ ctx, size, definition }: WidgetProps) {
       count={total && total.count ? count.jobs(total) : undefined}
     >
       <WhenReady state={state}>
-        {(page) => {
-          const shown = page.items.slice(0, CARD_ROWS);
-          const more =
-            exact !== null
-              ? exact > shown.length
-              : !page.isDone || page.items.length > CARD_ROWS;
-          return (
-            <>
-              {shown.length ? (
-                <LateRows ctx={ctx} jobs={shown} />
-              ) : (
-                <p className="text-sm text-muted">
-                  {more ? t("laterPages") : t("nothingLate")}
-                </p>
-              )}
-              {more ? (
-                <SeeAll
-                  figure={
-                    total === null || total.count === null
-                      ? null
-                      : count.figure(total)
-                  }
-                >
-                  <LatePages ctx={ctx} />
-                </SeeAll>
-              ) : null}
-            </>
+        {(first) => {
+          const shown = first.items.slice(0, CARD_ROWS);
+          return shown.length ? (
+            <LateRows ctx={ctx} jobs={shown} />
+          ) : (
+            <p className="text-sm text-muted">
+              {more ? t("laterPages") : t("nothingLate")}
+            </p>
           );
         }}
       </WhenReady>
+      {more || open ? (
+        <SeeAll
+          figure={
+            total === null || total.count === null ? null : count.figure(total)
+          }
+          open={open}
+          onOpenChange={setOpen}
+        >
+          <LatePages
+            // A new day or new filters start the list again: an old cursor
+            // would read the old list.
+            key={`${ctx.today}:${JSON.stringify(queryFilters(ctx.filters))}`}
+            ctx={ctx}
+          />
+        </SeeAll>
+      ) : null}
     </WidgetCard>
   );
 }
@@ -282,8 +289,12 @@ export function LateByCustomer({ ctx, size, definition }: WidgetProps) {
           if (!rows.length)
             return <p className="text-sm text-muted">{t("nothingLate")}</p>;
           return (
-            <TopRows rows={rows} capped={stock.others.customers > 0}>
-              {(some) => (
+            <TopRows
+              rows={rows}
+              capped={stock.others.customers > 0}
+              note={<OtherCustomersNote others={stock.others} />}
+            >
+              {(some, all) => (
                 <ChartFrame
                   table={{
                     caption: t("title"),
@@ -300,7 +311,7 @@ export function LateByCustomer({ ctx, size, definition }: WidgetProps) {
                 >
                   <BarList
                     label={t("title")}
-                    max={rows[0]!.late}
+                    max={Math.max(...all.map((row) => row.late))}
                     bars={some.map((row) => ({
                       id: row.id,
                       label: row.name,
@@ -346,7 +357,11 @@ export function LongerThanUsual({ ctx, size, definition }: WidgetProps) {
           if (!rows.length)
             return <p className="text-sm text-muted">{t("none")}</p>;
           return (
-            <TopRows rows={rows} capped={stock.others.customers > 0}>
+            <TopRows
+              rows={rows}
+              capped={stock.others.customers > 0}
+              note={<OtherCustomersNote others={stock.others} />}
+            >
               {(some) => (
                 <ul>
                   {some.map((customer) => (

@@ -146,7 +146,7 @@ function FilterForm({
   );
   const searchId = useId();
   const choices = useCustomerOptions(ctx.warehouseId, search);
-  const result = useAging(ctx, draft);
+  const result = useAging(ctx, { filters: draft });
   const listed: Option[] =
     choices.ready?.customers.map((row) => ({ id: row.id, label: row.name })) ??
     [];
