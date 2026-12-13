@@ -16,9 +16,7 @@ import {
 } from "./parts";
 import {
   Delta,
-  IN_COLOR,
   MAX_DAILY_POINTS,
-  SHIPPED_COLOR,
   StatsCard,
   countedFrom,
   n,
@@ -95,12 +93,10 @@ function PalletChart({
     {
       name: t("palletsIn"),
       values: points.map((point) => point.palletsIn),
-      color: IN_COLOR,
     },
     {
       name: t("palletsOut"),
       values: points.map((point) => point.palletsOut),
-      color: SHIPPED_COLOR,
     },
   ];
   return (
@@ -187,7 +183,6 @@ function ShareChart({
     {
       name: t("oldShareSeries"),
       values: nights.map((night) => night.pct),
-      color: IN_COLOR,
       // The last night's own share, apart from the period's average above.
       end: latest,
     },

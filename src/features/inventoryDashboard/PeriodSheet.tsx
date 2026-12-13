@@ -102,7 +102,7 @@ function MonthGrid({
               onClick={() => onPick(period)}
               className={
                 selected
-                  ? "grid min-h-12 justify-items-center gap-0.5 rounded-lg border border-accent bg-accent px-1 py-2 text-accent-contrast"
+                  ? "grid min-h-12 justify-items-center gap-0.5 rounded-lg border border-link bg-selected px-1 py-2 text-link"
                   : "grid min-h-12 justify-items-center gap-0.5 rounded-lg border border-border bg-surface px-1 py-2 text-text hover:bg-raised disabled:opacity-40"
               }
             >
@@ -110,7 +110,13 @@ function MonthGrid({
                 {monthName.format(Date.UTC(year, month - 1, 1))}
               </b>
               {mode === "cycle" && bounds ? (
-                <small className="text-[11px] opacity-80">
+                // Full strength on the selected month: link ink on the light
+                // selected fill needs it to stay above 4.5:1.
+                <small
+                  className={
+                    selected ? "text-[11px]" : "text-[11px] opacity-80"
+                  }
+                >
                   {formatDateRange(bounds.from, bounds.to, locale, today)}
                 </small>
               ) : null}

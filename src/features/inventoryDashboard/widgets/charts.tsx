@@ -25,9 +25,10 @@ import { cn } from "@/lib/utils";
 import { OptionButton } from "../FilterSheet";
 
 /**
- * Charts follow the dataviz rules: one hue for magnitude (severity steps get
- * darker, never a new colour), thin bars with a rounded data end, hover and
- * focus tooltips that only repeat what the table view also shows.
+ * Charts follow the dataviz rules (docs/design/colors.md): one data blue for
+ * any single series, teal for a second, the ramp only for ordered buckets,
+ * thin bars with a rounded data end, and hover and focus tooltips that only
+ * repeat what the table view also shows.
  */
 
 export interface TableView {
@@ -171,13 +172,26 @@ export interface Bar {
   readonly valueLabel: string;
   /** Hover and focus detail; the table view carries it too. */
   readonly detail: string;
-  /** 0 (lightest) to 3 (darkest): severity steps of the one hue. */
-  readonly step?: 0 | 1 | 2 | 3 | undefined;
+  /**
+   * The bar's fill: `bg-data-1` (the default) for a ranked list, where the
+   * length shows the amount. Ordered buckets take a `RAMP` step and space
+   * takes `ZONE_BAR_FILL`; never shade a bar by its own value.
+   */
+  readonly fill?: string | undefined;
   /** Status marker beside the label, never colour alone. */
   readonly marker?: ReactNode;
 }
 
-const STEPS = ["bg-heat-1", "bg-heat-2", "bg-heat-3", "bg-heat-4"] as const;
+/**
+ * The ramp, light to dark, for ordered buckets only (age bands, days late).
+ * Each step names its label ink.
+ */
+export const RAMP = [
+  "bg-ramp-1 text-ramp-1-contrast",
+  "bg-ramp-2 text-ramp-2-contrast",
+  "bg-ramp-3 text-ramp-3-contrast",
+  "bg-ramp-4 text-ramp-4-contrast",
+] as const;
 
 /**
  * Horizontal bars from one baseline, scaled to the largest value (or `max`,
@@ -221,7 +235,7 @@ export function BarList({
               aria-hidden
               className={cn(
                 "block h-3 rounded-r-[4px] transition-opacity group-hover:opacity-80",
-                STEPS[bar.step ?? 1],
+                bar.fill ?? "bg-data-1",
               )}
               style={{
                 width: bar.value > 0 ? `${(bar.value / max) * 100}%` : 0,
@@ -251,21 +265,14 @@ export interface Segment {
   readonly label: string;
   readonly value: number;
   readonly valueLabel: string;
-  /** 0 (lightest) to 3 (darkest) on the heat ramp. */
+  /** 0 (lightest) to 3 (darkest) on the `RAMP`. */
   readonly step: 0 | 1 | 2 | 3;
   /** Status marker in the key, never colour alone. */
   readonly marker?: ReactNode;
 }
 
-const SEGMENT_STEPS = [
-  "bg-heat-1 text-heat-1-contrast",
-  "bg-heat-2 text-heat-2-contrast",
-  "bg-heat-3 text-heat-3-contrast",
-  "bg-heat-4 text-heat-4-contrast",
-] as const;
-
 /**
- * One bar split into parts on the heat ramp. A part wide enough prints its
+ * One bar split into ordered parts on the `RAMP`. A part wide enough prints its
  * count; the key under it gives the rest. `label` reads every part.
  */
 export function SegmentBar({
@@ -287,7 +294,7 @@ export function SegmentBar({
               key={part.id}
               className={cn(
                 "grid min-w-1 place-items-center overflow-hidden rounded text-xs font-bold tabular-nums",
-                SEGMENT_STEPS[part.step],
+                RAMP[part.step],
               )}
               style={{ flex: `${part.value} 1 0` }}
             >
@@ -305,7 +312,7 @@ export function SegmentBar({
             <span
               className={cn(
                 "size-3 rounded-[3px] border border-border-strong",
-                SEGMENT_STEPS[part.step],
+                RAMP[part.step],
               )}
             />
             {printed(part) ? part.label : `${part.label} · ${part.valueLabel}`}
@@ -319,11 +326,19 @@ export function SegmentBar({
 export interface LineSeries {
   readonly name: string;
   readonly values: readonly number[];
-  /** A CSS colour for the line and its key; text keeps the text colour. */
-  readonly color: string;
   /** The label beside the last point; the name when left out. */
   readonly end?: string;
 }
+
+/**
+ * One or two lines take their colour by position: the first `data-1`, the
+ * second `data-2`. Text keeps the text colour; the key's stroke says which.
+ */
+const SERIES = [
+  { line: "stroke-data-1", dot: "fill-data-1", key: "bg-data-1" },
+  { line: "stroke-data-2", dot: "fill-data-2", key: "bg-data-2" },
+] as const;
+const seriesColour = (index: number) => SERIES[index === 0 ? 0 : 1];
 
 const W = 330;
 const H = 150;
@@ -434,7 +449,7 @@ export function LineChart({
                   .map((value, at) => `${x(at)},${y(value)}`)
                   .join(" ")}
                 fill="none"
-                stroke={line.color}
+                className={seriesColour(index).line}
                 strokeWidth={2}
                 strokeLinejoin="round"
                 strokeLinecap="round"
@@ -445,8 +460,7 @@ export function LineChart({
                     cx={x(last)}
                     cy={y(line.values[last]!)}
                     r={4}
-                    fill={line.color}
-                    className="stroke-surface"
+                    className={cn(seriesColour(index).dot, "stroke-surface")}
                     strokeWidth={2}
                   />
                   <text
@@ -485,12 +499,14 @@ export function LineChart({
         {active !== null ? (
           <>
             <div className="text-muted">{labels[active]}</div>
-            {series.map((line) => (
+            {series.map((line, index) => (
               <div key={line.name} className="flex items-center gap-1.5">
                 <span
                   aria-hidden
-                  className="inline-block h-0.5 w-3 rounded"
-                  style={{ background: line.color }}
+                  className={cn(
+                    "inline-block h-0.5 w-3 rounded",
+                    seriesColour(index).key,
+                  )}
                 />
                 <b className="tabular-nums">
                   {format(line.values[active] ?? 0)}
@@ -513,12 +529,14 @@ export function LineLegend({
 }) {
   return (
     <ul className="flex flex-wrap gap-3 text-xs text-muted">
-      {series.map((line) => (
+      {series.map((line, index) => (
         <li key={line.name} className="flex items-center gap-1.5">
           <span
             aria-hidden
-            className="inline-block h-0.5 w-3.5 rounded"
-            style={{ background: line.color }}
+            className={cn(
+              "inline-block h-0.5 w-3.5 rounded",
+              seriesColour(index).key,
+            )}
           />
           {line.name}
         </li>

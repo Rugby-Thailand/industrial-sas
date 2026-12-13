@@ -815,7 +815,7 @@ describe("Stats", () => {
     ).toBeVisible();
     fireEvent.click(within(flow).getByRole("button", { name: "Table" }));
     expect(within(flow).getAllByRole("row")).toHaveLength(9);
-    // Job age: one bar on the heat ramp, old stock darkest; the total by
+    // Job age: one bar on the ramp, old stock darkest; the total by
     // the title and every band in the table.
     const age = region("Jobs by time since scan");
     expect(within(age).getByText("10 jobs")).toBeVisible();
@@ -823,8 +823,8 @@ describe("Stats", () => {
       name: "0–7 days: 2 jobs, 8–30 days: 3 jobs, 31–90 days: 4 jobs, Over 90 days (old stock): 1 job",
     });
     expect(
-      [...bar.children].map((part) => part.className.match(/bg-heat-\d/)?.[0]),
-    ).toEqual(["bg-heat-1", "bg-heat-2", "bg-heat-3", "bg-heat-4"]);
+      [...bar.children].map((part) => part.className.match(/bg-ramp-\d/)?.[0]),
+    ).toEqual(["bg-ramp-1", "bg-ramp-2", "bg-ramp-3", "bg-ramp-4"]);
     fireEvent.click(within(age).getByRole("button", { name: "Table" }));
     expect(within(age).getAllByRole("row")).toHaveLength(8);
     expect(within(age).getByText("Over 365 days (old stock)")).toBeVisible();

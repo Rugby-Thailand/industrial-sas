@@ -63,3 +63,16 @@ export const STEP_SWATCH = [
   "bg-occupancy-3 text-occupancy-3-contrast",
   "bg-occupancy-4 text-occupancy-4-contrast",
 ] as const;
+
+/**
+ * A zone bar's fill on the same scale (fullest zones): the map's pale greys
+ * would vanish as bars, so a zone below nearly full takes `data-neutral`;
+ * nearly full and full take the map's amber and red, beside its icons.
+ */
+export const ZONE_BAR_FILL = [
+  "bg-data-neutral",
+  "bg-data-neutral",
+  "bg-data-neutral",
+  "bg-occupancy-3",
+  "bg-occupancy-4",
+] as const;

@@ -239,7 +239,7 @@ export function FilterBar({
               aria-label={t("remove", { filter: item.label })}
               className={cn(
                 chip,
-                "max-w-[80%] border border-accent bg-accent-surface px-3 font-semibold text-link",
+                "max-w-[80%] border border-link bg-selected px-3 font-semibold text-link",
               )}
             >
               <span className="truncate">{item.label}</span>

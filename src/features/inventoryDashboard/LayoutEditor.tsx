@@ -327,7 +327,10 @@ function EditRow({
         <IconButton
           label={t("fullWidth", { widget: title })}
           variant="ghost"
-          className={cn(toolbarIcon, "aria-pressed:bg-accent-surface!")}
+          className={cn(
+            toolbarIcon,
+            "aria-pressed:border-link aria-pressed:bg-selected! aria-pressed:text-link",
+          )}
           // One width only: shown, pressed or not, but fixed.
           aria-pressed={widget.size === "full"}
           disabled={disabled || sizes.length < 2}

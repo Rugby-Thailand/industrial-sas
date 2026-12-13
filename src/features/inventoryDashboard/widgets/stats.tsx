@@ -25,9 +25,6 @@ import { SmallTrend } from "./sparkline";
 export type Stats = Ready<"stats">;
 type Counts = Stats["totals"];
 
-/** The series tokens (globals.css): blue and orange, direct labels and a table view. */
-export const IN_COLOR = "var(--token-series-1)";
-export const SHIPPED_COLOR = "var(--token-series-2)";
 /** Longer periods plot one point per week. */
 export const MAX_DAILY_POINTS = 62;
 
@@ -382,12 +379,10 @@ function FlowChart({
     {
       name: t("jobsIn"),
       values: points.map((point) => point.jobsIn),
-      color: IN_COLOR,
     },
     {
       name: t("jobsShipped"),
       values: points.map((point) => point.jobsShipped),
-      color: SHIPPED_COLOR,
     },
   ];
   return (

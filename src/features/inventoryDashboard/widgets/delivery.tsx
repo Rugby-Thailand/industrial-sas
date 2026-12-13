@@ -5,6 +5,7 @@ import { useState } from "react";
 import { CursorPagination } from "@/components/system/CursorPagination";
 import { useCan } from "@/hooks/useCan";
 import { jobScanRecordSearchPath } from "@/lib/navigation";
+import { StatusIcon } from "@/components/ui/StatusIcon";
 import { inclusiveDayCount } from "../../../../convex/model/hr/calendar";
 import {
   useAlerts,
@@ -20,7 +21,6 @@ import { BarList, ChartFrame } from "./charts";
 import { CARD_ROWS, RowLink, SeeAll, TopRows } from "./ListSheet";
 import {
   Code,
-  StatusIcon,
   WhenReady,
   WidgetCard,
   joinDots,

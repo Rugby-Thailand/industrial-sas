@@ -1,9 +1,9 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { StatusIcon } from "@/components/ui/StatusIcon";
 import { useQuality, type Ready } from "../dashboardApi";
 import {
-  StatusIcon,
   WhenReady,
   WidgetCard,
   useFold,
@@ -159,7 +159,7 @@ function QualityItem({ row }: { readonly row: QualityRow }) {
       {row.pct === null ? (
         <span />
       ) : (
-        <StatusIcon tone={warn ? "warning" : "ok"} plain />
+        <StatusIcon tone={warn ? "warning" : "success"} plain />
       )}
       <span className="min-w-0 text-[13px] text-text">
         {row.label}
@@ -177,10 +177,10 @@ function QualityItem({ row }: { readonly row: QualityRow }) {
         // The share is printed beside it; the meter only shows it at a glance.
         <span
           aria-hidden
-          className="col-span-2 col-start-2 mt-1 block h-1.5 rounded-[3px] bg-heat-track"
+          className="col-span-2 col-start-2 mt-1 block h-1.5 rounded-[3px] bg-ramp-track"
         >
           <span
-            className="block h-1.5 rounded-[3px] bg-heat-2"
+            className="block h-1.5 rounded-[3px] bg-data-1"
             style={{
               width: `${row.pct}%`,
               minWidth: row.pct > 0 ? 3 : 0,

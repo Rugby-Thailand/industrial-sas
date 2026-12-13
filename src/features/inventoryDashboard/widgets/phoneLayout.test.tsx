@@ -550,8 +550,8 @@ describe("trend cards on a phone", () => {
     phone();
     render("flow");
     const show = screen.getByRole("button", { name: /^Show chart/ });
-    expect(show.querySelector("polyline.stroke-series-1")).not.toBeNull();
-    expect(show.querySelector("polyline.stroke-series-2")).not.toBeNull();
+    expect(show.querySelector("polyline.stroke-data-1")).not.toBeNull();
+    expect(show.querySelector("polyline.stroke-data-2")).not.toBeNull();
     // Decoration: the toggle names what it opens.
     const line = show.querySelector("svg")!;
     expect(line).toHaveAttribute("aria-hidden", "true");

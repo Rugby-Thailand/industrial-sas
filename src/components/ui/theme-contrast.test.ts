@@ -45,6 +45,13 @@ describe("nested dark theme", () => {
   });
 });
 
+describe("retired token names", () => {
+  // C2 moved heat-* to ramp-* and series-1/2 to data-1/2 (docs/design/colors.md).
+  it("keeps heat-* and series-* out of the palette", () => {
+    expect(css.match(/--(?:token|color)-(?:heat|series)-[\w-]+/g)).toBeNull();
+  });
+});
+
 type LinearRGB = readonly [number, number, number];
 const linear = (value: number) =>
   value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
@@ -186,7 +193,7 @@ for (const [mode, palette] of Object.entries(themes)) {
       }
     });
 
-    it("keeps chart ramps, their labels and line series visible", () => {
+    it("keeps chart ramps and their labels visible", () => {
       for (const step of [1, 2, 3, 4]) {
         verify(`--token-ramp-${step}-contrast`, `--token-ramp-${step}`, 4.5);
       }
@@ -194,12 +201,10 @@ for (const [mode, palette] of Object.entries(themes)) {
       for (const step of [2, 3, 4]) {
         verify(`--token-ramp-${step}`, "--token-surface", 3);
       }
-      // A meter's fill against its empty track.
-      verify("--token-ramp-2", "--token-ramp-track", 3);
-      for (const series of [1, 2]) {
-        verify(`--token-series-${series}`, "--token-surface", 3);
-        verify(`--token-series-${series}`, "--token-overlay", 3);
-      }
+    });
+
+    it("keeps a meter's fill visible on its track", () => {
+      verify("--token-data-1", "--token-ramp-track", 3);
     });
 
     it("keeps category swatches visible, or beside their label", () => {
@@ -255,16 +260,11 @@ for (const [mode, palette] of Object.entries(themes)) {
       verify("--plan-accent-contrast", "--plan-accent-hover", 4.5);
     });
 
-    it("keeps the former heat names and shadcn chart slots on the system tokens", () => {
+    it("keeps the shadcn chart slots on the system tokens", () => {
       const same = (alias: string, token: string) =>
         expect(color(alias, palette), `${alias} follows ${token}`).toEqual(
           color(token, palette),
         );
-      for (const step of ["1", "2", "3", "4"]) {
-        same(`--token-heat-${step}`, `--token-ramp-${step}`);
-        same(`--token-heat-${step}-contrast`, `--token-ramp-${step}-contrast`);
-      }
-      same("--token-heat-track", "--token-ramp-track");
       same("--chart-1", "--token-data-1");
       same("--chart-2", "--token-data-2");
       same("--chart-3", "--token-data-neutral");

@@ -147,7 +147,7 @@ export function SavedViews({
                     className={cn(
                       "inline-flex min-h-touch max-w-full items-center gap-1.5 rounded-full border px-3 py-1 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
                       view === matched
-                        ? "border-accent bg-accent text-accent-contrast"
+                        ? "border-link bg-selected text-link"
                         : "border-border bg-surface text-text hover:bg-raised",
                     )}
                   >

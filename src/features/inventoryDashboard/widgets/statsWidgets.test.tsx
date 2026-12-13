@@ -472,8 +472,8 @@ describe("data quality", () => {
     expect(within(row("located")).getByText("needs attention")).toHaveClass(
       "sr-only",
     );
-    // The meter: heat-2 on its track.
-    expect(row("ai").querySelector(".bg-heat-track > .bg-heat-2")).toHaveStyle({
+    // The meter: data-1 on its track.
+    expect(row("ai").querySelector(".bg-ramp-track > .bg-data-1")).toHaveStyle({
       width: "95%",
     });
     expect(

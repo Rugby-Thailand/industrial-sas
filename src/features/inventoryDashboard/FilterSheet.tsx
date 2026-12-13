@@ -64,8 +64,10 @@ export function OptionButton({
         label === undefined
           ? "min-h-9 px-3 py-1.5"
           : "relative grid size-8 place-items-center rounded-lg after:absolute after:-inset-2 [&_svg]:size-4",
+        // The light selected look (docs/design/colors.md): solid accent is
+        // for a screen's one primary action only.
         pressed
-          ? "border-accent bg-accent text-accent-contrast"
+          ? "border-link bg-selected text-link"
           : "border-border bg-surface text-text hover:bg-raised",
       )}
     >
