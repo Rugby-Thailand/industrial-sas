@@ -2,12 +2,18 @@ import { defineTable } from "convex/server";
 import { v } from "convex/values";
 
 import { byOrg, tenantFields } from "../lib/tenantTable";
-import { tools, type Tool } from "../model/chat/intent";
+import { INTENT_ACTIONS, tools, type Tool } from "../model/chat/intent";
 const tool = v.union(
   ...(Object.keys(tools) as Tool[]).map((key) => v.literal(key)),
 );
 export const askIntent = v.union(
-  v.object({ tool, argument: v.string() }),
+  v.object({
+    tool,
+    argument: v.string(),
+    action: v.optional(
+      v.union(...INTENT_ACTIONS.map((action) => v.literal(action))),
+    ),
+  }),
   v.object({
     tool: v.literal("clarify"),
     choices: v.array(tool),
@@ -179,7 +185,7 @@ export const staffLineTables = {
       selection: v.optional(v.string()),
       /** Act work only: the postback data until prepared. */
       act: v.optional(v.string()),
-      /** Act work only: the reply built when the action ran, until terminal. */
+      /** Act work and typed actions: the reply built when the action ran, until terminal. */
       reply: v.optional(v.string()),
       replyExpiresAt: v.number(),
       bindingId: v.optional(v.id("staffLineBindings")),

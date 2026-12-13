@@ -49,48 +49,56 @@ export async function people(input: Input): Promise<Card[]> {
       }));
     }
     case "waiting.leave": {
+      // A typed name narrows the team review to that person (4.11).
+      const named = (name: string) =>
+        !input.argument ||
+        name.toLowerCase().includes(input.argument.toLowerCase());
       const data = unwrap(await runAsMember(ctx, hrReads.queue, {}, member));
       if (!data.ok) return unavailable();
-      const leave: Card[] = data.items.map(
-        (r: {
-          _id: string;
-          employeeName: string;
-          from: string;
-          to: string;
-          status: string;
-        }) => ({
-          title: r.employeeName,
-          lines: [r.from + " – " + r.to, status(input, r.status)],
-          path: "/hr/leave/review/" + r._id,
-          ...(r.status === "PENDING"
-            ? actionButtons(input, r._id, ["leave.approve", "leave.return"])
-            : {}),
-        }),
-      );
+      const leave: Card[] = data.items
+        .filter((r: { employeeName: string }) => named(r.employeeName))
+        .map(
+          (r: {
+            _id: string;
+            employeeName: string;
+            from: string;
+            to: string;
+            status: string;
+          }) => ({
+            title: r.employeeName,
+            lines: [r.from + " – " + r.to, status(input, r.status)],
+            path: "/hr/leave/review/" + r._id,
+            ...(r.status === "PENDING"
+              ? actionButtons(input, r._id, ["leave.approve", "leave.return"])
+              : {}),
+          }),
+        );
       // Time corrections wait in the same team review (4.8).
       const alerts = unwrap(
         await runAsMember(ctx, hrReads.correctionAlertsPage, {}, member),
       );
       const corrections: Card[] = alerts.ok
-        ? alerts.page.map(
-            (r: {
-              employeeId: string;
-              employeeName: string;
-              businessDate: string;
-            }) => ({
-              title: r.employeeName,
-              lines: [r.businessDate, t("Time correction", "แก้ไขเวลา")],
-              path:
-                "/hr/review?employee=" +
-                r.employeeId +
-                "&date=" +
-                r.businessDate,
-              ...actionButtons(input, r.employeeId + "~" + r.businessDate, [
-                "correction.certify",
-                "correction.return",
-              ]),
-            }),
-          )
+        ? alerts.page
+            .filter((r: { employeeName: string }) => named(r.employeeName))
+            .map(
+              (r: {
+                employeeId: string;
+                employeeName: string;
+                businessDate: string;
+              }) => ({
+                title: r.employeeName,
+                lines: [r.businessDate, t("Time correction", "แก้ไขเวลา")],
+                path:
+                  "/hr/review?employee=" +
+                  r.employeeId +
+                  "&date=" +
+                  r.businessDate,
+                ...actionButtons(input, r.employeeId + "~" + r.businessDate, [
+                  "correction.certify",
+                  "correction.return",
+                ]),
+              }),
+            )
         : [];
       return [...leave, ...corrections];
     }

@@ -9,7 +9,8 @@ import {
 } from "../../model/chat/intent";
 import { timezoneOffsetMinutes } from "../../model/hr/calendar";
 import { businessDate } from "../../model/finishedGoods/dailyHistory";
-import type { askAccess, doAccess } from "../../authorization";
+import type { askAccess } from "../../authorization";
+import type { ChatTopic } from "../../model/chat/topics";
 import { handoff } from "./handoff";
 import { people } from "./people";
 import { inventory } from "./inventory";
@@ -28,7 +29,7 @@ export async function answer(
     intent: Intent;
     access: Awaited<ReturnType<typeof askAccess>>;
     /** The Ask-and-do level; without it, answers carry no action buttons. */
-    canDo?: Awaited<ReturnType<typeof doAccess>>;
+    canDo?: (topic: ChatTopic) => { readonly allowed: boolean };
   },
 ): Promise<Reply> {
   const { language, origin, timezone, intent, access } = scope;

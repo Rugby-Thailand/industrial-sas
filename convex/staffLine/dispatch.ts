@@ -10,7 +10,8 @@ import {
   tenantWriter,
   type Tdb,
 } from "../lib/staffLineBindings";
-import { act, answer } from "../chat";
+import { act, answer, typedAct } from "../chat";
+import { intentAction, type Intent } from "../model/chat/intent";
 import { askIntent } from "./schema";
 import {
   askAccess,
@@ -345,7 +346,10 @@ export const prepareWork = internalMutation({
     ...leaseArgs,
     linkHandle: v.optional(v.string()),
     intent: v.optional(askIntent),
-    /** Act work whose action threw: its writes rolled back; answer Try again. */
+    /**
+     * Act work or a typed action that threw: its writes rolled back. Act
+     * answers Try again; a typed action lists its records instead.
+     */
     failed: v.optional(v.boolean()),
   },
   returns: v.object({ ok: v.boolean() }),
@@ -375,10 +379,20 @@ export const prepareWork = internalMutation({
         await issueAttempt(tdb, work, args.linkHandle, Date.now())
       ).attemptId;
     }
+    // A typed approve, return or reject runs once here, like a tap (4.11).
+    const reply =
+      work.kind === "ask" && !args.failed && intentAction(args.intent)
+        ? await typedReply(ctx, tdb, work, args.intent!)
+        : undefined;
     await tdb.patch("staffLineWork", work._id, {
       prepared: true,
       ...(work.kind === "ask"
-        ? { intent: args.intent, question: undefined, selection: undefined }
+        ? {
+            intent: args.intent,
+            reply,
+            question: undefined,
+            selection: undefined,
+          }
         : {}),
       linkAttemptId,
     });
@@ -447,6 +461,42 @@ async function actReply(ctx: MutationCtx, tdb: Tdb, work: Work) {
   return replyBody(result.messages, language, result.agent);
 }
 
+/** A typed action naming one record: the tap's reply, or none to list them. */
+async function typedReply(
+  ctx: MutationCtx,
+  tdb: Tdb,
+  work: Work,
+  intent: Intent,
+) {
+  const binding =
+    work.bindingId &&
+    (await tdb.get<Binding>("staffLineBindings", work.bindingId));
+  const user = binding ? await ctx.db.get("users", binding.userId) : null;
+  const org = await ctx.db.get("organizations", work.orgId);
+  const origin = appOrigin();
+  if (!binding || !user || !org || !origin) return undefined;
+  const language = languageOf(user, work);
+  const result = await typedAct({
+    ctx,
+    tdb,
+    binding,
+    origin,
+    language,
+    actor: user.displayName,
+    member: {
+      clerkOrgId: org.clerkOrganizationId,
+      clerkUserId: user.clerkUserId,
+    },
+    intent,
+    timezone: org.settings.timezone,
+    askAccess: await askAccess(tdb, binding.membershipId),
+    access: await doAccess(tdb, binding.membershipId),
+  });
+  return result
+    ? replyBody(result.messages, language, result.agent, work.quoteHandle)
+    : undefined;
+}
+
 /** Ask rechecks read permissions and current data on every attempt. */
 async function messageBody(
   ctx: MutationCtx,
@@ -471,6 +521,7 @@ async function messageBody(
   const user = binding ? await ctx.db.get("users", binding.userId) : null;
   const language = languageOf(user, work);
   if (work.kind === "ask") {
+    if (work.reply) return work.reply;
     const origin = appOrigin();
     const org = await ctx.db.get("organizations", work.orgId);
     if (work.intent && binding && user && org && origin) {

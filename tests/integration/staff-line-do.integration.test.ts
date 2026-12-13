@@ -307,6 +307,36 @@ const lineAudits = (f: Fixture, action: string) =>
     ),
   );
 
+/** OpenRouter classifies every typed question as this intent. */
+function classifyAs(intent: Record<string, unknown>) {
+  vi.stubEnv("OPENROUTER_API_KEY", "mock");
+  vi.stubEnv("OPENROUTER_SEARCH_MODEL", "mock-model");
+  const line = fetch;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init: RequestInit) =>
+      url.startsWith("https://openrouter.ai/")
+        ? Response.json({
+            choices: [
+              {
+                message: {
+                  content: JSON.stringify({
+                    topic: "purchaseApprovals",
+                    tool: "waiting.approvals",
+                    choices: [],
+                    date: false,
+                    ...intent,
+                  }),
+                },
+              },
+            ],
+            usage: { prompt_tokens: 8, completion_tokens: 4, cost: 0.001 },
+          })
+        : line(url, init),
+    ),
+  );
+}
+
 describe("Staff LINE Do", () => {
   it("approves a purchase request from the approvals list, once, via LINE", async () => {
     const w = await world();
@@ -571,6 +601,7 @@ describe("Staff LINE Do", () => {
                       argument: "2026-11-27",
                       choices: [],
                       date: false,
+                      action: "none",
                     }),
                   },
                 },
@@ -583,5 +614,80 @@ describe("Staff LINE Do", () => {
     const body = await type(f, "Fix my time on 2026-11-27");
     expect(body).toContain("Ask to correct a time?");
     expect(body).toContain("/hr/time/2026-11-27");
+  });
+
+  it("answers a typed approve with the confirm card straight away", async () => {
+    const w = await world();
+    const { f } = w;
+    classifyAs({ argument: "PR-000042", action: "approve" });
+    const card = await type(f, "approve PR-000042");
+    expect(card).toContain("Confirm to save");
+    expect(card).toContain("Approve PR-000042?");
+    expect(card).not.toContain("do=pr.approve");
+    expect(await tokens(f)).toMatchObject([
+      { action: "pr.approve", recordId: w.requestId, version: 2 },
+    ]);
+    expect(await tap(f, confirmOf(card))).toContain("via LINE");
+    expect((await pr(w))!.status).toBe("APPROVED");
+    expect(
+      await f.t.run((ctx) =>
+        ctx.db.query("procurementRequestDecisions").collect(),
+      ),
+    ).toMatchObject([{ outcome: "APPROVED", channel: "LINE" }]);
+    expect(JSON.stringify(await f.work())).not.toMatch(/confirm=|approve PR/);
+  });
+
+  it("asks for the reason for a typed return, then confirms it", async () => {
+    const w = await world();
+    const { f } = w;
+    classifyAs({ argument: "PR-000042", action: "return" });
+    const prompt = await type(f, "return PR-000042");
+    expect(prompt).toContain("Type the reason for returning PR-000042");
+    expect(prompt).not.toContain("confirm=");
+    const card = await type(f, "Reason: Wrong quantity");
+    expect(card).toContain("Return PR-000042?");
+    expect(card).toContain("Reason: Wrong quantity");
+    expect(await tap(f, confirmOf(card))).toContain("Returned");
+    expect((await pr(w))!.status).toBe("RETURNED");
+  });
+
+  it("lists the records when a typed approve can't name one", async () => {
+    const w = await world();
+    const { f } = w;
+    // Team member has both a leave request and a time correction waiting.
+    classifyAs({ argument: "Team member", action: "approve" });
+    const both = await type(f, "approve Team member");
+    expect(both).not.toContain("Confirm to save");
+    expect(both).toContain(`do=leave.approve:${w.leaveId}`);
+    expect(both).toContain("do=correction.certify:");
+    expect(both).not.toContain("do=pr.approve");
+    classifyAs({ argument: "PR-999999", action: "approve" });
+    const unknown = await type(f, "approve PR-999999");
+    expect(unknown).toContain("No matching items");
+    expect(unknown).not.toContain("Confirm to save");
+    expect(await tokens(f)).toEqual([]);
+    expect((await pr(w))!.status).toBe("SUBMITTED");
+  });
+
+  it("refuses a typed approve without the chat action level", async () => {
+    const w = await world();
+    const { f } = w;
+    // Chat levels apply to custom roles: read approvals in chat, no actions.
+    await f.t.run(async (ctx) => {
+      const roleId = f.auth.rolesA.get("ORG_ADMIN")!;
+      await ctx.db.patch("roles", roleId, { seeded: false });
+      await ctx.db.insert("roleChatLevels", {
+        orgId: f.world.orgA,
+        roleId,
+        topic: "purchaseApprovals",
+        level: "ask",
+      });
+    });
+    classifyAs({ argument: "PR-000042", action: "approve" });
+    const body = await type(f, "approve PR-000042");
+    expect(body).toContain("No access");
+    expect(body).toContain("in chat.");
+    expect(await tokens(f)).toEqual([]);
+    expect((await pr(w))!.status).toBe("SUBMITTED");
   });
 });

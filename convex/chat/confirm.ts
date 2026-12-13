@@ -3,7 +3,7 @@ import { v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import { internal } from "../_generated/api";
 import { internalMutation, type MutationCtx } from "../_generated/server";
-import type { doAccess } from "../authorization";
+import type { askAccess, doAccess } from "../authorization";
 import { tenantWriter, type Tdb } from "../lib/staffLineBindings";
 import {
   CANCEL_PREFIX,
@@ -15,10 +15,16 @@ import {
   reasonOf,
   type ChatAction,
 } from "../model/chat/actions";
+import {
+  intentAction,
+  type Intent,
+  type IntentAction,
+} from "../model/chat/intent";
 import type { ChatLock, MessageInput } from "../model/chat/messages";
 import { refusalWords } from "../model/chat/refusals";
 import type { ChatTopic } from "../model/chat/topics";
 import { domainOf, load, perform, type Loaded } from "./tools/actions";
+import { answer } from "./tools/answer";
 import { Denied } from "./tools/shared";
 
 /**
@@ -331,4 +337,49 @@ export async function act(scope: ActScope): Promise<ActReply> {
     if (error instanceof Denied) return noAccess("webRight");
     throw error;
   }
+}
+
+/** The buttons a typed action may stand for. */
+const TYPED: Record<IntentAction, readonly ChatAction[]> = {
+  approve: ["pr.approve", "leave.approve", "correction.certify"],
+  return: ["pr.return", "leave.return", "correction.return"],
+  reject: ["pr.reject"],
+};
+
+/**
+ * A typed approve, return or reject (4.11). The read path answers the
+ * question; when exactly one record offers that button, the reply is the
+ * tap's: a confirm card, or the reason prompt. Otherwise null, and the
+ * answer lists the records with their buttons.
+ */
+export async function typedAct(
+  scope: Omit<ActScope, "data" | "question"> & {
+    readonly intent: Intent;
+    readonly timezone: string;
+    readonly askAccess: Awaited<ReturnType<typeof askAccess>>;
+  },
+): Promise<ActReply | null> {
+  const verb = intentAction(scope.intent);
+  if (!verb) return null;
+  const listed = await answer({
+    ctx: scope.ctx,
+    member: scope.member,
+    language: scope.language,
+    origin: scope.origin,
+    timezone: scope.timezone,
+    intent: scope.intent,
+    access: scope.askAccess,
+    // Every button the record allows; act() checks the chat level (4.4).
+    canDo: () => ({ allowed: true }),
+  });
+  const buttons = listed.messages.flatMap((message) =>
+    message.type === "answer" ? (message.actions ?? []) : [],
+  );
+  const matches = buttons.filter((button) => {
+    const parsed = parseAct(button.data);
+    return parsed?.kind === "do" && TYPED[verb].includes(parsed.action);
+  });
+  return matches.length === 1
+    ? act({ ...scope, data: matches[0]!.data })
+    : null;
 }

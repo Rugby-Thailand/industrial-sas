@@ -7,6 +7,7 @@ const stock = {
   argument: "FG-10234",
   choices: [],
   date: false,
+  action: "none",
 };
 const classify = (fields: Record<string, unknown>) =>
   readIntent(
@@ -50,5 +51,64 @@ describe("Staff LINE intent boundary", () => {
     expect(
       classify({ ...clarify, choices: ["myHr.leave"], date: true }).ok,
     ).toBe(false);
+  });
+  it("carries a typed action only when the question says it and names a record", () => {
+    const approvals = {
+      topic: "purchaseApprovals",
+      tool: "waiting.approvals",
+      choices: [],
+      date: false,
+    };
+    const typed = (fields: Record<string, unknown>, question: string) =>
+      readIntent(
+        {
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({ ...approvals, ...fields }),
+              },
+            },
+          ],
+        },
+        question,
+      );
+    expect(
+      typed({ argument: "PR-000042", action: "approve" }, "approve PR-000042"),
+    ).toEqual({
+      ok: true,
+      value: {
+        tool: "waiting.approvals",
+        argument: "PR-000042",
+        action: "approve",
+      },
+    });
+    expect(
+      typed({ argument: "PR-000042", action: "reject" }, "ไม่อนุมัติ PR-000042")
+        .ok,
+    ).toBe(true);
+    // Without a record the answer lists them instead.
+    expect(typed({ argument: "", action: "approve" }, "approve all")).toEqual({
+      ok: true,
+      value: { tool: "waiting.approvals", argument: "" },
+    });
+    for (const [fields, question] of [
+      [{ argument: "PR-000042", action: "approve" }, "show PR-000042"],
+      [{ argument: "PR-000042", action: "approve" }, "ไม่อนุมัติ PR-000042"],
+      [{ argument: "PR-000042", action: "delete" }, "delete PR-000042"],
+      [{ argument: "PR-000042" }, "approve PR-000042"],
+      [
+        {
+          topic: "stock",
+          tool: "stock.find",
+          argument: "FG-1",
+          action: "approve",
+        },
+        "approve FG-1",
+      ],
+    ] as const)
+      expect(typed(fields, question), question).toEqual({
+        ok: false,
+        error: "AI_UNREADABLE",
+      });
   });
 });
