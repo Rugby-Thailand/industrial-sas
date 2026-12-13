@@ -1,5 +1,6 @@
 import { isLineUserId, providerRequest as lineRequest } from "../customerLine";
 import {
+  ALT_TEXT,
   buildMessage,
   type MessageInput,
   type MessageLanguage,
@@ -40,14 +41,42 @@ export function replyBody(
   inputs: readonly MessageInput[],
   language: MessageLanguage,
   agent: Sender = "yongkit",
+  quoteToken?: string,
 ): string {
   const sender = senderOf(agent, language);
-  return JSON.stringify({
-    messages: inputs.map((input) => ({
-      ...buildMessage(input, language),
-      sender,
-    })),
-  });
+  const messages = inputs.map((input) => ({
+    ...buildMessage(input, language),
+    sender,
+  }));
+  if (inputs.length > 1 && inputs.every((input) => input.type === "answer")) {
+    return JSON.stringify({
+      messages: [
+        {
+          ...messages[0],
+          contents: {
+            type: "carousel",
+            contents: messages.slice(0, 10).map((m) => m.contents),
+          },
+        },
+      ],
+    });
+  }
+  const first = inputs[0];
+  // LINE supports quoteToken on text, not Flex. Keep the linked card alongside it.
+  if (quoteToken && first?.type === "answer") {
+    return JSON.stringify({
+      messages: [
+        {
+          type: "text",
+          text: ALT_TEXT[language],
+          quoteToken,
+          sender,
+        },
+        ...messages,
+      ],
+    });
+  }
+  return JSON.stringify({ messages });
 }
 
 const LOADING_STEPS = 5;

@@ -99,6 +99,13 @@ async function enqueue(
   const { event, ...rest } = fields;
   const workId = await tdb.insert("staffLineWork", {
     ...rest,
+    ...(rest.kind === "ask"
+      ? {
+          question: event.question,
+          quoteHandle: event.quoteToken,
+          selection: event.selection,
+        }
+      : {}),
     language: event.language ?? "th",
     eventId: event.eventId,
     connectionId: connection._id,
@@ -235,15 +242,12 @@ async function onRequest(scope: Scope, event: StaffLineEvent) {
   const lineUserId = event.lineUserId!;
   const binding = await senderBinding(tdb, lineUserId);
   if (binding) {
-    // Linked text and taps are answered from PR 6 on; only non-text gets a
-    // reply now: Text only, with the menu (3.11).
     if (
-      event.type === "message" &&
-      event.content === "other" &&
-      binding.reachable
+      binding.reachable &&
+      (event.content === "other" || event.question || event.selection)
     )
       await enqueue(scope, {
-        kind: "text_only",
+        kind: event.content === "other" ? "text_only" : "ask",
         event,
         lineUserId,
         replyHandle: event.replyHandle!,

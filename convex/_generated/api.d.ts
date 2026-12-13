@@ -22,7 +22,14 @@ import type * as authorization_index from "../authorization/index.js";
 import type * as authorization_roleChanges from "../authorization/roleChanges.js";
 import type * as authorization_roleRules from "../authorization/roleRules.js";
 import type * as authorization_roles from "../authorization/roles.js";
+import type * as chat_index from "../chat/index.js";
 import type * as chat_retention from "../chat/retention.js";
+import type * as chat_router from "../chat/router.js";
+import type * as chat_tools_answer from "../chat/tools/answer.js";
+import type * as chat_tools_inventory from "../chat/tools/inventory.js";
+import type * as chat_tools_people from "../chat/tools/people.js";
+import type * as chat_tools_purchases from "../chat/tools/purchases.js";
+import type * as chat_tools_shared from "../chat/tools/shared.js";
 import type * as crons from "../crons.js";
 import type * as customerLine_events from "../customerLine/events.js";
 import type * as customerLine_groups from "../customerLine/groups.js";
@@ -53,6 +60,7 @@ import type * as customers_writes from "../customers/writes.js";
 import type * as dashboard_alerts from "../dashboard/alerts.js";
 import type * as dashboard_commands from "../dashboard/commands.js";
 import type * as dashboard_delivery from "../dashboard/delivery.js";
+import type * as dashboard_index from "../dashboard/index.js";
 import type * as dashboard_jobReads from "../dashboard/jobReads.js";
 import type * as dashboard_layouts from "../dashboard/layouts.js";
 import type * as dashboard_quality from "../dashboard/quality.js";
@@ -74,6 +82,7 @@ import type * as finishedGoods_catalogueFilters from "../finishedGoods/catalogue
 import type * as finishedGoods_commands from "../finishedGoods/commands.js";
 import type * as finishedGoods_dailyHistorySweep from "../finishedGoods/dailyHistorySweep.js";
 import type * as finishedGoods_history from "../finishedGoods/history.js";
+import type * as finishedGoods_index from "../finishedGoods/index.js";
 import type * as finishedGoods_jobScanDates from "../finishedGoods/jobScanDates.js";
 import type * as finishedGoods_jobScanLocations from "../finishedGoods/jobScanLocations.js";
 import type * as finishedGoods_jobScanSelection from "../finishedGoods/jobScanSelection.js";
@@ -92,6 +101,7 @@ import type * as hr_announcementSchedule from "../hr/announcementSchedule.js";
 import type * as hr_announcements from "../hr/announcements.js";
 import type * as hr_dayDetail from "../hr/dayDetail.js";
 import type * as hr_employeeProfile from "../hr/employeeProfile.js";
+import type * as hr_index from "../hr/index.js";
 import type * as hr_intervalIntegrity from "../hr/intervalIntegrity.js";
 import type * as hr_leave from "../hr/leave.js";
 import type * as hr_navigationIntent from "../hr/navigationIntent.js";
@@ -188,6 +198,7 @@ import type * as model_aiUsage_usage from "../model/aiUsage/usage.js";
 import type * as model_authorization_denialCodes from "../model/authorization/denialCodes.js";
 import type * as model_authorization_featureRegistry from "../model/authorization/featureRegistry.js";
 import type * as model_authorization_navigationPermissions from "../model/authorization/navigationPermissions.js";
+import type * as model_chat_intent from "../model/chat/intent.js";
 import type * as model_chat_locks from "../model/chat/locks.js";
 import type * as model_chat_menuLayout from "../model/chat/menuLayout.js";
 import type * as model_chat_menus from "../model/chat/menus.js";
@@ -262,6 +273,7 @@ import type * as procurement_dispatchRecords from "../procurement/dispatchRecord
 import type * as procurement_dispatchTransport from "../procurement/dispatchTransport.js";
 import type * as procurement_dispatchWorker from "../procurement/dispatchWorker.js";
 import type * as procurement_finance from "../procurement/finance.js";
+import type * as procurement_index from "../procurement/index.js";
 import type * as procurement_orders from "../procurement/orders.js";
 import type * as procurement_policy from "../procurement/policy.js";
 import type * as procurement_provision from "../procurement/provision.js";
@@ -297,6 +309,7 @@ import type * as storageLayouts_writes from "../storageLayouts/writes.js";
 import type * as storageLayouts_zoneOccupancyBackfill from "../storageLayouts/zoneOccupancyBackfill.js";
 import type * as storageLayouts_zones from "../storageLayouts/zones.js";
 import type * as workspace_current from "../workspace/current.js";
+import type * as workspace_index from "../workspace/index.js";
 import type * as workspace_quickMenus from "../workspace/quickMenus.js";
 
 import type {
@@ -320,7 +333,14 @@ declare const fullApi: ApiFromModules<{
   "authorization/roleChanges": typeof authorization_roleChanges;
   "authorization/roleRules": typeof authorization_roleRules;
   "authorization/roles": typeof authorization_roles;
+  "chat/index": typeof chat_index;
   "chat/retention": typeof chat_retention;
+  "chat/router": typeof chat_router;
+  "chat/tools/answer": typeof chat_tools_answer;
+  "chat/tools/inventory": typeof chat_tools_inventory;
+  "chat/tools/people": typeof chat_tools_people;
+  "chat/tools/purchases": typeof chat_tools_purchases;
+  "chat/tools/shared": typeof chat_tools_shared;
   crons: typeof crons;
   "customerLine/events": typeof customerLine_events;
   "customerLine/groups": typeof customerLine_groups;
@@ -351,6 +371,7 @@ declare const fullApi: ApiFromModules<{
   "dashboard/alerts": typeof dashboard_alerts;
   "dashboard/commands": typeof dashboard_commands;
   "dashboard/delivery": typeof dashboard_delivery;
+  "dashboard/index": typeof dashboard_index;
   "dashboard/jobReads": typeof dashboard_jobReads;
   "dashboard/layouts": typeof dashboard_layouts;
   "dashboard/quality": typeof dashboard_quality;
@@ -372,6 +393,7 @@ declare const fullApi: ApiFromModules<{
   "finishedGoods/commands": typeof finishedGoods_commands;
   "finishedGoods/dailyHistorySweep": typeof finishedGoods_dailyHistorySweep;
   "finishedGoods/history": typeof finishedGoods_history;
+  "finishedGoods/index": typeof finishedGoods_index;
   "finishedGoods/jobScanDates": typeof finishedGoods_jobScanDates;
   "finishedGoods/jobScanLocations": typeof finishedGoods_jobScanLocations;
   "finishedGoods/jobScanSelection": typeof finishedGoods_jobScanSelection;
@@ -390,6 +412,7 @@ declare const fullApi: ApiFromModules<{
   "hr/announcements": typeof hr_announcements;
   "hr/dayDetail": typeof hr_dayDetail;
   "hr/employeeProfile": typeof hr_employeeProfile;
+  "hr/index": typeof hr_index;
   "hr/intervalIntegrity": typeof hr_intervalIntegrity;
   "hr/leave": typeof hr_leave;
   "hr/navigationIntent": typeof hr_navigationIntent;
@@ -486,6 +509,7 @@ declare const fullApi: ApiFromModules<{
   "model/authorization/denialCodes": typeof model_authorization_denialCodes;
   "model/authorization/featureRegistry": typeof model_authorization_featureRegistry;
   "model/authorization/navigationPermissions": typeof model_authorization_navigationPermissions;
+  "model/chat/intent": typeof model_chat_intent;
   "model/chat/locks": typeof model_chat_locks;
   "model/chat/menuLayout": typeof model_chat_menuLayout;
   "model/chat/menus": typeof model_chat_menus;
@@ -560,6 +584,7 @@ declare const fullApi: ApiFromModules<{
   "procurement/dispatchTransport": typeof procurement_dispatchTransport;
   "procurement/dispatchWorker": typeof procurement_dispatchWorker;
   "procurement/finance": typeof procurement_finance;
+  "procurement/index": typeof procurement_index;
   "procurement/orders": typeof procurement_orders;
   "procurement/policy": typeof procurement_policy;
   "procurement/provision": typeof procurement_provision;
@@ -595,6 +620,7 @@ declare const fullApi: ApiFromModules<{
   "storageLayouts/zoneOccupancyBackfill": typeof storageLayouts_zoneOccupancyBackfill;
   "storageLayouts/zones": typeof storageLayouts_zones;
   "workspace/current": typeof workspace_current;
+  "workspace/index": typeof workspace_index;
   "workspace/quickMenus": typeof workspace_quickMenus;
 }>;
 

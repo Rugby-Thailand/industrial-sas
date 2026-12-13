@@ -15,8 +15,12 @@ import {
   PROCUREMENT_ENTITLEMENT,
   STAFF_LINE_ENTITLEMENT,
 } from "../model/authorization/navigationPermissions";
-import { chatTopics } from "../model/chat/locks";
-import { CHAT_TOPIC_KEYS, type ChatTopic } from "../model/chat/topics";
+import { chatAccess, chatTopics } from "../model/chat/locks";
+import {
+  CHAT_TOPIC_KEYS,
+  type ChatTopic,
+  type ChatLevel,
+} from "../model/chat/topics";
 import {
   entitlementEnabled,
   membershipRoleRows,
@@ -54,7 +58,12 @@ function chatRolesReader(db: Tdb) {
   return async (membershipId: Id<"memberships">) => {
     const assignments = await membershipRoleRows(db, membershipId);
     if (assignments.length > MEMBERSHIP_ROLE_LIMIT)
-      return { roleNames: [], topics: [] as ChatTopic[] };
+      return {
+        roleNames: [],
+        topics: [] as ChatTopic[],
+        roles: [],
+        procurement: false,
+      };
     const active = [];
     for (const { roleId } of assignments) {
       if (!roles.has(roleId)) roles.set(roleId, load(roleId));
@@ -63,10 +72,23 @@ function chatRolesReader(db: Tdb) {
     }
     procurement ??= await entitlementEnabled(db, PROCUREMENT_ENTITLEMENT);
     return {
+      roles: active,
+      procurement,
       roleNames: active.map((role) => role.name),
       topics: chatTopics(active, { staffLine: true, procurement }),
     };
   };
+}
+
+/** Caller verifies the live binding and staffLine entitlement in the same transaction. */
+export async function askAccess(
+  db: Tdb,
+  membershipId: Id<"memberships">,
+  agent: ChatLevel = "ask",
+) {
+  const { roles, procurement } = await chatRolesReader(db)(membershipId);
+  return (topic: ChatTopic) =>
+    chatAccess(roles, { staffLine: true, procurement }, topic, "ask", agent);
 }
 
 export function chatAccessReader(db: Tdb) {

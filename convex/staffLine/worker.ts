@@ -1,3 +1,6 @@
+import { route } from "../chat";
+import { createAiUsagePort } from "../lib/aiUsage";
+import { startLoading } from "./reply";
 import { v } from "convex/values";
 
 import { internalAction } from "../_generated/server";
@@ -7,7 +10,7 @@ import { internal } from "../_generated/api";
 
 /**
  * One queued reply. Every provider attempt is preceded by `authorizeDispatch`
- * with nothing awaited in between; the reply handle and body never change
+ * with nothing awaited in between; the reply handle and prepared intent stay fixed
  * across attempts. LINE's reply API has no retry key, so after an ambiguous
  * attempt a later definite refusal is recorded as `uncertain`.
  */
@@ -39,6 +42,21 @@ export const deliver = internalAction({
       return null;
     }
     if (!claim.prepared) {
+      let intent;
+      if (claim.ask) {
+        const { question, selection, orgId, actorUserId, lineUserId } =
+          claim.ask;
+        await startLoading(token, lineUserId);
+        const usage = createAiUsagePort(ctx, {
+          orgId,
+          actorUserId,
+          operationId: claim.leaseId,
+        });
+        const result = await route(question, selection, usage).catch(
+          () => null,
+        );
+        if (result) intent = result;
+      }
       let linkHandle: string | null = null;
       if (claim.needsLink) {
         // Live re-check with nothing awaited before the provider call.
@@ -49,6 +67,7 @@ export const deliver = internalAction({
       }
       const prepared = await ctx.runMutation(prepareWork, {
         ...work,
+        ...(intent ? { intent } : {}),
         ...(linkHandle ? { linkHandle } : {}),
       });
       if (!prepared.ok) return null;

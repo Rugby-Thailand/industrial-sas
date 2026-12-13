@@ -44,14 +44,21 @@ export const late = queryWithOrg({
     if (!input.ok) return input;
     const { warehouseId, today, filters, timezone } = input;
     const size = Math.trunc(args.pageSize ?? 20);
-    const page = await jobsByDeliveryDate(
-      ctx.tenantDb,
-      warehouseId,
-      LATE(today),
-    ).page({
-      limit: Math.min(MAX_PAGE_SIZE, Math.max(1, size)),
-      cursor: args.cursor ?? undefined,
-    });
+    const range = jobsByDeliveryDate(ctx.tenantDb, warehouseId, LATE(today));
+    const limit = Math.min(MAX_PAGE_SIZE, Math.max(1, size));
+    // LINE needs only the first cards. Workspace selection already consumed
+    // the transaction's one native pagination call, so read one lookahead row.
+    const preview =
+      ctx.channel === "LINE" && args.cursor === null
+        ? await range.take(limit + 1)
+        : null;
+    const page = preview
+      ? {
+          page: preview.slice(0, limit),
+          isDone: preview.length <= limit,
+          continueCursor: "",
+        }
+      : await range.page({ limit, cursor: args.cursor ?? undefined });
     const rows = page.page.filter((scan) =>
       matchesFilters(scan, filters, today),
     );

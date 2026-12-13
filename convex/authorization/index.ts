@@ -1,6 +1,7 @@
 export {
   deleteMemberRole,
   eligibleMember,
+  askAccess,
   memberChat,
   recheckMemberChat,
   staffEnabled,

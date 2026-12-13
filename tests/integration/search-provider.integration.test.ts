@@ -83,6 +83,7 @@ describe("AI Search transport adapter", () => {
     expect(Object.keys(searchProvider).sort()).toEqual([
       "OPENROUTER_CHAT_URL",
       "SEARCH_TIMEOUT_MS",
+      "requestIntent",
       "requestSearchIntent",
     ]);
     expect(SEARCH_TIMEOUT_MS).toBe(12_000);

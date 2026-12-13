@@ -90,6 +90,8 @@ export function stubLine(): Line {
     vi.fn(async (input: string | URL, init?: RequestInit) => {
       const url = new URL(String(input));
       expect(url.origin).toBe("https://api.line.me");
+      if (url.pathname === "/v2/bot/chat/loading/start")
+        return Response.json({});
       if (url.pathname === "/v2/bot/info")
         return line.botInfo
           ? Response.json({

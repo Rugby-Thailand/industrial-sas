@@ -39,6 +39,24 @@ export async function requestSearchIntent(input: {
   readonly timeoutMs?: number;
   readonly usage?: AiUsageRecorder;
 }): Promise<Result<ModelIntent, ProviderFailure>> {
+  return requestIntent(
+    input,
+    searchIntentRequestBody(input),
+    readSearchIntentResponse,
+  );
+}
+
+export async function requestIntent<T>(
+  input: {
+    apiKey: string;
+    model: string;
+    fetcher?: typeof fetch;
+    timeoutMs?: number;
+    usage?: AiUsageRecorder;
+  },
+  request: unknown,
+  read: (body: unknown) => Result<T, "AI_UNREADABLE">,
+): Promise<Result<T, ProviderFailure>> {
   await input.usage?.begin("AI_SEARCH", input.model, 1);
   let usageResult: UsageFinish = {
     ...UNKNOWN_USAGE,
@@ -56,7 +74,7 @@ export async function requestSearchIntent(input: {
         Authorization: `Bearer ${input.apiKey}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify(searchIntentRequestBody(input)),
+      body: JSON.stringify(request),
       signal: controller.signal,
     });
     usageResult = { ...usageResult, httpStatus: response.status };
@@ -78,7 +96,7 @@ export async function requestSearchIntent(input: {
       status: response.ok ? "UNREADABLE" : "PROVIDER_ERROR",
     };
     if (!response.ok) return fail("AI_UNAVAILABLE");
-    const answer = readSearchIntentResponse(body);
+    const answer = read(body);
     usageResult = {
       ...usageResult,
       status: answer.ok ? "SUCCEEDED" : "UNREADABLE",

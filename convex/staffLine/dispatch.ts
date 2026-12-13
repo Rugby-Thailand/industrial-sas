@@ -10,7 +10,9 @@ import {
   tenantWriter,
   type Tdb,
 } from "../lib/staffLineBindings";
-import { eligibleMember, staffEnabled } from "../authorization";
+import { answer } from "../chat";
+import { askIntent } from "./schema";
+import { askAccess, eligibleMember, staffEnabled } from "../authorization";
 import {
   appOrigin,
   base64url,
@@ -27,8 +29,8 @@ import { countAcceptedReply } from "./replyCounts";
 import { replyBody } from "./reply";
 
 /**
- * Reply transport. The worker leases a work row, prepares one fixed
- * body, and before every provider attempt calls `authorizeDispatch`, which
+ * Reply transport. The worker leases a work row, prepares a reply
+ * intent, and before every provider attempt calls `authorizeDispatch`, which
  * re-checks live identity and records the attempt. Revocations and
  * `authorizeDispatch` are serialized transactions: a revoke committed first
  * means no request; committed after means that one attempt was sent.
@@ -83,6 +85,10 @@ async function terminate(tdb: Tdb, work: Work, state: Terminal) {
     leaseId: undefined,
     leaseExpiresAt: undefined,
     replyHandle: undefined,
+    intent: undefined,
+    question: undefined,
+    selection: undefined,
+    quoteHandle: undefined,
   });
 }
 
@@ -98,7 +104,9 @@ async function lease(
   fields: Partial<Pick<Work, "state" | "leaseId" | "dispatched" | "attempts">>,
   now: number,
 ) {
-  const leaseExpiresAt = now + LIMITS.leaseMs;
+  // Loading, inference and usage finalization can together exceed an ordinary lease.
+  const leaseExpiresAt =
+    now + (work.kind === "ask" && !work.prepared ? 25_000 : LIMITS.leaseMs);
   await tdb.patch("staffLineWork", work._id, { ...fields, leaseExpiresAt });
   await ctx.scheduler.runAt(
     leaseExpiresAt + LIMITS.recoveryGraceMs,
@@ -126,6 +134,15 @@ export const claimWork = internalMutation({
       dispatched: v.boolean(),
       prepared: v.boolean(),
       needsLink: v.boolean(),
+      ask: v.optional(
+        v.object({
+          question: v.string(),
+          selection: v.optional(v.string()),
+          lineUserId: v.string(),
+          orgId: v.id("organizations"),
+          actorUserId: v.id("users"),
+        }),
+      ),
     }),
   ),
   handler: async (ctx, args) => {
@@ -143,6 +160,23 @@ export const claimWork = internalMutation({
       await terminate(tdb, work, "failed");
       return { ok: false as const };
     }
+    let ask;
+    if (work.kind === "ask") {
+      const binding =
+        work.bindingId &&
+        (await tdb.get<Binding>("staffLineBindings", work.bindingId));
+      if (!binding || !(await liveBinding(ctx, tdb, work, binding, now))) {
+        await terminate(tdb, work, "cancelled");
+        return { ok: false as const };
+      }
+      ask = {
+        question: work.question ?? "",
+        ...(work.selection ? { selection: work.selection } : {}),
+        lineUserId: work.lineUserId,
+        orgId: work.orgId,
+        actorUserId: binding.userId,
+      };
+    }
     const leaseId = crypto.randomUUID();
     await lease(ctx, tdb, work, { state: "leased", leaseId }, now);
     return {
@@ -152,6 +186,7 @@ export const claimWork = internalMutation({
       dispatched: work.dispatched,
       prepared: !!work.prepared,
       needsLink: work.kind === "unbound",
+      ...(ask ? { ask } : {}),
     };
   },
 });
@@ -225,6 +260,22 @@ async function linkRef(work: Work) {
 
 const leaseArgs = { ...workRef, leaseId: v.string() };
 const refused = { ok: false as const };
+async function liveBinding(
+  ctx: MutationCtx,
+  tdb: Tdb,
+  work: Work,
+  binding: Binding,
+  now: number,
+) {
+  return (
+    binding?.state === "active" &&
+    binding.reachable &&
+    binding.connectionId === work.connectionId &&
+    binding.generation === work.bindingGeneration &&
+    (await ctx.db.get("users", binding.userId))?.status === "ACTIVE" &&
+    (await eligibleMember(tdb, binding.membershipId, binding.userId, now))
+  );
+}
 async function authorized(
   ctx: MutationCtx,
   args: { orgId: string; workId: string; leaseId: string },
@@ -251,14 +302,7 @@ async function authorized(
       return loaded;
   } else if (work.bindingId) {
     const binding = await tdb.get<Binding>("staffLineBindings", work.bindingId);
-    if (
-      binding?.state === "active" &&
-      binding.reachable &&
-      binding.connectionId === work.connectionId &&
-      binding.generation === work.bindingGeneration &&
-      (await ctx.db.get("users", binding.userId))?.status === "ACTIVE" &&
-      (await eligibleMember(tdb, binding.membershipId, binding.userId, now))
-    )
+    if (binding && (await liveBinding(ctx, tdb, work, binding, now)))
       return loaded;
   }
   await terminate(tdb, work, "cancelled");
@@ -287,7 +331,11 @@ export const authorizeLinkIssue = internalMutation({
   },
 });
 export const prepareWork = internalMutation({
-  args: { ...leaseArgs, linkHandle: v.optional(v.string()) },
+  args: {
+    ...leaseArgs,
+    linkHandle: v.optional(v.string()),
+    intent: v.optional(askIntent),
+  },
   returns: v.object({ ok: v.boolean() }),
   handler: async (ctx, args) => {
     const loaded = await authorized(ctx, args);
@@ -306,6 +354,9 @@ export const prepareWork = internalMutation({
     }
     await tdb.patch("staffLineWork", work._id, {
       prepared: true,
+      ...(work.kind === "ask"
+        ? { intent: args.intent, question: undefined, selection: undefined }
+        : {}),
       linkAttemptId,
     });
     return { ok: true };
@@ -345,7 +396,7 @@ async function unlinkedSince(tdb: Tdb, work: Work, attempt: Attempt) {
   return !previous || previous.createdAt <= revoked.revokedAt;
 }
 
-/** The one reply body for a work row; the same on every attempt. */
+/** Ask rechecks read permissions and current data on every attempt. */
 async function messageBody(
   ctx: MutationCtx,
   tdb: Tdb,
@@ -368,6 +419,35 @@ async function messageBody(
     (await tdb.get<Binding>("staffLineBindings", work.bindingId));
   const user = binding ? await ctx.db.get("users", binding.userId) : null;
   const language = languageOf(user, work);
+  if (work.kind === "ask") {
+    const origin = appOrigin();
+    const org = await ctx.db.get("organizations", work.orgId);
+    if (work.intent && binding && user && org && origin) {
+      try {
+        const result = await answer({
+          ctx,
+          origin,
+          language,
+          timezone: org.settings.timezone,
+          access: await askAccess(tdb, binding.membershipId),
+          member: {
+            clerkOrgId: org.clerkOrganizationId,
+            clerkUserId: user.clerkUserId,
+          },
+          intent: work.intent,
+        });
+        return replyBody(
+          result.messages,
+          language,
+          result.agent,
+          work.quoteHandle,
+        );
+      } catch {
+        /* Never log question or response data. */
+      }
+    }
+    return replyBody([{ type: "tryAgain" }], language);
+  }
   if (work.kind === "text_only")
     return replyBody([{ type: "textOnly" }], language);
   const organization = await ctx.db.get("organizations", work.orgId);
@@ -460,6 +540,10 @@ export const finishWork = internalMutation({
       leaseId: undefined,
       leaseExpiresAt: undefined,
       replyHandle: undefined,
+      intent: undefined,
+      question: undefined,
+      selection: undefined,
+      quoteHandle: undefined,
     });
     return true;
   },
