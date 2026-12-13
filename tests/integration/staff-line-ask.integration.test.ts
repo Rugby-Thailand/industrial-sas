@@ -317,8 +317,8 @@ describe("Staff LINE Ask", () => {
         expect(
           vi
             .mocked(fetch)
-            .mock.calls.every(([url]) =>
-              String(url).startsWith("https://api.line.me"),
+            .mock.calls.every(
+              ([url]) => new URL(String(url)).origin === "https://api.line.me",
             ),
         ).toBe(true);
         expect(
