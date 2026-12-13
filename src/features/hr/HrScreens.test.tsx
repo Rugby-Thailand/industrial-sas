@@ -496,6 +496,35 @@ describe("review decisions (HR-031, HR-032, A9)", () => {
 
 describe("own profile (HR-012)", () => {
   it.each([
+    ["with Staff LINE and a chat topic", ["myHr"], true],
+    ["without a chat topic", [], false],
+  ] as const)("offers My LINE %s", (_case, topics, shown) => {
+    state.queries.set(ref(hrRefs.profile), {
+      ok: true,
+      requestId: "q",
+      value: { linked: false },
+    });
+    state.queries.set("staffLine/self:context", {
+      ok: true,
+      requestId: "q",
+      value: {
+        available: true,
+        topics,
+        memberName: "Somchai",
+        roleNames: [],
+        status: "none",
+      },
+    });
+    renderWithIntl(<HrProfileScreen />, {
+      hrWorkflow: "profile",
+      locale: "en",
+    });
+    const link = screen.queryByRole("link", { name: /My LINE/ });
+    if (shown) expect(link).toHaveAttribute("href", "/my-line");
+    else expect(link).toBeNull();
+  });
+
+  it.each([
     ["en", "Employee code", "Workplace"],
     ["th", "รหัสพนักงาน", "สถานที่ทำงาน"],
   ] as const)(

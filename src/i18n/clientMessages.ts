@@ -65,6 +65,16 @@ export const ROUTE_NAMESPACES = {
     "Table",
   ],
   "(desktop)/setup": ["App", "Setup"],
+  "(desktop)/staff-line": [
+    "App",
+    "AuthorizationRefusal",
+    "StaffLine",
+    "Pagination",
+    "Panel",
+    "Table",
+  ],
+  "(desktop)/my-line": ["App", "AuthorizationRefusal", "StaffLine", "Panel"],
+  "(line)": ["App", "AuthorizationRefusal", "StaffLine", "Panel"],
 } as const satisfies Record<string, readonly MessageNamespace[]>;
 
 export type RouteMessageScope = keyof typeof ROUTE_NAMESPACES;

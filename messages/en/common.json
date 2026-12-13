@@ -97,6 +97,8 @@
     "settingsPolicy": "Attendance policy",
     "aiUsage": "AI usage",
     "access": "Access",
+    "staffLine": "Staff LINE",
+    "myLine": "My LINE",
     "sectionAdmin": "Administration",
     "darkTheme": "Dark theme",
     "useDarkTheme": "Switch to dark theme",

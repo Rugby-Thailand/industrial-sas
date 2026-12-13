@@ -228,7 +228,9 @@
       "workDays": "Working days",
       "shift": "Shift",
       "readOnly": "HR maintains these details.",
-      "dayOff": "day off"
+      "dayOff": "day off",
+      "myLine": "My LINE",
+      "myLineHint": "Ask Yongkit questions in LINE."
     },
     "review": {
       "title": "Review attendance",

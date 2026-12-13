@@ -56,6 +56,9 @@ export const ROUTES = Object.freeze({
   dashboard: "/dashboard",
   access: "/access",
   aiUsage: "/ai-usage",
+  staffLine: "/staff-line",
+  myLine: "/my-line",
+  lineLink: "/line/link",
   storageLayouts: "/master-data/storage-layouts",
   storageLocations: "/master-data/storage-layouts/locations",
   customers: "/master-data/customers",
@@ -100,6 +103,8 @@ export const ROUTES = Object.freeze({
 const ORGANIZATION_RECORD_PATHS: readonly string[] = Object.freeze([
   ROUTES.customers,
   ROUTES.access,
+  ROUTES.staffLine,
+  ROUTES.myLine,
 ]);
 
 const localeFree = (pathname: string) =>
@@ -152,6 +157,7 @@ export function isPlannerPath(pathname: string): boolean {
 export type StaticDestinationKey =
   | "admin.access"
   | "admin.aiUsage"
+  | "admin.staffLine"
   | "planner.inventoryDashboard"
   | PageKey
   | `hr.settings.${SettingsSection}`
@@ -792,6 +798,16 @@ export const STATIC_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
       "จัดการสิทธิ์",
     ],
     permissionCodes: [CODE.accessAdministration.read],
+    menu: true,
+  },
+  {
+    key: "admin.staffLine",
+    kind: "PAGE",
+    module: "admin",
+    href: ROUTES.staffLine,
+    labelKey: "staffLine",
+    aliases: ["staff LINE", "LINE OA", "LINE พนักงาน", "ไลน์พนักงาน"],
+    permissionCodes: [CODE.staffLine.read], // granted only with the entitlement
     menu: true,
   },
 ] satisfies readonly StaticDestination[]);

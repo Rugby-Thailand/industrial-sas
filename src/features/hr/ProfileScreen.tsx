@@ -1,14 +1,18 @@
 "use client";
 
 import { useHrQuery } from "@/hooks/useHrQuery";
+import { ChevronRight, MessageCircle } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel } from "@/components/ui/Panel";
+import { panelClassName } from "@/components/ui/Panel";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { useMyLine } from "@/hooks/useMyLine";
+import { Link } from "@/i18n/navigation";
 import { hrRefs } from "@/lib/convex/hrApi";
-import { HR_CODES } from "@/lib/navigation";
+import { HR_CODES, ROUTES } from "@/lib/navigation";
 
 import { formatBusinessDate, weekdayName } from "./format";
 import { Facts, HrGate, HrQueryState, PlanText, useHrBack } from "./HrShared";
@@ -23,7 +27,28 @@ export function HrProfileScreen() {
       <HrGate code={HR_CODES.self}>
         <ProfileContent />
       </HrGate>
+      <MyLineLink />
     </>
+  );
+}
+
+/** Shown only with Staff LINE and at least one chat topic. */
+function MyLineLink() {
+  const t = useTranslations("Hr.profile");
+  if (!useMyLine()) return null;
+  return (
+    <Link
+      href={ROUTES.myLine}
+      className={`${panelClassName({})} hover:bg-surface-muted mt-6 flex max-w-3xl items-center gap-3 focus-ring`}
+      data-testid="hr-profile-my-line"
+    >
+      <MessageCircle aria-hidden="true" className="size-5 text-link" />
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold text-text">{t("myLine")}</span>
+        <span className="block text-sm text-muted">{t("myLineHint")}</span>
+      </span>
+      <ChevronRight aria-hidden="true" className="size-4 text-muted" />
+    </Link>
   );
 }
 

@@ -8,6 +8,7 @@ import {
   Contact,
   Gauge,
   KeyRound,
+  MessageCircle,
   ShoppingCart,
   MapPin,
   Megaphone,
@@ -49,6 +50,7 @@ const NAVIGATION_ICONS: Readonly<Record<string, LucideIcon>> = Object.freeze({
   [ROUTES.hrRequests]: Send,
   [ROUTES.access]: KeyRound,
   [ROUTES.aiUsage]: ChartNoAxesCombined,
+  [ROUTES.staffLine]: MessageCircle,
 });
 
 /** Inside a submenu the parent names the area, so some children read shorter. */

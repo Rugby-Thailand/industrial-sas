@@ -48,6 +48,13 @@ describe("home quick-menu catalog", () => {
     ]);
   });
 
+  it("opens the Staff LINE tile on staffLine.read alone", () => {
+    expect(availableQuickMenuKeys(["staffLine.read"])).toEqual([
+      "admin.staffLine",
+    ]);
+    expect(availableQuickMenuKeys(["staffLine.manage"])).toEqual([]);
+  });
+
   it("opens the Access tile on access.roles.read alone, without AI usage (Q1)", () => {
     expect(availableQuickMenuKeys(["access.roles.read"])).toEqual([
       "admin.access",
