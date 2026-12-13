@@ -80,6 +80,7 @@ const readLocked = (selected: ReadonlySet<string>, readCode: string) =>
   );
 
 export interface RoleGridProps {
+  readonly staffLineEnabled?: boolean;
   readonly selectedCodes: readonly string[];
   readonly onChange?: (nextCodes: readonly string[]) => void;
   readonly pendingApprovalCodes?: readonly string[];
@@ -92,6 +93,7 @@ export interface RoleGridProps {
 
 /** The role grid, built from the feature registry. */
 export function RoleGrid({
+  staffLineEnabled = false,
   selectedCodes,
   onChange,
   pendingApprovalCodes = [],
@@ -176,6 +178,8 @@ export function RoleGrid({
           </TableHeader>
           <TableBody>
             {GRID_ROWS.map((row) => {
+              if (!staffLineEnabled && row.featureKey === "staffLine")
+                return null;
               const label = rowLabel(row);
               const read = row.cells.read;
               const locked =

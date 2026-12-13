@@ -16,6 +16,7 @@ import {
   checkSelection,
   codesText,
   membershipRoleRows,
+  visibleCodes,
   nameTaken,
   normalizeRoleText,
   refuse,
@@ -161,13 +162,16 @@ export async function createCustomRole(
   if (selection !== null) return selection;
   if (await nameTaken(ctx.tenantDb, text.name!))
     return refuse("ROLE_NAME_TAKEN", "name");
+  const codes = await visibleCodes(ctx.tenantDb, [...input.permissionCodes]);
+  if (!input.sourceRoleId && codes.length !== input.permissionCodes.length)
+    return refuse("ENTITLEMENT_DISABLED", "permissionCodes");
   const plan = await planOf(ctx);
-  const sensitive = sensitiveCodesAmong(input.permissionCodes);
+  const sensitive = sensitiveCodesAmong(codes);
   const route = sensitiveRoute(plan, sensitive, input.confirmSingleAdmin);
   if (typeof route === "object") return route;
 
   const now = Date.now();
-  const grantedNow = input.permissionCodes.filter(
+  const grantedNow = codes.filter(
     (code) => route !== "PENDING" || !sensitive.includes(code),
   );
   const roleId = (await ctx.tenantDb.insert("roles", {

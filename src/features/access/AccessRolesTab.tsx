@@ -48,10 +48,12 @@ function sameCodeSet(a: readonly string[], b: readonly string[]): boolean {
 
 export function AccessRolesTab({
   roles,
+  staffLineEnabled,
   singleAdminOrg,
   canManage,
   onRegisterGuardTransition,
 }: {
+  readonly staffLineEnabled: boolean;
   readonly roles: readonly Role[];
   readonly singleAdminOrg: boolean;
   readonly canManage: boolean;
@@ -411,6 +413,7 @@ export function AccessRolesTab({
           <ErrorNotice message={save.error || null} />
 
           <RoleGrid
+            staffLineEnabled={staffLineEnabled}
             selectedCodes={currentCodes}
             pendingApprovalCodes={selectedRole.pendingAddedCodes}
             readOnly={!isRoleEditable}

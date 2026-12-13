@@ -76,6 +76,7 @@
       "purchaseReceiving": "รับสินค้าจัดซื้อ",
       "purchaseFinance": "การเงินจัดซื้อ",
       "aiUsage": "การใช้งาน AI",
+      "staffLine": "LINE พนักงาน",
       "accessAdministration": "การจัดการสิทธิ์เข้าถึง",
       "finishedGoodsLayoutOperations": "การปฏิบัติการสินค้าสำเร็จรูปและผังจัดเก็บ (รวมสิทธิ์)"
     },

@@ -25,6 +25,7 @@ import {
   FEATURE_CELLS,
   sensitiveCodesAmong,
 } from "../model/authorization/featureRegistry";
+import { STAFF_LINE_ENTITLEMENT } from "../model/authorization/navigationPermissions";
 import {
   HOME_ELIGIBILITY_PERMISSIONS,
   HOME_ENTITLEMENTS_BY_PERMISSION,
@@ -52,6 +53,9 @@ import {
   auditChange,
   checkSelection,
   codesText,
+  entitlementEnabled,
+  isStaffLineCode,
+  visibleCodes,
   listOrgRoles,
   membershipRoleRows,
   nameTaken,
@@ -98,7 +102,10 @@ export const getMyEffectiveGrants = queryWithOrg({
   }),
   target: { table: "roles" },
   handler: async (ctx) => {
-    const grantedCodes = await grantedPermissionsAmong(ctx, TENANT_CODES);
+    const grantedCodes = await visibleCodes(
+      ctx.tenantDb,
+      await grantedPermissionsAmong(ctx, TENANT_CODES),
+    );
     const readsAccess =
       grantedCodes.includes(ROLES_READ) || grantedCodes.includes(ROLES_MANAGE);
     return {
@@ -118,6 +125,7 @@ export const listRoles = queryWithOrg({
   ...readAccess,
   args: {},
   returns: {
+    staffLineEnabled: v.boolean(),
     roles: v.array(
       v.object({
         _id: v.id("roles"),
@@ -134,7 +142,8 @@ export const listRoles = queryWithOrg({
   },
   target: { table: "roles" },
   handler: async (ctx) => {
-    const [rows, pending] = await Promise.all([
+    const [staffLineEnabled, rows, pending] = await Promise.all([
+      entitlementEnabled(ctx.tenantDb, STAFF_LINE_ENTITLEMENT),
       listOrgRoles(ctx.tenantDb),
       pendingApprovals(ctx.tenantDb, Date.now()),
     ]);
@@ -148,11 +157,13 @@ export const listRoles = queryWithOrg({
         status: role.status,
         seeded: role.seeded,
         memberCount: (await roleHolders(ctx.tenantDb, role._id)).length,
-        permissionCodes: await roleCodes(ctx.tenantDb, role._id),
+        permissionCodes: (await roleCodes(ctx.tenantDb, role._id)).filter(
+          (code) => staffLineEnabled || !isStaffLineCode(code),
+        ),
         pendingAddedCodes: [...(edits.get(role._id) ?? [])].sort(),
       })),
     );
-    return { roles };
+    return { roles, staffLineEnabled };
   },
 });
 
@@ -452,12 +463,18 @@ export const updateRoleCells = mutationWithOrg({
         return refuse("ROLE_NAME_TAKEN", "name");
 
       const before = await roleCodes(ctx.tenantDb, role._id);
-      const added = args.permissionCodes.filter(
-        (code) => !before.includes(code),
-      );
-      const removed = before.filter(
-        (code) => !args.permissionCodes.includes(code),
-      );
+      // Hidden grants survive unrelated edits while the module is disabled.
+      const requested = [...args.permissionCodes];
+      if (
+        (requested.some(isStaffLineCode) || before.some(isStaffLineCode)) &&
+        !(await entitlementEnabled(ctx.tenantDb, STAFF_LINE_ENTITLEMENT))
+      ) {
+        if (requested.some(isStaffLineCode))
+          return refuse("ENTITLEMENT_DISABLED", "permissionCodes");
+        requested.push(...before.filter(isStaffLineCode));
+      }
+      const added = requested.filter((code) => !before.includes(code));
+      const removed = before.filter((code) => !requested.includes(code));
       // Q6: nobody raises their own access; removing one's own grants is fine.
       if (added.length > 0 && (await actorHolds(ctx, role._id)))
         return refuse("SELF_ESCALATION", "permissionCodes");
@@ -473,8 +490,8 @@ export const updateRoleCells = mutationWithOrg({
 
       const after =
         route === "PENDING"
-          ? args.permissionCodes.filter((code) => !sensitive.includes(code))
-          : [...args.permissionCodes];
+          ? requested.filter((code) => !sensitive.includes(code))
+          : requested;
       // Without its pending sensitive cells, the rest must still save.
       const remaining = checkSelection(after);
       if (remaining !== null) return remaining;

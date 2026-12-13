@@ -2,17 +2,11 @@ import { v, type Infer } from "convex/values";
 
 import type { Id } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx } from "../_generated/server";
-import { seedPermissionDefinitions } from "../lib/authorizationSeedConvex";
+import { grantModuleToOrgAdmin } from "../lib/authorizationSeedConvex";
 import { createMemberDirectory } from "../lib/memberDirectory";
-import {
-  CUSTOMER_LINE_PERMISSION_CODES,
-  DEFAULT_ROLES,
-  PERMISSIONS_BY_CODE,
-} from "../lib/permissions";
 import {
   PROCUREMENT_ENTITLEMENT,
   PROCUREMENT_PERMISSION,
-  PROCUREMENT_PERMISSION_CODES,
 } from "../model/authorization/navigationPermissions";
 import { CODE } from "../model/authorization/featureRegistry";
 
@@ -28,19 +22,6 @@ import { CODE } from "../model/authorization/featureRegistry";
 const OWN_REQUEST_CELLS = [
   CODE.purchaseRequestsOwn.create,
   CODE.purchaseRequestsOwn.update,
-] as const;
-
-/* Grid cells for one's own requests ride along with `request.own` (Q5). */
-const PROVISIONED_CODES = [
-  PROCUREMENT_PERMISSION.requestOwn,
-  ...OWN_REQUEST_CELLS,
-  PROCUREMENT_PERMISSION.approvalDecide,
-  PROCUREMENT_PERMISSION.policyManage,
-  PROCUREMENT_PERMISSION.sourcingManage,
-  PROCUREMENT_PERMISSION.orderRelease,
-  PROCUREMENT_PERMISSION.receiptRecord,
-  PROCUREMENT_PERMISSION.financeRead,
-  PROCUREMENT_PERMISSION.releaseManage,
 ] as const;
 
 /** Module roles an operator can assign; created on enable when absent. */
@@ -192,12 +173,6 @@ export async function enableProcurement(
     throw new Error(
       "The policy owner has no active membership in this organization.",
     );
-  await seedPermissionDefinitions(
-    ctx,
-    [...PROCUREMENT_PERMISSION_CODES, ...OWN_REQUEST_CELLS].map((code) =>
-      PERMISSIONS_BY_CODE.get(code)!,
-    ),
-  );
   const entitlement = await ctx.db
     .query("entitlements")
     .withIndex("by_orgId_key", (q) =>
@@ -239,39 +214,12 @@ export async function enableProcurement(
     requestId: `procurement-enable-${Date.now()}`,
   });
   const custom = await customAdminRoles(ctx, orgId);
-  const admin = await roleByKey(ctx, orgId, "ORG_ADMIN");
-  if (admin === null)
-    return { orgAdmin: "missing" as const, added: 0, ...custom };
-  if (!admin.seeded || admin.status !== "ACTIVE")
-    return { orgAdmin: "customized" as const, added: 0, ...custom };
-  const defaultCodes = DEFAULT_ROLES.find(
-    (role) => role.key === "ORG_ADMIN",
-  )!.permissionCodes;
-  const allowedCodes = new Set([
-    ...defaultCodes,
-    ...CUSTOMER_LINE_PERMISSION_CODES,
-    ...PROVISIONED_CODES,
-  ]);
-  const grants = await ctx.db
-    .query("rolePermissions")
-    .withIndex("by_orgId_roleId_permissionCode", (q) =>
-      q.eq("orgId", orgId).eq("roleId", admin._id),
-    )
-    .take(allowedCodes.size + 1);
-  const current = new Set(grants.map((row) => row.permissionCode));
-  if (
-    !defaultCodes.every((code) => current.has(code)) ||
-    grants.some((row) => !allowedCodes.has(row.permissionCode))
-  )
-    return { orgAdmin: "customized" as const, added: 0, ...custom };
-  let added = 0;
-  for (const code of PROVISIONED_CODES)
-    if (await grant(ctx, orgId, admin._id, code)) added += 1;
-  return {
-    orgAdmin: added > 0 ? ("upgraded" as const) : ("current" as const),
-    added,
-    ...custom,
-  };
+  const grants = await grantModuleToOrgAdmin(
+    ctx,
+    orgId,
+    PROCUREMENT_ENTITLEMENT,
+  );
+  return { ...grants, ...custom };
 }
 
 export const enableForOrganization = internalMutation({

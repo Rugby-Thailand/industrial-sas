@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { api, internal } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
+import { grantModuleToOrgAdmin } from "../../convex/lib/authorizationSeedConvex";
 import { DEFAULT_ROLES } from "../../convex/lib/permissions";
 import { ROLE_CHANGE_APPROVAL_TTL_MS } from "../../convex/authorization/roleChanges";
 import {
@@ -1179,5 +1180,52 @@ describe("server checks (E4.1, E4.2, E4.3, E6.3)", () => {
     expect(await env.codesOf(copy.roleId as Id<"roles">)).toEqual([
       CUSTOMER_READ,
     ]);
+  });
+});
+
+describe("Staff LINE grants", () => {
+  it("requires opt-in and provisions only the seeded administrator, in either module order", async () => {
+    const codes = ["staffLine.read", "staffLine.manage"];
+    for (const first of ["staffLine", "procurement"] as const) {
+      const { world, adminA, roleId, codesOf, customRole } =
+        await accessWorld();
+      const list = () => adminA.actor.query(roles.listRoles, {}).then(value);
+      const grant = (key: "staffLine" | "procurement") =>
+        world.t.run((ctx) => grantModuleToOrgAdmin(ctx, world.orgA, key));
+      const adminId = roleId("ORG_ADMIN");
+      const other = await customRole("custom", ACCESS);
+      expect((await list()).staffLineEnabled).toBe(false);
+      expect(await codesOf(adminId)).not.toContain(codes[0]);
+      expect(await createRole(adminA.actor, "Hidden", codes)).toMatchObject({
+        ok: false,
+        code: "ENTITLEMENT_DISABLED",
+      });
+      await expect(grant("staffLine")).rejects.toThrow("ENTITLEMENT_DISABLED");
+      for (const key of [
+        first,
+        first === "staffLine" ? "procurement" : "staffLine",
+      ] as const) {
+        await world.t.run((ctx) =>
+          ctx.db.insert("entitlements", {
+            orgId: world.orgA,
+            key,
+            enabled: true,
+          }),
+        );
+        expect(await grant(key)).toMatchObject({ orgAdmin: "upgraded" });
+      }
+      expect(await grant("staffLine")).toEqual({
+        orgAdmin: "current",
+        added: 0,
+      });
+      expect((await list()).staffLineEnabled).toBe(true);
+      expect(await codesOf(adminId)).toEqual(
+        expect.arrayContaining([...codes, "procurement.approval.decide"]),
+      );
+      expect(await codesOf(other)).toEqual([...ACCESS].sort());
+      expect(await codesOf(roleId("WAREHOUSE_MANAGER"))).not.toContain(
+        codes[0],
+      );
+    }
   });
 });

@@ -156,6 +156,9 @@ export function AccessScreen({ initialTab = "roles" }: AccessScreenProps = {}) {
           >
             {activeTab === "roles" ? (
               <AccessRolesTab
+                staffLineEnabled={
+                  valueOf(rolesOutcome)?.staffLineEnabled ?? false
+                }
                 roles={roles}
                 singleAdminOrg={singleAdminOrg}
                 canManage={canManage}
