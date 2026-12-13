@@ -71,6 +71,7 @@ export function AccessHistoryTab({
               <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
                 <span>
                   {entry.actorName?.trim() || t("history.unknownActor")}
+                  {entry.channel === "LINE" && ` ${t("history.viaLine")}`}
                 </span>
                 <span>{entry.entityTable}</span>
                 <span className="font-mono">

@@ -422,6 +422,10 @@ function RouteAndHistory({ request }: { readonly request: Detail }) {
   const t = useTranslations("Purchasing");
   const format = useFormatter();
   const route = request.route;
+  const actorName = (decision: Detail["decisions"][number]) =>
+    decision.channel === "LINE"
+      ? t("actorViaLine", { name: decision.actorName })
+      : decision.actorName;
   return (
     <section className="space-y-3 rounded-lg border border-border bg-surface p-4">
       {route ? (
@@ -476,12 +480,12 @@ function RouteAndHistory({ request }: { readonly request: Detail }) {
                 <p className="text-xs text-muted">
                   {decision.onBehalfOfName
                     ? t("decisionOnBehalf", {
-                        name: decision.actorName,
+                        name: actorName(decision),
                         principal: decision.onBehalfOfName,
                         revision: decision.revision,
                       })
                     : t("decisionBy", {
-                        name: decision.actorName,
+                        name: actorName(decision),
                         revision: decision.revision,
                       })}
                   {" · "}

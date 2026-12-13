@@ -223,6 +223,7 @@
       "beforeLabel": "ก่อนหน้า",
       "afterLabel": "หลังเปลี่ยน",
       "emptyValue": "ไม่มี",
+      "viaLine": "ผ่าน LINE",
       "unknownActor": "ระบบ"
     },
     "common": {

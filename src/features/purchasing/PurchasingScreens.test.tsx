@@ -1497,6 +1497,7 @@ describe("purchase request detail", () => {
               outcome: "RETURNED",
               reason: "Quote a second supplier",
               actorName: "Approver",
+              channel: "LINE",
               decidedAt: 1_763_380_800_000,
             },
           ],
@@ -1507,6 +1508,9 @@ describe("purchase request detail", () => {
     const update = vi.fn().mockResolvedValue(accepted());
     registerTestMutation(UPDATE, update);
     render(<PurchaseRequestDetail purchaseRequestId="pr-1" />);
+    expect(screen.getByTestId("purchase-request-decisions")).toHaveTextContent(
+      "Approver via LINE · revision 2",
+    );
     expect(screen.getByTestId("purchase-request-returned")).toHaveTextContent(
       "Quote a second supplier",
     );
