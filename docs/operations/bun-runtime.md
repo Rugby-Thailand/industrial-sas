@@ -94,7 +94,7 @@ and includes `.bun-version` in its key.
   `build` script back to `next build`. Then remove `bunVersion` from
   `vercel.json` and the Bun expectations from the runtime smoke tests. `vercel rollback` restores a previous
   Node-built frontend only when it is compatible with the current backend
-  (README, Production).
+  ([CI/CD, merging and deployment](ci-cd.md#deployment)).
 
 ## Deferred
 

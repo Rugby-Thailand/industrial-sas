@@ -1,164 +1,189 @@
-# โยงกิจ · Yongkit
+<p align="center">
+  <img src="docs/readme/hero.svg" width="100%" alt="Yongkit: warehouse and people operations in one workspace" />
+</p>
 
-โยงกิจ (Yongkit, pronounced “โยง-กิด”) is industrial management software that
-brings warehouse operations and HR into one workspace. It covers building,
-floor, and storage-location planning,
-finished goods, batches, packing, pallet placement, stacking, moves, and job-ticket
-scanning, alongside employee attendance and leave. Includes Clerk organizations,
-warehouse authorization, Thai/English UI, QR addresses, and shared 2D/3D storage
-scenes.
+<p align="center">
+  <a href="https://github.com/Rugby-Thailand/industrial-sas/actions/workflows/quality.yml"><img alt="Planner quality" src="https://github.com/Rugby-Thailand/industrial-sas/actions/workflows/quality.yml/badge.svg?branch=main" /></a>
+  <img alt="Next.js on Bun" src="https://img.shields.io/badge/Next.js-on%20Bun%201.4-0f172a?logo=nextdotjs" />
+  <img alt="Convex" src="https://img.shields.io/badge/Convex-realtime%20backend-ee342f" />
+  <img alt="Clerk" src="https://img.shields.io/badge/Clerk-organizations-6c47ff?logo=clerk" />
+  <img alt="Thai and English" src="https://img.shields.io/badge/UI-Thai%20%C2%B7%20English-1d4ed8" />
+</p>
 
-Application source: `codex/storage-planner-release-2026-09-09` at `a29e299`.
-Historical documents and generated review artifacts are excluded. Tests remain
-part of the application. This app does not include the former ERP modules or
-full inventory transaction ledger.
+**Yongkit** (โยงกิจ, said "yong-kit") is industrial management software. It brings
+warehouse operations and HR into one workspace. You plan buildings, floors and
+storage locations, then track finished goods from packing to pallet placement,
+stacking, moves and job-ticket scanning. Attendance, leave and payslips sit in
+the same workspace.
 
-## Development and checks
+<p align="center">
+  <img src="https://github.com/Rugby-Thailand/industrial-sas/raw/readme-media/tour.webp" width="100%" alt="Product tour: the finished goods catalogue, a building in 2D and 3D, and the scanned job-ticket records" />
+</p>
 
-Use Node.js 24 and pnpm 10.33.2. In the main checkout, install with
-`pnpm install --frozen-lockfile` and configure `.env.local` from `.env.example`.
-The main checkout uses its existing local Convex deployment on port 3320 and
-Next.js on port 3100 by default. Set `ALLOW_LOCAL_TEST_SEED=true` in both the
-main checkout's app environment and its local Convex deployment before seeding.
+## What it does
 
-From a linked Git worktree:
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="https://github.com/Rugby-Thailand/industrial-sas/raw/readme-media/storage.webp" width="100%" alt="A warehouse floor plan showing pallet footprints, then the same floor in 3D, zoomed and rotated" />
+      <h3>Plan storage in 2D and 3D</h3>
+      Draw buildings, floors, zones and racks to scale. Every storage spot gets
+      its own code and QR label. The 2D plan and the 3D scene share one model,
+      so pallets show up in the same place in both.
+    </td>
+    <td width="50%" valign="top">
+      <img src="https://github.com/Rugby-Thailand/industrial-sas/raw/readme-media/goods.webp" width="100%" alt="Searching the finished goods catalogue, then opening a pallet to see its exact rack position in 3D" />
+      <h3>Track finished goods</h3>
+      Products, batches, packing, pallets, stacking and moves, with per-unit
+      totals that stay correct under retries. Search the catalogue and open any
+      pallet to see its exact location in 3D.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="https://github.com/Rugby-Thailand/industrial-sas/raw/readme-media/scan.webp" width="100%" alt="On a phone: choosing a location, scanning both QR codes on a job ticket with the camera, and saving the ticket" />
+      <h3>Scan job tickets on the floor</h3>
+      Pick where you are, then point the phone at a job ticket. The camera reads
+      the job number and product barcode, and the ticket is saved at that
+      location.
+    </td>
+    <td width="50%" valign="top">
+      <img src="https://github.com/Rugby-Thailand/industrial-sas/raw/readme-media/hr.webp" width="100%" alt="On a phone: today's clock-in and clock-out, leave balances, and a leave request with its charges previewed" />
+      <h3>Run attendance and leave</h3>
+      Staff clock in and out, check leave balances and request leave from their
+      phone. HR reviews days, rosters, shifts and periods, then closes and
+      exports a period.
+    </td>
+  </tr>
+</table>
 
-1. Run `pnpm worktree:setup` to link the main checkout's env files and install
-   dependencies and pinned Bun. Setup saves the worktree's ports in
-   `.worktree.json` and reuses them on subsequent runs.
-2. Run `pnpm dev` and wait for `[dev] Ready: http://localhost:<port>`. Convex
-   keeps its data in this checkout's `.convex/worktree/`, including across
-   restarts. The worktree runner enables local test seeding automatically.
-3. In another terminal in the same worktree, run `pnpm dev:seed`, then
-   `pnpm dev:login` to open the signed-in app for the shared Clerk test user.
+Also included: an inventory dashboard, customers with LINE groups, purchase
+requests and orders, AI Search, organization roles and warehouse-level access.
 
-Use Ctrl+C in the worktree's dev terminal to stop its stack.
+## How it fits together
 
-Run `pnpm check`, `pnpm build`, and `pnpm audit:prod` before releasing.
-`pnpm format:check` checks formatting. Physical camera scanning still requires
-a device check.
+```mermaid
+flowchart LR
+  user(["Browser or phone<br/>Thai · English"])
+  subgraph vercel["Vercel"]
+    next["Next.js app<br/>running on Bun"]
+  end
+  fns["Convex functions<br/>tenant queries and mutations<br/>authorization · idempotency · audit"]
+  db[("Convex database<br/>documents, projections<br/>and search indexes")]
+  clerk["Clerk<br/>users and organizations"]
+  files["Cloudflare R2<br/>job-ticket photos"]
+  ai["OpenRouter<br/>AI Search"]
+  line["LINE<br/>customer and staff bots"]
 
-The [module map](docs/architecture/module-map.md) shows where a change belongs,
-the allowed import direction between domain rules, Convex handlers and the
-frontend, the command/idempotency policies, and the supported HR sizes.
+  user -->|pages| next
+  user <-->|realtime queries and mutations| fns
+  user -->|sign in| clerk
+  user -->|photo upload and view| files
+  next -->|AI Search route| fns
+  clerk -.->|JWT · webhooks| fns
+  fns --> db
+  fns -->|signed links| files
+  fns --> ai
+  fns <--> line
+```
 
-Put new throwaway previews, raw captures, recordings, and generated review
-reports under the ignored `output/` directory. Keep maintained source,
-selected design evidence, and concise decisions in the repository. When
-retiring a preview, update its documentation links and remove only its own
-tests; preserve coverage for shared or maintained tools.
+Every finished-goods and storage-layout write goes through a tenant mutation
+that checks the organization and warehouse, records an audit row and an
+idempotency receipt, and updates totals, occupancy and search in the same
+transaction. The [module map](docs/architecture/module-map.md) shows where a
+change belongs.
 
-`pnpm typecheck` generates Next route types and then runs Bun's standalone
-TypeScript checker (`bun --check`, TypeScript 7.0.2 semantics) with the exact
-Bun in `.bun-version` (1.4.3). It runs the binary directly from the ignored
-`.cache/bun-checker/` in the main Git checkout. Linked worktrees share that
-cache and fall back to their own checkout if Git cannot resolve the main
-checkout. On first use, `scripts/ci/install-bun-checker.mjs` installs Bun from
-the checksum-verified official release archive. `pnpm dev` and `pnpm dev:web`
-resolve the same cached pin automatically. `pnpm build` and `pnpm start` need
-Bun first on `PATH`. The installer prints that entry, and CI runs the same
-installer. Bare `bun check` runs the aggregate `check` script.
-`pnpm typecheck:ts6` generates the same Next route
-types and runs TypeScript 6.0.3 with `tsc --noEmit`; CI does not run it. TypeScript 6
-remains installed for the editor, typescript-eslint and ordinary local builds.
-CI smoke delegates type validation to the contracts lane through the guarded
-`CI_EXTERNAL_TYPECHECK` contract, and production builds use that contract only
-after the aggregate quality gate passes.
+### The warehouse model
 
-Next.js runs on Bun: `pnpm dev` runs its Next half directly with the cached
-pin (Convex stays on Node); `pnpm dev:web`, `pnpm build` and `pnpm start` use
-`bun run --bun --no-env-file next …`. The commands also set
-`BUN_OPTIONS=--no-env-file` so Bun does not preload `.env` files before Next
-selects them, including in Next's child processes. `pnpm dev:web:node`,
-`pnpm build:node` and `pnpm start:node` are the Node fallbacks. Installation,
-Vitest, the Playwright
-runner, Convex and the release tooling stay on Node and pnpm. Hosted Vercel
-Functions use `bunVersion: "1.4.x"`, and `GET /api/runtime` reports the serving
-runtime. See [Bun runtime](docs/operations/bun-runtime.md) for exceptions,
-setup, rollback and deferred work.
+```mermaid
+flowchart LR
+  W["Warehouse"] --> B["Building"] --> F["Floor"] --> Z["Storage spot<br/>code and QR"]
+  P["Product"] --> BA["Batch"] --> U["Packed units"] --> PL["Pallet"]
+  PL -->|placed or stacked at| Z
+  J["Job ticket"] -->|saved at| Z
+```
 
-AI Search uses the Next.js `POST /api/ai/search` route handler, with a small
-`fetch` client and validated request/response contracts in `src/lib/ai`.
-The browser obtains cached Clerk session/Convex tokens for its active organization.
-Clerk middleware authenticates the session bearer token; the route verifies the
-Convex JWT's signature, time validity, audience, issuer, origin, user and
-organization before forwarding it. Cookie-only clients retain the existing
-server-token path. Convex owns tenant authorization, durable quotas, grounding
-and OpenRouter credentials. `Server-Timing` reports route authentication and
-Convex-call durations; it excludes Clerk proxy time. The SDK caches signing keys;
-optional `CLERK_JWT_KEY` accepts the Clerk PEM public key to avoid the initial
-JWKS request. Maintain that configuration when Clerk rotates its signing key.
+### A pallet from scan to shelf
 
-## Production
+```mermaid
+sequenceDiagram
+  autonumber
+  actor S as Warehouse staff
+  participant A as Yongkit
+  participant C as Convex
+  S->>A: Scan the package label QR
+  A->>C: Resolve the code
+  C-->>A: Product, batch and pallet
+  A->>C: Ask for a location
+  C-->>A: Suggested zone with free space
+  S->>A: Scan the location QR at the shelf
+  A->>C: Verify the destination, then confirm stored
+  C-->>A: Stored. Totals and occupancy update live
+```
 
-### CI/CD
+## Quick start
 
-`Planner quality` runs once per pull request update and on pushes to `main`.
-Use its manual GitHub Actions trigger to check a branch before opening a PR.
-Two validation lanes preserve independent failure reporting: static runs
-lint, the architecture scorecard and the unused-code report; contracts runs
-workflow lint and pins, formatting, the Bun typecheck, the Convex deployment
-compiler, the production dependency audit, test discovery and codegen freshness.
-They run alongside three Vitest shards and the production-mode browser smoke.
-The full storage-workspace suite runs in the scheduled or manual
-`Workspace matrix` workflow. The shared setup action installs the pinned
-Bun from its checksum-verified release archive (no third-party action) right
-after the frozen install, so `pnpm typecheck`, the Bun-run production build and
-the Bun-served browser smoke all use it. Every Vitest project remains included. The
-`check` job passes only when all jobs pass; use it as the required merge check.
-Superseded PR runs are cancelled, while production-branch checks finish.
+You need Node.js 24 and pnpm 10.33.2. Pinned Bun installs itself.
 
-The shared setup action installs the frozen lockfile and caches the pnpm store.
-The build also caches `.next/cache`, scoped by runner platform, lockfile and
-Node version, with a fresh entry per commit. Action versions are pinned by SHA
-and maintained by Dependabot.
+Working in a linked Git worktree? Run `pnpm worktree:setup` first. It links the
+env files, installs dependencies and pinned Bun, and gives the worktree its own
+ports and local Convex data.
 
-Native Vercel Git builds are off (`vercel.json`). On pushes to `main`,
-`Planner quality` runs all quality checks and then its `deploy` job builds that
-commit on Vercel and promotes it. The Vercel build command runs
-`convex deploy` first, using the production Convex key stored in the Vercel
-project.
+```sh
+pnpm install --frozen-lockfile
+cp .env.example .env.local   # then fill in the Clerk values
+pnpm exec convex dev --once  # first time only: choose to run Convex locally
+pnpm dev                     # wait for "[dev] Ready: http://localhost:<port>"
+```
 
-### Merging changes
+In a second terminal:
 
-A maintainer can merge their own pull request after the required `check`, both
-CodeQL analyses and native `CodeQL` result pass. Human reviews are optional;
-`CODEOWNERS` routes review requests and identifies maintainers. Main still
-requires pull requests, current automated checks and resolved conversations,
-and blocks force pushes and deletion. There is no second-person approval wait.
+```sh
+pnpm dev:seed --hr           # local demo warehouse and HR fixtures
+pnpm dev:login               # opens the app signed in as the shared test user
+```
 
-### Deployment
+In the main checkout, seeding needs `ALLOW_LOCAL_TEST_SEED=true` in both
+`.env.local` and the local Convex deployment. Worktrees turn it on for you. The details are in [Development](docs/operations/development.md).
 
-When a pull request merges to `main`, `Planner quality` runs the full CI check
-suite and then the `deploy` job (GitHub environment `production-release`,
-secret `VERCEL_TOKEN`) deploys Convex and Next.js together through one Vercel
-production build, then promotes it. Job ticket photos live in [Cloudflare R2](docs/operations/file-storage-operations.md). Never commit credentials or set developer
-`CONVEX_DEPLOYMENT` or admin keys in Vercel.
+## Checks
 
-Telemetry is opt-in. `NEXT_PUBLIC_OBSERVABILITY_SINK` accepts `none`, `console`
-or the gated `sentry` sink. Speed Insights uses the same route allowlist and a
-same-origin relay that removes DOM attribution, identifiers and URL queries.
-Sentry account credentials and alerting remain unconfigured; its local transport
-test does not prove production delivery.
+| When             | Run                                                    |
+| ---------------- | ------------------------------------------------------ |
+| After each edit  | `pnpm check:fast`, which checks only the changed files |
+| Before a release | `pnpm check`, `pnpm build` and `pnpm audit:prod`       |
+| Camera scanning  | A check on a real device                               |
 
-### Local development seed
+## Shipping
 
-`pnpm dev:seed` bootstraps a local demo tenant, warehouse, and baseline building
-against an anonymous/local Convex backend (requires `ALLOW_LOCAL_TEST_SEED=true`
-and a loopback `NEXT_PUBLIC_CONVEX_URL`). Pass `--hr` to also seed local HR
-fixtures.
+```mermaid
+flowchart LR
+  PR["Pull request<br/>or push to main"] --> V["Validate<br/>static · contracts"]
+  PR --> T["Tests<br/>3 shards"]
+  PR --> BR["Browser (smoke)"]
+  PR -.->|pull requests only| DR["Dependency review"]
+  V & T & BR & DR --> CK{"check"}
+  CK -->|on main| DP["Deploy production<br/>convex deploy + Vercel build"]
+  DP --> PROD(["Production"])
+```
 
-The authenticated application exposes bounded summary preparation to
-storage-layout managers. A missing projection is shown as unavailable while
-preparation runs, never as a zero warehouse total. Normal mutations reconcile an
-idempotent per-unit ledger, so retries and concurrent edits do not double-count
-quantities.
+`check` and CodeQL gate merges. A merge to `main` runs the suite again, then
+deploys Convex and Next.js together in one Vercel production build. See
+[CI/CD, merging and deployment](docs/operations/ci-cd.md).
 
-Catalogue pages contain 20, 50 or 100 records. Indexed pages use cursor
-boundaries; residual substring matching and complex sorting can require several
-bounded scan requests before the page is ready. Sparse searches may therefore
-read many candidates overall even though each request is bounded. Building
-occupancy is a separate per-building query; location placements load only when
-the row is expanded. Occupancy retains the geometric-union calculation and
-fails explicitly at scoped capacity limits rather than displaying a partial
-footprint. Scene reads remain independent of list pagination.
+## Go deeper
+
+| Topic                                                            | Read                                                                                                               |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Where a change belongs, import rules, command policies, HR sizes | [Module map](docs/architecture/module-map.md)                                                                      |
+| UI components and colours                                        | [Component lookup](docs/design/component-lookup.md), [Colours](docs/design/colors.md)                              |
+| Setup, typecheck, Next.js on Bun                                 | [Development](docs/operations/development.md), [Bun runtime](docs/operations/bun-runtime.md)                       |
+| CI, merging, deployment and telemetry                            | [CI/CD](docs/operations/ci-cd.md)                                                                                  |
+| AI Search request path                                           | [AI Search](docs/operations/ai-search.md)                                                                          |
+| Summaries, catalogue paging and occupancy                        | [Inventory reads](docs/operations/inventory-reads.md), [Zone occupancy](docs/operations/storage-zone-occupancy.md) |
+| HR                                                               | [HR foundation](docs/operations/hr-foundation.md)                                                                  |
+| Photo storage                                                    | [File storage](docs/operations/file-storage-operations.md)                                                         |
+| Contributor and agent rules                                      | [AGENTS.md](AGENTS.md)                                                                                             |
+
+The demo clips above use fictional data and are recorded with
+[`scripts/readme-assets`](scripts/readme-assets).

@@ -1,0 +1,54 @@
+# CI/CD, merging and deployment
+
+## CI/CD
+
+`Planner quality` runs once per pull request update and on pushes to `main`.
+Use its manual GitHub Actions trigger to check a branch before opening a PR.
+Two validation lanes preserve independent failure reporting: static runs
+lint, the architecture scorecard and the unused-code report; contracts runs
+workflow lint and pins, formatting, the Bun typecheck, the Convex deployment
+compiler, the production dependency audit, test discovery and codegen freshness.
+They run alongside three Vitest shards and the production-mode browser smoke.
+The full storage-workspace suite runs in the scheduled or manual
+`Workspace matrix` workflow. The shared setup action installs the pinned
+Bun from its checksum-verified release archive (no third-party action) right
+after the frozen install, so `pnpm typecheck`, the Bun-run production build and
+the Bun-served browser smoke all use it. Every Vitest project remains included.
+The `check` job passes only when all jobs pass; use it as the required merge
+check. Superseded PR runs are cancelled, while production-branch checks finish.
+
+The shared setup action installs the frozen lockfile and caches the pnpm store.
+The build also caches `.next/cache`, scoped by runner platform, lockfile and
+Node version, with a fresh entry per commit. Action versions are pinned by SHA
+and maintained by Dependabot.
+
+Native Vercel Git builds are off (`vercel.json`). On pushes to `main`,
+`Planner quality` runs all quality checks and then its `deploy` job builds that
+commit on Vercel and promotes it. The Vercel build command runs
+`convex deploy` first, using the production Convex key stored in the Vercel
+project.
+
+## Merging changes
+
+A maintainer can merge their own pull request after the required `check`, both
+CodeQL analyses and native `CodeQL` result pass. Human reviews are optional;
+`CODEOWNERS` routes review requests and identifies maintainers. Main still
+requires pull requests, current automated checks and resolved conversations,
+and blocks force pushes and deletion. There is no second-person approval wait.
+
+## Deployment
+
+When a pull request merges to `main`, `Planner quality` runs the full CI check
+suite and then the `deploy` job (GitHub environment `production-release`,
+secret `VERCEL_TOKEN`) deploys Convex and Next.js together through one Vercel
+production build, then promotes it. Job ticket photos live in
+[Cloudflare R2](file-storage-operations.md). Never commit credentials or set
+developer `CONVEX_DEPLOYMENT` or admin keys in Vercel.
+
+## Telemetry
+
+Telemetry is opt-in. `NEXT_PUBLIC_OBSERVABILITY_SINK` accepts `none`, `console`
+or the gated `sentry` sink. Speed Insights uses the same route allowlist and a
+same-origin relay that removes DOM attribution, identifiers and URL queries.
+Sentry account credentials and alerting remain unconfigured; its local transport
+test does not prove production delivery.
