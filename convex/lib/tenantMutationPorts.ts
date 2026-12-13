@@ -1,4 +1,4 @@
-import type { GenericMutationCtx } from "convex/server";
+import type { GenericMutationCtx, GenericQueryCtx } from "convex/server";
 
 import type { Id } from "../_generated/dataModel";
 import type { DataModel } from "../schema";
@@ -8,6 +8,8 @@ import {
   ticketPhotoKey,
   ticketPhotoPrefix,
 } from "./ticketPhotoStorage";
+import { spendUsdThbRate } from "./usdThbRate";
+import type { SpendRate } from "../model/chat/agents";
 
 /**
  * Job-ticket photo objects in R2, confined to the caller's organization: every
@@ -57,5 +59,27 @@ export function mutationPorts(
   return {
     scheduler,
     photos: photoObjects(orgId),
+  };
+}
+
+/** Global, public facts any tenant function may read; no tenant data. */
+export interface ReadPorts {
+  /** The USD/THB rate Staff LINE agent spend is priced at now. */
+  readonly usdThbRate: () => Promise<SpendRate>;
+}
+
+export type TenantPorts = ReadPorts & Partial<MutationPorts>;
+
+/** Read ports always; mutation ports only in an authenticated mutation. */
+export function tenantPorts(
+  ctx: GenericQueryCtx<DataModel> | GenericMutationCtx<DataModel>,
+  orgId: Id<"organizations">,
+  mutation: boolean,
+): TenantPorts {
+  return {
+    usdThbRate: () => spendUsdThbRate(ctx.db, Date.now()),
+    ...(mutation && "scheduler" in ctx
+      ? mutationPorts(ctx.scheduler, orgId)
+      : {}),
   };
 }

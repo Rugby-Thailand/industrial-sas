@@ -4,7 +4,7 @@ import {
 } from "convex/server";
 
 import { aiUsageTables } from "./aiUsage/schema";
-import { chatTables } from "./chat/schema";
+import { chatGlobalTables, chatTables } from "./chat/schema";
 import {
   customerLineGlobalTables,
   customerLineTables,
@@ -23,6 +23,7 @@ const schema = defineSchema({
   ...hrTables,
   ...aiUsageTables,
   ...chatTables,
+  ...chatGlobalTables,
   ...customerTables,
   ...customerLineTables,
   ...staffLineTables,

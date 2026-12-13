@@ -6,7 +6,6 @@ import {
   chatAgentProvider,
   saveAgent,
   spendRow,
-  usdThbRate,
 } from "../chat";
 
 import { mutationWithOrg, queryWithOrg } from "../lib/tenantFunctions";
@@ -22,7 +21,8 @@ import { adminGate, readGate } from "./policy";
 
 /**
  * Staff LINE → Agents (5.11, 5.13): each agent's switch, provider, model,
- * monthly budget and this month's spend. Amounts only; no chat text.
+ * monthly budget and this month's spend, with the USD/THB rate new spend is
+ * priced at (its date, or null for the fallback). Amounts only; no chat text.
  */
 export const agents = queryWithOrg({
   args: {},
@@ -31,6 +31,7 @@ export const agents = queryWithOrg({
   returns: v.object({
     month: v.string(),
     usdThbRate: v.number(),
+    rateDate: v.union(v.string(), v.null()),
     agents: v.array(
       v.object({
         key: chatAgentKey,
@@ -68,7 +69,8 @@ export const agents = queryWithOrg({
         };
       }),
     );
-    return { month, usdThbRate: usdThbRate(), agents: rows };
+    const { rate, date } = await ctx.usdThbRate();
+    return { month, usdThbRate: rate, rateDate: date, agents: rows };
   },
 });
 

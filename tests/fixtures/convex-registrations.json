@@ -37,6 +37,8 @@
   "chat/retention:dispatch": "internal",
   "chat/retention:purgeUnlinked": "internal",
   "chat/retention:runOrg": "internal",
+  "chat/usdThbRate:refresh": "internal",
+  "chat/usdThbRate:store": "internal",
   "customerLine/events:acceptEvents": "internal",
   "customerLine/events:authorizeConnection": "internal",
   "customerLine/events:authorizeReply": "internal",

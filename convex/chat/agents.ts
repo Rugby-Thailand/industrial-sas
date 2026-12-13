@@ -51,9 +51,10 @@ export interface AgentConfig {
   readonly budgetThb: number;
 }
 
+/** Agents start off; an admin turns each on in the Agents tab. */
 const defaults = (key: ChatAgentKey): AgentConfig => ({
   key,
-  enabled: true,
+  enabled: false,
   provider: "openrouter",
   model: DEFAULT_AGENT_MODEL.openrouter,
   budgetThb: CHAT_AGENTS[key].budgetThb,
@@ -124,28 +125,24 @@ export const spendRow = (tdb: Tdb, agent: ChatAgentKey, month: string) =>
     ])
     .unique();
 
-/** USD/THB for budgets; the web's live rate is not available here. */
-export function usdThbRate(value = process.env.STAFF_CHAT_USD_THB_RATE) {
-  const rate = Number(value);
-  return Number.isFinite(rate) && rate > 0 && rate < 1000 ? rate : 36;
-}
-
 /**
  * Add one provider-reported cost to this month's spend; the first time it
  * reaches 80% or 100% of the budget is kept for the admin notice (5.13).
+ * `usdThbRate` is the rate convex/lib/usdThbRate.ts gives at `now`.
  */
 export async function recordAgentSpend(
   tdb: Tdb,
   agent: ChatAgentKey,
   costUsdNano: number,
   now: number,
+  usdThbRate: number,
 ) {
   if (!Number.isSafeInteger(costUsdNano) || costUsdNano <= 0) return;
   const month = spendMonth(now);
   const row = await spendRow(tdb, agent, month);
   const costTotal = (row?.costUsdNano ?? 0) + costUsdNano;
   const spentSatang =
-    (row?.spentSatang ?? 0) + satangOf(costUsdNano, usdThbRate());
+    (row?.spentSatang ?? 0) + satangOf(costUsdNano, usdThbRate);
   const { budgetThb } = (await agentConfigs(tdb))[agent];
   const state = budgetState(spentSatang, budgetThb);
   const marks = {

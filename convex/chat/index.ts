@@ -9,10 +9,10 @@ export {
   saveAgent,
   seedAgents,
   spendRow,
-  usdThbRate,
   type AgentCall,
   type AgentConfig,
   type AgentPlan,
   type AgentScope,
 } from "./agents";
 export { chatAgentKey, chatAgentProvider } from "./schema";
+export { scheduleFirstRate } from "./usdThbRate";

@@ -1,3 +1,4 @@
+import type { FxQuote } from "../aiUsage/fxQuote";
 import type { ChatLevel, ChatTopic } from "./topics";
 
 /**
@@ -94,6 +95,30 @@ export function resetDate(now: number): string {
 export function satangOf(costUsdNano: number, usdThbRate: number): number {
   if (!(costUsdNano > 0) || !(usdThbRate > 0)) return 0;
   return Math.ceil((costUsdNano * usdThbRate) / 10_000_000);
+}
+
+/** A stored daily rate older than this no longer prices spend. */
+export const RATE_MAX_AGE_MS = 7 * 86_400_000;
+
+export interface SpendRate {
+  /** THB per 1 USD. */
+  readonly rate: number;
+  /** The daily rate's publisher date; null when the fallback rate applies. */
+  readonly date: string | null;
+}
+
+/**
+ * The USD/THB rate spend is priced at: the stored daily rate, or `fallback`
+ * when none was ever fetched or it was fetched more than 7 days ago.
+ */
+export function spendRate(
+  stored: FxQuote | null,
+  now: number,
+  fallback: number,
+): SpendRate {
+  return stored && now - stored.fetchedAt <= RATE_MAX_AGE_MS
+    ? { rate: stored.rate, date: stored.date }
+    : { rate: fallback, date: null };
 }
 
 export type BudgetState = "ok" | "warning" | "reached";

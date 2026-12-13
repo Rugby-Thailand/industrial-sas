@@ -33,12 +33,14 @@ const saveErrorKey = (code: string) =>
 
 /**
  * Staff LINE → Agents (5.11, 5.13): each agent's switch, provider, model and
- * monthly budget, with this month's spend and the 80% and 100% notices.
+ * monthly budget, with this month's spend, the USD/THB rate it is priced at
+ * and the 80% and 100% notices.
  * Everyone with Staff LINE read access sees it; only managers edit.
  */
 export function AgentsTab({ canManage }: { readonly canManage: boolean }) {
   const t = useTranslations("StaffLine.agents");
   const common = useTranslations("StaffLine");
+  const format = useFormatter();
   const outcome = useQuery(staffLineRefs.agents, {});
 
   if (outcome === undefined)
@@ -54,11 +56,23 @@ export function AgentsTab({ canManage }: { readonly canManage: boolean }) {
         state={{ kind: "DENIED", requestId: outcome.denial.requestId }}
       />
     );
-  const { agents } = outcome.value;
+  const { agents, usdThbRate, rateDate } = outcome.value;
   const notices = agents.filter((agent) => agent.state !== "ok");
+  const rate = format.number(usdThbRate, { maximumFractionDigits: 4 });
   return (
     <section className="space-y-4" aria-label={t("title")}>
       <SectionHeader title={t("title")} description={t("summary")} />
+      <p className="text-sm text-muted" data-testid="staff-line-agents-rate">
+        {rateDate
+          ? t("rate", {
+              rate,
+              date: format.dateTime(new Date(rateDate), {
+                dateStyle: "medium",
+                timeZone: "UTC",
+              }),
+            })
+          : t("rateFallback", { rate })}
+      </p>
       {notices.map((agent) => (
         <Notice
           key={agent.key}

@@ -211,6 +211,14 @@ describe("representative registered payloads and safe HR capability gates", () =
     vi.stubEnv("R2_ACCESS_KEY_ID", "test-access-key");
     vi.stubEnv("R2_SECRET_ACCESS_KEY", "test-secret-key");
     const world = await createPublicApiWorld(MODULES);
+    // A stored rate: enabling Staff LINE schedules no USD/THB fetch.
+    await world.t.run((ctx) =>
+      ctx.db.insert("usdThbRates", {
+        rate: 33.5,
+        date: "2026-11-27",
+        fetchedAt: Date.now(),
+      }),
+    );
     await world.t.mutation(internal.staffLine.provision.enableForOrganization, {
       orgId: world.orgA,
     });

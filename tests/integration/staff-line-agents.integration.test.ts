@@ -6,6 +6,7 @@ import { TAB_BUTTONS } from "../../convex/model/chat/menuLayout";
 import { CHAT_TOPICS } from "../../convex/model/chat/topics";
 import {
   ADMIN,
+  FX_BODY,
   LINE_A,
   LINE_B,
   NOW,
@@ -99,8 +100,15 @@ function stubAi(handlers: Handler[]) {
   return requests;
 }
 
-async function linkedA() {
+/** Agents start off (5.11); most cases turn all four on first. */
+const enableAgents = (f: Fixture) =>
+  f.t.run(async (ctx) => {
+    for (const agent of await ctx.db.query("chatAgents").collect())
+      await ctx.db.patch("chatAgents", agent._id, { enabled: true });
+  });
+async function linkedA({ agentsOn = true } = {}) {
   const f = await fixture();
+  if (agentsOn) await enableAgents(f);
   await f.linkA();
   await f.t.run((ctx) =>
     ctx.db.patch("users", f.world.userA, { preferredLocale: "en" }),
@@ -121,7 +129,9 @@ const toolMessages = (body: Body) =>
   (body.messages as { role: string; content: string }[])
     .filter((message) => message.role === "tool")
     .map((message) => message.content);
-const rows = <T extends "chatAgentSpend" | "aiUsageEvents" | "chatAgents">(
+const rows = <
+  T extends "chatAgentSpend" | "aiUsageEvents" | "chatAgents" | "usdThbRates",
+>(
   f: Fixture,
   table: T,
 ) => f.t.run((ctx) => ctx.db.query(table).collect());
@@ -143,8 +153,38 @@ const setAgent = (
     ...fields,
   });
 
+const agentsView = async (f: Fixture) => {
+  const outcome = await f.t
+    .withIdentity(ADMIN)
+    .query(api.staffLine.agents.agents, {});
+  if (!outcome.ok) throw new Error("DENIED");
+  return outcome.value;
+};
+const spend = (f: Fixture, costUsdNano: number) =>
+  f.t.mutation(internal.staffLine.agentWork.spend, {
+    orgId: f.world.orgA,
+    agent: "hr",
+    costUsdNano,
+  });
+const storeRate = (f: Fixture, rate: number, fetchedAt: number) =>
+  f.t.run(async (ctx) => {
+    for (const row of await ctx.db.query("usdThbRates").collect())
+      await ctx.db.delete("usdThbRates", row._id);
+    await ctx.db.insert("usdThbRates", {
+      rate,
+      date: new Date(fetchedAt).toISOString().slice(0, 10),
+      fetchedAt,
+    });
+  });
+const scheduledRefreshes = (f: Fixture) =>
+  f.t.run(async (ctx) =>
+    (await ctx.db.system.query("_scheduled_functions").collect()).filter(
+      (job) => job.name.includes("usdThbRate"),
+    ),
+  );
+
 describe("Staff LINE agents", () => {
-  it("seeds four agents when Staff LINE is enabled", async () => {
+  it("seeds four agents, all off, when Staff LINE is enabled", async () => {
     const f = await fixture();
     const agents = await rows(f, "chatAgents");
     expect(agents.map((agent) => [agent.key, agent.budgetThb]).sort()).toEqual([
@@ -153,7 +193,7 @@ describe("Staff LINE agents", () => {
       ["purchasing", 800],
       ["warehouse", 800],
     ]);
-    expect(agents.every((agent) => agent.enabled)).toBe(true);
+    expect(agents.every((agent) => !agent.enabled)).toBe(true);
     await f.t.mutation(staffApi.enableForOrganization, {
       orgId: f.world.orgA,
     });
@@ -258,8 +298,18 @@ describe("Staff LINE agents", () => {
     ).toEqual([]);
   });
 
+  it("answers Chat turned off while every agent is still off", async () => {
+    const f = await linkedA({ agentsOn: false });
+    const requests = stubAi([classify("stock")]);
+    const reply = JSON.stringify(await ask(f, "Why is stock low?"));
+    expect(requests).toHaveLength(1);
+    expect(reply).toContain("Chat is off for");
+    expect(await rows(f, "chatAgentSpend")).toEqual([]);
+  });
+
   it("checks rights again on every tool call", async () => {
     const f = await fixture();
+    await enableAgents(f);
     await f.bindDirectly(LINE_B, f.membershipB);
     const orgId = f.world.orgA,
       roleId = f.auth.rolesA.get("CHAT")!;
@@ -348,32 +398,21 @@ describe("Staff LINE agents", () => {
 
   it("marks 80% and 100% of the budget for the admin notice", async () => {
     const f = await linkedA();
-    vi.stubEnv("STAFF_CHAT_USD_THB_RATE", "100");
+    // 100 THB per USD from the stored daily rate: 100,000 nano-USD is one satang.
+    await storeRate(f, 100, Date.now());
     await setAgent(f, "hr", { budgetThb: 1 });
-    const spend = (costUsdNano: number) =>
-      f.t.mutation(internal.staffLine.agentWork.spend, {
-        orgId: f.world.orgA,
-        agent: "hr",
-        costUsdNano,
-      });
-    const state = async () => {
-      const outcome = await f.t
-        .withIdentity(ADMIN)
-        .query(api.staffLine.agents.agents, {});
-      if (!outcome.ok) throw new Error("DENIED");
-      return outcome.value.agents.find((agent) => agent.key === "hr")!.state;
-    };
-    // 100 THB per USD: 100,000 nano-USD is one satang.
-    await spend(7_900_000);
+    const state = async () =>
+      (await agentsView(f)).agents.find((agent) => agent.key === "hr")!.state;
+    await spend(f, 7_900_000);
     expect(await state()).toBe("ok");
     expect((await rows(f, "chatAgentSpend"))[0]!.warnedAt).toBeUndefined();
-    await spend(100_000);
+    await spend(f, 100_000);
     expect(await state()).toBe("warning");
     expect((await rows(f, "chatAgentSpend"))[0]).toMatchObject({
       spentSatang: 80,
       warnedAt: Date.now(),
     });
-    await spend(2_000_000);
+    await spend(f, 2_000_000);
     expect(await state()).toBe("reached");
     expect((await rows(f, "chatAgentSpend"))[0]).toMatchObject({
       spentSatang: 100,
@@ -455,5 +494,77 @@ describe("Staff LINE agents", () => {
       key: STAFF_CHAT_MESSAGE_LIMIT.key,
       count: 2,
     });
+  });
+});
+
+describe("Staff LINE USD/THB rate", () => {
+  it("fetches a first rate when Staff LINE is enabled, once", async () => {
+    const f = await fixture();
+    expect(await scheduledRefreshes(f)).toHaveLength(1);
+    await f.drain();
+    expect(await rows(f, "usdThbRates")).toMatchObject([
+      { rate: 33.5, date: "2026-11-27", fetchedAt: expect.any(Number) },
+    ]);
+    await f.t.mutation(staffApi.enableForOrganization, {
+      orgId: f.world.orgA,
+    });
+    expect(await scheduledRefreshes(f)).toHaveLength(1);
+  });
+
+  it("stores the daily rate and keeps the stored row when a fetch fails", async () => {
+    const f = await fixture();
+    const refresh = () => f.t.action(internal.chat.usdThbRate.refresh, {});
+    expect(await refresh()).toBe(true);
+    const [stored] = await rows(f, "usdThbRates");
+    for (const fx of [
+      { ...FX_BODY, quote: "EUR" },
+      { ...FX_BODY, rate: 5000 },
+      { ...FX_BODY, date: "27/11/2026" },
+      "not json",
+      503,
+      new Error("network down"),
+    ]) {
+      f.line.fx = fx;
+      vi.advanceTimersByTime(86_400_000);
+      expect(await refresh()).toBe(false);
+      expect(await rows(f, "usdThbRates")).toEqual([stored]);
+    }
+    f.line.fx = { ...FX_BODY, date: "2026-12-04", rate: 34.25 };
+    expect(await refresh()).toBe(true);
+    expect(await rows(f, "usdThbRates")).toMatchObject([
+      { _id: stored!._id, rate: 34.25, date: "2026-12-04" },
+    ]);
+  });
+
+  it("prices spend at the stored rate, else STAFF_CHAT_USD_THB_RATE", async () => {
+    const f = await fixture();
+    vi.stubEnv("STAFF_CHAT_USD_THB_RATE", "40");
+    const spent = async () =>
+      (await rows(f, "chatAgentSpend"))[0]?.spentSatang ?? 0;
+    // $1 at the fallback while no rate is stored.
+    expect(await agentsView(f)).toMatchObject({
+      usdThbRate: 40,
+      rateDate: null,
+    });
+    await spend(f, 1_000_000_000);
+    expect(await spent()).toBe(4_000);
+    await storeRate(f, 33.5, Date.now());
+    expect(await agentsView(f)).toMatchObject({
+      usdThbRate: 33.5,
+      rateDate: "2026-11-30",
+    });
+    await spend(f, 1_000_000_000);
+    expect(await spent()).toBe(7_350);
+    // Fetched more than 7 days ago: the fallback again.
+    await storeRate(f, 33.5, Date.now() - 8 * 86_400_000);
+    expect(await agentsView(f)).toMatchObject({
+      usdThbRate: 40,
+      rateDate: null,
+    });
+    await spend(f, 1_000_000_000);
+    expect(await spent()).toBe(11_350);
+    expect((await rows(f, "chatAgentSpend"))[0]!.costUsdNano).toBe(
+      3_000_000_000,
+    );
   });
 });

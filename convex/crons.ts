@@ -59,4 +59,11 @@ crons.cron(
   internal.chat.retention.dispatch,
   {},
 );
+// 00:15 Bangkok, after the day's reference rates: USD/THB for agent spend.
+crons.cron(
+  "fetch the USD/THB rate for staff LINE agent spend",
+  "15 17 * * *",
+  internal.chat.usdThbRate.refresh,
+  {},
+);
 export default crons;

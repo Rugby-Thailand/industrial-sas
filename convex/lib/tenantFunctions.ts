@@ -32,7 +32,7 @@ import {
   registerTenantHandler,
   type TenantIdentitySource,
 } from "./tenantRegistry";
-import { mutationPorts, type MutationPorts } from "./tenantMutationPorts";
+import { tenantPorts, type TenantPorts } from "./tenantMutationPorts";
 import { PhotoStorageNotConfigured } from "./ticketPhotoStorage";
 import {
   AUTHORIZATION_DENIAL_CODE,
@@ -106,7 +106,7 @@ type RegisteredReturn<ReturnsValidator extends FunctionValidator, ReturnValue> =
       ? Infer<ReturnsValidator>
       : Awaited<ReturnValueForOptionalValidator<ReturnsValidator>>;
 
-export interface TenantFunctionContext extends Partial<MutationPorts> {
+export interface TenantFunctionContext extends TenantPorts {
   readonly channel?: "LINE";
   readonly requestId: string;
   readonly identity: UserIdentity;
@@ -639,9 +639,7 @@ async function runTenantHandler<Args extends readonly unknown[], ReturnValue>(
         !audit,
       ),
       permission: granted,
-      ...(audit && "scheduler" in rawContext
-        ? mutationPorts(rawContext.scheduler, resolved.context.organization._id)
-        : {}),
+      ...tenantPorts(rawContext, resolved.context.organization._id, audit),
     });
 
     const value = (await handler(narrowed, ...args)) as Awaited<ReturnValue>;

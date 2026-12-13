@@ -56,6 +56,7 @@ describe("schema table classification", () => {
       "permissions",
       "customerLineRoutes",
       "staffLineRoutes",
+      "usdThbRates",
     ]);
     expect(globalFacts.map((table) => table.name).sort()).toEqual(
       [...GLOBAL_TABLES].sort(),

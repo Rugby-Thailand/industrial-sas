@@ -18,6 +18,7 @@ export const GLOBAL_TABLES = [
   "permissions",
   "customerLineRoutes",
   "staffLineRoutes",
+  "usdThbRates",
 ] as const;
 
 export const TENANT_TABLES = [

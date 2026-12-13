@@ -258,7 +258,7 @@
     },
     "agents": {
       "title": "Agents",
-      "summary": "Open questions go to the agent for their topic. Each agent reads only its topics, prepares confirm cards and never saves.",
+      "summary": "Open questions go to the agent for their topic. Each agent reads only its topics, prepares confirm cards and never saves. Agents start off; turn each on here.",
       "names": {
         "ownerBrief": "Owner brief",
         "warehouse": "Warehouse",
@@ -282,6 +282,8 @@
       "model": "Model",
       "budget": "Monthly budget (THB)",
       "spend": "This month: {spent} of {budget}",
+      "rate": "Baht figures use {rate} THB per US dollar, the daily rate of {date}.",
+      "rateFallback": "Baht figures use the fixed {rate} THB per US dollar until a daily rate is fetched.",
       "save": "Save",
       "saving": "Saving…",
       "saved": "Saved",

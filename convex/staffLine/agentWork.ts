@@ -12,6 +12,7 @@ import {
 } from "../chat";
 
 import { tenantWriter } from "../lib/staffLineBindings";
+import { spendUsdThbRate } from "../lib/usdThbRate";
 import { chatTopic } from "../lib/validators";
 import { authorized, languageOf } from "./dispatch";
 import { appOrigin, type Binding } from "./policy";
@@ -154,11 +155,14 @@ export const spend = internalMutation({
   handler: async (ctx, args) => {
     const orgId = ctx.db.normalizeId("organizations", args.orgId);
     if (orgId === null) return null;
+    const now = Date.now();
+    const { rate } = await spendUsdThbRate(ctx.db, now);
     await recordAgentSpend(
       tenantWriter(ctx.db, orgId),
       args.agent,
       args.costUsdNano,
-      Date.now(),
+      now,
+      rate,
     );
     return null;
   },

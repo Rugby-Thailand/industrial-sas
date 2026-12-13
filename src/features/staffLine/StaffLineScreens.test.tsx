@@ -546,7 +546,7 @@ describe("My LINE", () => {
 describe("Staff LINE agents", () => {
   const agent = (key: string, extra: Record<string, unknown> = {}) => ({
     key,
-    enabled: true,
+    enabled: false,
     provider: "openrouter",
     model: "openai/gpt-6-mini",
     budgetThb: 800,
@@ -557,11 +557,14 @@ describe("Staff LINE agents", () => {
     reachedAt: null,
     ...extra,
   });
-  const setAgents = (agents: ReturnType<typeof agent>[]) =>
-    setQuery(
-      staffLineRefs.agents,
-      ok({ month: "2026-12", usdThbRate: 36, agents }),
-    );
+  const setAgents = (
+    agents: ReturnType<typeof agent>[],
+    rate: { usdThbRate: number; rateDate: string | null } = {
+      usdThbRate: 33.58,
+      rateDate: "2026-12-12",
+    },
+  ) =>
+    setQuery(staffLineRefs.agents, ok({ month: "2026-12", ...rate, agents }));
   const openAgents = async (grants = MANAGE) => {
     setStatus(ACTIVE);
     await render(StaffLinePage({ params }), grants);
@@ -590,9 +593,20 @@ describe("Staff LINE agents", () => {
     expect(
       screen.queryByTestId("staff-line-agent-notice-ownerBrief"),
     ).toBeNull();
+    expect(screen.getByTestId("staff-line-agents-rate")).toHaveTextContent(
+      "Baht figures use 33.58 THB per US dollar, the daily rate of Dec 12, 2026.",
+    );
   });
 
-  it("saves an agent's switch, model and budget", async () => {
+  it("names the fixed rate until a daily rate is fetched", async () => {
+    setAgents([agent("warehouse")], { usdThbRate: 36, rateDate: null });
+    await openAgents();
+    expect(screen.getByTestId("staff-line-agents-rate")).toHaveTextContent(
+      "Baht figures use the fixed 36 THB per US dollar until a daily rate is fetched.",
+    );
+  });
+
+  it("turns an agent on and saves its model and budget", async () => {
     setAgents([agent("warehouse")]);
     const update = vi.fn(async () => ok({ saved: true }));
     registerTestMutation(staffLineRefs.updateAgent, update);
@@ -609,7 +623,7 @@ describe("Staff LINE agents", () => {
     await waitFor(() =>
       expect(update).toHaveBeenCalledWith({
         key: "warehouse",
-        enabled: false,
+        enabled: true,
         provider: "openrouter",
         model: "openai/gpt-6-luna",
         budgetThb: 1200,
@@ -658,5 +672,8 @@ describe("Staff LINE agents", () => {
     fireEvent.click(screen.getByRole("tab", { name: "ผู้ช่วย" }));
     expect(screen.getByText("ฝ่ายบุคคล")).toBeVisible();
     expect(screen.getByLabelText("งบรายเดือน (บาท)")).toBeVisible();
+    expect(screen.getByTestId("staff-line-agents-rate")).toHaveTextContent(
+      "ยอดเงินบาทคิดที่ 33.58 บาทต่อดอลลาร์สหรัฐ ตามอัตราประจำวันที่",
+    );
   });
 });

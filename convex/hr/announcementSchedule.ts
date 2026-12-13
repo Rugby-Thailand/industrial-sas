@@ -8,6 +8,7 @@ import { createConvexTenantContextLookups } from "../lib/tenantContextLookups";
 import { createTenantDocumentAccess } from "../lib/tenantDb";
 import { createMutationTenantStorage } from "../lib/tenantStorage";
 import { createMemberDirectory } from "../lib/memberDirectory";
+import { spendUsdThbRate } from "../lib/usdThbRate";
 import { HR_PERMISSION, PERMISSIONS_BY_CODE } from "../lib/permissions";
 import {
   resolveAuthorizationFacts,
@@ -75,6 +76,7 @@ async function publisherContext(
       createMutationTenantStorage(raw, requestId),
     ),
     members: createMemberDirectory(raw.db, row.orgId),
+    usdThbRate: () => spendUsdThbRate(raw.db, Date.now()),
     scheduler: raw.scheduler,
   };
 }

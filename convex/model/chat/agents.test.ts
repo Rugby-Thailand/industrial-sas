@@ -4,8 +4,10 @@ import {
   budgetState,
   isModelId,
   resetDate,
+  RATE_MAX_AGE_MS,
   satangOf,
   spendMonth,
+  spendRate,
   validBudget,
 } from "./agents";
 
@@ -48,5 +50,29 @@ describe("Staff LINE agent budgets", () => {
     expect(validBudget(1_000_000)).toBe(true);
     for (const bad of [-1, 1.5, 1_000_001, Number.NaN])
       expect(validBudget(bad)).toBe(false);
+  });
+});
+
+describe("Staff LINE spend rate", () => {
+  const now = Date.parse("2026-12-13T07:00:00Z");
+  const stored = {
+    rate: 33.58,
+    date: "2026-12-12",
+    fetchedAt: now - 3_600_000,
+  };
+
+  it("uses the stored daily rate and its date", () => {
+    expect(spendRate(stored, now, 36)).toEqual({
+      rate: 33.58,
+      date: "2026-12-12",
+    });
+    const aged = { ...stored, fetchedAt: now - RATE_MAX_AGE_MS };
+    expect(spendRate(aged, now, 36).rate).toBe(33.58);
+  });
+
+  it("falls back when no rate was stored or it is older than 7 days", () => {
+    expect(spendRate(null, now, 36)).toEqual({ rate: 36, date: null });
+    const stale = { ...stored, fetchedAt: now - RATE_MAX_AGE_MS - 1 };
+    expect(spendRate(stale, now, 36)).toEqual({ rate: 36, date: null });
   });
 });
