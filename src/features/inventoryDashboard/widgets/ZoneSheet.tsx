@@ -1,18 +1,15 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useRef, type MouseEvent, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import {
   Sheet,
   SheetContent,
   SheetHeader,
   SheetTitle,
-  useSheetHandoff,
-  type SheetCompletionHandle,
 } from "@/components/ui/sheet";
 import { useCan } from "@/hooks/useCan";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
-import { Link, useRouter } from "@/i18n/navigation";
 import {
   finishedGoodsAtLocationPath,
   jobScanRecordsPath,
@@ -26,6 +23,7 @@ import {
 } from "../dashboardApi";
 import { formatDay } from "../period";
 import { ChartFrame, ChartViewScope } from "./charts";
+import { RowLink, RowLinks, useLeavingSheet } from "./ListSheet";
 import { pctStep } from "./mapScale";
 import { KpiTile, WhenReady, useNumbers } from "./parts";
 import { Sparkline } from "./sparkline";
@@ -60,28 +58,17 @@ export function ZoneSheet({
   readonly onExited: () => void;
 }) {
   const t = useTranslations("InventoryDashboard.spaceMap.zone");
-  const router = useRouter();
-  const completion = useRef<SheetCompletionHandle | null>(null);
-  const { handOff, closeFocus } = useSheetHandoff(completion, () =>
+  const { completionRef, closeFocus, follow } = useLeavingSheet(() =>
     onOpenChange(false),
   );
   const state = useSpaceZone(ctx, zone?.id ?? null);
   const wide = useMediaQuery("(min-width: 768px)");
-  /** A plain click leaves through the handoff; new-tab clicks stay native. */
-  const follow = (href: string) => (event: MouseEvent<HTMLAnchorElement>) => {
-    if (
-      event.button !== 0 ||
-      event.metaKey ||
-      event.ctrlKey ||
-      event.shiftKey ||
-      event.altKey
-    )
-      return;
-    event.preventDefault();
-    handOff(() => router.push(href));
-  };
   return (
-    <Sheet open={open} onOpenChange={onOpenChange} completionRef={completion}>
+    <Sheet
+      open={open}
+      onOpenChange={onOpenChange}
+      completionRef={completionRef}
+    >
       <SheetContent
         side={wide ? "right" : "bottom"}
         className="max-h-[70dvh] gap-0 rounded-t-2xl data-[side=right]:max-h-none data-[side=right]:w-full data-[side=right]:max-w-md data-[side=right]:rounded-none"
@@ -100,15 +87,17 @@ export function ZoneSheet({
         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
           {/* The card's Chart / Table switch is behind this sheet: draw our own. */}
           <ChartViewScope value={null}>
-            <WhenReady state={state}>
-              {(detail) =>
-                "days" in detail && detail.zone ? (
-                  <ZoneDetail ctx={ctx} detail={detail} follow={follow} />
-                ) : (
-                  <p className="text-sm text-muted">{t("notFound")}</p>
-                )
-              }
-            </WhenReady>
+            <RowLinks value={follow}>
+              <WhenReady state={state}>
+                {(detail) =>
+                  "days" in detail && detail.zone ? (
+                    <ZoneDetail ctx={ctx} detail={detail} />
+                  ) : (
+                    <p className="text-sm text-muted">{t("notFound")}</p>
+                  )
+                }
+              </WhenReady>
+            </RowLinks>
           </ChartViewScope>
         </div>
       </SheetContent>
@@ -134,13 +123,9 @@ function Section({
 function ZoneDetail({
   ctx,
   detail,
-  follow,
 }: {
   readonly ctx: DashboardContext;
   readonly detail: Detail;
-  readonly follow: (
-    href: string,
-  ) => (event: MouseEvent<HTMLAnchorElement>) => void;
 }) {
   const t = useTranslations("InventoryDashboard.spaceMap.zone");
   const locale = useLocale();
@@ -155,13 +140,12 @@ function ZoneDetail({
   const day = (date: string) => formatDay(date, locale, ctx.today);
   const peaks = new Map(detail.days.map((row) => [row.date, row.peakPct]));
   const link = (href: string, label: string) => (
-    <Link
+    <RowLink
       href={href}
-      onClick={follow(href)}
       className="block font-semibold text-link underline-offset-2 hover:underline"
     >
       {label}
-    </Link>
+    </RowLink>
   );
   return (
     <>

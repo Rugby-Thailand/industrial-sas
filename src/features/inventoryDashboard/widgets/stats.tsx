@@ -9,15 +9,18 @@ import {
 import { useStats, type DashboardContext, type Ready } from "../dashboardApi";
 import { NO_FILTERS } from "../dashboardState";
 import { formatDay } from "../period";
-import { ChartFrame, LineChart, LineLegend } from "./charts";
+import { LineChart } from "./charts";
 import {
   DeltaChip,
   KpiTile,
   WhenReady,
   WidgetCard,
+  isFolded,
+  useFold,
   useNumbers,
   type WidgetProps,
 } from "./parts";
+import { SmallTrend } from "./sparkline";
 
 export type Stats = Ready<"stats">;
 type Counts = Stats["totals"];
@@ -99,7 +102,8 @@ export function Delta({
 /**
  * A card over daily history; what its numbers mean, and what they counted,
  * sit behind its ⓘ. `allCustomers` reads the warehouse totals whatever the
- * customer filter (pallets are not linked to customers).
+ * customer filter (pallets are not linked to customers). A `folds` card
+ * starts folded on a phone and reads nothing until opened.
  */
 export function StatsCard({
   ctx,
@@ -108,24 +112,31 @@ export function StatsCard({
   info,
   counted,
   allCustomers = false,
+  folds = false,
   children,
 }: WidgetProps & {
   readonly info: string;
   /** "From 4 shipped jobs": what the numbers counted, once read. */
   readonly counted?: (stats: Stats) => string;
   readonly allCustomers?: boolean;
+  readonly folds?: boolean;
   readonly children: (
     stats: Stats,
     coverage: ReturnType<typeof useCoverage>,
   ) => ReactNode;
 }) {
   const t = useTranslations("InventoryDashboard.stats");
-  const state = useStats(ctx, allCustomers ? NO_FILTERS : undefined);
+  const fold = useFold(folds);
+  const state = useStats(ctx, {
+    filters: allCustomers ? NO_FILTERS : undefined,
+    skip: isFolded(fold),
+  });
   return (
     <WidgetCard
       ctx={ctx}
       definition={definition}
       size={size}
+      fold={fold}
       info={
         <>
           <p>{info}</p>
@@ -374,7 +385,9 @@ function FlowChart({
     },
   ];
   return (
-    <ChartFrame
+    <SmallTrend
+      series={series}
+      legend
       table={{
         caption: t("flowTitle"),
         columns: [
@@ -396,7 +409,6 @@ function FlowChart({
         labels={points.map((point) => label(point.date))}
         series={series}
       />
-      <LineLegend series={series} />
-    </ChartFrame>
+    </SmallTrend>
   );
 }

@@ -4,7 +4,9 @@ import { useLocale, useTranslations } from "next-intl";
 import { useStatsByCustomer, type DashboardContext } from "../dashboardApi";
 import { inclusiveDayCount } from "../../../../convex/model/hr/calendar";
 import { formatDay } from "../period";
-import { BarList, ChartFrame, LineChart, LineLegend } from "./charts";
+import { BarList, ChartFrame, LineChart } from "./charts";
+import { TopRows } from "./ListSheet";
+import { SmallTrend } from "./sparkline";
 import {
   KpiTile,
   WhenReady,
@@ -63,11 +65,14 @@ interface StockNight {
   readonly pct: number;
 }
 
-/** Registered pallets stored and shipped or retired, warehouse-wide. */
+/**
+ * Registered pallets stored and shipped or retired, warehouse-wide. Folded
+ * on a phone until opened.
+ */
 export function PalletFlow(props: WidgetProps) {
   const t = useTranslations("InventoryDashboard.stats");
   return (
-    <StatsCard {...props} allCustomers info={t("defPalletFlow")}>
+    <StatsCard {...props} allCustomers folds info={t("defPalletFlow")}>
       {(stats) => <PalletChart ctx={props.ctx} stats={stats} />}
     </StatsCard>
   );
@@ -99,7 +104,9 @@ function PalletChart({
     },
   ];
   return (
-    <ChartFrame
+    <SmallTrend
+      series={series}
+      legend
       table={{
         caption: t("palletFlowTitle"),
         columns: [
@@ -121,8 +128,7 @@ function PalletChart({
         labels={points.map((point) => label(point.date))}
         series={series}
       />
-      <LineLegend series={series} />
-    </ChartFrame>
+    </SmallTrend>
   );
 }
 
@@ -204,7 +210,9 @@ function ShareChart({
         }
       />
       <div className="mt-2">
-        <ChartFrame
+        {/* One series: its end label names it, so no legend. */}
+        <SmallTrend
+          series={series}
           table={{
             caption: t("oldShareTitle"),
             columns: [
@@ -224,14 +232,13 @@ function ShareChart({
             })),
           }}
         >
-          {/* One series: its end label names it, so no legend. */}
           <LineChart
             label={t("oldShareLabel", { pct: numbers.pct(last.pct) })}
             labels={nights.map((night) => label(night.date))}
             series={series}
             format={(value) => numbers.pct(oneDecimal(value))}
           />
-        </ChartFrame>
+        </SmallTrend>
       </div>
       {/* Nightly counts began after the period (and history) started. */}
       {started !== null && started > countedFrom(stats) ? (
@@ -243,7 +250,10 @@ function ShareChart({
   );
 }
 
-/** Average days from scan to shipped per customer, longest first. */
+/**
+ * Average days from scan to shipped per customer, longest first: the top
+ * five, then the 20 the read lists (a note counts the rest).
+ */
 export function DaysInStockByCustomer({ ctx, size, definition }: WidgetProps) {
   const t = useTranslations("InventoryDashboard.stats");
   const locale = useLocale();
@@ -274,42 +284,54 @@ export function DaysInStockByCustomer({ ctx, size, definition }: WidgetProps) {
               }),
             };
           });
+          const more =
+            stats.moreCustomers > 0 ? (
+              <p className="mt-1 text-xs text-muted">
+                {t("moreCustomers", { count: stats.moreCustomers })}
+              </p>
+            ) : null;
+          const longest = Math.max(0, ...rows.map((row) => row.days));
           return (
             <>
               {rows.length ? (
-                <ChartFrame
-                  table={{
-                    caption: t("byCustomerTitle"),
-                    columns: [
-                      { label: t("customerColumn") },
-                      { label: t("avgDaysColumn"), numeric: true },
-                      { label: t("shippedColumn"), numeric: true },
-                    ],
-                    rows: rows.map((row) => ({
-                      id: row.id,
-                      cells: [row.name, row.days, row.shipped],
-                    })),
-                  }}
+                <TopRows
+                  rows={rows}
+                  capped={stats.moreCustomers > 0}
+                  note={more}
                 >
-                  <BarList
-                    label={t("byCustomerTitle")}
-                    bars={rows.map((row) => ({
-                      id: row.id,
-                      label: row.name,
-                      value: row.days,
-                      valueLabel: t("days", { days: row.days }),
-                      detail: row.detail,
-                    }))}
-                  />
-                </ChartFrame>
+                  {(some) => (
+                    <ChartFrame
+                      table={{
+                        caption: t("byCustomerTitle"),
+                        columns: [
+                          { label: t("customerColumn") },
+                          { label: t("avgDaysColumn"), numeric: true },
+                          { label: t("shippedColumn"), numeric: true },
+                        ],
+                        rows: some.map((row) => ({
+                          id: row.id,
+                          cells: [row.name, row.days, row.shipped],
+                        })),
+                      }}
+                    >
+                      <BarList
+                        label={t("byCustomerTitle")}
+                        max={longest}
+                        bars={some.map((row) => ({
+                          id: row.id,
+                          label: row.name,
+                          value: row.days,
+                          valueLabel: t("days", { days: row.days }),
+                          detail: row.detail,
+                        }))}
+                      />
+                    </ChartFrame>
+                  )}
+                </TopRows>
               ) : (
                 <p className="text-sm text-muted">{t("noCustomerShipments")}</p>
               )}
-              {stats.moreCustomers > 0 ? (
-                <p className="mt-1 text-xs text-muted">
-                  {t("moreCustomers", { count: stats.moreCustomers })}
-                </p>
-              ) : null}
+              {more}
               {stats.historyStartedOn > stats.period.from ? (
                 <p className="mt-1 text-xs text-muted">
                   {t("historySince", {

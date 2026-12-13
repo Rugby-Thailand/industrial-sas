@@ -7,7 +7,11 @@ import {
   SIAM,
   EASTERN,
   GONE,
+  BUILDING_A,
+  count,
+  job,
   quality,
+  zone,
 } from "@tests/fixtures/inventory-ui";
 import {
   cleanup,
@@ -31,54 +35,10 @@ type Args = Record<string, unknown> & {
 };
 type Answer = (args: Args) => unknown;
 
-const BUILDING_A = "kd7b2buildinga000000000000000004";
 const CUSTOMERS = [
   { id: SIAM, name: "Siam Steel" },
   { id: EASTERN, name: "Eastern Wire" },
 ];
-const count = (value: number) => ({ count: value, capped: false });
-const job = (id: string, extra: Record<string, unknown> = {}) => ({
-  id,
-  factoryOrder: `FO-${id}`,
-  customerId: SIAM,
-  customerName: "Siam Steel",
-  partName: "Steel bracket",
-  quantity: 10,
-  deliveryOn: "2026-12-02",
-  daysLate: 10,
-  scannedOn: "2026-08-01",
-  daysInStock: 133,
-  buildingId: null,
-  zoneId: null,
-  location: "A3",
-  storageFormat: "PALLET",
-  ...extra,
-});
-
-const zone = (
-  code: string,
-  pct: number,
-  extra: Record<string, unknown> = {},
-) => ({
-  id: `zone-${code}`,
-  locationId: `location-${code}`,
-  buildingId: BUILDING_A,
-  floorId: "floor-a",
-  code,
-  label: code,
-  xMm: 0,
-  yMm: 0,
-  widthMm: 1000,
-  depthMm: 1000,
-  storageCondition: null,
-  pct,
-  held: 2,
-  full: pct >= 95,
-  daysFull: pct >= 95 ? 3 : 0,
-  recordedDays: 7,
-  ...extra,
-});
-
 function defaults(): Record<string, Answer> {
   return {
     "dashboard/settings:get": () => ({
