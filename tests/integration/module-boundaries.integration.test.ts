@@ -664,6 +664,8 @@ describe("module import boundaries", () => {
     // Internal mutations that write through `ctx.db` or their own tenant
     // database skip `mutationWithOrg`'s writer. Each one is reviewed here.
     const reviewed: Readonly<Record<string, string>> = {
+      "convex/finishedGoods/legacyPhotoRows.ts":
+        "repoints only imageUrl and imageAssetId, which neither daily history nor search projects",
       "convex/finishedGoods/searchIndexBackfill.ts":
         "reads sources and rebuilds the search projection",
       "convex/finishedGoods/totalsBackfill.ts":

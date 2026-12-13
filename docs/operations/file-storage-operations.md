@@ -25,7 +25,7 @@ assets after a seven-day grace period.
   stores the validated MIME type and byte count on the intent. R2 returns 403
   if the PUT changes either signed header (`Content-Type` or `Content-Length`).
   The browser sets the length automatically. Do not send `Cache-Control` on
-  uploads because bucket CORS allows only `Content-Type`.
+  browser uploads because bucket CORS allows only `Content-Type`.
 - **Completion** immediately promotes the uploader's PENDING row to READY and
   returns `{ assetId }`. The client calls once after a successful PUT. A retry
   after a lost response returns the same ID. There is no HEAD or metadata sync,
@@ -87,12 +87,58 @@ prove the observed empty inventories at the recorded times. No customer
 records, file names, identifiers, URLs, signed links or credentials were
 published, and no objects were downloaded, modified or deleted.
 
-## Retired UploadThing store
+On 2026-10-13 the production UploadThing `industrial` app held 19 files
+(12,670,474 bytes) and the dedicated `industrial-sas-staging` app held none.
+No database row referenced either store at the time of that inventory.
 
-Job-ticket photos were previously uploaded to UploadThing. On 2026-10-13 the
-production `industrial` app held 19 files (12,670,474 bytes) and the dedicated
-`industrial-sas-staging` app held none, while no database row referenced either
-store. The application no longer reads or writes these apps, and neither
-Next nor Convex needs `UPLOADTHING_TOKEN`. Retiring the apps and their legacy
-files is an operator decision outside the release workflow; this change
-deletes no provider file.
+## Legacy UploadThing migration
+
+The internal action scans **all organizations** in pages of ten scans.
+Confirm the selected Convex deployment and its R2 bucket before starting.
+Only the operator targeting production should add `--prod`. Run one pass
+at a time and wait for its completion log before starting the next one.
+
+1. Dry-run the copy. This downloads eligible HTTPS `*.ufs.sh` photos with GET
+   (UploadThing refuses HEAD), checks the image content type and counts the
+   actual bytes up to 16 MiB per image. It changes no application rows or
+   objects. Both modes schedule their own remaining pages.
+
+   ```sh
+   npx convex run finishedGoods/legacyPhotos:run '{"dryRun":true}'
+   ```
+
+   The CLI returns the first page's counts. In the deployment logs, find
+   `Legacy photos dry run complete` for cumulative `wouldCopy`, `totalBytes`,
+   `skipped`, `ineligible`, `raced`, `failed` and failure counts by reason.
+   `ineligible` counts legacy URLs this run cannot copy whose scan has no R2 or
+   Convex Storage photo either. Compare with the expected
+   inventory. Skips include scans without legacy photos, mismatched attachments
+   and assets already on R2 or Convex Storage.
+
+2. With the deployment's four `R2_*` values configured, run the copy.
+
+   ```sh
+   npx convex run finishedGoods/legacyPhotos:run '{"dryRun":false}'
+   ```
+
+   The server signs a PUT with private immutable caching, then signs a HEAD
+   to verify the stored length. The mutation checks the original URL and
+   attachment again before updating the asset or creating an ATTACHED one.
+   A failed check leaves the rows alone. A failed verification or concurrent
+   edit can leave an unreferenced object. Rerunning uses the same
+   `org/<orgId>/job-tickets/legacy-<assetId>` or
+   `org/<orgId>/job-tickets/legacy-scan-<scanId>` key for each remaining photo.
+
+3. Find `Legacy photos migration complete` in the logs. Compare `copied` and
+   `totalBytes` with the dry run. Investigate any shortfall or failures
+   (fetch, type, size, upload/verification or database update). Failed photos
+   are attempted once per pass. After correcting the cause, rerun the copy.
+   Repeat the dry run and check for zero `wouldCopy`, zero `failed` and zero
+   `ineligible`. Do not delete UploadThing files until all three are zero.
+   As a warehouse reader, open examples of both kinds of scan and confirm
+   that `listJobScans` supplies `photoAssetId` without `imageUrl` and the
+   links from `signTicketPhotoUrls` display the photos.
+
+Keep the UploadThing originals throughout verification. Deleting legacy files
+is a separate, later operator decision. This migration never deletes them and
+needs no UploadThing token.

@@ -11,13 +11,13 @@ import { isJobTicketFileReferenced } from "../lib/tenantMutationPorts";
 import {
   deleteTicketPhoto,
   jobPhotoStorage,
+  MAX_PHOTO_BYTES,
+  PHOTO_TYPES,
   r2Configured,
 } from "../lib/ticketPhotoStorage";
 import { CODE } from "../model/authorization/featureRegistry";
 
 export const ATTACHMENT_GRACE_MS = 7 * 86_400_000;
-const MAX_PHOTO_BYTES = 16 * 1024 * 1024;
-const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
 /** Expired rows per state per org per hourly run. */
 const CLEANUP_BATCH = 50;
 const ORPHAN_GRACE_MS = 86_400_000;
