@@ -127,7 +127,9 @@ export const run = internalAction({
           stage = "repoint";
           if (
             !(await ctx.runMutation(rows.repoint, {
-              ...photo,
+              scanId: photo.scanId,
+              imageUrl: photo.imageUrl,
+              r2Key: photo.r2Key,
               mimeType,
               size: body.byteLength,
             }))

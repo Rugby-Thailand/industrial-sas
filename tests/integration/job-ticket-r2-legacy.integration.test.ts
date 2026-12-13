@@ -252,6 +252,25 @@ it("counts failures once, keeps legacy rows on failed PUT or wrong HEAD size and
   expect(after.assets.slice(0, 3)).toEqual(before.assets);
 });
 
+it("copies and repoints an asset whose recorded size and type match the download", async () => {
+  const w = await createPublicApiWorld(modules);
+  const { scanId, assetId } = await seed(w, "recorded", true);
+  await w.t.run((ctx) =>
+    ctx.db.patch(assetId!, { size: bytes.byteLength, mimeType: "image/jpeg" }),
+  );
+  expect(await w.t.action(migration, { dryRun: false })).toMatchObject({
+    copied: 1,
+    failed: 0,
+  });
+  const { scans, assets } = await snapshot(w);
+  expect(scans.find((scan) => scan._id === scanId)?.imageUrl).toBeUndefined();
+  expect(assets.find((asset) => asset._id === assetId)).toMatchObject({
+    r2Key: expect.stringContaining(`legacy-${assetId}`),
+    size: bytes.byteLength,
+    mimeType: "image/jpeg",
+  });
+});
+
 it("refuses SVG and downloads that differ from the recorded size or type", async () => {
   const w = await createPublicApiWorld(modules);
   await seed(w, "svg");
