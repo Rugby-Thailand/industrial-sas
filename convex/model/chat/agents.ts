@@ -54,8 +54,8 @@ export const isChatAgentKey = (value: unknown): value is ChatAgentKey =>
   typeof value === "string" && Object.hasOwn(CHAT_AGENTS, value);
 
 export const DEFAULT_AGENT_MODEL: Readonly<Record<AgentProvider, string>> = {
-  openrouter: "openai/gpt-6-mini",
-  openai: "gpt-6-mini",
+  openrouter: "openai/gpt-6-luna",
+  openai: "gpt-6-luna",
 };
 
 export const AGENT_LIMITS = Object.freeze({
