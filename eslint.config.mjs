@@ -88,6 +88,26 @@ export const legacyRawTables = [
   "src/features/hr/ShiftsRoster.tsx",
 ];
 export const legacyFeaturePagers = [];
+// Raw colours, each tagged with the PR that moves it onto tokens.
+export const legacyRawColours = [
+  "src/components/storageLayouts/FloorMap.tsx", // C3: scene-* and Notice
+  "src/components/storageLayouts/FloorMapDrawing.tsx", // C3: scene-*
+  "src/components/storageLayouts/StorageZoneVisualizer.tsx", // C3: scene-*
+  "src/components/storageLayouts/floorMapGeometry.ts", // C3: scene-*
+  "src/components/storageScene/sceneColors.ts", // C3: scene-*
+  "src/components/ui/dialog.tsx", // C3: camera-surface
+  "src/features/aiUsage/UsageOverview.tsx", // C3: accent icon discs
+  "src/features/hr/ShiftsTable.tsx", // C3: cat-*
+];
+// Reviewed raw colours that stay, each with its reason in docs/design/colors.md.
+export const rawColourExceptions = [
+  // Renders without the app stylesheet, so it carries its own values.
+  "src/app/global-error.tsx",
+  // Overlay controls draw on live camera video in every theme.
+  "src/features/finishedGoods/CameraFrame.tsx",
+  // Area colour presets are user data, saved as hex.
+  "src/lib/storageLayouts/areaColors.ts",
+];
 const nativeSelect = {
   selector: "JSXOpeningElement[name.name='select']",
   message: "Use SelectControl instead of a native <select> element.",
@@ -106,20 +126,51 @@ const featurePager = [
   `VariableDeclarator[id.name=${pagerName}][init.callee.name=${componentWrapper}]`,
   `VariableDeclarator[id.name=${pagerName}][init.callee.property.name=${componentWrapper}]`,
 ].map((selector) => ({ selector, message: pagerMessage }));
+// Tailwind palette classes (dark:bg-blue-600/80) and arbitrary colours
+// (bg-[#0d1117], shadow-[0_0_0_1px_#fff]); token names such as
+// bg-data-neutral carry no palette step.
+const hex = String.raw`#(?:[\da-fA-F]{3,4}|[\da-fA-F]{6}|[\da-fA-F]{8})`;
+const colourFunction = String.raw`(?:rgba?|hsla?|oklch|oklab|lab|lch|hwb)\(`;
+const colourUtility = String.raw`(?:bg|text|border(?:-[xytrblse])?|ring(?:-offset)?|fill|stroke|from|via|to|outline|decoration|divide|shadow|accent|caret|placeholder)`;
+const palette =
+  "slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose";
+const colourClass = String.raw`\b${colourUtility}-(?:(?:${palette})-\d{2,3}\b|\[[^\]\s]*(?:${hex}(?![\w-])|${colourFunction}))`;
+// A string that is only a colour ("#1d4ed8", fill="#fff"), or a colour in
+// inline CSS (`--canvas: #f3f5f7;`). Fragments (#main) and issue numbers
+// (See #310) are not whole values.
+const colourValue = String.raw`^(?:${hex}$|${colourFunction})|(?:--[\w-]+|color|background|fill|stroke|border|outline|shadow)[\w-]*\s*:\s*(?:${hex}(?![\w-])|${colourFunction})`;
+const rawColour = ["Literal[value", "TemplateElement[value.raw"].map(
+  (node) => ({
+    selector: `${node}=/${colourClass}|${colourValue}/]`,
+    message:
+      "Use a colour token (bg-data-1, text-warning, fill-occupancy-2…), not a raw colour. See docs/design/colors.md.",
+  }),
+);
+// Previews live in scripts/, outside these src globs.
+const rawColourExempt = [
+  "**/*.test.{ts,tsx}",
+  "**/*.spec.{ts,tsx}",
+  ...legacyRawColours,
+  ...rawColourExceptions,
+];
 // Flat config replaces the whole option list, so every override restates
-// the selectors that still apply to its files.
+// the selectors that still apply to its files, and a twin adds the colour
+// selectors outside tests and the colour allowlists.
 const restrictedSyntax = (...selectors) => ["error", ...selectors.flat()];
+const syntaxRules = (files, selectors) => [
+  { files, rules: { "no-restricted-syntax": restrictedSyntax(...selectors) } },
+  {
+    files,
+    ignores: rawColourExempt,
+    rules: {
+      "no-restricted-syntax": restrictedSyntax(...selectors, rawColour),
+    },
+  },
+];
 const isFeature = (file) => file.startsWith("src/features/");
 // ESLint rejects `files: []`, so an override disappears once its allowlist empties.
 export const allowlistOverride = (files, selectors) =>
-  files.length
-    ? [
-        {
-          files,
-          rules: { "no-restricted-syntax": restrictedSyntax(...selectors) },
-        },
-      ]
-    : [];
+  files.length ? syntaxRules(files, selectors) : [];
 
 /**
  * Slim flat ESLint configuration for project-specific custom rules.
@@ -198,27 +249,18 @@ export default tseslint.config(
       ],
     },
   },
-  {
-    files: ["src/**/*.{ts,tsx}"],
-    rules: { "no-restricted-syntax": restrictedSyntax(nativeSelect, rawTable) },
-  },
-  {
-    files: ["src/features/**/*.{ts,tsx}"],
-    rules: {
-      "no-restricted-syntax": restrictedSyntax(
-        nativeSelect,
-        rawTable,
-        featurePager,
-      ),
-    },
-  },
-  {
-    files: [
+  ...syntaxRules(["src/**/*.{ts,tsx}"], [nativeSelect, rawTable]),
+  ...syntaxRules(
+    ["src/features/**/*.{ts,tsx}"],
+    [nativeSelect, rawTable, featurePager],
+  ),
+  ...syntaxRules(
+    [
       "src/components/ui/table.tsx",
       ...legacyRawTables.filter((file) => !isFeature(file)),
     ],
-    rules: { "no-restricted-syntax": restrictedSyntax(nativeSelect) },
-  },
+    [nativeSelect],
+  ),
   ...allowlistOverride(legacyRawTables.filter(isFeature), [
     nativeSelect,
     featurePager,

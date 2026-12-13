@@ -144,20 +144,44 @@ for (const [mode, palette] of Object.entries(themes)) {
       verify("--ring", "--token-surface", 3);
     });
 
+    it("keeps data marks visible on cards and popovers", () => {
+      for (const mark of ["data-1", "data-2", "data-neutral"]) {
+        verify(`--token-${mark}`, "--token-surface", 3);
+        verify(`--token-${mark}`, "--token-overlay", 3);
+      }
+    });
+
     it("keeps chart ramps, their labels and line series visible", () => {
       for (const step of [1, 2, 3, 4]) {
-        verify(`--token-heat-${step}-contrast`, `--token-heat-${step}`, 4.5);
+        verify(`--token-ramp-${step}-contrast`, `--token-ramp-${step}`, 4.5);
       }
-      // heat-1 is the light end of the ramp and sits below 3:1 by design.
+      // ramp-1 is the light end of the ramp and sits below 3:1 by design.
       for (const step of [2, 3, 4]) {
-        verify(`--token-heat-${step}`, "--token-surface", 3);
+        verify(`--token-ramp-${step}`, "--token-surface", 3);
       }
       // A meter's fill against its empty track.
-      verify("--token-heat-2", "--token-heat-track", 3);
+      verify("--token-ramp-2", "--token-ramp-track", 3);
       for (const series of [1, 2]) {
         verify(`--token-series-${series}`, "--token-surface", 3);
         verify(`--token-series-${series}`, "--token-overlay", 3);
       }
+    });
+
+    it("keeps the former heat names and shadcn chart slots on the system tokens", () => {
+      const same = (alias: string, token: string) =>
+        expect(color(alias, palette), `${alias} follows ${token}`).toEqual(
+          color(token, palette),
+        );
+      for (const step of ["1", "2", "3", "4"]) {
+        same(`--token-heat-${step}`, `--token-ramp-${step}`);
+        same(`--token-heat-${step}-contrast`, `--token-ramp-${step}-contrast`);
+      }
+      same("--token-heat-track", "--token-ramp-track");
+      same("--chart-1", "--token-data-1");
+      same("--chart-2", "--token-data-2");
+      same("--chart-3", "--token-data-neutral");
+      same("--chart-4", "--token-ramp-3");
+      same("--chart-5", "--token-ramp-4");
     });
 
     it("orders map and chart steps by lightness", () => {
@@ -167,7 +191,7 @@ for (const [mode, palette] of Object.entries(themes)) {
       };
       for (const [name, steps] of [
         ["occupancy", [0, 1, 2, 3, 4]],
-        ["heat", [1, 2, 3, 4]],
+        ["ramp", [1, 2, 3, 4]],
       ] as const) {
         const values = steps.map((step) =>
           luminance(`--token-${name}-${step}`),

@@ -4,6 +4,8 @@ Search by **task** here and inspect the listed production caller before building
 
 The application uses shadcn's `radix-nova` style, Tailwind CSS 4, Lucide icons, and a configured `@reui` registry ([components.json](../../components.json)). Shared wrappers own focus, accessibility, localization, pending-write protection, and Back-navigation behavior that a visually similar upstream block can drop. The [design sheet](https://github.com/Rugby-Thailand/industrial-sas/blob/c62834f568d244288f51e650105f4298094641bc/docs/design-sheet/README.md) is a historical visual reference with preview-only adaptations; production imports are the source of truth.
 
+For colour, use the tokens in the [colour guide](colors.md): one job per colour, light and dark values, and the ESLint rule against raw hex and palette classes.
+
 ## Task → exact import → real caller → behavior
 
 | When asked for…                                                               | Exact import                                                                                                                                                                                                                                                                                | Real production caller                                                                                                                                                                                                                                                                     | Behavior the caller relies on                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
@@ -46,4 +48,4 @@ pnpm exec shadcn view @reui/timeline
 pnpm exec shadcn add @reui/timeline --dry-run
 ```
 
-Check license scope, TanStack/Radix version compatibility, semantic HTML, Back-navigation ownership, and ESLint restrictions (`SelectControl`, `Table` instead of raw `<table>`, shared pagination instead of feature pagers, private `jobScan` internals, `navigation/architecture`) before landing any upstream code.
+Check license scope, TanStack/Radix version compatibility, semantic HTML, Back-navigation ownership, and ESLint restrictions (`SelectControl`, `Table` instead of raw `<table>`, shared pagination instead of feature pagers, private `jobScan` internals, `navigation/architecture`, raw colours) before landing any upstream code.

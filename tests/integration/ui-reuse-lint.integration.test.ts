@@ -6,12 +6,14 @@ import { describe, expect, it } from "vitest";
 import {
   allowlistOverride,
   legacyFeaturePagers,
+  legacyRawColours,
   legacyRawTables,
+  rawColourExceptions,
 } from "../../eslint.config.mjs";
 
 const eslint = new ESLint();
 
-type Guard = "select" | "table" | "pager" | "pagination";
+type Guard = "select" | "table" | "pager" | "pagination" | "colour";
 
 // Each guard's message is distinct, so a finding names its rule.
 const guardOf = ({
@@ -28,7 +30,9 @@ const guardOf = ({
         ? "table"
         : message.includes("feature pager")
           ? "pager"
-          : `unknown: ${message}`
+          : message.includes("docs/design/colors.md")
+            ? "colour"
+            : `unknown: ${message}`
     : ruleId === "@typescript-eslint/no-restricted-imports" &&
         message.includes("PaginationFooter")
       ? "pagination"
@@ -43,7 +47,7 @@ async function guards(text: string, filePath: string): Promise<Guard[]> {
 }
 
 // A sibling path outside every allowlist, so the probe sees the full rules.
-const probePath = (file: string) => file.replace(/\.tsx$/, "Probe.tsx");
+const probePath = (file: string) => file.replace(/(\.tsx?)$/, "Probe$1");
 
 const feature = "src/features/purchasing/Probe.tsx";
 const component = "src/components/system/Probe.tsx";
@@ -80,7 +84,8 @@ describe("UI reuse lint guardrails", () => {
   it("drops an allowlist override once its list is empty", () => {
     // ESLint rejects `files: []` at startup, which would break the last migration.
     expect(allowlistOverride([], [])).toEqual([]);
-    expect(allowlistOverride(["src/features/a.tsx"], [])).toHaveLength(1);
+    // Its selectors, then a twin that adds the colour selectors.
+    expect(allowlistOverride(["src/features/a.tsx"], [])).toHaveLength(2);
   });
 
   it("rejects feature-local pager components but not hooks, types or shared components", async () => {
@@ -161,10 +166,82 @@ describe("UI reuse lint guardrails", () => {
     ).toEqual([1, 2]);
   });
 
+  it("rejects raw colours in shipped source and points to the colour guide", async () => {
+    for (const text of [
+      'export const tone = "bg-blue-600";',
+      'export const tone = "dark:text-red-500/80 hover:bg-emerald-50";',
+      "export const tone = (x: string) => `p-2 border-l-rose-600 ${x}`;",
+      'export const tone = "ring-offset-sky-400";',
+      'export const tone = "bg-[#0d1117]";',
+      'export const tone = "shadow-[0_0_0_1px_#fff]";',
+      'export const tone = "text-[rgb(0_0_0)]";',
+      'export const tone = "#1d4ed8";',
+      'export const tone = "rgb(0 0 0 / 50%)";',
+      'export const Mark = () => <rect fill="#83a8b1" />;',
+      'export const Mark = () => <path stroke={"#263640"} />;',
+      'export const Mark = () => <stop stopColor="#fff" />;',
+      'export const Mark = () => <svg color="#000000" />;',
+      'export const Mark = () => <p style={{ color: "#fff" }} />;',
+      "export const Css = () => <style>{`:root { --canvas: #f3f5f7; }`}</style>;",
+    ]) {
+      for (const file of [feature, component, route]) {
+        expect(await guards(text, file), `${text} in ${file}`).toEqual([
+          "colour",
+        ]);
+      }
+    }
+    expect(
+      await guards('export const aisle = "#ffb68e";', "src/lib/probe.ts"),
+    ).toEqual(["colour"]);
+  });
+
+  it("accepts colour tokens, fragments, issue numbers and other arbitrary values", async () => {
+    for (const text of [
+      'export const tone = "bg-data-1 stroke-data-2 fill-ramp-2 bg-data-neutral text-muted";',
+      'export const tone = "bg-warning-surface text-warning border-border-strong";',
+      'export const tone = "text-[0.8rem] min-w-[640px] bg-[var(--token-surface)]";',
+      'export const Link = () => <a href="#main">Skip</a>;',
+      'export const links = ["#top", "/settings#billing", "#section-2"];',
+      'export const notes = ["See #310", "#12345", "Order: #123"];',
+      "export const ref = (id: number) => `#${id}`;",
+      'export const Mark = () => <path fill="none" stroke="currentColor" />;',
+    ]) {
+      expect(await guards(text, component), text).toEqual([]);
+    }
+  });
+
+  it("leaves tests and colour-allowlisted files to their other guards", async () => {
+    const colour = 'export const tone = "bg-blue-600";';
+    expect(
+      await guards(colour, "src/features/purchasing/Probe.test.tsx"),
+    ).toEqual([]);
+    const all = `${colour}\n${rawTable}\n${nativeSelect}\nexport function ReviewPager() { return null; }`;
+    expect(await guards(all, "src/features/hr/ShiftsTable.tsx")).toEqual([
+      "table",
+      "select",
+      "pager",
+    ]);
+    expect(
+      await guards(all, "src/features/finishedGoods/CameraFrame.tsx"),
+    ).toEqual(["table", "select", "pager"]);
+    expect(await guards(all, "src/components/ui/dialog.tsx")).toEqual([
+      "table",
+      "select",
+    ]);
+    // A raw-table entry still gets the colour guard.
+    expect(await guards(all, "src/features/hr/ShiftsRoster.tsx")).toEqual([
+      "colour",
+      "select",
+      "pager",
+    ]);
+  });
+
   it("allowlists exactly the files that still contain each legacy pattern", async () => {
     for (const [list, guard] of [
       [legacyRawTables, "table"],
       [legacyFeaturePagers, "pager"],
+      [legacyRawColours, "colour"],
+      [rawColourExceptions, "colour"],
     ] as const) {
       expect(list).toEqual([...new Set(list)].sort());
       for (const file of list) {
