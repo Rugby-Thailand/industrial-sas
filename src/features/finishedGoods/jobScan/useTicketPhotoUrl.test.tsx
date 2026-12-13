@@ -137,6 +137,20 @@ it("refreshes a link shortly before it expires", async () => {
   expect(sign).toHaveBeenCalledTimes(2);
 });
 
+it("refreshes even when the timer fires while the wall clock lags", async () => {
+  vi.useFakeTimers();
+  const { result } = photo({ warehouseId: "wh-a", photoAssetId: "a1" });
+  await act(() => vi.advanceTimersByTimeAsync(0));
+  expect(result.current.src).toBe("https://r2.example/a1?v=1");
+  // Timers run on a monotonic clock; Date.now() can trail it by a few ms.
+  vi.setSystemTime(Date.now() - 5);
+  await act(() =>
+    vi.advanceTimersByTimeAsync(900_000 - PHOTO_REFRESH_MARGIN_MS),
+  );
+  expect(sign).toHaveBeenCalledTimes(2);
+  expect(result.current.src).toBe("https://r2.example/a1?v=2");
+});
+
 it("shows no photo when the server will not sign it", async () => {
   sign.mockResolvedValue({ ok: true, requestId: "sign", value: [] });
   const { result } = photo({ warehouseId: "wh-a", photoAssetId: "gone" });

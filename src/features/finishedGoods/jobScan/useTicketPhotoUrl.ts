@@ -155,8 +155,9 @@ export function useTicketPhotoUrl({
     if (!signedId) return;
     ticketPhotoUrls.request(scope, warehouseId, signedId, sign);
     if (expiresAt === undefined) return;
+    // Force: the timer may fire a few ms before Date.now() reaches its target.
     const refresh = setTimeout(
-      () => ticketPhotoUrls.request(scope, warehouseId, signedId, sign),
+      () => ticketPhotoUrls.request(scope, warehouseId, signedId, sign, true),
       Math.max(0, expiresAt - PHOTO_REFRESH_MARGIN_MS - Date.now()),
     );
     return () => clearTimeout(refresh);
