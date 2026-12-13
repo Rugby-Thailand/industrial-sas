@@ -255,14 +255,14 @@ export function WidgetCard({
     >
       <header
         className={cn(
-          "-mt-1.5 -mr-1.5 flex min-h-8 items-center gap-x-1",
+          "-mt-1.5 -mr-1.5 flex min-h-8 items-start gap-x-1",
           folded ? "-mb-1.5" : "mb-2",
         )}
       >
         {/* The title, then its tags; tags that don't fit wrap under the
-            title, never squeezing it, and the icons keep the first row. */}
+            title, never squeezing it, and the icons stay on the first row. */}
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1 gap-y-0.5">
-          <div className="flex min-w-0 flex-auto items-baseline gap-1.5">
+          <div className="flex min-h-8 min-w-0 flex-auto items-center gap-1.5">
             <h3
               id={id}
               className={cn(
@@ -404,10 +404,13 @@ export function DeltaChip({
 }
 
 /** A row line's parts, " · " apart; empty parts are left out. */
-export function joinDots(parts: readonly ReactNode[]): ReactNode[] {
+export function joinDots(
+  parts: readonly ReactNode[],
+  separator = " · ",
+): ReactNode[] {
   return parts.filter(Boolean).map((part, index) => (
     <Fragment key={index}>
-      {index ? " · " : null}
+      {index ? separator : null}
       {part}
     </Fragment>
   ));

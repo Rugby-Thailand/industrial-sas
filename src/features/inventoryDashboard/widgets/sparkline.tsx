@@ -281,7 +281,12 @@ export function SmallTrend({
         <div className="space-y-2">
           <button
             {...toggle}
-            aria-label={t(open ? "hideLabel" : "showLabel", { title })}
+            // The visible end label is part of the name.
+            aria-label={
+              open || !endLabel
+                ? t(open ? "hideLabel" : "showLabel", { title })
+                : `${t("showLabel", { title })}, ${endLabel}`
+            }
             className={cn(
               "w-full rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-ring",
               open && "flex min-h-touch items-center justify-end",

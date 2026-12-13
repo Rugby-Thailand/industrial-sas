@@ -99,20 +99,9 @@ export const useAlerts = (ctx: DashboardContext) =>
 export const useSoon = (ctx: DashboardContext) =>
   readState<Ready<"soon">>(useQuery(dashboardRefs.soon, liveArgs(ctx)));
 
-/**
- * Late jobs, one page of the "See all" sheet at a time. The card reads the
- * same first page (cursor null), so page 1 is one shared subscription; ten
- * rows still tell it whether there are more than the five it shows.
- */
-const LATE_PAGE_SIZE = 10;
-
 export const useLatePage = (ctx: DashboardContext, cursor: string | null) =>
   readState<Ready<"late">>(
-    useQuery(dashboardRefs.late, {
-      ...liveArgs(ctx),
-      cursor,
-      pageSize: LATE_PAGE_SIZE,
-    }),
+    useQuery(dashboardRefs.late, { ...liveArgs(ctx), cursor, pageSize: 20 }),
   );
 
 /**

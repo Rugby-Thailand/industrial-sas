@@ -25,6 +25,7 @@ import {
 import {
   APP_HISTORY_KEY,
   appHistoryIndex,
+  afterCommit,
   subscribeHistoryReplacements,
   subscribeHistoryWrites,
 } from "@/lib/browser/appHistory";
@@ -136,15 +137,13 @@ export function useWorkflowStep(
   const entryKey = `${queryKey}Entry`;
   const subscribe = useCallback(
     (listener: () => void) => {
-      let subscribed = true;
-      // Next's router writes the committed URL from an insertion effect,
-      // where React refuses updates. Recheck once that commit has finished;
-      // app writes also announce themselves synchronously (the query event).
+      // Router writes recheck after their commit; app writes also announce
+      // themselves synchronously (the query event).
+      const recheck = afterCommit(() => {
+        if (!isGuardTraversal()) listener();
+      });
       const onHistoryMutation = () => {
-        if (isGuardTraversal()) return;
-        queueMicrotask(() => {
-          if (subscribed && !isGuardTraversal()) listener();
-        });
+        if (!isGuardTraversal()) recheck.schedule();
       };
       const releaseQuery = subscribeBrowserQuery(event, listener);
       const releaseWrites = subscribeHistoryWrites(onHistoryMutation);
@@ -152,7 +151,7 @@ export function useWorkflowStep(
         subscribeHistoryReplacements(onHistoryMutation);
       const releaseTracker = tracker.subscribe(listener);
       return () => {
-        subscribed = false;
+        recheck.cancel();
         releaseQuery();
         releaseWrites();
         releaseReplacements();

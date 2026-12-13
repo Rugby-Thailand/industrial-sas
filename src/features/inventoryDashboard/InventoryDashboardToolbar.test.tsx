@@ -101,6 +101,12 @@ const linkState = () => {
   const value = new URLSearchParams(location.search).get("d");
   return value ? JSON.parse(value) : null;
 };
+/** Everything this browser remembers, as one string. */
+const remembered = () =>
+  Array.from(
+    { length: localStorage.length },
+    (_, index) => localStorage.getItem(localStorage.key(index) ?? "") ?? "",
+  ).join(" ");
 const historyIndex = () =>
   (history.state as { appNavigationIndex?: number } | null)?.appNavigationIndex;
 const button = (name: string | RegExp, root: HTMLElement = document.body) =>
@@ -361,13 +367,28 @@ describe("Back", () => {
     const copied = location.pathname + location.search + location.hash;
     cleanup();
     stop?.();
-    // Another browser remembers other filters; the link wins.
+    // Then this browser comes to remember other filters: Siam Steel,
+    // applied from the sheet.
     localStorage.clear();
-    openDirect(link({ customers: [SIAM] }));
+    server.answers = {
+      ...reads,
+      "dashboard/stock:customers": (args) => ({
+        ...(reads["dashboard/stock:customers"]!(args) as object),
+        customers: [{ id: SIAM, name: "Siam Steel" }],
+      }),
+    };
+    openFrom();
     render();
+    fireEvent.click(button("Filters"));
+    const sheet = screen.getByRole("dialog", { name: "Filters" });
+    fireEvent.click(button("Siam Steel", sheet));
+    fireEvent.click(button(/^Show /, sheet));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(button("Remove filter: Siam Steel")).toBeVisible();
+    expect(remembered()).toContain(SIAM);
     cleanup();
     stop?.();
+    // The copied link wins over what this browser remembers.
     openDirect(copied);
     render();
     expect(button("Remove filter: Late")).toBeVisible();
@@ -375,6 +396,40 @@ describe("Back", () => {
       screen.queryByRole("button", { name: "Remove filter: Siam Steel" }),
     ).toBeNull();
     expect(linkState()).toEqual({ lateOnly: true });
+    expect(remembered()).toContain(SIAM);
+  });
+
+  it("writes remembered filters into a bare link's own entry, and one Back still leaves", async () => {
+    render();
+    await applyLateOnly();
+    cleanup();
+    stop?.();
+    // The menu link: no filters in it, Late remembered.
+    openFrom();
+    const entries = history.length;
+    render();
+    expect(button("Remove filter: Late")).toBeVisible();
+    await waitFor(() => expect(linkState()).toEqual({ lateOnly: true }));
+    expect(history.length).toBe(entries);
+    expect(historyIndex()).toBe(1);
+    expect(location.search).toContain("other=keep");
+    expect(location.hash).toBe("#top");
+    await nativeBack();
+    expect(location.pathname).toBe(PREVIOUS);
+  });
+
+  it("writes remembered filters into a bookmark's link without adding an entry", async () => {
+    render();
+    await applyLateOnly();
+    cleanup();
+    stop?.();
+    openDirect();
+    const entries = history.length;
+    render();
+    await waitFor(() => expect(linkState()).toEqual({ lateOnly: true }));
+    expect(button("Remove filter: Late")).toBeVisible();
+    expect(history.length).toBe(entries);
+    expect(historyIndex()).toBe(0);
   });
 
   it("closes an open sheet first, then leaves the dashboard", async () => {

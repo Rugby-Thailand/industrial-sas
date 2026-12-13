@@ -215,7 +215,7 @@ function ShareChart({
         }
       />
       <div className="mt-2">
-        {/* One series: its end label names it, so no legend. */}
+        {/* One series, named by the card title, so no legend. */}
         <SmallTrend
           series={series}
           endLabel={t("latest", { pct: latest })}

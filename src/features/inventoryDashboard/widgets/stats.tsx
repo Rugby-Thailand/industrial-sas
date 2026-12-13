@@ -258,7 +258,7 @@ export function DeliveryPerformance(props: WidgetProps) {
   const t = useTranslations("InventoryDashboard.stats");
   const numbers = useNumbers();
   return (
-    <StatsCard {...props} info={t("onTimeDefinition")}>
+    <StatsCard {...props} info={t("onTimeDefinition")} dash>
       {(stats, coverage) => {
         const pct = onTimePct(stats.totals);
         const late = avgDaysLate(stats.totals);

@@ -18,7 +18,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { NO_FILTERS } from "../dashboardState";
 import { DataQuality } from "./dataQuality";
 import { defaultLayout } from "./registry";
-import { DaysInStock, OnTime } from "./stats";
+import { DaysInStock, DeliveryPerformance, OnTime } from "./stats";
 import {
   DaysInStockByCustomer,
   OldStockShare,
@@ -138,6 +138,21 @@ describe("every stat says what it means", () => {
     );
     const about = await screen.findByRole("dialog", {
       name: "Average days in stock",
+    });
+    expect(
+      within(about).getByText("– = no earlier period to compare"),
+    ).toBeVisible();
+    await nativeBack();
+  });
+
+  it("says what the bare “–” chip means behind the delivery performance ⓘ", async () => {
+    renderWidget("deliveryPerformance", DeliveryPerformance);
+    const card = screen.getByRole("region", { name: "Delivery performance" });
+    fireEvent.click(
+      within(card).getByRole("button", { name: "About Delivery performance" }),
+    );
+    const about = await screen.findByRole("dialog", {
+      name: "Delivery performance",
     });
     expect(
       within(about).getByText("– = no earlier period to compare"),

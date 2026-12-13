@@ -49,8 +49,11 @@ it("follows tracked writes and traversals, and stops listening after unmount", a
     window.history.pushState({}, "", "/en/hr/leave/review");
   });
   expect(screen.getByRole("button", { name: "Back" })).toBeEnabled();
-  // A metadata-only write is not reported; the traversal event is.
-  act(() => window.history.replaceState({ appNavigationIndex: 0 }, ""));
+  // A metadata-only write is not reported (a report would recheck in a
+  // microtask, which this act waits for); the traversal event is.
+  await act(async () => {
+    window.history.replaceState({ appNavigationIndex: 0 }, "");
+  });
   expect(screen.getByRole("button", { name: "Back" })).toBeEnabled();
   act(() => {
     window.dispatchEvent(new PopStateEvent("popstate"));

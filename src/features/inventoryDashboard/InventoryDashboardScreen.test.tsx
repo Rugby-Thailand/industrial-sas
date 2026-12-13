@@ -311,6 +311,16 @@ const linkState = () => {
 const region = (name: string) => screen.getByRole("region", { name });
 const tab = (name: string) =>
   screen.getByRole("tab", { name: new RegExp(`^${name}`) });
+/** A paragraph by its whole text, codes and all. */
+const sentence = (root: HTMLElement, text: string | RegExp) =>
+  within(root).getByText(
+    (_, element) =>
+      element?.tagName === "P" &&
+      (typeof text === "string"
+        ? element.textContent === text
+        : text.test(element.textContent ?? "")),
+  );
+
 describe("access", () => {
   it("waits for grants before deciding", () => {
     render(null);
@@ -694,7 +704,7 @@ describe("Space", () => {
     expect(
       within(insights).getByText("1 zone was full on 10+ of the last 30 days"),
     ).toBeVisible();
-    expect(within(insights).getByText("A3 · 12 days")).toBeVisible();
+    expect(sentence(insights, "A3 · 12 days")).toBeVisible();
     expect(within(insights).getByText("1 insight")).toBeVisible();
     expect(
       within(insights).getByRole("link", { name: "Pallets in A3" }),
@@ -720,8 +730,51 @@ describe("Space", () => {
     render();
     fireEvent.click(tab("Space"));
     const insights = region("What it means");
-    expect(within(insights).getByText("A3 · 12 days")).toBeVisible();
+    expect(sentence(insights, "A3 · 12 days")).toBeVisible();
     expect(within(insights).queryByRole("link")).toBeNull();
+  });
+
+  it("keeps zone codes whole inside the insight sentences", () => {
+    const history = defaults()["dashboard/spaceInsights:history"]!(
+      {},
+    ) as Record<string, unknown>;
+    const ref = (code: string) => ({
+      id: `zone-${code}`,
+      code,
+      buildingId: BUILDING_A,
+      locationId: `location-${code}`,
+    });
+    server.answers["dashboard/spaceInsights:history"] = () => ({
+      ...history,
+      oftenFull: [{ ...ref("A-03"), fullDays: 12, recordedDays: 30 }],
+      unused: [
+        { ...ref("B-01"), pct: 5, freeAreaSqMm: 20e6 },
+        { ...ref("B-02"), pct: 5, freeAreaSqMm: 20e6 },
+      ],
+    });
+    server.answers["dashboard/spaceInsights:fit"] = () => ({
+      ...(defaults()["dashboard/spaceInsights:fit"]!({}) as object),
+      wrongCondition: [
+        {
+          ...ref("C-07"),
+          pallets: 2,
+          zoneCondition: "AMBIENT",
+          productConditions: ["COOL"],
+        },
+      ],
+    });
+    render([READ, "masterData.storageLayout.read"]);
+    fireEvent.click(tab("Space"));
+    const insights = region("What it means");
+    for (const [text, codes] of [
+      ["A-03 · 12 days", ["A-03"]],
+      ["B-01, B-02 · about 40 m² of floor free.", ["B-01", "B-02"]],
+      [/^C-07: the product needs /, ["C-07"]],
+    ] as const) {
+      const why = sentence(insights, text);
+      for (const code of codes)
+        expect(within(why).getByText(code)).toHaveClass("whitespace-nowrap");
+    }
   });
 
   it("says when nothing stands out", () => {
