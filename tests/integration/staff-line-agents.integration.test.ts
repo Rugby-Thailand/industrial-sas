@@ -141,6 +141,7 @@ const setAgent = (
   fields: Partial<{
     enabled: boolean;
     provider: "openrouter" | "openai";
+    model: string;
     budgetThb: number;
   }>,
 ) =>
@@ -226,6 +227,7 @@ describe("Staff LINE agents", () => {
       ),
     ).toBe(true);
     expect(JSON.stringify(agentRequest)).not.toContain(LINE_A);
+    expect(JSON.stringify(agentRequest)).toMatch(/Today is 2026-11-\d\d/);
     // Provider-reported cost per agent: $0.002 + $0.001.
     const [spend] = await rows(f, "chatAgentSpend");
     expect(spend).toMatchObject({
@@ -298,12 +300,13 @@ describe("Staff LINE agents", () => {
     ).toEqual([]);
   });
 
-  it("answers Chat turned off while every agent is still off", async () => {
+  it("offers the topic's read tools while every agent is still off", async () => {
     const f = await linkedA({ agentsOn: false });
     const requests = stubAi([classify("stock")]);
     const reply = JSON.stringify(await ask(f, "Why is stock low?"));
     expect(requests).toHaveLength(1);
-    expect(reply).toContain("Chat is off for");
+    expect(reply).toContain("What would you like to check?");
+    expect(reply).not.toContain("Chat is off for");
     expect(await rows(f, "chatAgentSpend")).toEqual([]);
   });
 
@@ -365,7 +368,7 @@ describe("Staff LINE agents", () => {
     );
   });
 
-  it("hands a topic to another enabled agent, else Chat turned off", async () => {
+  it("hands a topic to another enabled agent, else its read tools", async () => {
     const f = await linkedA();
     await setAgent(f, "warehouse", { enabled: false });
     let requests = stubAi([classify("today"), final("Owner brief here.")]);
@@ -375,7 +378,61 @@ describe("Staff LINE agents", () => {
     requests = stubAi([classify("stock")]);
     const off = JSON.stringify(await ask(f, "Why is stock low?"));
     expect(requests).toHaveLength(1);
-    expect(off).toContain("Chat is off for");
+    expect(off).toContain("What would you like to check?");
+  });
+
+  it("refuses an OpenAI model the budget can't price", async () => {
+    const f = await linkedA();
+    expect(
+      await setAgent(f, "hr", { provider: "openai", model: "gpt-6.3-astra" }),
+    ).toMatchObject({ value: { saved: false, code: "MODEL_INVALID" } });
+    expect(
+      await setAgent(f, "hr", {
+        provider: "openai",
+        model: "gpt-6-luna-2026-11-01",
+      }),
+    ).toMatchObject({ value: { saved: true } });
+  });
+
+  it("ends a run without another request once a cost can't be counted", async () => {
+    const f = await linkedA();
+    const requests = stubAi([
+      classify("stock"),
+      (body) => {
+        const response = calls({
+          name: "read",
+          args: { tool: "stock.find", argument: "FG-1" },
+        })(body) as { usage: Record<string, unknown> };
+        delete response.usage.cost;
+        return response;
+      },
+      final("Never sent."),
+    ]);
+    const reply = JSON.stringify(await ask(f, "Explain the stock trend"));
+    expect(requests).toHaveLength(2);
+    expect(reply).toContain("Couldn't answer just now");
+  });
+
+  it("ends a run without another request once its lease is lost", async () => {
+    const f = await linkedA();
+    const requests = stubAi([
+      classify("stock"),
+      async (body) => {
+        await f.t.run(async (ctx) => {
+          for (const work of await ctx.db.query("staffLineWork").collect())
+            await ctx.db.patch("staffLineWork", work._id, { leaseId: "lost" });
+        });
+        return calls({
+          name: "read",
+          args: { tool: "stock.find", argument: "FG-1" },
+        })(body);
+      },
+      final("Never sent."),
+    ]);
+    const before = f.line.replies.length;
+    await f.post([f.text(LINE_A, "Explain the stock trend")]);
+    expect(requests).toHaveLength(2);
+    expect(f.line.replies).toHaveLength(before);
   });
 
   it("answers Monthly limit reached once an agent used its budget", async () => {
@@ -444,7 +501,7 @@ describe("Staff LINE agents", () => {
 
   it("answers Couldn't answer when the agent's provider has no key", async () => {
     const f = await linkedA();
-    await setAgent(f, "warehouse", { provider: "openai" });
+    await setAgent(f, "warehouse", { provider: "openai", model: "gpt-6-luna" });
     const requests = stubAi([classify("stock")]);
     const reply = JSON.stringify(await ask(f, "Explain the stock trend"));
     expect(requests).toHaveLength(1);

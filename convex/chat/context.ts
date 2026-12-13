@@ -27,8 +27,16 @@ export async function chatContext(
   // The question being answered was recorded when it arrived.
   const last = rows.at(-1);
   if (last?.direction === "in" && last.text === question) rows.pop();
-  return rows.map((row) => ({
-    role: row.direction === "in" ? "user" : "assistant",
-    text: row.text,
-  }));
+  // Each request resends the context, so keep only the newest messages.
+  let room = AGENT_LIMITS.contextChars;
+  const kept: ContextMessage[] = [];
+  for (const row of rows.reverse()) {
+    room -= row.text.length;
+    if (room < 0) break;
+    kept.push({
+      role: row.direction === "in" ? "user" : "assistant",
+      text: row.text,
+    });
+  }
+  return kept.reverse();
 }

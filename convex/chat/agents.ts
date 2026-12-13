@@ -25,7 +25,7 @@ import {
   type AgentProvider,
   type ChatAgentKey,
 } from "../model/chat/agents";
-import { isTool, tools, type Tool } from "../model/chat/intent";
+import { isHandoff, isTool, tools, type Tool } from "../model/chat/intent";
 import type { MessageInput } from "../model/chat/messages";
 import { routeAgent, type OpenTopic } from "../model/chat/routing";
 import type { ChatTopic } from "../model/chat/topics";
@@ -224,6 +224,33 @@ export async function planAgent(
     admin,
     enabled: (key) => configs[key].enabled,
   });
+  if (!route.ok && route.reason === "noAgent") {
+    // No agent covers it yet: offer the topic's own read tools (5.7).
+    const access = await askAccess(tdb, binding.membershipId);
+    const wanted: readonly ChatTopic[] =
+      topic === "brief" ? CHAT_AGENTS.ownerBrief.topics : [topic];
+    const choices = (Object.keys(tools) as Tool[])
+      .filter(
+        (tool) =>
+          !isHandoff(tool) &&
+          wanted.includes(tools[tool]) &&
+          access(tools[tool]).allowed,
+      )
+      .slice(0, 4);
+    if (choices.length)
+      return {
+        kind: "reply",
+        ...(await answer({
+          ctx: scope.ctx,
+          member: scope.member,
+          origin,
+          language,
+          timezone: scope.timezone,
+          intent: { tool: "clarify", choices, date: false },
+          access,
+        })),
+      };
+  }
   if (!route.ok)
     return route.reason === "notAdmin"
       ? {

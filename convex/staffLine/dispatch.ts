@@ -114,11 +114,10 @@ async function lease(
   work: Work,
   fields: Partial<Pick<Work, "state" | "leaseId" | "dispatched" | "attempts">>,
   now: number,
+  // Loading, inference and usage finalization can together exceed an ordinary lease.
+  ms = work.kind === "ask" && !work.prepared ? 25_000 : LIMITS.leaseMs,
 ) {
-  // Loading, inference, an agent run (45 s at most) and usage finalization
-  // can together exceed an ordinary lease; LINE's reply window ends first.
-  const leaseExpiresAt =
-    now + (work.kind === "ask" && !work.prepared ? 55_000 : LIMITS.leaseMs);
+  const leaseExpiresAt = now + ms;
   await tdb.patch("staffLineWork", work._id, { ...fields, leaseExpiresAt });
   await ctx.scheduler.runAt(
     leaseExpiresAt + LIMITS.recoveryGraceMs,
@@ -129,6 +128,18 @@ async function lease(
     },
   );
 }
+
+/**
+ * An agent run (45 s at most) outlasts an ordinary lease. Only questions
+ * that reach a run get it, so others keep their earlier recovery; LINE's
+ * reply window still ends first.
+ */
+export const leaseForAgent = (
+  ctx: MutationCtx,
+  tdb: Tdb,
+  work: Work,
+  now: number,
+) => lease(ctx, tdb, work, {}, now, 55_000);
 
 const holds = (work: Work, leaseId: string, now: number) =>
   work.leaseId === leaseId &&

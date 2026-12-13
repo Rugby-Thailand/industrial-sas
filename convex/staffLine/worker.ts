@@ -143,11 +143,18 @@ async function askAgent(
   },
   topic: OpenTopic,
 ) {
-  const plan = await ctx.runMutation(internal.staffLine.agentWork.plan, {
-    ...work,
-    topic,
-    question: ask.question,
-  });
+  const tryAgain = JSON.stringify([{ type: "tryAgain" }]);
+  const plan = await ctx
+    .runMutation(internal.staffLine.agentWork.plan, {
+      ...work,
+      topic,
+      question: ask.question,
+    })
+    .catch(() => ({
+      kind: "reply" as const,
+      agent: "yongkit" as const,
+      messages: tryAgain,
+    }));
   if (plan.kind === "refused") return null;
   if (plan.kind === "reply")
     return { agent: plan.agent, messages: plan.messages };
@@ -169,7 +176,7 @@ async function askAgent(
     ? { agent: plan.agent, text: outcome.text, messages: outcome.messages }
     : {
         agent: plan.agent,
-        messages: JSON.stringify([{ type: "tryAgain" }]),
+        messages: tryAgain,
       };
 }
 

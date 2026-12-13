@@ -14,7 +14,8 @@ import {
 import { tenantWriter } from "../lib/staffLineBindings";
 import { spendUsdThbRate } from "../lib/usdThbRate";
 import { chatTopic } from "../lib/validators";
-import { authorized, languageOf } from "./dispatch";
+import { businessDate } from "../model/finishedGoods/dailyHistory";
+import { authorized, languageOf, leaseForAgent } from "./dispatch";
 import { appOrigin, type Binding } from "./policy";
 
 /**
@@ -32,22 +33,17 @@ const leaseArgs = {
 async function scopeOf(
   ctx: MutationCtx,
   args: { orgId: string; workId: string; leaseId: string },
-): Promise<AgentScope | null> {
+  origin: string,
+) {
   const loaded = await authorized(ctx, args);
-  const origin = appOrigin();
-  if (
-    !loaded ||
-    loaded.work.kind !== "ask" ||
-    !loaded.work.bindingId ||
-    !origin
-  )
+  if (!loaded || loaded.work.kind !== "ask" || !loaded.work.bindingId)
     return null;
   const { tdb, work } = loaded;
   const binding = await tdb.get<Binding>("staffLineBindings", work.bindingId!);
   const user = binding && (await ctx.db.get("users", binding.userId));
   const org = await ctx.db.get("organizations", work.orgId);
   if (!binding || !user || !org) return null;
-  return {
+  const scope: AgentScope = {
     ctx,
     tdb,
     binding,
@@ -62,7 +58,10 @@ async function scopeOf(
     },
     now: Date.now(),
   };
+  return { scope, tdb, work };
 }
+
+const TRY_AGAIN = JSON.stringify([{ type: "tryAgain" }]);
 
 export const plan = internalMutation({
   args: {
@@ -83,6 +82,7 @@ export const plan = internalMutation({
       provider: chatAgentProvider,
       model: v.string(),
       language: v.union(v.literal("en"), v.literal("th")),
+      today: v.string(),
       tools: v.array(v.string()),
       actions: v.array(v.string()),
       skipped: v.array(v.string()),
@@ -95,8 +95,16 @@ export const plan = internalMutation({
     }),
   ),
   handler: async (ctx, args) => {
-    const scope = await scopeOf(ctx, args);
-    if (!scope) return { kind: "refused" as const };
+    const origin = appOrigin();
+    if (!origin)
+      return {
+        kind: "reply" as const,
+        agent: "yongkit" as const,
+        messages: TRY_AGAIN,
+      };
+    const loaded = await scopeOf(ctx, args, origin);
+    if (!loaded) return { kind: "refused" as const };
+    const { scope, tdb, work } = loaded;
     const result = await planAgent(scope, args.topic, args.question);
     if (result.kind === "reply")
       return {
@@ -104,8 +112,10 @@ export const plan = internalMutation({
         agent: result.agent,
         messages: JSON.stringify(result.messages),
       };
+    await leaseForAgent(ctx, tdb, work, scope.now);
     return {
       ...result,
+      today: businessDate(scope.timezone, scope.now),
       tools: [...result.tools],
       actions: [...result.actions],
       context: [...result.context],
@@ -131,15 +141,24 @@ export const tool = internalMutation({
       }),
     ),
   },
-  returns: v.object({
-    ok: v.boolean(),
-    text: v.string(),
-    messages: v.string(),
-  }),
+  returns: v.union(
+    /** The lease, binding or membership is gone: the run ends at once. */
+    v.object({ stopped: v.literal(true) }),
+    v.object({
+      ok: v.boolean(),
+      text: v.string(),
+      messages: v.string(),
+    }),
+  ),
   handler: async (ctx, args) => {
-    const scope = await scopeOf(ctx, args);
-    if (!scope) return { ok: false, text: "Stopped.", messages: "[]" };
-    const result = await agentTool(scope, args.agent, args.call as AgentCall);
+    const origin = appOrigin();
+    const loaded = origin && (await scopeOf(ctx, args, origin));
+    if (!loaded) return { stopped: true as const };
+    const result = await agentTool(
+      loaded.scope,
+      args.agent,
+      args.call as AgentCall,
+    );
     return { ...result, messages: JSON.stringify(result.messages) };
   },
 });

@@ -68,6 +68,8 @@ export const AGENT_LIMITS = Object.freeze({
   modelMax: 120,
   /** Context: the person's messages of the last 30 minutes (5.9). */
   contextMs: 30 * 60_000,
+  /** Context characters sent with each request, newest messages first. */
+  contextChars: 8_000,
 });
 
 /** Model ids as providers spell them; checked before saving or sending. */

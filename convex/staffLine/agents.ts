@@ -8,6 +8,7 @@ import {
   spendRow,
 } from "../chat";
 
+import { hasOpenAiPrice } from "../lib/providerUsage";
 import { mutationWithOrg, queryWithOrg } from "../lib/tenantFunctions";
 import {
   AGENT_LIMITS,
@@ -93,7 +94,12 @@ export const updateAgent = mutationWithOrg({
   ),
   handler: async (ctx, args) => {
     const model = args.model.trim();
-    if (model.length > AGENT_LIMITS.modelMax || !isModelId(model))
+    if (
+      model.length > AGENT_LIMITS.modelMax ||
+      !isModelId(model) ||
+      // Without a price the monthly budget couldn't count its spend.
+      (args.provider === "openai" && !hasOpenAiPrice(model))
+    )
       return { saved: false as const, code: "MODEL_INVALID" as const };
     if (!validBudget(args.budgetThb))
       return { saved: false as const, code: "BUDGET_INVALID" as const };
