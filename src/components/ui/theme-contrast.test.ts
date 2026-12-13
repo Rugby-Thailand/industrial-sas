@@ -16,7 +16,29 @@ const declarations = (selector: string): Record<string, string> => {
   );
 };
 const light = declarations(":root");
-const themes = { light, dark: { ...light, ...declarations(".dark") } };
+const darkOverrides = declarations(".dark");
+const themes = { light, dark: { ...light, ...darkOverrides } };
+
+// Aliases that may keep their :root value in a nested .dark, each with its reason.
+const modeIndependentAliases: Readonly<Record<string, string>> = {};
+
+describe("nested dark theme", () => {
+  // A custom property resolves var() where it is declared, so a .dark element
+  // inside a light page (the scan dialog, the camera frame) inherits an
+  // alias's light value unless .dark restates it.
+  it("restates every :root alias in .dark", () => {
+    const missing = Object.entries(light)
+      .filter(([, value]) => value.includes("var("))
+      .map(([name]) => name)
+      .filter(
+        (name) => !(name in darkOverrides || name in modeIndependentAliases),
+      );
+    expect(
+      missing,
+      "Restate these in .dark, or list them in modeIndependentAliases with a reason",
+    ).toEqual([]);
+  });
+});
 
 type LinearRGB = readonly [number, number, number];
 const linear = (value: number) =>

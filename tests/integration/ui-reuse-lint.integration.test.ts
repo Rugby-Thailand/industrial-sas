@@ -23,20 +23,20 @@ const guardOf = ({
   ruleId: string | null;
   message: string;
 }) =>
-  ruleId === "no-restricted-syntax"
-    ? message.includes("<select>")
-      ? "select"
-      : message.includes("@/components/ui/table")
-        ? "table"
-        : message.includes("feature pager")
-          ? "pager"
-          : message.includes("docs/design/colors.md")
-            ? "colour"
+  ruleId === "colour/no-raw"
+    ? "colour"
+    : ruleId === "no-restricted-syntax"
+      ? message.includes("<select>")
+        ? "select"
+        : message.includes("@/components/ui/table")
+          ? "table"
+          : message.includes("feature pager")
+            ? "pager"
             : `unknown: ${message}`
-    : ruleId === "@typescript-eslint/no-restricted-imports" &&
-        message.includes("PaginationFooter")
-      ? "pagination"
-      : null;
+      : ruleId === "@typescript-eslint/no-restricted-imports" &&
+          message.includes("PaginationFooter")
+        ? "pagination"
+        : null;
 
 async function guards(text: string, filePath: string): Promise<Guard[]> {
   const [result] = await eslint.lintText(text, { filePath });
@@ -84,8 +84,7 @@ describe("UI reuse lint guardrails", () => {
   it("drops an allowlist override once its list is empty", () => {
     // ESLint rejects `files: []` at startup, which would break the last migration.
     expect(allowlistOverride([], [])).toEqual([]);
-    // Its selectors, then a twin that adds the colour selectors.
-    expect(allowlistOverride(["src/features/a.tsx"], [])).toHaveLength(2);
+    expect(allowlistOverride(["src/features/a.tsx"], [])).toHaveLength(1);
   });
 
   it("rejects feature-local pager components but not hooks, types or shared components", async () => {
@@ -172,6 +171,7 @@ describe("UI reuse lint guardrails", () => {
       'export const tone = "dark:text-red-500/80 hover:bg-emerald-50";',
       "export const tone = (x: string) => `p-2 border-l-rose-600 ${x}`;",
       'export const tone = "ring-offset-sky-400";',
+      'export const tone = "bg-mauve-100 text-olive-700 border-mist-300 fill-taupe-500";',
       'export const tone = "bg-[#0d1117]";',
       'export const tone = "shadow-[0_0_0_1px_#fff]";',
       'export const tone = "text-[rgb(0_0_0)]";',
@@ -234,6 +234,15 @@ describe("UI reuse lint guardrails", () => {
       "select",
       "pager",
     ]);
+  });
+
+  it("keeps the colour guard and the syntax guards apart when one is disabled", async () => {
+    const text = (rule: string) =>
+      `// eslint-disable-next-line ${rule}\nexport const View = () => <table className="bg-blue-600" />;`;
+    expect(await guards(text("no-restricted-syntax"), feature)).toEqual([
+      "colour",
+    ]);
+    expect(await guards(text("colour/no-raw"), feature)).toEqual(["table"]);
   });
 
   it("allowlists exactly the files that still contain each legacy pattern", async () => {

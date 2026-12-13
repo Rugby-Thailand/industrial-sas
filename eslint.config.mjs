@@ -1,3 +1,4 @@
+import { builtinRules } from "eslint/use-at-your-own-risk";
 import next from "eslint-config-next";
 import tseslint from "typescript-eslint";
 
@@ -133,7 +134,7 @@ const hex = String.raw`#(?:[\da-fA-F]{3,4}|[\da-fA-F]{6}|[\da-fA-F]{8})`;
 const colourFunction = String.raw`(?:rgba?|hsla?|oklch|oklab|lab|lch|hwb)\(`;
 const colourUtility = String.raw`(?:bg|text|border(?:-[xytrblse])?|ring(?:-offset)?|fill|stroke|from|via|to|outline|decoration|divide|shadow|accent|caret|placeholder)`;
 const palette =
-  "slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose";
+  "slate|gray|zinc|neutral|stone|mauve|olive|mist|taupe|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose";
 const colourClass = String.raw`\b${colourUtility}-(?:(?:${palette})-\d{2,3}\b|\[[^\]\s]*(?:${hex}(?![\w-])|${colourFunction}))`;
 // A string that is only a colour ("#1d4ed8", fill="#fff"), or a colour in
 // inline CSS (`--canvas: #f3f5f7;`). Fragments (#main) and issue numbers
@@ -146,31 +147,20 @@ const rawColour = ["Literal[value", "TemplateElement[value.raw"].map(
       "Use a colour token (bg-data-1, text-warning, fill-occupancy-2…), not a raw colour. See docs/design/colors.md.",
   }),
 );
-// Previews live in scripts/, outside these src globs.
-const rawColourExempt = [
-  "**/*.test.{ts,tsx}",
-  "**/*.spec.{ts,tsx}",
-  ...legacyRawColours,
-  ...rawColourExceptions,
-];
 // Flat config replaces the whole option list, so every override restates
-// the selectors that still apply to its files, and a twin adds the colour
-// selectors outside tests and the colour allowlists.
+// the selectors that still apply to its files.
 const restrictedSyntax = (...selectors) => ["error", ...selectors.flat()];
-const syntaxRules = (files, selectors) => [
-  { files, rules: { "no-restricted-syntax": restrictedSyntax(...selectors) } },
-  {
-    files,
-    ignores: rawColourExempt,
-    rules: {
-      "no-restricted-syntax": restrictedSyntax(...selectors, rawColour),
-    },
-  },
-];
 const isFeature = (file) => file.startsWith("src/features/");
 // ESLint rejects `files: []`, so an override disappears once its allowlist empties.
 export const allowlistOverride = (files, selectors) =>
-  files.length ? syntaxRules(files, selectors) : [];
+  files.length
+    ? [
+        {
+          files,
+          rules: { "no-restricted-syntax": restrictedSyntax(...selectors) },
+        },
+      ]
+    : [];
 
 /**
  * Slim flat ESLint configuration for project-specific custom rules.
@@ -249,23 +239,48 @@ export default tseslint.config(
       ],
     },
   },
-  ...syntaxRules(["src/**/*.{ts,tsx}"], [nativeSelect, rawTable]),
-  ...syntaxRules(
-    ["src/features/**/*.{ts,tsx}"],
-    [nativeSelect, rawTable, featurePager],
-  ),
-  ...syntaxRules(
-    [
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    rules: { "no-restricted-syntax": restrictedSyntax(nativeSelect, rawTable) },
+  },
+  {
+    files: ["src/features/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-syntax": restrictedSyntax(
+        nativeSelect,
+        rawTable,
+        featurePager,
+      ),
+    },
+  },
+  {
+    files: [
       "src/components/ui/table.tsx",
       ...legacyRawTables.filter((file) => !isFeature(file)),
     ],
-    [nativeSelect],
-  ),
+    rules: { "no-restricted-syntax": restrictedSyntax(nativeSelect) },
+  },
   ...allowlistOverride(legacyRawTables.filter(isFeature), [
     nativeSelect,
     featurePager,
   ]),
   ...allowlistOverride(legacyFeaturePagers, [nativeSelect, rawTable]),
+  {
+    // The core rule under its own name: the per-file no-restricted-syntax
+    // overrides above cannot drop it, and disabling one rule leaves the other.
+    // Previews live in scripts/, outside src.
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: [
+      "**/*.test.{ts,tsx}",
+      "**/*.spec.{ts,tsx}",
+      ...legacyRawColours,
+      ...rawColourExceptions,
+    ],
+    plugins: {
+      colour: { rules: { "no-raw": builtinRules.get("no-restricted-syntax") } },
+    },
+    rules: { "colour/no-raw": ["error", ...rawColour] },
+  },
   {
     files: ["convex/**/*.ts"],
     rules: { "@typescript-eslint/no-restricted-imports": rawBuilders() },

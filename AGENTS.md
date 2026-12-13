@@ -80,4 +80,4 @@ For runtime changes, run the relevant caller tests: header/native Back, Close/Ca
 
 Before creating a new UI primitive or pulling an upstream registry block, search by task in [the UI component lookup guide](docs/design/component-lookup.md) and inspect its listed production caller so focus, localization, pending-write, and Back-navigation behavior stay intact. Check [the module map](docs/architecture/module-map.md) for permitted layer and feature entry points (including the `jobScan` and `WarehouseLocationLookup` boundaries) and run `pnpm check:graph` after changing imports in scoped features or routes.
 
-Pick colours by job from [the colour guide](docs/design/colors.md). ESLint rejects raw hex, palette classes such as `bg-blue-600` and arbitrary colours such as `bg-[#…]` in `src`.
+Pick colours by job from [the colour guide](docs/design/colors.md). ESLint rejects raw hex, palette classes such as `bg-blue-600` and arbitrary colours such as `bg-[#…]` in `src/**/*.{ts,tsx}`; a test does the same for `src/**/*.module.css`.
