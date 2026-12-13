@@ -31,9 +31,6 @@ describe("ctx.photos key guard", () => {
       "Photo key outside the organization",
     );
     expect(() => photos.signView(key)).toThrow();
-    expect(() => photos.metadata(key)).toThrow();
-    expect(() => photos.requestSync(key)).toThrow();
-    expect(() => photos.delete(key)).toThrow();
     expect(ctx.runQuery).not.toHaveBeenCalled();
     expect(ctx.runMutation).not.toHaveBeenCalled();
     expect(ctx.scheduler.runAfter).not.toHaveBeenCalled();

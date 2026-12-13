@@ -5,7 +5,7 @@ import r2 from "@convex-dev/r2/convex.config";
 /**
  * R2 credentials for job-ticket photos. Optional so codegen, convex-test and a
  * deployment that still stores photos in Convex Storage start without them;
- * R2 calls fail with the component's own "not all set" error until they are.
+ * signing requires all four values at call time.
  */
 const app = defineApp({
   env: {

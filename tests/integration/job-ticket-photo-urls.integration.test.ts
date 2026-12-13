@@ -1,6 +1,7 @@
 import { beforeAll, expect, it, vi } from "vitest";
 import type { Id } from "../../convex/_generated/dataModel";
 import { api } from "../../convex/_generated/api";
+import * as storage from "../../convex/lib/ticketPhotoStorage";
 import { MAX_SIGNED_PHOTOS } from "../../convex/finishedGoods/attachments";
 import { seedSecondActorForOrgA } from "../fixtures/convex-tenant-world";
 import {
@@ -81,10 +82,48 @@ it("signs short-lived links for uploaded R2 photos in the warehouse, in request 
   const link = new URL(result.value[1]!.url);
   expect(link.host).toBe("photos-test.account.r2.test");
   expect(link.pathname).toBe(`/${key}`);
-  expect(link.searchParams.get("X-Amz-Expires")).toBe("900");
+  expect(link.searchParams.get("X-Amz-Expires")).toBe("7200");
   expect(link.searchParams.get("X-Amz-Signature")).toMatch(/^[0-9a-f]{64}$/);
-  expect(result.value[1]!.expiresAt).toBeGreaterThanOrEqual(before + 900_000);
-  expect(result.value[1]!.expiresAt).toBeLessThanOrEqual(Date.now() + 900_000);
+  expect(result.value[1]!.expiresAt).toBeGreaterThanOrEqual(before + 3_600_000);
+  expect(result.value[1]!.expiresAt).toBeLessThanOrEqual(
+    Date.now() + 7_200_000,
+  );
+});
+
+it("signs distinct keys concurrently and preserves input order when the first finishes last", async () => {
+  const w = await createPublicApiWorld(modules);
+  const first = await asset(w);
+  const second = await asset(w);
+  const pending = await asset(w, { state: "PENDING" });
+  const firstKey = (await w.t.run((ctx) => ctx.db.get(first)))!.r2Key!;
+  let release!: () => void;
+  const blocked = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const signer = vi
+    .spyOn(storage, "signTicketPhotoView")
+    .mockImplementation(async (key) => {
+      if (key === firstKey) await blocked;
+      return { url: key === firstKey ? "first" : "second", expiresAt: 123 };
+    });
+  try {
+    const result = sign(w, [first, pending, second, first]);
+    try {
+      await vi.waitFor(() => expect(signer).toHaveBeenCalledTimes(2));
+    } finally {
+      release();
+    }
+    expect(await result).toMatchObject({
+      ok: true,
+      value: [
+        { assetId: first, url: "first" },
+        { assetId: second, url: "second" },
+      ],
+    });
+    expect(signer).toHaveBeenCalledTimes(2);
+  } finally {
+    signer.mockRestore();
+  }
 });
 
 it("omits assets without an R2 key, still pending, or in another warehouse", async () => {

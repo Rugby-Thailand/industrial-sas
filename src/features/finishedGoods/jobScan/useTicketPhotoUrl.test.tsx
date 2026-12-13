@@ -12,7 +12,7 @@ vi.mock("@/components/providers/WorkspaceProvider", () => ({
 type SignArgs = { warehouseId: string; assetIds: string[] };
 const sign = vi.fn();
 let version = 0;
-function signed({ assetIds }: SignArgs, ttl = 900_000) {
+function signed({ assetIds }: SignArgs, ttl = 3_600_000) {
   version += 1;
   return {
     ok: true,
@@ -110,7 +110,11 @@ it("keeps a link on screen past its expiry without signing again", async () => {
   const { result } = photo({ warehouseId: "wh-a", photoAssetId: "a1" });
   await tick();
   expect(result.current.src).toBe("https://r2.example/a1?v=1");
-  await tick(16 * MINUTE);
+  await tick(60 * MINUTE - 1);
+  const cached = photo({ warehouseId: "wh-a", photoAssetId: "a1" });
+  await tick();
+  expect(cached.result.current.src).toBe("https://r2.example/a1?v=1");
+  await tick(1);
   expect(result.current.src).toBe("https://r2.example/a1?v=1");
   expect(sign).toHaveBeenCalledOnce();
 

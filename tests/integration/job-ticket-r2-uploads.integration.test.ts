@@ -1,4 +1,3 @@
-import type { FunctionReference } from "convex/server";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { Id } from "../../convex/_generated/dataModel";
 import type * as PhotoStorage from "../../convex/lib/ticketPhotoStorage";
@@ -24,28 +23,12 @@ const modules = Object.fromEntries(
   ).map(([path, load]) => [path.replace("../../convex/", "../convex/"), load]),
 );
 type World = Awaited<ReturnType<typeof createPublicApiWorld>>;
-type Metadata = { size?: number; contentType?: string };
 
-/** The R2 component's synced metadata, its sync requests and its deletes. */
-const bucket = vi.hoisted(() => ({
-  metadata: new Map<string, Metadata>(),
-  syncs: [] as { key: string; onComplete?: string }[],
-  deleted: [] as string[],
-}));
+const deleted = vi.hoisted(() => [] as string[]);
 vi.mock("../../convex/lib/ticketPhotoStorage", async (importOriginal) => ({
   ...(await importOriginal<typeof PhotoStorage>()),
-  ticketPhotoMetadata: async (_ctx: unknown, key: string) =>
-    bucket.metadata.get(key) ?? null,
-  syncTicketPhotoMetadata: async (
-    _ctx: unknown,
-    key: string,
-    onComplete?: string,
-  ) => {
-    bucket.syncs.push({ key, ...(onComplete ? { onComplete } : {}) });
-  },
   deleteTicketPhoto: async (_ctx: unknown, key: string) => {
-    bucket.deleted.push(key);
-    bucket.metadata.delete(key);
+    deleted.push(key);
   },
 }));
 
@@ -56,9 +39,7 @@ beforeEach(() => {
   vi.stubEnv("R2_ENDPOINT", "https://account.r2.test");
   vi.stubEnv("R2_ACCESS_KEY_ID", "test-access-key");
   vi.stubEnv("R2_SECRET_ACCESS_KEY", "test-secret-key");
-  bucket.metadata.clear();
-  bucket.syncs.length = 0;
-  bucket.deleted.length = 0;
+  deleted.length = 0;
 });
 
 const photo = { contentType: "image/jpeg", size: 2048 };
@@ -91,21 +72,9 @@ const finish = (
       assetId,
     });
 
-/** Run the sync's `onComplete` as the component does after its HEAD. */
-async function completeSync(w: World, key: string, metadata?: Metadata) {
-  if (metadata) bucket.metadata.set(key, metadata);
-  const handle = bucket.syncs.find((sync) => sync.key === key)?.onComplete;
-  if (!handle) throw new Error("no sync requested");
-  await w.t.mutation(
-    handle as unknown as FunctionReference<"mutation", "internal">,
-    { key, bucket: "photos-test", isNew: true },
-  );
-}
-
 async function ready(w: World) {
   const intent = await begin(w);
   await finish(w, intent.assetId);
-  await completeSync(w, intent.key, photo);
   return intent;
 }
 
@@ -128,6 +97,8 @@ it("opens an R2 intent with an org-scoped key and a PUT signed for the type and 
   expect(await row(w, intent.assetId)).toMatchObject({
     state: "PENDING",
     r2Key: intent.key,
+    mimeType: photo.contentType,
+    size: photo.size,
   });
 });
 
@@ -147,84 +118,40 @@ it.each([
   ).toEqual([]);
 });
 
-it("verifies once, promotes on sync completion and then answers the same photo on every retry", async () => {
+it("immediately promotes the intent using its signed type and size and replays only the asset id", async () => {
   const w = await createPublicApiWorld(modules);
-  const { assetId, key } = await begin(w);
+  const { assetId } = await begin(w, { contentType: "image/png", size: 4096 });
+  vi.stubEnv("JOB_PHOTO_STORAGE", "convex");
+  for (let i = 0; i < 2; i++) {
+    const finished = await finish(w, assetId);
+    expect(finished.ok).toBe(true);
+    if (finished.ok) expect(finished.value).toEqual({ assetId });
+    const saved = await row(w, assetId);
+    expect(saved).toMatchObject({
+      state: "READY",
+      size: 4096,
+      mimeType: "image/png",
+    });
+    expect(saved).not.toHaveProperty("verifyRequestedAt");
+  }
+  expect(deleted).toEqual([]);
+});
+
+it("finishes an older pending intent that was waiting for verification", async () => {
+  const w = await createPublicApiWorld(modules);
+  const { assetId } = await begin(w);
+  await w.t.run((ctx) =>
+    ctx.db.patch(assetId, {
+      verifyRequestedAt: Date.now(),
+      mimeType: undefined,
+      size: undefined,
+    }),
+  );
   expect(await finish(w, assetId)).toMatchObject({
     ok: true,
-    value: { status: "verifying" },
+    value: { assetId },
   });
-  // Polling before the sync finishes does not queue another HEAD.
-  expect(await finish(w, assetId)).toMatchObject({
-    value: { status: "verifying" },
-  });
-  expect(bucket.syncs).toEqual([{ key, onComplete: expect.any(String) }]);
-
-  await completeSync(w, key, { contentType: "image/png", size: 4096 });
-  expect(await row(w, assetId)).toMatchObject({
-    state: "READY",
-    size: 4096,
-    mimeType: "image/png",
-  });
-  for (let i = 0; i < 2; i++) {
-    // No signed link: the client keeps the asset id and signs it to show it.
-    const finished = await finish(w, assetId);
-    expect(finished).toMatchObject({ ok: true });
-    if (finished.ok) expect(finished.value).toEqual({ assetId });
-  }
-  expect(bucket.syncs).toHaveLength(1);
-  expect(bucket.deleted).toEqual([]);
-});
-
-it("promotes inline when the metadata arrived first and asks again for a missing object after a pause", async () => {
-  const w = await createPublicApiWorld(modules);
-  const { assetId, key } = await begin(w);
-  bucket.metadata.set(key, photo);
-  expect(await finish(w, assetId)).toMatchObject({ value: { assetId } });
-  expect(bucket.syncs).toEqual([]);
-
-  const missing = await begin(w);
-  await finish(w, missing.assetId);
-  await completeSync(w, missing.key);
-  expect(await row(w, missing.assetId)).toMatchObject({ state: "PENDING" });
-  await w.t.run((ctx) =>
-    ctx.db.patch(missing.assetId, { verifyRequestedAt: Date.now() - 10_001 }),
-  );
-  expect(await finish(w, missing.assetId)).toMatchObject({
-    value: { status: "verifying" },
-  });
-  expect(bucket.syncs.filter((sync) => sync.key === missing.key)).toHaveLength(
-    2,
-  );
-});
-
-it.each([
-  { contentType: "image/svg+xml", size: 2048 },
-  { contentType: "image/jpeg", size: 16 * 1024 * 1024 + 1 },
-  { contentType: "image/jpeg" },
-])("deletes an unusable R2 object %j and its intent", async (metadata) => {
-  const w = await createPublicApiWorld(modules);
-  const synced = await begin(w);
-  await finish(w, synced.assetId);
-  await completeSync(w, synced.key, metadata);
-  expect(bucket.deleted).toEqual([synced.key]);
-  expect(await row(w, synced.assetId)).toBeNull();
-  expect(await finish(w, synced.assetId)).toMatchObject({ value: null });
-
-  const inline = await begin(w);
-  bucket.metadata.set(inline.key, metadata);
-  expect(await finish(w, inline.assetId)).toMatchObject({ value: null });
-  expect(bucket.deleted).toEqual([synced.key, inline.key]);
-  expect(await row(w, inline.assetId)).toBeNull();
-});
-
-it("deletes an object whose intent is already gone when its sync completes", async () => {
-  const w = await createPublicApiWorld(modules);
-  const { assetId, key } = await begin(w);
-  await finish(w, assetId);
-  await w.t.run((ctx) => ctx.db.delete(assetId));
-  await completeSync(w, key, photo);
-  expect(bucket.deleted).toEqual([key]);
+  expect(await row(w, assetId)).toMatchObject({ state: "READY" });
 });
 
 it("answers null to another user, another warehouse and an expired intent without asking R2", async () => {
@@ -242,7 +169,6 @@ it("answers null to another user, another warehouse and an expired intent withou
   ).toMatchObject({ ok: true, value: null });
   await w.t.run((ctx) => ctx.db.patch(assetId, { expiresAt: Date.now() - 1 }));
   expect(await finish(w, assetId)).toMatchObject({ ok: true, value: null });
-  expect(bucket.syncs).toEqual([]);
   expect(await row(w, assetId)).toMatchObject({ state: "PENDING" });
 });
 
@@ -268,7 +194,7 @@ it("deletes expired R2 objects with their rows and never touches attached photos
       orgId: w.orgA,
     }),
   ).toEqual({ deleted: 2 });
-  expect(new Set(bucket.deleted)).toEqual(new Set([pending.key, done.key]));
+  expect(new Set(deleted)).toEqual(new Set([pending.key, done.key]));
   expect(await row(w, pending.assetId)).toBeNull();
   expect(await row(w, done.assetId)).toBeNull();
   expect(await row(w, attached)).toMatchObject({ r2Key: attachedKey });
@@ -303,7 +229,7 @@ it("keeps expired R2 rows while R2 credentials are missing", async () => {
       orgId: w.orgA,
     }),
   ).toEqual({ deleted: 1 });
-  expect(bucket.deleted).toEqual([]);
+  expect(deleted).toEqual([]);
   expect(await row(w, done.assetId)).toMatchObject({ r2Key: done.key });
   expect(await row(w, convexRow)).toBeNull();
 });
@@ -322,5 +248,4 @@ it("keeps Convex Storage uploads unchanged when the flag is not r2", async () =>
     throw new Error("intent refused");
   expect((await row(w, intent.value.assetId))?.r2Key).toBeUndefined();
   expect(await finish(w, intent.value.assetId)).toMatchObject({ value: null });
-  expect(bucket.syncs).toEqual([]);
 });

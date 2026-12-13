@@ -104,6 +104,12 @@ describe("securityHeaders", () => {
     expect(SECURITY_POLICY.REPORTED_CSP).toContain("default-src 'self'");
   });
 
+  it("allows R2 ticket photos in the reported img-src", () => {
+    expect(SECURITY_POLICY.REPORTED_CSP).toContain(
+      "img-src 'self' data: blob: https://*.r2.cloudflarestorage.com",
+    );
+  });
+
   it("allows the Convex transport in the reported connect-src", () => {
     expect(SECURITY_POLICY.REPORTED_CSP).toContain(
       "connect-src 'self' https: wss:",

@@ -1,7 +1,5 @@
-import { PutObjectCommand } from "@aws-sdk/client-s3";
-import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { R2 } from "@convex-dev/r2";
-import type { FunctionHandle, GenericMutationCtx } from "convex/server";
+import { AwsV4Signer } from "aws4fetch";
+import type { GenericMutationCtx } from "convex/server";
 
 import { components } from "../_generated/api";
 import type { DataModel } from "../schema";
@@ -22,16 +20,12 @@ export function jobPhotoStorage(): JobPhotoStorage {
 
 /** True when all four R2_* values are set on this deployment. */
 export function r2Configured(): boolean {
-  return [
-    "R2_BUCKET",
-    "R2_ENDPOINT",
-    "R2_ACCESS_KEY_ID",
-    "R2_SECRET_ACCESS_KEY",
-  ].every((name) => Boolean(process.env[name]?.trim()));
+  return r2Config() !== undefined;
 }
 
 export const TICKET_PHOTO_UPLOAD_TTL_SECONDS = 120;
-export const TICKET_PHOTO_VIEW_TTL_SECONDS = 900;
+export const TICKET_PHOTO_VIEW_TTL_SECONDS = 7_200;
+const HOUR_MS = 3_600_000;
 
 export function ticketPhotoPrefix(orgId: string): string {
   return `org/${orgId}/job-tickets/`;
@@ -42,47 +36,76 @@ export function ticketPhotoKey(orgId: string): string {
   return `${ticketPhotoPrefix(orgId)}${crypto.randomUUID()}`;
 }
 
-let cached: R2 | undefined;
-/** Reads R2_* from the deployment env on first use; signing needs no ctx. */
-function r2(): R2 {
-  return (cached ??= new R2(components.r2));
+function r2Config() {
+  const endpoint = process.env.R2_ENDPOINT?.trim();
+  const bucket = process.env.R2_BUCKET?.trim();
+  const accessKeyId = process.env.R2_ACCESS_KEY_ID?.trim();
+  const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY?.trim();
+  if (!endpoint || !bucket || !accessKeyId || !secretAccessKey) return;
+  return { endpoint, bucket, accessKeyId, secretAccessKey };
 }
 
-/**
- * Presigned PUT that binds the object's type and size: R2 refuses a body whose
- * Content-Type or Content-Length differs. The S3 presigner never signs
- * content-type unless it is named in `signableHeaders`.
- */
+function photoSigningOptions(key: string, expiresIn: number) {
+  const config = r2Config();
+  if (!config) throw new Error("R2 photo storage is not configured");
+  const { endpoint, bucket, accessKeyId, secretAccessKey } = config;
+  const url = new URL(endpoint);
+  url.hostname = `${bucket}.${url.hostname}`;
+  url.pathname = `/${key}`;
+  url.searchParams.set("X-Amz-Expires", String(expiresIn));
+  return {
+    url,
+    accessKeyId,
+    secretAccessKey,
+    region: "auto",
+    service: "s3",
+    signQuery: true,
+  };
+}
+
+/** Sign both headers so R2 rejects a PUT with any other type or length. */
 export async function signTicketPhotoUpload(
   key: string,
   contentType: string,
   size: number,
 ): Promise<string> {
-  const client = r2();
-  return await getSignedUrl(
-    client.client,
-    new PutObjectCommand({
-      Bucket: client.config.bucket,
-      Key: key,
-      ContentType: contentType,
-      ContentLength: size,
-    }),
-    {
-      expiresIn: TICKET_PHOTO_UPLOAD_TTL_SECONDS,
-      signableHeaders: new Set(["content-type", "content-length"]),
-    },
+  const { url, ...options } = photoSigningOptions(
+    key,
+    TICKET_PHOTO_UPLOAD_TTL_SECONDS,
   );
+  const signer = new AwsV4Signer({
+    ...options,
+    url: url.href,
+    method: "PUT",
+    allHeaders: true,
+    headers: { "Content-Type": contentType, "Content-Length": String(size) },
+  });
+  return (await signer.sign()).url.href;
 }
 
-/** Short-lived signed GET. Never cache it in a query result. */
+/** A stable cache key for this UTC hour, valid through the following hour. */
 export async function signTicketPhotoView(
   key: string,
 ): Promise<{ readonly url: string; readonly expiresAt: number }> {
-  const expiresAt = Date.now() + TICKET_PHOTO_VIEW_TTL_SECONDS * 1000;
-  const url = await r2().getUrl(key, {
-    expiresIn: TICKET_PHOTO_VIEW_TTL_SECONDS,
+  const start = Math.floor(Date.now() / HOUR_MS) * HOUR_MS;
+  const { url, ...options } = photoSigningOptions(
+    key,
+    TICKET_PHOTO_VIEW_TTL_SECONDS,
+  );
+  url.searchParams.set(
+    "response-cache-control",
+    "private, max-age=31536000, immutable",
+  );
+  const signer = new AwsV4Signer({
+    ...options,
+    url: url.href,
+    method: "GET",
+    datetime: new Date(start).toISOString().replace(/[:-]|\.000/g, ""),
   });
-  return { url, expiresAt };
+  return {
+    url: (await signer.sign()).url.href,
+    expiresAt: start + TICKET_PHOTO_VIEW_TTL_SECONDS * 1000,
+  };
 }
 
 /*
@@ -92,33 +115,6 @@ export async function signTicketPhotoView(
  * action retrier's queued arguments.
  */
 type MutationCtx = GenericMutationCtx<DataModel>;
-
-/** Metadata the component synced from R2, or null before the first sync. */
-export async function ticketPhotoMetadata(
-  ctx: Pick<MutationCtx, "runQuery">,
-  key: string,
-): Promise<{
-  readonly size?: number | undefined;
-  readonly contentType?: string | undefined;
-} | null> {
-  const row = await ctx.runQuery(components.r2.lib.getMetadata, { key });
-  return row ? { size: row.size, contentType: row.contentType } : null;
-}
-
-/**
- * Ask the component to HEAD the object and store its metadata. `onComplete`
- * is a mutation handle called with `{ key, bucket, isNew }` afterwards.
- */
-export async function syncTicketPhotoMetadata(
-  ctx: Pick<MutationCtx, "scheduler">,
-  key: string,
-  onComplete?: FunctionHandle<"mutation">,
-): Promise<void> {
-  await ctx.scheduler.runAfter(0, components.r2.lib.syncMetadata, {
-    key,
-    ...(onComplete === undefined ? {} : { onComplete }),
-  });
-}
 
 /** Drop the metadata row and delete the object with the component's retrier. */
 export async function deleteTicketPhoto(

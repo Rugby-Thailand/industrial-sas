@@ -1,14 +1,11 @@
-import type { FunctionHandle, GenericMutationCtx } from "convex/server";
+import type { GenericMutationCtx } from "convex/server";
 
 import type { Id } from "../_generated/dataModel";
 import type { DataModel } from "../schema";
 import {
-  deleteTicketPhoto,
   signTicketPhotoUpload,
   signTicketPhotoView,
-  syncTicketPhotoMetadata,
   ticketPhotoKey,
-  ticketPhotoMetadata,
   ticketPhotoPrefix,
 } from "./ticketPhotoStorage";
 
@@ -30,8 +27,8 @@ interface TenantFileStorage {
 
 /**
  * Job-ticket photo objects in R2, confined to the caller's organization: every
- * key must start with `org/<orgId>/job-tickets/`, so a tenant cannot sign,
- * read or delete another tenant's object even with a stolen key.
+ * key must start with `org/<orgId>/job-tickets/`, so a tenant cannot sign or
+ * read another tenant's object even with a stolen key.
  */
 interface TenantPhotoObjects {
   /** A fresh key under this organization's prefix. */
@@ -42,21 +39,10 @@ interface TenantPhotoObjects {
     contentType: string,
     size: number,
   ) => Promise<string>;
-  /** Signed GET (900 s) and when it stops working. */
+  /** Signed GET (at least one hour) and when it stops working. */
   readonly signView: (
     key: string,
   ) => Promise<{ readonly url: string; readonly expiresAt: number }>;
-  /** Synced metadata, or null until `requestSync` has completed. */
-  readonly metadata: (key: string) => Promise<{
-    readonly size?: number | undefined;
-    readonly contentType?: string | undefined;
-  } | null>;
-  /** Schedule a HEAD of the object; `onComplete` gets `{ key, bucket, isNew }`. */
-  readonly requestSync: (
-    key: string,
-    onComplete?: FunctionHandle<"mutation">,
-  ) => Promise<void>;
-  readonly delete: (key: string) => Promise<void>;
 }
 
 export async function isJobTicketFileReferenced(
@@ -78,10 +64,7 @@ export interface MutationPorts {
   readonly photos: TenantPhotoObjects;
 }
 
-function photoObjects(
-  ctx: GenericMutationCtx<DataModel>,
-  orgId: Id<"organizations">,
-): TenantPhotoObjects {
+function photoObjects(orgId: Id<"organizations">): TenantPhotoObjects {
   const prefix = ticketPhotoPrefix(orgId);
   const own = (key: string) => {
     if (!key.startsWith(prefix) || key.length === prefix.length)
@@ -93,10 +76,6 @@ function photoObjects(
     signUpload: (key: string, contentType: string, size: number) =>
       signTicketPhotoUpload(own(key), contentType, size),
     signView: (key: string) => signTicketPhotoView(own(key)),
-    metadata: (key: string) => ticketPhotoMetadata(ctx, own(key)),
-    requestSync: (key: string, onComplete?: FunctionHandle<"mutation">) =>
-      syncTicketPhotoMetadata(ctx, own(key), onComplete),
-    delete: (key: string) => deleteTicketPhoto(ctx, own(key)),
   });
 }
 
@@ -114,6 +93,6 @@ export function mutationPorts(
       metadata: (id: Id<"_storage">) => ctx.db.system.get("_storage", id),
       delete: (id: Id<"_storage">) => ctx.storage.delete(id),
     }),
-    photos: photoObjects(ctx, orgId),
+    photos: photoObjects(orgId),
   };
 }
