@@ -2,6 +2,18 @@ import { defineTable } from "convex/server";
 import { v } from "convex/values";
 
 import { byOrg, tenantFields } from "../lib/tenantTable";
+import { tools, type Tool } from "../model/chat/intent";
+const tool = v.union(
+  ...(Object.keys(tools) as Tool[]).map((key) => v.literal(key)),
+);
+export const askIntent = v.union(
+  v.object({ tool, argument: v.string() }),
+  v.object({
+    tool: v.literal("clarify"),
+    choices: v.array(tool),
+    date: v.boolean(),
+  }),
+);
 
 /**
  * Staff LINE connector: one Staff Official Account per organization, used by every
@@ -24,6 +36,7 @@ export const staffLineWorkKind = v.union(
   v.literal("link_result"),
   /** A linked person sent a sticker, photo, voice message or location. */
   v.literal("text_only"),
+  v.literal("ask"),
 );
 export const staffLineWorkState = v.union(
   v.literal("queued"),
@@ -158,6 +171,10 @@ export const staffLineTables = {
       receivedAt: v.number(),
       /** LINE reply handle; cleared at the terminal state. */
       replyHandle: v.optional(v.string()),
+      intent: v.optional(askIntent),
+      question: v.optional(v.string()),
+      quoteHandle: v.optional(v.string()),
+      selection: v.optional(v.string()),
       replyExpiresAt: v.number(),
       bindingId: v.optional(v.id("staffLineBindings")),
       bindingGeneration: v.optional(v.number()),

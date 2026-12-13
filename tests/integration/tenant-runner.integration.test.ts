@@ -392,7 +392,7 @@ it("keeps queries read-only in a mutation and refuses mutations in a query", asy
   ).rejects.toThrow(/mutation context/);
 });
 
-it("exposes no registered runner or production wrapper", () => {
+it("keeps the runner unregistered and limits production imports to Ask tools", () => {
   expect(snapshotOf({ "lib/tenantRunner": runner })).toEqual({});
   const sources = import.meta.glob<string>(
     [
@@ -411,5 +411,9 @@ it("exposes no registered runner or production wrapper", () => {
             /\btenantRegistry\b/.test(source)),
       )
       .map(([path]) => path),
-  ).toEqual([]);
+  ).toEqual([
+    "../../convex/chat/tools/inventory.ts",
+    "../../convex/chat/tools/people.ts",
+    "../../convex/chat/tools/purchases.ts",
+  ]);
 });

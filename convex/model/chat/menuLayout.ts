@@ -5,7 +5,7 @@
  * the script, and bump `MENU_ARTWORK_VERSION` so deployments rebuild menus.
  */
 
-export const MENU_ARTWORK_VERSION = 1;
+export const MENU_ARTWORK_VERSION = 2;
 export const MENU_LANGUAGES = ["th", "en"] as const;
 export type MenuLanguage = (typeof MENU_LANGUAGES)[number];
 

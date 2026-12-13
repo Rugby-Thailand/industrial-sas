@@ -96,7 +96,7 @@ function tabMenuHtml(menu) {
       return `<div class="abs" style="${at(box)}padding:44px 28px;">
         <div class="abs" style="position:relative;width:100%;height:100%;padding:0 40px;
           border:6px solid ${BLUE_LINE};border-radius:48px;background:#fff;
-          text-align:center;font-size:84px;font-weight:700;line-height:1.25;">
+          text-align:center;font-size:${language === "en" && button.id === "myHr.announcements" ? 52 : 84}px;font-weight:700;line-height:1.25;">
           ${button.label[language]}</div></div>`;
     })
     .join("");

@@ -1,3 +1,5 @@
+import { CHOICE_PREFIX } from "../model/chat/intent";
+import { ASK_PREFIX } from "../model/chat/menus";
 import { httpAction, type ActionCtx } from "../_generated/server";
 import { internal } from "../_generated/api";
 import {
@@ -25,7 +27,7 @@ const replyHandle = (value: unknown) =>
     ? value
     : undefined;
 
-/** Keep only routing facts and language. Never persist message text. */
+/** Only linked Ask work carries question content until terminal cleanup. */
 export function normalizeStaffEvent(value: unknown): StaffLineEvent | null {
   const event = jsonRecord(value);
   if (!event || event.mode === "standby") return null;
@@ -80,6 +82,22 @@ export function normalizeStaffEvent(value: unknown): StaffLineEvent | null {
       if (!handle) return null;
       const message = jsonRecord(event.message);
       const text = message?.text;
+      const postback = jsonRecord(event.postback);
+      const data = postback?.data;
+      const date = jsonRecord(postback?.params)?.date;
+      // The stock menu opens the keyboard. Wait for its filled-in message.
+      let selection;
+      if (event.type === "postback" && typeof data === "string") {
+        if (data.startsWith(CHOICE_PREFIX))
+          selection =
+            data.slice(CHOICE_PREFIX.length, 100) +
+            (typeof date === "string" ? ":" + date : "");
+        else if (
+          data.startsWith(ASK_PREFIX) &&
+          data !== ASK_PREFIX + "stock.find"
+        )
+          selection = data.slice(ASK_PREFIX.length, 100);
+      }
       const language =
         typeof text === "string" && /[a-z]/i.test(text) && !/[ก-๙]/.test(text)
           ? "en"
@@ -90,6 +108,17 @@ export function normalizeStaffEvent(value: unknown): StaffLineEvent | null {
         lineUserId,
         replyHandle: handle,
         language,
+        ...(selection ? { selection } : {}),
+        ...(event.type === "message" &&
+        message?.type === "text" &&
+        typeof text === "string"
+          ? {
+              question: text.slice(0, 5000),
+              ...(typeof message.quoteToken === "string"
+                ? { quoteToken: message.quoteToken.slice(0, 1024) }
+                : {}),
+            }
+          : {}),
         ...(event.type === "message"
           ? {
               content:

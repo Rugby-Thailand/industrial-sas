@@ -317,8 +317,6 @@ describe("Staff LINE replies", () => {
     const { f } = await menuFixture({ writes: false });
     await linkB(f);
     const before = f.line.replies.length;
-    await f.post([f.text(LINE_B, "สต็อกเหลือเท่าไร")]);
-    expect(f.line.replies).toHaveLength(before);
     for (const message of [
       { id: "s", type: "sticker", packageId: "1", stickerId: "1" },
       { id: "i", type: "image" },

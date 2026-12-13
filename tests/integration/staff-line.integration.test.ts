@@ -394,7 +394,7 @@ describe("Staff LINE OA provisioning", () => {
       ).rejects.toThrow();
     }
   });
-  it("normalization keeps no typed text and drops standby, group and unsigned-shape events", () => {
+  it("normalization carries typed text and drops standby, group and unsigned-shape events", () => {
     const base = {
       webhookEventId: "e1",
       timestamp: Date.now(),
@@ -414,6 +414,7 @@ describe("Staff LINE OA provisioning", () => {
       replyHandle: "r1",
       language: "th",
       content: "text",
+      question: "ขอลาพรุ่งนี้ เกิด 12/3/2530",
     });
     expect(
       normalizeStaffEvent({
