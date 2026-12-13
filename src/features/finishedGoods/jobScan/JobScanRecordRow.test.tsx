@@ -1,8 +1,11 @@
-import { screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import { expect, it, vi } from "vitest";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
+import { registerTestMutation } from "@tests/fixtures/convex-mutation";
+import { fgRefs } from "@/lib/convex/finishedGoodsApi";
+import { ticketPhotoUrls } from "./useTicketPhotoUrl";
 
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, ...props }: ComponentProps<"a">) => (
@@ -41,6 +44,7 @@ function show(
     <ul>
       <JobScanRecordRow
         record={record}
+        warehouseId="warehouse-a"
         canManage={options.canManage ?? false}
         selected={false}
         disabled={options.disabled ?? false}
@@ -201,4 +205,43 @@ it("offers AI edit inside the row actions menu after focus returns to it, in Eng
   expect(
     screen.getByRole("menuitem", { name: "AI ช่วยแก้ไข" }),
   ).toBeInTheDocument();
+});
+
+it("signs an R2 photo for its thumbnail and signs it again if it fails to load", async () => {
+  ticketPhotoUrls.reset();
+  let version = 0;
+  const sign = vi.fn(async ({ assetIds }: { assetIds: string[] }) => ({
+    ok: true,
+    requestId: "sign",
+    value: assetIds.map((assetId) => ({
+      assetId,
+      url: `https://r2.example/${assetId}?v=${++version}`,
+      expiresAt: Date.now() + 900_000,
+    })),
+  }));
+  registerTestMutation(fgRefs.signTicketPhotoUrls, sign);
+  show({ photoAssetId: "asset-r2" });
+  expect(screen.queryByRole("img", { name: "No photo" })).toBeNull();
+  const opener = await screen.findByRole("button", { name: "Open photo" });
+  const thumbnail = opener.querySelector("img")!;
+  expect(thumbnail).toHaveAttribute("src", "https://r2.example/asset-r2?v=1");
+  expect(sign).toHaveBeenCalledExactlyOnceWith({
+    warehouseId: "warehouse-a",
+    assetIds: ["asset-r2"],
+  });
+  // Past the one-signature-a-minute backstop.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(Date.now() + 60_000);
+  try {
+    fireEvent.error(thumbnail);
+    await waitFor(() =>
+      expect(thumbnail).toHaveAttribute(
+        "src",
+        "https://r2.example/asset-r2?v=2",
+      ),
+    );
+  } finally {
+    vi.useRealTimers();
+  }
+  expect(sign).toHaveBeenCalledTimes(2);
 });

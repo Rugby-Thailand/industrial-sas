@@ -1239,6 +1239,58 @@ it("keeps the next batch editable when an uploaded photo expires before save", a
   );
 });
 
+it("PUTs an R2 photo, waits out verification and keeps its local preview", async () => {
+  const resized = new File(["resized"], "resized.jpg", { type: "image/jpeg" });
+  mocks.resize.mockResolvedValue(resized);
+  mocks.beginUpload.mockResolvedValue(
+    querySuccess({
+      status: "pending",
+      method: "PUT",
+      assetId: "asset-r2",
+      uploadUrl: "https://bucket.r2.example/org/job-tickets/key",
+      contentType: "image/jpeg",
+    }),
+  );
+  mocks.finishUpload
+    .mockResolvedValueOnce(querySuccess({ status: "verifying" }))
+    .mockResolvedValue(
+      querySuccess({
+        assetId: "asset-r2",
+        url: "https://bucket.r2.example/org/job-tickets/key?signed",
+      }),
+    );
+  mocks.extract.mockResolvedValue(successfulExtraction());
+  const { container } = start();
+  submitPhoto();
+  expect(
+    await screen.findByText("Photo stored", {}, { timeout: 3000 }),
+  ).toBeVisible();
+  expect(mocks.beginUpload).toHaveBeenCalledExactlyOnceWith({
+    warehouseId: "warehouse-a",
+    contentType: "image/jpeg",
+    size: resized.size,
+  });
+  expect(fetch).toHaveBeenCalledExactlyOnceWith(
+    "https://bucket.r2.example/org/job-tickets/key",
+    expect.objectContaining({
+      method: "PUT",
+      headers: { "Content-Type": "image/jpeg" },
+      body: resized,
+    }),
+  );
+  expect(mocks.finishUpload.mock.calls).toEqual([
+    [{ warehouseId: "warehouse-a", assetId: "asset-r2" }],
+    [{ warehouseId: "warehouse-a", assetId: "asset-r2" }],
+  ]);
+  // The short-lived signed link is not shown; nothing is signed either.
+  expect(container.querySelector("img")).toHaveAttribute("src", "blob:demo");
+  fireEvent.click(screen.getByRole("button", { name: /Save 1/ }));
+  await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
+  expect(mocks.save.mock.calls[0]![0].items[0]).toMatchObject({
+    imageAssetId: "asset-r2",
+  });
+});
+
 it("uploads one resized image, extracts independently, and saves its owned asset ID", async () => {
   const resized = new File(["resized"], "resized.jpg", { type: "image/jpeg" });
   mocks.resize.mockResolvedValue(resized);

@@ -16,6 +16,7 @@ import { ScanCodeInput } from "@/components/ui/ScanCodeInput";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { cn } from "@/lib/utils";
 import { JobScanPhotoPreview } from "./JobScanPhotoPreview";
+import { useTicketPhotoUrl } from "./useTicketPhotoUrl";
 import {
   DETAIL_FIELDS,
   NUMBER_FIELDS,
@@ -104,6 +105,7 @@ export interface TicketCardHandle {
 
 export function TicketCard({
   ref,
+  warehouseId,
   ticket,
   customerNameMismatch,
   index,
@@ -117,6 +119,7 @@ export function TicketCard({
   duplicate = false,
 }: {
   ref?: Ref<TicketCardHandle>;
+  warehouseId: string;
   ticket: TicketDraft;
   customerNameMismatch: boolean;
   index: number;
@@ -151,7 +154,12 @@ export function TicketCard({
   const filled = DETAIL_FIELDS.filter((field) =>
     ticket.values[field]?.trim(),
   ).length;
-  const image = ticket.imageUrl ?? ticket.previewUrl;
+  // An R2 photo keeps showing its local preview; its link is signed only if that fails.
+  const image = useTicketPhotoUrl({
+    warehouseId,
+    imageUrl: ticket.imageUrl ?? ticket.previewUrl,
+    photoAssetId: ticket.photoAssetId,
+  });
   return (
     // The save blocker scrolls to and focuses this row by its key.
     <li
@@ -249,9 +257,10 @@ export function TicketCard({
         </p>
       )}
       <div className="flex flex-col gap-3 sm:flex-row">
-        {image && (
+        {image.src && (
           <JobScanPhotoPreview
-            src={image}
+            src={image.src}
+            onError={image.onError}
             thumbnailClassName="h-28 w-20 rounded-md border border-border object-cover"
           />
         )}
