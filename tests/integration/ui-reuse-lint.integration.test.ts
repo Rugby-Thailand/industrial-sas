@@ -6,7 +6,6 @@ import { describe, expect, it } from "vitest";
 import {
   allowlistOverride,
   legacyFeaturePagers,
-  legacyRawColours,
   legacyRawTables,
   rawColourExceptions,
 } from "../../eslint.config.mjs";
@@ -216,15 +215,10 @@ describe("UI reuse lint guardrails", () => {
       await guards(colour, "src/features/purchasing/Probe.test.tsx"),
     ).toEqual([]);
     const all = `${colour}\n${rawTable}\n${nativeSelect}\nexport function ReviewPager() { return null; }`;
-    expect(await guards(all, "src/features/hr/ShiftsTable.tsx")).toEqual([
-      "table",
-      "select",
-      "pager",
-    ]);
     expect(
       await guards(all, "src/features/finishedGoods/CameraFrame.tsx"),
     ).toEqual(["table", "select", "pager"]);
-    expect(await guards(all, "src/components/ui/dialog.tsx")).toEqual([
+    expect(await guards(all, "src/app/global-error.tsx")).toEqual([
       "table",
       "select",
     ]);
@@ -249,7 +243,6 @@ describe("UI reuse lint guardrails", () => {
     for (const [list, guard] of [
       [legacyRawTables, "table"],
       [legacyFeaturePagers, "pager"],
-      [legacyRawColours, "colour"],
       [rawColourExceptions, "colour"],
     ] as const) {
       expect(list).toEqual([...new Set(list)].sort());

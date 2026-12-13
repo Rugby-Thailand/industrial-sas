@@ -80,6 +80,15 @@
   --color-heat-track: var(--token-heat-track);
   --color-series-1: var(--token-series-1);
   --color-series-2: var(--token-series-2);
+  --color-cat-1: var(--token-cat-1);
+  --color-cat-2: var(--token-cat-2);
+  --color-cat-3: var(--token-cat-3);
+  --color-cat-4: var(--token-cat-4);
+  --color-cat-5: var(--token-cat-5);
+  --color-cat-6: var(--token-cat-6);
+  --color-cat-7: var(--token-cat-7);
+  --color-camera-surface: var(--token-camera-surface);
+  --color-scene-aisle: var(--scene-aisle);
 
   --spacing-touch: 3rem;
   --spacing-control: 2.25rem;
@@ -239,11 +248,58 @@
   --token-series-1: #1d4ed8;
   --token-series-2: #c2410c;
 
+  /* User-picked categories (HR shifts), Tailwind's sky-600, teal-600,
+     green-600, amber-500, rose-600, violet-600 and slate-600. Each swatch sits
+     beside its label, so the same colours serve both modes. */
+  --token-cat-1: oklch(58.8% 0.158 241.966);
+  --token-cat-2: oklch(60% 0.118 184.704);
+  --token-cat-3: oklch(62.7% 0.194 149.214);
+  --token-cat-4: oklch(76.9% 0.188 70.08);
+  --token-cat-5: oklch(58.6% 0.253 17.585);
+  --token-cat-6: oklch(54.1% 0.281 293.009);
+  --token-cat-7: oklch(44.6% 0.043 257.281);
+  /* The full-screen scan dialog, dark in both modes. */
+  --token-camera-surface: #0d1117;
+
   --scene-floor: #e8edf3;
   --scene-floor-side: #cbd5e1;
   --scene-grid: #a1adba;
   --scene-boundary: #64748b;
   --scene-dimension: #475569;
+  /* Floor plan marks that look the same in both modes. */
+  --scene-aisle: #ffb68e;
+  --scene-rack: #83a8b1;
+  --scene-rack-edge: #263640;
+  /* Accent-hover blue: the link blue reaches only 2.6:1 on the rack fill. */
+  --scene-rack-selected: #1e40af;
+  --scene-area-edge: #5d6265;
+  --scene-label-ink: #172329;
+  --scene-label-halo: #c7dcdf;
+  --scene-chip-ink: #ffffff;
+  --scene-shade: #000000;
+  --scene-unavailable: #46566a;
+  /* The floor plan workspace palette. FloorMap.module.css points the app
+     tokens at these inside the workspace. */
+  --plan-background: #f6f7f9;
+  --plan-dot: #cbd5e1;
+  --plan-floor: #edf1f5;
+  --plan-wall: #64748b;
+  --plan-grid: #cbd5e1;
+  --plan-empty: #f8fafc;
+  --plan-occupied: #e3f3ea;
+  --plan-occupied-border: #166534;
+  --plan-selected-border: #1d4ed8;
+  --plan-text: #17212f;
+  --plan-muted: #475569;
+  --plan-panel: #ffffff;
+  --plan-panel-raised: #f1f5f9;
+  --plan-border: #cbd5e1;
+  --plan-link: #1d4ed8;
+  --plan-accent: #1d4ed8;
+  --plan-accent-contrast: #ffffff;
+  --plan-accent-hover: #1e40af;
+  --plan-success-contrast: #ffffff;
+  --plan-shadow: #0003;
 
   --background: #ffffff;
   --foreground: #17212f;
@@ -436,6 +492,23 @@ body {
   --scene-grid: #617482;
   --scene-boundary: #829aa8;
   --scene-dimension: #a7bfd6;
+  /* The plan's accent and shadow keep their light values. */
+  --plan-background: #111820;
+  --plan-dot: #364557;
+  --plan-floor: #192330;
+  --plan-wall: #94a3b8;
+  --plan-grid: #3e4e61;
+  --plan-empty: #243243;
+  --plan-occupied: #164e46;
+  --plan-occupied-border: #5eead4;
+  --plan-selected-border: #a9baff;
+  --plan-text: #f1f5f9;
+  --plan-muted: #c0ccda;
+  --plan-panel: #18212c;
+  --plan-panel-raised: #263442;
+  --plan-border: #3e4e61;
+  --plan-link: #a9baff;
+  --plan-success-contrast: #042f2e;
   --background: oklch(0 0 0);
   --foreground: oklch(0.946 0 0);
   --card: oklch(0.145 0 0);

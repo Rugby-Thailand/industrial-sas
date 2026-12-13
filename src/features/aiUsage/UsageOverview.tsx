@@ -35,36 +35,24 @@ import {
   type UsageTotal,
 } from "./report";
 
-type Tone = "accent" | "teal" | "amber";
-
-const TONES: Readonly<Record<Tone, string>> = {
-  accent:
-    "border border-blue-500/30 bg-blue-500/10 text-blue-600 dark:text-blue-400",
-  teal: "border border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
-  amber: "bg-orange-500/10 text-orange-700 dark:text-orange-400",
+const FEATURE_ICONS: Readonly<Record<Feature, LucideIcon>> = {
+  JOB_TICKET_SCAN: ImageIcon,
+  LOCATION_LABEL_SCAN: ScanText,
+  AI_SEARCH: Search,
 };
 
-const FEATURE_ICONS: Readonly<
-  Record<Feature, { icon: LucideIcon; tone: Tone }>
-> = {
-  JOB_TICKET_SCAN: { icon: ImageIcon, tone: "accent" },
-  LOCATION_LABEL_SCAN: { icon: ScanText, tone: "accent" },
-  AI_SEARCH: { icon: Search, tone: "amber" },
-};
-
+/** One accent disc for every figure: the icon and its label say which one. */
 function IconDisc({
   icon: Icon,
-  tone,
   size = "lg",
 }: {
   readonly icon: LucideIcon;
-  readonly tone: Tone;
   readonly size?: "lg" | "md";
 }) {
   return (
     <span
       aria-hidden="true"
-      className={`flex shrink-0 items-center justify-center rounded-full ${TONES[tone]} ${
+      className={`flex shrink-0 items-center justify-center rounded-full border border-link/30 bg-accent-surface text-link ${
         size === "lg"
           ? "size-6 min-[480px]:size-9 sm:size-14"
           : "size-10 sm:size-11"
@@ -128,18 +116,16 @@ function Coverage({
 
 function StatementColumn({
   icon,
-  tone,
   label,
   children,
 }: {
   readonly icon: LucideIcon;
-  readonly tone: Tone;
   readonly label: ReactNode;
   readonly children: ReactNode;
 }) {
   return (
     <div className="flex min-w-0 items-start gap-1.5 px-2 first:pl-0 last:pr-0 min-[480px]:gap-2 sm:items-center sm:gap-4 sm:px-5 lg:px-8">
-      <IconDisc icon={icon} tone={tone} />
+      <IconDisc icon={icon} />
       <div className="min-w-0 flex-1">
         <div className="text-[0.6875rem] leading-snug text-muted min-[480px]:text-xs sm:text-sm">
           {label}
@@ -190,7 +176,7 @@ export function UsageStatement({
       aria-label={t("statement")}
       className="grid grid-cols-3 divide-x divide-border border-b border-border pb-5 sm:pb-6"
     >
-      <StatementColumn icon={DollarSign} tone="accent" label={t("cost")}>
+      <StatementColumn icon={DollarSign} label={t("cost")}>
         <p className={VALUE}>
           {state === "UNCONFIRMED" ? (
             <span className="text-warning">{t("costUnconfirmed")}</span>
@@ -211,11 +197,7 @@ export function UsageStatement({
             : t("scopeAll")}
         </p>
       </StatementColumn>
-      <StatementColumn
-        icon={ChartNoAxesColumn}
-        tone="teal"
-        label={t("estimatedTotal")}
-      >
+      <StatementColumn icon={ChartNoAxesColumn} label={t("estimatedTotal")}>
         {thb && thb.withFundingFee !== null && thb.fundingFee !== null ? (
           <>
             <p className={VALUE}>≈ {format.baht(thb.withFundingFee)}</p>
@@ -256,7 +238,6 @@ export function UsageStatement({
       </StatementColumn>
       <StatementColumn
         icon={ShieldCheck}
-        tone="teal"
         label={
           <span className="inline-flex flex-wrap items-center gap-x-0.5">
             {t("coverage")}
@@ -345,7 +326,7 @@ function FeatureEntry({
   readonly format: UsageFormat;
 }) {
   const t = useTranslations("AiUsage");
-  const { icon, tone } = FEATURE_ICONS[kind];
+  const icon = FEATURE_ICONS[kind];
   const search = kind === "AI_SEARCH";
   const used = m.operationCount > 0 || m.attemptCount > 0;
   return (
@@ -360,7 +341,7 @@ function FeatureEntry({
       }`}
     >
       <span className="col-start-1 row-span-2 row-start-1 sm:row-span-3">
-        <IconDisc icon={icon} tone={tone} size="md" />
+        <IconDisc icon={icon} size="md" />
       </span>
       <span className="col-start-2 row-start-1 text-sm font-medium break-words text-text sm:font-normal sm:text-muted">
         {label}

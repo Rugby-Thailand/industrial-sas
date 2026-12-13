@@ -128,7 +128,7 @@ export function ReservedAreaShape({
           {index < faces.length - 1 && (
             <polygon
               points={pointsAttribute(face)}
-              fill="#000000"
+              fill={sceneColors.shade}
               opacity={index === 0 ? 0.15 : 0.3}
             />
           )}
