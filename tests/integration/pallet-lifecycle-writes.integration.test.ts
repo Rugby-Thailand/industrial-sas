@@ -60,7 +60,6 @@ const REVIEWED_GENERIC_WRITERS: Readonly<Record<string, number>> = {
   "convex/lib/masterDataStore.ts": 2,
   "convex/hr/org.ts": 2,
   // Raw backfill and sweep progress rows, patched by ID.
-  "convex/finishedGoods/attachments.ts": 1,
   "convex/finishedGoods/searchIndexBackfill.ts": 1,
   "convex/storageLayouts/zoneOccupancyBackfill.ts": 1,
 };
