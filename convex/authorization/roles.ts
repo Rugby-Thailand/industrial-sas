@@ -13,6 +13,8 @@ import { MEMBERSHIP_ROLE_LIMIT } from "../lib/authorization";
 import { grantedPermissionsAmong } from "../lib/navigationGrants";
 import { mutationWithOrg, queryWithOrg } from "../lib/tenantFunctions";
 import {
+  chatLevel,
+  chatTopic,
   auditOutcome,
   denialReason,
   membershipScopeMode,
@@ -25,6 +27,12 @@ import {
   FEATURE_CELLS,
   sensitiveCodesAmong,
 } from "../model/authorization/featureRegistry";
+import { lowerLevel, roleChatLevel } from "../model/chat/locks";
+import { CHAT_TOPIC_KEYS, topicEnabled, webLevel } from "../model/chat/topics";
+import {
+  PROCUREMENT_ENTITLEMENT,
+  STAFF_LINE_ENTITLEMENT,
+} from "../model/authorization/navigationPermissions";
 import {
   HOME_ELIGIBILITY_PERMISSIONS,
   HOME_ENTITLEMENTS_BY_PERMISSION,
@@ -41,6 +49,7 @@ import {
   isOutcome,
   pendingByRole,
   planOf,
+  roleChatRows,
   requestApproval,
   sensitiveRoute,
   writeRoleCodes,
@@ -52,6 +61,9 @@ import {
   auditChange,
   checkSelection,
   codesText,
+  entitlementEnabled,
+  isStaffLineCode,
+  visibleCodes,
   listOrgRoles,
   membershipRoleRows,
   nameTaken,
@@ -98,7 +110,10 @@ export const getMyEffectiveGrants = queryWithOrg({
   }),
   target: { table: "roles" },
   handler: async (ctx) => {
-    const grantedCodes = await grantedPermissionsAmong(ctx, TENANT_CODES);
+    const grantedCodes = await visibleCodes(
+      ctx.tenantDb,
+      await grantedPermissionsAmong(ctx, TENANT_CODES),
+    );
     const readsAccess =
       grantedCodes.includes(ROLES_READ) || grantedCodes.includes(ROLES_MANAGE);
     return {
@@ -118,6 +133,7 @@ export const listRoles = queryWithOrg({
   ...readAccess,
   args: {},
   returns: {
+    staffLineEnabled: v.boolean(),
     roles: v.array(
       v.object({
         _id: v.id("roles"),
@@ -134,7 +150,8 @@ export const listRoles = queryWithOrg({
   },
   target: { table: "roles" },
   handler: async (ctx) => {
-    const [rows, pending] = await Promise.all([
+    const [staffLineEnabled, rows, pending] = await Promise.all([
+      entitlementEnabled(ctx.tenantDb, STAFF_LINE_ENTITLEMENT),
       listOrgRoles(ctx.tenantDb),
       pendingApprovals(ctx.tenantDb, Date.now()),
     ]);
@@ -148,11 +165,43 @@ export const listRoles = queryWithOrg({
         status: role.status,
         seeded: role.seeded,
         memberCount: (await roleHolders(ctx.tenantDb, role._id)).length,
-        permissionCodes: await roleCodes(ctx.tenantDb, role._id),
+        permissionCodes: (await roleCodes(ctx.tenantDb, role._id)).filter(
+          (code) => staffLineEnabled || !isStaffLineCode(code),
+        ),
         pendingAddedCodes: [...(edits.get(role._id) ?? [])].sort(),
       })),
     );
-    return { roles };
+    return { roles, staffLineEnabled };
+  },
+});
+
+/** Only the selected role needs a subscription to its topic overrides. */
+export const getRoleChatLevels = queryWithOrg({
+  ...readAccess,
+  entitlementKey: STAFF_LINE_ENTITLEMENT,
+  args: { roleId: v.id("roles") },
+  returns: v.array(
+    v.object({ topic: chatTopic, level: chatLevel, max: chatLevel }),
+  ),
+  target: { table: "roles", id: (args) => args.roleId },
+  handler: async (ctx, { roleId }) => {
+    const role = await ctx.tenantDb.get<Doc<"roles">>("roles", roleId);
+    if (!role) return [];
+    const [permissionCodes, rows, procurement] = await Promise.all([
+      roleCodes(ctx.tenantDb, roleId),
+      role.seeded ? [] : roleChatRows(ctx, roleId),
+      entitlementEnabled(ctx.tenantDb, PROCUREMENT_ENTITLEMENT),
+    ]);
+    const levels = Object.fromEntries(
+      rows.map(({ topic, level }) => [topic, level]),
+    );
+    return CHAT_TOPIC_KEYS.filter((topic) =>
+      topicEnabled(topic, { staffLine: true, procurement }),
+    ).map((topic) => ({
+      topic,
+      level: roleChatLevel({ permissionCodes, levels }, topic),
+      max: webLevel(topic, permissionCodes),
+    }));
   },
 });
 
@@ -452,12 +501,18 @@ export const updateRoleCells = mutationWithOrg({
         return refuse("ROLE_NAME_TAKEN", "name");
 
       const before = await roleCodes(ctx.tenantDb, role._id);
-      const added = args.permissionCodes.filter(
-        (code) => !before.includes(code),
-      );
-      const removed = before.filter(
-        (code) => !args.permissionCodes.includes(code),
-      );
+      // Hidden grants survive unrelated edits while the module is disabled.
+      const requested = [...args.permissionCodes];
+      if (
+        (requested.some(isStaffLineCode) || before.some(isStaffLineCode)) &&
+        !(await entitlementEnabled(ctx.tenantDb, STAFF_LINE_ENTITLEMENT))
+      ) {
+        if (requested.some(isStaffLineCode))
+          return refuse("ENTITLEMENT_DISABLED", "permissionCodes");
+        requested.push(...before.filter(isStaffLineCode));
+      }
+      const added = requested.filter((code) => !before.includes(code));
+      const removed = before.filter((code) => !requested.includes(code));
       // Q6: nobody raises their own access; removing one's own grants is fine.
       if (added.length > 0 && (await actorHolds(ctx, role._id)))
         return refuse("SELF_ESCALATION", "permissionCodes");
@@ -473,8 +528,8 @@ export const updateRoleCells = mutationWithOrg({
 
       const after =
         route === "PENDING"
-          ? args.permissionCodes.filter((code) => !sensitive.includes(code))
-          : [...args.permissionCodes];
+          ? requested.filter((code) => !sensitive.includes(code))
+          : requested;
       // Without its pending sensitive cells, the rest must still save.
       const remaining = checkSelection(after);
       if (remaining !== null) return remaining;
@@ -526,6 +581,61 @@ export const updateRoleCells = mutationWithOrg({
             ]
           : [];
       return applied(approvalIds, role._id);
+    }),
+});
+
+/** One cell per command, so unrelated topic edits never overwrite each other. */
+export const updateRoleChatLevels = mutationWithOrg({
+  ...manageAccess,
+  entitlementKey: STAFF_LINE_ENTITLEMENT,
+  args: {
+    requestId: v.string(),
+    roleId: v.id("roles"),
+    topic: chatTopic,
+    level: chatLevel,
+  },
+  target: { table: "roles", id: (args) => args.roleId },
+  handler: (ctx, args) =>
+    onceForRequest(ctx, "access.role.chat", args, async () => {
+      const { roleId, topic, level } = args;
+      const role = await editableRole(ctx, roleId);
+      if (isOutcome(role)) return role;
+      const procurement = await entitlementEnabled(
+        ctx.tenantDb,
+        PROCUREMENT_ENTITLEMENT,
+      );
+      if (!topicEnabled(topic, { staffLine: true, procurement }))
+        return refuse("ENTITLEMENT_DISABLED", "topic");
+
+      const web = webLevel(topic, await roleCodes(ctx.tenantDb, roleId));
+      if (lowerLevel(level, web) !== level)
+        return refuse("CHAT_LEVEL_ABOVE_WEB_RIGHT", "level");
+      const row = await ctx.tenantDb
+        .byIndex<Doc<"roleChatLevels">>(
+          "roleChatLevels",
+          "by_orgId_roleId_topic",
+          [
+            { field: "roleId", value: roleId },
+            { field: "topic", value: topic },
+          ],
+        )
+        .unique();
+      const before = lowerLevel(web, row?.level ?? web);
+      if (level === before) return applied([], roleId);
+      // Only levels below the web right are stored; back at it, the row goes.
+      if (level === web || level === "askAndDo") {
+        if (row) await ctx.tenantDb.delete("roleChatLevels", row._id);
+      } else if (row)
+        await ctx.tenantDb.patch("roleChatLevels", row._id, { level });
+      else
+        await ctx.tenantDb.insert("roleChatLevels", { roleId, topic, level });
+      await auditAccessChange(ctx, {
+        action: "access.role.chat",
+        entityTable: "roles",
+        entityId: roleId,
+        changes: [{ field: `chat.${topic}`, from: before, to: level }],
+      });
+      return applied([], roleId);
     }),
 });
 

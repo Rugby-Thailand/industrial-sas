@@ -1,5 +1,14 @@
 import { v, type Infer, type VLiteral } from "convex/values";
 
+import { CHAT_LEVELS, CHAT_TOPIC_KEYS } from "../model/chat/topics";
+
+export const chatTopic = v.union(
+  ...CHAT_TOPIC_KEYS.map((key) => v.literal(key)),
+);
+export const chatLevel = v.union(
+  ...CHAT_LEVELS.map((level) => v.literal(level)),
+);
+
 type LiteralValidators<Values extends readonly string[]> = {
   -readonly [Index in keyof Values]: VLiteral<Values[Index], "required">;
 };

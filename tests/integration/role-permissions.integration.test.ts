@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import { api, internal } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
+import { grantModuleToOrgAdmin } from "../../convex/lib/authorizationSeedConvex";
 import { DEFAULT_ROLES } from "../../convex/lib/permissions";
 import { ROLE_CHANGE_APPROVAL_TTL_MS } from "../../convex/authorization/roleChanges";
 import {
   createConvexTenantWorld,
+  recordEntitlement,
   seedConvexAuthorization,
   type ConvexTenantWorld,
 } from "../fixtures/convex-tenant-world";
@@ -1179,5 +1181,244 @@ describe("server checks (E4.1, E4.2, E4.3, E6.3)", () => {
     expect(await env.codesOf(copy.roleId as Id<"roles">)).toEqual([
       CUSTOMER_READ,
     ]);
+  });
+});
+
+describe("Staff LINE grants", () => {
+  it("requires opt-in and provisions only the seeded administrator, in either module order", async () => {
+    const codes = ["staffLine.read", "staffLine.manage"];
+    for (const first of ["staffLine", "procurement"] as const) {
+      const { world, adminA, roleId, codesOf, customRole } =
+        await accessWorld();
+      const list = () => adminA.actor.query(roles.listRoles, {}).then(value);
+      const grant = (key: "staffLine" | "procurement") =>
+        world.t.run((ctx) => grantModuleToOrgAdmin(ctx, world.orgA, key));
+      const adminId = roleId("ORG_ADMIN");
+      const other = await customRole("custom", ACCESS);
+      expect((await list()).staffLineEnabled).toBe(false);
+      expect(await codesOf(adminId)).not.toContain(codes[0]);
+      expect(await createRole(adminA.actor, "Hidden", codes)).toMatchObject({
+        ok: false,
+        code: "ENTITLEMENT_DISABLED",
+      });
+      await expect(grant("staffLine")).rejects.toThrow("ENTITLEMENT_DISABLED");
+      for (const key of [
+        first,
+        first === "staffLine" ? "procurement" : "staffLine",
+      ] as const) {
+        await world.t.run((ctx) =>
+          ctx.db.insert("entitlements", {
+            orgId: world.orgA,
+            key,
+            enabled: true,
+          }),
+        );
+        expect(await grant(key)).toMatchObject({ orgAdmin: "upgraded" });
+      }
+      expect(await grant("staffLine")).toEqual({
+        orgAdmin: "current",
+        added: 0,
+      });
+      expect((await list()).staffLineEnabled).toBe(true);
+      expect(await codesOf(adminId)).toEqual(
+        expect.arrayContaining([...codes, "procurement.approval.decide"]),
+      );
+      expect(await codesOf(other)).toEqual([...ACCESS].sort());
+      expect(await codesOf(roleId("WAREHOUSE_MANAGER"))).not.toContain(
+        codes[0],
+      );
+    }
+  });
+});
+
+describe("Chat levels on Access", () => {
+  async function chatWorld() {
+    const env = await accessWorld();
+    const { world, adminA, roleId } = env;
+    const actor = adminA.actor;
+    await recordEntitlement(world, {
+      orgId: world.orgA,
+      key: "staffLine",
+      enabled: true,
+    });
+    const sourceRoleId = roleId("HR_SUPERVISOR");
+    const result = value(
+      await actor.mutation(roles.duplicateRole, {
+        requestId: requestId("duplicate"),
+        sourceRoleId,
+        name: "HR questions",
+      }),
+    );
+    if (!result.ok) throw new Error(result.code);
+    const copy = result.roleId as Id<"roles">;
+    const list = (roleId = copy) =>
+      actor.query(roles.getRoleChatLevels, { roleId }).then(value);
+    const update = (level: "off" | "ask" | "askAndDo", roleId = copy) => ({
+      requestId: requestId("chat"),
+      roleId,
+      topic: "teamLeave" as const,
+      level,
+    });
+    const stored = () =>
+      world.t.run((ctx) =>
+        ctx.db
+          .query("roleChatLevels")
+          .withIndex("by_orgId_roleId_topic", (q) => q.eq("orgId", world.orgA))
+          .take(10),
+      );
+    return { ...env, actor, sourceRoleId, copy, list, update, stored };
+  }
+
+  it("derives defaults, lowers and restores a duplicate once per request and shows the changes in History", async () => {
+    const { actor, copy, sourceRoleId, list, update, stored } =
+      await chatWorld();
+    expect(await list()).toEqual(await list(sourceRoleId));
+    expect(await list()).toEqual([
+      { topic: "today", level: "off", max: "off" },
+      { topic: "stock", level: "off", max: "off" },
+      { topic: "myHr", level: "askAndDo", max: "askAndDo" },
+      { topic: "teamLeave", level: "askAndDo", max: "askAndDo" },
+    ]);
+    expect(await stored()).toEqual([]);
+    const args = update("ask");
+    const send = () =>
+      actor.mutation(roles.updateRoleChatLevels, args).then(value);
+    expect(await send()).toMatchObject({ ok: true, replayed: false });
+    expect(await send()).toMatchObject({ ok: true, replayed: true });
+    expect(await list()).toContainEqual({
+      topic: "teamLeave",
+      level: "ask",
+      max: "askAndDo",
+    });
+    expect(await list(sourceRoleId)).toContainEqual({
+      topic: "teamLeave",
+      level: "askAndDo",
+      max: "askAndDo",
+    });
+    const events = value(await actor.query(roles.listAccessHistory, {})).events;
+    expect(
+      events.filter((event) => event.action === "access.role.chat"),
+    ).toMatchObject([
+      {
+        action: "access.role.chat",
+        entityTable: "roles",
+        entityId: copy,
+        changes: [{ field: "chat.teamLeave", from: "askAndDo", to: "ask" }],
+      },
+    ]);
+    expect(
+      value(await actor.mutation(roles.updateRoleChatLevels, update("off"))),
+    ).toMatchObject({ ok: true });
+    expect(await stored()).toMatchObject([
+      { roleId: copy, topic: "teamLeave", level: "off" },
+    ]);
+    // Back at the web right, the stored reduction goes away.
+    expect(
+      value(
+        await actor.mutation(roles.updateRoleChatLevels, update("askAndDo")),
+      ),
+    ).toMatchObject({ ok: true });
+    expect(await stored()).toEqual([]);
+    expect(
+      value(await actor.mutation(roles.updateRoleChatLevels, update("off"))),
+    ).toMatchObject({ ok: true });
+    expect(
+      value(
+        await actor.mutation(roles.updateRoleCells, {
+          requestId: requestId("remove-review"),
+          roleId: copy,
+          permissionCodes: ["hr.self.access"],
+        }),
+      ),
+    ).toMatchObject({ ok: true });
+    expect(await stored()).toEqual([]);
+  });
+
+  it("refuses seeded roles, above-web levels, unavailable topics and non-managers", async () => {
+    const {
+      actor,
+      sourceRoleId,
+      update,
+      stored,
+      addMember,
+      customRole,
+      list,
+      world,
+    } = await chatWorld();
+    expect(
+      value(
+        await actor.mutation(
+          roles.updateRoleChatLevels,
+          update("ask", sourceRoleId),
+        ),
+      ),
+    ).toMatchObject({ ok: false, code: "ROLE_SEEDED" });
+    expect(
+      value(
+        await actor.mutation(roles.updateRoleChatLevels, {
+          ...update("ask"),
+          topic: "stock",
+        }),
+      ),
+    ).toMatchObject({ ok: false, code: "CHAT_LEVEL_ABOVE_WEB_RIGHT" });
+    const warehouse = await customRole("buildings", [
+      "masterData.storageLayout.read",
+    ]);
+    expect(
+      value(
+        await actor.mutation(roles.updateRoleChatLevels, {
+          ...update("askAndDo", warehouse),
+          topic: "stock",
+        }),
+      ),
+    ).toMatchObject({ ok: false, code: "CHAT_LEVEL_ABOVE_WEB_RIGHT" });
+    const buyer = await customRole("buyer", ["procurement.approval.decide"]);
+    expect(
+      value(
+        await actor.mutation(roles.updateRoleChatLevels, {
+          ...update("ask", buyer),
+          topic: "purchaseApprovals",
+        }),
+      ),
+    ).toMatchObject({ ok: false, code: "ENTITLEMENT_DISABLED" });
+    await recordEntitlement(world, {
+      orgId: world.orgA,
+      key: "procurement",
+      enabled: true,
+    });
+    expect(await list(buyer)).toContainEqual({
+      topic: "purchaseApprovals",
+      level: "askAndDo",
+      max: "askAndDo",
+    });
+    const reader = await addMember("reader", [
+      await customRole("viewer", ["access.roles.read"]),
+    ]);
+    expect(
+      await reader.actor.mutation(roles.updateRoleChatLevels, update("ask")),
+    ).toMatchObject({ ok: false, denial: { reason: "NO_PERMISSION" } });
+    expect(await stored()).toEqual([]);
+  });
+
+  it("denies both endpoints without staffLine, even if another tenant has it", async () => {
+    const { world, adminA, roleId } = await accessWorld();
+    await recordEntitlement(world, {
+      orgId: world.orgB,
+      key: "staffLine",
+      enabled: true,
+    });
+    const id = roleId("ORG_ADMIN");
+    const denied = { ok: false, denial: { reason: "ENTITLEMENT_DISABLED" } };
+    expect(
+      await adminA.actor.query(roles.getRoleChatLevels, { roleId: id }),
+    ).toMatchObject(denied);
+    expect(
+      await adminA.actor.mutation(roles.updateRoleChatLevels, {
+        roleId: id,
+        requestId: requestId("disabled"),
+        topic: "today",
+        level: "off",
+      }),
+    ).toMatchObject(denied);
   });
 });

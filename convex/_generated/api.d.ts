@@ -180,6 +180,8 @@ import type * as model_aiUsage_usage from "../model/aiUsage/usage.js";
 import type * as model_authorization_denialCodes from "../model/authorization/denialCodes.js";
 import type * as model_authorization_featureRegistry from "../model/authorization/featureRegistry.js";
 import type * as model_authorization_navigationPermissions from "../model/authorization/navigationPermissions.js";
+import type * as model_chat_locks from "../model/chat/locks.js";
+import type * as model_chat_topics from "../model/chat/topics.js";
 import type * as model_customers_customers from "../model/customers/customers.js";
 import type * as model_dashboard_dataQuality from "../model/dashboard/dataQuality.js";
 import type * as model_dashboard_layout from "../model/dashboard/layout.js";
@@ -450,6 +452,8 @@ declare const fullApi: ApiFromModules<{
   "model/authorization/denialCodes": typeof model_authorization_denialCodes;
   "model/authorization/featureRegistry": typeof model_authorization_featureRegistry;
   "model/authorization/navigationPermissions": typeof model_authorization_navigationPermissions;
+  "model/chat/locks": typeof model_chat_locks;
+  "model/chat/topics": typeof model_chat_topics;
   "model/customers/customers": typeof model_customers_customers;
   "model/dashboard/dataQuality": typeof model_dashboard_dataQuality;
   "model/dashboard/layout": typeof model_dashboard_layout;

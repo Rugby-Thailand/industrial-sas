@@ -18,7 +18,16 @@
         "create": "Create",
         "update": "Update",
         "delete": "Delete",
+        "chat": "Chat",
         "extra": "Extra"
+      },
+      "chat": {
+        "off": "Off",
+        "ask": "Ask",
+        "askAndDo": "Ask and do",
+        "none": "Not in chat",
+        "hint": "Chat can't go above the role's web right. Changes take effect immediately.",
+        "saveWebFirst": "Save or discard web permission changes before editing Chat."
       },
       "scope": {
         "ORG": "Org",
@@ -76,6 +85,7 @@
       "purchaseReceiving": "Purchase receiving",
       "purchaseFinance": "Purchase finance",
       "aiUsage": "AI usage",
+      "staffLine": "Staff LINE",
       "accessAdministration": "Access administration",
       "finishedGoodsLayoutOperations": "Finished Goods & Layout operations (bundled)"
     },

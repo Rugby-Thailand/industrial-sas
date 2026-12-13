@@ -307,6 +307,11 @@ export const UNIQUENESS_CONTRACTS: readonly UniquenessContract[] = [
     key: ["orgId", "roleId", "permissionCode"],
     condition: ALWAYS,
   },
+  {
+    table: "roleChatLevels",
+    key: ["orgId", "roleId", "topic"],
+    condition: ALWAYS,
+  },
   { table: "entitlements", key: ["orgId", "key"], condition: ALWAYS },
   { table: "featureSwitches", key: ["orgId", "switchKey"], condition: ALWAYS },
   {

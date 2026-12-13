@@ -15,6 +15,8 @@ import {
   sha256Hex,
   writeIdempotencyRecord,
 } from "../lib/idempotency";
+import { STAFF_LINE_PERMISSION_CODES } from "../lib/permissions";
+import { STAFF_LINE_ENTITLEMENT } from "../model/authorization/navigationPermissions";
 import type { TenantDocumentAccess } from "../lib/tenantDb";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import type { ApprovalBypassReason } from "../lib/validators";
@@ -299,4 +301,31 @@ export async function nameTaken(
       role.status === "ACTIVE" &&
       role.name.trim().toLocaleLowerCase() === wanted,
   );
+}
+
+export async function entitlementEnabled(
+  tenantDb: TenantDocumentAccess,
+  key: string,
+) {
+  const row = await tenantDb
+    .byIndex<Doc<"entitlements">>("entitlements", "by_orgId_key", [
+      { field: "key", value: key },
+    ])
+    .unique();
+  return row?.enabled === true;
+}
+
+export const isStaffLineCode = (code: string) =>
+  STAFF_LINE_PERMISSION_CODES.includes(code);
+
+export async function visibleCodes(
+  tenantDb: TenantDocumentAccess,
+  codes: string[],
+) {
+  if (
+    !codes.some(isStaffLineCode) ||
+    (await entitlementEnabled(tenantDb, STAFF_LINE_ENTITLEMENT))
+  )
+    return codes;
+  return codes.filter((code) => !isStaffLineCode(code));
 }

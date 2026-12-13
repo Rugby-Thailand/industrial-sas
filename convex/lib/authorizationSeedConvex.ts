@@ -1,10 +1,19 @@
 import { type GenericMutationCtx } from "convex/server";
 import type { GenericId } from "convex/values";
 
+import { CODE } from "../model/authorization/featureRegistry";
+import {
+  type PROCUREMENT_ENTITLEMENT,
+  PROCUREMENT_PERMISSION_CODES,
+  STAFF_LINE_ENTITLEMENT,
+} from "../model/authorization/navigationPermissions";
 import type { DataModel } from "../schema";
 import {
   ACCESS_PERMISSION_CODES,
   CUSTOMER_PERMISSION_CODES,
+  CUSTOMER_LINE_PERMISSION_CODES,
+  STAFF_LINE_PERMISSION_CODES,
+  PERMISSIONS_BY_CODE,
   DEFAULT_ROLES,
   HR_ADMIN_PERMISSION_CODES,
   PERMISSION_CATALOGUE,
@@ -171,4 +180,78 @@ export async function provisionHrForOrganization(
     added += 1;
   }
   return { ...seeded, orgAdmin: "UPGRADED", hrPermissionsAdded: added };
+}
+
+/**
+ * Provision only after the module is enabled. Both opt-ins recognize one
+ * another's grants, so enabling them in either order keeps a seeded admin
+ * eligible. No custom role or existing organization is upgraded on deploy.
+ */
+export async function grantModuleToOrgAdmin(
+  ctx: GenericMutationCtx<DataModel>,
+  orgId: GenericId<"organizations">,
+  module: typeof PROCUREMENT_ENTITLEMENT | typeof STAFF_LINE_ENTITLEMENT,
+) {
+  const entitlement = await ctx.db
+    .query("entitlements")
+    .withIndex("by_orgId_key", (q) => q.eq("orgId", orgId).eq("key", module))
+    .unique();
+  if (!entitlement?.enabled) throw new Error("ENTITLEMENT_DISABLED");
+  const purchasing = [
+    ...PROCUREMENT_PERMISSION_CODES,
+    CODE.purchaseRequestsOwn.create,
+    CODE.purchaseRequestsOwn.update,
+  ];
+  const codes =
+    module === STAFF_LINE_ENTITLEMENT
+      ? STAFF_LINE_PERMISSION_CODES
+      : purchasing;
+  await seedPermissionDefinitions(
+    ctx,
+    codes.map((code) => PERMISSIONS_BY_CODE.get(code)!),
+  );
+  const admin = await ctx.db
+    .query("roles")
+    .withIndex("by_orgId_key", (q) =>
+      q.eq("orgId", orgId).eq("key", "ORG_ADMIN"),
+    )
+    .unique();
+  if (admin === null) return { orgAdmin: "missing" as const, added: 0 };
+  if (!admin.seeded || admin.status !== "ACTIVE")
+    return { orgAdmin: "customized" as const, added: 0 };
+  const defaultCodes = DEFAULT_ROLES.find(
+    (role) => role.key === "ORG_ADMIN",
+  )!.permissionCodes;
+  const allowedCodes = new Set([
+    ...defaultCodes,
+    ...CUSTOMER_LINE_PERMISSION_CODES,
+    ...purchasing,
+    ...STAFF_LINE_PERMISSION_CODES,
+  ]);
+  const grants = await ctx.db
+    .query("rolePermissions")
+    .withIndex("by_orgId_roleId_permissionCode", (q) =>
+      q.eq("orgId", orgId).eq("roleId", admin._id),
+    )
+    .take(allowedCodes.size + 1);
+  const current = new Set(grants.map((row) => row.permissionCode));
+  if (
+    !defaultCodes.every((code) => current.has(code)) ||
+    grants.some((row) => !allowedCodes.has(row.permissionCode))
+  )
+    return { orgAdmin: "customized" as const, added: 0 };
+  let added = 0;
+  for (const permissionCode of codes) {
+    if (current.has(permissionCode)) continue;
+    await ctx.db.insert("rolePermissions", {
+      orgId,
+      roleId: admin._id,
+      permissionCode,
+    });
+    added += 1;
+  }
+  return {
+    orgAdmin: added > 0 ? ("upgraded" as const) : ("current" as const),
+    added,
+  };
 }

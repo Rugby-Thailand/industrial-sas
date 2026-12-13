@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { Copy, Plus, Shield, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -27,6 +28,8 @@ import {
 } from "@/components/ui/table";
 import { TableScroller } from "@/components/ui/TableScroller";
 
+import { useRefusalFormatter } from "@/hooks/useRefusalFormatter";
+import { readDenialReason } from "@/lib/authorization/refusalMessage";
 import { RoleGrid } from "./RoleGrid";
 import { sensitiveCodesAmong } from "../../../convex/model/authorization/featureRegistry";
 import { useAccessWrite } from "./useAccessWrite";
@@ -48,10 +51,12 @@ function sameCodeSet(a: readonly string[], b: readonly string[]): boolean {
 
 export function AccessRolesTab({
   roles,
+  staffLineEnabled,
   singleAdminOrg,
   canManage,
   onRegisterGuardTransition,
 }: {
+  readonly staffLineEnabled: boolean;
   readonly roles: readonly Role[];
   readonly singleAdminOrg: boolean;
   readonly canManage: boolean;
@@ -97,6 +102,16 @@ export function AccessRolesTab({
     "role-cells",
   );
 
+  const formatRefusal = useRefusalFormatter();
+  const chatLevels = useQuery(
+    api.authorization.roles.getRoleChatLevels,
+    staffLineEnabled && selectedRole ? { roleId: selectedRole._id } : "skip",
+  );
+  const chat = useAccessWrite(
+    api.authorization.roles.updateRoleChatLevels,
+    "role-chat",
+  );
+
   // Single-admin typed confirmation state for sensitive role edits.
   const [singleAdminDialogOpen, setSingleAdminDialogOpen] = useState(false);
   const [singleAdminPhrase, setSingleAdminPhrase] = useState("");
@@ -124,7 +139,7 @@ export function AccessRolesTab({
 
   const draft = useNavigationDraft({
     dirty: isDirty,
-    pending: save.busy,
+    pending: save.busy || chat.busy,
     discard: () => {
       setDraftState(null);
       save.setError("");
@@ -142,6 +157,7 @@ export function AccessRolesTab({
     draft.requestTransition(() => {
       setDraftState(null);
       save.setError("");
+      chat.setError("");
       setSelectedRoleId(roleId);
     });
   };
@@ -250,6 +266,7 @@ export function AccessRolesTab({
             canManage ? (
               <Button
                 type="button"
+                disabled={chat.busy}
                 onClick={() => openNameDialog({ mode: "create" })}
                 data-testid="access-create-role"
               >
@@ -351,6 +368,7 @@ export function AccessRolesTab({
                               type="button"
                               size="sm"
                               variant="outline"
+                              disabled={chat.busy}
                               onClick={() =>
                                 openNameDialog({
                                   mode: "duplicate",
@@ -368,6 +386,7 @@ export function AccessRolesTab({
                             <Button
                               type="button"
                               size="sm"
+                              disabled={chat.busy}
                               variant="destructive"
                               onClick={() => {
                                 archive.setError("");
@@ -408,9 +427,27 @@ export function AccessRolesTab({
             />
           ) : null}
 
-          <ErrorNotice message={save.error || null} />
+          <ErrorNotice message={save.error || chat.error || null} />
+          {staffLineEnabled && chatLevels?.ok === false ? (
+            <ErrorNotice
+              message={formatRefusal({
+                reason: readDenialReason(chatLevels.denial),
+                requestId: chatLevels.requestId,
+              })}
+            />
+          ) : null}
 
           <RoleGrid
+            staffLineEnabled={staffLineEnabled && chatLevels?.ok !== false}
+            pending={chat.busy || (staffLineEnabled && save.busy)}
+            chatDisabled={isDirty}
+            {...(chatLevels?.ok ? { chatLevels: chatLevels.value } : {})}
+            onChatChange={(topic, level) => {
+              if (!isRoleEditable || isDirty || chat.busy || save.busy) return;
+              void chat.send({ roleId: selectedRole._id, topic, level }, () =>
+                chat.setError(""),
+              );
+            }}
             selectedCodes={currentCodes}
             pendingApprovalCodes={selectedRole.pendingAddedCodes}
             readOnly={!isRoleEditable}

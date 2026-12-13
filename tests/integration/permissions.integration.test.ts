@@ -129,6 +129,8 @@ describe("code-owned permission policy", () => {
         "procurement.finance.read ORG",
         "aiUsage.read ORG",
         "aiUsage.configure ORG",
+        "staffLine.read ORG",
+        "staffLine.manage ORG",
         "access.roles.read ORG",
         "access.roles.manage ORG",
       ]

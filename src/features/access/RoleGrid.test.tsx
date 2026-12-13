@@ -45,6 +45,41 @@ function StatefulRoleGrid({
 const row = (key: string) => screen.getByTestId(`role-grid-row-${key}`);
 
 describe("RoleGrid", () => {
+  it("hides both Staff LINE and Chat by default", () => {
+    renderWithIntl(<StatefulRoleGrid />, { locale: "en" });
+    expect(screen.queryByRole("columnheader", { name: "Chat" })).toBeNull();
+    expect(screen.queryByText("Staff LINE")).toBeNull();
+  });
+
+  it("shows Thai Chat levels read-only on a built-in role and marks absent topics", () => {
+    renderWithIntl(
+      <RoleGrid
+        selectedCodes={["staffLine.read", "staffLine.manage"]}
+        staffLineEnabled
+        readOnly
+        chatLevels={[
+          { topic: "stock", level: "ask", max: "ask" },
+          { topic: "teamLeave", level: "askAndDo", max: "askAndDo" },
+          { topic: "today", level: "off", max: "ask" },
+        ]}
+      />,
+      { locale: "th" },
+    );
+    expect(screen.getByRole("columnheader", { name: "แชต" })).toBeVisible();
+    expect(within(row("staffLine")).getByText("LINE พนักงาน")).toBeVisible();
+    for (const cell of within(row("staffLine")).getAllByRole("checkbox")) {
+      expect(cell).toBeChecked();
+      expect(cell).toBeDisabled();
+    }
+    expect(within(row("buildings")).getByText("ถามได้")).toBeVisible();
+    expect(within(row("hrTeamReview")).getByText("ถามและทำได้")).toBeVisible();
+    expect(within(row("inventoryDashboard")).getByText("ปิด")).toBeVisible();
+    expect(
+      within(row("purchaseApprovals")).getByText("ไม่มีในแชต"),
+    ).toBeVisible();
+    expect(screen.queryByRole("combobox")).toBeNull();
+  });
+
   it("labels every feature and extra action in both languages", () => {
     const extras = FEATURE_CELLS.map(({ action }) => action).filter(
       (action) => !(STANDARD_ACTIONS as readonly string[]).includes(action),

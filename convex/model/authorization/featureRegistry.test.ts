@@ -109,6 +109,10 @@ describe("every permission has exactly one cell (E1.1)", () => {
           "read": "finishedGoods.scanRecords.read",
           "update": "finishedGoods.scanRecords.update",
         },
+        "staffLine": {
+          "read": "staffLine.read",
+          "update": "staffLine.manage",
+        },
         "warehouses": {
           "read": "masterData.warehouse.read",
         },

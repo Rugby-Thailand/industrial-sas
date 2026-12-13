@@ -34,6 +34,11 @@ export const CUSTOMER_LINE_PERMISSION_CODES = Object.freeze(
   Object.values(CUSTOMER_LINE_PERMISSION),
 );
 
+/** Granted to the seeded ORG_ADMIN only by opt-in provisioning. */
+export const STAFF_LINE_PERMISSION_CODES: readonly string[] = Object.freeze(
+  Object.values(CODE.staffLine),
+);
+
 /** Every registry cell, at the scope its row declares; no elevated flags. */
 export const PERMISSION_CATALOGUE: readonly PermissionDefinition[] =
   Object.freeze(

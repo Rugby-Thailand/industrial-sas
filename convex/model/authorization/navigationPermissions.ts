@@ -97,3 +97,6 @@ export const PROCUREMENT_PERMISSION_CODES: readonly ProcurementPermissionCode[] 
   Object.freeze(Object.values(PROCUREMENT_PERMISSION));
 /** The module entitlement every Purchasing function also requires. */
 export const PROCUREMENT_ENTITLEMENT = "procurement";
+
+/** Gates Staff LINE and the Chat column, separately from Customer LINE. */
+export const STAFF_LINE_ENTITLEMENT = "staffLine";

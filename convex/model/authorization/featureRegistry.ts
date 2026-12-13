@@ -314,6 +314,12 @@ export const FEATURE_REGISTRY = {
     modules: ["convex/aiUsage/reports.ts", "convex/aiUsage/dimensions.ts"],
     cells: { read: "aiUsage.read", update: "aiUsage.configure" },
   },
+  staffLine: {
+    route: "/staff-line",
+    section: "admin",
+    scope: "ORG",
+    cells: { read: "staffLine.read", update: "staffLine.manage" },
+  },
   accessAdministration: {
     route: "/access",
     section: "admin",

@@ -33,6 +33,7 @@ vi.mock("@/i18n/navigation", () => ({
 
 import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { trackAppHistory } from "@/lib/browser/appHistory";
+import { chooseOption } from "@tests/fixtures/select-control";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 
 import { api } from "../../../convex/_generated/api";
@@ -237,6 +238,70 @@ async function expectBackLeavesAccess() {
 }
 
 describe("AccessScreen", () => {
+  it("keeps Chat and Staff LINE hidden without the entitlement", () => {
+    renderAccessScreen();
+    expect(screen.queryByRole("columnheader", { name: "Chat" })).toBeNull();
+    expect(screen.queryByText("Staff LINE")).toBeNull();
+  });
+
+  it("shows a built-in level and lowers a copy through the guarded Chat mutation", async () => {
+    const withReview = (role: typeof SEEDED_ROLE | typeof CUSTOM_ROLE) => ({
+      ...role,
+      permissionCodes: [...role.permissionCodes, CODE.hrTeamReview.reviewTeam],
+    });
+    queries.set(
+      getFunctionName(access.listRoles),
+      ok({
+        staffLineEnabled: true,
+        roles: [withReview(SEEDED_ROLE), withReview(CUSTOM_ROLE)],
+      }),
+    );
+    queries.set(
+      getFunctionName(access.getRoleChatLevels),
+      ok([{ topic: "teamLeave", level: "askAndDo", max: "askAndDo" }]),
+    );
+    let finish!: (value: unknown) => void;
+    const pending = new Promise((resolve) => {
+      finish = resolve;
+    });
+    const update = expectWrite(access.updateRoleChatLevels, pending);
+    renderAccessScreen();
+    expect(screen.getByRole("columnheader", { name: "Chat" })).toBeVisible();
+    expect(screen.getByText("Staff LINE")).toBeVisible();
+    expect(screen.getByText("Ask and do")).toBeVisible();
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(
+      within(screen.getByTestId("role-grid-row-customers")).getByText(
+        "Not in chat",
+      ),
+    ).toBeVisible();
+    editCustomRole();
+    const label = "Chat on HR team review";
+    const control = screen.getByRole("combobox", { name: label });
+    const read = screen.getByRole("checkbox", { name: "Read on Staff LINE" });
+    fireEvent.click(read);
+    expect(control).toBeDisabled();
+    fireEvent.click(read);
+    chooseOption(label, "Ask");
+    await waitFor(() =>
+      expect(update).toHaveBeenCalledWith({
+        roleId: CUSTOM_ROLE._id,
+        topic: "teamLeave",
+        level: "ask",
+        requestId: expect.any(String),
+      }),
+    );
+    expect(control).toBeDisabled();
+    expect(read).toBeDisabled();
+    expect(screen.getByTestId("access-create-role")).toBeDisabled();
+    await act(async () => {
+      finish(applied());
+      await pending;
+    });
+    await waitFor(() => expect(control).toBeEnabled());
+    expect(update).toHaveBeenCalledTimes(1);
+  });
+
   it("shows the loading notice until grants and roles arrive, then a denied read with its request ID", () => {
     queries.delete(getFunctionName(access.listRoles));
     const view = renderAccessScreen();
