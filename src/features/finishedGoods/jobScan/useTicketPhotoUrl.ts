@@ -10,7 +10,12 @@ type SignRef = typeof fgRefs.signTicketPhotoUrls;
 type Sign = (
   args: FunctionArgs<SignRef>,
 ) => Promise<FunctionReturnType<SignRef>>;
-type SignedPhoto = { readonly url: string; readonly localExpiresAt: number };
+type SignedPhoto = {
+  readonly url: string;
+  /** The list thumbnail, when the photo was uploaded with one. */
+  readonly thumbUrl?: string;
+  readonly localExpiresAt: number;
+};
 
 /** `MAX_SIGNED_PHOTOS` in convex/finishedGoods/attachments.ts. */
 const SIGN_BATCH = 50;
@@ -97,7 +102,9 @@ class TicketPhotoUrlCache {
       const assetIds = ids.slice(start, start + SIGN_BATCH);
       for (const id of assetIds) inFlight.add(id);
       // undefined: the call failed.
-      const settle = (signed?: readonly { assetId: string; url: string }[]) => {
+      const settle = (
+        signed?: readonly { assetId: string; url: string; thumbUrl?: string }[],
+      ) => {
         // A scope change replaced these maps; the answer belongs to no one.
         if (entries !== this.entries) return;
         const { failures, scope } = this;
@@ -112,8 +119,12 @@ class TicketPhotoUrlCache {
             retry ||= count === 1;
           }
         }
-        for (const { assetId, url } of signed ?? [])
-          entries.set(assetId, { url, localExpiresAt });
+        for (const { assetId, url, thumbUrl } of signed ?? [])
+          entries.set(assetId, {
+            url,
+            ...(thumbUrl ? { thumbUrl } : {}),
+            localExpiresAt,
+          });
         this.notify();
         // One automatic retry once the backstop allows it; later ones need a mount.
         if (retry)
@@ -155,7 +166,9 @@ export const ticketPhotoUrls = new TicketPhotoUrlCache();
  * local blob) is shown as is, and falls back to signing `photoAssetId` when it
  * fails. A signed link is fetched when a row mounts without a live one, and
  * re-signed once when it fails to load. A link that stays on screen is never
- * refreshed: a loaded image keeps working after its link expires.
+ * refreshed: a loaded image keeps working after its link expires. `thumbSrc`
+ * is the signed list thumbnail, when the photo has one; `src` stays the full
+ * photo for the dialog and for the thumbnail's fallback.
  */
 export function useTicketPhotoUrl({
   warehouseId,
@@ -167,6 +180,7 @@ export function useTicketPhotoUrl({
   readonly photoAssetId?: string | undefined;
 }): {
   readonly src: string | undefined;
+  readonly thumbSrc: string | undefined;
   /** An R2 link is being signed; the photo exists. */
   readonly pending: boolean;
   readonly onError: () => void;
@@ -190,6 +204,7 @@ export function useTicketPhotoUrl({
   }, [scope, warehouseId, signedId, sign]);
   return {
     src: signedId ? (entry?.url ?? undefined) : imageUrl,
+    thumbSrc: signedId ? entry?.thumbUrl : undefined,
     pending: Boolean(signedId) && entry === undefined,
     onError: () => {
       if (signedId && entry)

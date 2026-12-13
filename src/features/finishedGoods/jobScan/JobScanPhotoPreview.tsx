@@ -10,9 +10,12 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { useThumbhashBackground } from "./thumbhashPlaceholder";
 
 export function JobScanPhotoPreview({
   src,
+  thumbSrc,
+  thumbhash,
   onError,
   thumbnailClassName,
   triggerClassName,
@@ -20,7 +23,12 @@ export function JobScanPhotoPreview({
   height,
   priority = false,
 }: {
+  /** The full photo, shown in the dialog and when the thumbnail fails. */
   readonly src: string;
+  /** A small list thumbnail; the box falls back to `src` once if it fails. */
+  readonly thumbSrc?: string | undefined;
+  /** Base64 ThumbHash drawn as the placeholder instead of the pulse. */
+  readonly thumbhash?: string | undefined;
   /** Lets an expired signed link be signed again. */
   readonly onError?: () => void;
   /** Size, corners and border of the thumbnail box. */
@@ -37,8 +45,12 @@ export function JobScanPhotoPreview({
   // Keyed by src, so a link signed again shows the placeholder until it loads.
   const [loadedSrc, setLoadedSrc] = useState<string>();
   const [failedSrc, setFailedSrc] = useState<string>();
-  const loaded = loadedSrc === src;
-  const failed = failedSrc === src;
+  // A missing or expired thumbnail falls back to the full photo once.
+  const [failedThumb, setFailedThumb] = useState<string>();
+  const shown = thumbSrc && failedThumb !== thumbSrc ? thumbSrc : src;
+  const loaded = loadedSrc === shown;
+  const failed = failedSrc === shown;
+  const placeholder = useThumbhashBackground(thumbhash);
 
   return (
     <Dialog>
@@ -55,17 +67,18 @@ export function JobScanPhotoPreview({
             data-slot="photo-thumbnail"
             className={cn(
               "relative block overflow-hidden bg-raised",
-              !loaded && !failed && "motion-safe:animate-pulse",
+              !loaded && !failed && !placeholder && "motion-safe:animate-pulse",
               thumbnailClassName,
             )}
+            style={failed ? undefined : placeholder}
           >
             {/* oxlint-disable-next-line nextjs/no-img-element -- local blob or remote upload preview */}
             <img
               ref={(img) => {
                 // A cached image can finish before React attaches onLoad.
-                if (img?.complete && img.naturalWidth > 0) setLoadedSrc(src);
+                if (img?.complete && img.naturalWidth > 0) setLoadedSrc(shown);
               }}
-              src={src}
+              src={shown}
               alt=""
               width={width}
               height={height}
@@ -76,8 +89,9 @@ export function JobScanPhotoPreview({
                 "size-full object-cover transition-opacity duration-200 motion-reduce:transition-none",
                 loaded ? "opacity-100" : "opacity-0",
               )}
-              onLoad={() => setLoadedSrc(src)}
+              onLoad={() => setLoadedSrc(shown)}
               onError={() => {
+                if (shown !== src) return setFailedThumb(shown);
                 setFailedSrc(src);
                 onError?.();
               }}

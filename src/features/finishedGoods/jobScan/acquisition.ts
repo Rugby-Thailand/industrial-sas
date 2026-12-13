@@ -4,6 +4,7 @@ import {
   MAX_JOB_TICKET_AI_DATA_URL,
   MAX_JOB_TICKET_UPLOAD_BYTES,
   type prepareJobTicketPhoto,
+  type PreparedTicketPhoto,
 } from "./prepareJobTicketPhoto";
 import {
   classifyTicketBarcode,
@@ -41,7 +42,7 @@ export type StoredTicketPhoto = {
 type Photo = {
   controller: AbortController;
   previewUrl: string;
-  image?: File;
+  image?: PreparedTicketPhoto;
   attempt: UploadAttempt;
   busy: boolean;
   retryAt?: number;
@@ -52,7 +53,7 @@ export type AcquisitionPorts = {
   toDataUrl: (file: File) => Promise<string>;
   extract: (imageUrl: string, images?: TicketImages) => Promise<Extraction>;
   upload: (
-    file: File,
+    photo: PreparedTicketPhoto,
     attempt: UploadAttempt,
   ) => Promise<StoredTicketPhoto | undefined>;
   createObjectURL: (file: File) => string;
@@ -176,7 +177,7 @@ export class JobScanAcquisition {
         },
       });
       if (!current()) return;
-      if (image && image.size <= MAX_JOB_TICKET_UPLOAD_BYTES)
+      if (image && image.image.size <= MAX_JOB_TICKET_UPLOAD_BYTES)
         photo.image = image;
       if (!reading) applyReading(undefined);
       await Promise.all([this.storePhoto(ticket.key, photo), reading]);

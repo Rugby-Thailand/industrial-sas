@@ -43,7 +43,7 @@ function harness() {
   const ports = {
     prepare: vi.fn<AcquisitionPorts["prepare"]>(async (image, options) => {
       await options.onAiReady(image);
-      return image;
+      return { image };
     }),
     toDataUrl: vi
       .fn<AcquisitionPorts["toDataUrl"]>()
@@ -136,7 +136,7 @@ it("removing a ticket during preparation aborts local work and ignores late prep
     const image = await prepared.promise;
     // Deliberately ignore the signal, as an already-running browser task can.
     await options.onAiReady(image);
-    return image;
+    return { image };
   });
   const work = h.controller.acquire(file);
   const ticket = h.first();
@@ -216,7 +216,7 @@ it.each(["rejected", "unreadable", "rateLimited"] as const)(
 
 it("starts a fresh acquisition after a preparation failure without losing the failed ticket", async () => {
   const h = harness();
-  const failed = deferred<File>();
+  const failed = deferred<{ image: File }>();
   h.ports.prepare.mockImplementationOnce(() => failed.promise);
   const firstWork = h.controller.acquire(file);
   failed.reject(new Error("decode failed"));
@@ -266,7 +266,7 @@ it("skips upload for an oversized image but still applies AI fields", async () =
   });
   h.ports.prepare.mockImplementation(async (_image, options) => {
     await options.onAiReady(file);
-    return oversized;
+    return { image: oversized };
   });
   await h.controller.acquire(file);
   expect(h.ports.upload).not.toHaveBeenCalled();
@@ -299,7 +299,7 @@ it.each(["preparation", "dataUrl", "transport"] as const)(
   "dispose mid-flight during %s rejects every late result and new intake",
   async (phase) => {
     const h = harness();
-    const prepared = deferred<File>();
+    const prepared = deferred<{ image: File }>();
     const dataUrl = deferred<string>();
     const pending = pendingTransports(h);
     if (phase === "preparation")
@@ -308,7 +308,7 @@ it.each(["preparation", "dataUrl", "transport"] as const)(
     const work = h.controller.acquire(file);
     if (phase === "transport") await h.uploadStarted.promise;
     h.controller.dispose();
-    prepared.resolve(file);
+    prepared.resolve({ image: file });
     dataUrl.resolve("data:image/jpeg;base64,AA");
     pending.extraction.resolve(extracted);
     pending.upload.resolve(attachment);
@@ -389,7 +389,7 @@ it("keeps a typed identifier, uses the other decoded barcode, and sends the clos
       codes: ["FO69888", "BARCODE-VALUE"],
       detailImage: detail,
     });
-    return image;
+    return { image };
   });
   h.ports.toDataUrl
     .mockResolvedValueOnce("data:image/jpeg;base64,AA")

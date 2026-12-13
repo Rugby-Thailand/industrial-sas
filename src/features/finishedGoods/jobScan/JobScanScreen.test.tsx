@@ -218,7 +218,8 @@ vi.mock("./prepareJobTicketPhoto", async (original) => ({
   ) => {
     const image: File = await mocks.resize(file);
     await onAiReady(image);
-    return mocks.prepareUpload(image);
+    const upload: File | undefined = await mocks.prepareUpload(image);
+    return upload && { image: upload };
   },
 }));
 

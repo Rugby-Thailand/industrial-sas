@@ -245,3 +245,48 @@ it("signs an R2 photo for its thumbnail and signs it again if it fails to load",
   }
   expect(sign).toHaveBeenCalledTimes(2);
 });
+
+it("shows the ThumbHash while signing, then the signed thumbnail, with the full photo in the dialog", async () => {
+  ticketPhotoUrls.reset();
+  let answer!: (value: unknown) => void;
+  const sign = vi.fn(
+    () =>
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+  );
+  registerTestMutation(fgRefs.signTicketPhotoUrls, sign);
+  show({
+    photoAssetId: "asset-r2",
+    photoThumbhash: "1QcSHQRnh493V4dIh4eXh1h4kJUI",
+  });
+  const placeholder = document.querySelector<HTMLElement>(
+    '[data-slot="photo-placeholder"]',
+  )!;
+  expect(placeholder.style.backgroundImage).toMatch(/data:image\/png/);
+  expect(document.querySelector('[data-slot="skeleton"]')).toBeNull();
+  await waitFor(() => expect(sign).toHaveBeenCalledOnce());
+  answer({
+    ok: true,
+    requestId: "sign",
+    value: [
+      {
+        assetId: "asset-r2",
+        url: "https://r2.example/full",
+        thumbUrl: "https://r2.example/thumb",
+        expiresAt: Date.now() + 3_600_000,
+      },
+    ],
+  });
+  const opener = await screen.findByRole("button", { name: "Open photo" });
+  const thumbnail = opener.querySelector("img")!;
+  expect(thumbnail).toHaveAttribute("src", "https://r2.example/thumb");
+  expect(thumbnail.parentElement!.style.backgroundImage).toMatch(
+    /data:image\/png/,
+  );
+  await userEvent.setup().click(opener);
+  expect(screen.getByRole("img", { name: "Open photo" })).toHaveAttribute(
+    "src",
+    "https://r2.example/full",
+  );
+});

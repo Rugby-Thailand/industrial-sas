@@ -35,6 +35,8 @@ beforeAll(() => {
   vi.stubEnv("R2_SECRET_ACCESS_KEY", "test-secret-key");
 });
 
+const THUMBHASH = "1QcSHQRnh493V4dIh4eXh1h4kJUI";
+
 /** An R2 photo after finishUpload: no storageId or url. */
 function r2Photo(
   w: World,
@@ -42,8 +44,10 @@ function r2Photo(
     readonly state?: "PENDING" | "READY";
     readonly warehouseId?: Id<"warehouses">;
     readonly createdByUserId?: Id<"users">;
+    readonly thumb?: boolean;
   } = {},
 ): Promise<Id<"jobTicketAssets">> {
+  const r2Key = `org/${w.orgA}/job-tickets/${crypto.randomUUID()}`;
   return w.t.run((ctx) =>
     ctx.db.insert("jobTicketAssets", {
       orgId: w.orgA,
@@ -51,9 +55,12 @@ function r2Photo(
       createdByUserId: fields.createdByUserId ?? w.userA,
       state: fields.state ?? "READY",
       expiresAt: Date.now() + 60_000,
-      r2Key: `org/${w.orgA}/job-tickets/${crypto.randomUUID()}`,
+      r2Key,
       size: 123,
       mimeType: "image/jpeg",
+      ...(fields.thumb
+        ? { thumbR2Key: `${r2Key}-thumb`, thumbhash: THUMBHASH }
+        : {}),
     }),
   );
 }
@@ -218,4 +225,39 @@ it("lets any warehouse reader sign a saved scan's photo, but only the uploader s
     attached,
     unsaved,
   ]);
+});
+
+it("lists an R2 photo's thumbhash and signs its thumbnail beside the photo", async () => {
+  const w = await createPublicApiWorld(modules);
+  const thumbed = await r2Photo(w, { thumb: true });
+  const plain = await r2Photo(w);
+  await save(w, "save", [{ imageAssetId: thumbed }, { imageAssetId: plain }]);
+  const result = await list(w);
+  if (!result.ok) throw new Error("scan list refused");
+  const rows = result.value.items as Record<string, unknown>[];
+  expect(rows.find((row) => row["photoAssetId"] === thumbed)).toMatchObject({
+    photoThumbhash: THUMBHASH,
+  });
+  expect(rows.find((row) => row["photoAssetId"] === plain)).not.toHaveProperty(
+    "photoThumbhash",
+  );
+
+  const signed = await w.t
+    .withIdentity(PUBLIC_API_ACTOR)
+    .mutation(api.finishedGoods.attachments.signTicketPhotoUrls, {
+      warehouseId: w.warehouses.alphaA,
+      assetIds: [thumbed, plain],
+    });
+  if (!signed.ok) throw new Error("signing refused");
+  const [withThumb, withoutThumb] = signed.value;
+  const key = (await w.t.run((ctx) => ctx.db.get(thumbed)))!.r2Key!;
+  expect(new URL(withThumb!.url).pathname).toBe(`/${key}`);
+  const thumbUrl = new URL(withThumb!.thumbUrl!);
+  expect(thumbUrl.pathname).toBe(`/${key}-thumb`);
+  // Signed the same way: the same hour, expiry and cache header.
+  for (const param of ["X-Amz-Date", "X-Amz-Expires", "response-cache-control"])
+    expect(thumbUrl.searchParams.get(param)).toBe(
+      new URL(withThumb!.url).searchParams.get(param),
+    );
+  expect(withoutThumb).not.toHaveProperty("thumbUrl");
 });

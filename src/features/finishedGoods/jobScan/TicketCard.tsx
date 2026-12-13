@@ -261,6 +261,7 @@ export function TicketCard({
         {image.src ? (
           <JobScanPhotoPreview
             src={image.src}
+            thumbSrc={image.thumbSrc}
             onError={image.onError}
             thumbnailClassName="h-28 w-20 rounded-md border border-border"
             width={80}

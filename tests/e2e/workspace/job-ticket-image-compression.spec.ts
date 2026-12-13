@@ -34,9 +34,10 @@ test("real encoders preserve the full fallback AI JPEG, dispatch before the stor
         uploadAfterAI = aiDispatched;
       original.call(this, callback, type, quality);
     };
-    let stored: File | undefined;
+    let prepared:
+      { image: File; thumbnail?: File; thumbhash?: string } | undefined;
     try {
-      stored = await prepareJobTicketPhoto(source, {
+      prepared = await prepareJobTicketPhoto(source, {
         signal: new AbortController().signal,
         onAiReady: async (file: File) => {
           const bytes = new Uint8Array(await file.arrayBuffer());
@@ -51,12 +52,22 @@ test("real encoders preserve the full fallback AI JPEG, dispatch before the stor
     } finally {
       HTMLCanvasElement.prototype.toBlob = original;
     }
-    if (!stored) throw new Error("Stored JPEG unavailable");
+    const stored = prepared?.image;
+    if (!stored || !prepared?.thumbnail)
+      throw new Error("Stored JPEG unavailable");
     const before = await decodeBarcodeImage(baseline);
     const after = await decodeBarcodeImage(stored);
     const image = await createImageBitmap(stored);
     const dimensions = { width: image.width, height: image.height };
     image.close();
+    const thumb = await createImageBitmap(prepared.thumbnail);
+    const thumbnail = {
+      type: prepared.thumbnail.type,
+      bytes: prepared.thumbnail.size,
+      side: Math.max(thumb.width, thumb.height),
+      ratio: thumb.width / thumb.height,
+    };
+    thumb.close();
     return {
       identicalAI,
       uploadAfterAI,
@@ -68,6 +79,8 @@ test("real encoders preserve the full fallback AI JPEG, dispatch before the stor
       before,
       after,
       dimensions,
+      thumbnail,
+      thumbhash: prepared.thumbhash,
     };
   }, modules);
   expect(result.identicalAI).toBe(true);
@@ -81,6 +94,14 @@ test("real encoders preserve the full fallback AI JPEG, dispatch before the stor
   expect(
     Math.max(result.dimensions.width, result.dimensions.height),
   ).toBeLessThanOrEqual(1600);
+  expect(result.thumbnail.type).toBe("image/jpeg");
+  expect(result.thumbnail.side).toBeLessThanOrEqual(400);
+  expect(result.thumbnail.bytes).toBeLessThan(200 * 1024);
+  expect(result.thumbnail.ratio).toBeCloseTo(
+    result.dimensions.width / result.dimensions.height,
+    1,
+  );
+  expect(result.thumbhash).toMatch(/^[A-Za-z0-9+/]{8,48}={0,2}$/);
 });
 
 test("a real canvas preserves transparency appearance and rejects corrupt images", async ({
@@ -102,10 +123,12 @@ test("a real canvas preserves transparency appearance and rejects corrupt images
     );
     const source = new File([blob], "transparent.png", { type: "image/png" });
     const baseline = await resizeImage(source);
-    const stored = await prepareJobTicketPhoto(source, {
-      signal: new AbortController().signal,
-      onAiReady: async () => {},
-    });
+    const stored = (
+      await prepareJobTicketPhoto(source, {
+        signal: new AbortController().signal,
+        onAiReady: async () => {},
+      })
+    )?.image;
     if (!stored) throw new Error("Stored JPEG unavailable");
     const pixels = async (file: File) => {
       const bitmap = await createImageBitmap(file);
@@ -173,12 +196,14 @@ test("EXIF orientation stays identical to the existing JPEG pipeline", async ({
     );
     const baseline = await resizeImage(source);
     let ai: File | undefined;
-    const stored = await prepareJobTicketPhoto(source, {
-      signal: new AbortController().signal,
-      onAiReady: async (file: File) => {
-        ai = file;
-      },
-    });
+    const stored = (
+      await prepareJobTicketPhoto(source, {
+        signal: new AbortController().signal,
+        onAiReady: async (file: File) => {
+          ai = file;
+        },
+      })
+    )?.image;
     if (!stored) throw new Error("Stored JPEG unavailable");
     const a = new Uint8Array(await baseline.arrayBuffer());
     const b = new Uint8Array(await ai!.arrayBuffer());

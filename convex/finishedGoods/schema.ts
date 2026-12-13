@@ -367,6 +367,10 @@ export const finishedGoodsTables = {
       storageId: v.optional(v.id("_storage")),
       /** R2 object key, `org/<orgId>/job-tickets/<uuid>`; set instead of storageId. */
       r2Key: v.optional(v.string()),
+      /** The list thumbnail's R2 key, `<r2Key>-thumb`; its object may be missing. */
+      thumbR2Key: v.optional(v.string()),
+      /** Base64 ThumbHash of the photo, drawn as the placeholder while it loads. */
+      thumbhash: v.optional(v.string()),
       /** Deprecated: no longer written. */
       verifyRequestedAt: v.optional(v.number()),
       url: v.optional(v.string()),

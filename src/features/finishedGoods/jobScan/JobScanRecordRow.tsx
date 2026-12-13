@@ -21,6 +21,7 @@ import { customerPath } from "@/lib/navigation";
 import type { RefValue } from "@/lib/convex/clientRef";
 import type { fgRefs } from "@/lib/convex/finishedGoodsApi";
 import { JobScanPhotoPreview } from "./JobScanPhotoPreview";
+import { useThumbhashBackground } from "./thumbhashPlaceholder";
 import { useTicketPhotoUrl } from "./useTicketPhotoUrl";
 
 type JobScanRecord = RefValue<typeof fgRefs.listJobScans>["items"][number];
@@ -67,6 +68,7 @@ export function JobScanRecordRow({
     imageUrl: record.imageUrl,
     photoAssetId: record.photoAssetId,
   });
+  const placeholder = useThumbhashBackground(record.photoThumbhash);
   const changingLocation = useRef(false);
   // AI edit opens once focus is back on the trigger, so its Dialog restores there.
   const assisting = useRef(false);
@@ -98,10 +100,19 @@ export function JobScanRecordRow({
         {photo.src ? (
           <JobScanPhotoPreview
             src={photo.src}
+            thumbSrc={photo.thumbSrc}
+            thumbhash={record.photoThumbhash}
             onError={photo.onError}
             thumbnailClassName="h-16 w-11 rounded-lg sm:h-20 sm:w-14"
             width={44}
             height={64}
+          />
+        ) : photo.pending && placeholder ? (
+          <div
+            data-slot="photo-placeholder"
+            className="h-16 w-11 rounded-lg bg-raised sm:h-20 sm:w-14"
+            style={placeholder}
+            aria-hidden="true"
           />
         ) : photo.pending ? (
           <Skeleton

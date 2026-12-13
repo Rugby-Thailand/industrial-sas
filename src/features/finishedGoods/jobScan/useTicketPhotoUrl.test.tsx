@@ -288,3 +288,28 @@ it("ignores a signature that arrives after the scope changed", async () => {
   );
   expect(result.current.src).toBe("https://r2.example/a1?v=1");
 });
+
+it("returns the signed thumbnail beside the full photo when the photo has one", async () => {
+  sign.mockImplementation(async (args: SignArgs) => {
+    const answer = signed(args);
+    return {
+      ...answer,
+      value: answer.value.map((link) =>
+        link.assetId === "a1"
+          ? { ...link, thumbUrl: `${link.url}&thumb` }
+          : link,
+      ),
+    };
+  });
+  const { result } = renderHook(() => [
+    useTicketPhotoUrl({ warehouseId: "wh-a", photoAssetId: "a1" }),
+    useTicketPhotoUrl({ warehouseId: "wh-a", photoAssetId: "a2" }),
+  ]);
+  await waitFor(() => expect(result.current[0]!.src).toBeDefined());
+  expect(result.current[0]).toMatchObject({
+    src: "https://r2.example/a1?v=1",
+    thumbSrc: "https://r2.example/a1?v=1&thumb",
+  });
+  expect(result.current[1]!.src).toBe("https://r2.example/a2?v=1");
+  expect(result.current[1]!.thumbSrc).toBeUndefined();
+});
