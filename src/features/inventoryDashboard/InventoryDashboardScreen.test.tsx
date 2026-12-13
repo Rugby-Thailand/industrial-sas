@@ -626,12 +626,25 @@ describe("Space", () => {
       zoneId: "zone-A3",
     });
     expect(within(sheet).getByText("98%")).toBeVisible();
-    // A tank beside the value, read as a meter; the value stays on the tile.
+    // A top row of its own: a tall tank, read as a meter, beside the value,
+    // its label and its state in words.
     const tank = within(sheet).getByRole("meter", {
       name: "Floor used in zone A3",
     });
     expect(tank).toHaveAttribute("aria-valuenow", "98");
     expect(tank).toHaveAttribute("aria-valuetext", "98% used, full");
+    expect(tank).toHaveClass("h-[84px]", "w-12");
+    const hero = tank.parentElement!;
+    expect(within(hero).getByText("98%")).toHaveClass("text-danger");
+    expect(within(hero).getByText("floor used now")).toBeVisible();
+    expect(within(hero).getByText("Full")).toBeVisible();
+    // The other two figures below it, in two columns.
+    const below = hero.nextElementSibling as HTMLElement;
+    expect(below).toHaveClass("grid-cols-2");
+    expect(below.children).toHaveLength(2);
+    expect(within(below).getByText("days full in last 30")).toBeVisible();
+    expect(within(below).getByText("2 recorded")).toBeVisible();
+    expect(within(below).getByText("jobs mapped here")).toBeVisible();
     expect(within(sheet).getByText("FO-9")).toBeVisible();
     expect(within(sheet).getByText("Siam Steel · 2 jobs")).toBeVisible();
     expect(

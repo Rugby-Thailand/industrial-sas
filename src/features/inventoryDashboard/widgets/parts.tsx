@@ -241,6 +241,7 @@ export function KpiTile({
   tone,
   sub,
   delta,
+  large = false,
 }: {
   /** A muted word before the value: "avg". */
   readonly qualifier?: ReactNode;
@@ -249,12 +250,15 @@ export function KpiTile({
   readonly tone?: "danger" | "warning" | undefined;
   readonly sub?: ReactNode;
   readonly delta?: ReactNode;
+  /** A sheet's headline value: one size up. */
+  readonly large?: boolean;
 }) {
   return (
     <div className="min-w-0">
       <div
         className={cn(
-          "text-[26px] leading-8 font-semibold tracking-tight",
+          "font-semibold tracking-tight",
+          large ? "text-[34px] leading-10" : "text-[26px] leading-8",
           // Status ink on the card, as a bare status icon would take.
           tone && STATUS_TONES[tone].mark,
         )}

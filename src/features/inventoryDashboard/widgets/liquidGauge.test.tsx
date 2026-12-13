@@ -10,7 +10,7 @@ afterEach(() => {
 
 const gauge = (value: number) => (
   <LiquidGauge
-    size="lg"
+    size="sheet"
     value={value}
     fullPct={95}
     label="Floor used"

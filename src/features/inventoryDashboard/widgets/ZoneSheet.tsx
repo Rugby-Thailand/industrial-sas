@@ -24,7 +24,7 @@ import {
 import { formatDay } from "../period";
 import { ChartFrame, ChartViewScope } from "./charts";
 import { RowLink, RowLinks, useLeavingSheet } from "./ListSheet";
-import { LiquidGauge, useGaugeValueText } from "./liquidGauge";
+import { FloorStatusPill, LiquidGauge, useGaugeValueText } from "./liquidGauge";
 import { pctStep, pctTone } from "./mapScale";
 import { KpiTile, WhenReady, useNumbers } from "./parts";
 import { Sparkline } from "./sparkline";
@@ -153,33 +153,46 @@ function ZoneDetail({
   );
   return (
     <>
-      {/* The first tile holds a tank beside its value: a little wider. */}
-      <div className="grid grid-cols-[1.3fr_1fr_1fr] gap-3">
-        <div className="flex min-w-0 items-start gap-2">
-          <div className="min-w-0 flex-1">
-            <KpiTile
-              value={zone.pct === null ? "—" : numbers.pct(zone.pct)}
-              sub={t("usedNow")}
-              tone={
-                zone.pct === null
-                  ? undefined
-                  : pctTone(zone.pct, detail.zoneFullPct)
-              }
-            />
-          </div>
-          {zone.pct === null ? null : (
-            <LiquidGauge
-              size="md"
-              value={zone.pct}
-              fullPct={detail.zoneFullPct}
-              label={gauge("zoneLabel", { zone: zone.code })}
-              valueText={gaugeText(zone.pct, detail.zoneFullPct)}
-            />
-          )}
-        </div>
+      {/* Floor used now on its own row: a tall tank beside the value. */}
+      <div className="flex items-center gap-4">
+        {zone.pct === null ? null : (
+          <LiquidGauge
+            size="sheet"
+            value={zone.pct}
+            fullPct={detail.zoneFullPct}
+            label={gauge("zoneLabel", { zone: zone.code })}
+            valueText={gaugeText(zone.pct, detail.zoneFullPct)}
+          />
+        )}
+        <KpiTile
+          large
+          value={zone.pct === null ? "—" : numbers.pct(zone.pct)}
+          sub={t("usedNow")}
+          tone={
+            zone.pct === null
+              ? undefined
+              : pctTone(zone.pct, detail.zoneFullPct)
+          }
+          delta={
+            zone.pct === null ? null : (
+              <div className="mt-1.5">
+                <FloorStatusPill pct={zone.pct} fullPct={detail.zoneFullPct} />
+              </div>
+            )
+          }
+        />
+      </div>
+      <div className="grid grid-cols-2 gap-3">
         <KpiTile
           value={numbers.number(detail.fullDays)}
-          sub={t("daysFull", { recorded: detail.recordedDays })}
+          sub={
+            <>
+              {t("daysFull")}
+              <span className="block">
+                {t("daysRecorded", { recorded: detail.recordedDays })}
+              </span>
+            </>
+          }
         />
         <KpiTile
           value={jobs.capped ? "—" : numbers.number(jobs.count)}

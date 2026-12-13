@@ -10,6 +10,7 @@
 
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { cn } from "@/lib/utils";
 import { pctStep, zoneFillVar } from "./mapScale";
 
@@ -33,10 +34,10 @@ const BUBBLE_RATE = 0.06;
 const REST = 0.02;
 
 const SIZES = {
-  // The dashboard card: narrower on a phone's half-width card.
-  lg: "h-24 w-14 rounded-xl sm:h-28 sm:w-[88px]",
-  // A zone sheet tile, beside its value.
-  md: "h-[72px] w-8 rounded-lg",
+  // The Space used card: beside the value, no taller than value and pill.
+  card: "h-12 w-8 rounded-lg",
+  // A zone sheet's top row, on its own beside the value.
+  sheet: "h-[84px] w-12 rounded-xl",
 } as const;
 
 interface LiquidGaugeProps {
@@ -439,12 +440,36 @@ export function LiquidGauge({
           aria-hidden
           className={cn(
             "pointer-events-none absolute right-0 h-px bg-border-strong opacity-60",
-            size === "lg" ? (tick === 50 ? "w-3" : "w-2") : "w-1.5",
+            size === "sheet" ? (tick === 50 ? "w-3" : "w-2") : "w-1.5",
           )}
           style={{ top: `${100 - tick}%` }}
         />
       ))}
     </div>
+  );
+}
+
+/**
+ * The tank's state in words beside it, on the same scale: "22% free", then
+ * "Nearly full" and "Full" with the status glyph, so status is never colour
+ * alone.
+ */
+export function FloorStatusPill({
+  pct,
+  fullPct,
+}: {
+  readonly pct: number;
+  readonly fullPct: number;
+}) {
+  const t = useTranslations("InventoryDashboard.gauge");
+  const step = pctStep(pct, fullPct);
+  if (step === 4)
+    return <StatusBadge compact tone="danger" label={t("full")} />;
+  if (step === 3)
+    return <StatusBadge compact tone="warning" label={t("nearlyFull")} />;
+  const free = Math.round(Math.max(0, 100 - pct) * 10) / 10;
+  return (
+    <StatusBadge compact tone="neutral" label={t("free", { pct: free })} />
   );
 }
 
