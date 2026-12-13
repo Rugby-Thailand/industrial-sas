@@ -28,7 +28,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useWorkflowStep } from "@/hooks/useWorkflowStep";
-import { uploadTicketPhoto } from "./uploadTicketPhoto";
+import { storeTicketPhoto } from "./storeTicketPhoto";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { QueryGate } from "@/components/system/QueryGate";
 import { Button } from "@/components/ui/button";
@@ -41,7 +41,6 @@ import { ScanIcon } from "@/components/ui/ScanIcon";
 import { Link } from "@/i18n/navigation";
 import { fgRefs } from "@/lib/convex/finishedGoodsApi";
 import { writeFailure } from "@/lib/convex/mutationOutcome";
-import { UploadLimitError } from "./acquisition";
 import { useCan } from "@/hooks/useCan";
 import { useScanWrite } from "./scanWrite";
 import {
@@ -290,35 +289,11 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
     toDataUrl,
     extract: (imageUrl, images) =>
       extract({ warehouseId, imageUrl, ...images }),
-    upload: async (image, attempt) => {
-      if (!attempt.storageId) {
-        if (attempt.signal.aborted) return;
-        const intent = await beginUpload({ warehouseId });
-        if (!intent.ok || attempt.signal.aborted) return;
-        if (intent.value.status === "limited")
-          throw new UploadLimitError(intent.value.retryAt);
-        attempt.assetId = intent.value.assetId;
-        attempt.storageId = await uploadTicketPhoto(
-          intent.value.uploadUrl,
-          image,
-          attempt.signal,
-        );
-      }
-      if (!attempt.assetId || !attempt.storageId || attempt.signal.aborted)
-        return;
-      // Idempotent: a retry after a lost answer binds the same stored file.
-      const result = await finishUpload({
-        warehouseId,
-        assetId: attempt.assetId,
-        storageId: attempt.storageId,
-      });
-      if (!result.ok) throw new Error("Photo upload unavailable");
-      if (result.value === null) {
-        delete attempt.assetId;
-        delete attempt.storageId;
-      }
-      return result.value ?? undefined;
-    },
+    upload: (image, attempt) =>
+      storeTicketPhoto(warehouseId, image, attempt, {
+        begin: beginUpload,
+        finish: finishUpload,
+      }),
     createObjectURL: (file) => URL.createObjectURL(file),
     revokeObjectURL: (url) => URL.revokeObjectURL(url),
     addTicket: (ticket) => setTickets((current) => [...current, ticket]),
@@ -584,6 +559,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
               const draft: TicketDraft = { ...row, uploadState: "unavailable" };
               delete draft.imageAssetId;
               delete draft.imageUrl;
+              delete draft.photoAssetId;
               return draft;
             });
         }
@@ -1014,6 +990,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
                   else cards.current.delete(ticket.key);
                 }}
                 key={ticket.key}
+                warehouseId={warehouseId}
                 ticket={ticket}
                 customerNameMismatch={
                   scanCustomer !== undefined &&

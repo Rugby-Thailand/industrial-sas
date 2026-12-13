@@ -75,6 +75,7 @@ import type * as finishedGoods_dailyHistorySweep from "../finishedGoods/dailyHis
 import type * as finishedGoods_history from "../finishedGoods/history.js";
 import type * as finishedGoods_jobScanDates from "../finishedGoods/jobScanDates.js";
 import type * as finishedGoods_jobScanLocations from "../finishedGoods/jobScanLocations.js";
+import type * as finishedGoods_jobScanPhotos from "../finishedGoods/jobScanPhotos.js";
 import type * as finishedGoods_jobScanSelection from "../finishedGoods/jobScanSelection.js";
 import type * as finishedGoods_jobScans from "../finishedGoods/jobScans.js";
 import type * as finishedGoods_jobShipments from "../finishedGoods/jobShipments.js";
@@ -172,6 +173,7 @@ import type * as lib_tenantRunner from "../lib/tenantRunner.js";
 import type * as lib_tenantStorage from "../lib/tenantStorage.js";
 import type * as lib_tenantTable from "../lib/tenantTable.js";
 import type * as lib_textGrams from "../lib/textGrams.js";
+import type * as lib_ticketPhotoStorage from "../lib/ticketPhotoStorage.js";
 import type * as lib_uniquenessContracts from "../lib/uniquenessContracts.js";
 import type * as lib_validators from "../lib/validators.js";
 import type * as lib_warehouseTotals from "../lib/warehouseTotals.js";
@@ -362,6 +364,7 @@ declare const fullApi: ApiFromModules<{
   "finishedGoods/history": typeof finishedGoods_history;
   "finishedGoods/jobScanDates": typeof finishedGoods_jobScanDates;
   "finishedGoods/jobScanLocations": typeof finishedGoods_jobScanLocations;
+  "finishedGoods/jobScanPhotos": typeof finishedGoods_jobScanPhotos;
   "finishedGoods/jobScanSelection": typeof finishedGoods_jobScanSelection;
   "finishedGoods/jobScans": typeof finishedGoods_jobScans;
   "finishedGoods/jobShipments": typeof finishedGoods_jobShipments;
@@ -459,6 +462,7 @@ declare const fullApi: ApiFromModules<{
   "lib/tenantStorage": typeof lib_tenantStorage;
   "lib/tenantTable": typeof lib_tenantTable;
   "lib/textGrams": typeof lib_textGrams;
+  "lib/ticketPhotoStorage": typeof lib_ticketPhotoStorage;
   "lib/uniquenessContracts": typeof lib_uniquenessContracts;
   "lib/validators": typeof lib_validators;
   "lib/warehouseTotals": typeof lib_warehouseTotals;
@@ -602,4 +606,6 @@ export declare const internal: FilterApi<
   FunctionReference<any, "internal">
 >;
 
-export declare const components: {};
+export declare const components: {
+  r2: import("@convex-dev/r2/_generated/component.js").ComponentApi<"r2">;
+};

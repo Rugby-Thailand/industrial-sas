@@ -21,6 +21,9 @@ export const fgRefs = Object.freeze({
   ),
   beginTicketUpload: clientRef(api.finishedGoods.attachments.beginUpload),
   finishTicketUpload: clientRef(api.finishedGoods.attachments.finishUpload),
+  signTicketPhotoUrls: clientRef(
+    api.finishedGoods.attachments.signTicketPhotoUrls,
+  ),
   extractJobTicket: typedClientRef(api.finishedGoods.jobScans.extractJobTicket),
   readJobTicketForSearch: typedClientRef(
     api.finishedGoods.jobScans.readJobTicketForSearch,

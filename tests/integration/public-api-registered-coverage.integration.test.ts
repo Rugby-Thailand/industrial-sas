@@ -23,6 +23,7 @@ const MODULES = Object.fromEntries(
       "!../../convex/**/*.test.ts",
       "!../../convex/schema.ts",
       "!../../convex/auth.config.ts",
+      "!../../convex/convex.config.ts",
     ]),
   ).map(([path, load]) => [path.replace("../../convex/", "../convex/"), load]),
 );
@@ -34,6 +35,7 @@ const loaded = import.meta.glob(
     "!../../convex/**/*.test.ts",
     "!../../convex/schema.ts",
     "!../../convex/auth.config.ts",
+    "!../../convex/convex.config.ts",
   ],
   { eager: true },
 ) as Record<string, Record<string, unknown>>;
@@ -325,6 +327,7 @@ describe("representative registered payloads and safe HR capability gates", () =
       "customers/workspace:getCustomerPendingReview": null,
       "finishedGoods/attachments:beginUpload": {
         status: "pending",
+        method: "POST",
         assetId: expect.any(String),
         uploadUrl: expect.any(String),
       },

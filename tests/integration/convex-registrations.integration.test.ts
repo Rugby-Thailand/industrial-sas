@@ -32,6 +32,7 @@ const loaded = import.meta.glob(
     "!../../convex/**/*.test.ts",
     "!../../convex/schema.ts",
     "!../../convex/auth.config.ts",
+    "!../../convex/convex.config.ts",
   ],
   { eager: true },
 ) as Record<string, Record<string, unknown>>;

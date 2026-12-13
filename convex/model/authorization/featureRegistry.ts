@@ -56,7 +56,6 @@ const BUNDLED_OPERATIONS_GATES = [
   fg("palletShipments"),
   fg("jobScans"),
   fg("jobScanLocations"),
-  fg("attachments"),
   fg("locationImage"),
   fg("summaryMaintenance"),
   customers("linking"),
@@ -141,7 +140,8 @@ export const FEATURE_REGISTRY = {
     route: "/finished-goods/scan/records",
     section: "planner",
     scope: "WAREHOUSE",
-    modules: [fg("jobScans"), fg("jobShipments")],
+    // Ticket photos are uploaded while saving scans and signed for reading them.
+    modules: [fg("jobScans"), fg("jobShipments"), fg("attachments")],
     cells: {
       read: "finishedGoods.scanRecords.read",
       create: "finishedGoods.scanRecords.create",

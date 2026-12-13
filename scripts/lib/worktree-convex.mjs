@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import {
   existsSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -9,7 +10,7 @@ import {
   symlinkSync,
   writeFileSync,
 } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { parseEnv } from "node:util";
 
 import {
@@ -35,6 +36,11 @@ const backendSettings = [
   "HR_PAYSLIP_PROVIDER_FRESHNESS_ENABLED",
   "HR_PAYSLIP_PRIVATE_STORAGE_ENABLED",
   "CUSTOMER_AUTO_LINK_PAUSED",
+  "JOB_PHOTO_STORAGE",
+  "R2_BUCKET",
+  "R2_ENDPOINT",
+  "R2_ACCESS_KEY_ID",
+  "R2_SECRET_ACCESS_KEY",
 ];
 
 const stateDir = (root) => join(root, ".convex", "worktree");
@@ -96,17 +102,27 @@ export async function prepareWorktreeConvex(root, config, signal) {
   const project = join(state, "project");
   mkdirSync(project, { mode: 0o700, recursive: true });
   // Convex 1.46's dev command writes URLs even with --env-file.
-  // Its working directory is private, with live links to the function sources.
-  for (const name of [
-    "convex",
-    "shared",
-    "convex.json",
-    "node_modules",
-    "package.json",
-  ]) {
+  // Its working directory is private, with live links to the package files.
+  for (const name of ["shared", "node_modules", "package.json"]) {
     const link = join(project, name);
     if (!existsSync(link)) symlinkSync(join(root, name), link);
   }
+  // The functions directory is reached by a relative path, not a symlink:
+  // esbuild resolves convex/convex.config.ts to its real path, and the CLI
+  // then finds no app bundle under a symlinked root ("found wrong number of
+  // app bundles"). Earlier setups linked both names; replace those links.
+  for (const name of ["convex", "convex.json"]) {
+    const path = join(project, name);
+    if (existsSync(path) && lstatSync(path).isSymbolicLink()) rmSync(path);
+  }
+  const projectConfig = JSON.parse(
+    readFileSync(join(root, "convex.json"), "utf8"),
+  );
+  projectConfig.functions = relative(project, join(root, "convex"));
+  writeFileSync(
+    join(project, "convex.json"),
+    `${JSON.stringify(projectConfig, null, 2)}\n`,
+  );
 
   const binary = join(state, `convex-local-backend-${LOCAL_BACKEND_VERSION}`);
   if (!existsSync(binary)) {

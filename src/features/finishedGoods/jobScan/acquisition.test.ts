@@ -455,3 +455,15 @@ it("keeps independent evidence and AI failures and retries the prepared file wit
   expect(h.ports.prepare).toHaveBeenCalledOnce();
   expect(h.ports.extract).toHaveBeenCalledOnce();
 });
+
+it("keeps an R2 photo by asset id, not by its short-lived signed link", async () => {
+  const h = harness();
+  h.ports.upload.mockResolvedValue({ assetId: attachment.assetId });
+  await h.controller.acquire(file);
+  expect(h.first()).toMatchObject({
+    uploadState: "stored",
+    photoAssetId: "asset-a",
+    imageAssetId: "asset-a",
+  });
+  expect(h.first().imageUrl).toBeUndefined();
+});

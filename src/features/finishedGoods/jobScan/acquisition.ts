@@ -24,11 +24,19 @@ export class UploadLimitError extends Error {
     super("Ticket upload limit reached");
   }
 }
-type UploadAttempt = {
+export type UploadAttempt = {
   assetId?: string;
   /** Set once the file reached storage, so a retry only binds it. */
+  uploaded?: boolean;
+  /** The Convex Storage id a POST upload returned; R2 PUTs have none. */
   storageId?: string;
   signal: AbortSignal;
+};
+/** `signed`: `url` is a short-lived R2 link; show the asset by id instead. */
+/** `url`: a lasting Convex Storage link. R2 photos have none and are signed to show. */
+export type StoredTicketPhoto = {
+  assetId: string;
+  url?: string;
 };
 type Photo = {
   controller: AbortController;
@@ -46,7 +54,7 @@ export type AcquisitionPorts = {
   upload: (
     file: File,
     attempt: UploadAttempt,
-  ) => Promise<{ url: string; assetId: string } | undefined>;
+  ) => Promise<StoredTicketPhoto | undefined>;
   createObjectURL: (file: File) => string;
   revokeObjectURL: (url: string) => void;
   addTicket: (ticket: TicketDraft) => void;
@@ -197,13 +205,15 @@ export class JobScanAcquisition {
       photo.busy = false;
     }
     if (this.photos.get(key) !== photo) return;
-    if (attachment?.assetId && attachment.url) {
+    if (attachment?.assetId) {
       delete photo.image;
       this.ports.updateTicket(key, (row) => ({
         ...row,
         uploadState: "stored",
         uploadRetryAt: undefined,
-        imageUrl: attachment.url,
+        ...(attachment.url
+          ? { imageUrl: attachment.url }
+          : { photoAssetId: attachment.assetId }),
         imageAssetId: attachment.assetId,
       }));
     } else {
