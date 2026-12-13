@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ImageOff } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   Dialog,
@@ -35,7 +36,9 @@ export function JobScanPhotoPreview({
   const app = useTranslations("App");
   // Keyed by src, so a link signed again shows the placeholder until it loads.
   const [loadedSrc, setLoadedSrc] = useState<string>();
+  const [failedSrc, setFailedSrc] = useState<string>();
   const loaded = loadedSrc === src;
+  const failed = failedSrc === src;
 
   return (
     <Dialog>
@@ -51,8 +54,8 @@ export function JobScanPhotoPreview({
           <span
             data-slot="photo-thumbnail"
             className={cn(
-              "block overflow-hidden bg-raised",
-              !loaded && "motion-safe:animate-pulse",
+              "relative block overflow-hidden bg-raised",
+              !loaded && !failed && "motion-safe:animate-pulse",
               thumbnailClassName,
             )}
           >
@@ -74,8 +77,18 @@ export function JobScanPhotoPreview({
                 loaded ? "opacity-100" : "opacity-0",
               )}
               onLoad={() => setLoadedSrc(src)}
-              onError={onError}
+              onError={() => {
+                setFailedSrc(src);
+                onError?.();
+              }}
             />
+            {failed && (
+              <ImageOff
+                data-slot="photo-failed"
+                className="absolute inset-0 m-auto size-5 text-muted/60"
+                aria-hidden="true"
+              />
+            )}
           </span>
         </button>
       </DialogTrigger>

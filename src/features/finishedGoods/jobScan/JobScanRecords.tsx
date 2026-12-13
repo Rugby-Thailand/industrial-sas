@@ -599,11 +599,10 @@ function Records({
                 aria-busy={scanning}
                 className="divide-y divide-border border-b border-border"
               >
-                {records.map((record, index) => (
+                {records.map((record) => (
                   <JobScanRecordRow
                     key={record.id}
                     record={record}
-                    photoPriority={index === 0}
                     warehouseId={warehouseId}
                     canUpdate={canUpdate}
                     canDelete={canDelete}

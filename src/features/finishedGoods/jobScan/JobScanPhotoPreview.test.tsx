@@ -112,4 +112,29 @@ describe("JobScanPhotoPreview", () => {
     fireEvent.load(image);
     expect(image).toHaveClass("opacity-100");
   });
+
+  it("stops the placeholder and shows a broken-photo icon until a new link arrives", () => {
+    const view = (src: string) => (
+      <JobScanPhotoPreview
+        src={src}
+        thumbnailClassName="h-20 w-14"
+        width={56}
+        height={80}
+      />
+    );
+    const { container, rerender } = renderWithIntl(
+      view("https://example.com/a.jpg"),
+      { locale: "en", workspace: false, preserveProviders: true },
+    );
+    const image = thumbnail();
+    const box = image.parentElement!;
+    const icon = () => container.querySelector('[data-slot="photo-failed"]');
+    fireEvent.error(image);
+    expect(box).not.toHaveClass("motion-safe:animate-pulse");
+    expect(icon()).not.toBeNull();
+
+    rerender(view("https://example.com/b.jpg"));
+    expect(box).toHaveClass("motion-safe:animate-pulse");
+    expect(icon()).toBeNull();
+  });
 });

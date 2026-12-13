@@ -14,6 +14,7 @@ import { SelectControl } from "@/components/ui/SelectControl";
 import { Input } from "@/components/ui/input";
 import { ScanCodeInput } from "@/components/ui/ScanCodeInput";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { JobScanPhotoPreview } from "./JobScanPhotoPreview";
 import { useTicketPhotoUrl } from "./useTicketPhotoUrl";
@@ -257,7 +258,7 @@ export function TicketCard({
         </p>
       )}
       <div className="flex flex-col gap-3 sm:flex-row">
-        {image.src && (
+        {image.src ? (
           <JobScanPhotoPreview
             src={image.src}
             onError={image.onError}
@@ -266,6 +267,13 @@ export function TicketCard({
             height={112}
             priority={index === 0}
           />
+        ) : (
+          image.pending && (
+            <Skeleton
+              className="h-28 w-20 shrink-0 rounded-md"
+              aria-hidden="true"
+            />
+          )
         )}
         <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-2">
           {REQUIRED_FIELDS.map((field) => (
