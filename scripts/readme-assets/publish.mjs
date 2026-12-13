@@ -31,10 +31,12 @@ const git = (args, cwd = ROOT) =>
   execFileSync("git", args, { cwd, stdio: "inherit" });
 const dir = mkdtempSync(join(tmpdir(), "readme-media-"));
 let added = false;
+let branched = false;
 try {
   git(["worktree", "add", "--detach", dir]);
   added = true;
   git(["checkout", "--orphan", `${BRANCH}-publish`], dir);
+  branched = true;
   // Empty the tree (this also removes the repo hooks config from the media commit).
   git(["rm", "-rfq", "."], dir);
   for (const f of CLIPS) cpSync(join(source, f), join(dir, f));
@@ -48,10 +50,11 @@ try {
 } finally {
   try {
     if (added) git(["worktree", "remove", "--force", dir]);
-    execFileSync("git", ["branch", "-D", `${BRANCH}-publish`], {
-      cwd: ROOT,
-      stdio: "ignore",
-    });
+    if (branched)
+      execFileSync("git", ["branch", "-D", `${BRANCH}-publish`], {
+        cwd: ROOT,
+        stdio: "ignore",
+      });
   } catch {
     // Cleanup is best effort; the real error, if any, is already thrown.
   }

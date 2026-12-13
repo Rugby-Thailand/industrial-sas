@@ -19,7 +19,10 @@ frontend, the command/idempotency policies, and the supported HR sizes.
 Use Node.js 24 and pnpm 10.33.2. In the main checkout, install with
 `pnpm install --frozen-lockfile` and configure `.env.local` from `.env.example`.
 The main checkout uses its existing local Convex deployment on port 3320 and
-Next.js on port 3100 by default. Set `ALLOW_LOCAL_TEST_SEED=true` in both the
+Next.js on port 3100 by default. To create that deployment the first time, run
+`pnpm exec convex dev --once` and choose to run Convex locally without an
+account. It writes `CONVEX_DEPLOYMENT=anonymous:…` and the loopback
+`NEXT_PUBLIC_CONVEX_URL` to `.env.local`, which `pnpm dev` and the seed require. Set `ALLOW_LOCAL_TEST_SEED=true` in both the
 main checkout's app environment and its local Convex deployment before seeding.
 
 ## Linked worktrees

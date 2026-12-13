@@ -68,10 +68,8 @@ flowchart LR
   subgraph vercel["Vercel"]
     next["Next.js app<br/>running on Bun"]
   end
-  subgraph convex["Convex"]
-    fns["Tenant queries and mutations<br/>authorization · idempotency · audit"]
-    db[("Documents, projections<br/>and search indexes")]
-  end
+  fns["Convex functions<br/>tenant queries and mutations<br/>authorization · idempotency · audit"]
+  db[("Convex database<br/>documents, projections<br/>and search indexes")]
   clerk["Clerk<br/>users and organizations"]
   files["Cloudflare R2<br/>job-ticket photos"]
   ai["OpenRouter<br/>AI Search"]
@@ -134,6 +132,7 @@ ports and local Convex data.
 ```sh
 pnpm install --frozen-lockfile
 cp .env.example .env.local   # then fill in the Clerk values
+pnpm exec convex dev --once  # first time only: choose to run Convex locally
 pnpm dev                     # wait for "[dev] Ready: http://localhost:<port>"
 ```
 
