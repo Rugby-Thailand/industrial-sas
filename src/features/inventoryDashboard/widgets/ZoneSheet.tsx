@@ -24,7 +24,8 @@ import {
 import { formatDay } from "../period";
 import { ChartFrame, ChartViewScope } from "./charts";
 import { RowLink, RowLinks, useLeavingSheet } from "./ListSheet";
-import { pctStep } from "./mapScale";
+import { LiquidGauge, useGaugeValueText } from "./liquidGauge";
+import { pctStep, pctTone } from "./mapScale";
 import { KpiTile, WhenReady, useNumbers } from "./parts";
 import { Sparkline } from "./sparkline";
 
@@ -128,6 +129,8 @@ function ZoneDetail({
   readonly detail: Detail;
 }) {
   const t = useTranslations("InventoryDashboard.spaceMap.zone");
+  const gauge = useTranslations("InventoryDashboard.gauge");
+  const gaugeText = useGaugeValueText();
   const locale = useLocale();
   const numbers = useNumbers();
   const canSeeJobs = useCan("scanRecords", "read");
@@ -150,16 +153,30 @@ function ZoneDetail({
   );
   return (
     <>
-      <div className="grid grid-cols-3 gap-3">
-        <KpiTile
-          value={zone.pct === null ? "—" : numbers.pct(zone.pct)}
-          sub={t("usedNow")}
-          tone={
-            zone.pct !== null && zone.pct >= detail.zoneFullPct
-              ? "danger"
-              : undefined
-          }
-        />
+      {/* The first tile holds a tank beside its value: a little wider. */}
+      <div className="grid grid-cols-[1.3fr_1fr_1fr] gap-3">
+        <div className="flex min-w-0 items-start gap-2">
+          <div className="min-w-0 flex-1">
+            <KpiTile
+              value={zone.pct === null ? "—" : numbers.pct(zone.pct)}
+              sub={t("usedNow")}
+              tone={
+                zone.pct === null
+                  ? undefined
+                  : pctTone(zone.pct, detail.zoneFullPct)
+              }
+            />
+          </div>
+          {zone.pct === null ? null : (
+            <LiquidGauge
+              size="md"
+              value={zone.pct}
+              fullPct={detail.zoneFullPct}
+              label={gauge("zoneLabel", { zone: zone.code })}
+              valueText={gaugeText(zone.pct, detail.zoneFullPct)}
+            />
+          )}
+        </div>
         <KpiTile
           value={numbers.number(detail.fullDays)}
           sub={t("daysFull", { recorded: detail.recordedDays })}

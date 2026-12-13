@@ -637,6 +637,11 @@
       "stale": "Someone else saved these settings while you were editing. Their values are shown; check them and save again.",
       "denied": "You can't change these settings.",
       "failed": "Couldn't save. Check the connection and try again."
+    },
+    "gauge": {
+      "floorLabel": "Floor used by registered pallets",
+      "zoneLabel": "Floor used in zone {zone}",
+      "value": "{pct}% used{state, select, full {, full} nearly {, nearly full} other {}}"
     }
   }
 }
