@@ -642,8 +642,8 @@ describe("Space", () => {
     const below = hero.nextElementSibling as HTMLElement;
     expect(below).toHaveClass("grid-cols-2");
     expect(below.children).toHaveLength(2);
-    expect(within(below).getByText("days full in last 30")).toBeVisible();
-    expect(within(below).getByText("2 recorded")).toBeVisible();
+    expect(within(below).getByText("days full in the last 30")).toBeVisible();
+    expect(within(below).getByText("2 days recorded")).toBeVisible();
     expect(within(below).getByText("jobs mapped here")).toBeVisible();
     expect(within(sheet).getByText("FO-9")).toBeVisible();
     expect(within(sheet).getByText("Siam Steel · 2 jobs")).toBeVisible();

@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from "react";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { cn } from "@/lib/utils";
 import { pctStep, zoneFillVar } from "./mapScale";
+import { useNumbers } from "./parts";
 
 // The surface is a row of columns joined by springs: each bobs around the
 // fill line and pulls on its neighbours, so a push travels. In px and
@@ -462,6 +463,7 @@ export function FloorStatusPill({
   readonly fullPct: number;
 }) {
   const t = useTranslations("InventoryDashboard.gauge");
+  const numbers = useNumbers();
   const step = pctStep(pct, fullPct);
   if (step === 4)
     return <StatusBadge compact tone="danger" label={t("full")} />;
@@ -469,7 +471,11 @@ export function FloorStatusPill({
     return <StatusBadge compact tone="warning" label={t("nearlyFull")} />;
   const free = Math.round(Math.max(0, 100 - pct) * 10) / 10;
   return (
-    <StatusBadge compact tone="neutral" label={t("free", { pct: free })} />
+    <StatusBadge
+      compact
+      tone="neutral"
+      label={t("free", { pct: numbers.pct(free) })}
+    />
   );
 }
 

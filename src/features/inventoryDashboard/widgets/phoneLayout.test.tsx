@@ -609,6 +609,7 @@ describe("space used on a phone", () => {
   });
 
   it("says how much floor is free while it is calm", () => {
+    phone();
     server.answers["dashboard/space:zones"] = () => ({
       ...zones(1),
       zones: [zone("Z01", 60)],
@@ -623,6 +624,7 @@ describe("space used on a phone", () => {
   });
 
   it("turns the number red when the floor is full", () => {
+    phone();
     server.answers["dashboard/space:zones"] = () => ({
       ...zones(1),
       zones: [zone("Z01", 97)],

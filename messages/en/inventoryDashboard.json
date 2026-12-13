@@ -271,8 +271,8 @@
         "close": "Close",
         "notFound": "This zone is no longer in the warehouse.",
         "usedNow": "floor used now",
-        "daysFull": "days full in last 30",
-        "daysRecorded": "{recorded} recorded",
+        "daysFull": "days full in the last 30",
+        "daysRecorded": "{recorded, plural, one {# day recorded} other {# days recorded}}",
         "jobsHere": "{count, plural, one {job} other {jobs}} mapped here",
         "trendLabel": "Floor used by registered pallets each day, last 30 days",
         "trendEmpty": "No daily history for this zone yet.",
@@ -643,7 +643,7 @@
       "floorLabel": "Floor used by registered pallets",
       "zoneLabel": "Floor used in zone {zone}",
       "value": "{pct}% used{state, select, full {, full} nearly {, nearly full} other {}}",
-      "free": "{pct}% free",
+      "free": "{pct} free",
       "nearlyFull": "Nearly full",
       "full": "Full"
     }
