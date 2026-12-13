@@ -18,6 +18,18 @@ import {
 import { CODE } from "../model/authorization/featureRegistry";
 
 export const ATTACHMENT_GRACE_MS = 7 * 86_400_000;
+const MAX_THUMB_BYTES = 200 * 1024;
+
+/** A ThumbHash is 5–25 bytes; reject anything else so the placeholder decodes. */
+function isThumbhash(value: string) {
+  if (value.length > 64 || !/^[A-Za-z0-9+/]+={0,2}$/.test(value)) return false;
+  try {
+    const bytes = atob(value).length;
+    return bytes >= 5 && bytes <= 25;
+  } catch {
+    return false;
+  }
+}
 /** Expired rows per state per org per hourly run. */
 const CLEANUP_BATCH = 50;
 const ORPHAN_GRACE_MS = 86_400_000;
@@ -53,6 +65,36 @@ function isPhoto(
   );
 }
 
+/** The list thumbnail sits next to its photo, inside the same org prefix. */
+function ticketThumbKey(photoKey: string): string {
+  return `${photoKey}-thumb`;
+}
+
+/**
+ * The optional thumbnail fields of an R2 upload. A thumbhash may come alone.
+ * A thumbnail is a JPEG of at most 200 KB and comes with its thumbhash.
+ */
+function thumbnailOf(args: {
+  thumbContentType?: string;
+  thumbSize?: number;
+  thumbhash?: string;
+}): { thumbhash?: string; thumbSize?: number } {
+  const { thumbContentType, thumbSize, thumbhash } = args;
+  if (thumbhash !== undefined && !isThumbhash(thumbhash))
+    throw new Error("Unsupported ticket thumbhash");
+  if (thumbContentType === undefined && thumbSize === undefined)
+    return thumbhash === undefined ? {} : { thumbhash };
+  if (
+    thumbContentType !== "image/jpeg" ||
+    thumbhash === undefined ||
+    !Number.isSafeInteger(thumbSize) ||
+    thumbSize! < 1 ||
+    thumbSize! > MAX_THUMB_BYTES
+  )
+    throw new Error("Unsupported ticket thumbnail");
+  return { thumbhash, thumbSize: thumbSize! };
+}
+
 function photoObjects(ctx: TenantFunctionContext) {
   if (!ctx.photos) throw new Error("Photo storage unavailable");
   return ctx.photos;
@@ -61,7 +103,8 @@ function photoObjects(ctx: TenantFunctionContext) {
 /**
  * Open an upload intent. With `JOB_PHOTO_STORAGE=convex` (default) the browser
  * POSTs the file to a Convex Storage upload URL. With `r2` it PUTs exactly
- * `contentType` and `size` bytes to a presigned R2 URL.
+ * `contentType` and `size` bytes to a presigned R2 URL, and, when the
+ * thumbnail fields come too, a JPEG list thumbnail to a second one.
  */
 export const beginUpload = mutationWithOrg({
   ...uploadScope,
@@ -71,6 +114,12 @@ export const beginUpload = mutationWithOrg({
     contentType: v.optional(v.string()),
     /** Required for R2: the exact byte length the browser will PUT. */
     size: v.optional(v.number()),
+    /** R2 only, optional: `image/jpeg`, with thumbSize and thumbhash. */
+    thumbContentType: v.optional(v.string()),
+    /** The thumbnail's exact byte length, at most 200 KB. */
+    thumbSize: v.optional(v.number()),
+    /** Base64 ThumbHash of the photo; may come without a thumbnail. */
+    thumbhash: v.optional(v.string()),
   },
   returns: v.union(
     v.object({
@@ -86,6 +135,10 @@ export const beginUpload = mutationWithOrg({
       uploadUrl: v.string(),
       /** Send as the PUT's Content-Type; R2 refuses any other. */
       contentType: v.string(),
+      /** A second PUT for the list thumbnail; failing it loses no photo. */
+      thumb: v.optional(
+        v.object({ uploadUrl: v.string(), contentType: v.string() }),
+      ),
     }),
     v.object({ status: v.literal("limited"), retryAt: v.number() }),
   ),
@@ -94,6 +147,7 @@ export const beginUpload = mutationWithOrg({
     const { contentType, size } = args;
     if (r2 && !isPhoto(contentType, size))
       throw new Error("Unsupported ticket photo");
+    const { thumbhash, thumbSize } = r2 ? thumbnailOf(args) : {};
     const now = Date.now();
     const quota = await consumeActionQuota(
       ctx.tenantDb,
@@ -105,21 +159,39 @@ export const beginUpload = mutationWithOrg({
       return { status: "limited", retryAt: now + quota.retryAfterMs } as const;
     const photos = r2 ? photoObjects(ctx) : undefined;
     const r2Key = photos?.newKey();
+    const thumbR2Key =
+      r2Key !== undefined && thumbSize !== undefined
+        ? ticketThumbKey(r2Key)
+        : undefined;
     const assetId = (await ctx.tenantDb.insert("jobTicketAssets", {
       warehouseId: args.warehouseId,
       createdByUserId: ctx.tenant.actor._id,
       state: "PENDING",
       expiresAt: now + ATTACHMENT_GRACE_MS,
       ...(r2Key === undefined ? {} : { r2Key, mimeType: contentType, size }),
+      ...(thumbR2Key === undefined ? {} : { thumbR2Key }),
+      ...(thumbhash === undefined ? {} : { thumbhash }),
     })) as Id<"jobTicketAssets">;
-    if (photos && r2Key !== undefined)
+    if (photos && r2Key !== undefined) {
+      const [uploadUrl, thumbUploadUrl] = await Promise.all([
+        photos.signUpload(r2Key, contentType!, size!),
+        thumbR2Key === undefined
+          ? undefined
+          : photos.signUpload(thumbR2Key, "image/jpeg", thumbSize!),
+      ]);
       return {
         status: "pending",
         method: "PUT",
         assetId,
-        uploadUrl: await photos.signUpload(r2Key, contentType!, size!),
+        uploadUrl,
         contentType: contentType!,
+        ...(thumbUploadUrl === undefined
+          ? {}
+          : {
+              thumb: { uploadUrl: thumbUploadUrl, contentType: "image/jpeg" },
+            }),
       } as const;
+    }
     const uploadUrl = await fileStorage(ctx).generateUploadUrl();
     return { status: "pending", method: "POST", assetId, uploadUrl } as const;
   },
@@ -217,6 +289,8 @@ export const signTicketPhotoUrls = mutationWithOrg({
     v.object({
       assetId: v.id("jobTicketAssets"),
       url: v.string(),
+      /** The list thumbnail, signed like `url`; its object may be missing. */
+      thumbUrl: v.optional(v.string()),
       /** Epoch ms after which `url` stops working. */
       expiresAt: v.number(),
     }),
@@ -240,7 +314,16 @@ export const signTicketPhotoUrls = mutationWithOrg({
               row.createdByUserId !== ctx.tenant.actor._id))
         )
           return null;
-        return { assetId, ...(await photos.signView(row.r2Key)) };
+        const [photo, thumb] = await Promise.all([
+          photos.signView(row.r2Key),
+          row.thumbR2Key ? photos.signView(row.thumbR2Key) : undefined,
+        ]);
+        return {
+          assetId,
+          url: photo.url,
+          ...(thumb ? { thumbUrl: thumb.url } : {}),
+          expiresAt: photo.expiresAt,
+        };
       }),
     );
     return signed.filter((link) => link !== null);
@@ -271,6 +354,7 @@ export const cleanupExpired = internalMutation({
       for (const row of rows) {
         await ctx.db.delete("jobTicketAssets", row._id);
         if (row.r2Key) await deleteTicketPhoto(ctx, row.r2Key);
+        if (row.thumbR2Key) await deleteTicketPhoto(ctx, row.thumbR2Key);
         if (
           row.storageId &&
           !(await isJobTicketFileReferenced(ctx.db, row.storageId)) &&

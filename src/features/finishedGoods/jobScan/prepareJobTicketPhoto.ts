@@ -1,3 +1,4 @@
+import { rgbaToThumbHash } from "thumbhash";
 import { readBarcodeImage } from "../barcodeImage";
 import type { BarcodeCrop } from "../barcodeDecoder";
 
@@ -9,6 +10,13 @@ export const MAX_JOB_TICKET_UPLOAD_BYTES = 16 * 1024 * 1024;
 export const MAX_JOB_TICKET_AI_DATA_URL = 4_000_000;
 
 const JPEG_QUALITY = 0.85;
+/** List thumbnails: JPEG, because Safari cannot encode WebP from a canvas. */
+const THUMB_MAX_SIDE = 400;
+const THUMB_QUALITY = 0.75;
+/** `MAX_THUMB_BYTES` in convex/finishedGoods/attachments.ts. */
+const MAX_THUMB_BYTES = 200 * 1024;
+/** ThumbHash accepts at most 100 × 100 pixels. */
+const THUMBHASH_MAX_SIDE = 100;
 
 function toBlob(canvas: HTMLCanvasElement, type: string, quality: number) {
   return new Promise<Blob | null>((resolve) =>
@@ -24,7 +32,7 @@ function photoFile(blob: Blob, name: string) {
 
 function drawPhoto(
   canvas: HTMLCanvasElement,
-  bitmap: ImageBitmap,
+  bitmap: ImageBitmap | HTMLCanvasElement,
   maxSide: number,
   crop?: BarcodeCrop,
 ) {
@@ -139,12 +147,62 @@ function drawOptionalCrop(
   }
 }
 
-async function encodeJpeg(canvas: HTMLCanvasElement, signal: AbortSignal) {
-  const jpeg = await toBlob(canvas, "image/jpeg", JPEG_QUALITY);
+async function encodeJpeg(
+  canvas: HTMLCanvasElement,
+  signal: AbortSignal,
+  quality = JPEG_QUALITY,
+) {
+  const jpeg = await toBlob(canvas, "image/jpeg", quality);
   signal.throwIfAborted();
   if (!jpeg || jpeg.type !== "image/jpeg") throw new Error("imageUnreadable");
   return jpeg;
 }
+
+function thumbhashOf(canvas: HTMLCanvasElement): string {
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  if (!context) throw new Error("imageUnreadable");
+  const { width, height } = canvas;
+  const { data } = context.getImageData(0, 0, width, height);
+  return btoa(String.fromCharCode(...rgbaToThumbHash(width, height, data)));
+}
+
+/**
+ * The list thumbnail and the ThumbHash placeholder, drawn from the upload
+ * canvas. Either may be missing: the photo uploads without them.
+ */
+async function thumbnailOf(
+  source: HTMLCanvasElement,
+  name: string,
+  signal: AbortSignal,
+): Promise<{ thumbnail?: File; thumbhash?: string }> {
+  const thumb = document.createElement("canvas");
+  const tiny = document.createElement("canvas");
+  const result: { thumbnail?: File; thumbhash?: string } = {};
+  try {
+    drawPhoto(thumb, source, THUMB_MAX_SIDE);
+    try {
+      drawPhoto(tiny, thumb, THUMBHASH_MAX_SIDE);
+      result.thumbhash = thumbhashOf(tiny);
+    } catch {
+      // The pulsing placeholder stays.
+    }
+    const jpeg = await encodeJpeg(thumb, signal, THUMB_QUALITY);
+    if (jpeg.size <= MAX_THUMB_BYTES)
+      result.thumbnail = photoFile(jpeg, `${name.replace(/\.\w+$/, "")}-thumb`);
+  } catch {
+    signal.throwIfAborted();
+  } finally {
+    thumb.width = thumb.height = tiny.width = tiny.height = 0;
+  }
+  return result;
+}
+
+/** The upload JPEG, with its list thumbnail and ThumbHash when they could be made. */
+export type PreparedTicketPhoto = {
+  readonly image: File;
+  readonly thumbnail?: File;
+  readonly thumbhash?: string;
+};
 
 export type JobTicketPhotoEvidence = {
   readonly codes: readonly string[];
@@ -156,8 +214,9 @@ export type JobTicketPhotoEvidence = {
 /**
  * Dispatch the AI JPEG and any barcode-anchored detail before encoding the upload.
  * onAiReady resolves after dispatch, not after the AI response. The returned
- * file is the one kept in Convex Storage if it could be prepared. Canvas
- * lifetime stays inside here.
+ * image is the one stored if it could be prepared, with a ~400 px thumbnail
+ * and a ThumbHash for lists when those could be made too. Canvas lifetime
+ * stays inside here.
  */
 export async function prepareJobTicketPhoto(
   file: File,
@@ -171,7 +230,7 @@ export async function prepareJobTicketPhoto(
     ) => Promise<void>;
     signal: AbortSignal;
   },
-): Promise<File | undefined> {
+): Promise<PreparedTicketPhoto | undefined> {
   signal.throwIfAborted();
   const inspection = Promise.resolve()
     .then(() => readBarcodeImage(file, "TICKET_PHOTO", signal))
@@ -258,13 +317,17 @@ export async function prepareJobTicketPhoto(
       await onAiReady(aiFile);
     }
     signal.throwIfAborted();
-    if (canvas === aiCanvas) return aiFile;
-    try {
-      return photoFile(await encodeJpeg(canvas, signal), file.name);
-    } catch {
-      signal.throwIfAborted();
-      return aiFitsUpload ? aiFile : undefined;
+    let image: File | undefined = aiFile;
+    if (canvas !== aiCanvas) {
+      try {
+        image = photoFile(await encodeJpeg(canvas, signal), file.name);
+      } catch {
+        signal.throwIfAborted();
+        image = aiFitsUpload ? aiFile : undefined;
+      }
     }
+    if (!image) return undefined;
+    return { image, ...(await thumbnailOf(canvas, file.name, signal)) };
   } finally {
     if (canvas !== aiCanvas) aiCanvas.width = aiCanvas.height = 0;
     for (const extra of Object.values(supplements)) {

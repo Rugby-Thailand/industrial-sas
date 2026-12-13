@@ -137,4 +137,100 @@ describe("JobScanPhotoPreview", () => {
     expect(box).toHaveClass("motion-safe:animate-pulse");
     expect(icon()).toBeNull();
   });
+
+  // A real ThumbHash for a small photo.
+  const THUMBHASH = "1QcSHQRnh493V4dIh4eXh1h4kJUI";
+
+  it("shows the small thumbnail, falls back to the full photo once, then reports the failure", async () => {
+    const user = userEvent.setup();
+    const onError = vi.fn();
+    const { container } = renderWithIntl(
+      <JobScanPhotoPreview
+        src="https://r2.example/full"
+        thumbSrc="https://r2.example/thumb"
+        onError={onError}
+        thumbnailClassName="h-20 w-14"
+        width={56}
+        height={80}
+      />,
+      { locale: "en", workspace: false },
+    );
+    const image = thumbnail();
+    expect(image).toHaveAttribute("src", "https://r2.example/thumb");
+    fireEvent.error(image);
+    expect(image).toHaveAttribute("src", "https://r2.example/full");
+    expect(onError).not.toHaveBeenCalled();
+    expect(container.querySelector('[data-slot="photo-failed"]')).toBeNull();
+    fireEvent.error(image);
+    expect(onError).toHaveBeenCalledOnce();
+    expect(
+      container.querySelector('[data-slot="photo-failed"]'),
+    ).not.toBeNull();
+    await user.click(screen.getByRole("button", { name: "Open photo" }));
+    expect(screen.getByRole("img", { name: "Open photo" })).toHaveAttribute(
+      "src",
+      "https://r2.example/full",
+    );
+  });
+
+  it("opens the full photo in the dialog while the list shows the thumbnail", async () => {
+    const user = userEvent.setup();
+    renderWithIntl(
+      <JobScanPhotoPreview
+        src="https://r2.example/full"
+        thumbSrc="https://r2.example/thumb"
+        thumbnailClassName="h-20 w-14"
+        width={56}
+        height={80}
+      />,
+      { locale: "en", workspace: false },
+    );
+    const listImage = thumbnail();
+    fireEvent.load(listImage);
+    await user.click(screen.getByRole("button", { name: "Open photo" }));
+    expect(screen.getByRole("img", { name: "Open photo" })).toHaveAttribute(
+      "src",
+      "https://r2.example/full",
+    );
+    expect(listImage).toHaveAttribute("src", "https://r2.example/thumb");
+  });
+
+  it("draws the ThumbHash as a still placeholder instead of the pulse", () => {
+    renderWithIntl(
+      <JobScanPhotoPreview
+        src="https://r2.example/full"
+        thumbSrc="https://r2.example/thumb"
+        thumbhash={THUMBHASH}
+        thumbnailClassName="h-20 w-14"
+        width={56}
+        height={80}
+      />,
+      { locale: "en", workspace: false },
+    );
+    const box = thumbnail().parentElement!;
+    expect(box).not.toHaveClass("motion-safe:animate-pulse");
+    expect(box.style.backgroundImage).toMatch(
+      /^url\("?data:image\/png;base64,/,
+    );
+    fireEvent.error(thumbnail());
+    fireEvent.error(thumbnail());
+    // A broken photo shows only its icon.
+    expect(box.style.backgroundImage).toBe("");
+  });
+
+  it("keeps the pulse for an unreadable ThumbHash", () => {
+    renderWithIntl(
+      <JobScanPhotoPreview
+        src="https://r2.example/full"
+        thumbhash="!!"
+        thumbnailClassName="h-20 w-14"
+        width={56}
+        height={80}
+      />,
+      { locale: "en", workspace: false },
+    );
+    const box = thumbnail().parentElement!;
+    expect(box).toHaveClass("motion-safe:animate-pulse");
+    expect(box.style.backgroundImage).toBe("");
+  });
 });

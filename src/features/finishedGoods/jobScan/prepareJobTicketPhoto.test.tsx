@@ -134,11 +134,12 @@ it("dispatches a 1280 px JPEG and a barcode-anchored close-up before encoding th
   expect(createImageBitmap).toHaveBeenCalledOnce();
   finishUpload(jpeg);
   const stored = await preparing;
-  expect(stored).toMatchObject({
+  expect(stored?.image).toMatchObject({
     name: "ticket.jpg",
     type: "image/jpeg",
     size: 100,
   });
+  expect(encodingSizes().at(-1)).toEqual(["image/jpeg", 400, 300, 0.75]);
   expect(encodings.every(({ canvas }) => !canvas.width && !canvas.height)).toBe(
     true,
   );
@@ -148,9 +149,13 @@ it("does not enlarge small photos and preserves portrait geometry", async () => 
   bitmap.width = 300;
   bitmap.height = 400;
   const stored = await prepare();
-  expect(drawImage).toHaveBeenCalledExactlyOnceWith(bitmap, 0, 0, 300, 400);
-  expect(encodingSizes()).toEqual([["image/jpeg", 300, 400, 0.85]]);
-  expect(stored).toBe(onAiReady.mock.calls[0]![0]);
+  expect(drawImage).toHaveBeenNthCalledWith(1, bitmap, 0, 0, 300, 400);
+  expect(drawImage).not.toHaveBeenCalledWith(bitmap, 0, 0, 400, 533);
+  expect(encodingSizes()).toEqual([
+    ["image/jpeg", 300, 400, 0.85],
+    ["image/jpeg", 300, 400, 0.75],
+  ]);
+  expect(stored?.image).toBe(onAiReady.mock.calls[0]![0]);
 });
 
 it.each([true, false])(
@@ -173,7 +178,7 @@ it.each([true, false])(
     });
     const stored = await prepare();
     expect(onAiReady).toHaveBeenCalledOnce();
-    expect(stored).toBe(
+    expect(stored?.image).toBe(
       withDetailCrop ? onAiReady.mock.calls[0]![0] : undefined,
     );
   },
@@ -300,6 +305,7 @@ it("keeps a larger whole-ticket AI image when barcode inspection is unavailable"
     ["image/jpeg", 2300, 1725, 0.85],
     ["image/jpeg", 1800, 1087, 0.85],
     ["image/jpeg", 1600, 1200, 0.85],
+    ["image/jpeg", 400, 300, 0.75],
   ]);
   expect(onAiReady.mock.calls[0]?.[1]).toMatchObject({
     codes: [],
@@ -323,8 +329,9 @@ it("keeps the AI detail, manufacturing-date, and delivery JPEG crops", async () 
     ["image/jpeg", 1800, 1248, 0.85],
     ["image/jpeg", 1550, 1163, 0.85],
     ["image/jpeg", 1600, 1200, 0.85],
+    ["image/jpeg", 400, 300, 0.75],
   ]);
-  expect(drawImage.mock.calls.slice(2)).toEqual([
+  expect(drawImage.mock.calls.slice(2, 5)).toEqual([
     [bitmap, 0, 605, 4032, 1512, 0, 0, 1600, 600],
     [bitmap, 101, 333, 2399, 1663, 0, 0, 1800, 1248],
     [bitmap, 2016, 1512, 2016, 1512, 0, 0, 1550, 1163],
@@ -335,4 +342,57 @@ it("keeps the AI detail, manufacturing-date, and delivery JPEG crops", async () 
     datesImage: { type: "image/jpeg" },
     deliveryImage: { type: "image/jpeg" },
   });
+});
+
+it("adds a 400 px JPEG thumbnail and a ThumbHash of at most 100 px from the upload canvas", async () => {
+  const getImageData = vi.fn(
+    (_x: number, _y: number, w: number, h: number) => ({
+      data: new Uint8ClampedArray(w * h * 4).fill(180),
+    }),
+  );
+  vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue({
+    drawImage,
+    getImageData,
+  } as unknown as CanvasRenderingContext2D);
+  const stored = await prepare();
+  expect(stored?.image).toMatchObject({ name: "ticket.jpg", size: 100 });
+  expect(stored?.thumbnail).toMatchObject({
+    name: "ticket-thumb.jpg",
+    type: "image/jpeg",
+  });
+  expect(encodingSizes()).toEqual([
+    ["image/jpeg", 2300, 1725, 0.85],
+    ["image/jpeg", 1600, 1200, 0.85],
+    ["image/jpeg", 400, 300, 0.75],
+  ]);
+  const upload = encodings[1]!.canvas;
+  const thumb = encodings[2]!.canvas;
+  expect(drawImage).toHaveBeenCalledWith(upload, 0, 0, 400, 300);
+  expect(drawImage).toHaveBeenCalledWith(thumb, 0, 0, 100, 75);
+  expect(getImageData).toHaveBeenCalledExactlyOnceWith(0, 0, 100, 75);
+  expect(stored?.thumbhash).toMatch(/^[A-Za-z0-9+/]{8,}={0,2}$/);
+  expect(atob(stored!.thumbhash!).length).toBeLessThanOrEqual(25);
+  expect(encodings.every(({ canvas }) => !canvas.width && !canvas.height)).toBe(
+    true,
+  );
+});
+
+it.each([
+  ["fails to encode", null],
+  [
+    "is over 200 KB",
+    new Blob([new Uint8Array(200 * 1024 + 1)], { type: "image/jpeg" }),
+  ],
+])("uploads without a thumbnail when it %s", async (_case, blob) => {
+  vi.mocked(HTMLCanvasElement.prototype.toBlob).mockImplementation(function (
+    this: HTMLCanvasElement,
+    callback,
+  ) {
+    callback(this.width === 400 ? blob : jpeg);
+  });
+  const stored = await prepare();
+  expect(stored?.image).toMatchObject({ name: "ticket.jpg", size: 100 });
+  expect(stored).not.toHaveProperty("thumbnail");
+  // No getImageData in this canvas fake, so no ThumbHash either.
+  expect(stored).not.toHaveProperty("thumbhash");
 });

@@ -19,22 +19,44 @@ assets after a seven-day grace period.
   so codegen and deployments without them still start. `pnpm dev` copies them
   from the main checkout's `.env.local` into each worktree's local Convex.
 - **Keys:** `org/<orgId>/job-tickets/<uuid>`, stored as `jobTicketAssets.r2Key`.
+  A list thumbnail, when there is one, is `<r2Key>-thumb` in `thumbR2Key`.
   The tenant port (`ctx.photos`) refuses any key outside the caller's
   organization prefix.
 - **Uploads** use `aws4fetch` to sign a PUT for 120 seconds. `beginUpload`
   stores the validated MIME type and byte count on the intent. R2 returns 403
   if the PUT changes either signed header (`Content-Type` or `Content-Length`).
-  The browser sets the length automatically. Do not send `Cache-Control` on
-  browser uploads because bucket CORS allows only `Content-Type`.
+  The browser sets the length automatically. Browser uploads send no
+  `Cache-Control`: view links add it with `response-cache-control`. (Bucket
+  CORS allows `Content-Type` and `Cache-Control`.)
+- **Thumbnails:** in the same pass that makes the upload JPEG (at most
+  1600 px), the phone draws a JPEG of at most 400 px at quality 0.75 (Safari
+  cannot encode WebP from a canvas) and a [ThumbHash](https://evanw.github.io/thumbhash/)
+  from a canvas of at most 100 px, sent as base64. `beginUpload` takes the
+  optional `thumbContentType`, `thumbSize` and `thumbhash`: the thumbnail must
+  be `image/jpeg` of at most 200 KB and come with its thumbhash, and a
+  thumbhash (at most 64 base64 characters) may come alone. With a thumbnail it
+  returns `thumb`, a second presigned PUT for `<r2Key>-thumb` signed the same
+  way. The browser PUTs both in parallel before `finishUpload`. A failed
+  thumbnail PUT does not fail the photo, and no thumbnail fails the upload.
+  Clients that send none of these fields upload as before. The Convex Storage
+  path ignores them.
 - **Completion** immediately promotes the uploader's PENDING row to READY and
   returns `{ assetId }`. The client calls once after a successful PUT. A retry
   after a lost response returns the same ID. There is no HEAD or metadata sync,
   so a client that skips the PUT can leave a READY asset with no object.
 - **Reads** require `finishedGoods.scanRecords.read` in the warehouse.
-  `listJobScans` returns only `photoAssetId` for R2 photos. The mutation
+  `listJobScans` returns `photoAssetId` for R2 photos, plus `photoThumbhash`
+  when the upload sent one. The mutation
   `finishedGoods/attachments:signTicketPhotoUrls` reads and signs up to 50
-  photos in parallel, keeping the first occurrence of each requested ID.
-  Readers can view ATTACHED photos and their own READY photos.
+  photos in parallel, keeping the first occurrence of each requested ID, and
+  adds `thumbUrl` for a row with `thumbR2Key`. Readers can view ATTACHED
+  photos and their own READY photos.
+- **Display:** list rows and ticket cards load `thumbUrl` when it exists. If
+  it fails (for example, the thumbnail PUT failed), they fall back once to the
+  full `url`, then re-sign as before. The photo dialog always loads `url`.
+  The thumbhash is drawn as the placeholder instead of the pulsing box.
+  Older photos, including legacy copies from UploadThing, have neither and
+  show the full photo.
 - **Caching** uses the same signed GET URL for a given key throughout each
   UTC hour. The signature expires 7,200 seconds after the hour began, so
   the client can reuse a link for one hour from request time. The signed
@@ -43,6 +65,9 @@ assets after a seven-day grace period.
   previously downloaded bytes after expiry.
 - **Deletion** passes only `{ key }` to the `@convex-dev/r2` component. Its
   retrier deletes the object without storing credentials in queued arguments.
+  Only hourly cleanup deletes R2 objects: deleting a scan returns its photo to
+  READY with the seven-day grace. Cleanup deletes the thumbnail object with
+  the photo.
 
 ### Bucket setup and rollout
 

@@ -28,21 +28,31 @@ export function savedScanImageUrl(asset: TicketPhoto): string | undefined {
 /**
  * The photo fields of a `listJobScans` row. Convex Storage photos carry their
  * stored `imageUrl`; legacy UploadThing URLs are hidden. R2 photos carry
- * `photoAssetId` instead, which the client signs with `signTicketPhotoUrls`;
- * a row never holds a signed link, so the list stays a cacheable query.
+ * `photoAssetId` instead, which the client signs with `signTicketPhotoUrls`,
+ * and `photoThumbhash` when the upload sent one, for a placeholder while the
+ * thumbnail loads. A row never holds a signed link, so the list stays a
+ * cacheable query.
  */
 export function jobScanPhotoFields(
   scan: {
     readonly imageAssetId?: Id<"jobTicketAssets">;
     readonly imageUrl?: string;
   },
-  asset: Pick<Doc<"jobTicketAssets">, "storageId" | "r2Key"> | null,
+  asset: Pick<
+    Doc<"jobTicketAssets">,
+    "storageId" | "r2Key" | "thumbhash"
+  > | null,
 ): {
   readonly imageUrl: string | undefined;
   readonly photoAssetId?: Id<"jobTicketAssets">;
+  readonly photoThumbhash?: string;
 } {
   if (scan.imageAssetId && asset?.r2Key)
-    return { imageUrl: undefined, photoAssetId: scan.imageAssetId };
+    return {
+      imageUrl: undefined,
+      photoAssetId: scan.imageAssetId,
+      ...(asset.thumbhash ? { photoThumbhash: asset.thumbhash } : {}),
+    };
   return {
     imageUrl:
       !scan.imageAssetId || asset?.storageId ? scan.imageUrl : undefined,
