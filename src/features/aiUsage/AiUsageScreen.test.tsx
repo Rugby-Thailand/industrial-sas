@@ -158,6 +158,7 @@ const report = {
       completeOperationCount: 1,
       completeCostUsdNano: 120_000,
     }),
+    STAFF_CHAT: metrics(),
     AI_SEARCH: metrics(),
   },
   models: [],
@@ -328,6 +329,7 @@ describe("AiUsageScreen statement and feature strip", () => {
           completeOperationCount: 1,
           completeCostUsdNano: 500_000_000,
         }),
+        STAFF_CHAT: metrics(),
         AI_SEARCH: metrics(),
       },
     });
@@ -436,6 +438,7 @@ describe("AiUsageScreen statement and feature strip", () => {
           pendingCount: 1,
         }),
         LOCATION_LABEL_SCAN: metrics(),
+        STAFF_CHAT: metrics(),
         AI_SEARCH: metrics({
           operationCount: 1,
           attemptCount: 1,
@@ -461,6 +464,27 @@ describe("AiUsageScreen statement and feature strip", () => {
     expect(total.getByText("2 calls without cost data")).toBeInTheDocument();
     expect(total.getByText("1 operation pending")).toBeInTheDocument();
     expect(await total.findAllByText("≈ ฿0.0000")).toHaveLength(2);
+  });
+
+  it("shows Staff LINE chat cost per person and agent", async () => {
+    withReport({
+      users: [{ id: "user-a", name: "Somchai" }],
+      breakdown: ["hr", "warehouse"].map((agent) => ({
+        feature: "STAFF_CHAT",
+        actorUserId: "user-a",
+        agent,
+        requestedModel: "openai/gpt-6-mini",
+        environment: "local",
+        metrics: metrics({ operationCount: 1, attemptCount: 2 }),
+      })),
+    });
+    renderWithIntl(<AiUsageScreen />, { locale: "en" });
+    await screen.findByTestId("usage-estimate");
+    const rows = breakdown().getAllByRole("rowheader");
+    expect(rows.map((row) => row.textContent)).toEqual([
+      "SomchaiStaff LINE chat · HR",
+      "SomchaiStaff LINE chat · Warehouse",
+    ]);
   });
 
   it("pages a long breakdown without dropping or recomputing groups", async () => {

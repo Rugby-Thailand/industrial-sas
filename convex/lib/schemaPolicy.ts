@@ -48,6 +48,8 @@ export const TENANT_TABLES = [
   "roleChatLevels",
   "chatMessages",
   "chatConfirmTokens",
+  "chatAgents",
+  "chatAgentSpend",
   "rolePermissions",
   "entitlements",
   "featureSwitches",

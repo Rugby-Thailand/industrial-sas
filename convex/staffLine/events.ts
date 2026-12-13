@@ -33,6 +33,10 @@ import {
 import { staffLineEvent, type StaffLineEvent } from "./eventShape";
 import { awaitReason, pendingReason } from "../chat";
 import { recordChatMessage } from "../lib/chatMessages";
+import {
+  STAFF_CHAT_MESSAGE_LIMIT,
+  consumeActionQuota,
+} from "../lib/actionQuota";
 import { CHAT_ACTIONS, parseAct, reasonOf } from "../model/chat/actions";
 
 export const findConnection = internalQuery({
@@ -97,12 +101,14 @@ async function enqueue(
     replyHandle: string;
     bindingId?: Id<"staffLineBindings">;
     bindingGeneration?: number;
+    slowDownUntil?: number;
   },
 ) {
   const { event, ...rest } = fields;
+  const limited = rest.slowDownUntil !== undefined;
   const workId = await tdb.insert("staffLineWork", {
     ...rest,
-    ...(rest.kind === "ask"
+    ...(rest.kind === "ask" && !limited
       ? {
           question: event.question,
           quoteHandle: event.quoteToken,
@@ -126,6 +132,7 @@ async function enqueue(
   if (
     rest.bindingId &&
     event.question &&
+    !limited &&
     (rest.kind === "ask" || rest.kind === "act")
   )
     await recordChatMessage(tdb, {
@@ -284,9 +291,25 @@ async function onRequest(scope: Scope, event: StaffLineEvent) {
   const lineUserId = event.lineUserId!;
   const binding = await senderBinding(tdb, lineUserId);
   if (binding) {
-    const kind = binding.reachable
-      ? await requestKind(scope, binding, event)
-      : null;
+    if (!binding.reachable) return;
+    // Every message and tap counts toward the member's limit (5.10).
+    const quota = await consumeActionQuota(
+      tdb,
+      binding.userId,
+      STAFF_CHAT_MESSAGE_LIMIT,
+      scope.now,
+    );
+    if (!quota.allowed)
+      return await enqueue(scope, {
+        kind: "ask",
+        event,
+        lineUserId,
+        replyHandle: event.replyHandle!,
+        bindingId: binding._id,
+        bindingGeneration: binding.generation,
+        slowDownUntil: scope.now + quota.retryAfterMs,
+      });
+    const kind = await requestKind(scope, binding, event);
     if (kind)
       await enqueue(scope, {
         kind,

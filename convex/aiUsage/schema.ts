@@ -16,6 +16,8 @@ const dimensions = {
   warehouseId: v.optional(v.id("warehouses")),
   requestedModel: v.string(),
   utcDay: v.number(),
+  /** Staff LINE agent key for STAFF_CHAT (5.14). */
+  agent: v.optional(v.string()),
 };
 export const aiUsageTables = {
   aiUsageEvents: defineTable(

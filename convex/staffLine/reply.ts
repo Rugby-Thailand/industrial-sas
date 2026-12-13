@@ -79,6 +79,42 @@ export function replyBody(
   return JSON.stringify({ messages });
 }
 
+/** LINE sends at most five messages in one reply. */
+const REPLY_MESSAGES_MAX = 5;
+
+/**
+ * An agent's answer (5.3, 5.8): its text first, then the answer cards of
+ * its last read (one carousel) and any confirm cards it prepared.
+ */
+export function agentReplyBody(
+  text: string | undefined,
+  inputs: readonly MessageInput[],
+  language: MessageLanguage,
+  agent: Sender,
+): string {
+  const sender = senderOf(agent, language);
+  const answers = inputs.filter((input) => input.type === "answer");
+  const others = inputs.filter((input) => input.type !== "answer");
+  const part = (group: readonly MessageInput[]) =>
+    group.length
+      ? (
+          JSON.parse(replyBody(group, language, agent)) as {
+            messages: unknown[];
+          }
+        ).messages
+      : [];
+  const messages = [
+    ...(text?.trim()
+      ? [{ type: "text", text: text.trim().slice(0, 5000), sender }]
+      : []),
+    ...part(answers),
+    ...part(others),
+  ].slice(0, REPLY_MESSAGES_MAX);
+  return messages.length
+    ? JSON.stringify({ messages })
+    : replyBody([{ type: "tryAgain" }], language, agent);
+}
+
 /**
  * The words a reply body shows the person, for chat context (5.9): every
  * text component and text message, one per line. Postback data, links and

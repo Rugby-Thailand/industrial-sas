@@ -1,0 +1,459 @@
+import { describe, expect, it, vi } from "vitest";
+
+import { api, internal } from "../../convex/_generated/api";
+import { STAFF_CHAT_MESSAGE_LIMIT } from "../../convex/lib/actionQuota";
+import { TAB_BUTTONS } from "../../convex/model/chat/menuLayout";
+import { CHAT_TOPICS } from "../../convex/model/chat/topics";
+import {
+  ADMIN,
+  LINE_A,
+  LINE_B,
+  NOW,
+  api as staffApi,
+  fixture,
+  type Fixture,
+} from "./staff-line-fixture";
+
+/**
+ * Agents and budgets (5.3–5.14). Every provider is mocked through fetch:
+ * no real AI or LINE call is made.
+ */
+
+type Body = Record<string, unknown>;
+type Handler = (request: Body) => unknown | Promise<unknown>;
+
+const usage = (cost: number) => ({
+  prompt_tokens: 10,
+  completion_tokens: 5,
+  cost,
+});
+const classify =
+  (topic: string): Handler =>
+  () => ({
+    choices: [
+      {
+        message: {
+          content: JSON.stringify({
+            tool: "open",
+            topic,
+            argument: "",
+            choices: [],
+            date: false,
+            action: "none",
+          }),
+        },
+      },
+    ],
+    usage: usage(0.0001),
+  });
+const calls =
+  (...list: { name: string; args: Record<string, string> }[]): Handler =>
+  () => ({
+    id: "gen-tools",
+    model: "openai/gpt-6-mini",
+    choices: [
+      {
+        message: {
+          content: null,
+          tool_calls: list.map((call, index) => ({
+            id: `call-${index}`,
+            type: "function",
+            function: { name: call.name, arguments: JSON.stringify(call.args) },
+          })),
+        },
+      },
+    ],
+    usage: usage(0.002),
+  });
+const final =
+  (text: string): Handler =>
+  () => ({
+    id: "gen-answer",
+    model: "openai/gpt-6-mini",
+    choices: [{ message: { content: text } }],
+    usage: usage(0.001),
+  });
+
+/** Queue provider answers; returns the request bodies sent, in order. */
+function stubAi(handlers: Handler[]) {
+  vi.stubEnv("OPENROUTER_API_KEY", "mock");
+  vi.stubEnv("OPENROUTER_SEARCH_MODEL", "mock-intent");
+  const line = fetch;
+  const requests: { url: string; body: Body }[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: string | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (
+        !url.startsWith("https://openrouter.ai/") &&
+        !url.startsWith("https://api.openai.com/")
+      )
+        return line(input, init);
+      const body = JSON.parse(String(init?.body)) as Body;
+      requests.push({ url, body });
+      const next = handlers.shift();
+      if (!next) throw new Error("unexpected AI call");
+      return Response.json(await next(body));
+    }),
+  );
+  return requests;
+}
+
+async function linkedA() {
+  const f = await fixture();
+  await f.linkA();
+  await f.t.run((ctx) =>
+    ctx.db.patch("users", f.world.userA, { preferredLocale: "en" }),
+  );
+  return f;
+}
+async function ask(f: Fixture, text: string, lineUserId = LINE_A) {
+  const before = f.line.replies.length;
+  await f.post([f.text(lineUserId, text)]);
+  expect(f.line.replies).toHaveLength(before + 1);
+  return f.line.replies.at(-1)!;
+}
+const toolsOf = (body: Body) =>
+  (body.tools as { function: { name: string; parameters: Body } }[]).map(
+    (tool) => tool.function,
+  );
+const toolMessages = (body: Body) =>
+  (body.messages as { role: string; content: string }[])
+    .filter((message) => message.role === "tool")
+    .map((message) => message.content);
+const rows = <T extends "chatAgentSpend" | "aiUsageEvents" | "chatAgents">(
+  f: Fixture,
+  table: T,
+) => f.t.run((ctx) => ctx.db.query(table).collect());
+const setAgent = (
+  f: Fixture,
+  key: "warehouse" | "hr" | "purchasing" | "ownerBrief",
+  fields: Partial<{
+    enabled: boolean;
+    provider: "openrouter" | "openai";
+    budgetThb: number;
+  }>,
+) =>
+  f.t.withIdentity(ADMIN).mutation(api.staffLine.agents.updateAgent, {
+    key,
+    enabled: true,
+    provider: "openrouter",
+    model: "openai/gpt-6-mini",
+    budgetThb: 800,
+    ...fields,
+  });
+
+describe("Staff LINE agents", () => {
+  it("seeds four agents when Staff LINE is enabled", async () => {
+    const f = await fixture();
+    const agents = await rows(f, "chatAgents");
+    expect(agents.map((agent) => [agent.key, agent.budgetThb]).sort()).toEqual([
+      ["hr", 800],
+      ["ownerBrief", 1500],
+      ["purchasing", 800],
+      ["warehouse", 800],
+    ]);
+    expect(agents.every((agent) => agent.enabled)).toBe(true);
+    await f.t.mutation(staffApi.enableForOrganization, {
+      orgId: f.world.orgA,
+    });
+    expect(await rows(f, "chatAgents")).toHaveLength(4);
+  });
+
+  it("answers an open question through the topic's agent, with only its tools", async () => {
+    const f = await linkedA();
+    const requests = stubAi([
+      classify("stock"),
+      calls({ name: "read", args: { tool: "stock.find", argument: "FG-1" } }),
+      final("There is no FG-1 in stock."),
+    ]);
+    const reply = await ask(f, "Compare FG-1 with last week?");
+    const body = JSON.stringify(reply);
+    expect(body).toContain("There is no FG-1 in stock.");
+    expect(body).toContain("Warehouse · Yongkit");
+    expect(body).toContain("No matching items");
+    expect(requests).toHaveLength(3);
+    const agentRequest = requests[1]!.body;
+    const [read, ...others] = toolsOf(agentRequest);
+    expect(others).toEqual([]);
+    const allowed = (
+      read!.parameters.properties as { tool: { enum: string[] } }
+    ).tool.enum;
+    expect(allowed.length).toBeGreaterThan(0);
+    expect(
+      allowed.every((tool) =>
+        /^(today\.|stock\.|waiting\.arriving)/.test(tool),
+      ),
+    ).toBe(true);
+    expect(JSON.stringify(agentRequest)).not.toContain(LINE_A);
+    // Provider-reported cost per agent: $0.002 + $0.001.
+    const [spend] = await rows(f, "chatAgentSpend");
+    expect(spend).toMatchObject({
+      agent: "warehouse",
+      month: "2026-11",
+      costUsdNano: 3_000_000,
+    });
+    const events = await rows(f, "aiUsageEvents");
+    expect(
+      events
+        .filter((event) => event.feature === "STAFF_CHAT")
+        .map((event) => [event.agent, event.actorUserId, event.status]),
+    ).toEqual([
+      ["warehouse", f.world.userA, "SUCCEEDED"],
+      ["warehouse", f.world.userA, "SUCCEEDED"],
+    ]);
+    const summaries = await f.t.run((ctx) =>
+      ctx.db.query("aiUsageDailySummaries").collect(),
+    );
+    expect(
+      summaries.find((summary) => summary.feature === "STAFF_CHAT"),
+    ).toMatchObject({ agent: "warehouse", actorUserId: f.world.userA });
+    const texts = await f.t.run((ctx) =>
+      ctx.db.query("chatMessages").collect(),
+    );
+    expect(texts.at(-1)).toMatchObject({ direction: "out" });
+    expect(texts.at(-1)!.text).toContain("There is no FG-1 in stock.");
+  });
+
+  it("gives the agent the last 30 minutes of the person's messages", async () => {
+    const f = await linkedA();
+    const space = Object.values(TAB_BUTTONS)
+      .flat()
+      .find((button) => button.id === "stock.space")!.question.en;
+    stubAi([]);
+    await ask(f, "Old question?");
+    vi.advanceTimersByTime(31 * 60_000);
+    await ask(f, space);
+    const requests = stubAi([classify("stock"), final("Done.")]);
+    await ask(f, "And how does that compare?");
+    const sent = JSON.stringify(requests[1]!.body.messages);
+    expect(sent).toContain(space);
+    expect(sent).not.toContain("Old question?");
+    expect(sent.match(/And how does that compare\?/g)).toHaveLength(1);
+  });
+
+  it("refuses a tool call above the agent's level or outside its topics", async () => {
+    const f = await linkedA();
+    const requests = stubAi([
+      classify("today"),
+      calls(
+        {
+          name: "prepare_confirm",
+          args: { action: "pr.approve", target: "x1" },
+        },
+        { name: "read", args: { tool: "myHr.clock", argument: "" } },
+      ),
+      final("I can only read warehouse topics."),
+    ]);
+    const reply = JSON.stringify(
+      await ask(f, "Approve the request and clock me in"),
+    );
+    expect(reply).toContain("I can only read warehouse topics.");
+    expect(toolMessages(requests[2]!.body)).toEqual([
+      "Refused: This assistant can't prepare that change.",
+      "Refused: This assistant can't read that topic.",
+    ]);
+    expect(
+      await f.t.run((ctx) => ctx.db.query("chatConfirmTokens").collect()),
+    ).toEqual([]);
+  });
+
+  it("checks rights again on every tool call", async () => {
+    const f = await fixture();
+    await f.bindDirectly(LINE_B, f.membershipB);
+    const orgId = f.world.orgA,
+      roleId = f.auth.rolesA.get("CHAT")!;
+    await f.t.run((ctx) =>
+      ctx.db.insert("rolePermissions", {
+        orgId,
+        roleId,
+        permissionCode: CHAT_TOPICS.stock.ask,
+      }),
+    );
+    const requests = stubAi([
+      classify("today"),
+      async (body) => {
+        // The role loses Today in chat while the run is under way.
+        await f.t.run((ctx) =>
+          ctx.db.insert("roleChatLevels", {
+            orgId,
+            roleId,
+            topic: "today",
+            level: "off",
+          }),
+        );
+        return calls({
+          name: "read",
+          args: { tool: "today.attention", argument: "" },
+        })(body);
+      },
+      final("You no longer have Today."),
+    ]);
+    await ask(f, "What needs attention and why?", LINE_B);
+    expect(toolMessages(requests[2]!.body)[0]).toMatch(/^Refused: No access/);
+  });
+
+  it("refuses the Owner brief to someone without Access administration", async () => {
+    const f = await fixture();
+    await f.bindDirectly(LINE_B, f.membershipB);
+    const requests = stubAi([classify("brief")]);
+    const reply = JSON.stringify(await ask(f, "Brief me on today", LINE_B));
+    expect(requests).toHaveLength(1);
+    expect(reply).toMatch(/No access|ไม่มีสิทธิ์/);
+  });
+
+  it("gives the Owner brief to an administrator and names skipped topics", async () => {
+    const f = await linkedA();
+    const requests = stubAi([classify("brief"), final("All quiet today.")]);
+    const reply = JSON.stringify(await ask(f, "What needs my attention?"));
+    expect(reply).toContain("Owner · Yongkit");
+    expect(reply).toContain("All quiet today.");
+    // Procurement is not enabled for this organization.
+    expect(reply).toContain("Skipped, no access: Purchase approvals");
+    expect(JSON.stringify(requests[1]!.body)).toContain(
+      "You may not read: Purchase approvals",
+    );
+  });
+
+  it("hands a topic to another enabled agent, else Chat turned off", async () => {
+    const f = await linkedA();
+    await setAgent(f, "warehouse", { enabled: false });
+    let requests = stubAi([classify("today"), final("Owner brief here.")]);
+    const fallback = JSON.stringify(await ask(f, "Summarise today for me"));
+    expect(fallback).toContain("Owner · Yongkit");
+    expect(requests).toHaveLength(2);
+    requests = stubAi([classify("stock")]);
+    const off = JSON.stringify(await ask(f, "Why is stock low?"));
+    expect(requests).toHaveLength(1);
+    expect(off).toContain("Chat is off for");
+  });
+
+  it("answers Monthly limit reached once an agent used its budget", async () => {
+    const f = await linkedA();
+    await f.t.run((ctx) =>
+      ctx.db.insert("chatAgentSpend", {
+        orgId: f.world.orgA,
+        agent: "warehouse",
+        month: "2026-11",
+        costUsdNano: 1,
+        spentSatang: 80_000,
+      }),
+    );
+    const requests = stubAi([classify("stock")]);
+    const reply = JSON.stringify(await ask(f, "Why is stock low?"));
+    expect(requests).toHaveLength(1);
+    expect(reply).toContain("Monthly chat limit reached");
+    expect(reply).toContain("2026-12-01");
+  });
+
+  it("marks 80% and 100% of the budget for the admin notice", async () => {
+    const f = await linkedA();
+    vi.stubEnv("STAFF_CHAT_USD_THB_RATE", "100");
+    await setAgent(f, "hr", { budgetThb: 1 });
+    const spend = (costUsdNano: number) =>
+      f.t.mutation(internal.staffLine.agentWork.spend, {
+        orgId: f.world.orgA,
+        agent: "hr",
+        costUsdNano,
+      });
+    const state = async () => {
+      const outcome = await f.t
+        .withIdentity(ADMIN)
+        .query(api.staffLine.agents.agents, {});
+      if (!outcome.ok) throw new Error("DENIED");
+      return outcome.value.agents.find((agent) => agent.key === "hr")!.state;
+    };
+    // 100 THB per USD: 100,000 nano-USD is one satang.
+    await spend(7_900_000);
+    expect(await state()).toBe("ok");
+    expect((await rows(f, "chatAgentSpend"))[0]!.warnedAt).toBeUndefined();
+    await spend(100_000);
+    expect(await state()).toBe("warning");
+    expect((await rows(f, "chatAgentSpend"))[0]).toMatchObject({
+      spentSatang: 80,
+      warnedAt: Date.now(),
+    });
+    await spend(2_000_000);
+    expect(await state()).toBe("reached");
+    expect((await rows(f, "chatAgentSpend"))[0]).toMatchObject({
+      spentSatang: 100,
+      reachedAt: Date.now(),
+    });
+  });
+
+  it("stops a run at 45 seconds with Try again and never pushes", async () => {
+    const f = await linkedA();
+    const requests = stubAi([
+      classify("stock"),
+      (body) => {
+        vi.setSystemTime(Date.now() + 46_000);
+        return calls({
+          name: "read",
+          args: { tool: "stock.find", argument: "FG-1" },
+        })(body);
+      },
+    ]);
+    const reply = JSON.stringify(await ask(f, "Explain the stock trend"));
+    expect(requests).toHaveLength(2);
+    expect(reply).toContain("Couldn't answer just now");
+    expect(
+      vi
+        .mocked(fetch)
+        .mock.calls.some(([url]) => String(url).includes("/message/push")),
+    ).toBe(false);
+  });
+
+  it("answers Couldn't answer when the agent's provider has no key", async () => {
+    const f = await linkedA();
+    await setAgent(f, "warehouse", { provider: "openai" });
+    const requests = stubAi([classify("stock")]);
+    const reply = JSON.stringify(await ask(f, "Explain the stock trend"));
+    expect(requests).toHaveLength(1);
+    expect(reply).toContain("Couldn't answer just now");
+  });
+
+  it("answers Slow down after 30 messages in 10 minutes", async () => {
+    const f = await linkedA();
+    const windowStart = NOW - (NOW % STAFF_CHAT_MESSAGE_LIMIT.windowMs);
+    await f.t.run((ctx) =>
+      ctx.db.insert("actionQuotas", {
+        orgId: f.world.orgA,
+        actorUserId: f.world.userA,
+        key: STAFF_CHAT_MESSAGE_LIMIT.key,
+        windowStart,
+        count: STAFF_CHAT_MESSAGE_LIMIT.limit,
+      }),
+    );
+    const before = await f.t.run((ctx) =>
+      ctx.db.query("chatMessages").collect(),
+    );
+    const requests = stubAi([]);
+    const reply = JSON.stringify(await ask(f, "Why is stock low?"));
+    expect(reply).toContain("Too many messages");
+    expect(requests).toHaveLength(0);
+    expect(
+      await f.t.run((ctx) => ctx.db.query("chatMessages").collect()),
+    ).toHaveLength(before.length + 1);
+    const [quota] = await f.t.run((ctx) =>
+      ctx.db.query("actionQuotas").collect(),
+    );
+    expect(quota!.count).toBe(STAFF_CHAT_MESSAGE_LIMIT.limit);
+  });
+
+  it("counts every message toward the limit", async () => {
+    const f = await linkedA();
+    stubAi([]);
+    const space = Object.values(TAB_BUTTONS)
+      .flat()
+      .find((button) => button.id === "stock.space")!.question.en;
+    await ask(f, space);
+    await ask(f, space);
+    const [quota] = await f.t.run((ctx) =>
+      ctx.db.query("actionQuotas").collect(),
+    );
+    expect(quota).toMatchObject({
+      key: STAFF_CHAT_MESSAGE_LIMIT.key,
+      count: 2,
+    });
+  });
+});

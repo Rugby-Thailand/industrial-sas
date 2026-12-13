@@ -18,6 +18,14 @@ import { useDimensionLabels } from "./DimensionFilter";
 import { costState, type Report } from "./report";
 import { CELL, NUMERIC, UsageTable } from "./UsageTable";
 
+/** Staff LINE agents named in the breakdown (5.14). */
+const AGENT_KEYS: readonly string[] = [
+  "ownerBrief",
+  "warehouse",
+  "purchasing",
+  "hr",
+];
+
 /** The report's one CSV export, owned and run by the report screen. */
 export interface UsageCsvExport {
   /** False until the estimate snapshot the CSV freezes has loaded. */
@@ -153,6 +161,9 @@ export function UsageBreakdown({
                 </span>
                 <span className="block text-xs font-normal text-muted">
                   {featureLabel(row.feature)}
+                  {row.agent && AGENT_KEYS.includes(row.agent)
+                    ? ` · ${t(`agents.${row.agent}`)}`
+                    : null}
                 </span>
               </th>
               <td className={`${CELL} ${NUMERIC} wrap-anywhere`}>

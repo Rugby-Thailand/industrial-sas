@@ -9,7 +9,8 @@
     "tabs": {
       "connection": "Connection",
       "people": "Linked people",
-      "messages": "Messages"
+      "messages": "Messages",
+      "agents": "Agents"
     },
     "connection": {
       "noneTitle": "No staff LINE account yet",
@@ -254,6 +255,46 @@
       "LINE_OA_IN_USE": "This LINE account is already used by another organization or by customer LINE.",
       "DENIED": "You don't have permission to do this.",
       "UNKNOWN": "That didn't work. Try again."
+    },
+    "agents": {
+      "title": "Agents",
+      "summary": "Open questions go to the agent for their topic. Each agent reads only its topics, prepares confirm cards and never saves.",
+      "names": {
+        "ownerBrief": "Owner brief",
+        "warehouse": "Warehouse",
+        "purchasing": "Purchasing",
+        "hr": "HR"
+      },
+      "topics": {
+        "ownerBrief": "Inventory dashboard, Purchase approvals, HR team review · roles with Access administration",
+        "warehouse": "Buildings, Inventory dashboard, Purchase receiving",
+        "purchasing": "Purchase requests (own), Purchase approvals",
+        "hr": "HR self-service, HR team review"
+      },
+      "levels": {
+        "ask": "Ask",
+        "askAndDo": "Ask and do"
+      },
+      "on": "On",
+      "off": "Off",
+      "enabled": "Agent on",
+      "provider": "Provider",
+      "model": "Model",
+      "budget": "Monthly budget (THB)",
+      "spend": "This month: {spent} of {budget}",
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "Saved",
+      "warningTitle": "{agent} has used 80% of its monthly budget",
+      "warningBody": "It stops answering at 100% until next month, or until you raise the budget.",
+      "reachedTitle": "{agent} reached its monthly budget",
+      "reachedBody": "People get Monthly limit reached until next month, or until you raise the budget.",
+      "errors": {
+        "MODEL_INVALID": "Enter a model name the provider uses, such as openai/gpt-6-mini.",
+        "BUDGET_INVALID": "Enter a whole number of baht from 0 to 1,000,000.",
+        "DENIED": "You can't change agents.",
+        "UNKNOWN": "Couldn't save. Try again."
+      }
     }
   }
 }

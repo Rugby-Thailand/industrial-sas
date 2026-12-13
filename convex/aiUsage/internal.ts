@@ -28,9 +28,11 @@ export const begin = internalMutation({
     requestedModel: v.string(),
     attemptNo: v.number(),
     provider: v.optional(provider),
+    agent: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     if (
+      (args.agent !== undefined && !/^[a-zA-Z]{1,40}$/.test(args.agent)) ||
       !Number.isSafeInteger(args.attemptNo) ||
       args.attemptNo < 1 ||
       args.attemptNo > MAX_ATTEMPTS ||
@@ -60,6 +62,7 @@ export const begin = internalMutation({
         before.warehouseId !== args.warehouseId ||
         before.feature !== args.feature ||
         before.requestedModel !== args.requestedModel ||
+        before.agent !== args.agent ||
         before.attemptCount !== args.attemptNo - 1 ||
         before.status === "PENDING")
     )
@@ -86,6 +89,7 @@ export const begin = internalMutation({
       operationId: args.operationId,
       feature: args.feature,
       requestedModel: args.requestedModel,
+      ...(args.agent ? { agent: args.agent } : {}),
       environment: before?.environment ?? environment,
       utcDay: before?.utcDay ?? utcDay,
     };

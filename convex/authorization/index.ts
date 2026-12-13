@@ -3,6 +3,7 @@ export {
   eligibleMember,
   askAccess,
   doAccess,
+  holdsAccessAdministration,
   memberChat,
   recheckMemberChat,
   staffEnabled,

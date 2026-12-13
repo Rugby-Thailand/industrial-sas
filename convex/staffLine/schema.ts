@@ -188,6 +188,8 @@ export const staffLineTables = {
       /** Act work and typed actions: the reply built when the action ran, until terminal. */
       reply: v.optional(v.string()),
       replyExpiresAt: v.number(),
+      /** Ask work over the message limit (5.10): answer Slow down. */
+      slowDownUntil: v.optional(v.number()),
       bindingId: v.optional(v.id("staffLineBindings")),
       bindingGeneration: v.optional(v.number()),
       language: v.union(v.literal("en"), v.literal("th")),

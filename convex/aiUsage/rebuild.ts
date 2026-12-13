@@ -91,7 +91,8 @@ export const day = internalMutation({
             event.warehouseId !== first.warehouseId ||
             event.feature !== first.feature ||
             event.environment !== first.environment ||
-            event.requestedModel !== first.requestedModel,
+            event.requestedModel !== first.requestedModel ||
+            event.agent !== first.agent,
         )
       )
         throw new Error("AI_USAGE_LEDGER_INVALID");
@@ -105,6 +106,7 @@ export const day = internalMutation({
         feature: first.feature,
         environment: first.environment,
         requestedModel: first.requestedModel,
+        ...(first.agent ? { agent: first.agent } : {}),
         utcDay,
         ...projection,
       };
@@ -114,7 +116,8 @@ export const day = internalMutation({
         Object.entries(fields).some(
           ([key, value]) => before[key as keyof typeof fields] !== value,
         ) ||
-        before.warehouseId !== first.warehouseId
+        before.warehouseId !== first.warehouseId ||
+        before.agent !== first.agent
       )
         operationDriftCount += 1;
       projected.push({ before, fields });
@@ -127,6 +130,7 @@ export const day = internalMutation({
         actorUserId: fields.actorUserId,
         ...(fields.warehouseId ? { warehouseId: fields.warehouseId } : {}),
         requestedModel: fields.requestedModel,
+        ...(fields.agent ? { agent: fields.agent } : {}),
         summaryKey: key,
         ...EMPTY_METRICS,
       };
@@ -156,6 +160,7 @@ export const day = internalMutation({
           await ctx.db.patch("aiUsageOperations", before._id, {
             ...fields,
             warehouseId: fields.warehouseId,
+            agent: fields.agent,
           });
         else await ctx.db.insert("aiUsageOperations", fields);
       }

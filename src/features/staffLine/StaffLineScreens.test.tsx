@@ -542,3 +542,121 @@ describe("My LINE", () => {
     expect(screen.queryByTestId("my-line-linked")).toBeNull();
   });
 });
+
+describe("Staff LINE agents", () => {
+  const agent = (key: string, extra: Record<string, unknown> = {}) => ({
+    key,
+    enabled: true,
+    provider: "openrouter",
+    model: "openai/gpt-6-mini",
+    budgetThb: 800,
+    spentSatang: 0,
+    costUsdNano: 0,
+    state: "ok",
+    warnedAt: null,
+    reachedAt: null,
+    ...extra,
+  });
+  const setAgents = (agents: ReturnType<typeof agent>[]) =>
+    setQuery(
+      staffLineRefs.agents,
+      ok({ month: "2026-12", usdThbRate: 36, agents }),
+    );
+  const openAgents = async (grants = MANAGE) => {
+    setStatus(ACTIVE);
+    await render(StaffLinePage({ params }), grants);
+    fireEvent.click(screen.getByRole("tab", { name: "Agents" }));
+  };
+
+  it("lists the four agents with spend and the 80% and 100% notices", async () => {
+    setAgents([
+      agent("ownerBrief", { budgetThb: 1500, spentSatang: 42_000 }),
+      agent("warehouse", { spentSatang: 65_500, state: "warning" }),
+      agent("purchasing", { provider: "openai", model: "gpt-6-mini" }),
+      agent("hr", { spentSatang: 80_000, state: "reached" }),
+    ]);
+    await openAgents();
+    for (const key of ["ownerBrief", "warehouse", "purchasing", "hr"])
+      expect(screen.getByTestId(`staff-line-agent-${key}`)).toBeVisible();
+    expect(
+      screen.getByTestId("staff-line-agent-spend-warehouse"),
+    ).toHaveTextContent(/655.*800.*81%/);
+    expect(
+      screen.getByTestId("staff-line-agent-notice-warehouse"),
+    ).toHaveTextContent("Warehouse has used 80% of its monthly budget");
+    expect(screen.getByTestId("staff-line-agent-notice-hr")).toHaveTextContent(
+      "HR reached its monthly budget",
+    );
+    expect(
+      screen.queryByTestId("staff-line-agent-notice-ownerBrief"),
+    ).toBeNull();
+  });
+
+  it("saves an agent's switch, model and budget", async () => {
+    setAgents([agent("warehouse")]);
+    const update = vi.fn(async () => ok({ saved: true }));
+    registerTestMutation(staffLineRefs.updateAgent, update);
+    await openAgents();
+    const card = within(screen.getByTestId("staff-line-agent-warehouse"));
+    fireEvent.click(card.getByLabelText("Agent on"));
+    fireEvent.change(card.getByLabelText("Model"), {
+      target: { value: " openai/gpt-6-luna " },
+    });
+    fireEvent.change(card.getByLabelText("Monthly budget (THB)"), {
+      target: { value: "1200" },
+    });
+    fireEvent.click(card.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(update).toHaveBeenCalledWith({
+        key: "warehouse",
+        enabled: false,
+        provider: "openrouter",
+        model: "openai/gpt-6-luna",
+        budgetThb: 1200,
+      }),
+    );
+  });
+
+  it("shows the server's refusal", async () => {
+    setAgents([agent("hr")]);
+    registerTestMutation(staffLineRefs.updateAgent, async () =>
+      ok({ saved: false, code: "BUDGET_INVALID" }),
+    );
+    await openAgents();
+    const card = within(screen.getByTestId("staff-line-agent-hr"));
+    fireEvent.change(card.getByLabelText("Monthly budget (THB)"), {
+      target: { value: "2000000" },
+    });
+    fireEvent.click(card.getByRole("button", { name: "Save" }));
+    expect(
+      await card.findByText(
+        "Enter a whole number of baht from 0 to 1,000,000.",
+      ),
+    ).toBeVisible();
+  });
+
+  it("is read-only without Staff LINE manage", async () => {
+    setAgents([agent("purchasing")]);
+    await openAgents(["staffLine.read"]);
+    const card = within(screen.getByTestId("staff-line-agent-purchasing"));
+    expect(card.getByLabelText("Agent on")).toBeDisabled();
+    expect(card.getByLabelText("Model")).toBeDisabled();
+    expect(card.queryByRole("button", { name: "Save" })).toBeNull();
+  });
+
+  it("shows the Thai labels", async () => {
+    setStatus(ACTIVE);
+    setAgents([agent("hr")]);
+    renderWithIntl(
+      <EffectiveGrantsProvider value={{ ready: true, grantedCodes: MANAGE }}>
+        <NavigationGuardProvider>
+          {await StaffLinePage({ params: Promise.resolve({ locale: "th" }) })}
+        </NavigationGuardProvider>
+      </EffectiveGrantsProvider>,
+      { locale: "th", environment: configuredEnvironment, workspace: false },
+    );
+    fireEvent.click(screen.getByRole("tab", { name: "ผู้ช่วย" }));
+    expect(screen.getByText("ฝ่ายบุคคล")).toBeVisible();
+    expect(screen.getByLabelText("งบรายเดือน (บาท)")).toBeVisible();
+  });
+});

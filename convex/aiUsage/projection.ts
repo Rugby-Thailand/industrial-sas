@@ -80,6 +80,7 @@ export async function applySummaryDelta(
     actorUserId,
     warehouseId,
     requestedModel,
+    agent,
   } = dimensions;
   await ctx.db.insert("aiUsageDailySummaries", {
     orgId,
@@ -89,6 +90,7 @@ export async function applySummaryDelta(
     actorUserId,
     ...(warehouseId ? { warehouseId } : {}),
     requestedModel,
+    ...(agent ? { agent } : {}),
     summaryKey: key,
     ...metrics,
   });
