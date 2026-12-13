@@ -25,6 +25,7 @@ import {
 import {
   APP_HISTORY_KEY,
   appHistoryIndex,
+  afterCommit,
   subscribeHistoryReplacements,
   subscribeHistoryWrites,
 } from "@/lib/browser/appHistory";
@@ -136,8 +137,13 @@ export function useWorkflowStep(
   const entryKey = `${queryKey}Entry`;
   const subscribe = useCallback(
     (listener: () => void) => {
-      const onHistoryMutation = () => {
+      // Router writes recheck after their commit; app writes also announce
+      // themselves synchronously (the query event).
+      const recheck = afterCommit(() => {
         if (!isGuardTraversal()) listener();
+      });
+      const onHistoryMutation = () => {
+        if (!isGuardTraversal()) recheck.schedule();
       };
       const releaseQuery = subscribeBrowserQuery(event, listener);
       const releaseWrites = subscribeHistoryWrites(onHistoryMutation);
@@ -145,6 +151,7 @@ export function useWorkflowStep(
         subscribeHistoryReplacements(onHistoryMutation);
       const releaseTracker = tracker.subscribe(listener);
       return () => {
+        recheck.cancel();
         releaseQuery();
         releaseWrites();
         releaseReplacements();

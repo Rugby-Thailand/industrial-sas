@@ -258,12 +258,15 @@ export function SmallTrend({
   series,
   table,
   legend = false,
+  endLabel,
   children,
 }: {
   readonly series: readonly LineSeries[];
   readonly table: TableView;
   /** Key the lines under the chart (a single line's end label names it). */
   readonly legend?: boolean;
+  /** Beside the small line's last point: its own value ("latest 12.7%"). */
+  readonly endLabel?: string;
   /** The full chart. */
   readonly children: ReactNode;
 }) {
@@ -278,13 +281,29 @@ export function SmallTrend({
         <div className="space-y-2">
           <button
             {...toggle}
-            aria-label={t(open ? "hideLabel" : "showLabel", { title })}
+            // The visible end label is part of the name.
+            aria-label={
+              open || !endLabel
+                ? t(open ? "hideLabel" : "showLabel", { title })
+                : `${t("showLabel", { title })}, ${endLabel}`
+            }
             className={cn(
               "w-full rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-ring",
               open && "flex min-h-touch items-center justify-end",
             )}
           >
-            {open ? null : <SeriesSparkline series={series} />}
+            {open ? null : endLabel ? (
+              <span className="flex items-center gap-2">
+                <span className="min-w-0 flex-1">
+                  <SeriesSparkline series={series} />
+                </span>
+                <span className="shrink-0 text-xs font-semibold text-text tabular-nums">
+                  {endLabel}
+                </span>
+              </span>
+            ) : (
+              <SeriesSparkline series={series} />
+            )}
             <span className="flex min-h-8 items-center justify-end gap-1 text-xs font-semibold text-link">
               {t(open ? "hide" : "show")}
               <Chevron aria-hidden className="size-4" />

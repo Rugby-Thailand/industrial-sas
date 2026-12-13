@@ -18,7 +18,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { NO_FILTERS } from "../dashboardState";
 import { DataQuality } from "./dataQuality";
 import { defaultLayout } from "./registry";
-import { DaysInStock, OnTime } from "./stats";
+import { DaysInStock, DeliveryPerformance, OnTime } from "./stats";
 import {
   DaysInStockByCustomer,
   OldStockShare,
@@ -122,6 +122,42 @@ describe("every stat says what it means", () => {
     expect(
       within(about).getByText("Counts 4 jobs shipped with a delivery date."),
     ).toBeVisible();
+    // What the bare "–" chip means, for everyone, not only screen readers.
+    expect(
+      within(about).getByText("– = no earlier period to compare"),
+    ).toBeVisible();
+  });
+
+  it("says what the bare “–” chip means behind the days-in-stock ⓘ", async () => {
+    renderWidget("daysInStock", DaysInStock);
+    const card = screen.getByRole("region", { name: "Average days in stock" });
+    fireEvent.click(
+      within(card).getByRole("button", {
+        name: "About Average days in stock",
+      }),
+    );
+    const about = await screen.findByRole("dialog", {
+      name: "Average days in stock",
+    });
+    expect(
+      within(about).getByText("– = no earlier period to compare"),
+    ).toBeVisible();
+    await nativeBack();
+  });
+
+  it("says what the bare “–” chip means behind the delivery performance ⓘ", async () => {
+    renderWidget("deliveryPerformance", DeliveryPerformance);
+    const card = screen.getByRole("region", { name: "Delivery performance" });
+    fireEvent.click(
+      within(card).getByRole("button", { name: "About Delivery performance" }),
+    );
+    const about = await screen.findByRole("dialog", {
+      name: "Delivery performance",
+    });
+    expect(
+      within(about).getByText("– = no earlier period to compare"),
+    ).toBeVisible();
+    await nativeBack();
   });
 });
 
@@ -197,6 +233,17 @@ describe("old stock share over time", () => {
     });
     // 6 old of 16 job-nights this month against 4 of 20 last month.
     expect(within(card).getByText("37.5%")).toHaveClass("text-[26px]");
+    // The headline says it is the period's average; the line's last point
+    // shows the last night's own share (4 of 8).
+    expect(within(card).getByText("avg")).toHaveClass("text-muted");
+    expect(within(card).getByText("37.5%")).toHaveTextContent("avg 37.5%");
+    expect(
+      within(card).getByRole("img", { name: /: 50% at the last point$/ }),
+    ).toBeVisible();
+    // The end label beside the last point (the axis has a 50% tick too).
+    expect(card.querySelector('svg text[font-weight="600"]')).toHaveTextContent(
+      /^50%$/,
+    );
     expect(within(card).getByText("+17.5 points")).toBeVisible();
     expect(
       within(card).getByText("17.5 points worse vs the previous month"),
@@ -214,10 +261,13 @@ describe("old stock share over time", () => {
     });
     expect(
       within(about).getByText(
-        /^Old stock share for the period = jobs in stock 90\+ days/,
+        /^Avg = the old stock share over the whole period: jobs in stock 90\+ days .* its last point is the latest night\.$/,
       ),
     ).toBeVisible();
     expect(within(about).getByText("Across 2 counted nights.")).toBeVisible();
+    expect(
+      within(about).getByText("– = no earlier period to compare"),
+    ).toBeVisible();
     await nativeBack();
     fireEvent.click(within(card).getByRole("button", { name: "Table" }));
     const rows = within(card).getAllByRole("row");
@@ -289,7 +339,7 @@ describe("old stock share over time", () => {
 });
 
 describe("pallets in vs out", () => {
-  it("reads the whole warehouse whatever the customer filter, and says so", () => {
+  it("reads the whole warehouse whatever the customer filter, and says so", async () => {
     renderWidget("palletFlow", PalletFlow, {
       ctx: dashboardContext({ ...NO_FILTERS, customerIds: [SIAM] }),
     });
@@ -300,9 +350,31 @@ describe("pallets in vs out", () => {
         name: "Line chart of registered pallets in and out: 3 in, 1 out in the period",
       }),
     ).toBeVisible();
+    // One short muted chip, not a sentence; the sentence is its title.
+    const whole = within(card).getByTitle(
+      "The customer filter doesn't apply here.",
+    );
+    expect(whole).toHaveTextContent("Whole warehouse");
+    expect(whole).toHaveClass("text-muted");
     expect(
-      within(card).getByText("The customer filter doesn't apply here."),
+      within(whole).getByText("The customer filter doesn't apply here."),
+    ).toHaveClass("sr-only");
+    expect(
+      within(card).queryByText("The customer filter doesn't apply here.", {
+        selector: "p",
+      }),
+    ).toBeNull();
+    // The card's ⓘ says it in full.
+    fireEvent.click(
+      within(card).getByRole("button", { name: "About Pallets in vs out" }),
+    );
+    const about = await screen.findByRole("dialog", {
+      name: "Pallets in vs out",
+    });
+    expect(
+      within(about).getByText("The customer filter doesn't apply here."),
     ).toBeVisible();
+    await nativeBack();
   });
 
   it("says when no pallet moved", () => {

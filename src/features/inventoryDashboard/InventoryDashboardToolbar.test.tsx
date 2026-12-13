@@ -101,6 +101,12 @@ const linkState = () => {
   const value = new URLSearchParams(location.search).get("d");
   return value ? JSON.parse(value) : null;
 };
+/** Everything this browser remembers, as one string. */
+const remembered = () =>
+  Array.from(
+    { length: localStorage.length },
+    (_, index) => localStorage.getItem(localStorage.key(index) ?? "") ?? "",
+  ).join(" ");
 const historyIndex = () =>
   (history.state as { appNavigationIndex?: number } | null)?.appNavigationIndex;
 const button = (name: string | RegExp, root: HTMLElement = document.body) =>
@@ -221,6 +227,28 @@ describe("toolbar", () => {
   });
 });
 
+describe("filter sheet focus", () => {
+  it("focuses the sheet, not the customer search, and returns focus to the filter icon", async () => {
+    render();
+    for (const close of ["Cancel", "Apply"] as const) {
+      button("Filters").focus();
+      fireEvent.click(button("Filters"));
+      const sheet = screen.getByRole("dialog", { name: "Filters" });
+      // A phone keyboard would cover the choices and the apply button.
+      await waitFor(() => expect(sheet).toHaveFocus());
+      expect(
+        within(sheet).getByRole("textbox", { name: "Search customer…" }),
+      ).not.toHaveFocus();
+      if (close === "Apply") {
+        fireEvent.click(button("Late jobs only", sheet));
+        fireEvent.click(button(/^Show /, sheet));
+      } else fireEvent.click(button("Cancel", sheet));
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      await waitFor(() => expect(button(/^Filters/)).toHaveFocus());
+    }
+  });
+});
+
 describe("Back", () => {
   async function changeEverything() {
     fireEvent.click(tab("Delivery"));
@@ -277,6 +305,130 @@ describe("Back", () => {
     expect(location.pathname).toBe("/th/finished-goods/dashboard");
     expect(location.search).toBe("?other=keep");
     expect(location.hash).toBe("#top");
+    expect(historyIndex()).toBe(0);
+  });
+
+  /** Late jobs only, applied from the filter sheet. */
+  async function applyLateOnly() {
+    fireEvent.click(button("Filters"));
+    const sheet = screen.getByRole("dialog", { name: "Filters" });
+    fireEvent.click(button("Late jobs only", sheet));
+    fireEvent.click(button(/^Show /, sheet));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  }
+
+  it("applies the filter sheet in the page's own entry: the link carries it and one Back leaves", async () => {
+    render();
+    await applyLateOnly();
+    expect(linkState()).toEqual({ lateOnly: true });
+    expect(button("Remove filter: Late")).toBeVisible();
+    // The sheet's entry was given back before the link changed.
+    expect(historyIndex()).toBe(1);
+    expect(location.search).not.toContain("overlay");
+    expect(location.search).toContain("other=keep");
+    expect(location.hash).toBe("#top");
+    await nativeBack();
+    expect(location.pathname).toBe(PREVIOUS);
+  });
+
+  it("leaves with the header Back after applying the filter sheet", async () => {
+    render();
+    await applyLateOnly();
+    expect(linkState()).toEqual({ lateOnly: true });
+    fireEvent.click(button("Back", pageHeader()));
+    await waitFor(() => expect(location.pathname).toBe(PREVIOUS));
+  });
+
+  it("changes nothing when the filter sheet closes without Apply", async () => {
+    render();
+    const before = location.href;
+    for (const close of ["Cancel", "Close filters", "Back"] as const) {
+      fireEvent.click(button("Filters"));
+      const sheet = screen.getByRole("dialog", { name: "Filters" });
+      fireEvent.click(button("Late jobs only", sheet));
+      if (close === "Back") await nativeBack();
+      else fireEvent.click(button(close, sheet));
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      // The sheet gives its entry back: the same link, the same entry.
+      await waitFor(() => expect(location.href).toBe(before));
+      expect(historyIndex()).toBe(1);
+      expect(
+        screen.queryByRole("group", { name: "Active filters" }),
+      ).toBeNull();
+    }
+    expect(localStorage.length).toBe(0);
+    await nativeBack();
+    expect(location.pathname).toBe(PREVIOUS);
+  });
+
+  it("reproduces the screen from a copied link, whatever this browser remembers", async () => {
+    render();
+    await applyLateOnly();
+    const copied = location.pathname + location.search + location.hash;
+    cleanup();
+    stop?.();
+    // Then this browser comes to remember other filters: Siam Steel,
+    // applied from the sheet.
+    localStorage.clear();
+    server.answers = {
+      ...reads,
+      "dashboard/stock:customers": (args) => ({
+        ...(reads["dashboard/stock:customers"]!(args) as object),
+        customers: [{ id: SIAM, name: "Siam Steel" }],
+      }),
+    };
+    openFrom();
+    render();
+    fireEvent.click(button("Filters"));
+    const sheet = screen.getByRole("dialog", { name: "Filters" });
+    fireEvent.click(button("Siam Steel", sheet));
+    fireEvent.click(button(/^Show /, sheet));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(button("Remove filter: Siam Steel")).toBeVisible();
+    expect(remembered()).toContain(SIAM);
+    cleanup();
+    stop?.();
+    // The copied link wins over what this browser remembers.
+    openDirect(copied);
+    render();
+    expect(button("Remove filter: Late")).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Remove filter: Siam Steel" }),
+    ).toBeNull();
+    expect(linkState()).toEqual({ lateOnly: true });
+    expect(remembered()).toContain(SIAM);
+  });
+
+  it("writes remembered filters into a bare link's own entry, and one Back still leaves", async () => {
+    render();
+    await applyLateOnly();
+    cleanup();
+    stop?.();
+    // The menu link: no filters in it, Late remembered.
+    openFrom();
+    const entries = history.length;
+    render();
+    expect(button("Remove filter: Late")).toBeVisible();
+    await waitFor(() => expect(linkState()).toEqual({ lateOnly: true }));
+    expect(history.length).toBe(entries);
+    expect(historyIndex()).toBe(1);
+    expect(location.search).toContain("other=keep");
+    expect(location.hash).toBe("#top");
+    await nativeBack();
+    expect(location.pathname).toBe(PREVIOUS);
+  });
+
+  it("writes remembered filters into a bookmark's link without adding an entry", async () => {
+    render();
+    await applyLateOnly();
+    cleanup();
+    stop?.();
+    openDirect();
+    const entries = history.length;
+    render();
+    await waitFor(() => expect(linkState()).toEqual({ lateOnly: true }));
+    expect(button("Remove filter: Late")).toBeVisible();
+    expect(history.length).toBe(entries);
     expect(historyIndex()).toBe(0);
   });
 

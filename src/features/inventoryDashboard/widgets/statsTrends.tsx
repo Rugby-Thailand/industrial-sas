@@ -142,6 +142,7 @@ export function OldStockShare(props: WidgetProps) {
     <StatsCard
       {...props}
       info={t("defOldShare", { days: props.ctx.settings.oldStockDays })}
+      dash
       counted={(stats) =>
         t("oldShareUnit", {
           count: stats.days.filter((day) => (day.stockJobs ?? 0) > 0).length,
@@ -181,16 +182,20 @@ function ShareChart({
   if (!last || share === null)
     return <p className="text-sm text-muted">{t("noShare")}</p>;
   const started = stats.stockStartedOn;
+  const latest = numbers.pct(last.pct);
   const series = [
     {
       name: t("oldShareSeries"),
       values: nights.map((night) => night.pct),
       color: IN_COLOR,
+      // The last night's own share, apart from the period's average above.
+      end: latest,
     },
   ];
   return (
     <>
       <KpiTile
+        qualifier={t("average")}
         value={numbers.pct(share)}
         delta={
           <Delta
@@ -210,9 +215,10 @@ function ShareChart({
         }
       />
       <div className="mt-2">
-        {/* One series: its end label names it, so no legend. */}
+        {/* One series, named by the card title, so no legend. */}
         <SmallTrend
           series={series}
+          endLabel={t("latest", { pct: latest })}
           table={{
             caption: t("oldShareTitle"),
             columns: [
@@ -233,7 +239,7 @@ function ShareChart({
           }}
         >
           <LineChart
-            label={t("oldShareLabel", { pct: numbers.pct(last.pct) })}
+            label={t("oldShareLabel", { pct: latest })}
             labels={nights.map((night) => label(night.date))}
             series={series}
             format={(value) => numbers.pct(oneDecimal(value))}

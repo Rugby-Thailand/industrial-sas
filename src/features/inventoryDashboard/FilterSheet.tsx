@@ -292,13 +292,21 @@ export function FilterSheet({
 }) {
   const t = useTranslations("InventoryDashboard.filters");
   const completion = useRef<SheetCompletionHandle | null>(null);
+  const content = useRef<HTMLDivElement>(null);
   return (
     <Sheet open={open} onOpenChange={onOpenChange} completionRef={completion}>
       {trigger}
       <SheetContent
-        className="max-w-md gap-0 data-[side=right]:w-full"
+        ref={content}
+        className="max-w-md gap-0 outline-none data-[side=right]:w-full"
         closeLabel={t("close")}
         aria-describedby={undefined}
+        // The sheet itself takes focus, not the customer search: a phone's
+        // keyboard would cover the choices and the apply button.
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          content.current?.focus();
+        }}
       >
         <SheetHeader className="shrink-0 border-b border-border pr-14">
           <SheetTitle>{t("title")}</SheetTitle>
