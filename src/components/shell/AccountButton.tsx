@@ -1,12 +1,16 @@
 "use client";
 
 import { UserButton, useUser } from "@clerk/nextjs";
+import { MessageCircle } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useRef, type RefObject } from "react";
 
 import { useAppEnvironment } from "@/components/providers/EnvironmentProvider";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SidebarFooter } from "@/components/ui/sidebar";
+import { useMyLine } from "@/hooks/useMyLine";
 import { resolveClerkPublishableKey } from "@/lib/clerkConfiguration";
+import { ROUTES } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
 /**
@@ -41,6 +45,10 @@ function SignedInAccount({ collapsed }: { readonly collapsed: boolean }) {
   const nameId = useId();
   const triggerId = useId();
   const trigger = useRef<HTMLDivElement>(null);
+  const t = useTranslations("Navigation");
+  const locale = useLocale();
+  // My LINE joins the account menu only with Staff LINE and a chat topic.
+  const myLine = useMyLine();
   useAccountTrigger(
     trigger,
     triggerId,
@@ -67,7 +75,17 @@ function SignedInAccount({ collapsed }: { readonly collapsed: boolean }) {
                 "static! shadow-none! after:absolute after:inset-0 after:rounded-lg",
             },
           }}
-        />
+        >
+          {myLine ? (
+            <UserButton.MenuItems>
+              <UserButton.Link
+                label={t("myLine")}
+                labelIcon={<MessageCircle className="size-4" />}
+                href={`/${locale}${ROUTES.myLine}`}
+              />
+            </UserButton.MenuItems>
+          ) : null}
+        </UserButton>
       </div>
       {name !== undefined ? (
         <span
