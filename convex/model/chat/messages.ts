@@ -1,5 +1,5 @@
 /**
- * The 21 Staff LINE message types and their LINE Flex JSON, in Thai and
+ * The 22 Staff LINE message types and their LINE Flex JSON, in Thai and
  * English. Pure: no I/O. Every message is a reply, and every lock-screen
  * preview reads only "Yongkit: new message", never names or numbers (7.2).
  * Staff LINE → Messages shows this catalogue read-only (7.5).
@@ -163,6 +163,18 @@ export const MESSAGE_CATALOGUE = {
     { title: "Confirm to save", lines: ["{action}?", "{lines}"] },
     { title: "ยืนยันเพื่อบันทึก", lines: ["{action}?", "{lines}"] },
   ),
+  typeReason: entry(
+    "changes",
+    [],
+    {
+      title: "Type the reason for {action}",
+      lines: ["Send it after “Reason:”."],
+    },
+    {
+      title: "พิมพ์เหตุผลที่{action}",
+      lines: ["พิมพ์ต่อจาก “เหตุผล:” แล้วส่ง"],
+    },
+  ),
   done: entry(
     "changes",
     ["openInYongkit"],
@@ -319,6 +331,8 @@ export type MessageInput =
       readonly confirmData: string;
       readonly cancelData: string;
     }
+  /** After Return or Reject: the keyboard opens with "Reason: " (4.10). */
+  | { readonly type: "typeReason"; readonly action: string }
   | {
       readonly type: "done";
       readonly headline: string;
@@ -527,6 +541,7 @@ function buttonsFor(input: MessageInput, language: MessageLanguage): Json[] {
     case "monthlyLimitReached":
     case "chatTurnedOff":
       return [button(uriAction(label("openInYongkit"), input.url), true)];
+    case "typeReason":
     case "cancelled":
     case "cardExpired":
     case "noAccess":
@@ -561,6 +576,8 @@ function wordsFor(input: MessageInput, language: MessageLanguage) {
       });
     case "confirm":
       return words(input.type, language, { action: input.action }, input.lines);
+    case "typeReason":
+      return words(input.type, language, { action: input.action });
     case "done":
       return words(input.type, language, {
         headline: input.headline,

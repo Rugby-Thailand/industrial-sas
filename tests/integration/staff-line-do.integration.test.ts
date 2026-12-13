@@ -383,10 +383,12 @@ describe("Staff LINE Do", () => {
   it("requires a typed reason to return a leave request", async () => {
     const w = await world();
     const { f } = w;
-    const before = f.line.replies.length;
-    await f.post([f.postback(LINE_A, `do=leave.return:${w.leaveId}`)]);
-    // The keyboard opens with "Reason: "; nothing is sent yet.
-    expect(f.line.replies.length).toBe(before);
+    // The keyboard opens with "Reason: " and the reply asks for it.
+    const prompt = await tap(f, `do=leave.return:${w.leaveId}`);
+    expect(prompt).toContain(
+      "Type the reason for returning leave for Team member",
+    );
+    expect(prompt).not.toContain("confirm=");
     expect(await type(f, "Reason: ")).toContain("A reason is required");
     const card = await type(f, "Reason: Short staffed that week");
     expect(card).toContain("Return leave for Team member?");
@@ -436,7 +438,9 @@ describe("Staff LINE Do", () => {
   it("rejects a purchase request with the reason on the card", async () => {
     const w = await world();
     const { f } = w;
-    await f.post([f.postback(LINE_A, `do=pr.reject:${w.requestId}`)]);
+    expect(await tap(f, `do=pr.reject:${w.requestId}`)).toContain(
+      "Type the reason for rejecting PR-000042",
+    );
     const card = await type(f, "Reason: Over budget");
     expect(card).toContain("Reject PR-000042?");
     expect(card).toContain("Reason: Over budget");

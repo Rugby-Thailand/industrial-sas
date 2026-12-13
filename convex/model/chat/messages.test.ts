@@ -62,6 +62,7 @@ const SAMPLES: {
     confirmData: "confirm=abc",
     cancelData: "cancel=abc",
   },
+  typeReason: { type: "typeReason", action: "returning PR-000042" },
   done: {
     type: "done",
     headline: "Approved",
@@ -105,8 +106,8 @@ const placeholders = (text: string) =>
   [...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1]).sort();
 
 describe("Staff LINE message catalogue", () => {
-  it("has the 21 agreed message types", () => {
-    expect(MESSAGE_TYPES).toHaveLength(21);
+  it("has the 22 agreed message types", () => {
+    expect(MESSAGE_TYPES).toHaveLength(22);
   });
 
   for (const type of MESSAGE_TYPES)

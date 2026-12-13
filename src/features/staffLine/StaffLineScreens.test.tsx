@@ -423,7 +423,7 @@ describe("Staff LINE messages", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Messages" }));
     for (const group of ["linking", "answers", "changes", "limits"])
       expect(screen.getByTestId(`staff-line-messages-${group}`)).toBeVisible();
-    expect(screen.getAllByTestId(/^staff-line-message-/)).toHaveLength(21);
+    expect(screen.getAllByTestId(/^staff-line-message-/)).toHaveLength(22);
     expect(
       screen.getByText(
         /The lock-screen preview always reads “Yongkit: new message”/,

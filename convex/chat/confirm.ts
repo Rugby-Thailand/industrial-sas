@@ -161,11 +161,8 @@ export async function act(scope: ActScope): Promise<ActReply> {
   let action: ChatAction, target: string, reason: string | undefined;
   let token: Token | null = null;
   const parsed = scope.data ? parseAct(scope.data) : null;
-  if (parsed?.kind === "do") {
-    // Return and Reject wait for the typed reason (events.ts).
-    if (CHAT_ACTIONS[parsed.action].reason) return expired;
-    ({ action, target } = parsed);
-  } else if (parsed) {
+  if (parsed?.kind === "do") ({ action, target } = parsed);
+  else if (parsed) {
     const row = await tdb
       .byIndex<Token>("chatConfirmTokens", "by_orgId_cardHash", [
         { field: "cardHash", value: await hash(parsed.token) },
@@ -258,6 +255,24 @@ export async function act(scope: ActScope): Promise<ActReply> {
     if (!token) {
       if (record.blocked)
         return notSaved(record.blocked, record.subject, record.path);
+      // Return and Reject ask for the reason; it gets the card (4.10).
+      if (spec.reason && !reason) {
+        const pending = await pendingReason(tdb, binding, now);
+        if (pending?.action !== action || pending.target !== target)
+          await awaitReason(ctx, tdb, binding, { action, target }, now);
+        return {
+          agent,
+          messages: [
+            {
+              type: "typeReason",
+              action:
+                (language === "en" ? lowerVerb + "ing" : verb) +
+                " " +
+                record.subject,
+            },
+          ],
+        };
+      }
       return {
         agent,
         messages: [

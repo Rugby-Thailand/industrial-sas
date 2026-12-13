@@ -131,6 +131,10 @@
           "name": "Confirm",
           "when": "Before any change. Works once, for 10 minutes, from the same LINE."
         },
+        "typeReason": {
+          "name": "Type the reason",
+          "when": "After Return or Reject. The keyboard opens with “Reason:”."
+        },
         "done": {
           "name": "Done",
           "when": "After the save."

@@ -2199,3 +2199,69 @@ exports[`Staff LINE message catalogue > renders tryAgain in th 1`] = `
   "type": "flex",
 }
 `;
+
+exports[`Staff LINE message catalogue > renders typeReason in en 1`] = `
+{
+  "altText": "Yongkit: new message",
+  "contents": {
+    "body": {
+      "contents": [
+        {
+          "color": "#1D4ED8",
+          "size": "md",
+          "text": "Type the reason for returning PR-000042",
+          "type": "text",
+          "weight": "bold",
+          "wrap": true,
+        },
+        {
+          "color": "#0F172A",
+          "size": "sm",
+          "text": "Send it after “Reason:”.",
+          "type": "text",
+          "wrap": true,
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "size": "kilo",
+    "type": "bubble",
+  },
+  "type": "flex",
+}
+`;
+
+exports[`Staff LINE message catalogue > renders typeReason in th 1`] = `
+{
+  "altText": "โยงกิจ: ข้อความใหม่",
+  "contents": {
+    "body": {
+      "contents": [
+        {
+          "color": "#1D4ED8",
+          "size": "md",
+          "text": "พิมพ์เหตุผลที่returning PR-000042",
+          "type": "text",
+          "weight": "bold",
+          "wrap": true,
+        },
+        {
+          "color": "#0F172A",
+          "size": "sm",
+          "text": "พิมพ์ต่อจาก “เหตุผล:” แล้วส่ง",
+          "type": "text",
+          "wrap": true,
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "size": "kilo",
+    "type": "bubble",
+  },
+  "type": "flex",
+}
+`;

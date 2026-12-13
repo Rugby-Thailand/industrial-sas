@@ -251,11 +251,10 @@ async function requestKind(
   if (event.content === "other") return "text_only";
   if (event.act) {
     const parsed = parseAct(event.act);
-    // Return and Reject open the keyboard; the typed reason gets the card.
-    if (parsed?.kind === "do" && CHAT_ACTIONS[parsed.action].reason) {
+    // Return and Reject open the keyboard and wait here for the typed
+    // reason; the act reply asks for it (4.10).
+    if (parsed?.kind === "do" && CHAT_ACTIONS[parsed.action].reason)
       await awaitReason(ctx, tdb, binding, parsed, now);
-      return null;
-    }
     return "act";
   }
   if (
