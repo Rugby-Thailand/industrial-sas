@@ -12,6 +12,7 @@ import { isJobTicketFileReferenced } from "../lib/tenantMutationPorts";
 import {
   deleteTicketPhoto,
   jobPhotoStorage,
+  r2Configured,
   ticketPhotoMetadata,
 } from "../lib/ticketPhotoStorage";
 import { CODE } from "../model/authorization/featureRegistry";
@@ -322,7 +323,7 @@ export const verifyTicketPhoto = internalMutation({
     const meta = await ticketPhotoMetadata(ctx, args.key);
     if (!meta) return null;
     if (row && isPhoto(meta.contentType, meta.size)) {
-      await ctx.db.patch(row._id, {
+      await ctx.db.patch("jobTicketAssets", row._id, {
         state: "READY",
         size: meta.size,
         mimeType: meta.contentType,
@@ -331,7 +332,7 @@ export const verifyTicketPhoto = internalMutation({
     }
     // Unusable, or its row already expired: R2 must not keep it.
     await deleteTicketPhoto(ctx, args.key);
-    if (row) await ctx.db.delete(row._id);
+    if (row) await ctx.db.delete("jobTicketAssets", row._id);
     return null;
   },
 });
@@ -351,7 +352,10 @@ export const cleanupExpired = internalMutation({
         )
         .take(CLEANUP_BATCH);
       for (const row of rows) {
-        await ctx.db.delete(row._id);
+        // Without R2 credentials the object cannot be deleted; keep the row so
+        // it is not orphaned, and let Convex Storage rows clean up as usual.
+        if (row.r2Key && !r2Configured()) continue;
+        await ctx.db.delete("jobTicketAssets", row._id);
         if (row.r2Key) await deleteTicketPhoto(ctx, row.r2Key);
         if (
           row.storageId &&

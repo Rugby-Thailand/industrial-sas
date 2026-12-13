@@ -275,6 +275,30 @@ it("deletes expired R2 objects with their rows and never touches attached photos
   expect(await row(w, attached)).toMatchObject({ r2Key: attachedKey });
 });
 
+it("keeps expired R2 rows while R2 credentials are missing", async () => {
+  const w = await createPublicApiWorld(modules);
+  const done = await ready(w);
+  const convexRow = await w.t.run(async (ctx) => {
+    await ctx.db.patch(done.assetId, { expiresAt: 1 });
+    return ctx.db.insert("jobTicketAssets", {
+      orgId: w.orgA,
+      warehouseId: w.warehouses.alphaA,
+      createdByUserId: w.userA,
+      state: "PENDING",
+      expiresAt: 1,
+    });
+  });
+  vi.stubEnv("R2_SECRET_ACCESS_KEY", "");
+  expect(
+    await w.t.mutation(internal.finishedGoods.attachments.cleanupExpired, {
+      orgId: w.orgA,
+    }),
+  ).toEqual({ deleted: 1 });
+  expect(bucket.deleted).toEqual([]);
+  expect(await row(w, done.assetId)).toMatchObject({ r2Key: done.key });
+  expect(await row(w, convexRow)).toBeNull();
+});
+
 it("keeps Convex Storage uploads unchanged when the flag is not r2", async () => {
   vi.stubEnv("JOB_PHOTO_STORAGE", "convex");
   const w = await createPublicApiWorld(modules);
