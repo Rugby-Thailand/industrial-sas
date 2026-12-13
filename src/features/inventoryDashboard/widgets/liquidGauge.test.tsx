@@ -39,6 +39,61 @@ function sized() {
   );
 }
 
+/** An IntersectionObserver the test drives: `show(false)` scrolls it away. */
+function observed() {
+  let report: (visible: boolean) => void = () => {};
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      constructor(callback: IntersectionObserverCallback) {
+        report = (visible) =>
+          callback(
+            [{ isIntersecting: visible } as IntersectionObserverEntry],
+            this as unknown as IntersectionObserver,
+          );
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
+  return { show: (visible: boolean) => report(visible) };
+}
+
+/** Animation frames on demand, at a screen's refresh rate. */
+function frames(hz: number) {
+  let queue: FrameRequestCallback[] = [];
+  let now = 0;
+  let id = 0;
+  vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
+    queue.push(callback);
+    return ++id;
+  });
+  vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {
+    queue = [];
+  });
+  return {
+    pending: () => queue.length,
+    /** Runs frames until the loop stops, or `max` frames; returns the count. */
+    run(max = 10_000) {
+      let count = 0;
+      while (queue.length && count < max) {
+        const batch = queue;
+        queue = [];
+        now += 1000 / hz;
+        for (const callback of batch) callback(now);
+        count++;
+      }
+      return count;
+    },
+  };
+}
+
+/** The surface's y values, in px, without the two bottom corners. */
+const surface = () =>
+  [...part("liquid").style.clipPath.matchAll(/px (-?[\d.]+)px/g)]
+    .map((m) => m[1])
+    .slice(0, -2);
+
 function reducedMotion() {
   const matchMedia = window.matchMedia;
   vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
@@ -94,6 +149,46 @@ describe("LiquidGauge", () => {
     expect(screen.getByRole("meter")).toHaveAttribute("aria-valuenow", "80");
     unmount();
     expect(cancel).toHaveBeenCalledWith(7);
+  });
+
+  it.each([60, 120, 144, 240])(
+    "pours for a while and comes to rest flat on a %i Hz screen",
+    (hz) => {
+      sized();
+      const loop = frames(hz);
+      const { rerender } = render(gauge(20));
+      loop.run();
+      rerender(gauge(80));
+      const ran = loop.run();
+      // A real pour, not a jump to the end (it once stopped after 2 frames
+      // when a frame was shorter than one physics step).
+      expect(ran / hz).toBeGreaterThan(1);
+      expect(loop.pending()).toBe(0);
+      // At rest: flat at 80% of 112 px.
+      expect(new Set(surface())).toEqual(new Set(["22.4"]));
+    },
+  );
+
+  it("waits offscreen and picks up again when scrolled back", () => {
+    sized();
+    const view = observed();
+    const loop = frames(60);
+    const { rerender } = render(gauge(20));
+    loop.run();
+    rerender(gauge(80));
+    loop.run(5);
+    expect(loop.pending()).toBe(1);
+    view.show(false);
+    expect(loop.pending()).toBe(0);
+    view.show(true);
+    expect(loop.pending()).toBe(1);
+    loop.run();
+    expect(new Set(surface())).toEqual(new Set(["22.4"]));
+  });
+
+  it("treats a value that isn't a number as empty", () => {
+    render(gauge(Number.NaN));
+    expect(screen.getByRole("meter")).toHaveAttribute("aria-valuenow", "0");
   });
 
   it("keeps a flat, still level when motion is reduced", () => {

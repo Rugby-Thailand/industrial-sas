@@ -21,6 +21,12 @@ export function pctStep(pct: number, fullPct: number): OccupancyStep {
   return 0;
 }
 
+/** A % value's status ink on the same scale: amber nearly full, red full. */
+export function pctTone(pct: number, fullPct: number) {
+  const step = pctStep(pct, fullPct);
+  return step === 4 ? "danger" : step === 3 ? "warning" : undefined;
+}
+
 /** Days full of the last 30: none, 1–4, 5–9, often full (10+). */
 export function daysStep(days: number): OccupancyStep {
   if (days >= OFTEN_FULL_DAYS) return 4;

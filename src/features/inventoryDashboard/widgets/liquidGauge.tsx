@@ -186,12 +186,14 @@ class Tank {
     const elapsed = this.last ? Math.min((now - this.last) / 1000, 0.05) : STEP;
     this.last = now;
     this.carry += elapsed;
-    let energy = 0;
+    // -1: no step fitted in this frame (a 120 Hz+ screen), so nothing is
+    // known to be at rest yet.
+    let energy = -1;
     while (this.carry >= STEP) {
       energy = Math.max(energy, this.step());
       this.carry -= STEP;
     }
-    const busy = this.rise(elapsed) > 0 || energy > REST;
+    const busy = this.rise(elapsed) > 0 || energy < 0 || energy > REST;
     if (!busy) this.settle();
     this.draw();
     if (busy && this.visible) this.raf = requestAnimationFrame(this.tick);
@@ -315,7 +317,7 @@ export function LiquidGauge({
   valueText,
   className,
 }: LiquidGaugeProps) {
-  const value = clamp(raw, 0, 100);
+  const value = Number.isFinite(raw) ? clamp(raw, 0, 100) : 0;
   // The surface is written by the simulation; React renders it once.
   const [initial] = useState(value);
   const rootRef = useRef<HTMLDivElement>(null);

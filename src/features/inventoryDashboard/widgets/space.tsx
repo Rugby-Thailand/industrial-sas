@@ -8,7 +8,7 @@ import { formatDay } from "../period";
 import { BarList, ChartFrame, type Bar } from "./charts";
 import { TopRows } from "./ListSheet";
 import { LiquidGauge, useGaugeValueText } from "./liquidGauge";
-import { NEARLY_FULL_PCT, ZONE_BAR_FILL, pctStep } from "./mapScale";
+import { NEARLY_FULL_PCT, ZONE_BAR_FILL, pctStep, pctTone } from "./mapScale";
 import {
   Code,
   KpiTile,
@@ -62,15 +62,12 @@ export function SpaceUsed({ ctx, size, definition }: WidgetProps) {
       <WhenReady state={state}>
         {(space) => {
           const pct = space.occupancyReady ? floorUsedPct(space.zones) : null;
-          const step = pct === null ? null : pctStep(pct, fullPct);
           return (
             <div className="flex items-end gap-3">
               <div className="min-w-0 flex-1">
                 <KpiTile
                   value={pct === null ? "—" : numbers.pct(pct)}
-                  tone={
-                    step === 4 ? "danger" : step === 3 ? "warning" : undefined
-                  }
+                  tone={pct === null ? undefined : pctTone(pct, fullPct)}
                   sub={
                     !space.occupancyReady
                       ? t("rebuilding")

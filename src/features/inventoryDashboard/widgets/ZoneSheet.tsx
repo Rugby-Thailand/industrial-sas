@@ -25,7 +25,7 @@ import { formatDay } from "../period";
 import { ChartFrame, ChartViewScope } from "./charts";
 import { RowLink, RowLinks, useLeavingSheet } from "./ListSheet";
 import { LiquidGauge, useGaugeValueText } from "./liquidGauge";
-import { pctStep } from "./mapScale";
+import { pctStep, pctTone } from "./mapScale";
 import { KpiTile, WhenReady, useNumbers } from "./parts";
 import { Sparkline } from "./sparkline";
 
@@ -161,9 +161,9 @@ function ZoneDetail({
               value={zone.pct === null ? "—" : numbers.pct(zone.pct)}
               sub={t("usedNow")}
               tone={
-                zone.pct !== null && zone.pct >= detail.zoneFullPct
-                  ? "danger"
-                  : undefined
+                zone.pct === null
+                  ? undefined
+                  : pctTone(zone.pct, detail.zoneFullPct)
               }
             />
           </div>
