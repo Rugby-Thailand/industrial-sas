@@ -32,6 +32,7 @@
   "authorization/roles:listRoles": "public",
   "authorization/roles:updateRoleCells": "public",
   "authorization/roles:updateRoleChatLevels": "public",
+  "chat/confirm:expire": "internal",
   "chat/retention:dispatch": "internal",
   "chat/retention:purgeUnlinked": "internal",
   "chat/retention:runOrg": "internal",

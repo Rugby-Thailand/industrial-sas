@@ -65,11 +65,19 @@ export const deliver = internalAction({
 
         linkHandle = await issueLinkToken(token, issue.lineUserId);
       }
-      const prepared = await ctx.runMutation(prepareWork, {
+      const args = {
         ...work,
         ...(intent ? { intent } : {}),
         ...(linkHandle ? { linkHandle } : {}),
-      });
+      };
+      const prepared = claim.act
+        ? // A thrown action rolled back; record Try again instead.
+          await ctx
+            .runMutation(prepareWork, args)
+            .catch(() =>
+              ctx.runMutation(prepareWork, { ...work, failed: true }),
+            )
+        : await ctx.runMutation(prepareWork, args);
       if (!prepared.ok) return null;
     }
 

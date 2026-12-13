@@ -1,6 +1,13 @@
 import { today, requests } from "./self";
-import { self as announcements } from "./announcements";
-import { homeBalance, queue, self as leave } from "./leave";
+import { self as announcements, recordReceipt } from "./announcements";
+import {
+  decide as decideLeave,
+  detail as leaveDetail,
+  homeBalance,
+  queue,
+  self as leave,
+} from "./leave";
+import { correctionAlertsPage, dayDetail, decideCorrection } from "./review";
 export const hrReads = {
   today,
   requests,
@@ -8,4 +15,9 @@ export const hrReads = {
   homeBalance,
   queue,
   leave,
+  leaveDetail,
+  correctionAlertsPage,
+  dayDetail,
 };
+/** Staff LINE actions call these through runAsMember after a Confirm tap. */
+export const hrWrites = { decideLeave, decideCorrection, recordReceipt };

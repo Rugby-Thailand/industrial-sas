@@ -2,13 +2,15 @@ import type { MessageInput } from "../../model/chat/messages";
 import { TAB_BUTTONS, type MenuLanguage } from "../../model/chat/menuLayout";
 import {
   CHOICE_PREFIX,
+  isHandoff,
   tools,
   type Tool,
   type Intent,
 } from "../../model/chat/intent";
 import { timezoneOffsetMinutes } from "../../model/hr/calendar";
 import { businessDate } from "../../model/finishedGoods/dailyHistory";
-import type { askAccess } from "../../authorization";
+import type { askAccess, doAccess } from "../../authorization";
+import { handoff } from "./handoff";
 import { people } from "./people";
 import { inventory } from "./inventory";
 import { purchases } from "./purchases";
@@ -25,6 +27,8 @@ export async function answer(
     timezone: string;
     intent: Intent;
     access: Awaited<ReturnType<typeof askAccess>>;
+    /** The Ask-and-do level; without it, answers carry no action buttons. */
+    canDo?: Awaited<ReturnType<typeof doAccess>>;
   },
 ): Promise<Reply> {
   const { language, origin, timezone, intent, access } = scope;
@@ -33,9 +37,14 @@ export async function answer(
     Object.values(TAB_BUTTONS)
       .flat()
       .find((b) => b.id === tool)?.label[language] ??
-    (tool === "waiting.leave"
-      ? t("Review leave", "ตรวจคำขอลา")
-      : t("Corrections", "แก้ไขเวลา"));
+    {
+      "waiting.leave": t("Review leave", "ตรวจคำขอลา"),
+      "handoff.leave": t("Request leave", "ขอลา"),
+      "handoff.correction": t("Correct a time", "ขอแก้ไขเวลา"),
+      "handoff.clock": t("Clock in or out", "ลงเวลา"),
+      "handoff.purchaseRequest": t("New purchase request", "สร้างคำขอซื้อ"),
+    }[tool as string] ??
+    t("Corrections", "แก้ไขเวลา");
 
   if (intent.tool === "clarify")
     return {
@@ -85,6 +94,11 @@ export async function answer(
     ],
   });
   if (!gate.allowed && !includeLeave) return denied(gate.lock);
+  if (isHandoff(tool))
+    return {
+      agent,
+      messages: [handoff(tool, argument, language, scope.origin)],
+    };
   if (tool === "stock.find" && !argument)
     return {
       agent,
@@ -109,6 +123,7 @@ export async function answer(
     tool,
     argument,
     today: businessDate(timezone, now),
+    canDo: (key) => scope.canDo?.(key).allowed ?? false,
   };
   let cards: Card[] = [];
   try {
@@ -154,6 +169,7 @@ export async function answer(
       lines: card.lines,
       time,
       url: origin + "/" + language + card.path,
+      ...(card.actions?.length ? { actions: card.actions } : {}),
     })),
   };
 }

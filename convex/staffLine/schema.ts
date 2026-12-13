@@ -37,6 +37,8 @@ export const staffLineWorkKind = v.union(
   /** A linked person sent a sticker, photo, voice message or location. */
   v.literal("text_only"),
   v.literal("ask"),
+  /** An action button, Confirm, Cancel or a typed reason (4.1–4.10). */
+  v.literal("act"),
 );
 export const staffLineWorkState = v.union(
   v.literal("queued"),
@@ -175,6 +177,10 @@ export const staffLineTables = {
       question: v.optional(v.string()),
       quoteHandle: v.optional(v.string()),
       selection: v.optional(v.string()),
+      /** Act work only: the postback data until prepared. */
+      act: v.optional(v.string()),
+      /** Act work only: the reply built when the action ran, until terminal. */
+      reply: v.optional(v.string()),
       replyExpiresAt: v.number(),
       bindingId: v.optional(v.id("staffLineBindings")),
       bindingGeneration: v.optional(v.number()),

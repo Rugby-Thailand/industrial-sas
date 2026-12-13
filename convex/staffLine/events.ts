@@ -31,6 +31,8 @@ import {
   type Work,
 } from "./policy";
 import { staffLineEvent, type StaffLineEvent } from "./eventShape";
+import { awaitReason, pendingReason } from "../chat";
+import { CHAT_ACTIONS, parseAct, reasonOf } from "../model/chat/actions";
 
 export const findConnection = internalQuery({
   args: { webhookKey: v.string() },
@@ -105,6 +107,9 @@ async function enqueue(
           quoteHandle: event.quoteToken,
           selection: event.selection,
         }
+      : {}),
+    ...(rest.kind === "act"
+      ? { act: event.act, ...(event.act ? {} : { question: event.question }) }
       : {}),
     language: event.language ?? "th",
     eventId: event.eventId,
@@ -237,17 +242,42 @@ async function onReachability(scope: Scope, event: StaffLineEvent) {
   }
 }
 
+/** The work a linked person's message or postback needs, if any. */
+async function requestKind(
+  { ctx, tdb, now }: Scope,
+  binding: NonNullable<Awaited<ReturnType<typeof senderBinding>>>,
+  event: StaffLineEvent,
+): Promise<Work["kind"] | null> {
+  if (event.content === "other") return "text_only";
+  if (event.act) {
+    const parsed = parseAct(event.act);
+    // Return and Reject open the keyboard; the typed reason gets the card.
+    if (parsed?.kind === "do" && CHAT_ACTIONS[parsed.action].reason) {
+      await awaitReason(ctx, tdb, binding, parsed, now);
+      return null;
+    }
+    return "act";
+  }
+  if (
+    event.question &&
+    reasonOf(event.question) !== null &&
+    (await pendingReason(tdb, binding, now))
+  )
+    return "act";
+  return event.question || event.selection ? "ask" : null;
+}
+
 async function onRequest(scope: Scope, event: StaffLineEvent) {
   const { tdb, connection } = scope;
   const lineUserId = event.lineUserId!;
   const binding = await senderBinding(tdb, lineUserId);
   if (binding) {
-    if (
-      binding.reachable &&
-      (event.content === "other" || event.question || event.selection)
-    )
+    const kind = binding.reachable
+      ? await requestKind(scope, binding, event)
+      : null;
+    if (kind)
       await enqueue(scope, {
-        kind: event.content === "other" ? "text_only" : "ask",
+        kind,
         event,
         lineUserId,
         replyHandle: event.replyHandle!,

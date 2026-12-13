@@ -274,6 +274,8 @@ export const POSTBACK = {
 } as const;
 
 type Postback = { readonly data: string; readonly label: string };
+/** An action button on an answer card; `fillIn` opens the keyboard with it typed. */
+export type ActionButton = Postback & { readonly fillIn?: string };
 
 export type MessageInput =
   | { readonly type: "linkYourAccount"; readonly linkUrl: string }
@@ -293,6 +295,8 @@ export type MessageInput =
       readonly lines: readonly string[];
       readonly time: string;
       readonly url: string;
+      /** Up to 3 change buttons above Open in Yongkit (4.11). */
+      readonly actions?: readonly ActionButton[];
     }
   | {
       readonly type: "clarify";
@@ -394,11 +398,17 @@ const uriAction = (label: string, uri: string): Json => ({
   label: clip(label, LIMIT.label),
   uri,
 });
-const postbackAction = (label: string, data: string): Json => ({
+const postbackAction = (
+  label: string,
+  data: string,
+  fillIn?: string,
+): Json => ({
   type: "postback",
   label: clip(label, LIMIT.label),
   data: data.slice(0, LIMIT.data),
-  displayText: clip(label, 300),
+  ...(fillIn
+    ? { inputOption: "openKeyboard", fillInText: clip(fillIn, 300) }
+    : { displayText: clip(label, 300) }),
 });
 
 const button = (action: Json, primary: boolean): Json => ({
@@ -497,6 +507,20 @@ function buttonsFor(input: MessageInput, language: MessageLanguage): Json[] {
         ? confirmCancel(input.confirm.confirmData, input.confirm.cancelData)
         : [];
     case "answer":
+      return [
+        ...(input.actions ?? [])
+          .slice(0, 3)
+          .map((action, index) =>
+            button(
+              postbackAction(action.label, action.data, action.fillIn),
+              index === 0,
+            ),
+          ),
+        button(
+          uriAction(label("openInYongkit"), input.url),
+          !input.actions?.length,
+        ),
+      ];
     case "openInYongkit":
     case "done":
     case "notSaved":

@@ -3,6 +3,11 @@ import { v } from "convex/values";
 
 import { byOrg, tenantFields } from "../lib/tenantTable";
 import { chatTopic } from "../lib/validators";
+import { CHAT_ACTION_KEYS } from "../model/chat/actions";
+
+export const chatAction = v.union(
+  ...CHAT_ACTION_KEYS.map((key) => v.literal(key)),
+);
 
 export const chatTables = {
   roleChatLevels: defineTable(
@@ -32,4 +37,29 @@ export const chatTables = {
   )
     .index("by_orgId_createdAt", byOrg("createdAt"))
     .index("by_orgId_bindingId_createdAt", byOrg("bindingId", "createdAt")),
+  /**
+   * One confirm card (4.1–4.5): what the Confirm tap performs, for the LINE
+   * binding it was shown to, for 10 minutes. Consuming a card deletes it; a
+   * scheduled run deletes it at expiry. Holds no message text but the
+   * reason the person typed for Return or Reject.
+   */
+  chatConfirmTokens: defineTable(
+    tenantFields({
+      /** Absent while a Return or Reject waits for the typed reason. */
+      cardHash: v.optional(v.string()),
+      bindingId: v.id("staffLineBindings"),
+      bindingGeneration: v.number(),
+      action: chatAction,
+      /** The record the button named: an id, or `employeeId~date`. */
+      target: v.string(),
+      /** The record the mutation writes, with its revision and version. */
+      recordId: v.optional(v.string()),
+      revision: v.optional(v.number()),
+      version: v.optional(v.number()),
+      reason: v.optional(v.string()),
+      expiresAt: v.number(),
+    }),
+  )
+    .index("by_orgId_cardHash", byOrg("cardHash"))
+    .index("by_orgId_bindingId", byOrg("bindingId")),
 };
