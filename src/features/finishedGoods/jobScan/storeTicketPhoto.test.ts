@@ -12,7 +12,6 @@ const putIntent = ok({
   contentType: "image/jpeg",
 });
 const stored = ok({ assetId: "asset-r2" });
-const verifying = ok({ status: "verifying" as const });
 
 let fetch: ReturnType<typeof vi.fn<typeof globalThis.fetch>>;
 beforeEach(() => {
@@ -23,7 +22,6 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.unstubAllGlobals();
-  vi.useRealTimers();
 });
 
 function ports(finish: TicketUploadPorts["finish"]) {
@@ -52,61 +50,17 @@ it("sends the prepared type and size, PUTs, then binds without a storage id", as
   expect(result).toEqual(stored.value);
 });
 
-it("polls while the R2 object is verifying, backing off, until it is stored", async () => {
-  vi.useFakeTimers();
-  const p = ports(async () => verifying);
-  p.finish
-    .mockResolvedValueOnce(verifying)
-    .mockResolvedValueOnce(verifying)
-    .mockResolvedValueOnce(verifying)
-    .mockResolvedValueOnce(stored);
-  const work = storeTicketPhoto("wh-a", image, attempt(), p);
-  await vi.advanceTimersByTimeAsync(0);
-  expect(p.finish).toHaveBeenCalledTimes(1);
-  await vi.advanceTimersByTimeAsync(400);
-  expect(p.finish).toHaveBeenCalledTimes(2);
-  await vi.advanceTimersByTimeAsync(799);
-  expect(p.finish).toHaveBeenCalledTimes(2);
-  await vi.advanceTimersByTimeAsync(1);
-  expect(p.finish).toHaveBeenCalledTimes(3);
-  await vi.advanceTimersByTimeAsync(1600);
-  await expect(work).resolves.toEqual(stored.value);
-  expect(p.finish).toHaveBeenCalledTimes(4);
-  expect(fetch).toHaveBeenCalledOnce();
-});
-
-it("stops polling as soon as the photo is discarded", async () => {
-  vi.useFakeTimers();
-  const p = ports(async () => verifying);
+it("does not bind a photo discarded during its PUT", async () => {
   const controller = new AbortController();
-  const work = storeTicketPhoto("wh-a", image, attempt(controller), p);
-  await vi.advanceTimersByTimeAsync(0);
-  expect(p.finish).toHaveBeenCalledTimes(1);
-  controller.abort();
-  await expect(work).resolves.toBeUndefined();
-  await vi.advanceTimersByTimeAsync(20_000);
-  expect(p.finish).toHaveBeenCalledTimes(1);
-});
-
-it("gives up after about 15 seconds of verifying; the retry binds without uploading again", async () => {
-  vi.useFakeTimers();
-  const p = ports(async () => verifying);
-  const upload = attempt();
-  const work = storeTicketPhoto("wh-a", image, upload, p);
-  const failed = expect(work).rejects.toThrow("Photo verification timed out");
-  await vi.advanceTimersByTimeAsync(16_000);
-  await failed;
-  const polls = p.finish.mock.calls.length;
-  expect(polls).toBeGreaterThan(4);
-  expect(polls).toBeLessThan(12);
-  expect(upload).toMatchObject({ assetId: "asset-r2", uploaded: true });
-
-  p.finish.mockResolvedValue(stored);
-  await expect(storeTicketPhoto("wh-a", image, upload, p)).resolves.toEqual(
-    stored.value,
-  );
-  expect(p.begin).toHaveBeenCalledOnce();
-  expect(fetch).toHaveBeenCalledOnce();
+  fetch.mockImplementationOnce(async () => {
+    controller.abort();
+    return new Response(null, { status: 200 });
+  });
+  const p = ports(async () => stored);
+  await expect(
+    storeTicketPhoto("wh-a", image, attempt(controller), p),
+  ).resolves.toBeUndefined();
+  expect(p.finish).not.toHaveBeenCalled();
 });
 
 it("retries only the bind after a lost finish answer", async () => {

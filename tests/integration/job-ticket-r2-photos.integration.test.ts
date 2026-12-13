@@ -35,7 +35,7 @@ beforeAll(() => {
   vi.stubEnv("R2_SECRET_ACCESS_KEY", "test-secret-key");
 });
 
-/** An uploaded R2 photo as the Phase 1 finishUpload leaves it: no storageId or url. */
+/** An R2 photo after finishUpload: no storageId or url. */
 function r2Photo(
   w: World,
   fields: {
@@ -152,7 +152,7 @@ it("refuses an R2 photo that is another user's, in another warehouse, still pend
     ["elsewhere", { imageAssetId: elsewhere }],
     ["pending", { imageAssetId: pending }],
     // An R2 photo has no lasting URL, so any imageUrl (such as the signed
-    // link finishUpload returned) is refused rather than stored.
+    // link signTicketPhotoUrls returned) is refused rather than stored.
     ["signed-url", { imageAssetId: mine, imageUrl: "https://r2.test/x?sig" }],
   ] as const)
     expect(await save(w, requestId, [fields])).toMatchObject(refused);

@@ -14,8 +14,8 @@ type SignedPhoto = { readonly url: string; readonly localExpiresAt: number };
 
 /** `MAX_SIGNED_PHOTOS` in convex/finishedGoods/attachments.ts. */
 const SIGN_BATCH = 50;
-/** `TICKET_PHOTO_VIEW_TTL_SECONDS` in convex/lib/ticketPhotoStorage.ts. */
-const PHOTO_LINK_TTL_MS = 900_000;
+/** Two hours from the UTC hour start guarantees at least one hour from send. */
+const PHOTO_LINK_TTL_MS = 3_600_000;
 /** At most one signature per photo in this window, even after image errors. */
 export const PHOTO_SIGN_BACKSTOP_MS = 60_000;
 

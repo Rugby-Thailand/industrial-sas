@@ -216,7 +216,7 @@ it("signs an R2 photo for its thumbnail and signs it again if it fails to load",
     value: assetIds.map((assetId) => ({
       assetId,
       url: `https://r2.example/${assetId}?v=${++version}`,
-      expiresAt: Date.now() + 900_000,
+      expiresAt: Date.now() + 3_600_000,
     })),
   }));
   registerTestMutation(fgRefs.signTicketPhotoUrls, sign);

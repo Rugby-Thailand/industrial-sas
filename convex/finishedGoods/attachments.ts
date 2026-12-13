@@ -1,5 +1,4 @@
 import type { Doc, Id } from "../_generated/dataModel";
-import { createFunctionHandle } from "convex/server";
 import { v } from "convex/values";
 import { internalMutation } from "../_generated/server";
 import { internal } from "../_generated/api";
@@ -13,7 +12,6 @@ import {
   deleteTicketPhoto,
   jobPhotoStorage,
   r2Configured,
-  ticketPhotoMetadata,
 } from "../lib/ticketPhotoStorage";
 import { CODE } from "../model/authorization/featureRegistry";
 
@@ -24,8 +22,6 @@ const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const CLEANUP_BATCH = 50;
 const ORPHAN_GRACE_MS = 86_400_000;
 const ORPHAN_BATCH = 50;
-/** A `finishUpload` retry asks R2 for metadata again only after this long. */
-const VERIFY_RETRY_MS = 10_000;
 /** Most photo links one `signTicketPhotoUrls` call signs. */
 export const MAX_SIGNED_PHOTOS = 50;
 
@@ -114,7 +110,7 @@ export const beginUpload = mutationWithOrg({
       createdByUserId: ctx.tenant.actor._id,
       state: "PENDING",
       expiresAt: now + ATTACHMENT_GRACE_MS,
-      ...(r2Key === undefined ? {} : { r2Key }),
+      ...(r2Key === undefined ? {} : { r2Key, mimeType: contentType, size }),
     })) as Id<"jobTicketAssets">;
     if (photos && r2Key !== undefined)
       return {
@@ -137,10 +133,8 @@ export const beginUpload = mutationWithOrg({
  * are global: only a file created after the intent opened is accepted, and an
  * unusable file is deleted rather than kept.
  *
- * R2 intents (rows with `r2Key`) pass no `storageId`. The answer is
- * `{ status: "verifying" }` until the object's size and type are confirmed;
- * the client calls again until it gets `{ assetId }` (R2 READY, no link) or
- * null.
+ * R2 binds the type and size at beginUpload. We trust the caller to finish
+ * only after a successful PUT, without checking the object exists.
  */
 export const finishUpload = mutationWithOrg({
   ...uploadScope,
@@ -153,7 +147,6 @@ export const finishUpload = mutationWithOrg({
     v.object({ assetId: v.id("jobTicketAssets"), url: v.string() }),
     // R2: no link; saved scans keep the asset id and viewers sign it later.
     v.object({ assetId: v.id("jobTicketAssets") }),
-    v.object({ status: v.literal("verifying") }),
     v.null(),
   ),
   handler: async (ctx, args) => {
@@ -169,38 +162,12 @@ export const finishUpload = mutationWithOrg({
     )
       return null;
     if (row.r2Key !== undefined) {
-      const photos = photoObjects(ctx);
-      const key = row.r2Key;
-      const ready = { assetId: row._id } as const;
-      if (row.state === "READY") return ready;
-      if (row.state !== "PENDING") return null;
-      const meta = await photos.metadata(key);
-      if (!meta) {
-        const now = Date.now();
-        if ((row.verifyRequestedAt ?? 0) <= now - VERIFY_RETRY_MS) {
-          await photos.requestSync(
-            key,
-            await createFunctionHandle(
-              internal.finishedGoods.attachments.verifyTicketPhoto,
-            ),
-          );
-          await ctx.tenantDb.patch("jobTicketAssets", row._id, {
-            verifyRequestedAt: now,
-          });
-        }
-        return { status: "verifying" } as const;
-      }
-      if (!isPhoto(meta.contentType, meta.size)) {
-        await photos.delete(key);
-        await ctx.tenantDb.delete("jobTicketAssets", row._id);
-        return null;
-      }
-      await ctx.tenantDb.patch("jobTicketAssets", row._id, {
-        state: "READY",
-        size: meta.size,
-        mimeType: meta.contentType,
-      });
-      return ready;
+      if (row.state === "PENDING")
+        await ctx.tenantDb.patch("jobTicketAssets", row._id, {
+          state: "READY",
+        });
+      else if (row.state !== "READY") return null;
+      return { assetId: row._id };
     }
     if (args.storageId === undefined) return null;
     if (row.storageId !== undefined)
@@ -258,64 +225,25 @@ export const signTicketPhotoUrls = mutationWithOrg({
     if (args.assetIds.length > MAX_SIGNED_PHOTOS)
       throw new Error("Too many photo links requested");
     const photos = photoObjects(ctx);
-    const signed = [];
-    for (const assetId of new Set(args.assetIds)) {
-      const row = await ctx.tenantDb.get<Doc<"jobTicketAssets">>(
-        "jobTicketAssets",
-        assetId,
-      );
-      if (
-        !row?.r2Key ||
-        row.warehouseId !== args.warehouseId ||
-        // Saved scans are shared in the warehouse; unsaved ones stay private.
-        (row.state !== "ATTACHED" &&
-          (row.state !== "READY" ||
-            row.createdByUserId !== ctx.tenant.actor._id))
-      )
-        continue;
-      const { url, expiresAt } = await photos.signView(row.r2Key);
-      signed.push({ assetId, url, expiresAt });
-    }
-    return signed;
-  },
-});
-
-/**
- * `onComplete` of the R2 metadata sync that `finishUpload` requests: promote
- * the PENDING row once R2 reports an acceptable photo, otherwise delete the
- * object and the row. Without metadata (no object) the row stays PENDING and
- * expires.
- */
-export const verifyTicketPhoto = internalMutation({
-  args: { key: v.string(), bucket: v.string(), isNew: v.boolean() },
-  returns: v.null(),
-  handler: async (ctx, args) => {
-    const orgId = ctx.db.normalizeId(
-      "organizations",
-      /^org\/([^/]+)\/job-tickets\//.exec(args.key)?.[1] ?? "",
+    const signed = await Promise.all(
+      [...new Set(args.assetIds)].map(async (assetId) => {
+        const row = await ctx.tenantDb.get<Doc<"jobTicketAssets">>(
+          "jobTicketAssets",
+          assetId,
+        );
+        if (
+          !row?.r2Key ||
+          row.warehouseId !== args.warehouseId ||
+          // Saved scans are shared in the warehouse; unsaved ones stay private.
+          (row.state !== "ATTACHED" &&
+            (row.state !== "READY" ||
+              row.createdByUserId !== ctx.tenant.actor._id))
+        )
+          return null;
+        return { assetId, ...(await photos.signView(row.r2Key)) };
+      }),
     );
-    if (!orgId) return null;
-    const row = await ctx.db
-      .query("jobTicketAssets")
-      .withIndex("by_orgId_r2Key", (q) =>
-        q.eq("orgId", orgId).eq("r2Key", args.key),
-      )
-      .unique();
-    if (row && row.state !== "PENDING") return null;
-    const meta = await ticketPhotoMetadata(ctx, args.key);
-    if (!meta) return null;
-    if (row && isPhoto(meta.contentType, meta.size)) {
-      await ctx.db.patch("jobTicketAssets", row._id, {
-        state: "READY",
-        size: meta.size,
-        mimeType: meta.contentType,
-      });
-      return null;
-    }
-    // Unusable, or its row already expired: R2 must not keep it.
-    await deleteTicketPhoto(ctx, args.key);
-    if (row) await ctx.db.delete("jobTicketAssets", row._id);
-    return null;
+    return signed.filter((link) => link !== null);
   },
 });
 

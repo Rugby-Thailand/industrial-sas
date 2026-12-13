@@ -1239,7 +1239,7 @@ it("keeps the next batch editable when an uploaded photo expires before save", a
   );
 });
 
-it("PUTs an R2 photo, waits out verification and keeps its local preview", async () => {
+it("PUTs an R2 photo, binds it once and keeps its local preview", async () => {
   const resized = new File(["resized"], "resized.jpg", { type: "image/jpeg" });
   mocks.resize.mockResolvedValue(resized);
   mocks.beginUpload.mockResolvedValue(
@@ -1251,9 +1251,7 @@ it("PUTs an R2 photo, waits out verification and keeps its local preview", async
       contentType: "image/jpeg",
     }),
   );
-  mocks.finishUpload
-    .mockResolvedValueOnce(querySuccess({ status: "verifying" }))
-    .mockResolvedValue(querySuccess({ assetId: "asset-r2" }));
+  mocks.finishUpload.mockResolvedValue(querySuccess({ assetId: "asset-r2" }));
   mocks.extract.mockResolvedValue(successfulExtraction());
   const { container } = start();
   submitPhoto();
@@ -1273,10 +1271,10 @@ it("PUTs an R2 photo, waits out verification and keeps its local preview", async
       body: resized,
     }),
   );
-  expect(mocks.finishUpload.mock.calls).toEqual([
-    [{ warehouseId: "warehouse-a", assetId: "asset-r2" }],
-    [{ warehouseId: "warehouse-a", assetId: "asset-r2" }],
-  ]);
+  expect(mocks.finishUpload).toHaveBeenCalledExactlyOnceWith({
+    warehouseId: "warehouse-a",
+    assetId: "asset-r2",
+  });
   // R2 has no lasting link: the local preview stays and nothing is signed.
   expect(container.querySelector("img")).toHaveAttribute("src", "blob:demo");
   fireEvent.click(screen.getByRole("button", { name: /Save 1/ }));
