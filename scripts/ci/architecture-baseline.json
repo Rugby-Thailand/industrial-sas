@@ -39,7 +39,7 @@
     "src/features/purchasing/PurchasingSettings.tsx": 1853,
     "src/features/storageLayouts/StorageFloorEditor.tsx": 1308,
     "src/features/storageLayouts/StorageZonesPanel.tsx": 1822,
-    "src/lib/navigation.ts": 1349
+    "src/lib/navigation.ts": 1365
   },
   "backendImports": [
     "convex/finishedGoods/batchManagement.ts → convex/customers/warehouseScope.ts",

@@ -81,6 +81,10 @@ async function fixture(roleA = "HR_EMPLOYEE") {
       },
       { key: "NOTHING", permissionCodes: [] },
       { key: "CUSTOMER_READER", permissionCodes: ["masterData.customer.read"] },
+      {
+        key: "STAFF_LINE_READER",
+        permissionCodes: ["access.roles.read", "staffLine.read"],
+      },
       { key: "PURCHASING_ONLY", permissionCodes: ["procurement.request.own"] },
       {
         key: "SCAN_READER",
@@ -292,6 +296,21 @@ describe("workspace/quickMenus:current", () => {
       availableKeys: ["planner.customers"],
       pinnedKeys: ["planner.customers"],
     });
+  });
+
+  it("shows the Staff LINE tile only while the staffLine entitlement is enabled", async () => {
+    const world = await fixture("STAFF_LINE_READER");
+    const keys = async () =>
+      value<QuickMenuCurrent>(
+        await world.t.withIdentity(ACTOR).query(currentRef, {}),
+      ).availableKeys;
+    expect(await keys()).toEqual(["admin.access"]);
+    await recordEntitlement(world, {
+      orgId: world.orgA,
+      key: "staffLine",
+      enabled: true,
+    });
+    expect(await keys()).toEqual(["admin.access", "admin.staffLine"]);
   });
 
   it("drops a revoked tile on the next query in the affected organization", async () => {

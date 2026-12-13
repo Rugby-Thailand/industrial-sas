@@ -15,6 +15,7 @@ import {
   writeIdempotencyRecord,
   type IdempotencyRecord,
 } from "../lib/idempotency";
+import { visibleCodes } from "../authorization";
 import { grantedPermissionsAmong } from "../lib/navigationGrants";
 import {
   mutationWithOrg,
@@ -97,9 +98,10 @@ async function availableKeys(
   ctx: TenantFunctionContext,
   includePurchasing: boolean | undefined,
 ): Promise<QuickMenuKey[]> {
-  const granted = await grantedPermissionsAmong(
-    ctx,
-    QUICK_MENU_PERMISSION_CODES,
+  // Staff LINE codes count only with the staffLine entitlement.
+  const granted = await visibleCodes(
+    ctx.tenantDb,
+    await grantedPermissionsAmong(ctx, QUICK_MENU_PERMISSION_CODES),
   );
   const purchasingEnabled =
     includePurchasing === true &&

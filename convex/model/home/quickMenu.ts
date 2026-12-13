@@ -84,6 +84,7 @@ const STANDARD_QUICK_MENU_KEYS = [
   "hr.settings",
   "admin.aiUsage",
   "admin.access",
+  "admin.staffLine",
 ] as const;
 type StandardQuickMenuKey = (typeof STANDARD_QUICK_MENU_KEYS)[number];
 
@@ -172,6 +173,11 @@ export const QUICK_MENU_CATALOG: readonly QuickMenuEntry[] = Object.freeze(
         permissionCode: CODE.accessAdministration.read,
       },
       {
+        key: "admin.staffLine",
+        module: "admin",
+        permissionCode: CODE.staffLine.read,
+      },
+      {
         key: NEW_REQUEST_KEY,
         module: "purchasing",
         view: "newRequest",
@@ -194,6 +200,8 @@ export const QUICK_MENU_BY_KEY: ReadonlyMap<QuickMenuKey, QuickMenuEntry> =
 const STANDALONE_QUICK_MENU_KEYS: ReadonlySet<QuickMenuKey> = new Set([
   "planner.customers",
   "admin.access",
+  // Granted only with the staffLine entitlement (`visibleCodes`).
+  "admin.staffLine",
 ]);
 
 /** Permissions to examine for a tile, deduplicated. */
