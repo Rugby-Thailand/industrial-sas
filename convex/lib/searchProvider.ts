@@ -9,6 +9,9 @@
 import {
   UNKNOWN_USAGE,
   type AiUsageRecorder,
+  type Feature,
+  type Provider,
+  type ProviderUsage,
   type UsageFinish,
 } from "../model/aiUsage/usage";
 import type { IntentContextFlags, ModelIntent } from "../model/search/intent";
@@ -53,11 +56,20 @@ export async function requestIntent<T>(
     fetcher?: typeof fetch;
     timeoutMs?: number;
     usage?: AiUsageRecorder;
+    /** Defaults: AI Search over OpenRouter chat completions. */
+    feature?: Feature;
+    provider?: Provider;
+    url?: string;
+    /** Reads accounting from the body; defaults to the recorder's decoder. */
+    decode?: (body: unknown) => ProviderUsage;
   },
   request: unknown,
   read: (body: unknown) => Result<T, "AI_UNREADABLE">,
 ): Promise<Result<T, ProviderFailure>> {
-  await input.usage?.begin("AI_SEARCH", input.model, 1);
+  const feature = input.feature ?? "AI_SEARCH";
+  if (input.provider)
+    await input.usage?.begin(feature, input.model, 1, input.provider);
+  else await input.usage?.begin(feature, input.model, 1);
   let usageResult: UsageFinish = {
     ...UNKNOWN_USAGE,
     status: "NETWORK_ERROR",
@@ -68,15 +80,18 @@ export async function requestIntent<T>(
     input.timeoutMs ?? SEARCH_TIMEOUT_MS,
   );
   try {
-    const response = await (input.fetcher ?? fetch)(OPENROUTER_CHAT_URL, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${input.apiKey}`,
-        "Content-Type": "application/json",
+    const response = await (input.fetcher ?? fetch)(
+      input.url ?? OPENROUTER_CHAT_URL,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${input.apiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(request),
+        signal: controller.signal,
       },
-      body: JSON.stringify(request),
-      signal: controller.signal,
-    });
+    );
     usageResult = { ...usageResult, httpStatus: response.status };
     const text = await response.text();
     let body: unknown;
@@ -91,7 +106,8 @@ export async function requestIntent<T>(
     }
     usageResult = {
       // The recorder's adapter decodes the provider's decimal cost.
-      ...(input.usage?.responseUsage(body) ?? UNKNOWN_USAGE),
+      ...((input.decode ?? input.usage?.responseUsage)?.(body) ??
+        UNKNOWN_USAGE),
       httpStatus: response.status,
       status: response.ok ? "UNREADABLE" : "PROVIDER_ERROR",
     };

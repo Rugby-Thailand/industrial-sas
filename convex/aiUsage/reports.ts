@@ -38,7 +38,12 @@ const rangeArgs = {
 };
 type Dimensions = Pick<
   Doc<"aiUsageOperations">,
-  "feature" | "actorUserId" | "warehouseId" | "requestedModel" | "environment"
+  | "feature"
+  | "actorUserId"
+  | "warehouseId"
+  | "requestedModel"
+  | "environment"
+  | "agent"
 >;
 type Filter = { [K in keyof Dimensions]?: Dimensions[K] | undefined };
 function matches(row: Dimensions, filter: Filter) {
@@ -152,6 +157,7 @@ export const summary = queryWithOrg({
         row.warehouseId ?? "",
         row.requestedModel,
         row.environment,
+        row.agent ?? "",
       ]);
       const existing = breakdown.get(key);
       const grouped = addMetrics(existing?.metrics ?? EMPTY_METRICS, metrics);
@@ -166,6 +172,7 @@ export const summary = queryWithOrg({
         ...(row.warehouseId ? { warehouseId: row.warehouseId } : {}),
         requestedModel: row.requestedModel,
         environment: row.environment,
+        ...(row.agent ? { agent: row.agent } : {}),
         metrics: grouped.value,
       });
     };

@@ -18,6 +18,7 @@ export const GLOBAL_TABLES = [
   "permissions",
   "customerLineRoutes",
   "staffLineRoutes",
+  "usdThbRates",
 ] as const;
 
 export const TENANT_TABLES = [
@@ -48,6 +49,8 @@ export const TENANT_TABLES = [
   "roleChatLevels",
   "chatMessages",
   "chatConfirmTokens",
+  "chatAgents",
+  "chatAgentSpend",
   "rolePermissions",
   "entitlements",
   "featureSwitches",

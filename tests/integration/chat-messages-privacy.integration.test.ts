@@ -26,8 +26,11 @@ const TABLE_OWNERS = [
   "convex/lib/chatMessages.ts",
   "convex/lib/schemaPolicy.ts",
 ];
-/** Internal-only modules allowed to call recentChatMessages (none yet). */
-const READERS: string[] = [];
+/** Internal-only modules allowed to call recentChatMessages. */
+const READERS: string[] = [
+  // An agent's 30-minute context (5.9); sent only to the agent's provider.
+  "convex/chat/context.ts",
+];
 const PUBLIC_CONSTRUCTORS =
   /\b(queryWithOrg|mutationWithOrg|actionWithOrg|query|mutation|action|httpAction)\s*\(/;
 

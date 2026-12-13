@@ -1,5 +1,6 @@
 import {
   type Intent,
+  type OpenIntent,
   isTool,
   intentRequest,
   readIntent,
@@ -38,7 +39,7 @@ export async function route(
   question: string,
   selection: string | undefined,
   usage: AiUsagePort,
-): Promise<Intent | null> {
+): Promise<Intent | OpenIntent | null> {
   const direct = menuIntent(question, selection);
   if (direct || selection) return direct;
   const apiKey = process.env.OPENROUTER_API_KEY?.trim(),

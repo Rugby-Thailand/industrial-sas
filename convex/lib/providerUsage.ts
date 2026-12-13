@@ -111,6 +111,14 @@ const OPENAI_STANDARD_PRICES: ReadonlyMap<
   ],
 ]);
 
+/** OpenAI's price for a model id, dated snapshots included. */
+const openAiPrice = (model: string) =>
+  OPENAI_STANDARD_PRICES.get(model.replace(/-\d{4}-\d{2}-\d{2}$/, ""));
+
+/** Whether a cost can be estimated for this OpenAI model. */
+export const hasOpenAiPrice = (model: string) =>
+  openAiPrice(model) !== undefined;
+
 /** Decode OpenAI Responses usage and estimate cost at the standard rate. */
 export function openAiResponseUsage(body: unknown): ProviderUsage {
   const root = record(body);
@@ -124,9 +132,7 @@ export function openAiResponseUsage(body: unknown): ProviderUsage {
   const cacheWrites = count(rawCacheWrites);
   const cached = count(rawCached);
   const price =
-    actualModel === undefined
-      ? undefined
-      : OPENAI_STANDARD_PRICES.get(actualModel);
+    actualModel === undefined ? undefined : openAiPrice(actualModel);
   const cachedForCost = rawCached === undefined ? 0 : cached;
   const writesForCost = rawCacheWrites === undefined ? 0 : cacheWrites;
   const cost =

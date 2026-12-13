@@ -1,7 +1,7 @@
 {
   "AiUsage": {
     "title": "AI usage",
-    "summary": "Usage and cost overview for job ticket photos, location label photos and AI Search.",
+    "summary": "Usage and cost overview for job ticket photos, location label photos, AI Search and Staff LINE chat.",
     "period": "Report period",
     "month": "This month",
     "today": "Today",
@@ -14,6 +14,13 @@
     "feature": "Feature",
     "image": "Job ticket photos",
     "search": "AI Search",
+    "staffChat": "Staff LINE chat",
+    "agents": {
+      "ownerBrief": "Owner brief",
+      "warehouse": "Warehouse",
+      "purchasing": "Purchasing",
+      "hr": "HR"
+    },
     "user": "User",
     "warehouse": "Warehouse",
     "model": "Requested model",

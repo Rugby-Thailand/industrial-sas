@@ -22,6 +22,8 @@ type Scope = {
   actorUserId: Id<"users">;
   warehouseId?: Id<"warehouses">;
   operationId: string;
+  /** Staff LINE agent key, recorded as a usage dimension (5.14). */
+  agent?: string;
 };
 const beginRef = makeFunctionReference<
   "mutation",
@@ -30,6 +32,7 @@ const beginRef = makeFunctionReference<
     requestedModel: string;
     attemptNo: number;
     provider: Provider;
+    agent?: string;
   },
   Id<"aiUsageEvents">
 >("aiUsage/internal:begin");

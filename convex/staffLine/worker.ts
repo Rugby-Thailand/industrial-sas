@@ -4,7 +4,10 @@ import { createAiUsagePort } from "../lib/aiUsage";
 import { startLoading } from "./reply";
 import { v } from "convex/values";
 
-import { internalAction } from "../_generated/server";
+import { internalAction, type ActionCtx } from "../_generated/server";
+import type { Id } from "../_generated/dataModel";
+import { AGENT_LIMITS } from "../model/chat/agents";
+import type { OpenTopic } from "../model/chat/routing";
 import { decryptLineCredential } from "../customerLine";
 import { issueLinkToken, sendReply, leaveChat } from "./provider";
 import { internal } from "../_generated/api";
@@ -29,8 +32,15 @@ export const deliver = internalAction({
     const claim = await ctx.runMutation(claimWork, ref);
     if (!claim.ok) return null;
     const work = { ...ref, leaseId: claim.leaseId };
-    const finish = (state: "accepted" | "expired" | "failed" | "uncertain") =>
-      ctx.runMutation(finishWork, { ...work, state });
+    const finish = (
+      state: "accepted" | "expired" | "failed" | "uncertain",
+      body?: string,
+    ) =>
+      ctx.runMutation(finishWork, {
+        ...work,
+        state,
+        ...(body ? { body } : {}),
+      });
 
     const token = await decryptLineCredential(
       claim.senderCiphertext,
@@ -44,6 +54,7 @@ export const deliver = internalAction({
     }
     if (!claim.prepared) {
       let intent;
+      let agentReply;
       if (claim.ask) {
         const { question, selection, orgId, actorUserId, lineUserId } =
           claim.ask;
@@ -56,7 +67,10 @@ export const deliver = internalAction({
         const result = await route(question, selection, usage).catch(
           () => null,
         );
-        if (result) intent = result;
+        if (result?.tool === "open") {
+          agentReply = await askAgent(ctx, work, claim.ask, result.topic);
+          if (agentReply === null) return null;
+        } else if (result) intent = result;
       }
       let linkHandle: string | null = null;
       if (claim.needsLink) {
@@ -69,6 +83,7 @@ export const deliver = internalAction({
       const args = {
         ...work,
         ...(intent ? { intent } : {}),
+        ...(agentReply ? { agentReply } : {}),
         ...(linkHandle ? { linkHandle } : {}),
       };
       const prepared =
@@ -95,7 +110,7 @@ export const deliver = internalAction({
       );
       const ambiguousBefore = authorized.previouslyDispatched;
       if (result === "accepted") {
-        await finish("accepted");
+        await finish("accepted", authorized.preparedBody);
         return null;
       }
       if (result === "invalid_handle") {
@@ -109,6 +124,61 @@ export const deliver = internalAction({
     }
   },
 });
+
+/** LINE's reply window minus the time to prepare and send the reply. */
+const SEND_MARGIN_MS = 5_000;
+
+/**
+ * An open question (5.3): the routed agent's run, or the reply that stands
+ * in for one. Null when the lease or binding was lost.
+ */
+async function askAgent(
+  ctx: ActionCtx,
+  work: { orgId: string; workId: string; leaseId: string },
+  ask: {
+    question: string;
+    orgId: Id<"organizations">;
+    actorUserId: Id<"users">;
+    replyExpiresAt: number;
+  },
+  topic: OpenTopic,
+) {
+  const tryAgain = JSON.stringify([{ type: "tryAgain" }]);
+  const plan = await ctx
+    .runMutation(internal.staffLine.agentWork.plan, {
+      ...work,
+      topic,
+      question: ask.question,
+    })
+    .catch(() => ({
+      kind: "reply" as const,
+      agent: "yongkit" as const,
+      messages: tryAgain,
+    }));
+  if (plan.kind === "refused") return null;
+  if (plan.kind === "reply")
+    return { agent: plan.agent, messages: plan.messages };
+  const { kind: _kind, ...run } = plan;
+  const outcome = await ctx
+    .runAction(internal.chat.agentRun.run, {
+      ...work,
+      ...run,
+      orgId: ask.orgId,
+      actorUserId: ask.actorUserId,
+      question: ask.question,
+      deadline: Math.min(
+        Date.now() + AGENT_LIMITS.runMs,
+        ask.replyExpiresAt - SEND_MARGIN_MS,
+      ),
+    })
+    .catch(() => ({ ok: false as const }));
+  return outcome.ok
+    ? { agent: plan.agent, text: outcome.text, messages: outcome.messages }
+    : {
+        agent: plan.agent,
+        messages: tryAgain,
+      };
+}
 
 export const leave = internalAction({
   args: { webhookKey: v.string(), revision: v.number(), chatId: v.string() },

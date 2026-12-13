@@ -97,7 +97,7 @@ describe("representative registered coverage of every shipping public module", (
       ...new Set(PUBLIC_API_EXAMPLES.map(({ name }) => name.split(":")[0])),
     ].sort();
     expect(coveredModules).toEqual(publicModules);
-    expect(coveredModules).toHaveLength(71);
+    expect(coveredModules).toHaveLength(72);
     expect(new Set(PUBLIC_API_EXAMPLES.map(({ kind }) => kind))).toEqual(
       new Set(["query", "mutation", "action"]),
     );
@@ -118,9 +118,9 @@ describe("representative registered coverage of every shipping public module", (
       "storageLayouts/fg1Import:preflight",
       "storageLayouts/pdImport:preflight",
     ]);
-    // The inventory covers 86 representative functions, not every public export
+    // The inventory covers 87 representative functions, not every public export
     // or every successful payload hidden behind nested v.any() validators.
-    expect(PUBLIC_API_EXAMPLES).toHaveLength(86);
+    expect(PUBLIC_API_EXAMPLES).toHaveLength(87);
     expect(publicEntries.length).toBeGreaterThan(PUBLIC_API_EXAMPLES.length);
   });
 
@@ -211,11 +211,28 @@ describe("representative registered payloads and safe HR capability gates", () =
     vi.stubEnv("R2_ACCESS_KEY_ID", "test-access-key");
     vi.stubEnv("R2_SECRET_ACCESS_KEY", "test-secret-key");
     const world = await createPublicApiWorld(MODULES);
+    // A stored rate: enabling Staff LINE schedules no USD/THB fetch.
+    await world.t.run((ctx) =>
+      ctx.db.insert("usdThbRates", {
+        rate: 33.5,
+        date: "2026-11-27",
+        fetchedAt: Date.now(),
+      }),
+    );
     await world.t.mutation(internal.staffLine.provision.enableForOrganization, {
       orgId: world.orgA,
     });
     const expected: Readonly<Record<string, object | null>> = {
       "staffLine/admin:status": { connection: null },
+      // Seeded when Staff LINE is enabled; amounts only, never chat text.
+      "staffLine/agents:agents": {
+        agents: [
+          { key: "ownerBrief", budgetThb: 1500, spentSatang: 0, state: "ok" },
+          { key: "warehouse", budgetThb: 800, spentSatang: 0, state: "ok" },
+          { key: "purchasing", budgetThb: 800, spentSatang: 0, state: "ok" },
+          { key: "hr", budgetThb: 800, spentSatang: 0, state: "ok" },
+        ],
+      },
       "staffLine/self:confirmLink": { ok: false, code: "LINK_UNAVAILABLE" },
       "customerLine/groups:viewer": {
         canRead: false,

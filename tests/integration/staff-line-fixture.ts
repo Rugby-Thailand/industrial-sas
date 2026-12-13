@@ -2,6 +2,7 @@ import { CUSTOMER_LINE_PERMISSION } from "../../convex/lib/permissions";
 import { Buffer } from "node:buffer";
 import { createHmac } from "node:crypto";
 import { api as publicApi, internal } from "../../convex/_generated/api";
+import { FX_SOURCE_URL } from "../../convex/model/aiUsage/fxQuote";
 import { CODE } from "../../convex/model/authorization/featureRegistry";
 import { afterEach, beforeEach, expect, vi } from "vitest";
 
@@ -74,7 +75,16 @@ interface Line {
   leaves: string[];
   linkTokens: number;
   duringLinkToken?: () => Promise<void>;
+  /** The mocked USD/THB source's answer: a body, an HTTP status or an Error. */
+  fx: unknown;
 }
+
+export const FX_BODY = {
+  date: "2026-11-27",
+  base: "USD",
+  quote: "THB",
+  rate: 33.5,
+};
 
 export function stubLine(): Line {
   const line: Line = {
@@ -84,11 +94,19 @@ export function stubLine(): Line {
     bot: BOT,
     leaves: [],
     linkTokens: 0,
+    fx: FX_BODY,
   };
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: string | URL, init?: RequestInit) => {
       const url = new URL(String(input));
+      // The daily USD/THB rate (convex/chat/usdThbRate.ts); never the real API.
+      if (url.href === FX_SOURCE_URL) {
+        if (line.fx instanceof Error) throw line.fx;
+        return typeof line.fx === "number"
+          ? new Response(null, { status: line.fx })
+          : Response.json(line.fx);
+      }
       expect(url.origin).toBe("https://api.line.me");
       if (url.pathname === "/v2/bot/chat/loading/start")
         return Response.json({});

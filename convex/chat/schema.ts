@@ -4,12 +4,65 @@ import { v } from "convex/values";
 import { byOrg, tenantFields } from "../lib/tenantTable";
 import { chatTopic } from "../lib/validators";
 import { CHAT_ACTION_KEYS } from "../model/chat/actions";
+import { AGENT_PROVIDERS, CHAT_AGENT_KEYS } from "../model/chat/agents";
 
 export const chatAction = v.union(
   ...CHAT_ACTION_KEYS.map((key) => v.literal(key)),
 );
 
+export const chatAgentKey = v.union(
+  ...CHAT_AGENT_KEYS.map((key) => v.literal(key)),
+);
+export const chatAgentProvider = v.union(
+  ...AGENT_PROVIDERS.map((key) => v.literal(key)),
+);
+
+/**
+ * The USD/THB rate Staff LINE agent spend is priced at: one row, fetched
+ * daily from Frankfurter (convex/chat/usdThbRate.ts). A global, public fact
+ * with no tenant data.
+ */
+export const chatGlobalTables = {
+  usdThbRates: defineTable({
+    rate: v.number(),
+    /** The publisher's rate date, `YYYY-MM-DD`. */
+    date: v.string(),
+    fetchedAt: v.number(),
+  }),
+};
+
 export const chatTables = {
+  /**
+   * The organization's Staff LINE agents (5.11), seeded when Staff LINE is
+   * enabled. Topics and top levels are fixed in model/chat/agents.ts.
+   */
+  chatAgents: defineTable(
+    tenantFields({
+      key: chatAgentKey,
+      enabled: v.boolean(),
+      provider: chatAgentProvider,
+      model: v.string(),
+      budgetThb: v.number(),
+      updatedAt: v.optional(v.number()),
+      updatedByUserId: v.optional(v.id("users")),
+    }),
+  ).index("by_orgId_key", byOrg("key")),
+  /**
+   * One agent's spend in one Bangkok month, from provider-reported cost
+   * (5.12, 5.13). Holds amounts only, never chat text.
+   */
+  chatAgentSpend: defineTable(
+    tenantFields({
+      agent: chatAgentKey,
+      month: v.string(),
+      costUsdNano: v.number(),
+      /** THB × 100 at the USD/THB rate when each cost was recorded. */
+      spentSatang: v.number(),
+      /** When spend first reached 80% and 100% of the budget then. */
+      warnedAt: v.optional(v.number()),
+      reachedAt: v.optional(v.number()),
+    }),
+  ).index("by_orgId_agent_month", byOrg("agent", "month")),
   roleChatLevels: defineTable(
     tenantFields({
       roleId: v.id("roles"),

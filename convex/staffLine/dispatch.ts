@@ -10,7 +10,7 @@ import {
   tenantWriter,
   type Tdb,
 } from "../lib/staffLineBindings";
-import { act, answer, typedAct } from "../chat";
+import { act, answer, chatAgentKey, typedAct } from "../chat";
 import { intentAction, type Intent } from "../model/chat/intent";
 import { askIntent } from "./schema";
 import {
@@ -32,7 +32,10 @@ import {
   type Work,
 } from "./policy";
 import { countAcceptedReply } from "./replyCounts";
-import { replyBody } from "./reply";
+import { agentReplyBody, readableText, replyBody } from "./reply";
+import { timezoneOffsetMinutes } from "../model/hr/calendar";
+import type { MessageInput } from "../model/chat/messages";
+import { recordChatMessage } from "../lib/chatMessages";
 
 /**
  * Reply transport. The worker leases a work row, prepares a reply
@@ -111,10 +114,10 @@ async function lease(
   work: Work,
   fields: Partial<Pick<Work, "state" | "leaseId" | "dispatched" | "attempts">>,
   now: number,
-) {
   // Loading, inference and usage finalization can together exceed an ordinary lease.
-  const leaseExpiresAt =
-    now + (work.kind === "ask" && !work.prepared ? 25_000 : LIMITS.leaseMs);
+  ms = work.kind === "ask" && !work.prepared ? 25_000 : LIMITS.leaseMs,
+) {
+  const leaseExpiresAt = now + ms;
   await tdb.patch("staffLineWork", work._id, { ...fields, leaseExpiresAt });
   await ctx.scheduler.runAt(
     leaseExpiresAt + LIMITS.recoveryGraceMs,
@@ -125,6 +128,18 @@ async function lease(
     },
   );
 }
+
+/**
+ * An agent run (45 s at most) outlasts an ordinary lease. Only questions
+ * that reach a run get it, so others keep their earlier recovery; LINE's
+ * reply window still ends first.
+ */
+export const leaseForAgent = (
+  ctx: MutationCtx,
+  tdb: Tdb,
+  work: Work,
+  now: number,
+) => lease(ctx, tdb, work, {}, now, 55_000);
 
 const holds = (work: Work, leaseId: string, now: number) =>
   work.leaseId === leaseId &&
@@ -150,6 +165,7 @@ export const claimWork = internalMutation({
           lineUserId: v.string(),
           orgId: v.id("organizations"),
           actorUserId: v.id("users"),
+          replyExpiresAt: v.number(),
         }),
       ),
     }),
@@ -178,13 +194,14 @@ export const claimWork = internalMutation({
         await terminate(tdb, work, "cancelled");
         return { ok: false as const };
       }
-      if (work.kind === "ask")
+      if (work.kind === "ask" && work.slowDownUntil === undefined)
         ask = {
           question: work.question ?? "",
           ...(work.selection ? { selection: work.selection } : {}),
           lineUserId: work.lineUserId,
           orgId: work.orgId,
           actorUserId: binding.userId,
+          replyExpiresAt: work.replyExpiresAt,
         };
     }
     const leaseId = crypto.randomUUID();
@@ -287,7 +304,7 @@ async function liveBinding(
     (await eligibleMember(tdb, binding.membershipId, binding.userId, now))
   );
 }
-async function authorized(
+export async function authorized(
   ctx: MutationCtx,
   args: { orgId: string; workId: string; leaseId: string },
 ) {
@@ -351,6 +368,14 @@ export const prepareWork = internalMutation({
      * answers Try again; a typed action lists its records instead.
      */
     failed: v.optional(v.boolean()),
+    /** An open question's answer (5.3): agent text and catalogue messages. */
+    agentReply: v.optional(
+      v.object({
+        agent: v.union(chatAgentKey, v.literal("yongkit")),
+        text: v.optional(v.string()),
+        messages: v.string(),
+      }),
+    ),
   },
   returns: v.object({ ok: v.boolean() }),
   handler: async (ctx, args) => {
@@ -379,16 +404,21 @@ export const prepareWork = internalMutation({
         await issueAttempt(tdb, work, args.linkHandle, Date.now())
       ).attemptId;
     }
-    // A typed approve, return or reject runs once here, like a tap (4.11).
+    // An open question's agent answer, or a typed approve, return or reject
+    // that runs once here, like a tap (4.11).
     const reply =
-      work.kind === "ask" && !args.failed && intentAction(args.intent)
-        ? await typedReply(ctx, tdb, work, args.intent!)
-        : undefined;
+      work.kind !== "ask"
+        ? undefined
+        : args.agentReply
+          ? await agentReply(ctx, tdb, work, args.agentReply)
+          : !args.failed && intentAction(args.intent)
+            ? await typedReply(ctx, tdb, work, args.intent!)
+            : undefined;
     await tdb.patch("staffLineWork", work._id, {
       prepared: true,
       ...(work.kind === "ask"
         ? {
-            intent: args.intent,
+            intent: args.agentReply ? undefined : args.intent,
             reply,
             question: undefined,
             selection: undefined,
@@ -400,8 +430,45 @@ export const prepareWork = internalMutation({
   },
 });
 
+/** The agent's prepared reply body, in the person's language. */
+async function agentReply(
+  ctx: MutationCtx,
+  tdb: Tdb,
+  work: Work,
+  reply: {
+    agent: Parameters<typeof agentReplyBody>[3];
+    text?: string;
+    messages: string;
+  },
+) {
+  const binding =
+    work.bindingId &&
+    (await tdb.get<Binding>("staffLineBindings", work.bindingId));
+  const user = binding ? await ctx.db.get("users", binding.userId) : null;
+  let messages: MessageInput[] = [];
+  try {
+    messages = JSON.parse(reply.messages) as MessageInput[];
+  } catch {
+    /* Internal callers only; an unreadable list sends the text alone. */
+  }
+  return agentReplyBody(
+    reply.text,
+    messages,
+    languageOf(user, work),
+    reply.agent,
+  );
+}
+
+/** HH:MM in the organization's time zone. */
+function clockTime(at: number, timezone: string | undefined) {
+  const offset = timezone ? timezoneOffsetMinutes(timezone) : null;
+  return new Date(at + (offset?.ok ? offset.value : 420) * 60_000)
+    .toISOString()
+    .slice(11, 16);
+}
+
 /** The person's Yongkit language, else the language of their message. */
-const languageOf = (
+export const languageOf = (
   user: { preferredLocale?: "th" | "en" } | null,
   work: Work,
 ) => user?.preferredLocale ?? work.language;
@@ -520,6 +587,18 @@ async function messageBody(
     (await tdb.get<Binding>("staffLineBindings", work.bindingId));
   const user = binding ? await ctx.db.get("users", binding.userId) : null;
   const language = languageOf(user, work);
+  if (work.kind === "ask" && work.slowDownUntil !== undefined) {
+    const org = await ctx.db.get("organizations", work.orgId);
+    return replyBody(
+      [
+        {
+          type: "slowDown",
+          time: clockTime(work.slowDownUntil, org?.settings.timezone),
+        },
+      ],
+      language,
+    );
+  }
   if (work.kind === "ask") {
     if (work.reply) return work.reply;
     const origin = appOrigin();
@@ -629,6 +708,8 @@ export const finishWork = internalMutation({
       v.literal("failed"),
       v.literal("uncertain"),
     ),
+    /** The body LINE accepted, kept as readable text for chat context. */
+    body: v.optional(v.string()),
   },
   returns: v.boolean(),
   handler: async (ctx, args) => {
@@ -637,8 +718,21 @@ export const finishWork = internalMutation({
     const { tdb, work } = loaded;
     // The worker already decided whether an earlier attempt was ambiguous.
     const now = Date.now();
-    if (args.state === "accepted")
+    if (args.state === "accepted") {
       await countAcceptedReply(tdb, work.connectionId, now);
+      const text = args.body && readableText(args.body);
+      if (
+        text &&
+        work.bindingId &&
+        (work.kind === "ask" || work.kind === "act")
+      )
+        await recordChatMessage(tdb, {
+          bindingId: work.bindingId,
+          direction: "out",
+          text,
+          now,
+        });
+    }
     await tdb.patch("staffLineWork", work._id, {
       state: args.state,
       finishedAt: now,

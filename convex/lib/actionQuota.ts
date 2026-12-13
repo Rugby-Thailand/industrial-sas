@@ -16,6 +16,13 @@ export interface ActionRateLimit {
   readonly windowMs: number;
 }
 
+/** Staff LINE: 30 messages per member per 10 minutes, then Slow down (5.10). */
+export const STAFF_CHAT_MESSAGE_LIMIT: ActionRateLimit = Object.freeze({
+  key: "staffLine.messages",
+  limit: 30,
+  windowMs: 10 * 60_000,
+});
+
 export interface ActionQuotaVerdict {
   readonly allowed: boolean;
   /** Time until the current window ends; 0 when allowed. */

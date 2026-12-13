@@ -32,6 +32,11 @@ import {
 } from "./policy";
 import { staffLineEvent, type StaffLineEvent } from "./eventShape";
 import { awaitReason, pendingReason } from "../chat";
+import { recordChatMessage } from "../lib/chatMessages";
+import {
+  STAFF_CHAT_MESSAGE_LIMIT,
+  consumeActionQuota,
+} from "../lib/actionQuota";
 import { CHAT_ACTIONS, parseAct, reasonOf } from "../model/chat/actions";
 
 export const findConnection = internalQuery({
@@ -88,7 +93,7 @@ interface Scope {
 }
 
 async function enqueue(
-  { ctx, tdb, connection }: Scope,
+  { ctx, tdb, connection, now }: Scope,
   fields: {
     kind: Work["kind"];
     event: StaffLineEvent;
@@ -96,12 +101,14 @@ async function enqueue(
     replyHandle: string;
     bindingId?: Id<"staffLineBindings">;
     bindingGeneration?: number;
+    slowDownUntil?: number;
   },
 ) {
   const { event, ...rest } = fields;
+  const limited = rest.slowDownUntil !== undefined;
   const workId = await tdb.insert("staffLineWork", {
     ...rest,
-    ...(rest.kind === "ask"
+    ...(rest.kind === "ask" && !limited
       ? {
           question: event.question,
           quoteHandle: event.quoteToken,
@@ -121,6 +128,19 @@ async function enqueue(
     attempts: 0,
     dispatched: false,
   });
+  // The person's typed words, kept 30 days for chat context (5.9, 5.15).
+  if (
+    rest.bindingId &&
+    event.question &&
+    !limited &&
+    (rest.kind === "ask" || rest.kind === "act")
+  )
+    await recordChatMessage(tdb, {
+      bindingId: rest.bindingId,
+      direction: "in",
+      text: event.question,
+      now,
+    });
   const ref = { orgId: connection.orgId, workId };
   // Each lease schedules its own recovery (dispatch.ts); the sweep closes
   // work whose first run never claimed it.
@@ -271,9 +291,25 @@ async function onRequest(scope: Scope, event: StaffLineEvent) {
   const lineUserId = event.lineUserId!;
   const binding = await senderBinding(tdb, lineUserId);
   if (binding) {
-    const kind = binding.reachable
-      ? await requestKind(scope, binding, event)
-      : null;
+    if (!binding.reachable) return;
+    // Every message and tap counts toward the member's limit (5.10).
+    const quota = await consumeActionQuota(
+      tdb,
+      binding.userId,
+      STAFF_CHAT_MESSAGE_LIMIT,
+      scope.now,
+    );
+    if (!quota.allowed)
+      return await enqueue(scope, {
+        kind: "ask",
+        event,
+        lineUserId,
+        replyHandle: event.replyHandle!,
+        bindingId: binding._id,
+        bindingGeneration: binding.generation,
+        slowDownUntil: scope.now + quota.retryAfterMs,
+      });
+    const kind = await requestKind(scope, binding, event);
     if (kind)
       await enqueue(scope, {
         kind,

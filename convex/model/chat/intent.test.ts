@@ -111,4 +111,24 @@ describe("Staff LINE intent boundary", () => {
         error: "AI_UNREADABLE",
       });
   });
+  it("sends an open question to its topic's agent, or a brief", () => {
+    const open = { tool: "open", argument: "" };
+    expect(classify({ ...open, topic: "purchaseApprovals" })).toEqual({
+      ok: true,
+      value: { tool: "open", topic: "purchaseApprovals" },
+    });
+    expect(classify({ ...open, topic: "brief" })).toEqual({
+      ok: true,
+      value: { tool: "open", topic: "brief" },
+    });
+    for (const fields of [
+      { ...open, topic: "clarify" },
+      { ...open, topic: "payroll" },
+      { ...open, topic: "stock", argument: "FG-10234" },
+      { ...open, topic: "stock", choices: ["stock.find"] },
+      { ...open, topic: "stock", date: true },
+      { ...open, topic: "stock", action: "approve" },
+    ])
+      expect(classify(fields).ok).toBe(false);
+  });
 });

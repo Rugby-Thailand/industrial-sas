@@ -237,6 +237,7 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   example("aiUsage/dimensions:warehouseOptions", "query", () => ({})),
   example("authorization/roles:getMyEffectiveGrants", "query", () => ({})),
   example("staffLine/admin:status", "query", () => ({})),
+  example("staffLine/agents:agents", "query", () => ({})),
   example("staffLine/self:confirmLink", "mutation", () => ({
     link: "synthetic-ref",
   })),

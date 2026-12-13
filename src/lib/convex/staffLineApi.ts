@@ -4,6 +4,7 @@ import { clientRef, type RefValue } from "./clientRef";
 const admin = api.staffLine.admin;
 const self = api.staffLine.self;
 const transport = api.staffLine.transport;
+const agents = api.staffLine.agents;
 
 export const staffLineRefs = {
   status: admin.status,
@@ -16,6 +17,8 @@ export const staffLineRefs = {
   context: self.context,
   confirmLink: self.confirmLink,
   unlink: self.unlink,
+  agents: clientRef(agents.agents),
+  updateAgent: clientRef(agents.updateAgent),
 } as const;
 
 export type StaffLineContext = RefValue<typeof staffLineRefs.context>;
@@ -26,3 +29,6 @@ export type StaffLineReplies = RefValue<typeof staffLineRefs.status>["replies"];
 export type LinkedPerson = RefValue<
   typeof staffLineRefs.linkedPeople
 >["people"][number];
+export type StaffLineAgent = RefValue<
+  typeof staffLineRefs.agents
+>["agents"][number];

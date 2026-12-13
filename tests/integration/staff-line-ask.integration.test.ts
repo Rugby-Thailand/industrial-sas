@@ -13,6 +13,7 @@ import {
   TAB_BUTTONS,
   MENU_LANGUAGES,
 } from "../../convex/model/chat/menuLayout";
+import { FX_SOURCE_URL } from "../../convex/model/aiUsage/fxQuote";
 import { CHAT_TOPICS } from "../../convex/model/chat/topics";
 import { tools, isTool } from "../../convex/model/chat/intent";
 import { dashboardRows } from "../fixtures/dashboard-world";
@@ -315,11 +316,12 @@ describe("Staff LINE Ask", () => {
           expect(body, button.id).toContain(expected[button.id]);
         }
         expect(
-          vi
-            .mocked(fetch)
-            .mock.calls.every(
-              ([url]) => new URL(String(url)).origin === "https://api.line.me",
-            ),
+          vi.mocked(fetch).mock.calls.every(
+            ([url]) =>
+              new URL(String(url)).origin === "https://api.line.me" ||
+              // The first USD/THB rate fetch scheduled at enable.
+              String(url) === FX_SOURCE_URL,
+          ),
         ).toBe(true);
         expect(
           (await f.work()).every(

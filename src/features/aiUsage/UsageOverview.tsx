@@ -10,6 +10,7 @@ import {
   DollarSign,
   ImageIcon,
   Info,
+  MessageCircle,
   ScanText,
   Search,
   ShieldCheck,
@@ -39,6 +40,7 @@ const FEATURE_ICONS: Readonly<Record<Feature, LucideIcon>> = {
   JOB_TICKET_SCAN: ImageIcon,
   LOCATION_LABEL_SCAN: ScanText,
   AI_SEARCH: Search,
+  STAFF_CHAT: MessageCircle,
 };
 
 /** One accent disc for every figure: the icon and its label say which one. */

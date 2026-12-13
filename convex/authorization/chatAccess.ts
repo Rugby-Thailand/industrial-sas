@@ -16,6 +16,7 @@ import {
   STAFF_LINE_ENTITLEMENT,
 } from "../model/authorization/navigationPermissions";
 import { chatAccess, chatTopics } from "../model/chat/locks";
+import { CODE } from "../model/authorization/featureRegistry";
 import {
   CHAT_TOPIC_KEYS,
   type ChatTopic,
@@ -95,7 +96,11 @@ export async function askAccess(
  * Ask and do: the topic's action level for chat (4.4). Callers check it when
  * a confirm card is made and again at the Confirm tap.
  */
-export async function doAccess(db: Tdb, membershipId: Id<"memberships">) {
+export async function doAccess(
+  db: Tdb,
+  membershipId: Id<"memberships">,
+  agent: ChatLevel = "askAndDo",
+) {
   const { roles, procurement } = await chatRolesReader(db)(membershipId);
   return (topic: ChatTopic) =>
     chatAccess(
@@ -103,8 +108,19 @@ export async function doAccess(db: Tdb, membershipId: Id<"memberships">) {
       { staffLine: true, procurement },
       topic,
       "askAndDo",
-      "askAndDo",
+      agent,
     );
+}
+
+/** An active role of this member has Access administration (5.6). */
+export async function holdsAccessAdministration(
+  db: Tdb,
+  membershipId: Id<"memberships">,
+) {
+  const { roles } = await chatRolesReader(db)(membershipId);
+  return roles.some((role) =>
+    role.permissionCodes.includes(CODE.accessAdministration.update),
+  );
 }
 
 export function chatAccessReader(db: Tdb) {

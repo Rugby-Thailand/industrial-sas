@@ -281,6 +281,7 @@ export function summaryKey(
     actorUserId,
     warehouseId,
     requestedModel,
+    agent,
   } = dimensions;
   if (!isCount(utcDay)) return aggregateInvalid("utcDay");
   if (!isFeature(feature)) return aggregateInvalid("feature");
@@ -292,16 +293,18 @@ export function summaryKey(
     if (!isString(value) || value.length === 0) return aggregateInvalid(field);
   if (warehouseId !== undefined && (!isString(warehouseId) || !warehouseId))
     return aggregateInvalid("warehouseId");
-  return ok(
-    JSON.stringify([
-      utcDay,
-      feature,
-      environment,
-      actorUserId,
-      warehouseId ?? "",
-      requestedModel,
-    ]),
-  );
+  if (agent !== undefined && (!isString(agent) || !agent))
+    return aggregateInvalid("agent");
+  const key = [
+    utcDay,
+    feature,
+    environment,
+    actorUserId,
+    warehouseId ?? "",
+    requestedModel,
+  ];
+  // Rows without an agent keep the key format they were stored with.
+  return ok(JSON.stringify(agent === undefined ? key : [...key, agent]));
 }
 
 /** Longest report range, in organization-local days after the first. */

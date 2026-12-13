@@ -79,6 +79,70 @@ export function replyBody(
   return JSON.stringify({ messages });
 }
 
+/** LINE sends at most five messages in one reply. */
+const REPLY_MESSAGES_MAX = 5;
+
+/**
+ * An agent's answer (5.3, 5.8): its text first, then the answer cards of
+ * its last read (one carousel) and any confirm cards it prepared.
+ */
+export function agentReplyBody(
+  text: string | undefined,
+  inputs: readonly MessageInput[],
+  language: MessageLanguage,
+  agent: Sender,
+): string {
+  const sender = senderOf(agent, language);
+  const answers = inputs.filter((input) => input.type === "answer");
+  const others = inputs.filter((input) => input.type !== "answer");
+  const part = (group: readonly MessageInput[]) =>
+    group.length
+      ? (
+          JSON.parse(replyBody(group, language, agent)) as {
+            messages: unknown[];
+          }
+        ).messages
+      : [];
+  const messages = [
+    ...(text?.trim()
+      ? [{ type: "text", text: text.trim().slice(0, 5000), sender }]
+      : []),
+    ...part(answers),
+    ...part(others),
+  ].slice(0, REPLY_MESSAGES_MAX);
+  return messages.length
+    ? JSON.stringify({ messages })
+    : replyBody([{ type: "tryAgain" }], language, agent);
+}
+
+/**
+ * The words a reply body shows the person, for chat context (5.9): every
+ * text component and text message, one per line. Postback data, links and
+ * confirm card codes are never text components, so they are never kept.
+ */
+export function readableText(body: string): string {
+  const lines: string[] = [];
+  const visit = (node: unknown) => {
+    if (Array.isArray(node)) return node.forEach(visit);
+    if (node === null || typeof node !== "object") return;
+    const record = node as Record<string, unknown>;
+    if (
+      record.type === "text" &&
+      typeof record.text === "string" &&
+      record.quoteToken === undefined
+    )
+      lines.push(record.text);
+    for (const [key, value] of Object.entries(record))
+      if (key !== "action" && key !== "sender") visit(value);
+  };
+  try {
+    visit((JSON.parse(body) as { messages?: unknown }).messages);
+  } catch {
+    return "";
+  }
+  return lines.join("\n");
+}
+
 const LOADING_STEPS = 5;
 /**
  * `POST /v2/bot/chat/loading/start`: LINE's typing animation in a 1:1 chat
