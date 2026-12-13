@@ -205,8 +205,9 @@ export const finishUpload = mutationWithOrg({
  * Fresh signed links for R2-backed ticket photos the caller may read. A
  * mutation, not a query, so links are never served from a query cache after
  * they expire; it writes nothing beyond the wrapper's authorization audit.
- * Assets outside the warehouse, not yet uploaded, or
- * unattached (READY) and uploaded by someone else are omitted. Order follows `assetIds`; duplicates are signed once.
+ * Assets outside the warehouse, not yet uploaded, or unattached (READY) and
+ * uploaded by someone else are omitted. Order follows `assetIds`; duplicates
+ * are signed once.
  */
 export const signTicketPhotoUrls = mutationWithOrg({
   ...warehouseScope,

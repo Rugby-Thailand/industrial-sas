@@ -72,12 +72,14 @@ and 50 expired READY rows per organization. ATTACHED assets are excluded.
 The R2 component receives only each object key and retries deletion of the
 photo and any thumbnail without storing credentials in the queued arguments.
 
-**Convex backups do not contain R2 objects.** Release backups use
-`includeStorage=false`. Restoring the database restores references only.
+**Convex backups do not contain R2 objects.** Restoring the database
+restores references only.
 Plan separate R2 backup and recovery for both photos and thumbnails, and
 verify that restored keys resolve before relying on a restore.
 
 ## Retired
 
 Convex Storage and UploadThing photo paths were removed on 2026-12-13.
-The operator deletes the UploadThing files separately.
+All UploadThing files were copied or archived to R2 and then deleted, and the
+`UPLOADTHING_TOKEN` and `JOB_PHOTO_STORAGE` deployment variables are no longer
+read; remove them from any deployment that still has them.
