@@ -7,6 +7,7 @@ import { v } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
 import { MEMBERSHIP_ROLE_LIMIT } from "../lib/authorization";
+import { kickMenuSync } from "../lib/staffLineBindings";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { CHAT_TOPIC_KEYS, webLevel } from "../model/chat/topics";
 import { sensitiveCodesAmong } from "../model/authorization/featureRegistry";
@@ -164,7 +165,14 @@ export async function writeRoleCodes(
         roleId,
         permissionCode: code,
       });
-  if (topicLost) await recheckRoleChat(ctx.tenantDb, roleId);
+  // A topic gained or lost changes holders' rich menu tabs too.
+  const topicChanged = CHAT_TOPIC_KEYS.some(
+    (topic) => webLevel(topic, before) !== webLevel(topic, after),
+  );
+  if (topicChanged) {
+    await recheckRoleChat(ctx.tenantDb, roleId);
+    await kickMenuSync(ctx.scheduler, ctx.tenantDb);
+  }
 }
 
 /** Shared by create and duplicate: a new custom role from a full selection. */

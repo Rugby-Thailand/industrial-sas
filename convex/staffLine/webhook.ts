@@ -78,7 +78,8 @@ export function normalizeStaffEvent(value: unknown): StaffLineEvent | null {
     case "postback": {
       const handle = replyHandle(event.replyToken);
       if (!handle) return null;
-      const text = jsonRecord(event.message)?.text;
+      const message = jsonRecord(event.message);
+      const text = message?.text;
       const language =
         typeof text === "string" && /[a-z]/i.test(text) && !/[ก-๙]/.test(text)
           ? "en"
@@ -89,6 +90,14 @@ export function normalizeStaffEvent(value: unknown): StaffLineEvent | null {
         lineUserId,
         replyHandle: handle,
         language,
+        ...(event.type === "message"
+          ? {
+              content:
+                message?.type === "text"
+                  ? ("text" as const)
+                  : ("other" as const),
+            }
+          : {}),
       };
     }
     default:

@@ -22,6 +22,8 @@ export const staffLineAttemptState = v.union(
 export const staffLineWorkKind = v.union(
   v.literal("unbound"),
   v.literal("link_result"),
+  /** A linked person sent a sticker, photo, voice message or location. */
+  v.literal("text_only"),
 );
 export const staffLineWorkState = v.union(
   v.literal("queued"),
@@ -110,9 +112,16 @@ export const staffLineTables = {
       linkedAt: v.number(),
       revokedAt: v.optional(v.number()),
       revokedReason: v.optional(v.string()),
+      /** Set when this LINE user's rich menu must be synced (menus.ts). */
+      menuPending: v.optional(v.boolean()),
+      /** Bumped on each sync request; a sync clears only what it read. */
+      menuSeq: v.optional(v.number()),
+      /** The rich menu key last linked for this binding. */
+      menuKey: v.optional(v.string()),
     }),
   )
     .index("by_orgId_lineUserId_state", byOrg("lineUserId", "state"))
+    .index("by_orgId_menuPending", byOrg("menuPending"))
     .index("by_orgId_membershipId_state", byOrg("membershipId", "state"))
     .index("by_orgId_userId_state", byOrg("userId", "state"))
     .index("by_orgId_state", byOrg("state")),
@@ -162,6 +171,31 @@ export const staffLineTables = {
     "by_orgId_connectionId_lineUserId_receivedAt",
     byOrg("connectionId", "lineUserId", "receivedAt"),
   ),
+  /** Rich menus this deployment created on the connection's bot, by key. */
+  staffLineMenus: defineTable(
+    tenantFields({
+      connectionId: v.id("staffLineConnections"),
+      key: v.string(),
+      richMenuId: v.string(),
+      /** menuLayoutHash at creation; a different hash rebuilds the menu. */
+      layoutHash: v.string(),
+      createdAt: v.number(),
+    }),
+  ).index("by_orgId_connectionId_key", byOrg("connectionId", "key")),
+  /** One row per connection: the menu-sync lease and pending build work. */
+  staffLineMenuState: defineTable(
+    tenantFields({
+      connectionId: v.id("staffLineConnections"),
+      leaseId: v.optional(v.string()),
+      leaseExpiresAt: v.optional(v.number()),
+      /** Create every menu, not just the ones pending members need. */
+      buildRequested: v.boolean(),
+      /** Compare with LINE's menu and alias lists before building. */
+      verifyRequested: v.boolean(),
+      defaultRichMenuId: v.optional(v.string()),
+      updatedAt: v.number(),
+    }),
+  ).index("by_orgId_connectionId", byOrg("connectionId")),
 };
 // Route rows double as exclusive bot claims. Both provisioning mutations check
 // both route indexes in the transaction that reserves the bot.

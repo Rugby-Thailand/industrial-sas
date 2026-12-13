@@ -1,9 +1,13 @@
+import type { Scheduler } from "convex/server";
+
 import type { Doc, Id } from "../_generated/dataModel";
 import { membershipEffective } from "../lib/accessAdministrators";
 import { MEMBERSHIP_ROLE_LIMIT } from "../lib/authorization";
 import {
+  kickMenuSync,
   latestForMember,
   memberBinding,
+  queueMenuSync,
   revokeMember,
   type Tdb,
 } from "../lib/staffLineBindings";
@@ -104,25 +108,36 @@ export async function eligibleMember(
   );
 }
 
+/**
+ * Unlink a member who lost every chat topic; otherwise their topics may have
+ * changed, so their rich menu is synced again (3.4).
+ */
 async function checkMember(
   db: Tdb,
   id: Id<"memberships">,
   canChat: ReturnType<typeof chatAccessReader>,
 ) {
-  if (
-    !(await memberBinding(db, id)) &&
-    (await latestForMember(db, id))?.state !== "confirmed"
-  )
+  const binding = await memberBinding(db, id);
+  if (!binding && (await latestForMember(db, id))?.state !== "confirmed")
     return;
   if (!(await canChat(id))) await revokeMember(db, id, "NO_CHAT_TOPICS");
+  else if (binding) await queueMenuSync(db, binding._id);
 }
 export async function recheckMemberChat(db: Tdb, id: Id<"memberships">) {
   if (await staffEnabled(db)) await checkMember(db, id, chatAccessReader(db));
 }
-/** Remove one role grant; unlink Staff LINE when no chat topic remains. */
-export async function deleteMemberRole(db: Tdb, row: Doc<"membershipRoles">) {
+/**
+ * Remove one role grant; unlink Staff LINE when no chat topic remains, and
+ * sync the member's rich menu when the caller can schedule.
+ */
+export async function deleteMemberRole(
+  db: Tdb,
+  row: Doc<"membershipRoles">,
+  scheduler?: Scheduler,
+) {
   await db.delete("membershipRoles", row._id);
   await recheckMemberChat(db, row.membershipId);
+  await kickMenuSync(scheduler, db);
 }
 export async function recheckRoleChat(db: Tdb, id: Id<"roles">) {
   if (!(await staffEnabled(db))) return;

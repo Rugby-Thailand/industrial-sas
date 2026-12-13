@@ -38,6 +38,8 @@ import {
 } from "@/lib/convex/staffLineApi";
 import { canOpenTarget, DESKTOP_NAVIGATION, ROUTES } from "@/lib/navigation";
 
+import { MessagesTab } from "./MessagesTab";
+
 type Ref = Parameters<typeof getFunctionName>[0];
 const mocks = vi.hoisted(() => ({
   queries: new Map<string, unknown>(),
@@ -359,6 +361,49 @@ describe("Staff LINE linked people", () => {
     await render(StaffLinePage({ params }), ["staffLine.read"]);
     fireEvent.click(screen.getByRole("tab", { name: "Linked people" }));
     expect(screen.queryByRole("button", { name: "Unlink" })).toBeNull();
+  });
+});
+
+describe("Staff LINE messages", () => {
+  it("lists every message type and its wording, read-only, for a reader", async () => {
+    setStatus(ACTIVE);
+    await render(StaffLinePage({ params }), ["staffLine.read"]);
+    fireEvent.click(screen.getByRole("tab", { name: "Messages" }));
+    for (const group of ["linking", "answers", "changes", "limits"])
+      expect(screen.getByTestId(`staff-line-messages-${group}`)).toBeVisible();
+    expect(screen.getAllByTestId(/^staff-line-message-/)).toHaveLength(21);
+    expect(
+      screen.getByText(
+        /The lock-screen preview always reads “Yongkit: new message”/,
+      ),
+    ).toBeVisible();
+    const link = screen.getByTestId("staff-line-message-linkYourAccount");
+    expect(within(link).getByText("Link your Yongkit account")).toBeVisible();
+    expect(within(link).getByText("Link to Yongkit")).toBeVisible();
+    const noAccess = screen.getByTestId("staff-line-message-noAccess");
+    expect(
+      within(noAccess).getByText("Your role doesn't include {topic} in chat."),
+    ).toBeVisible();
+    expect(
+      within(screen.getByTestId("staff-line-message-cancelled")).getByText(
+        "None",
+      ),
+    ).toBeVisible();
+    expect(screen.queryByRole("textbox")).toBeNull();
+  });
+
+  it("shows the Thai wording on the Thai page", () => {
+    renderWithIntl(<MessagesTab />, {
+      locale: "th",
+      environment: configuredEnvironment,
+      workspace: false,
+    });
+    expect(
+      within(screen.getByTestId("staff-line-message-textOnly")).getByText(
+        "ตอนนี้รับเฉพาะข้อความ",
+      ),
+    ).toBeVisible();
+    expect(screen.getByText(/โยงกิจ: ข้อความใหม่/)).toBeVisible();
   });
 });
 

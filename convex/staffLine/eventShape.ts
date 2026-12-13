@@ -16,5 +16,7 @@ export const staffLineEvent = v.object({
   language: v.optional(v.union(v.literal("th"), v.literal("en"))),
   linkResult: v.optional(v.union(v.literal("ok"), v.literal("failed"))),
   nonce: v.optional(v.string()),
+  /** Message events only: anything but text gets Text only (3.11). */
+  content: v.optional(v.union(v.literal("text"), v.literal("other"))),
 });
 export type StaffLineEvent = Infer<typeof staffLineEvent>;

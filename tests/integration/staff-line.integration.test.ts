@@ -27,7 +27,11 @@ describe("Staff LINE first-time linking", () => {
     const f = await fixture();
     const { ref, redirectUrl, nonce } = await link(f);
     const unbound = JSON.stringify(f.line.replies[0]);
-    expect(unbound).toContain("ยังไม่ได้เชื่อมบัญชีโยงกิจ");
+    expect(unbound).toContain("เชื่อมบัญชีโยงกิจของคุณ");
+    // The lock screen shows only the fixed preview text (7.2).
+    expect(f.line.replies[0]!.messages).toMatchObject([
+      { type: "flex", altText: "โยงกิจ: ข้อความใหม่" },
+    ]);
     expect(unbound).not.toContain("สวัสดี");
     expect(f.line.replies[0]!.replyToken).toBe("reply1");
 
@@ -409,7 +413,22 @@ describe("Staff LINE OA provisioning", () => {
       lineUserId: LINE_A,
       replyHandle: "r1",
       language: "th",
+      content: "text",
     });
+    expect(
+      normalizeStaffEvent({
+        ...base,
+        type: "message",
+        message: { type: "sticker", packageId: "1", stickerId: "2" },
+      }),
+    ).toMatchObject({ content: "other" });
+    expect(
+      normalizeStaffEvent({
+        ...base,
+        type: "postback",
+        postback: { data: "x" },
+      }),
+    ).not.toHaveProperty("content");
     expect(
       normalizeStaffEvent({ ...base, type: "message", mode: "standby" }),
     ).toBeNull();

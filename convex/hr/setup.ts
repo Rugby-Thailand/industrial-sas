@@ -1351,7 +1351,7 @@ export const setMemberAccess = mutationWithOrg({
           };
         }
         if (!args.granted && existing !== null) {
-          await deleteMemberRole(ctx.tenantDb, existing);
+          await deleteMemberRole(ctx.tenantDb, existing, ctx.scheduler);
           return {
             documentId: existing._id,
             changes: [{ field: args.role, from: "true", to: "false" }],

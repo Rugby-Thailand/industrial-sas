@@ -8,7 +8,8 @@
     "readOnly": "You can view this page. Changing it needs Staff LINE Manage.",
     "tabs": {
       "connection": "Connection",
-      "people": "Linked people"
+      "people": "Linked people",
+      "messages": "Messages"
     },
     "connection": {
       "noneTitle": "No staff LINE account yet",
@@ -62,6 +63,113 @@
       "unlinkTitle": "Unlink {name}?",
       "unlinkBody": "Their LINE stops answering until they link again.",
       "unlinking": "Unlinking…"
+    },
+    "messages": {
+      "title": "Messages",
+      "summary": "Every message the chat sends, as people see it. All are replies to the person's own message or tap. The lock-screen preview always reads “{preview}”, never names or numbers. Words in braces are filled in when sent.",
+      "groups": {
+        "linking": "Linking",
+        "answers": "Answers",
+        "changes": "Changes",
+        "limits": "Limits"
+      },
+      "columns": {
+        "message": "Message",
+        "when": "When",
+        "wording": "Wording",
+        "buttons": "Buttons"
+      },
+      "noButtons": "None",
+      "buttons": {
+        "choices": "Up to 4 choices or a date",
+        "topics": "The person's topics"
+      },
+      "types": {
+        "linkYourAccount": {
+          "name": "Link your account",
+          "when": "Any message from a LINE that isn't linked. The button works for 10 minutes."
+        },
+        "linked": {
+          "name": "Linked",
+          "when": "Right after LINE confirms the link."
+        },
+        "linkNotFinished": {
+          "name": "Link not finished",
+          "when": "Expired button, another LINE user, or Cancel."
+        },
+        "noLongerLinked": {
+          "name": "No longer linked",
+          "when": "The next message after an unlink or lost access."
+        },
+        "switchedOrganization": {
+          "name": "Switched organization",
+          "when": "After Switch organization in the menu."
+        },
+        "menu": {
+          "name": "Menu",
+          "when": "A menu tap or “help”. Shows only the person's topics."
+        },
+        "answer": {
+          "name": "Answer",
+          "when": "A question the 3 locks allow. Always has an “as of” time."
+        },
+        "clarify": {
+          "name": "Clarify",
+          "when": "An unclear question."
+        },
+        "openInYongkit": {
+          "name": "Open in Yongkit",
+          "when": "An action that stays on the web: leave request, time fix, clock in, new PR."
+        },
+        "textOnly": {
+          "name": "Text only",
+          "when": "A sticker, photo, voice message or location."
+        },
+        "confirm": {
+          "name": "Confirm",
+          "when": "Before any change. Works once, for 10 minutes, from the same LINE."
+        },
+        "done": {
+          "name": "Done",
+          "when": "After the save."
+        },
+        "cancelled": {
+          "name": "Cancelled",
+          "when": "After Cancel."
+        },
+        "changedSince": {
+          "name": "Changed since",
+          "when": "The record or rights changed before the tap."
+        },
+        "cardExpired": {
+          "name": "Card expired",
+          "when": "A late, used, cancelled or forwarded card."
+        },
+        "notSaved": {
+          "name": "Not saved",
+          "when": "A web rule refused the save. Shows the web's reason."
+        },
+        "noAccess": {
+          "name": "No access",
+          "when": "A lock stopped it. Names which one."
+        },
+        "slowDown": {
+          "name": "Slow down",
+          "when": "Over 30 messages in 10 minutes."
+        },
+        "monthlyLimitReached": {
+          "name": "Monthly limit reached",
+          "when": "The agent used its monthly budget. Shows the reset date."
+        },
+        "tryAgain": {
+          "name": "Try again",
+          "when": "The AI provider didn't answer."
+        },
+        "chatTurnedOff": {
+          "name": "Chat turned off",
+          "when": "Connection off, or no agent covers the topic."
+        }
+      }
     },
     "myLine": {
       "title": "My LINE",

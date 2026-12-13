@@ -33,6 +33,8 @@ export const TENANT_TABLES = [
   "staffLineWork",
   "staffLineLinkAttempts",
   "staffLineReachability",
+  "staffLineMenus",
+  "staffLineMenuState",
   "customerLineConnections",
   "customerLineGroups",
   "customerLineContacts",

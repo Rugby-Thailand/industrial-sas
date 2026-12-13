@@ -1,7 +1,10 @@
 import type {
   GenericDatabaseReader,
   GenericDatabaseWriter,
+  Scheduler,
 } from "convex/server";
+
+import { internal } from "../_generated/api";
 
 import type { Doc, Id } from "../_generated/dataModel";
 import {
@@ -81,8 +84,57 @@ export const reachability = (
       eq({ connectionId, lineUserId }),
     )
     .unique();
-export function queueMenuSync(_tdb: Tdb, _bindingId: Id<"staffLineBindings">) {
-  // rich menus land in PR 5
+/**
+ * Rich menu writes change the whole bot, and dev and production share one
+ * bot, so they run only where `STAFF_LINE_MENU_WRITES=on` (see .env.example).
+ */
+export const menuWritesOn = () => process.env.STAFF_LINE_MENU_WRITES === "on";
+
+/** Ask for this LINE user's rich menu to be synced; see staffLine/menus.ts. */
+export async function queueMenuSync(
+  tdb: Tdb,
+  bindingId: Id<"staffLineBindings">,
+) {
+  const binding = await tdb.get<Binding>("staffLineBindings", bindingId);
+  if (binding)
+    await tdb.patch("staffLineBindings", binding._id, {
+      menuPending: true,
+      menuSeq: (binding.menuSeq ?? 0) + 1,
+    });
+}
+
+/** Mark every active binding's menu for a sync (topics may have changed). */
+export async function queueAllMenus(tdb: Tdb, limit: number) {
+  const active = await tdb
+    .byIndex<Binding>(
+      "staffLineBindings",
+      "by_orgId_state",
+      eq({ state: "active" }),
+    )
+    .all(limit);
+  for (const binding of active) await queueMenuSync(tdb, binding._id);
+}
+
+/**
+ * Start a menu sync when this organization has pending menus. Mutations
+ * without a scheduler leave the work to the nightly reconcile.
+ */
+export async function kickMenuSync(
+  scheduler: Pick<Scheduler, "runAfter"> | undefined,
+  tdb: Tdb,
+) {
+  if (!scheduler || !menuWritesOn()) return;
+  const pending = await tdb
+    .byIndex<Binding>(
+      "staffLineBindings",
+      "by_orgId_menuPending",
+      eq({ menuPending: true }),
+    )
+    .first();
+  if (pending)
+    await scheduler.runAfter(0, internal.staffLine.menus.sync, {
+      orgId: pending.orgId,
+    });
 }
 const fenceRow = (tdb: Tdb, membershipId: Id<"memberships">) =>
   tdb
@@ -123,7 +175,7 @@ export async function revokeBinding(
     revokedReason: reason,
   });
   await bumpFence(tdb, binding.membershipId);
-  queueMenuSync(tdb, binding._id);
+  await queueMenuSync(tdb, binding._id);
 }
 
 export async function latestForMember(

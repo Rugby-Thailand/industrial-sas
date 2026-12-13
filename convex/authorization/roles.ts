@@ -6,6 +6,7 @@
  * an audit row with the cells before and after (E4.2).
  */
 import { recheckMemberChat, recheckRoleChat } from "./chatAccess";
+import { kickMenuSync } from "../lib/staffLineBindings";
 import { v } from "convex/values";
 
 import type { Doc } from "../_generated/dataModel";
@@ -630,7 +631,9 @@ export const updateRoleChatLevels = mutationWithOrg({
         await ctx.tenantDb.patch("roleChatLevels", row._id, { level });
       else
         await ctx.tenantDb.insert("roleChatLevels", { roleId, topic, level });
-      if (level === "off") await recheckRoleChat(ctx.tenantDb, roleId);
+      // Any level change can add or remove a menu tab.
+      await recheckRoleChat(ctx.tenantDb, roleId);
+      await kickMenuSync(ctx.scheduler, ctx.tenantDb);
       await auditAccessChange(ctx, {
         action: "access.role.chat",
         entityTable: "roles",
@@ -660,6 +663,7 @@ export const archiveRole = mutationWithOrg({
         status: "ARCHIVED" as const,
       });
       await recheckRoleChat(ctx.tenantDb, role._id);
+      await kickMenuSync(ctx.scheduler, ctx.tenantDb);
       await auditAccessChange(ctx, {
         action: "access.role.archive",
         entityTable: "roles",
@@ -741,7 +745,10 @@ export const assignMemberRoles = mutationWithOrg({
           grantedAt: plan.now,
           grantedByUserId: ctx.tenant.actor._id,
         });
-      if (removed.length) await recheckMemberChat(ctx.tenantDb, membership._id);
+      if (removed.length || grantedNow.length) {
+        await recheckMemberChat(ctx.tenantDb, membership._id);
+        await kickMenuSync(ctx.scheduler, ctx.tenantDb);
+      }
       const after = [...held].filter((roleId) => wanted.has(roleId));
       await auditAccessChange(ctx, {
         action: "access.member.assign",
