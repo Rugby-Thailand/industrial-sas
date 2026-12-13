@@ -11,10 +11,12 @@
 </p>
 
 **Yongkit** (โยงกิจ, said "yong-kit") is an industrial ERP. It brings
-warehouse operations and HR into one workspace. You plan buildings, floors and
-storage locations, then track finished goods from packing to pallet placement,
-stacking, moves and job-ticket scanning. Attendance, leave and payslips sit in
-the same workspace.
+warehouse operations, purchasing, customers and HR into one workspace. You plan
+buildings, floors and storage locations, then track finished goods from packing
+to pallet placement, stacking, moves and job-ticket scanning. Purchase requests
+go through approval to emailed orders and receiving, and each customer's LINE
+group is linked to their record. Attendance, leave and payslips sit in the same
+workspace.
 
 <p align="center">
   <img src="https://github.com/Rugby-Thailand/industrial-sas/raw/readme-media/tour.webp" width="100%" alt="Product tour: the finished goods catalogue, a building in 2D and 3D, and the scanned job-ticket records" />
@@ -64,7 +66,7 @@ Each card below loops through one workflow with fictional data. Anything tagged
 
 ### Storage layouts
 
-<p align="center"><img src="docs/readme/modules/storage.svg" width="100%" alt="A warehouse floor is drawn to scale, racks and floor spots appear in a 2D plan and a 3D view, spot A-03-12 gets a code and QR label, a pallet is placed there in both views, and zone occupancy rises from 64% to 67%" /></p>
+<p align="center"><img src="docs/readme/modules/storage.svg" width="100%" alt="A warehouse floor is drawn to scale, racks and floor spots appear in a 2D plan and a 3D view, spot A-03-12 gets a code and QR label, a pallet is placed there in both views, and zone occupancy rises from 64% to 67%. An aisle count check is marked as coming next" /></p>
 
 Storage layouts turn each warehouse building into a measured map. You draw
 floors, zones, racks and unavailable areas to scale, and every storage spot gets
@@ -86,7 +88,7 @@ and see any mismatches.
 
 ### Finished goods
 
-<p align="center"><img src="docs/readme/modules/goods.svg" width="100%" alt="A batch of 960 rice crackers is split into four pallets. One pallet is packed, labelled and stored at A-03-12, a second is stacked on top and opened in 3D, while the catalogue total, audit trail and inventory dashboard update" /></p>
+<p align="center"><img src="docs/readme/modules/goods.svg" width="100%" alt="A batch of 960 rice crackers is split into four pallets. One pallet is packed, labelled and stored at A-03-12, a second is stacked on top and opened in 3D, while the catalogue total, audit trail and inventory dashboard update. Low-stock alerts to purchasing are marked as coming next" /></p>
 
 Finished goods follows stock from a production batch to an exact place in the
 warehouse. A batch is split into labelled storage units such as pallets or
@@ -131,7 +133,7 @@ tickets is scanned.
 
 ### Purchasing
 
-<p align="center"><img src="docs/readme/modules/purchasing.svg" width="100%" alt="Purchase request PR-0311 for 8,400 baht is routed to an approver by rule, approved in LINE (coming next), becomes purchase order PO-2291 emailed to the supplier's verified address, and is received in two deliveries against the order" /></p>
+<p align="center"><img src="docs/readme/modules/purchasing.svg" width="100%" alt="Purchase request PR-0311 for 8,400 baht is routed to an approver by rule, approved in LINE (coming next), becomes purchase order PO-2291 emailed to the supplier's verified address, and is received in two deliveries against the order. Receipts that update warehouse stock are marked as coming next" /></p>
 
 Staff raise purchase requests with line items and an estimated total, and each
 request goes to the right approver by rule. Approved items become purchase
@@ -155,7 +157,7 @@ receipts that update warehouse stock automatically.
 
 ### Customers and LINE groups
 
-<p align="center"><img src="docs/readme/modules/customer-line.svg" width="100%" alt="The Yongkit bot joins the Siam Foods LINE group, staff link the group to the customer, a member asks about order 1187, a reply is drafted from the customer's stored pallets (coming next), staff approve it, and the reply appears in the group" /></p>
+<p align="center"><img src="docs/readme/modules/customer-line.svg" width="100%" alt="The Yongkit bot joins the Siam Foods LINE group, staff link the group to the customer, a member asks about order 1187, a reply is drafted from the customer's stored chili paste pallets (coming next), staff approve it, and the reply appears in the group" /></p>
 
 Yongkit keeps one directory of the customers you make and deliver for, and
 shows each customer's stored pallets and storage zones. Your company's LINE
@@ -180,7 +182,7 @@ check and approve.
 
 ### Attendance, leave and pay
 
-<p align="center"><img src="docs/readme/modules/attendance.svg" width="100%" alt="A worker clocks in on the phone, a day with a missing clock-out is corrected and certified, two days of annual leave are previewed and approved, HR closes the period, downloads the CSV and publishes payslips. Payroll calculation is marked as coming next" /></p>
+<p align="center"><img src="docs/readme/modules/attendance.svg" width="100%" alt="A worker clocks in on the phone, a day with a missing clock-out is corrected and certified, a day of annual leave is previewed and approved, HR closes the period, downloads the CSV and publishes payslips. Leave in the staff LINE chat and payroll calculation are marked as coming next" /></p>
 
 Staff clock in and out on their phone against their planned shift. Days that
 need attention, such as a missing clock-out or unplanned work, are flagged, and
@@ -201,10 +203,11 @@ is based on checked attendance.
   publishes them. Staff see amounts only after they verify their account.
 
 **Coming next:** working out pay inside Yongkit from the closed period, so
-payslips no longer need to be imported.
+payslips no longer need to be imported, and checking your leave in the staff
+LINE chat.
 
-Also included: an inventory dashboard, customers with LINE groups, purchase
-requests and orders, AI Search, organization roles and warehouse-level access.
+Also included: an inventory dashboard, AI Search, organization roles and
+warehouse-level access.
 
 ## How it fits together
 
