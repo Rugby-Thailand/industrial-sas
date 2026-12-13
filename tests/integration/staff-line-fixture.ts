@@ -42,11 +42,22 @@ export const ADMIN_IN_B = {
 export const NOW = Date.UTC(2026, 10, 30, 3);
 
 export const api = {
-  ...publicApi.staffLine.transport,
-  ...publicApi.staffLine.admin,
-  ...publicApi.staffLine.self,
-  ...internal.staffLine.dispatch,
-  ...internal.staffLine.provision,
+  connect: publicApi.staffLine.transport.connect,
+  remove: publicApi.staffLine.transport.remove,
+  status: publicApi.staffLine.admin.status,
+  linkedPeople: publicApi.staffLine.admin.linkedPeople,
+  unlinkMember: publicApi.staffLine.admin.unlinkMember,
+  setEnabled: publicApi.staffLine.admin.setEnabled,
+  disconnect: publicApi.staffLine.admin.disconnect,
+  context: publicApi.staffLine.self.context,
+  confirmLink: publicApi.staffLine.self.confirmLink,
+  unlink: publicApi.staffLine.self.unlink,
+  claimWork: internal.staffLine.dispatch.claimWork,
+  prepareWork: internal.staffLine.dispatch.prepareWork,
+  authorizeDispatch: internal.staffLine.dispatch.authorizeDispatch,
+  authorizeLinkIssue: internal.staffLine.dispatch.authorizeLinkIssue,
+  enableForOrganization: internal.staffLine.provision.enableForOrganization,
+  disableForOrganization: internal.staffLine.provision.disableForOrganization,
 };
 export function success<T extends { ok: boolean }>(
   result: T,
@@ -129,7 +140,10 @@ export async function setup() {
     roleA: "ORG_ADMIN",
     extraGrants: { ORG_ADMIN: [CUSTOMER_LINE_PERMISSION.manageConnection] },
     extraRoles: [
-      { key: "CHAT", permissionCodes: [CODE.inventoryDashboard.read] },
+      {
+        key: "CHAT",
+        permissionCodes: [CODE.warehouses.read, CODE.inventoryDashboard.read],
+      },
     ],
   });
   const b = await seedSecondActorForOrgA(world, "CHAT");

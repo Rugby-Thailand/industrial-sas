@@ -17,6 +17,7 @@ export const GLOBAL_TABLES = [
   "users",
   "permissions",
   "customerLineRoutes",
+  "staffLineRoutes",
   "jobTicketStorageSweep",
 ] as const;
 
@@ -26,6 +27,13 @@ export const TENANT_TABLES = [
   "customerCatalogueSignals",
   "customerAliases",
   "customerWarehouseActivity",
+  "staffLineConnections",
+  "staffLineBindings",
+  "staffLineFences",
+  "staffLineEvents",
+  "staffLineWork",
+  "staffLineLinkAttempts",
+  "staffLineReachability",
   "customerLineConnections",
   "customerLineGroups",
   "customerLineContacts",

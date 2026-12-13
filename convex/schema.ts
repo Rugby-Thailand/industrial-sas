@@ -15,6 +15,7 @@ import { finishedGoodsTables } from "./finishedGoods/schema";
 import { hrTables } from "./hr/schema";
 import { coreTables } from "./lib/coreSchema";
 import { procurementTables } from "./procurement/schema";
+import { staffLineTables, staffLineGlobalTables } from "./staffLine/schema";
 import { storageLayoutTables } from "./storageLayouts/schema";
 
 const schema = defineSchema({
@@ -24,6 +25,8 @@ const schema = defineSchema({
   ...chatTables,
   ...customerTables,
   ...customerLineTables,
+  ...staffLineTables,
+  ...staffLineGlobalTables,
   ...customerLineGlobalTables,
   ...procurementTables,
   ...finishedGoodsTables,

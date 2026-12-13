@@ -1,0 +1,103 @@
+import { v } from "convex/values";
+
+import { internalAction } from "../_generated/server";
+import { decryptLineCredential } from "../customerLine";
+import { issueLinkToken, sendReply, leaveChat } from "./provider";
+import { internal } from "../_generated/api";
+
+/**
+ * One queued reply. Every provider attempt is preceded by `authorizeDispatch`
+ * with nothing awaited in between; the reply handle and body never change
+ * across attempts. LINE's reply API has no retry key, so after an ambiguous
+ * attempt a later definite refusal is recorded as `uncertain`.
+ */
+export const deliver = internalAction({
+  args: { orgId: v.string(), workId: v.string() },
+  returns: v.null(),
+  handler: async (ctx, ref) => {
+    const {
+      claimWork,
+      finishWork,
+      authorizeLinkIssue,
+      prepareWork,
+      authorizeDispatch,
+    } = internal.staffLine.dispatch;
+    const claim = await ctx.runMutation(claimWork, ref);
+    if (!claim.ok) return null;
+    const work = { ...ref, leaseId: claim.leaseId };
+    const finish = (state: "accepted" | "expired" | "failed" | "uncertain") =>
+      ctx.runMutation(finishWork, { ...work, state });
+
+    const token = await decryptLineCredential(
+      claim.senderCiphertext,
+      "access-token",
+      process.env.LINE_SECRETS_KEY,
+      "staff-line",
+    ).catch(() => null);
+    if (token === null) {
+      await finish(claim.dispatched ? "uncertain" : "failed");
+      return null;
+    }
+    if (!claim.prepared) {
+      let linkHandle: string | null = null;
+      if (claim.needsLink) {
+        // Live re-check with nothing awaited before the provider call.
+        const issue = await ctx.runMutation(authorizeLinkIssue, work);
+        if (!issue.ok) return null;
+
+        linkHandle = await issueLinkToken(token, issue.lineUserId);
+      }
+      const prepared = await ctx.runMutation(prepareWork, {
+        ...work,
+        ...(linkHandle ? { linkHandle } : {}),
+      });
+      if (!prepared.ok) return null;
+    }
+
+    // authorizeDispatch enforces the persisted attempt budget and time limit
+    // and closes the work (uncertain after any dispatch) when either ends.
+    for (;;) {
+      const authorized = await ctx.runMutation(authorizeDispatch, work);
+      if (!authorized.ok) return null;
+      const result = await sendReply(
+        token,
+        authorized.replyHandle,
+        authorized.preparedBody,
+      );
+      const ambiguousBefore = authorized.previouslyDispatched;
+      if (result === "accepted") {
+        await finish("accepted");
+        return null;
+      }
+      if (result === "invalid_handle") {
+        await finish(ambiguousBefore ? "uncertain" : "expired");
+        return null;
+      }
+      if (result === "rejected") {
+        await finish(ambiguousBefore ? "uncertain" : "failed");
+        return null;
+      }
+    }
+  },
+});
+
+export const leave = internalAction({
+  args: { webhookKey: v.string(), revision: v.number(), chatId: v.string() },
+  returns: v.null(),
+  handler: async (ctx, { webhookKey, revision, chatId }) => {
+    const connection = await ctx.runQuery(
+      internal.staffLine.events.findConnection,
+      { webhookKey },
+    );
+    if (!connection?.senderCiphertext || connection.revision !== revision)
+      return null;
+    const token = await decryptLineCredential(
+      connection.senderCiphertext,
+      "access-token",
+      process.env.LINE_SECRETS_KEY,
+      "staff-line",
+    ).catch(() => null);
+    if (token) await leaveChat(token, chatId);
+    return null;
+  },
+});

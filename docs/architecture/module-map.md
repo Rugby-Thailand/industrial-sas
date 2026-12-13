@@ -39,8 +39,11 @@ allowed. The sessionless ingress exceptions are:
 
 - `convex/lib/clerkWebhook.ts#clerkWebhook`: verifies the Clerk webhook signature.
 - `convex/customerLine/transportWebhook.ts#lineWebhook`: resolves the OA from its opaque route key, then verifies the raw-body signature and destination before applying events.
+- `convex/staffLine/webhook.ts#staffLineWebhook`: the same checks for the Staff LINE OA (`/webhooks/staff-line/<key>`), with the `staffLine` entitlement required.
 
 `convex/customerLine/transport.ts#connectPrimary` and `#testConnection` use the raw action context to call internal authorization and persistence across LINE API requests. Both require the active tenant actor and the LINE settings grant. The final mutation rechecks the actor and connection before recording setup. The exact registration owner test covers these actions. The authenticated internal `connectAdditional` action registers a separate account with its own webhook and credentials without changing the primary account shown in v1.
+
+`convex/staffLine/transport.ts#connect` and `#remove` follow the same pattern for the Staff LINE OA: they require the active tenant actor, `staffLine.manage` and the `staffLine` entitlement, and the final mutation rechecks the actor before writing the global route claim.
 
 The navigation cycle check follows runtime edges through intermediate frontend
 modules, starting at each of the four history-core modules. Only whole-statement `import type` / `export type` and import-type expressions

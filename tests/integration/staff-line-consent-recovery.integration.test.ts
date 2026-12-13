@@ -10,7 +10,17 @@ import {
 const confirm = (
   f: Awaited<ReturnType<typeof fixture>>,
   args: { link: string; replace: boolean; replacementRef?: string | undefined },
-) => f.t.withIdentity(ADMIN).mutation(api.confirmLink, args).then(success);
+) =>
+  f.t
+    .withIdentity(ADMIN)
+    .mutation(api.confirmLink, {
+      link: args.link,
+      replace: args.replace,
+      ...(args.replacementRef === undefined
+        ? {}
+        : { replacementRef: args.replacementRef }),
+    })
+    .then(success);
 const preview = async (f: Awaited<ReturnType<typeof fixture>>, link: string) =>
   success(await f.t.withIdentity(ADMIN).query(api.context, { link })).value;
 const consent = async (f: Awaited<ReturnType<typeof fixture>>, ref: string) =>

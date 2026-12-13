@@ -294,13 +294,19 @@ export default tseslint.config(
     },
   },
   {
-    files: ["convex/customerLine/transport.ts"],
+    files: [
+      "convex/customerLine/transport.ts",
+      "convex/staffLine/transport.ts",
+    ],
     rules: {
       "@typescript-eslint/no-restricted-imports": rawBuilders(["action"]),
     },
   },
   {
-    files: ["convex/customerLine/transportWebhook.ts"],
+    files: [
+      "convex/customerLine/transportWebhook.ts",
+      "convex/staffLine/webhook.ts",
+    ],
     rules: {
       "@typescript-eslint/no-restricted-imports": rawBuilders(["httpAction"]),
     },

@@ -304,9 +304,7 @@ describe("Staff LINE OA provisioning", () => {
     const { world, line } = await setup();
     line.botInfo = false;
     await expect(
-      world.t
-        .withIdentity(ADMIN)
-        .action(api.connect, { channelSecret: SECRET, accessToken: ACCESS }),
+      world.t.withIdentity(ADMIN).action(api.connect, keys),
     ).rejects.toThrow(/LINE_BOT_VERIFICATION_FAILED/);
     const rows = await world.t.run(async (ctx) => ({
       claims: await ctx.db.query("staffLineRoutes").collect(),
@@ -319,7 +317,7 @@ describe("Staff LINE OA provisioning", () => {
     const { world } = await setup();
     const denied = await world.t
       .withIdentity(MEMBER_B)
-      .action(api.connect, { channelSecret: SECRET, accessToken: ACCESS });
+      .action(api.connect, keys);
     expect(denied.ok).toBe(false);
 
     const { world: other } = await setup();
@@ -345,9 +343,7 @@ describe("Staff LINE OA provisioning", () => {
       });
     });
     await expect(
-      other.t
-        .withIdentity(ADMIN)
-        .action(api.connect, { channelSecret: SECRET, accessToken: ACCESS }),
+      other.t.withIdentity(ADMIN).action(api.connect, keys),
     ).rejects.toThrow(/LINE_OA_IN_USE/);
   });
 

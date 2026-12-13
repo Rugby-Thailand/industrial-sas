@@ -40,6 +40,7 @@ describe("uniqueness and bounded-lookup contracts", () => {
           "users",
           "permissions",
           "customerLineRoutes",
+          "staffLineRoutes",
         ].includes(contract.table),
     );
     const unscoped = tenantContracts.filter(
@@ -59,7 +60,8 @@ describe("uniqueness and bounded-lookup contracts", () => {
         contract.condition.kind !== "always" &&
         contract.condition.kind !== "whenPresent" &&
         contract.condition.kind !== "nonEmpty" &&
-        contract.condition.kind !== "activePlacement",
+        contract.condition.kind !== "activePlacement" &&
+        contract.condition.kind !== "activeBinding",
     );
     expect(undeclared).toEqual([]);
   });

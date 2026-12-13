@@ -182,6 +182,7 @@ describe("a global table masquerading as tenant-scoped is caught", () => {
       "users",
       "permissions",
       "customerLineRoutes",
+      "staffLineRoutes",
       "jobTicketStorageSweep",
     ]);
     expect(classifyTable("organizations")).toBe("global");

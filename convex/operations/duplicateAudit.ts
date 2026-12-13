@@ -55,6 +55,8 @@ export const page = internalQuery({
         condition.fields.some((field) => row[field] === undefined)
       )
         continue;
+      if (condition.kind === "activeBinding" && row.state !== "active")
+        continue;
       if (condition.kind === "nonEmpty" && !row[condition.field]) continue;
       if (
         condition.kind === "activePlacement" &&
