@@ -188,8 +188,8 @@ export const finishUpload = mutationWithOrg({
  * Fresh signed links for R2-backed ticket photos the caller may read. A
  * mutation, not a query, so links are never served from a query cache after
  * they expire; it writes nothing beyond the wrapper's authorization audit.
- * Assets outside the warehouse, without an R2 key, or not yet uploaded are
- * omitted. Order follows `assetIds`; duplicates are signed once.
+ * Assets outside the warehouse, without an R2 key, not yet uploaded, or
+ * unattached (READY) and uploaded by someone else are omitted. Order follows `assetIds`; duplicates are signed once.
  */
 export const signTicketPhotoUrls = mutationWithOrg({
   ...warehouseScope,
@@ -220,7 +220,10 @@ export const signTicketPhotoUrls = mutationWithOrg({
       if (
         !row?.r2Key ||
         row.warehouseId !== args.warehouseId ||
-        (row.state !== "READY" && row.state !== "ATTACHED")
+        // Saved scans are shared in the warehouse; unsaved ones stay private.
+        (row.state !== "ATTACHED" &&
+          (row.state !== "READY" ||
+            row.createdByUserId !== ctx.tenant.actor._id))
       )
         continue;
       const { url, expiresAt } = await photos.signView(row.r2Key);
@@ -232,8 +235,9 @@ export const signTicketPhotoUrls = mutationWithOrg({
 
 /**
  * The photo fields of a `listJobScans` row. Convex Storage photos carry their
- * stored `imageUrl`; legacy UploadThing URLs are hidden. R2 photos will carry
- * `photoAssetId` instead, which the client signs with `signTicketPhotoUrls`.
+ * stored `imageUrl`; legacy UploadThing URLs are hidden. R2 photos carry
+ * `photoAssetId` instead, which the client signs with `signTicketPhotoUrls`;
+ * a row never holds a signed link, so the list stays a cacheable query.
  */
 export function jobScanPhotoFields(
   scan: {
@@ -245,8 +249,8 @@ export function jobScanPhotoFields(
   readonly imageUrl: string | undefined;
   readonly photoAssetId?: Id<"jobTicketAssets">;
 } {
-  // TODO(R2 Phase 1, read backend): return { imageUrl: undefined,
-  // photoAssetId: scan.imageAssetId } when asset?.r2Key is set.
+  if (scan.imageAssetId && asset?.r2Key)
+    return { imageUrl: undefined, photoAssetId: scan.imageAssetId };
   return {
     imageUrl:
       !scan.imageAssetId || asset?.storageId ? scan.imageUrl : undefined,
