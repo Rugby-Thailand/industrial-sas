@@ -23,6 +23,8 @@ export function r2Configured(): boolean {
   return r2Config() !== undefined;
 }
 
+export const MAX_PHOTO_BYTES = 16 * 1024 * 1024;
+const PHOTO_CACHE_CONTROL = "private, max-age=31536000, immutable";
 export const TICKET_PHOTO_UPLOAD_TTL_SECONDS = 120;
 export const TICKET_PHOTO_VIEW_TTL_SECONDS = 7_200;
 const HOUR_MS = 3_600_000;
@@ -83,6 +85,52 @@ export async function signTicketPhotoUpload(
   return (await signer.sign()).url.href;
 }
 
+/** Server-side copy only. Never expose a key to readers before HEAD succeeds. */
+export async function putVerifiedTicketPhoto(
+  key: string,
+  contentType: string,
+  body: Uint8Array<ArrayBuffer>,
+  signal: AbortSignal,
+): Promise<boolean> {
+  const { url, ...options } = photoSigningOptions(
+    key,
+    TICKET_PHOTO_UPLOAD_TTL_SECONDS,
+  );
+  const request = async (method: "PUT" | "HEAD") => {
+    const signer = new AwsV4Signer({
+      ...options,
+      url: url.href,
+      method,
+      allHeaders: true,
+      ...(method === "PUT"
+        ? {
+            body,
+            headers: {
+              "Content-Type": contentType,
+              "Content-Length": String(body.byteLength),
+              "Cache-Control": PHOTO_CACHE_CONTROL,
+            },
+          }
+        : {}),
+    });
+    const signed = await signer.sign();
+    return fetch(signed.url.href, {
+      method,
+      headers: signed.headers,
+      body: signed.body ?? null,
+      signal,
+      redirect: "error",
+    });
+  };
+  const put = await request("PUT");
+  await put.body?.cancel();
+  if (!put.ok) return false;
+  const head = await request("HEAD");
+  return (
+    head.ok && head.headers.get("content-length") === String(body.byteLength)
+  );
+}
+
 /** A stable cache key for this UTC hour, valid through the following hour. */
 export async function signTicketPhotoView(
   key: string,
@@ -92,10 +140,7 @@ export async function signTicketPhotoView(
     key,
     TICKET_PHOTO_VIEW_TTL_SECONDS,
   );
-  url.searchParams.set(
-    "response-cache-control",
-    "private, max-age=31536000, immutable",
-  );
+  url.searchParams.set("response-cache-control", PHOTO_CACHE_CONTROL);
   const signer = new AwsV4Signer({
     ...options,
     url: url.href,

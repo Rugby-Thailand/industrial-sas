@@ -79,6 +79,8 @@ import type * as finishedGoods_jobScanPhotos from "../finishedGoods/jobScanPhoto
 import type * as finishedGoods_jobScanSelection from "../finishedGoods/jobScanSelection.js";
 import type * as finishedGoods_jobScans from "../finishedGoods/jobScans.js";
 import type * as finishedGoods_jobShipments from "../finishedGoods/jobShipments.js";
+import type * as finishedGoods_legacyPhotoRows from "../finishedGoods/legacyPhotoRows.js";
+import type * as finishedGoods_legacyPhotos from "../finishedGoods/legacyPhotos.js";
 import type * as finishedGoods_locationImage from "../finishedGoods/locationImage.js";
 import type * as finishedGoods_palletShipments from "../finishedGoods/palletShipments.js";
 import type * as finishedGoods_records from "../finishedGoods/records.js";
@@ -154,6 +156,7 @@ import type * as lib_organizationDefaults from "../lib/organizationDefaults.js";
 import type * as lib_permissions from "../lib/permissions.js";
 import type * as lib_providerUsage from "../lib/providerUsage.js";
 import type * as lib_queryDocumentReader from "../lib/queryDocumentReader.js";
+import type * as lib_readBoundedBody from "../lib/readBoundedBody.js";
 import type * as lib_schemaPolicy from "../lib/schemaPolicy.js";
 import type * as lib_searchIndexWrites from "../lib/searchIndexWrites.js";
 import type * as lib_searchProvider from "../lib/searchProvider.js";
@@ -368,6 +371,8 @@ declare const fullApi: ApiFromModules<{
   "finishedGoods/jobScanSelection": typeof finishedGoods_jobScanSelection;
   "finishedGoods/jobScans": typeof finishedGoods_jobScans;
   "finishedGoods/jobShipments": typeof finishedGoods_jobShipments;
+  "finishedGoods/legacyPhotoRows": typeof finishedGoods_legacyPhotoRows;
+  "finishedGoods/legacyPhotos": typeof finishedGoods_legacyPhotos;
   "finishedGoods/locationImage": typeof finishedGoods_locationImage;
   "finishedGoods/palletShipments": typeof finishedGoods_palletShipments;
   "finishedGoods/records": typeof finishedGoods_records;
@@ -443,6 +448,7 @@ declare const fullApi: ApiFromModules<{
   "lib/permissions": typeof lib_permissions;
   "lib/providerUsage": typeof lib_providerUsage;
   "lib/queryDocumentReader": typeof lib_queryDocumentReader;
+  "lib/readBoundedBody": typeof lib_readBoundedBody;
   "lib/schemaPolicy": typeof lib_schemaPolicy;
   "lib/searchIndexWrites": typeof lib_searchIndexWrites;
   "lib/searchProvider": typeof lib_searchProvider;
