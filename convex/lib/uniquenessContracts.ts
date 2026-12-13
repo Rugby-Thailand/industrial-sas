@@ -316,6 +316,11 @@ export const UNIQUENESS_CONTRACTS: readonly UniquenessContract[] = [
     key: ["orgId", "connectionId", "month"],
     condition: ALWAYS,
   },
+  {
+    table: "chatConfirmTokens",
+    key: ["orgId", "cardHash"],
+    condition: whenPresent("cardHash"),
+  },
   { table: "customerLineRoutes", key: ["webhookKey"], condition: ALWAYS },
   { table: "customerLineRoutes", key: ["botUserId"], condition: ALWAYS },
   {

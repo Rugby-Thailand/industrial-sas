@@ -91,6 +91,22 @@ export async function askAccess(
     chatAccess(roles, { staffLine: true, procurement }, topic, "ask", agent);
 }
 
+/**
+ * Ask and do: the topic's action level for chat (4.4). Callers check it when
+ * a confirm card is made and again at the Confirm tap.
+ */
+export async function doAccess(db: Tdb, membershipId: Id<"memberships">) {
+  const { roles, procurement } = await chatRolesReader(db)(membershipId);
+  return (topic: ChatTopic) =>
+    chatAccess(
+      roles,
+      { staffLine: true, procurement },
+      topic,
+      "askAndDo",
+      "askAndDo",
+    );
+}
+
 export function chatAccessReader(db: Tdb) {
   const read = chatRolesReader(db);
   return async (membershipId: Id<"memberships">) =>

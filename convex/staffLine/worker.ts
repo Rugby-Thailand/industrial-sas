@@ -1,4 +1,5 @@
 import { route } from "../chat";
+import { intentAction } from "../model/chat/intent";
 import { createAiUsagePort } from "../lib/aiUsage";
 import { startLoading } from "./reply";
 import { v } from "convex/values";
@@ -65,11 +66,20 @@ export const deliver = internalAction({
 
         linkHandle = await issueLinkToken(token, issue.lineUserId);
       }
-      const prepared = await ctx.runMutation(prepareWork, {
+      const args = {
         ...work,
         ...(intent ? { intent } : {}),
         ...(linkHandle ? { linkHandle } : {}),
-      });
+      };
+      const prepared =
+        claim.act || intentAction(intent)
+          ? // A thrown action rolled back; record it as failed instead.
+            await ctx
+              .runMutation(prepareWork, args)
+              .catch(() =>
+                ctx.runMutation(prepareWork, { ...args, failed: true }),
+              )
+          : await ctx.runMutation(prepareWork, args);
       if (!prepared.ok) return null;
     }
 

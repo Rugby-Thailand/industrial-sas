@@ -1,4 +1,5 @@
 import { CHOICE_PREFIX } from "../model/chat/intent";
+import { isActData } from "../model/chat/actions";
 import { ASK_PREFIX } from "../model/chat/menus";
 import { httpAction, type ActionCtx } from "../_generated/server";
 import { internal } from "../_generated/api";
@@ -86,9 +87,10 @@ export function normalizeStaffEvent(value: unknown): StaffLineEvent | null {
       const data = postback?.data;
       const date = jsonRecord(postback?.params)?.date;
       // The stock menu opens the keyboard. Wait for its filled-in message.
-      let selection;
+      let selection, act;
       if (event.type === "postback" && typeof data === "string") {
-        if (data.startsWith(CHOICE_PREFIX))
+        if (isActData(data)) act = data.slice(0, 300);
+        else if (data.startsWith(CHOICE_PREFIX))
           selection =
             data.slice(CHOICE_PREFIX.length, 100) +
             (typeof date === "string" ? ":" + date : "");
@@ -109,6 +111,7 @@ export function normalizeStaffEvent(value: unknown): StaffLineEvent | null {
         replyHandle: handle,
         language,
         ...(selection ? { selection } : {}),
+        ...(act ? { act } : {}),
         ...(event.type === "message" &&
         message?.type === "text" &&
         typeof text === "string"

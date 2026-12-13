@@ -1,7 +1,7 @@
 import { runAsMember } from "../../lib/tenantRunner";
 import { purchaseReads } from "../../procurement";
 import { addDays, isoWeekday } from "../../model/hr/calendar";
-import { unwrap, status, type Input, type Card } from "./shared";
+import { actionButtons, unwrap, status, type Input, type Card } from "./shared";
 
 export async function purchases(input: Input): Promise<Card[]> {
   const { ctx, member, tool, argument, t, today } = input;
@@ -50,21 +50,29 @@ export async function purchases(input: Input): Promise<Card[]> {
   );
   const cards: Card[] = [];
   for (const row of rows.slice(0, 10)) {
-    const item = argument
-      ? unwrap(
-          await runAsMember(
-            ctx,
-            purchaseReads.getMine,
-            { purchaseRequestId: row.purchaseRequestId },
-            member,
-          ),
-        )?.request
-      : row;
+    const item =
+      argument && tool === "waiting.myRequest"
+        ? unwrap(
+            await runAsMember(
+              ctx,
+              purchaseReads.getMine,
+              { purchaseRequestId: row.purchaseRequestId },
+              member,
+            ),
+          )?.request
+        : row;
     if (item)
       cards.push({
         title: item.number,
         lines: [item.title, status(input, item.status)],
         path: "/purchasing/requests/" + row.purchaseRequestId,
+        ...(tool === "waiting.approvals" && item.status === "SUBMITTED"
+          ? actionButtons(input, row.purchaseRequestId, [
+              "pr.approve",
+              "pr.return",
+              "pr.reject",
+            ])
+          : {}),
       });
   }
   return cards;

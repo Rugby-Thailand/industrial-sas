@@ -1,5 +1,5 @@
 /**
- * The 21 Staff LINE message types and their LINE Flex JSON, in Thai and
+ * The 22 Staff LINE message types and their LINE Flex JSON, in Thai and
  * English. Pure: no I/O. Every message is a reply, and every lock-screen
  * preview reads only "Yongkit: new message", never names or numbers (7.2).
  * Staff LINE → Messages shows this catalogue read-only (7.5).
@@ -163,6 +163,18 @@ export const MESSAGE_CATALOGUE = {
     { title: "Confirm to save", lines: ["{action}?", "{lines}"] },
     { title: "ยืนยันเพื่อบันทึก", lines: ["{action}?", "{lines}"] },
   ),
+  typeReason: entry(
+    "changes",
+    [],
+    {
+      title: "Type the reason for {action}",
+      lines: ["Send it after “Reason:”."],
+    },
+    {
+      title: "พิมพ์เหตุผลที่{action}",
+      lines: ["พิมพ์ต่อจาก “เหตุผล:” แล้วส่ง"],
+    },
+  ),
   done: entry(
     "changes",
     ["openInYongkit"],
@@ -274,6 +286,8 @@ export const POSTBACK = {
 } as const;
 
 type Postback = { readonly data: string; readonly label: string };
+/** An action button on an answer card; `fillIn` opens the keyboard with it typed. */
+export type ActionButton = Postback & { readonly fillIn?: string };
 
 export type MessageInput =
   | { readonly type: "linkYourAccount"; readonly linkUrl: string }
@@ -293,6 +307,8 @@ export type MessageInput =
       readonly lines: readonly string[];
       readonly time: string;
       readonly url: string;
+      /** Up to 3 change buttons above Open in Yongkit (4.11). */
+      readonly actions?: readonly ActionButton[];
     }
   | {
       readonly type: "clarify";
@@ -315,6 +331,8 @@ export type MessageInput =
       readonly confirmData: string;
       readonly cancelData: string;
     }
+  /** After Return or Reject: the keyboard opens with "Reason: " (4.10). */
+  | { readonly type: "typeReason"; readonly action: string }
   | {
       readonly type: "done";
       readonly headline: string;
@@ -394,11 +412,17 @@ const uriAction = (label: string, uri: string): Json => ({
   label: clip(label, LIMIT.label),
   uri,
 });
-const postbackAction = (label: string, data: string): Json => ({
+const postbackAction = (
+  label: string,
+  data: string,
+  fillIn?: string,
+): Json => ({
   type: "postback",
   label: clip(label, LIMIT.label),
   data: data.slice(0, LIMIT.data),
-  displayText: clip(label, 300),
+  ...(fillIn
+    ? { inputOption: "openKeyboard", fillInText: clip(fillIn, 300) }
+    : { displayText: clip(label, 300) }),
 });
 
 const button = (action: Json, primary: boolean): Json => ({
@@ -497,12 +521,27 @@ function buttonsFor(input: MessageInput, language: MessageLanguage): Json[] {
         ? confirmCancel(input.confirm.confirmData, input.confirm.cancelData)
         : [];
     case "answer":
+      return [
+        ...(input.actions ?? [])
+          .slice(0, 3)
+          .map((action, index) =>
+            button(
+              postbackAction(action.label, action.data, action.fillIn),
+              index === 0,
+            ),
+          ),
+        button(
+          uriAction(label("openInYongkit"), input.url),
+          !input.actions?.length,
+        ),
+      ];
     case "openInYongkit":
     case "done":
     case "notSaved":
     case "monthlyLimitReached":
     case "chatTurnedOff":
       return [button(uriAction(label("openInYongkit"), input.url), true)];
+    case "typeReason":
     case "cancelled":
     case "cardExpired":
     case "noAccess":
@@ -537,6 +576,8 @@ function wordsFor(input: MessageInput, language: MessageLanguage) {
       });
     case "confirm":
       return words(input.type, language, { action: input.action }, input.lines);
+    case "typeReason":
+      return words(input.type, language, { action: input.action });
     case "done":
       return words(input.type, language, {
         headline: input.headline,

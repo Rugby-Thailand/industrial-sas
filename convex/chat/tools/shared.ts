@@ -2,6 +2,14 @@ import type { MutationCtx } from "../../_generated/server";
 import type { TenantFunctionOutcome } from "../../lib/tenantFunctions";
 import type { IsoDate } from "../../model/hr/calendar";
 import type { Tool } from "../../model/chat/intent";
+import type { ActionButton } from "../../model/chat/messages";
+import type { ChatTopic } from "../../model/chat/topics";
+import {
+  CHAT_ACTIONS,
+  REASON_PREFIX,
+  doData,
+  type ChatAction,
+} from "../../model/chat/actions";
 export interface Input {
   ctx: MutationCtx;
   member: { clerkUserId: string; clerkOrgId: string };
@@ -9,11 +17,35 @@ export interface Input {
   tool: Tool;
   argument: string;
   t: (en: string, th: string) => string;
+  /** The chat action level (Ask and do) for a topic. */
+  canDo: (topic: ChatTopic) => boolean;
 }
 export interface Card {
   title: string;
   lines: string[];
   path: string;
+  actions?: ActionButton[];
+}
+/** Action buttons for one record, when the topic's chat level allows them. */
+export function actionButtons(
+  input: Input,
+  target: string,
+  actions: readonly ChatAction[],
+): Pick<Card, "actions"> {
+  if (!actions.length || !input.canDo(CHAT_ACTIONS[actions[0]!].topic))
+    return {};
+  return {
+    actions: actions.map((action) => {
+      const { button, reason } = CHAT_ACTIONS[action];
+      return {
+        label: input.t(button.en, button.th),
+        data: doData(action, target),
+        ...(reason
+          ? { fillIn: input.t(REASON_PREFIX.en, REASON_PREFIX.th) }
+          : {}),
+      };
+    }),
+  };
 }
 export class Denied extends Error {}
 export function unwrap<T>(result: TenantFunctionOutcome<T>) {

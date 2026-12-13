@@ -392,7 +392,7 @@ it("keeps queries read-only in a mutation and refuses mutations in a query", asy
   ).rejects.toThrow(/mutation context/);
 });
 
-it("keeps the runner unregistered and limits production imports to Ask tools", () => {
+it("keeps the runner unregistered and limits production imports to chat tools", () => {
   expect(snapshotOf({ "lib/tenantRunner": runner })).toEqual({});
   const sources = import.meta.glob<string>(
     [
@@ -412,6 +412,8 @@ it("keeps the runner unregistered and limits production imports to Ask tools", (
       )
       .map(([path]) => path),
   ).toEqual([
+    // Do: confirmed actions call the web's mutations (PR 7).
+    "../../convex/chat/tools/actions.ts",
     "../../convex/chat/tools/inventory.ts",
     "../../convex/chat/tools/people.ts",
     "../../convex/chat/tools/purchases.ts",

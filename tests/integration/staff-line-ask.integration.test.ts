@@ -453,6 +453,7 @@ describe("Staff LINE Ask", () => {
                   argument: "FG-10234",
                   choices: [],
                   date: false,
+                  action: "none",
                 }),
               },
             },
