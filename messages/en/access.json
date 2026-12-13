@@ -26,7 +26,7 @@
         "ask": "Ask",
         "askAndDo": "Ask and do",
         "none": "Not in chat",
-        "hint": "You can only lower Chat levels. Changes take effect immediately.",
+        "hint": "Chat can't go above the role's web right. Changes take effect immediately.",
         "saveWebFirst": "Save or discard web permission changes before editing Chat."
       },
       "scope": {

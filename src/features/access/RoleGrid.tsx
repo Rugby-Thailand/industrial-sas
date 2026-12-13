@@ -90,7 +90,11 @@ export interface RoleGridProps {
   readonly staffLineEnabled?: boolean;
   readonly pending?: boolean;
   readonly chatDisabled?: boolean;
-  readonly chatLevels?: readonly { topic: ChatTopic; level: ChatLevel }[];
+  readonly chatLevels?: readonly {
+    topic: ChatTopic;
+    level: ChatLevel;
+    max: ChatLevel;
+  }[];
   readonly onChatChange?: (topic: ChatTopic, level: ChatLevel) => void;
   readonly selectedCodes: readonly string[];
   readonly onChange?: (nextCodes: readonly string[]) => void;
@@ -300,7 +304,7 @@ export function RoleGrid({
                         <span className="text-sm text-muted">
                           {t("grid.chat.none")}
                         </span>
-                      ) : readOnly || chat.level === "off" ? (
+                      ) : readOnly || chat.max === "off" ? (
                         t(`grid.chat.${chat.level}`)
                       ) : (
                         <SelectControl
@@ -316,7 +320,7 @@ export function RoleGrid({
                           emptyLabel={t("grid.chat.none")}
                           options={CHAT_LEVELS.slice(
                             0,
-                            CHAT_LEVELS.indexOf(chat.level) + 1,
+                            CHAT_LEVELS.indexOf(chat.max) + 1,
                           ).map((value) => ({
                             value,
                             label: t(`grid.chat.${value}`),

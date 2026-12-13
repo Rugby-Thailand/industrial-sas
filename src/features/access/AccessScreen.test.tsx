@@ -258,7 +258,7 @@ describe("AccessScreen", () => {
     );
     queries.set(
       getFunctionName(access.getRoleChatLevels),
-      ok([{ topic: "teamLeave", level: "askAndDo" }]),
+      ok([{ topic: "teamLeave", level: "askAndDo", max: "askAndDo" }]),
     );
     let finish!: (value: unknown) => void;
     const pending = new Promise((resolve) => {

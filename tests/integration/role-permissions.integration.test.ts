@@ -1269,15 +1269,15 @@ describe("Chat levels on Access", () => {
     return { ...env, actor, sourceRoleId, copy, list, update, stored };
   }
 
-  it("derives defaults, lowers a duplicate once per request and shows the changes in History", async () => {
+  it("derives defaults, lowers and restores a duplicate once per request and shows the changes in History", async () => {
     const { actor, copy, sourceRoleId, list, update, stored } =
       await chatWorld();
     expect(await list()).toEqual(await list(sourceRoleId));
     expect(await list()).toEqual([
-      { topic: "today", level: "off" },
-      { topic: "stock", level: "off" },
-      { topic: "myHr", level: "askAndDo" },
-      { topic: "teamLeave", level: "askAndDo" },
+      { topic: "today", level: "off", max: "off" },
+      { topic: "stock", level: "off", max: "off" },
+      { topic: "myHr", level: "askAndDo", max: "askAndDo" },
+      { topic: "teamLeave", level: "askAndDo", max: "askAndDo" },
     ]);
     expect(await stored()).toEqual([]);
     const args = update("ask");
@@ -1285,10 +1285,15 @@ describe("Chat levels on Access", () => {
       actor.mutation(roles.updateRoleChatLevels, args).then(value);
     expect(await send()).toMatchObject({ ok: true, replayed: false });
     expect(await send()).toMatchObject({ ok: true, replayed: true });
-    expect(await list()).toContainEqual({ topic: "teamLeave", level: "ask" });
+    expect(await list()).toContainEqual({
+      topic: "teamLeave",
+      level: "ask",
+      max: "askAndDo",
+    });
     expect(await list(sourceRoleId)).toContainEqual({
       topic: "teamLeave",
       level: "askAndDo",
+      max: "askAndDo",
     });
     const events = value(await actor.query(roles.listAccessHistory, {})).events;
     expect(
@@ -1302,16 +1307,21 @@ describe("Chat levels on Access", () => {
       },
     ]);
     expect(
-      value(
-        await actor.mutation(roles.updateRoleChatLevels, update("askAndDo")),
-      ),
-    ).toMatchObject({ ok: false, code: "CHAT_LEVEL_INCREASE" });
-    expect(
       value(await actor.mutation(roles.updateRoleChatLevels, update("off"))),
     ).toMatchObject({ ok: true });
     expect(await stored()).toMatchObject([
       { roleId: copy, topic: "teamLeave", level: "off" },
     ]);
+    // Back at the web right, the stored reduction goes away.
+    expect(
+      value(
+        await actor.mutation(roles.updateRoleChatLevels, update("askAndDo")),
+      ),
+    ).toMatchObject({ ok: true });
+    expect(await stored()).toEqual([]);
+    expect(
+      value(await actor.mutation(roles.updateRoleChatLevels, update("off"))),
+    ).toMatchObject({ ok: true });
     expect(
       value(
         await actor.mutation(roles.updateRoleCells, {
@@ -1379,6 +1389,7 @@ describe("Chat levels on Access", () => {
     expect(await list(buyer)).toContainEqual({
       topic: "purchaseApprovals",
       level: "askAndDo",
+      max: "askAndDo",
     });
     const reader = await addMember("reader", [
       await customRole("viewer", ["access.roles.read"]),

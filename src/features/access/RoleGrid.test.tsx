@@ -58,9 +58,9 @@ describe("RoleGrid", () => {
         staffLineEnabled
         readOnly
         chatLevels={[
-          { topic: "stock", level: "ask" },
-          { topic: "teamLeave", level: "askAndDo" },
-          { topic: "today", level: "off" },
+          { topic: "stock", level: "ask", max: "ask" },
+          { topic: "teamLeave", level: "askAndDo", max: "askAndDo" },
+          { topic: "today", level: "off", max: "ask" },
         ]}
       />,
       { locale: "th" },

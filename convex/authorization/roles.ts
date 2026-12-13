@@ -180,7 +180,9 @@ export const getRoleChatLevels = queryWithOrg({
   ...readAccess,
   entitlementKey: STAFF_LINE_ENTITLEMENT,
   args: { roleId: v.id("roles") },
-  returns: v.array(v.object({ topic: chatTopic, level: chatLevel })),
+  returns: v.array(
+    v.object({ topic: chatTopic, level: chatLevel, max: chatLevel }),
+  ),
   target: { table: "roles", id: (args) => args.roleId },
   handler: async (ctx, { roleId }) => {
     const role = await ctx.tenantDb.get<Doc<"roles">>("roles", roleId);
@@ -198,6 +200,7 @@ export const getRoleChatLevels = queryWithOrg({
     ).map((topic) => ({
       topic,
       level: roleChatLevel({ permissionCodes, levels }, topic),
+      max: webLevel(topic, permissionCodes),
     }));
   },
 });
@@ -619,9 +622,11 @@ export const updateRoleChatLevels = mutationWithOrg({
         .unique();
       const before = lowerLevel(web, row?.level ?? web);
       if (level === before) return applied([], roleId);
-      if (lowerLevel(level, before) !== level)
-        return refuse("CHAT_LEVEL_INCREASE", "level");
-      if (row) await ctx.tenantDb.patch("roleChatLevels", row._id, { level });
+      // Only levels below the web right are stored; back at it, the row goes.
+      if (level === web || level === "askAndDo") {
+        if (row) await ctx.tenantDb.delete("roleChatLevels", row._id);
+      } else if (row)
+        await ctx.tenantDb.patch("roleChatLevels", row._id, { level });
       else
         await ctx.tenantDb.insert("roleChatLevels", { roleId, topic, level });
       await auditAccessChange(ctx, {
