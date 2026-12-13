@@ -6,7 +6,10 @@ import {
   type UploadAttempt,
 } from "./acquisition";
 import type { PreparedTicketPhoto } from "./prepareJobTicketPhoto";
-import { uploadTicketPhoto } from "./uploadTicketPhoto";
+import {
+  THUMBNAIL_UPLOAD_TIMEOUT_MS,
+  uploadTicketPhoto,
+} from "./uploadTicketPhoto";
 
 type Begin = typeof fgRefs.beginTicketUpload;
 type Finish = typeof fgRefs.finishTicketUpload;
@@ -53,9 +56,12 @@ export async function storeTicketPhoto(
       uploadTicketPhoto(intent.value, image, signal),
       thumb &&
         thumbnail &&
-        uploadTicketPhoto({ method: "PUT", ...thumb }, thumbnail, signal).catch(
-          () => undefined,
-        ),
+        uploadTicketPhoto(
+          { method: "PUT", ...thumb },
+          thumbnail,
+          signal,
+          THUMBNAIL_UPLOAD_TIMEOUT_MS,
+        ).catch(() => undefined),
     ]);
     if (intent.value.method === "POST") {
       if (!storageId) return;

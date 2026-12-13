@@ -175,6 +175,8 @@ it.each([
   { thumbhash: "" },
   { thumbhash: "not base64!" },
   { thumbhash: "A".repeat(65) },
+  { thumbhash: "AAAA" },
+  { thumbhash: "AAAAA" },
   { thumbhash: undefined },
   { thumbContentType: undefined },
   { thumbSize: undefined },

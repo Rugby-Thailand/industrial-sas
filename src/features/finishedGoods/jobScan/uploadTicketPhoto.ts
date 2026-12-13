@@ -1,4 +1,6 @@
 const PHOTO_UPLOAD_TIMEOUT_MS = 30_000;
+/** An optional thumbnail must not hold up Save for long. */
+export const THUMBNAIL_UPLOAD_TIMEOUT_MS = 8_000;
 
 /** Where `beginTicketUpload` told the browser to send the photo. */
 export type TicketUploadTarget =
@@ -13,13 +15,14 @@ export type TicketUploadTarget =
  * Sends a ticket photo to its upload target. POST goes to a Convex Storage
  * upload URL and returns the storage id. PUT goes to a presigned R2 URL with
  * exactly the signed Content-Type and returns nothing; its body is not read.
- * The caller's signal cancels it; a 30 s stall rejects with a TimeoutError so
- * the upload can be retried instead of hanging.
+ * The caller's signal cancels it; a stall (30 s by default) rejects with a
+ * TimeoutError so the upload can be retried instead of hanging.
  */
 export async function uploadTicketPhoto(
   target: TicketUploadTarget,
   image: File,
   signal: AbortSignal,
+  timeoutMs = PHOTO_UPLOAD_TIMEOUT_MS,
 ): Promise<string | undefined> {
   // Some supported browsers lack AbortSignal.any() or .timeout().
   signal.throwIfAborted();
@@ -31,7 +34,7 @@ export async function uploadTicketPhoto(
       controller.abort(
         new DOMException("Photo upload timed out", "TimeoutError"),
       ),
-    PHOTO_UPLOAD_TIMEOUT_MS,
+    timeoutMs,
   );
   try {
     const response = await fetch(target.uploadUrl, {

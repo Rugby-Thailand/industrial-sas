@@ -193,6 +193,36 @@ it("keeps the photo when the thumbnail PUT fails", async () => {
   expect(p.finish).toHaveBeenCalledOnce();
 });
 
+it("binds after 8 seconds at most when the thumbnail PUT stalls", async () => {
+  vi.useFakeTimers();
+  try {
+    const p = ports(async () => stored);
+    p.begin.mockResolvedValue(thumbIntent);
+    fetch.mockImplementation((url, init) =>
+      String(url).endsWith("-thumb")
+        ? new Promise((_, reject) =>
+            init?.signal?.addEventListener("abort", () =>
+              reject(init.signal!.reason),
+            ),
+          )
+        : Promise.resolve(new Response(null, { status: 200 })),
+    );
+    const work = storeTicketPhoto(
+      "wh-a",
+      { image, thumbnail, thumbhash },
+      attempt(),
+      p,
+    );
+    await vi.advanceTimersByTimeAsync(7_999);
+    expect(p.finish).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    await expect(work).resolves.toEqual(stored.value);
+    expect(p.finish).toHaveBeenCalledOnce();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it("sends a thumbhash alone, and no thumbnail fields without one", async () => {
   const p = ports(async () => stored);
   await storeTicketPhoto("wh-a", { image, thumbhash }, attempt(), p);
