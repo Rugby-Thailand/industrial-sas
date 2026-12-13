@@ -34,7 +34,6 @@ vi.mock("../../convex/lib/ticketPhotoStorage", async (importOriginal) => ({
 
 // Signing is local SigV4 math, so placeholder credentials sign offline.
 beforeEach(() => {
-  vi.stubEnv("JOB_PHOTO_STORAGE", "r2");
   vi.stubEnv("R2_BUCKET", "photos-test");
   vi.stubEnv("R2_ENDPOINT", "https://account.r2.test");
   vi.stubEnv("R2_ACCESS_KEY_ID", "test-access-key");
@@ -61,11 +60,11 @@ async function begin(
     .withIdentity(PUBLIC_API_ACTOR)
     .mutation(api.finishedGoods.attachments.beginUpload, {
       warehouseId: w.warehouses.alphaA,
-      ...(args as Partial<typeof withThumb>),
+      ...(args as typeof withThumb),
     });
   if (!intent.ok || intent.value.status !== "pending")
     throw new Error("intent refused");
-  const key = (await row(w, intent.value.assetId))!.r2Key!;
+  const key = (await row(w, intent.value.assetId))!.r2Key;
   return { ...intent.value, key };
 }
 
@@ -131,7 +130,6 @@ it.each([
 it("signs a second PUT for a JPEG thumbnail beside the photo and stores its key and thumbhash", async () => {
   const w = await createPublicApiWorld(modules);
   const intent = await begin(w, withThumb);
-  if (intent.method !== "PUT") throw new Error("expected an R2 intent");
   expect(intent.thumb).toMatchObject({ contentType: "image/jpeg" });
   const thumbKey = `${intent.key}-thumb`;
   const url = new URL(intent.thumb!.uploadUrl);
@@ -191,7 +189,6 @@ it.each([
 it("immediately promotes the intent using its signed type and size and replays only the asset id", async () => {
   const w = await createPublicApiWorld(modules);
   const { assetId } = await begin(w, { contentType: "image/png", size: 4096 });
-  vi.stubEnv("JOB_PHOTO_STORAGE", "convex");
   for (let i = 0; i < 2; i++) {
     const finished = await finish(w, assetId);
     expect(finished.ok).toBe(true);
@@ -202,26 +199,17 @@ it("immediately promotes the intent using its signed type and size and replays o
       size: 4096,
       mimeType: "image/png",
     });
-    expect(saved).not.toHaveProperty("verifyRequestedAt");
   }
   expect(deleted).toEqual([]);
 });
 
-it("finishes an older pending intent that was waiting for verification", async () => {
+it("fails clearly without R2 credentials and rolls back the intent", async () => {
   const w = await createPublicApiWorld(modules);
-  const { assetId } = await begin(w);
-  await w.t.run((ctx) =>
-    ctx.db.patch(assetId, {
-      verifyRequestedAt: Date.now(),
-      mimeType: undefined,
-      size: undefined,
-    }),
-  );
-  expect(await finish(w, assetId)).toMatchObject({
-    ok: true,
-    value: { assetId },
-  });
-  expect(await row(w, assetId)).toMatchObject({ state: "READY" });
+  vi.stubEnv("R2_SECRET_ACCESS_KEY", "");
+  await expect(begin(w)).rejects.toThrow("R2_PHOTO_STORAGE_NOT_CONFIGURED");
+  expect(
+    await w.t.run((ctx) => ctx.db.query("jobTicketAssets").collect()),
+  ).toEqual([]);
 });
 
 it("answers null to another user, another warehouse and an expired intent without asking R2", async () => {
@@ -257,6 +245,8 @@ it("deletes expired R2 objects with their rows and never touches attached photos
       state: "ATTACHED",
       expiresAt: 1,
       r2Key: attachedKey,
+      mimeType: photo.contentType,
+      size: photo.size,
     });
   });
   expect(
@@ -288,58 +278,13 @@ it("deletes an expired photo's thumbnail object with it", async () => {
 it("keeps expired R2 rows while R2 credentials are missing", async () => {
   const w = await createPublicApiWorld(modules);
   const done = await ready(w);
-  const convexRow = await w.t.run(async (ctx) => {
-    await ctx.db.patch(done.assetId, { expiresAt: 1 });
-    // A full batch of older R2 rows must not hide the Convex Storage row.
-    for (let i = 0; i < 50; i++)
-      await ctx.db.insert("jobTicketAssets", {
-        orgId: w.orgA,
-        warehouseId: w.warehouses.alphaA,
-        createdByUserId: w.userA,
-        state: "PENDING",
-        expiresAt: 0,
-        r2Key: `org/${w.orgA}/job-tickets/old-${i}`,
-      });
-    return ctx.db.insert("jobTicketAssets", {
-      orgId: w.orgA,
-      warehouseId: w.warehouses.alphaA,
-      createdByUserId: w.userA,
-      state: "PENDING",
-      expiresAt: 1,
-    });
-  });
+  await w.t.run((ctx) => ctx.db.patch(done.assetId, { expiresAt: 1 }));
   vi.stubEnv("R2_SECRET_ACCESS_KEY", "");
   expect(
     await w.t.mutation(internal.finishedGoods.attachments.cleanupExpired, {
       orgId: w.orgA,
     }),
-  ).toEqual({ deleted: 1 });
+  ).toEqual({ deleted: 0 });
   expect(deleted).toEqual([]);
   expect(await row(w, done.assetId)).toMatchObject({ r2Key: done.key });
-  expect(await row(w, convexRow)).toBeNull();
-});
-
-it("keeps Convex Storage uploads unchanged when the flag is not r2", async () => {
-  vi.stubEnv("JOB_PHOTO_STORAGE", "convex");
-  const w = await createPublicApiWorld(modules);
-  const intent = await w.t
-    .withIdentity(PUBLIC_API_ACTOR)
-    .mutation(api.finishedGoods.attachments.beginUpload, {
-      warehouseId: w.warehouses.alphaA,
-      ...photo,
-    });
-  expect(intent).toMatchObject({ ok: true, value: { method: "POST" } });
-  if (!intent.ok || intent.value.status !== "pending")
-    throw new Error("intent refused");
-  expect((await row(w, intent.value.assetId))?.r2Key).toBeUndefined();
-  // Thumbnail fields are ignored on the Convex Storage path.
-  const withFields = await w.t
-    .withIdentity(PUBLIC_API_ACTOR)
-    .mutation(api.finishedGoods.attachments.beginUpload, {
-      warehouseId: w.warehouses.alphaA,
-      ...withThumb,
-    });
-  expect(withFields).toMatchObject({ ok: true, value: { method: "POST" } });
-  expect(withFields.ok && withFields.value).not.toHaveProperty("thumb");
-  expect(await finish(w, intent.value.assetId)).toMatchObject({ value: null });
 });

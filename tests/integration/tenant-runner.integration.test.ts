@@ -371,7 +371,7 @@ it("keeps queries read-only in a mutation and refuses mutations in a query", asy
     permissionCode: "finishedGoods.dashboard.read",
     warehouseId: (a) => a.warehouseId,
     target: { table: "finishedGoodsJobScans" },
-    handler: (ctx) => ({ ports: Boolean(ctx.scheduler || ctx.files) }),
+    handler: (ctx) => ({ ports: Boolean(ctx.scheduler || ctx.photos) }),
   });
   await expect(
     world.t.mutation((ctx) =>

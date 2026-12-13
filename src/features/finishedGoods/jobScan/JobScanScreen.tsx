@@ -558,8 +558,6 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
             update(ticket.key, (row) => {
               const draft: TicketDraft = { ...row, uploadState: "unavailable" };
               delete draft.imageAssetId;
-              delete draft.imageUrl;
-              delete draft.photoAssetId;
               return draft;
             });
         }

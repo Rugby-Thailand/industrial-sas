@@ -34,7 +34,6 @@ import { command, created, failure, stamp } from "./commands";
 import { readJobScanSelection, reviewedVersions } from "./jobScanSelection";
 import { jobScanListFilter, shippedRecordRefusal } from "./jobShipments";
 import { ATTACHMENT_GRACE_MS } from "./attachments";
-import * as scanPhotos from "./jobScanPhotos";
 import {
   MAX_JOB_SCAN_AI_CONTENT_LENGTH,
   MAX_JOB_SCAN_ITEMS,
@@ -127,7 +126,6 @@ const ticketItem = v.object({
   customerQuantity: optionalNumber,
   storageFormat: v.optional(batchFormat),
   source: v.union(v.literal("AI"), v.literal("BARCODE"), v.literal("MANUAL")),
-  imageUrl: optionalText,
   imageAssetId: v.optional(v.id("jobTicketAssets")),
   aiRaw: optionalText,
   aiUsageOperationId: optionalText,
@@ -778,10 +776,8 @@ export const saveJobScans = mutationWithOrg({
         if (detailError) return failure(detailError.code, detailError.field);
       }
       // Validate the whole group before any insert or attachment transition.
-      const assets = new Map<string, Doc<"jobTicketAssets">>();
+      const assets = new Set<Id<"jobTicketAssets">>();
       for (const [index, item] of args.items.entries()) {
-        if (item.imageUrl && !item.imageAssetId)
-          return failure("ATTACHMENT_INVALID", `items.${index}.imageAssetId`);
         if (!item.imageAssetId) continue;
         const asset = await ctx.tenantDb.get<Doc<"jobTicketAssets">>(
           "jobTicketAssets",
@@ -793,11 +789,10 @@ export const saveJobScans = mutationWithOrg({
           asset.createdByUserId !== ctx.tenant.actor._id ||
           asset.state !== "READY" ||
           asset.expiresAt <= Date.now() ||
-          assets.has(asset._id) ||
-          !scanPhotos.attachableTicketPhoto(asset, item.imageUrl)
+          assets.has(asset._id)
         )
           return failure("ATTACHMENT_INVALID", `items.${index}.imageAssetId`);
-        assets.set(asset._id, asset);
+        assets.add(asset._id);
       }
       const linked = new Set<string>();
       for (const item of args.items) {
@@ -867,9 +862,6 @@ export const saveJobScans = mutationWithOrg({
           ...(reviewPending === undefined
             ? {}
             : { customerReviewPending: reviewPending }),
-          imageUrl: item.imageAssetId
-            ? scanPhotos.savedScanImageUrl(assets.get(item.imageAssetId)!)
-            : undefined,
           factoryOrder,
           productBarcodeText: item.productBarcodeText.trim(),
           warehouseId: args.warehouseId,
@@ -1725,7 +1717,8 @@ export const listJobScans = queryWithOrg({
         factoryQuantity: scan.factoryQuantity,
         customerQuantity: scan.customerQuantity,
         source: scan.source,
-        ...scanPhotos.jobScanPhotoFields(scan, asset),
+        ...(asset ? { photoAssetId: asset._id } : {}),
+        ...(asset?.thumbhash ? { photoThumbhash: asset.thumbhash } : {}),
         locationText: scan.locationText,
         mapped: scan.mapped,
         storageFormat: scan.storageFormat,

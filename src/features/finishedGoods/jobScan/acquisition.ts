@@ -29,16 +29,9 @@ export type UploadAttempt = {
   assetId?: string;
   /** Set once the file reached storage, so a retry only binds it. */
   uploaded?: boolean;
-  /** The Convex Storage id a POST upload returned; R2 PUTs have none. */
-  storageId?: string;
   signal: AbortSignal;
 };
-/** `signed`: `url` is a short-lived R2 link; show the asset by id instead. */
-/** `url`: a lasting Convex Storage link. R2 photos have none and are signed to show. */
-export type StoredTicketPhoto = {
-  assetId: string;
-  url?: string;
-};
+export type StoredTicketPhoto = { assetId: string };
 type Photo = {
   controller: AbortController;
   previewUrl: string;
@@ -212,9 +205,6 @@ export class JobScanAcquisition {
         ...row,
         uploadState: "stored",
         uploadRetryAt: undefined,
-        ...(attachment.url
-          ? { imageUrl: attachment.url }
-          : { photoAssetId: attachment.assetId }),
         imageAssetId: attachment.assetId,
       }));
     } else {

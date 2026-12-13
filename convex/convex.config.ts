@@ -3,9 +3,8 @@ import { v } from "convex/values";
 import r2 from "@convex-dev/r2/convex.config";
 
 /**
- * R2 credentials for job-ticket photos. Optional so codegen, convex-test and a
- * deployment that still stores photos in Convex Storage start without them;
- * signing requires all four values at call time.
+ * Codegen and convex-test can run without R2 credentials. Signing a ticket
+ * photo requires all four settings on the deployment.
  */
 const app = defineApp({
   env: {

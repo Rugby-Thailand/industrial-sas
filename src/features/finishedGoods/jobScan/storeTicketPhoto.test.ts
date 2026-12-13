@@ -34,7 +34,7 @@ const attempt = (controller = new AbortController()): UploadAttempt => ({
   signal: controller.signal,
 });
 
-it("sends the prepared type and size, PUTs, then binds without a storage id", async () => {
+it("sends the prepared type and size, PUTs, then binds the asset", async () => {
   const p = ports(async () => stored);
   const result = await storeTicketPhoto("wh-a", { image }, attempt(), p);
   expect(p.begin).toHaveBeenCalledExactlyOnceWith({
@@ -100,31 +100,6 @@ it("reports the daily limit without uploading", async () => {
   await expect(failure).rejects.toMatchObject({ retryAt: 1234 });
   expect(fetch).not.toHaveBeenCalled();
   expect(p.finish).not.toHaveBeenCalled();
-});
-
-it("keeps the Convex Storage POST path: binds the returned storage id", async () => {
-  fetch.mockResolvedValue(Response.json({ storageId: "storage-a" }));
-  const p = ports(async () => ok({ assetId: "asset-c", url: "https://c/a" }));
-  p.begin.mockResolvedValue(
-    ok({
-      status: "pending",
-      method: "POST",
-      assetId: "asset-c",
-      uploadUrl: "https://convex/upload",
-    }),
-  );
-  await expect(
-    storeTicketPhoto("wh-a", { image }, attempt(), p),
-  ).resolves.toEqual({
-    assetId: "asset-c",
-    url: "https://c/a",
-  });
-  expect(fetch.mock.calls[0]![1]).toMatchObject({ method: "POST" });
-  expect(p.finish).toHaveBeenCalledExactlyOnceWith({
-    warehouseId: "wh-a",
-    assetId: "asset-c",
-    storageId: "storage-a",
-  });
 });
 
 const thumbnail = new File(["thumb"], "ticket-thumb.jpg", {

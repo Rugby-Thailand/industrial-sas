@@ -37,7 +37,6 @@ beforeAll(() => {
 
 const THUMBHASH = "1QcSHQRnh493V4dIh4eXh1h4kJUI";
 
-/** An R2 photo after finishUpload: no storageId or url. */
 function r2Photo(
   w: World,
   fields: {
@@ -93,55 +92,38 @@ const scanFor = (w: World, assetId: Id<"jobTicketAssets">) =>
       (scan) => scan.imageAssetId === assetId,
     ),
   );
-const deleteScan = (w: World, scanId: Id<"finishedGoodsJobScans">) =>
+const deleteScan = (
+  w: World,
+  scanId: Id<"finishedGoodsJobScans">,
+  version = 1,
+) =>
   w.t
     .withIdentity(PUBLIC_API_ACTOR)
     .mutation(api.finishedGoods.jobScans.deleteJobScans, {
       warehouseId: w.warehouses.alphaA,
       requestId: `delete-${scanId}`,
-      expectedVersions: [{ id: scanId, version: 1 }],
+      expectedVersions: [{ id: scanId, version }],
       ids: [scanId],
     });
 
-it("attaches an R2 photo by asset id and lists it without any URL, beside an unchanged Convex photo", async () => {
+it("attaches an R2 photo by asset id and lists it without any URL", async () => {
   const w = await createPublicApiWorld(modules);
   const r2 = await r2Photo(w);
-  const convexUrl = "https://convex.test/api/storage/photo";
-  const convexStored = await w.t.run(async (ctx) =>
-    ctx.db.insert("jobTicketAssets", {
-      orgId: w.orgA,
-      warehouseId: w.warehouses.alphaA,
-      createdByUserId: w.userA,
-      state: "READY",
-      expiresAt: Date.now() + 60_000,
-      storageId: await ctx.storage.store(new Blob([new Uint8Array(3)])),
-      url: convexUrl,
-    }),
-  );
-  expect(
-    await save(w, "save", [
-      { imageAssetId: r2 },
-      { imageAssetId: convexStored, imageUrl: convexUrl },
-    ]),
-  ).toMatchObject({ value: { written: true } });
-
+  expect(await save(w, "save", [{ imageAssetId: r2 }])).toMatchObject({
+    value: { written: true },
+  });
   const r2Scan = await scanFor(w, r2);
-  expect(r2Scan?.imageUrl).toBeUndefined();
+  expect(r2Scan).not.toHaveProperty("imageUrl");
   expect(await w.t.run((ctx) => ctx.db.get(r2))).toMatchObject({
     state: "ATTACHED",
     jobScanId: r2Scan!._id,
   });
-  expect(await scanFor(w, convexStored)).toMatchObject({ imageUrl: convexUrl });
 
   const result = await list(w);
   if (!result.ok) throw new Error("scan list refused");
-  const rows = result.value.items as Record<string, unknown>[];
-  const r2Row = rows.find((row) => row["id"] === r2Scan!._id);
-  expect(r2Row).toMatchObject({ photoAssetId: r2 });
-  expect(r2Row?.["imageUrl"]).toBeUndefined();
-  const convexRow = rows.find((row) => row["id"] !== r2Scan!._id);
-  expect(convexRow).toMatchObject({ imageUrl: convexUrl });
-  expect(convexRow).not.toHaveProperty("photoAssetId");
+  const [row] = result.value.items;
+  expect(row).toMatchObject({ id: r2Scan!._id, photoAssetId: r2 });
+  expect(row).not.toHaveProperty("imageUrl");
   // The list is a cached query: never a signed link or the object key.
   const payload = JSON.stringify(result);
   expect(payload).not.toMatch(/X-Amz-|r2\.test|job-tickets\//);
@@ -158,11 +140,13 @@ it("refuses an R2 photo that is another user's, in another warehouse, still pend
     ["others", { imageAssetId: othersPhoto }],
     ["elsewhere", { imageAssetId: elsewhere }],
     ["pending", { imageAssetId: pending }],
-    // An R2 photo has no lasting URL, so any imageUrl (such as the signed
-    // link signTicketPhotoUrls returned) is refused rather than stored.
-    ["signed-url", { imageAssetId: mine, imageUrl: "https://r2.test/x?sig" }],
   ] as const)
     expect(await save(w, requestId, [fields])).toMatchObject(refused);
+  await expect(
+    save(w, "signed-url", [
+      { imageAssetId: mine, imageUrl: "https://r2.test/x?sig" },
+    ]),
+  ).rejects.toThrow(/imageUrl/);
   expect(
     await w.t.run((ctx) => ctx.db.query("finishedGoodsJobScans").collect()),
   ).toEqual([]);
@@ -191,15 +175,34 @@ it("returns a deleted scan's R2 photo to READY with the recovery grace, but neve
   expect(released!.expiresAt).toBeGreaterThan(Date.now() + 6 * 86_400_000);
   expect(released!.r2Key).toMatch(/^org\/.+\/job-tickets\//);
 
-  await w.t.run((ctx) =>
-    ctx.db.patch(shippedScan._id, { shippedAt: Date.now() }),
-  );
-  expect(await deleteScan(w, shippedScan._id)).toMatchObject({
+  const actor = w.t.withIdentity(PUBLIC_API_ACTOR);
+  const selection = {
+    warehouseId: w.warehouses.alphaA,
+    ids: [shippedScan._id],
+  };
+  expect(
+    await actor.mutation(api.finishedGoods.jobShipments.shipJobScans, {
+      ...selection,
+      requestId: "ship",
+      expectedVersions: [{ id: shippedScan._id, version: 1 }],
+    }),
+  ).toMatchObject({ value: { written: true } });
+  expect(await deleteScan(w, shippedScan._id, 2)).toMatchObject({
     value: { written: false, error: { code: "SHIPPED_RECORD" } },
   });
   expect(await w.t.run((ctx) => ctx.db.get(shipped))).toMatchObject({
     state: "ATTACHED",
     jobScanId: shippedScan._id,
+  });
+  expect(
+    await actor.mutation(api.finishedGoods.jobShipments.returnJobScansToStock, {
+      ...selection,
+      requestId: "return",
+      expectedVersions: [{ id: shippedScan._id, version: 2 }],
+    }),
+  ).toMatchObject({ value: { written: true } });
+  expect(await list(w)).toMatchObject({
+    value: { items: [{ id: shippedScan._id, photoAssetId: shipped }] },
   });
 });
 

@@ -143,7 +143,6 @@ describe("saved job ticket corrections", () => {
       ctx.db.insert("finishedGoodsJobScans", {
         ...ticket,
         customer: "Original customer",
-        imageUrl: "https://example.test/original.jpg",
         aiRaw: '{"quantity":1000}',
         orgId: world.orgA,
         warehouseId: world.warehouseId,
@@ -193,7 +192,6 @@ describe("saved job ticket corrections", () => {
       ...args.fields,
       version: 2,
       source: before!.source,
-      imageUrl: before!.imageUrl,
       aiRaw: before!.aiRaw,
       locationId: before!.locationId,
       zoneId: before!.zoneId,

@@ -22,7 +22,7 @@ const SIGN_BATCH = 50;
 /** Two hours from the UTC hour start guarantees at least one hour from send. */
 const PHOTO_LINK_TTL_MS = 3_600_000;
 /** At most one signature per photo in this window, even after image errors. */
-export const PHOTO_SIGN_BACKSTOP_MS = 60_000;
+const PHOTO_SIGN_BACKSTOP_MS = 60_000;
 
 /**
  * Signed R2 photo links for one organization and warehouse. Rows that mount
@@ -162,8 +162,7 @@ class TicketPhotoUrlCache {
 export const ticketPhotoUrls = new TicketPhotoUrlCache();
 
 /**
- * The link to show for a scan photo. `imageUrl` (a Convex Storage URL or a
- * local blob) is shown as is, and falls back to signing `photoAssetId` when it
+ * Show a draft's local blob preview and fall back to signing its asset if it
  * fails. A signed link is fetched when a row mounts without a live one, and
  * re-signed once when it fails to load. A link that stays on screen is never
  * refreshed: a loaded image keeps working after its link expires. `thumbSrc`
@@ -172,11 +171,11 @@ export const ticketPhotoUrls = new TicketPhotoUrlCache();
  */
 export function useTicketPhotoUrl({
   warehouseId,
-  imageUrl,
+  previewUrl,
   photoAssetId,
 }: {
   readonly warehouseId: string;
-  readonly imageUrl?: string | undefined;
+  readonly previewUrl?: string | undefined;
   readonly photoAssetId?: string | undefined;
 }): {
   readonly src: string | undefined;
@@ -188,10 +187,10 @@ export function useTicketPhotoUrl({
   const { organization } = useWorkspace();
   const scope = `${organization?.id ?? ""}:${warehouseId}`;
   const sign = useMutation(fgRefs.signTicketPhotoUrls);
-  // The asset whose direct `imageUrl` failed to load.
+  // The asset whose direct `previewUrl` failed to load.
   const [fallback, setFallback] = useState<string>();
   const signedId =
-    photoAssetId && (!imageUrl || fallback === photoAssetId)
+    photoAssetId && (!previewUrl || fallback === photoAssetId)
       ? photoAssetId
       : undefined;
   const entry = useSyncExternalStore(
@@ -203,7 +202,7 @@ export function useTicketPhotoUrl({
     if (signedId) ticketPhotoUrls.request(scope, warehouseId, signedId, sign);
   }, [scope, warehouseId, signedId, sign]);
   return {
-    src: signedId ? (entry?.url ?? undefined) : imageUrl,
+    src: signedId ? (entry?.url ?? undefined) : previewUrl,
     thumbSrc: signedId ? entry?.thumbUrl : undefined,
     pending: Boolean(signedId) && entry === undefined,
     onError: () => {

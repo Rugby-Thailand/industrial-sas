@@ -50,9 +50,8 @@ export async function storeTicketPhoto(
     if (intent.value.status === "limited")
       throw new UploadLimitError(intent.value.retryAt);
     attempt.assetId = intent.value.assetId;
-    const thumb =
-      intent.value.method === "PUT" ? intent.value.thumb : undefined;
-    const [storageId] = await Promise.all([
+    const { thumb } = intent.value;
+    await Promise.all([
       uploadTicketPhoto(intent.value, image, signal),
       thumb &&
         thumbnail &&
@@ -63,22 +62,16 @@ export async function storeTicketPhoto(
           THUMBNAIL_UPLOAD_TIMEOUT_MS,
         ).catch(() => undefined),
     ]);
-    if (intent.value.method === "POST") {
-      if (!storageId) return;
-      attempt.storageId = storageId;
-    }
     attempt.uploaded = true;
   }
-  const { assetId, storageId } = attempt;
+  const { assetId } = attempt;
   if (!assetId || signal.aborted) return;
   const result = await ports.finish({
     warehouseId,
     assetId,
-    ...(storageId ? { storageId } : {}),
   });
   if (!result.ok) throw new Error("Photo upload unavailable");
   if (result.value !== null) return result.value;
   delete attempt.assetId;
-  delete attempt.storageId;
   delete attempt.uploaded;
 }

@@ -41,13 +41,13 @@ const MINUTE = 60_000;
 /** With fake timers: advance the clock and let sign calls settle. */
 const tick = (ms = 0) => act(() => vi.advanceTimersByTimeAsync(ms));
 
-it("returns a stored Convex URL as is, without signing", async () => {
+it("shows a local preview without signing before upload completes", async () => {
   const { result } = photo({
     warehouseId: "wh-a",
-    imageUrl: "https://convex.example/a.jpg",
+    previewUrl: "blob:local",
   });
   expect(result.current).toMatchObject({
-    src: "https://convex.example/a.jpg",
+    src: "blob:local",
     pending: false,
   });
   act(() => result.current.onError());
@@ -94,7 +94,7 @@ it("splits more than 50 photos into calls of at most 50", async () => {
 it("falls back to signing when a local preview fails", async () => {
   const { result } = photo({
     warehouseId: "wh-a",
-    imageUrl: "blob:preview",
+    previewUrl: "blob:preview",
     photoAssetId: "a1",
   });
   expect(result.current.src).toBe("blob:preview");

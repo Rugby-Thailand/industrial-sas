@@ -6,14 +6,14 @@ import type { DataModel } from "../schema";
 import { mutationPorts } from "./tenantMutationPorts";
 
 const orgId = "org_a" as Id<"organizations">;
-const ctx = {
-  scheduler: { runAfter: vi.fn() },
-  runQuery: vi.fn(),
-  runMutation: vi.fn(),
-} as unknown as GenericMutationCtx<DataModel>;
+const scheduler = {
+  runAfter: vi.fn(),
+  runAt: vi.fn(),
+  cancel: vi.fn(),
+} satisfies GenericMutationCtx<DataModel>["scheduler"];
 
 describe("ctx.photos key guard", () => {
-  const photos = mutationPorts(ctx, orgId).photos;
+  const photos = mutationPorts(scheduler, orgId).photos;
   const foreign = [
     "org/org_b/job-tickets/abc",
     "org/org_a/job-tickets/",
@@ -31,8 +31,6 @@ describe("ctx.photos key guard", () => {
       "Photo key outside the organization",
     );
     expect(() => photos.signView(key)).toThrow();
-    expect(ctx.runQuery).not.toHaveBeenCalled();
-    expect(ctx.runMutation).not.toHaveBeenCalled();
-    expect(ctx.scheduler.runAfter).not.toHaveBeenCalled();
+    expect(scheduler.runAfter).not.toHaveBeenCalled();
   });
 });

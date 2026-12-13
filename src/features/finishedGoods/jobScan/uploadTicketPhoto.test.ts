@@ -48,25 +48,6 @@ it("rejects a refused PUT so the upload can be retried", async () => {
   ).rejects.toThrow("Photo upload failed (403)");
 });
 
-it("still POSTs to Convex Storage and returns its storage id", async () => {
-  const fetch = vi
-    .fn<typeof globalThis.fetch>()
-    .mockResolvedValue(Response.json({ storageId: "storage-a" }));
-  vi.stubGlobal("fetch", fetch);
-  await expect(
-    uploadTicketPhoto(
-      { method: "POST", uploadUrl: "https://convex/upload" },
-      image,
-      new AbortController().signal,
-    ),
-  ).resolves.toBe("storage-a");
-  expect(fetch.mock.calls[0]![1]).toMatchObject({
-    method: "POST",
-    headers: { "Content-Type": "image/jpeg" },
-    body: image,
-  });
-});
-
 it("times out a stalled PUT after 30 seconds and honours the caller's abort", async () => {
   vi.useFakeTimers();
   vi.stubGlobal(

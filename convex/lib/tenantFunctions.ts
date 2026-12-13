@@ -33,6 +33,7 @@ import {
   type TenantIdentitySource,
 } from "./tenantRegistry";
 import { mutationPorts, type MutationPorts } from "./tenantMutationPorts";
+import { PhotoStorageNotConfigured } from "./ticketPhotoStorage";
 import {
   AUTHORIZATION_DENIAL_CODE,
   AUTHORIZATION_DENIAL_MESSAGE,
@@ -639,7 +640,7 @@ async function runTenantHandler<Args extends readonly unknown[], ReturnValue>(
       ),
       permission: granted,
       ...(audit && "scheduler" in rawContext
-        ? mutationPorts(rawContext, resolved.context.organization._id)
+        ? mutationPorts(rawContext.scheduler, resolved.context.organization._id)
         : {}),
     });
 
@@ -647,6 +648,12 @@ async function runTenantHandler<Args extends readonly unknown[], ReturnValue>(
     await owned?.flush();
     return Object.freeze({ ok: true as const, requestId, value });
   } catch (error) {
+    if (error instanceof PhotoStorageNotConfigured) {
+      throw new ConvexError({
+        code: "R2_PHOTO_STORAGE_NOT_CONFIGURED",
+        requestId,
+      });
+    }
     if (error instanceof SafeTenantFunctionFailure) {
       throw new ConvexError(error.data);
     }

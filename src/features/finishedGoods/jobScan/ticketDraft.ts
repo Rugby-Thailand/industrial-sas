@@ -86,9 +86,6 @@ export type TicketDraft = {
   /** Fields the AI filled that nobody has edited yet. */
   aiFields: TicketField[];
   previewUrl?: string;
-  imageUrl?: string;
-  /** Set instead of imageUrl for an R2 photo, whose links are signed on demand. */
-  photoAssetId?: string;
   imageAssetId?: string;
   uploadState?: "uploading" | "failed" | "unavailable" | "stored" | "omitted";
   uploadRetryAt?: number | undefined;

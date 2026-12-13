@@ -158,8 +158,8 @@ export function TicketCard({
   // An R2 photo keeps showing its local preview; its link is signed only if that fails.
   const image = useTicketPhotoUrl({
     warehouseId,
-    imageUrl: ticket.imageUrl ?? ticket.previewUrl,
-    photoAssetId: ticket.photoAssetId,
+    previewUrl: ticket.previewUrl,
+    photoAssetId: ticket.imageAssetId,
   });
   return (
     // The save blocker scrolls to and focuses this row by its key.
