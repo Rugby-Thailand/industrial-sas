@@ -270,8 +270,9 @@
         "title": "โซน {zone}",
         "close": "ปิด",
         "notFound": "โซนนี้ไม่อยู่ในคลังแล้ว",
-        "usedNow": "พื้นที่ที่ใช้ตอนนี้ (พาเลทที่ลงทะเบียน)",
-        "daysFull": "วันที่เต็มใน 30 วันที่ผ่านมา (บันทึก {recorded} วัน)",
+        "usedNow": "พื้นที่ที่ใช้ตอนนี้",
+        "daysFull": "วันที่เต็มใน 30 วันที่ผ่านมา",
+        "daysRecorded": "บันทึก {recorded} วัน",
         "jobsHere": "{count, plural, other {งานที่ระบุตำแหน่งที่นี่}}",
         "trendLabel": "พื้นที่ที่พาเลทซึ่งลงทะเบียนใช้ในแต่ละวัน 30 วันที่ผ่านมา",
         "trendEmpty": "โซนนี้ยังไม่มีประวัติรายวัน",
@@ -641,7 +642,10 @@
     "gauge": {
       "floorLabel": "พื้นที่ที่พาเลทซึ่งลงทะเบียนใช้อยู่",
       "zoneLabel": "พื้นที่ที่ใช้ในโซน {zone}",
-      "value": "ใช้ {pct}%{state, select, full { เต็ม} nearly { ใกล้เต็ม} other {}}"
+      "value": "ใช้ {pct}%{state, select, full { เต็ม} nearly { ใกล้เต็ม} other {}}",
+      "free": "ว่าง {pct}",
+      "nearlyFull": "ใกล้เต็ม",
+      "full": "เต็ม"
     }
   }
 }

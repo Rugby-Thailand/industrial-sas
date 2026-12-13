@@ -42,4 +42,13 @@ describe("StatusBadge", () => {
     );
     expect(badge("รอตรวจ")).toHaveAttribute("title", "รอการตรวจสอบคุณภาพ");
   });
+
+  it("draws a smaller pill when compact, with the same glyph and words", () => {
+    renderWithIntl(<StatusBadge compact tone="warning" label="ใกล้เต็ม" />);
+
+    const pill = badge("ใกล้เต็ม");
+    expect(pill).toHaveClass("text-[11px]", "py-px", "whitespace-nowrap");
+    expect(pill).not.toHaveClass("py-1");
+    expect(pill.firstElementChild).toHaveTextContent("▲");
+  });
 });

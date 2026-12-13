@@ -7,7 +7,7 @@ import { useZones, type Ready } from "../dashboardApi";
 import { formatDay } from "../period";
 import { BarList, ChartFrame, type Bar } from "./charts";
 import { TopRows } from "./ListSheet";
-import { LiquidGauge, useGaugeValueText } from "./liquidGauge";
+import { FloorStatusPill, LiquidGauge, useGaugeValueText } from "./liquidGauge";
 import { NEARLY_FULL_PCT, ZONE_BAR_FILL, pctStep, pctTone } from "./mapScale";
 import {
   Code,
@@ -42,8 +42,9 @@ export function NoPallets() {
 }
 
 /**
- * The share of the floor that registered pallets use now: the number on the
- * card, a liquid tank beside it on the map's scale.
+ * The share of the floor that registered pallets use now: the number with
+ * its state in words under it, a small liquid tank beside them on the map's
+ * scale.
  */
 export function SpaceUsed({ ctx, size, definition }: WidgetProps) {
   const t = useTranslations("InventoryDashboard.space");
@@ -63,8 +64,8 @@ export function SpaceUsed({ ctx, size, definition }: WidgetProps) {
         {(space) => {
           const pct = space.occupancyReady ? floorUsedPct(space.zones) : null;
           return (
-            <div className="flex items-end gap-3">
-              <div className="min-w-0 flex-1">
+            <div className="flex items-end justify-between gap-2">
+              <div className="min-w-0">
                 <KpiTile
                   value={pct === null ? "—" : numbers.pct(pct)}
                   tone={pct === null ? undefined : pctTone(pct, fullPct)}
@@ -75,11 +76,16 @@ export function SpaceUsed({ ctx, size, definition }: WidgetProps) {
                         ? t("noZones")
                         : undefined
                   }
+                  delta={
+                    pct === null ? null : (
+                      <FloorStatusPill pct={pct} fullPct={fullPct} />
+                    )
+                  }
                 />
               </div>
               {pct === null ? null : (
                 <LiquidGauge
-                  size="lg"
+                  size="card"
                   value={pct}
                   fullPct={fullPct}
                   label={gauge("floorLabel")}

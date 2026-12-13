@@ -583,7 +583,7 @@ describe("trend cards on a phone", () => {
 describe("space used on a phone", () => {
   const card = () => region("Space used");
 
-  it("puts a tank beside the number, toned like the map", () => {
+  it("puts a small tank beside the number and its state, toned like the map", () => {
     phone();
     // Z01–Z12, 99% down to 88%: 94% of the floor, nearly full.
     render("spaceUsed");
@@ -599,9 +599,32 @@ describe("space used on a phone", () => {
     expect(tank.compareDocumentPosition(value)).toBe(
       Node.DOCUMENT_POSITION_PRECEDING,
     );
+    // Small, so the card row stays about as tall as the number alone.
+    expect(tank).toHaveClass("h-12", "w-8");
+    // The state in words with a glyph, under the number: never colour alone.
+    const pill = within(card()).getByText("Nearly full").parentElement!;
+    expect(pill).toHaveClass("text-badge-warning");
+    expect(pill.firstElementChild).toHaveAttribute("aria-hidden", "true");
+    expect(within(card()).queryByText(/free$/)).toBeNull();
+  });
+
+  it("says how much floor is free while it is calm", () => {
+    phone();
+    server.answers["dashboard/space:zones"] = () => ({
+      ...zones(1),
+      zones: [zone("Z01", 60)],
+    });
+    render("spaceUsed");
+    expect(within(card()).getByText("60%")).not.toHaveClass("text-warning");
+    expect(within(card()).getByText("40% free").parentElement).toHaveClass(
+      "text-text",
+    );
+    expect(within(card()).queryByText("Nearly full")).toBeNull();
+    expect(within(card()).queryByText("Full")).toBeNull();
   });
 
   it("turns the number red when the floor is full", () => {
+    phone();
     server.answers["dashboard/space:zones"] = () => ({
       ...zones(1),
       zones: [zone("Z01", 97)],
@@ -611,6 +634,9 @@ describe("space used on a phone", () => {
     expect(within(card()).getByRole("meter")).toHaveAttribute(
       "aria-valuetext",
       "97% used, full",
+    );
+    expect(within(card()).getByText("Full").parentElement).toHaveClass(
+      "text-badge-danger",
     );
   });
 
@@ -622,5 +648,6 @@ describe("space used on a phone", () => {
     render("spaceUsed");
     expect(within(card()).getByText("—")).toBeVisible();
     expect(within(card()).queryByRole("meter")).toBeNull();
+    expect(within(card()).queryByText(/free$|Nearly full|^Full$/)).toBeNull();
   });
 });

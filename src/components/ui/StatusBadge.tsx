@@ -24,6 +24,7 @@ export function StatusBadge({
   label,
   title,
   icon,
+  compact = false,
   children,
 }: {
   readonly tone: BadgeTone;
@@ -34,11 +35,14 @@ export function StatusBadge({
 
   readonly icon?: ReactNode;
 
+  /** A 20 px pill for a dense card, under a value. */
+  readonly compact?: boolean;
+
   readonly children?: ReactNode;
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold whitespace-nowrap ${toneClasses(tone)}`}
+      className={`inline-flex items-center rounded-full border font-semibold whitespace-nowrap ${compact ? "gap-1 px-2 py-px text-[11px] leading-4" : "gap-1.5 px-2.5 py-1 text-xs"} ${toneClasses(tone)}`}
       {...(title === undefined ? {} : { title })}
     >
       <span aria-hidden="true" className="shrink-0">

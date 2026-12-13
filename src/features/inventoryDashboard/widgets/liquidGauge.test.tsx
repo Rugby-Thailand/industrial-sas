@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { LiquidGauge } from "./liquidGauge";
+import { renderWithIntl } from "@tests/fixtures/intl-render";
+import { FloorStatusPill, LiquidGauge } from "./liquidGauge";
 
 afterEach(() => {
   cleanup();
@@ -10,7 +11,7 @@ afterEach(() => {
 
 const gauge = (value: number) => (
   <LiquidGauge
-    size="lg"
+    size="sheet"
     value={value}
     fullPct={95}
     label="Floor used"
@@ -216,5 +217,36 @@ describe("LiquidGauge", () => {
     expect(part("liquid").style.clipPath).toBe(
       "polygon(0% calc(50% - 0px),100% calc(50% - 0px),100% 100%,0% 100%)",
     );
+  });
+});
+
+describe("FloorStatusPill", () => {
+  const pill = (pct: number, fullPct: number) =>
+    renderWithIntl(<FloorStatusPill pct={pct} fullPct={fullPct} />, {
+      locale: "en",
+    });
+
+  it("says the free share, to one decimal, while calm", () => {
+    pill(66.7, 95);
+    expect(screen.getByText("33.3% free")).toBeInTheDocument();
+  });
+
+  it("goes straight to Full when the full setting is below nearly full", () => {
+    pill(80, 70);
+    expect(screen.getByText("Full")).toBeInTheDocument();
+    expect(screen.queryByText("Nearly full")).toBeNull();
+  });
+
+  it("says an empty floor is all free", () => {
+    pill(0, 95);
+    expect(screen.getByText("100% free")).toBeInTheDocument();
+  });
+
+  it("formats the number for Thai", () => {
+    cleanup();
+    renderWithIntl(<FloorStatusPill pct={66.7} fullPct={95} />, {
+      locale: "th",
+    });
+    expect(screen.getByText("ว่าง 33.3%")).toBeInTheDocument();
   });
 });
