@@ -10,7 +10,7 @@
   <img alt="Thai and English" src="https://img.shields.io/badge/UI-Thai%20%C2%B7%20English-1d4ed8" />
 </p>
 
-**Yongkit** (โยงกิจ, said "yong-kit") is industrial management software. It brings
+**Yongkit** (โยงกิจ, said "yong-kit") is an industrial ERP. It brings
 warehouse operations and HR into one workspace. You plan buildings, floors and
 storage locations, then track finished goods from packing to pallet placement,
 stacking, moves and job-ticket scanning. Attendance, leave and payslips sit in
@@ -56,6 +56,12 @@ the same workspace.
     </td>
   </tr>
 </table>
+
+## How each module works
+
+<p align="center">
+  <img src="docs/readme/modules.svg" width="100%" alt="Animated walkthroughs: a pallet moves into storage spot A-03-12 and zone occupancy rises; a batch is packed box by box onto pallet P-0142; a phone scans both QR codes on a job ticket and saves it at Dock 2; a purchase request is approved from LINE, ordered and received; a customer asks in their LINE group and staff approve the reply before it sends; an employee clocks in, the week's days are reviewed and the period is closed and exported" />
+</p>
 
 Also included: an inventory dashboard, customers with LINE groups, purchase
 requests and orders, AI Search, organization roles and warehouse-level access.
