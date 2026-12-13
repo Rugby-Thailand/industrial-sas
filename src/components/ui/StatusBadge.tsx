@@ -1,17 +1,7 @@
 import type { ReactNode } from "react";
+import { STATUS_TONES, type StatusTone } from "./statusTones";
 
-export type BadgeTone =
-  "neutral" | "accent" | "success" | "warning" | "danger" | "pending" | "muted";
-
-const TONE_CLASSES: Readonly<Record<BadgeTone, string>> = {
-  neutral: "border-border-strong bg-raised text-text",
-  accent: "border-link bg-selected text-link",
-  success: "border-badge-success bg-badge-success-surface text-badge-success",
-  warning: "border-badge-warning bg-badge-warning-surface text-badge-warning",
-  danger: "border-badge-danger bg-badge-danger-surface text-badge-danger",
-  pending: "border-badge-pending bg-badge-pending-surface text-badge-pending",
-  muted: "border-border-strong bg-raised text-muted",
-};
+export type BadgeTone = StatusTone;
 
 const TONE_GLYPHS: Readonly<Record<BadgeTone, string>> = {
   neutral: "■",
@@ -21,6 +11,12 @@ const TONE_GLYPHS: Readonly<Record<BadgeTone, string>> = {
   danger: "✕",
   pending: "◐",
   muted: "○",
+};
+
+/** The pill's border, fill and ink, from the shared status colours. */
+const toneClasses = (tone: BadgeTone) => {
+  const { edge, surface, ink } = STATUS_TONES[tone];
+  return `${edge} ${surface} ${ink}`;
 };
 
 export function StatusBadge({
@@ -42,7 +38,7 @@ export function StatusBadge({
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold whitespace-nowrap ${TONE_CLASSES[tone]}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold whitespace-nowrap ${toneClasses(tone)}`}
       {...(title === undefined ? {} : { title })}
     >
       <span aria-hidden="true" className="shrink-0">

@@ -3,21 +3,20 @@
 import { ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
+import { StatusIcon, type StatusIconTone } from "@/components/ui/StatusIcon";
 import { useCan } from "@/hooks/useCan";
 import { Link } from "@/i18n/navigation";
 import { jobScanRecordsPath } from "@/lib/navigation";
 import { useAlerts } from "../dashboardApi";
-import { BarList, ChartFrame } from "./charts";
+import { BarList, ChartFrame, RAMP } from "./charts";
 import {
   KpiTile,
-  StatusIcon,
   WhenReady,
   WholeWarehouseTag,
   WidgetCard,
   useCountText,
   useFilterScope,
   type Count,
-  type Tone,
   type WidgetProps,
 } from "./parts";
 import { ZONE_FILTERS } from "./registry";
@@ -38,7 +37,7 @@ function AlertRow({
   scope,
   to,
 }: {
-  readonly tone: Tone;
+  readonly tone: StatusIconTone;
   readonly label: string;
   readonly detail?: ReactNode;
   /** Active filters this row's count ignores ("Whole warehouse"). */
@@ -111,8 +110,8 @@ export function DoNow({ ctx, size, definition }: WidgetProps) {
   const { soonDays, oldStockDays, zoneFullPct } = ctx.settings;
   const open = ctx.openWidget ?? (() => null);
   const records = canFix ? jobScanRecordsPath() : null;
-  const jobs = (alert: Count, tone: Tone) => ({
-    tone: hasAny(alert) ? tone : ("ok" as const),
+  const jobs = (alert: Count, tone: StatusIconTone) => ({
+    tone: hasAny(alert) ? tone : ("success" as const),
     count: count.figure(alert),
     countLabel: count.jobs(alert),
   });
@@ -155,7 +154,7 @@ export function DoNow({ ctx, size, definition }: WidgetProps) {
             />
             {ctx.hasPlacements ? (
               <AlertRow
-                tone={alerts.fullZones.count > 0 ? "danger" : "ok"}
+                tone={alerts.fullZones.count > 0 ? "danger" : "success"}
                 label={t("fullZones")}
                 count={
                   alerts.fullZones.capped
@@ -187,7 +186,7 @@ export function DoNow({ ctx, size, definition }: WidgetProps) {
             />
             {hasAny(alerts.unreadableDates) ? (
               <AlertRow
-                {...jobs(alerts.unreadableDates, "info")}
+                {...jobs(alerts.unreadableDates, "accent")}
                 label={t("unreadable")}
                 detail={records ? t("fixDates") : t("fixDatesHint")}
                 to={records}
@@ -195,7 +194,7 @@ export function DoNow({ ctx, size, definition }: WidgetProps) {
             ) : null}
             {hasAny(alerts.noDeliveryDate) ? (
               <AlertRow
-                {...jobs(alerts.noDeliveryDate, "info")}
+                {...jobs(alerts.noDeliveryDate, "accent")}
                 label={t("noDeliveryDate")}
                 detail={t("noDeliveryDateMeta")}
                 to={records}
@@ -203,7 +202,7 @@ export function DoNow({ ctx, size, definition }: WidgetProps) {
             ) : null}
             {hasAny(alerts.notRead) ? (
               <AlertRow
-                {...jobs(alerts.notRead, "info")}
+                {...jobs(alerts.notRead, "accent")}
                 label={t("notRead")}
                 detail={t("notReadMeta")}
                 to={records}
@@ -293,13 +292,13 @@ export function HowLate({ ctx, size, definition }: WidgetProps) {
               id: "late",
               label: t("upTo", { days: limit }),
               value: late.count - late.veryLate,
-              step: 1 as const,
+              fill: RAMP[1],
             },
             {
               id: "veryLate",
               label: t("over", { days: limit }),
               value: late.veryLate,
-              step: 3 as const,
+              fill: RAMP[3],
               marker: <StatusIcon tone="danger" small />,
             },
           ];

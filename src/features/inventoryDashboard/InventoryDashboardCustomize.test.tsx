@@ -224,6 +224,11 @@ describe("customize mode", () => {
       "aria-pressed",
       "true",
     );
+    expect(button("Show Jobs in stock full width")).toHaveClass(
+      "border-link",
+      "bg-selected",
+      "text-link",
+    );
     press("Hide Average days in stock");
     expect(editorKeys()).toEqual([
       "jobsInStock",
@@ -236,6 +241,10 @@ describe("customize mode", () => {
     expect(button("Show Do now full width")).toHaveAttribute(
       "aria-pressed",
       "true",
+    );
+    // Disabled, it shows no selected edge.
+    expect(button("Show Do now full width")).toHaveClass(
+      "disabled:border-transparent",
     );
 
     press("Add widget");
@@ -893,6 +902,11 @@ describe("saved views", () => {
     expect(button("Billing, shared with the warehouse", views)).toHaveAttribute(
       "aria-pressed",
       "true",
+    );
+    expect(button("Billing, shared with the warehouse", views)).toHaveClass(
+      "border-link",
+      "bg-selected",
+      "text-link",
     );
     // Back closes the sheet and changes nothing.
     await nativeBack();

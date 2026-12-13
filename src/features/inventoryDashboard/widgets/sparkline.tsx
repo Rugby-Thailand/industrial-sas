@@ -6,12 +6,7 @@ import type { ReactNode } from "react";
 import { useCollapsible } from "@/components/ui/CollapsibleSection";
 import type { OccupancyStep } from "@/features/storageLayouts";
 import { cn } from "@/lib/utils";
-import {
-  ChartFrame,
-  LineLegend,
-  type LineSeries,
-  type TableView,
-} from "./charts";
+import { ChartFrame, LineLegend, type Lines, type TableView } from "./charts";
 import { STEP_SWATCH } from "./mapScale";
 import { useCardTitle, usePhone } from "./parts";
 
@@ -46,7 +41,7 @@ function runsOf(points: readonly SparkPoint[]) {
  * from the last point, and a strip that colours each day with the space
  * map's scale. Its values are also in a table view beside it (`ChartFrame`),
  * so the strip is decoration for sighted readers. `max` rescales it for
- * counts; `second` adds a line in the second series colour. Phrasing
+ * counts; `second` adds a teal second line (`data-2`). Phrasing
  * elements only, so it can sit inside a button (`SmallTrend`).
  */
 export function Sparkline({
@@ -127,7 +122,7 @@ export function Sparkline({
                 .map((point) => `${x(point.x)},${y(point.pct)}`)
                 .join(" ")}
               fill="none"
-              className="stroke-series-1"
+              className="stroke-data-1"
               strokeWidth={2}
               strokeLinejoin="round"
               strokeLinecap="round"
@@ -139,7 +134,7 @@ export function Sparkline({
               cx={x(run[0].x)}
               cy={y(run[0].pct)}
               r={1.75}
-              className="fill-series-1"
+              className="fill-data-1"
             />
           ) : null,
         )}
@@ -149,7 +144,7 @@ export function Sparkline({
               .map((point) => `${x(point.x)},${y(point.pct)}`)
               .join(" ")}
             fill="none"
-            className="stroke-series-2"
+            className="stroke-data-2"
             strokeWidth={2}
             strokeLinejoin="round"
             strokeLinecap="round"
@@ -161,7 +156,7 @@ export function Sparkline({
             cx={x(secondLast.x)}
             cy={y(secondLast.pct)}
             r={3.5}
-            className="fill-series-2 stroke-surface"
+            className="fill-data-2 stroke-surface"
             strokeWidth={2}
           />
         ) : null}
@@ -170,7 +165,7 @@ export function Sparkline({
             cx={x(last.x)}
             cy={y(last.pct)}
             r={3.5}
-            className="fill-series-1 stroke-surface"
+            className="fill-data-1 stroke-surface"
             strokeWidth={2}
           />
         ) : null}
@@ -181,7 +176,7 @@ export function Sparkline({
               y1={y(projection.from.pct)}
               x2={x(projection.to.x)}
               y2={y(projection.to.pct)}
-              className="stroke-badge-warning"
+              className="stroke-warning"
               strokeDasharray="4 4"
               strokeWidth={2}
             />
@@ -189,7 +184,7 @@ export function Sparkline({
               cx={x(projection.to.x)}
               cy={y(projection.to.pct)}
               r={3.5}
-              className="fill-badge-warning stroke-surface"
+              className="fill-warning stroke-surface"
               strokeWidth={2}
             />
           </>
@@ -224,7 +219,7 @@ export function Sparkline({
 }
 
 /**
- * A trend's one or two lines as a small line in the series colours, scaled
+ * A trend's one or two lines as a small line in the data colours, scaled
  * to their largest value: the phone's first look, inside `SmallTrend`'s
  * toggle (which names it), so it has no name of its own.
  */
@@ -261,7 +256,7 @@ export function SmallTrend({
   endLabel,
   children,
 }: {
-  readonly series: readonly LineSeries[];
+  readonly series: Lines;
   readonly table: TableView;
   /** Key the lines under the chart (a single line's end label names it). */
   readonly legend?: boolean;

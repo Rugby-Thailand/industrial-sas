@@ -1,15 +1,6 @@
 "use client";
 
-import {
-  AlertTriangle,
-  ArrowDown,
-  ArrowUp,
-  ChevronDown,
-  CircleAlert,
-  CircleCheck,
-  CircleHelp,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import {
   Fragment,
@@ -22,6 +13,8 @@ import {
 import { useCollapsible } from "@/components/ui/CollapsibleSection";
 import { IconButton } from "@/components/ui/IconButton";
 import { InfoDialog } from "@/components/ui/InfoDialog";
+import { Tag } from "@/components/ui/Tag";
+import { STATUS_TONES } from "@/components/ui/statusTones";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { cn } from "@/lib/utils";
 import { activeFilterNames } from "../dashboardState";
@@ -41,86 +34,6 @@ export interface WidgetProps {
 export interface Count {
   readonly count: number | null;
   readonly capped: boolean;
-}
-
-export type Tone = "danger" | "warning" | "info" | "ok";
-const TONES: Readonly<
-  Record<Tone, { icon: LucideIcon; className: string; ink: string }>
-> = {
-  danger: {
-    icon: CircleAlert,
-    className: "bg-badge-danger-surface text-badge-danger",
-    ink: "text-danger",
-  },
-  warning: {
-    icon: AlertTriangle,
-    className: "bg-badge-warning-surface text-badge-warning",
-    ink: "text-warning",
-  },
-  info: {
-    icon: CircleHelp,
-    className: "bg-accent-surface text-link",
-    ink: "text-link",
-  },
-  ok: {
-    icon: CircleCheck,
-    className: "bg-badge-success-surface text-badge-success",
-    ink: "text-success",
-  },
-};
-
-/**
- * A status colour never stands alone: the icon carries it, the label names
- * it. `plain` draws the 18 px icon in its status ink, without a tile.
- */
-export function StatusIcon({
-  tone,
-  small = false,
-  plain = false,
-}: {
-  readonly tone: Tone;
-  readonly small?: boolean;
-  readonly plain?: boolean;
-}) {
-  const { icon: Icon, className, ink } = TONES[tone];
-  if (plain)
-    return <Icon aria-hidden className={cn("size-[18px] shrink-0", ink)} />;
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        "grid shrink-0 place-items-center",
-        small ? "size-4 rounded" : "size-7 rounded-md",
-        className,
-      )}
-    >
-      <Icon className={small ? "size-3" : "size-4"} />
-    </span>
-  );
-}
-
-function Tag({
-  children,
-  tone = "accent",
-  title,
-}: {
-  readonly children: ReactNode;
-  readonly tone?: "accent" | "muted" | "warning";
-  readonly title?: string;
-}) {
-  return (
-    <span
-      title={title}
-      className={cn(
-        "rounded px-1.5 py-0.5 text-[11px] font-semibold whitespace-nowrap",
-        tone === "accent" && "bg-accent-surface text-link",
-        tone === "muted" && "bg-raised text-muted",
-        tone === "warning" && "bg-badge-warning-surface text-badge-warning",
-      )}
-    >
-      {children}
-    </span>
-  );
 }
 
 /**
@@ -342,8 +255,8 @@ export function KpiTile({
       <div
         className={cn(
           "text-[26px] leading-8 font-semibold tracking-tight",
-          tone === "danger" && "text-danger",
-          tone === "warning" && "text-badge-warning",
+          // Status ink on the card, as a bare status icon would take.
+          tone && STATUS_TONES[tone].mark,
         )}
       >
         {qualifier ? (
@@ -383,17 +296,15 @@ export function DeltaChip({
   readonly label: string;
 }) {
   const Icon = trend?.up ? ArrowUp : ArrowDown;
+  const deltaTone = !trend ? "muted" : trend.good ? "success" : "danger";
   return (
     <span
       data-tone={trend ? (trend.good ? "good" : "bad") : undefined}
       title={label}
       className={cn(
         "mt-0.5 inline-flex items-center gap-0.5 rounded-[5px] px-1.5 py-px text-[11px] font-semibold",
-        !trend
-          ? "bg-raised text-muted"
-          : trend.good
-            ? "bg-success-surface text-badge-success"
-            : "bg-danger-surface text-badge-danger",
+        STATUS_TONES[deltaTone].surface,
+        STATUS_TONES[deltaTone].ink,
       )}
     >
       {trend ? <Icon aria-hidden className="size-3" /> : null}

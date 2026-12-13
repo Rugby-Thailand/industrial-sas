@@ -1,5 +1,6 @@
 // @vitest-environment node
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -42,6 +43,40 @@ describe("nested dark theme", () => {
       missing,
       "Restate these in .dark, or list them in modeIndependentAliases with a reason",
     ).toEqual([]);
+  });
+});
+
+describe("retired token names", () => {
+  // C2 moved heat-* to ramp-*, series-1/2 to data-1/2 and ramp-track to
+  // data-track (docs/design/colors.md). Tailwind compiles a class for a token
+  // that no longer exists to nothing, so a leftover would fail silently.
+  const retired = [
+    /--(?:token|color)-(?:(?:heat|series)-[\w-]+|ramp-track)/,
+    /\b(?:bg|text|fill|stroke|border)-(?:(?:heat|series)-|ramp-track\b)/,
+  ];
+  const sources = readdirSync("src", { recursive: true, encoding: "utf8" })
+    .filter((file) => /\.(?:tsx?|css)$/.test(file))
+    .map((file) => join("src", file).replaceAll("\\", "/"))
+    .filter((file) => file !== "src/components/ui/theme-contrast.test.ts");
+
+  it("scans the stylesheet and the components", () => {
+    expect(sources).toContain("src/app/globals.css");
+    expect(sources).toContain(
+      "src/features/inventoryDashboard/widgets/charts.tsx",
+    );
+  });
+
+  it("keeps heat-*, series-* and ramp-track out of src", () => {
+    const leftovers = sources.flatMap((file) =>
+      readFileSync(file, "utf8")
+        .split("\n")
+        .flatMap((line, index) =>
+          retired.some((name) => name.test(line))
+            ? [`${file}:${index + 1}: ${line.trim()}`]
+            : [],
+        ),
+    );
+    expect(leftovers, "Use ramp-*, data-1/2 or data-track").toEqual([]);
   });
 });
 
@@ -186,7 +221,7 @@ for (const [mode, palette] of Object.entries(themes)) {
       }
     });
 
-    it("keeps chart ramps, their labels and line series visible", () => {
+    it("keeps chart ramps and their labels visible", () => {
       for (const step of [1, 2, 3, 4]) {
         verify(`--token-ramp-${step}-contrast`, `--token-ramp-${step}`, 4.5);
       }
@@ -194,12 +229,36 @@ for (const [mode, palette] of Object.entries(themes)) {
       for (const step of [2, 3, 4]) {
         verify(`--token-ramp-${step}`, "--token-surface", 3);
       }
-      // A meter's fill against its empty track.
-      verify("--token-ramp-2", "--token-ramp-track", 3);
-      for (const series of [1, 2]) {
-        verify(`--token-series-${series}`, "--token-surface", 3);
-        verify(`--token-series-${series}`, "--token-overlay", 3);
+    });
+
+    it("keeps zone bars visible, or labelled beside nearly full amber", () => {
+      verify("--token-data-neutral", "--token-surface", 3);
+      verify("--token-occupancy-4", "--token-surface", 3);
+      const amber = contrast(
+        color("--token-occupancy-3", palette),
+        color("--token-surface", palette),
+      );
+      // Nearly full is the map's amber. On white it sits below 3:1 by design:
+      // the bar always comes with its warning icon, the printed % and the
+      // table view. Dark mode reaches 3:1.
+      if (mode === "light") {
+        expect(amber, "occupancy-3 reaches 3:1; drop this case").toBeLessThan(
+          3,
+        );
+      } else {
+        expect(
+          amber,
+          "--token-occupancy-3 on --token-surface",
+        ).toBeGreaterThanOrEqual(3);
       }
+      expect(
+        amber,
+        "--token-occupancy-3 on --token-surface",
+      ).toBeGreaterThanOrEqual(2);
+    });
+
+    it("keeps a meter's fill visible on its track", () => {
+      verify("--token-data-1", "--token-data-track", 3);
     });
 
     it("keeps category swatches visible, or beside their label", () => {
@@ -255,16 +314,11 @@ for (const [mode, palette] of Object.entries(themes)) {
       verify("--plan-accent-contrast", "--plan-accent-hover", 4.5);
     });
 
-    it("keeps the former heat names and shadcn chart slots on the system tokens", () => {
+    it("keeps the shadcn chart slots on the system tokens", () => {
       const same = (alias: string, token: string) =>
         expect(color(alias, palette), `${alias} follows ${token}`).toEqual(
           color(token, palette),
         );
-      for (const step of ["1", "2", "3", "4"]) {
-        same(`--token-heat-${step}`, `--token-ramp-${step}`);
-        same(`--token-heat-${step}-contrast`, `--token-ramp-${step}-contrast`);
-      }
-      same("--token-heat-track", "--token-ramp-track");
       same("--chart-1", "--token-data-1");
       same("--chart-2", "--token-data-2");
       same("--chart-3", "--token-data-neutral");

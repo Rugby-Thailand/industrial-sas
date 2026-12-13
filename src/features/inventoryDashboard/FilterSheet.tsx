@@ -10,6 +10,7 @@ import {
 } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { optionClasses } from "@/components/ui/optionClasses";
 import {
   Sheet,
   SheetClose,
@@ -64,9 +65,7 @@ export function OptionButton({
         label === undefined
           ? "min-h-9 px-3 py-1.5"
           : "relative grid size-8 place-items-center rounded-lg after:absolute after:-inset-2 [&_svg]:size-4",
-        pressed
-          ? "border-accent bg-accent text-accent-contrast"
-          : "border-border bg-surface text-text hover:bg-raised",
+        optionClasses(pressed),
       )}
     >
       {children}

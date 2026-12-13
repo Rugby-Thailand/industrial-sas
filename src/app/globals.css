@@ -60,6 +60,7 @@
   --color-data-1: var(--token-data-1);
   --color-data-2: var(--token-data-2);
   --color-data-neutral: var(--token-data-neutral);
+  --color-data-track: var(--token-data-track);
   --color-ramp-1: var(--token-ramp-1);
   --color-ramp-1-contrast: var(--token-ramp-1-contrast);
   --color-ramp-2: var(--token-ramp-2);
@@ -68,18 +69,6 @@
   --color-ramp-3-contrast: var(--token-ramp-3-contrast);
   --color-ramp-4: var(--token-ramp-4);
   --color-ramp-4-contrast: var(--token-ramp-4-contrast);
-  --color-ramp-track: var(--token-ramp-track);
-  --color-heat-1: var(--token-heat-1);
-  --color-heat-1-contrast: var(--token-heat-1-contrast);
-  --color-heat-2: var(--token-heat-2);
-  --color-heat-2-contrast: var(--token-heat-2-contrast);
-  --color-heat-3: var(--token-heat-3);
-  --color-heat-3-contrast: var(--token-heat-3-contrast);
-  --color-heat-4: var(--token-heat-4);
-  --color-heat-4-contrast: var(--token-heat-4-contrast);
-  --color-heat-track: var(--token-heat-track);
-  --color-series-1: var(--token-series-1);
-  --color-series-2: var(--token-series-2);
   --color-cat-1: var(--token-cat-1);
   --color-cat-2: var(--token-cat-2);
   --color-cat-3: var(--token-cat-3);
@@ -219,10 +208,12 @@
   --token-occupancy-4: var(--token-danger);
   --token-occupancy-4-contrast: var(--token-danger-contrast);
   /* Data marks (docs/design/colors.md): one blue for any single series, teal
-     for a second, slate for a mark with nothing to flag. */
+     for a second, slate for a mark with nothing to flag, and a meter's empty
+     track under a data-1 fill. */
   --token-data-1: #2563eb;
   --token-data-2: #0d9488;
   --token-data-neutral: #64748b;
+  --token-data-track: #dbeafe;
   /* One-hue ramp for ordered buckets only (age bands, days late). */
   --token-ramp-1: #60a5fa;
   --token-ramp-1-contrast: var(--token-text);
@@ -232,21 +223,6 @@
   --token-ramp-3-contrast: #ffffff;
   --token-ramp-4: #172554;
   --token-ramp-4-contrast: #ffffff;
-  /* A meter's empty track, under a ramp-2 fill. */
-  --token-ramp-track: #dbeafe;
-  /* Former ramp names, kept until their callers move to ramp-*. */
-  --token-heat-1: var(--token-ramp-1);
-  --token-heat-1-contrast: var(--token-ramp-1-contrast);
-  --token-heat-2: var(--token-ramp-2);
-  --token-heat-2-contrast: var(--token-ramp-2-contrast);
-  --token-heat-3: var(--token-ramp-3);
-  --token-heat-3-contrast: var(--token-ramp-3-contrast);
-  --token-heat-4: var(--token-ramp-4);
-  --token-heat-4-contrast: var(--token-ramp-4-contrast);
-  --token-heat-track: var(--token-ramp-track);
-  /* Line chart series: scanned in, then shipped. */
-  --token-series-1: #1d4ed8;
-  --token-series-2: #c2410c;
 
   /* User-picked categories (HR shifts), Tailwind's sky-600, teal-600,
      green-600, amber-500, rose-600, violet-600 and slate-600. Each swatch sits
@@ -469,24 +445,13 @@ body {
   --token-data-1: #6b8cff;
   --token-data-2: #0fa192;
   --token-data-neutral: #94a3b8;
+  --token-data-track: #13203f;
   --token-ramp-1: #1e40af;
   --token-ramp-1-contrast: #ffffff;
   --token-ramp-3: #60a5fa;
   --token-ramp-3-contrast: #17212f;
   --token-ramp-4: #bfdbfe;
   --token-ramp-4-contrast: #17212f;
-  --token-ramp-track: #13203f;
-  --token-heat-1: var(--token-ramp-1);
-  --token-heat-1-contrast: var(--token-ramp-1-contrast);
-  --token-heat-2: var(--token-ramp-2);
-  --token-heat-2-contrast: var(--token-ramp-2-contrast);
-  --token-heat-3: var(--token-ramp-3);
-  --token-heat-3-contrast: var(--token-ramp-3-contrast);
-  --token-heat-4: var(--token-ramp-4);
-  --token-heat-4-contrast: var(--token-ramp-4-contrast);
-  --token-heat-track: var(--token-ramp-track);
-  --token-series-1: #7c9dff;
-  --token-series-2: #fb923c;
   --scene-floor: #19272d;
   --scene-floor-side: #253443;
   --scene-grid: #617482;

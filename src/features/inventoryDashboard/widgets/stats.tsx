@@ -9,7 +9,7 @@ import {
 import { useStats, type DashboardContext, type Ready } from "../dashboardApi";
 import { NO_FILTERS } from "../dashboardState";
 import { formatDay } from "../period";
-import { LineChart } from "./charts";
+import { LineChart, type Lines } from "./charts";
 import {
   DeltaChip,
   KpiTile,
@@ -25,9 +25,6 @@ import { SmallTrend } from "./sparkline";
 export type Stats = Ready<"stats">;
 type Counts = Stats["totals"];
 
-/** The series tokens (globals.css): blue and orange, direct labels and a table view. */
-export const IN_COLOR = "var(--token-series-1)";
-export const SHIPPED_COLOR = "var(--token-series-2)";
 /** Longer periods plot one point per week. */
 export const MAX_DAILY_POINTS = 62;
 
@@ -378,16 +375,14 @@ function FlowChart({
   const label = usePointLabel(ctx, weekly);
   if (!points.length)
     return <p className="text-sm text-muted">{t("noHistory")}</p>;
-  const series = [
+  const series: Lines = [
     {
       name: t("jobsIn"),
       values: points.map((point) => point.jobsIn),
-      color: IN_COLOR,
     },
     {
       name: t("jobsShipped"),
       values: points.map((point) => point.jobsShipped),
-      color: SHIPPED_COLOR,
     },
   ];
   return (

@@ -3,6 +3,7 @@
 import { ChevronRight } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
+import { StatusIcon, type StatusIconTone } from "@/components/ui/StatusIcon";
 import { useCan } from "@/hooks/useCan";
 import { Link } from "@/i18n/navigation";
 import {
@@ -26,11 +27,9 @@ import { ChartFrame } from "./charts";
 import {
   Code,
   ReadStatus,
-  StatusIcon,
   WidgetCard,
   joinDots,
   useNumbers,
-  type Tone,
   type WidgetProps,
 } from "./parts";
 import { Sparkline } from "./sparkline";
@@ -42,7 +41,7 @@ const KNOWN_CONDITIONS = ["COOL", "DRY", "AMBIENT"];
 
 interface Insight {
   readonly id: string;
-  readonly tone: Tone;
+  readonly tone: StatusIconTone;
   readonly tag: string;
   readonly title: string;
   readonly why: ReactNode;
@@ -258,7 +257,7 @@ function useInsights(
     const area = zones.reduce((sum, zone) => sum + zone.freeAreaSqMm, 0) / 1e6;
     cards.push({
       id: "unused",
-      tone: "info",
+      tone: "accent",
       tag: t("unusedTag"),
       title: t("unused", { count: zones.length, pct: RULES.unusedBelowPct }),
       why: t.rich("unusedWhy", {
@@ -278,7 +277,7 @@ function useInsights(
     const metres = (mm: number) => numbers.number(Math.round(mm / 100) / 10);
     cards.push({
       id: `height-${building.buildingId}`,
-      tone: "info",
+      tone: "accent",
       tag: t("heightTag"),
       title: t("height", { building: building.name, pct: building.usedPct }),
       why: t("heightWhy", {
