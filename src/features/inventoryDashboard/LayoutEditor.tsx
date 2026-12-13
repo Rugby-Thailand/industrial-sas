@@ -16,6 +16,7 @@ import type { DashboardSettingsValues } from "../../../convex/model/dashboard/se
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/IconButton";
 import { Notice } from "@/components/ui/Notice";
+import { SELECTED } from "@/components/ui/optionClasses";
 import { cn } from "@/lib/utils";
 import { AddWidgetSheet } from "./AddWidgetSheet";
 import { toolbarIcon } from "./FilterBar";
@@ -327,10 +328,7 @@ function EditRow({
         <IconButton
           label={t("fullWidth", { widget: title })}
           variant="ghost"
-          className={cn(
-            toolbarIcon,
-            "aria-pressed:border-link aria-pressed:bg-selected! aria-pressed:text-link",
-          )}
+          className={cn(toolbarIcon, widget.size === "full" && SELECTED)}
           // One width only: shown, pressed or not, but fixed.
           aria-pressed={widget.size === "full"}
           disabled={disabled || sizes.length < 2}

@@ -197,6 +197,9 @@ describe("dashboard colours", () => {
     expect(chart).not.toHaveClass("bg-accent", "text-accent-contrast");
     expect(table).toHaveAttribute("aria-pressed", "false");
     expect(table).toHaveClass("border-border", "bg-surface", "text-text");
+    // Forced colours replace fills and edges: an outline marks the selected one.
+    expect(chart).toHaveClass("forced-colors:outline-2");
+    expect(table).not.toHaveClass("forced-colors:outline-2");
     fireEvent.click(table);
     expect(table).toHaveAttribute("aria-pressed", "true");
     expect(table).toHaveClass("border-link", "bg-selected", "text-link");

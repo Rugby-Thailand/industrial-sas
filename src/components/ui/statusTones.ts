@@ -16,7 +16,7 @@ export const STATUS_TONES: Readonly<
       readonly surface: string;
       /** Text and icons on `surface`. */
       readonly ink: string;
-      /** A bare icon on a card, without a fill. */
+      /** A bare icon or text on a card, without a fill. */
       readonly mark: string;
     }
   >

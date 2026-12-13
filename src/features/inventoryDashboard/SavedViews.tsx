@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { CheckboxField } from "@/components/ui/CheckboxControl";
 import { IconButton } from "@/components/ui/IconButton";
 import { Input } from "@/components/ui/input";
+import { optionClasses } from "@/components/ui/optionClasses";
 import {
   Sheet,
   SheetClose,
@@ -146,9 +147,7 @@ export function SavedViews({
                     }
                     className={cn(
                       "inline-flex min-h-touch max-w-full items-center gap-1.5 rounded-full border px-3 py-1 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                      view === matched
-                        ? "border-link bg-selected text-link"
-                        : "border-border bg-surface text-text hover:bg-raised",
+                      optionClasses(view === matched),
                     )}
                   >
                     {view.shared ? (

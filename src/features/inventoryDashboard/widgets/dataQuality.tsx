@@ -177,7 +177,7 @@ function QualityItem({ row }: { readonly row: QualityRow }) {
         // The share is printed beside it; the meter only shows it at a glance.
         <span
           aria-hidden
-          className="col-span-2 col-start-2 mt-1 block h-1.5 rounded-[3px] bg-ramp-track"
+          className="col-span-2 col-start-2 mt-1 block h-1.5 rounded-[3px] bg-data-track"
         >
           <span
             className="block h-1.5 rounded-[3px] bg-data-1"

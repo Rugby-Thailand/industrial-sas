@@ -9,7 +9,7 @@ import {
 import { useStats, type DashboardContext, type Ready } from "../dashboardApi";
 import { NO_FILTERS } from "../dashboardState";
 import { formatDay } from "../period";
-import { LineChart } from "./charts";
+import { LineChart, type Lines } from "./charts";
 import {
   DeltaChip,
   KpiTile,
@@ -375,7 +375,7 @@ function FlowChart({
   const label = usePointLabel(ctx, weekly);
   if (!points.length)
     return <p className="text-sm text-muted">{t("noHistory")}</p>;
-  const series = [
+  const series: Lines = [
     {
       name: t("jobsIn"),
       values: points.map((point) => point.jobsIn),

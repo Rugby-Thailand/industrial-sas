@@ -158,6 +158,12 @@ describe("toolbar", () => {
     expect(
       within(chips).getAllByRole("button", { name: /^Remove filter: / }),
     ).toHaveLength(2);
+    // Active filters wear the light selected look.
+    expect(button("Remove filter: Siam Steel", chips)).toHaveClass(
+      "border-link",
+      "bg-selected",
+      "text-link",
+    );
 
     // Focus moves to the next chip, not to the page.
     fireEvent.click(button("Remove filter: Siam Steel", chips));

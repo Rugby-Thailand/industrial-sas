@@ -12,6 +12,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/IconButton";
 import { SheetTrigger } from "@/components/ui/sheet";
+import { SELECTED } from "@/components/ui/optionClasses";
 import { cn } from "@/lib/utils";
 import {
   NO_FILTERS,
@@ -239,7 +240,8 @@ export function FilterBar({
               aria-label={t("remove", { filter: item.label })}
               className={cn(
                 chip,
-                "max-w-[80%] border border-link bg-selected px-3 font-semibold text-link",
+                "max-w-[80%] border px-3 font-semibold",
+                SELECTED,
               )}
             >
               <span className="truncate">{item.label}</span>

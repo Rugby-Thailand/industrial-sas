@@ -14,6 +14,7 @@ import { useCollapsible } from "@/components/ui/CollapsibleSection";
 import { IconButton } from "@/components/ui/IconButton";
 import { InfoDialog } from "@/components/ui/InfoDialog";
 import { Tag } from "@/components/ui/Tag";
+import { STATUS_TONES } from "@/components/ui/statusTones";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { cn } from "@/lib/utils";
 import { activeFilterNames } from "../dashboardState";
@@ -254,8 +255,8 @@ export function KpiTile({
       <div
         className={cn(
           "text-[26px] leading-8 font-semibold tracking-tight",
-          tone === "danger" && "text-danger",
-          tone === "warning" && "text-badge-warning",
+          // Status ink on the card, as a bare status icon would take.
+          tone && STATUS_TONES[tone].mark,
         )}
       >
         {qualifier ? (
@@ -295,17 +296,15 @@ export function DeltaChip({
   readonly label: string;
 }) {
   const Icon = trend?.up ? ArrowUp : ArrowDown;
+  const deltaTone = !trend ? "muted" : trend.good ? "success" : "danger";
   return (
     <span
       data-tone={trend ? (trend.good ? "good" : "bad") : undefined}
       title={label}
       className={cn(
         "mt-0.5 inline-flex items-center gap-0.5 rounded-[5px] px-1.5 py-px text-[11px] font-semibold",
-        !trend
-          ? "bg-raised text-muted"
-          : trend.good
-            ? "bg-success-surface text-badge-success"
-            : "bg-danger-surface text-badge-danger",
+        STATUS_TONES[deltaTone].surface,
+        STATUS_TONES[deltaTone].ink,
       )}
     >
       {trend ? <Icon aria-hidden className="size-3" /> : null}

@@ -901,6 +901,14 @@ describe("period", () => {
     render();
     fireEvent.click(screen.getByRole("button", { name: /· Period: / }));
     const sheet = screen.getByRole("dialog", { name: "Period" });
+    // The month shown is selected in the light look, not solid accent.
+    const shown = within(sheet).getByRole("button", { name: /^Dec/ });
+    expect(shown).toHaveAttribute("aria-pressed", "true");
+    expect(shown).toHaveClass("border-link", "bg-selected", "text-link");
+    expect(within(sheet).getByRole("button", { name: /^Nov/ })).toHaveClass(
+      "border-border",
+      "bg-surface",
+    );
     fireEvent.click(
       within(sheet).getByRole("button", { name: "Cut-off cycle" }),
     );

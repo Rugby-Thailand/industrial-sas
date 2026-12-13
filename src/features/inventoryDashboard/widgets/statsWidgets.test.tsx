@@ -473,7 +473,7 @@ describe("data quality", () => {
       "sr-only",
     );
     // The meter: data-1 on its track.
-    expect(row("ai").querySelector(".bg-ramp-track > .bg-data-1")).toHaveStyle({
+    expect(row("ai").querySelector(".bg-data-track > .bg-data-1")).toHaveStyle({
       width: "95%",
     });
     expect(

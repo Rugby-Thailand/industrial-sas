@@ -6,12 +6,7 @@ import type { ReactNode } from "react";
 import { useCollapsible } from "@/components/ui/CollapsibleSection";
 import type { OccupancyStep } from "@/features/storageLayouts";
 import { cn } from "@/lib/utils";
-import {
-  ChartFrame,
-  LineLegend,
-  type LineSeries,
-  type TableView,
-} from "./charts";
+import { ChartFrame, LineLegend, type Lines, type TableView } from "./charts";
 import { STEP_SWATCH } from "./mapScale";
 import { useCardTitle, usePhone } from "./parts";
 
@@ -181,7 +176,7 @@ export function Sparkline({
               y1={y(projection.from.pct)}
               x2={x(projection.to.x)}
               y2={y(projection.to.pct)}
-              className="stroke-badge-warning"
+              className="stroke-warning"
               strokeDasharray="4 4"
               strokeWidth={2}
             />
@@ -189,7 +184,7 @@ export function Sparkline({
               cx={x(projection.to.x)}
               cy={y(projection.to.pct)}
               r={3.5}
-              className="fill-badge-warning stroke-surface"
+              className="fill-warning stroke-surface"
               strokeWidth={2}
             />
           </>
@@ -261,7 +256,7 @@ export function SmallTrend({
   endLabel,
   children,
 }: {
-  readonly series: readonly LineSeries[];
+  readonly series: Lines;
   readonly table: TableView;
   /** Key the lines under the chart (a single line's end label names it). */
   readonly legend?: boolean;

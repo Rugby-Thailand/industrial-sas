@@ -16,6 +16,56 @@ const TONES: readonly StatusIconTone[] = [
 const classesOf = (element: Element | null) =>
   new Set(element?.getAttribute("class")?.split(/\s+/));
 
+describe("status tones", () => {
+  // Spelled out, so a typo or a changed tone fails here (docs/design/colors.md).
+  it("defines each tone's edge, fill, ink and mark once", () => {
+    expect(STATUS_TONES).toEqual({
+      neutral: {
+        edge: "border-border-strong",
+        surface: "bg-raised",
+        ink: "text-text",
+        mark: "text-text",
+      },
+      accent: {
+        edge: "border-link",
+        surface: "bg-selected",
+        ink: "text-link",
+        mark: "text-link",
+      },
+      success: {
+        edge: "border-badge-success",
+        surface: "bg-badge-success-surface",
+        ink: "text-badge-success",
+        mark: "text-success",
+      },
+      warning: {
+        edge: "border-badge-warning",
+        surface: "bg-badge-warning-surface",
+        ink: "text-badge-warning",
+        mark: "text-warning",
+      },
+      danger: {
+        edge: "border-badge-danger",
+        surface: "bg-badge-danger-surface",
+        ink: "text-badge-danger",
+        mark: "text-danger",
+      },
+      pending: {
+        edge: "border-badge-pending",
+        surface: "bg-badge-pending-surface",
+        ink: "text-badge-pending",
+        mark: "text-pending",
+      },
+      muted: {
+        edge: "border-border-strong",
+        surface: "bg-raised",
+        ink: "text-muted",
+        mark: "text-muted",
+      },
+    });
+  });
+});
+
 describe("StatusIcon", () => {
   it.each(TONES)("fills a %s tile with StatusBadge's colours", (tone) => {
     const { container } = render(
@@ -26,9 +76,11 @@ describe("StatusIcon", () => {
     );
     const badge = classesOf(screen.getByText("Badge").parentElement);
     const tile = classesOf(container.lastElementChild);
-    const { surface, ink } = STATUS_TONES[tone];
-    for (const name of [surface, ink]) {
+    const { edge, surface, ink } = STATUS_TONES[tone];
+    for (const name of [edge, surface, ink]) {
       expect(badge, `badge has ${name}`).toContain(name);
+    }
+    for (const name of [surface, ink]) {
       expect(tile, `tile has ${name}`).toContain(name);
     }
   });
@@ -51,9 +103,12 @@ describe("StatusIcon", () => {
 describe("Tag", () => {
   it("takes a tone's fill and ink, without StatusBadge's border", () => {
     render(<Tag tone="warning">As of 3 Dec</Tag>);
-    const tag = classesOf(screen.getByText("As of 3 Dec"));
-    expect(tag).toContain(STATUS_TONES.warning.surface);
-    expect(tag).toContain(STATUS_TONES.warning.ink);
-    expect(tag).not.toContain(STATUS_TONES.warning.edge);
+    expect(screen.getByText("As of 3 Dec")).toHaveClass(
+      "bg-badge-warning-surface",
+      "text-badge-warning",
+    );
+    expect(screen.getByText("As of 3 Dec")).not.toHaveClass(
+      "border-badge-warning",
+    );
   });
 });

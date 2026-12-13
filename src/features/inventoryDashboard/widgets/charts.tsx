@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { OptionButton } from "../FilterSheet";
+import type { ZONE_BAR_FILL } from "./mapScale";
 
 /**
  * Charts follow the dataviz rules (docs/design/colors.md): one data blue for
@@ -177,7 +178,11 @@ export interface Bar {
    * length shows the amount. Ordered buckets take a `RAMP` step and space
    * takes `ZONE_BAR_FILL`; never shade a bar by its own value.
    */
-  readonly fill?: string | undefined;
+  readonly fill?:
+    | "bg-data-1"
+    | (typeof RAMP)[number]
+    | (typeof ZONE_BAR_FILL)[number]
+    | undefined;
   /** Status marker beside the label, never colour alone. */
   readonly marker?: ReactNode;
 }
@@ -330,15 +335,18 @@ export interface LineSeries {
   readonly end?: string;
 }
 
+/** One line or two: a third would need a colour the palette doesn't have. */
+export type Lines = readonly [LineSeries] | readonly [LineSeries, LineSeries];
+
 /**
- * One or two lines take their colour by position: the first `data-1`, the
- * second `data-2`. Text keeps the text colour; the key's stroke says which.
+ * Lines take their colour by position: the first `data-1`, the second
+ * `data-2`. Text keeps the text colour; the key's stroke says which.
  */
 const SERIES = [
   { line: "stroke-data-1", dot: "fill-data-1", key: "bg-data-1" },
   { line: "stroke-data-2", dot: "fill-data-2", key: "bg-data-2" },
 ] as const;
-const seriesColour = (index: number) => SERIES[index === 0 ? 0 : 1];
+const seriesColour = (index: number) => SERIES[index as 0 | 1];
 
 const W = 330;
 const H = 150;
@@ -355,7 +363,7 @@ export function LineChart({
   format = formatTick,
 }: {
   readonly labels: readonly string[];
-  readonly series: readonly LineSeries[];
+  readonly series: Lines;
   readonly label: string;
   /** Axis ticks and tooltip values; plain numbers by default. */
   readonly format?: (value: number) => string;
@@ -522,11 +530,7 @@ export function LineChart({
 }
 
 /** A legend key per line: a short stroke in the line's colour. */
-export function LineLegend({
-  series,
-}: {
-  readonly series: readonly LineSeries[];
-}) {
+export function LineLegend({ series }: { readonly series: Lines }) {
   return (
     <ul className="flex flex-wrap gap-3 text-xs text-muted">
       {series.map((line, index) => (

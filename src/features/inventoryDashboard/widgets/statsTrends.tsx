@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useStatsByCustomer, type DashboardContext } from "../dashboardApi";
 import { inclusiveDayCount } from "../../../../convex/model/hr/calendar";
 import { formatDay } from "../period";
-import { BarList, ChartFrame, LineChart } from "./charts";
+import { BarList, ChartFrame, LineChart, type Lines } from "./charts";
 import { TopRows } from "./ListSheet";
 import { SmallTrend } from "./sparkline";
 import {
@@ -89,7 +89,7 @@ function PalletChart({
   const moved = n(stats.totals, "palletsIn") + n(stats.totals, "palletsOut");
   if (!points.length || moved === 0)
     return <p className="text-sm text-muted">{t("noPalletMoves")}</p>;
-  const series = [
+  const series: Lines = [
     {
       name: t("palletsIn"),
       values: points.map((point) => point.palletsIn),
@@ -179,7 +179,7 @@ function ShareChart({
     return <p className="text-sm text-muted">{t("noShare")}</p>;
   const started = stats.stockStartedOn;
   const latest = numbers.pct(last.pct);
-  const series = [
+  const series: Lines = [
     {
       name: t("oldShareSeries"),
       values: nights.map((night) => night.pct),

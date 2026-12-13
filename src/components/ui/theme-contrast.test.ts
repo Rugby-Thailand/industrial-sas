@@ -1,5 +1,6 @@
 // @vitest-environment node
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -46,9 +47,36 @@ describe("nested dark theme", () => {
 });
 
 describe("retired token names", () => {
-  // C2 moved heat-* to ramp-* and series-1/2 to data-1/2 (docs/design/colors.md).
-  it("keeps heat-* and series-* out of the palette", () => {
-    expect(css.match(/--(?:token|color)-(?:heat|series)-[\w-]+/g)).toBeNull();
+  // C2 moved heat-* to ramp-*, series-1/2 to data-1/2 and ramp-track to
+  // data-track (docs/design/colors.md). Tailwind compiles a class for a token
+  // that no longer exists to nothing, so a leftover would fail silently.
+  const retired = [
+    /--(?:token|color)-(?:(?:heat|series)-[\w-]+|ramp-track)/,
+    /\b(?:bg|text|fill|stroke|border)-(?:(?:heat|series)-|ramp-track\b)/,
+  ];
+  const sources = readdirSync("src", { recursive: true, encoding: "utf8" })
+    .filter((file) => /\.(?:tsx?|css)$/.test(file))
+    .map((file) => join("src", file).replaceAll("\\", "/"))
+    .filter((file) => file !== "src/components/ui/theme-contrast.test.ts");
+
+  it("scans the stylesheet and the components", () => {
+    expect(sources).toContain("src/app/globals.css");
+    expect(sources).toContain(
+      "src/features/inventoryDashboard/widgets/charts.tsx",
+    );
+  });
+
+  it("keeps heat-*, series-* and ramp-track out of src", () => {
+    const leftovers = sources.flatMap((file) =>
+      readFileSync(file, "utf8")
+        .split("\n")
+        .flatMap((line, index) =>
+          retired.some((name) => name.test(line))
+            ? [`${file}:${index + 1}: ${line.trim()}`]
+            : [],
+        ),
+    );
+    expect(leftovers, "Use ramp-*, data-1/2 or data-track").toEqual([]);
   });
 });
 
@@ -203,8 +231,34 @@ for (const [mode, palette] of Object.entries(themes)) {
       }
     });
 
+    it("keeps zone bars visible, or labelled beside nearly full amber", () => {
+      verify("--token-data-neutral", "--token-surface", 3);
+      verify("--token-occupancy-4", "--token-surface", 3);
+      const amber = contrast(
+        color("--token-occupancy-3", palette),
+        color("--token-surface", palette),
+      );
+      // Nearly full is the map's amber. On white it sits below 3:1 by design:
+      // the bar always comes with its warning icon, the printed % and the
+      // table view. Dark mode reaches 3:1.
+      if (mode === "light") {
+        expect(amber, "occupancy-3 reaches 3:1; drop this case").toBeLessThan(
+          3,
+        );
+      } else {
+        expect(
+          amber,
+          "--token-occupancy-3 on --token-surface",
+        ).toBeGreaterThanOrEqual(3);
+      }
+      expect(
+        amber,
+        "--token-occupancy-3 on --token-surface",
+      ).toBeGreaterThanOrEqual(2);
+    });
+
     it("keeps a meter's fill visible on its track", () => {
-      verify("--token-data-1", "--token-ramp-track", 3);
+      verify("--token-data-1", "--token-data-track", 3);
     });
 
     it("keeps category swatches visible, or beside their label", () => {
