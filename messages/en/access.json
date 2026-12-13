@@ -223,7 +223,7 @@
       "beforeLabel": "Before",
       "afterLabel": "After",
       "emptyValue": "None",
-      "viaLine": "via LINE",
+      "actorViaLine": "{name} via LINE",
       "unknownActor": "System"
     },
     "common": {

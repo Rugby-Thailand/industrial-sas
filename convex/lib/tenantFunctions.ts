@@ -8,7 +8,6 @@ import {
   queryGeneric,
   type ArgsArrayForOptionalValidator,
   type ArgsArrayToObject,
-  type Auth,
   type DefaultArgsForOptionalValidator,
   type GenericActionCtx,
   type GenericMutationCtx,
@@ -656,100 +655,92 @@ async function runTenantHandler<Args extends readonly unknown[], ReturnValue>(
   }
 }
 
-const preflightArgs = v.object({
-  requestId: v.string(),
-  permissionCode: v.string(),
-  targetTable: v.string(),
-  targetId: v.optional(v.string()),
-  warehouseId: v.optional(v.id("warehouses")),
-  installationId: v.optional(v.string()),
-  entitlementKey: v.optional(v.string()),
-  rateLimit: v.optional(
-    v.object({ key: v.string(), limit: v.number(), windowMs: v.number() }),
-  ),
-});
-
 export const actionAuthorizationPreflight = internalMutationGeneric({
-  args: preflightArgs.fields,
-  handler: (ctx, args) => authorizeAction(ctx, args, ctx.auth),
-});
-
-async function authorizeAction(
-  ctx: GenericMutationCtx<DataModel>,
-  args: Infer<typeof preflightArgs>,
-  auth: Auth,
-) {
-  const { requestId } = args;
-  try {
-    const permission = assertAuthorizationDeclaration("action", {
-      permissionCode: args.permissionCode,
-      targetTable: args.targetTable,
-      hasWarehouseSelector: args.warehouseId !== undefined,
-      hasPolicy: false,
-      ...(args.entitlementKey === undefined
-        ? {}
-        : { entitlementKey: args.entitlementKey }),
-    });
-
-    const resolved = await resolveTenantContext({
-      requestId,
-      identity: await auth.getUserIdentity(),
-      lookups: createConvexTenantContextLookups(ctx, requestId),
-      ...(args.warehouseId === undefined
-        ? {}
-        : { warehouseId: args.warehouseId }),
-    });
-    if (!resolved.ok) throw new ConvexError(toPublicDenial(resolved.denial));
-
-    const tenantDb = createTenantDocumentAccess(
-      { orgId: resolved.context.organization._id, requestId },
-      createMutationTenantStorage(ctx, requestId),
-    );
-    const granted = await authorizeTenantRequest({
-      rawContext: ctx,
-      requestId,
-      tenant: resolved.context,
-      tenantDb,
-      spec: {
-        permission,
-        target: {
-          table: args.targetTable as TenantTableName,
-          ...(args.targetId === undefined ? {} : { id: () => args.targetId }),
-        },
+  args: {
+    requestId: v.string(),
+    permissionCode: v.string(),
+    targetTable: v.string(),
+    targetId: v.optional(v.string()),
+    warehouseId: v.optional(v.id("warehouses")),
+    installationId: v.optional(v.string()),
+    entitlementKey: v.optional(v.string()),
+    rateLimit: v.optional(
+      v.object({ key: v.string(), limit: v.number(), windowMs: v.number() }),
+    ),
+  },
+  handler: async (ctx, args) => {
+    const { requestId } = args;
+    try {
+      const permission = assertAuthorizationDeclaration("action", {
+        permissionCode: args.permissionCode,
+        targetTable: args.targetTable,
+        hasWarehouseSelector: args.warehouseId !== undefined,
+        hasPolicy: false,
         ...(args.entitlementKey === undefined
           ? {}
           : { entitlementKey: args.entitlementKey }),
-        ...(args.installationId === undefined
-          ? {}
-          : { installationId: () => args.installationId }),
-      },
-      args: [undefined] as [undefined],
-      audit: true,
-    });
+      });
 
-    if (typeof granted === "string")
-      return { ok: false as const, reason: granted };
-    if (args.rateLimit === undefined)
-      return { ok: true as const, context: resolved.context };
-    assertActionRateLimit(args.rateLimit);
-    return {
-      ok: true as const,
-      context: resolved.context,
-      quota: await consumeActionQuota(
+      const resolved = await resolveTenantContext({
+        requestId,
+        identity: await ctx.auth.getUserIdentity(),
+        lookups: createConvexTenantContextLookups(ctx, requestId),
+        ...(args.warehouseId === undefined
+          ? {}
+          : { warehouseId: args.warehouseId }),
+      });
+      if (!resolved.ok) throw new ConvexError(toPublicDenial(resolved.denial));
+
+      const tenantDb = createTenantDocumentAccess(
+        { orgId: resolved.context.organization._id, requestId },
+        createMutationTenantStorage(ctx, requestId),
+      );
+      const granted = await authorizeTenantRequest({
+        rawContext: ctx,
+        requestId,
+        tenant: resolved.context,
         tenantDb,
-        resolved.context.actor._id,
-        args.rateLimit,
-        Date.now(),
-      ),
-    };
-  } catch (error) {
-    if (error instanceof ConvexError) throw error;
-    if (error instanceof TenantDbError) {
-      throw new ConvexError(publicDatabaseFailure(error));
+        spec: {
+          permission,
+          target: {
+            table: args.targetTable as TenantTableName,
+            ...(args.targetId === undefined ? {} : { id: () => args.targetId }),
+          },
+          ...(args.entitlementKey === undefined
+            ? {}
+            : { entitlementKey: args.entitlementKey }),
+          ...(args.installationId === undefined
+            ? {}
+            : { installationId: () => args.installationId }),
+        },
+        args: [undefined] as [undefined],
+        audit: true,
+      });
+
+      if (typeof granted === "string")
+        return { ok: false as const, reason: granted };
+      if (args.rateLimit === undefined)
+        return { ok: true as const, context: resolved.context };
+      assertActionRateLimit(args.rateLimit);
+      return {
+        ok: true as const,
+        context: resolved.context,
+        quota: await consumeActionQuota(
+          tenantDb,
+          resolved.context.actor._id,
+          args.rateLimit,
+          Date.now(),
+        ),
+      };
+    } catch (error) {
+      if (error instanceof ConvexError) throw error;
+      if (error instanceof TenantDbError) {
+        throw new ConvexError(publicDatabaseFailure(error));
+      }
+      throw new ConvexError(internalFailure(requestId));
     }
-    throw new ConvexError(internalFailure(requestId));
-  }
-}
+  },
+});
 
 type PreflightVerdict =
   | {

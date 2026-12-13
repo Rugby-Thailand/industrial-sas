@@ -28,7 +28,8 @@ export function registerTenantHandler<Args extends readonly unknown[]>(
 export function tenantHandler(ref: object) {
   const run = registry.get(ref);
   if (!run) throw new Error("Expected a tenant query or mutation");
-  // Each key has its own argument tuple. Only the lookup erases it, after
-  // runAsMember has checked the args and result against that same export.
+  // Each key has its own argument tuple; the lookup erases it. runAsMember's
+  // overloads type the args against the same export. Convex argument
+  // validators do not run on this path, so callers validate their input.
   return run as Invocation<[unknown]>;
 }
