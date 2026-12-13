@@ -579,3 +579,48 @@ describe("trend cards on a phone", () => {
     ).toBeVisible();
   });
 });
+
+describe("space used on a phone", () => {
+  const card = () => region("Space used");
+
+  it("puts a tank beside the number, toned like the map", () => {
+    phone();
+    // Z01–Z12, 99% down to 88%: 94% of the floor, nearly full.
+    render("spaceUsed");
+    const value = within(card()).getByText("94%");
+    expect(value).toHaveClass("text-warning");
+    const tank = within(card()).getByRole("meter", {
+      name: "Floor used by registered pallets",
+    });
+    expect(tank).toHaveAttribute("aria-valuenow", "94");
+    expect(tank).toHaveAttribute("aria-valuetext", "94% used, nearly full");
+    // The tank holds no text: the number sits on the card beside it.
+    expect(tank).toHaveTextContent("");
+    expect(tank.compareDocumentPosition(value)).toBe(
+      Node.DOCUMENT_POSITION_PRECEDING,
+    );
+  });
+
+  it("turns the number red when the floor is full", () => {
+    server.answers["dashboard/space:zones"] = () => ({
+      ...zones(1),
+      zones: [zone("Z01", 97)],
+    });
+    render("spaceUsed");
+    expect(within(card()).getByText("97%")).toHaveClass("text-danger");
+    expect(within(card()).getByRole("meter")).toHaveAttribute(
+      "aria-valuetext",
+      "97% used, full",
+    );
+  });
+
+  it("shows no tank while floor use is rebuilding", () => {
+    server.answers["dashboard/space:zones"] = () => ({
+      ...zones(3),
+      occupancyReady: false,
+    });
+    render("spaceUsed");
+    expect(within(card()).getByText("—")).toBeVisible();
+    expect(within(card()).queryByRole("meter")).toBeNull();
+  });
+});

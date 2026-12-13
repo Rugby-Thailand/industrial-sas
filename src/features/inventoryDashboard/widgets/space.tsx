@@ -7,6 +7,7 @@ import { useZones, type Ready } from "../dashboardApi";
 import { formatDay } from "../period";
 import { BarList, ChartFrame, type Bar } from "./charts";
 import { TopRows } from "./ListSheet";
+import { LiquidGauge, useGaugeValueText } from "./liquidGauge";
 import { NEARLY_FULL_PCT, ZONE_BAR_FILL, pctStep } from "./mapScale";
 import {
   Code,
@@ -40,11 +41,17 @@ export function NoPallets() {
   );
 }
 
-/** The share of the floor that registered pallets use now. */
+/**
+ * The share of the floor that registered pallets use now: the number on the
+ * card, a liquid tank beside it on the map's scale.
+ */
 export function SpaceUsed({ ctx, size, definition }: WidgetProps) {
   const t = useTranslations("InventoryDashboard.space");
+  const gauge = useTranslations("InventoryDashboard.gauge");
+  const gaugeText = useGaugeValueText();
   const numbers = useNumbers();
   const state = useZones(ctx);
+  const fullPct = ctx.settings.zoneFullPct;
   return (
     <WidgetCard
       ctx={ctx}
@@ -55,20 +62,34 @@ export function SpaceUsed({ ctx, size, definition }: WidgetProps) {
       <WhenReady state={state}>
         {(space) => {
           const pct = space.occupancyReady ? floorUsedPct(space.zones) : null;
+          const step = pct === null ? null : pctStep(pct, fullPct);
           return (
-            <KpiTile
-              value={pct === null ? "—" : numbers.pct(pct)}
-              tone={
-                pct !== null && pct >= NEARLY_FULL_PCT ? "warning" : undefined
-              }
-              sub={
-                !space.occupancyReady
-                  ? t("rebuilding")
-                  : space.zones.length === 0
-                    ? t("noZones")
-                    : undefined
-              }
-            />
+            <div className="flex items-end gap-3">
+              <div className="min-w-0 flex-1">
+                <KpiTile
+                  value={pct === null ? "—" : numbers.pct(pct)}
+                  tone={
+                    step === 4 ? "danger" : step === 3 ? "warning" : undefined
+                  }
+                  sub={
+                    !space.occupancyReady
+                      ? t("rebuilding")
+                      : space.zones.length === 0
+                        ? t("noZones")
+                        : undefined
+                  }
+                />
+              </div>
+              {pct === null ? null : (
+                <LiquidGauge
+                  size="lg"
+                  value={pct}
+                  fullPct={fullPct}
+                  label={gauge("floorLabel")}
+                  valueText={gaugeText(pct, fullPct)}
+                />
+              )}
+            </div>
           );
         }}
       </WhenReady>

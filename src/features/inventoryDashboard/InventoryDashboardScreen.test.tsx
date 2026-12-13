@@ -366,6 +366,11 @@ describe("Today", () => {
     ).toHaveAttribute("href", jobScanRecordsPath());
     expect(within(region("Jobs in stock")).getByText("10")).toBeVisible();
     expect(within(region("Space used")).getByText("69%")).toBeVisible();
+    expect(
+      within(region("Space used")).getByRole("meter", {
+        name: "Floor used by registered pallets",
+      }),
+    ).toHaveAttribute("aria-valuetext", "69% used");
     // Definitions sit behind each card's ⓘ.
     expect(
       within(region("Jobs in stock")).queryByText(
@@ -621,6 +626,12 @@ describe("Space", () => {
       zoneId: "zone-A3",
     });
     expect(within(sheet).getByText("98%")).toBeVisible();
+    // A tank beside the value, read as a meter; the value stays on the tile.
+    const tank = within(sheet).getByRole("meter", {
+      name: "Floor used in zone A3",
+    });
+    expect(tank).toHaveAttribute("aria-valuenow", "98");
+    expect(tank).toHaveAttribute("aria-valuetext", "98% used, full");
     expect(within(sheet).getByText("FO-9")).toBeVisible();
     expect(within(sheet).getByText("Siam Steel · 2 jobs")).toBeVisible();
     expect(

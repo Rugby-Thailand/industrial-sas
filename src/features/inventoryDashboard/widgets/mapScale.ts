@@ -76,3 +76,7 @@ export const ZONE_BAR_FILL = [
   "bg-occupancy-3",
   "bg-occupancy-4",
 ] as const;
+
+/** A step's zone fill as a CSS variable, for inline styles (the liquid gauge). */
+export const zoneFillVar = (step: OccupancyStep) =>
+  `var(--token-${ZONE_BAR_FILL[step].slice("bg-".length)})`;
