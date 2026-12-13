@@ -207,7 +207,7 @@ it("offers AI edit inside the row actions menu after focus returns to it, in Eng
   ).toBeInTheDocument();
 });
 
-it("signs an R2 photo for its thumbnail and signs it again once if it fails to load", async () => {
+it("signs an R2 photo for its thumbnail and signs it again if it fails to load", async () => {
   ticketPhotoUrls.reset();
   let version = 0;
   const sign = vi.fn(async ({ assetIds }: { assetIds: string[] }) => ({
@@ -229,10 +229,19 @@ it("signs an R2 photo for its thumbnail and signs it again once if it fails to l
     warehouseId: "warehouse-a",
     assetIds: ["asset-r2"],
   });
-  fireEvent.error(thumbnail);
-  await waitFor(() =>
-    expect(thumbnail).toHaveAttribute("src", "https://r2.example/asset-r2?v=2"),
-  );
-  fireEvent.error(thumbnail);
+  // Past the one-signature-a-minute backstop.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(Date.now() + 60_000);
+  try {
+    fireEvent.error(thumbnail);
+    await waitFor(() =>
+      expect(thumbnail).toHaveAttribute(
+        "src",
+        "https://r2.example/asset-r2?v=2",
+      ),
+    );
+  } finally {
+    vi.useRealTimers();
+  }
   expect(sign).toHaveBeenCalledTimes(2);
 });

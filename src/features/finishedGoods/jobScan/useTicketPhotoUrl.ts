@@ -10,17 +10,21 @@ type SignRef = typeof fgRefs.signTicketPhotoUrls;
 type Sign = (
   args: FunctionArgs<SignRef>,
 ) => Promise<FunctionReturnType<SignRef>>;
-type SignedPhoto = { readonly url: string; readonly expiresAt: number };
+type SignedPhoto = { readonly url: string; readonly localExpiresAt: number };
 
 /** `MAX_SIGNED_PHOTOS` in convex/finishedGoods/attachments.ts. */
 const SIGN_BATCH = 50;
-/** Re-sign this long before a link expires, so an open page never shows a dead one. */
-export const PHOTO_REFRESH_MARGIN_MS = 60_000;
+/** `TICKET_PHOTO_VIEW_TTL_SECONDS` in convex/lib/ticketPhotoStorage.ts. */
+const PHOTO_LINK_TTL_MS = 900_000;
+/** At most one signature per photo in this window, even after image errors. */
+export const PHOTO_SIGN_BACKSTOP_MS = 60_000;
 
 /**
  * Signed R2 photo links for one organization and warehouse. Rows that mount
- * together are signed in one `signTicketPhotoUrls` call per 50 photos. A
- * scope change drops every link and ignores answers still in flight.
+ * together are signed in one `signTicketPhotoUrls` call per 50 photos. Expiry
+ * is measured on this device's clock from when the call was sent, so a wrong
+ * device clock cannot make every link look stale. A scope change drops every
+ * link and ignores answers still in flight.
  */
 class TicketPhotoUrlCache {
   private scope = "";
@@ -28,6 +32,9 @@ class TicketPhotoUrlCache {
   private entries = new Map<string, SignedPhoto | null>();
   private queued = new Set<string>();
   private inFlight = new Set<string>();
+  private sentAt = new Map<string, number>();
+  /** Links already re-signed after an image error. */
+  private retried = new Set<string>();
   private listeners = new Set<() => void>();
   private pending: { warehouseId: string; sign: Sign } | undefined;
 
@@ -44,35 +51,35 @@ class TicketPhotoUrlCache {
     for (const listener of this.listeners) listener();
   }
 
-  /** Queue a signature unless a fresh link is cached; `force` ignores the cache. */
+  /**
+   * Queue a signature when no live link is cached, or, with `failedUrl`, when
+   * that cached link failed to load and was not re-signed before.
+   */
   request(
     scope: string,
     warehouseId: string,
     assetId: string,
     sign: Sign,
-    force = false,
+    failedUrl?: string,
   ) {
     if (scope !== this.scope) {
-      this.scope = scope;
-      this.entries = new Map();
-      this.queued = new Set();
-      this.inFlight = new Set();
+      this.clear(scope);
       this.notify();
     }
+    if (this.queued.has(assetId) || this.inFlight.has(assetId)) return;
     const entry = this.entries.get(assetId);
-    const fresh =
-      entry === null ||
-      (entry !== undefined &&
-        entry.expiresAt - PHOTO_REFRESH_MARGIN_MS > Date.now());
-    if ((fresh && !force) || this.queued.has(assetId)) return;
-    if (this.inFlight.has(assetId)) return;
+    const now = Date.now();
+    if (failedUrl === undefined) {
+      if (entry === null || (entry && entry.localExpiresAt > now)) return;
+    } else if (entry?.url !== failedUrl || this.retried.has(failedUrl)) return;
+    const last = this.sentAt.get(assetId);
+    if (last !== undefined && now - last < PHOTO_SIGN_BACKSTOP_MS) return;
+    if (failedUrl !== undefined) this.retried.add(failedUrl);
+    this.sentAt.set(assetId, now);
     this.queued.add(assetId);
-    if (this.pending) {
-      this.pending = { warehouseId, sign };
-      return;
-    }
+    const first = !this.pending;
     this.pending = { warehouseId, sign };
-    queueMicrotask(() => this.flush());
+    if (first) queueMicrotask(() => this.flush());
   }
 
   private flush() {
@@ -81,35 +88,42 @@ class TicketPhotoUrlCache {
     const { entries, inFlight } = this;
     const ids = [...this.queued];
     this.queued.clear();
+    const localExpiresAt = Date.now() + PHOTO_LINK_TTL_MS;
     for (let start = 0; start < ids.length; start += SIGN_BATCH) {
       const assetIds = ids.slice(start, start + SIGN_BATCH);
       for (const id of assetIds) inFlight.add(id);
-      const settle = (
-        signed: readonly ({ assetId: string } & SignedPhoto)[],
-      ) => {
+      // undefined: the call failed, so a later mount or error may try again.
+      const settle = (signed?: readonly { assetId: string; url: string }[]) => {
         // A scope change replaced these maps; the answer belongs to no one.
         if (entries !== this.entries) return;
         for (const id of assetIds) {
           inFlight.delete(id);
-          entries.set(id, null);
+          if (signed) entries.set(id, null);
+          else entries.delete(id);
         }
-        for (const { assetId, url, expiresAt } of signed)
-          entries.set(assetId, { url, expiresAt });
+        for (const { assetId, url } of signed ?? [])
+          entries.set(assetId, { url, localExpiresAt });
         this.notify();
       };
       sign({ warehouseId, assetIds }).then(
-        (result) => settle(result.ok ? result.value : []),
-        () => settle([]),
+        (result) => settle(result.ok ? result.value : undefined),
+        () => settle(),
       );
     }
   }
 
-  /** Test seam: forget every link. */
-  reset() {
-    this.scope = "";
+  private clear(scope: string) {
+    this.scope = scope;
     this.entries = new Map();
     this.queued = new Set();
     this.inFlight = new Set();
+    this.sentAt = new Map();
+    this.retried = new Set();
+  }
+
+  /** Test seam: forget every link. */
+  reset() {
+    this.clear("");
     this.pending = undefined;
   }
 }
@@ -118,9 +132,10 @@ export const ticketPhotoUrls = new TicketPhotoUrlCache();
 
 /**
  * The link to show for a scan photo. `imageUrl` (a Convex Storage URL or a
- * local blob) is shown as is. Otherwise `photoAssetId` is signed, batched with
- * other rows, cached and re-signed before it expires. An `<img>` error signs
- * `photoAssetId` once more; there is no second retry.
+ * local blob) is shown as is, and falls back to signing `photoAssetId` when it
+ * fails. A signed link is fetched when a row mounts without a live one, and
+ * re-signed once when it fails to load. A link that stays on screen is never
+ * refreshed: a loaded image keeps working after its link expires.
  */
 export function useTicketPhotoUrl({
   warehouseId,
@@ -139,10 +154,10 @@ export function useTicketPhotoUrl({
   const { organization } = useWorkspace();
   const scope = `${organization?.id ?? ""}:${warehouseId}`;
   const sign = useMutation(fgRefs.signTicketPhotoUrls);
-  // The asset whose one re-sign after an image error was used.
-  const [retried, setRetried] = useState<string>();
+  // The asset whose direct `imageUrl` failed to load.
+  const [fallback, setFallback] = useState<string>();
   const signedId =
-    photoAssetId && (!imageUrl || retried === photoAssetId)
+    photoAssetId && (!imageUrl || fallback === photoAssetId)
       ? photoAssetId
       : undefined;
   const entry = useSyncExternalStore(
@@ -150,28 +165,16 @@ export function useTicketPhotoUrl({
     () => (signedId ? ticketPhotoUrls.get(scope, signedId) : undefined),
     () => undefined,
   );
-  const expiresAt = entry?.expiresAt;
   useEffect(() => {
-    if (!signedId) return;
-    ticketPhotoUrls.request(scope, warehouseId, signedId, sign);
-    if (expiresAt === undefined) return;
-    // Force: the timer may fire a few ms before Date.now() reaches its target.
-    const refresh = setTimeout(
-      () => ticketPhotoUrls.request(scope, warehouseId, signedId, sign, true),
-      Math.max(0, expiresAt - PHOTO_REFRESH_MARGIN_MS - Date.now()),
-    );
-    return () => clearTimeout(refresh);
-  }, [scope, warehouseId, signedId, sign, expiresAt]);
+    if (signedId) ticketPhotoUrls.request(scope, warehouseId, signedId, sign);
+  }, [scope, warehouseId, signedId, sign]);
   return {
     src: signedId ? (entry?.url ?? undefined) : imageUrl,
     pending: Boolean(signedId) && entry === undefined,
     onError: () => {
-      if (!photoAssetId || retried === photoAssetId) return;
-      // A failed direct URL falls back to a signed link (see signedId); a
-      // failed signed link is signed again even if it looked fresh.
-      setRetried(photoAssetId);
-      if (!imageUrl)
-        ticketPhotoUrls.request(scope, warehouseId, photoAssetId, sign, true);
+      if (signedId && entry)
+        ticketPhotoUrls.request(scope, warehouseId, signedId, sign, entry.url);
+      else if (!signedId && photoAssetId) setFallback(photoAssetId);
     },
   };
 }

@@ -2,11 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { registerTestMutation } from "@tests/fixtures/convex-mutation";
 import { fgRefs } from "@/lib/convex/finishedGoodsApi";
-import {
-  PHOTO_REFRESH_MARGIN_MS,
-  ticketPhotoUrls,
-  useTicketPhotoUrl,
-} from "./useTicketPhotoUrl";
+import { ticketPhotoUrls, useTicketPhotoUrl } from "./useTicketPhotoUrl";
 
 const workspace = vi.hoisted(() => ({ orgId: "org-a" }));
 vi.mock("@/components/providers/WorkspaceProvider", () => ({
@@ -41,6 +37,9 @@ afterEach(() => vi.useRealTimers());
 type Props = Parameters<typeof useTicketPhotoUrl>[0];
 const photo = (initialProps: Props) =>
   renderHook((props: Props) => useTicketPhotoUrl(props), { initialProps });
+const MINUTE = 60_000;
+/** With fake timers: advance the clock and let sign calls settle. */
+const tick = (ms = 0) => act(() => vi.advanceTimersByTimeAsync(ms));
 
 it("returns a stored Convex URL as is, without signing", async () => {
   const { result } = photo({
@@ -92,20 +91,6 @@ it("splits more than 50 photos into calls of at most 50", async () => {
   ]);
 });
 
-it("re-signs once after an image error, then stops", async () => {
-  const { result } = photo({ warehouseId: "wh-a", photoAssetId: "a1" });
-  await waitFor(() =>
-    expect(result.current.src).toBe("https://r2.example/a1?v=1"),
-  );
-  act(() => result.current.onError());
-  await waitFor(() =>
-    expect(result.current.src).toBe("https://r2.example/a1?v=2"),
-  );
-  act(() => result.current.onError());
-  await act(async () => {});
-  expect(sign).toHaveBeenCalledTimes(2);
-});
-
 it("falls back to signing when a local preview fails", async () => {
   const { result } = photo({
     warehouseId: "wh-a",
@@ -120,42 +105,118 @@ it("falls back to signing when a local preview fails", async () => {
   expect(sign).toHaveBeenCalledOnce();
 });
 
-it("refreshes a link shortly before it expires", async () => {
-  vi.useFakeTimers({ shouldAdvanceTime: true });
+it("keeps a link on screen past its expiry without signing again", async () => {
+  vi.useFakeTimers();
   const { result } = photo({ warehouseId: "wh-a", photoAssetId: "a1" });
-  await waitFor(() =>
-    expect(result.current.src).toBe("https://r2.example/a1?v=1"),
-  );
-  await act(() =>
-    vi.advanceTimersByTimeAsync(900_000 - PHOTO_REFRESH_MARGIN_MS - 1_000),
-  );
+  await tick();
+  expect(result.current.src).toBe("https://r2.example/a1?v=1");
+  await tick(16 * MINUTE);
+  expect(result.current.src).toBe("https://r2.example/a1?v=1");
   expect(sign).toHaveBeenCalledOnce();
-  await act(() => vi.advanceTimersByTimeAsync(2_000));
-  await waitFor(() =>
-    expect(result.current.src).toBe("https://r2.example/a1?v=2"),
-  );
+
+  // A row that mounts after the link expired signs a new one.
+  const later = photo({ warehouseId: "wh-a", photoAssetId: "a1" });
+  await tick();
+  expect(later.result.current.src).toBe("https://r2.example/a1?v=2");
   expect(sign).toHaveBeenCalledTimes(2);
 });
 
-it("refreshes even when the timer fires while the wall clock lags", async () => {
+it("signs once when the device clock runs ahead of the server", async () => {
+  vi.useFakeTimers();
+  sign.mockImplementation(async (args: SignArgs) => signed(args, -20 * MINUTE));
+  const { result } = photo({ warehouseId: "wh-a", photoAssetId: "a1" });
+  await tick();
+  await tick(5 * MINUTE);
+  expect(result.current.src).toBe("https://r2.example/a1?v=1");
+  expect(sign).toHaveBeenCalledOnce();
+});
+
+it("re-signs once per link after an image error", async () => {
   vi.useFakeTimers();
   const { result } = photo({ warehouseId: "wh-a", photoAssetId: "a1" });
-  await act(() => vi.advanceTimersByTimeAsync(0));
-  expect(result.current.src).toBe("https://r2.example/a1?v=1");
-  // Timers run on a monotonic clock; Date.now() can trail it by a few ms.
-  vi.setSystemTime(Date.now() - 5);
-  await act(() =>
-    vi.advanceTimersByTimeAsync(900_000 - PHOTO_REFRESH_MARGIN_MS),
-  );
+  await tick();
+  await tick(MINUTE);
+  act(() => result.current.onError());
+  await tick();
+  expect(result.current.src).toBe("https://r2.example/a1?v=2");
+  expect(sign).toHaveBeenCalledTimes(2);
+
+  // The new link gets its own retry; this one returns the same link.
+  sign.mockImplementation(async (args: SignArgs) => ({
+    ...signed(args),
+    value: [{ assetId: "a1", url: "https://r2.example/a1?v=2", expiresAt: 0 }],
+  }));
+  await tick(MINUTE);
+  act(() => result.current.onError());
+  await tick();
+  expect(sign).toHaveBeenCalledTimes(3);
+  expect(result.current.src).toBe("https://r2.example/a1?v=2");
+
+  // That link already had its retry.
+  await tick(MINUTE);
+  act(() => result.current.onError());
+  await tick();
+  expect(sign).toHaveBeenCalledTimes(3);
+});
+
+it("signs a photo at most once a minute, even after image errors", async () => {
+  vi.useFakeTimers();
+  const { result } = photo({ warehouseId: "wh-a", photoAssetId: "a1" });
+  await tick();
+  act(() => result.current.onError());
+  await tick(MINUTE - 1);
+  act(() => result.current.onError());
+  await tick();
+  expect(sign).toHaveBeenCalledOnce();
+  await tick(1);
+  act(() => result.current.onError());
+  await tick();
   expect(sign).toHaveBeenCalledTimes(2);
   expect(result.current.src).toBe("https://r2.example/a1?v=2");
 });
 
+it.each([
+  ["rejects", () => sign.mockRejectedValueOnce(new Error("offline"))],
+  [
+    "returns ok:false",
+    () =>
+      sign.mockResolvedValueOnce({
+        ok: false,
+        requestId: "sign",
+        error: { code: "FORBIDDEN" },
+      }),
+  ],
+])("tries again on a later mount when the sign call %s", async (_, fail) => {
+  vi.useFakeTimers();
+  fail();
+  const first = photo({ warehouseId: "wh-a", photoAssetId: "a1" });
+  await tick();
+  expect(first.result.current).toMatchObject({ src: undefined, pending: true });
+  first.unmount();
+
+  // Too soon after the failed call.
+  photo({ warehouseId: "wh-a", photoAssetId: "a1" }).unmount();
+  await tick();
+  expect(sign).toHaveBeenCalledOnce();
+
+  await tick(MINUTE);
+  const { result } = photo({ warehouseId: "wh-a", photoAssetId: "a1" });
+  await tick();
+  expect(result.current.src).toBe("https://r2.example/a1?v=1");
+  expect(sign).toHaveBeenCalledTimes(2);
+});
+
 it("shows no photo when the server will not sign it", async () => {
+  vi.useFakeTimers();
   sign.mockResolvedValue({ ok: true, requestId: "sign", value: [] });
   const { result } = photo({ warehouseId: "wh-a", photoAssetId: "gone" });
-  await waitFor(() => expect(result.current.pending).toBe(false));
-  expect(result.current.src).toBeUndefined();
+  await tick();
+  expect(result.current).toMatchObject({ src: undefined, pending: false });
+  act(() => result.current.onError());
+  await tick(20 * MINUTE);
+  photo({ warehouseId: "wh-a", photoAssetId: "gone" });
+  await tick();
+  expect(sign).toHaveBeenCalledOnce();
 });
 
 it("drops cached links when the organization or warehouse changes", async () => {
