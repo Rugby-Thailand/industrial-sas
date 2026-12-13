@@ -38,6 +38,8 @@
       "enabledHint": "A new connection starts Off. While Off, the account doesn't answer.",
       "enabledOn": "On",
       "enabledOff": "Off",
+      "repliesThisMonth": "Replies this month",
+      "repliesHint": "Replies LINE accepted since the 1st, Bangkok time. Counts only; chat text is never shown.",
       "disconnect": "Disconnect",
       "disconnectTitle": "Disconnect {name}?",
       "disconnectBody": "The keys are deleted and the account stops answering. Links are kept, so people stay linked when you reconnect the same account.",

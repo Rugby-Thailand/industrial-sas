@@ -47,6 +47,8 @@ allowed. The sessionless ingress exceptions are:
 
 `convex/staffLine/menus.ts` is internal only. It keeps per-user rich menus on the organization's Staff LINE bot in step with each linked member's chat topics: bindings carry the pending flag, `sync` drains them under a lease, and a nightly cron re-checks LINE's menu and alias lists. Rich menus are bot-wide and dev shares production's bot, so every LINE menu write needs the Convex variable `STAFF_LINE_MENU_WRITES=on` (see `.env.example`); without it sync logs and does nothing.
 
+Staff LINE chat text lives in the tenant table `chatMessages`. Only `convex/lib/chatMessages.ts` writes and reads it (`recordChatMessage`, `recentChatMessages` for internal context) and no public function returns its text; `tests/integration/chat-messages-privacy.integration.test.ts` keeps the table name and the reader confined. Every unlink (`revokeBinding`) flags the binding and `kickMenuSync` starts the bounded purge; the daily `convex/chat/retention.ts` job deletes text, `staffLineEvents` and `staffLineWork` older than 30 days, finishes purges, and unlinks memberships that ended by date. `staffLineReplyCounts` counts replies LINE accepted per connection and Bangkok month for the Connection tab.
+
 The navigation cycle check follows runtime edges through intermediate frontend
 modules, starting at each of the four history-core modules. Only whole-statement `import type` / `export type` and import-type expressions
 are erased edges. Inline `import { type X }` / `export { type X }` retain runtime

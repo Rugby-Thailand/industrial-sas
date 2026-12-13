@@ -118,13 +118,16 @@ export const staffLineTables = {
       menuSeq: v.optional(v.number()),
       /** The rich menu key last linked for this binding. */
       menuKey: v.optional(v.string()),
+      /** Set at unlink while this binding's chat text is being deleted. */
+      chatPurgePending: v.optional(v.boolean()),
     }),
   )
     .index("by_orgId_lineUserId_state", byOrg("lineUserId", "state"))
     .index("by_orgId_menuPending", byOrg("menuPending"))
     .index("by_orgId_membershipId_state", byOrg("membershipId", "state"))
     .index("by_orgId_userId_state", byOrg("userId", "state"))
-    .index("by_orgId_state", byOrg("state")),
+    .index("by_orgId_state", byOrg("state"))
+    .index("by_orgId_chatPurgePending", byOrg("chatPurgePending")),
   staffLineReachability: defineTable(
     tenantFields({
       connectionId: v.id("staffLineConnections"),
@@ -142,7 +145,9 @@ export const staffLineTables = {
       eventId: v.string(),
       receivedAt: v.number(),
     }),
-  ).index("by_orgId_connectionId_eventId", byOrg("connectionId", "eventId")),
+  )
+    .index("by_orgId_connectionId_eventId", byOrg("connectionId", "eventId"))
+    .index("by_orgId_receivedAt", byOrg("receivedAt")),
   staffLineWork: defineTable(
     tenantFields({
       kind: staffLineWorkKind,
@@ -167,10 +172,21 @@ export const staffLineTables = {
       linkAttemptId: v.optional(v.id("staffLineLinkAttempts")),
       finishedAt: v.optional(v.number()),
     }),
-  ).index(
-    "by_orgId_connectionId_lineUserId_receivedAt",
-    byOrg("connectionId", "lineUserId", "receivedAt"),
-  ),
+  )
+    .index(
+      "by_orgId_connectionId_lineUserId_receivedAt",
+      byOrg("connectionId", "lineUserId", "receivedAt"),
+    )
+    .index("by_orgId_receivedAt", byOrg("receivedAt")),
+  /** Replies LINE accepted, one row per connection and Bangkok month (7.6). */
+  staffLineReplyCounts: defineTable(
+    tenantFields({
+      connectionId: v.id("staffLineConnections"),
+      /** "YYYY-MM", see replyMonth in convex/model/chat/retention.ts. */
+      month: v.string(),
+      count: v.number(),
+    }),
+  ).index("by_orgId_connectionId_month", byOrg("connectionId", "month")),
   /** Rich menus this deployment created on the connection's bot, by key. */
   staffLineMenus: defineTable(
     tenantFields({

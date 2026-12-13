@@ -22,6 +22,7 @@ export type StaffLineContext = RefValue<typeof staffLineRefs.context>;
 export type StaffLineConnection = NonNullable<
   RefValue<typeof staffLineRefs.status>["connection"]
 >;
+export type StaffLineReplies = RefValue<typeof staffLineRefs.status>["replies"];
 export type LinkedPerson = RefValue<
   typeof staffLineRefs.linkedPeople
 >["people"][number];
