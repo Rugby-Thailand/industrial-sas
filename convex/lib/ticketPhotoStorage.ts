@@ -24,6 +24,7 @@ export function r2Configured(): boolean {
 }
 
 export const MAX_PHOTO_BYTES = 16 * 1024 * 1024;
+export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const PHOTO_CACHE_CONTROL = "private, max-age=31536000, immutable";
 export const TICKET_PHOTO_UPLOAD_TTL_SECONDS = 120;
 export const TICKET_PHOTO_VIEW_TTL_SECONDS = 7_200;

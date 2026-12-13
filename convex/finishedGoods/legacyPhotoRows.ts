@@ -14,7 +14,7 @@ function isUploadThing(value: string) {
     const url = new URL(value);
     return (
       url.protocol === "https:" &&
-      url.hostname.endsWith(".ufs.sh") &&
+      (url.hostname.endsWith(".ufs.sh") || url.hostname === "utfs.io") &&
       !url.port &&
       !url.username &&
       !url.password
@@ -51,9 +51,32 @@ async function candidate(
       asset.storageId !== undefined
     )
       return null;
+    const suffix = `legacy-${assetId}`;
+    return {
+      scanId,
+      imageUrl,
+      r2Key: ticketPhotoPrefix(orgId) + suffix,
+      // The old uploader recorded both; the download must match them.
+      ...(asset.size === undefined ? {} : { expectedSize: asset.size }),
+      ...(asset.mimeType === undefined ? {} : { expectedType: asset.mimeType }),
+    };
   }
-  const suffix = assetId ? `legacy-${assetId}` : `legacy-scan-${scanId}`;
+  const suffix = `legacy-scan-${scanId}`;
   return { scanId, imageUrl, r2Key: ticketPhotoPrefix(orgId) + suffix };
+}
+
+/**
+ * A legacy URL this migration will not copy whose scan has no R2 or Convex
+ * Storage photo either. Must be zero before UploadThing files are deleted.
+ */
+async function ineligible(
+  ctx: Pick<QueryCtx, "db">,
+  scan: Doc<"finishedGoodsJobScans">,
+) {
+  if (!scan.imageUrl || !isUploadThing(scan.imageUrl)) return false;
+  if (!scan.imageAssetId) return true;
+  const asset = await ctx.db.get("jobTicketAssets", scan.imageAssetId);
+  return !asset?.r2Key && !asset?.storageId;
 }
 
 export const page = internalQuery({
@@ -63,11 +86,15 @@ export const page = internalQuery({
       .query("finishedGoodsJobScans")
       .paginate(args.paginationOpts);
     const photos = await Promise.all(
-      rows.page.map((scan) => candidate(ctx, scan)),
+      rows.page.map(async (scan) => {
+        const photo = await candidate(ctx, scan);
+        return { photo, ineligible: !photo && (await ineligible(ctx, scan)) };
+      }),
     );
     return {
-      photos: photos.filter((photo) => photo !== null),
-      skipped: photos.filter((photo) => photo === null).length,
+      photos: photos.flatMap(({ photo }) => (photo ? [photo] : [])),
+      skipped: photos.filter((row) => !row.photo && !row.ineligible).length,
+      ineligible: photos.filter((row) => row.ineligible).length,
       cursor: rows.isDone ? null : rows.continueCursor,
     };
   },

@@ -109,7 +109,9 @@ at a time and wait for its completion log before starting the next one.
 
    The CLI returns the first page's counts. In the deployment logs, find
    `Legacy photos dry run complete` for cumulative `wouldCopy`, `totalBytes`,
-   `skipped`, `failed` and failure counts by reason. Compare with the expected
+   `skipped`, `ineligible`, `raced`, `failed` and failure counts by reason.
+   `ineligible` counts legacy URLs this run cannot copy whose scan has no R2 or
+   Convex Storage photo either. Compare with the expected
    inventory. Skips include scans without legacy photos, mismatched attachments
    and assets already on R2 or Convex Storage.
 
@@ -131,7 +133,8 @@ at a time and wait for its completion log before starting the next one.
    `totalBytes` with the dry run. Investigate any shortfall or failures
    (fetch, type, size, upload/verification or database update). Failed photos
    are attempted once per pass. After correcting the cause, rerun the copy.
-   Repeat the dry run and check for zero `wouldCopy` and zero `failed`.
+   Repeat the dry run and check for zero `wouldCopy`, zero `failed` and zero
+   `ineligible`. Do not delete UploadThing files until all three are zero.
    As a warehouse reader, open examples of both kinds of scan and confirm
    that `listJobScans` supplies `photoAssetId` without `imageUrl` and the
    links from `signTicketPhotoUrls` display the photos.

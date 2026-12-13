@@ -252,6 +252,38 @@ it("counts failures once, keeps legacy rows on failed PUT or wrong HEAD size and
   expect(after.assets.slice(0, 3)).toEqual(before.assets);
 });
 
+it("refuses SVG and downloads that differ from the recorded size or type", async () => {
+  const w = await createPublicApiWorld(modules);
+  await seed(w, "svg");
+  const sized = await seed(w, "sized", true);
+  const typed = await seed(w, "typed", true);
+  await w.t.run(async (ctx) => {
+    await ctx.db.patch(sized.assetId!, { size: 999, mimeType: "image/jpeg" });
+    await ctx.db.patch(typed.assetId!, { size: 4, mimeType: "image/webp" });
+  });
+  const before = await snapshot(w);
+  http.mockResolvedValueOnce(
+    new Response("<svg/>", { headers: { "Content-Type": "image/svg+xml" } }),
+  );
+  expect(await w.t.action(migration, { dryRun: false })).toMatchObject({
+    copied: 0,
+    failed: 3,
+    reasons: { notImage: 2, invalidSize: 1 },
+  });
+  expect(bucket.size).toBe(0);
+  expect(await snapshot(w)).toEqual(before);
+});
+
+it("refuses a real run before downloading anything when R2 is not configured", async () => {
+  const w = await createPublicApiWorld(modules);
+  await seed(w, "photo", true);
+  vi.stubEnv("R2_SECRET_ACCESS_KEY", "");
+  await expect(w.t.action(migration, { dryRun: false })).rejects.toThrow(
+    "R2 is not configured",
+  );
+  expect(http).not.toHaveBeenCalled();
+});
+
 it("skips R2, Convex Storage, mismatched warehouse and non-UploadThing rows before GET", async () => {
   const w = await createPublicApiWorld(modules);
   const r2 = await seed(w, "r2", true);
@@ -273,7 +305,9 @@ it("skips R2, Convex Storage, mismatched warehouse and non-UploadThing rows befo
   const before = await snapshot(w);
   expect(await w.t.action(migration, { dryRun: false })).toMatchObject({
     copied: 0,
-    skipped: 4,
+    skipped: 3,
+    // Its legacy URL has no R2 or Convex Storage copy: blocks UploadThing deletion.
+    ineligible: 1,
   });
   expect(http).not.toHaveBeenCalled();
   expect(await snapshot(w)).toEqual(before);
