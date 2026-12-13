@@ -184,9 +184,17 @@ export function subscribeHistoryReplacements(listener: () => void): () => void {
  * depth; each reader keeps its own snapshot.
  */
 export function subscribeHistoryChanges(listener: () => void): () => void {
-  const release = subscribeHistoryWrites(listener);
+  let subscribed = true;
+  // Next's router writes history from an insertion effect, where React
+  // refuses updates: readers recheck once that commit has finished.
+  const release = subscribeHistoryWrites(() =>
+    queueMicrotask(() => {
+      if (subscribed) listener();
+    }),
+  );
   window.addEventListener("popstate", listener);
   return () => {
+    subscribed = false;
     release();
     window.removeEventListener("popstate", listener);
   };

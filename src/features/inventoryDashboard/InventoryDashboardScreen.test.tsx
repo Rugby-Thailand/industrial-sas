@@ -469,6 +469,10 @@ describe("Delivery", () => {
     expect(within(soon).getByText("Today")).toBeVisible();
     expect(within(soon).getByText("In 2 days")).toBeVisible();
     expect(within(soon).getByText("Eastern Wire (1)")).toBeVisible();
+    // A no-break space keeps a customer's count with its name.
+    expect(within(soon).getByText("Eastern Wire (1)").textContent).toContain(
+      "Eastern Wire\u00a0(1)",
+    );
     const how = region("How late?");
     const bands = within(how).getAllByRole("listitem");
     expect(bands.map((band) => band.getAttribute("aria-label"))).toEqual([
@@ -619,6 +623,11 @@ describe("Space", () => {
         locationId: "location-A3",
       }),
     );
+    // Both links are full touch targets (48 px), not a 20 px text line.
+    for (const name of ["See jobs at this zone", "See pallets at this zone"])
+      expect(within(sheet).getByRole("link", { name })).toHaveClass(
+        "min-h-touch",
+      );
     await nativeBack();
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(location.pathname).toBe("/en/finished-goods/dashboard");
@@ -970,6 +979,31 @@ const openLink = (state: object, extra = "") =>
   );
 
 describe("filters a read cannot apply", () => {
+  it("says in full, behind the card's ⓘ, which filters a card ignores", async () => {
+    openLink({ customers: [SIAM] });
+    render();
+    fireEvent.click(
+      within(region("Do now")).getByRole("button", { name: "About Do now" }),
+    );
+    const doNow = await screen.findByRole("dialog", { name: "Do now" });
+    expect(
+      within(doNow).getByText(
+        "Full zones: The customer filter doesn't apply here.",
+      ),
+    ).toBeVisible();
+    await nativeBack();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    fireEvent.click(
+      within(region("Space used")).getByRole("button", {
+        name: "About Space used",
+      }),
+    );
+    const space = await screen.findByRole("dialog", { name: "Space used" });
+    expect(
+      within(space).getByText("The customer filter doesn't apply here."),
+    ).toBeVisible();
+  });
+
   it.each([
     { filter: "customer", state: { customers: [SIAM] }, alerts: 3 },
     { filter: "building", state: { buildings: [BUILDING_A] }, alerts: 4 },
@@ -980,17 +1014,30 @@ describe("filters a read cannot apply", () => {
       render();
       expect(tab("Today")).toHaveAccessibleName(`Today ${alerts} alerts`);
       if (filter === "customer") {
-        expect(within(region("Do now")).getByText("Filtered")).toBeVisible();
+        const doNow = region("Do now");
+        expect(within(doNow).getByText("Filtered")).toBeVisible();
+        // The full-zones row says "Whole warehouse"; no footnote repeats it.
+        const zonesRow = within(doNow).getByRole("button", {
+          name: /^Full zones /,
+        });
         expect(
-          within(region("Do now")).getByText(
-            "Full zones: The customer filter doesn't apply here.",
+          within(zonesRow).getByTitle(
+            "The customer filter doesn't apply here.",
           ),
-        ).toBeVisible();
+        ).toHaveTextContent("Whole warehouse");
+        expect(
+          within(doNow).queryByText(/^Full zones: /, { selector: "p" }),
+        ).toBeNull();
         const space = region("Space used");
         expect(within(space).queryByText("Filtered")).toBeNull();
         expect(
-          within(space).getByText("The customer filter doesn't apply here."),
-        ).toBeVisible();
+          within(space).getByTitle("The customer filter doesn't apply here."),
+        ).toHaveTextContent("Whole warehouse");
+        expect(
+          within(space).queryByText("The customer filter doesn't apply here.", {
+            selector: "p",
+          }),
+        ).toBeNull();
         // Daily history is kept per customer.
         expect(
           within(region("Shipped on time")).getByText("Filtered"),

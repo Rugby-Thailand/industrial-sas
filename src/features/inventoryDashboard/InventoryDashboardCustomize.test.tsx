@@ -183,6 +183,23 @@ async function customize() {
 }
 
 describe("customize mode", () => {
+  it("leaves out the width toggle on a phone, where cards sit in one column", async () => {
+    const matchMedia = window.matchMedia;
+    vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
+      ...matchMedia(query),
+      matches: query === "(width < 40rem)",
+    }));
+    render();
+    await customize();
+    expect(editorKeys()).toContain("jobsInStock");
+    expect(
+      screen.queryByRole("button", { name: /full width$/ }),
+    ).not.toBeInTheDocument();
+    // Moving and hiding stay.
+    expect(button("Move Jobs in stock earlier")).toBeEnabled();
+    expect(button("Hide Jobs in stock")).toBeEnabled();
+  });
+
   it("reorders with ↑/↓, changes width, hides and adds widgets, then saves your layout", async () => {
     expectWrites("saveLayout");
     render();

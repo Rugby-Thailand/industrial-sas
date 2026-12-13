@@ -321,6 +321,8 @@ export interface LineSeries {
   readonly values: readonly number[];
   /** A CSS colour for the line and its key; text keeps the text colour. */
   readonly color: string;
+  /** The label beside the last point; the name when left out. */
+  readonly end?: string;
 }
 
 const W = 330;
@@ -454,7 +456,7 @@ export function LineChart({
                     fontWeight={600}
                     className="fill-text"
                   >
-                    {line.name}
+                    {line.end ?? line.name}
                   </text>
                 </>
               ) : null}

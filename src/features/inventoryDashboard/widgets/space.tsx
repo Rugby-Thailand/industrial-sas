@@ -8,10 +8,12 @@ import { BarList, ChartFrame, type Bar } from "./charts";
 import { TopRows } from "./ListSheet";
 import { NEARLY_FULL_PCT } from "./mapScale";
 import {
+  Code,
   KpiTile,
   StatusIcon,
   WhenReady,
   WidgetCard,
+  joinDots,
   useNumbers,
   type WidgetProps,
 } from "./parts";
@@ -93,12 +95,17 @@ export function FullZones({ ctx, size, definition }: WidgetProps) {
               value={space.occupancyReady ? numbers.number(full.length) : "—"}
               tone={full.length > 0 ? "danger" : undefined}
               sub={
-                space.occupancyReady
-                  ? full
-                      .slice(0, 6)
-                      .map((zone) => zone.code)
-                      .join(" · ") || undefined
-                  : t("rebuilding")
+                !space.occupancyReady
+                  ? t("rebuilding")
+                  : full.length
+                    ? joinDots(
+                        full
+                          .slice(0, 6)
+                          .map((zone) => (
+                            <Code key={zone.id}>{zone.code}</Code>
+                          )),
+                      )
+                    : undefined
               }
             />
           );

@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import {
+  Fragment,
   createContext,
   useContext,
   useId,
@@ -101,12 +102,15 @@ export function StatusIcon({
 function Tag({
   children,
   tone = "accent",
+  title,
 }: {
   readonly children: ReactNode;
   readonly tone?: "accent" | "muted" | "warning";
+  readonly title?: string;
 }) {
   return (
     <span
+      title={title}
       className={cn(
         "rounded px-1.5 py-0.5 text-[11px] font-semibold whitespace-nowrap",
         tone === "accent" && "bg-accent-surface text-link",
@@ -116,6 +120,21 @@ function Tag({
     >
       {children}
     </span>
+  );
+}
+
+/**
+ * "Whole warehouse": the active filters `note` names don't narrow this
+ * card. The short word shows; the full sentence is its title, and what
+ * screen readers hear.
+ */
+export function WholeWarehouseTag({ note }: { readonly note: string }) {
+  const t = useTranslations("InventoryDashboard");
+  return (
+    <Tag tone="muted" title={note}>
+      <span aria-hidden>{t("wholeWarehouse")}</span>
+      <span className="sr-only">{note}</span>
+    </Tag>
   );
 }
 
@@ -138,7 +157,7 @@ function TimeTag({ ctx, definition }: Pick<WidgetProps, "ctx" | "definition">) {
 
 /**
  * The active filters a read applies (the card says "Filtered") and those it
- * cannot (a note says so).
+ * cannot (`note`: the card says "Whole warehouse", and its ⓘ says which).
  */
 export function useFilterScope(
   ctx: DashboardContext,
@@ -216,11 +235,15 @@ export function WidgetCard({
   const body = (
     <CardTitle.Provider value={title}>
       <ChartViewScope value={chart.view}>{children}</ChartViewScope>
-      {scope.note ? (
-        <p className="mt-1 text-xs text-muted">{scope.note}</p>
-      ) : null}
     </CardTitle.Provider>
   );
+  const about =
+    info || scope.note ? (
+      <>
+        {typeof info === "string" ? <p>{info}</p> : info}
+        {scope.note ? <p>{scope.note}</p> : null}
+      </>
+    ) : null;
   return (
     <section
       aria-labelledby={id}
@@ -232,36 +255,41 @@ export function WidgetCard({
     >
       <header
         className={cn(
-          "-mt-1.5 -mr-1.5 flex min-h-8 flex-wrap items-center gap-x-1 gap-y-0.5",
+          "-mt-1.5 -mr-1.5 flex min-h-8 items-center gap-x-1",
           folded ? "-mb-1.5" : "mb-2",
         )}
       >
-        <div className="flex min-w-0 flex-1 items-baseline gap-1.5">
-          <h3
-            id={id}
-            className={cn(
-              "min-w-0",
-              size === "half"
-                ? "text-xs font-medium text-muted"
-                : "text-sm font-semibold text-text",
-            )}
-          >
-            {title}
-          </h3>
-          {count ? (
-            <span className="text-sm font-medium text-muted tabular-nums">
-              {count}
-            </span>
-          ) : null}
+        {/* The title, then its tags; tags that don't fit wrap under the
+            title, never squeezing it, and the icons keep the first row. */}
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1 gap-y-0.5">
+          <div className="flex min-w-0 flex-auto items-baseline gap-1.5">
+            <h3
+              id={id}
+              className={cn(
+                "min-w-0",
+                size === "half"
+                  ? "text-xs font-medium text-muted"
+                  : "text-sm font-semibold text-text",
+              )}
+            >
+              {title}
+            </h3>
+            {count ? (
+              <span className="text-sm font-medium text-muted tabular-nums">
+                {count}
+              </span>
+            ) : null}
+          </div>
+          {scope.filtered ? <Tag>{t("filtered")}</Tag> : null}
+          {scope.note ? <WholeWarehouseTag note={scope.note} /> : null}
+          <TimeTag ctx={ctx} definition={definition} />
         </div>
-        {scope.filtered ? <Tag>{t("filtered")}</Tag> : null}
-        <TimeTag ctx={ctx} definition={definition} />
-        {chart.toggle || info || fold ? (
+        {chart.toggle || about || fold ? (
           <div className="flex items-center gap-4">
             {chart.toggle}
-            {info ? (
+            {about ? (
               <InfoDialog compact label={t("about", { title })} title={title}>
-                {info}
+                {about}
               </InfoDialog>
             ) : null}
             {fold ? (
@@ -294,12 +322,15 @@ export function WidgetCard({
  * behind the card's ⓘ.
  */
 export function KpiTile({
+  qualifier,
   value,
   unit,
   tone,
   sub,
   delta,
 }: {
+  /** A muted word before the value: "avg". */
+  readonly qualifier?: ReactNode;
   readonly value: ReactNode;
   readonly unit?: ReactNode;
   readonly tone?: "danger" | "warning" | undefined;
@@ -315,6 +346,13 @@ export function KpiTile({
           tone === "warning" && "text-badge-warning",
         )}
       >
+        {qualifier ? (
+          <>
+            <span className="text-[13px] font-medium tracking-normal text-muted">
+              {qualifier}
+            </span>{" "}
+          </>
+        ) : null}
         {value}
         {unit ? (
           <span className="ml-1 text-[13px] font-medium tracking-normal text-muted">
@@ -363,6 +401,21 @@ export function DeltaChip({
       <span className="sr-only">{label}</span>
     </span>
   );
+}
+
+/** A row line's parts, " · " apart; empty parts are left out. */
+export function joinDots(parts: readonly ReactNode[]): ReactNode[] {
+  return parts.filter(Boolean).map((part, index) => (
+    <Fragment key={index}>
+      {index ? " · " : null}
+      {part}
+    </Fragment>
+  ));
+}
+
+/** A zone or location code on one line: "A-03", never "A-" / "03". */
+export function Code({ children }: { readonly children: ReactNode }) {
+  return <span className="whitespace-nowrap">{children}</span>;
 }
 
 /** Numbers in the page's locale: "1,234", "2,000+", "95%". */
@@ -448,7 +501,7 @@ export function WhenReady<Value>({
   );
 }
 
-/** "Building and storage type filters don't apply here." */
+/** "The building and storage type filters don't apply here." */
 function useUnappliedNote() {
   const t = useTranslations("InventoryDashboard.filters");
   const locale = useLocale();

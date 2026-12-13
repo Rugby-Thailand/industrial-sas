@@ -6,6 +6,7 @@
     "denied": "You can't open the inventory dashboard",
     "deniedBody": "Ask an admin to turn on Inventory dashboard for your role on the Access page.",
     "filtered": "Filtered",
+    "wholeWarehouse": "Whole warehouse",
     "about": "About {title}",
     "settingsSummary": "Warehouse settings: cut-off day {cutoff} · ship soon within {soon} days · old stock after {old} days · zone full at {full}%",
     "tabs": {
@@ -385,7 +386,7 @@
       "shareColumn": "Share",
       "noShare": "No stock recorded in this period yet. Jobs in stock are counted each night.",
       "shareSince": "Counted each night since {date}.",
-      "defOldShare": "Old stock share for the period = jobs in stock {days}+ days (the old-stock limit set at the time) out of all jobs in stock, adding up every night counted in the period. The chart shows each night.",
+      "defOldShare": "Avg = the old stock share over the whole period: jobs in stock {days}+ days (the old-stock limit set at the time) out of all jobs in stock, adding up every night counted in the period. The line shows each night; its last point is the latest night.",
       "byCustomerTitle": "Days in stock by customer",
       "byCustomerDetail": "{name}: {days} on average, {count, plural, one {# job} other {# jobs}} shipped",
       "customerColumn": "Customer",
@@ -394,7 +395,10 @@
       "unknownCustomer": "Customer no longer listed",
       "noCustomerShipments": "No jobs with a customer were shipped in this period.",
       "moreCustomers": "{count, plural, one {# more customer} other {# more customers}} shipped in this period.",
-      "defByCustomer": "Average days from scan to shipped for each customer's jobs shipped in this period, longest first."
+      "defByCustomer": "Average days from scan to shipped for each customer's jobs shipped in this period, longest first.",
+      "average": "avg",
+      "latest": "latest {pct}",
+      "dashMeaning": "– = no earlier period to compare"
     },
     "quality": {
       "title": "Data quality",

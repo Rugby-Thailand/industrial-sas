@@ -154,12 +154,12 @@ let stop: (() => void) | undefined;
 beforeEach(() => {
   vi.spyOn(Date, "now").mockReturnValue(NOW);
   server.answers = {
-    "dashboard/alerts:summary": () => alerts(count(23)),
-    // 23 late jobs, read 20 at a time.
+    "dashboard/alerts:summary": () => alerts(count(15)),
+    // 15 late jobs, read 10 at a time.
     "dashboard/delivery:late": (args) =>
       args["cursor"] === "page-2"
-        ? latePage(21, 23, null)
-        : latePage(1, 20, "page-2"),
+        ? latePage(11, 15, null)
+        : latePage(1, 10, "page-2"),
     "dashboard/space:zones": () => zones(12),
     "dashboard/stock:byCustomer": () => byCustomer(7),
     "dashboard/stock:aging": () => aging(),
@@ -315,7 +315,7 @@ describe("late jobs", () => {
   it("lists the five most late, then pages every late job from the server", async () => {
     render("lateList", [READ, SCAN_RECORDS]);
     const card = region("Late jobs");
-    expect(within(card).getByText("23 jobs")).toBeVisible();
+    expect(within(card).getByText("15 jobs")).toBeVisible();
     expect(within(card).getAllByRole("link")).toHaveLength(5);
     // A job opens its scan record.
     const first = within(card).getByRole("link", { name: /^FO-1 / });
@@ -323,22 +323,37 @@ describe("late jobs", () => {
     expect(first).toHaveAccessibleName(
       "FO-1 · Siam Steel 39 days late Steel bracket · Due 2 Dec · A3",
     );
+    // A zone code never breaks inside ("A-" / "03").
+    expect(within(first).getByText("A3")).toHaveClass("whitespace-nowrap");
     expect(first).toHaveAttribute(
       "href",
       jobScanRecordSearchPath("warehouse-a", "FO-1"),
     );
     fireEvent.click(
-      within(card).getByRole("button", { name: "See all (23): Late jobs" }),
+      within(card).getByRole("button", { name: "See all (15): Late jobs" }),
     );
     const sheet = screen.getByRole("dialog", { name: "Late jobs" });
-    expect(within(sheet).getAllByRole("link")).toHaveLength(20);
+    // Ten to a page: then the last five.
+    expect(within(sheet).getAllByRole("link")).toHaveLength(10);
+    expect(within(sheet).getByText("Page 1")).toBeVisible();
+    // The card and the sheet's first page read the same page: one
+    // subscription, ten rows, which still tell the card there are more.
+    const firstPages = server.calls.filter(
+      (call) =>
+        call.name === "dashboard/delivery:late" && call.args["cursor"] === null,
+    );
+    expect(
+      new Set(firstPages.map((call) => JSON.stringify(call.args))).size,
+    ).toBe(1);
+    expect(firstPages[0]?.args).toMatchObject({ pageSize: 10 });
     fireEvent.click(within(sheet).getByRole("button", { name: "Next page" }));
     expect(lastArgs("dashboard/delivery:late")).toMatchObject({
       cursor: "page-2",
-      pageSize: 20,
+      pageSize: 10,
     });
-    expect(within(sheet).getAllByRole("link")).toHaveLength(3);
-    expect(within(sheet).getByText("FO-23")).toBeVisible();
+    expect(within(sheet).getAllByRole("link")).toHaveLength(5);
+    expect(within(sheet).getByText("FO-15")).toBeVisible();
+    expect(within(sheet).getByText("Page 2")).toBeVisible();
   });
 
   it("gives back the sheet's history entry before a job opens", async () => {
@@ -400,7 +415,7 @@ describe("late jobs: when the list changes", () => {
     expect(lastArgs("dashboard/delivery:late")).toMatchObject({
       cursor: null,
     });
-    expect(within(sheet).getAllByRole("listitem")).toHaveLength(20);
+    expect(within(sheet).getAllByRole("listitem")).toHaveLength(10);
   });
 
   it("keeps an open sheet when the late jobs drop to five or fewer", () => {
@@ -547,11 +562,14 @@ describe("trend cards on a phone", () => {
   it("starts old stock share small too, and shows full charts from sm up", () => {
     phone();
     const { unmount } = render("oldStockShare");
-    expect(
-      screen.getByRole("button", {
-        name: "Show chart: Old stock share over time",
-      }),
-    ).toHaveAttribute("aria-expanded", "false");
+    const small = screen.getByRole("button", {
+      name: "Show chart: Old stock share over time",
+    });
+    expect(small).toHaveAttribute("aria-expanded", "false");
+    // The headline is the period's average; the small line's last point
+    // shows the last night's own share.
+    expect(screen.getByText("avg")).toBeVisible();
+    expect(within(small).getByText("latest 50%")).toBeVisible();
     unmount();
     vi.mocked(window.matchMedia).mockRestore();
     render("oldStockShare");

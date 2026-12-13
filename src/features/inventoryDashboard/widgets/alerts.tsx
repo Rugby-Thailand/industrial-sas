@@ -12,6 +12,7 @@ import {
   KpiTile,
   StatusIcon,
   WhenReady,
+  WholeWarehouseTag,
   WidgetCard,
   useCountText,
   useFilterScope,
@@ -34,11 +35,14 @@ function AlertRow({
   detail,
   count,
   countLabel,
+  scope,
   to,
 }: {
   readonly tone: Tone;
   readonly label: string;
   readonly detail?: ReactNode;
+  /** Active filters this row's count ignores ("Whole warehouse"). */
+  readonly scope?: string | undefined;
   /** "14", "2,000+" or "—". */
   readonly count: string;
   /** "14 jobs": what screen readers hear for the count. */
@@ -61,6 +65,11 @@ function AlertRow({
           </>
         ) : null}
       </span>{" "}
+      {scope ? (
+        <>
+          <WholeWarehouseTag note={scope} />{" "}
+        </>
+      ) : null}
       <b className="text-base font-semibold text-text tabular-nums">
         <span aria-hidden>{count}</span>
         <span className="sr-only">{countLabel}</span>
@@ -112,7 +121,16 @@ export function DoNow({ ctx, size, definition }: WidgetProps) {
       ctx={ctx}
       definition={definition}
       size={size}
-      info={t("info", { soon: soonDays, old: oldStockDays, pct: zoneFullPct })}
+      info={
+        <>
+          <p>
+            {t("info", { soon: soonDays, old: oldStockDays, pct: zoneFullPct })}
+          </p>
+          {ctx.hasPlacements && zoneScope.note ? (
+            <p>{t("zonesNote", { note: zoneScope.note })}</p>
+          ) : null}
+        </>
+      }
     >
       <WhenReady state={state}>
         {(alerts) => (
@@ -157,6 +175,7 @@ export function DoNow({ ctx, size, definition }: WidgetProps) {
                     ? alerts.fullZones.codes.join(" · ")
                     : t("occupancyRebuilding")
                 }
+                scope={zoneScope.note}
                 to={alerts.fullZones.count > 0 ? open("spaceMap") : null}
               />
             ) : null}
@@ -193,11 +212,6 @@ export function DoNow({ ctx, size, definition }: WidgetProps) {
           </ul>
         )}
       </WhenReady>
-      {ctx.hasPlacements && zoneScope.note ? (
-        <p className="mt-1 text-xs text-muted">
-          {t("zonesNote", { note: zoneScope.note })}
-        </p>
-      ) : null}
     </WidgetCard>
   );
 }

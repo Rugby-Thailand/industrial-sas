@@ -142,7 +142,8 @@ function ZoneDetail({
   const link = (href: string, label: string) => (
     <RowLink
       href={href}
-      className="block font-semibold text-link underline-offset-2 hover:underline"
+      // A tap target: the full touch height.
+      className="flex min-h-touch w-fit items-center rounded font-semibold text-link underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
     >
       {label}
     </RowLink>

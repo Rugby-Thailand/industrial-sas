@@ -6,12 +6,14 @@ import { useAging, useByCustomer, type ReadState } from "../dashboardApi";
 import { BarList, ChartFrame, SegmentBar, type Segment } from "./charts";
 import { TopRows } from "./ListSheet";
 import {
+  Code,
   KpiTile,
   ReadStatus,
   StatusIcon,
   WhenReady,
   WidgetCard,
   isFolded,
+  joinDots,
   useCountText,
   useFold,
   useNumbers,
@@ -110,9 +112,10 @@ export function OldStock({ ctx, size, definition }: WidgetProps) {
                         {t("days", { count: job.daysInStock })}
                       </span>
                       <span className="min-w-0 text-xs text-muted">
-                        {[job.partName, job.location]
-                          .filter(Boolean)
-                          .join(" · ")}
+                        {joinDots([
+                          job.partName,
+                          job.location && <Code>{job.location}</Code>,
+                        ])}
                       </span>
                     </li>
                   ))}

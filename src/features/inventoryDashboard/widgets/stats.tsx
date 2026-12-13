@@ -111,11 +111,14 @@ export function StatsCard({
   definition,
   info,
   counted,
+  dash = false,
   allCustomers = false,
   folds = false,
   children,
 }: WidgetProps & {
   readonly info: string;
+  /** The card can show the "–" chip: its ⓘ says what it means. */
+  readonly dash?: boolean;
   /** "From 4 shipped jobs": what the numbers counted, once read. */
   readonly counted?: (stats: Stats) => string;
   readonly allCustomers?: boolean;
@@ -143,6 +146,7 @@ export function StatsCard({
           {counted && state.status === "ready" ? (
             <p>{counted(state.value)}</p>
           ) : null}
+          {dash ? <p>{t("dashMeaning")}</p> : null}
         </>
       }
     >
@@ -187,6 +191,7 @@ export function OnTime(props: WidgetProps) {
     <StatsCard
       {...props}
       info={t("defOnTime")}
+      dash
       counted={(stats) => t("onTimeUnit", { count: judged(stats.totals) })}
     >
       {(stats, coverage) => {
@@ -219,6 +224,7 @@ export function DaysInStock(props: WidgetProps) {
     <StatsCard
       {...props}
       info={t("defDaysInStock")}
+      dash
       counted={(stats) =>
         t("daysInStockUnit", { count: n(stats.totals, "jobsShipped") })
       }
