@@ -2,7 +2,7 @@
 
 import { useAction, useMutation } from "convex/react";
 import { Copy, Trash2, Unlink } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { useId, useRef, useState, type FormEvent } from "react";
 
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
@@ -23,7 +23,10 @@ import { useAsyncOperation } from "@/hooks/useAsyncOperation";
 import {
   staffLineRefs,
   type StaffLineConnection as Connection,
+  type StaffLineReplies,
 } from "@/lib/convex/staffLineApi";
+
+import { replyMonth } from "../../../convex/model/chat/retention";
 
 import { adminErrorKey, valueOf } from "./staffLineShared";
 
@@ -38,9 +41,11 @@ function useAdminOperation(scope: string) {
 
 export function StaffLineConnection({
   connection,
+  replies = null,
   canManage,
 }: {
   readonly connection: Connection | null;
+  readonly replies?: StaffLineReplies;
   readonly canManage: boolean;
 }) {
   const t = useTranslations("StaffLine.connection");
@@ -49,7 +54,11 @@ export function StaffLineConnection({
   return (
     <div className="space-y-4">
       {connection ? (
-        <ConnectionPanel connection={connection} canManage={canManage} />
+        <ConnectionPanel
+          connection={connection}
+          replies={replies}
+          canManage={canManage}
+        />
       ) : null}
       {canManage ? <CredentialsForm connection={connection} /> : null}
     </div>
@@ -58,9 +67,11 @@ export function StaffLineConnection({
 
 function ConnectionPanel({
   connection,
+  replies,
   canManage,
 }: {
   readonly connection: Connection;
+  readonly replies: StaffLineReplies;
   readonly canManage: boolean;
 }) {
   const t = useTranslations("StaffLine.connection");
@@ -167,6 +178,8 @@ function ConnectionPanel({
         </div>
       ) : null}
 
+      <RepliesThisMonth replies={replies} />
+
       <div className="space-y-1.5 border-t border-border pt-4">
         <p className="text-xs font-medium text-muted">{t("webhookUrl")}</p>
         <div className="flex flex-wrap items-center gap-2">
@@ -226,6 +239,28 @@ function ConnectionPanel({
         testId="staff-line-remove-dialog"
       />
     </Panel>
+  );
+}
+
+/** Replies LINE accepted this Bangkok month (7.6); counts only, no text. */
+function RepliesThisMonth({ replies }: { readonly replies: StaffLineReplies }) {
+  const t = useTranslations("StaffLine.connection");
+  const format = useFormatter();
+  const [month] = useState(() => replyMonth(Date.now()));
+  const count = replies?.month === month ? replies.count : 0;
+  return (
+    <div
+      className="flex items-start justify-between gap-4 border-t border-border pt-4"
+      data-testid="staff-line-replies"
+    >
+      <div className="space-y-1">
+        <p className="text-sm font-medium text-text">{t("repliesThisMonth")}</p>
+        <p className="text-xs text-muted">{t("repliesHint")}</p>
+      </div>
+      <p className="text-lg leading-7 font-semibold text-text tabular-nums">
+        {format.number(count)}
+      </p>
+    </div>
   );
 }
 

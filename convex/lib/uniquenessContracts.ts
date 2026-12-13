@@ -311,6 +311,11 @@ export const UNIQUENESS_CONTRACTS: readonly UniquenessContract[] = [
     key: ["orgId", "connectionId"],
     condition: ALWAYS,
   },
+  {
+    table: "staffLineReplyCounts",
+    key: ["orgId", "connectionId", "month"],
+    condition: ALWAYS,
+  },
   { table: "customerLineRoutes", key: ["webhookKey"], condition: ALWAYS },
   { table: "customerLineRoutes", key: ["botUserId"], condition: ALWAYS },
   {

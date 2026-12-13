@@ -95,6 +95,7 @@ export function StaffLineScreen() {
       >
         <StaffLineConnection
           connection={status.value.connection}
+          replies={status.value.replies}
           canManage={canManage}
         />
       </div>

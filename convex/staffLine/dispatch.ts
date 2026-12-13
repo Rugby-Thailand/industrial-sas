@@ -23,6 +23,7 @@ import {
   type Connection,
   type Work,
 } from "./policy";
+import { countAcceptedReply } from "./replyCounts";
 import { replyBody } from "./reply";
 
 /**
@@ -450,9 +451,12 @@ export const finishWork = internalMutation({
     if (loaded === null || loaded.work.leaseId !== args.leaseId) return false;
     const { tdb, work } = loaded;
     // The worker already decided whether an earlier attempt was ambiguous.
+    const now = Date.now();
+    if (args.state === "accepted")
+      await countAcceptedReply(tdb, work.connectionId, now);
     await tdb.patch("staffLineWork", work._id, {
       state: args.state,
-      finishedAt: Date.now(),
+      finishedAt: now,
       leaseId: undefined,
       leaseExpiresAt: undefined,
       replyHandle: undefined,

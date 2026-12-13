@@ -19,7 +19,9 @@ import {
   tenantReader,
   revokeBinding,
 } from "../lib/staffLineBindings";
+import { kickChatPurge } from "../lib/chatMessages";
 import { forgetMenus, requestMenuBuild } from "./menus";
+import { latestReplyCount } from "./replyCounts";
 import { mutationWithOrg, queryWithOrg } from "../lib/tenantFunctions";
 import { MEMBER_DIRECTORY_MAX } from "../lib/memberDirectory";
 import {
@@ -51,6 +53,7 @@ async function release(ctx: MutationCtx, connection: Connection) {
     .unique();
   if (route) await ctx.db.delete("staffLineRoutes", route._id);
   await ctx.db.delete("staffLineConnections", connection._id);
+  await kickChatPurge(ctx.scheduler, db);
 }
 const label = (value: string, fallback: string, max: number) =>
   value
@@ -214,14 +217,25 @@ export const removeConnection = internalMutation({
   },
 });
 
+/** Admin screens only: replies are counted, chat text is never returned. */
 export const status = queryWithOrg({
   args: {},
-  returns: v.object({ connection: v.union(v.null(), connectionView) }),
+  returns: v.object({
+    connection: v.union(v.null(), connectionView),
+    replies: v.union(
+      v.null(),
+      v.object({ month: v.string(), count: v.number() }),
+    ),
+  }),
   ...readGate,
   target: { table: "staffLineConnections" },
   handler: async (ctx) => {
     const connection = await connectionOf(ctx.tenantDb);
-    return { connection: connection === null ? null : project(connection) };
+    if (connection === null) return { connection: null, replies: null };
+    return {
+      connection: project(connection),
+      replies: await latestReplyCount(ctx.tenantDb, connection._id),
+    };
   },
 });
 

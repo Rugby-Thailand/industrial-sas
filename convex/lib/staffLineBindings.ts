@@ -7,6 +7,7 @@ import type {
 import { internal } from "../_generated/api";
 
 import type { Doc, Id } from "../_generated/dataModel";
+import { kickChatPurge, markChatPurge } from "./chatMessages";
 import {
   createTenantDocumentAccess,
   type TenantDocumentAccess,
@@ -116,13 +117,15 @@ export async function queueAllMenus(tdb: Tdb, limit: number) {
 }
 
 /**
- * Start a menu sync when this organization has pending menus. Mutations
- * without a scheduler leave the work to the nightly reconcile.
+ * Start the follow-up work every link change may leave: deleting unlinked
+ * members' chat text, then a menu sync when this organization has pending
+ * menus. Mutations without a scheduler leave both to the nightly jobs.
  */
 export async function kickMenuSync(
   scheduler: Pick<Scheduler, "runAfter"> | undefined,
   tdb: Tdb,
 ) {
+  await kickChatPurge(scheduler, tdb);
   if (!scheduler || !menuWritesOn()) return;
   const pending = await tdb
     .byIndex<Binding>(
@@ -176,6 +179,8 @@ export async function revokeBinding(
   });
   await bumpFence(tdb, binding.membershipId);
   await queueMenuSync(tdb, binding._id);
+  // Chat text goes at every unlink (5.15); kickMenuSync starts the purge.
+  await markChatPurge(tdb, binding);
 }
 
 export async function latestForMember(

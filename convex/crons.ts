@@ -52,4 +52,11 @@ crons.cron(
   internal.staffLine.menus.reconcile,
   {},
 );
+// 03:00 Bangkok: delete chat text and Staff LINE routing rows after 30 days.
+crons.cron(
+  "delete staff LINE chat text after 30 days",
+  "0 20 * * *",
+  internal.chat.retention.dispatch,
+  {},
+);
 export default crons;

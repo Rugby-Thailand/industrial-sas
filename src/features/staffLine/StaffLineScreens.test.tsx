@@ -39,6 +39,7 @@ import {
 import { canOpenTarget, DESKTOP_NAVIGATION, ROUTES } from "@/lib/navigation";
 
 import { MessagesTab } from "./MessagesTab";
+import { StaffLineConnection as ConnectionTab } from "./StaffLineConnection";
 
 type Ref = Parameters<typeof getFunctionName>[0];
 const mocks = vi.hoisted(() => ({
@@ -193,6 +194,57 @@ describe("Staff LINE connection", () => {
     await waitFor(() =>
       expect(setEnabled).toHaveBeenCalledWith({ enabled: true }),
     );
+  });
+
+  describe("replies this month", () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      // 1 December 2026, 00:30 in Bangkok.
+      vi.setSystemTime(Date.UTC(2026, 10, 30, 17, 30));
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it("shows replies LINE accepted this Bangkok month", async () => {
+      setQuery(staffLineRefs.status, {
+        ok: true,
+        value: {
+          connection: ACTIVE,
+          replies: { month: "2026-12", count: 1234 },
+        },
+      });
+      await render(StaffLinePage({ params }));
+      const replies = screen.getByTestId("staff-line-replies");
+      expect(within(replies).getByText("Replies this month")).toBeVisible();
+      expect(within(replies).getByText("1,234")).toBeVisible();
+    });
+
+    it("shows 0 when the newest count is from an earlier month", async () => {
+      setQuery(staffLineRefs.status, {
+        ok: true,
+        value: {
+          connection: ACTIVE,
+          replies: { month: "2026-11", count: 80 },
+        },
+      });
+      await render(StaffLinePage({ params }));
+      expect(screen.getByTestId("staff-line-replies")).toHaveTextContent(
+        /Replies this month.*0$/,
+      );
+    });
+
+    it("shows the Thai label on the Thai page", () => {
+      renderWithIntl(
+        <ConnectionTab
+          connection={ACTIVE}
+          replies={{ month: "2026-12", count: 7 }}
+          canManage={false}
+        />,
+        { locale: "th", environment: configuredEnvironment, workspace: false },
+      );
+      const replies = screen.getByTestId("staff-line-replies");
+      expect(within(replies).getByText("ข้อความตอบกลับเดือนนี้")).toBeVisible();
+      expect(within(replies).getByText("7")).toBeVisible();
+    });
   });
 
   it("warns that every link ends before replacing keys with another bot", async () => {
