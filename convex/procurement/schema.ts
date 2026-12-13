@@ -414,6 +414,7 @@ export const procurementTables = {
       outcome: decisionOutcome,
       reason: v.optional(v.string()),
       actorUserId: v.id("users"),
+      channel: v.optional(v.literal("LINE")),
       /** The approver a delegate decided for. */
       onBehalfOfUserId: v.optional(v.id("users")),
       policyVersion: v.number(),
