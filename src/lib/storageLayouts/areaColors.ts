@@ -1,10 +1,14 @@
 import { normalizeAreaColor } from "../../../convex/model/storageLayout/areaColor";
-import { sceneColors } from "@/components/storageScene/sceneColors";
 
 export { normalizeAreaColor };
 
+// Saved and computed copies of --scene-unavailable and --scene-aisle, for
+// area grouping and contrast math; theme-contrast.test.ts keeps them equal.
+const DEFAULT_AREA_COLOR = "#46566A";
+export const AISLE_AREA_COLOR = "#FFB68E";
+
 export const AREA_COLOR_PRESETS = [
-  { key: "default", color: sceneColors.unavailable.toUpperCase() },
+  { key: "default", color: DEFAULT_AREA_COLOR },
   { key: "walkway", color: "#FFB889" },
   { key: "office", color: "#145CA1" },
   { key: "stairs", color: "#DFC18B" },
@@ -15,10 +19,7 @@ export const AREA_COLOR_PRESETS = [
 ] as const;
 
 export function resolveAreaColor(color?: string): string {
-  return (
-    (color && normalizeAreaColor(color)) ||
-    sceneColors.unavailable.toUpperCase()
-  );
+  return (color && normalizeAreaColor(color)) || DEFAULT_AREA_COLOR;
 }
 
 export function areaColorText(color?: string): string {

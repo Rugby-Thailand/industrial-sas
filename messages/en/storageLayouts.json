@@ -263,6 +263,7 @@
     "mapHeightLimit": "Height limit: {height} m",
     "mapShowQR": "Show location QR",
     "mapLocalCoordinates": "Coordinates are relative to the storage location.",
+    "mapImportNote": "Import note",
     "mapEditFloorOffset": "Edit floor offset",
     "mapSelectLocation": "Select location {name}",
     "filterActions": {
