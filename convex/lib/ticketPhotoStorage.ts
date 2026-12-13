@@ -20,6 +20,16 @@ export function jobPhotoStorage(): JobPhotoStorage {
   return parseJobPhotoStorage(process.env.JOB_PHOTO_STORAGE);
 }
 
+/** True when all four R2_* values are set on this deployment. */
+export function r2Configured(): boolean {
+  return [
+    "R2_BUCKET",
+    "R2_ENDPOINT",
+    "R2_ACCESS_KEY_ID",
+    "R2_SECRET_ACCESS_KEY",
+  ].every((name) => Boolean(process.env[name]?.trim()));
+}
+
 export const TICKET_PHOTO_UPLOAD_TTL_SECONDS = 120;
 export const TICKET_PHOTO_VIEW_TTL_SECONDS = 900;
 

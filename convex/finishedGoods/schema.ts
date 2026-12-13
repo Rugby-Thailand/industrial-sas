@@ -367,6 +367,8 @@ export const finishedGoodsTables = {
       storageId: v.optional(v.id("_storage")),
       /** R2 object key, `org/<orgId>/job-tickets/<uuid>`; set instead of storageId. */
       r2Key: v.optional(v.string()),
+      /** When finishUpload last asked R2 for the object's metadata. */
+      verifyRequestedAt: v.optional(v.number()),
       url: v.optional(v.string()),
       size: v.optional(v.number()),
       mimeType: v.optional(v.string()),

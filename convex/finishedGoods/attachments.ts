@@ -1,4 +1,5 @@
 import type { Doc, Id } from "../_generated/dataModel";
+import { createFunctionHandle } from "convex/server";
 import { v } from "convex/values";
 import { internalMutation } from "../_generated/server";
 import { internal } from "../_generated/api";
@@ -8,7 +9,12 @@ import {
 } from "../lib/tenantFunctions";
 import { consumeActionQuota } from "../lib/actionQuota";
 import { isJobTicketFileReferenced } from "../lib/tenantMutationPorts";
-import { jobPhotoStorage } from "../lib/ticketPhotoStorage";
+import {
+  deleteTicketPhoto,
+  jobPhotoStorage,
+  r2Configured,
+  ticketPhotoMetadata,
+} from "../lib/ticketPhotoStorage";
 import { CODE } from "../model/authorization/featureRegistry";
 
 export const ATTACHMENT_GRACE_MS = 7 * 86_400_000;
@@ -18,6 +24,8 @@ const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const CLEANUP_BATCH = 50;
 const ORPHAN_GRACE_MS = 86_400_000;
 const ORPHAN_BATCH = 50;
+/** A `finishUpload` retry asks R2 for metadata again only after this long. */
+const VERIFY_RETRY_MS = 10_000;
 /** Most photo links one `signTicketPhotoUrls` call signs. */
 export const MAX_SIGNED_PHOTOS = 50;
 
@@ -35,6 +43,18 @@ const warehouse = { warehouseId: v.id("warehouses") };
 function fileStorage(ctx: TenantFunctionContext) {
   if (!ctx.files) throw new Error("File storage unavailable");
   return ctx.files;
+}
+
+function isPhoto(
+  contentType: string | undefined,
+  size: number | undefined,
+): size is number {
+  return (
+    PHOTO_TYPES.includes(contentType ?? "") &&
+    Number.isSafeInteger(size) &&
+    size! >= 1 &&
+    size! <= MAX_PHOTO_BYTES
+  );
 }
 
 function photoObjects(ctx: TenantFunctionContext) {
@@ -74,16 +94,10 @@ export const beginUpload = mutationWithOrg({
     v.object({ status: v.literal("limited"), retryAt: v.number() }),
   ),
   handler: async (ctx, args) => {
-    if (jobPhotoStorage() === "r2") {
-      // TODO(R2 Phase 1, upload backend): validate contentType against
-      // PHOTO_TYPES and 1 <= size <= MAX_PHOTO_BYTES, consume the same quota,
-      // insert the PENDING row with `r2Key: photoObjects(ctx).newKey()`, and
-      // return { status: "pending", method: "PUT", assetId, uploadUrl:
-      // await photoObjects(ctx).signUpload(r2Key, contentType, size),
-      // contentType }.
-      photoObjects(ctx);
-      throw new Error("R2 ticket photo uploads are not implemented yet");
-    }
+    const r2 = jobPhotoStorage() === "r2";
+    const { contentType, size } = args;
+    if (r2 && !isPhoto(contentType, size))
+      throw new Error("Unsupported ticket photo");
     const now = Date.now();
     const quota = await consumeActionQuota(
       ctx.tenantDb,
@@ -93,12 +107,23 @@ export const beginUpload = mutationWithOrg({
     );
     if (!quota.allowed)
       return { status: "limited", retryAt: now + quota.retryAfterMs } as const;
+    const photos = r2 ? photoObjects(ctx) : undefined;
+    const r2Key = photos?.newKey();
     const assetId = (await ctx.tenantDb.insert("jobTicketAssets", {
       warehouseId: args.warehouseId,
       createdByUserId: ctx.tenant.actor._id,
       state: "PENDING",
       expiresAt: now + ATTACHMENT_GRACE_MS,
+      ...(r2Key === undefined ? {} : { r2Key }),
     })) as Id<"jobTicketAssets">;
+    if (photos && r2Key !== undefined)
+      return {
+        status: "pending",
+        method: "PUT",
+        assetId,
+        uploadUrl: await photos.signUpload(r2Key, contentType!, size!),
+        contentType: contentType!,
+      } as const;
     const uploadUrl = await fileStorage(ctx).generateUploadUrl();
     return { status: "pending", method: "POST", assetId, uploadUrl } as const;
   },
@@ -141,13 +166,39 @@ export const finishUpload = mutationWithOrg({
     )
       return null;
     if (row.r2Key !== undefined) {
-      // TODO(R2 Phase 1, upload backend): read photoObjects(ctx).metadata();
-      // while it is null, requestSync() once and answer { status: "verifying" };
-      // then check type and size, mark the row READY (no stored url) and
-      // answer { assetId, url: (await signView(r2Key)).url }, or delete the
-      // object and answer null.
-      photoObjects(ctx);
-      throw new Error("R2 ticket photo uploads are not implemented yet");
+      const photos = photoObjects(ctx);
+      const key = row.r2Key;
+      const ready = async () =>
+        ({ assetId: row._id, url: (await photos.signView(key)).url }) as const;
+      if (row.state === "READY") return await ready();
+      if (row.state !== "PENDING") return null;
+      const meta = await photos.metadata(key);
+      if (!meta) {
+        const now = Date.now();
+        if ((row.verifyRequestedAt ?? 0) <= now - VERIFY_RETRY_MS) {
+          await photos.requestSync(
+            key,
+            await createFunctionHandle(
+              internal.finishedGoods.attachments.verifyTicketPhoto,
+            ),
+          );
+          await ctx.tenantDb.patch("jobTicketAssets", row._id, {
+            verifyRequestedAt: now,
+          });
+        }
+        return { status: "verifying" } as const;
+      }
+      if (!isPhoto(meta.contentType, meta.size)) {
+        await photos.delete(key);
+        await ctx.tenantDb.delete("jobTicketAssets", row._id);
+        return null;
+      }
+      await ctx.tenantDb.patch("jobTicketAssets", row._id, {
+        state: "READY",
+        size: meta.size,
+        mimeType: meta.contentType,
+      });
+      return await ready();
     }
     if (args.storageId === undefined) return null;
     if (row.storageId !== undefined)
@@ -163,13 +214,7 @@ export const finishUpload = mutationWithOrg({
     const file = await files.metadata(args.storageId);
     if (!file || file._creationTime < row._creationTime) return null;
     const url = await files.getUrl(args.storageId);
-    if (
-      !url ||
-      !PHOTO_TYPES.includes(file.contentType ?? "") ||
-      !Number.isSafeInteger(file.size) ||
-      file.size < 1 ||
-      file.size > MAX_PHOTO_BYTES
-    ) {
+    if (!url || !isPhoto(file.contentType, file.size)) {
       await files.delete(args.storageId);
       return null;
     }
@@ -257,6 +302,45 @@ export function jobScanPhotoFields(
   };
 }
 
+/**
+ * `onComplete` of the R2 metadata sync that `finishUpload` requests: promote
+ * the PENDING row once R2 reports an acceptable photo, otherwise delete the
+ * object and the row. Without metadata (no object) the row stays PENDING and
+ * expires.
+ */
+export const verifyTicketPhoto = internalMutation({
+  args: { key: v.string(), bucket: v.string(), isNew: v.boolean() },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const orgId = ctx.db.normalizeId(
+      "organizations",
+      /^org\/([^/]+)\/job-tickets\//.exec(args.key)?.[1] ?? "",
+    );
+    if (!orgId) return null;
+    const row = await ctx.db
+      .query("jobTicketAssets")
+      .withIndex("by_orgId_r2Key", (q) =>
+        q.eq("orgId", orgId).eq("r2Key", args.key),
+      )
+      .unique();
+    if (row && row.state !== "PENDING") return null;
+    const meta = await ticketPhotoMetadata(ctx, args.key);
+    if (!meta) return null;
+    if (row && isPhoto(meta.contentType, meta.size)) {
+      await ctx.db.patch("jobTicketAssets", row._id, {
+        state: "READY",
+        size: meta.size,
+        mimeType: meta.contentType,
+      });
+      return null;
+    }
+    // Unusable, or its row already expired: R2 must not keep it.
+    await deleteTicketPhoto(ctx, args.key);
+    if (row) await ctx.db.delete("jobTicketAssets", row._id);
+    return null;
+  },
+});
+
 /** Delete one org's expired unattached photos; ATTACHED rows are never eligible. */
 export const cleanupExpired = internalMutation({
   args: { orgId: v.id("organizations") },
@@ -272,9 +356,11 @@ export const cleanupExpired = internalMutation({
         )
         .take(CLEANUP_BATCH);
       for (const row of rows) {
-        // TODO(R2 Phase 1, upload backend): delete row.r2Key objects too
-        // (deleteTicketPhoto); until then no row carries an R2 key.
-        await ctx.db.delete(row._id);
+        // Without R2 credentials the object cannot be deleted; keep the row so
+        // it is not orphaned, and let Convex Storage rows clean up as usual.
+        if (row.r2Key && !r2Configured()) continue;
+        await ctx.db.delete("jobTicketAssets", row._id);
+        if (row.r2Key) await deleteTicketPhoto(ctx, row.r2Key);
         if (
           row.storageId &&
           !(await isJobTicketFileReferenced(ctx.db, row.storageId)) &&

@@ -114,6 +114,7 @@
   "finishedGoods/attachments:finishUpload": "public",
   "finishedGoods/attachments:signTicketPhotoUrls": "public",
   "finishedGoods/attachments:sweepOrphanFiles": "internal",
+  "finishedGoods/attachments:verifyTicketPhoto": "internal",
   "finishedGoods/batches:cancelLegacyUnit": "public",
   "finishedGoods/batches:commitBatch": "public",
   "finishedGoods/batches:getBatch": "public",
