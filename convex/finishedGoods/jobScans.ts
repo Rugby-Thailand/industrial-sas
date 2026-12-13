@@ -34,11 +34,7 @@ import { command, created, failure, stamp } from "./commands";
 import { readJobScanSelection, reviewedVersions } from "./jobScanSelection";
 import { jobScanListFilter, shippedRecordRefusal } from "./jobShipments";
 import { ATTACHMENT_GRACE_MS } from "./attachments";
-import {
-  attachableTicketPhoto,
-  jobScanPhotoFields,
-  savedScanImageUrl,
-} from "./jobScanPhotos";
+import * as scanPhotos from "./jobScanPhotos";
 import {
   MAX_JOB_SCAN_AI_CONTENT_LENGTH,
   MAX_JOB_SCAN_ITEMS,
@@ -798,7 +794,7 @@ export const saveJobScans = mutationWithOrg({
           asset.state !== "READY" ||
           asset.expiresAt <= Date.now() ||
           assets.has(asset._id) ||
-          !attachableTicketPhoto(asset, item.imageUrl)
+          !scanPhotos.attachableTicketPhoto(asset, item.imageUrl)
         )
           return failure("ATTACHMENT_INVALID", `items.${index}.imageAssetId`);
         assets.set(asset._id, asset);
@@ -872,7 +868,7 @@ export const saveJobScans = mutationWithOrg({
             ? {}
             : { customerReviewPending: reviewPending }),
           imageUrl: item.imageAssetId
-            ? savedScanImageUrl(assets.get(item.imageAssetId)!)
+            ? scanPhotos.savedScanImageUrl(assets.get(item.imageAssetId)!)
             : undefined,
           factoryOrder,
           productBarcodeText: item.productBarcodeText.trim(),
@@ -1729,7 +1725,7 @@ export const listJobScans = queryWithOrg({
         factoryQuantity: scan.factoryQuantity,
         customerQuantity: scan.customerQuantity,
         source: scan.source,
-        ...jobScanPhotoFields(scan, asset),
+        ...scanPhotos.jobScanPhotoFields(scan, asset),
         locationText: scan.locationText,
         mapped: scan.mapped,
         storageFormat: scan.storageFormat,
