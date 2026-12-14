@@ -1,5 +1,6 @@
 import {
   server,
+  flushQueries,
   nativeBack,
   lastArgs,
   READ,
@@ -290,11 +291,11 @@ afterEach(() => {
   clearCursorPositions();
 });
 
-function render(
+async function render(
   grants: readonly string[] | null = [READ, "finishedGoods.scanRecords.read"],
   locale: "en" | "th" = "en",
 ) {
-  return renderWithIntl(
+  const result = renderWithIntl(
     <EffectiveGrantsProvider
       value={grants === null ? null : { ready: true, grantedCodes: grants }}
     >
@@ -302,6 +303,8 @@ function render(
     </EffectiveGrantsProvider>,
     { finishedGoodsWorkflow: "inventoryDashboard", locale, workspace: false },
   );
+  await flushQueries();
+  return result;
 }
 
 const linkState = () => {
@@ -322,16 +325,16 @@ const sentence = (root: HTMLElement, text: string | RegExp) =>
   );
 
 describe("access", () => {
-  it("waits for grants before deciding", () => {
-    render(null);
+  it("waits for grants before deciding", async () => {
+    await render(null);
     expect(screen.getByRole("status")).toHaveTextContent(
       "Loading the dashboard…",
     );
     expect(server.calls).toEqual([]);
   });
 
-  it("refuses the page without the dashboard Read and reads nothing", () => {
-    render(["masterData.storageLayout.read"]);
+  it("refuses the page without the dashboard Read and reads nothing", async () => {
+    await render(["masterData.storageLayout.read"]);
     expect(
       screen.getByText("You can't open the inventory dashboard"),
     ).toBeVisible();
@@ -341,8 +344,8 @@ describe("access", () => {
 });
 
 describe("Today", () => {
-  it("lists what needs action, one line each, units for screen readers only", () => {
-    render();
+  it("lists what needs action, one line each, units for screen readers only", async () => {
+    await render();
     expect(
       screen.getByRole("heading", { level: 1, name: "Inventory dashboard" }),
     ).toBeVisible();
@@ -387,7 +390,7 @@ describe("Today", () => {
   });
 
   it("opens a card's definition in a Back-aware dialog", async () => {
-    render();
+    await render();
     const about = within(region("Jobs in stock")).getByRole("button", {
       name: "About Jobs in stock",
     });
@@ -404,24 +407,30 @@ describe("Today", () => {
   });
 
   it("opens the list behind a do-now row like a tab press, adding no Back step", async () => {
-    render([READ]);
+    await render([READ]);
     const entries = history.length;
     const row = (name: RegExp) =>
       within(region("Do now")).getByRole("button", { name });
     fireEvent.click(row(/^Late /));
+    await flushQueries();
     expect(tab("Delivery")).toHaveAttribute("aria-selected", "true");
     expect(linkState()).toEqual({ tab: "delivery" });
     expect(history.length).toBe(entries);
     await waitFor(() => expect(tab("Delivery")).toHaveFocus());
     expect(region("Late jobs")).toBeVisible();
     fireEvent.click(tab("Today"));
+    await flushQueries();
     fireEvent.click(row(/^Full zones /));
+    await flushQueries();
     expect(tab("Space")).toHaveAttribute("aria-selected", "true");
     expect(region("Space map")).toBeVisible();
     fireEvent.click(tab("Today"));
+    await flushQueries();
     fireEvent.click(row(/^90\+ days in stock /));
+    await flushQueries();
     expect(tab("Stats")).toHaveAttribute("aria-selected", "true");
     fireEvent.click(tab("Today"));
+    await flushQueries();
     // Without scan records Read, fixing dates leads nowhere: no link.
     expect(
       within(region("Do now")).queryByRole("link", {
@@ -433,14 +442,14 @@ describe("Today", () => {
     ).toBeVisible();
   });
 
-  it("is honest about capped counts", () => {
+  it("is honest about capped counts", async () => {
     const base = server.answers["dashboard/alerts:summary"]!;
     server.answers["dashboard/alerts:summary"] = (args) => ({
       ...(base(args) as object),
       late: { count: 2000, capped: true, veryLate: null, mostDaysLate: 40 },
       dueSoon: { count: null, capped: true },
     });
-    render();
+    await render();
     const doNow = region("Do now");
     expect(
       within(doNow).getByRole("button", {
@@ -455,14 +464,14 @@ describe("Today", () => {
     ).toBeVisible();
   });
 
-  it("leaves Space out when the warehouse has no registered pallets", () => {
+  it("leaves Space out when the warehouse has no registered pallets", async () => {
     const base = server.answers["dashboard/space:zones"]!;
     server.answers["dashboard/space:zones"] = (args) => ({
       ...(base(args) as object),
       hasPlacements: false,
       zones: [zone("A1", 0, { held: 0 })],
     });
-    render();
+    await render();
     expect(screen.queryByRole("tab", { name: /^Space/ })).toBeNull();
     expect(screen.queryByRole("region", { name: "Space used" })).toBeNull();
     expect(
@@ -472,9 +481,10 @@ describe("Today", () => {
 });
 
 describe("Delivery", () => {
-  it("shows late jobs, the pick list and who leaves goods late", () => {
-    render();
+  it("shows late jobs, the pick list and who leaves goods late", async () => {
+    await render();
     fireEvent.click(tab("Delivery"));
+    await flushQueries();
     expect(linkState()).toEqual({ tab: "delivery" });
     expect(within(region("Late")).getByText("3")).toBeVisible();
     const late = region("Late jobs");
@@ -524,9 +534,10 @@ describe("Delivery", () => {
 });
 
 describe("Space", () => {
-  it("ranks the fullest zones by registered pallets", () => {
-    render();
+  it("ranks the fullest zones by registered pallets", async () => {
+    await render();
     fireEvent.click(tab("Space"));
+    await flushQueries();
     const list = region("Fullest zones");
     expect(within(list).getByText("98%")).toBeVisible();
     expect(
@@ -535,7 +546,7 @@ describe("Space", () => {
     expect(within(region("Zones 95%+ full")).getByText("1")).toBeVisible();
   });
 
-  it("opens a linked Space tab with its empty state when nothing is placed", () => {
+  it("opens a linked Space tab with its empty state when nothing is placed", async () => {
     const base = server.answers["dashboard/space:zones"]!;
     server.answers["dashboard/space:zones"] = (args) => ({
       ...(base(args) as object),
@@ -546,7 +557,7 @@ describe("Space", () => {
       "",
       `/en/finished-goods/dashboard?d=${encodeURIComponent(JSON.stringify({ tab: "space" }))}`,
     );
-    render();
+    await render();
     expect(tab("Space")).toHaveAttribute("aria-selected", "true");
     expect(
       within(region("Fullest zones")).getByText("No registered pallets yet"),
@@ -556,9 +567,10 @@ describe("Space", () => {
     ).toBeVisible();
   });
 
-  it("colours each zone of the map by the floor its registered pallets use", () => {
-    render();
+  it("colours each zone of the map by the floor its registered pallets use", async () => {
+    await render();
     fireEvent.click(tab("Space"));
+    await flushQueries();
     const map = region("Space map");
     const legend = () =>
       within(map)
@@ -602,12 +614,13 @@ describe("Space", () => {
   });
 
   it("opens a zone's sheet from the map and closes it with Back", async () => {
-    render([
+    await render([
       READ,
       "finishedGoods.scanRecords.read",
       "masterData.storageLayout.read",
     ]);
     fireEvent.click(tab("Space"));
+    await flushQueries();
     expect(server.calls.some((call) => call.name.endsWith(":zone"))).toBe(
       false,
     );
@@ -616,6 +629,7 @@ describe("Space", () => {
     });
     a3.focus();
     fireEvent.keyDown(a3, { key: "Enter" });
+    await flushQueries();
     const sheet = await screen.findByRole("dialog", { name: "Zone A3" });
     // A half sheet on a phone, so the map stays in view above it.
     expect(sheet).toHaveAttribute("data-side", "bottom");
@@ -682,13 +696,15 @@ describe("Space", () => {
       ...matchMedia(query),
       matches: query === "(min-width: 768px)",
     }));
-    render();
+    await render();
     fireEvent.click(tab("Space"));
+    await flushQueries();
     fireEvent.click(
       within(region("Space map")).getByRole("button", {
         name: "A3: 98% of floor used by registered pallets, full",
       }),
     );
+    await flushQueries();
     const sheet = await screen.findByRole("dialog", { name: "Zone A3" });
     expect(sheet).toHaveAttribute("data-side", "right");
     expect(
@@ -722,8 +738,9 @@ describe("Space", () => {
   });
 
   it("says what the floor use means, by which rule, and what to do", async () => {
-    render([READ, "masterData.storageLayout.read"]);
+    await render([READ, "masterData.storageLayout.read"]);
     fireEvent.click(tab("Space"));
+    await flushQueries();
     const insights = region("What it means");
     expect(
       within(insights).getByText("1 zone was full on 10+ of the last 30 days"),
@@ -750,15 +767,16 @@ describe("Space", () => {
     ).toBeVisible();
   });
 
-  it("leaves out insight actions the user can't open", () => {
-    render();
+  it("leaves out insight actions the user can't open", async () => {
+    await render();
     fireEvent.click(tab("Space"));
+    await flushQueries();
     const insights = region("What it means");
     expect(sentence(insights, "A3 · 12 days")).toBeVisible();
     expect(within(insights).queryByRole("link")).toBeNull();
   });
 
-  it("keeps zone codes whole inside the insight sentences", () => {
+  it("keeps zone codes whole inside the insight sentences", async () => {
     const history = defaults()["dashboard/spaceInsights:history"]!(
       {},
     ) as Record<string, unknown>;
@@ -787,8 +805,9 @@ describe("Space", () => {
         },
       ],
     });
-    render([READ, "masterData.storageLayout.read"]);
+    await render([READ, "masterData.storageLayout.read"]);
     fireEvent.click(tab("Space"));
+    await flushQueries();
     const insights = region("What it means");
     for (const [text, codes] of [
       ["A-03 · 12 days", ["A-03"]],
@@ -801,13 +820,14 @@ describe("Space", () => {
     }
   });
 
-  it("says when nothing stands out", () => {
+  it("says when nothing stands out", async () => {
     server.answers["dashboard/spaceInsights:history"] = () => ({
       ...(defaults()["dashboard/spaceInsights:history"]!({}) as object),
       oftenFull: [],
     });
-    render();
+    await render();
     fireEvent.click(tab("Space"));
+    await flushQueries();
     expect(
       within(region("What it means")).getByText(
         "Nothing stands out right now.",
@@ -817,9 +837,10 @@ describe("Space", () => {
 });
 
 describe("Stats", () => {
-  it("compares with the previous period and says when history started", () => {
-    render();
+  it("compares with the previous period and says when history started", async () => {
+    await render();
     fireEvent.click(tab("Stats"));
+    await flushQueries();
     const performance = region("Delivery performance");
     expect(within(performance).getByText("75%")).toBeVisible();
     // History began after the period before: a dash says why there is no change.
@@ -855,7 +876,7 @@ describe("Stats", () => {
     expect(within(age).queryByText("As of 12 Dec")).toBeNull();
   });
 
-  it("says there are no jobs instead of an empty job-age bar", () => {
+  it("says there are no jobs instead of an empty job-age bar", async () => {
     server.answers["dashboard/stock:aging"] = () => ({
       ok: true,
       total: 0,
@@ -868,8 +889,9 @@ describe("Stats", () => {
       oldStock: 0,
       oldest: [],
     });
-    render();
+    await render();
     fireEvent.click(tab("Stats"));
+    await flushQueries();
     const age = region("Jobs by time since scan");
     expect(within(age).getByText("No jobs in stock.")).toBeVisible();
     expect(within(age).queryByRole("img")).toBeNull();
@@ -877,7 +899,7 @@ describe("Stats", () => {
     expect(within(age).queryByText(/jobs?$/)).toBeNull();
   });
 
-  it("shows the collecting-history state before history starts", () => {
+  it("shows the collecting-history state before history starts", async () => {
     const base = server.answers["dashboard/stats:range"]!;
     server.answers["dashboard/stats:range"] = (args) => ({
       ...(base(args) as object),
@@ -885,7 +907,7 @@ describe("Stats", () => {
       totals: {},
       days: [],
     });
-    render();
+    await render();
     expect(
       within(region("Shipped on time")).getByText(
         "Daily history hasn't started yet. Stats count from the day it starts.",
@@ -895,14 +917,15 @@ describe("Stats", () => {
 });
 
 describe("period", () => {
-  it("steps by month, never past today, and tags live widgets", () => {
-    render();
+  it("steps by month, never past today, and tags live widgets", async () => {
+    await render();
     const period = () => screen.getByRole("button", { name: /· Period: / });
     expect(period()).toHaveAccessibleName(
       "Dec 2026 · Period: December 2026 · to date. Change period",
     );
     expect(screen.getByRole("button", { name: "Next period" })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Previous period" }));
+    await flushQueries();
     expect(period()).toHaveAccessibleName(
       "Nov 2026 · Period: November 2026. Change period",
     );
@@ -922,7 +945,7 @@ describe("period", () => {
   });
 
   it("chooses a cut-off cycle or a custom range in the period sheet", async () => {
-    render();
+    await render();
     fireEvent.click(screen.getByRole("button", { name: /· Period: / }));
     const sheet = screen.getByRole("dialog", { name: "Period" });
     // The month shown is selected in the light look, not solid accent.
@@ -979,14 +1002,16 @@ describe("period", () => {
 
 describe("filters in the link", () => {
   it("applies filters through the sheet with a live count, in the page's own history entry", async () => {
-    render();
+    await render();
     const start = history.state.appNavigationIndex;
     fireEvent.click(screen.getByRole("button", { name: "Filters" }));
+    await flushQueries();
     let sheet = screen.getByRole("dialog", { name: "Filters" });
     expect(
       within(sheet).getByRole("button", { name: "Show 10 jobs" }),
     ).toBeVisible();
     fireEvent.click(within(sheet).getByRole("button", { name: "Siam Steel" }));
+    await flushQueries();
     expect(
       within(sheet).getByRole("button", { name: "Show 6 jobs" }),
     ).toBeVisible();
@@ -1000,17 +1025,20 @@ describe("filters in the link", () => {
     expect(history.state.appNavigationIndex).toBe(start);
 
     fireEvent.click(screen.getByRole("button", { name: "Filters" }));
+    await flushQueries();
     sheet = screen.getByRole("dialog", { name: "Filters" });
     fireEvent.click(within(sheet).getByRole("button", { name: "Siam Steel" }));
     fireEvent.click(
       within(sheet).getByRole("button", { name: "Late jobs only" }),
     );
+    await flushQueries();
     fireEvent.click(
       within(sheet).getByRole("button", { name: /^Show \d+ jobs$/ }),
     );
     await waitFor(() =>
       expect(screen.queryByRole("dialog", { name: "Filters" })).toBeNull(),
     );
+    await flushQueries();
     expect(linkState()).toEqual({ customers: [SIAM], lateOnly: true });
     expect(location.search).toContain("other=keep");
     expect(location.hash).toBe("#top");
@@ -1030,14 +1058,14 @@ describe("filters in the link", () => {
     expect(history.state.appNavigationIndex).toBe(start);
   });
 
-  it("keeps a direct link's tab, filters, query and hash", () => {
+  it("keeps a direct link's tab, filters, query and hash", async () => {
     const linked = { tab: "delivery", customers: [EASTERN] };
     history.replaceState(
       { appNavigationIndex: 0 },
       "",
       `/en/finished-goods/dashboard?d=${encodeURIComponent(JSON.stringify(linked))}&other=keep#top`,
     );
-    render();
+    await render();
     expect(tab("Delivery")).toHaveAttribute("aria-selected", "true");
     expect(
       screen.getByRole("button", { name: "Remove filter: Eastern Wire" }),
@@ -1066,7 +1094,7 @@ const openLink = (state: object, extra = "") =>
 describe("filters a read cannot apply", () => {
   it("says in full, behind the card's ⓘ, which filters a card ignores", async () => {
     openLink({ customers: [SIAM] });
-    render();
+    await render();
     fireEvent.click(
       within(region("Do now")).getByRole("button", { name: "About Do now" }),
     );
@@ -1094,9 +1122,9 @@ describe("filters a read cannot apply", () => {
     { filter: "building", state: { buildings: [BUILDING_A] }, alerts: 4 },
   ])(
     "counts full zones only when the $filter filter applies",
-    ({ filter, state, alerts }) => {
+    async ({ filter, state, alerts }) => {
       openLink(state);
-      render();
+      await render();
       expect(tab("Today")).toHaveAccessibleName(`Today ${alerts} alerts`);
       if (filter === "customer") {
         const doNow = region("Do now");
@@ -1132,6 +1160,7 @@ describe("filters a read cannot apply", () => {
           within(region("Space used")).getByText("Filtered"),
         ).toBeVisible();
         fireEvent.click(tab("Space"));
+        await flushQueries();
         expect(
           within(region("Zones 95%+ full")).getByText("Filtered"),
         ).toBeVisible();
@@ -1155,14 +1184,14 @@ describe("filters a read cannot apply", () => {
     },
   ])(
     "marks affected badges when $metric are capped",
-    ({ metric, overrides, delivery }) => {
+    async ({ metric, overrides, delivery }) => {
       const base = server.answers["dashboard/alerts:summary"]!;
       server.answers["dashboard/alerts:summary"] = (args) => ({
         ...(base(args) as object),
         ...overrides,
       });
       if (metric === "late jobs") openLink({ lateOnly: true });
-      render();
+      await render();
       expect(tab("Today")).toHaveAccessibleName(
         "Today Too many alerts to count",
       );
@@ -1177,13 +1206,13 @@ describe("widget reads that fail", () => {
     { filtered: true, count: "—" },
   ])(
     "shows $count for a capped stock read (filtered=$filtered)",
-    ({ filtered, count }) => {
+    async ({ filtered, count }) => {
       if (filtered) openLink({ customers: [SIAM] });
       server.answers["dashboard/stock:aging"] = () => ({
         ok: false,
         code: "TOO_MANY_ROWS",
       });
-      render();
+      await render();
 
       const stock = within(region("Jobs in stock"));
       expect(stock.getByText(count)).toBeVisible();
@@ -1193,41 +1222,49 @@ describe("widget reads that fail", () => {
         ).toBeVisible();
     },
   );
-  it.each(["denied", "refused"])(
+  it.each(["denied", "refused", "error"])(
     "keeps a widget's frame when its read is %s",
-    (failure) => {
+    async (failure) => {
       if (failure === "denied") server.denied.add("dashboard/stats:range");
-      else
+      else if (failure === "refused")
         server.answers["dashboard/stats:range"] = () => ({
           ok: false,
           code: "RANGE_TOO_LARGE",
         });
-      render();
+      else
+        server.answers["dashboard/stats:range"] = () => {
+          throw new Error("Connection lost");
+        };
+      await render();
       expect(within(region("Do now")).getByText("3 jobs")).toBeVisible();
       if (failure === "denied") {
         expect(
           within(region("Shipped on time")).getByRole("alert"),
         ).toHaveTextContent("You can't see this. Request ID: request-1");
-      } else {
+      } else if (failure === "refused") {
         expect(
           within(region("Average days in stock")).getByText(
             "This period is too long. Choose 366 days or fewer.",
           ),
         ).toBeVisible();
+      } else {
+        expect(
+          within(region("Average days in stock")).getByRole("status"),
+        ).toHaveTextContent("This can't be shown right now.");
       }
     },
   );
 });
 
 describe("filter IDs from a link", () => {
-  it("leaves out malformed and unknown IDs and never writes them back", () => {
+  it("leaves out malformed and unknown IDs and never writes them back", async () => {
     const goneBuilding = "kd7b2gonebuilding000000000000005";
     openLink({
       tab: "delivery",
       customers: [SIAM, "abc", "<b>x</b>", GONE],
       buildings: [BUILDING_A, goneBuilding],
     });
-    render();
+    await render();
     expect(
       screen.getAllByRole("button", { name: /^Remove filter: / }),
     ).toHaveLength(2);
@@ -1261,7 +1298,7 @@ describe("filter IDs from a link", () => {
 });
 
 describe("warehouse switch", () => {
-  it("keeps each warehouse's own view", () => {
+  it("keeps each warehouse's own view", async () => {
     const ui = () => (
       <EffectiveGrantsProvider value={{ ready: true, grantedCodes: [READ] }}>
         <InventoryDashboardScreen />
@@ -1273,18 +1310,22 @@ describe("warehouse switch", () => {
       workspace: false,
       preserveProviders: true,
     });
+    await flushQueries();
     fireEvent.click(tab("Delivery"));
+    await flushQueries();
     expect(lastArgs("dashboard/delivery:soon")?.warehouseId).toBe(
       "warehouse-a",
     );
     server.warehouseId = "warehouse-b";
     view.rerender(ui());
+    await flushQueries();
     expect(tab("Today")).toHaveAttribute("aria-selected", "true");
     expect(lastArgs("dashboard/alerts:summary")?.warehouseId).toBe(
       "warehouse-b",
     );
     server.warehouseId = "warehouse-a";
     view.rerender(ui());
+    await flushQueries();
     expect(tab("Delivery")).toHaveAttribute("aria-selected", "true");
   });
 });
@@ -1292,7 +1333,7 @@ describe("warehouse switch", () => {
 describe("period edges", () => {
   it("offers next year's cut-off cycle once it has started in late December", async () => {
     vi.mocked(Date.now).mockReturnValue(Date.UTC(2026, 11, 27, 3));
-    render();
+    await render();
     fireEvent.click(screen.getByRole("button", { name: /· Period: / }));
     const sheet = screen.getByRole("dialog", { name: "Period" });
     fireEvent.click(
@@ -1312,8 +1353,8 @@ describe("period edges", () => {
     });
   });
 
-  it("refuses a custom range that starts before 2000", () => {
-    render();
+  it("refuses a custom range that starts before 2000", async () => {
+    await render();
     fireEvent.click(screen.getByRole("button", { name: /· Period: / }));
     const sheet = screen.getByRole("dialog", { name: "Period" });
     fireEvent.click(
@@ -1329,9 +1370,9 @@ describe("period edges", () => {
   });
 });
 
-it("renders Thai first", () => {
+it("renders Thai first", async () => {
   server.answers["dashboard/quality:summary"] = () => quality();
-  render(undefined, "th");
+  await render(undefined, "th");
   expect(
     screen.getByRole("heading", { level: 1, name: "แดชบอร์ดสินค้าคงคลัง" }),
   ).toBeVisible();
@@ -1343,6 +1384,7 @@ it("renders Thai first", () => {
   expect(screen.getByRole("tab", { name: /^การส่ง/ })).toBeVisible();
 
   fireEvent.click(tab("สถิติ"));
+  await flushQueries();
   expect(screen.getByText("คุณภาพข้อมูล")).toBeVisible();
   expect(screen.getByText("อ่านวันส่งได้")).toBeVisible();
 });

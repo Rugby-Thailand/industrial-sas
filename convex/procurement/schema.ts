@@ -277,13 +277,28 @@ export const procurementTables = {
       policyOwnerUserId: v.optional(v.id("users")),
       /** Bumped by every rule or owner change; snapshots name it. */
       policyVersion: v.number(),
-      /** The last request number issued. */
+      /**
+       * Legacy: the last request number issued before numbering moved to
+       * `procurementSequences`. Read only to seed that row; never written.
+       */
       requestSequence: v.number(),
-      /** The last order number issued; absent until the first order. */
+      /** Legacy: the last order number issued; seeds `procurementSequences`. */
       orderSequence: v.optional(v.number()),
       updatedAt: v.number(),
     }),
   ).index("by_orgId", byOrg()),
+  /**
+   * The last request or order number issued, one row per kind. Kept apart
+   * from `procurementSettings` so numbering a draft never conflicts with
+   * policy edits or settings reads.
+   */
+  procurementSequences: defineTable(
+    tenantFields({
+      kind: v.union(v.literal("REQUEST"), v.literal("ORDER")),
+      lastSequence: v.number(),
+      updatedAt: v.number(),
+    }),
+  ).index("by_orgId_kind", byOrg("kind")),
   procurementSuppliers: defineTable(
     tenantFields({
       name: v.string(),

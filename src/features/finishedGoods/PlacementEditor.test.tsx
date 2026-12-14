@@ -57,6 +57,7 @@ import {
   finishedGoodDestination,
   finishedGoodPlacement,
   reservedPalletDetail,
+  writeFailure,
   writeSuccess as success,
 } from "@tests/fixtures/finished-goods-ui";
 import { PlacementEditor } from "./PlacementEditor";
@@ -73,7 +74,11 @@ const storedDetail: PalletDetail = {
 // Shift the destination so the editor is not "unchanged" from the source.
 const movedCandidate: Candidate = { ...finishedGoodDestination, xMm: 500 };
 
-function renderEditor(onReserved: () => void, candidate = movedCandidate) {
+function renderEditor(
+  onReserved: () => void,
+  candidate = movedCandidate,
+  onStale?: () => void,
+) {
   return render(
     <NextIntlClientProvider
       locale="en"
@@ -87,6 +92,7 @@ function renderEditor(onReserved: () => void, candidate = movedCandidate) {
         destinations={[candidate]}
         moving
         onReserved={onReserved}
+        {...(onStale ? { onStale } : {})}
       />
     </NextIntlClientProvider>,
   );
@@ -181,4 +187,26 @@ it("retains exact coordinates and the request ID after an interrupted reservatio
     requestId: expect.any(String),
   });
   expect(calls[1]?.[1]).toEqual(calls[0]?.[1]);
+});
+
+it("notifies onStale when reservation is refused because the destination is unavailable", async () => {
+  mocks.write.mockResolvedValueOnce(writeFailure("SPACE_OCCUPIED"));
+  const onStale = vi.fn();
+  renderEditor(vi.fn(), movedCandidate, onStale);
+  fireEvent.click(
+    screen.getByRole("button", { name: "Reserve this position" }),
+  );
+  await waitFor(() => expect(screen.getByRole("alert")).toBeVisible());
+  expect(onStale).toHaveBeenCalledTimes(1);
+});
+
+it("does not notify onStale on transient network errors", async () => {
+  mocks.write.mockRejectedValueOnce(new Error("Connection lost"));
+  const onStale = vi.fn();
+  renderEditor(vi.fn(), movedCandidate, onStale);
+  fireEvent.click(
+    screen.getByRole("button", { name: "Reserve this position" }),
+  );
+  await waitFor(() => expect(screen.getByRole("alert")).toBeVisible());
+  expect(onStale).not.toHaveBeenCalled();
 });

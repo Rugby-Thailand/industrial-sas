@@ -5586,3 +5586,135 @@ describe("round 6 audit regressions (PUR-01, PUR-02, PUR-03, PUR-09)", () => {
     ).toBe(true);
   });
 });
+
+/* Request and order numbering --------------------------------------------- */
+
+/** Tenant A's settings row and its numbering rows, by kind. */
+async function numbering(world: ConvexTenantWorld) {
+  return await world.t.run(async ({ db }) => {
+    const settings = await db
+      .query("procurementSettings")
+      .withIndex("by_orgId", (q) => q.eq("orgId", world.orgA))
+      .unique();
+    const rows = await db
+      .query("procurementSequences")
+      .withIndex("by_orgId_kind", (q) => q.eq("orgId", world.orgA))
+      .collect();
+    return {
+      settings: settings!,
+      sequences: Object.fromEntries(
+        rows.map((row) => [row.kind, row.lastSequence]),
+      ),
+      rows,
+    };
+  });
+}
+
+/** Tenant A as numbered before `procurementSequences` existed. */
+async function legacyNumbering(
+  world: ConvexTenantWorld,
+  requestSequence: number,
+  orderSequence?: number,
+) {
+  await world.t.run(async ({ db }) => {
+    const rows = await db
+      .query("procurementSequences")
+      .withIndex("by_orgId_kind", (q) => q.eq("orgId", world.orgA))
+      .collect();
+    for (const row of rows) await db.delete(row._id);
+    const settings = await db
+      .query("procurementSettings")
+      .withIndex("by_orgId", (q) => q.eq("orgId", world.orgA))
+      .unique();
+    await db.patch(settings!._id, { requestSequence, orderSequence });
+  });
+}
+
+describe("request and order numbering", () => {
+  async function draftBoth(base: Awaited<ReturnType<typeof sourcingSetup>>) {
+    const { approve, demandOf, createOrder, order, create, mine } = base;
+    const prId = await approve("a");
+    const nextPrId = await create("draft-next");
+    const [line] = await demandOf(prId);
+    const orderIds = [];
+    for (const units of [60, 40]) {
+      const created = allowed(
+        await createOrder(`po-${units}`, [
+          { demandId: line!.demandId, quantityUnits: units },
+        ]),
+      );
+      if (!created.ok) throw new Error(`Order refused: ${created.code}`);
+      orderIds.push(created.id);
+    }
+    return {
+      requests: [
+        (await mine(prId)).request.number,
+        (await mine(nextPrId)).request.number,
+      ],
+      orders: [
+        (await order(orderIds[0]!)).order.number,
+        (await order(orderIds[1]!)).order.number,
+      ],
+    };
+  }
+
+  it("numbers request and order drafts without writing the settings row", async () => {
+    const base = await sourcingSetup();
+    const before = await numbering(base.world);
+    expect(before.sequences).toEqual({ REQUEST: 0, ORDER: 0 });
+
+    expect(await draftBoth(base)).toEqual({
+      requests: ["PR-000001", "PR-000002"],
+      orders: ["PO-000001", "PO-000002"],
+    });
+    const after = await numbering(base.world);
+    expect(after.settings).toEqual(before.settings);
+    expect(after.settings).toMatchObject({ requestSequence: 0 });
+    expect(after.settings.orderSequence).toBeUndefined();
+    expect(after.sequences).toEqual({ REQUEST: 2, ORDER: 2 });
+  });
+
+  it("continues from the legacy settings counters when no numbering row exists", async () => {
+    const base = await sourcingSetup();
+    await legacyNumbering(base.world, 41, 7);
+    const before = await numbering(base.world);
+    expect(before.rows).toEqual([]);
+
+    expect(await draftBoth(base)).toEqual({
+      requests: ["PR-000042", "PR-000043"],
+      orders: ["PO-000008", "PO-000009"],
+    });
+    const after = await numbering(base.world);
+    expect(after.settings).toEqual(before.settings);
+    expect(after.sequences).toEqual({ REQUEST: 43, ORDER: 9 });
+  });
+
+  it("starts orders at 1 when the legacy settings never issued one", async () => {
+    const base = await sourcingSetup();
+    await legacyNumbering(base.world, 3);
+
+    expect(await draftBoth(base)).toEqual({
+      requests: ["PR-000004", "PR-000005"],
+      orders: ["PO-000001", "PO-000002"],
+    });
+  });
+
+  it("provisions both numbering rows once and keeps a re-enabled organization's numbers", async () => {
+    const { world, create, mine } = await setup();
+    const enable = () =>
+      world.t.mutation(provision.enableForOrganization, { orgId: world.orgA });
+    const first = await numbering(world);
+    expect(first.sequences).toEqual({ REQUEST: 0, ORDER: 0 });
+
+    await enable();
+    expect((await numbering(world)).rows).toEqual(first.rows);
+
+    await legacyNumbering(world, 5, 3);
+    await enable();
+    await enable();
+    const reenabled = await numbering(world);
+    expect(reenabled.rows).toHaveLength(2);
+    expect(reenabled.sequences).toEqual({ REQUEST: 5, ORDER: 3 });
+    expect((await mine(await create())).request.number).toBe("PR-000006");
+  });
+});

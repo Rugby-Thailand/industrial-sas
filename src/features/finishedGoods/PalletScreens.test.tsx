@@ -61,7 +61,20 @@ vi.mock("@/components/providers/EffectiveGrantsContext", async (original) =>
     original,
   ),
 );
+const convexClient = vi.hoisted(() => ({
+  query: (ref: Parameters<typeof getFunctionName>[0], args: unknown) => {
+    const result = recommendationTestResponse(
+      getFunctionName(ref),
+      args,
+      mocks.query,
+    );
+    return result === undefined
+      ? new Promise(() => {})
+      : Promise.resolve(result);
+  },
+}));
 vi.mock("convex/react", () => ({
+  useConvex: () => convexClient,
   useMutation:
     (ref: Parameters<typeof getFunctionName>[0]) => (args: unknown) =>
       mocks.write(getFunctionName(ref), args),
@@ -139,6 +152,13 @@ const renderPallet = (view: "measure" | "storage" | "detail" = "detail") => {
   );
   const rendered = render(element());
   return { ...rendered, refresh: () => rendered.rerender(element()) };
+};
+const renderStorage = async () => {
+  const view = renderPallet("storage");
+  await act(async () => {
+    await Promise.resolve();
+  });
+  return view;
 };
 function number(label: string, value: string) {
   fireEvent.change(screen.getByRole("spinbutton", { name: label }), {
@@ -624,7 +644,7 @@ describe("measurement command lifecycle", () => {
 describe("exact storage recommendations", () => {
   it.each(["other spot", "wh-b", "rack beta"])(
     "filters location options by %s without changing the preview or recommended badge",
-    (search) => {
+    async (search) => {
       const alternative = {
         ...finishedGoodDestination,
         zoneId: "zone-other",
@@ -641,7 +661,7 @@ describe("exact storage recommendations", () => {
               reasons: [],
             }),
       );
-      renderPallet("storage");
+      await renderStorage();
       number("X (m)", "0.7");
       fireEvent.change(
         screen.getByRole("textbox", { name: "Search storage locations" }),
@@ -665,7 +685,7 @@ describe("exact storage recommendations", () => {
       expect(callsFor("reserve")).toHaveLength(0);
     },
   );
-  it("ranks from the list and previews only the selected zone's geometry", () => {
+  it("ranks from the list and previews only the selected zone's geometry", async () => {
     // The scene's occupancy reaches the screen only through the zone query.
     const here = {
       ...finishedGoodDestination,
@@ -710,7 +730,7 @@ describe("exact storage recommendations", () => {
               reasons: [],
             }),
     );
-    renderPallet("storage");
+    await renderStorage();
     expect(
       mocks.query.mock.calls.find(([name]) => name.endsWith(":recommend"))?.[1],
     ).toEqual({
@@ -733,7 +753,7 @@ describe("exact storage recommendations", () => {
     ).not.toBeInTheDocument();
     expect(callsFor("reserve")).toHaveLength(0);
   });
-  it("keeps the location list while the selected zone's preview loads", () => {
+  it("keeps the location list while the selected zone's preview loads", async () => {
     let zone: unknown;
     mocks.query.mockImplementation((name) =>
       name.endsWith(":getPallet")
@@ -745,7 +765,7 @@ describe("exact storage recommendations", () => {
               reasons: [],
             }),
     );
-    const view = renderPallet("storage");
+    const view = await renderStorage();
     expect(
       screen.getByRole("region", { name: "Location options" }),
     ).toBeVisible();
@@ -770,7 +790,7 @@ describe("exact storage recommendations", () => {
       screen.queryByRole("button", { name: "Reserve this position" }),
     ).not.toBeInTheDocument();
   });
-  it("opens on the zone the list carries without a second round trip", () => {
+  it("opens on the zone the list carries without a second round trip", async () => {
     mocks.query.mockImplementation((name) =>
       name.endsWith(":getPallet")
         ? querySuccess(currentDetail)
@@ -782,7 +802,7 @@ describe("exact storage recommendations", () => {
               openingZones: [zonePreview(finishedGoodDestination)],
             }),
     );
-    renderPallet("storage");
+    await renderStorage();
     expect(
       screen
         .queryAllByRole("status")
@@ -797,8 +817,8 @@ describe("exact storage recommendations", () => {
       ),
     ).toHaveLength(0);
   });
-  it("recovers an empty location search without losing the edited position", () => {
-    renderPallet("storage");
+  it("recovers an empty location search without losing the edited position", async () => {
+    await renderStorage();
     number("X (m)", "0.7");
     fireEvent.change(
       screen.getByRole("textbox", { name: "Search storage locations" }),
@@ -813,8 +833,8 @@ describe("exact storage recommendations", () => {
     expect(screen.getByRole("spinbutton", { name: "X (m)" })).toHaveValue(0.7);
     expect(callsFor("reserve")).toHaveLength(0);
   });
-  it("edits immediately and rejects empty coordinates without silently using zero", () => {
-    renderPallet("storage");
+  it("edits immediately and rejects empty coordinates without silently using zero", async () => {
+    await renderStorage();
     expect(
       screen.queryByRole("button", { name: "Adjust position" }),
     ).not.toBeInTheDocument();
@@ -837,7 +857,7 @@ describe("exact storage recommendations", () => {
       screen.getByRole("button", { name: "Reserve this position" }),
     ).toBeEnabled();
   });
-  it("defaults to fixed surfaces, shows real dimensions and only includes stacking when requested", () => {
+  it("defaults to fixed surfaces, shows real dimensions and only includes stacking when requested", async () => {
     const stack = {
       ...finishedGoodDestination,
       supportPalletId: "lower",
@@ -853,7 +873,7 @@ describe("exact storage recommendations", () => {
             reasons: [],
           }),
     );
-    renderPallet("storage");
+    await renderStorage();
     expect(
       screen.getByLabelText("Outer dimensions: length × width × height"),
     ).toHaveTextContent("1.2 m × 1 m × 1.4 m");
@@ -867,15 +887,22 @@ describe("exact storage recommendations", () => {
     expect(screen.getByRole("button", { name: /LOWER/ })).toBeVisible();
     expect(callsFor("reserve")).toHaveLength(0);
   });
-  it("distinguishes failed recommendation loading from an empty result", () => {
+  it("distinguishes failed recommendation loading from an empty result and retries in place", async () => {
+    let fail = true;
     mocks.query.mockImplementation((name) =>
       name.endsWith(":getPallet")
         ? querySuccess(currentDetail)
-        : { ok: false, requestId: "failed" },
+        : fail
+          ? { ok: false, requestId: "failed" }
+          : querySuccess({
+              candidates: [finishedGoodDestination],
+              reasons: [],
+            }),
     );
-    renderPallet("storage");
+    await renderStorage();
     expect(screen.getByText("Could not load recommendations")).toBeVisible();
-    expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
+    const retry = screen.getByRole("button", { name: "Try again" });
+    expect(retry).toBeVisible();
     expect(
       screen.getByRole("link", { name: currentDetail.pallet.code }),
     ).toHaveAttribute(
@@ -885,6 +912,11 @@ describe("exact storage recommendations", () => {
     expect(
       screen.queryByRole("heading", { name: "No suitable space found" }),
     ).not.toBeInTheDocument();
+    fail = false;
+    fireEvent.click(retry);
+    expect(
+      await screen.findByRole("button", { name: "Reserve this position" }),
+    ).toBeEnabled();
   });
 
   it.each([
@@ -908,7 +940,7 @@ describe("exact storage recommendations", () => {
     ],
   ] as const)(
     "keeps a rejected %s preview elevated and blocks confirmation",
-    (_name, size, blockedReason, message) => {
+    async (_name, size, blockedReason, message) => {
       const top = {
         surface: {
           ...finishedGoodDestination.support,
@@ -938,7 +970,7 @@ describe("exact storage recommendations", () => {
               reasons: [],
             }),
       );
-      renderPallet("storage");
+      await renderStorage();
       fireEvent.change(screen.getByRole("spinbutton", { name: "X (m)" }), {
         target: { value: "0.2" },
       });
@@ -955,7 +987,7 @@ describe("exact storage recommendations", () => {
 
   it.each(["BOX", "OTHER"] as const)(
     "keeps %s on the fixed surface even when pallet preview supports exist",
-    (storageFormat) => {
+    async (storageFormat) => {
       currentDetail = {
         ...currentDetail,
         pallet: { ...currentDetail.pallet, storageFormat },
@@ -979,7 +1011,7 @@ describe("exact storage recommendations", () => {
           ? querySuccess(currentDetail)
           : querySuccess({ candidates: [candidate], reasons: [] }),
       );
-      renderPallet("storage");
+      await renderStorage();
       number("X (m)", "0.3");
       expect(
         screen.getByText(/Position: X 0.3 m · Y 0.2 m · Z 0 m/),
@@ -995,7 +1027,7 @@ describe("exact storage recommendations", () => {
     },
   );
 
-  it("shows an invalid elevated preview even when there are no valid recommendations", () => {
+  it("shows an invalid elevated preview even when there are no valid recommendations", async () => {
     const candidate = {
       ...finishedGoodDestination,
       previewSupports: [
@@ -1019,7 +1051,7 @@ describe("exact storage recommendations", () => {
             reasons: ["NO_FREE_FOOTPRINT"],
           }),
     );
-    renderPallet("storage");
+    await renderStorage();
     expect(
       screen.getByRole("heading", { name: "No suitable space found" }),
     ).toBeVisible();
@@ -1063,7 +1095,7 @@ describe("exact storage recommendations", () => {
             reasons: [],
           }),
     );
-    renderPallet("storage");
+    await renderStorage();
     fireEvent.change(screen.getByRole("spinbutton", { name: "X (m)" }), {
       target: { value: "0.3" },
     });
@@ -1091,13 +1123,13 @@ describe("exact storage recommendations", () => {
     ).toBe(false);
   });
 
-  it("shows no-fit reasons and recovery actions", () => {
+  it("shows no-fit reasons and recovery actions", async () => {
     mocks.query.mockImplementation((name) =>
       name.endsWith(":getPallet")
         ? querySuccess(currentDetail)
         : querySuccess({ candidates: [], reasons: ["NO_ACTIVE_LOCATIONS"] }),
     );
-    renderPallet("storage");
+    await renderStorage();
     expect(
       screen.getByRole("heading", { name: "No suitable space found" }),
     ).toBeVisible();
@@ -1112,7 +1144,7 @@ describe("exact storage recommendations", () => {
     expect(screen.getByRole("link", { name: "Save for later" })).toBeVisible();
   });
 
-  it("explains each distinct no-fit reason once", () => {
+  it("explains each distinct no-fit reason once", async () => {
     mocks.query.mockImplementation((name) =>
       name.endsWith(":getPallet")
         ? querySuccess(currentDetail)
@@ -1126,7 +1158,7 @@ describe("exact storage recommendations", () => {
             ],
           }),
     );
-    renderPallet("storage");
+    await renderStorage();
     const items = within(
       screen
         .getByRole("heading", { name: "No suitable space found" })
@@ -1177,7 +1209,7 @@ describe("exact storage recommendations", () => {
   );
 
   it("previews a local coordinate and reserves in one explicit action", async () => {
-    renderPallet("storage");
+    await renderStorage();
     expect(mocks.write).not.toHaveBeenCalled();
     expect(
       screen.getByText(/Storage condition is not configured/),
@@ -1205,12 +1237,12 @@ describe("exact storage recommendations", () => {
     expect(callsFor("confirmStored")).toHaveLength(0);
   });
 
-  it("restores an invalid position and camera after returning, then revalidates measurements", () => {
-    const view = renderPallet("storage");
+  it("restores an invalid position and camera after returning, then revalidates measurements", async () => {
+    const view = await renderStorage();
     number("X (m)", "1.5");
     fireEvent.click(screen.getByRole("button", { name: "2D plan" }));
     view.unmount();
-    const restored = renderPallet("storage");
+    const restored = await renderStorage();
     expect(screen.getByRole("spinbutton", { name: "X (m)" })).toHaveValue(1.5);
     expect(screen.getByRole("button", { name: "2D plan" })).toHaveAttribute(
       "aria-pressed",
@@ -1229,14 +1261,14 @@ describe("exact storage recommendations", () => {
         updatedAt: 2000,
       },
     };
-    renderPallet("storage");
+    await renderStorage();
     expect(screen.getByRole("spinbutton", { name: "X (m)" })).toHaveValue(1.5);
     expect(
       screen.getByRole("button", { name: "Reserve this position" }),
     ).toBeEnabled();
   });
 
-  it("keeps the selected destination and draft visible when corrected dimensions make it preview-only", () => {
+  it("keeps the selected destination and draft visible when corrected dimensions make it preview-only", async () => {
     const alternative = {
       ...finishedGoodDestination,
       zoneId: "zone-larger",
@@ -1256,7 +1288,7 @@ describe("exact storage recommendations", () => {
             reasons: [],
           }),
     );
-    const first = renderPallet("storage");
+    const first = await renderStorage();
     fireEvent.click(screen.getByRole("button", { name: /FG-1/ }));
     number("X (m)", "0.6");
     fireEvent.click(screen.getByRole("button", { name: "2D plan" }));
@@ -1270,7 +1302,7 @@ describe("exact storage recommendations", () => {
         updatedAt: 2000,
       },
     };
-    renderPallet("storage");
+    await renderStorage();
     expect(screen.getByRole("button", { name: /FG-1/ })).toHaveAttribute(
       "aria-pressed",
       "true",
@@ -1294,7 +1326,7 @@ describe("exact storage recommendations", () => {
     expect(callsFor("reserve")).toHaveLength(0);
   });
 
-  it("keeps the implicitly selected destination after editing it and recommendations reorder", () => {
+  it("keeps the implicitly selected destination after editing it and recommendations reorder", async () => {
     const alternative = {
       ...finishedGoodDestination,
       zoneId: "zone-b",
@@ -1312,12 +1344,12 @@ describe("exact storage recommendations", () => {
             reasons: [],
           }),
     );
-    const first = renderPallet("storage");
+    const first = await renderStorage();
     // Editing the already selected recommendation must not require clicking its card first.
     number("X (m)", "0.6");
     first.unmount();
     reordered = true;
-    renderPallet("storage");
+    await renderStorage();
     expect(screen.getByRole("button", { name: /FG-1/ })).toHaveAttribute(
       "aria-pressed",
       "true",
@@ -1329,7 +1361,7 @@ describe("exact storage recommendations", () => {
     expect(callsFor("reserve")).toHaveLength(0);
   });
 
-  it("requires an explicit replacement when the selected destination disappears from both candidate lists", () => {
+  it("requires an explicit replacement when the selected destination disappears from both candidate lists", async () => {
     const alternative = {
       ...finishedGoodDestination,
       zoneId: "zone-b",
@@ -1348,11 +1380,11 @@ describe("exact storage recommendations", () => {
             reasons: [],
           }),
     );
-    const first = renderPallet("storage");
+    const first = await renderStorage();
     number("X (m)", "0.6");
     first.unmount();
     removed = true;
-    renderPallet("storage");
+    await renderStorage();
     expect(
       screen.getByText(
         "The previous location is no longer available. Select another destination to continue.",
@@ -1374,17 +1406,17 @@ describe("exact storage recommendations", () => {
     expect(callsFor("reserve")).toHaveLength(0);
   });
 
-  it("does not restore another actor's proposed coordinates", () => {
-    const view = renderPallet("storage");
+  it("does not restore another actor's proposed coordinates", async () => {
+    const view = await renderStorage();
     number("X (m)", "0.7");
     view.unmount();
     mocks.actorId = "user-b";
-    renderPallet("storage");
+    await renderStorage();
     expect(screen.getByRole("spinbutton", { name: "X (m)" })).toHaveValue(0.1);
   });
 
-  it("blocks an invalid manually adjusted footprint and can reset it", () => {
-    renderPallet("storage");
+  it("blocks an invalid manually adjusted footprint and can reset it", async () => {
+    await renderStorage();
     number("X (m)", "1.5");
     expect(
       screen.getByRole("button", { name: "Reserve this position" }),
@@ -1402,9 +1434,14 @@ describe("exact storage recommendations", () => {
     ).toBeEnabled();
   });
 
-  it("keeps the proposed position visible on reservation conflict", async () => {
+  it("keeps the proposed position visible and refreshes candidates on reservation conflict", async () => {
     mocks.write.mockResolvedValue(writeFailure("SPACE_OCCUPIED"));
-    renderPallet("storage");
+    await renderStorage();
+    const recommendCalls = () =>
+      mocks.query.mock.calls.filter(
+        ([name, args]) => name.endsWith(":recommend") && args !== undefined,
+      ).length;
+    const callsBefore = recommendCalls();
     fireEvent.click(
       screen.getByRole("button", { name: "Reserve this position" }),
     );
@@ -1412,6 +1449,7 @@ describe("exact storage recommendations", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       /reserved this space/,
     );
+    await waitFor(() => expect(recommendCalls()).toBe(callsBefore + 1));
     expect(mocks.push).not.toHaveBeenCalled();
     expect(mocks.replace).not.toHaveBeenCalled();
   });

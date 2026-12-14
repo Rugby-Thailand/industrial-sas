@@ -39,6 +39,25 @@ import {
   unitCorrectionPath,
   measurePath,
 } from "./shared";
+import { WriteOutcomeError } from "@/lib/convex/mutationOutcome";
+
+const STALE_DESTINATION_CODES = new Set([
+  "LOCATION_UNAVAILABLE",
+  "LOCATION_GEOMETRY_UNKNOWN",
+  "SUPPORT_REQUIRED",
+  "STORAGE_CONDITION_MISMATCH",
+  "OUTSIDE_LOCATION",
+  "HEIGHT_EXCEEDED",
+  "UNAVAILABLE_AREA",
+  "SPACE_OCCUPIED",
+  "SPACE_UNAVAILABLE",
+  "STACK_SUPPORT_UNAVAILABLE",
+  "STACK_SUPPORT_MOVING",
+  "STACK_SUPPORT_OCCUPIED",
+  "STACK_LIMITS_REQUIRED",
+  "STACK_LEVELS_EXCEEDED",
+  "MEASUREMENT_CHANGED",
+]);
 
 export function correctionPath(detail: PalletDetail) {
   return detail.pallet.preparationBatchId
@@ -193,6 +212,7 @@ export function PlacementEditor({
   moving = false,
   onReserved,
   onActivate,
+  onStale,
 }: {
   warehouseId: string;
   detail: PalletDetail;
@@ -201,6 +221,7 @@ export function PlacementEditor({
   moving?: boolean;
   onReserved?: () => void;
   onActivate?: () => void;
+  onStale?: () => void;
 }) {
   const { t, locale } = useUnitText(
     detail.pallet.storageFormat ?? detail.product?.storageFormat,
@@ -362,27 +383,35 @@ export function PlacementEditor({
           rotation: placement.rotation,
           expectedMeasurementUpdatedAt: detail.pallet.updatedAt,
         };
-        if (moving) {
-          if (!detail.placement) throw new Error("LOCATION_UNAVAILABLE");
-          const moveArgs = {
-            ...args,
-            ...(reason.trim() ? { reason: reason.trim() } : {}),
-            expectedSourcePlacementId: detail.placement._id,
-            ...(detail.activeMove ? { moveId: detail.activeMove._id } : {}),
-          };
-          written(
-            await moveMutation({
-              ...moveArgs,
-              requestId: op.request(JSON.stringify(moveArgs), "durable"),
-            }),
-          );
-        } else {
-          written(
-            await mutate({
+        const outcome = moving
+          ? await (() => {
+              if (!detail.placement) throw new Error("LOCATION_UNAVAILABLE");
+              const moveArgs = {
+                ...args,
+                ...(reason.trim() ? { reason: reason.trim() } : {}),
+                expectedSourcePlacementId: detail.placement._id,
+                ...(detail.activeMove ? { moveId: detail.activeMove._id } : {}),
+              };
+              return moveMutation({
+                ...moveArgs,
+                requestId: op.request(JSON.stringify(moveArgs), "durable"),
+              });
+            })()
+          : await mutate({
               ...args,
               requestId: op.request(JSON.stringify(args), "durable"),
-            }),
-          );
+            });
+        try {
+          written(outcome);
+        } catch (error) {
+          if (
+            error instanceof WriteOutcomeError &&
+            error.kind === "refusal" &&
+            STALE_DESTINATION_CODES.has(error.code)
+          ) {
+            onStale?.();
+          }
+          throw error;
         }
       },
       () => {

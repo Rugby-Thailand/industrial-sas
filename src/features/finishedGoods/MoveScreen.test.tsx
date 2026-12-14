@@ -55,7 +55,20 @@ vi.mock("@/components/providers/EffectiveGrantsContext", async (original) =>
     original,
   ),
 );
+const convexClient = vi.hoisted(() => ({
+  query: (ref: Parameters<typeof getFunctionName>[0], args: unknown) => {
+    const result = recommendationTestResponse(
+      getFunctionName(ref),
+      args,
+      mocks.query,
+    );
+    return result === undefined
+      ? new Promise(() => {})
+      : Promise.resolve(result);
+  },
+}));
 vi.mock("convex/react", () => ({
+  useConvex: () => convexClient,
   useMutation:
     (ref: Parameters<typeof getFunctionName>[0]) => (args: unknown) =>
       mocks.write(getFunctionName(ref), args),
@@ -103,6 +116,7 @@ import {
   queryDenied,
   querySuccess,
   reservedPalletDetail,
+  writeFailure,
   writeSuccess as success,
   recommendationTestResponse,
 } from "@tests/fixtures/finished-goods-ui";
@@ -168,6 +182,13 @@ function renderMove(locale = "en") {
   );
   const result = render(element());
   return { ...result, refresh: () => result.rerender(element()) };
+}
+async function renderMoveSelection(locale = "en") {
+  const view = renderMove(locale);
+  await act(async () => {
+    await Promise.resolve();
+  });
+  return view;
 }
 const callsFor = (name: string) =>
   mocks.write.mock.calls.filter(([method]) => method.endsWith(`:${name}`));
@@ -304,7 +325,7 @@ describe("stored pallet movement", () => {
     ["th", "ตำแหน่งจัดเก็บปัจจุบัน", "จาก", "ชั้น 4", "ทิศทาง"],
   ])(
     "shows the exact current source compactly in %s without changing it when editing a destination",
-    (locale, sourceLabel, fromLabel, floorLabel, orientationLabel) => {
+    async (locale, sourceLabel, fromLabel, floorLabel, orientationLabel) => {
       currentDetail = {
         ...storedDetail,
         placement: {
@@ -321,7 +342,7 @@ describe("stored pallet movement", () => {
           positionCode: "POS-007",
         },
       };
-      renderMove(locale);
+      await renderMoveSelection(locale);
       const source = screen.getByRole("region", { name: sourceLabel });
       expect(
         within(source).getByRole("heading", { name: fromLabel }),
@@ -349,7 +370,7 @@ describe("stored pallet movement", () => {
     },
   );
 
-  it("searches location names/codes, buildings, floors and supports without changing the destination", () => {
+  it("searches location names/codes, buildings, floors and supports without changing the destination", async () => {
     mocks.query.mockImplementation((name) =>
       name.endsWith(":getPallet")
         ? querySuccess(currentDetail)
@@ -373,7 +394,7 @@ describe("stored pallet movement", () => {
             reasons: [],
           }),
     );
-    renderMove();
+    await renderMoveSelection();
     const search = screen.getByRole("textbox", {
       name: "Search move destinations",
     });
@@ -428,7 +449,7 @@ describe("stored pallet movement", () => {
             reasons: [],
           }),
     );
-    renderMove();
+    await renderMoveSelection();
     fireEvent.click(
       within(
         screen.getByRole("region", { name: "Destination options" }),
@@ -485,7 +506,7 @@ describe("stored pallet movement", () => {
             reasons: [],
           }),
     );
-    renderMove();
+    await renderMoveSelection();
     fireEvent.change(screen.getByRole("spinbutton", { name: "X (m)" }), {
       target: { value: "0.3" },
     });
@@ -504,7 +525,7 @@ describe("stored pallet movement", () => {
   });
 
   it("reviews source and target before reserving with a source revision", async () => {
-    renderMove();
+    await renderMoveSelection();
     expect(screen.getAllByText("From").length).toBeGreaterThan(0);
     expect(screen.getAllByText("To").length).toBeGreaterThan(0);
     expect(mocks.write).not.toHaveBeenCalled();
@@ -523,13 +544,13 @@ describe("stored pallet movement", () => {
       yMm: 200,
     });
   });
-  it("does not reserve an unchanged position", () => {
+  it("does not reserve an unchanged position", async () => {
     mocks.query.mockImplementation((name) =>
       name.endsWith(":getPallet")
         ? querySuccess(currentDetail)
         : querySuccess({ candidates: [finishedGoodDestination], reasons: [] }),
     );
-    renderMove();
+    await renderMoveSelection();
     expect(
       screen.getByRole("button", { name: "Reserve this position" }),
     ).toBeDisabled();
@@ -844,7 +865,7 @@ describe("stored pallet movement", () => {
     renderMove();
     fireEvent.click(screen.getByRole("button", { name: "Change destination" }));
     fireEvent.click(
-      screen.getByRole("button", { name: "Reserve this position" }),
+      await screen.findByRole("button", { name: "Reserve this position" }),
     );
     await waitFor(() => expect(callsFor("reserveMove")).toHaveLength(1));
     expect(callsFor("reserveMove")[0]?.[1]).toMatchObject({
@@ -870,13 +891,13 @@ describe("stored pallet movement", () => {
     expect(callsFor("cancelMove")).toHaveLength(0);
     await screen.findByText("Issue saved. Both spaces remain held.");
   });
-  it("shows no-fit without changing the source and blocks read-only direct navigation", () => {
+  it("shows no-fit without changing the source and blocks read-only direct navigation", async () => {
     mocks.query.mockImplementation((name) =>
       name.endsWith(":getPallet")
         ? querySuccess(currentDetail)
         : querySuccess({ candidates: [], reasons: ["NO_FREE_FOOTPRINT"] }),
     );
-    const view = renderMove();
+    const view = await renderMoveSelection();
     expect(screen.getByText("No suitable space found")).toBeInTheDocument();
     expect(
       screen.getByRole("region", { name: "Current stored position" }),
@@ -908,7 +929,7 @@ describe("stored pallet movement", () => {
     ],
   ])(
     "lists distinct move destination refusals once in %s",
-    (locale, expected) => {
+    async (locale, expected) => {
       mocks.query.mockImplementation((name) =>
         name.endsWith(":getPallet")
           ? querySuccess(currentDetail)
@@ -922,7 +943,7 @@ describe("stored pallet movement", () => {
               ],
             }),
       );
-      renderMove(locale);
+      await renderMoveSelection(locale);
       const list = screen.getAllByRole("list").at(-1)!;
       expect(
         within(list)
@@ -963,7 +984,7 @@ describe("stored pallet movement", () => {
 
 it.each(["en", "th"])(
   "excludes non-fitting previews from available move destinations in %s",
-  (locale) => {
+  async (locale) => {
     mocks.query.mockImplementation((name) =>
       name.endsWith(":getPallet")
         ? querySuccess(currentDetail)
@@ -984,7 +1005,7 @@ it.each(["en", "th"])(
             reasons: [],
           }),
     );
-    renderMove(locale);
+    await renderMoveSelection(locale);
     expect(screen.queryByText("FULL-B unavailable")).not.toBeInTheDocument();
     expect(screen.queryByText("Rack too small")).not.toBeInTheDocument();
     expect(
@@ -998,7 +1019,7 @@ it.each(["en", "th"])(
   },
 );
 
-it("ranks move destinations from the list and previews only the selected zone", () => {
+it("ranks move destinations from the list and previews only the selected zone", async () => {
   mocks.query.mockImplementation((name, args) =>
     name.endsWith(":getPallet")
       ? querySuccess(currentDetail)
@@ -1014,7 +1035,7 @@ it("ranks move destinations from the list and previews only the selected zone", 
             reasons: [],
           }),
   );
-  renderMove();
+  await renderMoveSelection();
   expect(
     mocks.query.mock.calls.find(([name]) =>
       name.endsWith(":recommendMove"),
@@ -1032,7 +1053,7 @@ it("ranks move destinations from the list and previews only the selected zone", 
   ).toBeVisible();
 });
 
-it("shows no suitable move destination when only invalid previews remain", () => {
+it("shows no suitable move destination when only invalid previews remain", async () => {
   mocks.query.mockImplementation((name) =>
     name.endsWith(":getPallet")
       ? querySuccess(currentDetail)
@@ -1044,12 +1065,47 @@ it("shows no suitable move destination when only invalid previews remain", () =>
           reasons: ["HEIGHT_EXCEEDED"],
         }),
   );
-  renderMove();
+  await renderMoveSelection();
   expect(screen.getByText("No suitable space found")).toBeVisible();
   expect(
     screen.queryByRole("button", { name: "Reserve this position" }),
   ).not.toBeInTheDocument();
   expect(mocks.write).not.toHaveBeenCalled();
+});
+
+it("retries failed move destination loads in place and refreshes candidates on reservation conflict", async () => {
+  let failLoad = true;
+  mocks.query.mockImplementation((name) =>
+    name.endsWith(":getPallet")
+      ? querySuccess(currentDetail)
+      : failLoad
+        ? { ok: false, requestId: "failed-move" }
+        : querySuccess({
+            candidates: [{ ...finishedGoodDestination, xMm: 500 }],
+            reasons: [],
+          }),
+  );
+  await renderMoveSelection();
+  const retry = screen.getByRole("button", { name: "Try again" });
+  expect(retry).toBeVisible();
+  failLoad = false;
+  fireEvent.click(retry);
+  const reserve = await screen.findByRole("button", {
+    name: "Reserve this position",
+  });
+  expect(reserve).toBeEnabled();
+
+  const recommendMoveCalls = () =>
+    mocks.query.mock.calls.filter(
+      ([name, args]) => name.endsWith(":recommendMove") && args !== undefined,
+    ).length;
+  const callsBefore = recommendMoveCalls();
+  mocks.write.mockResolvedValueOnce(writeFailure("SPACE_OCCUPIED"));
+  fireEvent.click(reserve);
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    /reserved this space/,
+  );
+  await waitFor(() => expect(recommendMoveCalls()).toBe(callsBefore + 1));
 });
 
 it("does not navigate when a move completion resolves after unmount", async () => {
@@ -1105,7 +1161,7 @@ describe("native move foreground Back", () => {
         screen.getByRole("button", { name: "Change destination" }),
       );
       expect(
-        screen.getByRole("button", { name: "Reserve this position" }),
+        await screen.findByRole("button", { name: "Reserve this position" }),
       ).toBeVisible();
       await act(async () => {
         const popped = new Promise<void>((resolve) =>

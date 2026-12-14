@@ -39,6 +39,7 @@ import {
   loadRequest,
   loadSettings,
   nameReader,
+  nextProcurementSequence,
   refuse,
   requestDetail,
   requestSummary,
@@ -234,10 +235,12 @@ export const createDraft = mutationWithOrg({
         if (!destination.ok) return destination;
         const now = Date.now();
         const actor = ctx.tenant.actor._id;
-        const sequence = settings.requestSequence + 1;
-        await ctx.tenantDb.patch("procurementSettings", settings._id, {
-          requestSequence: sequence,
-        });
+        const sequence = await nextProcurementSequence(
+          ctx.tenantDb,
+          settings,
+          "REQUEST",
+          now,
+        );
         const id = await ctx.tenantDb.insert("procurementRequests", {
           ...draft.value,
           destinationWarehouseId: destination.value._id,

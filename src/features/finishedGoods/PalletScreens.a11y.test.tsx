@@ -23,7 +23,20 @@ vi.mock("@/components/providers/EffectiveGrantsContext", async (original) =>
     original,
   ),
 );
+const convexClient = {
+  query: (ref: Parameters<typeof getFunctionName>[0], args: unknown) => {
+    const result = recommendationTestResponse(
+      getFunctionName(ref),
+      args,
+      mocks.query,
+    );
+    return result === undefined
+      ? new Promise(() => {})
+      : Promise.resolve(result);
+  },
+};
 vi.mock("convex/react", () => ({
+  useConvex: () => convexClient,
   useMutation: () => async () => writeSuccess("pallet-a"),
   useQuery: (ref: Parameters<typeof getFunctionName>[0], args: unknown) =>
     recommendationTestResponse(getFunctionName(ref), args, mocks.query),

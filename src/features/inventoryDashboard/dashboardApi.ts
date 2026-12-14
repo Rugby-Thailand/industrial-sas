@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "convex/react";
+import { usePointInTimeQuery } from "@/hooks/usePointInTimeQuery";
 import { api } from "../../../convex/_generated/api";
 import type { DashboardSettingsValues } from "../../../convex/model/dashboard/settings";
 import { typedClientRef, type RefValue } from "@/lib/convex/clientRef";
@@ -75,12 +75,25 @@ type Outcome =
     }
   | { readonly ok: false; readonly requestId: string };
 
-function readState<Value>(outcome: Outcome | undefined): ReadState<Value> {
-  if (outcome === undefined) return { status: "loading" };
-  if (!outcome.ok) return { status: "denied", requestId: outcome.requestId };
-  if (!outcome.value.ok)
-    return { status: "refused", code: outcome.value.code ?? "UNKNOWN" };
-  return { status: "ready", value: outcome.value as Value };
+const DASHBOARD_REFRESH_MS = 60_000;
+const DASHBOARD_QUERY_OPTIONS = {
+  refreshIntervalMs: DASHBOARD_REFRESH_MS,
+} as const;
+
+function readResult<Value>(result: {
+  readonly data: Outcome | undefined;
+  readonly error: unknown;
+}): ReadState<Value> {
+  if (result.data === undefined) {
+    return result.error !== undefined
+      ? { status: "refused", code: "UNAVAILABLE" }
+      : { status: "loading" };
+  }
+  if (!result.data.ok)
+    return { status: "denied", requestId: result.data.requestId };
+  if (!result.data.value.ok)
+    return { status: "refused", code: result.data.value.code ?? "UNKNOWN" };
+  return { status: "ready", value: result.data.value as Value };
 }
 
 const liveArgs = (ctx: DashboardContext, filters = ctx.filters) => ({
@@ -94,14 +107,30 @@ const periodArgs = (ctx: DashboardContext, filters = ctx.filters) => ({
 });
 
 export const useAlerts = (ctx: DashboardContext) =>
-  readState<Ready<"alerts">>(useQuery(dashboardRefs.alerts, liveArgs(ctx)));
+  readResult<Ready<"alerts">>(
+    usePointInTimeQuery(
+      dashboardRefs.alerts,
+      liveArgs(ctx),
+      DASHBOARD_QUERY_OPTIONS,
+    ),
+  );
 
 export const useSoon = (ctx: DashboardContext) =>
-  readState<Ready<"soon">>(useQuery(dashboardRefs.soon, liveArgs(ctx)));
+  readResult<Ready<"soon">>(
+    usePointInTimeQuery(
+      dashboardRefs.soon,
+      liveArgs(ctx),
+      DASHBOARD_QUERY_OPTIONS,
+    ),
+  );
 
 export const useLatePage = (ctx: DashboardContext, cursor: string | null) =>
-  readState<Ready<"late">>(
-    useQuery(dashboardRefs.late, { ...liveArgs(ctx), cursor, pageSize: 20 }),
+  readResult<Ready<"late">>(
+    usePointInTimeQuery(
+      dashboardRefs.late,
+      { ...liveArgs(ctx), cursor, pageSize: 20 },
+      DASHBOARD_QUERY_OPTIONS,
+    ),
   );
 
 /**
@@ -118,8 +147,12 @@ export const useAging = (
   ctx: DashboardContext,
   { filters, skip = false }: ReadOptions = {},
 ) =>
-  readState<Ready<"aging">>(
-    useQuery(dashboardRefs.aging, skip ? "skip" : liveArgs(ctx, filters)),
+  readResult<Ready<"aging">>(
+    usePointInTimeQuery(
+      dashboardRefs.aging,
+      skip ? "skip" : liveArgs(ctx, filters),
+      DASHBOARD_QUERY_OPTIONS,
+    ),
   );
 
 /** Jobs in stock per customer. */
@@ -127,8 +160,12 @@ export const useByCustomer = (
   ctx: DashboardContext,
   { skip = false }: Pick<ReadOptions, "skip"> = {},
 ) =>
-  readState<Ready<"byCustomer">>(
-    useQuery(dashboardRefs.byCustomer, skip ? "skip" : liveArgs(ctx)),
+  readResult<Ready<"byCustomer">>(
+    usePointInTimeQuery(
+      dashboardRefs.byCustomer,
+      skip ? "skip" : liveArgs(ctx),
+      DASHBOARD_QUERY_OPTIONS,
+    ),
   );
 
 /**
@@ -145,8 +182,8 @@ export const useCustomerChoices = (
   },
   skip = false,
 ) =>
-  readState<Ready<"customers">>(
-    useQuery(
+  readResult<Ready<"customers">>(
+    usePointInTimeQuery(
       dashboardRefs.customers,
       skip
         ? "skip"
@@ -156,6 +193,7 @@ export const useCustomerChoices = (
             ...(args.selected?.length ? { selected: [...args.selected] } : {}),
             ...(args.namesOnly ? { namesOnly: true } : {}),
           },
+      DASHBOARD_QUERY_OPTIONS,
     ),
   );
 
@@ -163,26 +201,41 @@ export const useZones = (
   ctx: DashboardContext,
   filters?: DashboardFilterState,
 ) =>
-  readState<Ready<"zones">>(
-    useQuery(dashboardRefs.zones, periodArgs(ctx, filters)),
+  readResult<Ready<"zones">>(
+    usePointInTimeQuery(
+      dashboardRefs.zones,
+      periodArgs(ctx, filters),
+      DASHBOARD_QUERY_OPTIONS,
+    ),
   );
 
 /** Each zone's last 30 days and each building's trend (the map and insights). */
 export const useSpaceHistory = (ctx: DashboardContext) =>
-  readState<Ready<"spaceHistory">>(
-    useQuery(dashboardRefs.spaceHistory, liveArgs(ctx)),
+  readResult<Ready<"spaceHistory">>(
+    usePointInTimeQuery(
+      dashboardRefs.spaceHistory,
+      liveArgs(ctx),
+      DASHBOARD_QUERY_OPTIONS,
+    ),
   );
 
 /** Stacking height and storage conditions of registered pallets. */
 export const useSpaceFit = (ctx: DashboardContext) =>
-  readState<Ready<"spaceFit">>(useQuery(dashboardRefs.spaceFit, liveArgs(ctx)));
+  readResult<Ready<"spaceFit">>(
+    usePointInTimeQuery(
+      dashboardRefs.spaceFit,
+      liveArgs(ctx),
+      DASHBOARD_QUERY_OPTIONS,
+    ),
+  );
 
 /** One zone's detail sheet; `zoneId` is null (nothing is read) once the sheet has closed. */
 export const useSpaceZone = (ctx: DashboardContext, zoneId: string | null) =>
-  readState<Ready<"spaceZone">>(
-    useQuery(
+  readResult<Ready<"spaceZone">>(
+    usePointInTimeQuery(
       dashboardRefs.spaceZone,
       zoneId === null ? "skip" : { ...liveArgs(ctx), zoneId },
+      DASHBOARD_QUERY_OPTIONS,
     ),
   );
 
@@ -191,16 +244,30 @@ export const useStats = (
   ctx: DashboardContext,
   { filters, skip = false }: ReadOptions = {},
 ) =>
-  readState<Ready<"stats">>(
-    useQuery(dashboardRefs.stats, skip ? "skip" : periodArgs(ctx, filters)),
+  readResult<Ready<"stats">>(
+    usePointInTimeQuery(
+      dashboardRefs.stats,
+      skip ? "skip" : periodArgs(ctx, filters),
+      DASHBOARD_QUERY_OPTIONS,
+    ),
   );
 
 /** Days in stock and on-time counts per customer over the period. */
 export const useStatsByCustomer = (ctx: DashboardContext) =>
-  readState<Ready<"statsByCustomer">>(
-    useQuery(dashboardRefs.statsByCustomer, periodArgs(ctx)),
+  readResult<Ready<"statsByCustomer">>(
+    usePointInTimeQuery(
+      dashboardRefs.statsByCustomer,
+      periodArgs(ctx),
+      DASHBOARD_QUERY_OPTIONS,
+    ),
   );
 
 /** Readable dates, matched locations, AI reads and measured pallets, now. */
 export const useQuality = (ctx: DashboardContext) =>
-  readState<Ready<"quality">>(useQuery(dashboardRefs.quality, liveArgs(ctx)));
+  readResult<Ready<"quality">>(
+    usePointInTimeQuery(
+      dashboardRefs.quality,
+      liveArgs(ctx),
+      DASHBOARD_QUERY_OPTIONS,
+    ),
+  );

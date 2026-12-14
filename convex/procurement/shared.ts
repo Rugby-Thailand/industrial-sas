@@ -249,6 +249,45 @@ export async function loadSettings(tenantDb: TenantDocumentAccess) {
     .unique();
 }
 
+/**
+ * Issue the next request or order number. Only the kind's
+ * `procurementSequences` row is written, never `procurementSettings`. An
+ * organization numbered before that table existed continues from the
+ * legacy counter on its settings.
+ */
+export async function nextProcurementSequence(
+  tenantDb: TenantDocumentAccess,
+  settings: Doc<"procurementSettings">,
+  kind: Doc<"procurementSequences">["kind"],
+  now: number,
+) {
+  const row = await tenantDb
+    .byIndex<Doc<"procurementSequences">>(
+      "procurementSequences",
+      "by_orgId_kind",
+      [{ field: "kind", value: kind }],
+    )
+    .unique();
+  if (row !== null) {
+    const sequence = row.lastSequence + 1;
+    await tenantDb.patch("procurementSequences", row._id, {
+      lastSequence: sequence,
+      updatedAt: now,
+    });
+    return sequence;
+  }
+  const sequence =
+    (kind === "REQUEST"
+      ? settings.requestSequence
+      : (settings.orderSequence ?? 0)) + 1;
+  await tenantDb.insert("procurementSequences", {
+    kind,
+    lastSequence: sequence,
+    updatedAt: now,
+  });
+  return sequence;
+}
+
 /** A bounded directory. A name prefix makes suppliers beyond the first page reachable. */
 export async function supplierDirectory(
   tenantDb: TenantDocumentAccess,
