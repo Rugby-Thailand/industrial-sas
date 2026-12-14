@@ -163,26 +163,34 @@ export const tool = internalMutation({
   },
 });
 
-/** Provider-reported cost of one model request, whatever became of the run. */
+/**
+ * Provider-reported cost of one model request, whatever became of the run:
+ * at the request, or when OpenRouter's cost lookup resolves it later
+ * (convex/aiUsage/internal.ts). Returns the budget state after it.
+ */
 export const spend = internalMutation({
   args: {
     orgId: v.string(),
     agent: chatAgentKey,
     costUsdNano: v.number(),
   },
-  returns: v.null(),
+  returns: v.union(
+    v.literal("ok"),
+    v.literal("warning"),
+    v.literal("reached"),
+    v.null(),
+  ),
   handler: async (ctx, args) => {
     const orgId = ctx.db.normalizeId("organizations", args.orgId);
     if (orgId === null) return null;
     const now = Date.now();
     const { rate } = await spendUsdThbRate(ctx.db, now);
-    await recordAgentSpend(
+    return await recordAgentSpend(
       tenantWriter(ctx.db, orgId),
       args.agent,
       args.costUsdNano,
       now,
       rate,
     );
-    return null;
   },
 });

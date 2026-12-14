@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { api, internal } from "../../convex/_generated/api";
 import { STAFF_CHAT_MESSAGE_LIMIT } from "../../convex/lib/actionQuota";
+import { decodeProviderUsage } from "../../convex/lib/providerUsage";
 import { TAB_BUTTONS } from "../../convex/model/chat/menuLayout";
 import { CHAT_TOPICS } from "../../convex/model/chat/topics";
 import {
@@ -450,6 +451,54 @@ describe("Staff LINE agents", () => {
     const reply = JSON.stringify(await ask(f, "Explain the stock trend"));
     expect(requests).toHaveLength(2);
     expect(reply).toContain("Couldn't answer just now");
+
+    // OpenRouter's cost lookup finds the cost later: it still counts.
+    const spent = async () =>
+      (await rows(f, "chatAgentSpend")).find((row) => row.agent === "warehouse")
+        ?.costUsdNano ?? 0;
+    const before = await spent();
+    const unknown = (await rows(f, "aiUsageEvents")).find(
+      (event) =>
+        event.agent === "warehouse" && event.billingStatus === "UNKNOWN",
+    )!;
+    const decoded = decodeProviderUsage(
+      { data: { id: unknown.providerGenerationId, total_cost: 0.003 } },
+      "GENERATION_LOOKUP",
+    );
+    if (!decoded.ok) throw new Error(decoded.error.code);
+    await f.t.mutation(internal.aiUsage.internal.finish, {
+      orgId: f.world.orgA,
+      operationId: unknown.operationId,
+      attemptNo: unknown.attemptNo,
+      result: { ...decoded.value, status: unknown.status },
+    });
+    await f.step(1);
+    expect((await spent()) - before).toBe(3_000_000);
+  });
+
+  it("stops a run once a request reaches the monthly budget", async () => {
+    const f = await linkedA();
+    // 100 THB per USD: a tool step (0.002 USD) is 20 satang of 100.
+    await storeRate(f, 100, Date.now());
+    await setAgent(f, "warehouse", { budgetThb: 1 });
+    await f.t.mutation(internal.staffLine.agentWork.spend, {
+      orgId: f.world.orgA,
+      agent: "warehouse",
+      costUsdNano: 9_000_000,
+    });
+    const requests = stubAi([
+      classify("stock"),
+      calls({ name: "read", args: { tool: "stock.find", argument: "FG-1" } }),
+      final("Never sent."),
+    ]);
+    const reply = JSON.stringify(await ask(f, "Explain the stock trend"));
+    expect(requests).toHaveLength(2);
+    expect(reply).toContain("Couldn't answer just now");
+    expect(
+      (await rows(f, "chatAgentSpend")).find(
+        (row) => row.agent === "warehouse",
+      ),
+    ).toMatchObject({ spentSatang: 110, reachedAt: expect.any(Number) });
   });
 
   it("ends a run without another request once its lease is lost", async () => {
@@ -508,7 +557,7 @@ describe("Staff LINE agents", () => {
       spentSatang: 80,
       warnedAt: Date.now(),
     });
-    await spend(f, 2_000_000);
+    expect(await spend(f, 2_000_000)).toBe("reached");
     expect(await state()).toBe("reached");
     expect((await rows(f, "chatAgentSpend"))[0]).toMatchObject({
       spentSatang: 100,

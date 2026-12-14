@@ -19,6 +19,7 @@ import {
   CHAT_AGENT_KEYS,
   DEFAULT_AGENT_MODEL,
   budgetState,
+  type BudgetState,
   resetDate,
   satangOf,
   spendMonth,
@@ -128,7 +129,8 @@ export const spendRow = (tdb: Tdb, agent: ChatAgentKey, month: string) =>
 /**
  * Add one provider-reported cost to this month's spend; the first time it
  * reaches 80% or 100% of the budget is kept for the admin notice (5.13).
- * `usdThbRate` is the rate convex/lib/usdThbRate.ts gives at `now`.
+ * `usdThbRate` is the rate convex/lib/usdThbRate.ts gives at `now`. Returns
+ * the budget state after the cost, so a run stops once it is reached.
  */
 export async function recordAgentSpend(
   tdb: Tdb,
@@ -136,14 +138,15 @@ export async function recordAgentSpend(
   costUsdNano: number,
   now: number,
   usdThbRate: number,
-) {
-  if (!Number.isSafeInteger(costUsdNano) || costUsdNano <= 0) return;
+): Promise<BudgetState> {
   const month = spendMonth(now);
   const row = await spendRow(tdb, agent, month);
+  const { budgetThb } = (await agentConfigs(tdb))[agent];
+  if (!Number.isSafeInteger(costUsdNano) || costUsdNano <= 0)
+    return budgetState(row?.spentSatang ?? 0, budgetThb);
   const costTotal = (row?.costUsdNano ?? 0) + costUsdNano;
   const spentSatang =
     (row?.spentSatang ?? 0) + satangOf(costUsdNano, usdThbRate);
-  const { budgetThb } = (await agentConfigs(tdb))[agent];
   const state = budgetState(spentSatang, budgetThb);
   const marks = {
     ...(state !== "ok" && !row?.warnedAt ? { warnedAt: now } : {}),
@@ -163,6 +166,7 @@ export async function recordAgentSpend(
       spentSatang,
       ...marks,
     });
+  return state;
 }
 
 export interface AgentScope {
