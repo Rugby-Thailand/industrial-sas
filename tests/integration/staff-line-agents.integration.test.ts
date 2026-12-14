@@ -578,6 +578,7 @@ describe("Staff LINE agents", () => {
       },
     });
     expect(requests[1]!.body).not.toHaveProperty("reasoning");
+    expect(requests[1]!.body).not.toHaveProperty("provider");
   });
 
   it("leaves reasoning to a model outside the OpenAI reasoning families", async () => {
@@ -588,7 +589,11 @@ describe("Staff LINE agents", () => {
     const requests = stubAi([classify("stock"), final("Stock is steady.")]);
     const reply = JSON.stringify(await ask(f, "Explain the stock trend"));
     expect(reply).toContain("Stock is steady.");
-    expect(requests[1]!.body).toMatchObject({ max_completion_tokens: 1200 });
+    expect(requests[1]!.body).toMatchObject({
+      max_completion_tokens: 1200,
+      // Agents route only to providers that don't collect prompts.
+      provider: { data_collection: "deny" },
+    });
     expect(requests[1]!.body).not.toHaveProperty("reasoning");
     expect(requests[1]!.body).not.toHaveProperty("reasoning_effort");
   });

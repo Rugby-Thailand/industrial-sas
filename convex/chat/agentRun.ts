@@ -263,7 +263,10 @@ export async function runAgent(ctx: ActionCtx, args: RunArgs) {
             ? { reasoning_effort: "low" }
             : { reasoning: { effort: "low" } }
           : {}),
-        ...(openai ? { store: false } : {}),
+        // OpenRouter routes only to providers that don't collect prompts.
+        ...(openai
+          ? { store: false }
+          : { provider: { data_collection: "deny" } }),
         max_completion_tokens: 1200,
       },
       readChoice,
