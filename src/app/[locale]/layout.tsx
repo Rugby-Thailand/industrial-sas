@@ -7,11 +7,16 @@ import {
   setRequestLocale,
 } from "next-intl/server";
 import { notFound } from "next/navigation";
+import { preconnect, prefetchDNS } from "react-dom";
 import type { ReactNode } from "react";
 
 import { AppProviders } from "@/components/providers/AppProviders";
 import { WebVitals } from "@/components/system/WebVitals";
 import { pickMessages, SHELL_NAMESPACES } from "@/i18n/clientMessages";
+import {
+  resolveClerkFrontendApiOrigin,
+  resolveHttpOrigin,
+} from "@/lib/clerkConfiguration";
 import { currentAppEnvironment } from "@/lib/environment";
 import { clerkIdentityConfigured } from "@/lib/auth/appAccess";
 import { routing } from "@/i18n/routing";
@@ -82,6 +87,25 @@ export default async function LocaleLayout({
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
   const messages = await getMessages();
+  const environment = {
+    ...currentAppEnvironment(),
+    identityConfigured: clerkIdentityConfigured(),
+  };
+
+  const preconnectOrigins = new Set<string>();
+  const convexOrigin = resolveHttpOrigin(environment.convexUrl);
+  if (convexOrigin) preconnectOrigins.add(convexOrigin);
+  if (environment.identityConfigured) {
+    const clerkOrigin = resolveClerkFrontendApiOrigin(
+      process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY,
+      process.env.NEXT_PUBLIC_CLERK_PROXY_URL,
+    );
+    if (clerkOrigin) preconnectOrigins.add(clerkOrigin);
+  }
+  for (const origin of preconnectOrigins) {
+    preconnect(origin, { crossOrigin: "anonymous" });
+    prefetchDNS(origin);
+  }
 
   return (
     <html
@@ -93,12 +117,7 @@ export default async function LocaleLayout({
         <NextIntlClientProvider
           messages={pickMessages(messages, SHELL_NAMESPACES)}
         >
-          <AppProviders
-            environment={{
-              ...currentAppEnvironment(),
-              identityConfigured: clerkIdentityConfigured(),
-            }}
-          >
+          <AppProviders environment={environment}>
             <WebVitals />
             {children}
           </AppProviders>

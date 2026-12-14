@@ -6,7 +6,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type * as ConvexReact from "convex/react";
 import { useConvexAuth } from "convex/react";
@@ -16,8 +16,12 @@ import { EnvironmentProvider } from "./EnvironmentProvider";
 import { messagesFor } from "@/i18n/messages";
 
 const state = vi.hoisted(() => ({
-  sessionId: "s1" as string | null,
-  orgId: "org-a",
+  isLoaded: true,
+  userId: "fixture" as string | null | undefined,
+  sessionId: "s1" as string | null | undefined,
+  orgId: "org-a" as string | null | undefined,
+  convexUrl: "https://fixture.convex.cloud",
+  fieldMounts: 0,
   role: "member",
   audience: undefined as string | undefined,
   clients: [] as { close: () => Promise<void> }[],
@@ -35,18 +39,22 @@ const clerk = {
       : null;
   },
   get organization() {
-    return { id: state.orgId };
+    return state.orgId ? { id: state.orgId } : null;
   },
 };
 vi.mock("@clerk/nextjs", () => ({
   useAuth: () => ({
-    isLoaded: true,
-    isSignedIn: !!state.sessionId,
-    userId: state.sessionId ? "fixture" : null,
-    sessionId: state.sessionId,
-    orgId: state.orgId,
-    orgRole: state.role,
-    sessionClaims: { aud: state.audience },
+    isLoaded: state.isLoaded,
+    isSignedIn: state.isLoaded ? !!state.sessionId : undefined,
+    userId: state.isLoaded
+      ? state.sessionId
+        ? state.userId
+        : null
+      : undefined,
+    sessionId: state.isLoaded ? state.sessionId : undefined,
+    orgId: state.isLoaded ? state.orgId : undefined,
+    orgRole: state.isLoaded ? state.role : undefined,
+    sessionClaims: state.isLoaded ? { aud: state.audience } : undefined,
   }),
   useClerk: () => clerk,
 }));
@@ -73,6 +81,9 @@ function Field() {
   const [text, setText] = useState("");
   const retry = useSessionRetry();
   const { isAuthenticated, isLoading } = useConvexAuth();
+  useEffect(() => {
+    state.fieldMounts += 1;
+  }, []);
   return (
     <>
       <output>
@@ -93,7 +104,7 @@ const tree = () => (
       environment={{
         backendConfigured: true,
         identityConfigured: true,
-        convexUrl: "https://fixture.convex.cloud",
+        convexUrl: state.convexUrl,
       }}
     >
       <ConvexClientProvider>
@@ -103,8 +114,12 @@ const tree = () => (
   </NextIntlClientProvider>
 );
 beforeEach(() => {
+  state.isLoaded = true;
+  state.userId = "fixture";
   state.sessionId = "s1";
   state.orgId = "org-a";
+  state.convexUrl = "https://fixture.convex.cloud";
+  state.fieldMounts = 0;
   state.getToken.mockReset().mockResolvedValue("fixture-token");
   state.audience = undefined;
   state.clients.length = 0;
@@ -171,27 +186,75 @@ it("keeps a failed identity within the automatic return-event budget", async () 
   await screen.findByText("ready");
   expect(state.getToken).toHaveBeenCalledTimes(5);
 });
-it.each(["sign out", "change organization", "change session"])(
-  "retires the old client and draft on %s",
-  async (change) => {
-    state.audience = "convex";
-    const view = render(tree());
-    await waitFor(() =>
-      expect(state.getToken).toHaveBeenCalledWith({
-        organizationId: "org-a",
-        skipCache: false,
-      }),
-    );
-    const original = state.clients[0]!;
-    fireEvent.change(screen.getByRole("textbox"), {
-      target: { value: "Private draft" },
-    });
-    if (change === "sign out") state.sessionId = null;
-    if (change === "change organization") state.orgId = "org-b";
-    if (change === "change session") state.sessionId = "s2";
-    await act(async () => view.rerender(tree()));
-    expect(screen.getByRole("textbox")).toHaveValue("");
-    expect(state.clients.at(-1)).not.toBe(original);
-    expect(original.close).toHaveBeenCalledOnce();
-  },
-);
+it("reuses the initial warming client without remounting children when Clerk finishes loading", async () => {
+  state.isLoaded = false;
+  state.sessionId = undefined;
+  state.userId = undefined;
+  state.orgId = undefined;
+
+  const view = render(tree());
+  expect(screen.getByText("loading")).toBeInTheDocument();
+  expect(state.clients).toHaveLength(1);
+  expect(state.fieldMounts).toBe(1);
+  const initialClient = state.clients[0]!;
+
+  fireEvent.change(screen.getByRole("textbox"), {
+    target: { value: "Cold-start draft" },
+  });
+
+  state.isLoaded = true;
+  state.sessionId = "s1";
+  state.userId = "user-1";
+  state.orgId = "org-a";
+  await act(async () => view.rerender(tree()));
+
+  await screen.findByText("ready");
+  expect(state.clients).toHaveLength(1);
+  expect(state.clients[0]).toBe(initialClient);
+  expect(initialClient.close).not.toHaveBeenCalled();
+  expect(state.fieldMounts).toBe(1);
+  expect(screen.getByRole("textbox")).toHaveValue("Cold-start draft");
+  expect(state.getToken).toHaveBeenCalledOnce();
+
+  state.orgId = "org-b";
+  await act(async () => view.rerender(tree()));
+  expect(state.clients).toHaveLength(2);
+  expect(state.clients[1]).not.toBe(initialClient);
+  expect(initialClient.close).toHaveBeenCalledOnce();
+  expect(state.fieldMounts).toBe(2);
+  expect(screen.getByRole("textbox")).toHaveValue("");
+});
+
+it.each([
+  "sign out",
+  "change organization",
+  "change user",
+  "change session",
+  "change url",
+])("retires the old client and draft on %s", async (change) => {
+  state.audience = "convex";
+  const view = render(tree());
+  await waitFor(() =>
+    expect(state.getToken).toHaveBeenCalledWith({
+      organizationId: "org-a",
+      skipCache: false,
+    }),
+  );
+  const original = state.clients[0]!;
+  fireEvent.change(screen.getByRole("textbox"), {
+    target: { value: "Private draft" },
+  });
+  if (change === "sign out") {
+    state.sessionId = null;
+    state.orgId = null;
+  }
+  if (change === "change organization") state.orgId = "org-b";
+  if (change === "change user") state.userId = "user-2";
+  if (change === "change session") state.sessionId = "s2";
+  if (change === "change url") state.convexUrl = "https://other.convex.cloud";
+  await act(async () => view.rerender(tree()));
+  expect(screen.getByRole("textbox")).toHaveValue("");
+  expect(state.clients.at(-1)).not.toBe(original);
+  expect(original.close).toHaveBeenCalledOnce();
+  expect(state.fieldMounts).toBe(2);
+});

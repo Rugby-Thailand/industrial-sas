@@ -6,12 +6,12 @@ import {
   useRef,
   type ComponentProps,
 } from "react";
-import { Link } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { guardedNavigate, registerLinkNavigation } from "@/lib/navigationGuard";
 
-/** Warm visible destinations, including their page code, before a menu tap.
- * Default prefetch stops at the desktop loading boundary on dynamic routes.
- * Waiting for hover leaves fast clicks and touch navigation on the cold path.
+/** Warm sidebar destinations on pointer, focus, or touch intent instead of
+ * triggering eager viewport prefetches across every visible menu item on cold
+ * load. Callers that pass an explicit `prefetch` value keep direct control.
  *
  * `navigate` replaces the Link's own push for a plain click (the mobile
  * drawer): the shell first consumes the drawer's history entry, then routes.
@@ -20,14 +20,19 @@ import { guardedNavigate, registerLinkNavigation } from "@/lib/navigationGuard";
  * keep native behavior; the unsaved-work guard requests the same transition.
  */
 export function SidebarNavigationLink({
-  prefetch = true,
+  prefetch,
   navigate,
   onNavigate,
+  onPointerEnter,
+  onFocus,
+  onTouchStart,
   ref,
   ...props
 }: ComponentProps<typeof Link> & {
   readonly navigate?: (() => void) | undefined;
 }) {
+  const router = useRouter();
+  const prefetched = useRef<Set<string> | null>(null);
   const latest = useRef(navigate);
   useLayoutEffect(() => {
     latest.current = navigate;
@@ -52,11 +57,39 @@ export function SidebarNavigationLink({
     },
     [handoff, ref, transition],
   );
+  const { href, locale } = props;
+  const warm = useCallback(() => {
+    if (prefetch !== undefined || typeof href !== "string") return;
+    if (typeof router.prefetch !== "function") return;
+    const key = `${locale ?? ""}\0${href}`;
+    let seen = prefetched.current;
+    if (seen === null) {
+      seen = new Set();
+      prefetched.current = seen;
+    }
+    if (seen.has(key)) return;
+    seen.add(key);
+    if (locale === undefined) router.prefetch(href);
+    else router.prefetch(href, { locale });
+  }, [href, locale, prefetch, router]);
+
   return (
     <Link
       {...props}
       ref={attach}
-      prefetch={prefetch}
+      prefetch={prefetch ?? false}
+      onPointerEnter={(event) => {
+        onPointerEnter?.(event);
+        warm();
+      }}
+      onFocus={(event) => {
+        onFocus?.(event);
+        warm();
+      }}
+      onTouchStart={(event) => {
+        onTouchStart?.(event);
+        warm();
+      }}
       onNavigate={(event) => {
         let cancelled = false;
         onNavigate?.({
