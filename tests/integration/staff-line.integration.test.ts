@@ -317,6 +317,31 @@ describe("Staff LINE OA provisioning", () => {
     expect(rows).toEqual({ claims: [], connections: [] });
   });
 
+  it("lets the platform operator connect its own bot without an org admin", async () => {
+    const { world } = await setup();
+    const connect = (orgId: typeof world.orgA) =>
+      world.t.action(internal.staffLine.transport.connectForOrganization, {
+        orgId,
+        operatorUserId: world.userA,
+        ...keys,
+      });
+    expect(await connect(world.orgA)).toEqual({ ok: true });
+    const [connection] = await world.t.run((ctx) =>
+      ctx.db.query("staffLineConnections").collect(),
+    );
+    expect(connection).toMatchObject({
+      orgId: world.orgA,
+      updatedByUserId: world.userA,
+      enabled: false,
+      state: "active",
+    });
+    // Staff LINE is off for the other organization: nothing is claimed.
+    expect(await connect(world.orgB)).toEqual({
+      ok: false,
+      code: "FORBIDDEN",
+    });
+  });
+
   it("refuses employees and a bot already used by Customer LINE", async () => {
     const { world } = await setup();
     const denied = await world.t
