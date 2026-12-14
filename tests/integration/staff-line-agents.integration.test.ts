@@ -21,7 +21,10 @@ import {
  */
 
 type Body = Record<string, unknown>;
-type Handler = (request: Body) => unknown | Promise<unknown>;
+type Handler = (
+  request: Body,
+  init?: RequestInit,
+) => unknown | Promise<unknown>;
 
 const usage = (cost: number) => ({
   prompt_tokens: 10,
@@ -94,7 +97,7 @@ function stubAi(handlers: Handler[]) {
       requests.push({ url, body });
       const next = handlers.shift();
       if (!next) throw new Error("unexpected AI call");
-      return Response.json(await next(body));
+      return Response.json(await next(body, init));
     }),
   );
   return requests;
@@ -215,6 +218,11 @@ describe("Staff LINE agents", () => {
     expect(body).toContain("No matching items");
     expect(requests).toHaveLength(3);
     const agentRequest = requests[1]!.body;
+    expect(agentRequest).toMatchObject({
+      reasoning: { effort: "low" },
+      max_completion_tokens: 1200,
+    });
+    expect(agentRequest).not.toHaveProperty("store");
     const [read, ...others] = toolsOf(agentRequest);
     expect(others).toEqual([]);
     const allowed = (
@@ -255,6 +263,37 @@ describe("Staff LINE agents", () => {
     );
     expect(texts.at(-1)).toMatchObject({ direction: "out" });
     expect(texts.at(-1)!.text).toContain("There is no FG-1 in stock.");
+  });
+
+  it("starts the typing animation alongside routing, before the reply", async () => {
+    const f = await linkedA();
+    const events: string[] = [];
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    stubAi([
+      (body) => {
+        events.push("route");
+        // Routing that waited for the animation would never get here.
+        release();
+        return classify("stock")(body);
+      },
+      final("Stock is steady."),
+    ]);
+    const inner = fetch;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string | URL, init?: RequestInit) => {
+        if (String(input).endsWith("/v2/bot/chat/loading/start")) {
+          await gate;
+          events.push("loading");
+        }
+        if (String(input).endsWith("/v2/bot/message/reply"))
+          events.push("reply");
+        return inner(input, init);
+      }),
+    );
+    await ask(f, "Explain the stock trend");
+    expect(events).toEqual(["route", "loading", "reply"]);
   });
 
   it("gives the agent the last 30 minutes of the person's messages", async () => {
@@ -497,6 +536,61 @@ describe("Staff LINE agents", () => {
         .mocked(fetch)
         .mock.calls.some(([url]) => String(url).includes("/message/push")),
     ).toBe(false);
+  });
+
+  it("gives up on one model request after 15 seconds", async () => {
+    const f = await linkedA();
+    const requests = stubAi([
+      classify("stock"),
+      (_body, init) =>
+        new Promise((_resolve, reject) => {
+          init!.signal!.addEventListener("abort", () =>
+            reject(new DOMException("Aborted", "AbortError")),
+          );
+          vi.advanceTimersByTime(15_000);
+        }),
+    ]);
+    const reply = JSON.stringify(await ask(f, "Explain the stock trend"));
+    expect(requests).toHaveLength(2);
+    expect(reply).toContain("Couldn't answer just now");
+  });
+
+  it("asks OpenAI for low reasoning effort without storing the chat", async () => {
+    const f = await linkedA();
+    await setAgent(f, "warehouse", { provider: "openai", model: "gpt-6-luna" });
+    vi.stubEnv("OPENAI_API_KEY", "mock");
+    const requests = stubAi([
+      classify("stock"),
+      () => ({
+        model: "gpt-6-luna",
+        choices: [{ message: { content: "Stock is steady." } }],
+        usage: { prompt_tokens: 10, completion_tokens: 5 },
+      }),
+    ]);
+    const reply = JSON.stringify(await ask(f, "Explain the stock trend"));
+    expect(reply).toContain("Stock is steady.");
+    expect(requests[1]).toMatchObject({
+      url: "https://api.openai.com/v1/chat/completions",
+      body: {
+        reasoning_effort: "low",
+        store: false,
+        max_completion_tokens: 1200,
+      },
+    });
+    expect(requests[1]!.body).not.toHaveProperty("reasoning");
+  });
+
+  it("leaves reasoning to a model outside the OpenAI reasoning families", async () => {
+    const f = await linkedA();
+    await setAgent(f, "warehouse", {
+      model: "meta-llama/llama-3.3-70b-instruct",
+    });
+    const requests = stubAi([classify("stock"), final("Stock is steady.")]);
+    const reply = JSON.stringify(await ask(f, "Explain the stock trend"));
+    expect(reply).toContain("Stock is steady.");
+    expect(requests[1]!.body).toMatchObject({ max_completion_tokens: 1200 });
+    expect(requests[1]!.body).not.toHaveProperty("reasoning");
+    expect(requests[1]!.body).not.toHaveProperty("reasoning_effort");
   });
 
   it("answers Couldn't answer when the agent's provider has no key", async () => {

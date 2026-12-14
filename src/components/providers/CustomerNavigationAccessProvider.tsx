@@ -33,8 +33,11 @@ export function CustomerNavigationAccessProvider({
   readonly children: ReactNode;
 }) {
   const { isAuthenticated, isLoading } = useConvexAuth();
-  const { permissionsReady } = useWorkspace();
-  const canQuery = !permissionsReady && !isLoading && isAuthenticated;
+  // Only a refused or failed warehouse read leaves the menu to organization
+  // grants; while that read loads, its own grants usually make this moot.
+  const { permissionsReady, loading } = useWorkspace();
+  const canQuery =
+    !permissionsReady && !loading && !isLoading && isAuthenticated;
   const query = useQuery_experimental({
     query: viewerRef,
     args: canQuery ? {} : "skip",

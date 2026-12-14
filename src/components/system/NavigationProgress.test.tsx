@@ -66,6 +66,7 @@ import {
 import {
   NavigationContent,
   NavigationProgressProvider,
+  ROUTE_LOADING_DELAY_MS,
 } from "./NavigationProgress";
 
 function shell(children: React.ReactNode) {
@@ -236,7 +237,7 @@ it("releases requested Back feedback when Forward restores the document from bro
   expect(back).not.toHaveAttribute("aria-busy", "true");
 });
 
-it("hands Back feedback to the route loader until the restored route commits", () => {
+it("hands Back feedback to the route loader until the restored route commits", async () => {
   window.history.replaceState(
     { __NA: true, appNavigationIndex: 1 },
     "",
@@ -262,7 +263,7 @@ it("hands Back feedback to the route loader until the restored route commits", (
       new PopStateEvent("popstate", { state: window.history.state }),
     );
   });
-  expect(screen.getByRole("status")).toHaveTextContent("Loading");
+  expect(await screen.findByRole("status")).toHaveTextContent("Loading");
   expect(
     screen.getByRole("status").querySelector('[data-slot="spinner"]'),
   ).not.toBeNull();
@@ -272,7 +273,7 @@ it("hands Back feedback to the route loader until the restored route commits", (
   expect(screen.getByRole("heading", { name: "Profile" })).toBeVisible();
 });
 
-it("shows loading immediately for a pending link and retains the old editor until navigation settles", () => {
+it("keeps the old editor on screen but inert for a pending link, shows loading once it is slow, and retains the editor until navigation settles", async () => {
   const content = () => (
     <>
       <Link href="/hr/profile">Profile</Link>
@@ -285,13 +286,50 @@ it("shows loading immediately for a pending link and retains the old editor unti
   const draft = screen.getByRole("textbox", { name: "Draft" });
   mocks.pending = true;
   view.rerender(shell(content()));
-  expect(screen.getByRole("status")).toHaveAttribute("aria-busy", "true");
+  expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  expect(draft).toBeVisible();
+  expect(draft.parentElement).toHaveAttribute("inert");
+  expect(draft.parentElement).toHaveAttribute("aria-busy", "true");
+  expect(await screen.findByRole("status")).toHaveAttribute(
+    "aria-busy",
+    "true",
+  );
   expect(draft).not.toBeVisible();
   mocks.pending = false;
   view.rerender(shell(content()));
   expect(screen.queryByRole("status")).not.toBeInTheDocument();
   expect(draft).toBeVisible();
+  expect(draft.parentElement).not.toHaveAttribute("inert");
+  expect(draft.parentElement).not.toHaveAttribute("aria-busy");
   expect(draft).toHaveValue("unsaved");
+});
+
+it("never flashes the route loader when the destination commits before the delay", async () => {
+  vi.useFakeTimers();
+  try {
+    const content = (title: string) => (
+      <>
+        <Link href="/hr/profile">Profile</Link>
+        <NavigationContent>
+          <h1>{title}</h1>
+        </NavigationContent>
+      </>
+    );
+    const view = render(shell(content("Catalogue")));
+    mocks.pending = true;
+    view.rerender(shell(content("Catalogue")));
+    await act(() => vi.advanceTimersByTime(ROUTE_LOADING_DELAY_MS - 1));
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Catalogue" })).toBeVisible();
+    mocks.pending = false;
+    mocks.pathname = "/en/hr/profile";
+    view.rerender(shell(content("Profile")));
+    await act(() => vi.advanceTimersByTime(ROUTE_LOADING_DELAY_MS));
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Profile" })).toBeVisible();
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it("shows loading for programmatic navigation while the route suspends, then reveals the destination", async () => {
@@ -320,7 +358,11 @@ it("shows loading for programmatic navigation while the route suspends, then rev
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name: "Navigate" }));
   });
-  expect(screen.getByRole("status")).toHaveAttribute("aria-busy", "true");
+  expect(screen.getByRole("heading", { name: "Original page" })).toBeVisible();
+  expect(await screen.findByRole("status")).toHaveAttribute(
+    "aria-busy",
+    "true",
+  );
   expect(
     screen.queryByRole("heading", { name: "Original page" }),
   ).not.toBeInTheDocument();
@@ -361,7 +403,7 @@ it("keeps replacements at the same app history depth and records pushes and Back
   expect(window.history.state.appNavigationIndex).toBe(0);
 });
 
-it("clears completed Back navigation before leaving and returning to the scan page", () => {
+it("clears completed Back navigation before leaving and returning to the scan page", async () => {
   const content = (name: string) => (
     <>
       <Link href="/finished-goods">Finished goods</Link>
@@ -378,7 +420,10 @@ it("clears completed Back navigation before leaving and returning to the scan pa
       new PopStateEvent("popstate", { state: window.history.state }),
     );
   });
-  expect(screen.getByRole("status")).toHaveAttribute("aria-busy", "true");
+  expect(await screen.findByRole("status")).toHaveAttribute(
+    "aria-busy",
+    "true",
+  );
   mocks.pathname = "/en/finished-goods/scan";
   view.rerender(shell(content("Scan job tickets")));
   expect(
@@ -402,7 +447,7 @@ it("clears completed Back navigation before leaving and returning to the scan pa
   ).toBeVisible();
 });
 
-it("lets a sidebar navigation supersede a pending history destination", () => {
+it("lets a sidebar navigation supersede a pending history destination", async () => {
   const content = (name: string) => (
     <>
       <Link href="/finished-goods/scan">Scan job tickets</Link>
@@ -418,7 +463,10 @@ it("lets a sidebar navigation supersede a pending history destination", () => {
       new PopStateEvent("popstate", { state: window.history.state }),
     );
   });
-  expect(screen.getByRole("status")).toHaveAttribute("aria-busy", "true");
+  expect(await screen.findByRole("status")).toHaveAttribute(
+    "aria-busy",
+    "true",
+  );
 
   fireEvent.click(screen.getByRole("link", { name: "Scan job tickets" }));
   mocks.pathname = "/en/finished-goods/scan";
@@ -479,7 +527,7 @@ it("does not add duplicate history steps for an unchanged query", () => {
   push.mockRestore();
 });
 
-it("reveals the committed page when a history destination redirects to a different route", () => {
+it("reveals the committed page when a history destination redirects to a different route", async () => {
   const view = render(
     shell(
       <NavigationContent>
@@ -493,7 +541,7 @@ it("reveals the committed page when a history destination redirects to a differe
       new PopStateEvent("popstate", { state: window.history.state }),
     );
   });
-  expect(screen.getByRole("status")).toBeInTheDocument();
+  expect(await screen.findByRole("status")).toBeInTheDocument();
   mocks.pathname = "/en/hr/today";
   window.history.replaceState({ __NA: true }, "", mocks.pathname);
   view.rerender(
@@ -582,7 +630,7 @@ it.each([
   },
 );
 
-it("still shows progress when a same-page link changes locale", () => {
+it("still shows progress when a same-page link changes locale", async () => {
   const content = () => (
     <>
       <Link href="/finished-goods" locale="th">
@@ -596,7 +644,7 @@ it("still shows progress when a same-page link changes locale", () => {
   const view = render(shell(content()));
   mocks.pending = true;
   view.rerender(shell(content()));
-  expect(screen.getByRole("status")).toBeInTheDocument();
+  expect(await screen.findByRole("status")).toBeInTheDocument();
   expect(
     screen.getByRole("heading", { name: "Catalogue", hidden: true }),
   ).not.toBeVisible();

@@ -29,8 +29,11 @@ function refresh() {
   ) {
     return;
   }
+  // Whole minutes: a return within the same minute keeps every subscription.
+  const minute = Math.floor(now / REFRESH_MS) * REFRESH_MS;
+  if (minute === snapshot) return;
   lastRefreshAt = now;
-  snapshot = Math.max(now, snapshot + 1);
+  snapshot = minute;
   for (const listener of listeners) listener();
 }
 

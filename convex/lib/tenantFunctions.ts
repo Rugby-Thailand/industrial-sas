@@ -545,10 +545,12 @@ async function runTenantHandler<Args extends readonly unknown[], ReturnValue>(
   try {
     const identity = await source.auth.getUserIdentity();
     const selectedWarehouse = warehouseId?.(args[0]);
+    // Both lookup sets reuse reads within this request: mutations use them only
+    // to authorize before writing (handlers get them via query-only grants).
     const contextLookups = createConvexTenantContextLookups(
       rawContext,
       requestId,
-      !audit,
+      true,
     );
     const resolved = await resolveTenantContext({
       requestId,
@@ -599,7 +601,7 @@ async function runTenantHandler<Args extends readonly unknown[], ReturnValue>(
       rawContext,
       requestId,
       contextLookups,
-      !audit,
+      true,
     );
     const granted = await authorizeTenantRequest({
       rawContext,

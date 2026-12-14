@@ -5,6 +5,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -145,13 +146,27 @@ export function NavigationProgressProvider({
   );
 }
 
+/** A prefetched route usually commits sooner, so it never flashes the skeleton. */
+export const ROUTE_LOADING_DELAY_MS = 150;
+
 export function NavigationContent({ children }: { children: ReactNode }) {
   const pending = useContext(PendingContext);
+  const [slow, setSlow] = useState(false);
+  if (!pending && slow) setSlow(false);
+  useEffect(() => {
+    if (!pending) return;
+    const timer = setTimeout(() => setSlow(true), ROUTE_LOADING_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [pending]);
+  const loading = pending && slow;
   return (
     <>
-      {pending ? <RouteLoading /> : null}
-      {/* Retain the editor and its guard while the destination is being prepared. */}
-      <div hidden={pending}>{children}</div>
+      {loading ? <RouteLoading /> : null}
+      {/* Retain the editor and its guard while the destination is being
+          prepared: inert on screen at first, hidden once it is slow. */}
+      <div hidden={loading} inert={pending} aria-busy={pending || undefined}>
+        {children}
+      </div>
     </>
   );
 }

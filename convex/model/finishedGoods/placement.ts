@@ -148,3 +148,43 @@ export function firstFit(
   }
   return null;
 }
+
+/** First placement per pallet, matching Array.prototype.find order. */
+export function indexByPallet<T extends { palletId: string }>(
+  placements: readonly T[],
+): Map<string, T> {
+  const byPallet = new Map<string, T>();
+  for (const placement of placements)
+    if (!byPallet.has(placement.palletId))
+      byPallet.set(placement.palletId, placement);
+  return byPallet;
+}
+
+/** Surface on top of a stored pallet, bounded by its root rack/floor ceiling. */
+export function palletTopSurface(lower: Box, rootSurface: Surface): Surface {
+  const zMm = lower.zMm + lower.heightMm;
+  return {
+    xMm: lower.xMm,
+    yMm: lower.yMm,
+    zMm,
+    widthMm: lower.widthMm,
+    depthMm: lower.depthMm,
+    heightMm: Math.max(0, rootSurface.zMm + rootSurface.heightMm - zMm),
+  };
+}
+
+/** Walks up a stack to its floor/rack base placement, or returns null on cycle/missing parent. */
+export function stackRootPlacement<
+  T extends { palletId: string; supportPalletId?: string },
+>(placement: T, byPallet: ReadonlyMap<string, T>, maxDepth = 10): T | null {
+  let root = placement;
+  const seen = new Set<string>([placement.palletId]);
+  while (root.supportPalletId) {
+    if (seen.has(root.supportPalletId) || seen.size >= maxDepth) return null;
+    seen.add(root.supportPalletId);
+    const parent = byPallet.get(root.supportPalletId);
+    if (!parent) return null;
+    root = parent;
+  }
+  return root;
+}

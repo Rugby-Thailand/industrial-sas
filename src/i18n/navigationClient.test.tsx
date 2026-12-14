@@ -77,7 +77,7 @@ it.each([
   },
 );
 
-it("shows route loading when a link changes the locale", () => {
+it("shows route loading when a link changes the locale", async () => {
   const content = () => (
     <>
       <Link href={{ pathname: "/hr/employees" }} locale="th">
@@ -92,6 +92,9 @@ it("shows route loading when a link changes the locale", () => {
   const draft = screen.getByRole("textbox", { name: "Employee draft" });
   state.pending = true;
   view.rerender(shell(content()));
-  expect(screen.getByRole("status")).toHaveAttribute("aria-busy", "true");
+  expect(await screen.findByRole("status")).toHaveAttribute(
+    "aria-busy",
+    "true",
+  );
   expect(draft).not.toBeVisible();
 });

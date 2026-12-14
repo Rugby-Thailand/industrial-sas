@@ -1,4 +1,4 @@
-import { route } from "../chat";
+import { route, runAgent } from "../chat";
 import { intentAction } from "../model/chat/intent";
 import { createAiUsagePort } from "../lib/aiUsage";
 import { startLoading } from "./reply";
@@ -58,15 +58,17 @@ export const deliver = internalAction({
       if (claim.ask) {
         const { question, selection, orgId, actorUserId, lineUserId } =
           claim.ask;
-        await startLoading(token, lineUserId);
         const usage = createAiUsagePort(ctx, {
           orgId,
           actorUserId,
           operationId: claim.leaseId,
         });
-        const result = await route(question, selection, usage).catch(
-          () => null,
-        );
+        // The best-effort typing animation never throws; it still lands
+        // before the reply, which would otherwise end it.
+        const [, result] = await Promise.all([
+          startLoading(token, lineUserId),
+          route(question, selection, usage).catch(() => null),
+        ]);
         if (result?.tool === "open") {
           agentReply = await askAgent(ctx, work, claim.ask, result.topic);
           if (agentReply === null) return null;
@@ -159,19 +161,17 @@ async function askAgent(
   if (plan.kind === "reply")
     return { agent: plan.agent, messages: plan.messages };
   const { kind: _kind, ...run } = plan;
-  const outcome = await ctx
-    .runAction(internal.chat.agentRun.run, {
-      ...work,
-      ...run,
-      orgId: ask.orgId,
-      actorUserId: ask.actorUserId,
-      question: ask.question,
-      deadline: Math.min(
-        Date.now() + AGENT_LIMITS.runMs,
-        ask.replyExpiresAt - SEND_MARGIN_MS,
-      ),
-    })
-    .catch(() => ({ ok: false as const }));
+  const outcome = await runAgent(ctx, {
+    ...work,
+    ...run,
+    orgId: ask.orgId,
+    actorUserId: ask.actorUserId,
+    question: ask.question,
+    deadline: Math.min(
+      Date.now() + AGENT_LIMITS.runMs,
+      ask.replyExpiresAt - SEND_MARGIN_MS,
+    ),
+  }).catch(() => ({ ok: false as const }));
   return outcome.ok
     ? { agent: plan.agent, text: outcome.text, messages: outcome.messages }
     : {

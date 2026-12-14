@@ -2,6 +2,13 @@ import type { Id } from "../../convex/_generated/dataModel";
 import type { GenericMutationCtx } from "convex/server";
 import { describe, expect, it } from "vitest";
 import * as workflow from "../../convex/finishedGoods/workflow";
+import { createTenantDocumentAccess } from "../../convex/lib/tenantDb";
+import { createMutationTenantStorage } from "../../convex/lib/tenantStorage";
+import {
+  legacyWriterGeneration,
+  rebuildZoneOccupancy,
+  ZONE_OCCUPANCY_VERSION,
+} from "../../convex/lib/zoneOccupancy";
 import type { DataModel } from "../../convex/schema";
 import {
   createConvexTenantWorld,
@@ -29,6 +36,40 @@ async function call(
       args,
     ),
   )) as Record<string, unknown>;
+}
+/** Runs a handler as `call` does, recording every `table.index` it reads. */
+async function traced(world: ConvexTenantWorld, fn: unknown, args: unknown) {
+  const indexes: string[] = [];
+  const result = await world.t.withIdentity(identity).run(async (ctx) => {
+    const db = new Proxy(ctx.db, {
+      get(target, key, receiver) {
+        const member = Reflect.get(target, key, receiver);
+        if (key === "query")
+          return (table: string) => {
+            const query = Reflect.apply(member, target, [table]) as {
+              withIndex: (name: string, ...rest: unknown[]) => unknown;
+            };
+            return new Proxy(query, {
+              get(q, k, r) {
+                const m = Reflect.get(q, k, r);
+                if (k === "withIndex")
+                  return (name: string, ...rest: unknown[]) => {
+                    indexes.push(`${table}.${name}`);
+                    return Reflect.apply(m, q, [name, ...rest]);
+                  };
+                return typeof m === "function" ? m.bind(q) : m;
+              },
+            });
+          };
+        return typeof member === "function" ? member.bind(target) : member;
+      },
+    });
+    return (fn as RuntimeFunction)._handler(
+      { ...ctx, db } as GenericMutationCtx<DataModel>,
+      args,
+    );
+  });
+  return { result: result as Record<string, unknown>, indexes };
 }
 function value(result: Record<string, unknown>): Record<string, unknown> {
   expect(result["ok"], JSON.stringify(result)).toBe(true);
@@ -1293,41 +1334,107 @@ it("pages eligible upper pallets in the same global code order without reading t
   const searched = await traverse({ pageSize: 20, search: " q-015 " });
   expect(searched.seen).toEqual(expected.filter((_, n) => n >= 76 && n <= 80));
   // The preview resolves the chosen pallet by ID.
-  const indexes: string[] = [];
-  await w.t.withIdentity(identity).run(async (ctx) => {
-    const db = new Proxy(ctx.db, {
-      get(target, key, receiver) {
-        const member = Reflect.get(target, key, receiver);
-        if (key === "query")
-          return (table: string) => {
-            const query = Reflect.apply(member, target, [table]) as {
-              withIndex: (name: string, ...rest: unknown[]) => unknown;
-            };
-            return new Proxy(query, {
-              get(q, k, r) {
-                const m = Reflect.get(q, k, r);
-                if (k === "withIndex")
-                  return (name: string, ...rest: unknown[]) => {
-                    indexes.push(`${table}.${name}`);
-                    return Reflect.apply(m, q, [name, ...rest]);
-                  };
-                return typeof m === "function" ? m.bind(q) : m;
-              },
-            });
-          };
-        return typeof member === "function" ? member.bind(target) : member;
-      },
-    });
-    const outcome = (await (
-      workflow.stackPreview as unknown as RuntimeFunction
-    )._handler({ ...ctx, db } as GenericMutationCtx<DataModel>, {
-      ...w.base,
-      rotation: 0,
-      upperPalletId: expected.at(-1),
-    })) as { ok: boolean; value: { upper: { _id: string } } };
-    expect(outcome.value.upper._id).toBe(expected.at(-1));
+  const { result, indexes } = await traced(w, workflow.stackPreview, {
+    ...w.base,
+    rotation: 0,
+    upperPalletId: expected.at(-1),
   });
+  expect((value(result)["upper"] as { _id: string })._id).toBe(expected.at(-1));
   expect(indexes).not.toContain(
     "finishedGoodsPallets.by_orgId_warehouseId_code",
   );
+});
+
+it("resolves stacked pallet destinations the same from placements and zone occupancy rows", async () => {
+  const w = await stackingWorld();
+  const short = (palletId: string) =>
+    w.t.run((ctx) =>
+      ctx.db.patch(palletId as Id<"finishedGoodsPallets">, { heightMm: 500 }),
+    );
+  await short(w.upperId);
+  id(await call(w, workflow.reserve, w.stack));
+  id(await confirmStack(w));
+  // A stored floor neighbour, and a third level reserved on the upper pallet.
+  const neighbour = (await measuredPallet(w, "neighbour")).palletId;
+  const neighbourArgs = { warehouseId: w.warehouseId, palletId: neighbour };
+  id(await reserve(w, neighbour, "neighbour", 1000, 0));
+  id(
+    await call(w, workflow.verifyDestination, {
+      ...neighbourArgs,
+      requestId: "neighbour-verify",
+      code: "BLDG-A-F01-Z01",
+      method: "MANUAL",
+    }),
+  );
+  id(
+    await call(w, workflow.confirmStored, {
+      ...neighbourArgs,
+      requestId: "neighbour-store",
+    }),
+  );
+  const top = (await measuredPallet(w, "top")).palletId;
+  await short(top);
+  id(
+    await call(w, workflow.reserve, {
+      ...w.stack,
+      palletId: top,
+      supportPalletId: w.upperId,
+      requestId: "top-level",
+    }),
+  );
+  const read = () =>
+    Promise.all(
+      [w.palletId, w.upperId, neighbour, top].map((palletId) =>
+        traced(w, workflow.getPallet, {
+          warehouseId: w.warehouseId,
+          palletId,
+          includeMoveHistory: false,
+        }),
+      ),
+    );
+  const fromPlacements = await read();
+  await w.t.run(async (ctx) => {
+    const db = createTenantDocumentAccess(
+      { orgId: w.orgA, requestId: "occupancy-ready" },
+      createMutationTenantStorage(ctx, "occupancy-ready"),
+    );
+    await rebuildZoneOccupancy(db, (await ctx.db.get(w.zoneId))!);
+    await ctx.db.insert("storageZoneOccupancyReadiness", {
+      orgId: w.orgA,
+      warehouseId: w.warehouseId,
+      ready: true,
+      version: ZONE_OCCUPANCY_VERSION,
+      summaryGeneration: await legacyWriterGeneration(db, w.warehouseId),
+    });
+  });
+  const fromRows = await read();
+  const details = fromRows.map(({ result }) => value(result));
+  expect(details).toEqual(fromPlacements.map(({ result }) => value(result)));
+  const [lower, upper, floor, stacked] = details.map((d) => d["destination"]);
+  expect(lower).toMatchObject({ zMm: 0, checks: { collision: true } });
+  expect(lower).not.toHaveProperty("supportPalletId");
+  expect(floor).toMatchObject({ xMm: 1000, zMm: 0 });
+  expect(upper).toMatchObject({
+    supportPalletId: w.palletId,
+    supportCode: "P-000001",
+    zMm: 1400,
+    support: { zMm: 1400, heightMm: 1600 },
+  });
+  expect(stacked).toMatchObject({
+    supportPalletId: w.upperId,
+    supportCode: "P-000002",
+    zMm: 1900,
+    support: { zMm: 1900, heightMm: 1100 },
+    checks: { collision: true, height: true },
+  });
+  const zoneRange = "finishedGoodsPlacements.by_orgId_zoneId_status";
+  const entries = "storageZoneOccupancyEntries.by_orgId_zoneId";
+  for (const { indexes } of fromPlacements) {
+    expect(indexes).toContain(zoneRange);
+    expect(indexes).not.toContain(entries);
+  }
+  for (const { indexes } of fromRows) {
+    expect(indexes).toContain(entries);
+    expect(indexes).not.toContain(zoneRange);
+  }
 });

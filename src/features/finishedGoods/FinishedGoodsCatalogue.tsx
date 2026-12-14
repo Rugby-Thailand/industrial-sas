@@ -5,7 +5,7 @@ import { useQuery } from "convex/react";
 import { Box, ClipboardList, LayoutGrid, List, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useStorageLookupText } from "./scopedText";
-import { useId } from "react";
+import { useId, useState } from "react";
 import { useCan } from "@/hooks/useCan";
 import { SummaryPreparation } from "./SummaryPreparation";
 import { CursorPagination } from "@/components/system/CursorPagination";
@@ -224,17 +224,38 @@ function Catalogue({
     resetKey: viewKey,
     maxAutomaticResets: 3,
   });
-  const ready = outcome?.ok && outcome.value.status === "ready";
-  const products = ready ? outcome.value.products : [];
-  const pallets = ready ? outcome.value.pallets : [];
+  const live =
+    outcome?.ok && outcome.value.status === "ready" ? outcome.value : undefined;
+  const loading =
+    !outcome || (outcome.ok && outcome.value.status === "scanning");
+  // A write restarts this query's scan: keep its last ready rows meanwhile
+  // (the pager shows it is loading). Another tab, search, filter, sort,
+  // location or page is another query and starts from the loading state.
+  const rowsKey = search === settledSearch ? requestKey : undefined;
+  const [held, setHeld] = useState<{
+    key: string;
+    page: NonNullable<typeof live>;
+  }>();
+  if (
+    live &&
+    rowsKey &&
+    (held?.key !== rowsKey ||
+      // Structural check: an equal answer must not re-render forever.
+      (held.page !== live &&
+        JSON.stringify(held.page) !== JSON.stringify(live)))
+  )
+    setHeld({ key: rowsKey, page: live });
+  const page =
+    live ?? (loading && held && held.key === rowsKey ? held.page : undefined);
+  const ready = Boolean(page);
+  const products = page?.products ?? [];
+  const pallets = page?.pallets ?? [];
   const shownProducts = products;
   const shownPallets = pallets;
   const summary =
     summaryOutcome?.ok && summaryOutcome.value.status === "ready"
       ? summaryOutcome.value.totals
       : undefined;
-  const loading =
-    !outcome || (outcome.ok && outcome.value.status === "scanning");
   const filterControls = {
     tab,
     filters,
@@ -475,7 +496,7 @@ function Catalogue({
       )}
       {outcome?.ok && outcome.value.status === "not_ready" ? (
         <SummaryPreparation warehouseId={warehouseId} />
-      ) : loading ? (
+      ) : loading && !ready ? (
         <Loading label={loadingLabel} />
       ) : outcome && (!outcome.ok || outcome.value.status === "reset") ? (
         <div className="space-y-2">
@@ -676,10 +697,10 @@ function Catalogue({
         onPageSizeChange={paging.setPageSize}
         onPrevious={paging.previous}
         onNext={() => {
-          if (ready) paging.next(outcome.value.continueCursor);
+          if (live) paging.next(live.continueCursor);
         }}
         canPrevious={paging.canPrevious}
-        canNext={!!ready && !outcome.value.isDone}
+        canNext={!!live && !live.isDone}
         loading={loading}
       />
     </>

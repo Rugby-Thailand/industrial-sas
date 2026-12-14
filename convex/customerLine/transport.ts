@@ -1,5 +1,3 @@
-"use node";
-
 import { ConvexError, v, type Validator } from "convex/values";
 import { action, internalAction, type ActionCtx } from "../_generated/server";
 import { toPublicAuthorizationDenial } from "../lib/authorization";

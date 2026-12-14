@@ -373,7 +373,12 @@ export function HrRequestDetailScreen({
 }
 
 function RequestDetail({ requestId }: { readonly requestId: string }) {
-  const outcome = useHrQuery(hrRefs.requestDetail, { correctionId: requestId });
+  // The view shows no clock-derived field, so it needs no minute refresh.
+  const outcome = useHrQuery(
+    hrRefs.requestDetail,
+    { correctionId: requestId },
+    false,
+  );
   return (
     <OutcomeGate outcome={outcome}>
       {({ value }) => <RequestDetailView result={value} />}

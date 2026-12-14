@@ -382,106 +382,151 @@ export async function resolveAuthorizationFacts(
     return deny("NO_PERMISSION");
   }
 
-  let granted = false;
-  for (const grant of roleGrants) {
-    if (grant.orgId !== orgId || grant.membershipId !== membershipId) {
-      return deny("NO_PERMISSION");
-    }
-    const role = await lookups.findRole({ orgId, roleId: grant.roleId });
-    if (role === null) continue;
-    if (role._id !== grant.roleId || role.orgId !== orgId) {
-      return deny("NO_PERMISSION");
-    }
-    if (role.status !== "ACTIVE") continue;
-
-    const rolePermission = await lookups.findRolePermission({
-      orgId,
-      roleId: role._id,
-      permissionCode: permission.code,
-    });
-    if (rolePermission === null) continue;
-    if (
-      rolePermission.orgId !== orgId ||
-      rolePermission.roleId !== role._id ||
-      rolePermission.permissionCode !== permission.code
-    ) {
-      return deny("NO_PERMISSION");
-    }
-    granted = true;
-    break;
-  }
-
-  const warehouseIds = new Set<string>();
-  if (
+  // The remaining reads are independent, so they start together. Each one is
+  // still awaited and checked in the original order, so the facts, the denial
+  // and any error are unchanged; a read the order never reaches is unused.
+  const roleReads = roleGrants.map((grant) => ({
+    grant,
+    role: startRead(lookups.findRole({ orgId, roleId: grant.roleId })),
+    rolePermission: startRead(
+      lookups.findRolePermission({
+        orgId,
+        roleId: grant.roleId,
+        permissionCode: permission.code,
+      }),
+    ),
+  }));
+  const scopeRead =
     targetWarehouseId !== undefined &&
     membership.scopeMode === "WAREHOUSE_SCOPED"
-  ) {
-    const scope = await lookups.findMembershipWarehouse({
-      orgId,
-      membershipId,
-      warehouseId: targetWarehouseId,
-    });
-    if (
-      scope !== null &&
-      scope.orgId === orgId &&
-      scope.membershipId === membershipId &&
-      scope.warehouseId === targetWarehouseId
-    ) {
-      warehouseIds.add(targetWarehouseId);
-    }
-  }
+      ? startRead(
+          lookups.findMembershipWarehouse({
+            orgId,
+            membershipId,
+            warehouseId: targetWarehouseId,
+          }),
+        )
+      : null;
+  const entitlementRead =
+    entitlementKey === undefined
+      ? Promise.resolve(false)
+      : readEntitlement(lookups, orgId, entitlementKey);
+  const notBefore = now - STEP_UP_MAX_AGE_MS;
+  const sessionEventsRead = permission.requiresStepUp
+    ? startRead(
+        lookups.listRecentSessionEvents({
+          orgId,
+          userId: actorUserId,
+          notBefore,
+          limit: STEP_UP_EVENT_LIMIT,
+        }),
+      )
+    : null;
+  const started: Promise<unknown>[] = [
+    ...roleReads.flatMap((read) => [read.role, read.rolePermission]),
+    entitlementRead,
+    ...(scopeRead === null ? [] : [scopeRead]),
+    ...(sessionEventsRead === null ? [] : [sessionEventsRead]),
+  ];
 
-  const entitlementEnabled =
-    entitlementKey !== undefined &&
-    (await readEntitlement(lookups, orgId, entitlementKey));
+  try {
+    let granted = false;
+    for (const read of roleReads) {
+      const { grant } = read;
+      if (grant.orgId !== orgId || grant.membershipId !== membershipId) {
+        return deny("NO_PERMISSION");
+      }
+      const role = await read.role;
+      if (role === null) continue;
+      if (role._id !== grant.roleId || role.orgId !== orgId) {
+        return deny("NO_PERMISSION");
+      }
+      if (role.status !== "ACTIVE") continue;
 
-  let reverifiedAt: number | undefined;
-  if (permission.requiresStepUp) {
-    const notBefore = now - STEP_UP_MAX_AGE_MS;
-    const events = await lookups.listRecentSessionEvents({
-      orgId,
-      userId: actorUserId,
-      notBefore,
-      limit: STEP_UP_EVENT_LIMIT,
-    });
-    if (!Array.isArray(events) || events.length > STEP_UP_EVENT_LIMIT) {
-      return deny("REVERIFICATION_REQUIRED");
-    }
-    for (const event of events) {
+      // Read with `grant.roleId`, which the check above proved is `role._id`.
+      const rolePermission = await read.rolePermission;
+      if (rolePermission === null) continue;
       if (
-        event.orgId !== orgId ||
-        event.userId !== actorUserId ||
-        event.eventType !== "STEP_UP_VERIFIED" ||
-        event.outcome !== "ALLOWED"
+        rolePermission.orgId !== orgId ||
+        rolePermission.roleId !== role._id ||
+        rolePermission.permissionCode !== permission.code
       ) {
-        continue;
+        return deny("NO_PERMISSION");
       }
-      const stamp = event.reverifiedAt;
+      granted = true;
+      break;
+    }
+
+    const warehouseIds = new Set<string>();
+    if (targetWarehouseId !== undefined && scopeRead !== null) {
+      const scope = await scopeRead;
       if (
-        typeof stamp !== "number" ||
-        !Number.isFinite(stamp) ||
-        stamp > now ||
-        stamp < notBefore
+        scope !== null &&
+        scope.orgId === orgId &&
+        scope.membershipId === membershipId &&
+        scope.warehouseId === targetWarehouseId
       ) {
-        continue;
-      }
-      if (reverifiedAt === undefined || stamp > reverifiedAt) {
-        reverifiedAt = stamp;
+        warehouseIds.add(targetWarehouseId);
       }
     }
-  }
 
-  return Object.freeze({
-    ok: true as const,
-    facts: Object.freeze({
-      membership,
-      granted,
-      warehouseIds,
-      entitlementRequired: entitlementKey !== undefined,
-      entitlementEnabled,
-      ...(reverifiedAt === undefined ? {} : { reverifiedAt }),
-    }),
-  });
+    const entitlementEnabled = await entitlementRead;
+
+    let reverifiedAt: number | undefined;
+    if (sessionEventsRead !== null) {
+      const events = await sessionEventsRead;
+      if (!Array.isArray(events) || events.length > STEP_UP_EVENT_LIMIT) {
+        return deny("REVERIFICATION_REQUIRED");
+      }
+      for (const event of events) {
+        if (
+          event.orgId !== orgId ||
+          event.userId !== actorUserId ||
+          event.eventType !== "STEP_UP_VERIFIED" ||
+          event.outcome !== "ALLOWED"
+        ) {
+          continue;
+        }
+        const stamp = event.reverifiedAt;
+        if (
+          typeof stamp !== "number" ||
+          !Number.isFinite(stamp) ||
+          stamp > now ||
+          stamp < notBefore
+        ) {
+          continue;
+        }
+        if (reverifiedAt === undefined || stamp > reverifiedAt) {
+          reverifiedAt = stamp;
+        }
+      }
+    }
+
+    return Object.freeze({
+      ok: true as const,
+      facts: Object.freeze({
+        membership,
+        granted,
+        warehouseIds,
+        entitlementRequired: entitlementKey !== undefined,
+        entitlementEnabled,
+        ...(reverifiedAt === undefined ? {} : { reverifiedAt }),
+      }),
+    });
+  } finally {
+    // An early denial or the first granting role skips later reads; settle
+    // them so no read outlives the function.
+    await Promise.allSettled(started);
+  }
+}
+
+/**
+ * Starts a read now. A failure still surfaces only where the read is awaited;
+ * the caller settles every started read before it returns.
+ */
+function startRead<Value>(read: Promise<Value>): Promise<Value> {
+  read.catch(() => undefined);
+  return read;
 }
 
 /** Whether a module is on. Fails closed: missing, malformed or unreadable is off. */
