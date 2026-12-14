@@ -96,7 +96,14 @@ describe("Staff LINE intent boundary", () => {
       [{ argument: "PR-000042", action: "approve" }, "ไม่อนุมัติ PR-000042"],
       [{ argument: "PR-000042", action: "delete" }, "delete PR-000042"],
       [{ argument: "PR-000042" }, "approve PR-000042"],
-      [
+    ] as const)
+      expect(typed(fields, question), question).toEqual({
+        ok: false,
+        error: "AI_UNREADABLE",
+      });
+    // A tool without action buttons keeps the read and drops the action.
+    expect(
+      typed(
         {
           topic: "stock",
           tool: "stock.find",
@@ -104,12 +111,8 @@ describe("Staff LINE intent boundary", () => {
           action: "approve",
         },
         "approve FG-1",
-      ],
-    ] as const)
-      expect(typed(fields, question), question).toEqual({
-        ok: false,
-        error: "AI_UNREADABLE",
-      });
+      ),
+    ).toEqual({ ok: true, value: { tool: "stock.find", argument: "FG-1" } });
   });
   it("sends an open question to its topic's agent, or a brief", () => {
     const open = { tool: "open", argument: "" };
