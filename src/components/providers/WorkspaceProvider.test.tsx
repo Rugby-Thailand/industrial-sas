@@ -216,6 +216,39 @@ describe("the workspace provider", () => {
     );
   });
 
+  it("keeps the resolved workspace and its subscription while the session token refreshes", () => {
+    useConvexAuthMock.mockReturnValue({
+      isAuthenticated: true,
+      isLoading: false,
+      isRefreshing: true,
+    });
+
+    render(
+      <WorkspaceProvider>
+        <State />
+      </WorkspaceProvider>,
+    );
+
+    expect(useQueryExperimentalMock.mock.calls.at(-1)?.[0]).toEqual({
+      query: readCurrentWorkspaceRef,
+      args: {},
+    });
+    expect(screen.getByTestId("workspace-state")).toHaveTextContent(
+      JSON.stringify({
+        complete: true,
+        denied: false,
+        loading: false,
+        organization: "org_1",
+        navigationPermissions: [
+          "reporting.dashboard.read",
+          "inventory.balance.read",
+        ],
+        permissionsReady: true,
+        warehouses: ["wh_bpu", "wh_lph"],
+      }),
+    );
+  });
+
   it("reports a tenant denial only after authentication succeeds", () => {
     useQueryExperimentalMock.mockReturnValue({
       status: "success",

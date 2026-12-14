@@ -765,8 +765,11 @@ describe("nobody raises their own access, and someone can always administer (E6.
     ]);
     expect(await env.codesOf(access)).toEqual(grantsBefore);
     expect(
-      value(await env.adminA.actor.query(roles.getMyEffectiveGrants, {})),
+      value(await env.adminA.actor.query(roles.listRoles, {})),
     ).toMatchObject({ singleAdminOrg: true });
+    expect(
+      value(await env.adminA.actor.query(roles.getMyEffectiveGrants, {})),
+    ).not.toHaveProperty("singleAdminOrg");
   });
 
   it("applies a Clerk revocation of the sole admin truthfully and writes 1 recovery row", async () => {

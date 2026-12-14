@@ -107,25 +107,21 @@ export const getMyEffectiveGrants = queryWithOrg({
     permissionMode: v.literal("granular"),
     switchedOffKeys: v.array(v.string()),
     grantedCodes: v.array(v.string()),
-    singleAdminOrg: v.boolean(),
     canManageAccess: v.boolean(),
   }),
   target: { table: "roles" },
+  // Clock-free so Convex can cache it: the Access page reads the
+  // time-dependent single-administrator flag from `listRoles`.
   handler: async (ctx) => {
     const grantedCodes = await visibleCodes(
       ctx.tenantDb,
       await grantedPermissionsAmong(ctx, TENANT_CODES),
     );
-    const readsAccess =
-      grantedCodes.includes(ROLES_READ) || grantedCodes.includes(ROLES_MANAGE);
     return {
       // Older tabs consume these two fields during the backend-first deploy.
       permissionMode: "granular" as const,
       switchedOffKeys: [],
       grantedCodes: [...grantedCodes].sort(),
-      singleAdminOrg: readsAccess
-        ? (await administrators(ctx, Date.now())).size <= 1
-        : false,
       canManageAccess: grantedCodes.includes(ROLES_MANAGE),
     };
   },
@@ -136,6 +132,8 @@ export const listRoles = queryWithOrg({
   args: {},
   returns: {
     staffLineEnabled: v.boolean(),
+    /** At most one effective access administrator: a display hint only. */
+    singleAdminOrg: v.boolean(),
     roles: v.array(
       v.object({
         _id: v.id("roles"),
@@ -152,10 +150,12 @@ export const listRoles = queryWithOrg({
   },
   target: { table: "roles" },
   handler: async (ctx) => {
-    const [staffLineEnabled, rows, pending] = await Promise.all([
+    const now = Date.now();
+    const [staffLineEnabled, rows, pending, admins] = await Promise.all([
       entitlementEnabled(ctx.tenantDb, STAFF_LINE_ENTITLEMENT),
       listOrgRoles(ctx.tenantDb),
-      pendingApprovals(ctx.tenantDb, Date.now()),
+      pendingApprovals(ctx.tenantDb, now),
+      administrators(ctx, now),
     ]);
     const { edits } = pendingByRole(pending);
     const roles = await Promise.all(
@@ -173,7 +173,7 @@ export const listRoles = queryWithOrg({
         pendingAddedCodes: [...(edits.get(role._id) ?? [])].sort(),
       })),
     );
-    return { roles, staffLineEnabled };
+    return { roles, staffLineEnabled, singleAdminOrg: admins.size <= 1 };
   },
 });
 

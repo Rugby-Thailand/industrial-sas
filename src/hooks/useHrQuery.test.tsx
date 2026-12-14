@@ -158,6 +158,22 @@ it("pauses hidden-page refresh, resumes on focus/visibility, and releases the ti
   expect(transport.read).not.toHaveBeenCalled();
 });
 
+it("keeps subscriptions through foreground returns within the same minute", async () => {
+  transport.read.mockReturnValue({ status: "Live" });
+  render(<Screen />);
+  transport.read.mockClear();
+  await act(() => vi.advanceTimersByTime(20_000));
+  await act(() => window.dispatchEvent(new Event("focus")));
+  await act(() => document.dispatchEvent(new Event("visibilitychange")));
+  expect(transport.read).not.toHaveBeenCalled();
+  await act(() => vi.advanceTimersByTime(10_000));
+  await act(() => window.dispatchEvent(new Event("focus")));
+  expect(transport.read).toHaveBeenCalledWith({
+    record: "a",
+    clockRefresh: Date.parse("2026-10-13T17:00:00.000Z"),
+  });
+});
+
 it("clock-free consumers keep one subscription with unchanged arguments and allocate no refresh timer", () => {
   transport.read.mockReturnValue({ status: "Frozen" });
   function Frozen() {

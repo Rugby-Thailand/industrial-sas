@@ -1,9 +1,6 @@
-"use node";
-
-import { v } from "convex/values";
-
 import { internal } from "../_generated/api";
-import { internalAction, type ActionCtx } from "../_generated/server";
+import type { Id } from "../_generated/dataModel";
+import type { ActionCtx } from "../_generated/server";
 import { createAiUsagePort } from "../lib/aiUsage";
 import { openAiResponseUsage } from "../lib/providerUsage";
 import { OPENROUTER_CHAT_URL, requestIntent } from "../lib/searchProvider";
@@ -11,11 +8,11 @@ import type { AiUsageRecorder } from "../model/aiUsage/usage";
 import {
   AGENT_LIMITS,
   CHAT_AGENTS,
+  type AgentProvider,
   type ChatAgentKey,
 } from "../model/chat/agents";
 import type { MessageInput } from "../model/chat/messages";
 import { fail, ok, type Result } from "../model/result";
-import { chatAgentKey, chatAgentProvider } from "./schema";
 
 /**
  * One agent run (5.3–5.5): a small tool loop over chat completions with
@@ -29,6 +26,10 @@ import { chatAgentKey, chatAgentProvider } from "./schema";
 const OPENAI_CHAT_URL = "https://api.openai.com/v1/chat/completions";
 /** Tool calls one model response may make. */
 const CALLS_PER_STEP = 3;
+/** One model request never takes more of the run's time than this. */
+const STEP_TIMEOUT_MS = 15_000;
+/** OpenAI reasoning families, directly or through OpenRouter. */
+const LOW_EFFORT_MODEL = /^(openai\/)?(o\d|gpt-[5-9])/;
 
 interface ToolCall {
   readonly id: string;
@@ -175,34 +176,28 @@ function openAiChatUsage(body: unknown) {
   });
 }
 
-const runArgs = {
-  orgId: v.id("organizations"),
-  workId: v.string(),
-  leaseId: v.string(),
-  actorUserId: v.id("users"),
-  agent: chatAgentKey,
-  provider: chatAgentProvider,
-  model: v.string(),
-  language: v.union(v.literal("en"), v.literal("th")),
+interface RunArgs {
+  readonly orgId: Id<"organizations">;
+  readonly workId: string;
+  readonly leaseId: string;
+  readonly actorUserId: Id<"users">;
+  readonly agent: ChatAgentKey;
+  readonly provider: AgentProvider;
+  readonly model: string;
+  readonly language: "en" | "th";
   /** YYYY-MM-DD in the organization's time zone. */
-  today: v.string(),
-  question: v.string(),
-  tools: v.array(v.string()),
-  actions: v.array(v.string()),
-  skipped: v.array(v.string()),
-  context: v.array(
-    v.object({
-      role: v.union(v.literal("user"), v.literal("assistant")),
-      text: v.string(),
-    }),
-  ),
+  readonly today: string;
+  readonly question: string;
+  readonly tools: readonly string[];
+  readonly actions: readonly string[];
+  readonly skipped: readonly string[];
+  readonly context: readonly {
+    role: "user" | "assistant";
+    text: string;
+  }[];
   /** Epoch ms: the run stops here and the person gets Try again. */
-  deadline: v.number(),
-};
-
-type RunArgs = {
-  [K in keyof typeof runArgs]: (typeof runArgs)[K]["type"];
-};
+  readonly deadline: number;
+}
 
 export async function runAgent(ctx: ActionCtx, args: RunArgs) {
   const unavailable = { ok: false as const };
@@ -249,7 +244,7 @@ export async function runAgent(ctx: ActionCtx, args: RunArgs) {
         apiKey,
         model: args.model,
         usage,
-        timeoutMs: remaining,
+        timeoutMs: Math.min(remaining, STEP_TIMEOUT_MS),
         feature: "STAFF_CHAT",
         provider: openai ? "OPENAI" : "OPENROUTER",
         url: openai ? OPENAI_CHAT_URL : OPENROUTER_CHAT_URL,
@@ -260,8 +255,16 @@ export async function runAgent(ctx: ActionCtx, args: RunArgs) {
         messages,
         tools,
         tool_choice: last ? "none" : "auto",
-        max_completion_tokens: 800,
+        // OpenAI reasoning models (the defaults) run at low effort, as intent
+        // routing does; other models keep their own defaults. The cap
+        // includes reasoning.
+        ...(LOW_EFFORT_MODEL.test(args.model)
+          ? openai
+            ? { reasoning_effort: "low" }
+            : { reasoning: { effort: "low" } }
+          : {}),
         ...(openai ? { store: false } : {}),
+        max_completion_tokens: 1200,
       },
       readChoice,
     );
@@ -329,19 +332,3 @@ export async function runAgent(ctx: ActionCtx, args: RunArgs) {
   }
   return unavailable;
 }
-
-export const run = internalAction({
-  args: runArgs,
-  returns: v.union(
-    v.object({ ok: v.literal(false) }),
-    v.object({ ok: v.literal(true), text: v.string(), messages: v.string() }),
-  ),
-  handler: async (ctx, args) => {
-    try {
-      return await runAgent(ctx, args);
-    } catch {
-      /* Never log question or response data. */
-      return { ok: false as const };
-    }
-  },
-});

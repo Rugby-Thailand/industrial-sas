@@ -55,7 +55,9 @@ function MyLineLink() {
 function ProfileContent() {
   const t = useTranslations("Hr.profile");
   const locale = useLocale();
-  const outcome = useHrQuery(hrRefs.profile, {});
+  // No minute refresh: only `employed` uses the date, and it changes just on
+  // the first and last day of employment. A reload or record change renews it.
+  const outcome = useHrQuery(hrRefs.profile, {}, false);
   return (
     <HrQueryState outcome={outcome}>
       {() => {

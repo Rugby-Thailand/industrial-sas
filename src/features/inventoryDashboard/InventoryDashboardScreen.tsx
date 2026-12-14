@@ -3,7 +3,15 @@
 import { useQuery } from "convex/react";
 import { SlidersHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
 import { createPortal } from "react-dom";
 import { businessDate } from "../../../convex/model/finishedGoods/dailyHistory";
 import type { DashboardSettingsValues } from "../../../convex/model/dashboard/settings";
@@ -39,7 +47,6 @@ import {
   type LayoutTab,
   type SavedLayouts,
 } from "./layout";
-import { LayoutEditor } from "./LayoutEditor";
 import { pagePeriod } from "./period";
 import { SavedViews } from "./SavedViews";
 import { SettingsSheet } from "./SettingsSheet";
@@ -49,6 +56,11 @@ import { useLayoutEditor } from "./useLayoutEditor";
 import { WIDGET_COMPONENTS } from "./widgets/components";
 import { WIDGETS, ZONE_FILTERS } from "./widgets/registry";
 import { isBuiltInDashboardTab } from "../../../convex/model/dashboard/layout";
+
+// Customize mode (and its drag-and-drop library) loads only when opened.
+const LayoutEditor = lazy(() =>
+  import("./LayoutEditor").then((module) => ({ default: module.LayoutEditor })),
+);
 
 /**
  * The page header stays while grants, the session and the warehouse load;
@@ -372,13 +384,22 @@ function Dashboard({
         }
         panel={
           editor.active ? (
-            <LayoutEditor
-              editor={editor}
-              tab={current}
-              tabName={tabName}
-              settings={settings}
-              canConfigure={canConfigure}
-            />
+            <Suspense
+              fallback={
+                <LedgerPanelStatus
+                  state={{ kind: "LOADING" }}
+                  label={t("loading")}
+                />
+              }
+            >
+              <LayoutEditor
+                editor={editor}
+                tab={current}
+                tabName={tabName}
+                settings={settings}
+                canConfigure={canConfigure}
+              />
+            </Suspense>
           ) : (
             <>
               <FilterBar

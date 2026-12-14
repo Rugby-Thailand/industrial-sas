@@ -7,6 +7,7 @@ import {
   type OccupancyPallet,
   ZONE_OCCUPANCY_VERSION,
   zoneOccupancyEntries,
+  zoneOccupancyReady,
   zoneUnmeasuredCount,
 } from "../lib/zoneOccupancy";
 import {
@@ -55,8 +56,11 @@ import { nextCode, palletOf, productOf, rows } from "./records";
 import {
   dimensions,
   firstFit,
+  indexByPallet,
   measured,
+  palletTopSurface,
   placementError,
+  stackRootPlacement,
   validDimension,
   overlaps,
   type MeasuredSize,
@@ -499,7 +503,7 @@ export const saveMeasurement = mutationWithOrg({
     ),
 });
 
-/** Created only for a recommendation query; mutations retain fresh per-call reads. */
+/** Created only for queries (recommendations, pallet detail); mutations retain fresh per-call reads. */
 function createLocationReadScope(
   ctx: TenantFunctionContext,
   /** Buildings this snapshot already read; served without a second read. */
@@ -712,6 +716,7 @@ async function locationContext(
   scope = createLocationReadScope(ctx),
   knownZone?: Doc<"storageZones">,
   recommendationProduct?: Doc<"finishedGoodsProducts">,
+  includeSupport?: (palletId: Id<"finishedGoodsPallets">) => boolean,
 ) {
   const zone = knownZone ?? (await scope.zone(zoneId));
   if (!zone) return null;
@@ -721,6 +726,7 @@ async function locationContext(
     scope,
     documentLayout(ctx, warehouseId, zone, scope),
     recommendationProduct,
+    includeSupport,
   );
 }
 
@@ -730,6 +736,9 @@ async function resolvedContext<Position extends PositionView>(
   scope: ReturnType<typeof createLocationReadScope>,
   layout: ZoneLayout<Position>,
   recommendationProduct?: Doc<"finishedGoodsProducts">,
+  /** Stored pallets whose tops become supports; a single placement needs one. */
+  includeSupport: (palletId: Id<"finishedGoodsPallets">) => boolean = () =>
+    true,
 ) {
   if (zone.warehouseId !== warehouseId || zone.status !== "ACTIVE") return null;
   const [building, floor, locationUsable] = await Promise.all([
@@ -869,19 +878,12 @@ async function resolvedContext<Position extends PositionView>(
     }
   // Derive pallet tops from confirmed placement geometry. Preserve the root rack ceiling.
   const fixedSupports = [...supports];
-  for (const lower of stored.filter(isGeometricPlacement)) {
-    let root = lower;
-    const seen = new Set<string>([lower.palletId]);
-    while (root.supportPalletId) {
-      if (seen.has(root.supportPalletId) || seen.size >= 10) break;
-      seen.add(root.supportPalletId);
-      const parent = stored
-        .filter(isGeometricPlacement)
-        .find((p) => p.palletId === root.supportPalletId);
-      if (!parent) break;
-      root = parent;
-    }
-    if (root.supportPalletId) continue;
+  const storedGeometric = stored.filter(isGeometricPlacement);
+  const storedByPallet = indexByPallet(storedGeometric);
+  for (const lower of storedGeometric) {
+    if (!includeSupport(lower.palletId)) continue;
+    const root = stackRootPlacement(lower, storedByPallet);
+    if (!root) continue;
     const fixed = fixedSupports.find(
       (p) => p.supportPositionId === root.supportPositionId,
     );
@@ -894,19 +896,11 @@ async function resolvedContext<Position extends PositionView>(
       lowerPallet.placementId !== lower._id
     )
       continue;
-    const zMm = lower.zMm + lower.heightMm;
     supports.push({
       ...compact({ baseSupportPositionId: root.supportPositionId }),
       supportPalletId: lower.palletId,
       supportCode: lowerPallet.code,
-      surface: {
-        xMm: lower.xMm,
-        yMm: lower.yMm,
-        zMm,
-        widthMm: lower.widthMm,
-        depthMm: lower.depthMm,
-        heightMm: Math.max(0, fixed.surface.zMm + fixed.surface.heightMm - zMm),
-      },
+      surface: palletTopSurface(lower, fixed.surface),
     });
   }
   return {
@@ -1550,10 +1544,16 @@ async function detail(
   const placement = await currentPlacement(ctx, pallet);
   let resolved: Destination | null = null;
   if (placement && isGeometricPlacement(placement) && product) {
+    const ready = await zoneOccupancyReady(ctx.tenantDb, pallet.warehouseId);
+    const scope = createLocationReadScope(ctx, [], ready);
     const context = await locationContext(
       ctx,
       pallet.warehouseId,
       placement.zoneId,
+      scope,
+      undefined,
+      undefined,
+      (palletId) => palletId === placement.supportPalletId,
     );
     const support = context?.supports.find(
       (s) =>

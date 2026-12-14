@@ -435,6 +435,50 @@ describe("authorization fact resolution", () => {
     });
   });
 
+  it("starts role reads together but answers and fails in grant order", async () => {
+    const world = grantingWorld("fixture.receipt.post");
+    world.roleGrants = [
+      ...world.roleGrants,
+      stored<MembershipRoleDocument>("grantB", {
+        orgId: ORG_A,
+        membershipId: MEMBERSHIP,
+        roleId: "roleB" as RoleId,
+        grantedAt: 0,
+      }),
+    ];
+    const { lookups, calls } = fakeLookups(world);
+    const failing: AuthorizationFactLookups = {
+      ...lookups,
+      findRole: (input) =>
+        input.roleId === ROLE
+          ? lookups.findRole(input)
+          : Promise.reject(new Error("later role unreadable")),
+    };
+    const input = {
+      permission: RECEIPT_POST,
+      orgId: ORG_A,
+      actorUserId: USER,
+      membershipId: MEMBERSHIP,
+      now: NOW,
+      lookups: failing,
+    };
+
+    // The first role grants, so the later failed read is never awaited.
+    expect(await resolveAuthorizationFacts(input)).toMatchObject({
+      ok: true,
+      facts: { granted: true },
+    });
+    expect(
+      calls.filter(({ method }) => method === "findRolePermission"),
+    ).toHaveLength(2);
+
+    // Once the first role stops granting, the order reaches the failure.
+    world.roles = [{ ...world.roles[0]!, status: "ARCHIVED" }];
+    await expect(resolveAuthorizationFacts(input)).rejects.toThrow(
+      "later role unreadable",
+    );
+  });
+
   it("refuses a role list longer than the bound rather than reading it", async () => {
     const world = grantingWorld("fixture.receipt.post");
     const [grant] = world.roleGrants;

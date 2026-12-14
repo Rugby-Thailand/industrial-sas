@@ -98,8 +98,12 @@ export function WorkspaceProvider({
 }: {
   readonly children: ReactNode;
 }) {
-  const { isAuthenticated, isLoading, isRefreshing } = useConvexAuth();
-  const isAuthenticationLoading = isLoading || isRefreshing;
+  // A token refresh keeps the last workspace: it is the same user and
+  // organization (ConvexClientProvider remounts on a change), and Convex
+  // pauses the socket and resubscribes after re-authenticating. Skipping the
+  // read here would blank the whole shell through WorkspaceAccessBoundary.
+  const { isAuthenticated, isLoading: isAuthenticationLoading } =
+    useConvexAuth();
   const canReadWorkspace = !isAuthenticationLoading && isAuthenticated;
   const [refreshKey, setRefreshKey] = useState(0);
   const retryRead = useCallback(() => setRefreshKey((n) => n + 1), []);

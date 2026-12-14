@@ -169,13 +169,12 @@ function serve({ singleAdminOrg = false } = {}) {
         CODE.accessAdministration.update,
         CODE.accessAdministration.read,
       ],
-      singleAdminOrg,
       canManageAccess: true,
     }),
   );
   queries.set(
     getFunctionName(access.listRoles),
-    ok({ roles: [SEEDED_ROLE, CUSTOM_ROLE] }),
+    ok({ roles: [SEEDED_ROLE, CUSTOM_ROLE], singleAdminOrg }),
   );
   queries.set(getFunctionName(access.listMembers), ok({ members: MEMBERS }));
   queries.set(

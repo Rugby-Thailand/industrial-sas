@@ -82,7 +82,7 @@ export function AccessScreen({ initialTab = "roles" }: AccessScreenProps = {}) {
   };
 
   const canManage = grants?.canManageAccess ?? false;
-  const singleAdminOrg = grants?.singleAdminOrg ?? false;
+  const singleAdminOrg = valueOf(rolesOutcome)?.singleAdminOrg ?? false;
 
   return (
     <div className="space-y-6">
