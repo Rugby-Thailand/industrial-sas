@@ -102,14 +102,12 @@ export async function awaitReason(
 
 export async function pendingReason(tdb: Tdb, binding: Binding, now: number) {
   const rows = await tdb
-    .byIndex<Token>("chatConfirmTokens", "by_orgId_bindingId", [
+    .byIndex<Token>("chatConfirmTokens", "by_orgId_bindingId_cardHash", [
       { field: "bindingId", value: binding._id },
+      { field: "cardHash", value: undefined, missing: true },
     ])
-    .take(50, "desc");
-  return (
-    rows.find((row) => row.cardHash === undefined && live(row, binding, now)) ??
-    null
-  );
+    .take(10, "desc");
+  return rows.find((row) => live(row, binding, now)) ?? null;
 }
 
 /** Deletes a card at its expiry, used or not. */
@@ -150,6 +148,12 @@ export interface ActScope {
   readonly member: { clerkUserId: string; clerkOrgId: string };
   /** Postback data; absent for a typed reason. */
   readonly data?: string | undefined;
+  /**
+   * A typed action standing for a tap (4.11): Return and Reject start
+   * waiting for the reason here. A tapped button started it at the webhook,
+   * in arrival order, so the latest tap wins.
+   */
+  readonly typed?: boolean;
   readonly question?: string | undefined;
   readonly access: Awaited<ReturnType<typeof doAccess>>;
 }
@@ -230,7 +234,7 @@ export async function act(scope: ActScope): Promise<ActReply> {
     messages: [
       {
         type: "notSaved",
-        action: lowerVerb + " " + subject,
+        action: subject ? lowerVerb + " " + subject : lowerVerb,
         reason: refusalWords(domainOf(action), code, language),
         url: url(path),
       },
@@ -263,8 +267,7 @@ export async function act(scope: ActScope): Promise<ActReply> {
         return notSaved(record.blocked, record.subject, record.path);
       // Return and Reject ask for the reason; it gets the card (4.10).
       if (spec.reason && !reason) {
-        const pending = await pendingReason(tdb, binding, now);
-        if (pending?.action !== action || pending.target !== target)
+        if (scope.typed)
           await awaitReason(ctx, tdb, binding, { action, target }, now);
         return {
           agent,
@@ -380,6 +383,6 @@ export async function typedAct(
     return parsed?.kind === "do" && TYPED[verb].includes(parsed.action);
   });
   return matches.length === 1
-    ? act({ ...scope, data: matches[0]!.data })
+    ? act({ ...scope, data: matches[0]!.data, typed: true })
     : null;
 }

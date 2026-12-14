@@ -116,5 +116,5 @@ export const chatTables = {
     }),
   )
     .index("by_orgId_cardHash", byOrg("cardHash"))
-    .index("by_orgId_bindingId", byOrg("bindingId")),
+    .index("by_orgId_bindingId_cardHash", byOrg("bindingId", "cardHash")),
 };

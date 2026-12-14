@@ -7,7 +7,7 @@ import {
   type MutationCtx,
 } from "../_generated/server";
 import { internal } from "../_generated/api";
-import { staffEnabled, eligibleMember } from "../authorization";
+import { doAccess, staffEnabled, eligibleMember } from "../authorization";
 import { isRetryKey } from "../customerLine";
 import {
   fenceOf,
@@ -273,8 +273,14 @@ async function requestKind(
   if (event.act) {
     const parsed = parseAct(event.act);
     // Return and Reject open the keyboard and wait here for the typed
-    // reason; the act reply asks for it (4.10).
-    if (parsed?.kind === "do" && CHAT_ACTIONS[parsed.action].reason)
+    // reason; the act reply asks for it (4.10). The latest tap wins, and a
+    // tap without the right waits for nothing.
+    const spec = parsed?.kind === "do" ? CHAT_ACTIONS[parsed.action] : null;
+    if (
+      parsed?.kind === "do" &&
+      spec?.reason &&
+      (await doAccess(tdb, binding.membershipId))(spec.topic).allowed
+    )
       await awaitReason(ctx, tdb, binding, parsed, now);
     return "act";
   }

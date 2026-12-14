@@ -484,6 +484,49 @@ describe("Staff LINE Do", () => {
     ]);
   });
 
+  it("gives a typed reason to the latest Return tap, whichever runs last", async () => {
+    const w = await world();
+    const { f } = w;
+    await f.deliver([f.postback(LINE_A, `do=leave.return:${w.leaveId}`)]);
+    await f.deliver([f.postback(LINE_A, `do=pr.return:${w.requestId}`)]);
+    // The later tap's reply runs first; the earlier one's runs after it.
+    const later = (await f.work()).at(-1)!;
+    expect(later.act).toBe(`do=pr.return:${w.requestId}`);
+    await f.t.action(internal.staffLine.worker.deliver, {
+      orgId: f.world.orgA,
+      workId: later._id,
+    });
+    await f.drain();
+    const card = await type(f, "Reason: Wrong quantity");
+    expect(card).toContain("Return PR-000042?");
+    expect(await tap(f, confirmOf(card))).toContain("Returned");
+    expect((await pr(w))!.status).toBe("RETURNED");
+  });
+
+  it("waits for no reason when the Return tap has no right", async () => {
+    const w = await world();
+    const { f } = w;
+    await f.t.run(async (ctx) => {
+      const roleId = f.auth.rolesA.get("ORG_ADMIN")!;
+      await ctx.db.patch("roles", roleId, { seeded: false });
+      await ctx.db.insert("roleChatLevels", {
+        orgId: f.world.orgA,
+        roleId,
+        topic: "purchaseApprovals",
+        level: "ask",
+      });
+    });
+    expect(await tap(f, `do=pr.return:${w.requestId}`)).toContain("No access");
+    expect(await tokens(f)).toEqual([]);
+  });
+
+  it("names the action alone when the record is gone", async () => {
+    const w = await world();
+    const missing = await tap(w.f, "do=pr.approve:gone1");
+    expect(missing).toContain(`"text":"Can't approve"`);
+    expect(await tokens(w.f)).toEqual([]);
+  });
+
   it("cancels, and a cancelled card can't be confirmed", async () => {
     const w = await world();
     const { f } = w;
