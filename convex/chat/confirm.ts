@@ -30,7 +30,7 @@ import { Denied } from "./tools/shared";
 /**
  * Confirm cards (4.1–4.6). A card is a `chatConfirmTokens` row for one LINE
  * binding: Confirm or Cancel deletes it, so it works once; it expires after
- * 10 minutes. The Confirm tap checks the chat action level and the record
+ * 10 minutes. Its token is never stored: see `revealCards` and `sealTap`. The Confirm tap checks the chat action level and the record
  * again, then calls the web's mutation with the version the card showed.
  */
 
@@ -51,12 +51,71 @@ const hash = async (value: string) =>
     .map((byte) => byte.toString(16).padStart(2, "0"))
     .join("");
 
-/** 128 random bits, base64url: 22 characters. */
-const newToken = () =>
-  btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))))
+/** 128 bits, base64url: 22 characters. */
+const base64url = (bytes: Uint8Array) =>
+  btoa(String.fromCharCode(...bytes))
     .replaceAll("+", "-")
     .replaceAll("/", "_")
     .replace(/=+$/, "");
+
+/**
+ * A card's buttons carry a token only LINE and the person ever hold. The
+ * database keeps its hash on the card row; the work row's prepared reply
+ * keeps a random seed in its place, and `revealCards` derives the token from
+ * the seed with LINE_SECRETS_KEY just before each send attempt.
+ */
+const SEED = "~";
+async function cardToken(seed: string) {
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(process.env.LINE_SECRETS_KEY),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const signed = await crypto.subtle.sign(
+    "HMAC",
+    key,
+    encoder.encode("staff-line:card:" + seed),
+  );
+  return base64url(new Uint8Array(signed, 0, 16));
+}
+
+const SEEDED = new RegExp(
+  `(${CONFIRM_PREFIX}|${CANCEL_PREFIX})${SEED}([A-Za-z0-9_-]{22})`,
+  "g",
+);
+
+/** A prepared reply body with each card's seed replaced by its token. */
+export async function revealCards(body: string) {
+  const tokens = new Map<string, string>();
+  for (const [, , seed] of body.matchAll(SEEDED))
+    tokens.set(seed!, await cardToken(seed!));
+  return body.replace(
+    SEEDED,
+    (_match, prefix: string, seed: string) => prefix + tokens.get(seed),
+  );
+}
+
+/**
+ * Confirm and Cancel taps are stored with the token's hash, never the token.
+ * Anything else that isn't a valid tap is stored inert, so a hash can only
+ * come from here.
+ */
+export async function sealTap(data: string) {
+  const parsed = parseAct(data);
+  if (!parsed) return "invalid";
+  if (parsed.kind === "do") return data;
+  return (
+    (parsed.kind === "confirm" ? CONFIRM_PREFIX : CANCEL_PREFIX) +
+    "#" +
+    (await hash(parsed.token))
+  );
+}
+const SEALED = new RegExp(
+  `^(${CONFIRM_PREFIX}|${CANCEL_PREFIX})#([0-9a-f]{64})$`,
+);
 
 const live = (row: Token, binding: Binding, now: number) =>
   row.expiresAt > now &&
@@ -170,12 +229,24 @@ export async function act(scope: ActScope): Promise<ActReply> {
 
   let action: ChatAction, target: string, reason: string | undefined;
   let token: Token | null = null;
-  const parsed = scope.data ? parseAct(scope.data) : null;
+  const sealed = SEALED.exec(scope.data ?? "");
+  const parsed = sealed
+    ? ({
+        kind: sealed[1] === CONFIRM_PREFIX ? "confirm" : "cancel",
+        cardHash: sealed[2]!,
+      } as const)
+    : scope.data
+      ? parseAct(scope.data)
+      : null;
   if (parsed?.kind === "do") ({ action, target } = parsed);
   else if (parsed) {
     const row = await tdb
       .byIndex<Token>("chatConfirmTokens", "by_orgId_cardHash", [
-        { field: "cardHash", value: await hash(parsed.token) },
+        {
+          field: "cardHash",
+          value:
+            "cardHash" in parsed ? parsed.cardHash : await hash(parsed.token),
+        },
       ])
       .unique();
     // A late, used, cancelled or forwarded card: nothing changes (4.2).
@@ -242,9 +313,9 @@ export async function act(scope: ActScope): Promise<ActReply> {
   });
   const reasonLine = reason ? [REASON_PREFIX[language] + reason] : [];
   const issue = async (record: Extract<Loaded, { ok: true }>) => {
-    const plain = newToken();
+    const seed = base64url(crypto.getRandomValues(new Uint8Array(16)));
     await insert(ctx, tdb, binding, {
-      cardHash: await hash(plain),
+      cardHash: await hash(await cardToken(seed)),
       action,
       target,
       recordId: record.recordId,
@@ -253,8 +324,8 @@ export async function act(scope: ActScope): Promise<ActReply> {
       reason,
     });
     return {
-      confirmData: CONFIRM_PREFIX + plain,
-      cancelData: CANCEL_PREFIX + plain,
+      confirmData: CONFIRM_PREFIX + SEED + seed,
+      cancelData: CANCEL_PREFIX + SEED + seed,
     };
   };
 

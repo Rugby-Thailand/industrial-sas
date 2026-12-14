@@ -96,7 +96,8 @@ export const chatTables = {
    * One confirm card (4.1–4.5): what the Confirm tap performs, for the LINE
    * binding it was shown to, for 10 minutes. Consuming a card deletes it; a
    * scheduled run deletes it at expiry. Holds no message text but the
-   * reason the person typed for Return or Reject.
+   * reason the person typed for Return or Reject, and only the hash of the
+   * card's token, which no table stores (convex/chat/confirm.ts).
    */
   chatConfirmTokens: defineTable(
     tenantFields({

@@ -31,7 +31,7 @@ import {
   type Work,
 } from "./policy";
 import { staffLineEvent, type StaffLineEvent } from "./eventShape";
-import { awaitReason, pendingReason } from "../chat";
+import { awaitReason, pendingReason, sealTap } from "../chat";
 import { recordChatMessage } from "../lib/chatMessages";
 import {
   STAFF_CHAT_MESSAGE_LIMIT,
@@ -116,7 +116,9 @@ async function enqueue(
         }
       : {}),
     ...(rest.kind === "act"
-      ? { act: event.act, ...(event.act ? {} : { question: event.question }) }
+      ? event.act
+        ? { act: await sealTap(event.act) }
+        : { question: event.question }
       : {}),
     language: event.language ?? "th",
     eventId: event.eventId,

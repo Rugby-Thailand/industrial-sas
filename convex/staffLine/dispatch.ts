@@ -10,7 +10,7 @@ import {
   tenantWriter,
   type Tdb,
 } from "../lib/staffLineBindings";
-import { act, answer, chatAgentKey, typedAct } from "../chat";
+import { act, answer, chatAgentKey, revealCards, typedAct } from "../chat";
 import { intentAction, type Intent } from "../model/chat/intent";
 import { askIntent } from "./schema";
 import {
@@ -267,8 +267,8 @@ async function issueAttempt(
   return { ref, attemptId };
 }
 
-// Recompute the same opaque 128-bit ref after a worker crash. Neither the
-// reply body nor a plaintext ref is ever persisted.
+// Recompute the same opaque 128-bit ref after a worker crash. Neither a
+// link reply's body nor a plaintext ref is ever persisted.
 async function linkRef(work: Work) {
   const encoder = new TextEncoder();
   const key = await crypto.subtle.importKey(
@@ -681,7 +681,9 @@ export const authorizeDispatch = internalMutation({
       }
       link = { url: linkUrl(origin, ref), attempt };
     }
-    const preparedBody = await messageBody(ctx, tdb, work, link);
+    const preparedBody = await revealCards(
+      await messageBody(ctx, tdb, work, link),
+    );
     await lease(
       ctx,
       tdb,

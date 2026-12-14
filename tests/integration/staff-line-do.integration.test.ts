@@ -395,6 +395,34 @@ describe("Staff LINE Do", () => {
     expect(JSON.stringify(await f.work())).not.toMatch(/confirm=|Reason/);
   });
 
+  it("never stores a card's token, only its hash", async () => {
+    const w = await world();
+    const { f } = w;
+    // What the work rows hold while each reply is sent.
+    const line = fetch;
+    let stored = "";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string | URL, init?: RequestInit) => {
+        if (String(input).endsWith("/v2/bot/message/reply"))
+          stored = JSON.stringify(await f.work());
+        return line(input, init);
+      }),
+    );
+    const card = await tap(f, `do=pr.approve:${w.requestId}`);
+    const token = confirmOf(card).slice("confirm=".length);
+    expect(stored).toContain("Approve PR-000042?");
+    expect(stored).not.toContain(token);
+    expect(JSON.stringify(await tokens(f))).not.toContain(token);
+
+    // The Confirm tap waits for its run holding the token's hash.
+    await f.deliver([f.postback(LINE_A, confirmOf(card))]);
+    expect(JSON.stringify(await f.work())).not.toContain(token);
+    expect((await f.work()).at(-1)!.act).toMatch(/^confirm=#[0-9a-f]{64}$/);
+    await f.drain();
+    expect(lastReply(f)).toContain("Approved");
+  });
+
   it("approves a leave request and the history shows via LINE", async () => {
     const w = await world();
     const { f } = w;
