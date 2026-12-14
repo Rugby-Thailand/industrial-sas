@@ -395,6 +395,34 @@ describe("Staff LINE Do", () => {
     expect(JSON.stringify(await f.work())).not.toMatch(/confirm=|Reason/);
   });
 
+  it("never stores a card's token, only its hash", async () => {
+    const w = await world();
+    const { f } = w;
+    // What the work rows hold while each reply is sent.
+    const line = fetch;
+    let stored = "";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string | URL, init?: RequestInit) => {
+        if (String(input).endsWith("/v2/bot/message/reply"))
+          stored = JSON.stringify(await f.work());
+        return line(input, init);
+      }),
+    );
+    const card = await tap(f, `do=pr.approve:${w.requestId}`);
+    const token = confirmOf(card).slice("confirm=".length);
+    expect(stored).toContain("Approve PR-000042?");
+    expect(stored).not.toContain(token);
+    expect(JSON.stringify(await tokens(f))).not.toContain(token);
+
+    // The Confirm tap waits for its run holding the token's hash.
+    await f.deliver([f.postback(LINE_A, confirmOf(card))]);
+    expect(JSON.stringify(await f.work())).not.toContain(token);
+    expect((await f.work()).at(-1)!.act).toMatch(/^confirm=#[0-9a-f]{64}$/);
+    await f.drain();
+    expect(lastReply(f)).toContain("Approved");
+  });
+
   it("approves a leave request and the history shows via LINE", async () => {
     const w = await world();
     const { f } = w;
@@ -482,6 +510,49 @@ describe("Staff LINE Do", () => {
     ).toMatchObject([
       { outcome: "REJECTED", reason: "Over budget", channel: "LINE" },
     ]);
+  });
+
+  it("gives a typed reason to the latest Return tap, whichever runs last", async () => {
+    const w = await world();
+    const { f } = w;
+    await f.deliver([f.postback(LINE_A, `do=leave.return:${w.leaveId}`)]);
+    await f.deliver([f.postback(LINE_A, `do=pr.return:${w.requestId}`)]);
+    // The later tap's reply runs first; the earlier one's runs after it.
+    const later = (await f.work()).at(-1)!;
+    expect(later.act).toBe(`do=pr.return:${w.requestId}`);
+    await f.t.action(internal.staffLine.worker.deliver, {
+      orgId: f.world.orgA,
+      workId: later._id,
+    });
+    await f.drain();
+    const card = await type(f, "Reason: Wrong quantity");
+    expect(card).toContain("Return PR-000042?");
+    expect(await tap(f, confirmOf(card))).toContain("Returned");
+    expect((await pr(w))!.status).toBe("RETURNED");
+  });
+
+  it("waits for no reason when the Return tap has no right", async () => {
+    const w = await world();
+    const { f } = w;
+    await f.t.run(async (ctx) => {
+      const roleId = f.auth.rolesA.get("ORG_ADMIN")!;
+      await ctx.db.patch("roles", roleId, { seeded: false });
+      await ctx.db.insert("roleChatLevels", {
+        orgId: f.world.orgA,
+        roleId,
+        topic: "purchaseApprovals",
+        level: "ask",
+      });
+    });
+    expect(await tap(f, `do=pr.return:${w.requestId}`)).toContain("No access");
+    expect(await tokens(f)).toEqual([]);
+  });
+
+  it("names the action alone when the record is gone", async () => {
+    const w = await world();
+    const missing = await tap(w.f, "do=pr.approve:gone1");
+    expect(missing).toContain(`"text":"Can't approve"`);
+    expect(await tokens(w.f)).toEqual([]);
   });
 
   it("cancels, and a cancelled card can't be confirmed", async () => {

@@ -183,9 +183,16 @@ export const staffLineTables = {
       question: v.optional(v.string()),
       quoteHandle: v.optional(v.string()),
       selection: v.optional(v.string()),
-      /** Act work only: the postback data until prepared. */
+      /**
+       * Act work only: the postback data until prepared, with a Confirm or
+       * Cancel token replaced by its hash (sealTap in convex/chat/confirm.ts).
+       */
       act: v.optional(v.string()),
-      /** Act work and typed actions: the reply built when the action ran, until terminal. */
+      /**
+       * Act work, typed actions and agent answers: the reply built when the
+       * action ran, until terminal. A card's buttons hold a seed, not the
+       * token; revealCards derives the token at each send attempt.
+       */
       reply: v.optional(v.string()),
       replyExpiresAt: v.number(),
       /** Ask work over the message limit (5.10): answer Slow down. */

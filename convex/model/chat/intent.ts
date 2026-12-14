@@ -162,9 +162,11 @@ export function readIntent(
       )
     )
       return bad;
-    if (action === "none") return ok({ tool, argument: argument.trim() });
+    // A tool without action buttons still answers; the action is dropped.
+    if (action === "none" || !ACTION_TOOLS.includes(tool))
+      return ok({ tool, argument: argument.trim() });
     // A typed action names its record and says its verb (4.11).
-    if (!ACTION_TOOLS.includes(tool) || !says(action, query)) return bad;
+    if (!says(action, query)) return bad;
     return ok({
       tool,
       argument: argument.trim(),

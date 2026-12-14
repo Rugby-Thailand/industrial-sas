@@ -7,7 +7,7 @@ import {
   type MutationCtx,
 } from "../_generated/server";
 import { internal } from "../_generated/api";
-import { staffEnabled, eligibleMember } from "../authorization";
+import { doAccess, staffEnabled, eligibleMember } from "../authorization";
 import { isRetryKey } from "../customerLine";
 import {
   fenceOf,
@@ -31,7 +31,7 @@ import {
   type Work,
 } from "./policy";
 import { staffLineEvent, type StaffLineEvent } from "./eventShape";
-import { awaitReason, pendingReason } from "../chat";
+import { awaitReason, pendingReason, sealTap } from "../chat";
 import { recordChatMessage } from "../lib/chatMessages";
 import {
   STAFF_CHAT_MESSAGE_LIMIT,
@@ -106,7 +106,7 @@ async function enqueue(
 ) {
   const { event, ...rest } = fields;
   const limited = rest.slowDownUntil !== undefined;
-  const workId = await tdb.insert("staffLineWork", {
+  const workId = (await tdb.insert("staffLineWork", {
     ...rest,
     ...(rest.kind === "ask" && !limited
       ? {
@@ -116,7 +116,9 @@ async function enqueue(
         }
       : {}),
     ...(rest.kind === "act"
-      ? { act: event.act, ...(event.act ? {} : { question: event.question }) }
+      ? event.act
+        ? { act: await sealTap(event.act) }
+        : { question: event.question }
       : {}),
     language: event.language ?? "th",
     eventId: event.eventId,
@@ -127,7 +129,7 @@ async function enqueue(
     state: "queued",
     attempts: 0,
     dispatched: false,
-  });
+  })) as Id<"staffLineWork">;
   // The person's typed words, kept 30 days for chat context (5.9, 5.15).
   if (
     rest.bindingId &&
@@ -139,6 +141,7 @@ async function enqueue(
       bindingId: rest.bindingId,
       direction: "in",
       text: event.question,
+      workId,
       now,
     });
   const ref = { orgId: connection.orgId, workId };
@@ -272,8 +275,14 @@ async function requestKind(
   if (event.act) {
     const parsed = parseAct(event.act);
     // Return and Reject open the keyboard and wait here for the typed
-    // reason; the act reply asks for it (4.10).
-    if (parsed?.kind === "do" && CHAT_ACTIONS[parsed.action].reason)
+    // reason; the act reply asks for it (4.10). The latest tap wins, and a
+    // tap without the right waits for nothing.
+    const spec = parsed?.kind === "do" ? CHAT_ACTIONS[parsed.action] : null;
+    if (
+      parsed?.kind === "do" &&
+      spec?.reason &&
+      (await doAccess(tdb, binding.membershipId))(spec.topic).allowed
+    )
       await awaitReason(ctx, tdb, binding, parsed, now);
     return "act";
   }

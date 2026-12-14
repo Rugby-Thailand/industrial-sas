@@ -16,7 +16,12 @@ export interface ActionRateLimit {
   readonly windowMs: number;
 }
 
-/** Staff LINE: 30 messages per member per 10 minutes, then Slow down (5.10). */
+/**
+ * Staff LINE: 30 messages per member per 10 minutes, then Slow down (5.10).
+ * The window is fixed, not sliding, so up to 60 messages can pass in the
+ * minutes around a window boundary. Accepted: the limit only stops runaway
+ * use, and each agent run is still capped by its monthly budget.
+ */
 export const STAFF_CHAT_MESSAGE_LIMIT: ActionRateLimit = Object.freeze({
   key: "staffLine.messages",
   limit: 30,

@@ -8,6 +8,7 @@ import type { Doc } from "../_generated/dataModel";
 import { v } from "convex/values";
 import { projectOperation } from "../model/aiUsage/metrics";
 import { MAX_ATTEMPTS, UNKNOWN_USAGE } from "../model/aiUsage/usage";
+import { isChatAgentKey } from "../model/chat/agents";
 import { providerCostToNano } from "../lib/providerUsage";
 import { lookupGeneration } from "./generation";
 import {
@@ -207,6 +208,19 @@ export const finish = internalMutation({
       .unique();
     if (!before) throw new Error("AI_USAGE_INVALID");
     await refreshOperation(ctx, before);
+    // A Staff LINE agent's cost found later still counts toward its budget;
+    // at the request an unknown cost was never added (convex/chat/agentRun.ts).
+    if (
+      reconcile &&
+      event.feature === "STAFF_CHAT" &&
+      isChatAgentKey(event.agent) &&
+      r.costUsdNano
+    )
+      await ctx.scheduler.runAfter(0, internal.staffLine.agentWork.spend, {
+        orgId: args.orgId,
+        agent: event.agent,
+        costUsdNano: r.costUsdNano,
+      });
     if (
       !reconcile &&
       event.provider === "OPENROUTER" &&

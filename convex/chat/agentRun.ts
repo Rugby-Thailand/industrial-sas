@@ -263,20 +263,27 @@ export async function runAgent(ctx: ActionCtx, args: RunArgs) {
             ? { reasoning_effort: "low" }
             : { reasoning: { effort: "low" } }
           : {}),
-        ...(openai ? { store: false } : {}),
+        // OpenRouter routes only to providers that don't collect prompts.
+        ...(openai
+          ? { store: false }
+          : { provider: { data_collection: "deny" } }),
         max_completion_tokens: 1200,
       },
       readChoice,
     );
-    if (costUsdNano !== undefined && costUsdNano > 0)
-      await ctx.runMutation(internal.staffLine.agentWork.spend, {
-        orgId: args.orgId,
-        agent: args.agent,
-        costUsdNano,
-      });
+    const budget =
+      costUsdNano !== undefined && costUsdNano > 0
+        ? await ctx.runMutation(internal.staffLine.agentWork.spend, {
+            orgId: args.orgId,
+            agent: args.agent,
+            costUsdNano,
+          })
+        : null;
     // A cost the budget can't count would let the run spend unchecked.
     if (!response.ok || costUsdNano === undefined) return unavailable;
     const { content, toolCalls } = response.value;
+    // A reached budget allows no further request; a final answer is kept.
+    if (budget === "reached" && toolCalls.length && !last) return unavailable;
     if (!toolCalls.length || last) {
       const text = content.trim().slice(0, 2000);
       if (!text && !answers.length && !confirms.length) return unavailable;
