@@ -106,7 +106,7 @@ async function enqueue(
 ) {
   const { event, ...rest } = fields;
   const limited = rest.slowDownUntil !== undefined;
-  const workId = await tdb.insert("staffLineWork", {
+  const workId = (await tdb.insert("staffLineWork", {
     ...rest,
     ...(rest.kind === "ask" && !limited
       ? {
@@ -127,7 +127,7 @@ async function enqueue(
     state: "queued",
     attempts: 0,
     dispatched: false,
-  });
+  })) as Id<"staffLineWork">;
   // The person's typed words, kept 30 days for chat context (5.9, 5.15).
   if (
     rest.bindingId &&
@@ -139,6 +139,7 @@ async function enqueue(
       bindingId: rest.bindingId,
       direction: "in",
       text: event.question,
+      workId,
       now,
     });
   const ref = { orgId: connection.orgId, workId };

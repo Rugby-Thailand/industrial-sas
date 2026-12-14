@@ -85,6 +85,8 @@ export const chatTables = {
       text: v.string(),
       agent: v.optional(v.string()),
       topic: v.optional(chatTopic),
+      /** An inbound question's work row, so its context stops before it. */
+      workId: v.optional(v.id("staffLineWork")),
       createdAt: v.number(),
     }),
   )

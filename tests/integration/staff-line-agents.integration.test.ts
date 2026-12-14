@@ -2,7 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 
 import { api, internal } from "../../convex/_generated/api";
 import { STAFF_CHAT_MESSAGE_LIMIT } from "../../convex/lib/actionQuota";
+import { recordChatMessage } from "../../convex/lib/chatMessages";
 import { decodeProviderUsage } from "../../convex/lib/providerUsage";
+import { tenantWriter } from "../../convex/lib/staffLineBindings";
 import { TAB_BUTTONS } from "../../convex/model/chat/menuLayout";
 import { CHAT_TOPICS } from "../../convex/model/chat/topics";
 import {
@@ -312,6 +314,28 @@ describe("Staff LINE agents", () => {
     expect(sent).toContain(space);
     expect(sent).not.toContain("Old question?");
     expect(sent.match(/And how does that compare\?/g)).toHaveLength(1);
+  });
+
+  it("leaves a message that arrived later out of an earlier question's context", async () => {
+    const f = await linkedA();
+    const requests = stubAi([classify("stock"), final("Done.")]);
+    await f.deliver([f.text(LINE_A, "Explain the stock trend")]);
+    // A second message arrives before the first question's run starts.
+    const [binding] = await f.bindings();
+    await f.t.run((ctx) =>
+      recordChatMessage(tenantWriter(ctx.db, f.world.orgA), {
+        bindingId: binding!._id,
+        direction: "in",
+        text: "Why is FG-1 low?",
+      }),
+    );
+    await f.drain();
+    const asked = (
+      requests[1]!.body.messages as { role: string; content: string }[]
+    )
+      .filter((message) => message.role === "user")
+      .map((message) => message.content);
+    expect(asked).toEqual(["Explain the stock trend"]);
   });
 
   it("refuses a tool call above the agent's level or outside its topics", async () => {

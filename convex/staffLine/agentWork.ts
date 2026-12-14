@@ -67,7 +67,6 @@ export const plan = internalMutation({
   args: {
     ...leaseArgs,
     topic: v.union(chatTopic, v.literal("brief")),
-    question: v.string(),
   },
   returns: v.union(
     v.object({ kind: v.literal("refused") }),
@@ -105,7 +104,7 @@ export const plan = internalMutation({
     const loaded = await scopeOf(ctx, args, origin);
     if (!loaded) return { kind: "refused" as const };
     const { scope, tdb, work } = loaded;
-    const result = await planAgent(scope, args.topic, args.question);
+    const result = await planAgent(scope, args.topic, work._id);
     if (result.kind === "reply")
       return {
         kind: "reply" as const,

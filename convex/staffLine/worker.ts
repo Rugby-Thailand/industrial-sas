@@ -150,7 +150,6 @@ async function askAgent(
     .runMutation(internal.staffLine.agentWork.plan, {
       ...work,
       topic,
-      question: ask.question,
     })
     .catch(() => ({
       kind: "reply" as const,

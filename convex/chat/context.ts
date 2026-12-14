@@ -17,16 +17,17 @@ export async function chatContext(
   tdb: Tdb,
   bindingId: Id<"staffLineBindings">,
   now: number,
-  question?: string,
+  workId: Id<"staffLineWork">,
 ): Promise<ContextMessage[]> {
   const rows = await recentChatMessages(
     tdb,
     bindingId,
     now - AGENT_LIMITS.contextMs,
   );
-  // The question being answered was recorded when it arrived.
-  const last = rows.at(-1);
-  if (last?.direction === "in" && last.text === question) rows.pop();
+  // The question being answered was recorded when it arrived, linked to its
+  // work row: drop it and whatever arrived after it.
+  const at = rows.findIndex((row) => row.workId === workId);
+  if (at >= 0) rows.splice(at);
   // Each request resends the context, so keep only the newest messages.
   let room = AGENT_LIMITS.contextChars;
   const kept: ContextMessage[] = [];

@@ -29,6 +29,8 @@ export interface ChatMessageInput {
   readonly text: string;
   readonly agent?: string;
   readonly topic?: Message["topic"];
+  /** The work row an inbound question started (chat context, 5.9). */
+  readonly workId?: Id<"staffLineWork">;
   readonly now?: number;
 }
 
@@ -51,6 +53,7 @@ export async function recordChatMessage(
     text: input.text.slice(0, CHAT_LIMITS.textMax),
     ...(input.agent ? { agent: input.agent } : {}),
     ...(input.topic ? { topic: input.topic } : {}),
+    ...(input.workId ? { workId: input.workId } : {}),
     createdAt: input.now ?? Date.now(),
   })) as Id<"chatMessages">;
 }
@@ -74,11 +77,12 @@ export async function recentChatMessages(
     )
     .take(Math.max(1, Math.min(limit, CHAT_LIMITS.recentMax)), "desc");
   return rows
-    .map(({ direction, text, agent, topic, createdAt }) => ({
+    .map(({ direction, text, agent, topic, workId, createdAt }) => ({
       direction,
       text,
       agent,
       topic,
+      workId,
       createdAt,
     }))
     .reverse();

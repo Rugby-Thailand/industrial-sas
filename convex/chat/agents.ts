@@ -217,7 +217,7 @@ export type AgentPlan =
 export async function planAgent(
   scope: AgentScope,
   topic: OpenTopic,
-  question: string,
+  workId: Id<"staffLineWork">,
 ): Promise<AgentPlan> {
   const { tdb, binding, language, origin, now } = scope;
   const home = origin + "/" + language;
@@ -329,7 +329,7 @@ export async function planAgent(
     ),
     skipped:
       topic === "brief" ? skipped.map((key) => TOPIC_NAMES[key][language]) : [],
-    context: await chatContext(tdb, binding._id, now, question),
+    context: await chatContext(tdb, binding._id, now, workId),
   };
 }
 
