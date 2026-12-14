@@ -156,12 +156,42 @@ function SessionClient({
 }
 
 function ScopedClient({ url, children }: { url: string; children: ReactNode }) {
-  const { sessionId, userId, orgId } = useAuth();
+  const { isLoaded, sessionId, userId, orgId } = useAuth();
+  const resolvedIdentity = isLoaded
+    ? JSON.stringify([sessionId ?? null, userId ?? null, orgId ?? null])
+    : null;
+  const [scope, setScope] = useState<{
+    readonly url: string;
+    readonly identity: string | null;
+    readonly generation: number;
+  }>(() => ({
+    url,
+    identity: resolvedIdentity,
+    generation: 0,
+  }));
+
+  let nextScope = scope;
+  if (scope.url !== url) {
+    nextScope = {
+      url,
+      identity: resolvedIdentity,
+      generation: scope.generation + 1,
+    };
+  } else if (resolvedIdentity !== null && scope.identity !== resolvedIdentity) {
+    nextScope = {
+      url,
+      identity: resolvedIdentity,
+      // Adopt the first loaded identity on the warming client without remounting;
+      // rotate only when switching away from a previously resolved identity.
+      generation:
+        scope.identity === null ? scope.generation : scope.generation + 1,
+    };
+  }
+
+  if (nextScope !== scope) setScope(nextScope);
+
   return (
-    <SessionClient
-      key={JSON.stringify([url, sessionId, userId, orgId])}
-      url={url}
-    >
+    <SessionClient key={`${nextScope.url}:${nextScope.generation}`} url={url}>
       {children}
     </SessionClient>
   );

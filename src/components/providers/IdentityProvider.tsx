@@ -1,39 +1,71 @@
 "use client";
 
 import { ClerkProvider } from "@clerk/nextjs";
-import { enUS } from "@clerk/localizations/en-US";
-import { thTH } from "@clerk/localizations/th-TH";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo, type ReactNode } from "react";
+import {
+  useEffect,
+  useMemo,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 
 import type { AppLocale } from "@/i18n/routing";
 import { resolveClerkPublishableKey } from "@/lib/clerkConfiguration";
 
 import { useAppEnvironment } from "./EnvironmentProvider";
 
-const CLERK_LOCALIZATIONS = { th: thTH, en: enUS } as const;
+type ClerkLocalization = NonNullable<
+  ComponentProps<typeof ClerkProvider>["localization"]
+>;
+
+function loadClerkLocalization(locale: AppLocale): Promise<ClerkLocalization> {
+  return locale === "en"
+    ? import("@clerk/localizations/en-US").then((module) => module.enUS)
+    : import("@clerk/localizations/th-TH").then((module) => module.thTH);
+}
 
 /**
- * Clerk's account controls follow the page language. Clerk's Thai catalogue
- * leaves the account menu trigger unnamed (it falls back to English), so our
- * own messages name it in both languages.
+ * Clerk's account controls follow the page language. Only the active locale's
+ * catalogue is loaded so the root bundle never ships both dictionaries, and
+ * our own messages name the account menu trigger in both languages immediately.
  */
-function useClerkLocalization() {
+function useClerkLocalization(enabled: boolean): ClerkLocalization {
   const locale = useLocale() as AppLocale;
   const t = useTranslations("Navigation");
   const openMenu = t("openAccountMenu");
   const closeMenu = t("closeAccountMenu");
+  const [loaded, setLoaded] = useState<{
+    readonly locale: AppLocale;
+    readonly catalogue: ClerkLocalization;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!enabled) return;
+    let active = true;
+    void loadClerkLocalization(locale)
+      .then((catalogue) => {
+        if (active) setLoaded({ locale, catalogue });
+      })
+      .catch(() => {
+        // Keep the minimal fallback labels if the locale chunk fails to load.
+      });
+    return () => {
+      active = false;
+    };
+  }, [enabled, locale]);
+
   return useMemo(() => {
-    const catalogue = CLERK_LOCALIZATIONS[locale] ?? thTH;
+    const catalogue = loaded?.locale === locale ? loaded.catalogue : undefined;
     return {
       ...catalogue,
       userButton: {
-        ...catalogue.userButton,
+        ...catalogue?.userButton,
         action__openUserMenu: openMenu,
         action__closeUserMenu: closeMenu,
       },
     };
-  }, [closeMenu, locale, openMenu]);
+  }, [closeMenu, loaded, locale, openMenu]);
 }
 
 export function IdentityProvider({
@@ -42,13 +74,14 @@ export function IdentityProvider({
   readonly children: ReactNode;
 }) {
   const environment = useAppEnvironment();
-  const localization = useClerkLocalization();
   const publishableKey = resolveClerkPublishableKey(
     process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY,
   );
+  const enabled =
+    environment.identityConfigured && publishableKey !== undefined;
+  const localization = useClerkLocalization(enabled);
 
-  if (!environment.identityConfigured || !publishableKey)
-    return <>{children}</>;
+  if (!enabled || !publishableKey) return <>{children}</>;
 
   return (
     <ClerkProvider publishableKey={publishableKey} localization={localization}>

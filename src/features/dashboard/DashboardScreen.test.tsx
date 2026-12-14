@@ -33,6 +33,7 @@ import {
   ZERO_UNREAD_COUNTS,
   type QuickMenuClerkScope,
 } from "../../../convex/model/home/quickMenu";
+import type { QuickMenuSnapshot } from "./DashboardLiveContent";
 import { DashboardScreen } from "./DashboardScreen";
 import {
   inspectQuickMenuCommand,
@@ -46,6 +47,8 @@ const readQuickMenuCommand = (scope: QuickMenuClerkScope, actor: string) => {
 
 const mocks = vi.hoisted(() => ({
   activeOrg: "org-a",
+  clerkLoaded: true,
+  convexAuthLoading: false,
   hrAccess: false,
   recent: [] as string[],
   current: undefined as unknown,
@@ -70,7 +73,10 @@ vi.mock("@/components/providers/HrAccessProvider", () => ({
 }));
 
 vi.mock("@clerk/nextjs", () => ({
-  useAuth: () => ({ isLoaded: true, userId: "user-a", orgId: mocks.activeOrg }),
+  useAuth: () =>
+    mocks.clerkLoaded
+      ? { isLoaded: true, userId: "user-a", orgId: mocks.activeOrg }
+      : { isLoaded: false, userId: undefined, orgId: undefined },
 }));
 
 vi.mock("convex/react", () => {
@@ -82,7 +88,9 @@ vi.mock("convex/react", () => {
   return {
     useConvexAuth: () => {
       mocks.auth();
-      return { isAuthenticated: true, isLoading: false };
+      return mocks.convexAuthLoading
+        ? { isAuthenticated: false, isLoading: true }
+        : { isAuthenticated: true, isLoading: false };
     },
     useConvex: () => client,
     useMutation: getTestMutation,
@@ -188,6 +196,8 @@ function openEditor() {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.activeOrg = "org-a";
+  mocks.clerkLoaded = true;
+  mocks.convexAuthLoading = false;
   mocks.hrAccess = false;
   mocks.recent = [];
   mocks.current = current();
@@ -872,5 +882,168 @@ describe("Dashboard quick menus", () => {
       ),
     ).toBeVisible();
     expect(screen.getByRole("button", { name: "Customize" })).toBeDisabled();
+  });
+});
+
+describe("Dashboard quick menus before the live read settles", () => {
+  const seeded = (initialQuickMenu: typeof snapshot) => (
+    <NavigationGuardProvider>
+      <DashboardScreen
+        initialQuickMenu={initialQuickMenu as QuickMenuSnapshot}
+      />
+    </NavigationGuardProvider>
+  );
+  const renderSeeded = (initialQuickMenu = snapshot) =>
+    renderWithIntl(seeded(initialQuickMenu), {
+      locale: "en",
+      environment: configuredEnvironment,
+      workspace: false,
+      preserveProviders: true,
+    });
+  const quickMenu = () => screen.getByRole("region", { name: "Quick menu" });
+
+  it("paints the SSR tiles before Clerk and Convex auth settle, then hands over to the live read", async () => {
+    startAtHome();
+    mocks.clerkLoaded = false;
+    mocks.convexAuthLoading = true;
+    mocks.current = { status: "pending" };
+    const view = renderSeeded();
+    expect(
+      within(quickMenu()).getByRole("link", { name: "Finished goods" }),
+    ).toBeVisible();
+    expect(
+      within(quickMenu()).queryByText("Loading quick menus…"),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Customize" })).toBeDisabled();
+
+    mocks.clerkLoaded = true;
+    view.rerender(seeded(snapshot));
+    expect(
+      within(quickMenu()).getByRole("link", { name: "Finished goods" }),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Customize" })).toBeDisabled();
+
+    mocks.convexAuthLoading = false;
+    mocks.current = current({
+      ...snapshot,
+      pinnedKeys: ["hr.announcements"],
+    });
+    view.rerender(seeded(snapshot));
+    expect(
+      within(quickMenu()).queryByRole("link", { name: "Finished goods" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Customize" })).toBeEnabled();
+
+    // A later reread never brings the SSR tiles back.
+    mocks.current = { status: "pending" };
+    view.rerender(seeded(snapshot));
+    expect(
+      within(quickMenu()).queryByRole("link", { name: "Finished goods" }),
+    ).not.toBeInTheDocument();
+    expect(within(quickMenu()).getByRole("status")).toHaveTextContent(
+      "Loading quick menus…",
+    );
+  });
+
+  it("ignores SSR tiles read for another Clerk scope", () => {
+    startAtHome();
+    mocks.current = { status: "pending" };
+    renderSeeded({
+      ...snapshot,
+      clerkScope: { ...clerkScope, clerkOrgId: "org-b" },
+    });
+    expect(
+      within(quickMenu()).queryByRole("link", { name: "Finished goods" }),
+    ).not.toBeInTheDocument();
+    expect(quickMenu()).toHaveTextContent("Loading quick menus…");
+  });
+
+  it("retires the SSR tiles when the live read is denied or Clerk switches member", () => {
+    startAtHome();
+    mocks.clerkLoaded = false;
+    mocks.current = { status: "pending" };
+    const view = renderSeeded();
+    expect(
+      within(quickMenu()).getByRole("link", { name: "Finished goods" }),
+    ).toBeVisible();
+
+    mocks.clerkLoaded = true;
+    mocks.current = { status: "success", data: { ok: false } };
+    view.rerender(seeded(snapshot));
+    expect(
+      screen.getByText(
+        "You don’t have access to quick menus in this organization.",
+      ),
+    ).toBeVisible();
+
+    mocks.current = { status: "pending" };
+    view.rerender(seeded(snapshot));
+    expect(
+      within(quickMenu()).queryByRole("link", { name: "Finished goods" }),
+    ).not.toBeInTheDocument();
+
+    cleanup();
+    mocks.clerkLoaded = false;
+    const next = renderSeeded();
+    expect(
+      within(quickMenu()).getByRole("link", { name: "Finished goods" }),
+    ).toBeVisible();
+    mocks.clerkLoaded = true;
+    mocks.activeOrg = "org-b";
+    next.rerender(seeded(snapshot));
+    expect(
+      within(quickMenu()).queryByRole("link", { name: "Finished goods" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("loads the Customize editor only when it opens, then saves through it", async () => {
+    startAtHome();
+    mocks.save.mockResolvedValue({ ok: true, value: { ok: true } });
+    renderHome();
+    expect(
+      screen.queryByRole("dialog", { name: "Customize quick menu" }),
+    ).not.toBeInTheDocument();
+    const editor = await openEditor();
+    fireEvent.click(
+      within(editor).getByRole("button", { name: "Unpin Announcements" }),
+    );
+    fireEvent.click(within(editor).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
+  });
+
+  it("shows structured tile skeletons and a delayed visible loading cue", async () => {
+    startAtHome();
+    mocks.current = { status: "pending" };
+    renderHome();
+    const tiles = quickMenu().querySelectorAll("[data-quick-menu-skeleton]");
+    expect(tiles).toHaveLength(6);
+    for (const tile of tiles) {
+      expect(tile.querySelectorAll("[data-slot='skeleton']")).toHaveLength(2);
+    }
+    expect(
+      quickMenu().querySelector("[data-home-loading-cue]"),
+    ).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        quickMenu().querySelector("[data-home-loading-cue]"),
+      ).toBeInTheDocument(),
+    );
+  });
+
+  it("shows the loading cue at once when motion is reduced", () => {
+    startAtHome();
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn((query: string) => ({
+        matches: query.includes("reduce"),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+    );
+    mocks.current = { status: "pending" };
+    renderHome();
+    expect(
+      quickMenu().querySelector("[data-home-loading-cue]"),
+    ).toHaveTextContent("Loading quick menus…");
   });
 });

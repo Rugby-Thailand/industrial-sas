@@ -9,13 +9,24 @@ import {
 } from "convex/react";
 import { ChevronRight, SlidersHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
+import { useConnectionStall } from "@/components/system/connectionStall";
 import { HR_CODES } from "@/lib/navigation";
 import { useOpenAllMenus } from "@/components/shell/useOpenAllMenus";
 import { Notice } from "@/components/ui/Notice";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
 import {
   Sheet,
   SheetTrigger,
@@ -25,6 +36,7 @@ import {
   operationErrorCode,
   useAsyncOperation,
 } from "@/hooks/useAsyncOperation";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { Link } from "@/i18n/navigation";
 
 import { clientRef, type RefValue } from "@/lib/convex/clientRef";
@@ -39,10 +51,7 @@ import {
   type QuickMenuKey as MenuKey,
 } from "../../../convex/model/home/quickMenu";
 
-import {
-  QuickMenuCustomizeSheet,
-  type QuickMenuEditorProps,
-} from "./QuickMenuCustomizeSheet";
+import type { QuickMenuEditorProps } from "./QuickMenuCustomizeSheet";
 import { DashboardRecent } from "./DashboardRecent";
 import { DashboardWorkQueue } from "./DashboardWorkQueue";
 import {
@@ -59,6 +68,13 @@ const saveRef = clientRef(api.workspace.quickMenus.save);
 const receiptRef = clientRef(api.workspace.quickMenus.receiptStatus);
 const unreadRef = clientRef(api.hr.notifications.unreadSummary);
 type Snapshot = RefValue<typeof currentRef>;
+export type QuickMenuSnapshot = Snapshot;
+// The editor loads only when Customize is first wanted.
+const loadCustomizeSheet = () =>
+  import("./QuickMenuCustomizeSheet").then((module) => ({
+    default: module.QuickMenuCustomizeSheet,
+  }));
+const QuickMenuCustomizeSheet = lazy(loadCustomizeSheet);
 type Draft = {
   readonly owner: string;
   readonly baseVersion: number;
@@ -112,7 +128,11 @@ function sameCommand(left: QuickMenuCommand, right: QuickMenuCommand) {
   );
 }
 
-export function DashboardLiveContent() {
+export function DashboardLiveContent({
+  initialQuickMenu,
+}: {
+  readonly initialQuickMenu?: Snapshot | undefined;
+} = {}) {
   const t = useTranslations("Home");
   const labels = useTranslations("Navigation");
   const { isLoaded, userId, orgId } = useAuth();
@@ -150,9 +170,21 @@ export function DashboardLiveContent() {
     sameClerkScope(current.data.value.clerkScope, activeClerk)
       ? current.data.value
       : null;
+  const [seedRetired, setSeedRetired] = useState(false);
+  // The SSR read paints tiles only until the live read settles for the same
+  // Clerk scope; a denial, sign-out or other member retires it for good.
+  const seed =
+    initialQuickMenu &&
+    !seedRetired &&
+    current.status === "pending" &&
+    (!isLoaded ||
+      (activeClerk && sameClerkScope(initialQuickMenu.clerkScope, activeClerk)))
+      ? initialQuickMenu
+      : null;
+  const shown = snapshot ?? seed;
   const readScope = isAuthenticated && !isLoading ? activeClerk : null;
   const canReadUnread =
-    snapshot?.availableKeys.includes("hr.notifications") ||
+    shown?.availableKeys.includes("hr.notifications") ||
     (hr.status === "READY" &&
       hr.employee !== undefined &&
       hr.permissions.includes(HR_CODES.self));
@@ -209,6 +241,9 @@ export function DashboardLiveContent() {
     (!activeClerk ||
       !isAuthenticated ||
       (current.status === "success" && !current.data.ok));
+  if (!seedRetired && initialQuickMenu && (snapshot || denied)) {
+    setSeedRetired(true);
+  }
   useLayoutEffect(() => {
     const prior = previous.current;
     const changedClerk =
@@ -297,9 +332,8 @@ export function DashboardLiveContent() {
   const recoveryInvalid = recoveryState?.status === "invalid";
   const recoveryUnavailable = recoveryState?.status === "unavailable";
   const activeDraft = draft?.owner === operationOwner ? draft : null;
-  const available =
-    snapshot?.availableKeys.filter(isQuickMenuKey) ?? EMPTY_KEYS;
-  const pinned = (snapshot?.pinnedKeys ?? EMPTY_KEYS).filter((key) =>
+  const available = shown?.availableKeys.filter(isQuickMenuKey) ?? EMPTY_KEYS;
+  const pinned = (shown?.pinnedKeys ?? EMPTY_KEYS).filter((key) =>
     available.includes(key),
   );
   const draftPinned = activeDraft?.pinned ?? pinned;
@@ -344,6 +378,9 @@ export function DashboardLiveContent() {
       pinned,
     });
   }
+
+  const [sheetWanted, setSheetWanted] = useState(false);
+  if (open && !sheetWanted) setSheetWanted(true);
 
   function setSheetOpen(next: boolean) {
     if (next && !snapshot) return;
@@ -642,12 +679,17 @@ export function DashboardLiveContent() {
         <div className="grid items-start gap-x-6 gap-y-4 @min-[46rem]:has-[>[data-home-work-queue]]:grid-cols-[minmax(0,1fr)_minmax(16rem,19rem)] @min-[46rem]:[&>[data-home-recent]]:col-start-1 @min-[46rem]:[&>[data-home-work-queue]]:col-start-2 @min-[46rem]:[&>[data-home-work-queue]]:row-span-2 @min-[46rem]:[&>[data-home-work-queue]]:row-start-1">
           <section aria-labelledby="quick-menu-heading" className="space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <h2
-                id="quick-menu-heading"
-                className="min-w-0 text-[0.9375rem] font-semibold tracking-tight text-text"
-              >
-                {t("quickMenus")}
-              </h2>
+              <div className="flex min-w-0 items-center gap-2">
+                <h2
+                  id="quick-menu-heading"
+                  className="min-w-0 text-[0.9375rem] font-semibold tracking-tight text-text"
+                >
+                  {t("quickMenus")}
+                </h2>
+                {!shown && !denied && !readFailed ? (
+                  <QuickMenuLoadingCue />
+                ) : null}
+              </div>
               <SheetTrigger asChild>
                 <Button
                   type="button"
@@ -655,6 +697,8 @@ export function DashboardLiveContent() {
                   size="sm"
                   className="-me-3 text-link hover:bg-accent-surface hover:text-link dense:-me-2.5"
                   disabled={!snapshot}
+                  onPointerEnter={() => void loadCustomizeSheet()}
+                  onFocus={() => void loadCustomizeSheet()}
                 >
                   <SlidersHorizontal aria-hidden />
                   {t("customize")}
@@ -664,7 +708,7 @@ export function DashboardLiveContent() {
             <QuickMenuOverview
               denied={denied}
               readFailed={readFailed}
-              loading={!snapshot}
+              loading={!shown}
               onRetry={retryRead}
               pinned={pinned}
               count={(key) =>
@@ -692,41 +736,72 @@ export function DashboardLiveContent() {
             clerkScope={readScope}
             unreadSummary={unreadSummary}
           />
-          {snapshot ? (
+          {shown ? (
             <DashboardRecent
               availableKeys={available.filter((key) => !pinned.includes(key))}
             />
           ) : null}
         </div>
       </div>
-      <QuickMenuCustomizeSheet
-        pinned={draftPinned}
-        available={available}
-        onChange={(next) =>
-          setDraft((current) => current && { ...current, pinned: next })
-        }
-        canEdit={canSave && !op.busy}
-        dirty={dirty}
-        pending={op.busy}
-        operation={operation}
-        save={canSave ? save : undefined}
-        discard={discard}
-        status={status}
-        readRetry={
-          readFailed || recoveryUnavailable || badgeStatus === "error"
-            ? retryRead
-            : undefined
-        }
-        verify={command ? verify : undefined}
-        resend={
-          canResend || (op.busy && operation === "resend") ? resend : undefined
-        }
-        dismissUnavailable={
-          canDismissUnavailable ? dismissUnavailable : undefined
-        }
-        resetInvalid={recoveryInvalid ? resetInvalid : undefined}
-      />
+      <Suspense fallback={null}>
+        {sheetWanted ? (
+          <QuickMenuCustomizeSheet
+            pinned={draftPinned}
+            available={available}
+            onChange={(next) =>
+              setDraft((current) => current && { ...current, pinned: next })
+            }
+            canEdit={canSave && !op.busy}
+            dirty={dirty}
+            pending={op.busy}
+            operation={operation}
+            save={canSave ? save : undefined}
+            discard={discard}
+            status={status}
+            readRetry={
+              readFailed || recoveryUnavailable || badgeStatus === "error"
+                ? retryRead
+                : undefined
+            }
+            verify={command ? verify : undefined}
+            resend={
+              canResend || (op.busy && operation === "resend")
+                ? resend
+                : undefined
+            }
+            dismissUnavailable={
+              canDismissUnavailable ? dismissUnavailable : undefined
+            }
+            resetInvalid={recoveryInvalid ? resetInvalid : undefined}
+          />
+        ) : null}
+      </Suspense>
     </Sheet>
+  );
+}
+
+const LOADING_CUE_DELAY_MS = 250;
+
+/** A visible cue beside the heading once loading outlasts a blink. */
+function QuickMenuLoadingCue() {
+  const t = useTranslations("Home");
+  const stalled = useConnectionStall() !== null;
+  const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+  const [delayed, setDelayed] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setDelayed(true), LOADING_CUE_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  if (stalled || !(delayed || reducedMotion)) return null;
+  return (
+    <span
+      aria-hidden
+      data-home-loading-cue=""
+      className="flex min-w-0 items-center gap-1.5 text-xs text-muted"
+    >
+      <Spinner role={undefined} aria-label={undefined} className="size-3.5" />
+      <span className="truncate">{t("loading")}</span>
+    </span>
   );
 }
 
@@ -798,12 +873,28 @@ function QuickMenuOverview({
           <div
             key={index}
             aria-hidden
+            data-quick-menu-skeleton=""
             className={
               index === 0
-                ? "min-h-22 rounded-lg border border-primary-border/25 bg-accent-surface/50 motion-safe:animate-pulse sm:min-h-15"
-                : "min-h-22 rounded-lg border border-border bg-surface motion-safe:animate-pulse sm:min-h-15"
+                ? "grid min-h-22 content-start gap-2 rounded-lg border border-primary-border/30 bg-accent-surface/65 px-3 py-2.5 sm:flex sm:min-h-15 sm:items-center sm:gap-3"
+                : "grid min-h-22 content-start gap-2 rounded-lg border border-border bg-surface px-3 py-2.5 sm:flex sm:min-h-15 sm:items-center sm:gap-3"
             }
-          />
+          >
+            <Skeleton
+              className={
+                index === 0
+                  ? "size-8 rounded-md bg-primary/20 sm:size-9"
+                  : "size-8 rounded-md sm:size-9"
+              }
+            />
+            <Skeleton
+              className={
+                index === 0
+                  ? "h-4 w-24 rounded-sm bg-primary/15"
+                  : "h-4 w-24 rounded-sm"
+              }
+            />
+          </div>
         ))}
       </div>
     );

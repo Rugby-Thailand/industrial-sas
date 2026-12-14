@@ -8,9 +8,17 @@ import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 
 import { DashboardAttendanceStatus } from "./DashboardAttendanceStatus";
-import { DashboardLiveContent } from "./DashboardLiveContent";
+import {
+  DashboardLiveContent,
+  type QuickMenuSnapshot,
+} from "./DashboardLiveContent";
 
-export function DashboardScreen() {
+export function DashboardScreen({
+  initialQuickMenu,
+}: {
+  /** Quick menus read during SSR, shown until the live subscription settles. */
+  readonly initialQuickMenu?: QuickMenuSnapshot | undefined;
+} = {}) {
   const t = useTranslations("Home");
   const { backendConfigured, identityConfigured } = useAppEnvironment();
 
@@ -21,7 +29,7 @@ export function DashboardScreen() {
         {configured ? <DashboardAttendanceStatus /> : null}
       </PageHeader>
       {configured ? (
-        <DashboardLiveContent />
+        <DashboardLiveContent initialQuickMenu={initialQuickMenu} />
       ) : (
         <>
           <Notice title={t("setupRequired")} />
