@@ -1,7 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
-import { action, type ActionCtx } from "../_generated/server";
+import { action, internalAction, type ActionCtx } from "../_generated/server";
 import {
   encryptLineCredential,
   getLineBotInfo,
@@ -39,6 +39,70 @@ async function adminActor(ctx: ActionCtx): Promise<Actor | null> {
 const failure = (code: string, requestId: string) =>
   new ConvexError({ code, requestId });
 
+/** Sealed keys and the bot's identity from LINE, or the failure code. */
+async function sealBot(
+  args: { channelSecret: string; accessToken: string },
+  requestId: string,
+) {
+  const channelSecret = lineCredential(args.channelSecret, "channel-secret");
+  const accessToken = lineCredential(args.accessToken, "access-token");
+  if (!channelSecret || !accessToken)
+    throw failure("LINE_CREDENTIALS_INVALID", requestId);
+  const envKey = process.env.LINE_SECRETS_KEY;
+  const [verifierCiphertext, senderCiphertext] = await Promise.all([
+    encryptLineCredential(
+      channelSecret,
+      "channel-secret",
+      envKey,
+      "staff-line",
+    ),
+    encryptLineCredential(accessToken, "access-token", envKey, "staff-line"),
+  ]).catch(() => {
+    throw failure("LINE_STORAGE_UNAVAILABLE", requestId);
+  });
+  // The bot identity comes from LINE; a failure claims and stores nothing.
+  const info = await getLineBotInfo(accessToken).catch(() => {
+    throw failure("LINE_PROVIDER_UNAVAILABLE", requestId);
+  });
+  if (!info) throw failure("LINE_BOT_VERIFICATION_FAILED", requestId);
+  return { ...info, verifierCiphertext, senderCiphertext };
+}
+
+/**
+ * Operator only, from the CLI: connect the platform's own staff bot for an
+ * organization, so its admin never holds the bot's keys. The organization
+ * can later connect its own bot on the Staff LINE page instead.
+ */
+export const connectForOrganization = internalAction({
+  args: {
+    orgId: v.id("organizations"),
+    operatorUserId: v.id("users"),
+    channelSecret: v.string(),
+    accessToken: v.string(),
+    confirmEndLinks: v.optional(v.boolean()),
+  },
+  returns: v.union(
+    v.object({ ok: v.literal(true) }),
+    v.object({ ok: v.literal(false), code: v.string() }),
+  ),
+  handler: async (
+    ctx,
+    args,
+  ): Promise<{ ok: true } | { ok: false; code: string }> => {
+    const sealed = await sealBot(args, mintRequestId());
+    return await ctx.runMutation(
+      internal.staffLine.admin.saveOperatorConnection,
+      {
+        ...sealed,
+        orgId: args.orgId,
+        operatorUserId: args.operatorUserId,
+        confirmEndLinks: args.confirmEndLinks === true,
+        webhookKey: crypto.randomUUID(),
+      },
+    );
+  },
+});
+
 /** Connect (or reconnect) the organization's Staff OA. */
 export const connect = action({
   args: {
@@ -51,34 +115,12 @@ export const connect = action({
     const requestId = mintRequestId();
     const actor = await adminActor(ctx);
     if (!actor) return denied(requestId);
-    const channelSecret = lineCredential(args.channelSecret, "channel-secret");
-    const accessToken = lineCredential(args.accessToken, "access-token");
-    if (!channelSecret || !accessToken)
-      throw failure("LINE_CREDENTIALS_INVALID", requestId);
-    const envKey = process.env.LINE_SECRETS_KEY;
-    const [verifierCiphertext, senderCiphertext] = await Promise.all([
-      encryptLineCredential(
-        channelSecret,
-        "channel-secret",
-        envKey,
-        "staff-line",
-      ),
-      encryptLineCredential(accessToken, "access-token", envKey, "staff-line"),
-    ]).catch(() => {
-      throw failure("LINE_STORAGE_UNAVAILABLE", requestId);
-    });
-    // The bot identity comes from LINE; a failure claims and stores nothing.
-    const info = await getLineBotInfo(accessToken).catch(() => {
-      throw failure("LINE_PROVIDER_UNAVAILABLE", requestId);
-    });
-    if (!info) throw failure("LINE_BOT_VERIFICATION_FAILED", requestId);
+    const sealed = await sealBot(args, requestId);
     const saved: { ok: true } | { ok: false; code: string } = await ctx
       .runMutation(internal.staffLine.admin.saveConnection, {
         ...actor,
-        ...info,
+        ...sealed,
         confirmEndLinks: args.confirmEndLinks === true,
-        verifierCiphertext,
-        senderCiphertext,
         webhookKey: crypto.randomUUID(),
       })
       .catch(() => {

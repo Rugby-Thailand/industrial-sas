@@ -1,4 +1,5 @@
-import { v } from "convex/values";
+import { v, type ObjectType } from "convex/values";
+import type { Id } from "../_generated/dataModel";
 
 import {
   internalMutation,
@@ -93,108 +94,135 @@ export const authorizeAdmin = internalQuery({
   },
 });
 
+const connectionArgs = {
+  botUserId: v.string(),
+  basicId: v.string(),
+  name: v.string(),
+  verifierCiphertext: v.string(),
+  senderCiphertext: v.string(),
+  webhookKey: v.string(),
+  confirmEndLinks: v.optional(v.boolean()),
+};
+const saved = v.union(
+  v.object({ ok: v.literal(true) }),
+  v.object({ ok: v.literal(false), code: v.string() }),
+);
+type ConnectionArgs = ObjectType<typeof connectionArgs>;
+const refuse = (code: string) => ({ ok: false as const, code });
+
 export const saveConnection = internalMutation({
-  args: {
-    orgId: v.string(),
-    actorId: v.string(),
-    botUserId: v.string(),
-    basicId: v.string(),
-    name: v.string(),
-    verifierCiphertext: v.string(),
-    senderCiphertext: v.string(),
-    webhookKey: v.string(),
-    confirmEndLinks: v.optional(v.boolean()),
-  },
-  returns: v.union(
-    v.object({ ok: v.literal(true) }),
-    v.object({ ok: v.literal(false), code: v.string() }),
-  ),
+  args: { orgId: v.string(), actorId: v.string(), ...connectionArgs },
+  returns: saved,
   handler: async (ctx, args) => {
-    const refuse = (code: string) => ({ ok: false as const, code });
     const actor = await confirmActor(ctx, args, [MANAGE]);
     if (
       actor === null ||
       !(await staffEnabled(tenantReader(ctx.db, actor.orgId)))
     )
       return refuse("FORBIDDEN");
-    if (
-      !isLineUserId(args.botUserId) ||
-      !isRetryKey(args.webhookKey) ||
-      !args.verifierCiphertext ||
-      !args.senderCiphertext ||
-      args.verifierCiphertext.length > 4096 ||
-      args.senderCiphertext.length > 4096
-    )
-      return refuse("INVALID_CONNECTION");
-    const { orgId, actorId } = actor;
-    const customer = await ctx.db
-      .query("customerLineRoutes")
-      .withIndex("by_botUserId", (q) => q.eq("botUserId", args.botUserId))
-      .unique();
-    if (customer) return refuse("LINE_OA_IN_USE");
-    const now = Date.now();
-    const fields = {
-      basicId: label(args.basicId, "", 64),
-      name: label(args.name, "LINE Official Account", 100),
-      state: "active" as const,
-      sealedVerifier: args.verifierCiphertext,
-      sealedSender: args.senderCiphertext,
-      identityVerifiedAt: now,
-      updatedAt: now,
-      updatedByUserId: actorId,
-    };
-    const existing = await ctx.db
-      .query("staffLineConnections")
-      .withIndex("by_orgId", (q) => q.eq("orgId", orgId))
-      .unique();
-    if (existing?.botUserId === args.botUserId) {
-      await ctx.db.patch("staffLineConnections", existing._id, {
-        ...fields,
-        revision: existing.revision + 1,
-      });
-      // New keys for the same bot: check its menus (a new bot builds on On).
-      if (existing.enabled)
-        await requestMenuBuild(
-          ctx.scheduler,
-          tenantWriter(ctx.db, orgId),
-          existing._id,
-        );
-    } else {
-      if (existing && !args.confirmEndLinks) return refuse("CONFIRM_END_LINKS");
-      const [byKey, byBot] = await Promise.all([
-        ctx.db
-          .query("staffLineRoutes")
-          .withIndex("by_webhookKey", (q) =>
-            q.eq("webhookKey", args.webhookKey),
-          )
-          .unique(),
-        ctx.db
-          .query("staffLineRoutes")
-          .withIndex("by_botUserId", (q) => q.eq("botUserId", args.botUserId))
-          .unique(),
-      ]);
-      if (byKey !== null || byBot !== null) return refuse("LINE_OA_IN_USE");
-      if (existing) await release(ctx, existing);
-      const connectionId = await ctx.db.insert("staffLineConnections", {
-        orgId,
-        botUserId: args.botUserId,
-        webhookKey: args.webhookKey,
-        revision: 1,
-        // Soft launch: an organization turns Staff LINE on explicitly.
-        enabled: false,
-        ...fields,
-      });
-      await ctx.db.insert("staffLineRoutes", {
-        webhookKey: args.webhookKey,
-        botUserId: args.botUserId,
-        ownerOrganizationId: orgId,
-        connectionId,
-      });
-    }
-
-    return { ok: true as const };
+    return await storeConnection(ctx, actor.orgId, actor.actorId, args);
   },
 });
+
+/** The platform operator connects a bot for an organization (CLI only). */
+export const saveOperatorConnection = internalMutation({
+  args: {
+    orgId: v.id("organizations"),
+    operatorUserId: v.id("users"),
+    ...connectionArgs,
+  },
+  returns: saved,
+  handler: async (ctx, args) => {
+    const operator = await ctx.db.get("users", args.operatorUserId);
+    if (
+      operator === null ||
+      !(await staffEnabled(tenantReader(ctx.db, args.orgId)))
+    )
+      return refuse("FORBIDDEN");
+    return await storeConnection(ctx, args.orgId, operator._id, args);
+  },
+});
+
+async function storeConnection(
+  ctx: MutationCtx,
+  orgId: Id<"organizations">,
+  actorId: Id<"users">,
+  args: ConnectionArgs,
+) {
+  if (
+    !isLineUserId(args.botUserId) ||
+    !isRetryKey(args.webhookKey) ||
+    !args.verifierCiphertext ||
+    !args.senderCiphertext ||
+    args.verifierCiphertext.length > 4096 ||
+    args.senderCiphertext.length > 4096
+  )
+    return refuse("INVALID_CONNECTION");
+  const customer = await ctx.db
+    .query("customerLineRoutes")
+    .withIndex("by_botUserId", (q) => q.eq("botUserId", args.botUserId))
+    .unique();
+  if (customer) return refuse("LINE_OA_IN_USE");
+  const now = Date.now();
+  const fields = {
+    basicId: label(args.basicId, "", 64),
+    name: label(args.name, "LINE Official Account", 100),
+    state: "active" as const,
+    sealedVerifier: args.verifierCiphertext,
+    sealedSender: args.senderCiphertext,
+    identityVerifiedAt: now,
+    updatedAt: now,
+    updatedByUserId: actorId,
+  };
+  const existing = await ctx.db
+    .query("staffLineConnections")
+    .withIndex("by_orgId", (q) => q.eq("orgId", orgId))
+    .unique();
+  if (existing?.botUserId === args.botUserId) {
+    await ctx.db.patch("staffLineConnections", existing._id, {
+      ...fields,
+      revision: existing.revision + 1,
+    });
+    // New keys for the same bot: check its menus (a new bot builds on On).
+    if (existing.enabled)
+      await requestMenuBuild(
+        ctx.scheduler,
+        tenantWriter(ctx.db, orgId),
+        existing._id,
+      );
+  } else {
+    if (existing && !args.confirmEndLinks) return refuse("CONFIRM_END_LINKS");
+    const [byKey, byBot] = await Promise.all([
+      ctx.db
+        .query("staffLineRoutes")
+        .withIndex("by_webhookKey", (q) => q.eq("webhookKey", args.webhookKey))
+        .unique(),
+      ctx.db
+        .query("staffLineRoutes")
+        .withIndex("by_botUserId", (q) => q.eq("botUserId", args.botUserId))
+        .unique(),
+    ]);
+    if (byKey !== null || byBot !== null) return refuse("LINE_OA_IN_USE");
+    if (existing) await release(ctx, existing);
+    const connectionId = await ctx.db.insert("staffLineConnections", {
+      orgId,
+      botUserId: args.botUserId,
+      webhookKey: args.webhookKey,
+      revision: 1,
+      // Soft launch: an organization turns Staff LINE on explicitly.
+      enabled: false,
+      ...fields,
+    });
+    await ctx.db.insert("staffLineRoutes", {
+      webhookKey: args.webhookKey,
+      botUserId: args.botUserId,
+      ownerOrganizationId: orgId,
+      connectionId,
+    });
+  }
+
+  return { ok: true as const };
+}
 
 /** ลบ OA: delete route and connection, release the claim, one transaction. */
 export const removeConnection = internalMutation({
