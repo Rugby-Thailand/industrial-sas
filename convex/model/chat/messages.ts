@@ -201,11 +201,17 @@ export const MESSAGE_CATALOGUE = {
     [],
     {
       title: "This card is no longer active",
-      lines: ["Ask again for a new one."],
+      lines: [
+        "If you already confirmed, check Yongkit.",
+        "Ask again for a new one.",
+      ],
     },
     {
       title: "การ์ดนี้หมดอายุแล้ว",
-      lines: ["ถามอีกครั้งเพื่อรับการ์ดใหม่"],
+      lines: [
+        "ถ้ายืนยันไปแล้ว ตรวจสอบในโยงกิจ",
+        "ถามอีกครั้งเพื่อรับการ์ดใหม่",
+      ],
     },
   ),
   notSaved: entry(

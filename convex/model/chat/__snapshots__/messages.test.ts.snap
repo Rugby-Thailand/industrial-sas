@@ -227,6 +227,13 @@ exports[`Staff LINE message catalogue > renders cardExpired in en 1`] = `
         {
           "color": "#0F172A",
           "size": "sm",
+          "text": "If you already confirmed, check Yongkit.",
+          "type": "text",
+          "wrap": true,
+        },
+        {
+          "color": "#64748B",
+          "size": "sm",
           "text": "Ask again for a new one.",
           "type": "text",
           "wrap": true,
@@ -259,6 +266,13 @@ exports[`Staff LINE message catalogue > renders cardExpired in th 1`] = `
         },
         {
           "color": "#0F172A",
+          "size": "sm",
+          "text": "ถ้ายืนยันไปแล้ว ตรวจสอบในโยงกิจ",
+          "type": "text",
+          "wrap": true,
+        },
+        {
+          "color": "#64748B",
           "size": "sm",
           "text": "ถามอีกครั้งเพื่อรับการ์ดใหม่",
           "type": "text",
