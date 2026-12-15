@@ -123,8 +123,16 @@ function ConnectionPanel({
               {connection.name}
             </h2>
             <StatusBadge
-              tone={active ? "success" : "muted"}
-              label={t(active ? "active" : "disconnected")}
+              tone={
+                !active ? "muted" : connection.enabled ? "success" : "neutral"
+              }
+              label={t(
+                !active
+                  ? "disconnected"
+                  : connection.enabled
+                    ? "active"
+                    : "activeOff",
+              )}
             />
           </div>
           <p className="font-mono text-sm text-muted">{connection.basicId}</p>
@@ -180,31 +188,34 @@ function ConnectionPanel({
 
       <RepliesThisMonth replies={replies} />
 
-      <div className="space-y-1.5 border-t border-border pt-4">
-        <p className="text-xs font-medium text-muted">{t("webhookUrl")}</p>
-        <div className="flex flex-wrap items-center gap-2">
-          <code
-            ref={webhookRef}
-            data-testid="staff-line-webhook-url"
-            className="min-w-0 flex-1 rounded-md border border-border bg-raised px-3 py-2 font-mono text-xs wrap-anywhere text-text"
-          >
-            {webhookUrl}
-          </code>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => void copyWebhook()}
-          >
-            <Copy aria-hidden="true" className="size-4" />
-            {t("copy")}
-          </Button>
+      {/* The keys are gone after a disconnect, so the URL has nothing to serve. */}
+      {active ? (
+        <div className="space-y-1.5 border-t border-border pt-4">
+          <p className="text-xs font-medium text-muted">{t("webhookUrl")}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <code
+              ref={webhookRef}
+              data-testid="staff-line-webhook-url"
+              className="min-w-0 flex-1 rounded-md border border-border bg-raised px-3 py-2 font-mono text-xs wrap-anywhere text-text"
+            >
+              {webhookUrl}
+            </code>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => void copyWebhook()}
+            >
+              <Copy aria-hidden="true" className="size-4" />
+              {t("copy")}
+            </Button>
+          </div>
+          <p className="text-xs text-muted">{t("webhookHint")}</p>
+          <p role="status" className="text-xs text-muted">
+            {copyStatus}
+          </p>
         </div>
-        <p className="text-xs text-muted">{t("webhookHint")}</p>
-        <p role="status" className="text-xs text-muted">
-          {copyStatus}
-        </p>
-      </div>
+      ) : null}
 
       <ConfirmDialog
         open={dialog === "disconnect"}
@@ -350,6 +361,12 @@ function CredentialsForm({
       className="space-y-4"
       data-testid="staff-line-connect-form"
     >
+      <Notice
+        tone="neutral"
+        layout="inline"
+        title={t("separateAccount")}
+        testId="staff-line-separate-account"
+      />
       {(
         [
           [secretId, "channelSecret", channelSecret, setChannelSecret],

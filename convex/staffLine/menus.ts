@@ -19,7 +19,6 @@ import {
   tenantWriter,
   type Tdb,
 } from "../lib/staffLineBindings";
-import { MEMBER_DIRECTORY_MAX } from "../lib/memberDirectory";
 import { UNLINKED_KEY, menuImagePath } from "../model/chat/menuLayout";
 import {
   ALL_MENU_KEYS,
@@ -42,7 +41,8 @@ import * as line from "./provider";
  * Bindings carry the queue: `queueMenuSync` marks one pending, and `sync`
  * drains an organization's pending bindings under a lease, creating any menu
  * it needs first. A nightly `reconcile` re-checks LINE's menu and alias lists
- * and re-links everyone.
+ * and re-links everyone, a page of routes at a time with organizations
+ * spread out. Users who share a menu are linked with one bulk call.
  *
  * Menus are bot-wide and dev shares production's bot, so every LINE write
  * here runs only with `STAFF_LINE_MENU_WRITES=on`; otherwise sync logs and
@@ -64,6 +64,10 @@ export const MENU_LIMITS = Object.freeze({
   rateLimitedMs: 30 * 60_000,
   imageBytes: 1024 * 1024,
   imageTimeoutMs: 10_000,
+  /** Staff LINE routes (organizations) read per nightly reconcile run. */
+  reconcilePage: 50,
+  /** Gap between organizations' nightly rebuilds, across pages too. */
+  reconcileSpacingMs: 3_000,
 });
 
 const WRITES_OFF =
@@ -103,7 +107,7 @@ async function scope(ctx: MutationCtx, orgIdText: string) {
 export async function requestMenuBuild(
   scheduler: MutationCtx["scheduler"] | undefined,
   tdb: Tdb,
-  connectionId: Id<"staffLineConnections">,
+  { _id: connectionId, orgId }: Pick<Connection, "_id" | "orgId">,
 ) {
   const state = await stateOf(tdb, connectionId);
   const fields = {
@@ -113,9 +117,23 @@ export async function requestMenuBuild(
   };
   if (state) await tdb.patch("staffLineMenuState", state._id, fields);
   else await tdb.insert("staffLineMenuState", { connectionId, ...fields });
-  await queueAllMenus(tdb, MEMBER_DIRECTORY_MAX);
+  await queueAllMenus(scheduler, tdb, orgId);
   await kickMenuSync(scheduler, tdb);
 }
+
+/** The next page of `queueAllMenus`; each page starts a sync for itself. */
+export const queueAllPage = internalMutation({
+  args: { orgId: v.string(), cursor: v.string() },
+  returns: v.null(),
+  handler: async (ctx, { orgId, cursor }) => {
+    const scoped = await scope(ctx, orgId);
+    if (scoped === null) return null;
+    const { tdb, connection } = scoped;
+    await queueAllMenus(ctx.scheduler, tdb, connection.orgId, cursor);
+    await kickMenuSync(ctx.scheduler, tdb);
+    return null;
+  },
+});
 
 /** Forget a released connection's menus; its bot keys are gone. */
 export async function forgetMenus(
@@ -291,7 +309,7 @@ export const recordMenu = internalMutation({
     await tdb.patch("staffLineMenus", row._id, fields);
     // Members on the replaced menu fall back to the default until relinked.
     if (row.richMenuId !== richMenuId)
-      await queueAllMenus(tdb, MEMBER_DIRECTORY_MAX);
+      await queueAllMenus(ctx.scheduler, tdb, connection.orgId);
     return { ok: true, previous: row.richMenuId };
   },
 });
@@ -492,14 +510,24 @@ async function runPlan(
   if (plan.verify || plan.defaultRichMenuId !== unlinked.richMenuId)
     await must(line.setDefaultRichMenu(token, unlinked.richMenuId));
 
+  // One call per target menu (null: back to the default menu).
+  const groups = new Map<string | null, string[]>();
+  for (const item of plan.items) {
+    if (item.skip) continue;
+    const target = (item.key && menus.get(item.key)?.richMenuId) || null;
+    groups.set(target, [...(groups.get(target) ?? []), item.lineUserId]);
+  }
+  const results = new Map<string, line.MenuResult>();
+  for (const [richMenuId, users] of groups) {
+    const outcome = await linkMenus(token, richMenuId, users, plan.verify);
+    users.forEach((user, index) => results.set(user, outcome[index]!));
+  }
+
   let transient: line.MenuResult | null = null;
   const done = [];
   for (const item of plan.items) {
     if (!item.skip) {
-      const menu = item.key ? menus.get(item.key) : undefined;
-      const result = menu
-        ? await line.linkUserMenu(token, item.lineUserId, menu.richMenuId)
-        : await line.unlinkUserMenu(token, item.lineUserId);
+      const result = results.get(item.lineUserId) ?? "unknown";
       if (result === "rate_limited" || result === "unknown") {
         transient ??= result;
         continue;
@@ -519,6 +547,41 @@ async function runPlan(
     verified: plan.verify,
   });
   return { transient, more };
+}
+
+/**
+ * Link these users to a menu, or back to the default with null; one result
+ * per user. Bulk calls run only during nightly reconcile (`useBulk`), since
+ * LINE applies 202 bulk links in the background and an incremental bulk link
+ * could race with an immediate single-user unlink. A bulk call is refused
+ * whole for one bad user, so `rejected` falls back to per-user calls.
+ */
+async function linkMenus(
+  token: string,
+  richMenuId: string | null,
+  users: string[],
+  useBulk: boolean,
+): Promise<line.MenuResult[]> {
+  if (useBulk && users.length > 1) {
+    const bulk = richMenuId
+      ? await line.linkUsersMenu(token, users, richMenuId)
+      : await line.unlinkUsersMenu(token, users);
+    if (
+      bulk === "ok" ||
+      bulk === "missing" ||
+      bulk === "rate_limited" ||
+      bulk === "unknown"
+    )
+      return users.map(() => bulk);
+  }
+  const results: line.MenuResult[] = [];
+  for (const user of users)
+    results.push(
+      richMenuId
+        ? await line.linkUserMenu(token, user, richMenuId)
+        : await line.unlinkUserMenu(token, user),
+    );
+  return results;
 }
 
 function retryDelay(result: line.MenuResult, attempt: number) {
@@ -580,19 +643,38 @@ export const sync = internalAction({
   },
 });
 
-/** Nightly: rebuild what LINE lost and re-link every linked member. */
+/**
+ * Nightly: rebuild what LINE lost and re-link every linked member. Reads a
+ * page of routes per run and spaces organizations `reconcileSpacingMs` apart,
+ * so the next page starts where this one's schedule ends.
+ */
 export const reconcile = internalMutation({
-  args: {},
+  args: { cursor: v.optional(v.string()) },
   returns: v.null(),
-  handler: async (ctx) => {
+  handler: async (ctx, { cursor }) => {
     if (!menuWritesOn()) {
       console.info(WRITES_OFF);
       return null;
     }
-    for (const route of await ctx.db.query("staffLineRoutes").take(1000))
-      await ctx.scheduler.runAfter(0, internal.staffLine.menus.reconcileOrg, {
-        orgId: route.ownerOrganizationId,
+    const { page, isDone, continueCursor } = await ctx.db
+      .query("staffLineRoutes")
+      .paginate({
+        numItems: MENU_LIMITS.reconcilePage,
+        cursor: cursor ?? null,
       });
+    const spacing = MENU_LIMITS.reconcileSpacingMs;
+    for (const [index, route] of page.entries())
+      await ctx.scheduler.runAfter(
+        index * spacing,
+        internal.staffLine.menus.reconcileOrg,
+        { orgId: route.ownerOrganizationId },
+      );
+    if (!isDone)
+      await ctx.scheduler.runAfter(
+        page.length * spacing,
+        internal.staffLine.menus.reconcile,
+        { cursor: continueCursor },
+      );
     return null;
   },
 });
@@ -603,7 +685,7 @@ export const reconcileOrg = internalMutation({
   handler: async (ctx, { orgId }) => {
     const scoped = await scope(ctx, orgId);
     if (scoped)
-      await requestMenuBuild(ctx.scheduler, scoped.tdb, scoped.connection._id);
+      await requestMenuBuild(ctx.scheduler, scoped.tdb, scoped.connection);
     return null;
   },
 });

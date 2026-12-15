@@ -20,6 +20,11 @@ import {
   deliverLineReply,
   pushLineGroupMessage,
 } from "../../convex/customerLine/transportProvider";
+import {
+  ADMIN,
+  fixture as staffLineFixture,
+  keys as lineKeys,
+} from "./staff-line-fixture";
 
 const secret = "line-channel-secret-fixture";
 const token = "line-access-token-fixture";
@@ -276,6 +281,25 @@ describe("LINE provider boundary", () => {
     expect(fetch).toHaveBeenCalledTimes(3);
   });
 
+  it("reports LINE's 429 as rate limited and leaves the retry to the worker", async () => {
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockResolvedValueOnce(new Response(null, { status: 429 }))
+      .mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockResolvedValueOnce(new Response(null, { status: 429 }));
+    vi.stubGlobal("fetch", fetch);
+    expect(await deliverLineReply(token, message, async () => true)).toEqual({
+      state: "rate_limited",
+    });
+    expect(fetch).toHaveBeenCalledTimes(1);
+    // An uncertain push whose short retry is rate limited is retried later
+    // with the same key, which also settles the first push's outcome.
+    expect(await deliverLineReply(token, message, async () => true)).toEqual({
+      state: "rate_limited",
+    });
+    expect(fetch).toHaveBeenCalledTimes(3);
+  });
+
   it("aborts a stalled provider call and marks its acceptance unknown", async () => {
     vi.useFakeTimers();
     const fetch = vi.fn<typeof globalThis.fetch>().mockImplementation(
@@ -447,5 +471,16 @@ describe("LINE readiness action", () => {
       revision: 3,
       groupVersion: 2,
     });
+  });
+});
+
+describe("LINE account conflicts", () => {
+  it("names the conflict when Customer LINE connects the LINE account Staff LINE uses", async () => {
+    const f = await staffLineFixture();
+    await expect(
+      f.t
+        .withIdentity(ADMIN)
+        .action(api.customerLine.transport.connectPrimary, lineKeys),
+    ).rejects.toThrow(/BOT_CONFLICT/);
   });
 });

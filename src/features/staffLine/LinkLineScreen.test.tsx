@@ -194,6 +194,30 @@ describe("LINE link page", () => {
     expect(screen.queryByRole("button", { name: "Link" })).toBeNull();
   });
 
+  it("goes back to the staff chat in LINE from an expired link", async () => {
+    mocks.context = ok({ ...base, link: { ok: false } });
+    await renderPage();
+    fireEvent.click(
+      within(screen.getByTestId("line-link-expired")).getByRole("button", {
+        name: "Back to LINE",
+      }),
+    );
+    expect(lineBrowser.replace).toHaveBeenCalledWith(
+      "https://line.me/R/oaMessage/%40yongstaff",
+    );
+  });
+
+  it("closes the page from an expired link when the staff account is gone", async () => {
+    mocks.context = ok({ ...base, basicId: undefined, link: { ok: false } });
+    await renderPage();
+    fireEvent.click(button("Back to LINE"));
+    expect(lineBrowser.close).toHaveBeenCalled();
+    expect(lineBrowser.replace).not.toHaveBeenCalled();
+    expect(
+      screen.getByText("Not linked. You can close this page."),
+    ).toBeVisible();
+  });
+
   it("shows the expired message when the link lapses while confirming", async () => {
     registerTestMutation(staffLineRefs.confirmLink, async () =>
       ok({ ok: false, code: "LINK_UNAVAILABLE" }),

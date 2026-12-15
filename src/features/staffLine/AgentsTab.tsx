@@ -228,8 +228,14 @@ function AgentCard({
         <ErrorNotice message={operation.error || null} />
         {canManage ? (
           <div className="flex items-center gap-3">
-            <Button type="submit" size="sm" disabled={!dirty || operation.busy}>
-              {operation.busy ? t("saving") : t("save")}
+            <Button
+              type="submit"
+              size="sm"
+              disabled={!dirty}
+              pending={operation.busy}
+              pendingLabel={t("saving")}
+            >
+              {t("save")}
             </Button>
             {saved && !dirty ? (
               <span role="status" className="text-sm text-muted">

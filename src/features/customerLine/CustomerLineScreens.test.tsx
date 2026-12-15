@@ -15,6 +15,7 @@ import {
   within,
 } from "@testing-library/react";
 import { getFunctionName } from "convex/server";
+import type * as nextNavigation from "next/navigation";
 import type { ComponentProps } from "react";
 import {
   afterEach,
@@ -50,6 +51,11 @@ const mocks = vi.hoisted(() => ({
   readiness: { kind: "READY_TO_QUERY" } as { kind: string },
   push: vi.fn(),
   replace: vi.fn(),
+}));
+
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof nextNavigation>()),
+  useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 
 vi.mock("convex/react", () => ({
@@ -398,9 +404,10 @@ describe("CustomerLineInbox", () => {
       "href",
       "/master-data/customers/line/grp-receiving?customerId=cust-7",
     );
-    expect(
-      screen.getByRole("link", { name: "Open bot in LINE" }),
-    ).toHaveAttribute("href", "https://line.me/R/ti/p/%40yongkit-care");
+    expect(screen.getByRole("link", { name: "Open in LINE" })).toHaveAttribute(
+      "href",
+      "https://line.me/R/ti/p/%40yongkit-care",
+    );
     expect(screen.getByTestId("line-view-all-groups")).toHaveAttribute(
       "href",
       "/master-data/customers/line",
@@ -408,7 +415,9 @@ describe("CustomerLineInbox", () => {
     expect(screen.getByTestId("line-audience-notice")).toHaveTextContent(
       "Visible to everyone in the LINE group",
     );
-    expect(screen.getByLabelText("Bot LINE ID")).toHaveValue("@yongkit-care");
+    expect(screen.getByLabelText("LINE account ID")).toHaveValue(
+      "@yongkit-care",
+    );
 
     fireEvent.click(screen.getByTestId("copy-invite-button"));
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
@@ -476,6 +485,188 @@ describe("CustomerLineInbox", () => {
   });
 });
 
+describe("CustomerLineInbox attention", () => {
+  it("customer-filtered inbox falls back to that customer and otherwise restores the caller", async () => {
+    window.history.replaceState(
+      { appNavigationIndex: 0 },
+      "",
+      "/en/master-data/customers/line?customerId=cust-7",
+    );
+    const direct = renderScreen(<CustomerLineInbox customerId="cust-7" />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    });
+    expect(mocks.replace).toHaveBeenCalledWith("/master-data/customers/cust-7");
+    direct.unmount();
+    mocks.replace.mockReset();
+
+    stopHistory?.();
+    window.history.replaceState(
+      { appNavigationIndex: 0 },
+      "",
+      "/th/master-data/customers/cust-7?tab=line#contacts",
+    );
+    stopHistory = trackAppHistory();
+    window.history.pushState(
+      {},
+      "",
+      "/en/master-data/customers/line?customerId=cust-7",
+    );
+    renderScreen(<CustomerLineInbox customerId="cust-7" />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    });
+    await waitFor(() =>
+      expect(
+        window.location.pathname +
+          window.location.search +
+          window.location.hash,
+      ).toBe("/th/master-data/customers/cust-7?tab=line#contacts"),
+    );
+    expect(mocks.replace).not.toHaveBeenCalled();
+  });
+
+  it("shows open counts on rows and filters needs reply and pending groups from the first page", () => {
+    const waiting: LineGroup = {
+      ...ACTIVE_GROUP,
+      openQuestions: { count: 9, more: true },
+    };
+    mocks.queryResolvers.set(
+      getFunctionName(customerLineRefs.listGroups),
+      ({ filter, cursor }) => ({
+        ok: true,
+        value:
+          filter === "needsReply"
+            ? { page: [], continueCursor: null }
+            : filter === "pending"
+              ? { page: [PENDING_GROUP], continueCursor: null }
+              : cursor
+                ? { page: [PENDING_GROUP], continueCursor: null }
+                : { page: [waiting], continueCursor: "cursor-2" },
+      }),
+    );
+    setQuery(customerLineRefs.countPendingGroups, {
+      ok: true,
+      value: { count: 1, more: false },
+    });
+    const listArgs = () =>
+      mocks.queryArgs.get(getFunctionName(customerLineRefs.listGroups));
+
+    renderScreen(<CustomerLineInbox />);
+    expect(
+      screen.getByTestId("line-group-link-grp-dispatch"),
+    ).toHaveTextContent("Needs reply · 9+");
+    expect(screen.getByTestId("line-pending-count")).toHaveTextContent("1");
+    // Invite steps are open without a click.
+    expect(screen.getByTestId("line-invite-instructions")).toBeVisible();
+
+    fireEvent.click(screen.getByTestId("line-groups-next"));
+    expect(listArgs()).toEqual({ cursor: "cursor-2" });
+
+    // A new filter starts from its own first page and updates `?filter=` without adding a Back step.
+    fireEvent.click(screen.getByRole("radio", { name: "Needs reply" }));
+    expect(listArgs()).toEqual({ filter: "needsReply" });
+    expect(window.location.search).toBe("?filter=needsReply");
+    expect(screen.getByTestId("line-groups-empty")).toHaveTextContent(
+      "No questions waiting for a reply",
+    );
+    fireEvent.click(screen.getByTestId("line-groups-show-all"));
+    expect(listArgs()).toEqual({});
+    expect(window.location.search).toBe("");
+    expect(screen.getByRole("radio", { name: "All" })).toBeChecked();
+
+    fireEvent.click(screen.getByRole("radio", { name: /Pending review/ }));
+    expect(listArgs()).toEqual({ filter: "pending" });
+    expect(window.location.search).toBe("?filter=pending");
+    expect(
+      screen.getByTestId("line-group-link-grp-receiving"),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("line-group-link-grp-dispatch")).toBeNull();
+  });
+
+  it("restores the inbox filter from `?filter=` and distinguishes an empty Needs reply page when older pages exist", () => {
+    window.history.replaceState(
+      { appNavigationIndex: 0 },
+      "",
+      "/en/master-data/customers/line?filter=needsReply",
+    );
+    const olderWaiting: LineGroup = {
+      ...ACTIVE_GROUP,
+      openQuestions: { count: 2, more: false },
+    };
+    mocks.queryResolvers.set(
+      getFunctionName(customerLineRefs.listGroups),
+      ({ filter, cursor }) => ({
+        ok: true,
+        value:
+          filter === "needsReply"
+            ? cursor === "page-2"
+              ? { page: [olderWaiting], continueCursor: null }
+              : { page: [], continueCursor: "page-2" }
+            : { page: [ACTIVE_GROUP], continueCursor: null },
+      }),
+    );
+
+    renderScreen(<CustomerLineInbox />);
+    expect(screen.getByRole("radio", { name: "Needs reply" })).toBeChecked();
+    expect(screen.getByTestId("line-groups-empty")).toHaveTextContent(
+      "No groups waiting for a reply on this page",
+    );
+
+    fireEvent.click(screen.getByTestId("line-groups-check-older"));
+    expect(
+      screen.getByTestId("line-group-link-grp-dispatch"),
+    ).toHaveTextContent("Needs reply · 2");
+  });
+
+  it("shows the customer name on linked groups in the customer-filtered inbox while carrying customerId in group links", () => {
+    setQuery(customerLineRefs.listGroups, {
+      ok: true,
+      value: { page: [ACTIVE_GROUP], continueCursor: null },
+    });
+    renderScreen(<CustomerLineInbox customerId="cust-7" />);
+    const linked = within(screen.getByTestId("line-groups-list")).getByTestId(
+      "line-group-link-grp-dispatch",
+    );
+    expect(linked).toHaveAttribute(
+      "href",
+      "/master-data/customers/line/grp-dispatch?customerId=cust-7",
+    );
+    expect(linked).toHaveTextContent("Thairungruang Packaging");
+    expect(linked).not.toHaveTextContent("Review this join");
+
+    const pending = within(
+      screen.getByTestId("line-pending-group-list"),
+    ).getByTestId("line-group-link-grp-receiving");
+    expect(pending).toHaveTextContent("Review this join");
+  });
+
+  it("gives an empty inbox an invite or settings action", () => {
+    setQuery(customerLineRefs.listGroups, {
+      ok: true,
+      value: { page: [], continueCursor: null },
+    });
+    const view = renderScreen(<CustomerLineInbox />);
+    expect(
+      within(screen.getByTestId("line-groups-empty")).getByTestId(
+        "line-groups-empty-invite",
+      ),
+    ).toHaveAttribute("href", "https://line.me/R/ti/p/%40yongkit-care");
+    view.unmount();
+
+    setQuery(customerLineRefs.getPrimaryConnectionSummary, {
+      ok: true,
+      value: null,
+    });
+    renderScreen(<CustomerLineInbox />);
+    expect(
+      within(screen.getByTestId("line-groups-empty")).getByTestId(
+        "line-groups-empty-settings",
+      ),
+    ).toHaveAttribute("href", "/master-data/customers/line/settings");
+  });
+});
+
 describe("CustomerLineGroup", () => {
   it("direct entry on CustomerLineGroup falls back to /master-data/customers/line on header Back", async () => {
     window.history.replaceState(
@@ -488,6 +679,77 @@ describe("CustomerLineGroup", () => {
       fireEvent.click(screen.getByRole("button", { name: "Back" }));
     });
     expect(mocks.replace).toHaveBeenCalledWith("/master-data/customers/line");
+  });
+
+  it("direct entry from a customer's LINE inbox link falls back to that customer's inbox on header Back", async () => {
+    window.history.replaceState(
+      { appNavigationIndex: 0 },
+      "",
+      "/th/master-data/customers/line/grp-dispatch?customerId=cust-7#questions",
+    );
+    renderScreen(
+      <CustomerLineGroup groupId="grp-dispatch" suggestedCustomerId="cust-7" />,
+    );
+    expect(
+      screen.getByRole("heading", { level: 1, name: ACTIVE_GROUP.name }),
+    ).toBeVisible();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    });
+    expect(mocks.replace).toHaveBeenCalledWith(
+      "/master-data/customers/line?customerId=cust-7",
+    );
+  });
+
+  it("keeps the header to the customer link and one state action and moves Change customer and Disconnect under Manage group", () => {
+    const active = renderScreen(<CustomerLineGroup groupId="grp-dispatch" />);
+    const header = screen
+      .getByRole("heading", { level: 1, name: ACTIVE_GROUP.name })
+      .closest("header")!;
+    expect(
+      within(header).getByTestId("line-group-open-customer"),
+    ).toBeVisible();
+    expect(within(header).getByTestId("line-group-pause")).toBeVisible();
+    expect(
+      within(header).queryByTestId("line-group-change-customer"),
+    ).toBeNull();
+    expect(within(header).queryByTestId("line-group-disconnect")).toBeNull();
+    const manage = screen.getByTestId("line-group-manage");
+    expect(
+      within(manage).getByRole("heading", { name: "Manage group" }),
+    ).toBeVisible();
+    expect(
+      within(manage).getByRole("button", { name: "Change customer" }),
+    ).toBeEnabled();
+    expect(
+      within(manage).getByRole("button", { name: "Disconnect group" }),
+    ).toBeEnabled();
+    // The section follows the conversation.
+    expect(
+      screen
+        .getByTestId("line-questions-list")
+        .compareDocumentPosition(manage) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    active.unmount();
+
+    setQuery(customerLineRefs.getGroup, { ok: true, value: PENDING_GROUP });
+    const pending = renderScreen(<CustomerLineGroup groupId="grp-receiving" />);
+    const pendingManage = screen.getByTestId("line-group-manage");
+    expect(
+      within(pendingManage).getByRole("button", { name: "Ignore join" }),
+    ).toBeVisible();
+    expect(
+      within(pendingManage).queryByRole("button", { name: "Change customer" }),
+    ).toBeNull();
+    pending.unmount();
+
+    setQuery(customerLineRefs.getGroup, {
+      ok: true,
+      value: { ...ACTIVE_GROUP, state: "disconnected", version: 6 },
+    });
+    renderScreen(<CustomerLineGroup groupId="grp-dispatch" />);
+    expect(screen.queryByTestId("line-group-manage")).toBeNull();
+    expect(screen.getByTestId("line-group-reapprove")).toBeVisible();
   });
 
   it("pending group hides conversation content and approves verified company link with CustomerPicker", async () => {
@@ -581,7 +843,9 @@ describe("CustomerLineGroup", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Ignore join" }));
     const dialog = within(screen.getByTestId("line-group-disconnect-dialog"));
-    expect(dialog.getByText(/The bot stays in LINE/)).toBeVisible();
+    expect(
+      dialog.getByText(/The LINE account stays in the chat/),
+    ).toBeVisible();
     fireEvent.click(dialog.getByRole("button", { name: "Ignore join" }));
     await waitFor(() =>
       expect(stateSpy).toHaveBeenCalledWith({
@@ -595,7 +859,7 @@ describe("CustomerLineGroup", () => {
     );
   });
 
-  it("connected group links to customer workspace, receives two independent sender requests, preserves drafts, requires explicit audience confirmation, and handles nested error codes", async () => {
+  it("asks staff to pick a question, quotes it in the composer, keeps one draft per sender, and confirms the exact reply for the group at Send", async () => {
     const queueReplySpy = vi
       .fn()
       .mockResolvedValueOnce({ ok: true, value: { code: "VERSION_CONFLICT" } })
@@ -608,20 +872,37 @@ describe("CustomerLineGroup", () => {
       "href",
       "/master-data/customers/cust-7",
     );
+    // No question is picked silently.
     expect(screen.getByTestId("line-question-select-q-1")).toHaveAttribute(
       "aria-pressed",
-      "true",
+      "false",
     );
     expect(screen.getByTestId("line-question-select-q-2")).toHaveAttribute(
       "aria-pressed",
       "false",
     );
+    expect(screen.queryByTestId("line-reply-composer")).toBeNull();
+    expect(screen.getByTestId("line-reply-choose-question")).toBeVisible();
+
+    // The select button is named by its sender and the question itself.
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Select question from Wipa S.: @Yongkit What stage is JO-2511-0423 in?",
+      }),
+    );
+    expect(screen.getByTestId("line-question-select-q-1")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     expect(screen.getByTestId("line-replying-to")).toHaveTextContent("Wipa S.");
+    expect(screen.getByTestId("line-replying-to-quote")).toHaveTextContent(
+      "@Yongkit What stage is JO-2511-0423 in?",
+    );
     expect(screen.getByTestId("line-reply-audience-warning")).toHaveTextContent(
       "Visible to everyone in this LINE group",
     );
-
     const textarea = screen.getByLabelText(/Reply message/i);
+    expect(textarea).toHaveFocus();
     fireEvent.change(textarea, {
       target: { value: "JO-2511-0423 is in finishing today." },
     });
@@ -631,6 +912,10 @@ describe("CustomerLineGroup", () => {
     expect(screen.getByTestId("line-replying-to")).toHaveTextContent(
       "Nattaphon C.",
     );
+    expect(screen.getByTestId("line-replying-to-quote")).toHaveTextContent(
+      "Can we schedule pickup tomorrow morning?",
+    );
+    expect(textarea).toHaveFocus();
     expect(textarea).toHaveValue("");
     fireEvent.change(textarea, {
       target: { value: "Pickup tomorrow at 09:00 is confirmed." },
@@ -640,27 +925,32 @@ describe("CustomerLineGroup", () => {
     fireEvent.click(screen.getByTestId("line-question-select-q-1"));
     expect(textarea).toHaveValue("JO-2511-0423 is in finishing today.");
 
-    // Switch back to second sender and submit; first verify audience checkbox is enforced.
+    // Send reviews the exact reply for the whole group before anything is queued.
     fireEvent.click(screen.getByTestId("line-question-select-q-2"));
     fireEvent.click(screen.getByTestId("line-reply-submit"));
     expect(queueReplySpy).not.toHaveBeenCalled();
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "Confirm the group audience before sending.",
+    const dialog = within(screen.getByTestId("line-reply-send-dialog"));
+    expect(
+      dialog.getByText(
+        "Send this reply to everyone in Thairungruang · Dispatch?",
+      ),
+    ).toBeVisible();
+    expect(dialog.getByTestId("line-reply-send-preview")).toHaveTextContent(
+      "Pickup tomorrow at 09:00 is confirmed.",
     );
 
-    // Check explicit audience confirmation; first attempt returns { code: "VERSION_CONFLICT" }.
-    fireEvent.click(screen.getByTestId("line-reply-audience-checkbox"));
-    fireEvent.click(screen.getByTestId("line-reply-submit"));
+    // The first attempt returns { code: "VERSION_CONFLICT" }; the review stays open.
+    fireEvent.click(dialog.getByRole("button", { name: "Approve and send" }));
     await waitFor(() => expect(queueReplySpy).toHaveBeenCalledTimes(1));
     expect(
-      await screen.findByText(
+      await dialog.findByText(
         /This group changed before your request completed/,
       ),
     ).toBeVisible();
     expect(textarea).toHaveValue("Pickup tomorrow at 09:00 is confirmed.");
 
     // Second attempt succeeds with null outcome.value.
-    fireEvent.click(screen.getByTestId("line-reply-submit"));
+    fireEvent.click(dialog.getByRole("button", { name: "Approve and send" }));
     await waitFor(() => expect(queueReplySpy).toHaveBeenCalledTimes(2));
     expect(queueReplySpy).toHaveBeenLastCalledWith({
       groupId: "grp-dispatch",
@@ -668,10 +958,17 @@ describe("CustomerLineGroup", () => {
       text: "Pickup tomorrow at 09:00 is confirmed.",
       confirmedAudience: true,
     });
-    await waitFor(() => expect(textarea).toHaveValue(""));
+    await waitFor(() =>
+      expect(screen.queryByTestId("line-reply-send-dialog")).toBeNull(),
+    );
+    // Success consumed the review's own Back entry; the other draft stays.
+    await waitFor(() => expect(window.location.search).toBe(""));
+    expect(textarea).toHaveValue("");
+    fireEvent.click(screen.getByTestId("line-question-select-q-1"));
+    expect(textarea).toHaveValue("JO-2511-0423 is in finishing today.");
   });
 
-  it("clears audience confirmation when reply text is edited while keeping the draft guard active", async () => {
+  it("keeps the reply sendable through text edits and confirms the final text once at Send while the draft guard stays active", async () => {
     window.history.replaceState(
       { appNavigationIndex: 0 },
       "",
@@ -681,25 +978,36 @@ describe("CustomerLineGroup", () => {
     registerTestMutation(customerLineRefs.queueReply, queueReplySpy);
 
     renderScreen(<CustomerLineGroup groupId="grp-dispatch" />);
+    fireEvent.click(screen.getByTestId("line-question-select-q-1"));
     const textarea = screen.getByLabelText(/Reply message/i);
-    const checkbox = screen.getByTestId("line-reply-audience-checkbox");
+    expect(screen.queryByTestId("line-reply-audience-checkbox")).toBeNull();
+
+    // An empty reply asks for text instead of opening the review.
+    fireEvent.click(screen.getByTestId("line-reply-submit"));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Enter a reply message before sending.",
+    );
+    expect(screen.queryByTestId("line-reply-send-dialog")).toBeNull();
 
     fireEvent.change(textarea, {
       target: { value: "Pickup tomorrow at 09:00 is confirmed." },
     });
-    fireEvent.click(checkbox);
-    expect(checkbox).toBeChecked();
+    fireEvent.click(screen.getByTestId("line-reply-submit"));
+    const review = screen.getByTestId("line-reply-send-dialog");
+    fireEvent.click(within(review).getByRole("button", { name: "Cancel" }));
+    await waitFor(() =>
+      expect(screen.queryByTestId("line-reply-send-dialog")).toBeNull(),
+    );
+    await waitFor(() => expect(window.location.search).toBe(""));
 
+    // Editing after a review needs no confirmation to be redone.
     fireEvent.change(textarea, {
       target: { value: "Pickup tomorrow at 10:00 is confirmed." },
     });
-    expect(checkbox).not.toBeChecked();
-
-    fireEvent.click(screen.getByTestId("line-reply-submit"));
-    expect(queueReplySpy).not.toHaveBeenCalled();
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "Confirm the group audience before sending.",
-    );
+    fireEvent.change(textarea, {
+      target: { value: "Pickup tomorrow at 10:30 is confirmed." },
+    });
+    expect(screen.queryByRole("alert")).toBeNull();
 
     // Draft guard remains active when attempting to leave with the edited draft.
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
@@ -709,22 +1017,28 @@ describe("CustomerLineGroup", () => {
       within(guardDialog).getByRole("button", { name: "Keep editing" }),
     );
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(textarea).toHaveValue("Pickup tomorrow at 10:00 is confirmed.");
+    expect(textarea).toHaveValue("Pickup tomorrow at 10:30 is confirmed.");
 
-    fireEvent.click(checkbox);
-    expect(checkbox).toBeChecked();
     fireEvent.click(screen.getByTestId("line-reply-submit"));
+    const finalReview = screen.getByTestId("line-reply-send-dialog");
+    expect(
+      within(finalReview).getByTestId("line-reply-send-preview"),
+    ).toHaveTextContent("Pickup tomorrow at 10:30 is confirmed.");
+    fireEvent.click(
+      within(finalReview).getByRole("button", { name: "Approve and send" }),
+    );
     await waitFor(() =>
       expect(queueReplySpy).toHaveBeenCalledWith({
         groupId: "grp-dispatch",
         questionId: "q-1",
-        text: "Pickup tomorrow at 10:00 is confirmed.",
+        text: "Pickup tomorrow at 10:30 is confirmed.",
         confirmedAudience: true,
       }),
     );
+    expect(queueReplySpy).toHaveBeenCalledTimes(1);
   });
 
-  it("clears audience confirmation when the selected question disappears reactively and switches to a retained draft", async () => {
+  it("returns to question choice when the picked question is answered elsewhere and keeps the other draft", async () => {
     window.history.replaceState(
       { appNavigationIndex: 0 },
       "",
@@ -734,13 +1048,11 @@ describe("CustomerLineGroup", () => {
     registerTestMutation(customerLineRefs.queueReply, queueReplySpy);
 
     const view = renderScreen(<CustomerLineGroup groupId="grp-dispatch" />);
+    fireEvent.click(screen.getByTestId("line-question-select-q-1"));
     const textarea = screen.getByLabelText(/Reply message/i);
-
     fireEvent.change(textarea, { target: { value: "Draft for Wipa." } });
     fireEvent.click(screen.getByTestId("line-question-select-q-2"));
     fireEvent.change(textarea, { target: { value: "Draft for Nattaphon." } });
-    fireEvent.click(screen.getByTestId("line-reply-audience-checkbox"));
-    expect(screen.getByTestId("line-reply-audience-checkbox")).toBeChecked();
 
     // q-2 is answered elsewhere and disappears from replyable questions.
     setQuery(customerLineRefs.listQuestions, {
@@ -763,17 +1075,8 @@ describe("CustomerLineGroup", () => {
       </NavigationGuardProvider>,
     );
 
-    expect(screen.getByTestId("line-replying-to")).toHaveTextContent("Wipa S.");
-    expect(textarea).toHaveValue("Draft for Wipa.");
-    expect(
-      screen.getByTestId("line-reply-audience-checkbox"),
-    ).not.toBeChecked();
-
-    fireEvent.click(screen.getByTestId("line-reply-submit"));
-    expect(queueReplySpy).not.toHaveBeenCalled();
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "Confirm the group audience before sending.",
-    );
+    expect(screen.queryByTestId("line-reply-composer")).toBeNull();
+    expect(screen.getByTestId("line-reply-choose-question")).toBeVisible();
 
     // Draft guard remains active for the retained draft.
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
@@ -784,8 +1087,16 @@ describe("CustomerLineGroup", () => {
     );
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
-    fireEvent.click(screen.getByTestId("line-reply-audience-checkbox"));
+    fireEvent.click(screen.getByTestId("line-question-select-q-1"));
+    expect(screen.getByLabelText(/Reply message/i)).toHaveValue(
+      "Draft for Wipa.",
+    );
     fireEvent.click(screen.getByTestId("line-reply-submit"));
+    fireEvent.click(
+      within(screen.getByTestId("line-reply-send-dialog")).getByRole("button", {
+        name: "Approve and send",
+      }),
+    );
     await waitFor(() =>
       expect(queueReplySpy).toHaveBeenCalledWith({
         groupId: "grp-dispatch",
@@ -902,7 +1213,7 @@ describe("CustomerLineGroup", () => {
     renderScreen(<CustomerLineGroup groupId="grp-dispatch" />);
     expect(
       screen.getByTestId("line-group-disconnected-notice"),
-    ).toHaveTextContent("does not imply the bot left the LINE chat");
+    ).toHaveTextContent("The LINE account may still be in the chat");
     expect(screen.getByTestId("line-group-reapprove")).toBeEnabled();
   });
 
@@ -997,6 +1308,7 @@ describe("CustomerLineGroup", () => {
     registerTestMutation(customerLineRefs.setGroupState, changeGroup);
 
     renderScreen(<CustomerLineGroup groupId="grp-dispatch" />);
+    fireEvent.click(screen.getByTestId("line-question-select-q-1"));
     fireEvent.change(screen.getByLabelText(/Reply message/i), {
       target: { value: "Unsent reply on wrong customer group" },
     });
@@ -1400,7 +1712,9 @@ describe("CustomerLineSettings", () => {
 
     await waitFor(() => expect(connectSpy).toHaveBeenCalledTimes(1));
     expect(
-      await screen.findByText(/LINE rejected those channel credentials/),
+      await screen.findByText(
+        /LINE rejected the channel secret or access token/,
+      ),
     ).toBeVisible();
     expect(secretInput).toHaveValue("secret-fixture-1");
 
@@ -1414,6 +1728,25 @@ describe("CustomerLineSettings", () => {
       expect(secretInput).toHaveValue("");
       expect(tokenInput).toHaveValue("");
     });
+  });
+
+  it("states the separate-account rule up front and picks test groups from the pending list", () => {
+    setQuery(customerLineRefs.getPrimaryConnection, { ok: true, value: null });
+    const view = renderScreen(<CustomerLineSettings />);
+    expect(
+      screen.getByTestId("line-separate-account-notice"),
+    ).toHaveTextContent("Use a different LINE account from Staff LINE");
+    view.unmount();
+
+    setQuery(customerLineRefs.getPrimaryConnection, {
+      ok: true,
+      value: { ...ACTIVE_OA, state: "setup", testSentAt: undefined },
+    });
+    renderScreen(<CustomerLineSettings />);
+    expect(
+      mocks.queryArgs.get(getFunctionName(customerLineRefs.listGroups)),
+    ).toEqual({ filter: "pending" });
+    expect(screen.getAllByText("Test group")).toHaveLength(1);
   });
 
   it("shows derived webhook URL, three readiness checks, and sends neutral test ping to selected pending group", async () => {
@@ -1435,13 +1768,13 @@ describe("CustomerLineSettings", () => {
       "https://example.convex.site/webhooks/customer-line/00000000-0000-4000-8000-000000000001",
     );
     const checks = screen.getByTestId("line-readiness-checks");
-    expect(checks).toHaveTextContent("OA identity verified");
-    expect(checks).toHaveTextContent("Signed webhook received");
-    expect(checks).toHaveTextContent("Neutral group test ping passed");
+    expect(checks).toHaveTextContent("LINE account verified");
+    expect(checks).toHaveTextContent("Webhook verified");
+    expect(checks).toHaveTextContent("Test message sent to a group");
 
     // Deliberate selection is required even when only one pending group exists.
     expect(screen.getByTestId("line-send-test-ping")).toBeDisabled();
-    chooseOption("Pending test group", "Thairungruang · Receiving");
+    chooseOption("Test group", "Thairungruang · Receiving");
     expect(screen.getByTestId("line-send-test-ping")).toBeEnabled();
 
     fireEvent.click(screen.getByTestId("line-send-test-ping"));
@@ -1452,7 +1785,7 @@ describe("CustomerLineSettings", () => {
       }),
     );
     expect(
-      await screen.findByText("Neutral test ping accepted by LINE."),
+      await screen.findByText("LINE accepted the test message."),
     ).toBeVisible();
   });
 
@@ -1486,7 +1819,7 @@ describe("CustomerLineSettings", () => {
     const view = renderScreen(<CustomerLineSettings />);
     expect(screen.getByTestId("line-send-test-ping")).toBeDisabled();
     expect(screen.getByTestId("line-test-webhook-required")).toBeVisible();
-    chooseOption("Pending test group", "Thairungruang · Receiving");
+    chooseOption("Test group", "Thairungruang · Receiving");
     expect(screen.getByTestId("line-send-test-ping")).toBeDisabled();
 
     // Once webhook is verified, the chosen group can send.
@@ -1553,7 +1886,7 @@ describe("CustomerLineSettings", () => {
       }),
     );
     const view = renderScreen(<CustomerLineSettings />);
-    chooseOption("Pending test group", PENDING_GROUP.name);
+    chooseOption("Test group", PENDING_GROUP.name);
     fireEvent.click(screen.getByTestId("line-send-test-ping"));
 
     setQuery(customerLineRefs.listGroups, {
@@ -1568,18 +1901,16 @@ describe("CustomerLineSettings", () => {
     expect(screen.getByTestId("line-send-test-ping")).toBeDisabled();
 
     await act(async () => result.resolve({ ok: true, value: null }));
-    expect(
-      screen.queryByText("Neutral test ping accepted by LINE."),
-    ).toBeNull();
+    expect(screen.queryByText("LINE accepted the test message.")).toBeNull();
 
-    chooseOption("Pending test group", secondPending.name);
+    chooseOption("Test group", secondPending.name);
     fireEvent.click(screen.getByTestId("line-send-test-ping"));
     expect(testSpy).toHaveBeenLastCalledWith({
       connectionId: ACTIVE_OA._id,
       groupId: secondPending._id,
     });
     expect(
-      await screen.findByText("Neutral test ping accepted by LINE."),
+      await screen.findByText("LINE accepted the test message."),
     ).toBeVisible();
   });
 
@@ -1595,8 +1926,8 @@ describe("CustomerLineSettings", () => {
     const connectSpy = setAction(
       customerLineRefs.connectPrimary,
       vi.fn().mockRejectedValue(
-        Object.assign(new Error("LINE_CREDENTIALS_INVALID"), {
-          data: { code: "LINE_CREDENTIALS_INVALID" },
+        Object.assign(new Error("BOT_CONFLICT"), {
+          data: { code: "BOT_CONFLICT" },
         }),
       ),
     );
@@ -1615,11 +1946,11 @@ describe("CustomerLineSettings", () => {
       screen.getByText("Webhook URL selected. You can copy it now."),
     ).toBeVisible();
 
-    chooseOption("Pending test group", "Thairungruang · Receiving");
+    chooseOption("Test group", "Thairungruang · Receiving");
     fireEvent.click(screen.getByTestId("line-send-test-ping"));
     await waitFor(() => expect(testSpy).toHaveBeenCalledTimes(1));
     expect(
-      await screen.findByText("LINE rejected the neutral test ping."),
+      await screen.findByText("LINE rejected the test message."),
     ).toBeVisible();
 
     fireEvent.click(screen.getByTestId("line-update-credentials-section"));
@@ -1633,7 +1964,7 @@ describe("CustomerLineSettings", () => {
     await waitFor(() => expect(connectSpy).toHaveBeenCalledTimes(1));
     expect(
       await screen.findByText(
-        "LINE rejected those channel credentials. Check the channel secret and access token.",
+        "This LINE account is already connected to Staff LINE or another organization. Customer LINE needs its own LINE account.",
       ),
     ).toBeVisible();
   });
@@ -1669,7 +2000,7 @@ describe("CustomerLineSettings", () => {
     fireEvent.click(screen.getByTestId("line-disconnect-oa"));
     const reopened = screen.getByTestId("line-oa-disconnect-dialog");
     fireEvent.click(
-      within(reopened).getByRole("button", { name: "Disconnect primary OA" }),
+      within(reopened).getByRole("button", { name: "Disconnect LINE account" }),
     );
     await waitFor(() =>
       expect(

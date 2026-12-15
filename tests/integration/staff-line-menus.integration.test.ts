@@ -6,6 +6,9 @@ import { describe, expect, it, vi } from "vitest";
 import { api as publicApi, internal } from "../../convex/_generated/api";
 import { ALL_MENU_KEYS, menuAliasId } from "../../convex/model/chat/menus";
 import { menuImagePath } from "../../convex/model/chat/menuLayout";
+import { MEMBER_DIRECTORY_MAX } from "../../convex/lib/memberDirectory";
+import { BINDING_BATCH } from "../../convex/lib/staffLineBindings";
+import { MENU_LIMITS } from "../../convex/staffLine/menus";
 import { replyBody, startLoading } from "../../convex/staffLine/reply";
 import {
   ADMIN,
@@ -28,6 +31,8 @@ interface LineMenus {
   defaultMenu?: string;
   /** Status codes for the next create calls; 200 when empty. */
   createStatus: number[];
+  /** Status codes for the next bulk link/unlink calls; 202 when empty. */
+  bulkStatus: number[];
   writes: string[];
   loading: unknown[];
 }
@@ -40,6 +45,7 @@ function stubMenus(): LineMenus {
     users: new Map(),
     uploads: new Map(),
     createStatus: [],
+    bulkStatus: [],
     writes: [],
     loading: [],
   };
@@ -102,6 +108,23 @@ function stubMenus(): LineMenus {
         state.aliases.set(richMenuAliasId!, richMenuId!);
         return ok();
       }
+      if (
+        path === "/v2/bot/richmenu/bulk/link" ||
+        path === "/v2/bot/richmenu/bulk/unlink"
+      ) {
+        const status = state.bulkStatus.shift() ?? 202;
+        if (status !== 202) return new Response("{}", { status });
+        const { richMenuId, userIds } = JSON.parse(String(init?.body)) as {
+          richMenuId?: string;
+          userIds: string[];
+        };
+        if (richMenuId !== undefined && !state.menus.has(richMenuId))
+          return new Response(null, { status: 404 });
+        for (const user of userIds)
+          if (richMenuId) state.users.set(user, richMenuId);
+          else state.users.delete(user);
+        return Response.json({}, { status: 202 });
+      }
       let match = /^\/v2\/bot\/richmenu\/alias\/([^/]+)$/.exec(path);
       if (match) {
         if (!state.aliases.has(match[1]!))
@@ -148,6 +171,30 @@ async function linkB(f: Fixture) {
     f.event("accountLink", LINE_B, { link: { result: "ok", nonce } }),
   ]);
 }
+
+const lineUser = (n: number) => `U${n.toString(16).padStart(32, "0")}`;
+
+/** `n` linked people on member B, inserted in one transaction. */
+const seedBindings = (f: Fixture, n: number, from = 0x100) =>
+  f.t.run(async (ctx) => {
+    const ids = [];
+    for (let i = 0; i < n; i++)
+      ids.push(
+        await ctx.db.insert("staffLineBindings", {
+          orgId: f.world.orgA,
+          connectionId: f.connection._id,
+          lineUserId: lineUser(from + i),
+          membershipId: f.membershipB,
+          userId: f.b.userId,
+          generation: 0,
+          state: "active",
+          reachable: true,
+          reachabilityAt: 0,
+          linkedAt: Date.now(),
+        }),
+      );
+    return ids;
+  });
 
 async function menuFixture({ writes = true } = {}) {
   const f = await fixture();
@@ -292,6 +339,126 @@ describe("Staff LINE rich menus", () => {
     expect(line.menus.has(`richmenu-${"e".repeat(32)}`)).toBe(true);
   });
 
+  it("links people who share a menu with one bulk call, per person when LINE refuses it", async () => {
+    const { f, line } = await menuFixture();
+    await linkB(f);
+    await seedBindings(f, 3);
+    const people = [LINE_B, ...[0, 1, 2].map((i) => lineUser(0x100 + i))];
+    const reconcileA = () =>
+      f.t.mutation(internal.staffLine.menus.reconcileOrg, {
+        orgId: f.world.orgA,
+      });
+    const bulk = () => line.writes.filter((w) => w.includes("/bulk/"));
+    const perPerson = () =>
+      line.writes.filter((w) => /^POST \/v2\/bot\/user\/U/.test(w));
+
+    line.users.clear();
+    const before = perPerson().length;
+    await reconcileA();
+    await f.drain();
+    expect(bulk()).toEqual(["POST /v2/bot/richmenu/bulk/link"]);
+    expect(perPerson()).toHaveLength(before);
+    for (const person of people)
+      expect(keyOf(line, line.users.get(person))).toBe("th-1010-today");
+
+    // One bad user ID refuses the whole bulk call; each person is linked alone.
+    line.users.clear();
+    line.bulkStatus = [400];
+    await reconcileA();
+    await f.drain();
+    expect(bulk()).toHaveLength(2);
+    expect(perPerson()).toHaveLength(before + people.length);
+    for (const person of people)
+      expect(keyOf(line, line.users.get(person))).toBe("th-1010-today");
+    expect((await f.bindings()).every((row) => !row.menuPending)).toBe(true);
+
+    // When the menu itself is missing (404), don't waste N per-user calls.
+    line.bulkStatus = [404];
+    const perPersonBeforeMissing = perPerson().length;
+    await reconcileA();
+    await f.drain();
+    expect(bulk()).toHaveLength(3);
+    expect(perPerson()).toHaveLength(perPersonBeforeMissing);
+
+    // Incremental syncs (not nightly verify) use per-user calls, avoiding bulk 202 races.
+    const bulkBeforeIncremental = bulk().length;
+    await f.t.run(async (ctx) => {
+      for (const row of await ctx.db.query("staffLineBindings").collect())
+        if (row.state === "active")
+          await ctx.db.patch("staffLineBindings", row._id, {
+            menuPending: true,
+            menuSeq: (row.menuSeq ?? 0) + 1,
+          });
+    });
+    await f.t.action(internal.staffLine.menus.sync, { orgId: f.world.orgA });
+    await f.drain();
+    expect(bulk()).toHaveLength(bulkBeforeIncremental);
+    expect(perPerson()).toHaveLength(perPersonBeforeMissing + people.length);
+  });
+
+  it(`queues every linked person's menu past ${MEMBER_DIRECTORY_MAX} people, a page per transaction`, async () => {
+    const { f } = await menuFixture({ writes: false });
+    const ids = await seedBindings(f, MEMBER_DIRECTORY_MAX + 1);
+    const pending = async () =>
+      (await f.bindings()).filter(
+        (row) => ids.includes(row._id) && row.menuPending,
+      ).length;
+    await f.t.mutation(internal.staffLine.menus.reconcileOrg, {
+      orgId: f.world.orgA,
+    });
+    expect(await pending()).toBe(BINDING_BATCH);
+    await f.t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(await pending()).toBe(ids.length);
+  });
+
+  it("nightly reconcile reads every page of routes and spaces organizations out", async () => {
+    const { f, line } = await menuFixture();
+    await linkB(f);
+    const others = MENU_LIMITS.reconcilePage + 5;
+    // Organization A's route comes after more than one page of others.
+    await f.t.run(async (ctx) => {
+      const [route] = await ctx.db.query("staffLineRoutes").collect();
+      const { _id, _creationTime, ...routeFields } = route!;
+      await ctx.db.delete("staffLineRoutes", _id);
+      const org = (await ctx.db.get("organizations", f.world.orgA))!;
+      const { _id: _orgId, _creationTime: _orgTime, ...orgFields } = org;
+      for (let i = 0; i < others; i++) {
+        const ownerOrganizationId = await ctx.db.insert("organizations", {
+          ...orgFields,
+          clerkOrganizationId: `org_other_${i}`,
+        });
+        await ctx.db.insert("staffLineRoutes", {
+          ...routeFields,
+          webhookKey: `other-${i}`,
+          botUserId: lineUser(0x900 + i),
+          ownerOrganizationId,
+        });
+      }
+      await ctx.db.insert("staffLineRoutes", routeFields);
+    });
+    line.users.clear();
+
+    const start = Date.now();
+    await f.t.mutation(internal.staffLine.menus.reconcile, {});
+    const scheduled = await f.t.run((ctx) =>
+      ctx.db.system.query("_scheduled_functions").collect(),
+    );
+    const at = (name: string) =>
+      scheduled
+        .filter((job) => job.name === name && job.state.kind === "pending")
+        .map((job) => job.scheduledTime - start);
+    const spacing = MENU_LIMITS.reconcileSpacingMs;
+    expect(at("staffLine/menus:reconcileOrg")).toEqual(
+      Array.from({ length: MENU_LIMITS.reconcilePage }, (_, i) => i * spacing),
+    );
+    expect(at("staffLine/menus:reconcile")).toEqual([
+      MENU_LIMITS.reconcilePage * spacing,
+    ]);
+
+    await f.t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(keyOf(line, line.users.get(LINE_B))).toBe("th-1010-today");
+  });
+
   it("makes no menu write anywhere STAFF_LINE_MENU_WRITES isn't on", async () => {
     const info = vi.spyOn(console, "info").mockImplementation(() => {});
     const { f, line } = await menuFixture({ writes: false });
@@ -342,11 +509,11 @@ describe("Staff LINE replies", () => {
     expect(greeting).toContain("เชื่อมแล้ว");
     expect(greeting).toContain("Tenant A");
     await f.t.withIdentity(MEMBER_B).mutation(api.unlink, {});
-    await f.post([f.text(LINE_B, "hello")]);
+    await f.post([f.text(LINE_B, "hello there")]);
     expect(JSON.stringify(f.line.replies.at(-1))).toContain(
       "This LINE isn't linked anymore",
     );
-    await f.post([f.text(LINE_B, "hello")]);
+    await f.post([f.text(LINE_B, "hello there")]);
     expect(JSON.stringify(f.line.replies.at(-1))).toContain(
       "Link your Yongkit account",
     );

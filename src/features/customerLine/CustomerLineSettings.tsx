@@ -11,12 +11,12 @@ import { Button } from "@/components/ui/button";
 import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { FormField } from "@/components/ui/FormField";
+import { FormSelect } from "@/components/ui/FormSelect";
 import { Input } from "@/components/ui/input";
 import { ErrorNotice, Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel } from "@/components/ui/Panel";
 import { SectionHeader } from "@/components/ui/SectionHeader";
-import { SelectControl } from "@/components/ui/SelectControl";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { CustomerGate } from "@/features/customers/customerAccess";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
@@ -110,7 +110,10 @@ function CustomerLineSettingsContent() {
   const environment = useAppEnvironment();
 
   const connectionOutcome = useQuery(customerLineRefs.getPrimaryConnection, {});
-  const groupsOutcome = useQuery(customerLineRefs.listGroups, {});
+  // The pending index, so older active groups never crowd out test targets.
+  const groupsOutcome = useQuery(customerLineRefs.listGroups, {
+    filter: "pending",
+  });
   const disconnectConnection = useMutation(
     customerLineRefs.disconnectConnection,
   );
@@ -432,11 +435,8 @@ function CustomerLineSettingsContent() {
               ) : (
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-end gap-3">
-                    <div className="min-w-56 flex-1 space-y-1.5">
-                      <span className="block text-xs font-medium text-text">
-                        {t("testGroupLabel")}
-                      </span>
-                      <SelectControl
+                    <div className="min-w-56 flex-1">
+                      <FormSelect
                         label={t("testGroupLabel")}
                         value={effectiveTestGroupId}
                         onValueChange={(next) => {
@@ -614,6 +614,12 @@ function PrimaryCredentialsCard({
       className="space-y-4"
       data-testid="line-connect-oa-form"
     >
+      <Notice
+        tone="accent"
+        title={t("separateAccountTitle")}
+        body={t("separateAccountBody")}
+        testId="line-separate-account-notice"
+      />
       <FormField
         id={secretId}
         label={t("channelSecretLabel")}

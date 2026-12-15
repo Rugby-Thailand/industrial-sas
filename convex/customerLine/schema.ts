@@ -150,6 +150,8 @@ export const customerLineTables = {
       leaseId: v.optional(v.string()),
       leaseExpiresAt: v.optional(v.number()),
       attempts: v.number(),
+      /** Attempts LINE definitely refused with 429 (nothing sent). */
+      rateLimitedAttempts: v.optional(v.number()),
       acceptedRequestId: v.optional(v.string()),
       finishedAt: v.optional(v.number()),
     }),
@@ -170,7 +172,9 @@ export const customerLineTables = {
     .index(
       "by_orgId_connectionId_unsentMessageId",
       byOrg("connectionId", "unsentMessageId"),
-    ),
+    )
+    /** Daily retention deletes rows after 30 days (retention.ts). */
+    .index("by_orgId_receivedAt", byOrg("receivedAt")),
 };
 
 /**

@@ -19,6 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { TableScroller } from "@/components/ui/TableScroller";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
 import { useCursorStack } from "@/hooks/useCursorStack";
 import { staffLineRefs, type LinkedPerson } from "@/lib/convex/staffLineApi";
@@ -62,50 +63,56 @@ export function StaffLinePeople({
           state={{ kind: "DENIED", requestId: outcome.denial.requestId }}
         />
       ) : page?.people.length ? (
-        <Table aria-label={t("title")} data-testid="staff-line-people">
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t("name")}</TableHead>
-              <TableHead>{t("linkedAt")}</TableHead>
-              <TableHead>{t("status")}</TableHead>
-              {canManage ? <TableHead /> : null}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {page.people.map((person) => (
-              <TableRow key={person.bindingId}>
-                <TableCell wrap className="font-medium">
-                  {nameOf(person)}
-                </TableCell>
-                <TableCell>
-                  {format.dateTime(person.linkedAt, { dateStyle: "medium" })}
-                </TableCell>
-                <TableCell>
-                  <StatusBadge
-                    tone={person.reachable ? "success" : "warning"}
-                    label={t(person.reachable ? "reachable" : "unreachable")}
-                  />
-                </TableCell>
-                {canManage ? (
-                  <TableCell className="text-right">
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => {
-                        setTarget(person);
-                        setOpen(true);
-                      }}
-                    >
-                      <Unlink aria-hidden="true" className="size-4" />
-                      {t("unlink")}
-                    </Button>
-                  </TableCell>
-                ) : null}
+        <TableScroller label={t("title")}>
+          <Table
+            scroll={false}
+            className="min-w-[32rem]"
+            data-testid="staff-line-people"
+          >
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t("name")}</TableHead>
+                <TableHead>{t("linkedAt")}</TableHead>
+                <TableHead>{t("status")}</TableHead>
+                {canManage ? <TableHead /> : null}
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHeader>
+            <TableBody>
+              {page.people.map((person) => (
+                <TableRow key={person.bindingId}>
+                  <TableCell wrap className="font-medium">
+                    {nameOf(person)}
+                  </TableCell>
+                  <TableCell>
+                    {format.dateTime(person.linkedAt, { dateStyle: "medium" })}
+                  </TableCell>
+                  <TableCell>
+                    <StatusBadge
+                      tone={person.reachable ? "success" : "warning"}
+                      label={t(person.reachable ? "reachable" : "unreachable")}
+                    />
+                  </TableCell>
+                  {canManage ? (
+                    <TableCell className="text-right">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          setTarget(person);
+                          setOpen(true);
+                        }}
+                      >
+                        <Unlink aria-hidden="true" className="size-4" />
+                        {t("unlink")}
+                      </Button>
+                    </TableCell>
+                  ) : null}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableScroller>
       ) : (
         <EmptyState title={t("empty")} testId="staff-line-people-empty" />
       )}

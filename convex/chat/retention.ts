@@ -5,8 +5,9 @@ import type { Doc } from "../_generated/dataModel";
 import { internalMutation } from "../_generated/server";
 import { membershipEffective } from "../lib/accessAdministrators";
 import { CHAT_LIMITS, purgeUnlinkedChat } from "../lib/chatMessages";
-import { MEMBER_DIRECTORY_MAX } from "../lib/memberDirectory";
 import {
+  activeBindingPage,
+  connectionOf,
   kickMenuSync,
   revokeBinding,
   tenantWriter,
@@ -17,9 +18,16 @@ import { CHAT_RETENTION_MS } from "../model/chat/retention";
 /**
  * Daily Staff LINE retention (5.15). Per organization, in bounded batches that
  * reschedule themselves: chat text older than 30 days, routing rows
- * (staffLineEvents, staffLineWork) older than 30 days, the text of unlinked
- * bindings, and bindings whose membership ended by date. Runs whether or not
- * the staffLine entitlement is still on, so turning it off never keeps text.
+ * (staffLineEvents, staffLineWork) and link attempts older than 30 days, the
+ * text of unlinked bindings, reachability rows of a bot that is no longer
+ * connected, and bindings whose membership ended by date (a page of active
+ * bindings per run). Runs whether or not the staffLine entitlement is still
+ * on, so turning it off never keeps text.
+ *
+ * Link attempts expire after 10 minutes, but work rows point at them and the
+ * next attempt reads the one before it, so they live as long as work rows.
+ * Reachability rows of the current bot are kept: one per LINE user, they
+ * hold who blocked the bot.
  */
 
 export const RETENTION_LIMITS = Object.freeze({
@@ -32,7 +40,11 @@ export const RETENTION_LIMITS = Object.freeze({
 const clampCutoff = (cutoff: number | undefined) =>
   Math.min(cutoff ?? Number.MAX_SAFE_INTEGER, Date.now() - CHAT_RETENTION_MS);
 
-type Aged = "chatMessages" | "staffLineEvents" | "staffLineWork";
+type Aged =
+  | "chatMessages"
+  | "staffLineEvents"
+  | "staffLineWork"
+  | "staffLineLinkAttempts";
 const AGE_FIELD = {
   chatMessages: ["by_orgId_createdAt", "createdAt", CHAT_LIMITS.batch],
   staffLineEvents: [
@@ -43,6 +55,11 @@ const AGE_FIELD = {
   staffLineWork: [
     "by_orgId_receivedAt",
     "receivedAt",
+    RETENTION_LIMITS.routingBatch,
+  ],
+  staffLineLinkAttempts: [
+    "by_orgId_createdAt",
+    "createdAt",
     RETENTION_LIMITS.routingBatch,
   ],
 } as const;
@@ -60,15 +77,42 @@ async function deleteOlder(tdb: Tdb, table: Aged, cutoff: number) {
   return rows.length === batch;
 }
 
-/** Unlink members whose membership ended by date (no Clerk event comes). */
-async function unlinkEnded(tdb: Tdb, now: number) {
+/** Delete one batch of reachability rows of a bot that is gone. */
+async function deleteOrphanedReachability(tdb: Tdb) {
+  const batch = RETENTION_LIMITS.routingBatch;
+  const current = (await connectionOf(tdb))?._id;
+  const field = "connectionId";
+  // Every connection but the current one: below it, then above it.
+  const ranges = current
+    ? [
+        { field, upper: { value: current, inclusive: false } },
+        { field, lower: { value: current, inclusive: false } },
+      ]
+    : [undefined];
+  let full = false;
+  for (const range of ranges) {
+    const rows = await tdb
+      .byIndex<Doc<"staffLineReachability">>(
+        "staffLineReachability",
+        "by_orgId_connectionId_lineUserId",
+        [],
+        range,
+      )
+      .take(batch);
+    for (const row of rows) await tdb.delete("staffLineReachability", row._id);
+    if (rows.length === batch) full = true;
+  }
+  return full;
+}
+
+/**
+ * Unlink members whose membership ended by date (no Clerk event comes), one
+ * page of active bindings; returns the cursor of the next page, if any.
+ */
+async function unlinkEnded(tdb: Tdb, now: number, cursor?: string) {
   let unlinked = 0;
-  const active = await tdb
-    .byIndex<Doc<"staffLineBindings">>("staffLineBindings", "by_orgId_state", [
-      { field: "state", value: "active" },
-    ])
-    .all(MEMBER_DIRECTORY_MAX);
-  for (const binding of active) {
+  const page = await activeBindingPage(tdb, cursor);
+  for (const binding of page.page) {
     const member = await tdb.get<Doc<"memberships">>(
       "memberships",
       binding.membershipId,
@@ -77,7 +121,7 @@ async function unlinkEnded(tdb: Tdb, now: number) {
     await revokeBinding(tdb, binding, "MEMBERSHIP_ENDED", now);
     unlinked++;
   }
-  return unlinked;
+  return { unlinked, next: page.isDone ? undefined : page.continueCursor };
 }
 
 export const dispatch = internalMutation({
@@ -111,16 +155,21 @@ export const runOrg = internalMutation({
     orgId: v.id("organizations"),
     cutoff: v.number(),
     sweepMembers: v.boolean(),
+    /** The next page of active bindings to check, while sweeping members. */
+    memberCursor: v.optional(v.string()),
   },
   returns: v.null(),
   handler: async (ctx, args) => {
     if ((await ctx.db.get("organizations", args.orgId)) === null) return null;
     const tdb = tenantWriter(ctx.db, args.orgId);
     const cutoff = clampCutoff(args.cutoff);
-    const unlinked = args.sweepMembers ? await unlinkEnded(tdb, Date.now()) : 0;
-    let more = false;
+    const { unlinked, next } = args.sweepMembers
+      ? await unlinkEnded(tdb, Date.now(), args.memberCursor)
+      : { unlinked: 0, next: undefined };
+    let more = next !== undefined;
     for (const table of Object.keys(AGE_FIELD) as Aged[])
       if (await deleteOlder(tdb, table, cutoff)) more = true;
+    if (await deleteOrphanedReachability(tdb)) more = true;
     if (await purgeUnlinkedChat(tdb)) more = true;
     // Ended memberships change menus.
     if (unlinked > 0) await kickMenuSync(ctx.scheduler, tdb);
@@ -128,7 +177,8 @@ export const runOrg = internalMutation({
       await ctx.scheduler.runAfter(0, internal.chat.retention.runOrg, {
         orgId: args.orgId,
         cutoff,
-        sweepMembers: false,
+        sweepMembers: next !== undefined,
+        ...(next !== undefined ? { memberCursor: next } : {}),
       });
     return null;
   },

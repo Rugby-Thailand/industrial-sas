@@ -107,6 +107,9 @@ async function connectAccount(
     });
   if (!result.ok) {
     if (result.code === "FORBIDDEN") return denied(requestId);
+    // Staff LINE or another organization already holds this LINE account.
+    if (result.code === "BOT_CLAIMED")
+      throw lineFailure("BOT_CONFLICT", requestId);
     throw lineFailure("LINE_CONNECTION_UNAVAILABLE", requestId);
   }
   return { ok: true as const, requestId, value: result.connection };

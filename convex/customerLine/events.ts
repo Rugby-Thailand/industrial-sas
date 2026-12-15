@@ -266,10 +266,15 @@ async function cancelQueued(ctx: MutationCtx, group: Group, now: number) {
     )
     .take(LIMITS.page);
   for (const question of queued) {
-    if (question.leaseExpiresAt !== undefined && question.leaseExpiresAt > now)
+    if (
+      question.leaseId !== undefined &&
+      question.leaseExpiresAt !== undefined &&
+      question.leaseExpiresAt > now
+    )
       continue;
+    const uncertain = question.attempts - (question.rateLimitedAttempts ?? 0);
     await ctx.db.patch("customerLineQuestions", question._id, {
-      state: question.attempts > 0 ? "unknown" : "canceled",
+      state: uncertain > 0 ? "unknown" : "canceled",
       leaseId: undefined,
       leaseExpiresAt: undefined,
       finishedAt: now,
@@ -559,12 +564,15 @@ async function onUnsend(
       await ctx.db.delete("customerLineQuestions", question._id);
     } else {
       const leased =
-        question.leaseExpiresAt !== undefined && question.leaseExpiresAt > now;
+        question.leaseId !== undefined &&
+        question.leaseExpiresAt !== undefined &&
+        question.leaseExpiresAt > now;
+      const uncertain = question.attempts - (question.rateLimitedAttempts ?? 0);
       await ctx.db.patch("customerLineQuestions", question._id, {
         text: "",
         ...(question.state === "queued" && !leased
           ? {
-              state: question.attempts > 0 ? "unknown" : "canceled",
+              state: uncertain > 0 ? "unknown" : "canceled",
               leaseId: undefined,
               leaseExpiresAt: undefined,
               finishedAt: now,
@@ -827,9 +835,10 @@ export const claimReply = internalMutation({
     if (question.leaseExpiresAt !== undefined && question.leaseExpiresAt > now)
       return null;
     // An earlier attempt may have reached LINE; never resolve that as failed.
-    const close = (state: "canceled" | "unknown") =>
+    const uncertain = question.attempts - (question.rateLimitedAttempts ?? 0);
+    const close = (state: "canceled" | "failed" | "unknown") =>
       ctx.db.patch("customerLineQuestions", question._id, {
-        state: question.attempts > 0 ? "unknown" : state,
+        state: uncertain > 0 ? "unknown" : state,
         leaseId: undefined,
         leaseExpiresAt: undefined,
         finishedAt: now,
@@ -838,7 +847,7 @@ export const claimReply = internalMutation({
       question.attempts >= LIMITS.attempts ||
       now - question.queuedAt > LIMITS.retryWindowMs
     ) {
-      await close("unknown");
+      await close(uncertain > 0 ? "unknown" : "failed");
       return null;
     }
     if ((await sendBlocker(ctx, question)) !== null) {
@@ -900,6 +909,7 @@ export const finishReply = internalMutation({
       v.literal("accepted"),
       v.literal("failed"),
       v.literal("unknown"),
+      v.literal("rate_limited"),
     ),
     acceptedRequestId: v.optional(v.string()),
   },
@@ -915,15 +925,50 @@ export const finishReply = internalMutation({
       question.leaseId !== leaseId
     )
       return false;
+    // LINE's 429 sent nothing: keep the reply queued and retry once the
+    // backoff ends, with the same retry key, inside the attempt limit and
+    // retry window. The hold also stops claimReply's lease-recovery run.
+    const now = Date.now();
+    const rateLimited = question.rateLimitedAttempts ?? 0;
+    if (
+      state === "rate_limited" &&
+      question.attempts < LIMITS.attempts &&
+      question.queuedAt !== undefined &&
+      question.queuedAt + LIMITS.retryWindowMs > now
+    ) {
+      const backoff = LIMITS.rateLimitBackoffMs;
+      const delay = Math.max(
+        0,
+        Math.min(
+          backoff[Math.min(question.attempts, backoff.length) - 1] ?? 0,
+          question.queuedAt + LIMITS.retryWindowMs - now,
+        ),
+      );
+      await ctx.db.patch("customerLineQuestions", question._id, {
+        leaseId: undefined,
+        leaseExpiresAt: now + delay,
+        rateLimitedAttempts: rateLimited + 1,
+      });
+      await ctx.scheduler.runAfter(delay, deliverReplyReference, {
+        questionId: question._id,
+      });
+      return true;
+    }
     // After an earlier attempt that may have reached LINE, a later failure
     // cannot rule out delivery: stay uncertain until LINE confirms acceptance.
+    // Earlier 429s never reached LINE, so repeated 429s settle as failed.
+    const failed = state === "failed" || state === "rate_limited";
+    const uncertainEarlier = question.attempts - 1 - rateLimited;
     const settled =
-      state === "failed" && question.attempts > 1 ? "unknown" : state;
+      failed && uncertainEarlier > 0 ? "unknown" : failed ? "failed" : state;
     await ctx.db.patch("customerLineQuestions", question._id, {
       state: settled,
       leaseId: undefined,
       leaseExpiresAt: undefined,
-      finishedAt: Date.now(),
+      finishedAt: now,
+      ...(state === "rate_limited"
+        ? { rateLimitedAttempts: rateLimited + 1 }
+        : {}),
       ...(state === "accepted" &&
       acceptedRequestId !== undefined &&
       acceptedRequestId.length <= 128

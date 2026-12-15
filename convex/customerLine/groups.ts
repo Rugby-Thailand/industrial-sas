@@ -26,6 +26,7 @@ import {
 import { connectionState } from "./schema";
 import { deliverReplyReference } from "./transportReferences";
 import {
+  boundedCount,
   connectionView,
   contactView,
   groupView,
@@ -36,6 +37,42 @@ import {
 
 const refused = (code: string) => ({ code });
 const MAX_CONTACT_NAME = 80;
+
+/** Each count reads at most one row past its cap; never a full scan. */
+const COUNT_CAPS = Object.freeze({
+  /** Open questions shown on one group row ("9+"). */
+  groupQuestions: 9,
+  /** Pending joins counted for the all-groups filter ("20+"). */
+  pendingGroups: 20,
+  /** A customer's most recently active groups checked for open questions. */
+  customerGroups: 20,
+});
+
+type BoundedCount = { count: number; more: boolean };
+const NO_COUNT: BoundedCount = { count: 0, more: false };
+
+const bounded = (rows: readonly unknown[], cap: number): BoundedCount => ({
+  count: Math.min(rows.length, cap),
+  more: rows.length > cap,
+});
+
+/** Open questions of an active group, through the group+state index. */
+async function openQuestions(
+  ctx: TenantFunctionContext,
+  group: Group,
+): Promise<BoundedCount | undefined> {
+  // Only an active group can be answered; paused and ended ones wait.
+  if (group.state !== "active") return undefined;
+  const rows = await ctx.tenantDb
+    .byIndex<Question>("customerLineQuestions", "by_orgId_groupId_state", [
+      { field: "groupId", value: group._id },
+      { field: "state", value: "open" },
+    ])
+    .take(COUNT_CAPS.groupQuestions + 1);
+  return rows.length === 0
+    ? undefined
+    : bounded(rows, COUNT_CAPS.groupQuestions);
+}
 
 async function holds(
   ctx: TenantFunctionContext,
@@ -124,9 +161,13 @@ const emptyPage = { page: [], continueCursor: null };
 
 export const listGroups = queryWithOrg({
   ...readGate,
-  args: { customerId: v.optional(v.string()), cursor: v.optional(v.string()) },
+  args: {
+    customerId: v.optional(v.string()),
+    cursor: v.optional(v.string()),
+    filter: v.optional(v.union(v.literal("needsReply"), v.literal("pending"))),
+  },
   returns: pageOf(groupView),
-  handler: async (ctx, { customerId, cursor }) => {
+  handler: async (ctx, { customerId, cursor, filter }) => {
     if (!(await holds(ctx, CAPABILITY_GRANTS.read))) return emptyPage;
     const connection = await primaryConnection(ctx);
     if (connection === null) return emptyPage;
@@ -138,43 +179,132 @@ export const listGroups = queryWithOrg({
       );
       // Archived customers expose no LINE groups in their overview.
       if (customer === null || customer.status !== "ACTIVE") return emptyPage;
+      // A customer's groups are approved enrollments; none is pending.
+      if (filter === "pending") return emptyPage;
     }
+    const onConnection = { field: "connectionId", value: connection._id };
+    const current = { field: "current", value: true };
     const result = await (
-      customer === null
+      customer !== null
         ? ctx.tenantDb.byIndex<Group>(
-            "customerLineGroups",
-            "by_orgId_connectionId_current_lastActivityAt",
-            [
-              { field: "connectionId", value: connection._id },
-              { field: "current", value: true },
-            ],
-          )
-        : ctx.tenantDb.byIndex<Group>(
             "customerLineGroups",
             "by_orgId_connectionId_customerId_current_lastActivityAt",
             [
-              { field: "connectionId", value: connection._id },
+              onConnection,
               { field: "customerId", value: customer._id },
-              { field: "current", value: true },
+              current,
             ],
           )
+        : filter === undefined
+          ? ctx.tenantDb.byIndex<Group>(
+              "customerLineGroups",
+              "by_orgId_connectionId_current_lastActivityAt",
+              [onConnection, current],
+            )
+          : ctx.tenantDb.byIndex<Group>(
+              "customerLineGroups",
+              "by_orgId_connectionId_state_current_lastActivityAt",
+              [
+                onConnection,
+                {
+                  field: "state",
+                  value: filter === "pending" ? "pending" : "active",
+                },
+                current,
+              ],
+            )
     ).page({ limit: LIMITS.page, cursor, order: "desc" });
+    const open = await Promise.all(
+      result.page.map((group) => openQuestions(ctx, group)),
+    );
     const names = new Map<string, string | undefined>();
     const page = [];
-    for (const group of result.page) {
+    for (const [index, group] of result.page.entries()) {
       // A customer filter shows only approved enrollments of that customer.
       if (customer !== null && group.state === "pending") continue;
+      const openCount = open[index];
+      // "Needs reply" filters within the page, so a page may come back short.
+      if (filter === "needsReply" && openCount === undefined) continue;
       const id = group.customerId;
       if (id !== undefined && !names.has(id))
         names.set(id, await customerName(ctx, id));
-      page.push(
-        projectGroup(group, id === undefined ? undefined : names.get(id)),
-      );
+      page.push({
+        ...projectGroup(group, id === undefined ? undefined : names.get(id)),
+        ...(openCount === undefined ? {} : { openQuestions: openCount }),
+      });
     }
     return {
       page,
       continueCursor: result.isDone ? null : result.continueCursor,
     };
+  },
+});
+
+/** Pending joins on the primary account, for the all-groups filter. */
+export const countPendingGroups = queryWithOrg({
+  ...readGate,
+  args: {},
+  returns: boundedCount,
+  handler: async (ctx) => {
+    if (!(await holds(ctx, CAPABILITY_GRANTS.read))) return NO_COUNT;
+    const connection = await primaryConnection(ctx);
+    if (connection === null) return NO_COUNT;
+    const rows = await ctx.tenantDb
+      .byIndex<Group>(
+        "customerLineGroups",
+        "by_orgId_connectionId_state_current_lastActivityAt",
+        [
+          { field: "connectionId", value: connection._id },
+          { field: "state", value: "pending" },
+          { field: "current", value: true },
+        ],
+      )
+      .take(COUNT_CAPS.pendingGroups + 1);
+    return bounded(rows, COUNT_CAPS.pendingGroups);
+  },
+});
+
+/**
+ * Open questions across a customer's most recently active groups. Reads at
+ * most `customerGroups + 1` groups and `groupQuestions + 1` questions each;
+ * `more` marks a count that stopped at a bound.
+ */
+export const countCustomerOpenQuestions = queryWithOrg({
+  ...readGate,
+  args: { customerId: v.string() },
+  returns: boundedCount,
+  handler: async (ctx, { customerId }) => {
+    if (!(await holds(ctx, CAPABILITY_GRANTS.read))) return NO_COUNT;
+    const connection = await primaryConnection(ctx);
+    if (connection === null) return NO_COUNT;
+    const customer = await ctx.tenantDb.get<Doc<"customers">>(
+      "customers",
+      customerId,
+    );
+    if (customer === null || customer.status !== "ACTIVE") return NO_COUNT;
+    const groups = await ctx.tenantDb
+      .byIndex<Group>(
+        "customerLineGroups",
+        "by_orgId_connectionId_customerId_current_lastActivityAt",
+        [
+          { field: "connectionId", value: connection._id },
+          { field: "customerId", value: customer._id },
+          { field: "current", value: true },
+        ],
+      )
+      .take(COUNT_CAPS.customerGroups + 1, "desc");
+    const counts = await Promise.all(
+      groups
+        .slice(0, COUNT_CAPS.customerGroups)
+        .map((group) => openQuestions(ctx, group)),
+    );
+    return counts.reduce<BoundedCount>(
+      (total, open) =>
+        open === undefined
+          ? total
+          : { count: total.count + open.count, more: total.more || open.more },
+      { count: 0, more: groups.length > COUNT_CAPS.customerGroups },
+    );
   },
 });
 
@@ -319,10 +449,15 @@ async function cancelQueuedReplies(
     .take(LIMITS.page);
   for (const question of queued) {
     // A leased reply is stopped by the version gate in `authorizeReply`.
-    if (question.leaseExpiresAt !== undefined && question.leaseExpiresAt > now)
+    if (
+      question.leaseId !== undefined &&
+      question.leaseExpiresAt !== undefined &&
+      question.leaseExpiresAt > now
+    )
       continue;
+    const uncertain = question.attempts - (question.rateLimitedAttempts ?? 0);
     await ctx.tenantDb.patch("customerLineQuestions", question._id, {
-      state: question.attempts > 0 ? "unknown" : "canceled",
+      state: uncertain > 0 ? "unknown" : "canceled",
       leaseId: undefined,
       leaseExpiresAt: undefined,
       finishedAt: now,
@@ -569,7 +704,7 @@ export const queueReply = mutationWithOrg({
       leaseId: undefined,
       leaseExpiresAt: undefined,
       finishedAt: undefined,
-      ...(sameSeries ? {} : { attempts: 0 }),
+      ...(sameSeries ? {} : { attempts: 0, rateLimitedAttempts: undefined }),
     });
     const delivery = { questionId: question._id };
     await ctx.scheduler!.runAfter(0, deliverReplyReference, delivery);

@@ -2,11 +2,18 @@
 
 import { useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
-import { ChevronRight, MessageSquare, Settings2 } from "lucide-react";
+import {
+  ChevronRight,
+  ExternalLink,
+  MessageSquare,
+  Settings2,
+} from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
+import { useId, useState } from "react";
 import { CursorPagination } from "@/components/system/CursorPagination";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { Button } from "@/components/ui/button";
+import { choiceTargetClassName } from "@/components/ui/CheckboxControl";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -14,14 +21,19 @@ import { Panel } from "@/components/ui/Panel";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { CustomerGate } from "@/features/customers/customerAccess";
 import { Link } from "@/i18n/navigation";
-import { customerPath } from "@/lib/navigation";
+import { updateBrowserQuery } from "@/lib/browser/history";
+import { useQueryParams, useUrlBackedState } from "@/lib/deepLink";
+import { customerPath, ROUTES } from "@/lib/navigation";
 import { useCursorStack } from "@/hooks/useCursorStack";
 import {
   CUSTOMER_LINE_PATH,
   CUSTOMER_LINE_SETTINGS_PATH,
   customerLineGroupPath,
   customerLineRefs,
+  formatBoundedCount,
+  type LineBoundedCount,
   type LineGroup,
+  type LineGroupFilter,
   type LinePrimaryConnectionSummary,
   type LineViewer,
 } from "./lineApi";
@@ -29,9 +41,18 @@ import {
   ConnectionStateBadge,
   GroupStateBadge,
   InviteInstructions,
+  lineProfileUrl,
   ProviderDepartureBadge,
   useLineViewer,
 } from "./lineShared";
+
+/** Direct entry returns to the customer the inbox was filtered to. */
+const backFallback = (customerId?: string) =>
+  customerId ? customerPath(customerId) : ROUTES.customers;
+
+const FILTER_VALUES: readonly LineGroupFilter[] = ["needsReply", "pending"];
+const filterOf = (value: string | null): LineGroupFilter | undefined =>
+  FILTER_VALUES.find((item) => item === value);
 
 export function CustomerLineInbox({
   customerId,
@@ -49,7 +70,7 @@ export function CustomerLineInbox({
         <PageHeader
           title={title}
           summary={summary}
-          backFallbackHref="/master-data/customers"
+          backFallbackHref={backFallback(customerId)}
         />
       }
     >
@@ -76,7 +97,7 @@ function CustomerLineInboxBody({
         <PageHeader
           title={title}
           summary={summary}
-          backFallbackHref="/master-data/customers"
+          backFallbackHref={backFallback(customerId)}
         />
         <LedgerPanelStatus state={{ kind: "LOADING" }} label={t("loading")} />
       </>
@@ -89,7 +110,7 @@ function CustomerLineInboxBody({
         <PageHeader
           title={title}
           summary={summary}
-          backFallbackHref="/master-data/customers"
+          backFallbackHref={backFallback(customerId)}
         />
         <LedgerPanelStatus
           state={{ kind: "DENIED", requestId: deniedRequestId }}
@@ -104,7 +125,7 @@ function CustomerLineInboxBody({
         <PageHeader
           title={title}
           summary={summary}
-          backFallbackHref="/master-data/customers"
+          backFallbackHref={backFallback(customerId)}
         />
         <Notice
           tone="danger"
@@ -208,8 +229,19 @@ function CustomerLineInboxContent({
   readonly customerId?: string;
 }) {
   const t = useTranslations("CustomerLine");
+  // Filters apply to the all-groups list; a customer's list is short.
+  // `?filter=` survives Back and refresh; replace mode keeps Back leaving the page.
+  const queryParams = useQueryParams();
+  const fromUrl = customerId ? undefined : filterOf(queryParams.get("filter"));
+  const [filter, setFilter] = useUrlBackedState(fromUrl ?? "", fromUrl);
+  const [cursorFilter, setCursorFilter] = useState(filter);
   const pages = useCursorStack();
+  if (cursorFilter !== filter) {
+    setCursorFilter(filter);
+    pages.reset();
+  }
   const activeCursor = pages.cursor;
+  const activeFilter = customerId ? undefined : filter;
 
   const connectionOutcome = useQuery(
     customerLineRefs.getPrimaryConnectionSummary,
@@ -221,8 +253,13 @@ function CustomerLineInboxContent({
   );
   const groupsOutcome = useQuery(customerLineRefs.listGroups, {
     ...(customerId ? { customerId } : {}),
+    ...(activeFilter ? { filter: activeFilter } : {}),
     ...(activeCursor ? { cursor: activeCursor } : {}),
   });
+  const pendingCountOutcome = useQuery(
+    customerLineRefs.countPendingGroups,
+    customerId ? "skip" : {},
+  );
 
   const connection = connectionOutcome?.ok
     ? connectionOutcome.value
@@ -240,15 +277,102 @@ function CustomerLineInboxContent({
   const groupsPage = groupsOutcome?.ok ? groupsOutcome.value : null;
   const groups = groupsPage?.page ?? [];
 
+  const pendingCount = pendingCountOutcome?.ok
+    ? pendingCountOutcome.value
+    : undefined;
+  const connectionActive = connection?.state === "active";
+
   const title = customerId ? t("inboxFilteredTitle") : t("inboxTitle");
   const summary = customerId ? t("inboxFilteredSummary") : t("inboxSummary");
+
+  function changeFilter(next: LineGroupFilter | undefined) {
+    if (next === filter) return;
+    // Cursors belong to one index; a new filter starts on its first page.
+    pages.reset();
+    setCursorFilter(next);
+    setFilter(next);
+    updateBrowserQuery(
+      (query) => (next ? query.set("filter", next) : query.delete("filter")),
+      { mode: "replace" },
+    );
+  }
+
+  const paginationControls = pages.controls(
+    groupsPage?.continueCursor,
+    loadingGroups,
+  );
+  const hasMoreAfterEmptyNeedsReply =
+    activeFilter === "needsReply" && Boolean(groupsPage?.continueCursor);
+
+  const emptyAction = hasMoreAfterEmptyNeedsReply ? (
+    <div className="flex flex-wrap items-center justify-center gap-2">
+      <Button
+        type="button"
+        onClick={paginationControls.onNext}
+        data-testid="line-groups-check-older"
+      >
+        {t("needsReplyCheckOlder")}
+      </Button>
+      <Button
+        type="button"
+        variant="outline"
+        onClick={() => changeFilter(undefined)}
+        data-testid="line-groups-show-all"
+      >
+        {t("filterShowAll")}
+      </Button>
+    </div>
+  ) : activeFilter ? (
+    <Button
+      type="button"
+      variant="outline"
+      onClick={() => changeFilter(undefined)}
+      data-testid="line-groups-show-all"
+    >
+      {t("filterShowAll")}
+    </Button>
+  ) : viewer.canManageGroups && connectionActive && connection.basicId ? (
+    <Button asChild variant="outline">
+      <a
+        href={lineProfileUrl(connection.basicId)}
+        target="_blank"
+        rel="noopener noreferrer"
+        data-testid="line-groups-empty-invite"
+      >
+        <ExternalLink aria-hidden="true" className="size-4" />
+        {t("openBotInLine")}
+      </a>
+    </Button>
+  ) : viewer.canManageConnection && connection !== undefined ? (
+    <Button asChild variant="outline">
+      <Link
+        href={CUSTOMER_LINE_SETTINGS_PATH}
+        data-testid="line-groups-empty-settings"
+      >
+        <Settings2 aria-hidden="true" className="size-4" />
+        {t("openSettings")}
+      </Link>
+    </Button>
+  ) : undefined;
+  const emptyCopy = hasMoreAfterEmptyNeedsReply
+    ? {
+        title: t("needsReplyPageEmptyTitle"),
+        body: t("needsReplyPageEmptyBody"),
+      }
+    : activeFilter === "needsReply"
+      ? { title: t("needsReplyEmptyTitle"), body: t("needsReplyEmptyBody") }
+      : activeFilter === "pending"
+        ? { title: t("pendingEmptyTitle"), body: t("pendingEmptyBody") }
+        : customerId
+          ? { title: t("filteredEmptyTitle"), body: t("filteredEmptyBody") }
+          : { title: t("emptyTitle"), body: t("emptyBody") };
 
   return (
     <div className="space-y-4">
       <PageHeader
         title={title}
         summary={summary}
-        backFallbackHref="/master-data/customers"
+        backFallbackHref={backFallback(customerId)}
         {...(activeCustomer
           ? {
               meta: (
@@ -305,7 +429,7 @@ function CustomerLineInboxContent({
 
       {!customerUnavailable &&
       viewer.canManageGroups &&
-      connection?.state === "active" &&
+      connectionActive &&
       connection.basicId ? (
         <InviteInstructions
           basicId={connection.basicId}
@@ -316,7 +440,7 @@ function CustomerLineInboxContent({
       {customerId &&
       !customerUnavailable &&
       viewer.canManageGroups &&
-      connection?.state === "active" ? (
+      connectionActive ? (
         <PendingJoins key={customerId} customerId={customerId} />
       ) : null}
 
@@ -331,7 +455,13 @@ function CustomerLineInboxContent({
         <h2 className="text-base font-semibold text-text">
           {t("customerGroupsTitle")}
         </h2>
-      ) : null}
+      ) : (
+        <GroupFilter
+          value={filter}
+          pendingCount={pendingCount}
+          onChange={changeFilter}
+        />
+      )}
 
       {loadingGroups ? (
         <LedgerPanelStatus state={{ kind: "LOADING" }} label={t("loading")} />
@@ -344,20 +474,73 @@ function CustomerLineInboxContent({
         />
       ) : groups.length === 0 ? (
         <EmptyState
-          title={customerId ? t("filteredEmptyTitle") : t("emptyTitle")}
-          body={customerId ? t("filteredEmptyBody") : t("emptyBody")}
+          title={emptyCopy.title}
+          body={emptyCopy.body}
           testId="line-groups-empty"
+          {...(emptyAction ? { action: emptyAction } : {})}
         />
       ) : (
-        <GroupRows groups={groups} />
+        <GroupRows
+          groups={groups}
+          testId="line-groups-list"
+          {...(customerId ? { customerId } : {})}
+        />
       )}
 
       <CursorPagination
-        {...pages.controls(groupsPage?.continueCursor, loadingGroups)}
+        {...paginationControls}
         label={title}
         testIdPrefix="line-groups"
       />
     </div>
+  );
+}
+
+const FILTERS = [
+  { value: undefined, label: "filterAll" },
+  { value: "needsReply", label: "filterNeedsReply" },
+  { value: "pending", label: "filterPending" },
+] as const;
+
+function GroupFilter({
+  value,
+  pendingCount,
+  onChange,
+}: {
+  readonly value: LineGroupFilter | undefined;
+  readonly pendingCount: LineBoundedCount | undefined;
+  readonly onChange: (next: LineGroupFilter | undefined) => void;
+}) {
+  const t = useTranslations("CustomerLine");
+  const name = useId();
+  return (
+    <fieldset
+      className="flex flex-wrap items-center gap-x-4"
+      data-testid="line-groups-filter"
+    >
+      <legend className="sr-only">{t("filterLabel")}</legend>
+      {FILTERS.map((option) => (
+        <label key={option.label} className={choiceTargetClassName}>
+          <input
+            type="radio"
+            name={name}
+            value={option.value ?? "all"}
+            className="size-4 accent-link focus-ring"
+            checked={value === option.value}
+            onChange={() => onChange(option.value)}
+          />
+          {t(option.label)}
+          {option.value === "pending" && pendingCount?.count ? (
+            <span
+              className="rounded-full bg-raised px-2 py-0.5 text-xs text-muted tabular-nums"
+              data-testid="line-pending-count"
+            >
+              {formatBoundedCount(pendingCount)}
+            </span>
+          ) : null}
+        </label>
+      ))}
+    </fieldset>
   );
 }
 
@@ -389,7 +572,12 @@ function PendingJoins({ customerId }: { readonly customerId: string }) {
       ) : page?.page.length ? (
         <>
           <p className="text-sm text-muted">{t("pendingJoinsHint")}</p>
-          <GroupRows groups={page.page} customerId={customerId} />
+          <GroupRows
+            groups={page.page}
+            customerId={customerId}
+            showReviewJoin
+            testId="line-pending-group-list"
+          />
         </>
       ) : (
         <p className="text-sm text-muted">{t("pendingJoinsEmpty")}</p>
@@ -406,16 +594,21 @@ function PendingJoins({ customerId }: { readonly customerId: string }) {
 function GroupRows({
   groups,
   customerId,
+  showReviewJoin = false,
+  testId,
 }: {
   readonly groups: readonly LineGroup[];
+  /** Carried into each group link so its Back returns to this customer. */
   readonly customerId?: string;
+  readonly showReviewJoin?: boolean;
+  readonly testId: string;
 }) {
   const t = useTranslations("CustomerLine");
   const format = useFormatter();
   return (
     <ul
       aria-label={t("groupListLabel")}
-      data-testid={customerId ? "line-pending-group-list" : "line-groups-list"}
+      data-testid={testId}
       className="divide-y divide-border rounded-lg border border-border bg-surface"
     >
       {groups.map((group) => (
@@ -441,9 +634,17 @@ function GroupRows({
                 {group.providerDeparture ? (
                   <ProviderDepartureBadge departure={group.providerDeparture} />
                 ) : null}
+                {group.openQuestions ? (
+                  <StatusBadge
+                    tone="accent"
+                    label={t("needsReplyCount", {
+                      total: formatBoundedCount(group.openQuestions),
+                    })}
+                  />
+                ) : null}
               </span>
               <span className="block text-xs wrap-anywhere text-muted">
-                {customerId
+                {showReviewJoin
                   ? t("reviewJoin")
                   : (group.customerName ?? t("unlinkedCustomer"))}
                 {" · "}

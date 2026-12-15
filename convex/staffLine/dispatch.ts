@@ -36,6 +36,7 @@ import { agentReplyBody, readableText, replyBody } from "./reply";
 import { timezoneOffsetMinutes } from "../model/hr/calendar";
 import type { MessageInput } from "../model/chat/messages";
 import { recordChatMessage } from "../lib/chatMessages";
+import { CHAT_RETENTION_MS } from "../model/chat/retention";
 
 /**
  * Reply transport. The worker leases a work row, prepares a reply
@@ -322,7 +323,8 @@ export async function authorized(
   }
   if (work.kind === "unbound") {
     if (
-      !(await senderBinding(tdb, work.lineUserId)) &&
+      (await senderBinding(tdb, work.lineUserId))?.connectionId !==
+        work.connectionId &&
       !(await newerUnbound(tdb, work)) &&
       (await reachability(tdb, work.connectionId, work.lineUserId))
         ?.reachable !== false
@@ -410,7 +412,7 @@ export const prepareWork = internalMutation({
       work.kind !== "ask"
         ? undefined
         : args.agentReply
-          ? await agentReply(ctx, tdb, work, args.agentReply)
+          ? agentReply(work, args.agentReply)
           : !args.failed && intentAction(args.intent)
             ? await typedReply(ctx, tdb, work, args.intent!)
             : undefined;
@@ -430,10 +432,8 @@ export const prepareWork = internalMutation({
   },
 });
 
-/** The agent's prepared reply body, in the person's language. */
-async function agentReply(
-  ctx: MutationCtx,
-  tdb: Tdb,
+/** The agent's prepared reply body, in the work's reply language. */
+function agentReply(
   work: Work,
   reply: {
     agent: Parameters<typeof agentReplyBody>[3];
@@ -441,22 +441,13 @@ async function agentReply(
     messages: string;
   },
 ) {
-  const binding =
-    work.bindingId &&
-    (await tdb.get<Binding>("staffLineBindings", work.bindingId));
-  const user = binding ? await ctx.db.get("users", binding.userId) : null;
   let messages: MessageInput[] = [];
   try {
     messages = JSON.parse(reply.messages) as MessageInput[];
   } catch {
     /* Internal callers only; an unreadable list sends the text alone. */
   }
-  return agentReplyBody(
-    reply.text,
-    messages,
-    languageOf(user, work),
-    reply.agent,
-  );
+  return agentReplyBody(reply.text, messages, work.language, reply.agent);
 }
 
 /** HH:MM in the organization's time zone. */
@@ -466,12 +457,6 @@ function clockTime(at: number, timezone: string | undefined) {
     .toISOString()
     .slice(11, 16);
 }
-
-/** The person's Yongkit language, else the language of their message. */
-export const languageOf = (
-  user: { preferredLocale?: "th" | "en" } | null,
-  work: Work,
-) => user?.preferredLocale ?? work.language;
 
 /**
  * "No longer linked" answers the first message after this LINE lost its
@@ -497,7 +482,10 @@ async function unlinkedSince(tdb: Tdb, work: Work, attempt: Attempt) {
       ],
     )
     .unique();
-  return !previous || previous.createdAt <= revoked.revokedAt;
+  // Retention deletes attempts older than CHAT_RETENTION_MS. A missing one was
+  // made before the revocation only if the revocation is inside that window.
+  if (!previous) return revoked.revokedAt > Date.now() - CHAT_RETENTION_MS;
+  return previous.createdAt <= revoked.revokedAt;
 }
 
 /** Runs an action button, Confirm, Cancel or typed reason; the reply body. */
@@ -509,13 +497,12 @@ async function actReply(ctx: MutationCtx, tdb: Tdb, work: Work) {
   const org = await ctx.db.get("organizations", work.orgId);
   const origin = appOrigin();
   if (!binding || !user || !org || !origin) return undefined;
-  const language = languageOf(user, work);
   const result = await act({
     ctx,
     tdb,
     binding,
     origin,
-    language,
+    language: work.language,
     actor: user.displayName,
     member: {
       clerkOrgId: org.clerkOrganizationId,
@@ -525,7 +512,7 @@ async function actReply(ctx: MutationCtx, tdb: Tdb, work: Work) {
     question: work.question,
     access: await doAccess(tdb, binding.membershipId),
   });
-  return replyBody(result.messages, language, result.agent);
+  return replyBody(result.messages, work.language, result.agent);
 }
 
 /** A typed action naming one record: the tap's reply, or none to list them. */
@@ -542,13 +529,12 @@ async function typedReply(
   const org = await ctx.db.get("organizations", work.orgId);
   const origin = appOrigin();
   if (!binding || !user || !org || !origin) return undefined;
-  const language = languageOf(user, work);
   const result = await typedAct({
     ctx,
     tdb,
     binding,
     origin,
-    language,
+    language: work.language,
     actor: user.displayName,
     member: {
       clerkOrgId: org.clerkOrganizationId,
@@ -560,7 +546,7 @@ async function typedReply(
     access: await doAccess(tdb, binding.membershipId),
   });
   return result
-    ? replyBody(result.messages, language, result.agent, work.quoteHandle)
+    ? replyBody(result.messages, work.language, result.agent, work.quoteHandle)
     : undefined;
 }
 
@@ -586,7 +572,6 @@ async function messageBody(
     work.bindingId &&
     (await tdb.get<Binding>("staffLineBindings", work.bindingId));
   const user = binding ? await ctx.db.get("users", binding.userId) : null;
-  const language = languageOf(user, work);
   if (work.kind === "ask" && work.slowDownUntil !== undefined) {
     const org = await ctx.db.get("organizations", work.orgId);
     return replyBody(
@@ -596,7 +581,7 @@ async function messageBody(
           time: clockTime(work.slowDownUntil, org?.settings.timezone),
         },
       ],
-      language,
+      work.language,
     );
   }
   if (work.kind === "ask") {
@@ -608,7 +593,7 @@ async function messageBody(
         const result = await answer({
           ctx,
           origin,
-          language,
+          language: work.language,
           timezone: org.settings.timezone,
           access: await askAccess(tdb, binding.membershipId),
           canDo: await doAccess(tdb, binding.membershipId),
@@ -620,7 +605,7 @@ async function messageBody(
         });
         return replyBody(
           result.messages,
-          language,
+          work.language,
           result.agent,
           work.quoteHandle,
         );
@@ -628,12 +613,12 @@ async function messageBody(
         /* Never log question or response data. */
       }
     }
-    return replyBody([{ type: "tryAgain" }], language);
+    return replyBody([{ type: "tryAgain" }], work.language);
   }
   if (work.kind === "act")
-    return work.reply ?? replyBody([{ type: "tryAgain" }], language);
+    return work.reply ?? replyBody([{ type: "tryAgain" }], work.language);
   if (work.kind === "text_only")
-    return replyBody([{ type: "textOnly" }], language);
+    return replyBody([{ type: "textOnly" }], work.language);
   const organization = await ctx.db.get("organizations", work.orgId);
   return replyBody(
     [
@@ -643,7 +628,7 @@ async function messageBody(
         organization: organization?.name ?? "",
       },
     ],
-    language,
+    work.language,
   );
 }
 

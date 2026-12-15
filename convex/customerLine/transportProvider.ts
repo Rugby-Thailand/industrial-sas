@@ -23,9 +23,13 @@ type BotInfo = {
   name: string;
 };
 
+/**
+ * `rate_limited`: LINE answered 429 (a rate, concurrency or monthly message
+ * limit) and sent nothing, so the caller retries later with the same key.
+ */
 type LineSendResult =
   | { state: "accepted"; acceptedRequestId?: string }
-  | { state: "failed" | "unknown" };
+  | { state: "failed" | "unknown" | "rate_limited" };
 
 type GroupMessage = {
   to: string;
@@ -135,6 +139,7 @@ export async function pushLineGroupMessage(
           if (response.ok) return { state: "accepted" };
           return { state: "unknown" };
         }
+        if (response.status === 429) return { state: "rate_limited" };
         if (
           response.status >= 400 &&
           response.status < 500 &&
@@ -160,7 +165,10 @@ export async function deliverLineReply(
   const result = await pushLineGroupMessage(token, message);
   if (result.state !== "unknown" || !(await authorize())) return result;
   // A short retry stays within LINE's retry window. A later definite rejection
-  // cannot establish what happened to the first, ambiguous request.
+  // cannot establish what happened to the first, ambiguous request. A rate
+  // limit is no answer either: the worker retries later with the same key.
   const retry = await pushLineGroupMessage(token, message);
-  return retry.state === "accepted" ? retry : result;
+  return retry.state === "accepted" || retry.state === "rate_limited"
+    ? retry
+    : result;
 }

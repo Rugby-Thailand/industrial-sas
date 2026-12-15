@@ -29,6 +29,8 @@ export const LIMITS = Object.freeze({
   /** LINE keeps a retry key for 24h; stay well inside it. */
   retryWindowMs: 23 * 60 * 60 * 1000,
   attempts: 4,
+  /** Wait after LINE's 429, by attempts made; LINE sends no Retry-After. */
+  rateLimitBackoffMs: [60_000, 5 * 60_000, 30 * 60_000],
 });
 
 export const WEBHOOK_PATH_PREFIX = "/webhooks/customer-line/";

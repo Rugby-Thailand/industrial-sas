@@ -118,7 +118,9 @@ export const staffLineTables = {
     .index(
       "by_orgId_membershipId_createdAt",
       byOrg("membershipId", "createdAt"),
-    ),
+    )
+    /** Daily retention deletes attempts after 30 days (chat/retention.ts). */
+    .index("by_orgId_createdAt", byOrg("createdAt")),
   staffLineBindings: defineTable(
     tenantFields({
       connectionId: v.id("staffLineConnections"),

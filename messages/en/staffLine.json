@@ -17,6 +17,7 @@
       "noneBody": "Someone with Staff LINE Manage can connect one.",
       "connectTitle": "Connect a staff LINE account",
       "connectDescription": "Paste the channel secret and channel access token from the LINE Developers console. They are stored encrypted and never shown again.",
+      "separateAccount": "Use a separate LINE account for staff. An account already used by customer LINE or another organization can't be connected here.",
       "replaceTitle": "Replace keys",
       "replaceDescription": "Paste new keys for this account or for another one. A different account ends every link.",
       "reconnectTitle": "Reconnect",
@@ -29,6 +30,7 @@
       "connected": "Connected.",
       "credentialsRequired": "Paste both the channel secret and the access token.",
       "active": "Connected",
+      "activeOff": "Connected · Off",
       "disconnected": "Disconnected",
       "webhookUrl": "Webhook URL",
       "webhookHint": "Paste this in LINE Developers → Messaging API → Webhook URL, then turn Use webhook on.",
@@ -69,7 +71,7 @@
     },
     "messages": {
       "title": "Messages",
-      "summary": "Every message the chat sends, as people see it. All are replies to the person's own message or tap. The lock-screen preview always reads “{preview}”, never names or numbers. Words in braces are filled in when sent.",
+      "summary": "Every message the chat sends, as people see it. All are replies to the person's own message or tap. The lock-screen preview always reads “{preview}”, never names or numbers. Words such as {example} are replaced with the real details when the message is sent.",
       "groups": {
         "linking": "Linking",
         "answers": "Answers",
@@ -114,7 +116,7 @@
         },
         "answer": {
           "name": "Answer",
-          "when": "A question the 3 locks allow. Always has an “as of” time."
+          "when": "A question the person's role and the topic's agent allow. Always says when the figures are from (“as of”)."
         },
         "clarify": {
           "name": "Clarify",
@@ -122,7 +124,7 @@
         },
         "openInYongkit": {
           "name": "Open in Yongkit",
-          "when": "An action that stays on the web: leave request, time fix, clock in, new PR."
+          "when": "An action that stays on the web: leave request, time fix, clock in, new purchase request."
         },
         "textOnly": {
           "name": "Text only",
@@ -158,7 +160,7 @@
         },
         "noAccess": {
           "name": "No access",
-          "when": "A lock stopped it. Names which one."
+          "when": "The person's role or the agent doesn't allow it. Says which."
         },
         "slowDown": {
           "name": "Slow down",
@@ -174,7 +176,7 @@
         },
         "chatTurnedOff": {
           "name": "Chat turned off",
-          "when": "Connection off, or no agent covers the topic."
+          "when": "Answering is off, or no agent is on for the topic."
         }
       }
     },
@@ -184,9 +186,11 @@
       "loading": "Loading My LINE…",
       "unavailableTitle": "Staff LINE is off",
       "unavailableBody": "Your organization hasn't turned on its staff LINE account yet.",
+      "noTopicsTitle": "Nothing to ask in LINE yet",
+      "noTopicsBody": "Your role has no chat topics. Ask an administrator to add one.",
       "notLinkedTitle": "Link your LINE",
       "step1": "Add the staff account as a friend.",
-      "step2": "Send any message, then tap Link.",
+      "step2": "Send any message, then tap “{button}”.",
       "addFriend": "Add friend",
       "qrLabel": "QR code to add {basicId} as a friend",
       "linking": "Waiting for LINE to finish linking.",
@@ -227,6 +231,7 @@
       "useThisLine": "Use this LINE instead",
       "expiredTitle": "This link expired",
       "expiredBody": "Send any message in LINE for a new one.",
+      "backToLine": "Back to LINE",
       "wrongOrganizationTitle": "This link isn't for {organization}",
       "wrongOrganizationBody": "Pick the organization this LINE account belongs to. If the link is older than 10 minutes, send any message in LINE for a new one.",
       "noTopicsTitle": "Nothing to ask in {organization}",

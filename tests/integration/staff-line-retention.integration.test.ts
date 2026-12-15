@@ -7,7 +7,11 @@ import {
   recentChatMessages,
   recordChatMessage,
 } from "../../convex/lib/chatMessages";
-import { tenantWriter } from "../../convex/lib/staffLineBindings";
+import { MEMBER_DIRECTORY_MAX } from "../../convex/lib/memberDirectory";
+import {
+  BINDING_BATCH,
+  tenantWriter,
+} from "../../convex/lib/staffLineBindings";
 import { CHAT_RETENTION_MS } from "../../convex/model/chat/retention";
 import {
   ADMIN,
@@ -354,6 +358,141 @@ describe("text deleted at unlink", () => {
     await f.t.mutation(retention.dispatch, {});
     await drainAll(f);
     expect(await messages(f)).toEqual([]);
+  });
+});
+
+const lineUser = (n: number) => `U${n.toString(16).padStart(32, "0")}`;
+const MANY = MEMBER_DIRECTORY_MAX + 1;
+
+/** `n` linked people on member B, inserted in one transaction. */
+const seedBindings = (
+  f: Fixture,
+  n: number,
+  connectionId = f.connection._id,
+  from = 0x100,
+) =>
+  f.t.run(async (ctx) => {
+    for (let i = 0; i < n; i++)
+      await ctx.db.insert("staffLineBindings", {
+        orgId: f.world.orgA,
+        connectionId,
+        lineUserId: lineUser(from + i),
+        membershipId: f.membershipB,
+        userId: f.b.userId,
+        generation: 0,
+        state: "active",
+        reachable: true,
+        reachabilityAt: 0,
+        linkedAt: Date.now(),
+      });
+  });
+const active = async (f: Fixture) =>
+  (await f.bindings()).filter((row) => row.state === "active");
+
+describe(`more than ${MEMBER_DIRECTORY_MAX} linked people`, () => {
+  it("the daily job unlinks ended memberships a page at a time", async () => {
+    const f = await fixture();
+    await seedBindings(f, MANY);
+    const kept = await bystander(f);
+    await f.t.run((ctx) =>
+      ctx.db.patch("memberships", f.membershipB, {
+        effectiveTo: Date.now() - 1,
+      }),
+    );
+    await f.t.mutation(retention.runOrg, {
+      orgId: f.world.orgA,
+      cutoff: Date.now() - CHAT_RETENTION_MS,
+      sweepMembers: true,
+    });
+    expect(await active(f)).toHaveLength(MANY + 1 - BINDING_BATCH);
+    await drainAll(f);
+    const after = await f.bindings();
+    expect((await active(f)).map((row) => row._id)).toEqual([kept]);
+    expect(
+      after.filter((row) => row.revokedReason === "MEMBERSHIP_ENDED"),
+    ).toHaveLength(MANY);
+  });
+
+  it("removing the account unlinks everyone after the first page", async () => {
+    const f = await fixture();
+    await seedBindings(f, MANY);
+    await f.t.withIdentity(ADMIN).action(api.remove, {});
+    expect(await active(f)).toHaveLength(MANY - BINDING_BATCH);
+    await drainAll(f);
+    expect(await active(f)).toEqual([]);
+    expect(
+      (await f.bindings()).every(
+        (row) => row.revokedReason === "ACCOUNT_REMOVED",
+      ),
+    ).toBe(true);
+  });
+
+  it("replacing the bot keeps people who link to the new bot meanwhile", async () => {
+    const f = await fixture();
+    await seedBindings(f, MANY);
+    f.line.bot = LINE_B;
+    await f.t
+      .withIdentity(ADMIN)
+      .action(api.connect, { ...keys, confirmEndLinks: true });
+    const next = await f.t.run(
+      async (ctx) => (await ctx.db.query("staffLineConnections").collect())[0]!,
+    );
+    expect(next._id).not.toBe(f.connection._id);
+    await seedBindings(f, 2, next._id, 0x900);
+    await drainAll(f);
+    expect(
+      (await active(f)).map((row) => [row.connectionId, row.lineUserId]),
+    ).toEqual([
+      [next._id, lineUser(0x900)],
+      [next._id, lineUser(0x901)],
+    ]);
+  });
+});
+
+describe("link attempts and reachability", () => {
+  it("deletes link attempts after 30 days and reachability rows of a bot that is gone", async () => {
+    const f = await fixture();
+    await linked(f);
+    const attempts = await f.t.run((ctx) =>
+      ctx.db.query("staffLineLinkAttempts").collect(),
+    );
+    expect(attempts.length).toBeGreaterThan(0);
+    const reachability = await f.t.run(async (ctx) => {
+      // A connection that existed before the current one.
+      const { _id, _creationTime, ...fields } = f.connection;
+      const gone = await ctx.db.insert("staffLineConnections", {
+        ...fields,
+        botUserId: LINE_B,
+      });
+      await ctx.db.delete("staffLineConnections", gone);
+      const row = (connectionId: typeof gone, lineUserId: string) =>
+        ctx.db.insert("staffLineReachability", {
+          orgId: f.world.orgA,
+          connectionId,
+          lineUserId,
+          reachable: false,
+          timestamp: Date.now(),
+        });
+      await ctx.db.patch("staffLineLinkAttempts", attempts[0]!._id, {
+        createdAt: Date.now() - CHAT_RETENTION_MS - 1,
+      });
+      return {
+        current: await row(f.connection._id, LINE_B),
+        gone: [await row(gone, LINE_A), await row(gone, LINE_B)],
+      };
+    });
+    await f.t.mutation(retention.dispatch, {});
+    await drainAll(f);
+    const [attemptsAfter, reachabilityAfter] = await f.t.run(async (ctx) => [
+      await ctx.db.query("staffLineLinkAttempts").collect(),
+      await ctx.db.query("staffLineReachability").collect(),
+    ]);
+    expect(attemptsAfter.map((row) => row._id)).toEqual(
+      attempts.slice(1).map((row) => row._id),
+    );
+    expect(reachabilityAfter.map((row) => row._id)).toEqual([
+      reachability.current,
+    ]);
   });
 });
 
