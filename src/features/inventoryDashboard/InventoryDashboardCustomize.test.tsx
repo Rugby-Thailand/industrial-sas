@@ -1,5 +1,6 @@
 import {
   server,
+  flushQueries,
   nativeBack,
   publishQueries,
   READ,
@@ -144,11 +145,11 @@ afterEach(() => {
   stop?.();
 });
 
-function render(
+async function render(
   grants: readonly string[] = [READ],
   locale: "en" | "th" = "en",
 ) {
-  return renderWithIntl(
+  const result = renderWithIntl(
     <NavigationGuardProvider>
       <EffectiveGrantsProvider value={{ ready: true, grantedCodes: grants }}>
         <InventoryDashboardScreen />
@@ -161,6 +162,8 @@ function render(
       preserveProviders: true,
     },
   );
+  await flushQueries();
+  return result;
 }
 
 const button = (name: string | RegExp, root: HTMLElement = document.body) =>
@@ -189,7 +192,7 @@ describe("customize mode", () => {
       ...matchMedia(query),
       matches: query === "(width < 40rem)",
     }));
-    render();
+    await render();
     await customize();
     expect(editorKeys()).toContain("jobsInStock");
     expect(
@@ -202,7 +205,7 @@ describe("customize mode", () => {
 
   it("reorders with ↑/↓, changes width, hides and adds widgets, then saves your layout", async () => {
     expectWrites("saveLayout");
-    render();
+    await render();
     await customize();
     expect(editorKeys()).toEqual([
       "doNow",
@@ -282,7 +285,7 @@ describe("customize mode", () => {
 
   it("manages tabs: reorder, rename, hide and add your own", async () => {
     expectWrites("saveLayout");
-    render();
+    await render();
     await customize();
     press("Manage tabs");
     const tabs = sheet("Tabs");
@@ -358,7 +361,7 @@ describe("customize mode", () => {
         version: 2,
       },
     };
-    render();
+    await render();
     await customize();
     expect(editorKeys()).toEqual(["flow"]);
     press("Reset to warehouse default");
@@ -366,10 +369,11 @@ describe("customize mode", () => {
     expect(screen.getByText("Following the warehouse default")).toBeVisible();
     press("Save");
     await waitFor(() =>
-      expect(calls("dashboard/layouts:save")).toEqual([
-        expect.objectContaining({ expectedVersion: 4, tabs: null }),
-      ]),
+      expect(screen.queryByTestId("layout-editor")).toBeNull(),
     );
+    expect(calls("dashboard/layouts:save")).toEqual([
+      expect.objectContaining({ expectedVersion: 4, tabs: null }),
+    ]);
   });
 
   it("offers to load or save over a layout saved elsewhere", async () => {
@@ -378,7 +382,7 @@ describe("customize mode", () => {
       args.expectedVersion === 3
         ? { ok: true, replayed: false, version: 4 }
         : { ok: false, code: "VERSION_STALE", currentVersion: 3 };
-    render();
+    await render();
     await customize();
     press("Move Jobs in stock earlier");
     press("Save");
@@ -396,7 +400,7 @@ describe("customize mode", () => {
   });
 
   it("asks before Back drops unsaved changes, and leaves at once when there are none", async () => {
-    render();
+    await render();
     await customize();
     await nativeBack();
     expect(screen.queryByTestId("layout-editor")).toBeNull();
@@ -430,7 +434,7 @@ describe("customize mode", () => {
     // Reached from another page, so Back has somewhere to go.
     history.replaceState({ appNavigationIndex: 0 }, "", "/en/finished-goods");
     history.pushState(null, "", "/en/finished-goods/dashboard?other=keep#top");
-    render();
+    await render();
     const page = historyIndex();
     fireEvent.click(await screen.findByRole("tab", { name: /^Delivery/ }));
     // A tab is not a step: it stays in the page's entry.
@@ -464,7 +468,7 @@ describe("customize mode", () => {
 
   it("lets Configure change the warehouse default, and only Configure", async () => {
     expectWrites("saveDefaultLayout");
-    render([READ, CONFIGURE]);
+    await render([READ, CONFIGURE]);
     await customize();
     const note = "Everyone without their own layout sees this";
     expect(screen.queryByText(note)).toBeNull();
@@ -487,7 +491,7 @@ describe("customize mode", () => {
   });
 
   it("does not offer the warehouse default without Configure", async () => {
-    render([READ]);
+    await render([READ]);
     await customize();
     expect(
       screen.queryByRole("button", { name: "Warehouse default" }),
@@ -501,7 +505,7 @@ describe("customize mode", () => {
         ? { ok: true, replayed: false, version: 4 }
         : { ok: false, code: "VERSION_STALE", currentVersion: 3 };
     const user = userEvent.setup();
-    render();
+    await render();
     const start = () => screen.getByRole("heading", { name: "Customize" });
     (
       await screen.findByRole("button", { name: "Customize dashboard" })
@@ -561,7 +565,7 @@ describe("customize mode", () => {
       });
     });
     const user = userEvent.setup();
-    render();
+    await render();
     await customize();
     press("Move Jobs in stock earlier");
     button("Cancel").focus();
@@ -591,7 +595,7 @@ describe("customize mode", () => {
     "keeps focus after moving or removing a $target",
     async ({ target, first, last }) => {
       const user = userEvent.setup();
-      render();
+      await render();
       await customize();
       if (target === "tab") {
         press("Manage tabs");
@@ -655,7 +659,7 @@ describe("customize bar", () => {
 
   it("holds ✕ ↺ ▦ ✓ as labelled icons in one sticky row above the tabs", async () => {
     const user = userEvent.setup();
-    render();
+    await render();
     await customize();
     // Flush under the app header, over the page scroller's top padding.
     expect(bar()).toHaveClass("sticky", "-top-3", "sm:-top-4", "h-14");
@@ -690,7 +694,7 @@ describe("customize bar", () => {
 
   it("marks ✓ with a dot and names it Save while something is unsaved, Done otherwise", async () => {
     expectWrites("saveLayout");
-    render();
+    await render();
     await customize();
     expect(check()).toHaveAccessibleName("Done");
     expect(unsaved()).toBeNull();
@@ -732,7 +736,7 @@ describe("customize bar", () => {
       };
     });
     const user = userEvent.setup();
-    render();
+    await render();
     await customize();
     press("Move Jobs in stock earlier");
     check().focus();
@@ -758,7 +762,7 @@ describe("customize bar", () => {
 
   it("asks before ✕ drops unsaved changes, and Keep editing keeps them", async () => {
     const user = userEvent.setup();
-    render();
+    await render();
     await customize();
     press("Move Jobs in stock earlier");
     button("Cancel").focus();
@@ -777,7 +781,7 @@ describe("customize bar", () => {
 
   it("goes through a card's controls in order with the keyboard", async () => {
     const user = userEvent.setup();
-    render();
+    await render();
     await customize();
     button("Drag Jobs in stock to move it").focus();
     for (const name of [
@@ -819,7 +823,7 @@ describe("customize bar", () => {
       ],
       version: 1,
     };
-    render([READ], "th");
+    await render([READ], "th");
     /** The titles of the cards on the page, in order. */
     const cards = () =>
       [
@@ -889,7 +893,7 @@ describe("saved views", () => {
         version: 3,
       }),
     ];
-    render();
+    await render();
     const start = historyIndex();
     // The bookmark names the view the page matches.
     const bookmark = await screen.findByRole("button", {
@@ -1021,7 +1025,7 @@ describe("saved views", () => {
 
   it("lets Configure share a view with the warehouse", async () => {
     expectWrites("saveView");
-    render([READ, CONFIGURE]);
+    await render([READ, CONFIGURE]);
     fireEvent.click(await screen.findByRole("button", { name: "Saved views" }));
     expect(
       within(sheet("Saved views")).getByText("No saved views yet."),
@@ -1063,7 +1067,7 @@ describe("alert limits", () => {
             changed: true,
           };
     };
-    render([READ, CONFIGURE]);
+    await render([READ, CONFIGURE]);
     fireEvent.click(
       await screen.findByRole("button", { name: "Alert limits" }),
     );
@@ -1100,7 +1104,7 @@ describe("alert limits", () => {
   });
 
   it("are not offered without Configure", async () => {
-    render([READ]);
+    await render([READ]);
     await screen.findByRole("button", { name: "Customize dashboard" });
     expect(screen.queryByRole("button", { name: "Alert limits" })).toBeNull();
   });

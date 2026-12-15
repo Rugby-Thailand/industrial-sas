@@ -59,20 +59,46 @@ export function publishQueries() {
   for (const listener of listeners) listener();
 }
 
+function readServerQuery(
+  ref: Parameters<typeof getFunctionName>[0],
+  args: Args = {},
+) {
+  const name = getFunctionName(ref);
+  server.calls.push({ name, args });
+  if (server.denied.has(name)) return queryDenied("request-1");
+  const answer = server.answers[name];
+  return answer ? querySuccess(answer(args)) : undefined;
+}
+
+const convexClient = {
+  query(ref: Parameters<typeof getFunctionName>[0], args: Args = {}) {
+    const result = readServerQuery(ref, args);
+    return result === undefined
+      ? new Promise(() => {})
+      : Promise.resolve(result);
+  },
+  action: vi.fn(),
+};
+
+/** Settle pending point-in-time query microtasks (including child widgets). */
+export async function flushQueries() {
+  for (let pass = 0; pass < 4; pass += 1) {
+    await act(async () => {
+      await Promise.resolve();
+    });
+  }
+}
+
 vi.mock("convex/react", () => ({
   useMutation: getTestMutation,
-  useConvex: () => ({ query: vi.fn(), action: vi.fn() }),
+  useConvex: () => convexClient,
   useQuery(
     ref: Parameters<typeof getFunctionName>[0],
     args: Args | "skip" = {},
   ) {
     useSyncExternalStore(subscribe, () => server.revision);
     if (args === "skip") return undefined;
-    const name = getFunctionName(ref);
-    server.calls.push({ name, args });
-    if (server.denied.has(name)) return queryDenied("request-1");
-    const answer = server.answers[name];
-    return answer ? querySuccess(answer(args)) : undefined;
+    return readServerQuery(ref, args);
   },
 }));
 vi.mock("@clerk/nextjs", async (original) => ({

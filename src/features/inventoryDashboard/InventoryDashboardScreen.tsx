@@ -191,7 +191,22 @@ function Dashboard({
     hasPlacements: false,
   };
   // The whole warehouse: building choices, and whether Space has anything to show.
-  const warehouse = useZones(base, NO_FILTERS);
+  // Keep the loaded warehouse metadata while a period step refreshes so the
+  // toolbar and focus do not unmount (`WarehouseDashboard` keys by warehouseId).
+  const warehouseRead = useZones(base, NO_FILTERS);
+  const [lastWarehouse, setLastWarehouse] = useState<Extract<
+    typeof warehouseRead,
+    { status: "ready" }
+  > | null>(null);
+  if (
+    warehouseRead.status === "ready" &&
+    lastWarehouse?.value !== warehouseRead.value
+  )
+    setLastWarehouse(warehouseRead);
+  const warehouse =
+    warehouseRead.status === "loading" && lastWarehouse !== null
+      ? lastWarehouse
+      : warehouseRead;
   // Names for the customer chips, and which linked customers the backend rejects.
   const chosen = useCustomerChoices(
     warehouseId,

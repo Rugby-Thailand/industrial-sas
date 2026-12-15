@@ -112,6 +112,11 @@ export const UNIQUENESS_CONTRACTS: readonly UniquenessContract[] = [
   { table: "aiCostSettings", key: ["orgId", "version"], condition: ALWAYS },
   { table: "procurementSettings", key: ["orgId"], condition: ALWAYS },
   {
+    table: "procurementSequences",
+    key: ["orgId", "kind"],
+    condition: ALWAYS,
+  },
+  {
     table: "procurementSuppliers",
     key: ["orgId", "normalizedName"],
     condition: ALWAYS,

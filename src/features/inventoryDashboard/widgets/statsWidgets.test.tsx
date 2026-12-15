@@ -105,7 +105,7 @@ afterEach(() => cleanup());
 
 describe("every stat says what it means", () => {
   it("puts the on-time definition and what it counted behind the ⓘ", async () => {
-    renderWidget("onTime", OnTime);
+    await renderWidget("onTime", OnTime);
     const card = screen.getByRole("region", { name: "Shipped on time" });
     expect(within(card).getByText("75%")).toHaveClass("text-[26px]");
     fireEvent.click(
@@ -129,7 +129,7 @@ describe("every stat says what it means", () => {
   });
 
   it("says what the bare “–” chip means behind the days-in-stock ⓘ", async () => {
-    renderWidget("daysInStock", DaysInStock);
+    await renderWidget("daysInStock", DaysInStock);
     const card = screen.getByRole("region", { name: "Average days in stock" });
     fireEvent.click(
       within(card).getByRole("button", {
@@ -146,7 +146,7 @@ describe("every stat says what it means", () => {
   });
 
   it("says what the bare “–” chip means behind the delivery performance ⓘ", async () => {
-    renderWidget("deliveryPerformance", DeliveryPerformance);
+    await renderWidget("deliveryPerformance", DeliveryPerformance);
     const card = screen.getByRole("region", { name: "Delivery performance" });
     fireEvent.click(
       within(card).getByRole("button", { name: "About Delivery performance" }),
@@ -201,14 +201,14 @@ describe("delta chips", () => {
     },
   ])(
     "$name",
-    ({ key, Widget, title, totals, prevTotals, shown, tone, heard }) => {
+    async ({ key, Widget, title, totals, prevTotals, shown, tone, heard }) => {
       const base = range();
       server.answers["dashboard/stats:range"] = () => ({
         ...base,
         totals: { ...base.totals, ...totals },
         prevTotals: { ...base.prevTotals, ...prevTotals },
       });
-      renderWidget(key, Widget);
+      await renderWidget(key, Widget);
       const card = screen.getByRole("region", { name: title });
       const delta = chip(card)!;
       expect(delta).toHaveAttribute("data-tone", tone);
@@ -227,7 +227,7 @@ describe("delta chips", () => {
 
 describe("old stock share over time", () => {
   it("leads with the period's share, compares it with the period before and plots each night", async () => {
-    renderWidget("oldStockShare", OldStockShare);
+    await renderWidget("oldStockShare", OldStockShare);
     const card = screen.getByRole("region", {
       name: "Old stock share over time",
     });
@@ -275,10 +275,10 @@ describe("old stock share over time", () => {
     expect(within(rows[1]!).getByText("25%")).toBeVisible();
   });
 
-  it("compares only once the period before was counted every night", () => {
+  it("compares only once the period before was counted every night", async () => {
     server.answers["dashboard/stats:range"] = () =>
       range({ stockStartedOn: "2026-12-05" });
-    renderWidget("oldStockShare", OldStockShare);
+    await renderWidget("oldStockShare", OldStockShare);
     const card = screen.getByRole("region", {
       name: "Old stock share over time",
     });
@@ -317,10 +317,10 @@ describe("old stock share over time", () => {
     ]);
   });
 
-  it("says when no night has been counted yet, and before history starts", () => {
+  it("says when no night has been counted yet, and before history starts", async () => {
     server.answers["dashboard/stats:range"] = () =>
       range({ totals: zero, prevTotals: zero, days: [] });
-    renderWidget("oldStockShare", OldStockShare);
+    await renderWidget("oldStockShare", OldStockShare);
     expect(
       screen.getByText(
         "No stock recorded in this period yet. Jobs in stock are counted each night.",
@@ -329,7 +329,7 @@ describe("old stock share over time", () => {
     cleanup();
     server.answers["dashboard/stats:range"] = () =>
       range({ historyStartedOn: null, totals: {}, prevTotals: {}, days: [] });
-    renderWidget("oldStockShare", OldStockShare);
+    await renderWidget("oldStockShare", OldStockShare);
     expect(
       screen.getByText(
         "Daily history hasn't started yet. Stats count from the day it starts.",
@@ -340,7 +340,7 @@ describe("old stock share over time", () => {
 
 describe("pallets in vs out", () => {
   it("reads the whole warehouse whatever the customer filter, and says so", async () => {
-    renderWidget("palletFlow", PalletFlow, {
+    await renderWidget("palletFlow", PalletFlow, {
       ctx: dashboardContext({ ...NO_FILTERS, customerIds: [SIAM] }),
     });
     expect(lastArgs("dashboard/stats:range")?.["filters"]).toEqual({});
@@ -377,10 +377,10 @@ describe("pallets in vs out", () => {
     await nativeBack();
   });
 
-  it("says when no pallet moved", () => {
+  it("says when no pallet moved", async () => {
     server.answers["dashboard/stats:range"] = () =>
       range({ totals: { ...zero, jobsIn: 4 }, days: [] });
-    renderWidget("palletFlow", PalletFlow);
+    await renderWidget("palletFlow", PalletFlow);
     expect(
       screen.getByText(
         "No registered pallets were stored or shipped in this period.",
@@ -406,8 +406,8 @@ describe("pallets in vs out", () => {
 });
 
 describe("days in stock by customer", () => {
-  it("ranks customers by average days in stock, with a table view", () => {
-    renderWidget("daysInStockByCustomer", DaysInStockByCustomer);
+  it("ranks customers by average days in stock, with a table view", async () => {
+    await renderWidget("daysInStockByCustomer", DaysInStockByCustomer);
     const card = screen.getByRole("region", {
       name: "Days in stock by customer",
     });
@@ -431,12 +431,12 @@ describe("days in stock by customer", () => {
     expect(within(card).getAllByRole("row")).toHaveLength(4);
   });
 
-  it("asks for a shorter period when the period holds too much history", () => {
+  it("asks for a shorter period when the period holds too much history", async () => {
     server.answers["dashboard/stats:byCustomer"] = () => ({
       ok: false,
       code: "HISTORY_TOO_LARGE",
     });
-    renderWidget("daysInStockByCustomer", DaysInStockByCustomer);
+    await renderWidget("daysInStockByCustomer", DaysInStockByCustomer);
     expect(
       screen.getByText(
         "Too much history to add up here. Choose a shorter period.",
@@ -444,7 +444,7 @@ describe("days in stock by customer", () => {
     ).toBeVisible();
   });
 
-  it("shows the collecting-history state before history starts", () => {
+  it("shows the collecting-history state before history starts", async () => {
     server.answers["dashboard/stats:byCustomer"] = () => ({
       ok: true,
       historyStartedOn: null,
@@ -453,7 +453,7 @@ describe("days in stock by customer", () => {
       customers: [],
       moreCustomers: 0,
     });
-    renderWidget("daysInStockByCustomer", DaysInStockByCustomer);
+    await renderWidget("daysInStockByCustomer", DaysInStockByCustomer);
     expect(
       screen.getByText(
         "Daily history hasn't started yet. Stats count from the day it starts.",
@@ -464,7 +464,7 @@ describe("days in stock by customer", () => {
 
 describe("data quality", () => {
   it("shows one meter per share, marking any under 90%, with counts and meanings behind the ⓘ", async () => {
-    renderWidget("dataQuality", DataQuality);
+    await renderWidget("dataQuality", DataQuality);
     const row = (id: string) => screen.getByTestId(`quality-${id}`);
     expect(within(row("dates")).getByText("96%")).toBeVisible();
     expect(row("dates")).toHaveAttribute("title", "48 of 50 jobs in stock");
@@ -495,10 +495,10 @@ describe("data quality", () => {
     ).toBeVisible();
   });
 
-  it("leaves out pallets when the warehouse has none, and says when jobs are too many to check", () => {
+  it("leaves out pallets when the warehouse has none, and says when jobs are too many to check", async () => {
     server.answers["dashboard/quality:summary"] = () =>
       quality({ jobs: null, pallets: { total: 0, measured: 0 } });
-    renderWidget("dataQuality", DataQuality);
+    await renderWidget("dataQuality", DataQuality);
     expect(
       screen.getByText("Too many jobs in stock to check. Narrow the filters."),
     ).toBeVisible();

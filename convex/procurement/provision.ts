@@ -200,6 +200,24 @@ export async function enableProcurement(
       requestSequence: 0,
       updatedAt: Date.now(),
     });
+  // A re-enabled organization continues from the numbers it already issued.
+  const issued = {
+    REQUEST: settings?.requestSequence ?? 0,
+    ORDER: settings?.orderSequence ?? 0,
+  } as const;
+  for (const kind of ["REQUEST", "ORDER"] as const) {
+    const sequence = await ctx.db
+      .query("procurementSequences")
+      .withIndex("by_orgId_kind", (q) => q.eq("orgId", orgId).eq("kind", kind))
+      .unique();
+    if (sequence === null)
+      await ctx.db.insert("procurementSequences", {
+        orgId,
+        kind,
+        lastSequence: issued[kind],
+        updatedAt: Date.now(),
+      });
+  }
   for (const key of Object.keys(PROCUREMENT_ROLES) as ProcurementRoleKey[])
     await ensureRole(ctx, orgId, key);
 

@@ -1,7 +1,11 @@
 "use client";
 import { packageScanPath } from "@/lib/navigation";
 import { drafts } from "@/lib/browser/storage";
-
+import {
+  openingZonesOf,
+  RecommendationErrorNotice,
+  useStorageRecommendations,
+} from "./recommendations";
 import { useMutation, useQuery } from "convex/react";
 import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -654,12 +658,12 @@ function Recommendations({
     detail.pallet.widthMm &&
     detail.pallet.heightMm
   );
-  const outcome = useQuery(
-    fgRefs.recommend,
-    measured
-      ? { warehouseId, palletId: detail.pallet._id, view: "list" }
-      : "skip",
+  const recommendations = useStorageRecommendations(
+    warehouseId,
+    detail.pallet._id,
+    measured,
   );
+  const outcome = recommendations.data;
   const scope = useDraftKey("fg-destinations");
   const [selection, setSelection] = usePreviewState(
     scope ? `${scope}:${warehouseId}:${detail.pallet._id}` : undefined,
@@ -705,32 +709,27 @@ function Recommendations({
         </Notice>
       </>
     );
-  if (!outcome) return <Loading />;
-  if (!outcome.ok && outcome.denial?.kind === "AUTHORIZATION_DENIED")
+  if (!outcome && !recommendations.error) return <Loading />;
+  if (outcome && !outcome.ok && outcome.denial?.kind === "AUTHORIZATION_DENIED")
     return (
       <LedgerPanelStatus
         state={{ kind: "DENIED", requestId: outcome.requestId }}
       />
     );
-  if (!outcome.ok)
+  if (!outcome || !outcome.ok)
     return (
       <>
         <Heading
           title={tr("Recommended storage", "พื้นที่จัดเก็บที่แนะนำ")}
           breadcrumbs={crumbs}
         />
-        <Notice
-          tone="danger"
+        <RecommendationErrorNotice
           title={tr("Could not load recommendations", "โหลดคำแนะนำไม่สำเร็จ")}
           body={tr(
             "Your saved measurements are unchanged. Try loading again.",
             "ขนาดที่บันทึกไว้ยังคงเดิม กรุณาลองโหลดอีกครั้ง",
           )}
-          action={
-            <Button onClick={() => window.location.reload()}>
-              {tr("Try again", "ลองอีกครั้ง")}
-            </Button>
-          }
+          onRetry={recommendations.refresh}
         />
       </>
     );
@@ -888,13 +887,12 @@ function Recommendations({
           {picker}
           <ZonePlacementEditor
             onActivate={() => setSelected(keyOf(current))}
+            onStale={recommendations.refresh}
             warehouseId={warehouseId}
             detail={detail}
             candidate={current}
             destinations={list.candidates}
-            openingZones={
-              "openingZones" in list ? list.openingZones : undefined
-            }
+            openingZones={openingZonesOf(list)}
             unavailable={previousLocationUnavailable}
           />
         </div>

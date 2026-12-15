@@ -24,10 +24,10 @@ import {
   type ExceptionReason,
   type Share,
 } from "../model/procurement/receiving";
-import { routingKey } from "../model/procurement/requests";
+import { isCalendarDate, routingKey } from "../model/procurement/requests";
 import { ok, type Result } from "../model/result";
 import { reachable, scopedQueue } from "./destinations";
-import { isCalendarDate, loadDemand, text, writeBalances } from "./orders";
+import { loadDemand, text, writeBalances } from "./orders";
 import {
   activeAllocations,
   amendmentPending,

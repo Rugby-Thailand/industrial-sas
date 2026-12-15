@@ -1,5 +1,5 @@
 // First: the dashboard mocks, before any app module loads.
-import { READ, TODAY } from "./inventory-ui";
+import { flushQueries, READ, TODAY } from "./inventory-ui";
 import type { ComponentType } from "react";
 import { EffectiveGrantsProvider } from "@/components/providers/EffectiveGrantsContext";
 import type { DashboardContext } from "@/features/inventoryDashboard/dashboardApi";
@@ -35,7 +35,7 @@ export function dashboardContext(
  * One card at full width, for a member with `grants` (dashboard Read);
  * `readWith` draws it again with another context (a new day, new filters).
  */
-export function renderWidget(
+export async function renderWidget(
   key: WidgetKey,
   Widget: ComponentType<WidgetProps>,
   {
@@ -56,8 +56,12 @@ export function renderWidget(
     workspace: false,
     preserveProviders: true,
   });
+  await flushQueries();
   return {
     ...result,
-    readWith: (next: DashboardContext) => result.rerender(card(next)),
+    readWith: async (next: DashboardContext) => {
+      result.rerender(card(next));
+      await flushQueries();
+    },
   };
 }

@@ -114,8 +114,8 @@ const fills = (root: HTMLElement) =>
     );
 
 describe("dashboard colours", () => {
-  it("draws the fullest zones on the map's scale, in the card and its sheet", () => {
-    render("zoneList");
+  it("draws the fullest zones on the map's scale, in the card and its sheet", async () => {
+    await render("zoneList");
     const card = region("Fullest zones");
     // 100, 96 and 95 % are full (red); 94 and 88 % nearly full (amber).
     expect(fills(card)).toEqual([
@@ -135,8 +135,8 @@ describe("dashboard colours", () => {
     ]);
   });
 
-  it("fills every bar of a ranked list with the one data blue", () => {
-    render("byCustomer");
+  it("fills every bar of a ranked list with the one data blue", async () => {
+    await render("byCustomer");
     expect(fills(region("Who has the most jobs"))).toEqual([
       "bg-data-1",
       "bg-data-1",
@@ -144,13 +144,13 @@ describe("dashboard colours", () => {
     ]);
   });
 
-  it("shades days late on the ramp: ordered buckets", () => {
-    render("howLate");
+  it("shades days late on the ramp: ordered buckets", async () => {
+    await render("howLate");
     expect(fills(region("How late?"))).toEqual(["bg-ramp-2", "bg-ramp-4"]);
   });
 
-  it("draws two lines and their keys in data-1 and teal data-2", () => {
-    render("flow");
+  it("draws two lines and their keys in data-1 and teal data-2", async () => {
+    await render("flow");
     const card = region("Jobs in vs shipped");
     const chart = within(card).getByRole("img", { name: /^Line chart/ });
     expect(
@@ -175,8 +175,8 @@ describe("dashboard colours", () => {
     ]);
   });
 
-  it("draws a single line in data-1", () => {
-    render("oldStockShare");
+  it("draws a single line in data-1", async () => {
+    await render("oldStockShare");
     const chart = within(region("Old stock share over time")).getByRole("img", {
       name: /^Line chart/,
     });
@@ -187,8 +187,8 @@ describe("dashboard colours", () => {
     ).toEqual(["stroke-data-1"]);
   });
 
-  it("marks the shown view with the light selected look, not solid accent", () => {
-    render("flow");
+  it("marks the shown view with the light selected look, not solid accent", async () => {
+    await render("flow");
     const card = region("Jobs in vs shipped");
     const chart = within(card).getByRole("button", { name: "Chart" });
     const table = within(card).getByRole("button", { name: "Table" });

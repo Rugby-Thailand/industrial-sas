@@ -1,8 +1,8 @@
 import {
   server,
+  flushQueries,
   nativeBack,
   lastArgs,
-  publishQueries,
   router,
   NOW,
   READ,
@@ -18,7 +18,6 @@ import {
 } from "@tests/fixtures/inventory-widgets";
 import { zeroCounts } from "@tests/fixtures/dashboard-counts";
 import {
-  act,
   cleanup,
   fireEvent,
   screen,
@@ -202,7 +201,7 @@ const bars = (root: HTMLElement) =>
 
 describe("long lists: the top five, then the sheet", () => {
   it("pages every row ten at a time in a bottom sheet that Back closes first", async () => {
-    render("zoneList");
+    await render("zoneList");
     const card = region("Fullest zones");
     expect(bars(card)).toHaveLength(5);
     const seeAll = within(card).getByRole("button", {
@@ -256,16 +255,16 @@ describe("long lists: the top five, then the sheet", () => {
     expect(location.pathname).toBe(PREVIOUS);
   });
 
-  it("offers no sheet for five rows or fewer", () => {
+  it("offers no sheet for five rows or fewer", async () => {
     server.answers["dashboard/space:zones"] = () => zones(5);
-    render("zoneList");
+    await render("zoneList");
     expect(bars(region("Fullest zones"))).toHaveLength(5);
     expect(screen.queryByRole("button", { name: /^See all/ })).toBeNull();
   });
 
-  it("lists six rows on one page, and eleven on two", () => {
+  it("lists six rows on one page, and eleven on two", async () => {
     server.answers["dashboard/space:zones"] = () => zones(6);
-    const { unmount } = render("zoneList");
+    const { unmount } = await render("zoneList");
     fireEvent.click(screen.getByRole("button", { name: /^See all \(6\)/ }));
     let sheet = screen.getByRole("dialog", { name: "Fullest zones" });
     expect(bars(sheet)).toHaveLength(6);
@@ -273,7 +272,7 @@ describe("long lists: the top five, then the sheet", () => {
     expect(within(sheet).queryByRole("navigation")).toBeNull();
     unmount();
     server.answers["dashboard/space:zones"] = () => zones(11);
-    render("zoneList");
+    await render("zoneList");
     fireEvent.click(screen.getByRole("button", { name: /^See all \(11\)/ }));
     sheet = screen.getByRole("dialog", { name: "Fullest zones" });
     expect(bars(sheet)).toHaveLength(10);
@@ -283,10 +282,12 @@ describe("long lists: the top five, then the sheet", () => {
   });
 
   it("keeps an open sheet while its list shrinks to five rows or fewer", async () => {
-    render("zoneList");
+    await render("zoneList");
     fireEvent.click(screen.getByRole("button", { name: /^See all \(12\)/ }));
     server.answers["dashboard/space:zones"] = () => zones(4);
-    act(() => publishQueries());
+    vi.spyOn(Date, "now").mockReturnValue(NOW + 60_000);
+    window.dispatchEvent(new Event("focus"));
+    await flushQueries();
     const sheet = screen.getByRole("dialog", { name: "Fullest zones" });
     expect(bars(sheet)).toHaveLength(4);
     fireEvent.click(within(sheet).getByRole("button", { name: "Close" }));
@@ -295,9 +296,9 @@ describe("long lists: the top five, then the sheet", () => {
     expect(screen.queryByRole("button", { name: /^See all/ })).toBeNull();
   });
 
-  it("says a capped list has more, in the words a capped count uses", () => {
+  it("says a capped list has more, in the words a capped count uses", async () => {
     server.answers["dashboard/stock:byCustomer"] = () => byCustomer(50, 3);
-    render("byCustomer");
+    await render("byCustomer");
     const seeAll = within(region("Who has the most jobs")).getByRole("button", {
       name: "See all (50+): Who has the most jobs",
     });
@@ -313,7 +314,7 @@ describe("long lists: the top five, then the sheet", () => {
 
 describe("late jobs", () => {
   it("lists the five most late, then pages every late job from the server", async () => {
-    render("lateList", [READ, SCAN_RECORDS]);
+    await render("lateList", [READ, SCAN_RECORDS]);
     const card = region("Late jobs");
     expect(within(card).getByText("23 jobs")).toBeVisible();
     expect(within(card).getAllByRole("link")).toHaveLength(5);
@@ -332,6 +333,7 @@ describe("late jobs", () => {
     fireEvent.click(
       within(card).getByRole("button", { name: "See all (23): Late jobs" }),
     );
+    await flushQueries();
     const sheet = screen.getByRole("dialog", { name: "Late jobs" });
     expect(within(sheet).getAllByRole("link")).toHaveLength(20);
     expect(within(sheet).getByText("Page 1")).toBeVisible();
@@ -346,6 +348,7 @@ describe("late jobs", () => {
     ).toBe(1);
     expect(firstPages[0]?.args).toMatchObject({ pageSize: 20 });
     fireEvent.click(within(sheet).getByRole("button", { name: "Next page" }));
+    await flushQueries();
     expect(lastArgs("dashboard/delivery:late")).toMatchObject({
       cursor: "page-2",
       pageSize: 20,
@@ -356,8 +359,9 @@ describe("late jobs", () => {
   });
 
   it("gives back the sheet's history entry before a job opens", async () => {
-    render("lateList", [READ, SCAN_RECORDS]);
+    await render("lateList", [READ, SCAN_RECORDS]);
     fireEvent.click(screen.getByRole("button", { name: /^See all/ }));
+    await flushQueries();
     const sheet = screen.getByRole("dialog", { name: "Late jobs" });
     expect(historyIndex()).toBe(2);
     fireEvent.click(within(sheet).getByRole("link", { name: /^FO-7 / }));
@@ -372,10 +376,10 @@ describe("late jobs", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("uses the capped wording, or no number, when the total is capped", () => {
+  it("uses the capped wording, or no number, when the total is capped", async () => {
     server.answers["dashboard/alerts:summary"] = () =>
       alerts({ count: 2000, capped: true });
-    const { unmount } = render("lateList");
+    const { unmount } = await render("lateList");
     expect(
       screen.getByRole("button", { name: "See all (2,000+): Late jobs" }),
     ).toBeVisible();
@@ -384,7 +388,7 @@ describe("late jobs", () => {
     unmount();
     server.answers["dashboard/alerts:summary"] = () =>
       alerts({ count: null, capped: true });
-    render("lateList");
+    await render("lateList");
     expect(
       screen.getByRole("button", { name: "See all: Late jobs" }),
     ).toHaveTextContent(/^See all$/);
@@ -392,23 +396,25 @@ describe("late jobs", () => {
 });
 
 describe("late jobs: when the list changes", () => {
-  it("offers no sheet for exactly five late jobs", () => {
+  it("offers no sheet for exactly five late jobs", async () => {
     server.answers["dashboard/alerts:summary"] = () => alerts(count(5));
     server.answers["dashboard/delivery:late"] = () => latePage(1, 5, null);
-    render("lateList");
+    await render("lateList");
     expect(within(region("Late jobs")).getAllByRole("listitem")).toHaveLength(
       5,
     );
     expect(screen.queryByRole("button", { name: /^See all/ })).toBeNull();
   });
 
-  it("starts the sheet again from page 1 on a new day", () => {
-    const { readWith } = render("lateList");
+  it("starts the sheet again from page 1 on a new day", async () => {
+    const { readWith } = await render("lateList");
     fireEvent.click(screen.getByRole("button", { name: /^See all/ }));
+    await flushQueries();
     const sheet = screen.getByRole("dialog", { name: "Late jobs" });
     fireEvent.click(within(sheet).getByRole("button", { name: "Next page" }));
+    await flushQueries();
     expect(within(sheet).getByText("Page 2")).toBeVisible();
-    readWith({ ...dashboardContext(), today: "2026-12-13" });
+    await readWith({ ...dashboardContext(), today: "2026-12-13" });
     // The old cursor read the old day's list: page 1, no cursor.
     expect(within(sheet).getByText("Page 1")).toBeVisible();
     expect(lastArgs("dashboard/delivery:late")).toMatchObject({
@@ -417,12 +423,15 @@ describe("late jobs: when the list changes", () => {
     expect(within(sheet).getAllByRole("listitem")).toHaveLength(20);
   });
 
-  it("keeps an open sheet when the late jobs drop to five or fewer", () => {
-    render("lateList");
+  it("keeps an open sheet when the late jobs drop to five or fewer", async () => {
+    await render("lateList");
     fireEvent.click(screen.getByRole("button", { name: /^See all/ }));
+    await flushQueries();
     server.answers["dashboard/alerts:summary"] = () => alerts(count(3));
     server.answers["dashboard/delivery:late"] = () => latePage(1, 3, null);
-    act(() => publishQueries());
+    vi.spyOn(Date, "now").mockReturnValue(NOW + 60_000);
+    window.dispatchEvent(new Event("focus"));
+    await flushQueries();
     const sheet = screen.getByRole("dialog", { name: "Late jobs" });
     expect(within(sheet).getAllByRole("listitem")).toHaveLength(3);
   });
@@ -437,9 +446,9 @@ describe("folded cards on a phone", () => {
 
   it.each(folded)(
     "starts %s folded and reads nothing until it opens",
-    (key, title, query) => {
+    async (key, title, query) => {
       phone();
-      render(key);
+      await render(key);
       const card = region(title);
       // Named with the title; aria-expanded says whether it is open.
       const show = within(card).getByRole("button", { name: title });
@@ -448,6 +457,7 @@ describe("folded cards on a phone", () => {
       expect(within(card).queryByRole("status")).toBeNull();
       show.focus();
       fireEvent.click(show);
+      await flushQueries();
       expect(show).toHaveAttribute("aria-expanded", "true");
       expect(show).toHaveAccessibleName(title);
       expect(show).toHaveFocus();
@@ -460,9 +470,9 @@ describe("folded cards on a phone", () => {
     },
   );
 
-  it("folds data quality only while every check is good", () => {
+  it("folds data quality only while every check is good", async () => {
     phone();
-    const { unmount } = render("dataQuality");
+    const { unmount } = await render("dataQuality");
     expect(
       within(region("Data quality")).getByRole("button", {
         name: "Data quality",
@@ -477,7 +487,7 @@ describe("folded cards on a phone", () => {
     expect(screen.queryByTestId("quality-dates")).toBeNull();
     unmount();
     server.answers["dashboard/quality:summary"] = () => quality();
-    render("dataQuality");
+    await render("dataQuality");
     expect(
       within(region("Data quality")).getByRole("button", {
         name: "Data quality",
@@ -486,14 +496,14 @@ describe("folded cards on a phone", () => {
     expect(screen.getByTestId("quality-located")).toBeVisible();
   });
 
-  it("still folds data quality when no job was read by AI", () => {
+  it("still folds data quality when no job was read by AI", async () => {
     phone();
     // No AI reads: that share has no data, which is not a bad share.
     server.answers["dashboard/quality:summary"] = () =>
       quality({
         jobs: { ...quality().jobs, located: 49, aiRead: 0, aiAccepted: 0 },
       });
-    render("dataQuality");
+    await render("dataQuality");
     expect(
       within(region("Data quality")).getByRole("button", {
         name: "Data quality",
@@ -503,8 +513,8 @@ describe("folded cards on a phone", () => {
 
   it.each([...folded, ["dataQuality", "Data quality", ""]] as const)(
     "folds nothing from sm up (%s)",
-    (key, title) => {
-      render(key);
+    async (key, title) => {
+      await render(key);
       expect(
         within(region(title)).queryByRole("button", { name: title }),
       ).toBeNull();
@@ -513,9 +523,9 @@ describe("folded cards on a phone", () => {
 });
 
 describe("trend cards on a phone", () => {
-  it("shows a small line that expands to the full chart in place", () => {
+  it("shows a small line that expands to the full chart in place", async () => {
     phone();
-    render("flow");
+    await render("flow");
     const card = region("Jobs in vs shipped");
     const toggle = within(card).getByRole("button", {
       name: "Show chart: Jobs in vs shipped",
@@ -546,9 +556,9 @@ describe("trend cards on a phone", () => {
     ).toBeVisible();
   });
 
-  it("draws the small line in the two series colours", () => {
+  it("draws the small line in the two series colours", async () => {
     phone();
-    render("flow");
+    await render("flow");
     const show = screen.getByRole("button", { name: /^Show chart/ });
     expect(show.querySelector("polyline.stroke-data-1")).not.toBeNull();
     expect(show.querySelector("polyline.stroke-data-2")).not.toBeNull();
@@ -558,9 +568,9 @@ describe("trend cards on a phone", () => {
     expect(line).not.toHaveAttribute("role");
   });
 
-  it("starts old stock share small too, and shows full charts from sm up", () => {
+  it("starts old stock share small too, and shows full charts from sm up", async () => {
     phone();
-    const { unmount } = render("oldStockShare");
+    const { unmount } = await render("oldStockShare");
     const small = screen.getByRole("button", {
       // The visible "latest 50%" is part of the name.
       name: "Show chart: Old stock share over time, latest 50%",
@@ -572,7 +582,7 @@ describe("trend cards on a phone", () => {
     expect(within(small).getByText("latest 50%")).toBeVisible();
     unmount();
     vi.mocked(window.matchMedia).mockRestore();
-    render("oldStockShare");
+    await render("oldStockShare");
     expect(screen.queryByRole("button", { name: /^Show chart/ })).toBeNull();
     expect(
       screen.getByRole("img", { name: /^Line chart of the share/ }),
@@ -583,10 +593,10 @@ describe("trend cards on a phone", () => {
 describe("space used on a phone", () => {
   const card = () => region("Space used");
 
-  it("puts a small tank beside the number and its state, toned like the map", () => {
+  it("puts a small tank beside the number and its state, toned like the map", async () => {
     phone();
     // Z01–Z12, 99% down to 88%: 94% of the floor, nearly full.
-    render("spaceUsed");
+    await render("spaceUsed");
     const value = within(card()).getByText("94%");
     expect(value).toHaveClass("text-warning");
     const tank = within(card()).getByRole("meter", {
@@ -608,13 +618,13 @@ describe("space used on a phone", () => {
     expect(within(card()).queryByText(/free$/)).toBeNull();
   });
 
-  it("says how much floor is free while it is calm", () => {
+  it("says how much floor is free while it is calm", async () => {
     phone();
     server.answers["dashboard/space:zones"] = () => ({
       ...zones(1),
       zones: [zone("Z01", 60)],
     });
-    render("spaceUsed");
+    await render("spaceUsed");
     expect(within(card()).getByText("60%")).not.toHaveClass("text-warning");
     expect(within(card()).getByText("40% free").parentElement).toHaveClass(
       "text-text",
@@ -623,13 +633,13 @@ describe("space used on a phone", () => {
     expect(within(card()).queryByText("Full")).toBeNull();
   });
 
-  it("turns the number red when the floor is full", () => {
+  it("turns the number red when the floor is full", async () => {
     phone();
     server.answers["dashboard/space:zones"] = () => ({
       ...zones(1),
       zones: [zone("Z01", 97)],
     });
-    render("spaceUsed");
+    await render("spaceUsed");
     expect(within(card()).getByText("97%")).toHaveClass("text-danger");
     expect(within(card()).getByRole("meter")).toHaveAttribute(
       "aria-valuetext",
@@ -640,12 +650,12 @@ describe("space used on a phone", () => {
     );
   });
 
-  it("shows no tank while floor use is rebuilding", () => {
+  it("shows no tank while floor use is rebuilding", async () => {
     server.answers["dashboard/space:zones"] = () => ({
       ...zones(3),
       occupancyReady: false,
     });
-    render("spaceUsed");
+    await render("spaceUsed");
     expect(within(card()).getByText("—")).toBeVisible();
     expect(within(card()).queryByRole("meter")).toBeNull();
     expect(within(card()).queryByText(/free$|Nearly full|^Full$/)).toBeNull();

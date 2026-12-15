@@ -2,6 +2,11 @@
 
 import { useMutation, useQuery } from "convex/react";
 import { useState } from "react";
+import {
+  openingZonesOf,
+  RecommendationErrorNotice,
+  useMoveRecommendations,
+} from "./recommendations";
 import { useWorkflowStep } from "@/hooks/useWorkflowStep";
 import { guardedNavigate } from "@/lib/navigationGuard";
 import { completeTask } from "@/lib/taskNavigation";
@@ -217,11 +222,8 @@ function MoveSelection({
   const { t, tr } = useUnitText(
     detail.pallet.storageFormat ?? detail.product?.storageFormat,
   );
-  const outcome = useQuery(fgRefs.recommendMove, {
-    warehouseId,
-    palletId: detail.pallet._id,
-    view: "list",
-  });
+  const rec = useMoveRecommendations(warehouseId, detail.pallet._id);
+  const outcome = rec.data;
   const pickerScope = useDraftKey("fg-move-destinations");
   const pickerKey = pickerScope
     ? `${pickerScope}:${warehouseId}:${detail.pallet._id}`
@@ -291,12 +293,12 @@ function MoveSelection({
           />
         </Panel>
       ) : null}
-      {!outcome ? (
+      {!outcome && !rec.error ? (
         <Loading />
-      ) : !outcome.ok ? (
-        <Notice
-          tone="danger"
+      ) : !outcome || !outcome.ok ? (
+        <RecommendationErrorNotice
           title={t("copy.could-not-load-destinations-refresh-to-retry")}
+          onRetry={rec.refresh}
         />
       ) : !current && candidates.length > 0 ? (
         <div className="space-y-4">
@@ -323,15 +325,12 @@ function MoveSelection({
           {picker}
           <ZonePlacementEditor
             onActivate={() => setSelected(keyOf(current))}
+            onStale={rec.refresh}
             warehouseId={warehouseId}
             detail={detail}
             candidate={current}
             destinations={candidates}
-            openingZones={
-              outcome?.ok && "openingZones" in outcome.value
-                ? outcome.value.openingZones
-                : undefined
-            }
+            openingZones={openingZonesOf(outcome.value)}
             moving
             onReserved={onReserved}
             unavailable={previousLocationUnavailable}

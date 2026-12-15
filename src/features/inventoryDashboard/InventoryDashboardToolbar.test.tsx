@@ -1,5 +1,6 @@
 import {
   server,
+  flushQueries,
   nativeBack,
   READ,
   NOW,
@@ -87,14 +88,16 @@ afterEach(() => {
   stop?.();
 });
 
-function render(locale: "en" | "th" = "en") {
+async function render(locale: "en" | "th" = "en") {
   stop = trackAppHistory();
-  return renderWithIntl(
+  const result = renderWithIntl(
     <EffectiveGrantsProvider value={{ ready: true, grantedCodes: [READ] }}>
       <InventoryDashboardScreen />
     </EffectiveGrantsProvider>,
     { finishedGoodsWorkflow: "inventoryDashboard", locale, workspace: false },
   );
+  await flushQueries();
+  return result;
 }
 
 const linkState = () => {
@@ -119,7 +122,7 @@ const pageHeader = () =>
 
 describe("page header", () => {
   it("shows the title alone, the description behind ⓘ and Customize as an icon", async () => {
-    render();
+    await render();
     expect(
       screen.getByRole("heading", { level: 1, name: "Inventory dashboard" }),
     ).toBeVisible();
@@ -137,8 +140,8 @@ describe("page header", () => {
 });
 
 describe("toolbar", () => {
-  it("puts filters, the period and saved views on one row, with no chip row while nothing is filtered", () => {
-    render();
+  it("puts filters, the period and saved views on one row, with no chip row while nothing is filtered", async () => {
+    await render();
     const toolbar = screen.getByRole("toolbar", { name: "Filters and period" });
     expect(button("Filters", toolbar).textContent).toBe("");
     expect(button("Previous period", toolbar)).toBeEnabled();
@@ -151,7 +154,7 @@ describe("toolbar", () => {
 
   it("counts filters on the badge and lists them in one chip row that Clear empties", async () => {
     openFrom(link({ customers: [SIAM], lateOnly: true }));
-    render();
+    await render();
     const filters = button("Filters (2 on)");
     expect(filters).toHaveTextContent("2");
     const chips = screen.getByRole("group", { name: "Active filters" });
@@ -182,9 +185,9 @@ describe("toolbar", () => {
     await waitFor(() => expect(filters).toHaveFocus());
   });
 
-  it("names the icons in Thai and keeps the period chip short", () => {
+  it("names the icons in Thai and keeps the period chip short", async () => {
     openFrom(link({ customers: [SIAM], lateOnly: true }));
-    render("th");
+    await render("th");
     expect(button("ตัวกรอง (ใช้อยู่ 2)")).toBeVisible();
     expect(button("ปรับแต่งแดชบอร์ด")).toBeVisible();
     expect(button("มุมมองที่บันทึกไว้")).toBeVisible();
@@ -197,11 +200,11 @@ describe("toolbar", () => {
     );
   });
 
-  it("names a cycle across New Year by day and month only", () => {
+  it("names a cycle across New Year by day and month only", async () => {
     // 10:00 on 27 December 2026 in Bangkok: the January cycle has started.
     vi.mocked(Date.now).mockReturnValue(Date.UTC(2026, 11, 27, 3));
     openFrom(link({ period: { mode: "cycle", year: 2027, month: 1 } }));
-    render("th");
+    await render("th");
     expect(period().textContent?.replace(/\s+/gu, " ")).toBe(
       "26 ธ.ค. – 25 ม.ค.",
     );
@@ -211,8 +214,8 @@ describe("toolbar", () => {
     );
   });
 
-  it("steps the period chip with ‹ ›, never past today, and marks the period to date", () => {
-    render();
+  it("steps the period chip with ‹ ›, never past today, and marks the period to date", async () => {
+    await render();
     expect(period()).toHaveTextContent(/^Dec 2026$/);
     expect(within(period()).getByTitle("To date")).toBeInTheDocument();
     expect(button("Next period")).toBeDisabled();
@@ -235,7 +238,7 @@ describe("toolbar", () => {
 
 describe("filter sheet focus", () => {
   it("focuses the sheet, not the customer search, and returns focus to the filter icon", async () => {
-    render();
+    await render();
     for (const close of ["Cancel", "Apply"] as const) {
       button("Filters").focus();
       fireEvent.click(button("Filters"));
@@ -272,7 +275,7 @@ describe("Back", () => {
 
   it("leaves the dashboard after tab, period and filter changes (native Back)", async () => {
     openFrom(link({ customers: [SIAM] }));
-    render();
+    await render();
     await changeEverything();
     await nativeBack();
     expect(location.pathname).toBe(PREVIOUS);
@@ -280,15 +283,15 @@ describe("Back", () => {
 
   it("leaves the dashboard after tab, period and filter changes (header Back)", async () => {
     openFrom(link({ customers: [SIAM] }));
-    render();
+    await render();
     await changeEverything();
     fireEvent.click(button("Back", pageHeader()));
     await waitFor(() => expect(location.pathname).toBe(PREVIOUS));
   });
 
-  it("shows no Back arrow on a directly opened dashboard, even after a tab switch", () => {
+  it("shows no Back arrow on a directly opened dashboard, even after a tab switch", async () => {
     openDirect();
-    render();
+    await render();
     expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
     fireEvent.click(tab("Delivery"));
     fireEvent.click(button("Previous period"));
@@ -300,11 +303,11 @@ describe("Back", () => {
     expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
   });
 
-  it("keeps a direct Thai link's locale, other query and hash through changes", () => {
+  it("keeps a direct Thai link's locale, other query and hash through changes", async () => {
     openDirect(
       `/th/finished-goods/dashboard?d=${encodeURIComponent(JSON.stringify({ tab: "delivery" }))}&other=keep#top`,
     );
-    render("th");
+    await render("th");
     expect(tab("การส่ง")).toHaveAttribute("aria-selected", "true");
     fireEvent.click(tab("วันนี้"));
     expect(linkState()).toBeNull();
@@ -324,7 +327,7 @@ describe("Back", () => {
   }
 
   it("applies the filter sheet in the page's own entry: the link carries it and one Back leaves", async () => {
-    render();
+    await render();
     await applyLateOnly();
     expect(linkState()).toEqual({ lateOnly: true });
     expect(button("Remove filter: Late")).toBeVisible();
@@ -338,7 +341,7 @@ describe("Back", () => {
   });
 
   it("leaves with the header Back after applying the filter sheet", async () => {
-    render();
+    await render();
     await applyLateOnly();
     expect(linkState()).toEqual({ lateOnly: true });
     fireEvent.click(button("Back", pageHeader()));
@@ -346,7 +349,7 @@ describe("Back", () => {
   });
 
   it("changes nothing when the filter sheet closes without Apply", async () => {
-    render();
+    await render();
     const before = location.href;
     for (const close of ["Cancel", "Close filters", "Back"] as const) {
       fireEvent.click(button("Filters"));
@@ -368,7 +371,7 @@ describe("Back", () => {
   });
 
   it("reproduces the screen from a copied link, whatever this browser remembers", async () => {
-    render();
+    await render();
     await applyLateOnly();
     const copied = location.pathname + location.search + location.hash;
     cleanup();
@@ -384,19 +387,21 @@ describe("Back", () => {
       }),
     };
     openFrom();
-    render();
+    await render();
     fireEvent.click(button("Filters"));
+    await flushQueries();
     const sheet = screen.getByRole("dialog", { name: "Filters" });
     fireEvent.click(button("Siam Steel", sheet));
     fireEvent.click(button(/^Show /, sheet));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await flushQueries();
     expect(button("Remove filter: Siam Steel")).toBeVisible();
     expect(remembered()).toContain(SIAM);
     cleanup();
     stop?.();
     // The copied link wins over what this browser remembers.
     openDirect(copied);
-    render();
+    await render();
     expect(button("Remove filter: Late")).toBeVisible();
     expect(
       screen.queryByRole("button", { name: "Remove filter: Siam Steel" }),
@@ -406,14 +411,14 @@ describe("Back", () => {
   });
 
   it("writes remembered filters into a bare link's own entry, and one Back still leaves", async () => {
-    render();
+    await render();
     await applyLateOnly();
     cleanup();
     stop?.();
     // The menu link: no filters in it, Late remembered.
     openFrom();
     const entries = history.length;
-    render();
+    await render();
     expect(button("Remove filter: Late")).toBeVisible();
     await waitFor(() => expect(linkState()).toEqual({ lateOnly: true }));
     expect(history.length).toBe(entries);
@@ -425,13 +430,13 @@ describe("Back", () => {
   });
 
   it("writes remembered filters into a bookmark's link without adding an entry", async () => {
-    render();
+    await render();
     await applyLateOnly();
     cleanup();
     stop?.();
     openDirect();
     const entries = history.length;
-    render();
+    await render();
     await waitFor(() => expect(linkState()).toEqual({ lateOnly: true }));
     expect(button("Remove filter: Late")).toBeVisible();
     expect(history.length).toBe(entries);
@@ -439,7 +444,7 @@ describe("Back", () => {
   });
 
   it("closes an open sheet first, then leaves the dashboard", async () => {
-    render();
+    await render();
     fireEvent.click(button("Filters"));
     expect(screen.getByRole("dialog", { name: "Filters" })).toBeVisible();
     expect(historyIndex()).toBe(2);

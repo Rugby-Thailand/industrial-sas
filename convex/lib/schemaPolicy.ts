@@ -144,6 +144,7 @@ export const TENANT_TABLES = [
   "aiUsageDailySummaries",
   "aiCostSettings",
   "procurementSettings",
+  "procurementSequences",
   "procurementSuppliers",
   "procurementApprovalRules",
   "procurementDelegations",

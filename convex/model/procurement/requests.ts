@@ -80,6 +80,15 @@ interface DraftRefusal {
 
 const ISO_DATE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/u;
 
+/** A real `YYYY-MM-DD` calendar day: the pattern alone accepts 31 February. */
+export function isCalendarDate(value: string) {
+  if (!ISO_DATE.test(value)) return false;
+  const day = new Date(value);
+  return (
+    Number.isFinite(day.getTime()) && day.toISOString().slice(0, 10) === value
+  );
+}
+
 /** The routing key of a department or category: case- and width-folded. */
 export function routingKey(raw: string): string {
   return raw

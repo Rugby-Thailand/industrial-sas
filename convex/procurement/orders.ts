@@ -27,7 +27,7 @@ import {
   PROCUREMENT_CURRENCIES,
   totalMinor as sumMinor,
 } from "../model/procurement/money";
-import { routingKey } from "../model/procurement/requests";
+import { isCalendarDate, routingKey } from "../model/procurement/requests";
 import { canonicalArgumentText } from "../model/inventory/requestIdentity";
 import { ok, type Result } from "../model/result";
 import {
@@ -40,6 +40,7 @@ import {
   loadRequest,
   loadSettings,
   nameReader,
+  nextProcurementSequence,
   refuse,
   requestDetail,
   runCommand,
@@ -121,15 +122,6 @@ const REVISION_LIMIT = 100;
 const PENDING_REVISION_LIMIT = TENANT_INDEX_MAX_PAGE_SIZE - 1;
 /** Active allocations of one request across all its orders. */
 const REQUEST_ALLOCATION_LIMIT = 1000;
-const ISO_DATE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/u;
-
-export function isCalendarDate(value: string) {
-  if (!ISO_DATE.test(value)) return false;
-  const day = new Date(value);
-  return (
-    Number.isFinite(day.getTime()) && day.toISOString().slice(0, 10) === value
-  );
-}
 
 const orderTarget = {
   table: "procurementOrders",
@@ -1452,10 +1444,12 @@ export const createDraft = mutationWithOrg({
 
         const now = Date.now();
         const actor = ctx.tenant.actor._id;
-        const sequence = (settings.orderSequence ?? 0) + 1;
-        await ctx.tenantDb.patch("procurementSettings", settings._id, {
-          orderSequence: sequence,
-        });
+        const sequence = await nextProcurementSequence(
+          ctx.tenantDb,
+          settings,
+          "ORDER",
+          now,
+        );
         const orderId = (await ctx.tenantDb.insert("procurementOrders", {
           number: orderNumber(sequence),
           sequence,
