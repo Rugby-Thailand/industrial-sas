@@ -96,6 +96,20 @@ it("the LINE group route opened directly falls back to the inbox", async () => {
   expect(mocks.router.replace).toHaveBeenCalledWith(inbox);
 });
 
+it("the LINE group route opened from a customer's inbox link falls back to that customer's inbox", async () => {
+  openDirect(`${group}?customerId=customer-a#questions`);
+  render(
+    await CustomerLineGroupPage({
+      params: Promise.resolve({ locale: "en", groupId: "group-a" }),
+      searchParams: Promise.resolve({ customerId: "customer-a" }),
+    }),
+  );
+  back();
+  expect(mocks.router.replace).toHaveBeenCalledWith(
+    `${inbox}?customerId=customer-a`,
+  );
+});
+
 it("uses the customer from the LINE join URL as the proposed link on the actual route", async () => {
   mocks.queries.set(
     "customerLine/groups:getGroup",
@@ -272,6 +286,8 @@ it("keeps both request drafts when asking staff to review another question in th
       params: Promise.resolve({ locale: "en", groupId: "group-a" }),
     }),
   );
+  expect(screen.queryByTestId("line-reply-composer")).toBeNull();
+  fireEvent.click(screen.getByTestId("line-question-select-question-a"));
   const composer = screen.getByTestId("line-reply-composer");
   const field = within(composer).getByRole("textbox");
   fireEvent.change(field, { target: { value: "Draft for Alice" } });

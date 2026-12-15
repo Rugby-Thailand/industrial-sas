@@ -102,9 +102,11 @@ async function enqueue(
     bindingId?: Id<"staffLineBindings">;
     bindingGeneration?: number;
     slowDownUntil?: number;
+    /** The linked person's Yongkit language, if known. */
+    locale?: "th" | "en" | undefined;
   },
 ) {
-  const { event, ...rest } = fields;
+  const { event, locale, ...rest } = fields;
   const limited = rest.slowDownUntil !== undefined;
   const workId = (await tdb.insert("staffLineWork", {
     ...rest,
@@ -120,7 +122,9 @@ async function enqueue(
         ? { act: await sealTap(event.act) }
         : { question: event.question }
       : {}),
-    language: event.language ?? "th",
+    // Typed Thai, or plain English words, answer in kind; codes, single
+    // words, stickers and taps keep the person's language, else Thai.
+    language: event.languageHint ?? locale ?? "th",
     eventId: event.eventId,
     connectionId: connection._id,
     acceptedRevision: connection.revision,
@@ -231,6 +235,7 @@ async function onAccountLink(scope: Scope, event: StaffLineEvent) {
       replyHandle: event.replyHandle,
       bindingId,
       bindingGeneration: generation,
+      locale: user.preferredLocale,
     });
 }
 
@@ -238,7 +243,8 @@ async function onReachability(scope: Scope, event: StaffLineEvent) {
   const { tdb, connection } = scope;
   const lineUserId = event.lineUserId!;
   const previous = await reachability(tdb, connection._id, lineUserId);
-  const binding = await senderBinding(tdb, lineUserId);
+  const found = await senderBinding(tdb, lineUserId);
+  const binding = found?.connectionId === connection._id ? found : null;
   const timestamp = event.timestamp;
   const reachable = event.type === "follow";
   const last = previous?.timestamp ?? binding?.reachabilityAt ?? 0;
@@ -298,9 +304,13 @@ async function requestKind(
 async function onRequest(scope: Scope, event: StaffLineEvent) {
   const { tdb, connection } = scope;
   const lineUserId = event.lineUserId!;
-  const binding = await senderBinding(tdb, lineUserId);
+  const found = await senderBinding(tdb, lineUserId);
+  // Ignore bindings from a replaced bot while paginated release is finishing.
+  const binding = found?.connectionId === connection._id ? found : null;
   if (binding) {
     if (!binding.reachable) return;
+    const locale = (await scope.ctx.db.get("users", binding.userId))
+      ?.preferredLocale;
     // Every message and tap counts toward the member's limit (5.10).
     const quota = await consumeActionQuota(
       tdb,
@@ -317,6 +327,7 @@ async function onRequest(scope: Scope, event: StaffLineEvent) {
         bindingId: binding._id,
         bindingGeneration: binding.generation,
         slowDownUntil: scope.now + quota.retryAfterMs,
+        locale,
       });
     const kind = await requestKind(scope, binding, event);
     if (kind)
@@ -327,6 +338,7 @@ async function onRequest(scope: Scope, event: StaffLineEvent) {
         replyHandle: event.replyHandle!,
         bindingId: binding._id,
         bindingGeneration: binding.generation,
+        locale,
       });
     return;
   }

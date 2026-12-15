@@ -18,7 +18,8 @@ export const staffLineEvent = v.object({
   /** Postback data of an action, Confirm or Cancel button. */
   act: v.optional(v.string()),
   chatId: v.optional(v.string()),
-  language: v.optional(v.union(v.literal("th"), v.literal("en"))),
+  /** Typed text's own language, if it shows one; see languageHint. */
+  languageHint: v.optional(v.union(v.literal("th"), v.literal("en"))),
   linkResult: v.optional(v.union(v.literal("ok"), v.literal("failed"))),
   nonce: v.optional(v.string()),
   /** Message events only: anything but text gets Text only (3.11). */

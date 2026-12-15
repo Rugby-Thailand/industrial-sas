@@ -3,7 +3,7 @@
 import { useMutation } from "convex/react";
 import { ExternalLink, Unlink } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
@@ -17,19 +17,20 @@ import { Panel } from "@/components/ui/Panel";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
-import { useMyLine } from "@/hooks/useMyLine";
+import { useMyLineContext } from "@/hooks/useMyLine";
 import {
   staffLineRefs,
   type StaffLineContext,
 } from "@/lib/convex/staffLineApi";
 import { ROUTES } from "@/lib/navigation";
 
+import { BUTTON_LABELS } from "../../../convex/model/chat/messages";
 import { addFriendUrl, valueOf } from "./staffLineShared";
 
 /** My LINE (`/my-line`): link status, how to link, and Unlink. */
 export function MyLineScreen() {
   const t = useTranslations("StaffLine.myLine");
-  const context = useMyLine();
+  const context = useMyLineContext();
   const header = (
     <PageHeader
       title={t("title")}
@@ -43,11 +44,18 @@ export function MyLineScreen() {
       {context === undefined ? (
         <LedgerPanelStatus state={{ kind: "LOADING" }} label={t("loading")} />
       ) : context === null ? (
-        // Without Staff LINE or a chat topic there is nothing to show.
+        // Without Staff LINE there is nothing to show.
         <Notice
           tone="neutral"
           title={t("unavailableTitle")}
           testId="my-line-hidden"
+        />
+      ) : context.topics.length === 0 ? (
+        <Notice
+          tone="neutral"
+          title={t("noTopicsTitle")}
+          body={t("noTopicsBody")}
+          testId="my-line-no-topics"
         />
       ) : context.status === "linked" ? (
         <Linked context={context} />
@@ -86,26 +94,17 @@ function NotLinked({
   readonly basicId: string;
 }) {
   const t = useTranslations("StaffLine.myLine");
+  const language = useLocale() === "en" ? "en" : "th";
   const url = addFriendUrl(basicId);
   return (
     <Panel as="section" className="space-y-4" data-testid="my-line-not-linked">
       <SectionHeader title={t("notLinkedTitle")} />
       <ol className="list-decimal space-y-1 pl-5 text-sm text-text">
         <li>{t("step1")}</li>
-        <li>{t("step2")}</li>
+        <li>{t("step2", { button: BUTTON_LABELS.linkToYongkit[language] })}</li>
       </ol>
+      {/* On a phone Add friend comes first; the QR is for another device. */}
       <div className="flex flex-wrap items-center gap-4">
-        {/* QR contrast and its quiet zone stay fixed in either theme. */}
-        <div className="rounded-lg bg-white p-3">
-          <QRCodeSVG
-            value={url}
-            size={168}
-            level="M"
-            role="img"
-            aria-label={t("qrLabel", { basicId })}
-            className="block"
-          />
-        </div>
         <div className="space-y-2">
           <p className="font-mono text-sm text-muted">{basicId}</p>
           <a
@@ -117,6 +116,17 @@ function NotLinked({
             <ExternalLink aria-hidden="true" className="size-4" />
             {t("addFriend")}
           </a>
+        </div>
+        {/* QR contrast and its quiet zone stay fixed in either theme. */}
+        <div className="rounded-lg bg-white p-3 sm:order-first">
+          <QRCodeSVG
+            value={url}
+            size={168}
+            level="M"
+            role="img"
+            aria-label={t("qrLabel", { basicId })}
+            className="block"
+          />
         </div>
       </div>
       {context.status === "linking" ? (

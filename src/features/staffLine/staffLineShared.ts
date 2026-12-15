@@ -37,6 +37,11 @@ export function addFriendUrl(basicId: string): string {
   return `https://line.me/R/ti/p/%40${encodeURIComponent(basicId.replace(/^@/u, ""))}`;
 }
 
+/** LINE's link that opens the chat with a basic ID such as `@abc1234x`. */
+export function oaChatUrl(basicId: string): string {
+  return `https://line.me/R/oaMessage/%40${encodeURIComponent(basicId.replace(/^@/u, ""))}`;
+}
+
 /** LINE's in-app browser names itself `Line/<version>` in its user agent. */
 export function isLineInAppBrowser(userAgent: string | null | undefined) {
   return typeof userAgent === "string" && /\bLine\//u.test(userAgent);

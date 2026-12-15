@@ -28,6 +28,20 @@ const replyHandle = (value: unknown) =>
     ? value
     : undefined;
 
+/**
+ * What typed text says about its language: Thai script, or two or more
+ * plain Latin words. Codes, numbers, one word and emoji say nothing;
+ * events.ts falls back to the person's Yongkit language.
+ */
+function languageHint(text: unknown): "th" | "en" | undefined {
+  if (typeof text !== "string") return undefined;
+  if (/[ก-๙]/.test(text)) return "th";
+  const words = text
+    .split(/\s+/)
+    .filter((token) => /^[("']*[a-z]{2,}('[a-z]+)?[)"'.,!?:;]*$/i.test(token));
+  return words.length >= 2 ? "en" : undefined;
+}
+
 /** Only linked Ask work carries question content until terminal cleanup. */
 export function normalizeStaffEvent(value: unknown): StaffLineEvent | null {
   const event = jsonRecord(value);
@@ -100,16 +114,13 @@ export function normalizeStaffEvent(value: unknown): StaffLineEvent | null {
         )
           selection = data.slice(ASK_PREFIX.length, 100);
       }
-      const language =
-        typeof text === "string" && /[a-z]/i.test(text) && !/[ก-๙]/.test(text)
-          ? "en"
-          : "th";
+      const hint = event.type === "message" ? languageHint(text) : undefined;
       return {
         ...common,
         type: event.type,
         lineUserId,
         replyHandle: handle,
-        language,
+        ...(hint ? { languageHint: hint } : {}),
         ...(selection ? { selection } : {}),
         ...(act ? { act } : {}),
         ...(event.type === "message" &&

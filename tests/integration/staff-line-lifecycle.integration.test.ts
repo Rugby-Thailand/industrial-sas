@@ -140,6 +140,31 @@ describe("Staff LINE access revocation", () => {
     await f.post([f.text(LINE_A)]);
     expect(f.lastLinkRef()).toHaveLength(22);
   });
+  it.each([
+    ["recent", 0, "LINE นี้ไม่ได้เชื่อมกับโยงกิจแล้ว"],
+    [
+      "older than retention",
+      31 * 24 * 60 * 60 * 1000,
+      "เชื่อมบัญชีโยงกิจของคุณ",
+    ],
+  ])(
+    "after retention deleted the link attempts, an unlink that is %s gets the right card",
+    async (_label, age, title) => {
+      const f = await fixture();
+      await linked(f);
+      const bindingId = (await f.bindings())[0]!._id;
+      await f.t.withIdentity(ADMIN).mutation(api.unlinkMember, { bindingId });
+      await f.t.run(async (ctx) => {
+        for (const row of await ctx.db.query("staffLineLinkAttempts").collect())
+          await ctx.db.delete("staffLineLinkAttempts", row._id);
+        await ctx.db.patch("staffLineBindings", bindingId, {
+          revokedAt: Date.now() - age,
+        });
+      });
+      await f.post([f.text(LINE_A)]);
+      expect(JSON.stringify(f.line.replies.at(-1))).toContain(title);
+    },
+  );
   it("a single LINE account can serve two orgs, without accepting the other org's ref", async () => {
     const f = await fixture();
     await linked(f);
@@ -193,6 +218,32 @@ describe("Staff LINE access revocation", () => {
     expect(
       success(await admin.query(api.status, {})).value.connection?.enabled,
     ).toBe(false);
+  });
+  it("ignores a binding from a replaced bot while paginated release is still running", async () => {
+    const f = await fixture();
+    await linked(f);
+    const oldConnectionId = f.connection._id;
+    const admin = f.t.withIdentity(ADMIN);
+    f.line.bot = LINE_B;
+    await admin.action(api.connect, { ...keys, confirmEndLinks: true });
+    await admin.mutation(api.setEnabled, { enabled: true });
+    const newConnection = (await f.t.run((ctx) =>
+      ctx.db.query("staffLineConnections").unique(),
+    ))!;
+    // Simulate a still-active binding from the old bot (beyond page 1 of release).
+    const [revoked] = await f.bindings();
+    await f.t.run((ctx) =>
+      ctx.db.patch("staffLineBindings", revoked!._id, {
+        state: "active",
+        connectionId: oldConnectionId,
+      }),
+    );
+    const beforeReplies = f.line.replies.length;
+    await f.post([f.text(LINE_A, "hello there")], {
+      key: newConnection.webhookKey,
+    });
+    const reply = JSON.stringify(f.line.replies.slice(beforeReplies).at(-1));
+    expect(reply).toContain("Link your Yongkit account");
   });
   it("stays silent on block and accepts a later follow without changing the binding", async () => {
     const f = await fixture();

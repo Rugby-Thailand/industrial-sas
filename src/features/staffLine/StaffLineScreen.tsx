@@ -2,15 +2,16 @@
 
 import { useQuery } from "convex/react";
 import { useTranslations } from "next-intl";
-import { useId, useState } from "react";
+import { useId, useState, type KeyboardEvent } from "react";
 
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { useCan } from "@/hooks/useCan";
+import { updateBrowserQuery } from "@/lib/browser/history";
 import { staffLineRefs } from "@/lib/convex/staffLineApi";
+import { useQueryParams, useUrlBackedState } from "@/lib/deepLink";
 import { ROUTES } from "@/lib/navigation";
-import { cn } from "@/lib/utils";
 
 import { AgentsTab } from "./AgentsTab";
 import { MessagesTab } from "./MessagesTab";
@@ -19,14 +20,53 @@ import { StaffLinePeople } from "./StaffLinePeople";
 
 const TABS = ["connection", "agents", "people", "messages"] as const;
 type Tab = (typeof TABS)[number];
+const tabOf = (value: string | null): Tab =>
+  TABS.find((tab) => tab === value) ?? "connection";
+
+/** Keys that move focus between tabs; activation stays Enter or Space. */
+const TAB_KEYS: Readonly<
+  Record<string, (index: number, count: number) => number>
+> = {
+  ArrowRight: (index, count) => (index + 1) % count,
+  ArrowLeft: (index, count) => (index - 1 + count) % count,
+  Home: () => 0,
+  End: (_, count) => count - 1,
+};
+
+function moveTabFocus(event: KeyboardEvent<HTMLButtonElement>) {
+  const move = TAB_KEYS[event.key];
+  const tabs = Array.from(
+    event.currentTarget
+      .closest('[role="tablist"]')
+      ?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? [],
+  );
+  if (move === undefined || tabs.length === 0) return;
+  event.preventDefault();
+  tabs[move(tabs.indexOf(event.currentTarget), tabs.length)]?.focus();
+}
 
 /** Staff LINE administration (`/staff-line`): Connection, Agents, Linked people, Messages. */
 export function StaffLineScreen() {
   const t = useTranslations("StaffLine");
   const baseId = useId();
-  const [tab, setTab] = useState<Tab>("connection");
+  // `?tab=` keeps the tab across refresh and direct links. Switching replaces
+  // the entry (locale, other params and hash kept), so Back leaves the page.
+  const fromUrl = tabOf(useQueryParams().get("tab"));
+  const [tab, setTab] = useUrlBackedState(fromUrl, fromUrl);
+  // A panel stays mounted once opened, so unsaved edits survive a switch.
+  const [opened, setOpened] = useState<readonly Tab[]>([tab]);
+  if (!opened.includes(tab)) setOpened([...opened, tab]);
   const status = useQuery(staffLineRefs.status, {});
   const canManage = useCan("staffLine", "update");
+  const choose = (next: Tab) => {
+    if (next === tab) return;
+    setTab(next);
+    updateBrowserQuery(
+      (query) =>
+        next === "connection" ? query.delete("tab") : query.set("tab", next),
+      { mode: "replace" },
+    );
+  };
 
   const header = (
     <PageHeader
@@ -65,7 +105,7 @@ export function StaffLineScreen() {
       <div
         role="tablist"
         aria-label={t("title")}
-        className="flex flex-wrap gap-1 border-b border-border pb-2"
+        className="flex w-fit max-w-full min-w-0 flex-wrap gap-1 rounded-lg border border-border bg-raised p-1"
       >
         {TABS.map((key) => (
           <button
@@ -75,19 +115,15 @@ export function StaffLineScreen() {
             role="tab"
             aria-selected={tab === key}
             aria-controls={`${baseId}-panel-${key}`}
-            onClick={() => setTab(key)}
-            className={cn(
-              "inline-flex min-h-touch items-center rounded-lg px-3.5 py-2 text-sm font-medium focus-ring transition-colors",
-              tab === key
-                ? "bg-primary text-primary-foreground"
-                : "hover:bg-surface-muted text-muted hover:text-text",
-            )}
+            tabIndex={tab === key ? 0 : -1}
+            onKeyDown={moveTabFocus}
+            onClick={() => choose(key)}
+            className="min-h-touch rounded-md px-3 text-sm text-text focus-visible:outline-2 focus-visible:outline-ring aria-selected:bg-surface aria-selected:font-medium aria-selected:shadow-sm dense:min-h-control"
           >
             {t(`tabs.${key}`)}
           </button>
         ))}
       </div>
-      {/* Both panels stay mounted so a half-typed key survives a tab switch. */}
       <div
         role="tabpanel"
         id={`${baseId}-panel-connection`}
@@ -106,7 +142,7 @@ export function StaffLineScreen() {
         aria-labelledby={`${baseId}-tab-agents`}
         hidden={tab !== "agents"}
       >
-        {tab === "agents" ? <AgentsTab canManage={canManage} /> : null}
+        {opened.includes("agents") ? <AgentsTab canManage={canManage} /> : null}
       </div>
       <div
         role="tabpanel"
@@ -114,7 +150,9 @@ export function StaffLineScreen() {
         aria-labelledby={`${baseId}-tab-people`}
         hidden={tab !== "people"}
       >
-        {tab === "people" ? <StaffLinePeople canManage={canManage} /> : null}
+        {opened.includes("people") ? (
+          <StaffLinePeople canManage={canManage} />
+        ) : null}
       </div>
       <div
         role="tabpanel"
@@ -122,7 +160,7 @@ export function StaffLineScreen() {
         aria-labelledby={`${baseId}-tab-messages`}
         hidden={tab !== "messages"}
       >
-        {tab === "messages" ? <MessagesTab /> : null}
+        {opened.includes("messages") ? <MessagesTab /> : null}
       </div>
     </div>
   );

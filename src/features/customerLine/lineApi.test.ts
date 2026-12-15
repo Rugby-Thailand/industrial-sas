@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   customerLineGroupPath,
   customerLineRefs,
+  formatBoundedCount,
+  normalizeLineErrorCode,
   readLineWriteOutcome,
   resolveLineWebhookUrl,
 } from "./lineApi";
@@ -18,6 +20,9 @@ describe("customerLine API helpers", () => {
     expect(names).toEqual({
       viewer: "customerLine/groups:viewer",
       listGroups: "customerLine/groups:listGroups",
+      countPendingGroups: "customerLine/groups:countPendingGroups",
+      countCustomerOpenQuestions:
+        "customerLine/groups:countCustomerOpenQuestions",
       listPendingGroups: "customerLine/groups:listPendingGroups",
       getGroup: "customerLine/groups:getGroup",
       listQuestions: "customerLine/groups:listQuestions",
@@ -98,6 +103,12 @@ describe("customerLine API helpers", () => {
         value: { ok: false, code: "SOMETHING_UNLISTED" },
       }),
     ).toEqual({ ok: false, code: "UNKNOWN" });
+  });
+
+  it("marks a count that stopped at its bound and keeps the conflict code", () => {
+    expect(formatBoundedCount({ count: 3, more: false })).toBe("3");
+    expect(formatBoundedCount({ count: 9, more: true })).toBe("9+");
+    expect(normalizeLineErrorCode("BOT_CONFLICT")).toBe("BOT_CONFLICT");
   });
 
   it("encodes group IDs safely in route paths", () => {

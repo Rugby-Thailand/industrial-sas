@@ -7,6 +7,9 @@ import {
   questionState,
 } from "./schema";
 
+/** A count read with a bounded `take`; `more` means "at least `count`". */
+export const boundedCount = v.object({ count: v.number(), more: v.boolean() });
+
 /** Sanitized public projections: no raw LINE IDs and no sealed material. */
 export const groupView = v.object({
   _id: v.id("customerLineGroups"),
@@ -17,6 +20,8 @@ export const groupView = v.object({
   version: v.number(),
   lastActivityAt: v.number(),
   providerDeparture: v.optional(providerDeparture),
+  /** Open questions of an active group; absent when none. */
+  openQuestions: v.optional(boundedCount),
 });
 
 export const questionView = v.object({

@@ -43,6 +43,7 @@ import type * as customerLine_groups from "../customerLine/groups.js";
 import type * as customerLine_index from "../customerLine/index.js";
 import type * as customerLine_policy from "../customerLine/policy.js";
 import type * as customerLine_provision from "../customerLine/provision.js";
+import type * as customerLine_retention from "../customerLine/retention.js";
 import type * as customerLine_transport from "../customerLine/transport.js";
 import type * as customerLine_transportCrypto from "../customerLine/transportCrypto.js";
 import type * as customerLine_transportGroupNames from "../customerLine/transportGroupNames.js";
@@ -369,6 +370,7 @@ declare const fullApi: ApiFromModules<{
   "customerLine/index": typeof customerLine_index;
   "customerLine/policy": typeof customerLine_policy;
   "customerLine/provision": typeof customerLine_provision;
+  "customerLine/retention": typeof customerLine_retention;
   "customerLine/transport": typeof customerLine_transport;
   "customerLine/transportCrypto": typeof customerLine_transportCrypto;
   "customerLine/transportGroupNames": typeof customerLine_transportGroupNames;

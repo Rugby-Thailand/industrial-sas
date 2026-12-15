@@ -104,16 +104,41 @@ export async function queueMenuSync(
     });
 }
 
-/** Mark every active binding's menu for a sync (topics may have changed). */
-export async function queueAllMenus(tdb: Tdb, limit: number) {
-  const active = await tdb
+/** Active bindings handled per transaction by the paginated walks below. */
+export const BINDING_BATCH = 100;
+
+/**
+ * One page of this organization's active bindings. Walks that revoke what
+ * they read still continue correctly: a cursor marks an index position.
+ */
+export const activeBindingPage = (tdb: Tdb, cursor?: string) =>
+  tdb
     .byIndex<Binding>(
       "staffLineBindings",
       "by_orgId_state",
       eq({ state: "active" }),
     )
-    .all(limit);
-  for (const binding of active) await queueMenuSync(tdb, binding._id);
+    .page({ limit: BINDING_BATCH, cursor });
+
+/**
+ * Mark every active binding's menu for a sync (topics may have changed), one
+ * page per transaction; `menus.queueAllPage` continues from the cursor and
+ * starts a sync for each page. Without a scheduler only the first page is
+ * marked and the nightly reconcile marks the rest.
+ */
+export async function queueAllMenus(
+  scheduler: Pick<Scheduler, "runAfter"> | undefined,
+  tdb: Tdb,
+  orgId: Id<"organizations">,
+  cursor?: string,
+) {
+  const page = await activeBindingPage(tdb, cursor);
+  for (const binding of page.page) await queueMenuSync(tdb, binding._id);
+  if (!page.isDone && scheduler)
+    await scheduler.runAfter(0, internal.staffLine.menus.queueAllPage, {
+      orgId,
+      cursor: page.continueCursor,
+    });
 }
 
 /**

@@ -145,6 +145,10 @@ export function ConnectionStateBadge({
   );
 }
 
+/** The LINE add-friend page for a LINE account's ID. */
+export const lineProfileUrl = (basicId: string) =>
+  `https://line.me/R/ti/p/${encodeURIComponent(basicId)}`;
+
 export function InviteInstructions({
   basicId,
   showExpanded = false,
@@ -156,7 +160,9 @@ export function InviteInstructions({
   const fieldId = useId();
   const idRef = useRef<HTMLInputElement>(null);
   const [copyMessage, setCopyMessage] = useState("");
-  const profileUrl = `https://line.me/R/ti/p/${encodeURIComponent(basicId)}`;
+  // Open by default so the steps are visible; staff may still fold them.
+  const [open, setOpen] = useState(true);
+  const profileUrl = lineProfileUrl(basicId);
 
   async function handleCopy() {
     if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
@@ -175,9 +181,11 @@ export function InviteInstructions({
 
   const content = (
     <div className="space-y-2.5" data-testid="line-invite-instructions">
-      <p className="text-sm leading-relaxed text-muted">
-        {t("inviteHint", { basicId })}
-      </p>
+      <ol className="list-decimal space-y-1 pl-5 text-sm leading-relaxed text-muted">
+        <li>{t("inviteStepFriend", { basicId })}</li>
+        <li>{t("inviteStepInvite", { basicId })}</li>
+        <li>{t("inviteStepReview")}</li>
+      </ol>
       <div className="flex flex-wrap items-center gap-2">
         <Button asChild size="sm" variant="outline">
           <a href={profileUrl} target="_blank" rel="noopener noreferrer">
@@ -226,6 +234,8 @@ export function InviteInstructions({
   return (
     <CollapsibleSection
       label={t("inviteTitle")}
+      open={open}
+      onToggle={setOpen}
       testId="line-invite-collapsible"
     >
       {content}

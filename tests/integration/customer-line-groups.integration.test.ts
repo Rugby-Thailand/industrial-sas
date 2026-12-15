@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { api, internal } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
+import { LIMITS } from "../../convex/customerLine/policy";
 import { CUSTOMER_LINE_PERMISSION } from "../../convex/lib/permissions";
 import { NAVIGATION_PERMISSION } from "../../convex/model/authorization/navigationPermissions";
 import {
@@ -305,6 +306,90 @@ describe("customer LINE access", () => {
     expect(
       value(await reader.admin.query(line.getPrimaryConnectionSummary, {})),
     ).toBeNull();
+  });
+});
+
+describe("customer LINE inbox attention", () => {
+  it("counts open questions of active groups with bounded reads and filters the all-groups list", async () => {
+    const world = await setup();
+    const { webhookPath } = await world.activate(world.admin, BOT_A);
+    const alpha = await world.customer(world.orgA, "Alpha");
+    const group = await world.enroll(world.admin, webhookPath, alpha);
+    // Ten open questions; a row reads one past its cap of nine.
+    await world.accept(
+      webhookPath,
+      Array.from({ length: 10 }, (_, index) =>
+        ask(GROUP, ALICE, T0 + 100 + index, `@Yongkit question ${index}`),
+      ),
+    );
+    const list = async (args: { filter?: "needsReply" | "pending" } = {}) =>
+      value(await world.admin.query(line.listGroups, args)).page;
+
+    const all = await list();
+    expect(all.find(({ _id }) => _id === group._id)?.openQuestions).toEqual({
+      count: 9,
+      more: true,
+    });
+    const pendingTest = all.find(({ state }) => state === "pending")!;
+    expect(pendingTest.openQuestions).toBeUndefined();
+    expect(
+      (await list({ filter: "needsReply" })).map(({ _id }) => _id),
+    ).toEqual([group._id]);
+    expect((await list({ filter: "pending" })).map(({ _id }) => _id)).toEqual([
+      pendingTest._id,
+    ]);
+    // A customer's list never holds pending joins.
+    expect(
+      value(
+        await world.admin.query(line.listGroups, {
+          customerId: alpha,
+          filter: "pending",
+        }),
+      ).page,
+    ).toEqual([]);
+    expect(value(await world.admin.query(line.countPendingGroups, {}))).toEqual(
+      {
+        count: 1,
+        more: false,
+      },
+    );
+    expect(
+      value(
+        await world.admin.query(line.countCustomerOpenQuestions, {
+          customerId: alpha,
+        }),
+      ),
+    ).toEqual({ count: 9, more: true });
+    // Another organization sees none of it.
+    expect(
+      value(
+        await world.adminB.query(line.countCustomerOpenQuestions, {
+          customerId: alpha,
+        }),
+      ),
+    ).toEqual({ count: 0, more: false });
+
+    // A paused group cannot be answered, so it no longer needs a reply.
+    expect(
+      value(
+        await world.admin.mutation(line.setGroupState, {
+          groupId: group._id,
+          expectedVersion: group.version,
+          state: "paused",
+        }),
+      ),
+    ).toBeNull();
+    expect(
+      (await list()).find(({ _id }) => _id === group._id)?.openQuestions,
+    ).toBeUndefined();
+    expect(await list({ filter: "needsReply" })).toEqual([]);
+    expect(
+      value(
+        await world.admin.query(line.countCustomerOpenQuestions, {
+          customerId: alpha,
+        }),
+      ),
+    ).toEqual({ count: 0, more: false });
   });
 });
 
@@ -1196,6 +1281,109 @@ describe("customer LINE replies", () => {
       }),
     ).toBeNull();
     await world.t.finishAllScheduledFunctions(vi.runAllTimers);
+  });
+
+  it("holds a reply LINE rate limited and retries it later with the same key", async () => {
+    const world = await setup();
+    const { webhookPath } = await world.activate(world.admin, BOT_A);
+    const customerId = await world.customer(world.orgA, "Alpha");
+    const group = await world.enroll(world.admin, webhookPath, customerId);
+    await world.accept(webhookPath, [
+      ask(GROUP, ALICE, T0 + 20, "@Yk one"),
+      ask(GROUP, BOB, T0 + 21, "@Yk two"),
+    ]);
+    const [two, one] = await world.questions(world.admin, group._id);
+    const queue = (questionId: string) =>
+      world.admin.mutation(line.queueReply, {
+        groupId: group._id,
+        questionId,
+        text: "Answer",
+        confirmedAudience: true,
+      });
+    const stored = async (id: string) =>
+      (await world.storedQuestions()).find(({ _id }) => _id === id)!;
+    const claim = (questionId: string) =>
+      world.t.mutation(events.claimReply, { questionId });
+    const limited = (questionId: string, leaseId: string) =>
+      world.t.mutation(events.finishReply, {
+        questionId,
+        leaseId,
+        state: "rate_limited",
+      });
+    const retriesAt = async () =>
+      (
+        await world.t.run((ctx) =>
+          ctx.db.system.query("_scheduled_functions").collect(),
+        )
+      )
+        .filter(
+          (job) =>
+            job.name === "customerLine/transport:deliverReply" &&
+            job.state.kind === "pending",
+        )
+        .map((job) => job.scheduledTime - Date.now());
+
+    expect(value(await queue(one!._id))).toBeNull();
+    const first = (await claim(one!._id))!;
+    let leaseId = first.leaseId;
+    for (const [made, wait] of LIMITS.rateLimitBackoffMs.entries()) {
+      expect(await limited(one!._id, leaseId)).toBe(true);
+      const held = await stored(one!._id);
+      expect(held).toMatchObject({
+        state: "queued",
+        attempts: made + 1,
+        leaseExpiresAt: Date.now() + wait,
+      });
+      expect(held.leaseId).toBeUndefined();
+      expect(await retriesAt()).toContain(wait);
+      // Not even claimReply's lease recovery sends before the wait ends.
+      vi.setSystemTime(Date.now() + wait - 1);
+      expect(await claim(one!._id)).toBeNull();
+      vi.setSystemTime(Date.now() + 1);
+      const next = (await claim(one!._id))!;
+      expect(next.retryKey).toBe(first.retryKey);
+      leaseId = next.leaseId;
+    }
+    // Repeated 429s never reached LINE, so exhausting attempts settles as failed.
+    expect(await limited(one!._id, leaseId)).toBe(true);
+    expect(await stored(one!._id)).toMatchObject({
+      state: "failed",
+      attempts: LIMITS.attempts,
+      rateLimitedAttempts: LIMITS.attempts,
+    });
+
+    // A hold never reaches past the retry window, and pausing cancels a held
+    // reply immediately instead of treating the backoff as an active lease.
+    expect(value(await queue(two!._id))).toBeNull();
+    const late = (await claim(two!._id))!;
+    await world.t.run((ctx) =>
+      ctx.db.patch(
+        "customerLineQuestions",
+        two!._id as Id<"customerLineQuestions">,
+        {
+          queuedAt: Date.now() - LIMITS.retryWindowMs + 10_000,
+        },
+      ),
+    );
+    expect(await limited(two!._id, late.leaseId)).toBe(true);
+    expect(await stored(two!._id)).toMatchObject({
+      state: "queued",
+      leaseExpiresAt: Date.now() + 10_000,
+      rateLimitedAttempts: 1,
+    });
+    expect(
+      value(
+        await world.admin.mutation(line.setGroupState, {
+          groupId: group._id,
+          expectedVersion: group.version,
+          state: "paused",
+        }),
+      ),
+    ).toBeNull();
+    expect(await stored(two!._id)).toMatchObject({
+      state: "canceled",
+      rateLimitedAttempts: 1,
+    });
   });
 });
 

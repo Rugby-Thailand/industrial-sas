@@ -235,6 +235,44 @@ export async function unlinkUserMenu(
   return result === "missing" ? "ok" : result;
 }
 
+/** LINE's limit on user IDs in one bulk link or unlink call. */
+const BULK_MENU_USERS_MAX = 500;
+
+const bulkUsers = (lineUserIds: readonly string[]) =>
+  lineUserIds.length > 0 &&
+  lineUserIds.length <= BULK_MENU_USERS_MAX &&
+  lineUserIds.every(isLineUserId);
+
+/**
+ * `POST /v2/bot/richmenu/bulk/link`. A 202 means LINE accepted the request
+ * and links in the background; one invalid user ID refuses it all (400).
+ */
+export function linkUsersMenu(
+  token: string,
+  lineUserIds: readonly string[],
+  richMenuId: string,
+): Promise<MenuResult> {
+  if (!bulkUsers(lineUserIds)) return Promise.resolve("rejected");
+  return menuCall(
+    "/v2/bot/richmenu/bulk/link",
+    token,
+    jsonInit("POST", { richMenuId, userIds: lineUserIds }),
+  );
+}
+
+/** `POST /v2/bot/richmenu/bulk/unlink`: back to the default menu. */
+export function unlinkUsersMenu(
+  token: string,
+  lineUserIds: readonly string[],
+): Promise<MenuResult> {
+  if (!bulkUsers(lineUserIds)) return Promise.resolve("rejected");
+  return menuCall(
+    "/v2/bot/richmenu/bulk/unlink",
+    token,
+    jsonInit("POST", { userIds: lineUserIds }),
+  );
+}
+
 export const setDefaultRichMenu = (token: string, richMenuId: string) =>
   menuCall(`/v2/bot/user/all/richmenu/${pathId(richMenuId)}`, token, {
     method: "POST",

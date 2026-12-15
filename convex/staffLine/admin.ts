@@ -1,4 +1,5 @@
 import { v, type ObjectType } from "convex/values";
+import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 
 import {
@@ -14,17 +15,18 @@ import {
 } from "../customerLine";
 import { staffEnabled } from "../authorization";
 import {
+  activeBindingPage,
   connectionOf,
   kickMenuSync,
   tenantWriter,
   tenantReader,
   revokeBinding,
+  type Tdb,
 } from "../lib/staffLineBindings";
 import { kickChatPurge } from "../lib/chatMessages";
 import { forgetMenus, requestMenuBuild } from "./menus";
 import { latestReplyCount } from "./replyCounts";
 import { mutationWithOrg, queryWithOrg } from "../lib/tenantFunctions";
-import { MEMBER_DIRECTORY_MAX } from "../lib/memberDirectory";
 import {
   MANAGE,
   adminGate,
@@ -37,13 +39,6 @@ import { staffLineConnectionState } from "./schema";
 
 async function release(ctx: MutationCtx, connection: Connection) {
   const db = tenantWriter(ctx.db, connection.orgId);
-  const active = await db
-    .byIndex<Binding>("staffLineBindings", "by_orgId_state", [
-      { field: "state", value: "active" },
-    ])
-    .all(MEMBER_DIRECTORY_MAX);
-  for (const binding of active)
-    await revokeBinding(db, binding, "ACCOUNT_REMOVED");
   // The bot's keys go with the connection, so its menus can't be removed.
   await forgetMenus(db, connection._id);
   const route = await ctx.db
@@ -54,8 +49,42 @@ async function release(ctx: MutationCtx, connection: Connection) {
     .unique();
   if (route) await ctx.db.delete("staffLineRoutes", route._id);
   await ctx.db.delete("staffLineConnections", connection._id);
-  await kickChatPurge(ctx.scheduler, db);
+  await releaseBindingPage(ctx, db, connection.orgId);
 }
+
+/**
+ * Unlink one page of bindings left by a removed or replaced bot: every active
+ * binding not on the organization's current connection. Later pages run in
+ * `releaseBindings`; the chat text purge starts after the last page.
+ */
+async function releaseBindingPage(
+  ctx: MutationCtx,
+  db: Tdb,
+  orgId: Id<"organizations">,
+  cursor?: string,
+) {
+  const current = (await connectionOf(db))?._id;
+  const page = await activeBindingPage(db, cursor);
+  for (const binding of page.page)
+    if (binding.connectionId !== current)
+      await revokeBinding(db, binding, "ACCOUNT_REMOVED");
+  if (page.isDone) await kickChatPurge(ctx.scheduler, db);
+  else
+    await ctx.scheduler.runAfter(0, internal.staffLine.admin.releaseBindings, {
+      orgId,
+      cursor: page.continueCursor,
+    });
+}
+
+export const releaseBindings = internalMutation({
+  args: { orgId: v.id("organizations"), cursor: v.string() },
+  returns: v.null(),
+  handler: async (ctx, { orgId, cursor }) => {
+    if ((await ctx.db.get("organizations", orgId)) === null) return null;
+    await releaseBindingPage(ctx, tenantWriter(ctx.db, orgId), orgId, cursor);
+    return null;
+  },
+});
 const label = (value: string, fallback: string, max: number) =>
   value
     .replace(/[\p{Cc}\p{Cf}]/gu, "")
@@ -188,7 +217,7 @@ async function storeConnection(
       await requestMenuBuild(
         ctx.scheduler,
         tenantWriter(ctx.db, orgId),
-        existing._id,
+        existing,
       );
   } else {
     if (existing && !args.confirmEndLinks) return refuse("CONFIRM_END_LINKS");
@@ -283,7 +312,7 @@ export const setEnabled = mutationWithOrg({
       updatedByUserId: ctx.tenant.actor._id,
     });
     if (enabled)
-      await requestMenuBuild(ctx.scheduler, ctx.tenantDb, connection._id);
+      await requestMenuBuild(ctx.scheduler, ctx.tenantDb, connection);
     return { changed: true };
   },
 });

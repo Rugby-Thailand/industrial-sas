@@ -207,6 +207,57 @@ describe("Staff LINE webhook", () => {
     await f.post([f.postback(LINE_A, "hr:LEAVE"), f.text(LINE_B, "ลา")]);
     expect(f.line.replies).toHaveLength(2);
   });
+  it("answers in the person's language unless the text is Thai or plain English", async () => {
+    const f = await fixture();
+    await linked(f);
+    await f.bindDirectly(LINE_B, f.membershipB);
+    await f.t.run(async (ctx) => {
+      await ctx.db.patch("users", f.world.userA, { preferredLocale: "th" });
+      await ctx.db.patch("users", f.b.userId, { preferredLocale: "en" });
+    });
+    const unbound = `U${"3".repeat(32)}`;
+    const cases = [
+      [f.text(LINE_A, "SKU-123"), "th"],
+      [f.text(LINE_A, "ok"), "th"],
+      [f.text(LINE_A, "where is my order"), "en"],
+      [f.postback(LINE_A, "ask=today.attention"), "th"],
+      [f.text(LINE_B, "สต็อกเหลือเท่าไหร่"), "th"],
+      [f.text(LINE_B, "SKU-123"), "en"],
+      [f.text(LINE_B, "where is my order"), "en"],
+      [f.postback(LINE_B, "ask=today.attention"), "en"],
+    ] as const;
+    await f.post(cases.map(([event]) => event));
+    // No profile language, linked or not; a newer unbound message cancels
+    // an older reply, so each goes alone.
+    await f.t.run((ctx) =>
+      ctx.db.patch("users", f.world.userA, { preferredLocale: undefined }),
+    );
+    const later = [];
+    for (const [lineUserId, text, language] of [
+      [LINE_A, "SKU-123", "th"],
+      [unbound, "SKU-123", "th"],
+      [unbound, "where is my order", "en"],
+    ] as const) {
+      const event = f.text(lineUserId, text);
+      await f.post([event]);
+      later.push([event, language] as const);
+    }
+
+    const work = await f.work();
+    for (const [event, language] of [...cases, ...later]) {
+      const label = JSON.stringify(event);
+      expect(
+        work.find((row) => row.eventId === event.webhookEventId)?.language,
+        label,
+      ).toBe(language);
+      const reply = f.line.replies.find(
+        (sent) => sent.replyToken === event.replyToken,
+      );
+      const sender = (reply?.messages[0] as { sender?: { name: string } })
+        ?.sender?.name;
+      expect(sender, label).toMatch(language === "th" ? /โยงกิจ/ : /Yongkit/);
+    }
+  });
   it("returns 503 so LINE redelivers when a reconnect raced the delivery", async () => {
     const f = await fixture();
     const connection = await f.t.run(
@@ -382,7 +433,7 @@ describe("Staff LINE OA provisioning", () => {
       f.t
         .withIdentity(ADMIN)
         .action(publicApi.customerLine.transport.connectPrimary, keys);
-    await expect(customer()).rejects.toThrow(/LINE_CONNECTION_UNAVAILABLE/);
+    await expect(customer()).rejects.toThrow(/BOT_CONFLICT/);
     await f.t.mutation(api.enableForOrganization, { orgId: f.world.orgB });
     await expect(
       f.t.withIdentity(ADMIN_IN_B).action(api.connect, keys),
@@ -437,10 +488,23 @@ describe("Staff LINE OA provisioning", () => {
       type: "message",
       lineUserId: LINE_A,
       replyHandle: "r1",
-      language: "th",
+      languageHint: "th",
       content: "text",
       question: "ขอลาพรุ่งนี้ เกิด 12/3/2530",
     });
+    const hint = (text: string) =>
+      normalizeStaffEvent({
+        ...base,
+        type: "message",
+        message: { type: "text", text },
+      })?.languageHint;
+    // Codes, numbers, one word and emoji carry no language of their own.
+    for (const text of ["SKU-123", "PR-0012 PR-0013", "A12", "ok", "OK!", "👍"])
+      expect(hint(text), text).toBeUndefined();
+    expect(hint("where is my order")).toBe("en");
+    expect(hint("Today's attention?")).toBe("en");
+    expect(hint("check FG-10234 please")).toBe("en");
+    expect(hint("SKU-123 เหลือเท่าไหร่")).toBe("th");
     expect(
       normalizeStaffEvent({
         ...base,

@@ -15,7 +15,12 @@ import { SelectControl } from "@/components/ui/SelectControl";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
 import { staffLineRefs } from "@/lib/convex/staffLineApi";
 
-import { lineBrowser, linkErrorKey, valueOf } from "./staffLineShared";
+import {
+  lineBrowser,
+  linkErrorKey,
+  oaChatUrl,
+  valueOf,
+} from "./staffLineShared";
 
 type Organization = { readonly id: string; readonly name: string };
 
@@ -167,6 +172,19 @@ function LinkPreview({
         title={t("expiredTitle")}
         body={t("expiredBody")}
         testId="line-link-expired"
+        action={
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() =>
+              context.basicId
+                ? lineBrowser.replace(oaChatUrl(context.basicId))
+                : onCancel()
+            }
+          >
+            {t("backToLine")}
+          </Button>
+        }
       />
     );
 

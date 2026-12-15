@@ -52,11 +52,20 @@ crons.cron(
   internal.staffLine.menus.reconcile,
   {},
 );
-// 03:00 Bangkok: delete chat text and Staff LINE routing rows after 30 days.
+// 03:00 Bangkok: delete chat text, Staff LINE routing rows and link attempts
+// after 30 days.
 crons.cron(
   "delete staff LINE chat text after 30 days",
   "0 20 * * *",
   internal.chat.retention.dispatch,
+  {},
+);
+// 03:30 Bangkok: delete Customer LINE event ids and unsend tombstones after
+// 30 days (questions, contacts and groups are kept).
+crons.cron(
+  "delete customer LINE event records after 30 days",
+  "30 20 * * *",
+  internal.customerLine.retention.dispatch,
   {},
 );
 // 00:15 Bangkok, after the day's reference rates: USD/THB for agent spend.

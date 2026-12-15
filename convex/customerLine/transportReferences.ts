@@ -126,7 +126,7 @@ export const finishReply = eventsMutation<
   {
     questionId: string;
     leaseId: string;
-    state: "accepted" | "failed" | "unknown";
+    state: "accepted" | "failed" | "unknown" | "rate_limited";
     acceptedRequestId?: string;
   },
   boolean

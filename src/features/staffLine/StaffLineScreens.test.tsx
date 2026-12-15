@@ -15,6 +15,7 @@ import {
 } from "@testing-library/react";
 import { ConvexError } from "convex/values";
 import { getFunctionName } from "convex/server";
+import type * as nextNavigation from "next/navigation";
 import type { ComponentProps, ReactElement } from "react";
 import {
   afterEach,
@@ -49,6 +50,10 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("next-intl/server", () => ({ setRequestLocale: vi.fn() }));
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof nextNavigation>()),
+  useSearchParams: () => new URLSearchParams(window.location.search),
+}));
 vi.mock("convex/react", () => ({
   useMutation: getTestMutation,
   useAction: (ref: Ref) => {
@@ -138,6 +143,64 @@ describe("Staff LINE navigation", () => {
   });
 });
 
+describe("Staff LINE tabs", () => {
+  const tab = (name: string) => screen.getByRole("tab", { name });
+
+  it("opens the tab named in the URL and keeps the other params, hash and Back", async () => {
+    setStatus(ACTIVE);
+    setQuery(staffLineRefs.linkedPeople, ok({ people: [], cursor: null }));
+    window.history.replaceState(
+      { appNavigationIndex: 0 },
+      "",
+      "/en/staff-line?tab=people&from=menu#top",
+    );
+    const depth = window.history.length;
+    await render(StaffLinePage({ params }));
+    expect(tab("Linked people")).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByTestId("staff-line-people-empty")).toBeVisible();
+    expect(screen.getByTestId("staff-line-account")).not.toBeVisible();
+
+    fireEvent.click(tab("Messages"));
+    expect(tab("Messages")).toHaveAttribute("aria-selected", "true");
+    expect(window.location.pathname).toBe("/en/staff-line");
+    expect(window.location.search).toBe("?tab=messages&from=menu");
+    expect(window.location.hash).toBe("#top");
+    // Switching replaces the entry, so Back still leaves the page.
+    expect(window.history.length).toBe(depth);
+
+    fireEvent.click(tab("Connection"));
+    expect(window.location.search).toBe("?from=menu");
+    expect(screen.getByTestId("staff-line-account")).toBeVisible();
+  });
+
+  it("falls back to Connection for an unknown tab", async () => {
+    setStatus(ACTIVE);
+    window.history.replaceState({}, "", "/en/staff-line?tab=nope");
+    await render(StaffLinePage({ params }));
+    expect(tab("Connection")).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("moves focus with the arrow, Home and End keys and activates with a click", async () => {
+    setStatus(ACTIVE);
+    await render(StaffLinePage({ params }));
+    const tabs = screen.getAllByRole("tab");
+    expect(tabs.map((item) => item.tabIndex)).toEqual([0, -1, -1, -1]);
+    tabs[0]!.focus();
+    fireEvent.keyDown(tabs[0]!, { key: "ArrowRight" });
+    expect(tabs[1]).toHaveFocus();
+    fireEvent.keyDown(tabs[1]!, { key: "End" });
+    expect(tabs[3]).toHaveFocus();
+    fireEvent.keyDown(tabs[3]!, { key: "ArrowRight" });
+    expect(tabs[0]).toHaveFocus();
+    fireEvent.keyDown(tabs[0]!, { key: "ArrowLeft" });
+    expect(tabs[3]).toHaveFocus();
+    fireEvent.keyDown(tabs[3]!, { key: "Home" });
+    expect(tabs[0]).toHaveFocus();
+    // Focus alone does not switch the panel.
+    expect(tabs[0]).toHaveAttribute("aria-selected", "true");
+  });
+});
+
 describe("Staff LINE connection", () => {
   it("connects new keys without echoing them and starts Off", async () => {
     setStatus(null);
@@ -145,6 +208,9 @@ describe("Staff LINE connection", () => {
       ok({ connected: true }),
     );
     await render(StaffLinePage({ params }));
+    expect(screen.getByTestId("staff-line-separate-account")).toHaveTextContent(
+      "Use a separate LINE account for staff. An account already used by customer LINE or another organization can't be connected here.",
+    );
     fill("Channel secret", "  secret-1  ");
     fill("Channel access token", "token-1");
     expect(screen.getByLabelText(/Channel secret/)).toHaveAttribute(
@@ -183,6 +249,9 @@ describe("Staff LINE connection", () => {
     const account = screen.getByTestId("staff-line-account");
     expect(within(account).getByText("Yongkit Staff")).toBeVisible();
     expect(within(account).getByText("@yongstaff")).toBeVisible();
+    // Connected but not answering is not the green Connected.
+    expect(within(account).getByText("Connected · Off")).toBeVisible();
+    expect(within(account).queryByText("Connected")).toBeNull();
     expect(screen.getByTestId("staff-line-webhook-url")).toHaveTextContent(
       "https://example.convex.site/webhooks/staff-line/00000000-0000-4000-8000-000000000001",
     );
@@ -194,6 +263,23 @@ describe("Staff LINE connection", () => {
     await waitFor(() =>
       expect(setEnabled).toHaveBeenCalledWith({ enabled: true }),
     );
+  });
+
+  it("shows Connected while the account answers", async () => {
+    setStatus({ ...ACTIVE, enabled: true });
+    await render(StaffLinePage({ params }));
+    const account = screen.getByTestId("staff-line-account");
+    expect(within(account).getByText("Connected")).toBeVisible();
+    expect(screen.getByTestId("staff-line-webhook-url")).toBeVisible();
+  });
+
+  it("hides the webhook URL once disconnected", async () => {
+    setStatus({ ...ACTIVE, state: "disconnected" });
+    await render(StaffLinePage({ params }));
+    const account = screen.getByTestId("staff-line-account");
+    expect(within(account).getByText("Disconnected")).toBeVisible();
+    expect(screen.queryByTestId("staff-line-webhook-url")).toBeNull();
+    expect(screen.queryByText("Webhook URL")).toBeNull();
   });
 
   describe("replies this month", () => {
@@ -389,6 +475,10 @@ describe("Staff LINE linked people", () => {
     await render(StaffLinePage({ params }));
     fireEvent.click(screen.getByRole("tab", { name: "Linked people" }));
     const table = screen.getByTestId("staff-line-people");
+    // Narrow screens scroll the table in its own region, keeping Unlink reachable.
+    expect(table.closest('[role="region"]')).toHaveAccessibleName(
+      "Linked people",
+    );
     expect(within(table).getByText("Somchai")).toBeVisible();
     expect(within(table).getByText("Former member")).toBeVisible();
     expect(within(table).getByText("Blocked the account")).toBeVisible();
@@ -426,7 +516,7 @@ describe("Staff LINE messages", () => {
     expect(screen.getAllByTestId(/^staff-line-message-/)).toHaveLength(22);
     expect(
       screen.getByText(
-        /The lock-screen preview always reads “Yongkit: new message”/,
+        /The lock-screen preview always reads “Yongkit: new message”.*Words such as \{name\} are replaced with the real details/,
       ),
     ).toBeVisible();
     const link = screen.getByTestId("staff-line-message-linkYourAccount");
@@ -493,7 +583,15 @@ describe("My LINE", () => {
     expect(
       within(panel).getByRole("link", { name: "Add friend" }),
     ).toHaveAttribute("href", "https://line.me/R/ti/p/%40yongstaff");
-    expect(panel).toHaveTextContent("Send any message, then tap Link.");
+    expect(panel).toHaveTextContent(
+      "Send any message, then tap “Link to Yongkit”.",
+    );
+    // Phones show Add friend before the QR code, which is for another device.
+    const addFriend = within(panel).getByRole("link", { name: "Add friend" });
+    const qr = within(panel).getByRole("img");
+    expect(
+      addFriend.compareDocumentPosition(qr) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(panel).toHaveTextContent("My leave and time");
   });
 
@@ -531,15 +629,26 @@ describe("My LINE", () => {
     );
   });
 
-  it.each([
-    ["without the entitlement", null],
-    ["without a chat topic", { ...base, available: false, topics: [] }],
-  ])("is hidden %s", async (_case, context) => {
-    setContext(context as StaffLineContext | null);
+  it("says Staff LINE is off without the entitlement", async () => {
+    setContext(null);
     await renderMyLine();
-    expect(screen.getByTestId("my-line-hidden")).toBeVisible();
+    expect(screen.getByTestId("my-line-hidden")).toHaveTextContent(
+      "Staff LINE is off",
+    );
     expect(screen.queryByTestId("my-line-not-linked")).toBeNull();
     expect(screen.queryByTestId("my-line-linked")).toBeNull();
+  });
+
+  it("says the role has no chat topics instead of Staff LINE is off", async () => {
+    setContext({ ...base, available: false, topics: [] });
+    await renderMyLine();
+    const notice = screen.getByTestId("my-line-no-topics");
+    expect(notice).toHaveTextContent("Nothing to ask in LINE yet");
+    expect(notice).toHaveTextContent(
+      "Your role has no chat topics. Ask an administrator to add one.",
+    );
+    expect(screen.queryByText("Staff LINE is off")).toBeNull();
+    expect(screen.queryByTestId("my-line-not-linked")).toBeNull();
   });
 });
 
@@ -629,6 +738,41 @@ describe("Staff LINE agents", () => {
         budgetThb: 1200,
       }),
     );
+  });
+
+  it("keeps an unsaved edit when switching tabs and back", async () => {
+    setAgents([agent("warehouse")]);
+    await openAgents();
+    expect(window.location.search).toBe("?tab=agents");
+    const card = () => within(screen.getByTestId("staff-line-agent-warehouse"));
+    fireEvent.change(card().getByLabelText("Model"), {
+      target: { value: "openai/gpt-6-luna" },
+    });
+    fireEvent.click(screen.getByRole("tab", { name: "Connection" }));
+    expect(screen.getByTestId("staff-line-agent-warehouse")).not.toBeVisible();
+    fireEvent.click(screen.getByRole("tab", { name: "Agents" }));
+    expect(card().getByLabelText("Model")).toHaveValue("openai/gpt-6-luna");
+    expect(card().getByRole("button", { name: "Save" })).toBeEnabled();
+  });
+
+  it("marks Save busy while the change is saving", async () => {
+    setAgents([agent("warehouse")]);
+    let finish: (value: unknown) => void = () => undefined;
+    registerTestMutation(
+      staffLineRefs.updateAgent,
+      () => new Promise((resolve) => (finish = resolve)),
+    );
+    await openAgents();
+    const card = within(screen.getByTestId("staff-line-agent-warehouse"));
+    fireEvent.click(card.getByLabelText("Agent on"));
+    fireEvent.click(card.getByRole("button", { name: "Save" }));
+    const saving = await card.findByRole("button", { name: /Saving/ });
+    expect(saving).toHaveAttribute("aria-busy", "true");
+    expect(saving).toBeDisabled();
+    await act(async () => finish(ok({ saved: true })));
+    expect(
+      await card.findByRole("button", { name: "Save" }),
+    ).not.toHaveAttribute("aria-busy", "true");
   });
 
   it("shows the server's refusal", async () => {

@@ -15,7 +15,7 @@ import { tenantWriter } from "../lib/staffLineBindings";
 import { spendUsdThbRate } from "../lib/usdThbRate";
 import { chatTopic } from "../lib/validators";
 import { businessDate } from "../model/finishedGoods/dailyHistory";
-import { authorized, languageOf, leaseForAgent } from "./dispatch";
+import { authorized, leaseForAgent } from "./dispatch";
 import { appOrigin, type Binding } from "./policy";
 
 /**
@@ -48,7 +48,7 @@ async function scopeOf(
     tdb,
     binding,
     origin,
-    language: languageOf(user, work),
+    language: work.language,
     timezone: org.settings.timezone,
     organization: org.name,
     actor: user.displayName,

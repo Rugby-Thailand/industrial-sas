@@ -1,3 +1,4 @@
+import { formatBoundedCount } from "@/lib/boundedCount";
 import { clientRef, type RefValue } from "@/lib/convex/clientRef";
 import { api } from "../../../convex/_generated/api";
 
@@ -20,6 +21,8 @@ const transport = api.customerLine.transport;
 export const customerLineRefs = {
   viewer: groups.viewer,
   listGroups: clientRef(groups.listGroups),
+  countPendingGroups: groups.countPendingGroups,
+  countCustomerOpenQuestions: groups.countCustomerOpenQuestions,
   listPendingGroups: clientRef(groups.listPendingGroups),
   getGroup: clientRef(groups.getGroup),
   listQuestions: clientRef(groups.listQuestions),
@@ -51,6 +54,11 @@ export type LinePrimaryConnection = NonNullable<
 >;
 
 export type LineGroupState = LineGroup["state"];
+export type LineBoundedCount = RefValue<
+  typeof customerLineRefs.countPendingGroups
+>;
+/** Server-side list filters on the all-groups inbox. */
+export type LineGroupFilter = "needsReply" | "pending";
 export type LineProviderDeparture = NonNullable<LineGroup["providerDeparture"]>;
 export type LineQuestionState = LineQuestion["state"];
 export type LineContactState = LineContact["state"];
@@ -96,6 +104,8 @@ const LINE_ERROR_CODES = [
 ] as const;
 
 export type LineErrorCode = (typeof LINE_ERROR_CODES)[number];
+
+export { formatBoundedCount };
 
 export function normalizeLineErrorCode(code: unknown): LineErrorCode {
   if (typeof code === "string") {
