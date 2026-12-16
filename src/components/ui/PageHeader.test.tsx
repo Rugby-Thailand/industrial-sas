@@ -79,6 +79,21 @@ describe("PageHeader", () => {
       screen.queryByRole("button", { name: "ย้อนกลับ" }),
     ).not.toBeInTheDocument();
   });
+
+  it("uses a narrower title basis when bare and preserves basis-64 when summary or meta is shown", () => {
+    const { rerender } = renderWithIntl(<PageHeader title="งานคลัง" />, {
+      preserveProviders: true,
+    });
+    const titleBlock = () =>
+      screen.getByRole("heading", { level: 1 }).parentElement!.parentElement!;
+    expect(titleBlock()).toHaveClass("basis-40");
+
+    rerender(<PageHeader title="งานคลัง" summary="สรุปรายการทั้งหมด" />);
+    expect(titleBlock()).toHaveClass("basis-64");
+
+    rerender(<PageHeader title="งานคลัง" meta={<span>PO-001</span>} />);
+    expect(titleBlock()).toHaveClass("basis-64");
+  });
 });
 
 vi.mock("@/i18n/navigation", () => ({

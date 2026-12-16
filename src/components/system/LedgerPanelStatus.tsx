@@ -43,7 +43,7 @@ export function LedgerPanelStatus({
         className={
           waiting
             ? "py-2"
-            : "flex flex-col gap-3 rounded-lg border border-border bg-surface p-4"
+            : "flex flex-col gap-2 rounded-lg border border-border bg-surface p-3"
         }
       >
         <span className="flex items-center gap-2 text-sm font-semibold text-muted">
@@ -58,12 +58,12 @@ export function LedgerPanelStatus({
         <div
           hidden={waiting}
           aria-hidden="true"
-          className="flex flex-col gap-2"
+          className="flex flex-col gap-1.5"
         >
-          <Skeleton className="h-6 w-1/3" />
-          <Skeleton className="h-6 w-full" />
-          <Skeleton className="h-6 w-full" />
-          <Skeleton className="h-6 w-2/3" />
+          <Skeleton className="h-3.5 w-1/3" />
+          <Skeleton className="h-3.5 w-full" />
+          <Skeleton className="h-3.5 w-5/6" />
+          <Skeleton className="h-3.5 w-2/3" />
         </div>
       </div>
     );
