@@ -112,12 +112,12 @@ export function PaginationFooter({
     <Pagination
       aria-label={label}
       className={cn(
-        "flex flex-wrap items-center justify-between gap-3",
-        separated && "mt-6 border-t border-border pt-4",
+        "flex flex-wrap items-center justify-between gap-2",
+        separated && "mt-3 border-t border-border pt-3",
       )}
     >
       {pageSizeControl}
-      <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
+      <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
         {first ? (
           <StepButton
             ref={firstRef}
@@ -143,36 +143,38 @@ export function PaginationFooter({
         >
           {status}
         </span>
-        <StepButton
-          ref={previousRef}
-          available={previousAvailable}
-          loading={loading}
-          size="icon"
-          aria-label={previousLabel}
-          title={previousLabel}
-          data-testid={testIdPrefix && `${testIdPrefix}-previous`}
-          onActivate={() => {
-            setNavigated(true);
-            onPrevious();
-          }}
-        >
-          <ChevronLeft aria-hidden="true" />
-        </StepButton>
-        <StepButton
-          ref={nextRef}
-          available={nextAvailable}
-          loading={loading}
-          size="icon"
-          aria-label={nextLabel}
-          title={nextLabel}
-          data-testid={testIdPrefix && `${testIdPrefix}-next`}
-          onActivate={() => {
-            setNavigated(true);
-            onNext();
-          }}
-        >
-          <ChevronRight aria-hidden="true" />
-        </StepButton>
+        <div className="flex items-center gap-1">
+          <StepButton
+            ref={previousRef}
+            available={previousAvailable}
+            loading={loading}
+            size="icon"
+            aria-label={previousLabel}
+            title={previousLabel}
+            data-testid={testIdPrefix && `${testIdPrefix}-previous`}
+            onActivate={() => {
+              setNavigated(true);
+              onPrevious();
+            }}
+          >
+            <ChevronLeft aria-hidden="true" />
+          </StepButton>
+          <StepButton
+            ref={nextRef}
+            available={nextAvailable}
+            loading={loading}
+            size="icon"
+            aria-label={nextLabel}
+            title={nextLabel}
+            data-testid={testIdPrefix && `${testIdPrefix}-next`}
+            onActivate={() => {
+              setNavigated(true);
+              onNext();
+            }}
+          >
+            <ChevronRight aria-hidden="true" />
+          </StepButton>
+        </div>
       </div>
     </Pagination>
   );

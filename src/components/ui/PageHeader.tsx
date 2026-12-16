@@ -41,21 +41,25 @@ export function PageHeader({
   /** The fallback is still being resolved (e.g. access loading). */
   readonly backPending?: boolean;
 }) {
+  const hasSubtext = meta !== undefined || summary !== undefined;
   return (
-    <header className={cn("space-y-2", compact ? "mb-3" : "mb-4")}>
+    <header className={cn("space-y-1.5", compact ? "mb-2.5" : "mb-3")}>
       {breadcrumbs?.length ? (
         <PageBreadcrumbs trail={breadcrumbs} current={title} />
       ) : null}
       <div
         className={cn(
-          "flex flex-wrap justify-between gap-x-4 gap-y-2",
+          "flex flex-wrap justify-between gap-x-3 gap-y-1.5",
           compact ? "items-center" : "items-start",
         )}
       >
         <div
-          className={cn("min-w-0 flex-1", compact ? "basis-24" : "basis-64")}
+          className={cn(
+            "min-w-0 flex-1",
+            compact ? "basis-24" : hasSubtext ? "basis-64" : "basis-40",
+          )}
         >
-          <div className="flex min-h-touch items-center gap-1">
+          <div className="flex min-h-touch items-center gap-1 dense:min-h-control">
             {showBack ? (
               <PageBackButton
                 fallbackHref={

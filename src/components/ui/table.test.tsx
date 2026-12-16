@@ -1,5 +1,5 @@
-import { screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { act, fireEvent, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 
 import { renderWithIntl } from "../../../tests/fixtures/intl-render";
 
@@ -115,15 +115,100 @@ describe("Table options", () => {
 });
 
 describe("TableScroller options", () => {
-  it("shows the scroll hint below the focusable region", () => {
-    renderWithIntl(
-      <TableScroller label="Rows">
-        <Table scroll={false} />
-      </TableScroller>,
-      { preserveProviders: true },
-    );
-    const region = screen.getByRole("region", { name: "Rows" });
-    expect(region).toHaveAttribute("tabindex", "0");
-    expect(region.nextElementSibling).not.toBeNull();
+  function setScrollMetrics(
+    el: HTMLElement,
+    metrics: { clientWidth: number; scrollWidth: number; scrollLeft: number },
+  ) {
+    Object.defineProperty(el, "clientWidth", {
+      configurable: true,
+      value: metrics.clientWidth,
+    });
+    Object.defineProperty(el, "scrollWidth", {
+      configurable: true,
+      value: metrics.scrollWidth,
+    });
+    Object.defineProperty(el, "scrollLeft", {
+      configurable: true,
+      writable: true,
+      value: metrics.scrollLeft,
+    });
+  }
+
+  it("omits visible overflow chrome and scroll description when the table fits", () => {
+    const raf = vi
+      .spyOn(window, "requestAnimationFrame")
+      .mockImplementation((cb) => {
+        cb(0);
+        return 1;
+      });
+    try {
+      renderWithIntl(
+        <TableScroller label="Rows" testId="scroller">
+          <Table scroll={false} />
+        </TableScroller>,
+        { preserveProviders: true },
+      );
+      const root = screen.getByTestId("scroller");
+      const region = screen.getByRole("region", { name: "Rows" });
+      expect(region).toHaveAttribute("tabindex", "0");
+      expect(root).not.toHaveAttribute("data-overflow-left");
+      expect(root).not.toHaveAttribute("data-overflow-right");
+      expect(region).not.toHaveAttribute("aria-describedby");
+      expect(root.querySelector(".sr-only")).toBeNull();
+    } finally {
+      raf.mockRestore();
+    }
+  });
+
+  it("tracks horizontal overflow edges on scroll and wires the screen-reader hint", () => {
+    const callbacks: FrameRequestCallback[] = [];
+    const raf = vi
+      .spyOn(window, "requestAnimationFrame")
+      .mockImplementation((cb) => {
+        callbacks.push(cb);
+        return callbacks.length;
+      });
+    try {
+      renderWithIntl(
+        <TableScroller label="Rows" testId="scroller">
+          <Table scroll={false} />
+        </TableScroller>,
+        { preserveProviders: true },
+      );
+      const root = screen.getByTestId("scroller");
+      const region = screen.getByRole("region", { name: "Rows" });
+      setScrollMetrics(region, {
+        clientWidth: 320,
+        scrollWidth: 640,
+        scrollLeft: 0,
+      });
+
+      act(() => {
+        callbacks.forEach((cb) => cb(0));
+      });
+      expect(root).not.toHaveAttribute("data-overflow-left");
+      expect(root).toHaveAttribute("data-overflow-right", "true");
+      const hintId = region.getAttribute("aria-describedby");
+      expect(hintId).toBeTruthy();
+      expect(document.getElementById(hintId!)).toHaveClass("sr-only");
+
+      // Mid-scroll: both edges fade.
+      act(() => {
+        region.scrollLeft = 160;
+        fireEvent.scroll(region);
+      });
+      expect(root).toHaveAttribute("data-overflow-left", "true");
+      expect(root).toHaveAttribute("data-overflow-right", "true");
+
+      // End of scroll: left edge only.
+      act(() => {
+        region.scrollLeft = 320;
+        fireEvent.scroll(region);
+      });
+      expect(root).toHaveAttribute("data-overflow-left", "true");
+      expect(root).not.toHaveAttribute("data-overflow-right");
+    } finally {
+      raf.mockRestore();
+    }
   });
 });
