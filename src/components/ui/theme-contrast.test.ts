@@ -81,8 +81,11 @@ describe("retired token names", () => {
 });
 
 type LinearRGB = readonly [number, number, number];
+type SrgbRGB = readonly [number, number, number];
 const linear = (value: number) =>
   value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+const encodeSrgb = (value: number) =>
+  value <= 0.0031308 ? 12.92 * value : 1.055 * value ** (1 / 2.4) - 0.055;
 
 function color(token: string, palette: Record<string, string>): LinearRGB {
   const value = palette[token];
@@ -115,12 +118,44 @@ function color(token: string, palette: Record<string, string>): LinearRGB {
   ];
 }
 
+function srgbColor(token: string, palette: Record<string, string>): SrgbRGB {
+  const value = palette[token];
+  if (!value) throw new Error(`Missing color ${token}`);
+  const reference = value.match(/^var\((--[\w-]+)\)$/)?.[1];
+  if (reference) return srgbColor(reference, palette);
+  if (/^#[0-9a-f]{6}$/i.test(value)) {
+    return [
+      parseInt(value.slice(1, 3), 16) / 255,
+      parseInt(value.slice(3, 5), 16) / 255,
+      parseInt(value.slice(5, 7), 16) / 255,
+    ];
+  }
+  const [r, g, b] = color(token, palette);
+  return [encodeSrgb(r), encodeSrgb(g), encodeSrgb(b)];
+}
+
 function contrast(foreground: LinearRGB, background: LinearRGB): number {
   const luminance = ([r, g, b]: LinearRGB) =>
     0.2126 * r + 0.7152 * g + 0.0722 * b;
   const a = luminance(foreground);
   const b = luminance(background);
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
+// APCA-W3 (0.0.98G-4g) polarity-aware perceptual lightness contrast (|Lc|).
+function apcaContrast(foreground: SrgbRGB, background: SrgbRGB): number {
+  const luminance = ([r, g, b]: SrgbRGB) =>
+    0.2126729 * r ** 2.4 + 0.7151522 * g ** 2.4 + 0.072175 * b ** 2.4;
+  const softClamp = (y: number) => (y > 0.022 ? y : y + (0.022 - y) ** 1.414);
+  const txtY = softClamp(luminance(foreground));
+  const bgY = softClamp(luminance(background));
+  if (Math.abs(bgY - txtY) < 0.0005) return 0;
+  if (bgY > txtY) {
+    const sapc = (bgY ** 0.56 - txtY ** 0.57) * 1.14;
+    return sapc < 0.1 ? 0 : (sapc - 0.027) * 100;
+  }
+  const sapc = (bgY ** 0.65 - txtY ** 0.62) * 1.14;
+  return sapc > -0.1 ? 0 : Math.abs((sapc + 0.027) * 100);
 }
 
 const verifyIn =
@@ -136,6 +171,19 @@ const verifyIn =
     ).toBeGreaterThanOrEqual(minimum);
   };
 
+const verifyApcaIn =
+  (palette: Record<string, string>) =>
+  (foreground: string, background: string, minimumLc: number) => {
+    const lc = apcaContrast(
+      srgbColor(foreground, palette),
+      srgbColor(background, palette),
+    );
+    expect(
+      lc,
+      `${foreground} on ${background}: APCA Lc ${lc.toFixed(1)}`,
+    ).toBeGreaterThanOrEqual(minimumLc);
+  };
+
 // Shift swatches always sit beside the shift code, so these few may stay
 // under 3:1 on the surface; they keep today's colours in both modes.
 const labelledSwatches: Record<string, readonly number[]> = {
@@ -146,6 +194,7 @@ const labelledSwatches: Record<string, readonly number[]> = {
 for (const [mode, palette] of Object.entries(themes)) {
   describe(`${mode} palette contrast`, () => {
     const verify = verifyIn(palette);
+    const verifyApca = verifyApcaIn(palette);
 
     it("keeps body text, metadata, placeholders, and links readable on app surfaces", () => {
       for (const surface of [
@@ -338,6 +387,66 @@ for (const [mode, palette] of Object.entries(themes)) {
         });
       }
     });
+
+    it("meets APCA perceptual lightness contrast (Lc) across text, badges, marks, and focus", () => {
+      for (const surface of [
+        "--token-canvas",
+        "--token-surface",
+        "--token-raised",
+        "--token-overlay",
+        "--accent",
+        "--sidebar",
+        "--sidebar-accent",
+      ]) {
+        verifyApca("--token-text", surface, 90);
+        verifyApca("--token-muted", surface, 60);
+        verifyApca("--token-link", surface, 75);
+      }
+      verifyApca("--accent-foreground", "--accent", 75);
+      verifyApca("--sidebar-accent-foreground", "--sidebar-accent", 75);
+
+      verifyApca("--primary-foreground", "--primary", 75);
+      verifyApca("--primary-foreground", "--token-accent-hover", 75);
+      verifyApca("--token-success-contrast", "--token-success", 60);
+      verifyApca("--token-danger-contrast", "--token-danger", 60);
+
+      for (const tone of ["success", "warning", "danger", "pending"]) {
+        verifyApca(`--token-${tone}`, "--token-surface", 60);
+        verifyApca(`--token-${tone}`, `--token-${tone}-surface`, 60);
+        verifyApca(
+          `--token-badge-${tone}`,
+          `--token-badge-${tone}-surface`,
+          75,
+        );
+      }
+
+      for (const step of [0, 1, 2, 3, 4]) {
+        verifyApca(
+          `--token-occupancy-${step}-contrast`,
+          `--token-occupancy-${step}`,
+          60,
+        );
+      }
+      for (const mark of ["data-1", "data-2", "data-neutral"]) {
+        verifyApca(`--token-${mark}`, "--token-surface", 45);
+        verifyApca(`--token-${mark}`, "--token-overlay", 45);
+      }
+      verifyApca("--token-occupancy-3", "--token-surface", 45);
+      verifyApca("--token-occupancy-3", "--token-raised", 40);
+      verifyApca("--token-occupancy-4", "--token-surface", 45);
+      verifyApca("--token-occupancy-4", "--token-raised", 40);
+
+      for (const surface of [
+        "--token-canvas",
+        "--token-surface",
+        "--token-raised",
+        "--accent",
+        "--sidebar",
+        "--sidebar-accent",
+      ]) {
+        verifyApca("--ring", surface, 60);
+      }
+    });
   });
 }
 
@@ -345,10 +454,14 @@ describe("scan dialog", () => {
   it("keeps its dark text and focus ring readable on camera and card surfaces", () => {
     // The dialog always renders .dark, whatever the page theme.
     const verify = verifyIn(themes.dark);
+    const verifyApca = verifyApcaIn(themes.dark);
     verify("--popover-foreground", "--token-camera-surface", 4.5);
     verify("--token-muted", "--token-camera-surface", 4.5);
     verify("--ring", "--token-camera-surface", 3);
     verify("--ring", "--token-surface", 3);
+    verifyApca("--popover-foreground", "--token-camera-surface", 90);
+    verifyApca("--token-muted", "--token-camera-surface", 60);
+    verifyApca("--ring", "--token-camera-surface", 60);
     // Focus utilities must read --ring directly rather than :root-resolved --color-ring.
     expect(css).not.toMatch(/outline:\s*\d+px\s+solid\s+var\(--color-ring\)/);
   });
