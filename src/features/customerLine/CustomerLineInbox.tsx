@@ -532,7 +532,7 @@ function GroupFilter({
           {t(option.label)}
           {option.value === "pending" && pendingCount?.count ? (
             <span
-              className="rounded-full bg-raised px-2 py-0.5 text-xs text-muted tabular-nums"
+              className="rounded-full border border-border-strong/45 bg-raised px-2 py-0.5 text-xs font-semibold text-text tabular-nums"
               data-testid="line-pending-count"
             >
               {formatBoundedCount(pendingCount)}
@@ -611,60 +611,73 @@ function GroupRows({
       data-testid={testId}
       className="divide-y divide-border rounded-lg border border-border bg-surface"
     >
-      {groups.map((group) => (
-        <li key={group._id}>
-          <Link
-            href={customerLineGroupPath(group._id, customerId)}
-            data-testid={`line-group-link-${group._id}`}
-            className="flex min-h-touch items-center gap-3 px-4 py-3 hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-link"
-          >
-            <span className="min-w-0 flex-1 space-y-1">
-              <span className="flex flex-wrap items-center gap-2">
-                <span className="font-semibold wrap-anywhere text-text">
-                  {group.name}
-                </span>
-                <GroupStateBadge
-                  state={group.state}
-                  ignored={
-                    group.state === "disconnected" &&
-                    !group.customerId &&
-                    !group.providerDeparture
-                  }
-                />
-                {group.providerDeparture ? (
-                  <ProviderDepartureBadge departure={group.providerDeparture} />
-                ) : null}
-                {group.openQuestions ? (
-                  <StatusBadge
-                    tone="accent"
-                    label={t("needsReplyCount", {
-                      total: formatBoundedCount(group.openQuestions),
-                    })}
+      {groups.map((group) => {
+        const edgeClass = group.openQuestions
+          ? "border-l-[3px] border-l-link"
+          : group.state === "pending"
+            ? "border-l-[3px] border-l-badge-pending"
+            : "";
+        return (
+          <li key={group._id}>
+            <Link
+              href={customerLineGroupPath(group._id, customerId)}
+              data-testid={`line-group-link-${group._id}`}
+              className={`flex min-h-touch items-center gap-3 px-3.5 py-2.5 hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-link dense:min-h-11 dense:py-2 ${edgeClass}`}
+            >
+              <span className="min-w-0 flex-1 space-y-0.5">
+                <span className="flex flex-wrap items-center gap-1.5">
+                  <span className="font-semibold wrap-anywhere text-text">
+                    {group.name}
+                  </span>
+                  <GroupStateBadge
+                    state={group.state}
+                    ignored={
+                      group.state === "disconnected" &&
+                      !group.customerId &&
+                      !group.providerDeparture
+                    }
                   />
-                ) : null}
-              </span>
-              <span className="block text-xs wrap-anywhere text-muted">
-                {showReviewJoin
-                  ? t("reviewJoin")
-                  : (group.customerName ?? t("unlinkedCustomer"))}
-                {" · "}
-                <span className="tabular-nums">
-                  {t(group.state === "pending" ? "joinedAt" : "lastActivity", {
-                    time: format.dateTime(group.lastActivityAt, {
-                      dateStyle: "medium",
-                      timeStyle: "short",
-                    }),
-                  })}
+                  {group.providerDeparture ? (
+                    <ProviderDepartureBadge
+                      departure={group.providerDeparture}
+                    />
+                  ) : null}
+                  {group.openQuestions ? (
+                    <StatusBadge
+                      compact
+                      tone="accent"
+                      label={t("needsReplyCount", {
+                        total: formatBoundedCount(group.openQuestions),
+                      })}
+                    />
+                  ) : null}
+                </span>
+                <span className="block text-xs wrap-anywhere text-muted">
+                  {showReviewJoin
+                    ? t("reviewJoin")
+                    : (group.customerName ?? t("unlinkedCustomer"))}
+                  {" · "}
+                  <span className="tabular-nums">
+                    {t(
+                      group.state === "pending" ? "joinedAt" : "lastActivity",
+                      {
+                        time: format.dateTime(group.lastActivityAt, {
+                          dateStyle: "medium",
+                          timeStyle: "short",
+                        }),
+                      },
+                    )}
+                  </span>
                 </span>
               </span>
-            </span>
-            <ChevronRight
-              aria-hidden="true"
-              className="size-4 shrink-0 text-muted"
-            />
-          </Link>
-        </li>
-      ))}
+              <ChevronRight
+                aria-hidden="true"
+                className="size-4 shrink-0 text-muted"
+              />
+            </Link>
+          </li>
+        );
+      })}
     </ul>
   );
 }

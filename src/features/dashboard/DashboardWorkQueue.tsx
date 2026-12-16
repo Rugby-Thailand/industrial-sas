@@ -58,11 +58,11 @@ function QueueRow({
       <Link
         href={href}
         aria-label={[label, count].join(" ")}
-        className="flex min-h-touch items-center gap-3 rounded-md py-2 text-sm font-medium text-text focus-ring hover:text-link"
+        className="flex min-h-touch items-center gap-2.5 rounded-md py-2 text-sm font-medium text-text focus-ring hover:text-link dense:min-h-9 dense:py-1.5"
       >
         <Icon aria-hidden className="size-4 shrink-0 text-muted" />
         <span className="min-w-0 flex-1">{label}</span>
-        <span className="rounded-full bg-raised px-2 py-0.5 text-sm font-semibold tabular-nums">
+        <span className="rounded-full border border-border-strong/45 bg-raised px-2 py-0.5 text-xs font-semibold text-text tabular-nums">
           {count}
         </span>
         <ChevronRight aria-hidden className="size-4 shrink-0 text-muted" />
@@ -116,14 +116,14 @@ export function DashboardWorkQueue({
     <section
       data-home-work-queue=""
       aria-labelledby="home-queue-heading"
-      className="min-w-0 self-start rounded-2xl border border-border bg-surface p-4 sm:p-5"
+      className="min-w-0 self-start rounded-2xl border border-border bg-surface p-3.5 sm:p-4"
     >
-      <h2 id="home-queue-heading" className="text-lg font-semibold text-text">
+      <h2 id="home-queue-heading" className="text-base font-semibold text-text">
         {t("title")}
       </h2>
       {warehouseHasWork && warehouse && (
-        <div className="mt-4">
-          <h3 className="text-xs font-semibold text-muted">
+        <div className="mt-3">
+          <h3 className="text-[11px] font-semibold tracking-wider text-muted uppercase">
             {t("warehouse", { name: warehouse.name || warehouse.code })}
           </h3>
           <ul className="divide-y divide-border">
@@ -147,8 +147,10 @@ export function DashboardWorkQueue({
         </div>
       )}
       {unread && (
-        <div className="mt-4">
-          <h3 className="text-xs font-semibold text-muted">{t("personal")}</h3>
+        <div className="mt-3">
+          <h3 className="text-[11px] font-semibold tracking-wider text-muted uppercase">
+            {t("personal")}
+          </h3>
           <ul>
             <QueueRow
               href={ROUTES.hrNotifications}

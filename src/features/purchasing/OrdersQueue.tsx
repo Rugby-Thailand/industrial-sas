@@ -64,8 +64,8 @@ export function OrdersQueue({
       (row) => isOrderable(row) && selected.has(row.demandId),
     ) ?? [];
   return (
-    <div className="space-y-6">
-      <section className="space-y-3" aria-labelledby="orders-to-order">
+    <div className="space-y-4">
+      <section className="space-y-2.5" aria-labelledby="orders-to-order">
         <div
           className={
             queue === undefined
@@ -115,55 +115,66 @@ export function OrdersQueue({
               </p>
             ) : (
               <ul className="divide-y divide-border rounded-lg border border-border bg-surface">
-                {queue.demand.map((row) => (
-                  <li
-                    key={row.demandId}
-                    className="flex items-center gap-3 p-3"
-                  >
-                    <CheckboxControl
-                      aria-label={t("orders.select", {
-                        item: row.description,
-                        number: row.requestNumber,
-                      })}
-                      disabled={!isOrderable(row)}
-                      checked={isOrderable(row) && selected.has(row.demandId)}
-                      onChange={(event) => {
-                        const next = new Set(selected);
-                        if (event.target.checked) next.add(row.demandId);
-                        else next.delete(row.demandId);
-                        setSelected(next);
-                      }}
-                    />
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-medium wrap-anywhere text-text">
-                        {row.description}
-                      </span>
-                      {row.orderability && row.orderability !== "ORDERABLE" ? (
-                        <span className="text-xs text-muted">
-                          {t(`queuePage.${row.orderability}`)}
+                {queue.demand.map((row) => {
+                  const isChecked =
+                    isOrderable(row) && selected.has(row.demandId);
+                  return (
+                    <li
+                      key={row.demandId}
+                      className={
+                        isChecked
+                          ? "flex items-center gap-3 border-l-[3px] border-l-link bg-accent-surface/65 px-3 py-2.5 dense:py-2"
+                          : "flex items-center gap-3 px-3 py-2.5 dense:py-2"
+                      }
+                    >
+                      <label className="-ml-2 inline-flex min-h-touch min-w-touch shrink-0 cursor-pointer items-center justify-center rounded-md has-[:disabled]:cursor-not-allowed dense:-ml-1.5 dense:min-h-control dense:min-w-control">
+                        <CheckboxControl
+                          aria-label={t("orders.select", {
+                            item: row.description,
+                            number: row.requestNumber,
+                          })}
+                          disabled={!isOrderable(row)}
+                          checked={isChecked}
+                          onChange={(event) => {
+                            const next = new Set(selected);
+                            if (event.target.checked) next.add(row.demandId);
+                            else next.delete(row.demandId);
+                            setSelected(next);
+                          }}
+                        />
+                      </label>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-medium wrap-anywhere text-text">
+                          {row.description}
                         </span>
-                      ) : null}
-                      <span className="mt-1 block text-xs text-muted">
-                        <Link
-                          href={purchaseRequestPath(row.purchaseRequestId)}
-                          className="font-mono underline-offset-2 hover:underline"
-                        >
-                          {row.requestNumber}
-                        </Link>
-                        {` · ${row.lineKey} · ${row.department} · ${row.destination}`}
+                        {row.orderability &&
+                        row.orderability !== "ORDERABLE" ? (
+                          <span className="text-xs text-muted">
+                            {t(`queuePage.${row.orderability}`)}
+                          </span>
+                        ) : null}
+                        <span className="mt-0.5 block text-xs text-muted">
+                          <Link
+                            href={purchaseRequestPath(row.purchaseRequestId)}
+                            className="font-mono underline-offset-2 hover:underline"
+                          >
+                            {row.requestNumber}
+                          </Link>
+                          {` · ${row.lineKey} · ${row.department} · ${row.destination}`}
+                        </span>
                       </span>
-                    </span>
-                    <span className="shrink-0 text-right text-sm text-text tabular-nums">
-                      {t("orders.open", {
-                        open: `${formatDecimal(row.openUnits, row.quantityScale)} ${row.unit}`,
-                        approved: formatDecimal(
-                          row.approvedUnits,
-                          row.quantityScale,
-                        ),
-                      })}
-                    </span>
-                  </li>
-                ))}
+                      <span className="shrink-0 text-right text-sm text-text tabular-nums">
+                        {t("orders.open", {
+                          open: `${formatDecimal(row.openUnits, row.quantityScale)} ${row.unit}`,
+                          approved: formatDecimal(
+                            row.approvedUnits,
+                            row.quantityScale,
+                          ),
+                        })}
+                      </span>
+                    </li>
+                  );
+                })}
               </ul>
             )}
             <CursorPagination
@@ -177,7 +188,7 @@ export function OrdersQueue({
         )}
       </section>
       {queue === undefined ? null : (
-        <section className="space-y-3" aria-labelledby="orders-list">
+        <section className="space-y-2.5" aria-labelledby="orders-list">
           <h2 id="orders-list" className="text-sm font-semibold text-text">
             {t("orders.list")}
           </h2>
@@ -208,14 +219,14 @@ export function OrdersQueue({
                 <li key={order.orderId}>
                   <Link
                     href={purchaseOrderPath(order.orderId, "orders")}
-                    className="flex min-h-touch items-center gap-3 p-3 hover:bg-raised focus-visible:outline-2 focus-visible:outline-ring"
+                    className="flex min-h-touch items-center gap-3 px-3 py-2.5 hover:bg-raised focus-visible:outline-2 focus-visible:outline-ring dense:min-h-11 dense:py-2"
                   >
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-medium wrap-anywhere text-text">
                         <span className="font-mono">{order.number}</span>
                         {` · ${order.supplierName}`}
                       </span>
-                      <span className="mt-1 block text-xs text-muted">
+                      <span className="mt-0.5 block text-xs text-muted">
                         {next(order)}
                         {" · "}
                         {t("orders.owner", { name: order.owner.name })}

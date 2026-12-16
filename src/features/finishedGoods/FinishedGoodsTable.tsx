@@ -102,7 +102,7 @@ export function FinishedGoodsTable({
               >
                 {product.name || t("copy.untitled-draft")}
               </Link>
-              <p className="mt-1 font-mono text-xs break-all text-muted">
+              <p className="mt-0.5 font-mono text-xs break-all text-muted">
                 {product.sku || t("copy.no-sku-yet")}
               </p>
             </>,
@@ -157,11 +157,9 @@ export function FinishedGoodsTable({
               >
                 {pallet.code}
               </Link>
-              <p className="mt-1 text-xs text-muted">
+              <p className="mt-0.5 text-xs break-words text-muted">
                 {unitNoun(pallet.storageFormat ?? product?.storageFormat, tr)}
-              </p>
-              <p className="mt-1 text-xs break-words text-muted">
-                {product ? `${product.sku} · ${product.name}` : "—"}
+                {product ? ` · ${product.sku} · ${product.name}` : ""}
               </p>
             </>,
             <>
@@ -177,7 +175,7 @@ export function FinishedGoodsTable({
               <Status value={palletDisplayStatus(pallet)} />
             </>,
             <>
-              <Button asChild variant="outline">
+              <Button asChild variant="outline" size="sm">
                 <Link
                   href={action.href}
                   aria-label={`${tr(...action.label)} ${pallet.code}`}

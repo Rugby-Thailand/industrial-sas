@@ -160,7 +160,7 @@
   --token-overlay: var(--popover);
   --token-border: var(--border);
   /* Controls need neutral, visible edges; brand blue is reserved for focus. */
-  --token-border-strong: #808080;
+  --token-border-strong: #64748b;
   --token-text: var(--foreground);
   --token-muted: var(--muted-foreground);
   --token-accent: var(--primary);
@@ -203,7 +203,7 @@
   --token-occupancy-1-contrast: var(--token-text);
   --token-occupancy-2: #cbd2dc;
   --token-occupancy-2-contrast: var(--token-text);
-  --token-occupancy-3: #f59e0b;
+  --token-occupancy-3: #c66b04;
   --token-occupancy-3-contrast: var(--token-text);
   --token-occupancy-4: var(--token-danger);
   --token-occupancy-4-contrast: var(--token-danger-contrast);
@@ -277,21 +277,21 @@
   --plan-success-contrast: #ffffff;
   --plan-shadow: #0003;
 
-  --background: #ffffff;
-  --foreground: #17212f;
+  --background: #f1f5f9;
+  --foreground: #0f172a;
   --card: oklch(1 0 0);
-  --card-foreground: #17212f;
+  --card-foreground: #0f172a;
   --popover: oklch(1 0 0);
-  --popover-foreground: #17212f;
+  --popover-foreground: #0f172a;
   --primary: #1d4ed8;
   --primary-foreground: #ffffff;
   --secondary: oklch(0.9401 0 0);
   --secondary-foreground: oklch(0.25 0 0);
-  --muted: #f6f7f9;
-  --muted-foreground: #475569;
-  --accent: #eff6ff;
+  --muted: #e6ecf3;
+  --muted-foreground: #3d4c5f;
+  --accent: #edf4ff;
   --accent-foreground: #1d4ed8;
-  --border: oklch(0.92 0 0);
+  --border: #cbd5e1;
   --ring: #1d4ed8;
   /* shadcn chart slots follow the data roles. */
   --chart-1: var(--token-data-1);
@@ -300,13 +300,13 @@
   --chart-4: var(--token-ramp-3);
   --chart-5: var(--token-ramp-4);
   --radius: 0.5rem;
-  --sidebar: #f6f7f9;
-  --sidebar-foreground: #17212f;
+  --sidebar: #e9eef5;
+  --sidebar-foreground: #0f172a;
   --sidebar-primary: oklch(0.46 0.22 266);
   --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: #eff6ff;
+  --sidebar-accent: #edf4ff;
   --sidebar-accent-foreground: #1d4ed8;
-  --sidebar-border: oklch(0.92 0 0);
+  --sidebar-border: #cbd5e1;
   --sidebar-ring: oklch(0.46 0.22 266);
   --font-sans:
     var(--font-geist), var(--font-noto-sans-thai, "Noto Sans Thai"), sans-serif;
@@ -409,8 +409,8 @@ body {
   --token-disabled: var(--muted-foreground);
   --token-disabled-surface: var(--muted);
   --token-accent-surface: var(--accent);
-  --token-border-strong: #858585;
-  --token-link: #a9baff;
+  --token-border-strong: #7b8fa8;
+  --token-link: #a9c2ff;
   --token-primary-border: #8298ed;
   --token-accent-hover: #2948cd;
   --token-success-contrast: #07291c;
@@ -432,18 +432,18 @@ body {
   --token-pending-surface: #312b50;
   --token-badge-pending-surface: var(--token-pending-surface);
   /* Calm steps stay near the surface; the ramps get lighter as they rise. */
-  --token-occupancy-0: #141619;
+  --token-occupancy-0: #111722;
   --token-occupancy-0-contrast: var(--token-text);
-  --token-occupancy-1: #262b33;
+  --token-occupancy-1: #242e3e;
   --token-occupancy-1-contrast: var(--token-text);
-  --token-occupancy-2: #3b4350;
+  --token-occupancy-2: #39465a;
   --token-occupancy-2-contrast: var(--token-text);
   --token-occupancy-3: #b45309;
   --token-occupancy-3-contrast: #ffffff;
   --token-occupancy-4: var(--token-danger);
   --token-occupancy-4-contrast: var(--token-danger-contrast);
-  --token-data-1: #6b8cff;
-  --token-data-2: #0fa192;
+  --token-data-1: #7596ff;
+  --token-data-2: #14b8a6;
   --token-data-neutral: #94a3b8;
   --token-data-track: #13203f;
   --token-ramp-1: #1e40af;
@@ -474,36 +474,36 @@ body {
   --plan-border: #3e4e61;
   --plan-link: #a9baff;
   --plan-success-contrast: #042f2e;
-  --background: oklch(0 0 0);
-  --foreground: oklch(0.946 0 0);
-  --card: oklch(0.145 0 0);
-  --card-foreground: oklch(0.946 0 0);
-  --popover: oklch(0.145 0 0);
-  --popover-foreground: oklch(0.946 0 0);
+  --background: #080b12;
+  --foreground: #f1f5f9;
+  --card: #111722;
+  --card-foreground: #f1f5f9;
+  --popover: #141c29;
+  --popover-foreground: #f1f5f9;
   --primary: oklch(0.46 0.22 266);
   --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.32 0 0);
-  --secondary-foreground: oklch(0.94 0 0);
-  --muted: oklch(0.23 0 0);
-  --muted-foreground: oklch(0.72 0 0);
-  --accent: oklch(0.32 0 0);
-  --accent-foreground: oklch(0.92 0.04 272);
-  --border: oklch(0.26 0 0);
-  --ring: #a9baff;
+  --secondary: #222d40;
+  --secondary-foreground: #f1f5f9;
+  --muted: #1b2434;
+  --muted-foreground: #a8b7ca;
+  --accent: #1d3052;
+  --accent-foreground: #c7d9ff;
+  --border: #2c3a4f;
+  --ring: #a9c2ff;
   --chart-1: var(--token-data-1);
   --chart-2: var(--token-data-2);
   --chart-3: var(--token-data-neutral);
   --chart-4: var(--token-ramp-3);
   --chart-5: var(--token-ramp-4);
   --radius: 0.5rem;
-  --sidebar: oklch(0 0 0);
-  --sidebar-foreground: oklch(0.946 0 0);
+  --sidebar: #0c111b;
+  --sidebar-foreground: #f1f5f9;
   --sidebar-primary: oklch(0.46 0.22 266);
   --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.32 0 0);
-  --sidebar-accent-foreground: oklch(0.92 0.04 272);
-  --sidebar-border: oklch(0.26 0 0);
-  --sidebar-ring: #a9baff;
+  --sidebar-accent: #1d3052;
+  --sidebar-accent-foreground: #c7d9ff;
+  --sidebar-border: #2c3a4f;
+  --sidebar-ring: #a9c2ff;
   --font-sans:
     var(--font-geist), var(--font-noto-sans-thai, "Noto Sans Thai"), sans-serif;
   --font-serif: Noto Serif Georgian, ui-serif, serif;
@@ -546,15 +546,15 @@ body {
 
 /* A deep-link target opened from search or AI navigation, briefly outlined. */
 [data-deep-link-target] {
-  outline: 3px solid var(--color-ring);
+  outline: 3px solid var(--ring);
   outline-offset: 4px;
 }
 
 /* A focused field has one visible edge, on its existing border. */
 @utility focus-field {
   &:focus-visible {
-    border-color: var(--color-ring);
-    outline: 2px solid var(--color-ring);
+    border-color: var(--ring);
+    outline: 2px solid var(--ring);
     outline-offset: -1px;
   }
 }
@@ -562,7 +562,7 @@ body {
 /* Separated keyboard focus for standalone actions. */
 @utility focus-ring {
   &:focus-visible {
-    outline: 2px solid var(--color-ring);
+    outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
 }
@@ -570,8 +570,8 @@ body {
 /* Composed fields keep their focus edge on the bordered wrapper. */
 @utility focus-field-within {
   &:focus-within {
-    border-color: var(--color-ring);
-    outline: 2px solid var(--color-ring);
+    border-color: var(--ring);
+    outline: 2px solid var(--ring);
     outline-offset: -1px;
   }
 }

@@ -13,6 +13,16 @@ const TONE_SURFACE: Readonly<Record<BadgeTone, string>> = {
   muted: "bg-surface",
 };
 
+const TONE_BORDER: Readonly<Record<BadgeTone, string>> = {
+  neutral: "border-border",
+  accent: "border-link/70 border-l-[3px] border-l-link",
+  success: "border-badge-success/70 border-l-[3px] border-l-badge-success",
+  warning: "border-badge-warning/70 border-l-[3px] border-l-badge-warning",
+  danger: "border-badge-danger/70 border-l-[3px] border-l-badge-danger",
+  pending: "border-badge-pending/70 border-l-[3px] border-l-badge-pending",
+  muted: "border-border",
+};
+
 const TONE_TITLE_CLASSES: Readonly<Record<BadgeTone, string>> = {
   neutral: "text-text",
   accent: "text-link",
@@ -56,9 +66,14 @@ export function Notice({
         presentation === "inline"
           ? "py-1"
           : cn(
-              "rounded-lg border border-border px-3",
+              "rounded-lg border px-3",
+              TONE_BORDER[tone],
               TONE_SURFACE[tone],
-              presentation === "panel" ? "py-3" : hasAction ? "py-0.5" : "py-2",
+              presentation === "panel"
+                ? "py-2.5"
+                : hasAction
+                  ? "py-0.5"
+                  : "py-1.5",
             ),
         className,
       )}

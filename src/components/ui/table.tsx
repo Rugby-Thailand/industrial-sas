@@ -46,7 +46,7 @@ function TableHeader({
     <thead
       data-slot="table-header"
       className={cn(
-        "bg-raised [&_tr]:border-b",
+        "bg-raised [&_tr]:border-b [&_tr]:border-border-strong/35",
         sticky && "sticky top-0 z-10",
         className,
       )}
@@ -105,6 +105,23 @@ function cellOptions({ numeric, wrap }: CellOptions) {
   );
 }
 
+const HAS_HEIGHT = /\b(?:min-|max-)?h-/;
+const HAS_PX = /\b(?:p-|px-|pl-|pr-|ps-|pe-)/;
+const HAS_PY = /\b(?:p-|py-|pt-|pb-)/;
+
+function defaultCellDensity(
+  kind: "head" | "cell",
+  className: string | undefined,
+) {
+  const value = className ?? "";
+  return cn(
+    !HAS_HEIGHT.test(value) &&
+      (kind === "head" ? "h-12 dense:h-9" : "h-14 dense:h-10"),
+    !HAS_PX.test(value) && "px-4 dense:px-3",
+    !HAS_PY.test(value) && "py-3 dense:py-1.5",
+  );
+}
+
 function TableHead({
   className,
   numeric,
@@ -115,7 +132,8 @@ function TableHead({
     <th
       data-slot="table-head"
       className={cn(
-        "h-12 px-4 py-3 text-left align-middle text-xs font-semibold whitespace-nowrap text-foreground [&:has([role=checkbox])]:pr-0",
+        defaultCellDensity("head", className),
+        "text-left align-middle text-xs font-semibold whitespace-nowrap text-foreground [&:has([role=checkbox])]:pr-0",
         cellOptions({ numeric, wrap }),
         className,
       )}
@@ -134,7 +152,8 @@ function TableCell({
     <td
       data-slot="table-cell"
       className={cn(
-        "h-14 px-4 py-3 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0",
+        defaultCellDensity("cell", className),
+        "align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0",
         cellOptions({ numeric, wrap }),
         className,
       )}

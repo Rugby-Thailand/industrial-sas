@@ -97,7 +97,7 @@ export function DesktopShell({
                   style={
                     {
                       "--sidebar-width-icon": "4rem",
-                      "--sidebar-width": home ? "14.25rem" : "18rem",
+                      "--sidebar-width": "15rem",
                     } as CSSProperties
                   }
                 >
@@ -331,7 +331,9 @@ function AppSidebar({
       mobileTitle={t("primary")}
       mobileCloseLabel={t("closeMenu")}
     >
-      <SidebarHeader className={cn("gap-3 px-4 pt-3 pb-2", collapsed && "p-2")}>
+      <SidebarHeader
+        className={cn("gap-2 px-3 pt-2.5 pb-1.5", collapsed && "p-2")}
+      >
         {/* The product name on its own row, beside the toggle; the header
             names the organization, and the warehouse has its own label. */}
         <div

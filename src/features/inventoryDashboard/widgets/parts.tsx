@@ -162,7 +162,7 @@ export function WidgetCard({
       aria-labelledby={id}
       data-testid={testId}
       className={cn(
-        "min-w-0 rounded-xl border border-border bg-surface p-3 sm:p-4",
+        "min-w-0 rounded-xl border border-border bg-surface p-3 sm:p-3.5",
         size === "full" ? "col-span-2" : "col-span-1",
       )}
     >
@@ -306,7 +306,8 @@ export function DeltaChip({
       data-tone={trend ? (trend.good ? "good" : "bad") : undefined}
       title={label}
       className={cn(
-        "mt-0.5 inline-flex items-center gap-0.5 rounded-[5px] px-1.5 py-px text-[11px] font-semibold",
+        "mt-0.5 inline-flex items-center gap-0.5 rounded-[5px] border px-1.5 py-px text-[11px] font-semibold",
+        STATUS_TONES[deltaTone].edge,
         STATUS_TONES[deltaTone].surface,
         STATUS_TONES[deltaTone].ink,
       )}

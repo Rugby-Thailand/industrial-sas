@@ -106,7 +106,7 @@ export function SidebarSearchTriggers({
             {t(people ? "triggerPeople" : "trigger")}
           </span>
           {collapsed || !showShortcut ? null : (
-            <kbd className="rounded border border-sidebar-border bg-sidebar-accent px-1.5 py-0.5 text-xs text-sidebar-accent-foreground">
+            <kbd className="rounded border border-border-strong bg-raised px-1.5 py-0.5 text-[11px] font-semibold text-text">
               {shortcut}
             </kbd>
           )}
