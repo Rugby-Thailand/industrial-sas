@@ -54,15 +54,15 @@ function IconDisc({
   return (
     <span
       aria-hidden="true"
-      className={`flex shrink-0 items-center justify-center rounded-full border border-link/30 bg-accent-surface text-link ${
+      className={`flex shrink-0 items-center justify-center rounded-lg border border-link/40 bg-accent-surface text-link ${
         size === "lg"
-          ? "size-6 min-[480px]:size-9 sm:size-14"
-          : "size-10 sm:size-11"
+          ? "size-6 min-[480px]:size-8 sm:size-10"
+          : "size-8 sm:size-9"
       }`}
     >
       <Icon
         className={
-          size === "lg" ? "size-4 min-[480px]:size-5 sm:size-6" : "size-5"
+          size === "lg" ? "size-3.5 min-[480px]:size-4 sm:size-5" : "size-4"
         }
       />
     </span>
@@ -126,7 +126,7 @@ function StatementColumn({
   readonly children: ReactNode;
 }) {
   return (
-    <div className="flex min-w-0 items-start gap-1.5 px-2 first:pl-0 last:pr-0 min-[480px]:gap-2 sm:items-center sm:gap-4 sm:px-5 lg:px-8">
+    <div className="flex min-w-0 items-start gap-1.5 px-2 first:pl-0 last:pr-0 min-[480px]:gap-2 sm:items-center sm:gap-3 sm:px-4 lg:px-5">
       <IconDisc icon={icon} />
       <div className="min-w-0 flex-1">
         <div className="text-[0.6875rem] leading-snug text-muted min-[480px]:text-xs sm:text-sm">
@@ -176,7 +176,7 @@ export function UsageStatement({
   return (
     <section
       aria-label={t("statement")}
-      className="grid grid-cols-3 divide-x divide-border border-b border-border pb-5 sm:pb-6"
+      className="grid grid-cols-3 divide-x divide-border border-b border-border pb-3.5 sm:pb-4"
     >
       <StatementColumn icon={DollarSign} label={t("cost")}>
         <p className={VALUE}>

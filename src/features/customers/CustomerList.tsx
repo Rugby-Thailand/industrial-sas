@@ -79,7 +79,11 @@ function CustomerReviewLink({
     <Link
       href={ROUTES.customerReview}
       data-testid="customer-review-banner"
-      className="flex min-h-touch min-w-0 items-center gap-2.5 rounded-md border border-border bg-surface px-3 py-1.5 focus-ring hover:bg-raised dense:min-h-control"
+      className={
+        scans > 0
+          ? "flex min-h-touch min-w-0 items-center gap-2.5 rounded-md border border-l-[3px] border-link/45 border-l-link bg-accent-surface px-3 py-1.5 focus-ring hover:bg-selected dense:min-h-control"
+          : "flex min-h-touch min-w-0 items-center gap-2.5 rounded-md border border-border bg-surface px-3 py-1.5 focus-ring hover:bg-raised dense:min-h-control"
+      }
     >
       <Link2 aria-hidden="true" className="size-4 shrink-0 text-link" />
       <span className="min-w-0 flex-1 text-sm leading-5 wrap-anywhere">
@@ -327,6 +331,7 @@ function CatalogueContent() {
                             </Link>
                             {customer.status === "ARCHIVED" ? (
                               <StatusBadge
+                                compact
                                 tone="muted"
                                 label={t("statusArchived")}
                               />

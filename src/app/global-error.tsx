@@ -27,18 +27,18 @@ export default function GlobalError({
             both modes; theme-contrast.test.ts keeps them equal. */}
         <style>{`
           :root {
-            --global-error-canvas: #f6f7f9;
+            --global-error-canvas: #e6ecf3;
             --global-error-surface: #ffffff;
-            --global-error-text: #17212f;
+            --global-error-text: #0f172a;
             --global-error-danger: #b91c1c;
             --global-error-accent: #1d4ed8;
             --global-error-accent-text: #ffffff;
           }
           @media (prefers-color-scheme: dark) {
             :root {
-              --global-error-canvas: oklch(0 0 0);
-              --global-error-surface: oklch(0.145 0 0);
-              --global-error-text: oklch(0.946 0 0);
+              --global-error-canvas: #080b12;
+              --global-error-surface: #111722;
+              --global-error-text: #f1f5f9;
               --global-error-danger: #ff9a90;
               --global-error-accent: oklch(0.46 0.22 266);
               --global-error-accent-text: oklch(0.985 0 0);

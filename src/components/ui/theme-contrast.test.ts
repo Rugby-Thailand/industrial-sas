@@ -231,30 +231,10 @@ for (const [mode, palette] of Object.entries(themes)) {
       }
     });
 
-    it("keeps zone bars visible, or labelled beside nearly full amber", () => {
+    it("keeps zone bars visible across all occupancy states", () => {
       verify("--token-data-neutral", "--token-surface", 3);
+      verify("--token-occupancy-3", "--token-surface", 3);
       verify("--token-occupancy-4", "--token-surface", 3);
-      const amber = contrast(
-        color("--token-occupancy-3", palette),
-        color("--token-surface", palette),
-      );
-      // Nearly full is the map's amber. On white it sits below 3:1 by design:
-      // the bar always comes with its warning icon, the printed % and the
-      // table view. Dark mode reaches 3:1.
-      if (mode === "light") {
-        expect(amber, "occupancy-3 reaches 3:1; drop this case").toBeLessThan(
-          3,
-        );
-      } else {
-        expect(
-          amber,
-          "--token-occupancy-3 on --token-surface",
-        ).toBeGreaterThanOrEqual(3);
-      }
-      expect(
-        amber,
-        "--token-occupancy-3 on --token-surface",
-      ).toBeGreaterThanOrEqual(2);
     });
 
     it("keeps a meter's fill visible on its track", () => {

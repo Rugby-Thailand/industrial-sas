@@ -17,16 +17,20 @@ export function HrHistoryTimeline<Entry extends HistoryEntry>({
 }) {
   const locale = useLocale();
   return (
-    <ol className="@container divide-y divide-border">
+    <ol className="@container relative space-y-2 pl-5 before:absolute before:top-2.5 before:bottom-2.5 before:left-[5px] before:w-px before:bg-border-strong/50">
       {entries.map((entry, index) => (
         <li
           key={`${entry.at}-${index}`}
-          className="grid items-baseline gap-x-4 gap-y-1 py-3 text-sm @md:grid-cols-[minmax(0,1fr)_auto]"
+          className="relative grid items-baseline gap-x-3 gap-y-0.5 border-b border-border/70 pb-2 text-sm last:border-b-0 last:pb-0 @md:grid-cols-[minmax(0,1fr)_auto]"
         >
+          <span
+            aria-hidden="true"
+            className="absolute top-1.5 -left-[19px] size-2.5 rounded-full border-2 border-surface bg-link"
+          />
           <p className="font-medium wrap-anywhere text-text">{title(entry)}</p>
           <time
             dateTime={new Date(entry.at).toISOString()}
-            className="text-xs text-muted tabular-nums"
+            className="w-fit rounded border border-border bg-raised px-1.5 py-0.5 text-xs text-muted tabular-nums"
           >
             {formatDateTime(entry.at, locale, timezone)}
           </time>
