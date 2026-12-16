@@ -40,8 +40,6 @@
   --color-badge-danger-surface: var(--token-badge-danger-surface);
   --color-badge-pending: var(--token-badge-pending);
   --color-badge-pending-surface: var(--token-badge-pending-surface);
-  --color-badge-accent: var(--token-badge-accent);
-  --color-badge-muted: var(--token-badge-muted);
   --color-disabled: var(--token-disabled);
   --color-disabled-surface: var(--token-disabled-surface);
   --color-accent-surface: var(--token-accent-surface);
@@ -183,8 +181,6 @@
   --token-badge-warning: #643900;
   --token-badge-danger: #851c16;
   --token-badge-pending: #3e258a;
-  --token-badge-accent: #1e40af;
-  --token-badge-muted: #3e4d61;
   --token-disabled: var(--muted-foreground);
   --token-disabled-surface: var(--muted);
 
@@ -292,8 +288,8 @@
   --secondary: oklch(0.9401 0 0);
   --secondary-foreground: oklch(0.25 0 0);
   --muted: #e6ecf3;
-  --muted-foreground: #435266;
-  --accent: #e3eeff;
+  --muted-foreground: #3d4c5f;
+  --accent: #edf4ff;
   --accent-foreground: #1d4ed8;
   --border: #cbd5e1;
   --ring: #1d4ed8;
@@ -308,7 +304,7 @@
   --sidebar-foreground: #0f172a;
   --sidebar-primary: oklch(0.46 0.22 266);
   --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: #e3eeff;
+  --sidebar-accent: #edf4ff;
   --sidebar-accent-foreground: #1d4ed8;
   --sidebar-border: #cbd5e1;
   --sidebar-ring: oklch(0.46 0.22 266);
@@ -427,8 +423,6 @@ body {
   --token-badge-warning: #ffd08a;
   --token-badge-danger: #ffbbb4;
   --token-badge-pending: #d0c0ff;
-  --token-badge-accent: var(--token-link);
-  --token-badge-muted: var(--token-muted);
   --token-success-surface: #183c2e;
   --token-badge-success-surface: var(--token-success-surface);
   --token-warning-surface: #49361c;

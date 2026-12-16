@@ -188,8 +188,7 @@ for (const [mode, palette] of Object.entries(themes)) {
       for (const tone of ["success", "warning", "danger", "pending"]) {
         verify(`--token-badge-${tone}`, `--token-badge-${tone}-surface`, 7);
       }
-      verify("--token-badge-accent", "--accent", 7);
-      verify("--token-badge-muted", "--token-raised", 7);
+      verify("--token-muted", "--token-raised", 7);
     });
 
     it("keeps control boundaries and keyboard focus visible on adjacent surfaces", () => {

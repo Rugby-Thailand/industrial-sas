@@ -13,16 +13,10 @@ const TONE_GLYPHS: Readonly<Record<BadgeTone, string>> = {
   muted: "○",
 };
 
-/** Dedicated AAA badge ink for tones whose shared token serves larger controls. */
-const BADGE_INK_OVERRIDE: Partial<Readonly<Record<BadgeTone, string>>> = {
-  accent: "text-badge-accent",
-  muted: "text-badge-muted",
-};
-
 /** The pill's border, fill and ink, from the shared status colours. */
 const toneClasses = (tone: BadgeTone) => {
   const { edge, surface, ink } = STATUS_TONES[tone];
-  return `${edge} ${surface} ${BADGE_INK_OVERRIDE[tone] ?? ink}`;
+  return `${edge} ${surface} ${ink}`;
 };
 
 export function StatusBadge({
