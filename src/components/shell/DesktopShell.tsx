@@ -97,7 +97,7 @@ export function DesktopShell({
                   style={
                     {
                       "--sidebar-width-icon": "4rem",
-                      "--sidebar-width": home ? "14.25rem" : "15rem",
+                      "--sidebar-width": "15rem",
                     } as CSSProperties
                   }
                 >

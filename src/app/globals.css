@@ -40,6 +40,8 @@
   --color-badge-danger-surface: var(--token-badge-danger-surface);
   --color-badge-pending: var(--token-badge-pending);
   --color-badge-pending-surface: var(--token-badge-pending-surface);
+  --color-badge-accent: var(--token-badge-accent);
+  --color-badge-muted: var(--token-badge-muted);
   --color-disabled: var(--token-disabled);
   --color-disabled-surface: var(--token-disabled-surface);
   --color-accent-surface: var(--token-accent-surface);
@@ -181,6 +183,8 @@
   --token-badge-warning: #643900;
   --token-badge-danger: #851c16;
   --token-badge-pending: #3e258a;
+  --token-badge-accent: #1e40af;
+  --token-badge-muted: #3e4d61;
   --token-disabled: var(--muted-foreground);
   --token-disabled-surface: var(--muted);
 
@@ -203,7 +207,7 @@
   --token-occupancy-1-contrast: var(--token-text);
   --token-occupancy-2: #cbd2dc;
   --token-occupancy-2-contrast: var(--token-text);
-  --token-occupancy-3: #d97706;
+  --token-occupancy-3: #c66b04;
   --token-occupancy-3-contrast: var(--token-text);
   --token-occupancy-4: var(--token-danger);
   --token-occupancy-4-contrast: var(--token-danger-contrast);
@@ -423,6 +427,8 @@ body {
   --token-badge-warning: #ffd08a;
   --token-badge-danger: #ffbbb4;
   --token-badge-pending: #d0c0ff;
+  --token-badge-accent: var(--token-link);
+  --token-badge-muted: var(--token-muted);
   --token-success-surface: #183c2e;
   --token-badge-success-surface: var(--token-success-surface);
   --token-warning-surface: #49361c;
@@ -546,15 +552,15 @@ body {
 
 /* A deep-link target opened from search or AI navigation, briefly outlined. */
 [data-deep-link-target] {
-  outline: 3px solid var(--color-ring);
+  outline: 3px solid var(--ring);
   outline-offset: 4px;
 }
 
 /* A focused field has one visible edge, on its existing border. */
 @utility focus-field {
   &:focus-visible {
-    border-color: var(--color-ring);
-    outline: 2px solid var(--color-ring);
+    border-color: var(--ring);
+    outline: 2px solid var(--ring);
     outline-offset: -1px;
   }
 }
@@ -562,7 +568,7 @@ body {
 /* Separated keyboard focus for standalone actions. */
 @utility focus-ring {
   &:focus-visible {
-    outline: 2px solid var(--color-ring);
+    outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
 }
@@ -570,8 +576,8 @@ body {
 /* Composed fields keep their focus edge on the bordered wrapper. */
 @utility focus-field-within {
   &:focus-within {
-    border-color: var(--color-ring);
-    outline: 2px solid var(--color-ring);
+    border-color: var(--ring);
+    outline: 2px solid var(--ring);
     outline-offset: -1px;
   }
 }

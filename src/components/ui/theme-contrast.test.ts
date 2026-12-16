@@ -154,6 +154,8 @@ for (const [mode, palette] of Object.entries(themes)) {
         "--token-raised",
         "--token-overlay",
         "--accent",
+        "--sidebar",
+        "--sidebar-accent",
       ]) {
         for (const foreground of [
           "--token-text",
@@ -164,6 +166,7 @@ for (const [mode, palette] of Object.entries(themes)) {
         }
       }
       verify("--accent-foreground", "--accent", 4.5);
+      verify("--sidebar-accent-foreground", "--sidebar-accent", 4.5);
     });
 
     it("keeps labels readable on filled and hovered actions", () => {
@@ -185,6 +188,8 @@ for (const [mode, palette] of Object.entries(themes)) {
       for (const tone of ["success", "warning", "danger", "pending"]) {
         verify(`--token-badge-${tone}`, `--token-badge-${tone}-surface`, 7);
       }
+      verify("--token-badge-accent", "--accent", 7);
+      verify("--token-badge-muted", "--token-raised", 7);
     });
 
     it("keeps control boundaries and keyboard focus visible on adjacent surfaces", () => {
@@ -193,11 +198,15 @@ for (const [mode, palette] of Object.entries(themes)) {
         "--token-surface",
         "--token-raised",
         "--accent",
+        "--sidebar",
+        "--sidebar-accent",
       ]) {
         verify("--token-border-strong", surface, 3);
         verify("--ring", surface, 3);
         verify("--token-primary-border", surface, 3);
       }
+      verify("--token-link", "--sidebar", 3);
+      verify("--token-link", "--sidebar-accent", 3);
     });
 
     it("keeps space map labels readable on every occupancy step", () => {
@@ -232,9 +241,11 @@ for (const [mode, palette] of Object.entries(themes)) {
     });
 
     it("keeps zone bars visible across all occupancy states", () => {
-      verify("--token-data-neutral", "--token-surface", 3);
-      verify("--token-occupancy-3", "--token-surface", 3);
-      verify("--token-occupancy-4", "--token-surface", 3);
+      for (const surface of ["--token-surface", "--token-raised"]) {
+        verify("--token-data-neutral", surface, 3);
+        verify("--token-occupancy-3", surface, 3);
+        verify("--token-occupancy-4", surface, 3);
+      }
     });
 
     it("keeps a meter's fill visible on its track", () => {
@@ -332,11 +343,15 @@ for (const [mode, palette] of Object.entries(themes)) {
 }
 
 describe("scan dialog", () => {
-  it("keeps its dark text readable on the camera surface", () => {
+  it("keeps its dark text and focus ring readable on camera and card surfaces", () => {
     // The dialog always renders .dark, whatever the page theme.
     const verify = verifyIn(themes.dark);
     verify("--popover-foreground", "--token-camera-surface", 4.5);
     verify("--token-muted", "--token-camera-surface", 4.5);
+    verify("--ring", "--token-camera-surface", 3);
+    verify("--ring", "--token-surface", 3);
+    // Focus utilities must read --ring directly rather than :root-resolved --color-ring.
+    expect(css).not.toMatch(/outline:\s*\d+px\s+solid\s+var\(--color-ring\)/);
   });
 });
 

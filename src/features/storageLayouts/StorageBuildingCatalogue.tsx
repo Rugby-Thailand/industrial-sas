@@ -286,7 +286,7 @@ function BuildingCatalogueRow({
         <div className="min-w-0">
           <Link
             href={storageBuildingPath(building.buildingId)}
-            className="flex min-h-11 flex-col justify-center rounded-md hover:text-link focus-visible:outline-2 focus-visible:outline-link dense:min-h-9"
+            className="flex min-h-touch flex-col justify-center rounded-md hover:text-link focus-visible:outline-2 focus-visible:outline-link dense:min-h-9"
           >
             <span className="font-mono text-xs break-all text-muted">
               {building.code}

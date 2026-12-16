@@ -15,11 +15,11 @@ const TONE_SURFACE: Readonly<Record<BadgeTone, string>> = {
 
 const TONE_BORDER: Readonly<Record<BadgeTone, string>> = {
   neutral: "border-border",
-  accent: "border-link/45 border-l-[3px] border-l-link",
-  success: "border-badge-success/45 border-l-[3px] border-l-badge-success",
-  warning: "border-badge-warning/50 border-l-[3px] border-l-badge-warning",
-  danger: "border-badge-danger/50 border-l-[3px] border-l-badge-danger",
-  pending: "border-badge-pending/45 border-l-[3px] border-l-badge-pending",
+  accent: "border-link/70 border-l-[3px] border-l-link",
+  success: "border-badge-success/70 border-l-[3px] border-l-badge-success",
+  warning: "border-badge-warning/70 border-l-[3px] border-l-badge-warning",
+  danger: "border-badge-danger/70 border-l-[3px] border-l-badge-danger",
+  pending: "border-badge-pending/70 border-l-[3px] border-l-badge-pending",
   muted: "border-border",
 };
 

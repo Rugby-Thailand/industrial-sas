@@ -14,7 +14,7 @@ export function sidebarRowClassName(
     "min-h-touch gap-2.5 rounded-lg text-sm font-normal group-data-[collapsible=icon]:justify-center data-active:shadow-[inset_0_0_0_1px_var(--color-border-strong)] dense:min-h-9 [&>svg]:size-[18px]",
     collapsed
       ? "justify-center group-data-[collapsible=icon]:size-12!"
-      : "px-2.5 data-active:border-l-[3px] data-active:border-l-primary data-active:pl-2",
+      : "px-2.5 data-active:border-l-[3px] data-active:border-l-link data-active:pl-2",
     ...extra,
   );
 }

@@ -127,20 +127,22 @@ export function OrdersQueue({
                           : "flex items-center gap-3 px-3 py-2.5 dense:py-2"
                       }
                     >
-                      <CheckboxControl
-                        aria-label={t("orders.select", {
-                          item: row.description,
-                          number: row.requestNumber,
-                        })}
-                        disabled={!isOrderable(row)}
-                        checked={isChecked}
-                        onChange={(event) => {
-                          const next = new Set(selected);
-                          if (event.target.checked) next.add(row.demandId);
-                          else next.delete(row.demandId);
-                          setSelected(next);
-                        }}
-                      />
+                      <label className="-ml-2 inline-flex min-h-touch min-w-touch shrink-0 cursor-pointer items-center justify-center rounded-md has-[:disabled]:cursor-not-allowed dense:-ml-1.5 dense:min-h-control dense:min-w-control">
+                        <CheckboxControl
+                          aria-label={t("orders.select", {
+                            item: row.description,
+                            number: row.requestNumber,
+                          })}
+                          disabled={!isOrderable(row)}
+                          checked={isChecked}
+                          onChange={(event) => {
+                            const next = new Set(selected);
+                            if (event.target.checked) next.add(row.demandId);
+                            else next.delete(row.demandId);
+                            setSelected(next);
+                          }}
+                        />
+                      </label>
                       <span className="min-w-0 flex-1">
                         <span className="block text-sm font-medium wrap-anywhere text-text">
                           {row.description}

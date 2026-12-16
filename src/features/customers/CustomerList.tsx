@@ -81,13 +81,15 @@ function CustomerReviewLink({
       data-testid="customer-review-banner"
       className={
         scans > 0
-          ? "flex min-h-touch min-w-0 items-center gap-2.5 rounded-md border border-l-[3px] border-link/45 border-l-link bg-accent-surface px-3 py-1.5 focus-ring hover:bg-selected dense:min-h-control"
-          : "flex min-h-touch min-w-0 items-center gap-2.5 rounded-md border border-border bg-surface px-3 py-1.5 focus-ring hover:bg-raised dense:min-h-control"
+          ? "group flex min-h-touch min-w-0 items-center gap-2.5 rounded-md border border-l-[3px] border-link/70 border-l-link bg-accent-surface px-3 py-1.5 focus-ring hover:bg-selected dense:min-h-control"
+          : "group flex min-h-touch min-w-0 items-center gap-2.5 rounded-md border border-border bg-surface px-3 py-1.5 focus-ring hover:bg-raised dense:min-h-control"
       }
     >
       <Link2 aria-hidden="true" className="size-4 shrink-0 text-link" />
       <span className="min-w-0 flex-1 text-sm leading-5 wrap-anywhere">
-        <span className="block font-semibold text-link">{title}</span>
+        <span className="block font-semibold text-link group-hover:underline">
+          {title}
+        </span>
         {scans === 0 ? null : (
           <span className="block text-muted tabular-nums">
             {t(hasMore ? "reviewCountsPartial" : "reviewCounts", {

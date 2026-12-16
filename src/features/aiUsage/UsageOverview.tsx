@@ -249,7 +249,7 @@ export function UsageStatement({
                   <button
                     type="button"
                     aria-label={t("coverageHelpLabel")}
-                    className="-my-1 inline-flex size-6 items-center justify-center rounded-full text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-ring"
+                    className="relative -my-1 inline-flex size-6 items-center justify-center rounded-full text-muted after:absolute after:-inset-3 hover:text-text focus-visible:outline-2 focus-visible:outline-ring"
                   >
                     <Info aria-hidden="true" className="size-4" />
                   </button>

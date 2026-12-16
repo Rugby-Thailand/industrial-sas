@@ -239,7 +239,7 @@ export function BarList({
             <span
               aria-hidden
               className={cn(
-                "block h-3 rounded-r-[4px] transition-opacity group-hover:opacity-80",
+                "block h-3 rounded-r-[4px] transition-[box-shadow] group-hover:ring-1 group-hover:ring-ring",
                 bar.fill ?? "bg-data-1",
               )}
               style={{

@@ -65,6 +65,53 @@ describe("Table options", () => {
       "max-h-80",
     );
   });
+
+  it("applies dense desktop sizing by default without overriding explicit caller density", () => {
+    renderWithIntl(
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Default Head</TableHead>
+            <TableHead className="h-auto py-2.5">Custom Head</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          <TableRow>
+            <TableCell>Default Cell</TableCell>
+            <TableCell className="h-auto p-0">Zero Pad Cell</TableCell>
+          </TableRow>
+          <TableRow>
+            <TableCell colSpan={2} className="h-auto px-4 py-8">
+              Empty State Cell
+            </TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>,
+    );
+    expect(screen.getByText("Default Head")).toHaveClass(
+      "dense:h-9",
+      "dense:px-3",
+      "dense:py-1.5",
+    );
+    expect(screen.getByText("Default Cell")).toHaveClass(
+      "dense:h-10",
+      "dense:px-3",
+      "dense:py-1.5",
+    );
+    const customHead = screen.getByText("Custom Head");
+    expect(customHead).toHaveClass("h-auto", "py-2.5", "dense:px-3");
+    expect(customHead).not.toHaveClass("dense:h-9", "dense:py-1.5");
+    const zeroPad = screen.getByText("Zero Pad Cell");
+    expect(zeroPad).toHaveClass("h-auto", "p-0");
+    expect(zeroPad).not.toHaveClass("dense:h-10", "dense:px-3", "dense:py-1.5");
+    const emptyCell = screen.getByText("Empty State Cell");
+    expect(emptyCell).toHaveClass("h-auto", "px-4", "py-8");
+    expect(emptyCell).not.toHaveClass(
+      "dense:h-10",
+      "dense:px-3",
+      "dense:py-1.5",
+    );
+  });
 });
 
 describe("TableScroller options", () => {
