@@ -142,7 +142,8 @@ function contrast(foreground: LinearRGB, background: LinearRGB): number {
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 }
 
-// APCA-W3 (0.0.98G-4g) polarity-aware perceptual lightness contrast (|Lc|).
+// APCA-W3 (0.0.98G-4g) polarity-aware perceptual lightness contrast (signed Lc:
+// positive = dark-on-light BoW, negative = light-on-dark WoB).
 function apcaContrast(foreground: SrgbRGB, background: SrgbRGB): number {
   const luminance = ([r, g, b]: SrgbRGB) =>
     0.2126729 * r ** 2.4 + 0.7151522 * g ** 2.4 + 0.072175 * b ** 2.4;
@@ -155,7 +156,7 @@ function apcaContrast(foreground: SrgbRGB, background: SrgbRGB): number {
     return sapc < 0.1 ? 0 : (sapc - 0.027) * 100;
   }
   const sapc = (bgY ** 0.65 - txtY ** 0.62) * 1.14;
-  return sapc > -0.1 ? 0 : Math.abs((sapc + 0.027) * 100);
+  return sapc > -0.1 ? 0 : (sapc + 0.027) * 100;
 }
 
 const verifyIn =
@@ -173,15 +174,23 @@ const verifyIn =
 
 const verifyApcaIn =
   (palette: Record<string, string>) =>
-  (foreground: string, background: string, minimumLc: number) => {
+  (
+    foreground: string,
+    background: string,
+    minimumLc: number,
+    expectedPolarity?: "BoW" | "WoB",
+  ) => {
     const lc = apcaContrast(
       srgbColor(foreground, palette),
       srgbColor(background, palette),
     );
-    expect(
-      lc,
-      `${foreground} on ${background}: APCA Lc ${lc.toFixed(1)}`,
-    ).toBeGreaterThanOrEqual(minimumLc);
+    const label = `${foreground} on ${background}: APCA Lc ${lc >= 0 ? "+" : ""}${lc.toFixed(1)}`;
+    if (expectedPolarity === "BoW") {
+      expect(lc, `${label} (expected dark-on-light BoW)`).toBeGreaterThan(0);
+    } else if (expectedPolarity === "WoB") {
+      expect(lc, `${label} (expected light-on-dark WoB)`).toBeLessThan(0);
+    }
+    expect(Math.abs(lc), label).toBeGreaterThanOrEqual(minimumLc);
   };
 
 // Shift swatches always sit beside the shift code, so these few may stay
@@ -216,6 +225,10 @@ for (const [mode, palette] of Object.entries(themes)) {
       }
       verify("--accent-foreground", "--accent", 4.5);
       verify("--sidebar-accent-foreground", "--sidebar-accent", 4.5);
+      verify("--card-foreground", "--card", 4.5);
+      verify("--sidebar-foreground", "--sidebar", 4.5);
+      verify("--secondary-foreground", "--secondary", 4.5);
+      verify("--sidebar-primary-foreground", "--sidebar-primary", 4.5);
     });
 
     it("keeps labels readable on filled and hovered actions", () => {
@@ -389,6 +402,7 @@ for (const [mode, palette] of Object.entries(themes)) {
     });
 
     it("meets APCA perceptual lightness contrast (Lc) across text, badges, marks, and focus", () => {
+      const polarity = mode === "light" ? "BoW" : "WoB";
       for (const surface of [
         "--token-canvas",
         "--token-surface",
@@ -398,25 +412,41 @@ for (const [mode, palette] of Object.entries(themes)) {
         "--sidebar",
         "--sidebar-accent",
       ]) {
-        verifyApca("--token-text", surface, 90);
-        verifyApca("--token-muted", surface, 60);
-        verifyApca("--token-link", surface, 75);
+        verifyApca("--token-text", surface, 90, polarity);
+        verifyApca("--token-muted", surface, 60, polarity);
+        verifyApca("--token-link", surface, 75, polarity);
       }
-      verifyApca("--accent-foreground", "--accent", 75);
-      verifyApca("--sidebar-accent-foreground", "--sidebar-accent", 75);
+      verifyApca("--card-foreground", "--card", 90, polarity);
+      verifyApca("--sidebar-foreground", "--sidebar", 90, polarity);
+      verifyApca("--secondary-foreground", "--secondary", 90, polarity);
+      verifyApca("--accent-foreground", "--accent", 75, polarity);
+      verifyApca(
+        "--sidebar-accent-foreground",
+        "--sidebar-accent",
+        75,
+        polarity,
+      );
+      verifyApca("--token-muted", "--token-raised", 75, polarity);
 
-      verifyApca("--primary-foreground", "--primary", 75);
-      verifyApca("--primary-foreground", "--token-accent-hover", 75);
+      verifyApca("--primary-foreground", "--primary", 75, "WoB");
+      verifyApca("--primary-foreground", "--token-accent-hover", 75, "WoB");
+      verifyApca(
+        "--sidebar-primary-foreground",
+        "--sidebar-primary",
+        75,
+        "WoB",
+      );
       verifyApca("--token-success-contrast", "--token-success", 60);
       verifyApca("--token-danger-contrast", "--token-danger", 60);
 
       for (const tone of ["success", "warning", "danger", "pending"]) {
-        verifyApca(`--token-${tone}`, "--token-surface", 60);
-        verifyApca(`--token-${tone}`, `--token-${tone}-surface`, 60);
+        verifyApca(`--token-${tone}`, "--token-surface", 60, polarity);
+        verifyApca(`--token-${tone}`, `--token-${tone}-surface`, 60, polarity);
         verifyApca(
           `--token-badge-${tone}`,
           `--token-badge-${tone}-surface`,
           75,
+          polarity,
         );
       }
 
@@ -428,13 +458,15 @@ for (const [mode, palette] of Object.entries(themes)) {
         );
       }
       for (const mark of ["data-1", "data-2", "data-neutral"]) {
-        verifyApca(`--token-${mark}`, "--token-surface", 45);
-        verifyApca(`--token-${mark}`, "--token-overlay", 45);
+        verifyApca(`--token-${mark}`, "--token-surface", 45, polarity);
+        verifyApca(`--token-${mark}`, "--token-overlay", 45, polarity);
       }
-      verifyApca("--token-occupancy-3", "--token-surface", 45);
-      verifyApca("--token-occupancy-3", "--token-raised", 40);
-      verifyApca("--token-occupancy-4", "--token-surface", 45);
-      verifyApca("--token-occupancy-4", "--token-raised", 40);
+      verifyApca("--token-data-1", "--token-data-track", 45, polarity);
+      verifyApca("--token-data-neutral", "--token-raised", 45, polarity);
+      verifyApca("--token-occupancy-3", "--token-surface", 45, polarity);
+      verifyApca("--token-occupancy-3", "--token-raised", 40, polarity);
+      verifyApca("--token-occupancy-4", "--token-surface", 45, polarity);
+      verifyApca("--token-occupancy-4", "--token-raised", 40, polarity);
 
       for (const surface of [
         "--token-canvas",
@@ -444,7 +476,9 @@ for (const [mode, palette] of Object.entries(themes)) {
         "--sidebar",
         "--sidebar-accent",
       ]) {
-        verifyApca("--ring", surface, 60);
+        verifyApca("--token-border-strong", surface, 45, polarity);
+        verifyApca("--token-primary-border", surface, 45, polarity);
+        verifyApca("--ring", surface, 60, polarity);
       }
     });
   });
@@ -459,9 +493,9 @@ describe("scan dialog", () => {
     verify("--token-muted", "--token-camera-surface", 4.5);
     verify("--ring", "--token-camera-surface", 3);
     verify("--ring", "--token-surface", 3);
-    verifyApca("--popover-foreground", "--token-camera-surface", 90);
-    verifyApca("--token-muted", "--token-camera-surface", 60);
-    verifyApca("--ring", "--token-camera-surface", 60);
+    verifyApca("--popover-foreground", "--token-camera-surface", 90, "WoB");
+    verifyApca("--token-muted", "--token-camera-surface", 60, "WoB");
+    verifyApca("--ring", "--token-camera-surface", 60, "WoB");
     // Focus utilities must read --ring directly rather than :root-resolved --color-ring.
     expect(css).not.toMatch(/outline:\s*\d+px\s+solid\s+var\(--color-ring\)/);
   });
