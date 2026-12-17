@@ -1658,7 +1658,7 @@ export function StorageZonesPanel({
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h2 className="font-semibold text-text">{t("storageZones")}</h2>
-              <span className="rounded-md bg-background px-2 py-0.5 text-xs text-muted tabular-nums">
+              <span className="rounded-md border border-border bg-raised px-2 py-0.5 text-xs text-muted tabular-nums">
                 {zones.length}
               </span>
             </div>

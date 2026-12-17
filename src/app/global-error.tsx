@@ -27,21 +27,21 @@ export default function GlobalError({
             both modes; theme-contrast.test.ts keeps them equal. */}
         <style>{`
           :root {
-            --global-error-canvas: #e6ecf3;
+            --global-error-canvas: #f1f5f9;
             --global-error-surface: #ffffff;
-            --global-error-text: #0f172a;
+            --global-error-text: #090f1a;
             --global-error-danger: #b91c1c;
-            --global-error-accent: #1d4ed8;
+            --global-error-accent: #1740b8;
             --global-error-accent-text: #ffffff;
           }
           @media (prefers-color-scheme: dark) {
             :root {
-              --global-error-canvas: #080b12;
-              --global-error-surface: #111722;
-              --global-error-text: #f1f5f9;
-              --global-error-danger: #ff9a90;
-              --global-error-accent: oklch(0.46 0.22 266);
-              --global-error-accent-text: oklch(0.985 0 0);
+              --global-error-canvas: #06090f;
+              --global-error-surface: #0d131d;
+              --global-error-text: #ffffff;
+              --global-error-danger: #ffb4ab;
+              --global-error-accent: #2952d6;
+              --global-error-accent-text: #ffffff;
             }
           }
         `}</style>
