@@ -59,7 +59,7 @@ export function HrPeriodsScreen() {
   const creating = creation.active;
   return (
     <>
-      <PageHeader title={t("title")} summary={t("summary")} {...back}>
+      <PageHeader title={t("title")} helpText={t("summary")} {...back}>
         {canClose ? (
           <Button
             type="button"

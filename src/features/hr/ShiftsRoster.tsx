@@ -114,7 +114,7 @@ export function HrShiftsScreen() {
   const back = useHrBack();
   return (
     <>
-      <PageHeader title={t("title")} summary={t("summary")} {...back} />
+      <PageHeader title={t("title")} helpText={t("summary")} {...back} />
       <HrGate code={HR_CODES.admin}>
         <ShiftCatalogue />
       </HrGate>
@@ -562,7 +562,7 @@ export function HrRosterScreen() {
     <>
       <PageHeader
         title={t("rosterTitle")}
-        summary={t("rosterSummary")}
+        helpText={t("rosterSummary")}
         {...back}
       />
       <HrGate code={HR_CODES.admin}>

@@ -80,7 +80,7 @@ export function PendingApprovalSection({
     >
       <SectionHeader
         title={t("approveSectionTitle")}
-        description={t("approveSectionDescription")}
+        helpText={t("approveSectionDescription")}
       />
       {!oaReady ? (
         <Notice tone="warning" title={t("approveRequiresOa")} />

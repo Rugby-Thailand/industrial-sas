@@ -205,7 +205,7 @@ export function HrEmployeesScreen() {
   };
   return (
     <>
-      <PageHeader title={t("title")} summary={t("summary")} {...back}>
+      <PageHeader title={t("title")} helpText={t("summary")} {...back}>
         {canManage ? (
           <Button
             type="button"

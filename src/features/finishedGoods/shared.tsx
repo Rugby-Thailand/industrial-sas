@@ -81,15 +81,15 @@ export function ViewOnlyNotice() {
 }
 export function Heading({
   title,
-  description,
   helpText,
+  meta,
   breadcrumbs,
   children,
   backFallbackHref,
 }: {
   title: string;
-  description?: string;
-  helpText?: string;
+  helpText?: ReactNode;
+  meta?: ReactNode;
   /** Pages above this one, nearest last. Top-level pages pass none. */
   breadcrumbs?: readonly Crumb[];
   children?: ReactNode;
@@ -98,8 +98,8 @@ export function Heading({
   return (
     <PageHeader
       title={title}
-      {...(description ? { summary: description } : {})}
-      {...(helpText ? { helpText } : {})}
+      {...(helpText !== undefined ? { helpText } : {})}
+      {...(meta !== undefined ? { meta } : {})}
       {...(breadcrumbs ? { breadcrumbs } : {})}
       {...(backFallbackHref !== undefined ? { backFallbackHref } : {})}
     >

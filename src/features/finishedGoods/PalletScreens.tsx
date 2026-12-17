@@ -456,7 +456,7 @@ function Measurement({
       <Heading
         title={tr("Measure pallet", "วัดขนาดพาเลท")}
         breadcrumbs={crumbs}
-        description={tr(
+        helpText={tr(
           "Measure the outside of the complete storage unit, including its pallet and packaging.",
           "วัดขนาดภายนอกของหน่วยจัดเก็บทั้งหมด รวมฐานพาเลทและบรรจุภัณฑ์",
         )}
@@ -775,7 +775,7 @@ function Recommendations({
       <Heading
         title={tr("Recommended storage", "พื้นที่จัดเก็บที่แนะนำ")}
         breadcrumbs={crumbs}
-        description={tr(
+        helpText={tr(
           "A position that fits your measured unit, based on recorded space. Previewing does not reserve space or confirm storage.",
           "ตำแหน่งที่พอดีกับขนาดหน่วยจัดเก็บตามข้อมูลพื้นที่ในระบบ การดูตัวอย่างยังไม่จองพื้นที่หรือยืนยันจัดเก็บ",
         )}
@@ -1028,7 +1028,7 @@ function PalletDetailScreen({
                 ? tr("Move pallet to storage", "นำพาเลทไปจัดเก็บ")
                 : tr("Pallet details", "ข้อมูลพาเลท")
         }
-        description={
+        helpText={
           activeMove
             ? tr(
                 "The source is the last confirmed position. Both spaces remain held until placement or return is confirmed.",
@@ -1526,7 +1526,7 @@ function LocationOnlyPalletDetail({
       <Heading
         breadcrumbs={crumbs}
         title={tr("Stored successfully", "จัดเก็บสำเร็จ")}
-        description={tr(
+        helpText={tr(
           "The location and top-to-bottom order are saved.",
           "บันทึกจุดจัดเก็บและลำดับจากบนลงล่างแล้ว",
         )}

@@ -35,11 +35,8 @@ export default async function LocaleNotFound() {
         data-testid="not-found"
         className="mx-auto max-w-xl px-6 pt-16 pb-8 sm:pt-[16vh]"
       >
-        <PageHeader
-          backFallbackHref={null}
-          title={t("title")}
-          summary={t("body")}
-        />
+        <PageHeader backFallbackHref={null} title={t("title")} />
+        <p className="mb-4 text-sm leading-5 text-muted">{t("body")}</p>
         <Button asChild className="w-fit">
           <Link href={START_HREF} data-testid="not-found-action">
             {t("action")}

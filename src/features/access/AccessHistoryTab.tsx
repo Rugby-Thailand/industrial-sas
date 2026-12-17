@@ -29,7 +29,7 @@ export function AccessHistoryTab({
     <Panel as="section" className="space-y-4">
       <SectionHeader
         title={t("history.heading")}
-        description={t("history.summary")}
+        helpText={t("history.summary")}
       />
 
       {history.length === 0 ? (

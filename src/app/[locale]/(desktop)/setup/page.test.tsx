@@ -17,10 +17,10 @@ vi.mock("@/lib/environment", async (importOriginal) => ({
   currentAppEnvironment: vi.fn(),
 }));
 vi.mock("@/components/ui/PageHeader", () => ({
-  PageHeader: ({ title, summary }: { title: string; summary: string }) => (
+  PageHeader: ({ title, helpText }: { title: string; helpText?: string }) => (
     <header>
       <h1>{title}</h1>
-      <p>{summary}</p>
+      <p>{helpText}</p>
     </header>
   ),
 }));

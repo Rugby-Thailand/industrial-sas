@@ -80,7 +80,7 @@ export function HrAnnouncementsScreen() {
   const manage = useHrCan(HR_CODES.admin);
   return (
     <>
-      <PageHeader title={t("title")} summary={t("summary")} {...back}>
+      <PageHeader title={t("title")} helpText={t("summary")} {...back}>
         {manage ? (
           <Button asChild variant="outline">
             <Link href="/hr/announcements/manage">{t("manage")}</Link>
@@ -213,7 +213,7 @@ export function HrAnnouncementDetailScreen({
     <>
       <PageHeader
         title={t("detailTitle")}
-        summary={t("detailSummary")}
+        helpText={t("detailSummary")}
         backFallbackHref={ROUTES.hrAnnouncements}
       />
       <HrGate code={HR_CODES.self}>

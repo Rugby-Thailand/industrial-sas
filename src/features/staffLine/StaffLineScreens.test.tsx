@@ -514,11 +514,13 @@ describe("Staff LINE messages", () => {
     for (const group of ["linking", "answers", "changes", "limits"])
       expect(screen.getByTestId(`staff-line-messages-${group}`)).toBeVisible();
     expect(screen.getAllByTestId(/^staff-line-message-/)).toHaveLength(22);
+    fireEvent.click(screen.getByRole("button", { name: "About Messages" }));
     expect(
-      screen.getByText(
+      within(screen.getByRole("dialog", { name: "Messages" })).getByText(
         /The lock-screen preview always reads “Yongkit: new message”.*Words such as \{name\} are replaced with the real details/,
       ),
     ).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
     const link = screen.getByTestId("staff-line-message-linkYourAccount");
     expect(within(link).getByText("Link your Yongkit account")).toBeVisible();
     expect(within(link).getByText("Link to Yongkit")).toBeVisible();
@@ -545,7 +547,12 @@ describe("Staff LINE messages", () => {
         "ตอนนี้รับเฉพาะข้อความ",
       ),
     ).toBeVisible();
-    expect(screen.getByText(/โยงกิจ: ข้อความใหม่/)).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "คำอธิบาย ข้อความ" }));
+    expect(
+      within(screen.getByRole("dialog", { name: "ข้อความ" })).getByText(
+        /โยงกิจ: ข้อความใหม่/,
+      ),
+    ).toBeVisible();
   });
 });
 

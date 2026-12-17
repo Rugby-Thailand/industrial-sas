@@ -144,7 +144,7 @@ export function AccessMembersTab({
       <Panel as="section" className="space-y-4">
         <SectionHeader
           title={t("members.heading")}
-          description={t("members.summary")}
+          helpText={t("members.summary")}
         />
 
         {members.length === 0 ? (

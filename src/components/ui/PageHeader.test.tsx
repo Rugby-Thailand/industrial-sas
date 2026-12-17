@@ -80,7 +80,7 @@ describe("PageHeader", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("uses a narrower title basis when bare and preserves basis-64 when summary or meta is shown", () => {
+  it("picks basis-40 when bare, basis-56 with helpText, and basis-64 when meta is shown", () => {
     const { rerender } = renderWithIntl(<PageHeader title="งานคลัง" />, {
       preserveProviders: true,
     });
@@ -88,8 +88,15 @@ describe("PageHeader", () => {
       screen.getByRole("heading", { level: 1 }).parentElement!.parentElement!;
     expect(titleBlock()).toHaveClass("basis-40");
 
-    rerender(<PageHeader title="งานคลัง" summary="สรุปรายการทั้งหมด" />);
-    expect(titleBlock()).toHaveClass("basis-64");
+    rerender(<PageHeader title="งานคลัง" helpText="" />);
+    expect(titleBlock()).toHaveClass("basis-40");
+    expect(
+      screen.queryByRole("button", { name: "เกี่ยวกับหน้านี้" }),
+    ).not.toBeInTheDocument();
+
+    rerender(<PageHeader title="งานคลัง" helpText="สรุปรายการทั้งหมด" />);
+    expect(titleBlock()).toHaveClass("basis-56");
+    expect(screen.queryByText("สรุปรายการทั้งหมด")).not.toBeInTheDocument();
 
     rerender(<PageHeader title="งานคลัง" meta={<span>PO-001</span>} />);
     expect(titleBlock()).toHaveClass("basis-64");

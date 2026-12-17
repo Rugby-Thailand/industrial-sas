@@ -53,7 +53,7 @@ export function HrNotificationsScreen() {
   const back = useHrBack();
   return (
     <>
-      <PageHeader title={t("title")} summary={t("summary")} {...back} />
+      <PageHeader title={t("title")} helpText={t("summary")} {...back} />
       {review ? <CorrectionAlerts /> : null}
       {!review || access.permissions.includes(HR_CODES.self) ? (
         <HrGate code={HR_CODES.self}>

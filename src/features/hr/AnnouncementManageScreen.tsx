@@ -68,7 +68,7 @@ export function HrAnnouncementManageScreen() {
     <>
       <PageHeader
         title={t("manageTitle")}
-        summary={t("manageSummary")}
+        helpText={t("manageSummary")}
         {...back}
       />
       <HrGate code={HR_CODES.admin}>
@@ -344,7 +344,7 @@ function AnnouncementEditor({
     <Panel className="space-y-group">
       <SectionHeader
         title={t(draft.replacesId ? "revisionTitle" : "draftTitle")}
-        description={draft.replacesId ? t("revisionHint") : t("draftHint")}
+        helpText={draft.replacesId ? t("revisionHint") : t("draftHint")}
       />
       <form
         className="space-y-group"
@@ -680,7 +680,7 @@ function AnnouncementReceipts({
     <Panel className="space-y-group">
       <SectionHeader
         title={t("receipts")}
-        description={t("receiptsHint")}
+        helpText={t("receiptsHint")}
         actions={
           <Button variant="ghost" onClick={close}>
             {t("close")}

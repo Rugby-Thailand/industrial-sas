@@ -33,7 +33,7 @@ export function HrDayScreen({
     <>
       <PageHeader
         title={formatBusinessDate(businessDate, locale, { weekday: true })}
-        summary={t("summary")}
+        helpText={t("summary")}
         breadcrumbs={[{ href: ROUTES.hrTime, label: nav("hrTime") }]}
       />
       <HrGate code={HR_CODES.self}>

@@ -41,7 +41,7 @@ export function MessagesTab() {
     <section className="space-y-6" aria-label={t("title")}>
       <SectionHeader
         title={t("title")}
-        description={t("summary", {
+        helpText={t("summary", {
           preview: ALT_TEXT[language],
           example: "{name}",
         })}

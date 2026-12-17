@@ -50,7 +50,7 @@ export function HrLeaveScreen() {
   const identity = useHrAccess().identityKey;
   return (
     <>
-      <PageHeader title={t("title")} summary={t("summary")} {...back} />
+      <PageHeader title={t("title")} helpText={t("summary")} {...back} />
       <HrGate code={HR_CODES.self}>
         <LeaveContent key={identity} />
       </HrGate>

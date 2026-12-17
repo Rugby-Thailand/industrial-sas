@@ -105,7 +105,7 @@ export function GroupContactsSection({
     <Panel as="section" className="space-y-4">
       <SectionHeader
         title={t("contactsTitle")}
-        description={t("contactsDescription")}
+        helpText={t("contactsDescription")}
       />
 
       {loading ? (

@@ -59,7 +59,7 @@ export function GroupQuestionsSection({
     <Panel as="section" className="space-y-4">
       <SectionHeader
         title={t("questionsTitle")}
-        description={t("questionsDescription")}
+        helpText={t("questionsDescription")}
       />
 
       {loading ? (

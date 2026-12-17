@@ -877,7 +877,12 @@ describe("exact storage recommendations", () => {
     expect(
       screen.getByLabelText("Outer dimensions: length × width × height"),
     ).toHaveTextContent("1.2 m × 1 m × 1.4 m");
+    expect(
+      screen.queryByText(/Previewing does not reserve space/),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "About this page" }));
     expect(screen.getByText(/Previewing does not reserve space/)).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(
       screen.queryByRole("button", { name: /LOWER/ }),
     ).not.toBeInTheDocument();

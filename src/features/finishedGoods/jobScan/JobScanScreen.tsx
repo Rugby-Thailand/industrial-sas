@@ -595,7 +595,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
         <Heading
           backFallbackHref={FG_PATH}
           title={t("locationStepTitle")}
-          description={t("locationStepHint")}
+          helpText={t("locationStepHint")}
         />
         {scanCustomer && (
           <p className="text-sm text-muted">
@@ -721,7 +721,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
       <Heading
         backFallbackHref={FG_PATH}
         title={t("palletStepTitle")}
-        description={t("palletStepHint")}
+        helpText={t("palletStepHint")}
       />
       {scanCustomer && (
         <p className="text-sm text-muted">

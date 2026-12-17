@@ -69,8 +69,7 @@ export function JobScanRecordsScreen({
       <Heading
         backFallbackHref="/finished-goods/scan"
         title={t("records")}
-        helpText={t("recordsSubtitle")}
-        description={t("locationNotStock")}
+        helpText={`${t("recordsSubtitle")} ${t("locationNotStock")}`}
       >
         <ScanJobTicketsAction />
       </Heading>

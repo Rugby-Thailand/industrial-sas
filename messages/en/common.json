@@ -12,6 +12,7 @@
     "name": "Yongkit",
     "description": "Industrial management software",
     "aboutPage": "About this page",
+    "aboutSection": "About {title}",
     "close": "Close",
     "breadcrumb": "Breadcrumb",
     "back": "Back",

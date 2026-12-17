@@ -37,7 +37,7 @@ export function HrLeaveReviewScreen() {
     <>
       <PageHeader
         title={t("reviewTitle")}
-        summary={t("reviewSummary")}
+        helpText={t("reviewSummary")}
         {...back}
       />
       <HrGate code={HR_CODES.review}>
@@ -215,7 +215,7 @@ export function HrLeaveReviewDetailScreen({
     <>
       <PageHeader
         title={t("reviewTitle")}
-        summary={t("reviewSummary")}
+        helpText={t("reviewSummary")}
         backFallbackHref={ROUTES.hrLeaveReview}
       />
       <HrGate code={HR_CODES.review}>

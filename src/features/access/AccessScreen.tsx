@@ -88,7 +88,7 @@ export function AccessScreen({ initialTab = "roles" }: AccessScreenProps = {}) {
     <div className="space-y-6">
       <PageHeader
         title={t("title")}
-        summary={t("summary")}
+        helpText={t("summary")}
         backFallbackHref={ROUTES.dashboard}
       />
 

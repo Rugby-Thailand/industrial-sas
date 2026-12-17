@@ -38,7 +38,7 @@ export function HrHolidaysScreen() {
   const canRead = useCan("companyHolidays", "read");
   return (
     <>
-      <PageHeader title={t("title")} summary={t("summary")} {...back} />
+      <PageHeader title={t("title")} helpText={t("summary")} {...back} />
       {canRead ? (
         <HolidaysContent />
       ) : (
@@ -308,7 +308,7 @@ function HolidayList({
 
       <SectionHeader
         title={t("site", { site })}
-        description={t("count", { count: result.holidays.length })}
+        meta={t("count", { count: result.holidays.length })}
         actions={
           <Button
             variant="outline"

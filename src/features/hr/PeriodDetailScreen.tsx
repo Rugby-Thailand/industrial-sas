@@ -97,7 +97,7 @@ export function HrPeriodDetailScreen({
     <>
       <PageHeader
         title={t("title")}
-        summary={t("summary")}
+        helpText={t("summary")}
         breadcrumbs={[{ href: ROUTES.hrPeriods, label: nav("hrPeriods") }]}
       />
       {/* Closed history uses its frozen timezone, so an unsupported current

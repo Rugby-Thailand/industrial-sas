@@ -434,7 +434,7 @@ function PackageAssignment({
       <PageHeader
         title={tr("Assign package labels", "จัดเก็บบรรจุภัณฑ์ตามฉลาก")}
         backFallbackHref={parent}
-        summary={tr(
+        helpText={tr(
           "Scan existing packages in top-to-bottom order, then verify their storage location. This records a location without measured coordinates.",
           "สแกนบรรจุภัณฑ์ที่มีอยู่จากบนลงล่าง แล้วตรวจตำแหน่งจัดเก็บ บันทึกตำแหน่งโดยไม่มีพิกัดที่วัด",
         )}
