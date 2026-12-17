@@ -25,6 +25,7 @@ import type { DialogCompletionHandle } from "@/components/ui/dialog";
 import { FormField } from "@/components/ui/FormField";
 import { FormSelect } from "@/components/ui/FormSelect";
 import { Input } from "@/components/ui/input";
+import { SectionHeader } from "@/components/ui/SectionHeader";
 import { Notice } from "@/components/ui/Notice";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
@@ -735,15 +736,12 @@ function ApprovalSection({
       className="space-y-3 rounded-lg border border-border bg-surface p-4"
       data-testid="purchasing-settings-approvals"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="min-w-0 flex-1 basis-64 space-y-1">
-          <h2 id={`${id}-title`} className="text-base font-semibold text-text">
-            {t("approvalsTitle")}
-          </h2>
-          <p className="text-sm text-muted">{t("approvalsBody")}</p>
-        </div>
-        <ApprovalRuleEditor approvers={approvers} />
-      </div>
+      <SectionHeader
+        id={`${id}-title`}
+        title={t("approvalsTitle")}
+        helpText={t("approvalsBody")}
+        actions={<ApprovalRuleEditor approvers={approvers} />}
+      />
       <ApprovalRecovery approvers={approvers} />
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border p-3 text-sm">
         <p className="min-w-0 flex-1 wrap-anywhere text-text">
@@ -1279,12 +1277,11 @@ function ReleaseSection({
       className="space-y-4 rounded-lg border border-border bg-surface p-4"
       data-testid="purchasing-settings-release"
     >
-      <div className="space-y-1">
-        <h2 id={`${id}-title`} className="text-base font-semibold text-text">
-          {t("releaseTitle")}
-        </h2>
-        <p className="text-sm text-muted">{t("releaseBody")}</p>
-      </div>
+      <SectionHeader
+        id={`${id}-title`}
+        title={t("releaseTitle")}
+        helpText={t("releaseBody")}
+      />
       <div className="space-y-2 rounded-md border border-border p-3 text-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-medium text-text">{t("organizationRule")}</h3>

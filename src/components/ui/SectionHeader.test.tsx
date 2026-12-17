@@ -50,6 +50,15 @@ describe("SectionHeader", () => {
     expect(container.firstElementChild?.children).toHaveLength(1);
   });
 
+  it("keeps a zero count and omits blank help and actions", () => {
+    const { container } = renderWithIntl(
+      <SectionHeader title="Open" meta={0} helpText="  " actions="" />,
+    );
+    expect(screen.getByText("0")).toBeVisible();
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(container.firstElementChild?.children).toHaveLength(1);
+  });
+
   it("localizes the section info trigger in Thai", () => {
     renderWithIntl(
       <SectionHeader title="บทบาท" helpText="เลือกสิทธิ์ของแต่ละบทบาท" />,

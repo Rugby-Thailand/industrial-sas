@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
+import { hasHeaderContent } from "./hasHeaderContent";
 import { InfoDialog } from "./InfoDialog";
 import { PageBackButton } from "./PageBackButton";
 import { PageBreadcrumbs, type Crumb } from "./PageBreadcrumbs";
@@ -38,16 +39,8 @@ export function PageHeader({
   /** The fallback is still being resolved (e.g. access loading). */
   readonly backPending?: boolean;
 }) {
-  const hasHelp =
-    helpText !== undefined &&
-    helpText !== null &&
-    typeof helpText !== "boolean" &&
-    helpText !== "";
-  const hasMeta =
-    meta !== undefined &&
-    meta !== null &&
-    typeof meta !== "boolean" &&
-    meta !== "";
+  const hasHelp = hasHeaderContent(helpText);
+  const hasMeta = hasHeaderContent(meta);
   return (
     <header className={cn("space-y-1.5", compact ? "mb-2.5" : "mb-3")}>
       {breadcrumbs?.length ? (

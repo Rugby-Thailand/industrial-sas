@@ -17,6 +17,7 @@ const BatchManager = lazy(() =>
   import("./BatchManager").then((module) => ({ default: module.BatchManager })),
 );
 import { useMutation, useQuery } from "convex/react";
+import { SectionHeader } from "@/components/ui/SectionHeader";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -474,16 +475,13 @@ export function ProductBatches({
       )}
       {!!legacyUnits.length && (
         <article className={`${panel} space-y-4`}>
-          <div>
-            <h3 className="font-semibold">
-              {t("copy.legacy-units-no-recorded-batch")}
-            </h3>
-            <p className="mt-2 text-sm text-muted">
-              {t(
-                "copy.these-records-are-shown-individually-matching-skus-do-not-establish-that",
-              )}
-            </p>
-          </div>
+          <SectionHeader
+            level={3}
+            title={t("copy.legacy-units-no-recorded-batch")}
+            helpText={t(
+              "copy.these-records-are-shown-individually-matching-skus-do-not-establish-that",
+            )}
+          />
           <ul className="divide-y divide-border">
             {legacyUnits.map((unit) => renderUnit(unit, true))}
           </ul>

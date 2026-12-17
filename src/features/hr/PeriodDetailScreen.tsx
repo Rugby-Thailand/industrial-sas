@@ -27,6 +27,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { SectionHeader } from "@/components/ui/SectionHeader";
 import { Panel } from "@/components/ui/Panel";
 import { SelectControl } from "@/components/ui/SelectControl";
 import {
@@ -1018,8 +1019,7 @@ function DraftEmployees({ periodId }: { readonly periodId: string }) {
   );
   return (
     <section aria-label={t("byEmployee")} className="space-y-2">
-      <SectionTitle>{t("byEmployee")}</SectionTitle>
-      <p className="text-sm text-muted">{t("pagedHint")}</p>
+      <SectionHeader title={t("byEmployee")} helpText={t("pagedHint")} />
       <HrPagedState<typeof hrRefs.periodDraftEmployeesPage>
         view={view}
         refused={(code) => <HrInlineError code={code} />}

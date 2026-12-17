@@ -219,6 +219,21 @@ async function traverse(delta: "back" | "forward") {
 const branchDialog = (name = "Add branch") =>
   screen.findByRole("dialog", { name });
 
+it("keeps branch help behind the info button beside Add branch", async () => {
+  openSettings();
+  const intro = /Revenue Department branches and Social Security/;
+  expect(screen.queryByText(intro)).toBeNull();
+  expect(screen.getByRole("button", { name: "Add branch" })).toBeVisible();
+  const trigger = screen.getByRole("button", { name: "About Branches" });
+  fireEvent.click(trigger);
+  const dialog = await screen.findByRole("dialog", { name: "Branches" });
+  expect(within(dialog).getByText(intro)).toBeVisible();
+  fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await traverse("back");
+  await waitFor(() => expect(here()).toBe("/en/hr/today"));
+});
+
 it("Add branch -> explicit Cancel -> next Back returns to the settings caller", async () => {
   openSettings();
   fireEvent.click(screen.getByRole("button", { name: "Add branch" }));

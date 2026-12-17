@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/input";
 import { SelectControl } from "@/components/ui/SelectControl";
+import { SectionHeader } from "@/components/ui/SectionHeader";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { ROUTES } from "@/lib/navigation";
@@ -134,12 +135,12 @@ export function AddLocationForm({
       className="space-y-4 rounded-lg border border-border bg-raised p-4"
       aria-labelledby={`${id}-heading`}
     >
-      <div className="space-y-1">
-        <h3 id={`${id}-heading`} className="font-semibold">
-          {t("addLocation")}
-        </h3>
-        <p className="text-sm text-muted">{t("addLocationHint")}</p>
-      </div>
+      <SectionHeader
+        level={3}
+        id={`${id}-heading`}
+        title={t("addLocation")}
+        helpText={t("addLocationHint")}
+      />
       <fieldset
         disabled={operation.busy}
         className="grid min-w-0 items-start gap-3 sm:grid-cols-2"

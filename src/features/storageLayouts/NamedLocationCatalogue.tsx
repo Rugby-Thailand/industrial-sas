@@ -15,6 +15,7 @@ import { storageBuildingPath } from "@/lib/navigation";
 import { useRef, useState } from "react";
 import { MapPinned } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { SectionHeader } from "@/components/ui/SectionHeader";
 import { Notice } from "@/components/ui/Notice";
 import { useCan } from "@/hooks/useCan";
 import {
@@ -76,10 +77,10 @@ export function NamedLocationCatalogue({
   });
   return (
     <section className="space-y-3" aria-label={t("registeredLocations")}>
-      <div className="space-y-1">
-        <h2 className="text-lg font-semibold">{t("registeredLocations")}</h2>
-        <p className="text-sm text-muted">{t("registeredLocationsHint")}</p>
-      </div>
+      <SectionHeader
+        title={t("registeredLocations")}
+        helpText={t("registeredLocationsHint")}
+      />
       {completed ? (
         <Notice
           tone="success"

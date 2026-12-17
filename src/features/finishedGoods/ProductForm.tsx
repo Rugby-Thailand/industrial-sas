@@ -8,6 +8,7 @@ import { drafts } from "@/lib/browser/storage";
 import { useMutation, useQuery } from "convex/react";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { PackagePlus } from "lucide-react";
+import { SectionHeader } from "@/components/ui/SectionHeader";
 import { Button } from "@/components/ui/button";
 import { SelectControl } from "@/components/ui/SelectControl";
 import {
@@ -533,14 +534,12 @@ export function ProductForm({
               </details>
             </fieldset>
             <aside className="border-t border-border py-3">
-              <h2 className="text-base leading-6 font-semibold">
-                {t("copy.product-information-only")}
-              </h2>
-              <p className="mt-3 text-sm text-muted">
-                {t(
+              <SectionHeader
+                title={t("copy.product-information-only")}
+                helpText={t(
                   "copy.quantities-packaging-and-actual-outer-dimensions-belong-to-each-preparat",
                 )}
-              </p>
+              />
             </aside>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border py-3">

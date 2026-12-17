@@ -287,6 +287,31 @@ async function nativeForward() {
 }
 
 describe("Purchasing settings", () => {
+  it.each([
+    [POLICY, "Approval rules", /A submitted request goes to the approvers/],
+    [RELEASE_ADMIN, "Automatic release", /Repeat orders can be sent/],
+  ] as const)(
+    "opens section help for %s and returns with Back",
+    async (permission, title, body) => {
+      openFrom(ORIGIN, SETTINGS_URL);
+      grant(permission);
+      render(<PurchasingSettings />);
+      const section = screen.getByRole("region", { name: title });
+      expect(screen.queryByText(body)).toBeNull();
+      fireEvent.click(
+        within(section).getByRole("button", { name: `About ${title}` }),
+      );
+      expect(
+        within(screen.getByRole("dialog", { name: title })).getByText(body),
+      ).toBeVisible();
+      await nativeBack();
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(href()).toBe(SETTINGS_URL);
+      await nativeBack();
+      await waitFor(() => expect(href()).toBe(ORIGIN));
+    },
+  );
+
   it("shows each settings section only with its grant and links from the hub for authorized users only", () => {
     grant(POLICY);
     const view = render(<PurchasingSettings />);

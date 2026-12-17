@@ -8,11 +8,12 @@ import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/FormField";
 import { Notice } from "@/components/ui/Notice";
 import { Panel } from "@/components/ui/Panel";
+import { SectionHeader } from "@/components/ui/SectionHeader";
 import { useDraftGuard } from "@/components/providers/draftGuard";
 import { hrRefs } from "@/lib/convex/hrApi";
 
 import type { DayDetail } from "./DayDetailView";
-import { SectionTitle, TimeText, WriteFeedback } from "./HrShared";
+import { TimeText, WriteFeedback } from "./HrShared";
 import {
   TimeSideField,
   sideFromInstant,
@@ -247,12 +248,12 @@ export function CorrectionForm({
       noValidate
       className="rounded-xl border border-border bg-surface p-4"
     >
-      <SectionTitle>
-        <span id="hr-correction-title">
-          {t(loadedReturn.id === undefined ? "title" : "resubmitTitle")}
-        </span>
-      </SectionTitle>
-      <p className="mb-4 text-sm text-muted">{t("intro")}</p>
+      <SectionHeader
+        className="mb-4"
+        id="hr-correction-title"
+        title={t(loadedReturn.id === undefined ? "title" : "resubmitTitle")}
+        helpText={t("intro")}
+      />
       {returned === undefined ? null : (
         <Notice
           layout="panel"

@@ -221,6 +221,35 @@ afterEach(() => {
 });
 
 describe("AiUsageScreen access", () => {
+  it.each([
+    [
+      "en",
+      "AI usage",
+      "About this page",
+      /Usage and cost overview for job ticket photos/,
+    ],
+    [
+      "th",
+      "การใช้งาน AI",
+      "เกี่ยวกับหน้านี้",
+      /ภาพรวมการใช้งานและค่าใช้จ่ายของรูปใบงาน/,
+    ],
+  ] as const)(
+    "shows the %s overview only in page help",
+    (locale, title, label, summary) => {
+      state.access = { status: "LOADING", permissions: [] };
+      renderWithIntl(<AiUsageScreen />, { locale });
+      expect(
+        screen.getByRole("heading", { level: 1, name: title }),
+      ).toBeVisible();
+      expect(screen.queryByText(summary)).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: label }));
+      const dialog = screen.getByRole("dialog", { name: title });
+      expect(within(dialog).getByText(summary)).toBeVisible();
+      expect(state.summaryArgs).toHaveLength(0);
+    },
+  );
+
   it("opens the report for a usage-only reader with the automatic estimate and no settings form", async () => {
     renderWithIntl(<AiUsageScreen estimate={estimateOf(33.5, 5.5)} />, {
       locale: "en",

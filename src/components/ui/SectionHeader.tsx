@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
+import { hasHeaderContent } from "./hasHeaderContent";
 import { InfoDialog } from "./InfoDialog";
 
 /**
@@ -35,41 +36,35 @@ export function SectionHeader({
   readonly className?: string;
 }) {
   const Heading = level === 3 ? "h3" : "h2";
-  const hasHelp =
-    helpText !== undefined &&
-    helpText !== null &&
-    typeof helpText !== "boolean" &&
-    helpText !== "";
-  const hasMeta =
-    meta !== undefined &&
-    meta !== null &&
-    typeof meta !== "boolean" &&
-    meta !== "";
-  const hasActions =
-    actions !== undefined && actions !== null && typeof actions !== "boolean";
+  const hasHelp = hasHeaderContent(helpText);
+  const hasMeta = hasHeaderContent(meta);
   return (
     <div
       className={cn(
         "flex flex-wrap items-center justify-between gap-x-4",
-        hasHelp ? "gap-y-3" : "gap-y-2",
+        hasHelp ? "gap-y-4" : "gap-y-2",
         className,
       )}
     >
       <div className="flex min-w-0 flex-1 basis-40 flex-wrap items-center gap-x-2 gap-y-0.5">
-        <Heading
-          {...(id === undefined ? {} : { id })}
-          className="min-w-0 text-lg leading-7 font-semibold tracking-[-0.01em] text-balance break-words text-text"
-        >
-          {title}
-        </Heading>
-        {hasHelp ? <SectionHelp title={title} description={helpText} /> : null}
+        <div className="flex min-w-0 items-center gap-2">
+          <Heading
+            {...(id === undefined ? {} : { id })}
+            className="min-w-0 text-lg leading-7 font-semibold tracking-[-0.01em] text-balance break-words text-text"
+          >
+            {title}
+          </Heading>
+          {hasHelp ? (
+            <SectionHelp title={title} description={helpText} />
+          ) : null}
+        </div>
         {hasMeta ? (
           <span className="text-xs font-medium text-muted tabular-nums">
             {meta}
           </span>
         ) : null}
       </div>
-      {hasActions ? (
+      {hasHeaderContent(actions) ? (
         <div className="flex flex-wrap items-center gap-2">{actions}</div>
       ) : null}
     </div>
