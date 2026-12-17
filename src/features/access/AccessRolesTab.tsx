@@ -261,7 +261,7 @@ export function AccessRolesTab({
       <Panel as="section" className="space-y-4">
         <SectionHeader
           title={t("roles.heading")}
-          description={t("roles.summary")}
+          helpText={t("roles.summary")}
           actions={
             canManage ? (
               <Button

@@ -101,7 +101,7 @@ export interface RoleGridProps {
   readonly pendingApprovalCodes?: readonly string[];
   readonly readOnly?: boolean;
   readonly singleAdminMode?: boolean;
-  readonly title?: ReactNode;
+  readonly title?: string;
   readonly description?: ReactNode;
   readonly headerActions?: ReactNode;
 }
@@ -160,7 +160,7 @@ export function RoleGrid({
       {title === undefined ? null : (
         <SectionHeader
           title={title}
-          description={description}
+          helpText={description}
           actions={headerActions}
         />
       )}

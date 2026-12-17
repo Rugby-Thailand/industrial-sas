@@ -18,6 +18,7 @@ import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { SectionHeader } from "@/components/ui/SectionHeader";
 import { Panel } from "@/components/ui/Panel";
 import { SelectControl } from "@/components/ui/SelectControl";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -50,7 +51,7 @@ export function HrLeaveScreen() {
   const identity = useHrAccess().identityKey;
   return (
     <>
-      <PageHeader title={t("title")} summary={t("summary")} {...back} />
+      <PageHeader title={t("title")} helpText={t("summary")} {...back} />
       <HrGate code={HR_CODES.self}>
         <LeaveContent key={identity} />
       </HrGate>
@@ -319,11 +320,15 @@ export function LeaveForm({
   };
   return (
     <Panel className="space-y-4">
-      <SectionTitle>{t(retained ? "resubmit" : "request")}</SectionTitle>
-      {retained ? (
-        <p className="text-sm text-muted">{t("resubmitHint")}</p>
-      ) : null}
-      <p className="max-w-prose text-sm text-muted">{t("wholeDaysHint")}</p>
+      <SectionHeader
+        title={t(retained ? "resubmit" : "request")}
+        helpText={
+          <>
+            {retained ? <p>{t("resubmitHint")}</p> : null}
+            <p>{t("wholeDaysHint")}</p>
+          </>
+        }
+      />
       <form
         onSubmit={(event) => {
           event.preventDefault();

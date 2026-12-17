@@ -455,7 +455,7 @@ function CredentialsForm({
     <Panel as="section" className="space-y-4">
       <SectionHeader
         title={t(connection ? "reconnectTitle" : "connectTitle")}
-        description={t("connectDescription")}
+        helpText={t("connectDescription")}
       />
       {form}
     </Panel>

@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import type * as environmentModule from "@/lib/environment";
@@ -16,13 +16,8 @@ vi.mock("@/lib/environment", async (importOriginal) => ({
   ...(await importOriginal<typeof environmentModule>()),
   currentAppEnvironment: vi.fn(),
 }));
-vi.mock("@/components/ui/PageHeader", () => ({
-  PageHeader: ({ title, summary }: { title: string; summary: string }) => (
-    <header>
-      <h1>{title}</h1>
-      <p>{summary}</p>
-    </header>
-  ),
+vi.mock("@/i18n/navigation", () => ({
+  useRouter: () => ({ back: vi.fn(), push: vi.fn() }),
 }));
 
 beforeEach(() => vi.clearAllMocks());
@@ -50,6 +45,9 @@ it.each([
       },
     );
     expect(screen.getByRole("heading", { name: title })).toBeVisible();
-    expect(screen.getByText(intro)).toBeVisible();
+    expect(screen.queryByText(intro)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "About this page" }));
+    const dialog = screen.getByRole("dialog", { name: title });
+    expect(within(dialog).getByText(intro)).toBeVisible();
   },
 );

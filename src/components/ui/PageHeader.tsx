@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
+import { hasHeaderContent } from "./hasHeaderContent";
 import { InfoDialog } from "./InfoDialog";
 import { PageBackButton } from "./PageBackButton";
 import { PageBreadcrumbs, type Crumb } from "./PageBreadcrumbs";
@@ -10,7 +11,6 @@ import { PageBreadcrumbs, type Crumb } from "./PageBreadcrumbs";
 export function PageHeader({
   title,
   helpText,
-  summary,
   meta,
   children,
   compact = false,
@@ -20,10 +20,8 @@ export function PageHeader({
   backPending = false,
 }: {
   readonly title: string;
-  /** Longer reference help remains available without crowding the page. */
-  readonly helpText?: string;
-  /** Concise supporting text for the current task. */
-  readonly summary?: string;
+  /** Reference description kept behind the header's ⓘ popup, never printed under the title. */
+  readonly helpText?: ReactNode;
   /** Short identifying facts under the title, such as a record code and status. */
   readonly meta?: ReactNode;
   readonly children?: ReactNode;
@@ -41,7 +39,8 @@ export function PageHeader({
   /** The fallback is still being resolved (e.g. access loading). */
   readonly backPending?: boolean;
 }) {
-  const hasSubtext = meta !== undefined || summary !== undefined;
+  const hasHelp = hasHeaderContent(helpText);
+  const hasMeta = hasHeaderContent(meta);
   return (
     <header className={cn("space-y-1.5", compact ? "mb-2.5" : "mb-3")}>
       {breadcrumbs?.length ? (
@@ -56,7 +55,13 @@ export function PageHeader({
         <div
           className={cn(
             "min-w-0 flex-1",
-            compact ? "basis-24" : hasSubtext ? "basis-64" : "basis-40",
+            compact
+              ? "basis-24"
+              : hasMeta
+                ? "basis-64"
+                : hasHelp
+                  ? "basis-56"
+                  : "basis-40",
           )}
         >
           <div className="flex min-h-touch items-center gap-1 dense:min-h-control">
@@ -78,19 +83,12 @@ export function PageHeader({
             >
               {title}
             </h1>
-            {helpText === undefined ? null : (
-              <PageHelp title={title} description={helpText} />
-            )}
+            {hasHelp ? <PageHelp title={title} description={helpText} /> : null}
           </div>
-          {meta ? (
+          {hasMeta ? (
             <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">
               {meta}
             </div>
-          ) : null}
-          {summary ? (
-            <p className="mt-1 max-w-prose text-sm leading-5 text-muted">
-              {summary}
-            </p>
           ) : null}
         </div>
         {children ? (
@@ -108,7 +106,7 @@ function PageHelp({
   description,
 }: {
   title: string;
-  description: string;
+  description: ReactNode;
 }) {
   const t = useTranslations("App");
   return (

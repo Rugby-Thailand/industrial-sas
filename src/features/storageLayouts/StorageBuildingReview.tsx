@@ -189,7 +189,7 @@ function ReviewContent({
     <div className="space-y-4">
       <PageHeader
         title={t("reviewTitle")}
-        summary={t("reviewDescription")}
+        helpText={t("reviewDescription")}
         breadcrumbs={[
           { label: t("breadcrumbRoot"), href: ROUTES.storageLayouts },
           { label: savedBuilding.name, href: storageBuildingPath(buildingId) },

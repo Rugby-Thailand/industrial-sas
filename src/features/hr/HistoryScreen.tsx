@@ -53,7 +53,7 @@ export function HrHistoryScreen() {
   const back = useHrBack();
   return (
     <>
-      <PageHeader title={t("title")} summary={t("summary")} {...back}>
+      <PageHeader title={t("title")} helpText={t("summary")} {...back}>
         <Button asChild variant="outline">
           <Link href={ROUTES.hrFrozenPeriods}>{t("closedPeriods")}</Link>
         </Button>

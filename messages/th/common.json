@@ -12,6 +12,7 @@
     "name": "โยงกิจ",
     "description": "ระบบบริหารจัดการอุตสาหกรรม",
     "aboutPage": "เกี่ยวกับหน้านี้",
+    "aboutSection": "คำอธิบาย {title}",
     "close": "ปิด",
     "breadcrumb": "เส้นทางหน้า",
     "back": "ย้อนกลับ",

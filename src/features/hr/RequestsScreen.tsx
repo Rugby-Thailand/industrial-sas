@@ -49,7 +49,7 @@ export function HrRequestsScreen() {
   const back = useHrBack();
   return (
     <>
-      <PageHeader title={t("title")} summary={t("summary")} {...back}>
+      <PageHeader title={t("title")} helpText={t("summary")} {...back}>
         <Button asChild variant="outline">
           <Link href={ROUTES.hrTime}>
             <Plus aria-hidden="true" />
@@ -362,7 +362,7 @@ export function HrRequestDetailScreen({
     <>
       <PageHeader
         title={t("detailTitle")}
-        summary={t("detailSummary")}
+        helpText={t("detailSummary")}
         backFallbackHref={ROUTES.hrRequests}
       />
       <HrGate code={HR_CODES.self}>

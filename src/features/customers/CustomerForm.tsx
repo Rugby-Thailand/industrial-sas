@@ -64,7 +64,7 @@ export function NewCustomerForm({
     <>
       <PageHeader
         title={t("newTitle")}
-        summary={t("newSummary")}
+        helpText={t("newSummary")}
         breadcrumbs={[{ label: t("title"), href: ROUTES.customers }]}
       />
       <CustomerGate loadingLabel={t("loading")}>

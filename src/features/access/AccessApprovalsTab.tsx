@@ -71,7 +71,7 @@ export function AccessApprovalsTab({
     <Panel as="section" className="space-y-4">
       <SectionHeader
         title={t("approvals.heading")}
-        description={t("approvals.summary")}
+        helpText={t("approvals.summary")}
       />
 
       {approvals.length === 0 ? (

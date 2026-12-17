@@ -37,7 +37,7 @@ export function CustomerLineSettings() {
       frame={
         <PageHeader
           title={t("settingsTitle")}
-          summary={t("settingsSummary")}
+          helpText={t("settingsSummary")}
           backFallbackHref="/master-data/customers/line"
         />
       }
@@ -56,7 +56,7 @@ function CustomerLineSettingsBody() {
       <>
         <PageHeader
           title={t("settingsTitle")}
-          summary={t("settingsSummary")}
+          helpText={t("settingsSummary")}
           backFallbackHref="/master-data/customers/line"
         />
         <LedgerPanelStatus
@@ -72,7 +72,7 @@ function CustomerLineSettingsBody() {
       <>
         <PageHeader
           title={t("settingsTitle")}
-          summary={t("settingsSummary")}
+          helpText={t("settingsSummary")}
           backFallbackHref="/master-data/customers/line"
         />
         <LedgerPanelStatus
@@ -87,7 +87,7 @@ function CustomerLineSettingsBody() {
       <>
         <PageHeader
           title={t("settingsTitle")}
-          summary={t("settingsSummary")}
+          helpText={t("settingsSummary")}
           backFallbackHref="/master-data/customers/line"
         />
         <Notice
@@ -160,7 +160,7 @@ function CustomerLineSettingsContent() {
       <>
         <PageHeader
           title={t("settingsTitle")}
-          summary={t("settingsSummary")}
+          helpText={t("settingsSummary")}
           backFallbackHref="/master-data/customers/line"
         />
         <LedgerPanelStatus
@@ -176,7 +176,7 @@ function CustomerLineSettingsContent() {
       <>
         <PageHeader
           title={t("settingsTitle")}
-          summary={t("settingsSummary")}
+          helpText={t("settingsSummary")}
           backFallbackHref="/master-data/customers/line"
         />
         <LedgerPanelStatus
@@ -291,7 +291,7 @@ function CustomerLineSettingsContent() {
     <div className="space-y-4">
       <PageHeader
         title={t("settingsTitle")}
-        summary={t("settingsSummary")}
+        helpText={t("settingsSummary")}
         backFallbackHref="/master-data/customers/line"
       />
 
@@ -362,7 +362,7 @@ function CustomerLineSettingsContent() {
             <SectionHeader
               level={3}
               title={t("readinessTitle")}
-              description={t("readinessDescription")}
+              helpText={t("readinessDescription")}
             />
             {connection.state === "setup" ? (
               <Notice
@@ -411,7 +411,7 @@ function CustomerLineSettingsContent() {
               <SectionHeader
                 level={3}
                 title={t("testPingTitle")}
-                description={t("testPingDescription")}
+                helpText={t("testPingDescription")}
               />
               {groupsLoading ? (
                 <LedgerPanelStatus
@@ -697,7 +697,7 @@ function PrimaryCredentialsCard({
     <Panel as="section" className="space-y-4">
       <SectionHeader
         title={t("settingsConnectTitle")}
-        description={t("settingsConnectDescription")}
+        helpText={t("settingsConnectDescription")}
       />
       {form}
     </Panel>

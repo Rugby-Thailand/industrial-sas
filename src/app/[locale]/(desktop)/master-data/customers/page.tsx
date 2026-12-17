@@ -15,7 +15,7 @@ export default async function CustomersPage({
     <>
       <PageHeader
         title={t("title")}
-        summary={t("summary")}
+        helpText={t("summary")}
         backFallbackHref={null}
       />
       {/* New customer sits in the catalogue toolbar, after the status filter. */}

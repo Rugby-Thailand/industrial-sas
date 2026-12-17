@@ -259,7 +259,7 @@ export function NewPurchaseRequest() {
     <>
       <PageHeader
         title={t("newTitle")}
-        summary={t("newSummary")}
+        helpText={t("newSummary")}
         breadcrumbs={[{ label: t("title"), href: ROUTES.purchasing }]}
       />
       <PurchasingGate requesterOnly>

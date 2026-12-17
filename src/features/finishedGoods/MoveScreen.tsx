@@ -264,7 +264,7 @@ function MoveSelection({
       <Heading
         breadcrumbs={crumbs}
         title={t("copy.move-pallet")}
-        description={t(
+        helpText={t(
           "copy.choose-an-exact-destination-the-source-stays-occupied-until-the-move-or-",
         )}
       >

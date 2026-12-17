@@ -59,7 +59,7 @@ export function HrTodayScreen() {
   }, [access.status, identity]);
   return (
     <>
-      <PageHeader title={t("title")} summary={t("summary")} {...back} />
+      <PageHeader title={t("title")} helpText={t("summary")} {...back} />
       <HrGate code={HR_CODES.self}>
         <TodayContent />
       </HrGate>

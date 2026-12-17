@@ -69,7 +69,7 @@ export function CustomerLineInbox({
       frame={
         <PageHeader
           title={title}
-          summary={summary}
+          helpText={summary}
           backFallbackHref={backFallback(customerId)}
         />
       }
@@ -96,7 +96,7 @@ function CustomerLineInboxBody({
       <>
         <PageHeader
           title={title}
-          summary={summary}
+          helpText={summary}
           backFallbackHref={backFallback(customerId)}
         />
         <LedgerPanelStatus state={{ kind: "LOADING" }} label={t("loading")} />
@@ -109,7 +109,7 @@ function CustomerLineInboxBody({
       <>
         <PageHeader
           title={title}
-          summary={summary}
+          helpText={summary}
           backFallbackHref={backFallback(customerId)}
         />
         <LedgerPanelStatus
@@ -124,7 +124,7 @@ function CustomerLineInboxBody({
       <>
         <PageHeader
           title={title}
-          summary={summary}
+          helpText={summary}
           backFallbackHref={backFallback(customerId)}
         />
         <Notice
@@ -371,7 +371,7 @@ function CustomerLineInboxContent({
     <div className="space-y-4">
       <PageHeader
         title={title}
-        summary={summary}
+        helpText={summary}
         backFallbackHref={backFallback(customerId)}
         {...(activeCustomer
           ? {

@@ -14,6 +14,7 @@ import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/Notice";
 import { Panel } from "@/components/ui/Panel";
+import { SectionHeader } from "@/components/ui/SectionHeader";
 import { SelectControl } from "@/components/ui/SelectControl";
 import type { RefValue } from "@/lib/convex/clientRef";
 import { hrRefs } from "@/lib/convex/hrApi";
@@ -25,12 +26,7 @@ import type {
 } from "../../../convex/model/hr/policy";
 import { validatePolicy } from "../../../convex/model/hr/policy";
 
-import {
-  HrInlineError,
-  HrQueryState,
-  SectionTitle,
-  WriteFeedback,
-} from "./HrShared";
+import { HrInlineError, HrQueryState, WriteFeedback } from "./HrShared";
 import { useHrWrite } from "./useHrWrite";
 
 type Policy = RefValue<typeof hrRefs.policyCurrent>;
@@ -56,8 +52,7 @@ export function HrPolicySettings() {
   const outcome = useQuery(hrRefs.policyCurrent, { capability });
   return (
     <Panel className="space-y-4 xl:col-span-2">
-      <SectionTitle>{t("title")}</SectionTitle>
-      <p className="text-sm text-muted">{t("summary")}</p>
+      <SectionHeader title={t("title")} helpText={t("summary")} />
       <FormField id={id} label={t("capability")}>
         {(field) => (
           <SelectControl

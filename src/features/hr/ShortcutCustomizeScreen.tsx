@@ -100,7 +100,7 @@ export function HrShortcutCustomizeScreen() {
     <>
       <PageHeader
         title={t("title")}
-        summary={t("summary")}
+        helpText={t("summary")}
         breadcrumbs={[{ label: t("items.today.label"), href: ROUTES.hrToday }]}
       />
       <HrGate code={HR_CODES.self} allowUnsupportedTimezone>
@@ -410,7 +410,7 @@ function ShortcutEditor({
         <SectionHeader
           id="shortcut-order-heading"
           title={t("yourMenus")}
-          description={t("count", {
+          meta={t("count", {
             visible: draft.filter((item) => item.visible).length,
             total: draft.length,
           })}

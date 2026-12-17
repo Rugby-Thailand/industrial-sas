@@ -13,6 +13,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Label } from "@/components/ui/label";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { SectionHeader } from "@/components/ui/SectionHeader";
 import { SelectControl } from "@/components/ui/SelectControl";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import {
@@ -30,13 +31,7 @@ import { HR_CODES, hrPeriodPath } from "@/lib/navigation";
 
 import { addDays, formatBusinessDate } from "./format";
 import { DateRangeFields } from "./HistoryScreen";
-import {
-  HrGate,
-  HrInlineError,
-  SectionTitle,
-  useHrBack,
-  WriteFeedback,
-} from "./HrShared";
+import { HrGate, HrInlineError, useHrBack, WriteFeedback } from "./HrShared";
 import { useHrListCriteria } from "./HrListCriteria";
 import { HrPagedState, useHrPagedQuery } from "./HrPagedList";
 import { HrSiteSelect } from "./HrSiteSelect";
@@ -59,7 +54,7 @@ export function HrPeriodsScreen() {
   const creating = creation.active;
   return (
     <>
-      <PageHeader title={t("title")} summary={t("summary")} {...back}>
+      <PageHeader title={t("title")} helpText={t("summary")} {...back}>
         {canClose ? (
           <Button
             type="button"
@@ -336,10 +331,11 @@ function CreatePeriodForm({ onCancel }: { readonly onCancel: () => void }) {
       aria-labelledby={`${id}-title`}
       className="space-y-4 rounded-xl border border-border bg-surface p-4"
     >
-      <SectionTitle>
-        <span id={`${id}-title`}>{t("createTitle")}</span>
-      </SectionTitle>
-      <p className="text-sm text-muted">{t("createIntro")}</p>
+      <SectionHeader
+        id={`${id}-title`}
+        title={t("createTitle")}
+        helpText={t("createIntro")}
+      />
       <div className="grid gap-2 sm:max-w-sm">
         <Label htmlFor={`${id}-site`}>{t("site")}</Label>
         <HrSiteSelect

@@ -80,7 +80,7 @@ export function CustomerReviewQueue() {
     <>
       <PageHeader
         title={t("reviewTitle")}
-        summary={t("reviewSummary")}
+        helpText={t("reviewSummary")}
         breadcrumbs={[{ label: t("title"), href: ROUTES.customers }]}
       />
       <CustomerGate loadingLabel={t("reviewLoading")}>

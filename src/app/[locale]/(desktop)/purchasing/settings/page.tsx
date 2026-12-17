@@ -16,7 +16,7 @@ export default async function PurchasingSettingsPage({
     <>
       <PageHeader
         title={t("settings.title")}
-        summary={t("settings.summary")}
+        helpText={t("settings.summary")}
         breadcrumbs={[{ label: t("title"), href: ROUTES.purchasing }]}
         backFallbackHref={ROUTES.purchasing}
       />

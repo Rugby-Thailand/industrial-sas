@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { FEATURES, type Feature } from "../../../convex/model/aiUsage/usage";
 import { useAiUsageAccess } from "@/components/providers/AiUsageAccessProvider";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { Notice } from "@/components/ui/Notice";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -61,15 +62,11 @@ export function AiUsageScreen({
   // Organization-scoped access, independent of warehouse permissions.
   return (
     <>
-      <header className="mb-5 space-y-1.5 sm:mb-6">
-        <h1 className="text-3xl leading-tight font-semibold tracking-tight text-text sm:text-4xl">
-          {t("title")}
-        </h1>
-        <p className="text-base leading-relaxed text-muted">
-          <span className="sm:hidden">{t("summaryShort")}</span>
-          <span className="hidden sm:inline">{t("summary")}</span>
-        </p>
-      </header>
+      <PageHeader
+        title={t("title")}
+        helpText={t("summary")}
+        backFallbackHref={null}
+      />
       {access.status === "LOADING" ? (
         <p role="status">{t("loading")}</p>
       ) : access.status === "READY" &&

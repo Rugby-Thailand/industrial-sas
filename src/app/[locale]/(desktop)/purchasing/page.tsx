@@ -15,7 +15,7 @@ export default async function PurchasingPage({
     <>
       <PageHeader
         title={t("title")}
-        summary={t("summary")}
+        helpText={t("summary")}
         backFallbackHref={null}
       />
       <PurchasingHub />

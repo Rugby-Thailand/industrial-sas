@@ -35,7 +35,7 @@ export function HrFrozenPeriodsScreen() {
     <>
       <PageHeader
         title={t("title")}
-        summary={t("summary")}
+        helpText={t("summary")}
         backFallbackHref={ROUTES.hrTime}
       >
         <Button asChild variant="outline">
@@ -126,7 +126,7 @@ export function HrFrozenPeriodDetailScreen({
     <>
       <PageHeader
         title={t("detailTitle")}
-        summary={t("detailSummary")}
+        helpText={t("detailSummary")}
         backFallbackHref={ROUTES.hrFrozenPeriods}
       >
         <Button asChild variant="outline">

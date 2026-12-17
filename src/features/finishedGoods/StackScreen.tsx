@@ -359,7 +359,7 @@ function StackLoader({
       <Heading
         breadcrumbs={crumbs}
         title={t("copy.stack-on-top-c3ca8e")}
-        description={t(
+        helpText={t(
           "copy.choose-support-preview-and-check-verify-physical-placement",
         )}
       />

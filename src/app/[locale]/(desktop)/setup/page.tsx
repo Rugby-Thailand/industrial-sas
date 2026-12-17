@@ -21,7 +21,7 @@ export default async function SetupPage({
       <PageHeader
         backFallbackHref={null}
         title={t(configured ? "configuredTitle" : "title")}
-        summary={t(configured ? "configuredIntro" : "intro")}
+        helpText={t(configured ? "configuredIntro" : "intro")}
       />
       <SetupChecklist />
     </>

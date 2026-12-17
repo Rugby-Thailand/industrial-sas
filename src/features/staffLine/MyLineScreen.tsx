@@ -34,7 +34,7 @@ export function MyLineScreen() {
   const header = (
     <PageHeader
       title={t("title")}
-      summary={t("summary")}
+      helpText={t("summary")}
       backFallbackHref={ROUTES.dashboard}
     />
   );

@@ -61,7 +61,7 @@ export function AgentsTab({ canManage }: { readonly canManage: boolean }) {
   const rate = format.number(usdThbRate, { maximumFractionDigits: 4 });
   return (
     <section className="space-y-4" aria-label={t("title")}>
-      <SectionHeader title={t("title")} description={t("summary")} />
+      <SectionHeader title={t("title")} helpText={t("summary")} />
       <p className="text-sm text-muted" data-testid="staff-line-agents-rate">
         {rateDate
           ? t("rate", {

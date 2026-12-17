@@ -68,7 +68,7 @@ export function HrPayslipImportScreen() {
     <>
       <PageHeader
         title={t("importTitle")}
-        summary={t("importSummary")}
+        helpText={t("importSummary")}
         {...back}
       />
       <HrGate code={HR_CODES.admin}>

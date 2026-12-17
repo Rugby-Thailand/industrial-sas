@@ -15,13 +15,13 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { SectionHeader } from "@/components/ui/SectionHeader";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { HR_CODES, ROUTES } from "@/lib/navigation";
 import {
   HrGate,
   HrInlineError,
   HrQueryState,
-  SectionTitle,
   useHrBack,
   WriteFeedback,
 } from "./HrShared";
@@ -37,7 +37,7 @@ export function HrLeaveReviewScreen() {
     <>
       <PageHeader
         title={t("reviewTitle")}
-        summary={t("reviewSummary")}
+        helpText={t("reviewSummary")}
         {...back}
       />
       <HrGate code={HR_CODES.review}>
@@ -215,7 +215,7 @@ export function HrLeaveReviewDetailScreen({
     <>
       <PageHeader
         title={t("reviewTitle")}
-        summary={t("reviewSummary")}
+        helpText={t("reviewSummary")}
         backFallbackHref={ROUTES.hrLeaveReview}
       />
       <HrGate code={HR_CODES.review}>
@@ -287,8 +287,7 @@ function AdjustmentForm({ request }: { readonly request: LeaveRequest }) {
   };
   return (
     <Panel className="space-y-4">
-      <SectionTitle>{t("adjust")}</SectionTitle>
-      <p className="text-sm text-muted">{t("adjustHint")}</p>
+      <SectionHeader title={t("adjust")} helpText={t("adjustHint")} />
       <form
         onSubmit={(event) => {
           event.preventDefault();
