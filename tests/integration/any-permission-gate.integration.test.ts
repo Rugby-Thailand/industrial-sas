@@ -25,8 +25,19 @@ describe("restricted anyPermissionCodes declaration", () => {
     ).toEqual([...HOME_ELIGIBILITY_PERMISSIONS]);
   });
 
+  it("accepts the same plain ORG codes for an action", () => {
+    expect(
+      assertAnyAuthorizationDeclaration("action", base).map(({ code }) => code),
+    ).toEqual(["hr.self.access", "aiUsage.read"]);
+  });
+
   it.each([
-    ["an action", "action", {}],
+    [
+      "an action with a warehouse selector",
+      "action",
+      { hasWarehouseSelector: true },
+    ],
+    ["an action with an entitlement", "action", { entitlementKey: "home" }],
     ["a warehouse selector", "query", { hasWarehouseSelector: true }],
     ["a policy", "mutation", { hasPolicy: true }],
     ["an entitlement", "query", { entitlementKey: "home" }],

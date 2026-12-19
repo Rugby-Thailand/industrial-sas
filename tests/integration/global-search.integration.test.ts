@@ -10,7 +10,7 @@ import type { GenericId } from "convex/values";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { api } from "../../convex/_generated/api";
-import { AI_SEARCH_RATE_LIMIT } from "../../convex/hr/navigationIntent";
+import { AI_SEARCH_RATE_LIMIT } from "../../convex/search/ai";
 import * as review from "../../convex/hr/review";
 import * as search from "../../convex/hr/search";
 import * as setup from "../../convex/hr/setup";
@@ -18,6 +18,7 @@ import type { DataModel } from "../../convex/schema";
 import {
   createConvexTenantWorld,
   seedConvexAuthorization,
+  storedAuditEvents,
   type ConvexTenantWorld,
 } from "../fixtures/convex-tenant-world";
 
@@ -35,6 +36,11 @@ const OTHER_SUPERVISOR = "user_search_other_supervisor";
 const HR_ADMIN = "user_search_admin";
 const SITE_ADMIN = "user_search_site_admin";
 const MANAGER = "user_search_manager";
+/** Warehouse staff with no HR record: views plans in one warehouse. */
+const WAREHOUSE_STAFF = "user_search_warehouse_staff";
+const CUSTOMER_CLERK = "user_search_customer_clerk";
+/** Holds a Home grant but can open no AI Search answer. */
+const USAGE_VIEWER = "user_search_usage_viewer";
 
 async function call(
   world: ConvexTenantWorld,
@@ -137,7 +143,13 @@ async function insertEmployee(
 
 async function searchWorld(modules = {}) {
   const world = await createConvexTenantWorld(modules);
-  await seedConvexAuthorization(world, { roleA: "HR_EMPLOYEE" });
+  await seedConvexAuthorization(world, {
+    roleA: "HR_EMPLOYEE",
+    extraRoles: [
+      { key: "CUSTOMER_CLERK", permissionCodes: ["masterData.customer.read"] },
+      { key: "USAGE_VIEWER", permissionCodes: ["aiUsage.read"] },
+    ],
+  });
   const supervisorId = await addActor(world, SUPERVISOR, "HR_SUPERVISOR", [
     world.warehouses.alphaA,
   ]);
@@ -150,6 +162,11 @@ async function searchWorld(modules = {}) {
   const adminId = await addActor(world, HR_ADMIN, "HR_ADMIN", "ORG_WIDE");
   await addActor(world, SITE_ADMIN, "HR_ADMIN", [world.warehouses.alphaA]);
   await addActor(world, MANAGER, "WAREHOUSE_MANAGER", "ORG_WIDE");
+  await addActor(world, WAREHOUSE_STAFF, "SUPERVISOR", [
+    world.warehouses.alphaA,
+  ]);
+  await addActor(world, CUSTOMER_CLERK, "CUSTOMER_CLERK", "ORG_WIDE");
+  await addActor(world, USAGE_VIEWER, "USAGE_VIEWER", "ORG_WIDE");
   const ids = {
     own: await insertEmployee(world, {
       code: "EMP-001",
@@ -687,8 +704,7 @@ describe("deep-link reads by ID", () => {
 const intentModules = {
   "../convex/lib/tenantFunctions.ts": () =>
     import("../../convex/lib/tenantFunctions"),
-  "../convex/hr/navigationIntent.ts": () =>
-    import("../../convex/hr/navigationIntent"),
+  "../convex/search/ai.ts": () => import("../../convex/search/ai"),
 };
 const NO_CONTEXT = { page: null, employee: false, date: false, period: false };
 
@@ -742,7 +758,7 @@ describe("AI intent action", () => {
   ) =>
     world.t
       .withIdentity({ subject, org_id: "org_fixture_a" })
-      .action(api.hr.navigationIntent.interpret, { query, context });
+      .action(api.search.ai.interpret, { query, context });
 
   it("sends one request with only the query and page flags, and grounds the answer", async () => {
     const { world } = await searchWorld(intentModules);
@@ -869,15 +885,98 @@ describe("AI intent action", () => {
     expect(rows.every((row) => row.key === "hr.search.ai")).toBe(true);
   });
 
-  it("denies members without HR access before consuming quota or calling the provider", async () => {
+  it("accepts warehouse and customer members without an HR record, under the same quota and audit", async () => {
     const { world } = await searchWorld(intentModules);
-    expect(await interpret(world, MANAGER, "ลงเวลา")).toMatchObject({
+    fetchMock.mockImplementation(async () =>
+      providerAnswer({ page: "planner.storageLocations" }),
+    );
+    for (const subject of [EMPLOYEE, MANAGER, WAREHOUSE_STAFF, CUSTOMER_CLERK])
+      expect(
+        await interpret(world, subject, "ตำแหน่งจัดเก็บอยู่ไหน"),
+        subject,
+      ).toMatchObject({
+        ok: true,
+        value: {
+          ok: true,
+          intent: { kind: "OPEN_PAGE", page: "planner.storageLocations" },
+        },
+      });
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    const quotas = await world.t.run((ctx) =>
+      ctx.db.query("actionQuotas").collect(),
+    );
+    expect(quotas).toHaveLength(4);
+    expect(quotas.every((row) => row.key === AI_SEARCH_RATE_LIMIT.key)).toBe(
+      true,
+    );
+    // Each request audits the grant that admitted it; HR members keep
+    // `hr.self.access`, as before.
+    const audit = (await storedAuditEvents(world, world.orgA))
+      .filter((row) => row.entityTable === "aiUsageOperations")
+      .map((row) => [row.outcome, row.permissionCode])
+      .reverse();
+    expect(audit).toEqual([
+      ["ALLOWED", "hr.self.access"],
+      ["ALLOWED", "masterData.warehouse.read"],
+      ["ALLOWED", "masterData.warehouse.read"],
+      ["ALLOWED", "masterData.customer.read"],
+    ]);
+  });
+
+  it("gives a member without HR access an answer but no HR records", async () => {
+    const { world } = await searchWorld(intentModules);
+    fetchMock.mockResolvedValueOnce(
+      providerAnswer({
+        kind: "TEAM_DAY_REVIEW",
+        employeeCode: "EMP-002",
+        dateText: "8 ต.ค. 2569",
+      }),
+    );
+    const outcome = (await interpret(
+      world,
+      WAREHOUSE_STAFF,
+      "ตรวจคำขอ EMP-002 วันที่ 8 ต.ค. 2569",
+    )) as { value: Record<string, unknown> };
+    // Only the user's own words, classified: no name, site or record ID.
+    const sent = JSON.stringify(outcome.value);
+    for (const leaked of ["สมชาย", "ALPHA", "EMP-001"])
+      expect(sent).not.toContain(leaked);
+    // The HR queries that would resolve it refuse this member.
+    for (const fn of [
+      search.reviewEmployees,
+      search.adminEmployees,
+      search.periodsByRange,
+    ])
+      expect(
+        await call(
+          world,
+          fn,
+          {
+            text: "",
+            codes: ["EMP-002"],
+            from: "2026-09-19",
+            to: "2026-09-25",
+          },
+          WAREHOUSE_STAFF,
+        ),
+      ).toMatchObject({ ok: false });
+  });
+
+  it("denies members who can open no AI Search answer before consuming quota or calling the provider", async () => {
+    const { world } = await searchWorld(intentModules);
+    expect(await interpret(world, USAGE_VIEWER, "ลงเวลา")).toMatchObject({
       ok: false,
     });
     expect(fetchMock).not.toHaveBeenCalled();
     expect(
       await world.t.run((ctx) => ctx.db.query("actionQuotas").collect()),
     ).toEqual([]);
+    // A denial audits the gate's first code.
+    expect(
+      (await storedAuditEvents(world, world.orgA))
+        .filter((row) => row.entityTable === "aiUsageOperations")
+        .map((row) => [row.outcome, row.permissionCode]),
+    ).toEqual([["DENIED", "hr.self.access"]]);
   });
 
   it("rejects page context outside the allowlist at the validator", async () => {
@@ -885,7 +984,7 @@ describe("AI intent action", () => {
     await expect(
       world.t
         .withIdentity({ subject: EMPLOYEE, org_id: "org_fixture_a" })
-        .action(api.hr.navigationIntent.interpret, {
+        .action(api.search.ai.interpret, {
           query: "ลงเวลา",
           context: { ...NO_CONTEXT, page: "admin.secret" as never },
         }),

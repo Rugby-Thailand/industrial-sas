@@ -27,6 +27,7 @@ import {
   type DestinationTarget,
 } from "@/lib/navigation";
 import { MODULE_ENTRY_PERMISSION } from "../../../../convex/model/home/quickMenu";
+import { canUseAiSearch } from "../../../../convex/model/search/access";
 import { guardedNavigate } from "@/lib/navigationGuard";
 import type { PageSearchContext } from "@/lib/search/resolveIntent";
 
@@ -39,7 +40,10 @@ export type SearchMode = "SEARCH" | "AI";
 
 interface SearchControls {
   readonly open: (mode: SearchMode) => void;
-  /** AI Search is an HR capability; storage-only members never see it. */
+  /**
+   * AI Search, for members who can open at least one of its answers (HR,
+   * warehouse or customer pages); the action checks the same grants.
+   */
   readonly aiAvailable: boolean;
   /** Search finds employees too; the triggers and placeholder say so. */
   readonly canSearchPeople: boolean;
@@ -125,8 +129,7 @@ export function GlobalSearchProvider({
     null,
   );
   const [announcement, setAnnouncement] = useState("");
-  const aiAvailable =
-    hr.status === "READY" && hr.permissions.includes("hr.self.access");
+  const aiAvailable = canUseAiSearch(granted);
 
   const open = useCallback((mode: SearchMode) => {
     preloadSearchResults();

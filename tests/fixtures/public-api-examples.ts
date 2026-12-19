@@ -249,6 +249,10 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   example("aiUsage/reports:summary", "query", () => ({})),
   example("aiUsage/dimensions:warehouseOptions", "query", () => ({})),
   example("authorization/roles:getMyEffectiveGrants", "query", () => ({})),
+  example("search/ai:interpret", "action", () => ({
+    query: "",
+    context: { page: null, employee: false, date: false, period: false },
+  })),
   example("session/bootstrap:current", "query", () => ({})),
   example("staffLine/admin:status", "query", () => ({})),
   example("staffLine/agents:agents", "query", () => ({})),
@@ -361,10 +365,6 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   })),
   example("hr/access:display", "query", () => ({})),
   example("hr/access:sitesPage", "query", () => ({ search: "a" })),
-  example("hr/navigationIntent:interpret", "action", () => ({
-    query: "",
-    context: { page: null, employee: false, date: false, period: false },
-  })),
   example("hr/periods:list", "query", () => ({})),
   example("hr/periods:listPage", "query", () => ({ pageSize: 20 })),
   example("hr/periodClose:begin", "mutation", (world) => ({

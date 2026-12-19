@@ -1,28 +1,31 @@
 /**
- * AI Search for HR navigation: one model request that classifies a query
+ * AI Search for the whole app: one model request that classifies a query
  * into an allowlisted intent, then deterministic grounding.
  *
- * The action never reads HR records and sends none to the provider: only the
+ * The action never reads records and sends none to the provider: only the
  * query and page flags (see `convex/model/search/provider.ts`; transport in
- * `convex/lib/searchProvider.ts`). The client
- * resolves the grounded intent through the ordinary protected HR queries,
- * which apply the same site, reporting-line and self-review rules as the
- * pages. Search must keep working without this action, so every failure is
- * a typed answer, never a thrown error.
+ * `convex/lib/searchProvider.ts`). The client resolves the grounded intent
+ * against the member's own grants and, for people and periods, through the
+ * ordinary protected HR queries, which apply the same site, reporting-line
+ * and self-review rules as the pages. Search must keep working without this
+ * action, so every failure is a typed answer, never a thrown error.
  */
 import { v } from "convex/values";
 
-import { HR_PERMISSION } from "../lib/permissions";
 import { requestSearchIntent } from "../lib/searchProvider";
 import { actionWithOrg } from "../lib/tenantFunctions";
 import { timezoneOffsetMinutes, toLocal } from "../model/hr/calendar";
+import { AI_SEARCH_PERMISSION_CODES } from "../model/search/access";
 import {
   groundIntent,
   parseContextFlags,
   validQuery,
 } from "../model/search/intent";
 
-/** Per actor; persisted in `actionQuotas` by the authorization preflight. */
+/**
+ * Per actor; persisted in `actionQuotas` by the authorization preflight. The
+ * key keeps its original HR name so quotas already counting carry over.
+ */
 export const AI_SEARCH_RATE_LIMIT = Object.freeze({
   key: "hr.search.ai",
   limit: 20,
@@ -46,8 +49,12 @@ export const interpret = actionWithOrg({
     }),
   },
   returns: v.any(),
-  permissionCode: HR_PERMISSION.selfAccess,
-  target: { table: "hrEmployees" },
+  // Any member who can open an answer: HR, warehouse or customer entry. Not
+  // HR self-service alone; see `AI_SEARCH_PERMISSION_CODES` for why.
+  anyPermissionCodes: AI_SEARCH_PERMISSION_CODES,
+  // The audit row names the usage operation this request records (its
+  // operation ID is the request ID), not an HR table.
+  target: { table: "aiUsageOperations" },
   rateLimit: AI_SEARCH_RATE_LIMIT,
   handler: async (ctx, args) => {
     if (!validQuery(args.query))

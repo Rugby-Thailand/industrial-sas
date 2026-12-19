@@ -21,6 +21,7 @@ const state = vi.hoisted(() => ({
   access: {} as Record<string, unknown>,
   workspace: {} as Record<string, unknown>,
   customerGrants: [] as string[],
+  effectiveGrants: [] as string[],
   pathname: "/hr/today",
 }));
 
@@ -55,7 +56,7 @@ vi.mock("@/components/providers/WorkspaceProvider", () => ({
 vi.mock("@/components/providers/EffectiveGrantsContext", async (original) =>
   (await import("@tests/fixtures/effective-grants")).effectiveGrantsModule(
     original,
-    () => ["finishedGoods.scanRecords.read"],
+    () => state.effectiveGrants,
   ),
 );
 vi.mock("@/i18n/navigation", () => ({
@@ -141,6 +142,7 @@ beforeEach(() => {
   // Recent destinations are remembered per member; each test starts fresh.
   window.localStorage.clear();
   state.customerGrants = [];
+  state.effectiveGrants = ["finishedGoods.scanRecords.read"];
   state.queries.clear();
   state.queryCalls.length = 0;
   state.action.mockReset();
@@ -449,7 +451,7 @@ describe("global search dialog", () => {
     },
   );
 
-  it("hides AI Search from members without HR access", async () => {
+  it("offers AI Search to warehouse members without HR access, in warehouse words", async () => {
     state.access = { status: "NONE", permissions: [], sites: [] };
     state.workspace = {
       permissionsReady: true,
@@ -458,19 +460,93 @@ describe("global search dialog", () => {
     renderSearch();
     fireEvent.click(screen.getByRole("button", { name: "Open SEARCH" }));
     await screen.findByRole("listbox");
+    const scope =
+      "AI takes you to pages and forms for products, storage, job scans and customers.";
+    const examples = screen.getByRole("group", { name: "Ask AI where to go" });
     expect(
-      screen.queryByTestId("global-search-ai-disclosure"),
-    ).not.toBeInTheDocument();
-    expect(screen.queryByTestId("global-search-group-ask")).toBeNull();
+      within(examples).getByTestId("global-search-ask-scope"),
+    ).toHaveTextContent(scope);
+    // Warehouse examples only: never an HR task the member cannot open.
+    expect(
+      within(examples)
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual(["Scan a job ticket", "Find a storage location"]);
     await type("scan");
     expect(
       screen.getByRole("option", { name: /Scan job tickets/ }),
     ).toBeInTheDocument();
-    expect(screen.queryByTestId("global-search-ai")).toBeNull();
-    expect(screen.queryByRole("option", { name: /Ask AI/ })).toBeNull();
+    expect(aiRow("scan")).toHaveAccessibleDescription(
+      expect.stringContaining(scope),
+    );
     expect(
       screen.queryByRole("option", { name: /Review/ }),
     ).not.toBeInTheDocument();
+  });
+
+  it("opens a warehouse answer for a member without HR access, and nothing for an HR one", async () => {
+    state.access = { status: "NONE", permissions: [], sites: [] };
+    state.workspace = {
+      permissionsReady: true,
+      navigationPermissions: ["masterData.storageLayout.read"],
+    };
+    const answer = (intent: Record<string, unknown>) => ({
+      ok: true,
+      value: { ok: true, today: "2026-10-09", intent: grounded(intent) },
+    });
+    state.action.mockResolvedValueOnce(
+      answer({
+        kind: "TEAM_DAY_REVIEW",
+        employee: {
+          ref: "CODE",
+          code: "EMP-DEMO-002",
+          codes: ["EMP-DEMO-002"],
+        },
+        date: { ref: "DATE", date: "2026-10-08", inferredYear: false },
+      }),
+    );
+    renderSearch(<Opener mode="AI" />);
+    fireEvent.click(screen.getByRole("button", { name: "Open AI" }));
+    await screen.findByRole("listbox");
+    fireEvent.change(input(), {
+      target: { value: "ตรวจคำขอ EMP-DEMO-002 วันที่ 8 ต.ค. 2569" },
+    });
+    fireEvent.keyDown(input(), { key: "Enter" });
+    expect(
+      await screen.findByText(
+        "Nothing you can open matches. Check the code or wording.",
+      ),
+    ).toBeInTheDocument();
+    // No HR record lookup and no HR destination.
+    expect(state.oneShot).not.toHaveBeenCalled();
+    expect(state.push).not.toHaveBeenCalled();
+
+    state.action.mockResolvedValueOnce(
+      answer({ page: "planner.storageLocations" }),
+    );
+    fireEvent.change(input(), { target: { value: "where are the spots" } });
+    fireEvent.keyDown(input(), { key: "Enter" });
+    await waitFor(() =>
+      expect(state.push).toHaveBeenCalledWith(
+        "/master-data/storage-layouts/locations",
+      ),
+    );
+    expect(state.action).toHaveBeenCalledTimes(2);
+  });
+
+  it("hides AI Search from members who can open none of its answers", async () => {
+    state.access = { status: "NONE", permissions: [], sites: [] };
+    state.effectiveGrants = ["aiUsage.read"];
+    renderSearch();
+    fireEvent.click(screen.getByRole("button", { name: "Open SEARCH" }));
+    await screen.findByRole("listbox");
+    expect(
+      screen.queryByRole("group", { name: "Ask AI where to go" }),
+    ).toBeNull();
+    await type("usage");
+    expect(screen.getByRole("option", { name: /AI usage/ })).toBeVisible();
+    expect(screen.queryByTestId("global-search-ai")).toBeNull();
+    expect(screen.queryByRole("option", { name: /Ask AI/ })).toBeNull();
   });
 });
 
@@ -1525,10 +1601,8 @@ describe("search guidance", () => {
 
   it("says what can be searched when nothing matches and AI is not available", async () => {
     state.access = { status: "NONE", permissions: [], sites: [] };
-    state.workspace = {
-      permissionsReady: true,
-      navigationPermissions: ["masterData.storageLayout.read"],
-    };
+    // No AI Search answer opens for AI usage alone.
+    state.effectiveGrants = ["aiUsage.read"];
     renderSearch();
     fireEvent.click(screen.getByRole("button", { name: "Open SEARCH" }));
     await screen.findByRole("listbox");
@@ -1549,7 +1623,7 @@ describe("search guidance", () => {
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
     expect(
-      within(goTo).getByRole("option", { name: /Finished goods/ }),
+      within(goTo).getByRole("option", { name: /AI usage/ }),
     ).toBeInTheDocument();
     expect(screen.queryByTestId("global-search-ai")).toBeNull();
     // None of them is chosen for the missed text: the arrows reach them,

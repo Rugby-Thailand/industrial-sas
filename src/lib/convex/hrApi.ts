@@ -132,5 +132,4 @@ export const hrRefs = Object.freeze({
   searchReviewEmployees: clientRef(api.hr.search.reviewEmployees),
   searchAdminEmployees: clientRef(api.hr.search.adminEmployees),
   searchPeriodsByRange: clientRef(api.hr.search.periodsByRange),
-  interpretSearch: clientRef(api.hr.navigationIntent.interpret),
 });

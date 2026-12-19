@@ -13,6 +13,11 @@
  * a question without actionable targets. The model's own confidence is
  * never consulted, and a person the model invented is never read as the
  * actor's own day.
+ *
+ * AI Search is open to warehouse and customer members too; HR answers stay
+ * behind HR access. Without HR self-service an HR task resolves to nothing
+ * to open, before any HR lookup, and a question or refusal offers only
+ * pages the member can open, never HR wording or HR pages.
  */
 import type {
   EmployeeFocus,
@@ -165,6 +170,43 @@ const pageChoice = (
   granted: readonly string[],
 ): Choice[] =>
   allowed({ key }, granted) ? [{ kind: "PAGE", target: { key } }] : [];
+
+/** Answers only HR members can act on: people, days, periods, HR settings. */
+const HR_ONLY_KINDS: ReadonlySet<GroundedIntent["kind"]> = new Set([
+  "HR_SETTINGS_SECTION",
+  "SELF_DAY_CORRECTION",
+  "TEAM_DAY_REVIEW",
+  "EMPLOYEE_EDIT",
+  "PERIOD_EXPORT",
+]);
+
+/** Where a member without HR access is pointed when the AI asks or refuses. */
+const NON_HR_SUGGESTIONS: readonly StaticDestinationKey[] = [
+  "planner.finishedGoods",
+  "planner.storageLocations",
+  "planner.customers",
+];
+
+/**
+ * The outcome for a member without HR self-service, or null when the
+ * ordinary resolution applies (a static page is checked as usual).
+ */
+function resolveWithoutHr(input: ResolverInput): IntentOutcome | null {
+  const { intent, granted } = input;
+  if (hasNavigationPermission([HR_CODES.self], granted)) return null;
+  if (HR_ONLY_KINDS.has(intent.kind))
+    return { kind: "NO_MATCH", incomplete: false };
+  const suggestions = NON_HR_SUGGESTIONS.flatMap((key) =>
+    pageChoice(key, granted),
+  );
+  if (intent.kind === "CLARIFY")
+    return { kind: "CLARIFY", need: "TASK", suggestions };
+  if (intent.kind === "UNSUPPORTED")
+    return intent.unsupportedTopic === "DATA_CHANGE"
+      ? { kind: "UNSUPPORTED", topic: "DATA_CHANGE", suggestions }
+      : { kind: "UNSUPPORTED", topic: "OTHER", suggestions: [] };
+  return null;
+}
 
 const UNSUPPORTED_SUGGESTIONS: Readonly<
   Record<UnsupportedTopic, readonly StaticDestinationKey[]>
@@ -505,6 +547,8 @@ export async function resolveIntent(
   input: ResolverInput,
 ): Promise<IntentOutcome> {
   const { intent, granted } = input;
+  const withoutHr = resolveWithoutHr(input);
+  if (withoutHr !== null) return withoutHr;
   switch (intent.kind) {
     case "OPEN_PAGE": {
       if (intent.page === null)
