@@ -376,6 +376,7 @@ import type * as model_procurement_queues from "../model/procurement/queues.js";
 import type * as model_procurement_receiving from "../model/procurement/receiving.js";
 import type * as model_procurement_requests from "../model/procurement/requests.js";
 import type * as model_result from "../model/result.js";
+import type * as model_search_access from "../model/search/access.js";
 import type * as model_search_dates from "../model/search/dates.js";
 import type * as model_search_intent from "../model/search/intent.js";
 import type * as model_search_provider from "../model/search/provider.js";
@@ -818,6 +819,7 @@ declare const fullApi: ApiFromModules<{
   "model/procurement/receiving": typeof model_procurement_receiving;
   "model/procurement/requests": typeof model_procurement_requests;
   "model/result": typeof model_result;
+  "model/search/access": typeof model_search_access;
   "model/search/dates": typeof model_search_dates;
   "model/search/intent": typeof model_search_intent;
   "model/search/provider": typeof model_search_provider;
