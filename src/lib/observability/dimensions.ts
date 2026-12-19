@@ -76,6 +76,7 @@ export const STATIC_ROUTE_SEGMENTS: ReadonlySet<string> = new Set([
   "import",
   "shifts",
   "roster",
+  "sw.js",
 ]);
 
 type DimensionRule = (value: unknown) => DimensionValue | undefined;
@@ -108,6 +109,9 @@ const finiteNumber: DimensionRule = (value) =>
 /** Route template such as `en.master-data.storage-layouts.[id].floors`. */
 export function normalizeRoute(value: unknown): string | undefined {
   if (typeof value !== "string") return undefined;
+  // Dots normally separate template segments. Only the exact static route
+  // and its normalized form may keep this filename, never arbitrary suffixes.
+  if (value === "/sw.js" || value === "sw.js") return "sw.js";
   const segments = value
     .split(/[./]/)
     .filter((segment) => segment.length > 0)

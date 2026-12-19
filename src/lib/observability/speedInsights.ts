@@ -2,7 +2,8 @@ import type { BeforeSendMiddleware } from "@vercel/speed-insights";
 import { normalizeRoute } from "./dimensions";
 
 export function telemetryPath(path: string): string {
-  return `/${normalizeRoute(path)?.replaceAll(".", "/") ?? "root"}`;
+  const route = normalizeRoute(path) ?? "root";
+  return route === "sw.js" ? "/sw.js" : `/${route.replaceAll(".", "/")}`;
 }
 
 export const beforeSpeedInsightsSend: BeforeSendMiddleware = (event) => {
