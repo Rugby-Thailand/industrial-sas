@@ -10,7 +10,7 @@ overrides:
   proxy-addr: 2.0.8
   source-map-js: 1.2.2
   "js-yaml@>=4.0.0 <4.3.2": 4.3.2
-  "brace-expansion@>=1.0.0 <1.1.20": 1.1.20
+  "brace-expansion@>=1.0.0 <1.1.21": 1.1.22
   "brace-expansion@>=5.0.0 <5.0.12": 5.0.12
   "jsdom>undici": 8.12.2
   "@modelcontextprotocol/sdk@<1.32.0": 1.32.0
@@ -18,6 +18,14 @@ overrides:
   "zod@>=4.0.0 <4.6.6": 4.6.6
   "undici@>=7.0.0 <7.30.1": 7.30.1
   "systeminformation@<5.33.16": 5.33.16
+  "fast-uri@>=3.0.0 <3.1.9": 3.1.9
+  "ip-address@>=10.0.0 <10.7.4": 10.7.7
+  # Major bumps. The pinned parents (typescript-eslint, shadcn's ts-morph and
+  # @sentry/nextjs's bundler plugin) only call minimatch(path, pattern, opts)
+  # and glob(patterns, { absolute, nodir, root, ignore }), which both majors
+  # keep. Remove when those parents are bumped to releases that need them.
+  "minimatch@>=10.0.0 <11.0.8": 11.0.18
+  "glob@>=13.0.0 <14.0.6": 14.0.9
   # convex-helpers 0.1.137+ needs convex ^1.49; keep R2 on the 1.48-compatible line until the Convex bump.
   "@convex-dev/r2>convex-helpers": 0.1.136
 
