@@ -1425,3 +1425,79 @@ describe("Chat levels on Access", () => {
     ).toMatchObject(denied);
   });
 });
+
+describe("Finished Goods operations on Access (#353)", () => {
+  const READ = "masterData.storageLayout.read";
+  const LAYOUT = "masterData.storageLayout.manage";
+  const OPERATE = "finishedGoods.operations.manage";
+  const WAREHOUSE = "masterData.warehouse.read";
+  const grantsOf = async (member: Member) =>
+    value(await member.actor.query(roles.getMyEffectiveGrants, {}))
+      .grantedCodes;
+  const update = (actor: Actor, roleId: Id<"roles">, codes: string[]) =>
+    actor.mutation(roles.updateRoleCells, {
+      requestId: requestId("ops"),
+      roleId,
+      permissionCodes: codes,
+    });
+
+  it("shows daily work on a layout role saved before the split, copies it, and saves exactly what the grid shows", async () => {
+    const env = await accessWorld();
+    const { adminA } = env;
+    const legacy = await env.customRole("LAYOUT", [WAREHOUSE, READ, LAYOUT]);
+    const member = await env.addMember("floor", [legacy]);
+    const listed = async () =>
+      value(await adminA.actor.query(roles.listRoles, {})).roles.find(
+        (role) => role._id === legacy,
+      )?.permissionCodes;
+
+    expect(await listed()).toEqual([OPERATE, WAREHOUSE, READ, LAYOUT].sort());
+    expect(await grantsOf(member)).toEqual(
+      expect.arrayContaining([OPERATE, LAYOUT]),
+    );
+
+    const copy = value(
+      await adminA.actor.mutation(roles.duplicateRole, {
+        requestId: requestId("duplicate"),
+        sourceRoleId: legacy,
+        name: "Layout copy",
+      }),
+    );
+    if (!copy.ok) throw new Error("duplicate failed");
+    expect(await env.codesOf(copy.roleId as Id<"roles">)).toEqual(
+      [OPERATE, WAREHOUSE, READ, LAYOUT].sort(),
+    );
+
+    expect(
+      value(await update(adminA.actor, legacy, [WAREHOUSE, READ, LAYOUT])),
+    ).toMatchObject({ ok: true, status: "APPLIED" });
+    expect(await env.codesOf(legacy)).toEqual([WAREHOUSE, READ, LAYOUT].sort());
+    expect(await listed()).toEqual([WAREHOUSE, READ, LAYOUT].sort());
+    expect(await grantsOf(member)).toContain(LAYOUT);
+    expect(await grantsOf(member)).not.toContain(OPERATE);
+  });
+
+  it("grants daily work without a second administrator, and daily work never raises one's own layout access", async () => {
+    const env = await accessWorld({ secondAdmin: true });
+    const floor = await env.customRole("FLOOR", [READ]);
+    expect(
+      value(await update(env.adminA.actor, floor, [READ, OPERATE])),
+    ).toMatchObject({ ok: true, status: "APPLIED" });
+    expect(await env.codesOf(floor)).toEqual([OPERATE, READ]);
+
+    const accessRole = await env.customRole("ACCESS", ACCESS);
+    const delegate = await env.addMember("delegate", [floor, accessRole]);
+    expect(await grantsOf(delegate)).not.toContain(LAYOUT);
+    expect(
+      value(await update(delegate.actor, floor, [READ, OPERATE, LAYOUT])),
+    ).toEqual({ ok: false, code: "SELF_ESCALATION", field: "permissionCodes" });
+
+    // Saving one's own role as the grid shows it is no escalation.
+    const legacy = await env.customRole("LAYOUT", [READ, LAYOUT]);
+    const editor = await env.addMember("editor", [legacy, accessRole]);
+    expect(
+      value(await update(editor.actor, legacy, [READ, LAYOUT, OPERATE])),
+    ).toMatchObject({ ok: true, status: "APPLIED" });
+    expect(await env.codesOf(legacy)).toEqual([OPERATE, READ, LAYOUT].sort());
+  });
+});

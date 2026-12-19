@@ -160,11 +160,13 @@ describe("built-in roles list their own cells (E2.1)", () => {
     const created = await grantsByRole(world, fresh);
     expect(created).toEqual(existing);
     // Each role holds exactly what a new organization held before the
-    // grid cells moved into DEFAULT_ROLES: its codes plus the backfill's.
+    // grid cells moved into DEFAULT_ROLES: its codes plus the backfill's,
+    // with Finished Goods operations beside layout editing (#353).
     const planner = [
       "masterData.warehouse.read",
       "masterData.storageLayout.read",
       "masterData.storageLayout.manage",
+      "finishedGoods.operations.manage",
       "masterData.storageLayout.activate",
       "masterData.storageLayout.create",
       "masterData.storageLayout.update",

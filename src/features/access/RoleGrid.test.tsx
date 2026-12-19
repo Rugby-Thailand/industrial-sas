@@ -128,11 +128,19 @@ describe("RoleGrid", () => {
     expect(requests.getByText("Not offered")).toBeVisible();
     expect(requests.queryByRole("checkbox", { name: /^Delete on/ })).toBeNull();
 
-    const bundled = within(row("finishedGoodsLayoutOperations"));
+    const layouts = within(row("buildingLayouts"));
+    expect(layouts.getByText("Building layouts")).toBeVisible();
     expect(
-      bundled.getByText("Finished Goods & Layout operations (bundled)"),
+      layouts.getByText(
+        "Also gates: Zones and storage spots, layout imports and named locations",
+      ),
     ).toBeVisible();
-    expect(bundled.getByText(/Zones, imports, named layouts/)).toBeVisible();
+    const operations = within(row("finishedGoodsOperations"));
+    expect(operations.getByText("Finished Goods operations")).toBeVisible();
+    expect(
+      operations.getByText(/Packing and batches, products, pallet measuring/),
+    ).toBeVisible();
+    expect(screen.queryByText(/\(bundled\)/)).toBeNull();
 
     // A second extra action gets a row of its own.
     expect(
@@ -182,7 +190,7 @@ describe("RoleGrid", () => {
     expect(onCodesChange).toHaveBeenLastCalledWith([]);
   });
 
-  it("ticks Buildings Read with Activate and with the bundled operations row", async () => {
+  it("ticks Buildings Read with Activate and with Building layouts", async () => {
     const user = userEvent.setup();
     const onCodesChange = vi.fn();
     renderWithIntl(<StatefulRoleGrid onCodesChange={onCodesChange} />, {
@@ -196,14 +204,35 @@ describe("RoleGrid", () => {
       "masterData.storageLayout.activate",
       "masterData.storageLayout.read",
     ]);
-    await user.click(
-      within(row("finishedGoodsLayoutOperations")).getByRole("checkbox"),
-    );
+    await user.click(within(row("buildingLayouts")).getByRole("checkbox"));
     expect(onCodesChange).toHaveBeenLastCalledWith([
       "masterData.storageLayout.activate",
       "masterData.storageLayout.read",
       "masterData.storageLayout.manage",
     ]);
+  });
+
+  it("#353: gives floor staff Finished Goods operations without layout editing", async () => {
+    const user = userEvent.setup();
+    const onCodesChange = vi.fn();
+    renderWithIntl(<StatefulRoleGrid onCodesChange={onCodesChange} />, {
+      locale: "th",
+    });
+
+    const operations = within(row("finishedGoodsOperations"));
+    expect(operations.getByText("การปฏิบัติงานสินค้าสำเร็จรูป")).toBeVisible();
+    await user.click(operations.getByRole("checkbox"));
+    expect(onCodesChange).toHaveBeenLastCalledWith([
+      "finishedGoods.operations.manage",
+      "masterData.storageLayout.read",
+    ]);
+    expect(
+      within(row("buildingLayouts")).getByRole("checkbox"),
+    ).not.toBeChecked();
+    // Buildings Read, the first cell of its row, is locked on.
+    const [buildingsRead] = within(row("buildings")).getAllByRole("checkbox");
+    expect(buildingsRead).toBeChecked();
+    expect(buildingsRead).toHaveAttribute("aria-disabled", "true");
   });
 
   it("Q4: marks cells awaiting second-administrator approval and shows single-admin warning when enabled", () => {

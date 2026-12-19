@@ -218,9 +218,10 @@ export const finishedGoodsWorkspace: WorkspaceContextValue = {
   failed: false,
   denied: false,
   permissionsReady: true,
+  // Floor staff: daily Finished Goods work without layout editing (#353).
   navigationPermissions: [
     "masterData.storageLayout.read",
-    "masterData.storageLayout.manage",
+    "finishedGoods.operations.manage",
   ],
   selectWarehouse: () => {},
 };

@@ -9,7 +9,10 @@ export const NAVIGATION_PERMISSION = Object.freeze({
   aiUsageConfigure: CODE.aiUsage.update,
   storageLayouts: CODE.buildings.read,
   storageLayoutActivate: CODE.buildings.activate,
-  storageLayoutManage: CODE.finishedGoodsLayoutOperations.update,
+  /** Edit a building's layout: zones, importers and named layouts. */
+  storageLayoutManage: CODE.buildingLayouts.update,
+  /** Daily Finished Goods work: packing, pallets, scanning and products. */
+  finishedGoodsOperations: CODE.finishedGoodsOperations.update,
   customers: CODE.customers.read,
   customerManage: CODE.customers.update,
 } as const);

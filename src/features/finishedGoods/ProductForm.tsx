@@ -152,7 +152,7 @@ export function ProductForm({
 }) {
   const fgCrumb = useFGCrumb();
   const { t, locale } = useFGText();
-  const canManage = useCan("finishedGoodsLayoutOperations", "update");
+  const canManage = useCan("finishedGoodsOperations", "update");
   const router = useRouter();
   const saveProduct = useMutation(fgRefs.saveProduct).withOptimisticUpdate(
     optimisticProductDetails,

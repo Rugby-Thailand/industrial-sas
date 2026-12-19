@@ -118,6 +118,7 @@ vi.mock("@/components/providers/EffectiveGrantsContext", async (original) =>
             "masterData.storageLayout.manage",
             "masterData.storageLayout.create",
             "masterData.storageLayout.update",
+            "finishedGoods.operations.manage",
             "finishedGoods.scanRecords.read",
           ]
         : [],

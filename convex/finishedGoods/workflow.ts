@@ -69,9 +69,9 @@ import {
   type Rotation,
 } from "../model/finishedGoods/placement";
 
-// The extracted planner roles own this workflow until dedicated warehouse roles are introduced.
+// Daily pallet work needs Finished Goods operations, not layout editing (#353).
 const READ = "masterData.storageLayout.read";
-const MANAGE = "masterData.storageLayout.manage";
+const OPERATE = "finishedGoods.operations.manage";
 const warehouseArgs = { warehouseId: v.id("warehouses") };
 const palletArgs = { ...warehouseArgs, palletId: v.id("finishedGoodsPallets") };
 const writeArgs = { ...palletArgs, requestId: v.string() };
@@ -101,7 +101,7 @@ export const saveProduct = mutationWithOrg({
     draft: v.boolean(),
   },
   returns: v.any(),
-  permissionCode: MANAGE,
+  permissionCode: OPERATE,
   target: { table: "finishedGoodsProducts" },
   warehouseId: (a) => a.warehouseId,
   handler: async (ctx, args) =>
@@ -311,7 +311,7 @@ export const createPallet = mutationWithOrg({
     productId: v.id("finishedGoodsProducts"),
   },
   returns: v.any(),
-  permissionCode: MANAGE,
+  permissionCode: OPERATE,
   target: { table: "finishedGoodsPallets" },
   warehouseId: (a) => a.warehouseId,
   handler: async (ctx, args) =>
@@ -360,7 +360,7 @@ export const createPacking = mutationWithOrg({
     ),
   },
   returns: v.any(),
-  permissionCode: MANAGE,
+  permissionCode: OPERATE,
   target: { table: "finishedGoodsPallets" },
   warehouseId: (a) => a.warehouseId,
   handler: async (ctx, args) => {
@@ -436,7 +436,7 @@ export const saveMeasurement = mutationWithOrg({
     weightKg: v.optional(v.number()),
   },
   returns: v.any(),
-  permissionCode: MANAGE,
+  permissionCode: OPERATE,
   target: { table: "finishedGoodsPallets" },
   warehouseId: (a) => a.warehouseId,
   handler: async (ctx, args) =>
@@ -1661,7 +1661,7 @@ export const reserve = mutationWithOrg({
     expectedMeasurementUpdatedAt: v.optional(v.number()),
   },
   returns: v.any(),
-  permissionCode: MANAGE,
+  permissionCode: OPERATE,
   target: { table: "finishedGoodsPlacements" },
   warehouseId: (a) => a.warehouseId,
   handler: async (ctx, args) =>
@@ -1764,7 +1764,7 @@ export const cancelReservation = mutationWithOrg({
     expectedPlacementId: v.optional(v.id("finishedGoodsPlacements")),
   },
   returns: v.any(),
-  permissionCode: MANAGE,
+  permissionCode: OPERATE,
   target: { table: "finishedGoodsPallets" },
   warehouseId: (a) => a.warehouseId,
   handler: async (ctx, args) =>
@@ -1848,7 +1848,7 @@ export const verifyDestination = mutationWithOrg({
     method: v.union(v.literal("SCAN"), v.literal("MANUAL")),
   },
   returns: v.any(),
-  permissionCode: MANAGE,
+  permissionCode: OPERATE,
   target: { table: "finishedGoodsPlacements" },
   warehouseId: (a) => a.warehouseId,
   handler: async (ctx, args) =>
@@ -1922,7 +1922,7 @@ export const confirmStored = mutationWithOrg({
     palletCode: v.optional(v.string()),
   },
   returns: v.any(),
-  permissionCode: MANAGE,
+  permissionCode: OPERATE,
   target: { table: "finishedGoodsPallets" },
   warehouseId: (a) => a.warehouseId,
   handler: async (ctx, args) =>
@@ -2053,10 +2053,10 @@ async function canRecoverMove(
 ) {
   if (!isActiveMove(move) || move.ownerUserId === ctx.tenant.actor._id)
     return false;
-  const grants = await grantedPermissionsAmong(ctx, [MANAGE, RECOVER]);
+  const grants = await grantedPermissionsAmong(ctx, [OPERATE, RECOVER]);
   return (
     grants.length === 2 &&
-    !(await ownerCanAct(ctx, MANAGE)(move.ownerUserId, move.warehouseId))
+    !(await ownerCanAct(ctx, OPERATE)(move.ownerUserId, move.warehouseId))
   );
 }
 
@@ -2244,7 +2244,7 @@ export const reserveMove = mutationWithOrg({
     moveId: v.optional(v.id("finishedGoodsMoves")),
   },
   returns: v.any(),
-  permissionCode: MANAGE,
+  permissionCode: OPERATE,
   target: { table: "finishedGoodsMoves" },
   warehouseId: (a) => a.warehouseId,
   handler: async (ctx, args) =>
@@ -2401,7 +2401,7 @@ export const startMove = mutationWithOrg({
   writer: inventoryWriter,
   args: { ...moveArgs, ...moveConfirmationArgs },
   returns: v.any(),
-  permissionCode: MANAGE,
+  permissionCode: OPERATE,
   target: { table: "finishedGoodsMoves" },
   warehouseId: (a) => a.warehouseId,
   handler: async (ctx, args) =>
@@ -2447,7 +2447,7 @@ export const verifyMoveDestination = mutationWithOrg({
   writer: inventoryWriter,
   args: { ...moveArgs, ...identificationArgs },
   returns: v.any(),
-  permissionCode: MANAGE,
+  permissionCode: OPERATE,
   target: { table: "finishedGoodsMoves" },
   warehouseId: (a) => a.warehouseId,
   handler: async (ctx, args) =>
@@ -2502,7 +2502,7 @@ export const completeMove = mutationWithOrg({
     confirmationMethod: v.optional(v.literal("ACKNOWLEDGEMENT")),
   },
   returns: v.any(),
-  permissionCode: MANAGE,
+  permissionCode: OPERATE,
   target: { table: "finishedGoodsMoves" },
   warehouseId: (a) => a.warehouseId,
   handler: async (ctx, args) =>
@@ -2656,7 +2656,7 @@ export const cancelMove = mutationWithOrg({
   writer: inventoryWriter,
   args: moveArgs,
   returns: v.any(),
-  permissionCode: MANAGE,
+  permissionCode: OPERATE,
   target: { table: "finishedGoodsMoves" },
   warehouseId: (a) => a.warehouseId,
   handler: async (ctx, args) =>
@@ -2687,7 +2687,7 @@ export const returnMove = mutationWithOrg({
   writer: inventoryWriter,
   args: { ...moveArgs, ...moveConfirmationArgs },
   returns: v.any(),
-  permissionCode: MANAGE,
+  permissionCode: OPERATE,
   target: { table: "finishedGoodsMoves" },
   warehouseId: (a) => a.warehouseId,
   handler: async (ctx, args) =>
@@ -2742,7 +2742,7 @@ export const reportMoveIssue = mutationWithOrg({
   writer: inventoryWriter,
   args: { ...moveArgs, issue: v.string() },
   returns: v.any(),
-  permissionCode: MANAGE,
+  permissionCode: OPERATE,
   target: { table: "finishedGoodsMoves" },
   warehouseId: (a) => a.warehouseId,
   handler: async (ctx, args) =>
@@ -2993,7 +2993,7 @@ export const saveStackingLimits = mutationWithOrg({
     expectedMaxStackLevels: v.optional(v.number()),
   },
   returns: v.any(),
-  permissionCode: MANAGE,
+  permissionCode: OPERATE,
   target: { table: "finishedGoodsPallets" },
   warehouseId: (a) => a.warehouseId,
   handler: async (ctx, args) =>

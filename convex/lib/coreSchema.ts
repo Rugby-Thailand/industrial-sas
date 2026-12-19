@@ -152,6 +152,12 @@ export const coreTables = {
       description: v.optional(v.string()),
       status: roleStatus,
       seeded: v.boolean(),
+      /**
+       * When Finished Goods operations became this role's own cell (#353).
+       * Unset on a role saved before the split: its Building layouts grant
+       * still grants Finished Goods operations (`operationsBridge.ts`).
+       */
+      operationsSplitAt: v.optional(v.number()),
     }),
   )
     .index("by_orgId_key", byOrg("key"))

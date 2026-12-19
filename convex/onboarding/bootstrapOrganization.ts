@@ -7,7 +7,10 @@ import { createMemberDirectory } from "../lib/memberDirectory";
 import { MEMBERSHIP_ROLE_LIMIT } from "../lib/authorization";
 import { DEFAULT_ROLES } from "../lib/permissions";
 import { membershipScopeMode } from "../lib/validators";
-import { seedAuthorizationForOrganization } from "../lib/authorizationSeedConvex";
+import {
+  seedAuthorizationForOrganization,
+  splitOperationsGrants,
+} from "../lib/authorizationSeedConvex";
 
 const warehouseInput = v.object({
   code: v.string(),
@@ -310,6 +313,8 @@ export const setMemberAccess = internalMutation({
         );
       if (!existing && change.granted) {
         // A familiar role name must not silently grant customized privileges.
+        // A seeded role saved before #353 first gets its operations code.
+        await splitOperationsGrants(ctx, orgId);
         const expected = DEFAULT_ROLES.find(
           ({ key }) => key === change.role,
         )!.permissionCodes;

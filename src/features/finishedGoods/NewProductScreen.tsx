@@ -34,7 +34,7 @@ function NewProductWarehouseView({
   draftScope: string;
   warehouseId: string;
 }) {
-  const canManage = useCan("finishedGoodsLayoutOperations", "update");
+  const canManage = useCan("finishedGoodsOperations", "update");
   const { t } = useFGText();
   const fgCrumb = useFGCrumb();
   return canManage ? (

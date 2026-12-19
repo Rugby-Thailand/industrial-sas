@@ -88,7 +88,7 @@ function Limits({
   onDirty: (dirty: boolean) => void;
 }) {
   const { t } = useFGText();
-  const canManage = useCan("finishedGoodsLayoutOperations", "update");
+  const canManage = useCan("finishedGoodsOperations", "update");
   const save = useMutation(fgRefs.saveStackingLimits);
   const op = useOperation(`${warehouseId}:${pallet._id}:stacking-limits`);
   // The live settings; `baseline` is what this form loaded and saves against.
@@ -248,7 +248,7 @@ function StackLoader({
   const { t, locale } = useFGText();
   const writeError = useWriteError();
   const router = useRouter();
-  const canManage = useCan("finishedGoodsLayoutOperations", "update");
+  const canManage = useCan("finishedGoodsOperations", "update");
   const op = useOperation(`stack:${warehouseId}:${palletId}`);
   const [upperId, setUpperId] = useState("");
   const [lowerDirty, setLowerDirty] = useState(false);

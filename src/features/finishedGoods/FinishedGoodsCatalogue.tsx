@@ -62,7 +62,7 @@ export function FinishedGoodsCatalogue() {
   const { t } = useFGText();
   const jobScan = useTranslations("JobScan");
   const canReadScans = useCan("scanRecords", "read");
-  const canManage = useCan("finishedGoodsLayoutOperations", "update");
+  const canManage = useCan("finishedGoodsOperations", "update");
   const viewScope = useDraftKey("fg-catalogue");
   const loadingLabel = t("copy.loading-finished-goods");
   return (
@@ -133,7 +133,7 @@ function Catalogue({
   const storage = useStorageLookupText();
   const jobScan = useTranslations("JobScan");
   const canReadScans = useCan("scanRecords", "read");
-  const canManage = useCan("finishedGoodsLayoutOperations", "update");
+  const canManage = useCan("finishedGoodsOperations", "update");
   const { state, update: updateState } = useCatalogueState(viewKey);
   const searchId = useId();
   const lookupId = useId();

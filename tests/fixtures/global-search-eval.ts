@@ -39,6 +39,7 @@ const STORAGE = [
   MODULE_ENTRY_PERMISSION.planner,
   NAVIGATION_PERMISSION.storageLayouts,
   NAVIGATION_PERMISSION.storageLayoutManage,
+  NAVIGATION_PERMISSION.finishedGoodsOperations,
 ];
 
 export const PERSONAS: Readonly<

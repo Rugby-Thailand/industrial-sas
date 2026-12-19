@@ -195,7 +195,7 @@ export function ShipPallet({
   readonly detail: PalletDetail;
 }) {
   const shipment = useContext(ShipmentContext);
-  const canManage = useCan("finishedGoodsLayoutOperations", "update");
+  const canManage = useCan("finishedGoodsOperations", "update");
   const { t } = useUnitText(formatOf(detail));
   if (
     !shipment ||

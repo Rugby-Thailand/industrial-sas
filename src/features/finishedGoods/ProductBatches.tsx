@@ -58,7 +58,7 @@ export function ProductBatches({
   product: Product;
 }) {
   const { t, tr } = useFGText();
-  const canManage = useCan("finishedGoodsLayoutOperations", "update");
+  const canManage = useCan("finishedGoodsOperations", "update");
   const searchParams = useSearchParams();
   const router = useRouter();
   const followedCorrection = useRef("");

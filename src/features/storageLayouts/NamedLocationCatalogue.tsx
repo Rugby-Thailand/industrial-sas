@@ -39,7 +39,7 @@ export function NamedLocationCatalogue({
 }) {
   const t = useTranslations("JobScan");
   const tl = useTranslations("StorageLayouts.layoutActions.named");
-  const canManage = useCan("finishedGoodsLayoutOperations", "update");
+  const canManage = useCan("buildingLayouts", "update");
   // Held above the rows: a completed location leaves this list reactively.
   const [completing, setCompleting] = useState<NamedLocationTarget>();
   // Forward may reopen a closed, unfinished registration; never a completed one.

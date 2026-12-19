@@ -61,15 +61,16 @@ interface DefaultRoleDefinition {
   readonly permissionCodes: readonly string[];
 }
 /**
- * The planner grants, listed explicitly, with the Buildings, Scanned records
- * and Inventory dashboard cells. Deriving them from the whole catalogue would
- * hand every future permission (including private HR data) to warehouse
- * managers.
+ * The planner grants, listed explicitly, with the Buildings, Building
+ * layouts, Finished Goods operations, Scanned records and Inventory dashboard
+ * cells. Deriving them from the whole catalogue would hand every future
+ * permission (including private HR data) to warehouse managers.
  */
 export const PLANNER_PERMISSION_CODES: readonly string[] = Object.freeze([
   CODE.warehouses.read,
   CODE.buildings.read,
-  CODE.finishedGoodsLayoutOperations.update,
+  CODE.buildingLayouts.update,
+  CODE.finishedGoodsOperations.update,
   CODE.buildings.activate,
   CODE.buildings.create,
   CODE.buildings.update,

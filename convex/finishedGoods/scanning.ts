@@ -1,3 +1,4 @@
+import { CODE } from "../model/authorization/featureRegistry";
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import {
@@ -28,7 +29,7 @@ import {
 } from "../model/finishedGoods/scanning";
 
 const READ = "masterData.storageLayout.read";
-const MANAGE = "masterData.storageLayout.manage";
+const OPERATE = CODE.finishedGoodsOperations.update;
 const SCAN_VALIDATION_BATCH_SIZE = 8;
 const codeArgs = { warehouseId: v.id("warehouses"), code: v.string() };
 const fail = (code: string): ScanFailure => ({ ok: false, error: { code } });
@@ -350,7 +351,7 @@ export const confirmScanAssignment = mutationWithOrg({
     physicalConfirmed: v.boolean(),
   },
   returns: v.any(),
-  permissionCode: MANAGE,
+  permissionCode: OPERATE,
   target: { table: "finishedGoodsScanAssignments" },
   warehouseId: (args) => args.warehouseId,
   handler: async (ctx, args) =>
@@ -514,7 +515,7 @@ export const confirmScanAssignment = mutationWithOrg({
 });
 const RELEASE = "masterData.storageLayout.activate";
 const canReleaseLocationOnly = async (ctx: TenantFunctionContext) =>
-  (await grantedPermissionsAmong(ctx, [MANAGE, RELEASE])).length === 2;
+  (await grantedPermissionsAmong(ctx, [OPERATE, RELEASE])).length === 2;
 
 export const releaseLocationOnly = mutationWithOrg({
   writer: inventoryWriter,

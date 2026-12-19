@@ -72,7 +72,7 @@ function PackageAssignment({
   batchId,
 }: Context & { warehouseId: string; scope: string }) {
   const { tr } = useFGText();
-  const canManage = useCan("finishedGoodsLayoutOperations", "update");
+  const canManage = useCan("finishedGoodsOperations", "update");
   const convex = useConvex();
   const key = `${scope}:${warehouseId}:${unitId ?? ""}:${batchId ?? ""}`;
   // useOperation adds the actor itself, matching `key`.

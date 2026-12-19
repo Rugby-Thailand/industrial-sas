@@ -248,7 +248,7 @@ function PackingForm({
   ];
   const writeError = useTranslations("WriteError");
   const router = useRouter();
-  const canManage = useCan("finishedGoodsLayoutOperations", "update");
+  const canManage = useCan("finishedGoodsOperations", "update");
   const target = `${warehouseId}:${batch ? `batch:${batch._id}` : `new:${product._id}${draftToken ? `:${draftToken}` : ""}`}`;
   const key = `${scope}:${target}`;
   // useOperation adds the actor itself, matching `key`.

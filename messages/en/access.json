@@ -89,7 +89,8 @@
       "aiUsage": "AI usage",
       "staffLine": "Staff LINE",
       "accessAdministration": "Access administration",
-      "finishedGoodsLayoutOperations": "Finished Goods & Layout operations (bundled)"
+      "buildingLayouts": "Building layouts",
+      "finishedGoodsOperations": "Finished Goods operations"
     },
     "notes": {
       "customers": {
@@ -99,8 +100,11 @@
       "buildings": {
         "delete": "Archive only; Reactivate and Return to Draft stay on Activate"
       },
-      "finishedGoodsLayoutOperations": {
-        "alsoGates": "Zones, imports, named layouts, finished-goods batches, pallets, scanning and workflow"
+      "buildingLayouts": {
+        "alsoGates": "Zones and storage spots, layout imports and named locations"
+      },
+      "finishedGoodsOperations": {
+        "alsoGates": "Packing and batches, products, pallet measuring, storing, moving, stacking and shipping, location-label photos and customer linking from scans"
       }
     },
     "roles": {

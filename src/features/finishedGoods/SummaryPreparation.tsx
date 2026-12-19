@@ -9,7 +9,7 @@ import { ErrorNotice, useFGText } from "./shared";
 
 export function SummaryPreparation({ warehouseId }: { warehouseId: string }) {
   const { t } = useFGText();
-  const canManage = useCan("finishedGoodsLayoutOperations", "update");
+  const canManage = useCan("finishedGoodsOperations", "update");
   const prepare = useMutation(fgRefs.prepareSummaries);
   const mounted = useRef(true);
   const [busy, setBusy] = useState(false);

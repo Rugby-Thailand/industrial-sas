@@ -38,7 +38,7 @@ function chatRolesReader(db: Tdb) {
   const load = async (roleId: Id<"roles">) => {
     const role = await db.get<Doc<"roles">>("roles", roleId);
     if (role?.status !== "ACTIVE") return null;
-    const permissionCodes = await roleCodes(db, roleId);
+    const permissionCodes = await roleCodes(db, role);
     const rows = role.seeded
       ? []
       : await db

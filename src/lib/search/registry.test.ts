@@ -211,6 +211,25 @@ describe("menu matching", () => {
       (match) => match.destination.key,
     );
 
+  it("#353: offers New product to Finished Goods operations and New building to layout editing, each without the other", () => {
+    const read = ["masterData.warehouse.read", "masterData.storageLayout.read"];
+    const floorStaff = [...read, "finishedGoods.operations.manage"];
+    const layoutEditor = [...read, "masterData.storageLayout.manage"];
+    expect(keys("new product", floorStaff)).toContain("planner.newProduct");
+    expect(keys("เพิ่มอาคาร", floorStaff)).not.toContain("planner.newBuilding");
+    expect(keys("new building", layoutEditor)).toContain("planner.newBuilding");
+    expect(keys("เพิ่มสินค้า", layoutEditor)).not.toContain(
+      "planner.newProduct",
+    );
+    // Both see the same Finished Goods and scanning pages.
+    for (const granted of [floorStaff, layoutEditor]) {
+      expect(keys("สแกนใบงาน", granted)[0]).toBe("planner.jobScan");
+      expect(keys("finished goods", granted)).toContain(
+        "planner.finishedGoods",
+      );
+    }
+  });
+
   it("matches Thai and English aliases, sections and tasks", () => {
     expect(keys("วันหยุด")[0]).toBe("hr.settings.holidays");
     expect(keys("holiday")[0]).toBe("hr.settings.holidays");

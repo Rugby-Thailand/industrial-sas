@@ -84,7 +84,7 @@ export function BatchManager({
   onClose: () => void;
 }) {
   const { t } = useFGText();
-  const canManage = useCan("finishedGoodsLayoutOperations", "update");
+  const canManage = useCan("finishedGoodsOperations", "update");
   const router = useRouter();
   const [mode, setMode] = useState(initialMode);
   const [hasEdited, setHasEdited] = useState(initialMode === "edit");
@@ -293,7 +293,7 @@ function StorageView({
   onNavigate: (event: MouseEvent<HTMLAnchorElement>, href: string) => void;
 }) {
   const { t, locale } = useFGText();
-  const canManage = useCan("finishedGoodsLayoutOperations", "update");
+  const canManage = useCan("finishedGoodsOperations", "update");
   const [selected, setSelected] = useState(
     initialUnitId ?? data.units[0]?._id ?? "",
   );
@@ -535,7 +535,7 @@ function AvailableEditor({
   onSaved: () => void;
 }) {
   const { t, tr } = useFGText();
-  const canManage = useCan("finishedGoodsLayoutOperations", "update");
+  const canManage = useCan("finishedGoodsOperations", "update");
   const initial = data.units.filter(
     (u) =>
       u.editable && (initialUnitId === undefined || u._id === initialUnitId),

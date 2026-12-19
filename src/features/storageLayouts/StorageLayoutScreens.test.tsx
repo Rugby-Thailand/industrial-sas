@@ -20,6 +20,8 @@ const mutation = vi.hoisted(() => vi.fn());
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 const layoutAccess = vi.hoisted(() => ({
   manage: true,
+  /** Finished Goods operations: pallet moves from the map (#353). */
+  operate: true,
   activate: false,
   readScans: false,
   ready: true,
@@ -33,6 +35,7 @@ beforeEach(() => {
   router.push.mockReset();
   router.replace.mockReset();
   layoutAccess.manage = true;
+  layoutAccess.operate = true;
   layoutAccess.activate = false;
   layoutAccess.readScans = false;
   layoutAccess.ready = true;
@@ -77,6 +80,9 @@ vi.mock("@/components/providers/EffectiveGrantsContext", async (original) =>
                   "masterData.storageLayout.create",
                   "masterData.storageLayout.update",
                 ]
+              : []),
+            ...(layoutAccess.operate
+              ? ["finishedGoods.operations.manage"]
               : []),
             ...(layoutAccess.readScans
               ? ["finishedGoods.scanRecords.read"]
@@ -2442,12 +2448,38 @@ describe("searchable storage spots", () => {
     ).toHaveAttribute("href", "/finished-goods/pallets/held-pallet/move");
     view.unmount();
     layoutAccess.manage = false;
+    layoutAccess.operate = false;
     show([moving]);
     expect(
       screen.getByRole("link", { name: "Open pallet P-005" }),
     ).toBeVisible();
     expect(
       screen.queryByRole("link", { name: "Continue move for P-005" }),
+    ).not.toBeInTheDocument();
+  });
+  it("#353: moves pallets with Finished Goods operations alone, never with layout editing alone", () => {
+    const zone = occupiedTestZone();
+    const stored = {
+      ...zone,
+      placements: zone.placements.map((p) => ({
+        ...p,
+        status: "STORED" as const,
+      })),
+    };
+    layoutAccess.manage = false;
+    const floorStaff = show([stored]);
+    expect(
+      screen.getByRole("link", { name: "Move pallet P-005" }),
+    ).toHaveAttribute("href", "/finished-goods/pallets/held-pallet/move");
+    floorStaff.unmount();
+    layoutAccess.manage = true;
+    layoutAccess.operate = false;
+    show([stored]);
+    expect(
+      screen.getByRole("link", { name: "Open pallet P-005" }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("link", { name: "Move pallet P-005" }),
     ).not.toBeInTheDocument();
   });
   it("searches names, codes and pallet numbers without changing stored data", () => {
@@ -2768,8 +2800,51 @@ describe("interactive floor map", () => {
     ).toHaveAttribute("href", "/finished-goods/pallets/held-pallet/move");
     expect(mutation).not.toHaveBeenCalled();
   });
+  it("#353: on the map, floor staff move pallets but cannot edit spots, and layout editors edit spots but cannot move pallets", () => {
+    const zone = occupiedTestZone();
+    const stored = {
+      ...zone,
+      placements: zone.placements.map((p) => ({
+        ...p,
+        status: "STORED" as const,
+      })),
+    };
+    const open = () => {
+      fireEvent.click(
+        screen.getByRole("button", { name: "Select location Occupied FG" }),
+      );
+    };
+    layoutAccess.manage = false;
+    const floorStaff = renderWithIntl(
+      <FloorPlan {...props()} zones={[stored]} onEditZone={vi.fn()} />,
+      { locale: "en", workspace: false },
+    );
+    open();
+    expect(
+      screen.queryByRole("button", { name: "Edit Occupied FG" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Move pallet P-005" }),
+    ).toBeVisible();
+    floorStaff.unmount();
+
+    layoutAccess.manage = true;
+    layoutAccess.operate = false;
+    renderWithIntl(
+      <FloorPlan {...props()} zones={[stored]} onEditZone={vi.fn()} />,
+      { locale: "en", workspace: false },
+    );
+    open();
+    expect(
+      screen.getByRole("button", { name: "Edit Occupied FG" }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("link", { name: "Move pallet P-005" }),
+    ).not.toBeInTheDocument();
+  });
   it("supports empty floors and gates map edits for read-only users", () => {
     layoutAccess.manage = false;
+    layoutAccess.operate = false;
     const { unmount } = renderWithIntl(<FloorPlan {...props()} zones={[]} />, {
       locale: "th",
       workspace: false,
