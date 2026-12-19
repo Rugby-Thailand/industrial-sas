@@ -22,6 +22,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SidebarFooter } from "@/components/ui/sidebar";
 import { useMyLine } from "@/hooks/useMyLine";
 import { useRouter } from "@/i18n/navigation";
+import { clearActorDrafts } from "@/lib/browser/actorDrafts";
 import { resolveClerkPublishableKey } from "@/lib/clerkConfiguration";
 import { ROUTES } from "@/lib/navigation";
 import { guardedNavigate } from "@/lib/navigationGuard";
@@ -194,7 +195,12 @@ function AccountMenu({
             variant="outline"
             className="justify-start"
             onClick={() =>
-              leaveAccount(() => guardedNavigate(() => void clerk.signOut()))
+              leaveAccount(() =>
+                guardedNavigate(() => {
+                  // This person's unsaved drafts must not stay on the device.
+                  void clearActorDrafts(user?.id).then(() => clerk.signOut());
+                }),
+              )
             }
           >
             <LogOut aria-hidden="true" />

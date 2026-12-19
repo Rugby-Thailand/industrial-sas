@@ -112,6 +112,12 @@ export const newTicket = (
   aiFields: [],
 });
 
+/** A photo still uploading, failed or unavailable stops the save until resolved. */
+export const photoNeedsDecision = (ticket: TicketDraft) =>
+  ticket.uploadState === "failed" ||
+  ticket.uploadState === "unavailable" ||
+  ticket.uploadState === "uploading";
+
 export const isComplete = (ticket: TicketDraft) =>
   REQUIRED_FIELDS.every((field) => ticket.values[field]?.trim());
 

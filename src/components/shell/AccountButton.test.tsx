@@ -9,6 +9,7 @@ import {
 } from "@tests/fixtures/intl-render";
 
 type ClerkUser = {
+  readonly id?: string;
   readonly fullName: string | null;
   readonly primaryEmailAddress: { readonly emailAddress: string } | null;
   readonly hasImage?: boolean;
@@ -247,6 +248,25 @@ describe("account menu", () => {
 
     await waitFor(() => expect(clerk.signOut).toHaveBeenCalledOnce());
     expect(clerk.openUserProfile).not.toHaveBeenCalled();
+  });
+
+  it("removes this person's unsaved job-scan drafts before signing out, and nobody else's", async () => {
+    const user = userEvent.setup();
+    clerk.user = { ...clerk.user!, id: "user_a" };
+    localStorage.setItem("fg-job-scan-draft:user_a:org:wh-1", "{}");
+    localStorage.setItem("fg-job-scan-draft:user_a:org:wh-2", "{}");
+    localStorage.setItem("fg-job-scan-draft:user_ab:org:wh-1", "{}");
+    render();
+    await user.click(trigger());
+    await user.click(screen.getByRole("button", { name: "ออกจากระบบ" }));
+
+    await waitFor(() => expect(clerk.signOut).toHaveBeenCalledOnce());
+    expect(
+      Object.keys(localStorage).filter((key) =>
+        key.startsWith("fg-job-scan-draft:"),
+      ),
+    ).toEqual(["fg-job-scan-draft:user_ab:org:wh-1"]);
+    localStorage.clear();
   });
 
   it("closes on Back without leaving the page, and returns focus to the row", async () => {
