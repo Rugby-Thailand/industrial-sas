@@ -27,7 +27,7 @@
     "src/features/finishedGoods/PalletScene.tsx": 1183,
     "src/features/finishedGoods/PalletScreens.tsx": 1639,
     "src/features/finishedGoods/jobScan/JobScanRecords.tsx": 1086,
-    "src/features/finishedGoods/jobScan/JobScanScreen.tsx": 1122,
+    "src/features/finishedGoods/jobScan/JobScanScreen.tsx": 1121,
     "src/features/finishedGoods/jobScan/LocationPicker.tsx": 1299,
     "src/features/hr/EmployeeForm.tsx": 1254,
     "src/features/hr/EmployeeProfileSections.tsx": 1173,

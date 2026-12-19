@@ -14,7 +14,7 @@ import {
 import { BarcodeCameraBox } from "../BarcodeCameraBox";
 import { ticketBarcodeError, type TicketCodeField } from "./ticketDraft";
 
-type FieldTarget = {
+export type FieldScanTarget = {
   key: string;
   field: TicketCodeField;
   index: number;
@@ -30,8 +30,8 @@ export function TicketFieldScanner({
   revocationEpoch,
   openerRef,
 }: {
-  target: FieldTarget | null;
-  onApply: (target: FieldTarget, code: string) => void;
+  target: FieldScanTarget | null;
+  onApply: (target: FieldScanTarget, code: string) => void;
   onClose: () => void;
   onRestore?: () => void;
   revocationEpoch?: number;
@@ -76,7 +76,7 @@ function TicketFieldScanSession({
   target: { field, index, value },
   onApply,
 }: {
-  target: FieldTarget;
+  target: FieldScanTarget;
   onApply: (code: string) => void;
 }) {
   const t = useTranslations("JobScan");

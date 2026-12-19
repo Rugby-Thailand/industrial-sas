@@ -57,6 +57,8 @@ export type AcquisitionPorts = {
     change: (ticket: TicketDraft) => TicketDraft,
   ) => void;
   onUploadError: (error: unknown) => void;
+  /** Keep a prepared photo on the device until it is uploaded (draft persistence). */
+  keepPhoto?: (key: string, photo: PreparedTicketPhoto) => void;
 };
 
 /** One workflow lifetime. Never owns save completion, navigation or other scopes' drafts. */
@@ -170,8 +172,10 @@ export class JobScanAcquisition {
         },
       });
       if (!current()) return;
-      if (image && image.image.size <= MAX_JOB_TICKET_UPLOAD_BYTES)
+      if (image && image.image.size <= MAX_JOB_TICKET_UPLOAD_BYTES) {
         photo.image = image;
+        this.ports.keepPhoto?.(ticket.key, image);
+      }
       if (!reading) applyReading(undefined);
       await Promise.all([this.storePhoto(ticket.key, photo), reading]);
     } catch {
@@ -226,6 +230,25 @@ export class JobScanAcquisition {
       uploadRetryAt: undefined,
     }));
     await this.storePhoto(key, photo);
+  }
+
+  /**
+   * Take over a photo kept from an earlier page for a restored ticket: show
+   * it again, let Retry upload it, and with `upload` resume its upload now.
+   */
+  adopt(key: string, image: PreparedTicketPhoto, upload: boolean): void {
+    if (this.disposed || this.photos.has(key)) return;
+    const controller = new AbortController();
+    const previewUrl = this.ports.createObjectURL(image.image);
+    this.photos.set(key, {
+      controller,
+      previewUrl,
+      image,
+      busy: false,
+      attempt: { signal: controller.signal },
+    });
+    this.ports.updateTicket(key, (row) => ({ ...row, previewUrl }));
+    if (upload) void this.retryUpload(key);
   }
 
   /** Cancel local preparation and reject late transport results; server actions may still finish. */
