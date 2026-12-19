@@ -25,6 +25,11 @@ export function ticketPhotoKey(orgId: string): string {
   return `${ticketPhotoPrefix(orgId)}${crypto.randomUUID()}`;
 }
 
+/** Private HR files: request evidence, employee documents, clock selfies. */
+export function hrFilePrefix(orgId: string): string {
+  return `org/${orgId}/hr/`;
+}
+
 function r2Config() {
   const endpoint = process.env.R2_ENDPOINT?.trim();
   const bucket = process.env.R2_BUCKET?.trim();

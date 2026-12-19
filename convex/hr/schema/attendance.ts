@@ -4,6 +4,7 @@ import { v } from "convex/values";
 import { byOrg, tenantFields } from "../../lib/tenantTable";
 import { employeeLifecycleFields } from "./employeeProfile";
 import { employeeOrgFields } from "./org";
+import { hrDayResult } from "./payInputs";
 import { rosterProvenance } from "./roster";
 
 export const hrSchedule = v.object({
@@ -110,7 +111,9 @@ export const hrAttendanceTables = {
     .index("by_orgId_warehouseId_updatedAt", byOrg("warehouseId", "updatedAt"))
     .index("by_orgId_userId", byOrg("userId"))
     .index("by_orgId_warehouseId_code", byOrg("warehouseId", "code"))
-    .index("by_orgId_supervisorUserId", byOrg("supervisorUserId")),
+    .index("by_orgId_supervisorUserId", byOrg("supervisorUserId"))
+    .index("by_orgId_levelId", byOrg("levelId"))
+    .index("by_orgId_positionId", byOrg("positionId")),
   hrShortcutPreferences: defineTable(
     tenantFields({
       userId: v.id("users"),
@@ -384,6 +387,8 @@ export const hrAttendanceTables = {
       outsideShiftMinutes: v.number(),
       disposition: hrDisposition,
       correctionReason: v.optional(v.string()),
+      /** Absent on versions closed before daily results existed. */
+      result: v.optional(hrDayResult),
     }),
   )
     .index("by_orgId_versionId", byOrg("versionId"))

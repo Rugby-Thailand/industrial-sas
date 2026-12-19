@@ -393,6 +393,25 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   example("hr/employeeProfile:employeeLifecycle", "query", () => ({
     employeeId: "missing",
   })),
+  example("hr/requestReads:mine", "query", () => ({})),
+  example("hr/requests:submit", "mutation", () => ({
+    requestId: "coverage-hr-request-submit",
+    details: {
+      kind: "OFFSITE",
+      place: "HOME",
+      from: "2026-12-21",
+      to: "2026-12-21",
+    },
+    reason: "Coverage",
+  })),
+  example("hr/approvalFlows:delegations", "query", () => ({})),
+  example("hr/documentNumbers:formats", "query", () => ({})),
+  example("hr/attachments:beginUpload", "mutation", () => ({
+    fileName: "evidence.pdf",
+    contentType: "application/pdf",
+    size: 1,
+    purpose: "REQUEST",
+  })),
   example("hr/selfPeriods:list", "query", () => ({})),
   example("finishedGoods/batches:getBatch", "query", (w) => ({
     warehouseId: w.warehouses.alphaA,

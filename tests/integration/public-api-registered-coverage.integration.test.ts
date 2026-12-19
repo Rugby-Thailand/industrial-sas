@@ -97,7 +97,7 @@ describe("representative registered coverage of every shipping public module", (
       ...new Set(PUBLIC_API_EXAMPLES.map(({ name }) => name.split(":")[0])),
     ].sort();
     expect(coveredModules).toEqual(publicModules);
-    expect(coveredModules).toHaveLength(73);
+    expect(coveredModules).toHaveLength(78);
     expect(new Set(PUBLIC_API_EXAMPLES.map(({ kind }) => kind))).toEqual(
       new Set(["query", "mutation", "action"]),
     );
@@ -118,9 +118,9 @@ describe("representative registered coverage of every shipping public module", (
       "storageLayouts/fg1Import:preflight",
       "storageLayouts/pdImport:preflight",
     ]);
-    // The inventory covers 88 representative functions, not every public export
+    // The inventory covers 93 representative functions, not every public export
     // or every successful payload hidden behind nested v.any() validators.
-    expect(PUBLIC_API_EXAMPLES).toHaveLength(88);
+    expect(PUBLIC_API_EXAMPLES).toHaveLength(93);
     expect(publicEntries.length).toBeGreaterThan(PUBLIC_API_EXAMPLES.length);
   });
 
@@ -426,6 +426,16 @@ describe("representative registered payloads and safe HR capability gates", () =
       "hr/roster:shifts": { ok: true, complete: true, items: [] },
       "hr/employeeProfile:employeeLifecycle": { ok: false, code: "NOT_FOUND" },
       "hr/selfPeriods:list": { ok: false, code: "HR_NOT_LINKED" },
+      "hr/requestReads:mine": { ok: false, code: "HR_NOT_LINKED" },
+      "hr/requests:submit": {
+        written: false,
+        error: { code: "HR_NOT_LINKED" },
+      },
+      "hr/approvalFlows:delegations": { given: [], received: [] },
+      "hr/documentNumbers:formats": expect.arrayContaining([
+        expect.objectContaining({ docType: "OVERTIME", prefix: "OT" }),
+      ]),
+      "hr/attachments:beginUpload": { written: true },
       "finishedGoods/batches:getBatch": {
         batch: { _id: world.batchId, status: "DRAFT", revision: 1 },
         product: { _id: world.productId, sku: "PUBLIC-1" },

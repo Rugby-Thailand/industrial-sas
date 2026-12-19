@@ -82,6 +82,14 @@ export const HR_ADMIN_PERMISSION_CODES: readonly string[] = Object.freeze([
   ...HR_PERMISSION_CODES,
   ...Object.values(CODE.companyHolidays),
 ]);
+/**
+ * Salaries and payroll. Deliberately absent from DEFAULT_ROLES: pay is
+ * private, so an administrator grants these cells on the Access page and no
+ * existing role starts to see salaries on deploy.
+ */
+export const PAYROLL_PERMISSION_CODES: readonly string[] = Object.freeze(
+  Object.values(CODE.hrPayroll),
+);
 /** The Access page (Q1); only the seeded Org admin holds it by default. */
 export const ACCESS_PERMISSION_CODES: readonly string[] = Object.freeze(
   Object.values(CODE.accessAdministration),

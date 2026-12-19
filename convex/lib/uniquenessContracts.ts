@@ -58,6 +58,33 @@ export const UNIQUENESS_CONTRACTS: readonly UniquenessContract[] = [
     key: ["orgId", "leaveRequestId", "version"],
     condition: ALWAYS,
   },
+  { table: "hrRequests", key: ["orgId", "number"], condition: ALWAYS },
+  {
+    table: "hrRequestRevisions",
+    key: ["orgId", "requestId", "revision"],
+    condition: ALWAYS,
+  },
+  {
+    table: "hrApprovalFlows",
+    key: ["orgId", "kind", "departmentKey"],
+    condition: ALWAYS,
+  },
+  { table: "hrDocumentFormats", key: ["orgId", "docType"], condition: ALWAYS },
+  {
+    table: "hrDocumentSequences",
+    key: ["orgId", "docType", "series"],
+    condition: ALWAYS,
+  },
+  {
+    table: "hrPayAdjustments",
+    key: ["orgId", "sourceTable", "sourceId", "part"],
+    condition: ALWAYS,
+  },
+  {
+    table: "hrExpenseCategories",
+    key: ["orgId", "nameKey"],
+    condition: ALWAYS,
+  },
   { table: "hrPolicyDrafts", key: ["orgId", "capability"], condition: ALWAYS },
   {
     table: "hrPolicyVersions",

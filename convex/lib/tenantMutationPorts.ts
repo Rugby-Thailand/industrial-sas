@@ -3,6 +3,7 @@ import type { GenericMutationCtx, GenericQueryCtx } from "convex/server";
 import type { Id } from "../_generated/dataModel";
 import type { DataModel } from "../schema";
 import {
+  hrFilePrefix,
   signTicketPhotoUpload,
   signTicketPhotoView,
   ticketPhotoKey,
@@ -35,17 +36,21 @@ interface TenantPhotoObjects {
 export interface MutationPorts {
   readonly scheduler: GenericMutationCtx<DataModel>["scheduler"];
   readonly photos: TenantPhotoObjects;
+  /** The same confinement for private HR files, under their own prefix. */
+  readonly hrFiles: TenantPhotoObjects;
 }
 
-function photoObjects(orgId: Id<"organizations">): TenantPhotoObjects {
-  const prefix = ticketPhotoPrefix(orgId);
+function photoObjects(
+  prefix: string,
+  newKey = () => `${prefix}${crypto.randomUUID()}`,
+): TenantPhotoObjects {
   const own = (key: string) => {
     if (!key.startsWith(prefix) || key.length === prefix.length)
       throw new Error("Photo key outside the organization");
     return key;
   };
   return Object.freeze({
-    newKey: () => ticketPhotoKey(orgId),
+    newKey,
     signUpload: (key: string, contentType: string, size: number) =>
       signTicketPhotoUpload(own(key), contentType, size),
     signView: (key: string) => signTicketPhotoView(own(key)),
@@ -58,7 +63,8 @@ export function mutationPorts(
 ): MutationPorts {
   return {
     scheduler,
-    photos: photoObjects(orgId),
+    photos: photoObjects(ticketPhotoPrefix(orgId), () => ticketPhotoKey(orgId)),
+    hrFiles: photoObjects(hrFilePrefix(orgId)),
   };
 }
 
