@@ -293,6 +293,7 @@ export const FEATURE_REGISTRY = {
       hr("payrollFiles"),
       hr("bonuses"),
       hr("claimPayments"),
+      hr("leavePay"),
       hr("leaveSettlements"),
     ],
   },

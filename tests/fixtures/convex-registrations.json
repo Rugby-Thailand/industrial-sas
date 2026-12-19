@@ -298,6 +298,8 @@
   "hr/leaveFlow:decide": "public",
   "hr/leaveFlow:openAttachment": "public",
   "hr/leaveFlow:queue": "public",
+  "hr/leavePay:list": "public",
+  "hr/leavePay:save": "public",
   "hr/leaveSettlements:approve": "public",
   "hr/leaveSettlements:cancel": "public",
   "hr/leaveSettlements:list": "public",

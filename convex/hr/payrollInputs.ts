@@ -18,6 +18,7 @@ import {
 import { DEFAULT_ALLOWANCES } from "../model/hr/payrollStatutory";
 import { isEmployedOn } from "../model/hr/schedule";
 import { leaveFacts } from "./dayResults";
+import { manualLeavePay } from "./leavePay";
 import { itemsFor, itemsOfMonth } from "./payItems";
 import { published } from "./periodData";
 import {
@@ -297,7 +298,12 @@ export async function evaluateEmployee(
   const days = new Map<string, PayDay>();
   const issues = new Set<PayIssue | "ALREADY_PAID" | "LEAVE_PAY_UNKNOWN">();
   for (const row of frozen) {
-    const { day, unknownLeave } = payDay(row, leave.get(row.businessDate));
+    const stated =
+      leave.get(row.businessDate) ??
+      (row.disposition === "LEAVE"
+        ? await manualLeavePay(ctx, employee._id, row.businessDate)
+        : undefined);
+    const { day, unknownLeave } = payDay(row, stated);
     days.set(day.date, day);
     if (unknownLeave) issues.add("LEAVE_PAY_UNKNOWN");
   }

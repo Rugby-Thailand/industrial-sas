@@ -1,7 +1,7 @@
-# HR foundation: organization, employees, shifts and roster
+# HR: organization, time, requests and payroll
 
-This page describes the HR foundation: what it implements, what it defers, how it
-stays compatible with existing data, how to test it, and its known limits.
+This page describes HR: what it implements, what it defers, how it stays
+compatible with existing data, how to test it, and its known limits.
 The research specs are archived in [`docs/plans/hr-parity/`](https://github.com/Rugby-Thailand/industrial-sas/tree/c62834f568d244288f51e650105f4298094641bc/docs/plans/hr-parity).
 
 ## Implemented
@@ -12,10 +12,9 @@ The research specs are archived in [`docs/plans/hr-parity/`](https://github.com/
   departments, positions and position levels. Employees reference branch,
   department, position, level and supervisor. Payslip downloads carry the
   company employer block.
-- **Inactive work rules (S02).** Work-condition and OT settings are stored and
-  validated on the LEAVE policy only. They change no attendance, leave, OT or
-  payroll behavior (`WORK_RULES_EXECUTION`). See
-  [the archived work-rules foundation](https://github.com/Rugby-Thailand/industrial-sas/blob/c62834f568d244288f51e650105f4298094641bc/docs/plans/hr-parity/02-rules-calendar-roles/work-rules-foundation.md).
+- **Work rules (S02).** `workRules` holds dated rule versions (lateness,
+  early leave, absence scoring, overtime, clock-in evidence and reminders).
+  The older work-condition settings on the LEAVE policy stay stored and inert.
 - **Employee profile, payment and lifecycle (S03).** Personal, contact and
   emergency details; private payment details (masked outside the authorized
   editor; audit stores no values); probation confirmation, offboarding
@@ -29,6 +28,55 @@ The research specs are archived in [`docs/plans/hr-parity/`](https://github.com/
   assignment, then the weekly schedule. The 50-employee bound applies to all
   eligible employees at the workplace before search or department filtering;
   larger workplaces are refused rather than shown partially.
+
+## Implemented without screens
+
+The modules below are complete commands and queries with tests. No screen calls
+them yet, so the [operator list](../../scripts/ci/public-convex-operators.json)
+names each one until the HR screens add a caller.
+
+- **Requests and approvals.** `requests`, `requestReads`, `approvalFlows` and
+  `requestKinds/` run overtime, off-site work, holiday change, shift change,
+  shift swap, expense and advance requests through one engine with delegation,
+  resubmission and cancellation. `leaveFlow` gives leave the same steps.
+- **Time.** `clockPlaces` and `clockDevices` add places, QR codes, selfies and
+  imported device punches. `overtime`, `dayResults`, `timeResults`,
+  `timeReports` and `timeExport` turn closed and open days into results.
+  `shiftPatterns`, `holidayCalendars` and `recalculate` plan and re-plan days.
+- **Payroll.** `payrollRuns` calculates, confirms and reopens a run in chunks;
+  `payrollPayments` records results, `payrollFiles` writes CSV datasets and
+  `payrollSlips` shows a payslip to its owner. Inputs are `salary`, `payItems`,
+  `bonuses`, `payAdjustments`, closed attendance and approved overtime.
+- **People.** `claims`, `claimPayments`, `warnings`, `employeeDocuments`,
+  `employeeBulk`, `lifecycleSchedules`, `leaveSettlements` and `peopleReports`.
+
+`tests/integration/hr-backend/month-end.test.ts` runs one month through the real
+commands, from clocking to an opened payslip. Start there.
+
+### Payroll rules worth knowing
+
+- Amounts are whole satang. By default a day's overtime comes from the approved request and
+  the recorded time, whichever is shorter.
+- A run pays only from closed periods. Confirming recalculates every row and
+  returns the run to draft when anything changed (`PAYROLL_STALE`).
+- A period that a confirmed run paid from cannot be revised
+  (`PERIOD_USED_BY_PAYROLL`). Reopen that run first; a paid run cannot reopen,
+  so later corrections go into the next payroll as one-off pay.
+- Leave marked by hand has no request to say whether it is paid. It blocks that
+  employee (`LEAVE_PAY_UNKNOWN`) until `leavePay.save` states the percentage.
+
+### Turning it on
+
+- No default role carries `hr.payroll.*`. Create a custom role on the Access page
+  and assign it. Seeded roles cannot be edited and nobody can assign a role to
+  themselves, so this needs a second access administrator.
+- Payslips open only with `HR_PAYSLIP_PROVIDER_FRESHNESS_ENABLED=true` and a
+  recent sign-in. Clock QR codes need `HR_CLOCK_CODE_KEY` (32 characters or more).
+- External request notifications stay off unless `HR_EXTERNAL_NOTIFICATIONS=on`
+  and the `HR_NOTIFY_*` settings are present.
+- Two crons run: `peopleJobs.dispatch` daily at 00:30 Bangkok and
+  `clockReminders.dispatch` every 15 minutes. The daily job ends a leaver's HR
+  access, so review `peoplePolicy` before deploying.
 
 ## Locks and integrity rules
 
@@ -64,18 +112,19 @@ not scope HR, so the shell hides it on `/hr` routes.
 
 ## Deferred
 
-Bulk employee actions (S03-08), final leave settlement (S03-22), disabling a
-departing employee's login (S03-23), scheduled (future-dated) lifecycle
-changes, rotating shift patterns, roster recalculation of frozen dates, Thai
-province/district master data, multi-company tenants (S01-05), and every
-slice 05–09 payroll, tax, discipline and expense calculation. Whether site
-holiday or weekly-schedule edits after a leave submission should be refused
-is an open product decision; today approval records the captured plan.
+All screens for the section above; payslip PDF and email; Excel and PDF reports;
+the bank's, Social Security Office's and Revenue Department's own file formats
+(the CSV files hold the data, not the accepted layout); fingerprint vendor
+protocols; deletion of old clock selfies; Thai province and district master
+data; and multi-company tenants (S01-05). Whether site holiday or weekly-schedule
+edits after a leave submission should be refused is an open product decision;
+today approval records the captured plan.
 
 ## Tests
 
 ```sh
 pnpm exec vitest run --project integration tests/integration/hr-parity \
+  tests/integration/hr-backend \
   tests/integration/hr-work-rules-policy.integration.test.ts
 pnpm exec vitest run --project unit --project a11y src/features/hr src/components/shell
 pnpm lint && pnpm typecheck:ts6

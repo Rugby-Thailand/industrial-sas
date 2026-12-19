@@ -156,6 +156,8 @@ export const hrAttendanceTables = {
       revision: v.number(),
       pendingCorrectionId: v.optional(v.id("hrCorrectionRequests")),
       approvedLeaveRequestId: v.optional(v.id("hrLeaveRequests")),
+      /** Pay for leave HR marked by hand, 0–100 (convex/hr/leavePay.ts). */
+      manualLeavePayPercent: v.optional(v.number()),
       /** Earlier certifications replaced by a later decision; never pruned. */
       certificationHistory: v.optional(
         v.array(

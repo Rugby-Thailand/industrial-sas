@@ -6,6 +6,7 @@ import * as bonuses from "../../../convex/hr/bonuses";
 import * as claims from "../../../convex/hr/claims";
 import * as claimPayments from "../../../convex/hr/claimPayments";
 import * as leave from "../../../convex/hr/leave";
+import * as leavePay from "../../../convex/hr/leavePay";
 import * as files from "../../../convex/hr/payrollFiles";
 import * as payments from "../../../convex/hr/payrollPayments";
 import * as periods from "../../../convex/hr/periods";
@@ -39,6 +40,7 @@ it("turns a month of clocking into correct, paid salaries", async () => {
       "hr/claims": claims,
       "hr/claimPayments": claimPayments,
       "hr/leave": leave,
+      "hr/leavePay": leavePay,
       "hr/payrollFiles": files,
       "hr/payrollPayments": payments,
       "hr/payrollReads": reads,
@@ -52,7 +54,7 @@ it("turns a month of clocking into correct, paid salaries", async () => {
   );
   const approver = await f.member("approver", "ORG_ADMIN");
   const people = ["E001", "E002", "E003"].map((code) => f.person(code));
-  const [first, , third] = people;
+  const [first, second, third] = people;
   const command = () => ({ requestId: hrRequestId() });
   const insert = (table: string, fields: object) =>
     f.world.t.run((ctx) =>
@@ -223,13 +225,14 @@ it("turns a month of clocking into correct, paid salaries", async () => {
     }),
   );
 
-  // Everyone clocks every weekday; E002 misses the 10th without a reason,
-  // and E001 is half an hour late on the 3rd, which must cost nothing.
+  // Everyone clocks every weekday. E002 misses the 10th without a reason and
+  // the 11th with a paper leave form; E001 is half an hour late on the 3rd,
+  // which must cost nothing.
   for (let day = -4; day <= 25; day += 1) {
     const weekday = new Date(at(day, 12)).getUTCDay();
     if (weekday === 0 || weekday === 6) continue;
     for (const { code } of people) {
-      if (code === "E002" && day === 10) continue;
+      if (code === "E002" && (day === 10 || day === 11)) continue;
       if (code === "E003" && (day === 22 || day === 23)) continue;
       const start = code === "E001" && day === 3 ? at(day, 8, 30) : at(day, 8);
       const end = code === "E001" && day === 21 ? at(day, 20) : at(day, 17);
@@ -241,16 +244,20 @@ it("turns a month of clocking into correct, paid salaries", async () => {
 
   vi.setSystemTime(at(26, 9));
   // A missed day must be settled by a person before the month can close.
-  saved(
-    await f.call(HR_USER, review.disposeDay, {
-      ...command(),
-      employeeId: f.person("E002").id,
-      businessDate: dec(10),
-      expectedRevision: 0,
-      disposition: "ABSENT",
-      reason: "No show, no notice",
-    }),
-  );
+  for (const [day, disposition] of [
+    [10, "ABSENT"],
+    [11, "LEAVE"],
+  ] as const)
+    saved(
+      await f.call(HR_USER, review.disposeDay, {
+        ...command(),
+        employeeId: second!.id,
+        businessDate: dec(day),
+        expectedRevision: 0,
+        disposition,
+        reason: "Settled by HR",
+      }),
+    );
   const periodId = await f.close(START, 25);
   const batch = saved(
     await f.call(HR_USER, bonuses.create, {
@@ -299,11 +306,33 @@ it("turns a month of clocking into correct, paid salaries", async () => {
     });
   const calculate = async () =>
     saved(await f.call(HR_USER, runs.calculate, { ...command(), runId }));
+  // Nobody has said whether the paper leave is paid, so nothing is guessed.
   expect(await calculate()).toMatchObject({
     status: "CALCULATED",
     employees: 3,
-    blocked: 0,
+    blocked: 1,
   });
+  const paperLeave = () =>
+    f.call(HR_USER, leavePay.save, {
+      ...command(),
+      employeeId: second!.id,
+      dates: [dec(11)],
+      payPercent: 50,
+    });
+  const undecided = { employeeId: second!.id, from: START, to: dec(25) };
+  expect(
+    ready(await f.call(HR_USER, leavePay.list, undecided)).items,
+  ).toMatchObject([{ date: dec(11), payPercent: null }]);
+  expect(
+    await f.call(HR_USER, leavePay.save, {
+      ...command(),
+      employeeId: second!.id,
+      dates: [dec(10)],
+      payPercent: 100,
+    }),
+  ).toMatchObject({ error: { code: "LEAVE_DAY_REQUIRED" } });
+  saved(await paperLeave());
+  expect(await calculate()).toMatchObject({ employees: 3, blocked: 0 });
   const rows = ready(await f.call(HR_USER, reads.rows, { runId })).items;
   expect(
     rows.map((row) => [
@@ -319,8 +348,8 @@ it("turns a month of clocking into correct, paid salaries", async () => {
   ).toEqual([
     // 18,000 + 2 h × 75 × 1.5 + 5,000 + 500 − 3,000 − 875
     ["E001", expect.objectContaining({ SALARY: 1_800_000 }), 1_985_000],
-    // 18,000 − 600 for the missed day − 5% of 17,400
-    ["E002", expect.objectContaining({ SALARY: 1_800_000 }), 1_653_000],
+    // 18,000 − 600 for the missed day − 300 for half the leave − 5% of 17,100
+    ["E002", expect.objectContaining({ SALARY: 1_800_000 }), 1_624_500],
     // 18,000 − 300 for the unpaid half day − 5% of 17,500, the ceiling
     ["E003", expect.objectContaining({ SALARY: 1_800_000 }), 1_682_500],
   ]);
@@ -329,6 +358,9 @@ it("turns a month of clocking into correct, paid salaries", async () => {
   expect(await confirm()).toMatchObject({ status: "CONFIRMED" });
   expect(await revise()).toMatchObject({
     error: { code: "PERIOD_USED_BY_PAYROLL" },
+  });
+  expect(await paperLeave()).toMatchObject({
+    error: { code: "PAYROLL_LOCKED" },
   });
   // …until that payroll itself is reopened.
   saved(
@@ -355,7 +387,7 @@ it("turns a month of clocking into correct, paid salaries", async () => {
       period: runId,
     }),
   );
-  for (const amount of ["19850.00", "16530.00", "16825.00"])
+  for (const amount of ["19850.00", "16245.00", "16825.00"])
     expect(file.csv).toContain(amount);
   const paid = ready(await f.call(HR_USER, reads.rows, { runId })).items;
   expect(

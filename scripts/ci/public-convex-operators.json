@@ -61,6 +61,8 @@
   "hr/leaveFlow:decide": "HR backend built before its screens (2026-12-19); the HR UI phase adds the caller.",
   "hr/leaveFlow:openAttachment": "HR backend built before its screens (2026-12-19); the HR UI phase adds the caller.",
   "hr/leaveFlow:queue": "HR backend built before its screens (2026-12-19); the HR UI phase adds the caller.",
+  "hr/leavePay:list": "HR backend built before its screens (2026-12-19); the HR UI phase adds the caller.",
+  "hr/leavePay:save": "HR backend built before its screens (2026-12-19); the HR UI phase adds the caller.",
   "hr/leaveSettlements:approve": "HR backend built before its screens (2026-12-19); the HR UI phase adds the caller.",
   "hr/leaveSettlements:cancel": "HR backend built before its screens (2026-12-19); the HR UI phase adds the caller.",
   "hr/leaveSettlements:list": "HR backend built before its screens (2026-12-19); the HR UI phase adds the caller.",

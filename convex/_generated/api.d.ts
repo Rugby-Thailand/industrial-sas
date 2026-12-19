@@ -140,6 +140,7 @@ import type * as hr_leaveApproval from "../hr/leaveApproval.js";
 import type * as hr_leaveDecisions from "../hr/leaveDecisions.js";
 import type * as hr_leaveFlow from "../hr/leaveFlow.js";
 import type * as hr_leaveLedger from "../hr/leaveLedger.js";
+import type * as hr_leavePay from "../hr/leavePay.js";
 import type * as hr_leavePlan from "../hr/leavePlan.js";
 import type * as hr_leaveSettlements from "../hr/leaveSettlements.js";
 import type * as hr_leaverAccess from "../hr/leaverAccess.js";
@@ -579,6 +580,7 @@ declare const fullApi: ApiFromModules<{
   "hr/leaveDecisions": typeof hr_leaveDecisions;
   "hr/leaveFlow": typeof hr_leaveFlow;
   "hr/leaveLedger": typeof hr_leaveLedger;
+  "hr/leavePay": typeof hr_leavePay;
   "hr/leavePlan": typeof hr_leavePlan;
   "hr/leaveSettlements": typeof hr_leaveSettlements;
   "hr/leaverAccess": typeof hr_leaverAccess;

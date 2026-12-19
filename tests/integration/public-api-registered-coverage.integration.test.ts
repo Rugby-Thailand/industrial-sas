@@ -97,7 +97,7 @@ describe("representative registered coverage of every shipping public module", (
       ...new Set(PUBLIC_API_EXAMPLES.map(({ name }) => name.split(":")[0])),
     ].sort();
     expect(coveredModules).toEqual(publicModules);
-    expect(coveredModules).toHaveLength(111);
+    expect(coveredModules).toHaveLength(112);
     expect(new Set(PUBLIC_API_EXAMPLES.map(({ kind }) => kind))).toEqual(
       new Set(["query", "mutation", "action"]),
     );
@@ -118,9 +118,9 @@ describe("representative registered coverage of every shipping public module", (
       "storageLayouts/fg1Import:preflight",
       "storageLayouts/pdImport:preflight",
     ]);
-    // The inventory covers 126 representative functions, not every public export
+    // The inventory covers 127 representative functions, not every public export
     // or every successful payload hidden behind nested v.any() validators.
-    expect(PUBLIC_API_EXAMPLES).toHaveLength(126);
+    expect(PUBLIC_API_EXAMPLES).toHaveLength(127);
     expect(publicEntries.length).toBeGreaterThan(PUBLIC_API_EXAMPLES.length);
   });
 
@@ -455,6 +455,7 @@ describe("representative registered payloads and safe HR capability gates", () =
       "hr/employeeDocuments:expiring": { items: [], nextCursor: null },
       "hr/holidayCalendars:list": { ok: true, items: [] },
       "hr/leaveFlow:queue": { complete: true, items: [] },
+      "hr/leavePay:list": { ok: false, code: "PAYROLL_SCOPE_REQUIRED" },
       "hr/leaveSettlements:list": { ok: false, code: "PAYROLL_SCOPE_REQUIRED" },
       "hr/lifecycleSchedules:list": { items: [], nextCursor: null },
       "hr/overtime:mine": { ok: false, code: "HR_NOT_LINKED" },

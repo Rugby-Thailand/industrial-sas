@@ -443,6 +443,11 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   })),
   example("hr/holidayCalendars:list", "query", () => ({ year: 2026 })),
   example("hr/leaveFlow:queue", "query", () => ({})),
+  example("hr/leavePay:list", "query", () => ({
+    employeeId: "missing",
+    from: "2026-12-01",
+    to: "2026-12-31",
+  })),
   example("hr/leaveSettlements:list", "query", () => ({ status: "PROPOSED" })),
   example("hr/lifecycleSchedules:list", "query", () => ({})),
   example("hr/overtime:mine", "query", () => ({
