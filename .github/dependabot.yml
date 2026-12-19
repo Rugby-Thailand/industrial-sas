@@ -23,6 +23,12 @@ updates:
     labels:
       - ci
     open-pull-requests-limit: 5
+    groups:
+      # CodeQL fails when its `init` and `analyze` steps run different versions,
+      # so both steps must move in one pull request.
+      codeql-action:
+        patterns:
+          - "github/codeql-action*"
 
   - package-ecosystem: npm
     directories:
