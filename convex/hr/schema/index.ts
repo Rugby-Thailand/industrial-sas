@@ -1,10 +1,19 @@
 import { hrAnnouncementTables } from "./announcements";
 import { hrAttendanceTables } from "./attendance";
+import { hrClockTables } from "./clock";
 import { hrEmployeeProfileTables } from "./employeeProfile";
+import { hrExpenseTables } from "./expenses";
+import { hrHolidayCalendarTables } from "./holidayCalendars";
 import { hrOrgTables } from "./org";
+import { hrPayInputTables } from "./payInputs";
+import { hrPayrollTables } from "./payroll";
 import { hrPayslipTables } from "./payslip";
+import { hrPeopleTables } from "./people";
 import { hrPolicyTables } from "./policy";
+import { hrRequestTables } from "./requests";
+import { hrRequestSettingTables } from "./requestSettings";
 import { hrRosterTables } from "./roster";
+import { hrWorkRuleTables } from "./workRules";
 
 export const hrTables = {
   ...hrPolicyTables,
@@ -14,4 +23,13 @@ export const hrTables = {
   ...hrAnnouncementTables,
   ...hrRosterTables,
   ...hrAttendanceTables,
+  ...hrWorkRuleTables,
+  ...hrClockTables,
+  ...hrHolidayCalendarTables,
+  ...hrRequestTables,
+  ...hrPayInputTables,
+  ...hrPayrollTables,
+  ...hrExpenseTables,
+  ...hrRequestSettingTables,
+  ...hrPeopleTables,
 };

@@ -683,6 +683,7 @@
       "PERIOD_REVISION_CHANGED": "Attendance differs from the published version. Publish the revised period.",
       "PERIOD_REVISION_PENDING": "Resolve open punches, corrections and leave requests before restoring the published version.",
       "PERIOD_NOT_CLOSED": "This period is still a draft",
+      "PERIOD_USED_BY_PAYROLL": "Payroll was confirmed from this period. Reopen that payroll first.",
       "VERSION_NOT_FOUND": "The selected version was not found",
       "RANGE_INVALID": "The date range is not valid",
       "RANGE_TOO_LARGE": "Choose at most 31 days",
@@ -1130,7 +1131,11 @@
         "NEWBORN_CARE": "Qualifying newborn care",
         "STERILIZATION": "Sterilization leave",
         "MILITARY": "Military call-up",
-        "TRAINING": "Training / development"
+        "TRAINING": "Training / development",
+        "UNPAID_PERSONAL": "Unpaid personal leave",
+        "UNPAID_SICK": "Unpaid sick leave",
+        "UNPAID_MATERNITY": "Unpaid maternity leave",
+        "ORDINATION": "Ordination leave"
       },
       "status": {
         "PENDING": "Pending review",
@@ -1139,7 +1144,8 @@
         "CANCEL_PENDING": "Cancellation requested",
         "CANCELLED": "Cancelled",
         "CANCELLATION_REQUESTED": "Cancellation requested",
-        "WITHDRAWN": "Withdrawn"
+        "WITHDRAWN": "Withdrawn",
+        "REJECTED": "Rejected"
       },
       "statutoryReview": "Review the evidence for statutory leave. Open the record to return it with a reason if employment, attendance or the calendar conflicts with the request.",
       "renew": "Refresh this year’s entitlements",
@@ -1166,7 +1172,10 @@
         "CANCELLATION_REQUESTED": "Cancellation requested",
         "CANCELLED": "Cancelled",
         "HR_ADJUSTMENT": "HR adjustment",
-        "RESUBMITTED": "Resubmitted"
+        "RESUBMITTED": "Resubmitted",
+        "REJECTED": "Rejected",
+        "STEP_APPROVED": "Step approved",
+        "ATTACHMENTS_ADDED": "Files added"
       },
       "preview": "Preview leave charges",
       "previewing": "Checking your schedule and balance…",
@@ -1280,7 +1289,14 @@
       "event": {
         "LEAVE_DECIDED": "Leave request updated",
         "CORRECTION_DECIDED": "Correction request updated",
-        "PAYSLIP_PUBLISHED": "Payslip published"
+        "PAYSLIP_PUBLISHED": "Payslip published",
+        "PAYROLL_SLIP_RELEASED": "Your payslip is ready",
+        "REQUEST_UPDATED": "Your request was updated",
+        "REQUEST_WAITING": "A request needs your approval",
+        "WARNING_ISSUED": "You received a warning letter",
+        "DOCUMENT_EXPIRING": "A document is about to expire",
+        "CLOCK_IN_MISSING": "You have not clocked in yet",
+        "CLOCK_OUT_MISSING": "You have not clocked out yet"
       },
       "unreadCountIncomplete": "{count, plural, other {#+ unread}}"
     },

@@ -63,6 +63,12 @@ describe("every permission has exactly one cell (E1.1)", () => {
         "hrAdministration": {
           "update": "hr.admin.manage",
         },
+        "hrPayroll": {
+          "approve": "hr.payroll.approve",
+          "read": "hr.payroll.read",
+          "recordPayment": "hr.payroll.pay",
+          "update": "hr.payroll.manage",
+        },
         "hrPeriods": {
           "closePeriod": "hr.period.close",
           "exportPeriod": "hr.period.export",

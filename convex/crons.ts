@@ -79,4 +79,19 @@ crons.cron(
   internal.chat.usdThbRate.refresh,
   {},
 );
+// 00:30 Bangkok: apply planned employment changes, warn about expiring
+// documents and end the HR access of leavers.
+crons.cron(
+  "run daily HR people changes",
+  "30 17 * * *",
+  internal.hr.peopleJobs.dispatch,
+  {},
+);
+// Remind staff who have not clocked in or out; only where the work rules ask.
+crons.interval(
+  "remind staff about missing clock-ins and clock-outs",
+  { minutes: 15 },
+  internal.hr.clockReminders.dispatch,
+  {},
+);
 export default crons;

@@ -35,6 +35,7 @@ import {
   periodTotals,
   type PeriodRow,
 } from "../model/hr/period";
+import { dayResultReader } from "./dayResults";
 import {
   draftFingerprint,
   fingerprintSeed,
@@ -174,6 +175,14 @@ async function buildStep(
       businessDate: stale.date,
     });
   const holidayName = new Map(holidays.map((row) => [row.date, row.name]));
+  const results = await dayResultReader(
+    ctx,
+    period.startDate,
+    period.endDate,
+    build.offsetMinutes,
+  );
+  if (results.versions.some((rules) => rules.updatedAt > build.snapshotAt))
+    return await discard(ctx, version, { code: "PERIOD_STALE" });
 
   const groups: PeriodRow[][] = [];
   let examined = 0;
@@ -218,6 +227,7 @@ async function buildStep(
         });
     const pending = await periodPending(ctx, employee._id, period);
     const rows = buildPeriodRows({
+      result: await results.of(employee._id),
       assignment: (_id, date) => rosterAssignment(roster.get(date)),
       startDate: period.startDate,
       endDate: period.endDate,
@@ -287,6 +297,7 @@ async function buildStep(
         ...(row.correctionReason === undefined
           ? {}
           : { correctionReason: row.correctionReason }),
+        ...(row.result === undefined ? {} : { result: { ...row.result } }),
       });
   }
   const done = examined === employees.length && employees.length < BUILD_SCAN;

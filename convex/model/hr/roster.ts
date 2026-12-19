@@ -1,12 +1,12 @@
 /**
- * Named FIXED shift definitions and dated roster assignments.
+ * Named shift definitions and dated roster assignments.
  *
- * Status: one fixed shift per employee per business date. A definition has
+ * Status: one shift per employee per business date. A definition has
  * a site-unique code, a name, an optional description, a palette colour and
  * the existing fixed schedule semantics (local start/end, explicit "ends next
- * day" flag, aggregate unpaid break minutes). Hour-count and freelance modes,
- * break windows, period grids, auto-OT and repeat patterns are NOT modelled:
- * the reference product's algorithms were not observed (S04-03/05/06/17/18).
+ * day" flag, aggregate unpaid break minutes). Work modes, break windows,
+ * period grids, automatic overtime and patterns are optional additions: see
+ * `./shiftOptions`.
  *
  * A dated assignment is one of:
  * - SHIFT: a snapshot of the definition's version and fixed times, so a later
@@ -30,6 +30,7 @@ import {
   type ScheduleError,
   type ValidatedSchedule,
 } from "./schedule";
+import type { ShiftOptions } from "./shiftOptions";
 
 export type { RosterProvenance };
 
@@ -60,7 +61,7 @@ export const MAX_ROSTER_CELLS = 1550;
 const SHIFT_CODE = /^[A-Z0-9][A-Z0-9_-]*$/;
 
 /** The fixed working times a definition (and its snapshot) carries. */
-interface FixedTimes {
+export interface FixedTimes {
   readonly startTime: string;
   readonly endTime: string;
   readonly endsNextDay: boolean;
@@ -95,7 +96,7 @@ type ShiftDraftError =
 const shiftCodeKey = (code: string): string => code.trim().toUpperCase();
 
 /** Reuses `validateSchedule` with every weekday: a dated shift has no weekdays. */
-function validateFixedTimes(
+export function validateFixedTimes(
   times: FixedTimes,
 ): Result<FixedTimes, ScheduleError> {
   const valid = validateSchedule({
@@ -162,6 +163,7 @@ export type RosterAssignment =
       readonly shiftCode: string;
       readonly shiftVersion: number;
       readonly times: FixedTimes;
+      readonly options?: ShiftOptions | undefined;
     }
   | { readonly kind: "OFF"; readonly revision: number };
 
@@ -207,7 +209,13 @@ export function rosterPlanFor(input: {
     holidayName: undefined,
     offsetMinutes: input.offsetMinutes,
   });
-  return Object.freeze({ ...plan, roster });
+  return Object.freeze({
+    ...plan,
+    ...(assignment.options === undefined || plan.kind !== "SCHEDULED"
+      ? {}
+      : { options: assignment.options }),
+    roster,
+  } as DayPlan);
 }
 
 /** Every valid date of one `YYYY-MM` calendar month, or null when invalid. */

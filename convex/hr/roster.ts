@@ -23,12 +23,7 @@ import {
   queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
-import {
-  compareDates,
-  isIsoDate,
-  isoWeekday,
-  type IsoDate,
-} from "../model/hr/calendar";
+import { isIsoDate, isoWeekday, type IsoDate } from "../model/hr/calendar";
 import {
   MAX_ROSTER_CELLS,
   MAX_ROSTER_EMPLOYEES,
@@ -37,7 +32,6 @@ import {
   rosterPlanFor,
   validateShiftDraft,
 } from "../model/hr/roster";
-import { isEmployedOn } from "../model/hr/schedule";
 import {
   HR_MAX_CHUNK,
   hrPageArgs,
@@ -45,29 +39,41 @@ import {
   isHrPageSize,
 } from "./pagination";
 import {
+  assignCells,
+  cellChanges,
+  frozenCovering,
+  leaveClaimedDates,
+  rosterCellEligible,
+  type RosterTarget,
+} from "./rosterAssign";
+import {
+  shiftExtraArgs,
+  shiftExtras,
+  shiftExtrasView,
+  shiftSnapshot,
+} from "./shiftSnapshots";
+import {
   hasCapturedPlan,
   diff,
   employedInRange,
   employeeRosterRowsInRange,
-  employmentOf,
   fail,
   frozenPlanReader,
-  hasFrozenPlan,
   holidaysInRange,
   hrCommand,
+  isRefusal,
   orgClock,
   planView,
   rosterAssignment,
   siteEmployeesInRange,
-  sitePeriods,
   sitePeriodsEndingFrom,
   siteOf,
   siteScope,
   planFromStored,
   type Employee,
-  type RosterRow,
 } from "./shared";
 
+export { rosterCellEligible };
 const ADMIN = HR_PERMISSION.adminManage;
 /** Employees of one roster page hydrated at once (each issues 4 reads). */
 const ROSTER_HYDRATE_CONCURRENCY = 10;
@@ -96,6 +102,7 @@ const shiftView = (shift: Shift) => ({
   endTime: shift.endTime,
   endsNextDay: shift.endsNextDay,
   breakMinutes: shift.breakMinutes,
+  ...shiftExtrasView(shift),
   version: shift.version,
 });
 
@@ -156,6 +163,7 @@ export const saveShift = mutationWithOrg({
     endTime: v.string(),
     endsNextDay: v.boolean(),
     breakMinutes: v.number(),
+    ...shiftExtraArgs,
   },
   returns: v.any(),
   permissionCode: ADMIN,
@@ -195,6 +203,8 @@ export const saveShift = mutationWithOrg({
           .unique();
         if (sameCode !== null && sameCode._id !== before?._id)
           return fail("SHIFT_CODE_TAKEN", "code");
+        const extras = shiftExtras(draft.value, args, before);
+        if (isRefusal(extras)) return extras;
         if (before === null) {
           const catalogue = await siteShifts(ctx, site._id);
           if (catalogue.items.length >= MAX_SITE_SHIFTS)
@@ -210,6 +220,7 @@ export const saveShift = mutationWithOrg({
           endTime: draft.value.endTime,
           endsNextDay: draft.value.endsNextDay,
           breakMinutes: draft.value.breakMinutes,
+          ...extras,
         };
         const now = Date.now();
         const actor = ctx.tenant.actor._id;
@@ -247,38 +258,6 @@ export const saveShift = mutationWithOrg({
 /* Roster ------------------------------------------------------------------- */
 
 /**
- * Whether a roster cell may be assigned at all for this employee and date.
- *
- * Employee-eligibility seam: today this is the employee's own site, ACTIVE
- * status and `isEmployedOn(employmentOf(employee), date)`. The separate
- * hardening lane adds optional intervals to that shared employment value;
- * its gap-aware predicate must be retained at combined integration. Do not
- * rebuild eligibility from just start/end dates here or in livePlan.
- */
-export function rosterCellEligible(
-  employee: Employee,
-  warehouseId: string,
-  date: IsoDate,
-): "OK" | "EMPLOYEE_SITE_MISMATCH" | "EMPLOYEE_INACTIVE" | "NOT_EMPLOYED" {
-  if (employee.warehouseId !== warehouseId) return "EMPLOYEE_SITE_MISMATCH";
-  if (employee.status !== "ACTIVE") return "EMPLOYEE_INACTIVE";
-  if (!isEmployedOn(employmentOf(employee), date)) return "NOT_EMPLOYED";
-  return "OK";
-}
-
-/** A closed or closing (staged-close snapshot) period covering this date. */
-const frozenCovering = (
-  periods: readonly Doc<"hrPeriods">[],
-  date: IsoDate,
-): Doc<"hrPeriods"> | undefined =>
-  periods.find(
-    (period) =>
-      period.status !== "DRAFT" &&
-      compareDates(period.startDate, date) <= 0 &&
-      compareDates(date, period.endDate) <= 0,
-  );
-
-/**
  * Site-level facts of one roster month: holidays, the shift catalogue, the
  * dates a closed or closing period freezes, and the runs of other dates
  * (where a frozen plan decides the lock). Only periods ending in or after
@@ -307,34 +286,6 @@ async function rosterSiteFacts(
     previous = isOpen;
   }
   return { holidays, catalogue, closed, open };
-}
-
-/**
- * Dates of one employee in `[from, to]` claimed by an active leave request
- * (pending, approved or awaiting cancellation). A pending request captured
- * each date's plan at submission and approval writes that plan, so the
- * roster must not change it underneath; one bounded range read per employee.
- */
-async function leaveClaimedDates(
-  ctx: TenantFunctionContext,
-  employeeId: string,
-  from: IsoDate,
-  to: IsoDate,
-  bound: number,
-): Promise<ReadonlySet<string>> {
-  const claims = await ctx.tenantDb
-    .byIndex<Doc<"hrLeaveDayClaims">>(
-      "hrLeaveDayClaims",
-      "by_orgId_employeeId_businessDate",
-      [{ field: "employeeId", value: employeeId }],
-      {
-        field: "businessDate",
-        lower: { value: from, inclusive: true },
-        upper: { value: to, inclusive: true },
-      },
-    )
-    .all(bound);
-  return new Set(claims.map((claim) => claim.businessDate));
 }
 
 const includes = (value: string, search: string) =>
@@ -684,181 +635,50 @@ export const assignRoster = mutationWithOrg({
         const site = await siteOf(ctx, await siteScope(ctx), args.warehouseId);
         if (site === null) return fail("SITE_UNAVAILABLE", "warehouseId");
 
-        let snapshot: RosterRow["shift"] = undefined;
-        if (args.action.kind === "SHIFT") {
-          const shift = await ctx.tenantDb.get<Shift>(
-            "hrShifts",
-            args.action.shiftId,
-          );
+        const { action } = args;
+        let shift: Shift | null = null;
+        if (action.kind === "SHIFT") {
+          shift = await ctx.tenantDb.get<Shift>("hrShifts", action.shiftId);
           if (shift === null || shift.warehouseId !== site._id)
             return fail("NOT_FOUND", "shiftId");
           if (shift.status !== "ACTIVE")
             return fail("SHIFT_INACTIVE", "shiftId");
-          if (shift.version !== args.action.expectedShiftVersion)
+          if (shift.version !== action.expectedShiftVersion)
             return fail("SHIFT_STALE", "shiftId");
-          snapshot = {
-            shiftId: shift._id,
-            code: shift.code,
-            name: shift.name,
-            color: shift.color,
-            version: shift.version,
-            startTime: shift.startTime,
-            endTime: shift.endTime,
-            endsNextDay: shift.endsNextDay,
-            breakMinutes: shift.breakMinutes,
-          };
+          for (const cell of args.cells)
+            if (shiftSnapshot(shift, cell.date) === null)
+              return fail(
+                "SHIFT_NOT_ON_DATE",
+                "cells",
+                `${cell.employeeId}:${cell.date}`,
+              );
         }
-
-        const periods = await sitePeriods(ctx, site._id);
-        const employees = new Map<string, Employee | null>();
-        const rosterRows = new Map<string, ReadonlyMap<IsoDate, RosterRow>>();
-        const offset = orgClock(ctx)?.offset;
-        const recordedDates = new Map<string, ReadonlySet<string>>();
-        const claimedDates = new Map<string, ReadonlySet<string>>();
-        const plans: { row: RosterRow | null; cell: (typeof args.cells)[0] }[] =
-          [];
-        // Validate everything first: a refusal must leave no partial write.
-        for (const cell of args.cells) {
-          const reason = `${cell.employeeId}:${cell.date}`;
-          if (!employees.has(cell.employeeId))
-            employees.set(
-              cell.employeeId,
-              await ctx.tenantDb.get<Employee>("hrEmployees", cell.employeeId),
-            );
-          const employee = employees.get(cell.employeeId) ?? null;
-          if (employee === null || employee.warehouseId !== site._id)
-            return fail("NOT_FOUND", "employeeId", reason);
-          const eligibility = rosterCellEligible(employee, site._id, cell.date);
-          if (eligibility !== "OK")
-            return fail(
-              eligibility === "EMPLOYEE_INACTIVE"
-                ? "EMPLOYEE_INACTIVE"
-                : "ROSTER_NOT_EMPLOYED",
-              "employeeId",
-              reason,
-            );
-          // At most 50 bounded monthly reads per table, rather than one
-          // indexed read per cell. Employee/date revisions remain global
-          // across site moves; recorded attendance also follows the employee.
-          if (!rosterRows.has(employee._id)) {
-            rosterRows.set(
-              employee._id,
-              await employeeRosterRowsInRange(
-                ctx,
-                employee._id,
-                dates[0]!,
-                dates[dates.length - 1]!,
-              ),
-            );
-            const days = await ctx.tenantDb
-              .byIndex<Doc<"hrAttendanceDays">>(
-                "hrAttendanceDays",
-                "by_orgId_employeeId_businessDate",
-                [{ field: "employeeId", value: employee._id }],
-                {
-                  field: "businessDate",
-                  lower: { value: dates[0]!, inclusive: true },
-                  upper: { value: dates[dates.length - 1]!, inclusive: true },
-                },
-              )
-              .all(dates.length * 2);
-            recordedDates.set(
-              employee._id,
-              new Set(
-                days
-                  .filter((day) => hasCapturedPlan(day, offset))
-                  .map((day) => day.businessDate),
-              ),
-            );
-            claimedDates.set(
-              employee._id,
-              await leaveClaimedDates(
-                ctx,
-                employee._id,
-                dates[0]!,
-                dates[dates.length - 1]!,
-                dates.length * 2,
-              ),
-            );
-          }
-          if (recordedDates.get(employee._id)!.has(cell.date))
-            return fail("ROSTER_DAY_RECORDED", "cells", reason);
-          const frozen = frozenCovering(periods, cell.date);
-          if (frozen !== undefined)
-            return fail(
-              frozen.status === "CLOSING"
-                ? "HR_PERIOD_CLOSING"
-                : "PERIOD_CLOSED",
-              "cells",
-              reason,
-            );
-          if (await hasFrozenPlan(ctx, employee._id, cell.date))
-            return fail("ROSTER_DAY_FROZEN", "cells", reason);
-          // A pending request's captured plan would otherwise be written
-          // back over this change on approval (and the day consumed).
-          if (claimedDates.get(employee._id)!.has(cell.date))
-            return fail("ROSTER_DAY_LEAVE_CLAIMED", "cells", reason);
-          const row = rosterRows.get(employee._id)!.get(cell.date) ?? null;
-          if ((row?.revision ?? 0) !== cell.expectedRevision)
-            return fail("ROSTER_STALE", "cells", reason);
-          plans.push({ row, cell });
-        }
-
         const kind =
-          args.action.kind === "CLEAR"
-            ? ("CLEARED" as const)
-            : args.action.kind === "OFF"
-              ? ("OFF" as const)
-              : ("SHIFT" as const);
-        const now = Date.now();
-        const actor = ctx.tenant.actor._id;
-        let firstId: string | null = null;
-        for (const { row, cell } of plans) {
-          let id: string;
-          if (row === null) {
-            id = await ctx.tenantDb.insert("hrRosterAssignments", {
-              warehouseId: site._id,
-              employeeId: cell.employeeId,
-              businessDate: cell.date,
-              kind,
-              ...(snapshot === undefined ? {} : { shift: snapshot }),
-              revision: 1,
-              createdAt: now,
-              updatedAt: now,
-              updatedByUserId: actor,
-            });
-          } else {
-            id = row._id;
-            await ctx.tenantDb.patch("hrRosterAssignments", row._id, {
-              warehouseId: site._id,
-              kind,
-              shift: snapshot,
-              revision: row.revision + 1,
-              updatedAt: now,
-              updatedByUserId: actor,
-            });
-          }
-          firstId ??= id;
-        }
+          action.kind === "CLEAR" ? ("CLEARED" as const) : action.kind;
+        const targetOn = (date: IsoDate): RosterTarget =>
+          shift === null
+            ? { kind }
+            : { kind, shift: shiftSnapshot(shift, date)! };
+
+        const written = await assignCells(ctx, {
+          siteId: site._id,
+          dates,
+          cells: args.cells.map((cell) => ({
+            ...cell,
+            target: targetOn(cell.date),
+          })),
+        });
+        if (isRefusal(written)) return written;
         return {
-          documentId: firstId!,
+          documentId: written.firstId,
           warehouseId: site._id,
           changes: [
             { field: "action", to: kind },
-            { field: "cells", to: String(plans.length) },
-            ...(snapshot === undefined
+            { field: "cells", to: String(written.cells.length) },
+            ...(shift === null
               ? []
-              : [
-                  {
-                    field: "shift",
-                    to: `${snapshot.code}@${snapshot.version}`,
-                  },
-                ]),
-            ...plans.slice(0, 30).map(({ row, cell }) => ({
-              field: `${cell.employeeId}:${cell.date}`,
-              ...(row === null ? {} : { from: row.kind }),
-              to: kind,
-            })),
+              : [{ field: "shift", to: `${shift.code}@${shift.version}` }]),
+            ...cellChanges(written.cells),
           ],
         };
       },

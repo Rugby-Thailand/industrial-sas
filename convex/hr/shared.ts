@@ -40,14 +40,19 @@ import {
   isEmployedInRange,
   isEmployedOn,
   type DayPlan,
-  type RosterProvenance,
   type Schedule,
 } from "../model/hr/schedule";
+import {
+  planFromStored,
+  rosterAssignment,
+  storedPlan,
+  type RosterRow,
+} from "./plans";
 import { staticLanes, type HrLane, type HrLaneSource } from "./pagination";
 
+export { planFromStored, rosterAssignment, storedPlan, type RosterRow };
 export type Employee = Doc<"hrEmployees">;
 export type AttendanceDay = Doc<"hrAttendanceDays">;
-type StoredPlan = Doc<"hrAttendanceDays">["plan"];
 
 const MAX_SCOPE_SITES = 50;
 export const MAX_SITE_EMPLOYEES = 99;
@@ -687,75 +692,6 @@ export async function openDays(
   return days;
 }
 
-const storedRoster = (roster: RosterProvenance | undefined) =>
-  roster === undefined
-    ? {}
-    : {
-        roster: {
-          kind: roster.kind,
-          revision: roster.revision,
-          ...(roster.shiftId === undefined ? {} : { shiftId: roster.shiftId }),
-          ...(roster.shiftCode === undefined
-            ? {}
-            : { shiftCode: roster.shiftCode }),
-          ...(roster.shiftVersion === undefined
-            ? {}
-            : { shiftVersion: roster.shiftVersion }),
-        },
-      };
-
-export function storedPlan(plan: DayPlan): StoredPlan {
-  return plan.kind === "SCHEDULED"
-    ? {
-        kind: "SCHEDULED",
-        startAt: plan.startAt,
-        endAt: plan.endAt,
-        startTime: plan.startTime,
-        endTime: plan.endTime,
-        endsNextDay: plan.endsNextDay,
-        breakMinutes: plan.breakMinutes,
-        ...storedRoster(plan.roster),
-      }
-    : {
-        kind: "NONWORKING",
-        breakMinutes: 0,
-        reason: plan.reason,
-        ...(plan.holidayName === undefined
-          ? {}
-          : { holidayName: plan.holidayName }),
-        ...storedRoster(plan.roster),
-      };
-}
-
-export function planFromStored(plan: StoredPlan): DayPlan {
-  if (
-    plan.kind === "SCHEDULED" &&
-    plan.startAt !== undefined &&
-    plan.endAt !== undefined
-  )
-    return {
-      kind: "SCHEDULED",
-      startAt: plan.startAt,
-      endAt: plan.endAt,
-      startTime: plan.startTime ?? "",
-      endTime: plan.endTime ?? "",
-      endsNextDay: plan.endsNextDay ?? false,
-      breakMinutes: plan.breakMinutes,
-      ...storedRoster(plan.roster),
-    };
-  return {
-    kind: "NONWORKING",
-    reason: plan.reason ?? "NO_SCHEDULE",
-    ...(plan.holidayName === undefined
-      ? {}
-      : { holidayName: plan.holidayName }),
-    breakMinutes: 0,
-    ...storedRoster(plan.roster),
-  };
-}
-
-export type RosterRow = Doc<"hrRosterAssignments">;
-
 /** Once frozen, an employee/date cannot use ordinary roster recalculation. */
 export async function hasFrozenPlan(
   ctx: TenantFunctionContext,
@@ -818,29 +754,6 @@ export async function frozenPlanReader(
     frozen.has(date) ||
     (unread.some(([after, to]) => after < date && date <= to) &&
       hasFrozenPlan(ctx, employeeId, date));
-}
-
-/** The plan input of a stored assignment row; a CLEARED tombstone is none. */
-export function rosterAssignment(
-  row: RosterRow | null | undefined,
-): RosterAssignment | undefined {
-  if (row === null || row === undefined || row.kind === "CLEARED")
-    return undefined;
-  if (row.kind === "OFF") return { kind: "OFF", revision: row.revision };
-  if (row.shift === undefined) return undefined;
-  return {
-    kind: "SHIFT",
-    revision: row.revision,
-    shiftId: row.shift.shiftId,
-    shiftCode: row.shift.code,
-    shiftVersion: row.shift.version,
-    times: {
-      startTime: row.shift.startTime,
-      endTime: row.shift.endTime,
-      endsNextDay: row.shift.endsNextDay,
-      breakMinutes: row.shift.breakMinutes,
-    },
-  };
 }
 
 async function rosterRowOf(

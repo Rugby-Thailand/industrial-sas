@@ -1,0 +1,164 @@
+/**
+ * Optional multi-step approval for leave. Without a configured LEAVE flow a
+ * request has no steps and the supervisor or HR decides it once, as before.
+ */
+import type { Doc, Id } from "../_generated/dataModel";
+import type { TenantFunctionContext } from "../lib/tenantFunctions";
+import {
+  activeDelegators,
+  configuredFlow,
+  resolveSteps,
+} from "./approvalFlows";
+import type { LeaveRequest } from "./leaveLedger";
+import { emitEvent } from "./requestEvents";
+import {
+  employeeReviewIdentities,
+  fail,
+  orgClock,
+  reviewAccess,
+  siteAllowed,
+  type Employee,
+  type Refusal,
+  type ReviewScope,
+} from "./shared";
+
+type Steps = NonNullable<LeaveRequest["steps"]>;
+
+/** The chain of a new submission, empty when leave needs one decision. */
+export async function leaveSteps(
+  ctx: TenantFunctionContext,
+  employee: Employee,
+): Promise<Refusal | { steps?: Steps; currentStep?: number }> {
+  if ((await configuredFlow(ctx, "LEAVE", employee.departmentId)) === null)
+    return {};
+  const conflicts = await employeeReviewIdentities(ctx, employee);
+  if (conflicts === null) return fail("LIMIT_EXCEEDED");
+  return {
+    steps: (await resolveSteps(
+      ctx,
+      "LEAVE",
+      employee,
+      conflicts,
+    )) as unknown as Steps,
+    currentStep: 0,
+  };
+}
+
+/** Cancelling an approved request goes back to its final approver. */
+const stepOf = (row: LeaveRequest) =>
+  row.status === "PENDING"
+    ? row.steps?.[row.currentStep ?? 0]
+    : row.steps?.at(-1);
+
+/** Why the actor may not decide this leave request now, or null. */
+export async function leaveBlocker(
+  ctx: TenantFunctionContext,
+  scope: ReviewScope,
+  employee: Employee,
+  row: LeaveRequest,
+  cache?: Map<string, Promise<boolean>>,
+): Promise<string | null> {
+  const step = stepOf(row);
+  if (step === undefined)
+    return await reviewAccess(ctx, scope, employee, cache);
+  const identities = await employeeReviewIdentities(
+    ctx,
+    employee,
+    scope.identityScanBudget,
+  );
+  if (identities === null) return "LIMIT_EXCEEDED";
+  const actor = ctx.tenant.actor._id;
+  if (identities.has(actor)) return "SELF_REVIEW";
+  if (step.lane === "HR")
+    return scope.admin &&
+      (await siteAllowed(ctx, scope.sites, employee.warehouseId, cache))
+      ? null
+      : "NOT_CURRENT_APPROVER";
+  if (step.approverUserIds.includes(actor)) return null;
+  const clock = orgClock(ctx);
+  const standsIn =
+    clock !== null &&
+    (await activeDelegators(ctx, "LEAVE", clock.today, identities)).some(
+      (id) => step.approverUserIds.includes(id) && !identities.has(id),
+    );
+  return standsIn ? null : "NOT_CURRENT_APPROVER";
+}
+
+/** Anyone who decides, decided or supervises may read the request. */
+export async function canReadLeave(
+  ctx: TenantFunctionContext,
+  scope: ReviewScope,
+  employee: Employee,
+  row: LeaveRequest,
+): Promise<boolean> {
+  return (
+    (await reviewAccess(ctx, scope, employee)) === null ||
+    (row.steps?.some((step) =>
+      step.approverUserIds.includes(ctx.tenant.actor._id),
+    ) ??
+      false) ||
+    (row.steps !== undefined &&
+      (await leaveBlocker(ctx, scope, employee, row)) === null)
+  );
+}
+
+/** Record the actor's decision on the current step. */
+export function advanceStep(
+  ctx: TenantFunctionContext,
+  row: LeaveRequest,
+  outcome: "APPROVED" | "RETURNED" | "REJECTED",
+  now: number,
+  reason: string | null,
+): { readonly fields: object; readonly final: boolean } {
+  if (row.steps === undefined) return { fields: {}, final: true };
+  const current = row.currentStep ?? 0;
+  const final = outcome !== "APPROVED" || current + 1 >= row.steps.length;
+  return {
+    final,
+    fields: {
+      steps: row.steps.map((step, index) =>
+        index === current
+          ? {
+              ...step,
+              outcome,
+              decidedByUserId: ctx.tenant.actor._id,
+              decidedAt: now,
+              ...(reason ? { reason } : {}),
+            }
+          : step,
+      ),
+      currentStep: final ? current : current + 1,
+    },
+  };
+}
+
+/**
+ * Tell whoever must act next; the employee hears through LEAVE_DECIDED.
+ * Leave without approval steps works as it did before requests existed, so
+ * it tells approvers only once HR has saved a switch for the event.
+ */
+export async function notifyLeaveApprovers(
+  ctx: TenantFunctionContext,
+  id: string,
+  event: "SUBMITTED" | "STEP_APPROVED" | "CANCELLATION_REQUESTED",
+): Promise<void> {
+  const row = await ctx.tenantDb.getX<LeaveRequest>("hrLeaveRequests", id);
+  const employee = await ctx.tenantDb.get<Doc<"hrEmployees">>(
+    "hrEmployees",
+    row.employeeId,
+  );
+  const step = stepOf(row);
+  await emitEvent(ctx, {
+    event,
+    kind: "LEAVE",
+    title: `${employee?.code ?? ""} ${row.type} ${row.from}`.trim(),
+    resourceId: row._id,
+    key: `leave:${row._id}:${row.version}:${event}`,
+    approverUserIds:
+      step?.approverUserIds ??
+      (employee?.supervisorUserId === undefined
+        ? []
+        : [employee.supervisorUserId as Id<"users">]),
+    onlyWhenSwitched: row.steps === undefined,
+  });
+}

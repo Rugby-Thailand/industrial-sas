@@ -2,9 +2,12 @@ import { defineTable } from "convex/server";
 import { v } from "convex/values";
 
 import { byOrg, tenantFields } from "../../lib/tenantTable";
+import { clockEvidenceFields } from "./clock";
 import { employeeLifecycleFields } from "./employeeProfile";
+import { holidayFacts } from "./holidayCalendars";
 import { employeeOrgFields } from "./org";
-import { rosterProvenance } from "./roster";
+import { hrDayResult } from "./payInputs";
+import { rosterProvenance, shiftOptions } from "./roster";
 
 export const hrSchedule = v.object({
   workDays: v.array(v.number()),
@@ -31,6 +34,7 @@ export const hrPlan = v.object({
   breakMinutes: v.number(),
   reason: v.optional(hrNonworkingReason),
   holidayName: v.optional(v.string()),
+  options: v.optional(shiftOptions),
   /** The dated roster assignment this plan was captured from, if any. */
   roster: v.optional(rosterProvenance),
 });
@@ -49,7 +53,10 @@ export const hrEventKind = v.union(
   v.literal("CLOCK_IN"),
   v.literal("CLOCK_OUT"),
 );
-export const hrEventSource = v.literal("ONLINE_SELF");
+export const hrEventSource = v.union(
+  v.literal("ONLINE_SELF"),
+  v.literal("DEVICE_IMPORT"),
+);
 export const hrCorrectionStatus = v.union(
   v.literal("PENDING"),
   v.literal("CERTIFIED"),
@@ -98,6 +105,9 @@ export const hrAttendanceTables = {
       updatedByUserId: v.id("users"),
     }),
   )
+    // Creation order, which no rename or back-dated hire changes: payroll
+    // walks it in chunks.
+    .index("by_orgId", byOrg())
     .index("by_orgId_code", byOrg("code"))
     .index(
       "by_orgId_status_employmentStartDate_code",
@@ -110,7 +120,9 @@ export const hrAttendanceTables = {
     .index("by_orgId_warehouseId_updatedAt", byOrg("warehouseId", "updatedAt"))
     .index("by_orgId_userId", byOrg("userId"))
     .index("by_orgId_warehouseId_code", byOrg("warehouseId", "code"))
-    .index("by_orgId_supervisorUserId", byOrg("supervisorUserId")),
+    .index("by_orgId_supervisorUserId", byOrg("supervisorUserId"))
+    .index("by_orgId_levelId", byOrg("levelId"))
+    .index("by_orgId_positionId", byOrg("positionId")),
   hrShortcutPreferences: defineTable(
     tenantFields({
       userId: v.id("users"),
@@ -125,6 +137,9 @@ export const hrAttendanceTables = {
       warehouseId: v.id("warehouses"),
       date: v.string(),
       name: v.string(),
+      ...holidayFacts,
+      /** The named calendar this date was applied from. */
+      calendarId: v.optional(v.id("hrHolidayCalendars")),
       createdAt: v.number(),
       createdByUserId: v.id("users"),
     }),
@@ -144,6 +159,10 @@ export const hrAttendanceTables = {
       revision: v.number(),
       pendingCorrectionId: v.optional(v.id("hrCorrectionRequests")),
       approvedLeaveRequestId: v.optional(v.id("hrLeaveRequests")),
+      /** The approved holiday change that planned this date; recalculation keeps it. */
+      approvedRequestId: v.optional(v.id("hrRequests")),
+      /** Pay for leave HR marked by hand, 0–100 (convex/hr/leavePay.ts). */
+      manualLeavePayPercent: v.optional(v.number()),
       /** Earlier certifications replaced by a later decision; never pruned. */
       certificationHistory: v.optional(
         v.array(
@@ -219,8 +238,15 @@ export const hrAttendanceTables = {
       actorUserId: v.id("users"),
       requestId: v.string(),
       source: hrEventSource,
+      ...clockEvidenceFields,
     }),
-  ).index("by_orgId_dayId", byOrg("dayId")),
+  )
+    .index("by_orgId_dayId", byOrg("dayId"))
+    // One employee's punches over a date range, for boards and reports.
+    .index(
+      "by_orgId_employeeId_businessDate",
+      byOrg("employeeId", "businessDate"),
+    ),
   hrCorrectionRequests: defineTable(
     tenantFields({
       dayId: v.id("hrAttendanceDays"),
@@ -290,6 +316,8 @@ export const hrAttendanceTables = {
       latestClosedVersion: v.number(),
       revisionKey: v.optional(v.string()),
       revisionReason: v.optional(v.string()),
+      /** Confirmed payroll runs that paid from this period; it stays closed. */
+      payrollRunIds: v.optional(v.array(v.id("hrPayrollRuns"))),
       /** The unpublished version a CLOSING period is building. */
       closingVersionId: v.optional(v.id("hrPeriodVersions")),
       /** Why the last staged close was discarded, for the next attempt. */
@@ -384,6 +412,8 @@ export const hrAttendanceTables = {
       outsideShiftMinutes: v.number(),
       disposition: hrDisposition,
       correctionReason: v.optional(v.string()),
+      /** Absent on versions closed before daily results existed. */
+      result: v.optional(hrDayResult),
     }),
   )
     .index("by_orgId_versionId", byOrg("versionId"))

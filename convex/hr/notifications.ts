@@ -35,7 +35,8 @@ export async function completeRows500<T extends TenantOwnedDocument>(
   }
 }
 export async function deliverNotification(
-  ctx: TenantFunctionContext,
+  /** Jobs without an actor may deliver too. */
+  ctx: Pick<TenantFunctionContext, "tenantDb">,
   input: {
     employeeId: Id<"hrEmployees">;
     event: Notification["event"];

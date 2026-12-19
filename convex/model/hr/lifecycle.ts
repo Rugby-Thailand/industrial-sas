@@ -5,13 +5,14 @@
  * meaning for every existing consumer (clock-in, review, periods). The
  * lifecycle is derived from it plus `probationEndDate` (slice 01),
  * `probationConfirmedDate` and `separation`, so legacy records need no
- * migration. Transitions take effect when recorded; scheduled (future) changes
- * are refused rather than faked:
+ * migration. Transitions take effect when recorded, so a future date is
+ * refused here; `convex/hr/lifecycleSchedules.ts` records it once due:
  * - probation is confirmed on or before today;
  * - offboarding needs a last working day before today, so a person is never
  *   made INACTIVE (unable to clock in/out) on a day they still work;
  * - reinstatement is effective after the last working day, on or before today.
- * Offboarding never changes the linked sign-in or HR roles (S03-23 unknown).
+ * Offboarding never changes the linked sign-in, so a leaver can read their
+ * history until the daily job ends their HR roles (`convex/hr/peopleJobs.ts`).
  */
 import { fail, ok, type Result } from "../result";
 import { compareDates, isIsoDate } from "./calendar";

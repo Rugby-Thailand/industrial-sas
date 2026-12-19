@@ -2,6 +2,7 @@ import { makeFunctionReference, type FunctionReference } from "convex/server";
 
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
+import { PAYROLL_PERMISSION_CODES } from "../../convex/lib/permissions";
 import { enableProcurement } from "../../convex/procurement/provision";
 import {
   createConvexTenantWorld,
@@ -61,8 +62,9 @@ function writtenId(outcome: unknown): string {
 }
 
 /**
- * Use the real role catalogue and registered mutations, with no extra
- * permissions or handler stubs. The inactive historical address has no public
+ * Use the real role catalogue and registered mutations, without handler stubs.
+ * Payroll grants are the one addition: no default role carries them, so an
+ * administrator grants them on the Access page. The inactive historical address has no public
  * creation path and is seeded directly. Every ID belongs to a schema-validated
  * in-memory document rather than a hand-written string that only looks like one.
  */
@@ -73,6 +75,7 @@ export async function createPublicApiWorld(
   const world = await createConvexTenantWorld(modules);
   const authorization = await seedConvexAuthorization(world, {
     roleA: "ORG_ADMIN",
+    extraGrants: { HR_ADMIN: PAYROLL_PERMISSION_CODES },
   });
   // Purchasing is opt-in; tenant A uses the operator's enable path.
   await world.t.run((ctx) => enableProcurement(ctx, { orgId: world.orgA }));
@@ -184,6 +187,16 @@ export async function createPublicApiWorld(
         await ctx.db.patch("membershipRoles", authorization.membershipRoleA, {
           roleId,
         }),
+    );
+  } else {
+    // A second role, so the ORG_ADMIN role keeps its shipped grants.
+    await world.t.run((ctx) =>
+      ctx.db.insert("membershipRoles", {
+        orgId: world.orgA,
+        membershipId: authorization.identities.membershipA,
+        roleId: authorization.rolesA.get("HR_ADMIN")!,
+        grantedAt: 0,
+      }),
     );
   }
   return {
@@ -393,6 +406,111 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   example("hr/employeeProfile:employeeLifecycle", "query", () => ({
     employeeId: "missing",
   })),
+  example("hr/requestReads:mine", "query", () => ({})),
+  example("hr/requests:submit", "mutation", () => ({
+    requestId: "coverage-hr-request-submit",
+    details: {
+      kind: "OFFSITE",
+      place: "HOME",
+      from: "2026-12-21",
+      to: "2026-12-21",
+    },
+    reason: "Coverage",
+  })),
+  example("hr/approvalFlows:delegations", "query", () => ({})),
+  example("hr/documentNumbers:formats", "query", () => ({})),
+  example("hr/attachments:beginUpload", "mutation", () => ({
+    fileName: "evidence.pdf",
+    contentType: "application/pdf",
+    size: 1,
+    purpose: "REQUEST",
+  })),
+  example("hr/bonuses:list", "query", () => ({})),
+  example("hr/claimPayments:awaiting", "query", () => ({ kind: "EXPENSE" })),
+  example("hr/claims:categories", "query", () => ({})),
+  example("hr/clockDevices:list", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+  })),
+  example("hr/clockPlaces:requirements", "query", () => ({})),
+  example("hr/corrections:withdraw", "mutation", () => ({
+    requestId: "coverage-hr-correction-withdraw",
+    correctionId: "missing",
+    expectedVersion: 1,
+  })),
+  example("hr/employeeBulk:importPreview", "query", () => ({ csv: "" })),
+  example("hr/employeeDocuments:expiring", "query", () => ({
+    until: "2026-12-31",
+  })),
+  example("hr/holidayCalendars:list", "query", () => ({ year: 2026 })),
+  example("hr/leaveFlow:queue", "query", () => ({})),
+  example("hr/leavePay:list", "query", () => ({
+    employeeId: "missing",
+    from: "2026-12-01",
+    to: "2026-12-31",
+  })),
+  example("hr/leaveSettlements:list", "query", () => ({ status: "PROPOSED" })),
+  example("hr/lifecycleSchedules:list", "query", () => ({})),
+  example("hr/overtime:mine", "query", () => ({
+    from: "2026-12-01",
+    to: "2026-12-31",
+  })),
+  example("hr/payItems:list", "query", () => ({})),
+  example("hr/payrollFiles:download", "mutation", () => ({
+    requestId: "coverage-hr-payroll-file",
+    file: "BANK",
+    period: "missing",
+  })),
+  example("hr/payrollPayments:record", "mutation", () => ({
+    requestId: "coverage-hr-payroll-payment",
+    runId: "missing",
+    results: [{ rowId: "missing", status: "PAID" }],
+  })),
+  example("hr/payrollReads:runs", "query", () => ({})),
+  example("hr/payrollRuns:create", "mutation", () => ({
+    requestId: "coverage-hr-payroll-run",
+    kind: "REGULAR",
+    payMonth: "2026-12",
+    payType: "ALL",
+  })),
+  example("hr/payrollSettings:get", "query", () => ({})),
+  example("hr/payrollSlips:self", "query", () => ({})),
+  example("hr/peoplePolicy:get", "query", () => ({})),
+  example("hr/peopleReports:report", "query", () => ({
+    report: "EXPENSES",
+    from: "2026-12-01",
+    to: "2026-12-31",
+  })),
+  example("hr/recalculate:preview", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    employeeIds: [],
+    from: "2026-01-01",
+    to: "2026-01-02",
+    action: { kind: "PLAN" },
+  })),
+  example("hr/requestEvents:switches", "query", () => ({})),
+  example("hr/requestOutbox:channels", "query", () => ({})),
+  example("hr/requestSettings:list", "query", () => ({})),
+  example("hr/salary:list", "query", () => ({ date: "2026-12-31" })),
+  example("hr/shiftPatterns:list", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+  })),
+  example("hr/timeExport:download", "mutation", () => ({
+    requestId: "coverage-hr-time-export",
+    report: "TIME",
+    unit: "MINUTES",
+    from: "2026-12-01",
+    to: "2026-12-31",
+  })),
+  example("hr/timeReports:departments", "query", () => ({
+    from: "2026-12-01",
+    to: "2026-12-31",
+  })),
+  example("hr/timeResults:mine", "query", () => ({
+    from: "2026-12-01",
+    to: "2026-12-31",
+  })),
+  example("hr/warnings:mine", "query", () => ({})),
+  example("hr/workRules:list", "query", () => ({})),
   example("hr/selfPeriods:list", "query", () => ({})),
   example("finishedGoods/batches:getBatch", "query", (w) => ({
     warehouseId: w.warehouses.alphaA,

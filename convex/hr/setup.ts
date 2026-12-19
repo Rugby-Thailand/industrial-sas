@@ -16,23 +16,13 @@ import {
   queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
-import { foreignOpenBlocker } from "./intervalIntegrity";
+import { employeeSaveArgs, planEmployeeSave } from "./employeeSave";
 import { HR_PERMISSION } from "../model/authorization/navigationPermissions";
 import { CODE } from "../model/authorization/featureRegistry";
 import { isIsoDate } from "../model/hr/calendar";
-import { MAX_NAME_LENGTH, validateEmployeeDraft } from "../model/hr/employee";
-import { employeeOrgFields } from "./schema/org";
-import {
-  employmentState,
-  separationPreserved,
-  replaceEmploymentBounds,
-  validateEmploymentChronology,
-  type EmploymentState,
-} from "../model/hr/lifecycle";
-import { validateEmployeeOrgReferences } from "./org";
-import { employmentDateBounds, excludedAttendanceField } from "./shared";
-import { annualPeriod } from "../model/hr/policy";
-import { validateSchedule } from "../model/hr/schedule";
+import { MAX_NAME_LENGTH } from "../model/hr/employee";
+import { employmentState, type EmploymentState } from "../model/hr/lifecycle";
+import { employmentDateBounds } from "./shared";
 import {
   HR_MAX_CHUNK,
   containsSearch,
@@ -47,18 +37,14 @@ import { MAX_HOLIDAY_YEAR, MIN_HOLIDAY_YEAR } from "./self";
 import {
   authorizedSiteLanes,
   closingPeriodCovering,
-  closingPeriodAt,
   type Employee,
-  employeeReviewIdentities,
   fail,
-  diff,
   holidayOn,
   hrCommand,
   inScope,
   MAX_SITE_EMPLOYEES,
   memberName,
   type MemberNameCache,
-  reviewedByActor,
   scopedSites,
   siteAllowed,
   siteOf,
@@ -72,14 +58,6 @@ const ADMIN = HR_PERMISSION.adminManage;
 const MAX_MEMBERS = 200;
 const MAX_SITE_HOLIDAYS = 99;
 const GRANTABLE_ROLES = ["HR_EMPLOYEE", "HR_SUPERVISOR"] as const;
-
-const scheduleValidator = v.object({
-  workDays: v.array(v.number()),
-  startTime: v.string(),
-  endTime: v.string(),
-  endsNextDay: v.boolean(),
-  breakMinutes: v.number(),
-});
 
 function employeeItemReaders(ctx: TenantFunctionContext) {
   return {
@@ -681,25 +659,7 @@ export const memberOptions = queryWithOrg({
 });
 
 export const saveEmployee = mutationWithOrg({
-  args: {
-    ...employeeOrgFields,
-    // Modern callers replace this complete six-field group; legacy omission
-    // preserves each saved value while still accepting supplied updates.
-    replaceOrgFields: v.optional(v.literal(true)),
-    requestId: v.string(),
-    employeeId: v.optional(v.id("hrEmployees")),
-    expectedVersion: v.optional(v.number()),
-    warehouseId: v.id("warehouses"),
-    code: v.string(),
-    displayName: v.string(),
-    userId: v.optional(v.id("users")),
-    supervisorUserId: v.optional(v.id("users")),
-    employmentStartDate: v.string(),
-    preserveLeaveAnniversary: v.optional(v.literal(true)),
-    employmentEndDate: v.optional(v.string()),
-    status: v.union(v.literal("ACTIVE"), v.literal("INACTIVE")),
-    schedule: v.optional(scheduleValidator),
-  },
+  args: { ...employeeSaveArgs, requestId: v.string() },
   returns: v.any(),
   permissionCode: ADMIN,
   target: { table: "hrEmployees", id: (args) => args.employeeId },
@@ -711,294 +671,8 @@ export const saveEmployee = mutationWithOrg({
       table: "hrEmployees",
       warehouseId: args.warehouseId,
       run: async () => {
-        const draft = validateEmployeeDraft(args);
-        if (!draft.ok) return fail(draft.error.code, draft.error.field);
-        let schedule = undefined;
-        if (args.schedule !== undefined) {
-          const valid = validateSchedule(args.schedule);
-          if (!valid.ok)
-            return fail(
-              valid.error.code,
-              "field" in valid.error ? valid.error.field : "schedule",
-            );
-          schedule = {
-            workDays: [...valid.value.workDays],
-            startTime: valid.value.startTime,
-            endTime: valid.value.endTime,
-            endsNextDay: valid.value.endsNextDay,
-            breakMinutes: valid.value.breakMinutes,
-          };
-        }
-        const scope = await siteScope(ctx);
-        const site = await siteOf(ctx, scope, args.warehouseId);
-        if (site === null) return fail("SITE_UNAVAILABLE", "warehouseId");
-
-        const before =
-          args.employeeId === undefined
-            ? null
-            : await ctx.tenantDb.get<Employee>("hrEmployees", args.employeeId);
-        if (args.employeeId !== undefined) {
-          if (
-            before === null ||
-            !(await siteAllowed(ctx, scope, before.warehouseId))
-          )
-            return fail("NOT_FOUND", "employeeId");
-          if (before.version !== args.expectedVersion)
-            return fail("EMPLOYEE_STALE");
-          if (before.warehouseId !== args.warehouseId) {
-            const [recorded, activeLeave, frozenPeriod] = await Promise.all([
-              ctx.tenantDb
-                .byIndex<Doc<"hrAttendanceDays">>(
-                  "hrAttendanceDays",
-                  "by_orgId_employeeId_businessDate",
-                  [{ field: "employeeId", value: before._id }],
-                )
-                .first(),
-              ctx.tenantDb
-                .byIndex<Doc<"hrLeaveDayClaims">>(
-                  "hrLeaveDayClaims",
-                  "by_orgId_employeeId_businessDate",
-                  [{ field: "employeeId", value: before._id }],
-                )
-                .first(),
-              ctx.tenantDb
-                .byIndex<Doc<"hrPeriodRows">>(
-                  "hrPeriodRows",
-                  "by_orgId_employeeId_businessDate",
-                  [{ field: "employeeId", value: before._id }],
-                )
-                .first(),
-            ]);
-            if (
-              recorded !== null ||
-              activeLeave !== null ||
-              frozenPeriod !== null
-            )
-              return fail("EMPLOYEE_SITE_LOCKED", "warehouseId");
-          }
-        }
-
-        // An offboarded record stays INACTIVE with its last working day
-        // until it is reinstated through the lifecycle.
-        if (before !== null && !separationPreserved(before, args))
-          return fail(
-            "EMPLOYEE_SEPARATED",
-            args.status === "INACTIVE" ? "employmentEndDate" : "status",
-          );
-
-        // A staged close reads the roster in code order from one snapshot:
-        // no employee of its site may change until it publishes or cancels.
-        for (const warehouseId of new Set([
-          site._id,
-          ...(before === null ? [] : [before.warehouseId]),
-        ]))
-          if ((await closingPeriodAt(ctx, warehouseId)) !== null)
-            return fail("HR_PERIOD_CLOSING", "warehouseId");
-
-        const sameCode = await ctx.tenantDb
-          .byIndex<Employee>("hrEmployees", "by_orgId_code", [
-            { field: "code", value: draft.value.code },
-          ])
-          .unique();
-        if (sameCode !== null && sameCode._id !== before?._id)
-          return fail("EMPLOYEE_CODE_TAKEN", "code");
-
-        const orgFields = {
-          branchId:
-            args.branchId ??
-            (args.replaceOrgFields ? undefined : before?.branchId),
-          departmentId:
-            args.departmentId ??
-            (args.replaceOrgFields ? undefined : before?.departmentId),
-          positionId:
-            args.positionId ??
-            (args.replaceOrgFields ? undefined : before?.positionId),
-          levelId:
-            args.levelId ??
-            (args.replaceOrgFields ? undefined : before?.levelId),
-          employmentType:
-            args.employmentType ??
-            (args.replaceOrgFields ? undefined : before?.employmentType),
-          probationEndDate:
-            args.probationEndDate ??
-            (args.replaceOrgFields ? undefined : before?.probationEndDate),
-        };
-        // Validate the same effective values we persist, including retained
-        // probation dates and tenant/current-inactive reference constraints.
-        const effectiveDraft = validateEmployeeDraft({ ...args, ...orgFields });
-        if (!effectiveDraft.ok)
-          return fail(effectiveDraft.error.code, effectiveDraft.error.field);
-        if (before !== null) {
-          const invalidDates = validateEmploymentChronology(
-            before,
-            { ...args, ...orgFields },
-            await employmentDateBounds(ctx, before),
-          );
-          if (invalidDates) return fail(invalidDates.code, invalidDates.field);
-          const excluded = await excludedAttendanceField(
-            ctx,
-            before,
-            args.employmentStartDate,
-            args.employmentEndDate,
-          );
-          if (excluded) return fail("EMPLOYMENT_EXCLUDES_ATTENDANCE", excluded);
-        }
-        const invalidOrg = await validateEmployeeOrgReferences(
-          ctx,
-          { ...args, ...orgFields },
-          before,
-        );
-        if (invalidOrg) return invalidOrg;
-
-        if (before?.userId !== args.userId && before?.userId) {
-          const open = await ctx.tenantDb
-            .byIndex("hrAttendanceDays", "by_orgId_employeeId_open", [
-              { field: "employeeId", value: before._id },
-              { field: "open", value: true },
-            ])
-            .first();
-          if (open) return fail("HR_LINK_OPEN_PUNCH", "userId");
-        }
-        if (args.userId !== undefined) {
-          const member = await ctx.members.get(args.userId);
-          if (member === null || !member.active)
-            return fail("MEMBER_UNAVAILABLE", "userId");
-          const linked = await ctx.tenantDb
-            .byIndex<Employee>("hrEmployees", "by_orgId_userId", [
-              { field: "userId", value: args.userId },
-            ])
-            .unique();
-          if (linked !== null && linked._id !== before?._id)
-            return fail("MEMBER_ALREADY_LINKED", "userId");
-          if (before?.userId !== args.userId) {
-            const conflict = await foreignOpenBlocker(
-              ctx,
-              before?._id,
-              args.userId,
-            );
-            if (conflict) return fail(conflict, "userId");
-          }
-        }
-        if (args.supervisorUserId !== undefined) {
-          const supervisor = await ctx.members.get(args.supervisorUserId);
-          if (supervisor === null || !supervisor.active)
-            return fail("SUPERVISOR_UNAVAILABLE", "supervisorUserId");
-        }
-
-        const identities =
-          before === null
-            ? new Set<Id<"users">>()
-            : await employeeReviewIdentities(ctx, before);
-        if (identities === null) return fail("LIMIT_EXCEEDED", "userId");
-        if (
-          args.userId === ctx.tenant.actor._id &&
-          !identities.has(args.userId) &&
-          before !== null
-        ) {
-          const reviewed = await reviewedByActor(ctx, before);
-          if (reviewed === null) return fail("LIMIT_EXCEEDED", "userId");
-          if (reviewed) return fail("EMPLOYEE_SELF_LINK_REVIEWED", "userId");
-        }
-        if (args.userId !== undefined) identities.add(args.userId);
-
-        let leaveServiceStartDate = before?.leaveServiceStartDate;
-        if (
-          before &&
-          !leaveServiceStartDate &&
-          args.employmentStartDate !== before.employmentStartDate
-        ) {
-          const annualAccounts = await ctx.tenantDb
-            .byIndex<Doc<"hrLeaveAccounts">>(
-              "hrLeaveAccounts",
-              "by_orgId_employeeId_type_periodStart",
-              [
-                { field: "employeeId", value: before._id },
-                { field: "type", value: "ANNUAL" },
-              ],
-            )
-            .all(1000);
-          const affected = annualAccounts.some((account) => {
-            const proposed = annualPeriod(
-              args.employmentStartDate,
-              account.asOf,
-            );
-            return (
-              proposed.start !== account.periodStart ||
-              proposed.end !== account.periodEnd ||
-              proposed.eligible !==
-                annualPeriod(before.employmentStartDate, account.asOf).eligible
-            );
-          });
-          if (affected) {
-            const establishedYearMatches = annualAccounts.every((account) => {
-              const established = annualPeriod(
-                before.employmentStartDate,
-                account.asOf,
-              );
-              return (
-                established.start === account.periodStart &&
-                established.end === account.periodEnd
-              );
-            });
-            if (!establishedYearMatches)
-              return fail("LEAVE_PERIOD_OVERLAP", "employmentStartDate");
-            if (!args.preserveLeaveAnniversary)
-              return fail(
-                "LEAVE_ANNIVERSARY_CONFIRMATION_REQUIRED",
-                "employmentStartDate",
-              );
-            leaveServiceStartDate = before.employmentStartDate;
-          }
-        }
-        const fields = {
-          warehouseId: site._id,
-          code: draft.value.code,
-          displayName: draft.value.displayName,
-          userId: args.userId,
-          reviewExcludedUserIds: [...identities],
-          supervisorUserId: args.supervisorUserId,
-          employmentStartDate: args.employmentStartDate,
-          ...(leaveServiceStartDate ? { leaveServiceStartDate } : {}),
-          employmentEndDate: args.employmentEndDate,
-          ...(before?.employmentIntervals === undefined
-            ? {}
-            : {
-                employmentIntervals: replaceEmploymentBounds(
-                  before,
-                  args.employmentStartDate,
-                  args.employmentEndDate,
-                ),
-              }),
-          ...orgFields,
-          status: args.status,
-          schedule,
-        };
-        const now = Date.now();
-        const actor = ctx.tenant.actor._id;
-        let id: Id<"hrEmployees">;
-        if (before === null) {
-          id = (await ctx.tenantDb.insert("hrEmployees", {
-            ...fields,
-            version: 1,
-            createdAt: now,
-            createdByUserId: actor,
-            updatedAt: now,
-            updatedByUserId: actor,
-          })) as Id<"hrEmployees">;
-        } else {
-          id = before._id;
-          await ctx.tenantDb.patch("hrEmployees", before._id, {
-            ...fields,
-            version: before.version + 1,
-            updatedAt: now,
-            updatedByUserId: actor,
-          });
-        }
-        return {
-          documentId: id,
-          warehouseId: site._id,
-          changes: diff(before as Record<string, unknown> | null, fields),
-        };
+        const plan = await planEmployeeSave(ctx, args);
+        return "write" in plan ? await plan.write() : plan;
       },
     }),
 });

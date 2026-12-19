@@ -62,7 +62,8 @@
       "manageConnection": "จัดการการเชื่อมต่อ",
       "reviewTeam": "ตรวจสอบทีม",
       "releaseOrder": "ปล่อยคำสั่งซื้อ",
-      "recordReceipt": "บันทึกรับสินค้า"
+      "recordReceipt": "บันทึกรับสินค้า",
+      "recordPayment": "บันทึกการจ่ายเงิน"
     },
     "features": {
       "warehouses": "คลังสินค้า",
@@ -75,6 +76,7 @@
       "hrTeamReview": "ตรวจสอบทีม HR",
       "hrAdministration": "การจัดการ HR",
       "hrPeriods": "งวดเวลา HR",
+      "hrPayroll": "เงินเดือน",
       "companyHolidays": "วันหยุดบริษัท",
       "purchaseRequestsOwn": "คำขอจัดซื้อ (ของตนเอง)",
       "purchaseApprovals": "อนุมัติคำขอจัดซื้อ",

@@ -62,7 +62,8 @@
       "manageConnection": "Manage connection",
       "reviewTeam": "Review team",
       "releaseOrder": "Release order",
-      "recordReceipt": "Record receipt"
+      "recordReceipt": "Record receipt",
+      "recordPayment": "Record payment"
     },
     "features": {
       "warehouses": "Warehouses",
@@ -75,6 +76,7 @@
       "hrTeamReview": "HR team review",
       "hrAdministration": "HR administration",
       "hrPeriods": "HR periods",
+      "hrPayroll": "Payroll",
       "companyHolidays": "Company holidays",
       "purchaseRequestsOwn": "Purchase requests (own)",
       "purchaseApprovals": "Purchase approvals",

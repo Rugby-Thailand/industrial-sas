@@ -30,7 +30,6 @@ import {
 } from "../model/hr/csv";
 import { evaluateDay } from "../model/hr/attendance";
 import { isEmployedOn } from "../model/hr/schedule";
-import { normalizeReason } from "../model/hr/employee";
 import {
   MAX_PREVIEW_EMPLOYEES,
   buildPeriodRows,
@@ -50,6 +49,7 @@ import {
   versionNumbered,
   scopedPeriod,
 } from "./periodData";
+import { revisionReason } from "./payrollPeriodLock";
 import {
   HR_MAX_CHUNK,
   hrListInput,
@@ -65,6 +65,7 @@ import {
   hasCapturedPlan,
   holidaysInRange,
   hrCommand,
+  isRefusal,
   orgClock,
   planFromStored,
   planView,
@@ -752,9 +753,8 @@ export const startRevision = mutationWithOrg({
       run: async () => {
         const period = await scopedPeriod(ctx, args.periodId);
         if (period === null) return fail("NOT_FOUND", "periodId");
-        if (period.status !== "CLOSED") return fail("PERIOD_NOT_CLOSED");
-        const reason = normalizeReason(args.reason);
-        if (reason === null) return fail("REASON_REQUIRED", "reason");
+        const reason = revisionReason(period, args.reason);
+        if (isRefusal(reason)) return reason;
         await ctx.tenantDb.patch("hrPeriods", period._id, {
           status: "DRAFT",
           draftVersion: period.latestClosedVersion + 1,

@@ -7,11 +7,13 @@ import type { Doc } from "../_generated/dataModel";
 import { sha256Hex } from "../lib/idempotency";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { datesInRange } from "../model/hr/calendar";
+import { dayResultReader } from "./dayResults";
 import {
   MAX_PREVIEW_EMPLOYEES,
   buildPeriodRows,
   periodFingerprintText,
   type PeriodEmployee,
+  type ResultOf,
   type PeriodRow,
 } from "../model/hr/period";
 import type { IsoDate } from "../model/hr/calendar";
@@ -223,8 +225,23 @@ export async function liveRows(
       ),
     ),
   );
+  const results = await dayResultReader(
+    ctx,
+    period.startDate,
+    period.endDate,
+    clock.offset,
+  );
+  const resultOf = new Map(
+    await Promise.all(
+      employees.map(
+        async (employee) =>
+          [employee._id, await results.of(employee._id)] as const,
+      ),
+    ),
+  ) as ReadonlyMap<string, ResultOf>;
   // The roster plans only dates the employment window already includes.
   const rows = buildPeriodRows({
+    result: (id, date, row) => resultOf.get(id)?.(id, date, row),
     assignment: (id, date) => rosterAssignment(roster.get(`${id}:${date}`)),
     startDate: period.startDate,
     endDate: period.endDate,

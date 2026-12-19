@@ -8,7 +8,7 @@
  * the registry list, search and self-service never include them, and audit
  * events record which fields changed, never their values.
  */
-import { v } from "convex/values";
+import { v, type ObjectType } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
 import { HR_PERMISSION } from "../lib/permissions";
@@ -17,11 +17,7 @@ import {
   queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
-import {
-  employmentState,
-  planLifecycleTransition,
-  type LifecycleCommand,
-} from "../model/hr/lifecycle";
+import { employmentState } from "../model/hr/lifecycle";
 import {
   paymentFields,
   profileFields,
@@ -36,15 +32,9 @@ import {
   validatePayment,
   validateProfile,
 } from "../model/hr/profile";
-import { validateEmployeeOrgReferences } from "./org";
-import { isEmployedOn, openDayDeadline } from "../model/hr/schedule";
+import { planLifecycleChange } from "./employeeLifecycle";
 import {
-  closingPeriodAt,
   employmentDateBounds,
-  excludedAttendanceField,
-  employmentOf,
-  openDays,
-  planFromStored,
   fail,
   hrCommand,
   memberName,
@@ -62,7 +52,7 @@ type Profile = Doc<"hrEmployeeProfiles">;
 type Payment = Doc<"hrEmployeePayments">;
 
 /** The employee when it exists inside the actor's site scope. */
-async function scopedEmployee(
+export async function scopedEmployee(
   ctx: TenantFunctionContext,
   employeeId: string,
 ): Promise<Employee | null> {
@@ -132,6 +122,76 @@ export const employeeProfile = queryWithOrg({
   },
 });
 
+/**
+ * Check one profile update; the caller writes after all its checks. Pass
+ * null for an employee the same command still has to create.
+ */
+export async function planProfileSave(
+  ctx: TenantFunctionContext,
+  employee: Employee | null,
+  args: Partial<ObjectType<typeof profileUpdateArgs>> & {
+    /** Omit when the caller does not edit a version it has shown. */
+    readonly expectedVersion?: number;
+  },
+) {
+  const clock = orgClock(ctx);
+  if (clock === null) return fail("TIMEZONE_UNSUPPORTED");
+  const before =
+    employee === null
+      ? null
+      : await onePer<Profile>(ctx, "hrEmployeeProfiles", employee._id);
+  if (
+    args.expectedVersion !== undefined &&
+    (before?.version ?? 0) !== args.expectedVersion
+  )
+    return fail("PROFILE_STALE");
+  const merged = mergeUpdate(
+    PROFILE_KEYS,
+    before as Record<string, unknown> | null,
+    args,
+  );
+  const valid = validateProfile(merged as ProfileDraft, clock.today);
+  if (!valid.ok) return fail(valid.error.code, valid.error.field);
+  const fields: Record<string, unknown> = {};
+  for (const key of PROFILE_KEYS)
+    fields[key] = (valid.value as Record<string, unknown>)[key];
+  return {
+    write: async (target: Pick<Employee, "_id" | "warehouseId">) => {
+      const now = Date.now();
+      const actor = ctx.tenant.actor._id;
+      let id: string;
+      if (before === null) {
+        id = await ctx.tenantDb.insert("hrEmployeeProfiles", {
+          ...fields,
+          employeeId: target._id,
+          version: 1,
+          createdAt: now,
+          createdByUserId: actor,
+          updatedAt: now,
+          updatedByUserId: actor,
+        });
+      } else {
+        id = before._id;
+        await ctx.tenantDb.patch("hrEmployeeProfiles", before._id, {
+          ...fields,
+          version: before.version + 1,
+          updatedAt: now,
+          updatedByUserId: actor,
+        });
+      }
+      return {
+        documentId: id,
+        warehouseId: target.warehouseId,
+        changes: changedFields(
+          PROFILE_KEYS,
+          before as Record<string, unknown> | null,
+          fields,
+        ),
+      };
+    },
+  };
+}
+
 export const saveEmployeeProfile = mutationWithOrg({
   args: {
     /** Omitted fields are kept; an empty string clears a field. */
@@ -154,56 +214,8 @@ export const saveEmployeeProfile = mutationWithOrg({
       warehouseId: employee?.warehouseId,
       run: async () => {
         if (employee === null) return fail("NOT_FOUND", "employeeId");
-        const clock = orgClock(ctx);
-        if (clock === null) return fail("TIMEZONE_UNSUPPORTED");
-        const before = await onePer<Profile>(
-          ctx,
-          "hrEmployeeProfiles",
-          employee._id,
-        );
-        if ((before?.version ?? 0) !== args.expectedVersion)
-          return fail("PROFILE_STALE");
-        const merged = mergeUpdate(
-          PROFILE_KEYS,
-          before as Record<string, unknown> | null,
-          args as Record<string, unknown>,
-        );
-        const valid = validateProfile(merged as ProfileDraft, clock.today);
-        if (!valid.ok) return fail(valid.error.code, valid.error.field);
-        const fields: Record<string, unknown> = {};
-        for (const key of PROFILE_KEYS)
-          fields[key] = (valid.value as Record<string, unknown>)[key];
-        const now = Date.now();
-        const actor = ctx.tenant.actor._id;
-        let id: string;
-        if (before === null) {
-          id = await ctx.tenantDb.insert("hrEmployeeProfiles", {
-            ...fields,
-            employeeId: employee._id,
-            version: 1,
-            createdAt: now,
-            createdByUserId: actor,
-            updatedAt: now,
-            updatedByUserId: actor,
-          });
-        } else {
-          id = before._id;
-          await ctx.tenantDb.patch("hrEmployeeProfiles", before._id, {
-            ...fields,
-            version: before.version + 1,
-            updatedAt: now,
-            updatedByUserId: actor,
-          });
-        }
-        return {
-          documentId: id,
-          warehouseId: employee.warehouseId,
-          changes: changedFields(
-            PROFILE_KEYS,
-            before as Record<string, unknown> | null,
-            fields,
-          ),
-        };
+        const plan = await planProfileSave(ctx, employee, args);
+        return "write" in plan ? await plan.write(employee) : plan;
       },
     });
   },
@@ -391,116 +403,12 @@ export const recordEmploymentEvent = mutationWithOrg({
         if (employee === null) return fail("NOT_FOUND", "employeeId");
         if (employee.version !== args.expectedVersion)
           return fail("EMPLOYEE_STALE");
-        const clock = orgClock(ctx);
-        if (clock === null) return fail("TIMEZONE_UNSUPPORTED");
-        let command: LifecycleCommand;
-        if (args.kind === "CONFIRM_PROBATION")
-          command = { kind: args.kind, effectiveDate: args.effectiveDate };
-        else if (args.kind === "OFFBOARD") {
-          if (args.separationType === undefined)
-            return fail("LIFECYCLE_TYPE_REQUIRED", "separationType");
-          command = {
-            kind: args.kind,
-            separationType: args.separationType,
-            lastWorkingDate: args.effectiveDate,
-            reason: args.reason ?? "",
-          };
-        } else
-          command = {
-            kind: args.kind,
-            effectiveDate: args.effectiveDate,
-            reason: args.reason ?? "",
-          };
-        const bounds = await employmentDateBounds(ctx, employee);
-        const plan = planLifecycleTransition(
-          employee,
-          command,
-          clock.today,
-          bounds.last,
-        );
-        if (!plan.ok) {
-          const field =
-            plan.error.field === "lastWorkingDate"
-              ? "effectiveDate"
-              : plan.error.field;
-          return fail(plan.error.code, field);
-        }
-        if (args.kind === "REINSTATE") {
-          const invalidOrg = await validateEmployeeOrgReferences(
-            ctx,
-            { ...employee, status: "ACTIVE" },
-            employee,
-          );
-          if (invalidOrg) return invalidOrg;
-        }
-        if (args.kind === "OFFBOARD") {
-          // Match selfState's retained-open-day clock-out window exactly. The
-          // employee must be allowed to finish it before becoming INACTIVE.
-          const opens = await openDays(ctx, employee._id);
-          if (
-            opens.some(
-              (day) =>
-                day.clockInAt !== undefined &&
-                isEmployedOn(employmentOf(employee), day.businessDate) &&
-                clock.now <
-                  openDayDeadline(planFromStored(day.plan), day.clockInAt),
-            )
-          )
-            return fail("LIFECYCLE_OPEN_SHIFT", "effectiveDate");
-          if (
-            await excludedAttendanceField(
-              ctx,
-              employee,
-              employee.employmentStartDate,
-              args.effectiveDate,
-            )
-          )
-            return fail("EMPLOYMENT_EXCLUDES_ATTENDANCE", "effectiveDate");
-        }
-        // A staged close reads its site's employees from one snapshot; no
-        // lifecycle change may land until it publishes or cancels.
-        if ((await closingPeriodAt(ctx, employee.warehouseId)) !== null)
-          return fail("HR_PERIOD_CLOSING", "effectiveDate");
-        const { patch, event } = plan.value;
-        const now = Date.now();
-        const actor = ctx.tenant.actor._id;
-        const version = employee.version + 1;
-        await ctx.tenantDb.patch("hrEmployees", employee._id, {
-          ...(patch.status === undefined ? {} : { status: patch.status }),
-          ...(patch.employmentIntervals === undefined
-            ? {}
-            : { employmentIntervals: patch.employmentIntervals }),
-          ...(patch.probationConfirmedDate === undefined
-            ? {}
-            : { probationConfirmedDate: patch.probationConfirmedDate }),
-          ...(patch.employmentEndDate === undefined
-            ? {}
-            : { employmentEndDate: patch.employmentEndDate ?? undefined }),
-          ...(patch.separation === undefined
-            ? {}
-            : { separation: patch.separation ?? undefined }),
-          version,
-          updatedAt: now,
-          updatedByUserId: actor,
-        });
-        await ctx.tenantDb.insert("hrEmploymentEvents", {
-          employeeId: employee._id,
-          warehouseId: employee.warehouseId,
-          type: event.type,
-          effectiveDate: event.effectiveDate,
-          ...(event.reason === undefined ? {} : { reason: event.reason }),
-          fromState: event.fromState,
-          toState: event.toState,
-          employeeVersion: version,
-          recordedAt: now,
-          recordedByUserId: actor,
-        });
+        const plan = await planLifecycleChange(ctx, employee, args);
+        if (!("write" in plan)) return plan;
         return {
           documentId: employee._id,
           warehouseId: employee.warehouseId,
-          changes: [
-            { field: "lifecycle", from: event.fromState, to: event.toState },
-          ],
+          changes: await plan.write(),
         };
       },
     });

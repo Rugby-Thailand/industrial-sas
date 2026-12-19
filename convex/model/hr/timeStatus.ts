@@ -1,0 +1,227 @@
+/**
+ * The status chips of one employee date, finished or still running, and the
+ * totals and rankings built from them. Chips combine: a day can be LATE and
+ * MISSING_END at once, so counts of chips may exceed the number of days.
+ */
+import { arrivalResult, type LeaveFact } from "./dayResult";
+import type { PeriodRow } from "./period";
+import { roundPoints, type WorkRuleConfig } from "./workRuleConfig";
+
+export const TIME_CHIPS = Object.freeze([
+  "ON_TIME",
+  "LATE",
+  "VERY_LATE",
+  "ABSENT",
+  "LEAVE",
+  "NONWORKING",
+  "EARLY_LEAVE",
+  /** Finished without work rules: present, but never judged. */
+  "WORKED",
+  "WORKING",
+  "UPCOMING",
+  /** The shift has started and nobody clocked in yet. */
+  "NOT_CLOCKED_IN",
+  "MISSING_RECORD",
+  "MISSING_END",
+  "UNPLANNED_WORK",
+  "PENDING_CORRECTION",
+  "NEEDS_REVIEW",
+] as const);
+export type TimeChip = (typeof TIME_CHIPS)[number];
+
+export type StatusRow = Pick<
+  PeriodRow,
+  | "plan"
+  | "status"
+  | "issue"
+  | "disposition"
+  | "originalStartAt"
+  | "actualStartAt"
+  | "workedMinutes"
+  | "result"
+>;
+
+export interface TimeStatus {
+  readonly chips: readonly TimeChip[];
+  readonly lateMinutes: number;
+  readonly earlyLeaveMinutes: number;
+  readonly penaltyPoints: number;
+}
+
+export function timeStatus(
+  row: StatusRow,
+  now: number,
+  rules: WorkRuleConfig | null,
+  leave?: LeaveFact,
+): TimeStatus {
+  const { result } = row;
+  if (result !== undefined)
+    return {
+      chips: [
+        result.classification,
+        ...(result.earlyLeaveMinutes > 0 ? (["EARLY_LEAVE"] as const) : []),
+      ],
+      lateMinutes: result.lateMinutes,
+      earlyLeaveMinutes: result.earlyLeaveMinutes,
+      penaltyPoints: result.penaltyPoints,
+    };
+  const none = { lateMinutes: 0, earlyLeaveMinutes: 0, penaltyPoints: 0 };
+  if (row.status === "READY")
+    return { chips: [row.disposition ?? "NEEDS_REVIEW"], ...none };
+  // An open day is already late or not; points wait until it is finished.
+  const started = row.actualStartAt ?? row.originalStartAt;
+  const arrival =
+    rules === null || started === undefined
+      ? undefined
+      : arrivalResult(row.plan, started, rules.attendance, leave);
+  const open: TimeChip =
+    row.status === "IN_PROGRESS"
+      ? "WORKING"
+      : row.status === "UPCOMING"
+        ? row.plan.kind === "SCHEDULED" &&
+          now >=
+            (leave?.partial?.startAt === row.plan.startAt
+              ? leave.partial.endAt
+              : row.plan.startAt)
+          ? "NOT_CLOCKED_IN"
+          : "UPCOMING"
+        : row.issue === "MISSING_RECORD" ||
+            row.issue === "MISSING_END" ||
+            row.issue === "UNPLANNED_WORK" ||
+            row.issue === "PENDING_CORRECTION"
+          ? row.issue
+          : "NEEDS_REVIEW";
+  return {
+    chips: [
+      ...(arrival === undefined || row.plan.kind !== "SCHEDULED"
+        ? []
+        : [arrival.classification]),
+      open,
+    ],
+    ...none,
+    lateMinutes: arrival?.lateMinutes ?? 0,
+  };
+}
+
+/** What a manager looks for, in the order the problem report lists it. */
+export const TIME_ISSUES = Object.freeze([
+  "LATE",
+  "VERY_LATE",
+  "ABSENT",
+  "EARLY_LEAVE",
+  "LEAVE",
+  "UNPAID_LEAVE",
+  "MISSING_RECORD",
+  "MISSING_END",
+  "UNPLANNED_WORK",
+  "PENDING_CORRECTION",
+] as const);
+export type TimeIssue = (typeof TIME_ISSUES)[number];
+
+export interface IssueDay extends TimeStatus {
+  readonly leaveMinutes: number;
+  /** Absent when the date has no approved leave. */
+  readonly leavePayPercent?: number | undefined;
+}
+
+/** Minutes a day adds to an issue, or null when the day has none of it. */
+export function issueMinutes(day: IssueDay, issue: TimeIssue): number | null {
+  if (issue === "UNPAID_LEAVE")
+    return day.leavePayPercent === 0 ? day.leaveMinutes : null;
+  if (issue === "LEAVE")
+    return day.leavePayPercent !== undefined || day.chips.includes("LEAVE")
+      ? day.leaveMinutes
+      : null;
+  if (!day.chips.includes(issue)) return null;
+  return issue === "LATE" || issue === "VERY_LATE"
+    ? day.lateMinutes
+    : issue === "EARLY_LEAVE"
+      ? day.earlyLeaveMinutes
+      : 0;
+}
+
+export interface TimeTotals {
+  readonly days: number;
+  readonly workedMinutes: number;
+  readonly lateMinutes: number;
+  readonly earlyLeaveMinutes: number;
+  readonly penaltyPoints: number;
+  readonly overtimeMinutes: number;
+  readonly chips: Readonly<Partial<Record<TimeChip, number>>>;
+}
+export interface TotalledDay extends TimeStatus {
+  readonly workedMinutes: number;
+  readonly overtimeMinutes: number;
+}
+
+export function timeTotals(days: readonly TotalledDay[]): TimeTotals {
+  const chips: Partial<Record<TimeChip, number>> = {};
+  let worked = 0;
+  let late = 0;
+  let early = 0;
+  let points = 0;
+  let overtime = 0;
+  for (const day of days) {
+    worked += day.workedMinutes;
+    late += day.lateMinutes;
+    early += day.earlyLeaveMinutes;
+    points += day.penaltyPoints;
+    overtime += day.overtimeMinutes;
+    for (const chip of day.chips) chips[chip] = (chips[chip] ?? 0) + 1;
+  }
+  return {
+    days: days.length,
+    workedMinutes: worked,
+    lateMinutes: late,
+    earlyLeaveMinutes: early,
+    penaltyPoints: roundPoints(points),
+    overtimeMinutes: overtime,
+    chips,
+  };
+}
+
+/** Most times first, then most minutes, then employee code. */
+export const byMost = (
+  a: {
+    readonly times: number;
+    readonly minutes: number;
+    readonly code: string;
+  },
+  b: {
+    readonly times: number;
+    readonly minutes: number;
+    readonly code: string;
+  },
+): number =>
+  b.times - a.times ||
+  b.minutes - a.minutes ||
+  (a.code < b.code ? -1 : a.code > b.code ? 1 : 0);
+
+/** Each issue with the people who have it, worst first. */
+export function rankIssues<
+  Person extends { readonly code: string; readonly days: readonly IssueDay[] },
+>(people: readonly Person[]) {
+  return TIME_ISSUES.map((issue) => {
+    const rows = people
+      .map((person) => {
+        const found = person.days.flatMap(
+          (day) => issueMinutes(day, issue) ?? [],
+        );
+        return {
+          person,
+          code: person.code,
+          times: found.length,
+          minutes: found.reduce((sum, minutes) => sum + minutes, 0),
+        };
+      })
+      .filter((row) => row.times > 0)
+      .sort(byMost);
+    return {
+      issue,
+      people: rows.length,
+      times: rows.reduce((sum, row) => sum + row.times, 0),
+      minutes: rows.reduce((sum, row) => sum + row.minutes, 0),
+      rows,
+    };
+  });
+}

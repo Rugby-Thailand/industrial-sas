@@ -128,16 +128,61 @@ export function annualPeriod(startDate: string, date: string) {
     eligible: date >= anniversary(startDate, Number(startDate.slice(0, 4)) + 1),
   };
 }
-export type LeaveType =
-  | "ANNUAL"
-  | "SICK"
-  | "PERSONAL"
-  | "MATERNITY"
-  | "SPOUSE"
-  | "NEWBORN_CARE"
-  | "STERILIZATION"
-  | "MILITARY"
-  | "TRAINING";
+/** Leave an employer may offer beyond the law; off until HR enables it. */
+export const OPTIONAL_LEAVE_TYPES = [
+  "UNPAID_PERSONAL",
+  "UNPAID_SICK",
+  "UNPAID_MATERNITY",
+  "ORDINATION",
+] as const;
+export const LEAVE_TYPES = [
+  "ANNUAL",
+  "SICK",
+  "PERSONAL",
+  "MATERNITY",
+  "SPOUSE",
+  "NEWBORN_CARE",
+  "STERILIZATION",
+  "MILITARY",
+  "TRAINING",
+  ...OPTIONAL_LEAVE_TYPES,
+] as const;
+export type LeaveType = (typeof LEAVE_TYPES)[number];
+/** Reviewers may decline these; statutory notices only on a conflict. */
+export const DISCRETIONARY_LEAVE_TYPES: ReadonlySet<string> = new Set([
+  "ANNUAL",
+  "PERSONAL",
+  "TRAINING",
+  ...OPTIONAL_LEAVE_TYPES,
+]);
+/** Maternity runs over every calendar day, workday or not. */
+export const coversEveryDate = (type: LeaveType) =>
+  type === "MATERNITY" || type === "UNPAID_MATERNITY";
+/**
+ * The share of a planned day an hourly leave uses, rounded down to 1/1024.
+ * Binary fractions add and subtract exactly, so a balance never drifts.
+ */
+export const partialDays = (minutes: number, plannedMinutes: number) =>
+  Math.floor((Math.min(minutes, plannedMinutes) * 1024) / plannedMinutes) /
+  1024;
+/**
+ * How much of one leave date the employer pays, 0 to 1 (before
+ * `payPercent`): paid days fill the dates in order and may end mid-date.
+ */
+export function paidShare(
+  request: {
+    readonly dates: readonly string[];
+    readonly days: number;
+    readonly paidDays: number;
+  },
+  date: string,
+): number {
+  const index = request.dates.indexOf(date);
+  if (index < 0 || request.days === 0) return 0;
+  return request.days < 1
+    ? request.paidDays / request.days
+    : Math.max(0, Math.min(1, request.paidDays - index));
+}
 export const ACCOUNT_TYPES = [
   "ANNUAL",
   "SICK",
