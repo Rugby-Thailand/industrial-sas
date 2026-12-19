@@ -352,6 +352,7 @@ export const viewSelfie = mutationWithOrg({
       ctx,
       event.selfieId satisfies Id<"hrAttachments">,
       event._id,
+      [event.selfieId],
     );
   },
 });

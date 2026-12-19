@@ -76,6 +76,7 @@ async function writeCell(
   date: string,
   row: RosterRow | null,
   target: RosterTarget,
+  requestId?: HrRequest["_id"],
 ): Promise<number> {
   const now = Date.now();
   const fields = {
@@ -85,6 +86,8 @@ async function writeCell(
     kind: target.kind,
     ...(target.shift === undefined ? {} : { shift: target.shift }),
     revision: (row?.revision ?? 0) + 1,
+    // The whole row is replaced, so an undo drops the stamp.
+    ...(requestId === undefined ? {} : { requestId }),
     createdAt: row?.createdAt ?? now,
     updatedAt: now,
     updatedByUserId: ctx.tenant.actor._id,
@@ -116,7 +119,7 @@ export async function applyRoster(
     undo.push({
       employeeId: employee._id,
       date,
-      revision: await writeCell(ctx, employee, date, row, target),
+      revision: await writeCell(ctx, employee, date, row, target, request._id),
       kind: before?.kind ?? "CLEARED",
       ...(before?.shift === undefined ? {} : { shift: before.shift }),
     });

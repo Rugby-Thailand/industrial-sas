@@ -17,6 +17,7 @@ import {
   holds,
   linkedEmployee,
   memberName,
+  orgClock,
   siteAllowed,
   siteScope,
   type Employee,
@@ -202,15 +203,36 @@ export const queue = queryWithOrg({
       onBehalfOfUserId?: string;
     })[] = [];
     let complete = true;
+    const read = async (key: string) => {
+      // A site-scoped HR administrator reads the HR lane site by site, so
+      // other sites' requests never crowd theirs out.
+      const sites =
+        key === HR_LANE && scope !== null && !scope.all && scope.complete
+          ? [...scope.ids]
+          : null;
+      const batches = await Promise.all(
+        (sites ?? [null]).map((site) =>
+          ctx.tenantDb
+            .byIndex<Assignment>(
+              "hrRequestAssignments",
+              site === null
+                ? "by_orgId_approverKey_submittedAt"
+                : "by_orgId_approverKey_warehouseId_submittedAt",
+              [
+                { field: "approverKey", value: key },
+                ...(site === null
+                  ? []
+                  : [{ field: "warehouseId", value: site }]),
+              ],
+            )
+            .take(100),
+        ),
+      );
+      if (batches.some((rows) => rows.length === 100)) complete = false;
+      return batches.flat();
+    };
     for (const key of keys) {
-      const rows = await ctx.tenantDb
-        .byIndex<Assignment>(
-          "hrRequestAssignments",
-          "by_orgId_approverKey_submittedAt",
-          [{ field: "approverKey", value: key }],
-        )
-        .take(100);
-      if (rows.length === 100) complete = false;
+      const rows = await read(key);
       for (const row of rows) {
         if (seen.has(row.requestId) || (args.kind && row.kind !== args.kind))
           continue;
@@ -316,17 +338,21 @@ async function canRead(ctx: TenantFunctionContext, request: Request) {
   const employee = await getEmployee(ctx, request.employeeId);
   if (employee !== null && (await relationsTo(ctx, employee, own)).length > 0)
     return true;
-  // Deciding checks the delegation's dates; reading accepts any live one.
+  // Reading accepts a stand-in that has started or is still running.
+  const today = orgClock(ctx)?.today;
+  if (today === undefined) return false;
   const delegations = await ctx.tenantDb
     .byIndex<Doc<"hrApprovalDelegations">>(
       "hrApprovalDelegations",
       "by_orgId_delegateUserId_toDate",
       [{ field: "delegateUserId", value: actor }],
+      { field: "toDate", lower: { value: today, inclusive: true } },
     )
     .take(50, "desc");
   return delegations.some(
     (row) =>
       row.revokedAt === undefined &&
+      row.fromDate <= today &&
       (row.kinds === undefined || row.kinds.includes(request.kind)) &&
       request.steps.some((step) =>
         step.approverUserIds.includes(row.delegatorUserId),
@@ -378,7 +404,12 @@ export const openAttachment = mutationWithOrg({
     const request = await getRequest(ctx, args.id);
     if (request === null || !(await canRead(ctx, request)))
       return fail("NOT_FOUND", "id");
-    return await signAttachment(ctx, args.attachmentId, request._id);
+    return await signAttachment(ctx, args.attachmentId, request._id, [
+      ...request.attachmentIds,
+      ...(request.details.kind === "EXPENSE"
+        ? request.details.lines.flatMap((line) => line.attachmentIds)
+        : []),
+    ]);
   },
 });
 

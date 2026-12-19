@@ -71,10 +71,13 @@ export async function emitEvent(
     /** Set when this employee should hear about it too. */
     readonly employeeId?: Id<"hrEmployees"> | undefined;
     readonly approverUserIds: readonly Id<"users">[];
+    /** Send nothing unless HR has saved a switch for this event. */
+    readonly onlyWhenSwitched?: boolean;
   },
 ): Promise<void> {
   const { event, resourceId, title, key } = input;
   const setting = await switchRow(ctx, event);
+  if (input.onlyWhenSwitched && setting === null) return;
   if (setting?.inApp ?? true) {
     const notice = { title, resourceId, eventKey: key };
     if (input.employeeId !== undefined)

@@ -78,7 +78,7 @@ export async function leaveBlocker(
   const clock = orgClock(ctx);
   const standsIn =
     clock !== null &&
-    (await activeDelegators(ctx, "LEAVE", clock.today)).some(
+    (await activeDelegators(ctx, "LEAVE", clock.today, identities)).some(
       (id) => step.approverUserIds.includes(id) && !identities.has(id),
     );
   return standsIn ? null : "NOT_CURRENT_APPROVER";
@@ -132,7 +132,11 @@ export function advanceStep(
   };
 }
 
-/** Tell whoever must act next; the employee hears through LEAVE_DECIDED. */
+/**
+ * Tell whoever must act next; the employee hears through LEAVE_DECIDED.
+ * Leave without approval steps works as it did before requests existed, so
+ * it tells approvers only once HR has saved a switch for the event.
+ */
 export async function notifyLeaveApprovers(
   ctx: TenantFunctionContext,
   id: string,
@@ -155,5 +159,6 @@ export async function notifyLeaveApprovers(
       (employee?.supervisorUserId === undefined
         ? []
         : [employee.supervisorUserId as Id<"users">]),
+    onlyWhenSwitched: row.steps === undefined,
   });
 }

@@ -99,15 +99,17 @@ describe("worked examples", () => {
       ssoMember: true,
       pvd: { employeeBasisPoints: 300, employerBasisPoints: 500 },
     });
+    // The specification took the fund on the whole 30,000 (27,829.17 net).
+    // The fund follows wages actually paid: 30,000 less 1,562.50 unpaid.
     expect(pay).toMatchObject({
       issues: [],
       earnings: 3_137_500,
       ssoEmployee: 87_500,
       ssoEmployer: 87_500,
-      pvdEmployee: 90_000,
-      pvdEmployer: 150_000,
+      pvdEmployee: 85_313,
+      pvdEmployer: 142_188,
       tax: 20_833,
-      net: 2_782_917,
+      net: 2_787_604,
     });
     expect(pay.lines.filter((row) => row.category === "UNPAID")).toMatchObject([
       { code: "ABSENCE", amountSatang: 100_000 },
@@ -254,16 +256,18 @@ describe("salary", () => {
     expect(calculatePay({ ...base, salaries: [] }).issues).toEqual([
       "SALARY_MISSING",
     ]);
-    const repay = {
-      id: "x",
-      kind: "ADVANCE_REPAYMENT",
-      label: "Advance",
+    const uniform = {
+      id: "u",
+      code: "UNIFORM",
+      name: "Uniform",
       direction: "DEDUCTION" as const,
       amountSatang: 3_000_001,
+      recurring: true,
       taxable: false,
       ssoWage: false,
+      perfectAttendance: false,
     };
-    expect(calculatePay({ ...base, adjustments: [repay] })).toMatchObject({
+    expect(calculatePay({ ...base, items: [uniform] })).toMatchObject({
       net: -1,
       issues: ["NET_NEGATIVE"],
     });

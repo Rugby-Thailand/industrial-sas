@@ -5,8 +5,10 @@
  * where such a link would deliver.
  *
  * A terminal does not say "in" or "out": the first punch of a business date
- * starts the day and every later one moves its end. Each row is kept with
- * what became of it, so one bad row never blocks the rest.
+ * starts the day and every later one moves its end. A punch that can only be
+ * the end of a shift whose start was missed is refused as PUNCH_UNMATCHED, so
+ * one missed scan never shifts every later day. Each row is kept with what
+ * became of it, so one bad row never blocks the rest.
  */
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
@@ -16,8 +18,15 @@ import {
   queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
-import { addDays, toLocal, type IsoDate } from "../model/hr/calendar";
 import {
+  MS_PER_MINUTE,
+  addDays,
+  toLocal,
+  type IsoDate,
+} from "../model/hr/calendar";
+import {
+  EARLY_ARRIVAL_MINUTES,
+  MAX_PLAUSIBLE_MINUTES,
   isEmployedOn,
   openDayDeadline,
   resolveClockInDate,
@@ -30,6 +39,7 @@ import { clockActiveStatus } from "./schema/clock";
 import {
   dayOf,
   diff,
+  employeeReviewIdentities,
   employmentOf,
   ensureDay,
   fail,
@@ -62,6 +72,19 @@ async function scopedDevice(ctx: TenantFunctionContext, deviceId: string) {
     (await siteOf(ctx, await siteScope(ctx), device.warehouseId)) !== null
     ? device
     : null;
+}
+
+/**
+ * SELF_REVIEW when the actor is, or was, this employee's account: an
+ * administrator may not link or import punches for their own attendance.
+ */
+async function selfDealing(
+  ctx: TenantFunctionContext,
+  employee: Employee,
+): Promise<"SELF_REVIEW" | "LIMIT_EXCEEDED" | null> {
+  const identities = await employeeReviewIdentities(ctx, employee);
+  if (identities === null) return "LIMIT_EXCEEDED";
+  return identities.has(ctx.tenant.actor._id) ? "SELF_REVIEW" : null;
 }
 
 const enrollmentsOf = async (ctx: TenantFunctionContext, deviceId: string) =>
@@ -259,6 +282,9 @@ export const enroll = mutationWithOrg({
           );
           if (employee === null || employee.warehouseId !== device.warehouseId)
             return fail("NOT_FOUND", "employeeId");
+          // Whoever imports punches must not be the person they count for.
+          const refusal = await selfDealing(ctx, employee);
+          if (refusal !== null) return fail(refusal, "employeeId");
           if (
             rows.some(
               (row) =>
@@ -300,14 +326,35 @@ export const enroll = mutationWithOrg({
 
 type Outcome = Pick<Punch, "outcome" | "refusal" | "businessDate">;
 
-/** The business date a punch starts, as a clock-in at that time would. */
-async function dateOf(
+type Scheduled = Extract<DayPlan, { kind: "SCHEDULED" }>;
+
+/**
+ * The earliest clock-in a punch may still end: the early-arrival window, or
+ * earlier while the whole day stays within the plausible 16 hours, so
+ * pre-shift overtime keeps working. A start before it is no arrival for this
+ * shift; most likely it ended the shift before.
+ */
+const earliestStart = (plan: Scheduled) =>
+  Math.min(
+    plan.startAt - EARLY_ARRIVAL_MINUTES * MS_PER_MINUTE,
+    plan.endAt - MAX_PLAUSIBLE_MINUTES * MS_PER_MINUTE,
+  );
+
+/**
+ * The business date a punch starts, as a clock-in at that time would, and
+ * whether it is unmatched: the end of a shift whose start was missed. Such a
+ * punch is at or after that date's planned end, or it comes after
+ * yesterday's planned end, while yesterday is still waiting for its end and
+ * today's shift is too far off for an arrival. Its date is the shift it ends.
+ */
+async function startOf(
   ctx: TenantFunctionContext,
   employee: Employee,
   at: number,
   offset: number,
-): Promise<IsoDate> {
+): Promise<{ readonly date: IsoDate; readonly unmatched: boolean }> {
   const today = toLocal(at, offset).date;
+  const yesterday = addDays(today, -1);
   const load = async (date: IsoDate) => {
     const day = await dayOf(ctx, employee._id, date);
     const plan: DayPlan =
@@ -316,11 +363,11 @@ async function dateOf(
     return { day, plan };
   };
   const [previous, current, next] = await Promise.all([
-    load(addDays(today, -1)),
+    load(yesterday),
     load(today),
     load(addDays(today, 1)),
   ]);
-  return resolveClockInDate({
+  const date = resolveClockInDate({
     now: at,
     offsetMinutes: offset,
     planOf: (date) => (date === today ? current.plan : previous.plan),
@@ -328,9 +375,34 @@ async function dateOf(
       (date === today ? current.day : previous.day)?.clockInAt !== undefined,
     upcoming: next.plan,
   });
+  const own =
+    date === today
+      ? current.plan
+      : date === yesterday
+        ? previous.plan
+        : next.plan;
+  if (own.kind === "SCHEDULED" && at >= own.endAt)
+    return { date, unmatched: true };
+  const before = previous.plan;
+  if (
+    date === today &&
+    before.kind === "SCHEDULED" &&
+    previous.day?.clockOutAt === undefined &&
+    before.endAt <= at &&
+    // The same allowance after the planned end as an open day gets.
+    at < openDayDeadline(before, before.startAt) &&
+    isEmployedOn(employmentOf(employee), yesterday) &&
+    !(current.plan.kind === "SCHEDULED" && at >= earliestStart(current.plan))
+  )
+    return { date: yesterday, unmatched: true };
+  return { date, unmatched: false };
 }
 
-/** A started day this punch can still end. */
+/**
+ * A started day this punch can still end. A day whose clock-in came too
+ * early for its shift is not ended here: that start most likely ended the
+ * shift before, and ending it with this punch would join two shifts' scans.
+ */
 async function dayToEnd(
   ctx: TenantFunctionContext,
   employee: Employee,
@@ -340,10 +412,12 @@ async function dayToEnd(
   const today = toLocal(at, offset).date;
   for (const date of [today, addDays(today, -1)]) {
     const day = await dayOf(ctx, employee._id, date);
+    if (day?.clockInAt === undefined) continue;
+    const plan = planFromStored(day.plan);
     if (
-      day?.clockInAt !== undefined &&
       day.clockInAt < at &&
-      at < openDayDeadline(planFromStored(day.plan), day.clockInAt)
+      at < openDayDeadline(plan, day.clockInAt) &&
+      (plan.kind !== "SCHEDULED" || day.clockInAt >= earliestStart(plan))
     )
       return day;
   }
@@ -364,8 +438,9 @@ async function applyPunch(
     ...(businessDate === undefined ? {} : { businessDate }),
   });
   const ending = await dayToEnd(ctx, employee, at, clock.offset);
-  const date =
-    ending?.businessDate ?? (await dateOf(ctx, employee, at, clock.offset));
+  const start =
+    ending === null ? await startOf(ctx, employee, at, clock.offset) : null;
+  const date = ending?.businessDate ?? start!.date;
   const rules = await workRulesOn(ctx, date);
   if (rules?.attendance.mobileOnly === true)
     return refused("CLOCK_MOBILE_ONLY", date);
@@ -417,6 +492,8 @@ async function applyPunch(
     return { outcome: "CLOCK_OUT", businessDate: date };
   }
   if (day?.clockInAt !== undefined) return refused("PUNCH_OUT_OF_ORDER", date);
+  // Opening a day with it would start every later day at the wrong scan.
+  if (start?.unmatched === true) return refused("PUNCH_UNMATCHED", date);
   const conflict = await workedIntervalBlocker(
     ctx,
     employee,
@@ -482,6 +559,29 @@ export const importPunches = mutationWithOrg({
         );
         const summary = { clockIn: 0, clockOut: 0, refused: 0, duplicate: 0 };
         const refusals: { row: number; code: string }[] = [];
+        // A row for the actor's own employee record is refused and reported.
+        const selfRefusals = new Map<string, Promise<string | null>>();
+        const punchOf = async (
+          employee: Employee,
+          occurredAt: number,
+        ): Promise<Outcome> => {
+          let self = selfRefusals.get(employee._id);
+          if (self === undefined) {
+            self = selfDealing(ctx, employee);
+            selfRefusals.set(employee._id, self);
+          }
+          const refusal = await self;
+          return refusal !== null
+            ? { outcome: "REFUSED", refusal }
+            : await applyPunch(
+                ctx,
+                device,
+                employee,
+                occurredAt,
+                args.requestId,
+                clock,
+              );
+        };
         const ordered = args.rows
           .map((row, index) => ({ ...row, index }))
           .sort((a, b) => a.occurredAt - b.occurredAt);
@@ -510,14 +610,7 @@ export const importPunches = mutationWithOrg({
           const outcome: Outcome =
             employee === null || employee.warehouseId !== device.warehouseId
               ? { outcome: "REFUSED", refusal: "DEVICE_USER_UNKNOWN" }
-              : await applyPunch(
-                  ctx,
-                  device,
-                  employee,
-                  occurredAt,
-                  args.requestId,
-                  clock,
-                );
+              : await punchOf(employee, occurredAt);
           const fields = {
             employeeId: employee?._id as Id<"hrEmployees"> | undefined,
             businessDate: outcome.businessDate,

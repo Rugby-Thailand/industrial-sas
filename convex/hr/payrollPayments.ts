@@ -106,7 +106,10 @@ export const record = mutationWithOrg({
           });
           if (result.status === "PAID") await releaseSlip(ctx, row);
         }
-        const complete = paid === run.totals.employees;
+        // The confirm counted the rows themselves, so every row paid is
+        // exactly this count.
+        const complete =
+          run.totals.employees > 0 && paid >= run.totals.employees;
         await ctx.tenantDb.patch("hrPayrollRuns", run._id, {
           totals: { ...run.totals, paid },
           status: complete ? "PAID" : "CONFIRMED",

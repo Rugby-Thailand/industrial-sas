@@ -22,6 +22,7 @@ import { scopedEmployee } from "./employeeProfile";
 import { deliverNotification } from "./notifications";
 import { warningFields } from "./schema/people";
 import {
+  employeeReviewIdentities,
   employmentOf,
   fail,
   hrCommand,
@@ -56,22 +57,28 @@ const view = (row: Letter) => ({
   version: row.version,
 });
 
-/** Letters of the last year that still count when a new one is considered. */
-async function activeLetters(
-  ctx: TenantFunctionContext,
-  employeeId: string,
-  date: string,
-) {
+/**
+ * Earlier letters that still counted when this letter's offence happened:
+ * issued on or before the offence date, still valid on it, and issued before
+ * this letter. A repeat offence counts against a warning only if the warning
+ * came first.
+ */
+async function earlierLetters(ctx: TenantFunctionContext, letter: Letter) {
+  const at = letter.incidentDate;
   const rows = await ctx.tenantDb
     .byIndex<Letter>(
       "hrWarningLetters",
       "by_orgId_employeeId_issuedDate",
-      [{ field: "employeeId", value: employeeId }],
-      { field: "issuedDate", upper: { value: date, inclusive: true } },
+      [{ field: "employeeId", value: letter.employeeId }],
+      { field: "issuedDate", upper: { value: at, inclusive: true } },
     )
     .take(100, "desc");
   return rows.filter(
-    (row) => row.status !== "CANCELLED" && row.validUntil >= date,
+    (row) =>
+      row._id !== letter._id &&
+      row._creationTime < letter._creationTime &&
+      row.status !== "CANCELLED" &&
+      row.validUntil >= at,
   );
 }
 
@@ -158,14 +165,12 @@ export const detail = queryWithOrg({
       employeeName: employee.displayName,
       issuedBy: await memberName(ctx, row.createdByUserId),
       attachments: await attachmentViews(ctx, row.attachmentIds),
-      earlier: (await activeLetters(ctx, employee._id, row.issuedDate))
-        .filter((item) => item._id !== row._id)
-        .map((item) => ({
-          id: item._id,
-          number: item.number,
-          level: item.level,
-          issuedDate: item.issuedDate,
-        })),
+      earlier: (await earlierLetters(ctx, row)).map((item) => ({
+        id: item._id,
+        number: item.number,
+        level: item.level,
+        issuedDate: item.issuedDate,
+      })),
     };
   },
 });
@@ -369,7 +374,9 @@ export const cancel = mutationWithOrg({
         const employee = row && (await scopedEmployee(ctx, row.employeeId));
         if (row === null || employee === null)
           return fail("NOT_FOUND", "warningId");
-        if (employee.userId === ctx.tenant.actor._id)
+        const identities = await employeeReviewIdentities(ctx, employee);
+        if (identities === null) return fail("LIMIT_EXCEEDED");
+        if (identities.has(ctx.tenant.actor._id))
           return fail("SELF_REVIEW", "warningId");
         if (row.version !== args.expectedVersion)
           return fail("VERSION_CONFLICT", "expectedVersion");
@@ -473,7 +480,7 @@ export const openFile = mutationWithOrg({
   handler: async (ctx, args) => {
     const row = await letterOf(ctx, args.warningId);
     return row !== null && (await scopedEmployee(ctx, row.employeeId)) !== null
-      ? await signAttachment(ctx, args.attachmentId, row._id)
+      ? await signAttachment(ctx, args.attachmentId, row._id, row.attachmentIds)
       : fail("NOT_FOUND", "warningId");
   },
 });
@@ -486,6 +493,11 @@ export const openOwnFile = mutationWithOrg({
     const row = await ownLetter(ctx, args.warningId);
     return row === null
       ? fail("NOT_FOUND", "warningId")
-      : await signAttachment(ctx, args.attachmentId, row._id);
+      : await signAttachment(
+          ctx,
+          args.attachmentId,
+          row._id,
+          row.attachmentIds,
+        );
   },
 });

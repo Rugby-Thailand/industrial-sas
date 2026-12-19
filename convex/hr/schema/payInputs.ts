@@ -48,10 +48,13 @@ export const hrPayInputTables = {
       /** 15000 = 1.5×. */
       multiplierBasisPoints: v.number(),
       /**
-       * Set only while the employee's pay type was unknown: use this rate
-       * instead when their pay does not already cover the day off.
+       * Weekly day-off work: the rate when the day is unpaid (a daily wage)
+       * and when it is already paid (a monthly salary). Payroll chooses by
+       * the salary in force on the date, so a back-dated pay type change
+       * still prices the day correctly.
        */
       unpaidDayMultiplierBasisPoints: v.optional(v.number()),
+      paidDayMultiplierBasisPoints: v.optional(v.number()),
       requestedMinutes: v.number(),
       actualMinutes: v.number(),
       payableMinutes: v.number(),
@@ -76,7 +79,9 @@ export const hrPayInputTables = {
       byOrg("employeeId", "status", "businessDate"),
     )
     .index("by_orgId_requestId", byOrg("requestId"))
-    .index("by_orgId_runId", byOrg("runId")),
+    .index("by_orgId_runId", byOrg("runId"))
+    // What one run paid one employee: the overtime report by run.
+    .index("by_orgId_runId_employeeId", byOrg("runId", "employeeId")),
   /** One-off earnings and deductions waiting for a payroll month. */
   hrPayAdjustments: defineTable(
     tenantFields({

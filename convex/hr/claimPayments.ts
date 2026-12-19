@@ -17,6 +17,7 @@ import {
   schedulePayAdjustments,
   voidPayAdjustments,
 } from "./payAdjustments";
+import { advancePaymentRefusal } from "./requestKinds/advance";
 import { paymentOf } from "./requestKinds/payments";
 import {
   employeeReviewIdentities,
@@ -26,6 +27,7 @@ import {
   siteAllowed,
   siteScope,
   type Employee,
+  type Refusal,
 } from "./shared";
 
 type Request = Doc<"hrRequests">;
@@ -39,6 +41,21 @@ function dueOf(request: Request | null) {
   return details?.kind === "EXPENSE" && details.settlement === "SEPARATE"
     ? ({ kind: details.kind, amountSatang: details.totalSatang } as const)
     : null;
+}
+
+/** Nobody records, undoes or waives money of their own. */
+async function ownClaim(
+  ctx: TenantFunctionContext,
+  request: Request,
+): Promise<{ employee: Employee } | Refusal> {
+  const employee = await ctx.tenantDb.get<Employee>(
+    "hrEmployees",
+    request.employeeId,
+  );
+  const own =
+    employee === null ? null : await employeeReviewIdentities(ctx, employee);
+  if (employee === null || own === null) return fail("LIMIT_EXCEEDED");
+  return own.has(ctx.tenant.actor._id) ? fail("SELF_REVIEW") : { employee };
 }
 
 async function scopedClaim(ctx: TenantFunctionContext, id: string) {
@@ -120,16 +137,8 @@ export const record = mutationWithOrg({
         const due = dueOf(request);
         if (due === null || request.status !== "APPROVED")
           return fail("CLAIM_NOT_PAYABLE", "claimId");
-        const employee = await ctx.tenantDb.get<Employee>(
-          "hrEmployees",
-          request.employeeId,
-        );
-        const own =
-          employee === null
-            ? null
-            : await employeeReviewIdentities(ctx, employee);
-        if (own === null) return fail("LIMIT_EXCEEDED");
-        if (own.has(ctx.tenant.actor._id)) return fail("SELF_REVIEW");
+        const owner = await ownClaim(ctx, request);
+        if ("error" in owner) return owner;
         if (!isIsoDate(args.paidDate) || args.paidDate > clock.today)
           return fail("DATE_INVALID", "paidDate");
         const reference = args.reference.trim();
@@ -137,6 +146,15 @@ export const record = mutationWithOrg({
           return fail("REFERENCE_REQUIRED", "reference");
         const before = await paymentOf(ctx, request._id);
         if (before?.status === "PAID") return fail("CLAIM_ALREADY_PAID");
+        // Whoever approved may not see pay, so the share-of-salary limit
+        // is checked here, by payroll, without showing the salary.
+        const over = await advancePaymentRefusal(
+          ctx,
+          request,
+          owner.employee,
+          clock.today,
+        );
+        if (over) return over;
         if (request.details.kind === "ADVANCE") {
           const { installments, firstPayMonth, amountSatang } = request.details;
           const paidMonth = args.paidDate.slice(0, 7);
@@ -178,12 +196,17 @@ export const record = mutationWithOrg({
     }),
 });
 
-/** Undo a payment recorded by mistake, before payroll used it. */
+/**
+ * Undo a payment recorded by mistake, before payroll used it. With
+ * `unpaidRepaymentsOnly` the payment stands and only the advance repayments
+ * payroll has not deducted stop, such as those a leaver can no longer make.
+ */
 export const undo = mutationWithOrg({
   args: {
     requestId: v.string(),
     claimId: v.id("hrRequests"),
     reason: v.string(),
+    unpaidRepaymentsOnly: v.optional(v.boolean()),
   },
   returns: v.any(),
   permissionCode: PAY,
@@ -200,21 +223,30 @@ export const undo = mutationWithOrg({
           request === null ? null : await paymentOf(ctx, request._id);
         if (request === null || payment?.status !== "PAID")
           return fail("NOT_FOUND", "claimId");
+        const owner = await ownClaim(ctx, request);
+        if ("error" in owner) return owner;
         const reason = args.reason.trim();
         if (reason === "" || reason.length > 500)
           return fail("REASON_REQUIRED", "reason");
+        const unpaidOnly = args.unpaidRepaymentsOnly === true;
+        if (unpaidOnly && request.kind !== "ADVANCE")
+          return fail("CLAIM_NOT_PAYABLE", "claimId");
         if (request.kind === "ADVANCE") {
           const refused = await voidPayAdjustments(
             ctx,
             "hrRequests",
             request._id,
+            { unpaidOnly },
           );
           if (refused) return refused;
         }
-        await ctx.tenantDb.patch("hrClaimPayments", payment._id, {
-          status: "VOID",
-          voidReason: reason,
-        });
+        await ctx.tenantDb.patch(
+          "hrClaimPayments",
+          payment._id,
+          unpaidOnly
+            ? { repaymentsStoppedReason: reason }
+            : { status: "VOID", voidReason: reason },
+        );
         return { documentId: payment._id, warehouseId: request.warehouseId };
       },
     }),

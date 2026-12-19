@@ -69,6 +69,8 @@ export const requestDetailsValidator = v.union(
     kind: v.literal("SHIFT_SWAP"),
     date: v.string(),
     colleagueEmployeeId: v.id("hrEmployees"),
+    /** What both people held at submission; set by the server. */
+    held: v.optional(v.string()),
   }),
   v.object({
     kind: v.literal("EXPENSE"),
@@ -204,12 +206,18 @@ export const hrRequestTables = {
       approverKey: v.string(),
       purpose: v.union(v.literal("DECISION"), v.literal("CANCELLATION")),
       submittedAt: v.number(),
+      /** The request's site, so a site-scoped HR lane reads only its own. */
+      warehouseId: v.optional(v.id("warehouses")),
     }),
   )
     .index("by_orgId_requestId", byOrg("requestId"))
     .index(
       "by_orgId_approverKey_submittedAt",
       byOrg("approverKey", "submittedAt"),
+    )
+    .index(
+      "by_orgId_approverKey_warehouseId_submittedAt",
+      byOrg("approverKey", "warehouseId", "submittedAt"),
     ),
   hrApprovalFlows: defineTable(
     tenantFields({

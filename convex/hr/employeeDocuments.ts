@@ -260,7 +260,7 @@ async function open(
     args.documentId,
   );
   return row?.status === "ACTIVE" && (await allowed(row))
-    ? await signAttachment(ctx, args.attachmentId, row._id)
+    ? await signAttachment(ctx, args.attachmentId, row._id, row.attachmentIds)
     : fail("NOT_FOUND", "documentId");
 }
 const openArgs = {

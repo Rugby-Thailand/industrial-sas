@@ -125,6 +125,18 @@ async function candidatesOf(
   }
 }
 
+/** Candidates who are still active members; a step of none goes to HR. */
+async function activeCandidates(
+  ctx: TenantFunctionContext,
+  employee: Employee,
+  node: FlowNode,
+): Promise<readonly string[]> {
+  const active: string[] = [];
+  for (const userId of await candidatesOf(ctx, employee, node))
+    if ((await ctx.members.get(userId))?.active === true) active.push(userId);
+  return active;
+}
+
 /** Snapshot the chain for one submission. Default: the supervisor, else HR. */
 export async function resolveSteps(
   ctx: TenantFunctionContext,
@@ -140,18 +152,23 @@ export async function resolveSteps(
       nodes.map(async (node) => ({
         label: node.type,
         lane: node.type === "HR" ? ("HR" as const) : ("USERS" as const),
-        candidates: await candidatesOf(ctx, employee, node),
+        candidates: await activeCandidates(ctx, employee, node),
       })),
     ),
     conflictedUserIds,
   );
 }
 
-/** People whose approvals the actor may decide today for this kind. */
+/**
+ * People whose approvals the actor may decide today for this kind. A stand-in
+ * counts only while the person it stands in for is still an active member,
+ * and never on a request whose employee or submitter set it up.
+ */
 export async function activeDelegators(
   ctx: TenantFunctionContext,
   kind: HrFlowKind,
   today: string,
+  conflictedUserIds: ReadonlySet<string>,
 ): Promise<readonly Id<"users">[]> {
   const rows = await ctx.tenantDb
     .byIndex<Doc<"hrApprovalDelegations">>(
@@ -161,9 +178,15 @@ export async function activeDelegators(
       { field: "toDate", lower: { value: today, inclusive: true } },
     )
     .take(MAX_OCCUPANTS);
-  return rows
-    .filter((row) => delegationCovers(row, today, kind))
-    .map((row) => row.delegatorUserId);
+  const delegators: Id<"users">[] = [];
+  for (const row of rows)
+    if (
+      delegationCovers(row, today, kind) &&
+      !conflictedUserIds.has(row.createdByUserId) &&
+      (await ctx.members.get(row.delegatorUserId))?.active === true
+    )
+      delegators.push(row.delegatorUserId);
+  return delegators;
 }
 
 export const flows = queryWithOrg({
@@ -313,11 +336,20 @@ export const createDelegation = mutationWithOrg({
         const clock = orgClock(ctx);
         if (clock === null) return fail("TIMEZONE_UNSUPPORTED");
         const delegatorUserId = args.delegatorUserId ?? ctx.tenant.actor._id;
+        // Only an organization-wide HR administrator sets one up for someone
+        // else, since an approver's requests can come from any site, and
+        // never naming themselves, as with reassigning a step.
         if (
           delegatorUserId !== ctx.tenant.actor._id &&
-          !(await holds(ctx, HR_PERMISSION.adminManage))
+          (ctx.tenant.membership.scopeMode !== "ORG_WIDE" ||
+            !(await holds(ctx, HR_PERMISSION.adminManage)))
         )
           return fail("NOT_FOUND", "delegatorUserId");
+        if (
+          delegatorUserId !== ctx.tenant.actor._id &&
+          args.delegateUserId === ctx.tenant.actor._id
+        )
+          return fail("DELEGATE_INVALID", "delegateUserId");
         if (delegatorUserId === args.delegateUserId)
           return fail("DELEGATE_INVALID", "delegateUserId");
         for (const [field, userId] of [

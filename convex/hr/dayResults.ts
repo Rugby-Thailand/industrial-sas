@@ -1,13 +1,12 @@
 /** Reads the work rules and approved leave a day's result depends on. */
 import type { Doc } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
+import { inclusiveDayCount, type IsoDate } from "../model/hr/calendar";
 import {
-  fromLocal,
-  inclusiveDayCount,
-  parseLocalTime,
-  type IsoDate,
-} from "../model/hr/calendar";
-import { classifyDay, type LeaveFact } from "../model/hr/dayResult";
+  classifyDay,
+  partialLeaveSpan,
+  type LeaveFact,
+} from "../model/hr/dayResult";
 import type { ResultOf } from "../model/hr/period";
 import { paidShare } from "../model/hr/policy";
 import { rulesOn, type WorkRuleConfig } from "../model/hr/workRuleConfig";
@@ -80,23 +79,23 @@ export async function leaveFacts(
     )
       continue;
     const { partial } = request;
-    const start = parseLocalTime(partial?.startTime);
-    const end = parseLocalTime(partial?.endTime);
+    // Placed against the plan the leave was accepted for, which a leave
+    // claim keeps from changing.
+    const span =
+      partial === undefined
+        ? null
+        : partialLeaveSpan(
+            businessDate,
+            partial,
+            request.daySnapshots.find((day) => day.date === businessDate)
+              ?.plan ?? {},
+            offset,
+          );
     facts.set(businessDate, {
       payPercent: paidShare(request, businessDate) * request.payPercent,
-      ...(partial === undefined || start === null || end === null
+      ...(partial === undefined || span === null
         ? {}
-        : {
-            partial: {
-              startAt: fromLocal(businessDate, start, offset),
-              endAt: fromLocal(
-                businessDate,
-                end + (partial.endsNextDay ? 1440 : 0),
-                offset,
-              ),
-              minutes: partial.minutes,
-            },
-          }),
+        : { partial: { ...span, minutes: partial.minutes } }),
     });
   }
   return facts;

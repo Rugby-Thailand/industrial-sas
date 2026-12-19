@@ -70,9 +70,15 @@ export const runOrg = internalMutation({
     // A night shift that began yesterday may still be running.
     const dates = [addDays(today, -1), today] as const;
     const versions = await ruleVersions(ctx);
+    // No rule version, or none that asks for reminders: nothing more to read.
     if (dates.every((date) => !rulesOn(versions, date)?.reminders)) return null;
+    // Only active staff are reminded, so leavers are never read.
     const page = await ctx.tenantDb
-      .byIndex<Employee>("hrEmployees", "by_orgId_code", [])
+      .byIndex<Employee>(
+        "hrEmployees",
+        "by_orgId_status_employmentStartDate_code",
+        [{ field: "status", value: "ACTIVE" }],
+      )
       .page({
         limit: EMPLOYEES_PER_PAGE,
         ...(args.cursor === undefined ? {} : { cursor: args.cursor }),

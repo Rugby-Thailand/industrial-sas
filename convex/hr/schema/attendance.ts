@@ -105,6 +105,9 @@ export const hrAttendanceTables = {
       updatedByUserId: v.id("users"),
     }),
   )
+    // Creation order, which no rename or back-dated hire changes: payroll
+    // walks it in chunks.
+    .index("by_orgId", byOrg())
     .index("by_orgId_code", byOrg("code"))
     .index(
       "by_orgId_status_employmentStartDate_code",
@@ -156,6 +159,8 @@ export const hrAttendanceTables = {
       revision: v.number(),
       pendingCorrectionId: v.optional(v.id("hrCorrectionRequests")),
       approvedLeaveRequestId: v.optional(v.id("hrLeaveRequests")),
+      /** The approved holiday change that planned this date; recalculation keeps it. */
+      approvedRequestId: v.optional(v.id("hrRequests")),
       /** Pay for leave HR marked by hand, 0–100 (convex/hr/leavePay.ts). */
       manualLeavePayPercent: v.optional(v.number()),
       /** Earlier certifications replaced by a later decision; never pruned. */

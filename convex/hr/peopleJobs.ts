@@ -1,7 +1,8 @@
 /**
  * The daily people job, per organization: apply planned employment changes
- * that are due, warn employees about expiring documents and end the HR
- * access of people who have left. Every step is safe to repeat.
+ * that are due, warn employees about expiring documents and, once HR has
+ * set `leaverAccessFrom`, end the HR access of people who have left. Every
+ * step is safe to repeat.
  */
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
@@ -74,7 +75,8 @@ export const runOrg = internalMutation({
       limit: ROWS_PER_PAGE,
       ...(args.cursor ? { cursor: args.cursor } : {}),
     };
-    const policy = (await policyRow(ctx)) ?? DEFAULT_PEOPLE_POLICY;
+    const saved = await policyRow(ctx);
+    const policy = saved ?? DEFAULT_PEOPLE_POLICY;
     let next: string | null;
     if (args.step === "CHANGES") {
       const page = await ctx.tenantDb
@@ -123,12 +125,21 @@ export const runOrg = internalMutation({
           });
       }
       next = page.isDone ? null : page.continueCursor;
+    } else if (saved?.leaverAccessFrom === undefined) {
+      next = null;
     } else {
+      const from = saved.leaverAccessFrom;
       const page = await ctx.tenantDb
         .byIndex<Employee>("hrEmployees", "by_orgId_code", [])
         .page(paging);
       for (const employee of page.page) {
-        if (!accessEnded(employee, today, policy.leaverAccessDays)) continue;
+        if (
+          !accessEnded(employee, today, {
+            leaverAccessDays: policy.leaverAccessDays,
+            from,
+          })
+        )
+          continue;
         const removed = await revokeHrAccess(ctx, employee);
         if (removed.length === 0) continue;
         await ctx.tenantDb.insert("auditEvents", {

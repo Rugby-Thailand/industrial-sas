@@ -275,10 +275,12 @@ it("blocks a run with missing salary, open attendance or negative net", async ()
     updatedAt: 0,
   });
   const runId = await f.create();
-  expect(await f.calculate(runId)).toMatchObject({ employees: 3, blocked: 3 });
+  // A repayment larger than the pay waits for a later pay: a warning on
+  // that row, never a block on everyone's payroll.
+  expect(await f.calculate(runId)).toMatchObject({ employees: 3, blocked: 2 });
   expect(
     (await f.rowsOf(runId)).map((row: { issues: string[] }) => row.issues),
-  ).toEqual([["SALARY_MISSING"], ["ATTENDANCE_NOT_CLOSED"], ["NET_NEGATIVE"]]);
+  ).toEqual([["SALARY_MISSING"], ["ATTENDANCE_NOT_CLOSED"], []]);
   expect(await f.confirm(runId)).toMatchObject({
     error: { code: "PAYROLL_HAS_ISSUES" },
   });
@@ -554,7 +556,8 @@ it("calculates and confirms a large run in exact steps", async () => {
   ).toHaveLength(45);
   expect(
     ready(await f.call(HR_USER, reads.run, { runId })).run.totals,
-  ).toMatchObject({ employees: 45, net: 45 * 2_000_000 });
+    // No payroll profile: insured by default, 875 baht each.
+  ).toMatchObject({ employees: 45, net: 45 * (2_000_000 - 87_500) });
 });
 
 it("reconciles the SSO, tax and register files with the payroll", async () => {
@@ -660,7 +663,8 @@ it("keeps fund savings apart from pay and adds up the balance", async () => {
   expect((await f.rowsOf(runId))[0]).toMatchObject({
     pvdEmployee: 90_000,
     pvdEmployer: 150_000,
-    deductions: 90_000,
+    // With Social Security, the default without a payroll profile.
+    deductions: 90_000 + 87_500,
   });
   expect(
     ready(await f.call(HR_USER, salary.employeePay, { employeeId: id }))

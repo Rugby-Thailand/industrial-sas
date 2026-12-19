@@ -155,15 +155,16 @@ it("takes leave pay from the request when a period has no day results", async ()
   const runId = await f.create();
   await f.calculate(runId);
   const [row] = await f.rowsOf(runId);
+  // No payroll profile: Social Security is still taken, 875 baht.
   expect(row).toMatchObject({
     issues: ["LEAVE_PAY_UNKNOWN"],
-    net: 3_000_000 - 175_000,
+    net: 3_000_000 - 175_000 - 87_500,
   });
   await claim("APPROVED", ["2026-11-05"], { paidDays: 1, payPercent: 100 });
   await f.calculate(runId);
   expect((await f.rowsOf(runId))[0]).toMatchObject({
     issues: [],
-    net: 3_000_000 - 175_000,
+    net: 3_000_000 - 175_000 - 87_500,
   });
 });
 
@@ -218,6 +219,8 @@ it("pays a daily wage, and day-off work at the rate that wage needs", async () =
     ["DAILY_WAGE", 22 * 40_000],
     ["WORKDAY_OT", 7_500],
     ["HOLIDAY_WORK", 80_000],
+    // No payroll profile: insured by default, 5% of the 8,800 wage.
+    ["SSO", 44_000],
   ]);
   const monthly = await f.create({ payType: "MONTHLY" });
   expect(await f.calculate(monthly)).toMatchObject({ employees: 0 });
@@ -247,7 +250,8 @@ it("gives chosen items to their people at their own amount", async () => {
   await f.calculate(runId);
   expect(
     (await f.rowsOf(runId)).map((row: { net: number }) => row.net),
-  ).toEqual([2_000_000, 2_250_000]);
+    // Less Social Security, the default without a payroll profile.
+  ).toEqual([2_000_000 - 87_500, 2_250_000 - 87_500]);
   for (const [item, code] of [
     [{ ...ITEM, code: "meal" }, "PAY_ITEM_CODE_USED"],
     [{ ...ITEM, code: "X", amountSatang: 0.5 }, "AMOUNT_INVALID"],

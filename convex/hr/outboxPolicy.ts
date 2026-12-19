@@ -10,8 +10,16 @@ export const MAX_SEND_ATTEMPTS = 5;
 export const retryDelay = (attempts: number) =>
   60_000 * 4 ** Math.max(0, attempts - 1);
 
-/** Only variables made for this purpose, never another deployment secret. */
-export const CHANNEL_VARIABLE = /^HR_NOTIFY_[A-Z0-9_]{1,40}$/;
+/**
+ * Only variables made for this purpose, never another deployment secret, and
+ * named for one organization (`HR_NOTIFY_<ORG ID>_…`). Every tenant shares the
+ * deployment's variables, so the name is what keeps one tenant from sending
+ * with another's credentials.
+ */
+export const channelVariableAllowed = (name: string, orgId: string) =>
+  /^HR_NOTIFY_[A-Z0-9_]{1,80}$/.test(name) &&
+  name.startsWith(`HR_NOTIFY_${orgId.toUpperCase()}_`) &&
+  name.length > `HR_NOTIFY_${orgId}_`.length;
 
 export interface ChannelTarget {
   readonly type: "WEBHOOK" | "DISCORD" | "TELEGRAM" | "LINE_OA";

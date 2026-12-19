@@ -74,6 +74,14 @@ async function cellsOf(
   ];
 }
 
+/** What the two cells hold now, so approval swaps what was agreed. */
+const heldKey = (cells: readonly RosterCell[]) =>
+  cells
+    .map(({ target }) =>
+      target.kind === "SHIFT" ? `SHIFT:${target.shift?.shiftId}` : target.kind,
+    )
+    .join("|");
+
 /** The colleague agrees as the first approval step (see `counterparty`). */
 export const shiftSwap: RequestKindHandler<"SHIFT_SWAP"> = {
   counterparty: colleagueOf,
@@ -93,16 +101,36 @@ export const shiftSwap: RequestKindHandler<"SHIFT_SWAP"> = {
     );
     if (open.some((row) => row.status !== "APPROVED"))
       return fail("REQUEST_OVERLAP", "date");
-    return { details, fromDate: date, toDate: date };
+    // The colleague's own swap that day would move the same shift.
+    const theirs = await overlappingRequests(
+      ctx,
+      details.colleagueEmployeeId,
+      "SHIFT_SWAP",
+      date,
+      date,
+      0,
+      currentRequestId,
+    );
+    if (theirs.some((row) => row.status !== "APPROVED"))
+      return fail("REQUEST_OVERLAP", "colleagueEmployeeId");
+    return {
+      details: { ...details, held: heldKey(cells) },
+      fromDate: date,
+      toDate: date,
+    };
   },
   onApproved: async (ctx, request, employee) => {
     const clock = orgClock(ctx);
     if (clock === null) return fail("TIMEZONE_UNSUPPORTED");
     if (request.details.kind !== "SHIFT_SWAP") return fail("NOT_FOUND");
     const cells = await cellsOf(ctx, employee, request.details, clock.offset);
-    return isRefusal(cells)
-      ? cells
-      : await applyRoster(ctx, request, cells, clock.offset);
+    if (isRefusal(cells)) return cells;
+    if (
+      request.details.held !== undefined &&
+      request.details.held !== heldKey(cells)
+    )
+      return fail("SWAP_STALE", "date");
+    return await applyRoster(ctx, request, cells, clock.offset);
   },
   onCancelled: async (ctx, request) => {
     const clock = orgClock(ctx);

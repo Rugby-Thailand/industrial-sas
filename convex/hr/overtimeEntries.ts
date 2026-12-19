@@ -204,6 +204,7 @@ const entryFields = (entry: DerivedOvertime) => ({
   rateClass: entry.rateClass,
   multiplierBasisPoints: entry.multiplierBasisPoints,
   unpaidDayMultiplierBasisPoints: entry.unpaidDayMultiplierBasisPoints,
+  paidDayMultiplierBasisPoints: entry.paidDayMultiplierBasisPoints,
   requestedMinutes: entry.requestedMinutes,
   actualMinutes: entry.actualMinutes,
   payableMinutes: entry.payableMinutes,

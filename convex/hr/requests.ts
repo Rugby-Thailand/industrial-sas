@@ -123,7 +123,7 @@ async function assignmentsOf(ctx: TenantFunctionContext, requestId: string) {
 /** Replace the open assignments with the given step's approvers. */
 async function assign(
   ctx: TenantFunctionContext,
-  request: Pick<Request, "_id" | "kind" | "submittedAt">,
+  request: Pick<Request, "_id" | "kind" | "submittedAt" | "warehouseId">,
   step: ResolvedStep | null,
   purpose: Assignment["purpose"],
 ): Promise<readonly Id<"users">[]> {
@@ -138,6 +138,7 @@ async function assign(
       approverKey,
       purpose,
       submittedAt: request.submittedAt,
+      warehouseId: request.warehouseId,
     });
   return step.approverUserIds as readonly Id<"users">[];
 }
@@ -514,7 +515,7 @@ async function decisionFacts(
     // Only the colleague can agree to their own change of shift.
     delegatorUserIds: agreeing
       ? []
-      : await activeDelegators(ctx, request.kind, today),
+      : await activeDelegators(ctx, request.kind, today, conflicts),
   };
 }
 
@@ -627,9 +628,29 @@ export const decide = mutationWithOrg({
     }),
 });
 
+const HR_STEP: ResolvedStep = { label: "HR", lane: "HR", approverUserIds: [] };
+
 /**
- * The employee (or HR for them) withdraws a request nobody finished, or asks
- * to cancel an approved one, which the final approver must confirm.
+ * Who confirms a cancellation: the final approver. A colleague's agreement is
+ * not an approval, and a final step whose approvers have all left can never
+ * act, so both go to HR instead.
+ */
+async function cancellationStep(
+  ctx: TenantFunctionContext,
+  request: Request,
+): Promise<ResolvedStep> {
+  const last = request.steps.at(-1);
+  if (last === undefined || last.label === COLLEAGUE) return HR_STEP;
+  if (last.lane === "HR") return last;
+  for (const userId of last.approverUserIds)
+    if ((await ctx.members.get(userId))?.active === true) return last;
+  return HR_STEP;
+}
+
+/**
+ * The employee (or HR for them) withdraws a request nobody finished, asks
+ * to cancel an approved one, which the final approver must confirm, or takes
+ * back a request to cancel.
  */
 export const cancel = mutationWithOrg({
   args: {
@@ -678,14 +699,28 @@ export const cancel = mutationWithOrg({
           );
           return { documentId: request._id, warehouseId: request.warehouseId };
         }
+        if (request.status === "CANCELLATION_REQUESTED") {
+          await assign(ctx, request, null, "CANCELLATION");
+          await transition(
+            ctx,
+            request,
+            {
+              status: "APPROVED",
+              updatedAt: now,
+              history: [
+                ...request.history,
+                entry(ctx, "CANCELLATION_WITHDRAWN", now, { reason }),
+              ].slice(-MAX_HISTORY),
+            },
+            "WITHDRAWN",
+            [],
+          );
+          return { documentId: request._id, warehouseId: request.warehouseId };
+        }
         if (request.status !== "APPROVED")
           return fail("REQUEST_NOT_CANCELLABLE");
         if (reason === "") return fail("REASON_REQUIRED", "reason");
-        const step: ResolvedStep = request.steps.at(-1) ?? {
-          label: "HR",
-          lane: "HR",
-          approverUserIds: [],
-        };
+        const step = await cancellationStep(ctx, request);
         const approvers = await assign(ctx, request, step, "CANCELLATION");
         await transition(
           ctx,
@@ -739,11 +774,7 @@ export const decideCancellation = mutationWithOrg({
           expectedStatus: "CANCELLATION_REQUESTED",
           version: request.version,
           expectedVersion: args.expectedVersion,
-          step: request.steps.at(-1) ?? {
-            label: "HR",
-            lane: "HR",
-            approverUserIds: [],
-          },
+          step: await cancellationStep(ctx, request),
           reason: args.reason,
           reasonRequired: !args.confirm,
         });
@@ -823,6 +854,8 @@ export const reassign = mutationWithOrg({
           await counterpartyOf(ctx, request.details),
         );
         if (conflicts === null) return fail("LIMIT_EXCEEDED");
+        // Nobody routes their own request, or a colleague's swap with them.
+        if (conflicts.has(ctx.tenant.actor._id)) return fail("SELF_REVIEW");
         if (
           conflicts.has(args.userId) ||
           // The person moving the step may not hand it to themselves.

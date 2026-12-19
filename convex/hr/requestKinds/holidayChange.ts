@@ -107,6 +107,9 @@ export const holidayChange: RequestKindHandler<"HOLIDAY_CHANGE"> = {
         warehouseId: employee.warehouseId,
         businessDate: date,
         plan,
+        // Recalculation keeps the moved holiday until the request is undone,
+        // which deletes these rows.
+        approvedRequestId: request._id,
         open: false,
         revision: 0,
         createdAt: clock.now,

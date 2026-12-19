@@ -29,6 +29,7 @@ import { prepareRequest, saveRequest, type PreparedRequest } from "./requests";
 import { advanceSettingFields, expenseCategoryFields } from "./schema/expenses";
 import { requestDetailsValidator } from "./schema/requests";
 import {
+  employeeReviewIdentities,
   fail,
   hrCommand,
   isRefusal,
@@ -37,6 +38,7 @@ import {
   siteAllowed,
   siteScope,
   type Employee,
+  type Refusal,
 } from "./shared";
 
 const ADMIN = HR_PERMISSION.adminManage;
@@ -208,6 +210,18 @@ async function scopedActive(ctx: TenantFunctionContext, id: string) {
     : null;
 }
 
+/** Nobody sets up or stops deductions from their own pay. */
+async function ownMoney(
+  ctx: TenantFunctionContext,
+  employeeId: string,
+): Promise<Refusal | null> {
+  const employee = await ctx.tenantDb.get<Employee>("hrEmployees", employeeId);
+  const own =
+    employee === null ? null : await employeeReviewIdentities(ctx, employee);
+  if (own === null) return fail("LIMIT_EXCEEDED");
+  return own.has(ctx.tenant.actor._id) ? fail("SELF_REVIEW") : null;
+}
+
 /** The same expense for several people: one request each, all or none. */
 export const createExpenses = mutationWithOrg({
   args: {
@@ -332,6 +346,8 @@ export const createInstallments = mutationWithOrg({
         if (clock === null) return fail("TIMEZONE_UNSUPPORTED");
         const employee = await scopedActive(ctx, args.employeeId);
         if (employee === null) return fail("NOT_FOUND", "employeeId");
+        const own = await ownMoney(ctx, employee._id);
+        if (own) return own;
         const title = args.title.trim();
         if (title === "" || title.length > 100)
           return fail("TITLE_INVALID", "title");
@@ -416,16 +432,21 @@ export const cancelInstallments = mutationWithOrg({
           !(await siteAllowed(ctx, await siteScope(ctx), plan.warehouseId))
         )
           return fail("NOT_FOUND", "planId");
+        const own = await ownMoney(ctx, plan.employeeId);
+        if (own) return own;
         if (plan.version !== args.expectedVersion)
           return fail("VERSION_CONFLICT", "expectedVersion");
         if (plan.status !== "ACTIVE") return fail("ALREADY_CANCELLED");
         const reason = args.reason.trim();
         if (reason === "" || reason.length > 500)
           return fail("REASON_REQUIRED", "reason");
+        // Parts payroll already deducted stay; only what is unpaid stops,
+        // such as the rest of a plan a leaver can no longer repay.
         const refused = await voidPayAdjustments(
           ctx,
           "hrInstallmentPlans",
           plan._id,
+          { unpaidOnly: true },
         );
         if (refused) return refused;
         await ctx.tenantDb.patch("hrInstallmentPlans", plan._id, {

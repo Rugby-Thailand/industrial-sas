@@ -279,6 +279,44 @@ it("swaps two shifts only after the colleague agrees", async () => {
   });
 });
 
+it("refuses a swap when either shift changed after the colleague agreed", async () => {
+  const f = await fixture();
+  const day = await f.shift("DAY", "08:00", "17:00");
+  const late = await f.shift("LATE", "12:00", "21:00");
+  const night = await f.shift("NIGHT", "13:00", "22:00");
+  await f.roster(f.staffId, MONDAY, day);
+  await f.roster(f.mateId, MONDAY, late);
+  const swap = {
+    kind: "SHIFT_SWAP" as const,
+    date: MONDAY,
+    colleagueEmployeeId: f.mateId,
+  };
+  const { documentId: id } = saved(await f.submit(swap));
+  // The colleague's own swap that day would move the same shift.
+  expect(
+    await f.call(f.mate.subject, requests.submit, {
+      requestId: hrRequestId(),
+      details: { ...swap, colleagueEmployeeId: f.staffId },
+      reason: "Swap back",
+    }),
+  ).toMatchObject({ error: { code: "REQUEST_OVERLAP" } });
+  saved(await f.decide(f.mate.subject, id));
+  const row = await f.rosterOf(f.mateId, MONDAY);
+  const replacement = await f.world.t.run((ctx) => ctx.db.get(night));
+  await f.world.t.run((ctx) =>
+    ctx.db.patch(row!._id, {
+      shift: { ...row!.shift!, shiftId: night, code: replacement!.code },
+      revision: row!.revision + 1,
+    }),
+  );
+  expect(await f.decide(f.boss.subject, id)).toMatchObject({
+    error: { code: "SWAP_STALE" },
+  });
+  expect(await f.rosterOf(f.staffId, MONDAY)).toMatchObject({
+    shift: { code: "DAY" },
+  });
+});
+
 it("moves a holiday and refuses to move it back once the day was worked", async () => {
   const f = await fixture();
   await f.world.t.run((ctx) =>
@@ -424,13 +462,14 @@ it("queues nothing for outside channels unless the deployment allows it", async 
     async () => new Response(null, { status: 503 }),
   );
   vi.stubGlobal("fetch", fetched);
-  vi.stubEnv("HR_NOTIFY_OPS", "https://hooks.invalid/hr");
+  const variableName = `HR_NOTIFY_${f.world.orgA.toUpperCase()}_OPS`;
+  vi.stubEnv(variableName, "https://hooks.invalid/hr");
   saved(
     await f.call(HR_USER, requestOutbox.saveChannel, {
       requestId: hrRequestId(),
       name: "Ops",
       type: "WEBHOOK",
-      variableName: "HR_NOTIFY_OPS",
+      variableName,
       active: true,
       expectedVersion: 0,
     }),
@@ -480,16 +519,24 @@ it("queues nothing for outside channels unless the deployment allows it", async 
   expect(await outbox()).toMatchObject([{ status: "SENT", attempts: 2 }]);
 });
 
-it("accepts only variables made for notification channels", async () => {
+it("accepts only variables made for this organization's channels", async () => {
   const f = await fixture();
-  expect(
-    await f.call(HR_USER, requestOutbox.saveChannel, {
+  const save = (variableName: string) =>
+    f.call(HR_USER, requestOutbox.saveChannel, {
       requestId: hrRequestId(),
       name: "Ops",
       type: "WEBHOOK",
-      variableName: "CLERK_SECRET_KEY",
+      variableName,
       active: true,
       expectedVersion: 0,
-    }),
-  ).toMatchObject({ written: false });
+    });
+  for (const variableName of [
+    "CLERK_SECRET_KEY",
+    "HR_NOTIFY_OPS",
+    `HR_NOTIFY_${f.world.orgB.toUpperCase()}_OPS`,
+    `HR_NOTIFY_${f.world.orgA.toUpperCase()}_`,
+  ])
+    expect(await save(variableName)).toMatchObject({
+      error: { code: "CHANNEL_INVALID" },
+    });
 });

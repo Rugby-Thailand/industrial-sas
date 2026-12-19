@@ -10,7 +10,7 @@ import { internalAction, internalMutation } from "../_generated/server";
 import { HR_PERMISSION } from "../lib/permissions";
 import { mutationWithOrg, queryWithOrg } from "../lib/tenantFunctions";
 import {
-  CHANNEL_VARIABLE,
+  channelVariableAllowed,
   channelCall,
   externalNotificationsEnabled,
   MAX_SEND_ATTEMPTS,
@@ -69,7 +69,12 @@ export const saveChannel = mutationWithOrg({
         const name = args.name.trim();
         if (name === "" || name.length > 80)
           return fail("CHANNEL_INVALID", "name");
-        if (!CHANNEL_VARIABLE.test(args.variableName))
+        if (
+          !channelVariableAllowed(
+            args.variableName,
+            ctx.tenant.organization._id,
+          )
+        )
           return fail("CHANNEL_INVALID", "variableName");
         const recipient = args.recipient?.trim() || undefined;
         if (
@@ -171,6 +176,7 @@ export const claim = internalMutation({
       type: channel.type,
       variableName: channel.variableName,
       recipient: channel.recipient,
+      orgId: row.orgId,
     };
   },
 });
@@ -219,7 +225,7 @@ export const deliver = internalAction({
     let error: string | undefined;
     const value = process.env[job.variableName];
     const call =
-      value && CHANNEL_VARIABLE.test(job.variableName)
+      value && channelVariableAllowed(job.variableName, job.orgId)
         ? channelCall(job, value, job)
         : null;
     if (call === null) error = "CHANNEL_NOT_CONFIGURED";

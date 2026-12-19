@@ -20,15 +20,19 @@ import { fail, hrCommand, isRefusal, linkedEmployee, orgClock } from "./shared";
 const ROWS = { table: "hrPayrollRows" } as const;
 const DEFAULT_VERIFICATION_MINUTES = 10;
 
-/** Let the employee see this row and tell them once per run. */
+/**
+ * Let the employee see this row and tell them once per run. Its own event:
+ * PAYSLIP_PUBLISHED names an imported payslip, which opens elsewhere and
+ * which the Home payslip badge counts.
+ */
 export async function releaseSlip(ctx: TenantFunctionContext, row: Row) {
   if (row.releasedAt !== undefined) return;
   await ctx.tenantDb.patch(ROWS.table, row._id, { releasedAt: Date.now() });
   const id = await deliverNotification(ctx, {
     employeeId: row.employeeId,
-    event: "PAYSLIP_PUBLISHED",
+    event: "PAYROLL_SLIP_RELEASED",
     eventKey: `payroll-payslip:${row.runId}`,
-    title: "Payslip published",
+    title: "Payslip released",
     resourceId: row._id,
   });
   // A reopened and recalculated run replaced the row the notice named.

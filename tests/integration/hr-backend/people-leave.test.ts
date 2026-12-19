@@ -4,6 +4,7 @@ import * as approvalFlows from "../../../convex/hr/approvalFlows";
 import * as corrections from "../../../convex/hr/corrections";
 import * as leave from "../../../convex/hr/leave";
 import * as leaveFlow from "../../../convex/hr/leaveFlow";
+import * as requestEvents from "../../../convex/hr/requestEvents";
 import * as requestSettings from "../../../convex/hr/requestSettings";
 import { thailandDefaults } from "../../../convex/model/hr/policy";
 import {
@@ -28,6 +29,7 @@ async function fixture() {
     "hr/corrections": corrections,
     "hr/approvalFlows": approvalFlows,
     "hr/requestSettings": requestSettings,
+    "hr/requestEvents": requestEvents,
   });
   const boss = await hr.member("boss", "HR_SUPERVISOR");
   const director = await hr.member("director");
@@ -155,6 +157,35 @@ it("keeps one decision by default and can reject for good", async () => {
   // The date is free again; the rejected request itself is closed.
   saved(await f.submit());
   expect(await f.decide(f.boss.subject, id)).toMatchObject({ written: false });
+});
+
+it("tells approvers about plain leave only once HR switches the notice on", async () => {
+  const f = await fixture();
+  const bossId = await f.employee("B001", { userId: f.boss.userId });
+  const waiting = () =>
+    f.world.t.run((ctx) =>
+      ctx.db
+        .query("hrNotifications")
+        .filter((q) => q.eq(q.field("event"), "REQUEST_WAITING"))
+        .collect(),
+    );
+  saved(await f.submit());
+  expect(await waiting()).toEqual([]);
+  saved(
+    await f.call(HR_USER, requestEvents.saveSwitch, {
+      requestId: hrRequestId(),
+      event: "SUBMITTED",
+      inApp: true,
+      external: false,
+      expectedVersion: 0,
+    }),
+  );
+  const { documentId } = saved(
+    await f.submit({ from: "2026-12-22", to: "2026-12-22" }),
+  );
+  expect(await waiting()).toMatchObject([
+    { employeeId: bossId, resourceId: documentId },
+  ]);
 });
 
 it("charges leave only after the last configured step", async () => {

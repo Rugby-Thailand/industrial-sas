@@ -72,6 +72,7 @@ export async function itemsFor(
       taxable: item.taxable,
       ssoWage: item.ssoWage,
       perfectAttendance: item.perfectAttendance,
+      fullMonth: item.fullMonth === true,
     }));
 }
 
@@ -173,6 +174,7 @@ export const save = mutationWithOrg({
         if (before !== null)
           await ctx.tenantDb.patch("hrPayItems", before._id, {
             payMonth: undefined,
+            fullMonth: undefined,
             ...item,
             ...stamp(ctx, before),
           });

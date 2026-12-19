@@ -1,14 +1,23 @@
 /**
  * The daily result frozen with a closed period: one classification, late and
  * early minutes and points. Thresholds are inclusive: with 5/15/30, arriving
- * 4 minutes late is on time, 5 late, 15 very late and 30 absent. Whole
- * minutes only; seconds never round up.
+ * 4 minutes late is on time, 5 late, 15 very late and 30 absent. When the
+ * grace minutes are left out of late minutes, 5 is on time and 6 is late by
+ * 1, so LATE never carries 0 minutes. Whole minutes only; seconds never
+ * round up. Early leave has no grace: any whole minute early counts.
  *
  * ABSENT by lateness keeps the day's worked minutes: it is a status and a
  * score, not a statement that no work was done.
  */
 import type { DayStatus, Disposition } from "./attendance";
-import { MS_PER_MINUTE } from "./calendar";
+import {
+  MS_PER_DAY,
+  MS_PER_MINUTE,
+  fromLocal,
+  parseLocalTime,
+  type IsoDate,
+} from "./calendar";
+import { rangeMinutes, type TimeRange } from "./requestRules";
 import type { DayPlan } from "./schedule";
 import { roundPoints, type WorkRuleConfig } from "./workRuleConfig";
 
@@ -32,6 +41,33 @@ export interface LeaveFact {
     readonly minutes: number;
   };
 }
+/**
+ * Where part-day leave on a date falls. Hours after midnight of an overnight
+ * shift belong to the shift's start date, as leave planning accepts them:
+ * 02:00–06:00 on a 22:00–06:00 shift is the next morning, not 20 hours early.
+ */
+export function partialLeaveSpan(
+  date: IsoDate,
+  range: TimeRange,
+  plan: {
+    readonly startAt?: number | undefined;
+    readonly endsNextDay?: boolean | undefined;
+  },
+  offsetMinutes: number,
+): { readonly startAt: number; readonly endAt: number } | null {
+  const minutes = rangeMinutes(range);
+  const start = parseLocalTime(range.startTime);
+  if (minutes === null || start === null) return null;
+  let startAt = fromLocal(date, start, offsetMinutes);
+  if (
+    plan.endsNextDay === true &&
+    plan.startAt !== undefined &&
+    startAt < plan.startAt
+  )
+    startAt += MS_PER_DAY;
+  return { startAt, endAt: startAt + minutes * MS_PER_MINUTE };
+}
+
 export interface ResultRow {
   readonly plan: DayPlan;
   readonly status: DayStatus;
@@ -74,7 +110,14 @@ export function arrivalResult(
   if (plan.kind !== "SCHEDULED" || mode === "HOURS" || mode === "FREELANCE")
     return { classification: "ON_TIME", lateMinutes: 0 };
   const late = minutes(owedSpan(plan, leave).startAt, arrivedAt);
-  if (late === 0 || late < attendance.lateAfterMinutes)
+  const exclude = attendance.excludeGraceMinutesFromLate === true;
+  // With the grace left out, arriving exactly at it would be late by 0
+  // minutes and still cost points: late starts one minute past it.
+  if (
+    late === 0 ||
+    late < attendance.lateAfterMinutes ||
+    (exclude && late === attendance.lateAfterMinutes)
+  )
     return { classification: "ON_TIME", lateMinutes: 0 };
   const { veryLateAfterMinutes: very, absentAfterMinutes: absent } = attendance;
   return {
@@ -84,9 +127,7 @@ export function arrivalResult(
         : very !== undefined && late >= very
           ? "VERY_LATE"
           : "LATE",
-    lateMinutes: attendance.excludeGraceMinutesFromLate
-      ? late - attendance.lateAfterMinutes
-      : late,
+    lateMinutes: exclude ? late - attendance.lateAfterMinutes : late,
   };
 }
 

@@ -1,6 +1,7 @@
 /**
- * Turning off HR for people who have left. Only the HR role grants go; the
- * sign-in account, the membership and other features are not HR's to remove.
+ * Turning off HR for people who have left. Only the HR employee and
+ * supervisor grants go; the sign-in account, the membership, HR_ADMIN and
+ * custom roles stay for an access administrator to decide on.
  */
 import type { Doc } from "../_generated/dataModel";
 import { deleteMemberRole } from "../authorization";
@@ -8,34 +9,32 @@ import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { addDays } from "../model/hr/calendar";
 import type { Employee } from "./shared";
 
-const HR_ROLES = ["HR_EMPLOYEE", "HR_SUPERVISOR", "HR_ADMIN"] as const;
+const HR_ROLES = ["HR_EMPLOYEE", "HR_SUPERVISOR"] as const;
 
-/** The last working day of someone with no employment now or ahead. */
-export function lastWorkingDay(
-  employee: Employee,
-  today: string,
-): string | null {
-  const end =
-    employee.separation?.lastWorkingDate ??
-    (employee.employmentIntervals === undefined
-      ? employee.employmentEndDate
-      : employee.employmentIntervals.at(-1)?.endDate);
-  return end !== undefined && end < today ? end : null;
-}
-/** Whether a leaver's grace period for reading HR is over. */
+/**
+ * Whether a leaver's grace period for reading HR is over. Only a leaver
+ * offboarded through HR counts (a rehire clears `separation`), and only one
+ * whose last working day is on or after the date HR turned this on, so
+ * people who left before then, and records that merely carry an end date,
+ * keep their access.
+ */
 export const accessEnded = (
   employee: Employee,
   today: string,
-  graceDays: number,
+  policy: { readonly leaverAccessDays: number; readonly from: string },
 ) => {
-  const last = lastWorkingDay(employee, today);
-  return last !== null && addDays(last, graceDays) < today;
+  const last = employee.separation?.lastWorkingDate;
+  return (
+    last !== undefined &&
+    last >= policy.from &&
+    addDays(last, policy.leaverAccessDays) < today
+  );
 };
 
 /**
- * Remove the person's HR roles and answer which ones went. An organization
- * administrator keeps HR through that role, which only the organization's
- * own access screens may change.
+ * Remove the person's HR employee and supervisor roles and answer which ones
+ * went. Organization and HR administrators keep their roles, which only the
+ * organization's own access screens may change.
  */
 export async function revokeHrAccess(
   ctx: Pick<TenantFunctionContext, "tenantDb" | "members" | "scheduler">,

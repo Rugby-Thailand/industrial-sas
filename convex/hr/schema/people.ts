@@ -23,6 +23,11 @@ export const peoplePolicyFields = {
   noticeDays: v.number(),
   /** Days after the last working day a leaver may still open HR. */
   leaverAccessDays: v.number(),
+  /**
+   * The first last working day whose leaver loses HR roles automatically.
+   * Absent means the daily job never ends anyone's HR access.
+   */
+  leaverAccessFrom: v.optional(v.string()),
 };
 
 export const documentTypeValidator = v.union(

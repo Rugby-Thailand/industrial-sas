@@ -78,6 +78,8 @@ export const hrAnnouncementTables = {
         v.literal("LEAVE_DECIDED"),
         v.literal("CORRECTION_DECIDED"),
         v.literal("PAYSLIP_PUBLISHED"),
+        /** A calculated payroll slip; not an imported payslip. */
+        v.literal("PAYROLL_SLIP_RELEASED"),
         v.literal("REQUEST_UPDATED"),
         v.literal("REQUEST_WAITING"),
         v.literal("WARNING_ISSUED"),

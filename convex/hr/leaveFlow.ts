@@ -178,6 +178,11 @@ export const openAttachment = mutationWithOrg({
       !(await canReadLeave(ctx, await reviewScope(ctx), employee, row))
     )
       return fail("NOT_FOUND", "leaveRequestId");
-    return await signAttachment(ctx, args.attachmentId, row._id);
+    return await signAttachment(
+      ctx,
+      args.attachmentId,
+      row._id,
+      row.attachmentIds ?? [],
+    );
   },
 });

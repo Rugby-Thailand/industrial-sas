@@ -72,11 +72,19 @@ commands, from clocking to an opened payslip. Start there.
   themselves, so this needs a second access administrator.
 - Payslips open only with `HR_PAYSLIP_PROVIDER_FRESHNESS_ENABLED=true` and a
   recent sign-in. Clock QR codes need `HR_CLOCK_CODE_KEY` (32 characters or more).
-- External request notifications stay off unless `HR_EXTERNAL_NOTIFICATIONS=on`
-  and the `HR_NOTIFY_*` settings are present.
+- External request notifications stay off unless `HR_EXTERNAL_NOTIFICATIONS=on`.
+  A channel names a deployment variable `HR_NOTIFY_<ORG ID>_<NAME>`, with the
+  organization ID in capitals, so a tenant can only use its own credentials.
+- Leave without approval steps tells approvers nothing new until HR saves a
+  switch for the event (`requestEvents.saveSwitch`).
 - Two crons run: `peopleJobs.dispatch` daily at 00:30 Bangkok and
-  `clockReminders.dispatch` every 15 minutes. The daily job ends a leaver's HR
-  access, so review `peoplePolicy` before deploying.
+  `clockReminders.dispatch` every 15 minutes. Both do nothing for a tenant
+  until it saves the matching settings.
+- The daily job ends a leaver's HR access only once HR saves
+  `leaverAccessFrom` in `peoplePolicy`. It then removes the HR employee and
+  supervisor roles of people offboarded with a last working day on or after
+  that date, after `leaverAccessDays`. It never removes HR_ADMIN or custom
+  roles, including payroll roles: remove those on the Access page.
 
 ## Locks and integrity rules
 
@@ -119,6 +127,12 @@ protocols; deletion of old clock selfies; Thai province and district master
 data; and multi-company tenants (S01-05). Whether site holiday or weekly-schedule
 edits after a leave submission should be refused is an open product decision;
 today approval records the captured plan.
+
+Known limits for the screens round: an approver's own lane and the leave
+approval queue read their 100 oldest items and report `complete: false` past
+that, with no cursor yet; the social security rate and wage ceilings and the
+tax brackets are dated constants in `convex/model/hr/payrollStatutory.ts`, so a
+change in the law needs a deploy.
 
 ## Tests
 

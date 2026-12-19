@@ -23,6 +23,20 @@ export const directionValidator = v.union(
   v.literal("EARNING"),
   v.literal("DEDUCTION"),
 );
+const runTotals = v.object({
+  employees: v.number(),
+  blocked: v.number(),
+  warned: v.number(),
+  paid: v.number(),
+  earnings: v.number(),
+  deductions: v.number(),
+  net: v.number(),
+  tax: v.number(),
+  ssoEmployee: v.number(),
+  ssoEmployer: v.number(),
+  pvdEmployee: v.number(),
+  pvdEmployer: v.number(),
+});
 const versioned = {
   version: v.number(),
   createdAt: v.number(),
@@ -102,6 +116,8 @@ export const payItemFields = {
   perfectAttendance: v.boolean(),
   eligibility: v.union(v.literal("ALL"), v.literal("CHOSEN")),
   active: v.boolean(),
+  /** Paid whole in a part month; absent prorates by employed days. */
+  fullMonth: v.optional(v.boolean()),
 };
 export const payBatchFields = {
   kind: v.union(
@@ -184,20 +200,7 @@ export const hrPayrollTables = {
       /** Only these employees; absent means everyone the run covers. */
       employeeIds: v.optional(v.array(v.id("hrEmployees"))),
       excludedEmployeeIds: v.array(v.id("hrEmployees")),
-      totals: v.object({
-        employees: v.number(),
-        blocked: v.number(),
-        warned: v.number(),
-        paid: v.number(),
-        earnings: v.number(),
-        deductions: v.number(),
-        net: v.number(),
-        tax: v.number(),
-        ssoEmployee: v.number(),
-        ssoEmployer: v.number(),
-        pvdEmployee: v.number(),
-        pvdEmployer: v.number(),
-      }),
+      totals: runTotals,
       /** Present only while a staged calculation, confirm or release runs. */
       work: v.optional(
         v.object({
@@ -211,7 +214,22 @@ export const hrPayrollTables = {
           step: v.number(),
           cursor: v.optional(v.string()),
           actorUserId: v.id("users"),
+          /** What a confirm has counted from the rows so far. */
+          totals: v.optional(runTotals),
         }),
+      ),
+      /** Calculations begun so far; each row carries the one that wrote it. */
+      calculations: v.optional(v.number()),
+      /** People the run does not pay who still owe one-off deductions. */
+      notices: v.optional(
+        v.array(
+          v.object({
+            employeeId: v.id("hrEmployees"),
+            employeeCode: v.string(),
+            code: v.literal("UNRECOVERED_BALANCE"),
+            amountSatang: v.number(),
+          }),
+        ),
       ),
       /** Why the last confirm was discarded. */
       failure: v.optional(
@@ -291,8 +309,12 @@ export const hrPayrollTables = {
       ssoEmployer: v.number(),
       pvdEmployee: v.number(),
       pvdEmployer: v.number(),
+      /** Deductions due that this pay could not cover; they wait. */
+      unrecoveredSatang: v.optional(v.number()),
       /** Hash of every input and result, re-checked by the confirm. */
       fingerprint: v.string(),
+      /** The calculation that wrote the row: its run's `calculations`. */
+      calculation: v.optional(v.number()),
       /** Confirmed: inputs consumed and counted in year-to-date totals. */
       posted: v.boolean(),
       payment: v.object({

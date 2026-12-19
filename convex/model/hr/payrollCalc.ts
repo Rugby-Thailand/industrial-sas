@@ -46,6 +46,8 @@ export interface PayItem {
   readonly taxable: boolean;
   readonly ssoWage: boolean;
   readonly perfectAttendance: boolean;
+  /** Paid whole to anyone employed on any day; otherwise by employed days. */
+  readonly fullMonth?: boolean | undefined;
 }
 interface PayAdjustment {
   readonly id: string;
@@ -79,6 +81,13 @@ export interface PayInput {
   readonly overtime: readonly PayOvertime[];
   readonly items: readonly PayItem[];
   readonly adjustments: readonly PayAdjustment[];
+  /**
+   * A final pay only: repayments of later months, brought forward while the
+   * Section 76 share of the pay allows.
+   */
+  readonly laterDeductions?: readonly PayAdjustment[] | undefined;
+  /** First day of the whole pay month; items prorate over it. Default `from`. */
+  readonly monthFrom?: string | undefined;
   readonly tax:
     | { readonly mode: "AUTOMATIC"; readonly allowances: number }
     | { readonly mode: "FIXED"; readonly amountSatang: number }
@@ -86,10 +95,13 @@ export interface PayInput {
   readonly ssoMember: boolean;
   /** Wage and contribution already used in this wage month. */
   readonly ssoMonth: { readonly wage: number; readonly contribution: number };
-  /** Null when the employee is not a fund member on the pay date. */
+  /** Null when the employee is never a fund member in the range. */
   readonly pvd: {
     readonly employeeBasisPoints: number;
     readonly employerBasisPoints: number;
+    /** First and last day of membership, inclusive; absent is open. */
+    readonly joinDate?: string | undefined;
+    readonly leaveDate?: string | undefined;
   } | null;
   readonly yearToDate: PayTotalsToDate;
 }
@@ -131,7 +143,14 @@ interface PayResult {
   readonly ssoEmployer: number;
   readonly pvdEmployee: number;
   readonly pvdEmployer: number;
+  /** The one-offs this pay takes; the others wait for a later pay. */
+  readonly takenAdjustmentIds: readonly string[];
+  /** Deductions due that the pay could not cover. */
+  readonly unrecovered: number;
 }
+
+/** Section 76: deductions other than tax and Social Security, as a share. */
+const S76_DIVISOR = 5;
 
 export const salaryOn = (salaries: readonly PaySalary[], date: string) =>
   salaries.filter((salary) => salary.effectiveDate <= date).at(-1);
@@ -191,6 +210,13 @@ export function calculatePay(input: PayInput): PayResult {
   let salaryBase = 0;
   let unpaid = 0;
   let overtimePay = 0;
+  /* Provident fund base: salary less unpaid time, on membership days only. */
+  let pvdBase = 0;
+  const { pvd: fund } = input;
+  const memberOn = (date: string) =>
+    fund !== null &&
+    (fund.joinDate === undefined || fund.joinDate <= date) &&
+    (fund.leaveDate === undefined || date <= fund.leaveDate);
   const lastSalary = salaryOn(input.salaries, input.to);
   const monthlyNow =
     lastSalary?.payType === "MONTHLY" ? lastSalary.amountSatang : 0;
@@ -252,20 +278,38 @@ export function calculatePay(input: PayInput): PayResult {
           });
         }
         unpaid += cutSoFar;
+        const member = dates.filter(memberOn);
+        if (member.length === dates.length) pvdBase += amount - cutSoFar;
+        else if (member.length > 0) {
+          // Part of the segment in the fund: its days, less their unpaid time.
+          const pay = mulDiv(amount, member.length, dates.length);
+          const share = sumSatang(
+            known.filter((day) => memberOn(day.date)).map(unpaidShare),
+          );
+          pvdBase +=
+            pay - Math.min(mulDiv(rate, share, DAY * input.monthDays), pay);
+        }
       } else {
         // Paid days: planned days less unpaid parts, and public holidays.
-        const share = sumSatang(
-          known.map((day) =>
-            // A freelance day nobody worked is planned but not attended.
-            day.scheduled && day.disposition !== "NONWORKING"
-              ? DAY - unpaidShare(day)
-              : day.holiday
-                ? DAY
-                : 0,
-          ),
-        );
+        const paidShare = (day: PayDay) =>
+          // A freelance day nobody worked is planned but not attended.
+          day.scheduled && day.disposition !== "NONWORKING"
+            ? DAY - unpaidShare(day)
+            : day.holiday
+              ? DAY
+              : 0;
+        const share = sumSatang(known.map(paidShare));
         const amount = mulDiv(rate, share, DAY);
         salaryBase += amount;
+        pvdBase += dates.every(memberOn)
+          ? amount
+          : mulDiv(
+              rate,
+              sumSatang(
+                known.filter((day) => memberOn(day.date)).map(paidShare),
+              ),
+              DAY,
+            );
         add({
           category: "SALARY",
           code: "DAILY_WAGE",
@@ -324,8 +368,22 @@ export function calculatePay(input: PayInput): PayResult {
   const signed = (row: { direction: string; amountSatang: number }) =>
     row.direction === "EARNING" ? row.amountSatang : -row.amountSatang;
 
+  // Items are monthly amounts: a part month earns its employed days, as
+  // salary does, unless the item is paid whole.
+  const monthDates = datesInRange(
+    input.monthFrom !== undefined && input.monthFrom < input.from
+      ? input.monthFrom
+      : input.from,
+    input.to,
+  );
+  const employedDays = monthDates.filter(input.employedOn).length;
   if (regular && lastPart)
     for (const item of input.items) {
+      const whole =
+        item.fullMonth === true || employedDays === monthDates.length;
+      const amount = whole
+        ? item.amountSatang
+        : mulDiv(item.amountSatang, employedDays, monthDates.length);
       let reason = "";
       if (item.perfectAttendance) {
         const rows = [...input.days.values()].filter((day) =>
@@ -341,41 +399,53 @@ export function calculatePay(input: PayInput): PayResult {
         }
         reason = "No lateness or absence in the range";
       }
+      const share = whole ? "" : ` × ${employedDays}/${monthDates.length} days`;
       add({
         category: "ITEM",
         code: item.code,
         label: item.name,
         direction: item.direction,
-        amountSatang: item.amountSatang,
+        amountSatang: amount,
         note:
-          reason || (item.recurring ? "Every pay month" : "This month only"),
+          (reason || (item.recurring ? "Every pay month" : "This month only")) +
+          share,
         sourceId: item.id,
       });
       if (item.direction === "EARNING") {
-        if (item.ssoWage) ssoWage += item.amountSatang;
+        if (item.ssoWage) ssoWage += amount;
         if (item.taxable) {
           if (item.recurring) {
-            regularTaxable += item.amountSatang;
+            regularTaxable += amount;
+            // Later months are whole months.
             laterTaxable += item.amountSatang;
-          } else irregularTaxable += item.amountSatang;
+          } else irregularTaxable += amount;
         }
       }
     }
+  const takenAdjustmentIds: string[] = [];
+  /** One-off deductions wait until the net is known; see below. */
+  const oneOffDeductions: PayAdjustment[] = [];
+  const adjustmentLine = (row: PayAdjustment, note?: string): PayLine => ({
+    category: "ADJUSTMENT",
+    code: row.kind,
+    label: row.label,
+    direction: row.direction,
+    amountSatang: row.amountSatang,
+    note: note ?? (row.taxable ? "One-off, taxable" : "One-off, not taxable"),
+    sourceId: row.id,
+  });
   if (lastPart)
     for (const row of input.adjustments) {
-      add({
-        category: "ADJUSTMENT",
-        code: row.kind,
-        label: row.label,
-        direction: row.direction,
-        amountSatang: row.amountSatang,
-        note: row.taxable ? "One-off, taxable" : "One-off, not taxable",
-        sourceId: row.id,
-      });
-      if (row.direction !== "EARNING") continue;
+      if (row.direction !== "EARNING") {
+        oneOffDeductions.push(row);
+        continue;
+      }
+      add(adjustmentLine(row));
+      takenAdjustmentIds.push(row.id);
       if (row.ssoWage) ssoWage += row.amountSatang;
       if (row.taxable) irregularTaxable += row.amountSatang;
     }
+  const deductionsAt = lines.length;
 
   /* Social Security: the month's contribution less what it already had. */
   const rule = ssoRuleFor(input.payMonth);
@@ -399,22 +469,21 @@ export function calculatePay(input: PayInput): PayResult {
     }
   }
 
-  /* Provident fund: on salary, never on overtime or allowances. */
+  /*
+   * Provident fund: on salary less unpaid time, never on overtime or
+   * allowances, and only for the days of membership.
+   */
   const pvdEmployee =
-    input.pvd === null
-      ? 0
-      : percentOf(salaryBase, input.pvd.employeeBasisPoints);
+    fund === null ? 0 : percentOf(pvdBase, fund.employeeBasisPoints);
   const pvdEmployer =
-    input.pvd === null
-      ? 0
-      : percentOf(salaryBase, input.pvd.employerBasisPoints);
+    fund === null ? 0 : percentOf(pvdBase, fund.employerBasisPoints);
   add({
     category: "PVD",
     code: "PVD",
     label: "Provident fund",
     direction: "DEDUCTION",
     amountSatang: pvdEmployee,
-    note: `${(input.pvd?.employeeBasisPoints ?? 0) / 100}% of ${baht(salaryBase)}`,
+    note: `${(fund?.employeeBasisPoints ?? 0) / 100}% of ${baht(pvdBase)}`,
   });
 
   /* Withholding tax. A fixed amount is taken once a month. */
@@ -441,10 +510,13 @@ export function calculatePay(input: PayInput): PayResult {
       input.ssoMember && rule !== null
         ? mulDiv(ssoContribution(monthlyLater, rule), paysLeft, input.parts)
         : 0;
-    const pvdLater = percentOf(
-      mulDiv(monthlyNow, paysLeft, input.parts),
-      input.pvd?.employeeBasisPoints ?? 0,
-    );
+    // Membership that ends in the range pays nothing later.
+    const pvdLater = memberOn(input.to)
+      ? percentOf(
+          mulDiv(monthlyNow, paysLeft, input.parts),
+          fund?.employeeBasisPoints ?? 0,
+        )
+      : 0;
     const due = withholding({
       ytdIncome: ytd.income,
       ytdTax: ytd.tax,
@@ -476,6 +548,50 @@ export function calculatePay(input: PayInput): PayResult {
         .map((line) => line.amountSatang),
     );
   const earnings = total("EARNING");
+
+  /*
+   * One-off deductions (repayments, instalments) never take the net below
+   * zero: a part that does not fit waits for a later pay and the row says
+   * how much. A final pay also brings later repayments forward, but only
+   * while every deduction other than tax and Social Security stays within
+   * one fifth of the pay (Labour Protection Act s.76).
+   */
+  let room = earnings - total("DEDUCTION");
+  let s76Room =
+    Math.floor(earnings / S76_DIVISOR) -
+    pvdEmployee -
+    sumSatang(
+      lines
+        .filter(
+          (line) => line.category === "ITEM" && line.direction === "DEDUCTION",
+        )
+        .map((line) => line.amountSatang),
+    );
+  const taken: PayLine[] = [];
+  let unrecovered = 0;
+  for (const [row, later] of [
+    ...oneOffDeductions.map((row) => [row, false] as const),
+    ...(lastPart ? (input.laterDeductions ?? []) : []).map(
+      (row) => [row, true] as const,
+    ),
+  ]) {
+    const fits =
+      row.amountSatang <= room && (!later || row.amountSatang <= s76Room);
+    if (!fits) {
+      unrecovered += row.amountSatang;
+      continue;
+    }
+    room -= row.amountSatang;
+    s76Room -= row.amountSatang;
+    taken.push(
+      adjustmentLine(
+        row,
+        later ? "Brought forward to the final pay" : undefined,
+      ),
+    );
+    takenAdjustmentIds.push(row.id);
+  }
+  lines.splice(deductionsAt, 0, ...taken);
   const deductions = total("DEDUCTION");
   if (earnings < deductions) issues.add("NET_NEGATIVE");
   return {
@@ -492,5 +608,7 @@ export function calculatePay(input: PayInput): PayResult {
     ssoEmployer: sso,
     pvdEmployee,
     pvdEmployer,
+    takenAdjustmentIds,
+    unrecovered,
   };
 }

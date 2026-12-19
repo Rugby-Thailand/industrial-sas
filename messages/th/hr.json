@@ -1290,6 +1290,7 @@
         "LEAVE_DECIDED": "คำขอลาได้รับการอัปเดต",
         "CORRECTION_DECIDED": "คำขอแก้ไขเวลาได้รับการอัปเดต",
         "PAYSLIP_PUBLISHED": "เผยแพร่สลิปเงินเดือนแล้ว",
+        "PAYROLL_SLIP_RELEASED": "สลิปเงินเดือนของคุณพร้อมแล้ว",
         "REQUEST_UPDATED": "คำขอของคุณมีการอัปเดต",
         "REQUEST_WAITING": "มีคำขอรอคุณอนุมัติ",
         "WARNING_ISSUED": "คุณได้รับหนังสือเตือน",

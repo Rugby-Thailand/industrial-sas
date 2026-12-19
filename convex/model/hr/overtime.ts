@@ -158,7 +158,9 @@ export interface DerivedOvertime {
   readonly source: "REQUEST" | "AUTOMATIC";
   readonly rateClass: RateClass;
   readonly multiplierBasisPoints: number;
+  /** Day-off work: the rate a daily wage needs and the one a salary needs. */
   readonly unpaidDayMultiplierBasisPoints?: number;
+  readonly paidDayMultiplierBasisPoints?: number;
   readonly requestedMinutes: number;
   readonly actualMinutes: number;
   readonly payableMinutes: number;
@@ -296,8 +298,13 @@ export function deriveOvertime(input: {
       ...origin,
       rateClass: "HOLIDAY_WORK",
       multiplierBasisPoints: multiplier.HOLIDAY_WORK,
-      ...(input.payType === null && !publicHoliday && unpaidDayWork > work
-        ? { unpaidDayMultiplierBasisPoints: unpaidDayWork }
+      // The pay type may change later with a back-dated salary, so a weekly
+      // day off keeps both rates and payroll chooses by the salary in force.
+      ...(!publicHoliday && unpaidDayWork > work
+        ? {
+            unpaidDayMultiplierBasisPoints: unpaidDayWork,
+            paidDayMultiplierBasisPoints: work,
+          }
         : {}),
       requestedMinutes: inNormal.requested,
       actualMinutes: inNormal.actual,

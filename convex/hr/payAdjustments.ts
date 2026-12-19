@@ -90,15 +90,22 @@ export async function schedulePayAdjustments(
   return null;
 }
 
-/** Undo a source's parts; refused once a confirmed payroll used any. */
+/**
+ * Undo a source's parts; refused once a confirmed payroll used any. With
+ * `unpaidOnly` the parts payroll already took stay and only the rest are
+ * voided, such as the repayments a leaver can no longer make.
+ */
 export async function voidPayAdjustments(
   ctx: TenantFunctionContext,
   sourceTable: TenantTableName,
   sourceId: string,
+  { unpaidOnly = false }: { readonly unpaidOnly?: boolean } = {},
 ): Promise<Refusal | null> {
   const rows = await adjustmentsOf(ctx, sourceTable, sourceId);
-  if (rows.some((row) => row.status === "CONSUMED"))
+  if (!unpaidOnly && rows.some((row) => row.status === "CONSUMED"))
     return fail("PAYROLL_LOCKED");
+  if (unpaidOnly && !rows.some((row) => row.status === "READY"))
+    return fail("NOTHING_UNPAID");
   for (const row of rows)
     if (row.status === "READY")
       await ctx.tenantDb.patch("hrPayAdjustments", row._id, {

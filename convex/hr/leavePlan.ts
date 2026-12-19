@@ -6,11 +6,10 @@ import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import {
   addDays,
   datesInRange,
-  fromLocal,
   inclusiveDayCount,
   isIsoDate,
-  parseLocalTime,
 } from "../model/hr/calendar";
+import { partialLeaveSpan } from "../model/hr/dayResult";
 import {
   ACCOUNT_TYPES,
   accountPeriod,
@@ -123,12 +122,12 @@ function partialMinutes(
     plan.endAt === undefined
   )
     return null;
-  let startAt = fromLocal(date, parseLocalTime(range.startTime)!, offset);
-  // Hours after midnight of an overnight shift belong to its start date.
-  if (startAt < plan.startAt && plan.endsNextDay) startAt += 86_400_000;
+  // Day results place the leave with the same rule; see `partialLeaveSpan`.
+  const span = partialLeaveSpan(date, range, plan, offset);
   const planned = plannedMinutes(plan);
-  return startAt >= plan.startAt &&
-    startAt + minutes * 60_000 <= plan.endAt &&
+  return span !== null &&
+    span.startAt >= plan.startAt &&
+    span.endAt <= plan.endAt &&
     minutes < planned
     ? { minutes, days: partialDays(minutes, planned) }
     : null;

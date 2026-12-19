@@ -51,6 +51,8 @@ export const hrExpenseTables = {
       recordedByUserId: v.id("users"),
       recordedAt: v.number(),
       voidReason: v.optional(v.string()),
+      /** Why the advance repayments payroll had not deducted were stopped. */
+      repaymentsStoppedReason: v.optional(v.string()),
     }),
   )
     .index("by_orgId_requestId", byOrg("requestId"))

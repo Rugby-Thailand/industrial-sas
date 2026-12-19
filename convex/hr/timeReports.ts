@@ -13,6 +13,7 @@ import {
 import { addDays, type IsoDate } from "../model/hr/calendar";
 import { rankIssues, timeTotals } from "../model/hr/timeStatus";
 import { grantedOn } from "./leaveLedger";
+import type { HrRequest } from "./requestKinds/types";
 import {
   derivedOvertime,
   overtimeRequests,
@@ -184,6 +185,50 @@ export async function overtimeBasis(
       };
 }
 
+/** Requests a report row may name; others leave their entries on their own. */
+const REPORTED: readonly HrRequest["status"][] = [
+  "PENDING",
+  "APPROVED",
+  "CANCELLATION_REQUESTED",
+];
+/** Most overtime entries one run pays one employee. */
+const MAX_ENTRIES = 2000;
+
+/**
+ * Overtime one payroll run paid one employee, and the requests behind it,
+ * read by run instead of the year of work dates it may reach back to.
+ */
+async function runOvertime(
+  ctx: TenantFunctionContext,
+  employeeId: string,
+  runId: string,
+) {
+  const entries = (
+    await ctx.tenantDb
+      .byIndex<OvertimeEntry>(
+        "hrOvertimeEntries",
+        "by_orgId_runId_employeeId",
+        [
+          { field: "runId", value: runId },
+          { field: "employeeId", value: employeeId },
+        ],
+      )
+      .all(MAX_ENTRIES)
+  ).filter((entry) => entry.status !== "VOID");
+  const ids = [...new Set(entries.flatMap((entry) => entry.requestId ?? []))];
+  const requests = (
+    await Promise.all(
+      ids.map((id) => ctx.tenantDb.get<HrRequest>("hrRequests", id)),
+    )
+  ).filter(
+    (request): request is HrRequest =>
+      request?.employeeId === employeeId &&
+      request.kind === "OVERTIME" &&
+      REPORTED.includes(request.status),
+  );
+  return { entries, requests };
+}
+
 const minutesOf = (spans: readonly { startAt: number; endAt: number }[]) =>
   Math.floor(
     spans.reduce((sum, span) => sum + (span.endAt - span.startAt), 0) / 60_000,
@@ -200,15 +245,21 @@ export async function overtimeRows(
   clock: OrgClock,
 ) {
   const { from, to, runId } = basis;
-  const entries = (await overtimeInRange(ctx, employee._id, from, to)).filter(
-    (entry) =>
-      entry.status !== "VOID" && (runId === undefined || entry.runId === runId),
-  );
-  const requests = await overtimeRequests(ctx, employee._id, from, to, [
-    "PENDING",
-    "APPROVED",
-    "CANCELLATION_REQUESTED",
-  ]);
+  const { entries, requests } =
+    runId === undefined
+      ? {
+          entries: (await overtimeInRange(ctx, employee._id, from, to)).filter(
+            (entry) => entry.status !== "VOID",
+          ),
+          requests: await overtimeRequests(
+            ctx,
+            employee._id,
+            from,
+            to,
+            REPORTED,
+          ),
+        }
+      : await runOvertime(ctx, employee._id, runId);
   const byRequest = new Map<string, OvertimeEntry[]>();
   for (const entry of entries) {
     const key = entry.requestId ?? `AUTOMATIC:${entry.businessDate}`;

@@ -1,5 +1,6 @@
 import type { Doc } from "../../_generated/dataModel";
 import type { TenantFunctionContext } from "../../lib/tenantFunctions";
+import { CODE } from "../../model/authorization/featureRegistry";
 import { addDays } from "../../model/hr/calendar";
 import {
   advanceCeiling,
@@ -10,7 +11,7 @@ import { sumSatang } from "../../model/hr/money";
 import { advanceSalary } from "../advanceSalary";
 import { addMonths, isPayMonth } from "../payAdjustments";
 import { liveRequests } from "../requestSettings";
-import { fail, orgClock, type Employee, type Refusal } from "../shared";
+import { fail, holds, orgClock, type Employee, type Refusal } from "../shared";
 import { paymentOf } from "./payments";
 import type { RequestKindHandler } from "./types";
 
@@ -67,6 +68,15 @@ async function outstanding(
   ]);
 }
 
+/**
+ * Whether a refusal may compare the amount with the employee's pay. A
+ * limit set as a share of salary would otherwise let anyone who submits or
+ * approves for others find a salary by trying amounts; for them only the
+ * fixed cap applies here, and the payment (by payroll) checks the rest.
+ */
+const paySeen = async (ctx: TenantFunctionContext, own: boolean) =>
+  own || (await holds(ctx, CODE.hrPayroll.read));
+
 async function limitRefusal(
   ctx: TenantFunctionContext,
   settings: Settings,
@@ -74,23 +84,49 @@ async function limitRefusal(
   amountSatang: number,
   today: string,
   exceptId: string | undefined,
+  withPay: boolean,
 ): Promise<Refusal | null> {
-  const pay = needsPay(settings)
-    ? await advanceSalary(ctx, employee._id, today)
-    : null;
+  const usesPay = withPay && needsPay(settings);
+  const pay = usesPay ? await advanceSalary(ctx, employee._id, today) : null;
   if (
-    needsPay(settings) &&
+    usesPay &&
     (pay === null ||
       (pay.payType === "MONTHLY"
         ? settings.maxSalaryBasisPoints
         : settings.maxDailyWageDays) === undefined)
   )
     return fail("ADVANCE_SALARY_UNKNOWN", "amountSatang");
-  const ceiling = advanceCeiling(settings, pay);
+  const ceiling = advanceCeiling(
+    usesPay ? settings : { maxAmountSatang: settings.maxAmountSatang },
+    pay,
+  );
   return ceiling !== undefined &&
     (await outstanding(ctx, employee._id, exceptId)) + amountSatang > ceiling
     ? fail("ADVANCE_OVER_LIMIT", "amountSatang")
     : null;
+}
+
+/**
+ * Every limit, salary share included, before payroll hands the money over.
+ * The payer holds the payroll grant; refusals still carry no amount.
+ */
+export async function advancePaymentRefusal(
+  ctx: TenantFunctionContext,
+  request: Doc<"hrRequests">,
+  employee: Employee,
+  today: string,
+): Promise<Refusal | null> {
+  const settings = await advanceSettings(ctx);
+  if (request.details.kind !== "ADVANCE" || !settings?.enabled) return null;
+  return await limitRefusal(
+    ctx,
+    settings,
+    employee,
+    request.details.amountSatang,
+    today,
+    request._id,
+    true,
+  );
 }
 
 /** Whether two years hold enough days clocked in or certified as worked. */
@@ -126,7 +162,10 @@ async function hasWorked(
  * payment, so nobody repays an advance they never received.
  */
 export const advance: RequestKindHandler<"ADVANCE"> = {
-  validate: async (ctx, { employee, details, clock, currentRequestId }) => {
+  validate: async (
+    ctx,
+    { employee, details, clock, currentRequestId, onBehalf },
+  ) => {
     const settings = await advanceSettings(ctx);
     if (!settings?.enabled) return fail("ADVANCE_NOT_CONFIGURED");
     const { amountSatang, installments, firstPayMonth } = details;
@@ -157,6 +196,7 @@ export const advance: RequestKindHandler<"ADVANCE"> = {
       amountSatang,
       clock.today,
       currentRequestId,
+      await paySeen(ctx, !onBehalf),
     );
     return (
       over ?? {
@@ -179,6 +219,7 @@ export const advance: RequestKindHandler<"ADVANCE"> = {
       request.details.amountSatang,
       clock.today,
       request._id,
+      await paySeen(ctx, employee.userId === ctx.tenant.actor._id),
     );
   },
   onCancelled: async (ctx, request) =>

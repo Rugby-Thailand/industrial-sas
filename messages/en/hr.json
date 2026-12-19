@@ -1290,6 +1290,7 @@
         "LEAVE_DECIDED": "Leave request updated",
         "CORRECTION_DECIDED": "Correction request updated",
         "PAYSLIP_PUBLISHED": "Payslip published",
+        "PAYROLL_SLIP_RELEASED": "Your payslip is ready",
         "REQUEST_UPDATED": "Your request was updated",
         "REQUEST_WAITING": "A request needs your approval",
         "WARNING_ISSUED": "You received a warning letter",

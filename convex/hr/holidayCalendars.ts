@@ -18,10 +18,10 @@ import { isIsoDate } from "../model/hr/calendar";
 import { MINIMUM_OVERTIME_RATES } from "../model/hr/workRuleConfig";
 import { holidayFacts, holidayType } from "./schema/holidayCalendars";
 import {
-  closingPeriodCovering,
   diff,
   fail,
   hrCommand,
+  periodLockCode,
   periodLockReader,
   siteAllowed,
   siteOf,
@@ -396,13 +396,12 @@ export const applyToSites = mutationWithOrg({
             site._id,
             planned.map(({ date }) => date),
           );
-          for (const { date } of planned)
-            if ((await lockOn(date)) === "HR_PERIOD_CLOSING")
-              return fail(
-                "HR_PERIOD_CLOSING",
-                "warehouseIds",
-                `${site._id}:${date}`,
-              );
+          // Pay already read a closed period's holidays and their rates.
+          for (const { date } of planned) {
+            const locked = await lockOn(date);
+            if (locked !== null)
+              return fail(locked, "warehouseIds", `${site._id}:${date}`);
+          }
           changes.push(...planned);
         }
         const now = Date.now();
@@ -495,14 +494,13 @@ export const saveDetails = mutationWithOrg({
           return fail("SITE_UNAVAILABLE", "holidayId");
         const facts = validFacts(args);
         if (!facts.ok) return fail(facts.code, facts.field);
-        if (
-          (await closingPeriodCovering(
-            ctx,
-            holiday.warehouseId,
-            holiday.date,
-          )) !== null
-        )
-          return fail("HR_PERIOD_CLOSING", "holidayId");
+        // A closed period's pay already used these rates.
+        const locked = await periodLockCode(
+          ctx,
+          holiday.warehouseId,
+          holiday.date,
+        );
+        if (locked !== null) return fail(locked, "holidayId");
         const fields = { ...clearedFacts, ...facts.value };
         await ctx.tenantDb.patch("hrHolidays", holiday._id, fields);
         return {

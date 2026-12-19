@@ -9,8 +9,11 @@
  *
  * The command that begins a stage runs its first chunk; `advance` runs each
  * next one, as the attendance close does. A step number makes every chunk
- * apply exactly once. Confirming recomputes each row from live inputs and
- * compares fingerprints before it consumes them, so a change after the
+ * apply exactly once. Calculating and confirming walk employees in creation
+ * order, which a rename or back-dated hire cannot reorder. Confirming
+ * recomputes each row from live inputs and compares fingerprints before it
+ * consumes them, checks that exactly the people who should be paid have a
+ * row, and counts the totals again from the rows, so a change after the
  * calculation sends the whole run back to DRAFT instead of paying old
  * figures. Refusals and audit rows never carry an amount.
  */
@@ -29,7 +32,7 @@ import {
 } from "../model/hr/payrollSchedule";
 import { nextDocumentNumber } from "./documentNumbers";
 import { addMonths, isPayMonth } from "./payAdjustments";
-import { evaluateEmployee, stepReads } from "./payrollInputs";
+import { evaluateEmployee, stepReads, type PayNotice } from "./payrollInputs";
 import { setPayrollLock } from "./payrollPeriodLock";
 import {
   created,
@@ -54,6 +57,8 @@ const STEP_EMPLOYEES = 20;
 /** Employee documents one step examines; people the run skips are cheap. */
 const STEP_SCAN = 100;
 const MAX_CHOSEN = 500;
+/** Notices one run keeps; more would only repeat the waiting list. */
+const MAX_NOTICES = 500;
 const MAX_MONTH_RUNS = 200;
 const RUNS = { table: "hrPayrollRuns" } as const;
 type Work = NonNullable<Run["work"]>;
@@ -91,79 +96,139 @@ async function progress(ctx: TenantFunctionContext, runId: string) {
       };
 }
 
+/** Rows of the run after the cursor, in employee ID order. */
 const rowsAfter = async (ctx: TenantFunctionContext, run: Run, limit: number) =>
   await ctx.tenantDb
     .byIndex<Row>(
       "hrPayrollRows",
-      "by_orgId_runId_employeeCode",
+      "by_orgId_runId_employeeId",
       [{ field: "runId", value: run._id }],
       run.work?.cursor === undefined
         ? undefined
         : {
-            field: "employeeCode",
+            field: "employeeId",
             lower: { value: run.work.cursor, inclusive: false },
           },
     )
     .take(limit);
 
-const next = (work: Work, cursor: string | undefined): Work => ({
+const rowOf = async (
+  ctx: TenantFunctionContext,
+  run: Run,
+  employeeId: string,
+) =>
+  await ctx.tenantDb
+    .byIndex<Row>("hrPayrollRows", "by_orgId_runId_employeeId", [
+      { field: "runId", value: run._id },
+      { field: "employeeId", value: employeeId },
+    ])
+    .unique();
+
+const next = (
+  work: Work,
+  cursor: string | undefined,
+  totals?: Run["totals"],
+): Work => ({
   kind: work.kind,
   step: work.step + 1,
   actorUserId: work.actorUserId,
   ...(cursor === undefined ? {} : { cursor }),
+  ...(totals === undefined ? {} : { totals }),
 });
 
-async function calculateStep(ctx: TenantFunctionContext, run: Run, work: Work) {
-  const employees = await ctx.tenantDb
+/**
+ * The next employees in creation order. A cursor is the last one's creation
+ * time and ID: equal times are read again and skipped up to that ID.
+ */
+async function employeesAfter(ctx: TenantFunctionContext, cursor?: string) {
+  const [time, id] = cursor?.split("|") ?? [];
+  const page = await ctx.tenantDb
     .byIndex<Employee>(
       "hrEmployees",
-      "by_orgId_code",
+      "by_orgId",
       [],
-      work.cursor === undefined
+      time === undefined
         ? undefined
-        : { field: "code", lower: { value: work.cursor, inclusive: false } },
+        : {
+            field: "_creationTime",
+            lower: { value: Number(time), inclusive: true },
+          },
     )
     .take(STEP_SCAN);
+  let skipping = time !== undefined;
+  const employees = page.filter((employee) => {
+    if (skipping && employee._creationTime === Number(time)) {
+      if (employee._id === id) skipping = false;
+      return false;
+    }
+    skipping = false;
+    return true;
+  });
+  return { employees, more: page.length === STEP_SCAN };
+}
+const cursorOf = (employee: Employee) =>
+  `${employee._creationTime}|${employee._id}`;
+
+const AMOUNTS = [
+  "earnings",
+  "deductions",
+  "net",
+  "tax",
+  "ssoEmployee",
+  "ssoEmployer",
+  "pvdEmployee",
+  "pvdEmployer",
+] as const;
+type Counted = Pick<Row, "issues" | "warnings" | (typeof AMOUNTS)[number]>;
+/** Add a row to the totals, or take it out again with `sign` -1. */
+function count(totals: Run["totals"], row: Counted, sign: 1 | -1 = 1) {
+  totals.employees += sign;
+  if (row.issues.length > 0) totals.blocked += sign;
+  if (row.warnings.length > 0) totals.warned += sign;
+  for (const key of AMOUNTS) totals[key] += sign * row[key];
+}
+
+async function calculateStep(ctx: TenantFunctionContext, run: Run, work: Work) {
+  const { employees, more } = await employeesAfter(ctx, work.cursor);
   const reads = await stepReads(ctx, run);
   const totals = { ...run.totals };
+  const notices: PayNotice[] = [...(run.notices ?? [])];
   let examined = 0;
   let evaluated = 0;
   for (const employee of employees) {
     if (evaluated === STEP_EMPLOYEES) break;
     examined += 1;
-    const old = await ctx.tenantDb
-      .byIndex<Row>("hrPayrollRows", "by_orgId_runId_employeeId", [
-        { field: "runId", value: run._id },
-        { field: "employeeId", value: employee._id },
-      ])
-      .unique();
-    if (old !== null) await ctx.tenantDb.delete("hrPayrollRows", old._id);
-    const row = await evaluateEmployee(ctx, run, reads, employee);
-    if (row === null) continue;
+    const old = await rowOf(ctx, run, employee._id);
+    if (old !== null) {
+      // A row this calculation already counted leaves the totals with it.
+      if (
+        run.calculations !== undefined &&
+        old.calculation === run.calculations
+      )
+        count(totals, old, -1);
+      await ctx.tenantDb.delete("hrPayrollRows", old._id);
+    }
+    const result = await evaluateEmployee(ctx, run, reads, employee);
+    if (result === null) continue;
+    if (result.notice !== undefined) {
+      if (notices.length < MAX_NOTICES) notices.push(result.notice);
+      continue;
+    }
+    const { row } = result;
     evaluated += 1;
     await ctx.tenantDb.insert("hrPayrollRows", {
       ...row,
+      calculation: run.calculations,
       posted: false,
       payment: { status: "UNPAID", attempts: 0 },
     });
-    totals.employees += 1;
-    if (row.issues.length > 0) totals.blocked += 1;
-    if (row.warnings.length > 0) totals.warned += 1;
-    for (const key of [
-      "earnings",
-      "deductions",
-      "net",
-      "tax",
-      "ssoEmployee",
-      "ssoEmployer",
-      "pvdEmployee",
-      "pvdEmployer",
-    ] as const)
-      totals[key] += row[key];
+    count(totals, row);
   }
-  const done = examined === employees.length && employees.length < STEP_SCAN;
+  const done = examined === employees.length && !more;
+  const last = employees[examined - 1];
   await ctx.tenantDb.patch("hrPayrollRuns", run._id, {
     totals,
+    notices,
     ...(done
       ? {
           status: "CALCULATED" as const,
@@ -172,7 +237,9 @@ async function calculateStep(ctx: TenantFunctionContext, run: Run, work: Work) {
           calculatedByUserId: work.actorUserId,
           ...stamp(ctx, run),
         }
-      : { work: next(work, employees[examined - 1]?.code ?? work.cursor) }),
+      : {
+          work: next(work, last === undefined ? work.cursor : cursorOf(last)),
+        }),
   });
 }
 
@@ -194,45 +261,84 @@ async function setInputs(
     await ctx.tenantDb.patch("hrPayAdjustments", id, change);
 }
 
+/** Give back what a confirm posted and return the run to DRAFT. */
+async function stale(
+  ctx: TenantFunctionContext,
+  run: Run,
+  work: Work,
+  employeeId?: Row["employeeId"],
+) {
+  const release: Work = {
+    kind: "RELEASING",
+    step: work.step + 1,
+    actorUserId: work.actorUserId,
+  };
+  await ctx.tenantDb.patch("hrPayrollRuns", run._id, {
+    work: release,
+    failure: {
+      code: "PAYROLL_STALE",
+      ...(employeeId === undefined ? {} : { employeeId }),
+      at: Date.now(),
+    },
+  });
+  await releaseStep(ctx, { ...run, work: release }, release);
+}
+
+/**
+ * Walk every employee again: each row must match a fresh calculation, and
+ * everyone a fresh calculation would pay must have one. The totals are
+ * counted again from the rows themselves.
+ */
 async function confirmStep(ctx: TenantFunctionContext, run: Run, work: Work) {
-  const rows = await rowsAfter(ctx, run, STEP_EMPLOYEES);
+  const { employees, more } = await employeesAfter(ctx, work.cursor);
   const reads = await stepReads(ctx, run);
-  for (const row of rows) {
-    const employee = await employeeOf(ctx, row.employeeId);
-    const live =
-      employee && (await evaluateEmployee(ctx, run, reads, employee));
-    if (!live || live.fingerprint !== row.fingerprint) {
-      const release: Work = { ...next(work, undefined), kind: "RELEASING" };
-      const failure = {
-        code: "PAYROLL_STALE",
-        employeeId: row.employeeId,
-        at: Date.now(),
-      };
-      await ctx.tenantDb.patch("hrPayrollRuns", run._id, {
-        work: release,
-        failure,
-      });
-      await releaseStep(ctx, { ...run, work: release }, release);
-      return;
-    }
+  const counted = { ...(work.totals ?? NO_TOTALS) };
+  const rows: Row[] = [];
+  let examined = 0;
+  for (const employee of employees) {
+    if (rows.length === STEP_EMPLOYEES) break;
+    examined += 1;
+    const [row, live] = await Promise.all([
+      rowOf(ctx, run, employee._id),
+      evaluateEmployee(ctx, run, reads, employee),
+    ]);
+    const fresh = live?.row;
+    if (row === null && fresh === undefined) continue;
+    if (row === null || fresh?.fingerprint !== row.fingerprint)
+      return await stale(ctx, run, work, employee._id);
+    rows.push(row);
+    count(counted, row);
   }
   for (const row of rows) {
     await setInputs(ctx, run, row, true);
     await ctx.tenantDb.patch("hrPayrollRows", row._id, { posted: true });
   }
   await setPayrollLock(ctx, run._id, rows, true);
-  if (rows.length === STEP_EMPLOYEES) {
+  const last = employees[examined - 1];
+  if (examined < employees.length || more) {
     await ctx.tenantDb.patch("hrPayrollRuns", run._id, {
-      work: next(work, rows.at(-1)!.employeeCode),
+      work: next(
+        work,
+        last === undefined ? work.cursor : cursorOf(last),
+        counted,
+      ),
     });
     return;
   }
+  // The calculation's own count disagrees: a row came or went outside it.
+  if (
+    counted.employees !== run.totals.employees ||
+    counted.blocked > 0 ||
+    counted.employees === 0
+  )
+    return await stale(ctx, run, work);
   const publish: Work | undefined =
     reads.settings.payslipRelease === "CONFIRMED"
       ? { ...next(work, undefined), kind: "PUBLISHING" }
       : undefined;
   await ctx.tenantDb.patch("hrPayrollRuns", run._id, {
     status: "CONFIRMED",
+    totals: { ...counted, paid: 0 },
     confirmedAt: Date.now(),
     confirmedByUserId: work.actorUserId,
     failure: undefined,
@@ -249,7 +355,7 @@ async function publishStep(ctx: TenantFunctionContext, run: Run, work: Work) {
   await ctx.tenantDb.patch("hrPayrollRuns", run._id, {
     work:
       rows.length === STEP_EMPLOYEES
-        ? next(work, rows.at(-1)!.employeeCode)
+        ? next(work, rows.at(-1)!.employeeId)
         : undefined,
   });
 }
@@ -270,7 +376,7 @@ async function releaseStep(ctx: TenantFunctionContext, run: Run, work: Work) {
     "hrPayrollRuns",
     run._id,
     rows.length === STEP_EMPLOYEES
-      ? { work: next(work, rows.at(-1)!.employeeCode) }
+      ? { work: next(work, rows.at(-1)!.employeeId) }
       : {
           status: "DRAFT",
           work: undefined,
@@ -296,6 +402,8 @@ async function begin(
   fields: {
     readonly status?: "DRAFT";
     readonly totals?: Run["totals"];
+    readonly notices?: Run["notices"];
+    readonly calculations?: number;
     readonly failure?: undefined;
     readonly reopenReason?: string;
   } = {},
@@ -542,6 +650,8 @@ export const calculate = mutationWithOrg({
       await begin(ctx, run, "CALCULATING", {
         status: "DRAFT",
         totals: NO_TOTALS,
+        notices: [],
+        calculations: (run.calculations ?? 0) + 1,
         failure: undefined,
       });
       return { documentId: run._id };

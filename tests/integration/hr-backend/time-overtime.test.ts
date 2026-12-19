@@ -288,12 +288,14 @@ describe("overtime entries", () => {
           entry.payableMinutes,
         ]);
     // Eleven hours less a one-hour break: eight at the day rate, two at 3×.
+    // A weekly day off keeps the unpaid-day rate too, should the pay type
+    // change later with a back-dated salary.
     expect(await of("E001")).toEqual([
-      ["HOLIDAY_WORK", 10_000, undefined, 480],
+      ["HOLIDAY_WORK", 10_000, 20_000, 480],
       ["HOLIDAY_OT", 30_000, undefined, 120],
     ]);
     expect(await of("E002")).toEqual([
-      ["HOLIDAY_WORK", 20_000, undefined, 480],
+      ["HOLIDAY_WORK", 20_000, 20_000, 480],
       ["HOLIDAY_OT", 30_000, undefined, 120],
       ["HOLIDAY_WORK", 10_000, undefined, 240],
     ]);

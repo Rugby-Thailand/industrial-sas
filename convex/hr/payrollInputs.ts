@@ -15,6 +15,7 @@ import {
   type PayDay,
   type PayIssue,
 } from "../model/hr/payrollCalc";
+import { payRange } from "../model/hr/payrollSchedule";
 import { DEFAULT_ALLOWANCES } from "../model/hr/payrollStatutory";
 import { isEmployedOn } from "../model/hr/schedule";
 import { leaveFacts } from "./dayResults";
@@ -187,7 +188,21 @@ const postedRows = async (
       .all(MAX_POSTED)
   ).filter((row) => row.runId !== run._id);
 
-/** The employee's row for this run, or null when the run does not pay them. */
+/** Repayments a final pay may bring forward from later months. */
+const DEBT_KINDS: readonly string[] = ["ADVANCE_REPAYMENT", "INSTALLMENT"];
+
+/** Someone the run does not pay, who still owes one-off deductions. */
+export interface PayNotice {
+  readonly employeeId: Id<"hrEmployees">;
+  readonly employeeCode: string;
+  readonly code: "UNRECOVERED_BALANCE";
+  readonly amountSatang: number;
+}
+
+/**
+ * The employee's row for this run, a notice when the run cannot pay them
+ * but they still owe deductions, or null when the run does not concern them.
+ */
 export async function evaluateEmployee(
   ctx: TenantFunctionContext,
   run: Run,
@@ -201,25 +216,30 @@ export async function evaluateEmployee(
   )
     return null;
   const regular = run.kind === "REGULAR";
-  const employed = regular && employedInRange(employee, run.from, run.to);
+  const inEmployment = employedInRange(employee, run.from, run.to);
+  const employed = regular && inEmployment;
   const ready = [
     { field: "employeeId", value: employee._id },
     { field: "status", value: "READY" },
   ];
-  const adjustments =
-    regular && run.part !== run.parts
-      ? []
-      : await ctx.tenantDb
-          .byIndex<Doc<"hrPayAdjustments">>(
-            "hrPayAdjustments",
-            "by_orgId_employeeId_status_payMonth",
-            ready,
-            {
+  const lastPart = !regular || run.part === run.parts;
+  const readyAdjustments = (range: "DUE" | "LATER" | "ALL") =>
+    ctx.tenantDb
+      .byIndex<Doc<"hrPayAdjustments">>(
+        "hrPayAdjustments",
+        "by_orgId_employeeId_status_payMonth",
+        ready,
+        range === "ALL"
+          ? undefined
+          : {
               field: "payMonth",
-              upper: { value: run.payMonth, inclusive: true },
+              ...(range === "DUE"
+                ? { upper: { value: run.payMonth, inclusive: true } }
+                : { lower: { value: run.payMonth, inclusive: false } }),
             },
-          )
-          .all(MAX_ADJUSTMENTS);
+      )
+      .all(MAX_ADJUSTMENTS);
+  const adjustments = lastPart ? await readyAdjustments("DUE") : [];
   const overtime = regular
     ? await ctx.tenantDb
         .byIndex<Doc<"hrOvertimeEntries">>(
@@ -233,12 +253,42 @@ export async function evaluateEmployee(
         )
         .all(MAX_OVERTIME)
     : [];
-  if (!employed && adjustments.length === 0 && overtime.length === 0)
+  // Nobody gets a row that would only carry deductions: someone outside
+  // employment who owes some is a notice, never a blocked row.
+  const earns =
+    overtime.length > 0 ||
+    adjustments.some((row) => row.direction === "EARNING");
+  if (!employed && !earns && (adjustments.length === 0 || inEmployment))
     return null;
   const salaries = await salariesOf(ctx, employee._id);
   const payType = (salaryOn(salaries, run.to) ?? salaries.at(-1))?.payType;
   if (run.payType !== "ALL" && payType !== undefined && payType !== run.payType)
     return null;
+  if (!employed && !earns) {
+    const owed = await readyAdjustments("ALL");
+    return {
+      notice: {
+        employeeId: employee._id,
+        employeeCode: employee.code,
+        code: "UNRECOVERED_BALANCE",
+        amountSatang: sumSatang(
+          owed
+            .filter((row) => row.direction === "DEDUCTION")
+            .map((row) => row.amountSatang),
+        ),
+      } satisfies PayNotice,
+    };
+  }
+  // The final pay: employment ends by the end of the range.
+  const later =
+    lastPart &&
+    employee.employmentEndDate !== undefined &&
+    employee.employmentEndDate <= run.to
+      ? (await readyAdjustments("LATER")).filter(
+          (row) =>
+            row.direction === "DEDUCTION" && DEBT_KINDS.includes(row.kind),
+        )
+      : [];
 
   const [frozen, leave, profile, provident, items, bank] = await Promise.all([
     employed ? frozenRows(ctx, reads, run, employee._id) : [],
@@ -315,20 +365,34 @@ export async function evaluateEmployee(
   )
     issues.add("ALREADY_PAID");
 
+  // A member on any day of the range; the calculator takes each day.
   const member =
     provident !== null &&
     provident.joinDate <= run.to &&
-    (provident.leaveDate === undefined || provident.leaveDate >= run.to);
+    (provident.leaveDate === undefined || provident.leaveDate >= run.from);
   const pvd = member
     ? {
         employeeBasisPoints:
           provident.employeeBasisPoints ?? settings.pvdEmployeeBasisPoints,
         employerBasisPoints:
           provident.employerBasisPoints ?? settings.pvdEmployerBasisPoints,
+        joinDate: provident.joinDate,
+        leaveDate: provident.leaveDate,
       }
     : null;
+  // No profile yet: the legal default, an insured employee with the
+  // standard allowances (the row still warns PAYROLL_PROFILE_MISSING).
   const tax = profile?.tax ?? { mode: "AUTOMATIC" as const };
   const employment = employmentOf(employee);
+  const adjustment = (row: Doc<"hrPayAdjustments">) => ({
+    id: row._id,
+    kind: row.kind,
+    label: row.label,
+    direction: row.direction,
+    amountSatang: row.amountSatang,
+    taxable: row.taxable,
+    ssoWage: row.ssoWage,
+  });
   const pay = calculatePay({
     kind: run.kind,
     payMonth: run.payMonth,
@@ -337,6 +401,11 @@ export async function evaluateEmployee(
     to: run.to,
     part: run.part,
     parts: run.parts,
+    // Items are monthly: a second half prorates them over the whole month.
+    monthFrom:
+      run.parts > 1
+        ? payRange({ ...settings, frequency: "ONCE" }, run.payMonth, 1).from
+        : run.from,
     monthDays: settings.monthDays,
     hoursPerDay: settings.hoursPerDay,
     salaries,
@@ -346,25 +415,18 @@ export async function evaluateEmployee(
       id: entry._id,
       date: entry.businessDate,
       rateClass: entry.rateClass,
-      // The pay type was unknown when the entry was made: a daily wage does
-      // not cover a weekly day off, so work on it earns the higher rate.
+      // Day-off work is priced by the salary in force on the date, which a
+      // back-dated change may have made daily or monthly since: a daily
+      // wage does not cover a weekly day off, a monthly salary does.
       multiplierBasisPoints:
-        entry.unpaidDayMultiplierBasisPoints !== undefined &&
-        salaryOn(salaries, entry.businessDate)?.payType === "DAILY"
+        (salaryOn(salaries, entry.businessDate)?.payType === "DAILY"
           ? entry.unpaidDayMultiplierBasisPoints
-          : entry.multiplierBasisPoints,
+          : entry.paidDayMultiplierBasisPoints) ?? entry.multiplierBasisPoints,
       minutes: entry.payableMinutes,
     })),
     items,
-    adjustments: adjustments.map((row) => ({
-      id: row._id,
-      kind: row.kind,
-      label: row.label,
-      direction: row.direction,
-      amountSatang: row.amountSatang,
-      taxable: row.taxable,
-      ssoWage: row.ssoWage,
-    })),
+    adjustments: adjustments.map(adjustment),
+    laterDeductions: later.map(adjustment),
     tax:
       tax.mode === "AUTOMATIC"
         ? {
@@ -372,7 +434,7 @@ export async function evaluateEmployee(
             allowances: tax.allowancesSatang ?? DEFAULT_ALLOWANCES,
           }
         : tax,
-    ssoMember: profile?.ssoMember ?? false,
+    ssoMember: profile?.ssoMember ?? true,
     ssoMonth: {
       wage: total(month, "ssoWage"),
       contribution: total(month, "ssoEmployee"),
@@ -388,6 +450,7 @@ export async function evaluateEmployee(
   for (const issue of pay.issues) issues.add(issue);
   const warnings = [
     ...(profile === null ? ["PAYROLL_PROFILE_MISSING"] : []),
+    ...(pay.unrecovered > 0 ? ["UNRECOVERED_BALANCE"] : []),
     ...(bank === null || (bank.method === "BANK" && !bank.accountNumber)
       ? ["PAYMENT_DETAILS_MISSING"]
       : []),
@@ -405,11 +468,17 @@ export async function evaluateEmployee(
       ...new Set(frozen.map((row) => row.versionId)),
     ] as Id<"hrPeriodVersions">[],
     overtimeIds: overtime.map((entry) => entry._id),
-    adjustmentIds: adjustments.map((row) => row._id),
+    adjustmentIds: pay.takenAdjustmentIds as Id<"hrPayAdjustments">[],
   };
   // Only the salaries that could matter to this range are kept.
   const opened = salaryOn(salaries, run.from)?.effectiveDate ?? "";
-  const { issues: _issues, lines, ...figures } = pay;
+  const {
+    issues: _issues,
+    lines,
+    takenAdjustmentIds: _taken,
+    unrecovered,
+    ...figures
+  } = pay;
   const frozenPay = {
     from: run.from,
     to: run.to,
@@ -428,8 +497,9 @@ export async function evaluateEmployee(
     lines: [...lines],
     issues: [...issues],
     ...figures,
+    ...(unrecovered > 0 ? { unrecoveredSatang: unrecovered } : {}),
   };
-  return {
+  const row = {
     runId: run._id,
     kind: run.kind,
     employeeId: employee._id,
@@ -449,8 +519,9 @@ export async function evaluateEmployee(
       JSON.stringify([
         frozenPay,
         overtime.map((entry) => entry.updatedAt),
-        adjustments.map((row) => row.updatedAt),
+        [...adjustments, ...later].map((row) => row.updatedAt),
       ]),
     ),
   };
+  return { row };
 }

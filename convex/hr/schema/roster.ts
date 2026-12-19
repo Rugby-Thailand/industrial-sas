@@ -115,6 +115,11 @@ export const hrRosterTables = {
         }),
       ),
       revision: v.number(),
+      /**
+       * The approved shift change or swap that wrote this revision; undoing
+       * it clears the stamp. Recalculation leaves such a date alone.
+       */
+      requestId: v.optional(v.id("hrRequests")),
       createdAt: v.number(),
       updatedAt: v.number(),
       updatedByUserId: v.id("users"),

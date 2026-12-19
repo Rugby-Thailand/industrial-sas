@@ -275,6 +275,7 @@ it("ends a leaver's HR roles after the grace days, never the membership", async 
       socialSecurityAge: 60,
       noticeDays: 30,
       leaverAccessDays: 2,
+      leaverAccessFrom: "2026-12-01",
       expectedVersion: 0,
     }),
   );
@@ -307,6 +308,70 @@ it("ends a leaver's HR roles after the grace days, never the membership", async 
   ).toMatchObject([
     { actorKind: "SYSTEM", changes: [{ field: "HR_EMPLOYEE", to: "false" }] },
   ]);
+});
+
+it("ends no one's HR access until HR sets a start date, and never past leavers or admins", async () => {
+  const f = await fixture();
+  const left = {
+    status: "INACTIVE",
+    employmentEndDate: "2026-12-10",
+    separation: {
+      type: "RESIGNATION",
+      lastWorkingDate: "2026-12-10",
+      reason: "New job",
+    },
+  };
+  await f.world.t.run((ctx) => ctx.db.patch(f.staffId, left as never));
+  // A record that only carries an end date was never offboarded through HR.
+  const legacy = await f.member("legacy");
+  await f.employee("E010", {
+    userId: legacy.userId,
+    status: "INACTIVE",
+    employmentEndDate: "2025-03-31",
+  });
+  const admin = await f.member("admin", "HR_ADMIN");
+  await f.employee("E011", { userId: admin.userId, ...left });
+  const earlier = await f.member("earlier");
+  await f.employee("E012", {
+    userId: earlier.userId,
+    ...left,
+    separation: { ...left.separation, lastWorkingDate: "2026-11-30" },
+  });
+
+  // Without a saved policy, or with one that leaves the date out, the job
+  // does nothing.
+  await f.run("LEAVERS");
+  const policy = {
+    probationDays: 119,
+    maleRetirementAge: 60,
+    femaleRetirementAge: 55,
+    socialSecurityAge: 60,
+    noticeDays: 30,
+    leaverAccessDays: 0,
+  };
+  saved(
+    await f.call(HR_USER, peoplePolicy.save, {
+      requestId: hrRequestId(),
+      ...policy,
+      expectedVersion: 0,
+    }),
+  );
+  await f.run("LEAVERS");
+  expect(await f.rolesOf(f.staff.userId)).toEqual(["HR_EMPLOYEE"]);
+
+  saved(
+    await f.call(HR_USER, peoplePolicy.save, {
+      requestId: hrRequestId(),
+      ...policy,
+      leaverAccessFrom: "2026-12-01",
+      expectedVersion: 1,
+    }),
+  );
+  await f.run("LEAVERS");
+  expect(await f.rolesOf(f.staff.userId)).toEqual([]);
+  expect(await f.rolesOf(legacy.userId)).toEqual(["HR_EMPLOYEE"]);
+  expect(await f.rolesOf(admin.userId)).toEqual(["HR_ADMIN"]);
+  expect(await f.rolesOf(earlier.userId)).toEqual(["HR_EMPLOYEE"]);
 });
 
 it("lists probation and retirement that fall due", async () => {
@@ -374,6 +439,58 @@ it("shares a document with its owner only when HR allows it", async () => {
   ).toMatchObject([{ event: "DOCUMENT_EXPIRING", title: "Permit" }]);
 });
 
+it("stops opening a file once HR takes it off the document", async () => {
+  const f = await fixture();
+  const attachmentId = await f.world.t.run((ctx) =>
+    ctx.db.insert("hrAttachments", {
+      orgId: f.world.orgA,
+      objectKey: "k",
+      fileName: "permit.pdf",
+      contentType: "application/pdf",
+      size: 10,
+      purpose: "EMPLOYEE_DOCUMENT",
+      uploadedByUserId: f.world.userA,
+      createdAt: 0,
+    }),
+  );
+  const fields = {
+    employeeId: f.staffId,
+    type: "WORK_PERMIT" as const,
+    title: "Permit",
+    issuedDate: "2026-01-10",
+    expiresDate: "2027-01-10",
+    visibleToEmployee: true,
+  };
+  const { documentId } = saved(
+    await f.call(HR_USER, employeeDocuments.save, {
+      requestId: hrRequestId(),
+      ...fields,
+      attachmentIds: [attachmentId],
+      expectedVersion: 0,
+    }),
+  );
+  // The test deployment has no file storage, so a file that passes the
+  // checks fails when it is signed.
+  const open = () =>
+    f
+      .call(f.staff.subject, employeeDocuments.openOwnFile, {
+        documentId: documentId as Id<"hrEmployeeDocuments">,
+        attachmentId,
+      })
+      .catch(() => "SIGNING");
+  expect(await open()).toBe("SIGNING");
+  saved(
+    await f.call(HR_USER, employeeDocuments.save, {
+      requestId: hrRequestId(),
+      ...fields,
+      documentId: documentId as Id<"hrEmployeeDocuments">,
+      attachmentIds: [],
+      expectedVersion: 1,
+    }),
+  );
+  expect(await open()).toMatchObject({ error: { code: "NOT_FOUND" } });
+});
+
 it("issues a numbered warning the employee can acknowledge but not change", async () => {
   const f = await fixture();
   const other = await f.member("other");
@@ -424,8 +541,29 @@ it("issues a numbered warning the employee can acknowledge but not change", asyn
     employeeStatement: "The bus was late.",
     validUntil: "2027-12-17",
     penalty: { points: 3 },
-    earlier: [{ number: "WL-202612-0002" }],
+    // A letter written later the same day is not an earlier warning.
+    earlier: [],
   });
+  // Nor is one written after the offence: both offences came first.
+  expect(
+    ready(
+      await f.call(HR_USER, warnings.detail, {
+        warningId: second.documentId as Id<"hrWarningLetters">,
+      }),
+    ),
+  ).toMatchObject({ earlier: [] });
+  const third = saved(
+    await issue({ level: "VERBAL", incidentDate: TODAY, penalty: undefined }),
+  );
+  expect(
+    ready(
+      await f.call(HR_USER, warnings.detail, {
+        warningId: third.documentId as Id<"hrWarningLetters">,
+      }),
+    )
+      .earlier.map((item: { number: string }) => item.number)
+      .sort(),
+  ).toEqual(["WL-202612-0001", "WL-202612-0002"]);
   saved(
     await f.call(HR_USER, warnings.cancel, {
       requestId: hrRequestId(),
@@ -445,5 +583,6 @@ it("issues a numbered warning the employee can acknowledge but not change", asyn
   ).toMatchObject([
     { number: "WL-202612-0001", status: "CANCELLED", acknowledged: "YES" },
     { number: "WL-202612-0002", status: "ISSUED", acknowledged: "NO" },
+    { number: "WL-202612-0003", status: "ISSUED", acknowledged: "NO" },
   ]);
 });

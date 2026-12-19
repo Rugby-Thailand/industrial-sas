@@ -5,8 +5,10 @@
  * change does not reach it. HR can apply the current plan, or name a shift
  * or day off, after seeing what would change and confirming it. Punches and
  * certified times are never touched; overtime is worked out again. Closed
- * periods, leave, waiting corrections, reviewed absences and overtime a
- * payroll run already paid are always left alone and reported.
+ * periods, leave, dates an approved holiday change, shift change or swap
+ * planned, waiting corrections, reviewed absences and overtime a payroll run
+ * already paid are always left alone and reported. A rerun with the same
+ * action changes nothing.
  */
 import { v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
@@ -26,6 +28,7 @@ import {
 import { rosterPlanFor, type RosterAssignment } from "../model/hr/roster";
 import { openDayDeadline, type DayPlan } from "../model/hr/schedule";
 import { overtimeChange } from "./overtimeEntries";
+import type { HrRequest } from "./requestKinds/types";
 import {
   leaveClaimedDates,
   rosterCellEligible,
@@ -113,13 +116,45 @@ interface Skip {
   readonly code: string;
 }
 
-const samePlan = (a: DayPlan, b: DayPlan) =>
-  JSON.stringify(storedPlan(a)) === JSON.stringify(storedPlan(b));
+/**
+ * The roster revision is left out: naming the shift a date already has only
+ * bumps it, and a rerun must settle instead of reporting the date again.
+ */
+const planKey = (plan: DayPlan) => {
+  const stored = storedPlan(plan);
+  return JSON.stringify(
+    stored.roster === undefined
+      ? stored
+      : { ...stored, roster: { ...stored.roster, revision: 0 } },
+  );
+};
+const samePlan = (a: DayPlan, b: DayPlan) => planKey(a) === planKey(b);
+
+/** Whether the roster cell already holds this shift or day off. */
+const holds = (row: RosterRow, target: RosterTarget) =>
+  row.kind === target.kind &&
+  (target.shift === undefined ||
+    (row.shift !== undefined &&
+      (
+        [
+          "shiftId",
+          "version",
+          "startTime",
+          "endTime",
+          "endsNextDay",
+          "breakMinutes",
+        ] as const
+      ).every((field) => row.shift![field] === target.shift![field])));
+
+/** An approved request planned this date: undo the request instead. */
+const APPROVED_REQUEST = "HR_DAY_ON_APPROVED_REQUEST";
 
 /** Why a recorded date may not be recalculated, before overtime is asked. */
 function dayLock(day: AttendanceDay, clock: OrgClock): string | null {
   if (day.approvedLeaveRequestId !== undefined)
     return "HR_DAY_ON_APPROVED_LEAVE";
+  // A holiday change moved this date; the calendar would move it back.
+  if (day.approvedRequestId !== undefined) return APPROVED_REQUEST;
   if (day.pendingCorrectionId !== undefined) return "CORRECTION_PENDING";
   // Someone judged this absence or day off against the plan it had.
   if (
@@ -176,6 +211,28 @@ async function plan(
   const dates = datesInRange(from, to);
   const holidays = await holidaysInRange(ctx, site._id, from, to);
   const lockOn = periodLockReader(ctx, site._id, dates);
+  const requests = new Map<string, Promise<HrRequest | null>>();
+  /** The roster revision an approved shift change or swap still holds. */
+  const requestRow = async (row: RosterRow | null) => {
+    if (row?.requestId === undefined || row.warehouseId !== site._id)
+      return false;
+    let request = requests.get(row.requestId);
+    if (request === undefined) {
+      request = ctx.tenantDb.get<HrRequest>("hrRequests", row.requestId);
+      requests.set(row.requestId, request);
+    }
+    const found = await request;
+    return (
+      (found?.status === "APPROVED" ||
+        found?.status === "CANCELLATION_REQUESTED") &&
+      (found.rosterUndo ?? []).some(
+        (cell) =>
+          cell.employeeId === row.employeeId &&
+          cell.date === row.businessDate &&
+          cell.revision === row.revision,
+      )
+    );
+  };
   const changes: Change[] = [];
   const skipped: Skip[] = [];
   for (const employeeId of ids) {
@@ -216,6 +273,12 @@ async function plan(
         continue;
       }
       const row = rows.get(date) ?? null;
+      if (await requestRow(row)) {
+        skip(APPROVED_REQUEST);
+        continue;
+      }
+      // Set when the cell already holds the named shift: nothing to write.
+      let kept = false;
       let target: RosterTarget | undefined;
       let assignment: RosterAssignment | undefined =
         row?.warehouseId === site._id ? rosterAssignment(row) : undefined;
@@ -229,10 +292,14 @@ async function plan(
           snapshot === null
             ? { kind: "OFF" }
             : { kind: "SHIFT", shift: snapshot };
-        assignment = rosterAssignment({
-          ...(target as Pick<RosterRow, "kind" | "shift">),
-          revision: (row?.revision ?? 0) + 1,
-        } as RosterRow);
+        kept =
+          row !== null && row.warehouseId === site._id && holds(row, target);
+        assignment = kept
+          ? rosterAssignment(row)
+          : rosterAssignment({
+              ...(target as Pick<RosterRow, "kind" | "shift">),
+              revision: (row?.revision ?? 0) + 1,
+            } as RosterRow);
       }
       const before = planFromStored(day.plan);
       const after = rosterPlanFor({
@@ -259,7 +326,7 @@ async function plan(
         before,
         after,
         planChanged: !samePlan(before, after),
-        ...(target === undefined ? {} : { roster: { row, target } }),
+        ...(target === undefined || kept ? {} : { roster: { row, target } }),
         overtime,
       });
     }

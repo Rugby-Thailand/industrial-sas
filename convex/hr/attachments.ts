@@ -109,14 +109,20 @@ export async function claimAttachments(
     await ctx.tenantDb.patch("hrAttachments", id, { ownerId });
 }
 
-/** Call only after the owning record's access check; mutations only. */
+/**
+ * Call only after the owning record's access check; mutations only. `current`
+ * is the record's attachment list now: a file taken off the record stays
+ * bound to it but no longer opens.
+ */
 export async function signAttachment(
   ctx: TenantFunctionContext,
   id: string,
   ownerId: string,
+  current: readonly string[],
 ) {
   const row = await ctx.tenantDb.get<Attachment>("hrAttachments", id);
-  if (row?.ownerId !== ownerId) return fail("NOT_FOUND", "attachmentId");
+  if (row?.ownerId !== ownerId || !current.includes(id))
+    return fail("NOT_FOUND", "attachmentId");
   try {
     const view = await ctx.hrFiles!.signView(row.objectKey);
     return { written: true as const, fileName: row.fileName, ...view };

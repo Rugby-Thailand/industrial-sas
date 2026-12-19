@@ -63,6 +63,7 @@ export const get = queryWithOrg({
               row[key as keyof typeof DEFAULT_PEOPLE_POLICY],
             ]),
           )),
+      leaverAccessFrom: row?.leaverAccessFrom ?? null,
       version: row?.version ?? 0,
     };
   },
@@ -87,10 +88,15 @@ export const save = mutationWithOrg({
         const { requestId: _requestId, expectedVersion, ...fields } = args;
         void _requestId;
         for (const [key, [min, max]] of Object.entries(LIMITS)) {
-          const value = fields[key as keyof typeof fields];
+          const value = fields[key as keyof typeof LIMITS];
           if (!Number.isInteger(value) || value < min || value > max)
             return fail("VALUE_INVALID", key);
         }
+        if (
+          fields.leaverAccessFrom !== undefined &&
+          !isIsoDate(fields.leaverAccessFrom)
+        )
+          return fail("DATE_INVALID", "leaverAccessFrom");
         const row = await policyRow(ctx);
         if ((row?.version ?? 0) !== expectedVersion)
           return fail("VERSION_CONFLICT", "expectedVersion");
