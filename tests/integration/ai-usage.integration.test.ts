@@ -30,8 +30,7 @@ const modules = {
   "../convex/aiUsage/provision.ts": () =>
     import("../../convex/aiUsage/provision"),
   "../convex/aiUsage/rebuild.ts": () => import("../../convex/aiUsage/rebuild"),
-  "../convex/hr/navigationIntent.ts": () =>
-    import("../../convex/hr/navigationIntent"),
+  "../convex/search/ai.ts": () => import("../../convex/search/ai"),
 };
 let world: ConvexTenantWorld;
 const auth = () =>
@@ -389,7 +388,7 @@ describe("AI usage ledger through authorized actions", () => {
     vi.stubEnv("OPENROUTER_SEARCH_MODEL", "openai/gpt-6-luna");
     const fetcher = vi.fn().mockResolvedValue(envelope(0.0003, "invalid JSON"));
     vi.stubGlobal("fetch", fetcher);
-    await auth().action(api.hr.navigationIntent.interpret, {
+    await auth().action(api.search.ai.interpret, {
       query: "open attendance",
       context: { page: null, employee: false, date: false, period: false },
     });

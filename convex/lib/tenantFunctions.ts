@@ -40,8 +40,8 @@ import {
   AuthorizationDeclarationError,
   NO_AUTHORIZATION_POLICY_FACTS,
   appendAuthorizationAudit,
-  assertAnyAuthorizationDeclaration,
   assertAuthorizationDeclaration,
+  assertGateDeclaration,
   decideAuthorization,
   resolveAuthorizationFacts,
   sanitizeAuthorizationPolicyFacts,
@@ -182,9 +182,9 @@ interface TenantFunctionTarget<Args> {
 
 /**
  * Exactly one gate: a single `permissionCode`, or `anyPermissionCodes`, a
- * restricted OR gate of plain ORG codes (queries and mutations only; see
+ * restricted OR gate of plain ORG codes (see
  * `assertAnyAuthorizationDeclaration`). The first granted code wins and is
- * `ctx.permission`; a denied mutation audits the first code.
+ * `ctx.permission`; a denied mutation or action audits the first code.
  */
 type PermissionGate =
   | {
@@ -273,10 +273,11 @@ type TenantActionDefinition<
   ReturnsValidator extends FunctionValidator,
   ReturnValue,
   OneOrZeroArgs extends ArgsArrayForOptionalValidator<ArgsValidator>,
-> = {
+> = PermissionGate & {
   readonly args?: ArgsValidator;
   readonly returns?: ReturnsValidator;
-  readonly permissionCode: string;
+  /** An action's preflight carries one entitlement key at most. */
+  readonly entitlementKeyByPermission?: never;
   readonly target: TenantFunctionTarget<OneOrZeroArgs[0]>;
   readonly entitlementKey?: string;
   readonly warehouseId?: (args: OneOrZeroArgs[0]) => WarehouseId | undefined;
@@ -651,7 +652,8 @@ async function runTenantHandler<Args extends readonly unknown[], ReturnValue>(
 export const actionAuthorizationPreflight = internalMutationGeneric({
   args: {
     requestId: v.string(),
-    permissionCode: v.string(),
+    permissionCode: v.optional(v.string()),
+    anyPermissionCodes: v.optional(v.array(v.string())),
     targetTable: v.string(),
     targetId: v.optional(v.string()),
     warehouseId: v.optional(v.id("warehouses")),
@@ -664,8 +666,9 @@ export const actionAuthorizationPreflight = internalMutationGeneric({
   handler: async (ctx, args) => {
     const { requestId } = args;
     try {
-      const permission = assertAuthorizationDeclaration("action", {
+      const { permission, alternatives } = assertGateDeclaration("action", {
         permissionCode: args.permissionCode,
+        anyPermissionCodes: args.anyPermissionCodes,
         targetTable: args.targetTable,
         hasWarehouseSelector: args.warehouseId !== undefined,
         hasPolicy: false,
@@ -695,6 +698,7 @@ export const actionAuthorizationPreflight = internalMutationGeneric({
         tenantDb,
         spec: {
           permission,
+          ...(alternatives === undefined ? {} : { alternatives }),
           target: {
             table: args.targetTable as TenantTableName,
             ...(args.targetId === undefined ? {} : { id: () => args.targetId }),
@@ -712,12 +716,15 @@ export const actionAuthorizationPreflight = internalMutationGeneric({
 
       if (typeof granted === "string")
         return { ok: false as const, reason: granted };
-      if (args.rateLimit === undefined)
-        return { ok: true as const, context: resolved.context };
-      assertActionRateLimit(args.rateLimit);
-      return {
+      const allowed = {
         ok: true as const,
         context: resolved.context,
+        permissionCode: granted.code,
+      };
+      if (args.rateLimit === undefined) return allowed;
+      assertActionRateLimit(args.rateLimit);
+      return {
+        ...allowed,
         quota: await consumeActionQuota(
           tenantDb,
           resolved.context.actor._id,
@@ -739,6 +746,8 @@ type PreflightVerdict =
   | {
       readonly ok: true;
       readonly context: ActiveTenantContext;
+      /** The granted code: the first allowed one of an OR gate. */
+      readonly permissionCode: string;
       readonly quota?: ActionQuotaVerdict;
     }
   | { readonly ok: false; readonly reason: DenialReason };
@@ -747,7 +756,8 @@ const actionAuthorizationPreflightReference = makeFunctionReference<
   "mutation",
   {
     readonly requestId: string;
-    readonly permissionCode: string;
+    readonly permissionCode?: string;
+    readonly anyPermissionCodes?: readonly string[];
     readonly targetTable: string;
     readonly targetId?: string;
     readonly warehouseId?: WarehouseId;
@@ -779,7 +789,9 @@ async function runTenantAction<Args extends readonly unknown[], ReturnValue>(
       actionAuthorizationPreflightReference,
       {
         requestId,
-        permissionCode: spec.permission.code,
+        ...(spec.alternatives === undefined
+          ? { permissionCode: spec.permission.code }
+          : { anyPermissionCodes: spec.alternatives.map(({ code }) => code) }),
         targetTable: spec.target.table,
         ...(selectedTarget === undefined ? {} : { targetId: selectedTarget }),
         ...(selectedWarehouse === undefined
@@ -825,7 +837,10 @@ async function runTenantAction<Args extends readonly unknown[], ReturnValue>(
         ? { warehouseId: verdict.context.warehouse._id }
         : {}),
     }),
-    permission: spec.permission,
+    // An OR gate's winner; never a code the declaration did not name.
+    permission:
+      spec.alternatives?.find(({ code }) => code === verdict.permissionCode) ??
+      spec.permission,
     ...(verdict.quota === undefined ? {} : { quota: verdict.quota }),
   });
 
@@ -866,27 +881,11 @@ function authorizationSpecOf<Args extends readonly unknown[]>(
       ? {}
       : { entitlementKey: definition.entitlementKey }),
   };
-  if (
-    (definition.permissionCode === undefined) ===
-    (definition.anyPermissionCodes === undefined)
-  ) {
-    throw new AuthorizationDeclarationError(
-      `${kind}WithOrg needs exactly one of permissionCode or anyPermissionCodes.`,
-    );
-  }
-  const alternatives =
-    definition.anyPermissionCodes === undefined
-      ? undefined
-      : assertAnyAuthorizationDeclaration(kind, {
-          ...shared,
-          permissionCodes: definition.anyPermissionCodes,
-        });
-  const permission =
-    alternatives?.[0] ??
-    assertAuthorizationDeclaration(kind, {
-      ...shared,
-      permissionCode: definition.permissionCode!,
-    });
+  const { permission, alternatives } = assertGateDeclaration(kind, {
+    ...shared,
+    permissionCode: definition.permissionCode,
+    anyPermissionCodes: definition.anyPermissionCodes,
+  });
   const entitlementKeyByPermission = new Map(
     Object.entries(definition.entitlementKeyByPermission ?? {}),
   );

@@ -180,6 +180,7 @@ describe("representative registered coverage of every shipping public module", (
         !example.name.startsWith("customerLine/") &&
         !example.name.startsWith("staffLine/") &&
         !example.name.startsWith("procurement/") &&
+        !example.name.startsWith("search/") &&
         !example.name.startsWith("session/") &&
         !example.name.startsWith("workspace/")
       ) {

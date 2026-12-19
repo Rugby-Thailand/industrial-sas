@@ -204,7 +204,6 @@ export function assertAnyAuthorizationDeclaration(
       `${kind}WithOrg cannot register anyPermissionCodes: ${problem}`,
     );
 
-  if (kind === "action") throw refusal("actions take one permission code.");
   if (declaration.hasWarehouseSelector)
     throw refusal("a warehouse selector needs one WAREHOUSE permission.");
   if (declaration.hasPolicy)
@@ -243,6 +242,40 @@ export function assertAnyAuthorizationDeclaration(
       return definition;
     }),
   );
+}
+
+/**
+ * The gate a registration or action preflight names: exactly one of a
+ * single `permissionCode` or an `anyPermissionCodes` OR gate, whose first
+ * code stands for it (audited on denial).
+ */
+export function assertGateDeclaration(
+  kind: TenantFunctionKind,
+  declaration: Omit<AuthorizationDeclaration, "permissionCode"> & {
+    readonly permissionCode?: string | undefined;
+    readonly anyPermissionCodes?: readonly string[] | undefined;
+  },
+): {
+  readonly permission: PermissionDefinition;
+  readonly alternatives?: readonly PermissionDefinition[];
+} {
+  const { permissionCode, anyPermissionCodes, ...shared } = declaration;
+  if ((permissionCode === undefined) === (anyPermissionCodes === undefined))
+    throw new AuthorizationDeclarationError(
+      `${kind}WithOrg needs exactly one of permissionCode or anyPermissionCodes.`,
+    );
+  if (anyPermissionCodes === undefined)
+    return {
+      permission: assertAuthorizationDeclaration(kind, {
+        ...shared,
+        permissionCode: permissionCode!,
+      }),
+    };
+  const alternatives = assertAnyAuthorizationDeclaration(kind, {
+    ...shared,
+    permissionCodes: anyPermissionCodes,
+  });
+  return { permission: alternatives[0]!, alternatives };
 }
 
 function isBoundedKey(

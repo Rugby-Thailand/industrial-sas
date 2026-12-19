@@ -205,7 +205,6 @@ export const FEATURE_REGISTRY = {
       hr("selfPeriods"),
       hr("preferences"),
       hr("recovery"),
-      hr("navigationIntent"),
       hr("notifications"),
       hr("announcements"),
       hr("leave"),

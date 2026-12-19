@@ -19,17 +19,14 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { usePathname } from "@/i18n/navigation";
 import { formatBusinessDate } from "@/lib/dateFormat";
-import {
-  HR_CODES,
-  hasNavigationPermission,
-  type DestinationTarget,
-} from "@/lib/navigation";
+import type { DestinationTarget } from "@/lib/navigation";
 import type {
   IntentOutcome,
   PageSearchContext,
 } from "@/lib/search/resolveIntent";
 import { cn } from "@/lib/utils";
 
+import { useAiScope, useExampleResults } from "./aiEntry";
 import type { SearchMode } from "./GlobalSearchProvider";
 import type { ResultsCombobox, SearchResultsControls } from "./SearchDialog";
 import { searchesPeople } from "./searchScope";
@@ -135,6 +132,7 @@ export function SearchResults({
   const records = useRecordResults(settled, granted, today, settled !== "");
   const places = usePlaceResults(granted, pathname, useRecentDestinations());
   const examples = useExampleResults(granted, context);
+  const aiScope = useAiScope(granted);
   const ai = useAiSearch({
     query,
     granted,
@@ -195,7 +193,7 @@ export function SearchResults({
             group: "ASK",
             title: t("askQuery", { query: query.trim() }),
             // What the AI is for, on the one row that asks it.
-            detail: t("aiScope"),
+            detail: aiScope,
             trail: "",
             target: null,
             ask: query,
@@ -213,7 +211,7 @@ export function SearchResults({
     group: "ASK",
     items: aiAvailable ? examples : [],
     labelled: true,
-    description: `${t("aiScope")} ${t("aiPrivacy")}`,
+    description: `${aiScope} ${t("aiPrivacy")}`,
   };
   // Nothing matched (held while the next text is typed): the status says
   // what can be searched, and the list offers places to go after the AI
@@ -543,7 +541,7 @@ export function SearchResults({
       </SearchResultsViewport>
       {/* A running request in the AI row's place: after the typed results,
           first when there are none. Its Cancel stays out of the listbox. */}
-      {running ? <AiRunning onCancel={ai.cancel} /> : null}
+      {running ? <AiRunning scope={aiScope} onCancel={ai.cancel} /> : null}
       {showRecordsStatus && records.state.incomplete ? (
         <p
           className="text-xs text-warning"
@@ -569,42 +567,6 @@ export function SearchResults({
       </p>
     </>
   );
-}
-
-/**
- * Example requests for the member's HR grants, offered before anything is
- * typed. Choosing one asks the AI at once, so an example that refers to
- * "this record" appears only while a page has published one.
- */
-function useExampleResults(
-  granted: readonly string[],
-  context: PageSearchContext | null,
-): readonly SearchResult[] {
-  const t = useTranslations("Search");
-  return useMemo(() => {
-    const self = hasNavigationPermission([HR_CODES.self], granted);
-    return [
-      ...(self ? [t("exampleSelf")] : []),
-      ...(context !== null &&
-      hasNavigationPermission([HR_CODES.review], granted)
-        ? [t("exampleReview")]
-        : []),
-      ...(hasNavigationPermission([HR_CODES.admin], granted)
-        ? [t("exampleHoliday")]
-        : self
-          ? [t("exampleProfile")]
-          : []),
-    ]
-      .slice(0, 3)
-      .map((text, index) => ({
-        id: `ask-example-${index}`,
-        group: "ASK" as const,
-        title: text,
-        trail: "",
-        target: null,
-        ask: text,
-      }));
-  }, [context, granted, t]);
 }
 
 type Translate = ReturnType<typeof useTranslations>;
@@ -846,7 +808,13 @@ function GroupCount({ count }: { readonly count: number }) {
  * A running AI request in the AI row's place, shaped like that row: what is
  * happening and how to stop it. It is the only AI control while it runs.
  */
-function AiRunning({ onCancel }: { readonly onCancel: () => void }) {
+function AiRunning({
+  scope,
+  onCancel,
+}: {
+  readonly scope: string;
+  readonly onCancel: () => void;
+}) {
   const t = useTranslations("Search");
   return (
     <div
@@ -859,7 +827,7 @@ function AiRunning({ onCancel }: { readonly onCancel: () => void }) {
         <p role="status" className="text-sm text-text">
           {t("aiRunning")}
         </p>
-        <p className="text-sm leading-5 text-muted">{t("aiScope")}</p>
+        <p className="text-sm leading-5 text-muted">{scope}</p>
       </div>
       <Button type="button" size="sm" variant="outline" onClick={onCancel}>
         {t("aiCancel")}

@@ -1,6 +1,6 @@
 import type { FunctionArgs, FunctionReturnType } from "convex/server";
 
-import type { hrRefs } from "@/lib/convex/hrApi";
+import type { searchRefs } from "@/lib/convex/searchApi";
 
 import {
   parseSearchDenied,
@@ -9,8 +9,8 @@ import {
   type SearchHttpError,
 } from "./searchContract";
 
-export type SearchRequest = FunctionArgs<typeof hrRefs.interpretSearch>;
-export type SearchOutcome = FunctionReturnType<typeof hrRefs.interpretSearch>;
+export type SearchRequest = FunctionArgs<typeof searchRefs.interpretAi>;
+export type SearchOutcome = FunctionReturnType<typeof searchRefs.interpretAi>;
 
 export interface AiDependencies {
   readonly authenticate: (request: Request) => Promise<string | null>;

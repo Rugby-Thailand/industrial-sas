@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { PERMISSIONS_BY_CODE } from "../../lib/permissions";
 import { DRAFT_EDITOR, REQUEST_CREATOR } from "../../procurement/shared";
 import { HOME_ELIGIBILITY_PERMISSIONS } from "../home/quickMenu";
+import { AI_SEARCH_PERMISSION_CODES } from "../search/access";
 import {
   CELL_BY_CODE,
   CODE,
@@ -426,6 +427,7 @@ const SPREAD_GATES: Readonly<Record<string, { permissionCode: string }>> = {
 /** Any-of entry gates: they open a hub, so they gate no single cell's page. */
 const ENTRY_GATES: Readonly<Record<string, readonly string[]>> = {
   HOME_ELIGIBILITY_PERMISSIONS,
+  AI_SEARCH_PERMISSION_CODES,
   PROCUREMENT_ENTRY_PERMISSION_CODES: codes.PROCUREMENT_ENTRY_PERMISSION_CODES,
 };
 

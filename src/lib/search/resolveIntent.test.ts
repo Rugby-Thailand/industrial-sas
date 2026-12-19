@@ -8,7 +8,14 @@
  */
 import { describe, expect, it, vi } from "vitest";
 
+import { FEATURE_CELLS } from "../../../convex/model/authorization/featureRegistry";
 import {
+  AI_SEARCH_PERMISSION_CODES,
+  canUseAiSearch,
+} from "../../../convex/model/search/access";
+import {
+  PAGE_KEYS,
+  SETTINGS_SECTIONS,
   groundIntent,
   type ModelIntent,
 } from "../../../convex/model/search/intent";
@@ -21,7 +28,12 @@ import {
   evalLookups,
   type EvalCase,
 } from "@tests/fixtures/global-search-eval";
-import { HR_CODES, destinationHref } from "../navigation";
+import {
+  HR_CODES,
+  canOpenTarget,
+  destinationHref,
+  type DestinationTarget,
+} from "../navigation";
 import {
   resolveIntent,
   type EmployeeHit,
@@ -106,7 +118,7 @@ describe("AI navigation evaluation set (mocked model, local pipeline)", () => {
 describe("resolution rules", () => {
   const base = EVAL_CASES.find((test) => test.id === "review-code-date")!;
 
-  it("omits review and period suggestions when the HR entry grant is missing", async () => {
+  it("refuses an HR topic without HR wording or pages when the HR entry grant is missing", async () => {
     const test = EVAL_CASES.find(
       (entry) => entry.ideal.unsupportedTopic === "OVERTIME_APPROVAL",
     )!;
@@ -124,7 +136,7 @@ describe("resolution rules", () => {
     });
     expect(outcome).toEqual({
       kind: "UNSUPPORTED",
-      topic: "OVERTIME_APPROVAL",
+      topic: "OTHER",
       suggestions: [],
     });
   });
@@ -531,5 +543,256 @@ describe("safe consequences (root spike cases)", () => {
       kind: "NAVIGATE",
       target: { periodId: "explicit-period", version: 4 },
     });
+  });
+});
+
+/*
+ * AI Search is open to warehouse and customer members (issue #354). HR
+ * answers stay behind HR access: without HR self-service no HR task is
+ * resolved, no HR lookup runs, and questions or refusals point only at
+ * pages the member can open.
+ */
+describe("members without HR access", () => {
+  const STORAGE = PERSONAS.STORAGE.granted;
+  const model = (fields: Partial<ModelIntent>): ModelIntent => ({
+    kind: "OPEN_PAGE",
+    page: null,
+    settingsSection: null,
+    employeeFocus: null,
+    employeeCode: null,
+    employeeName: null,
+    dateText: null,
+    useContextEmployee: false,
+    useContextDate: false,
+    useContextPeriod: false,
+    clarify: null,
+    unsupportedTopic: null,
+    ...fields,
+  });
+  const resolveFor = async (
+    query: string,
+    fields: Partial<ModelIntent>,
+    granted: readonly string[] = STORAGE,
+    context: PageSearchContext | null = null,
+  ) => {
+    const lookups = {
+      reviewEmployees: vi.fn(async () => ({ items: [], complete: true })),
+      adminEmployees: vi.fn(async () => ({ items: [], complete: true })),
+      periodsByRange: vi.fn(async () => ({ items: [], complete: true })),
+    } satisfies IntentLookups;
+    const outcome = await resolveIntent({
+      intent: groundIntent(model(fields), {
+        query,
+        today: EVAL_TODAY,
+        context: contextFlags(context),
+      }),
+      today: EVAL_TODAY,
+      granted,
+      ownCode: null,
+      context,
+      lookups,
+    });
+    return { outcome, lookups };
+  };
+  const pageKeys = (outcome: IntentOutcome) =>
+    outcome.kind === "CLARIFY" || outcome.kind === "UNSUPPORTED"
+      ? outcome.suggestions.map((choice) => choice.target.key)
+      : [];
+
+  it("opens a warehouse page the member may open", async () => {
+    const { outcome } = await resolveFor("where are the storage spots", {
+      page: "planner.storageLocations",
+    });
+    expect(outcome).toEqual({
+      kind: "NAVIGATE",
+      target: { key: "planner.storageLocations" },
+    });
+  });
+
+  it.each([
+    ["an HR page", "เปิดหน้าตรวจสอบ", { page: "hr.review" }],
+    [
+      "HR settings",
+      "ตั้งวันหยุด",
+      { kind: "HR_SETTINGS_SECTION", settingsSection: "holidays" },
+    ],
+    [
+      "a team review",
+      "ตรวจคำขอ EMP-DEMO-002 วันที่ 8 ต.ค. 2569",
+      {
+        kind: "TEAM_DAY_REVIEW",
+        employeeCode: "EMP-DEMO-002",
+        dateText: "8 ต.ค. 2569",
+      },
+    ],
+    [
+      "an employee form",
+      "แก้ข้อมูล EMP-DEMO-002",
+      { kind: "EMPLOYEE_EDIT", employeeCode: "EMP-DEMO-002" },
+    ],
+    [
+      "a period export",
+      "export 19-25 ก.ย. 2569",
+      { kind: "PERIOD_EXPORT", dateText: "19-25 ก.ย. 2569" },
+    ],
+    [
+      "someone else's day",
+      "แก้เวลา EMP-DEMO-002 เมื่อวาน",
+      {
+        kind: "SELF_DAY_CORRECTION",
+        employeeCode: "EMP-DEMO-002",
+        dateText: "เมื่อวาน",
+      },
+    ],
+    [
+      "an invented person",
+      "แก้เวลาเมื่อวาน",
+      { kind: "SELF_DAY_CORRECTION", employeeCode: "EMP-999" },
+    ],
+  ] as const)(
+    "gets nothing to open for %s and runs no HR lookup",
+    async (_label, query, fields) => {
+      const { outcome, lookups } = await resolveFor(query, fields);
+      expect(outcome).toEqual({ kind: "NO_MATCH", incomplete: false });
+      expect(lookups.reviewEmployees).not.toHaveBeenCalled();
+      expect(lookups.adminEmployees).not.toHaveBeenCalled();
+      expect(lookups.periodsByRange).not.toHaveBeenCalled();
+    },
+  );
+
+  it("ignores an HR page selection the query refers to", async () => {
+    const { outcome, lookups } = await resolveFor(
+      "ตรวจรายการนี้",
+      { kind: "TEAM_DAY_REVIEW", useContextEmployee: true },
+      STORAGE,
+      {
+        page: "hr.review",
+        employee: { id: "e3", code: "EMP-DEMO-003", name: "สมชาย" },
+        date: "2026-10-08",
+      },
+    );
+    expect(outcome).toEqual({ kind: "NO_MATCH", incomplete: false });
+    expect(lookups.reviewEmployees).not.toHaveBeenCalled();
+  });
+
+  it("asks what to do with warehouse pages, never an HR question", async () => {
+    for (const clarify of ["DATE", "EMPLOYEE", "SITE", "TASK"] as const) {
+      const { outcome } = await resolveFor("ช่วยหน่อย", {
+        kind: "CLARIFY",
+        clarify,
+      });
+      expect(outcome).toMatchObject({ kind: "CLARIFY", need: "TASK" });
+      expect(pageKeys(outcome)).toEqual([
+        "planner.finishedGoods",
+        "planner.storageLocations",
+      ]);
+    }
+  });
+
+  it("refuses HR topics without HR pages and points data changes at its own forms", async () => {
+    for (const topic of [
+      "OVERTIME_APPROVAL",
+      "LEAVE_REQUEST",
+      "PAYROLL",
+      "OTHER",
+    ] as const)
+      expect(
+        (
+          await resolveFor("อนุมัติ", {
+            kind: "UNSUPPORTED",
+            unsupportedTopic: topic,
+          })
+        ).outcome,
+      ).toEqual({ kind: "UNSUPPORTED", topic: "OTHER", suggestions: [] });
+    const { outcome } = await resolveFor("ลบพาเลท", {
+      kind: "UNSUPPORTED",
+      unsupportedTopic: "DATA_CHANGE",
+    });
+    expect(outcome).toMatchObject({
+      kind: "UNSUPPORTED",
+      topic: "DATA_CHANGE",
+    });
+    expect(pageKeys(outcome)).toEqual([
+      "planner.finishedGoods",
+      "planner.storageLocations",
+    ]);
+  });
+
+  it("offers a customer-only member the customer list and nothing else", async () => {
+    const { outcome } = await resolveFor(
+      "ช่วยหน่อย",
+      { kind: "CLARIFY", clarify: "TASK" },
+      ["masterData.customer.read"],
+    );
+    expect(pageKeys(outcome)).toEqual(["planner.customers"]);
+    expect(
+      (
+        await resolveFor("open buildings", { page: "planner.storageLayouts" }, [
+          "masterData.customer.read",
+        ])
+      ).outcome,
+    ).toEqual({ kind: "NO_MATCH", incomplete: false });
+  });
+
+  it("keeps HR questions and suggestions for a member with HR access", async () => {
+    const { outcome } = await resolveFor(
+      "ช่วยหน่อย",
+      { kind: "CLARIFY", clarify: "TASK" },
+      PERSONAS.ADMIN.granted,
+    );
+    expect(pageKeys(outcome)).toEqual(["hr.today", "hr.time", "hr.review"]);
+    const refused = await resolveFor(
+      "อนุมัติโอที",
+      { kind: "UNSUPPORTED", unsupportedTopic: "OVERTIME_APPROVAL" },
+      PERSONAS.ADMIN.granted,
+    );
+    expect(refused.outcome).toMatchObject({
+      kind: "UNSUPPORTED",
+      topic: "OVERTIME_APPROVAL",
+    });
+    expect(pageKeys(refused.outcome)).toEqual(["hr.review", "hr.periods"]);
+  });
+});
+
+describe("the AI Search gate", () => {
+  /** Every destination an AI answer can lead to, static or typed. */
+  const AI_DESTINATIONS: readonly DestinationTarget[] = [
+    ...PAGE_KEYS.map((key) => ({ key })),
+    ...SETTINGS_SECTIONS.map((section) => ({
+      key: `hr.settings.${section}` as const,
+    })),
+    { key: "hr.task.correction" },
+    { key: "hr.task.reviewDay" },
+    { key: "hr.task.exportPeriod" },
+    { key: "hr.selfDay", date: "2026-10-08", focus: "correction" },
+    {
+      key: "hr.reviewDay",
+      employeeId: "e1",
+      date: "2026-10-08",
+      focus: "decision",
+    },
+    { key: "hr.employeeEdit", employeeId: "e1", focus: "details" },
+    { key: "hr.period", periodId: "p1" },
+  ];
+  const others = FEATURE_CELLS.map(({ code }) => code).filter(
+    (code) => !AI_SEARCH_PERMISSION_CODES.includes(code),
+  );
+
+  it("names only destinations that need one of its grants", () => {
+    expect(canUseAiSearch(others)).toBe(false);
+    for (const target of AI_DESTINATIONS)
+      expect(canOpenTarget(target, others), target.key).toBe(false);
+  });
+
+  it("admits each of its grants for at least one destination", () => {
+    for (const code of AI_SEARCH_PERMISSION_CODES) {
+      expect(canUseAiSearch([code])).toBe(true);
+      expect(
+        AI_DESTINATIONS.some((target) =>
+          canOpenTarget(target, [...others, code]),
+        ),
+        code,
+      ).toBe(true);
+    }
   });
 });

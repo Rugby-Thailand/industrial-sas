@@ -146,7 +146,6 @@ import type * as hr_leavePlan from "../hr/leavePlan.js";
 import type * as hr_leaveSettlements from "../hr/leaveSettlements.js";
 import type * as hr_leaverAccess from "../hr/leaverAccess.js";
 import type * as hr_lifecycleSchedules from "../hr/lifecycleSchedules.js";
-import type * as hr_navigationIntent from "../hr/navigationIntent.js";
 import type * as hr_notifications from "../hr/notifications.js";
 import type * as hr_org from "../hr/org.js";
 import type * as hr_outboxPolicy from "../hr/outboxPolicy.js";
@@ -377,6 +376,7 @@ import type * as model_procurement_queues from "../model/procurement/queues.js";
 import type * as model_procurement_receiving from "../model/procurement/receiving.js";
 import type * as model_procurement_requests from "../model/procurement/requests.js";
 import type * as model_result from "../model/result.js";
+import type * as model_search_access from "../model/search/access.js";
 import type * as model_search_dates from "../model/search/dates.js";
 import type * as model_search_intent from "../model/search/intent.js";
 import type * as model_search_provider from "../model/search/provider.js";
@@ -411,6 +411,7 @@ import type * as procurement_releasePolicy from "../procurement/releasePolicy.js
 import type * as procurement_releaseRules from "../procurement/releaseRules.js";
 import type * as procurement_requests from "../procurement/requests.js";
 import type * as procurement_shared from "../procurement/shared.js";
+import type * as search_ai from "../search/ai.js";
 import type * as session_bootstrap from "../session/bootstrap.js";
 import type * as staffLine_admin from "../staffLine/admin.js";
 import type * as staffLine_agentWork from "../staffLine/agentWork.js";
@@ -588,7 +589,6 @@ declare const fullApi: ApiFromModules<{
   "hr/leaveSettlements": typeof hr_leaveSettlements;
   "hr/leaverAccess": typeof hr_leaverAccess;
   "hr/lifecycleSchedules": typeof hr_lifecycleSchedules;
-  "hr/navigationIntent": typeof hr_navigationIntent;
   "hr/notifications": typeof hr_notifications;
   "hr/org": typeof hr_org;
   "hr/outboxPolicy": typeof hr_outboxPolicy;
@@ -819,6 +819,7 @@ declare const fullApi: ApiFromModules<{
   "model/procurement/receiving": typeof model_procurement_receiving;
   "model/procurement/requests": typeof model_procurement_requests;
   "model/result": typeof model_result;
+  "model/search/access": typeof model_search_access;
   "model/search/dates": typeof model_search_dates;
   "model/search/intent": typeof model_search_intent;
   "model/search/provider": typeof model_search_provider;
@@ -853,6 +854,7 @@ declare const fullApi: ApiFromModules<{
   "procurement/releaseRules": typeof procurement_releaseRules;
   "procurement/requests": typeof procurement_requests;
   "procurement/shared": typeof procurement_shared;
+  "search/ai": typeof search_ai;
   "session/bootstrap": typeof session_bootstrap;
   "staffLine/admin": typeof staffLine_admin;
   "staffLine/agentWork": typeof staffLine_agentWork;

@@ -4,6 +4,7 @@ import { makeFunctionReference } from "convex/server";
 import { ConvexError, v, type GenericId, type Value } from "convex/values";
 import { describe, expect, it } from "vitest";
 
+import { AuthorizationDeclarationError } from "../../convex/lib/authorization";
 import {
   actionWithOrg,
   type TenantFunctionOutcome,
@@ -46,11 +47,36 @@ const throwingAction = actionWithOrg({
   },
 });
 
+/** An OR gate: the seeded SUPERVISOR holds only the second code. */
+const anyGateAction = actionWithOrg({
+  args: { codes: v.array(v.string()) },
+  returns: v.object({ permission: v.string() }),
+  anyPermissionCodes: ["fixture.device.manage", "fixture.audit.read"],
+  target: { table: "warehouses" },
+  handler: (ctx) => ({ permission: ctx.permission.code }),
+});
+
+/** An OR gate the seeded SUPERVISOR holds no code of. */
+const deniedAnyGateAction = actionWithOrg({
+  args: {},
+  returns: v.null(),
+  anyPermissionCodes: ["fixture.device.manage", "aiUsage.read"],
+  target: { table: "warehouses" },
+  handler: () => {
+    throw new Error("the handler must not run");
+  },
+});
+
 const ACTION_MODULES: ConvexTestModuleMap = {
   "../convex/lib/tenantFunctions.ts": () =>
     import("../../convex/lib/tenantFunctions"),
   "../convex/testing/actionFixture.ts": () =>
-    Promise.resolve({ inspectAction, throwingAction }),
+    Promise.resolve({
+      inspectAction,
+      throwingAction,
+      anyGateAction,
+      deniedAnyGateAction,
+    }),
 };
 
 type InspectionResult = {
@@ -74,6 +100,18 @@ const throwingReference = makeFunctionReference<
   { warehouseId: GenericId<"warehouses"> },
   TenantFunctionOutcome<null>
 >("testing/actionFixture:throwingAction");
+
+const anyGateReference = makeFunctionReference<
+  "action",
+  { codes: string[] },
+  TenantFunctionOutcome<{ permission: string }>
+>("testing/actionFixture:anyGateAction");
+
+const deniedAnyGateReference = makeFunctionReference<
+  "action",
+  Record<string, never>,
+  TenantFunctionOutcome<null>
+>("testing/actionFixture:deniedAnyGateAction");
 
 function identity(org: "a" | "b") {
   return { subject: "user_fixture_a", org_id: `org_fixture_${org}` };
@@ -203,5 +241,74 @@ describe("tenant-bound Convex actions", () => {
     expect(JSON.parse(runtime.exportArgs())).toMatchObject({ type: "object" });
     expect(returns.type).toBe("union");
     expect(JSON.stringify(returns)).toContain("AUTHORIZATION_DENIED");
+  });
+
+  it("admits an OR gate on its first granted code and audits that code", async () => {
+    const world = await actionWorld();
+
+    // A client cannot name the code it wants checked.
+    const outcome = await world.t
+      .withIdentity(identity("a"))
+      .action(anyGateReference, { codes: ["fixture.device.manage"] });
+
+    if (!outcome.ok) throw new Error("expected an allowed action outcome");
+    expect(outcome.value.permission).toBe("fixture.audit.read");
+    const audit = await storedAuditEvents(world, world.orgA);
+    expect(audit).toHaveLength(1);
+    expect(audit[0]).toMatchObject({
+      outcome: "ALLOWED",
+      permissionCode: "fixture.audit.read",
+      entityTable: "warehouses",
+      requestId: outcome.requestId,
+    });
+  });
+
+  it("denies an OR gate none of whose codes is held, auditing its first code", async () => {
+    const world = await actionWorld();
+
+    const outcome = await world.t
+      .withIdentity(identity("a"))
+      .action(deniedAnyGateReference, {});
+
+    expect(outcome).toMatchObject({
+      ok: false,
+      denial: { kind: "AUTHORIZATION_DENIED" },
+    });
+    const audit = await storedAuditEvents(world, world.orgA);
+    expect(audit).toHaveLength(1);
+    expect(audit[0]).toMatchObject({
+      outcome: "DENIED",
+      permissionCode: "fixture.device.manage",
+      requestId: outcome.requestId,
+    });
+  });
+
+  it("refuses an OR gate with a warehouse selector or an entitlement at registration", () => {
+    const handler = () => null;
+    expect(() =>
+      actionWithOrg({
+        args: { warehouseId: v.id("warehouses") },
+        anyPermissionCodes: ["fixture.audit.read", "aiUsage.read"],
+        target: { table: "warehouses" },
+        warehouseId: ({ warehouseId }) => warehouseId,
+        handler,
+      }),
+    ).toThrow(AuthorizationDeclarationError);
+    expect(() =>
+      actionWithOrg({
+        anyPermissionCodes: ["fixture.audit.read", "aiUsage.read"],
+        entitlementKey: "fixture",
+        target: { table: "warehouses" },
+        handler,
+      }),
+    ).toThrow(AuthorizationDeclarationError);
+    expect(() =>
+      actionWithOrg({
+        permissionCode: "fixture.audit.read",
+        anyPermissionCodes: ["aiUsage.read"],
+        target: { table: "warehouses" },
+        handler,
+      } as never),
+    ).toThrow(AuthorizationDeclarationError);
   });
 });
