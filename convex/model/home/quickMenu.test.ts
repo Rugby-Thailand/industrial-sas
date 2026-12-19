@@ -16,6 +16,7 @@ import {
   defaultPinnedKeys,
   pinnedKeysProblem,
   quickMenuPermissions,
+  quickMenuReadArgs,
   unreadBadgeText,
 } from "./quickMenu";
 
@@ -143,5 +144,17 @@ describe("home quick-menu catalog", () => {
     expect(unreadBadgeText(0)).toBeNull();
     expect(unreadBadgeText(99)).toBe("99");
     expect(unreadBadgeText(100)).toBe("99+");
+  });
+});
+
+describe("quickMenuReadArgs", () => {
+  it("builds one key order whatever the scope's, adding a retry only when given", () => {
+    const scope = { clerkOrgId: "org-a", clerkUserId: "user-a" };
+    const reordered = { clerkUserId: "user-a", clerkOrgId: "org-a" };
+    expect(JSON.stringify(quickMenuReadArgs(scope))).toBe(
+      JSON.stringify(quickMenuReadArgs(reordered)),
+    );
+    expect(quickMenuReadArgs(scope)).not.toHaveProperty("readRetryAttempt");
+    expect(quickMenuReadArgs(scope, 0)).toMatchObject({ readRetryAttempt: 0 });
   });
 });

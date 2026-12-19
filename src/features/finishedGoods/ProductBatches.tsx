@@ -16,7 +16,7 @@ import { lazy, Suspense } from "react";
 const BatchManager = lazy(() =>
   import("./BatchManager").then((module) => ({ default: module.BatchManager })),
 );
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery } from "@/lib/convex/react";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { Button } from "@/components/ui/button";
 import {

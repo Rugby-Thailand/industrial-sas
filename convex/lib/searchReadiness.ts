@@ -18,7 +18,7 @@ import type { TenantDocumentAccess } from "./tenantDb";
  *   the whole location index until it is repaired.
  * - `watermark` (on `searchIndexReconcile`, which readers never read): rows
  *   written at or after it may be unindexed. The reconcile job, started every
- *   minute, re-indexes job scans whose search row no longer matches their
+ *   30 minutes, re-indexes job scans whose search row no longer matches their
  *   fields and locations created since, then advances the watermark to at
  *   most `now - RECONCILE_MARGIN_MS`, so a write still in flight when it ran
  *   is never skipped.
@@ -27,7 +27,8 @@ import type { TenantDocumentAccess } from "./tenantDb";
  * the index, and readers fall back at once after a layout write that did
  * not. A job scan or location written by code that does not maintain the
  * index (a rollback to `main`) is findable again once reconcile has run,
- * within about two minutes; `invalidate` makes readers fall back at once.
+ * within about 31 minutes; `invalidate` makes readers fall back at once, and
+ * running `reconcile` by hand repairs at once.
  */
 type SearchKind = "jobScans" | "locations";
 type SearchReadiness = Doc<"searchIndexReadiness">;

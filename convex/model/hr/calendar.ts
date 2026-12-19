@@ -173,6 +173,24 @@ export function toLocal(instant: number, offsetMinutes: number): LocalMoment {
 }
 
 /** UTC instant of an organization-local date plus minutes (may exceed a day). */
+/**
+ * When a read at `now` must run again although nothing was written: the next
+ * business date, or an earlier boundary (those at or before `now` are ignored).
+ */
+export function nextRefreshAt(
+  clock: {
+    readonly today: IsoDate;
+    readonly offset: number;
+    readonly now: number;
+  },
+  boundaries: readonly number[] = [],
+): number {
+  return Math.min(
+    fromLocal(addDays(clock.today, 1), 0, clock.offset),
+    ...boundaries.filter((at) => at > clock.now),
+  );
+}
+
 export function fromLocal(
   date: IsoDate,
   minute: number,

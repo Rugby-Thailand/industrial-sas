@@ -13,6 +13,7 @@ import type { ReactNode } from "react";
 import { AppProviders } from "@/components/providers/AppProviders";
 import { WebVitals } from "@/components/system/WebVitals";
 import { pickMessages, SHELL_NAMESPACES } from "@/i18n/clientMessages";
+import { IntentPrefetchProvider } from "@/i18n/navigation";
 import {
   resolveClerkFrontendApiOrigin,
   resolveHttpOrigin,
@@ -28,10 +29,12 @@ const geist = Geist({
   variable: "--font-geist",
   display: "swap",
 });
+// Only codes and SKUs use the mono face, so it loads when first painted.
 const geistMono = Geist_Mono({
   subsets: ["latin"],
   variable: "--font-geist-mono",
   display: "swap",
+  preload: false,
 });
 /*
  * Thai is the primary language, so Thai text gets its own web face instead of
@@ -117,10 +120,12 @@ export default async function LocaleLayout({
         <NextIntlClientProvider
           messages={pickMessages(messages, SHELL_NAMESPACES)}
         >
-          <AppProviders environment={environment}>
-            <WebVitals />
-            {children}
-          </AppProviders>
+          <IntentPrefetchProvider>
+            <AppProviders environment={environment}>
+              <WebVitals />
+              {children}
+            </AppProviders>
+          </IntentPrefetchProvider>
         </NextIntlClientProvider>
       </body>
     </html>

@@ -62,17 +62,21 @@ export function useDrawerSearchHandoff(
   }, [openMobile, cancel]);
   useEffect(() => cancel, [isMobile, context, cancel]);
 
-  const request = useCallback(
-    (mode: SearchMode) => {
+  // Account actions use the same drawer and must also wait for focus release.
+  const afterDrawerClose = useCallback(
+    (action: () => void) => {
       handOff(() => {
-        // A request made for another route or workspace never opens here.
-        if (controls === null || latestContext.current !== context) return;
+        if (latestContext.current !== context) return;
         const opener = menuOpener.current;
         if (opener?.isConnected) opener.focus();
-        controls.open(mode);
+        action();
       });
     },
-    [context, controls, handOff, menuOpener],
+    [context, handOff, menuOpener],
   );
-  return { request, onDrawerCloseAutoFocus: closeFocus };
+  const request = useCallback(
+    (mode: SearchMode) => afterDrawerClose(() => controls?.open(mode)),
+    [afterDrawerClose, controls],
+  );
+  return { request, afterDrawerClose, onDrawerCloseAutoFocus: closeFocus };
 }

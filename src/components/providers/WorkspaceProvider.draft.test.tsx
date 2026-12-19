@@ -28,16 +28,23 @@ vi.mock("convex/react", () => ({
       : {
           status: "success",
           data: {
+            // The shell bootstrap answer; only its workspace section is read here.
             ok: true,
-            requestId: "workspace",
+            requestId: "shell",
             value: {
-              organization: { id: "org", name: "Company" },
-              warehouses: backend.warehouses,
-              navigationPermissions: [
-                "masterData.storageLayout.manage",
-                "masterData.storageLayout.read",
-              ],
-              complete: true,
+              workspace: {
+                ok: true,
+                requestId: "workspace",
+                value: {
+                  organization: { id: "org", name: "Company" },
+                  warehouses: backend.warehouses,
+                  navigationPermissions: [
+                    "masterData.storageLayout.manage",
+                    "masterData.storageLayout.read",
+                  ],
+                  complete: true,
+                },
+              },
             },
           },
         },

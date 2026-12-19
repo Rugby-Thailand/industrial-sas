@@ -1,6 +1,6 @@
 "use client";
 
-import { useConvexAuth, useQuery_experimental } from "convex/react";
+import { useConvexAuth } from "convex/react";
 import {
   createContext,
   useCallback,
@@ -11,13 +11,7 @@ import {
   type ReactNode,
 } from "react";
 
-import { api } from "../../../convex/_generated/api";
-import { clientRef } from "@/lib/convex/clientRef";
 import { failureCodeOf, type LedgerPanelState } from "@/lib/convex/ledgerState";
-
-export const readCurrentWorkspaceRef = clientRef(
-  api.workspace.current.readCurrent,
-);
 import {
   readStoredWarehouse,
   serverWarehouseSnapshot,
@@ -30,6 +24,8 @@ import {
   type WarehouseOption,
 } from "@/lib/workspace/workspace";
 
+import { useShellSection } from "./shellBootstrap";
+
 export interface WorkspaceContextValue {
   readonly readiness:
     | Exclude<LedgerPanelState<never>, { kind: "READY" }>
@@ -37,6 +33,14 @@ export interface WorkspaceContextValue {
   readonly organization: OrganizationSummary | undefined;
   readonly warehouses: readonly WarehouseOption[];
   readonly selectedWarehouseId: string | undefined;
+  /**
+   * The warehouse a warehouse-scoped read may subscribe with: this tab's
+   * stored choice while the workspace read is pending, then the confirmed
+   * `selectedWarehouseId`. Starting early saves a round trip on a cold open;
+   * the server still authorizes every read. Render nothing from such a read
+   * until `readiness` is READY_TO_QUERY and its warehouse is the selected one.
+   */
+  readonly queryWarehouseId: string | undefined;
   readonly selectable: boolean;
   readonly complete: boolean;
   readonly loading: boolean;
@@ -61,6 +65,7 @@ const EMPTY_WORKSPACE: WorkspaceContextValue = Object.freeze({
   organization: undefined,
   warehouses: [],
   selectedWarehouseId: undefined,
+  queryWarehouseId: undefined,
   selectable: false,
   complete: true,
   loading: false,
@@ -107,10 +112,10 @@ export function WorkspaceProvider({
   const canReadWorkspace = !isAuthenticationLoading && isAuthenticated;
   const [refreshKey, setRefreshKey] = useState(0);
   const retryRead = useCallback(() => setRefreshKey((n) => n + 1), []);
-  const queryState = useQuery_experimental({
-    query: readCurrentWorkspaceRef,
-    args: canReadWorkspace ? (refreshKey ? { refreshKey } : {}) : "skip",
-  });
+  const queryState = useShellSection(
+    "workspace",
+    canReadWorkspace ? (refreshKey ? { refreshKey } : {}) : "skip",
+  );
   const stored = useSyncExternalStore(
     subscribeWarehouse,
     readStoredWarehouse,
@@ -157,6 +162,7 @@ export function WorkspaceProvider({
         ...EMPTY_WORKSPACE,
         readiness: { kind: "LOADING" },
         loading: true,
+        queryWarehouseId: stored ?? undefined,
         authenticated,
         selectWarehouse,
       };
@@ -172,14 +178,16 @@ export function WorkspaceProvider({
       };
     }
 
+    const resolved = resolveWorkspace(
+      outcome.value,
+      selection?.organizationId === outcome.value.organization.id &&
+        selection.stored === stored
+        ? selection.warehouseId
+        : (stored ?? undefined),
+    );
     return {
-      ...resolveWorkspace(
-        outcome.value,
-        selection?.organizationId === outcome.value.organization.id &&
-          selection.stored === stored
-          ? selection.warehouseId
-          : (stored ?? undefined),
-      ),
+      ...resolved,
+      queryWarehouseId: resolved.selectedWarehouseId,
       readiness: { kind: "READY_TO_QUERY" },
       loading: false,
       failed: false,

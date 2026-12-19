@@ -2,7 +2,7 @@
 import { completeTask } from "@/lib/taskNavigation";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { useState } from "react";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery } from "@/lib/convex/react";
 import { CursorPagination } from "@/components/system/CursorPagination";
 import { Input } from "@/components/ui/input";
 import { useCatalogueSync } from "@/hooks/useCatalogueSync";

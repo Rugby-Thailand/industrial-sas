@@ -60,14 +60,30 @@ const pagination = {
   group: ["**/ui/pagination"],
   message: `Use CursorPagination, LocalPagination, or PaginationFooter with PageSizeSelect, from @/components/system. ${guide}`,
 };
+// Reads go through the keep-alive wrapper, so Back finds a recent page warm.
+const liveQuery = {
+  name: "convex/react",
+  importNames: ["useQuery"],
+  message:
+    "Import useQuery from @/lib/convex/react: it keeps recent reads warm for Back.",
+};
 const featureDropdowns = {
   ...dropdowns,
+  paths: [...dropdowns.paths, liveQuery],
   patterns: [...dropdowns.patterns, pagination],
 };
-const frontendImports = ({ entry, dropdown = true, feature = false } = {}) => [
+const frontendImports = ({
+  entry,
+  dropdown = true,
+  feature = false,
+  wrapper = false,
+} = {}) => [
   "error",
   {
-    paths: dropdown ? dropdowns.paths : [],
+    paths: [
+      ...(dropdown ? dropdowns.paths : []),
+      ...(wrapper ? [] : [liveQuery]),
+    ],
     patterns: [
       ...(dropdown ? dropdowns.patterns : []),
       ...(feature ? [pagination] : []),
@@ -326,6 +342,14 @@ export default tseslint.config(
     rules: {
       "@typescript-eslint/no-restricted-imports": frontendImports({
         feature: true,
+      }),
+    },
+  },
+  {
+    files: ["src/lib/convex/useQuery.ts", "src/lib/convex/react.ts"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": frontendImports({
+        wrapper: true,
       }),
     },
   },

@@ -127,7 +127,7 @@ it("dispatches a 1280 px JPEG and a barcode-anchored close-up before encoding th
   expect(encodingSizes()).toEqual([
     ["image/jpeg", 1280, 960, 0.85],
     ["image/jpeg", 1600, 600, 0.85],
-    ["image/jpeg", 1600, 1200, 0.85],
+    ["image/jpeg", 1600, 1200, 0.7],
   ]);
   expect(drawImage).toHaveBeenNthCalledWith(1, bitmap, 0, 0, 1280, 960);
   expect(drawImage).toHaveBeenNthCalledWith(2, bitmap, 0, 0, 1600, 1200);
@@ -153,9 +153,33 @@ it("does not enlarge small photos and preserves portrait geometry", async () => 
   expect(drawImage).not.toHaveBeenCalledWith(bitmap, 0, 0, 400, 533);
   expect(encodingSizes()).toEqual([
     ["image/jpeg", 300, 400, 0.85],
+    ["image/jpeg", 300, 400, 0.7],
     ["image/jpeg", 300, 400, 0.75],
   ]);
-  expect(stored?.image).toBe(onAiReady.mock.calls[0]![0]);
+  expect(stored?.image).toMatchObject({ name: "ticket.jpg", size: 100 });
+  expect(stored?.image).not.toBe(onAiReady.mock.calls[0]![0]);
+});
+
+it("reads EXIF orientation so every copy is upright", async () => {
+  await prepare();
+  expect(createImageBitmap).toHaveBeenCalledWith(expect.any(File), {
+    imageOrientation: "from-image",
+  });
+});
+
+it("stores a re-encoding, never the picked file, so camera EXIF is dropped", async () => {
+  bitmap.width = 1200;
+  bitmap.height = 900;
+  const original = new File([new Uint8Array(90)], "ticket.jpg", {
+    type: "image/jpeg",
+  });
+  const stored = await prepareJobTicketPhoto(original, {
+    signal: new AbortController().signal,
+    onAiReady,
+  });
+  expect(stored?.image).not.toBe(original);
+  expect(stored?.image).toMatchObject({ name: "ticket.jpg", size: 100 });
+  expect(stored?.thumbnail).toMatchObject({ name: "ticket-thumb.jpg" });
 });
 
 it.each([true, false])(
@@ -304,7 +328,7 @@ it("keeps a larger whole-ticket AI image when barcode inspection is unavailable"
   expect(encodingSizes()).toEqual([
     ["image/jpeg", 2300, 1725, 0.85],
     ["image/jpeg", 1800, 1087, 0.85],
-    ["image/jpeg", 1600, 1200, 0.85],
+    ["image/jpeg", 1600, 1200, 0.7],
     ["image/jpeg", 400, 300, 0.75],
   ]);
   expect(onAiReady.mock.calls[0]?.[1]).toMatchObject({
@@ -328,7 +352,7 @@ it("keeps the AI detail, manufacturing-date, and delivery JPEG crops", async () 
     ["image/jpeg", 1600, 600, 0.85],
     ["image/jpeg", 1800, 1248, 0.85],
     ["image/jpeg", 1550, 1163, 0.85],
-    ["image/jpeg", 1600, 1200, 0.85],
+    ["image/jpeg", 1600, 1200, 0.7],
     ["image/jpeg", 400, 300, 0.75],
   ]);
   expect(drawImage.mock.calls.slice(2, 5)).toEqual([
@@ -362,7 +386,7 @@ it("adds a 400 px JPEG thumbnail and a ThumbHash of at most 100 px from the uplo
   });
   expect(encodingSizes()).toEqual([
     ["image/jpeg", 2300, 1725, 0.85],
-    ["image/jpeg", 1600, 1200, 0.85],
+    ["image/jpeg", 1600, 1200, 0.7],
     ["image/jpeg", 400, 300, 0.75],
   ]);
   const upload = encodings[1]!.canvas;

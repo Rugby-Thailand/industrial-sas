@@ -1,7 +1,7 @@
 "use client";
 import { jobScanRecordsPath, packageScanPath } from "@/lib/navigation";
 
-import { useQuery } from "convex/react";
+import { useQuery } from "@/lib/convex/react";
 import { Box, ClipboardList, LayoutGrid, List, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useStorageLookupText } from "./scopedText";
@@ -487,7 +487,11 @@ function Catalogue({
         </p>
       )}
       {ready && (
-        <p role="status" className="mb-3 text-xs text-muted">
+        <p
+          role="status"
+          className="mb-3 text-xs text-muted"
+          data-testid="catalogue-page-count"
+        >
           {t("copy.page-count", {
             count:
               tab === "products" ? shownProducts.length : shownPallets.length,

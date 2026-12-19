@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useLayoutEffect, useRef, useState } from "react";
-import { useConvex, useMutation, useQuery } from "convex/react";
+import { useConvex, useMutation, useQuery } from "@/lib/convex/react";
 import { ArrowRight, Sparkles, XIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";

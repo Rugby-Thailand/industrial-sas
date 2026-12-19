@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery_experimental } from "convex/react";
+import { useMutation, useQuery_experimental } from "@/lib/convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { ChevronRight } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -14,6 +14,7 @@ import {
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { CursorPagination } from "@/components/system/CursorPagination";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
+import { UpdatingRegion } from "@/components/system/UpdatingRegion";
 import { Button } from "@/components/ui/button";
 import { CheckboxControl } from "@/components/ui/CheckboxControl";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -44,11 +45,14 @@ function isOrderable(row: DemandRow) {
 /** The buyer's queue: approved demand still open, and live purchase orders. */
 export function OrdersQueue({
   queue,
+  updating = false,
   unavailable,
   orderPage,
   demandPage,
 }: {
   readonly queue: OrdersQueueValue | undefined;
+  /** `queue` is the last answer while a new filter or page loads. */
+  readonly updating?: boolean;
   readonly unavailable: ReactNode;
   orderPage: ReturnType<
     typeof useQueuePage<"ACTIONABLE" | "COMPLETED" | "ALL">
@@ -109,79 +113,82 @@ export function OrdersQueue({
               }}
             />
             <p className="text-xs text-muted">{t("queuePage.oldest")}</p>
-            {queue.demand.length === 0 ? (
-              <p className="rounded-lg border border-border bg-surface p-4 text-sm text-muted">
-                {t("orders.toOrderEmpty")}
-              </p>
-            ) : (
-              <ul className="divide-y divide-border rounded-lg border border-border bg-surface">
-                {queue.demand.map((row) => {
-                  const isChecked =
-                    isOrderable(row) && selected.has(row.demandId);
-                  return (
-                    <li
-                      key={row.demandId}
-                      className={
-                        isChecked
-                          ? "flex items-center gap-3 border-l-[3px] border-l-link bg-accent-surface/65 px-3 py-2.5 dense:py-2"
-                          : "flex items-center gap-3 px-3 py-2.5 dense:py-2"
-                      }
-                    >
-                      <label className="-ml-2 inline-flex min-h-touch min-w-touch shrink-0 cursor-pointer items-center justify-center rounded-md has-[:disabled]:cursor-not-allowed dense:-ml-1.5 dense:min-h-control dense:min-w-control">
-                        <CheckboxControl
-                          aria-label={t("orders.select", {
-                            item: row.description,
-                            number: row.requestNumber,
-                          })}
-                          disabled={!isOrderable(row)}
-                          checked={isChecked}
-                          onChange={(event) => {
-                            const next = new Set(selected);
-                            if (event.target.checked) next.add(row.demandId);
-                            else next.delete(row.demandId);
-                            setSelected(next);
-                          }}
-                        />
-                      </label>
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-sm font-medium wrap-anywhere text-text">
-                          {row.description}
-                        </span>
-                        {row.orderability &&
-                        row.orderability !== "ORDERABLE" ? (
-                          <span className="text-xs text-muted">
-                            {t(`queuePage.${row.orderability}`)}
+            <UpdatingRegion updating={updating} testId="orders-demand-rows">
+              {queue.demand.length === 0 ? (
+                <p className="rounded-lg border border-border bg-surface p-4 text-sm text-muted">
+                  {t("orders.toOrderEmpty")}
+                </p>
+              ) : (
+                <ul className="divide-y divide-border rounded-lg border border-border bg-surface">
+                  {queue.demand.map((row) => {
+                    const isChecked =
+                      isOrderable(row) && selected.has(row.demandId);
+                    return (
+                      <li
+                        key={row.demandId}
+                        className={
+                          isChecked
+                            ? "flex items-center gap-3 border-l-[3px] border-l-link bg-accent-surface/65 px-3 py-2.5 dense:py-2"
+                            : "flex items-center gap-3 px-3 py-2.5 dense:py-2"
+                        }
+                      >
+                        <label className="-ml-2 inline-flex min-h-touch min-w-touch shrink-0 cursor-pointer items-center justify-center rounded-md has-[:disabled]:cursor-not-allowed dense:-ml-1.5 dense:min-h-control dense:min-w-control">
+                          <CheckboxControl
+                            aria-label={t("orders.select", {
+                              item: row.description,
+                              number: row.requestNumber,
+                            })}
+                            disabled={!isOrderable(row)}
+                            checked={isChecked}
+                            onChange={(event) => {
+                              const next = new Set(selected);
+                              if (event.target.checked) next.add(row.demandId);
+                              else next.delete(row.demandId);
+                              setSelected(next);
+                            }}
+                          />
+                        </label>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-sm font-medium wrap-anywhere text-text">
+                            {row.description}
                           </span>
-                        ) : null}
-                        <span className="mt-0.5 block text-xs text-muted">
-                          <Link
-                            href={purchaseRequestPath(row.purchaseRequestId)}
-                            className="font-mono underline-offset-2 hover:underline"
-                          >
-                            {row.requestNumber}
-                          </Link>
-                          {` · ${row.lineKey} · ${row.department} · ${row.destination}`}
+                          {row.orderability &&
+                          row.orderability !== "ORDERABLE" ? (
+                            <span className="text-xs text-muted">
+                              {t(`queuePage.${row.orderability}`)}
+                            </span>
+                          ) : null}
+                          <span className="mt-0.5 block text-xs text-muted">
+                            <Link
+                              href={purchaseRequestPath(row.purchaseRequestId)}
+                              className="font-mono underline-offset-2 hover:underline"
+                            >
+                              {row.requestNumber}
+                            </Link>
+                            {` · ${row.lineKey} · ${row.department} · ${row.destination}`}
+                          </span>
                         </span>
-                      </span>
-                      <span className="shrink-0 text-right text-sm text-text tabular-nums">
-                        {t("orders.open", {
-                          open: `${formatDecimal(row.openUnits, row.quantityScale)} ${row.unit}`,
-                          approved: formatDecimal(
-                            row.approvedUnits,
-                            row.quantityScale,
-                          ),
-                        })}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
+                        <span className="shrink-0 text-right text-sm text-text tabular-nums">
+                          {t("orders.open", {
+                            open: `${formatDecimal(row.openUnits, row.quantityScale)} ${row.unit}`,
+                            approved: formatDecimal(
+                              row.approvedUnits,
+                              row.quantityScale,
+                            ),
+                          })}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </UpdatingRegion>
             <CursorPagination
               label={t("orders.toOrder")}
               {...demandPage.paginationProps(
-                queue.demandContinueCursor,
+                updating ? undefined : queue.demandContinueCursor,
                 queue.demandIsDone ?? queue.isDone,
+                updating,
               )}
             />
           </>
@@ -209,49 +216,52 @@ export function OrdersQueue({
                 orderPage.setFilter(value);
             }}
           />
-          {queue.orders.length === 0 ? (
-            <p className="rounded-lg border border-border bg-surface p-4 text-sm text-muted">
-              {t("orders.listEmpty")}
-            </p>
-          ) : (
-            <ul className="divide-y divide-border rounded-lg border border-border bg-surface">
-              {queue.orders.map((order) => (
-                <li key={order.orderId}>
-                  <Link
-                    href={purchaseOrderPath(order.orderId, "orders")}
-                    className="flex min-h-touch items-center gap-3 px-3 py-2.5 hover:bg-raised focus-visible:outline-2 focus-visible:outline-ring dense:min-h-11 dense:py-2"
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-medium wrap-anywhere text-text">
-                        <span className="font-mono">{order.number}</span>
-                        {` · ${order.supplierName}`}
+          <UpdatingRegion updating={updating} testId="orders-list-rows">
+            {queue.orders.length === 0 ? (
+              <p className="rounded-lg border border-border bg-surface p-4 text-sm text-muted">
+                {t("orders.listEmpty")}
+              </p>
+            ) : (
+              <ul className="divide-y divide-border rounded-lg border border-border bg-surface">
+                {queue.orders.map((order) => (
+                  <li key={order.orderId}>
+                    <Link
+                      href={purchaseOrderPath(order.orderId, "orders")}
+                      className="flex min-h-touch items-center gap-3 px-3 py-2.5 hover:bg-raised focus-visible:outline-2 focus-visible:outline-ring dense:min-h-11 dense:py-2"
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-medium wrap-anywhere text-text">
+                          <span className="font-mono">{order.number}</span>
+                          {` · ${order.supplierName}`}
+                        </span>
+                        <span className="mt-0.5 block text-xs text-muted">
+                          {next(order)}
+                          {" · "}
+                          {t("orders.owner", { name: order.owner.name })}
+                        </span>
                       </span>
-                      <span className="mt-0.5 block text-xs text-muted">
-                        {next(order)}
-                        {" · "}
-                        {t("orders.owner", { name: order.owner.name })}
+                      <span className="flex shrink-0 flex-col items-end gap-1">
+                        <OrderStatusBadges order={order} />
+                        <span className="text-sm text-text tabular-nums">
+                          {moneyText(locale, order.totalMinor, order.currency)}
+                        </span>
                       </span>
-                    </span>
-                    <span className="flex shrink-0 flex-col items-end gap-1">
-                      <OrderStatusBadges order={order} />
-                      <span className="text-sm text-text tabular-nums">
-                        {moneyText(locale, order.totalMinor, order.currency)}
-                      </span>
-                    </span>
-                    <ChevronRight
-                      aria-hidden="true"
-                      className="size-4 text-muted"
-                    />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
+                      <ChevronRight
+                        aria-hidden="true"
+                        className="size-4 text-muted"
+                      />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </UpdatingRegion>
           <CursorPagination
             label={t("orders.list")}
             {...orderPage.paginationProps(
-              queue.ordersContinueCursor,
+              updating ? undefined : queue.ordersContinueCursor,
               queue.ordersIsDone ?? queue.isDone,
+              updating,
             )}
           />
         </section>

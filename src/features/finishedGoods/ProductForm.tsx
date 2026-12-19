@@ -5,7 +5,7 @@ import { completeTask, returnFromTask } from "@/lib/taskNavigation";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { drafts } from "@/lib/browser/storage";
 
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery } from "@/lib/convex/react";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { PackagePlus } from "lucide-react";
 import { SectionHeader } from "@/components/ui/SectionHeader";

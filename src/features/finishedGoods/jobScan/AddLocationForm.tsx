@@ -2,7 +2,7 @@
 
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { useId, useState } from "react";
-import { useConvex, useMutation, useQuery } from "convex/react";
+import { useConvex, useMutation, useQuery } from "@/lib/convex/react";
 import { useTranslations } from "next-intl";
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/input";

@@ -3,13 +3,28 @@ import type { NextConfig } from "next";
 import path from "node:path";
 import { withSentryConfig } from "@sentry/nextjs/config";
 
+import { BARCODE_WASM_PATH } from "./src/features/finishedGoods/barcodeWasm";
+import { LOCALES } from "./src/i18n/routing";
 import {
   releaseProvenanceHeaders,
   sameOriginReferenceFrameHeaders,
   securityHeaders,
 } from "./src/lib/securityHeaders";
+import { staticAssetCacheHeaders } from "./src/lib/staticAssetCaching";
 
-const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
+// Messages compile to ICU-free data at build time, so pages ship the small
+// formatter instead of the ICU parser. `t.raw` cannot read compiled messages.
+const withNextIntl = createNextIntlPlugin({
+  requestConfig: "./src/i18n/request.ts",
+  experimental: {
+    messages: {
+      path: "./messages",
+      format: "json",
+      locales: LOCALES,
+      precompile: true,
+    },
+  },
+});
 
 const distDir = process.env.NEXT_DIST_DIR;
 
@@ -18,6 +33,13 @@ const nextConfig: NextConfig = {
   reactCompiler: true,
   poweredByHeader: false,
   ...(distDir === undefined || distDir === "" ? {} : { distDir }),
+  experimental: {
+    // Reuse a visited dynamic page for a minute instead of rendering it again
+    // on the server. Its data stays live through Convex, and Clerk refreshes
+    // the router, which clears this cache, on every sign-in, sign-out and
+    // organization switch.
+    staleTimes: { dynamic: 60 },
+  },
   typescript: {
     // Trusted CI runs the same pinned TypeScript 6 checker as a required lane.
     // Local/default builds retain Next's own check; only exact CI opt-in skips it.
@@ -69,11 +91,18 @@ const nextConfig: NextConfig = {
           process.env.NODE_ENV === "production",
         ),
       },
+      ...staticAssetCacheHeaders(),
     ];
   },
 
   async redirects() {
     return [
+      // Tabs opened before the hashed filename still request the old path.
+      {
+        source: "/barcode/zxing_reader.wasm",
+        destination: BARCODE_WASM_PATH,
+        permanent: false,
+      },
       {
         source: "/th/master-data/storage-layouts/n575kryc3hp4e788hyc7pab4",
         destination:

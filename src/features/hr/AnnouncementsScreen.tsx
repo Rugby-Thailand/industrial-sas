@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery } from "@/lib/convex/react";
 import { Megaphone } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useHrAccess, useHrCan } from "@/components/providers/HrAccessProvider";
@@ -23,6 +23,7 @@ import { HrGate, HrInlineError, useHrBack, WriteFeedback } from "./HrShared";
 import { HrActionCard } from "./HrActionCard";
 import { HrToolbar } from "./HrUi";
 import { useHrWrite } from "./useHrWrite";
+import { optimisticAnnouncementReceipt } from "./optimisticHrReceipts";
 import { useHrListCriteria } from "./HrListCriteria";
 import { useHrCursorStack } from "./HrPagedList";
 
@@ -247,7 +248,9 @@ function AnnouncementDetailView({
 }) {
   const t = useTranslations("Hr.announcements");
   const write = useHrWrite(`announcement-receipt:${result.announcement._id}`);
-  const record = useMutation(hrRefs.recordAnnouncementReceipt);
+  const record = useMutation(
+    hrRefs.recordAnnouncementReceipt,
+  ).withOptimisticUpdate(optimisticAnnouncementReceipt);
   usePendingGuard(write.pending);
   const row = result.announcement;
   const act = (action: "READ" | "ACKNOWLEDGE") =>

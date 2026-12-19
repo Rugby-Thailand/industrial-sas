@@ -1,8 +1,10 @@
-import { JOB_SCAN_FILTERS } from "./jobScans";
+/** The AI search's filters. They all mean "in stock". */
+export const JOB_SCAN_FILTERS = ["ALL", "UNMAPPED", "MAPPED"] as const;
 
 /**
- * Records-list filters. The AI search filters all mean "in stock"; shipped
- * jobs are hidden by default and shown only under `SHIPPED`.
+ * Records-list filters: the AI search's, plus `SHIPPED`. Shipped jobs are
+ * hidden by default and shown only under `SHIPPED`. This module stays free of
+ * `jobScans.ts` so the records screens do not ship its AI schema and parsers.
  */
 export const JOB_SCAN_LIST_FILTERS = [...JOB_SCAN_FILTERS, "SHIPPED"] as const;
 export type JobScanListFilter = (typeof JOB_SCAN_LIST_FILTERS)[number];

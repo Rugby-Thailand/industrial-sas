@@ -254,6 +254,29 @@ export function resolveClockInDate(input: {
   return today;
 }
 
+/**
+ * Instants on `today` at which `resolveClockInDate` can change its answer
+ * with the clock alone: the early-arrival window opening, yesterday's
+ * overnight shift ending, and the upcoming shift's window and start.
+ */
+export function clockInDateBoundaries(
+  today: IsoDate,
+  offsetMinutes: number,
+  previous: DayPlan,
+  upcoming?: DayPlan,
+): number[] {
+  const at = [
+    fromLocal(today, MINUTES_PER_DAY - EARLY_ARRIVAL_MINUTES, offsetMinutes),
+  ];
+  if (previous.kind === "SCHEDULED") at.push(previous.endAt);
+  if (upcoming?.kind === "SCHEDULED")
+    at.push(
+      upcoming.startAt - EARLY_ARRIVAL_MINUTES * MS_PER_MINUTE,
+      upcoming.startAt,
+    );
+  return at;
+}
+
 /** The instant after which an open day without a clock-out is an exception. */
 export function openDayDeadline(plan: DayPlan, clockInAt: number): number {
   const longest = clockInAt + MAX_PLAUSIBLE_MINUTES * MS_PER_MINUTE;

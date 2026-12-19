@@ -83,6 +83,7 @@ export const TENANT_TABLES = [
   "storageZoneSurfaces",
   "finishedGoodsScanAssignments",
   "finishedGoodsJobScans",
+  "finishedGoodsJobScanAiRaw",
   "jobTicketAssets",
   "finishedGoodsJobScanSearchRows",
   "finishedGoodsJobScanTerms",

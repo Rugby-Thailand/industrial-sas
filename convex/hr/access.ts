@@ -37,8 +37,13 @@ import {
   siteScope,
 } from "./shared";
 
+export const HR_ACCESS_GATE = Object.freeze({
+  permissionCode: HR_PERMISSION.selfAccess,
+  target: { table: "hrEmployees" },
+} as const);
+
 /** The clock-free access facts `display` answers. */
-async function accessFacts(ctx: TenantFunctionContext) {
+export async function accessFacts(ctx: TenantFunctionContext) {
   const permissions = await heldHrPermissions(ctx);
   const timezone = ctx.tenant.organization.settings.timezone;
   const offset = timezoneOffsetMinutes(timezone);
@@ -82,8 +87,7 @@ async function accessFacts(ctx: TenantFunctionContext) {
 export const display = queryWithOrg({
   args: {},
   returns: v.any(),
-  permissionCode: HR_PERMISSION.selfAccess,
-  target: { table: "hrEmployees" },
+  ...HR_ACCESS_GATE,
   handler: async (ctx) => await accessFacts(ctx),
 });
 

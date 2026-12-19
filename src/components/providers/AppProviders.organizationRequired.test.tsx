@@ -12,6 +12,7 @@ import { readCurrent } from "../../../convex/workspace/current";
 import { access } from "../../../convex/aiUsage/reports";
 import { viewer } from "../../../convex/customers/catalogue";
 import { getMyEffectiveGrants } from "../../../convex/authorization/roles";
+import { current as shellBootstrap } from "../../../convex/session/bootstrap";
 import { createConvexTenantWorld } from "../../../tests/fixtures/convex-tenant-world";
 import { messagesFor } from "@/i18n/messages";
 import { EnvironmentAwareWorkspaceProvider } from "./AppProviders";
@@ -38,7 +39,10 @@ vi.mock("@clerk/nextjs", () => ({
   OrganizationList: () => <button>Choose organization</button>,
 }));
 // These sibling exports of AppProviders are outside the provider under test.
-vi.mock("./IdentityProvider", () => ({ IdentityProvider: () => null }));
+vi.mock("./IdentityProvider", () => ({
+  IdentityProvider: () => null,
+  ClerkUiNeeded: () => null,
+}));
 vi.mock("@/components/ui/PageHeader", () => ({
   PageHeader: ({ title }: { title: string }) => <h1>{title}</h1>,
 }));
@@ -61,6 +65,7 @@ it("keeps the organization chooser visible to an authenticated user with no acti
     ["aiUsage/reports:access", access],
     ["customers/catalogue:viewer", viewer],
     ["authorization/roles:getMyEffectiveGrants", getMyEffectiveGrants],
+    ["session/bootstrap:current", shellBootstrap],
   ] as const) {
     const runtime = query as unknown as {
       _handler: (ctx: GenericQueryCtx<DataModel>, args: {}) => Promise<unknown>;

@@ -94,7 +94,9 @@ test("real image worker decodes barcode pixels, QR, rotation and negatives", asy
   expect(rows).toHaveLength(11);
   for (const row of rows) expect(row).toMatchObject({ pass: true });
   expect(
-    requests.filter((request) => request.endsWith("zxing_reader.wasm")).length,
+    requests.filter((request) =>
+      /\/zxing_reader\.[0-9a-f]+\.wasm$/.test(request),
+    ).length,
   ).toBeGreaterThan(0);
   expect(requests.every((request) => new URL(request).origin === url)).toBe(
     true,

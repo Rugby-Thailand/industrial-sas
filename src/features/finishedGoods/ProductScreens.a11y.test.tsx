@@ -6,7 +6,7 @@ import type * as WorkspaceModule from "@/components/providers/WorkspaceProvider"
 import { fireEvent, screen } from "@testing-library/react";
 import { axe } from "jest-axe";
 import type { ComponentProps, ReactNode } from "react";
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, expect, it, vi } from "vitest";
 
 vi.mock("@clerk/nextjs", async (importOriginal) => {
   const actual = await importOriginal<typeof ClerkModule>();
@@ -53,6 +53,10 @@ import {
 } from "@tests/fixtures/finished-goods-ui";
 import { FinishedGoodsCatalogue } from "./FinishedGoodsCatalogue";
 import { NewProductScreen } from "./NewProductScreen";
+import { preloadDesktopCatalogueTable } from "./FinishedGoodsTable";
+
+// The wide-screen table is its own chunk: load it before the first render.
+beforeAll(() => preloadDesktopCatalogueTable());
 
 beforeEach(() => {
   clearCursorPositions();

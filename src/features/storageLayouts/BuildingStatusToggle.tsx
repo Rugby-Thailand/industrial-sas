@@ -2,7 +2,7 @@
 
 import { Spinner } from "@/components/ui/spinner";
 
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery } from "@/lib/convex/react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";

@@ -1,7 +1,8 @@
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { readBarcodeImage, validateBarcodeFile } from "./barcodeImage";
+import { BARCODE_WASM_PATH } from "./barcodeWasm";
 class FakeWorker {
   static instances: FakeWorker[] = [];
   onmessage: ((event: { data: unknown }) => void) | null = null;
@@ -56,7 +57,7 @@ it("loads only the local WASM and cleans up after decoder failures", async () =>
   );
   const worker = FakeWorker.instances[0]!;
   expect(worker.postMessage.mock.calls[0]![0].wasmUrl).toBe(
-    "https://app.test/barcode/zxing_reader.wasm",
+    `https://app.test${BARCODE_WASM_PATH}`,
   );
   worker.onmessage!({ data: { error: "DECODER" } });
   await expect(promise).rejects.toMatchObject({ code: "DECODER" });
@@ -70,12 +71,20 @@ it("rejects empty and oversized files before worker allocation", () => {
   Object.defineProperty(file, "size", { value: 25 * 1024 * 1024 + 1 });
   expect(() => validateBarcodeFile(file)).toThrow("SIZE");
 });
-it("the served WASM matches the exact installed decoder version", () => {
+it("serves the exact installed decoder under its content-hashed name", () => {
   const hash = (bytes: Buffer) =>
     createHash("sha256").update(bytes).digest("hex");
-  expect(hash(readFileSync("public/barcode/zxing_reader.wasm"))).toBe(
+  const served = hash(readFileSync(`public${BARCODE_WASM_PATH}`));
+  expect(served).toBe(
     hash(readFileSync("node_modules/zxing-wasm/dist/reader/zxing_reader.wasm")),
   );
+  // The URL is cached as immutable, so it must change with the binary.
+  expect(BARCODE_WASM_PATH).toBe(
+    `/barcode/zxing_reader.${served.slice(0, 8)}.wasm`,
+  );
+  expect(
+    readdirSync("public/barcode").filter((name) => name.endsWith(".wasm")),
+  ).toEqual([BARCODE_WASM_PATH.slice("/barcode/".length)]);
 });
 
 it("settles once even if a duplicate message arrives after cancellation", async () => {

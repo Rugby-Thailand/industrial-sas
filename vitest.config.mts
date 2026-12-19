@@ -80,13 +80,18 @@ export default defineConfig({
         test: {
           name: "unit-node",
           environment: "node",
+          // next-intl's middleware imports `next/server` without an extension,
+          // which Node's ESM loader rejects unless Vite resolves it.
+          server: { deps: { inline: ["next-intl"] } },
           include: [
             "src/**/*.test.ts",
             "convex/model/**/*.test.ts",
             "convex/lib/**/*.test.ts",
             "scripts/check-fast.test.mjs",
             "scripts/heavy.test.mjs",
+            "scripts/performance/lib.test.mjs",
             "scripts/ci/lint-promises.test.mjs",
+            "scripts/ci/startup-js-budget.test.mjs",
           ],
           exclude: [a11yTests, ...domUnitTests],
         },

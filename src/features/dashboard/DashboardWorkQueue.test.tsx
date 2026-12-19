@@ -9,23 +9,35 @@ import { DashboardRecent } from "./DashboardRecent";
 
 const mocks = vi.hoisted(() => ({
   query: vi.fn(),
-  warehouse: "wh-1",
+  warehouse: "wh-1" as string | undefined,
+  pending: false,
+  stored: undefined as string | undefined,
   warehouseGrant: true,
   recent: vi.fn(),
 }));
 vi.mock("convex/react", () => ({ useQuery_experimental: mocks.query }));
 vi.mock("@/components/providers/WorkspaceProvider", () => ({
-  useWorkspace: () => ({
-    readiness: { kind: "READY_TO_QUERY" },
-    warehouses: [
-      { id: "wh-1", name: "Central" },
-      { id: "wh-2", name: "North" },
-    ],
-    selectedWarehouseId: mocks.warehouse,
-    navigationPermissions: mocks.warehouseGrant
-      ? ["masterData.storageLayout.read"]
-      : [],
-  }),
+  useWorkspace: () =>
+    mocks.pending
+      ? {
+          readiness: { kind: "LOADING" },
+          warehouses: [],
+          selectedWarehouseId: undefined,
+          queryWarehouseId: mocks.stored,
+          navigationPermissions: [],
+        }
+      : {
+          readiness: { kind: "READY_TO_QUERY" },
+          warehouses: [
+            { id: "wh-1", name: "Central" },
+            { id: "wh-2", name: "North" },
+          ],
+          selectedWarehouseId: mocks.warehouse,
+          queryWarehouseId: mocks.warehouse,
+          navigationPermissions: mocks.warehouseGrant
+            ? ["masterData.storageLayout.read"]
+            : [],
+        },
 }));
 vi.mock("@/components/shell/search/recent", () => ({
   useRecentDestinations: mocks.recent,
@@ -44,13 +56,13 @@ const props: ComponentProps<typeof DashboardWorkQueue> = {
   },
 };
 const intl = { locale: "en" as const, preserveProviders: true };
-function totals(awaitingStorage: number, moving: number) {
+function totals(awaitingStorage: number, moving: number, warehouseId = "wh-1") {
   return {
     status: "success",
     data: {
       ok: true,
       value: {
-        warehouseId: "wh-1",
+        warehouseId,
         clerkScope: scope,
         awaitingStorage,
         moving,
@@ -60,6 +72,8 @@ function totals(awaitingStorage: number, moving: number) {
 }
 beforeEach(() => {
   mocks.warehouse = "wh-1";
+  mocks.pending = false;
+  mocks.stored = undefined;
   mocks.warehouseGrant = true;
   mocks.query.mockReset();
 });
@@ -132,4 +146,53 @@ it("only shows recent destinations still available to the current member", () =>
   expect(screen.getByRole("link")).toHaveAttribute("href", "/finished-goods");
   view.rerender(<DashboardRecent availableKeys={[]} />);
   expect(screen.queryByRole("heading")).toBeNull();
+});
+it("loads the stored warehouse's queue alongside the workspace read and shows it once confirmed", () => {
+  mocks.pending = true;
+  mocks.stored = "wh-1";
+  mocks.query.mockReturnValue(totals(8, 4));
+  const view = renderWithIntl(
+    <DashboardWorkQueue {...props} unreadSummary={null} />,
+    intl,
+  );
+  expect(mocks.query.mock.lastCall?.[0].args).toEqual({
+    warehouseId: "wh-1",
+    expectedClerkScope: scope,
+  });
+  expect(screen.queryByRole("heading")).toBeNull();
+  mocks.pending = false;
+  view.rerender(<DashboardWorkQueue {...props} unreadSummary={null} />);
+  expect(mocks.query.mock.lastCall?.[0].args).toEqual({
+    warehouseId: "wh-1",
+    expectedClerkScope: scope,
+  });
+  expect(
+    screen.getByRole("heading", { name: "Warehouse · Central" }),
+  ).toBeVisible();
+});
+it("never shows a stored warehouse's queue that the workspace does not confirm", () => {
+  mocks.pending = true;
+  mocks.stored = "wh-revoked";
+  mocks.query.mockReturnValue(totals(8, 4, "wh-revoked"));
+  const view = renderWithIntl(
+    <DashboardWorkQueue {...props} unreadSummary={null} />,
+    intl,
+  );
+  expect(mocks.query.mock.lastCall?.[0].args).toMatchObject({
+    warehouseId: "wh-revoked",
+  });
+  mocks.pending = false;
+  mocks.warehouse = "wh-2";
+  view.rerender(<DashboardWorkQueue {...props} unreadSummary={null} />);
+  // The server's answer replaces the stored choice; the revoked
+  // warehouse's totals stay hidden until the new read answers.
+  expect(mocks.query.mock.lastCall?.[0].args).toMatchObject({
+    warehouseId: "wh-2",
+  });
+  expect(screen.queryByRole("heading")).toBeNull();
+  mocks.query.mockReturnValue(totals(3, 0, "wh-2"));
+  view.rerender(<DashboardWorkQueue {...props} unreadSummary={null} />);
+  expect(
+    screen.getByRole("heading", { name: "Warehouse · North" }),
+  ).toBeVisible();
 });

@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { execFile } from "node:child_process";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseEnv, promisify } from "node:util";
 
@@ -87,7 +88,8 @@ function checkLocalEnvironment(env, appPort, cloudPort) {
   }
 }
 
-async function main() {
+/** A one-use sign-in URL for the local test user, landing on `destinationPath`. */
+export async function devLoginUrl(destinationPath = DESTINATION_PATH) {
   let env;
   try {
     env = parseEnv(await readFile(ENV_PATH, "utf8"));
@@ -103,7 +105,7 @@ async function main() {
   );
   if (worktree) await assertWorktreeConvex(worktree);
   const appUrl = new URL(env.NEXT_PUBLIC_APP_URL.trim());
-  const destination = new URL(DESTINATION_PATH, appUrl).toString();
+  const destination = new URL(destinationPath, appUrl).toString();
 
   const client = createClerkClient({ secretKey: env.CLERK_SECRET_KEY });
   const users = await client.users.getUserList({
@@ -131,8 +133,13 @@ async function main() {
   url.searchParams.set("__clerk_ticket", token.token);
   url.searchParams.set("__clerk_status", "sign_in");
   url.searchParams.set("redirect_url", destination);
+  return { url: url.toString(), destination };
+}
+
+async function main() {
+  const { url, destination } = await devLoginUrl();
   try {
-    await execFileAsync("open", [url.toString()]);
+    await execFileAsync("open", [url]);
   } catch {
     throw new Error(
       "Could not open the local development login in the default browser",
@@ -143,9 +150,14 @@ async function main() {
   );
 }
 
-main().catch((error) => {
-  console.error(
-    error instanceof Error ? error.message : "Development login failed",
-  );
-  process.exitCode = 1;
-});
+if (
+  process.argv[1] &&
+  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
+  main().catch((error) => {
+    console.error(
+      error instanceof Error ? error.message : "Development login failed",
+    );
+    process.exitCode = 1;
+  });
+}

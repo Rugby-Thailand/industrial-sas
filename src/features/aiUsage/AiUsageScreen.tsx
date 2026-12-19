@@ -1,6 +1,6 @@
 "use client";
 
-import { useConvex, useQuery } from "convex/react";
+import { useConvex, useQuery } from "@/lib/convex/react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 

@@ -32,6 +32,11 @@ export function uniquenessIndexName(key: readonly string[]): string {
 }
 
 export const UNIQUENESS_CONTRACTS: readonly UniquenessContract[] = [
+  {
+    table: "finishedGoodsJobScanAiRaw",
+    key: ["orgId", "jobScanId"],
+    condition: ALWAYS,
+  },
   { table: "hrCompanyProfiles", key: ["orgId"], condition: ALWAYS },
   { table: "hrCompanyLogos", key: ["orgId"], condition: ALWAYS },
   { table: "hrBranches", key: ["orgId", "revenueBranchNo"], condition: ALWAYS },

@@ -192,3 +192,43 @@ it("clock-free consumers keep one subscription with unchanged arguments and allo
   });
   expect(transport.read).not.toHaveBeenCalled();
 });
+
+it("re-reads only at the answer's refreshAt, including on return after a long absence", async () => {
+  const first = Date.parse("2026-10-13T17:30:00.000Z");
+  const next = Date.parse("2026-10-14T17:00:00.000Z");
+  transport.read.mockImplementation(
+    ({ clockRefresh }: { clockRefresh: number }) => ({
+      ok: true,
+      value: { status: "Day", refreshAt: clockRefresh < first ? first : next },
+    }),
+  );
+  function Status() {
+    const answer = useHrQuery(query, { record: "a" }) as unknown as
+      { value: { status: string } } | undefined;
+    return <output>{answer?.value.status}</output>;
+  }
+  const tokens = () =>
+    new Set(
+      transport.read.mock.calls.map(
+        ([args]) => (args as { clockRefresh: number }).clockRefresh,
+      ),
+    );
+  render(<Status />);
+  expect(tokens().size).toBe(1);
+  // Minute ticks and foreground returns before refreshAt keep the read.
+  await act(async () => vi.advanceTimersByTime(25 * 60_000));
+  await act(async () => window.dispatchEvent(new Event("focus")));
+  expect(tokens().size).toBe(1);
+  // Hidden across refreshAt: no read until the page is visible again.
+  const visibility = vi.spyOn(document, "visibilityState", "get");
+  visibility.mockReturnValue("hidden");
+  await act(async () => vi.advanceTimersByTime(2 * 60 * 60_000));
+  expect(tokens().size).toBe(1);
+  visibility.mockReturnValue("visible");
+  await act(async () => document.dispatchEvent(new Event("visibilitychange")));
+  expect(tokens().size).toBe(2);
+  expect(Math.max(...tokens())).toBeGreaterThanOrEqual(first);
+  // The new answer moves refreshAt to the next day: ticks re-read nothing.
+  await act(async () => vi.advanceTimersByTime(30 * 60_000));
+  expect(tokens().size).toBe(2);
+});

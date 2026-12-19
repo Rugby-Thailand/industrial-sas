@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "convex/react";
+import { useQuery } from "@/lib/convex/react";
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 

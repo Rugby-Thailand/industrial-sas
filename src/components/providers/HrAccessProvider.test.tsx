@@ -17,22 +17,28 @@ vi.mock("convex/react", () => ({
           status: "success",
           data: {
             ok: true,
+            requestId: "shell",
             value: {
-              permissions: ["hr.self.access"],
-              organizationId: "org-one",
-              actorUserId: "actor-one",
-              organizationName: "Test organization",
-              timezone: "Asia/Bangkok",
-              timezoneSupported: true,
-              employee: mock.employeeId
-                ? {
-                    id: mock.employeeId,
-                    code: "SAME-CODE",
-                    displayName: "Same name",
-                  }
-                : undefined,
-              sites: [],
-              sitesComplete: true,
+              hrAccess: {
+                ok: true,
+                value: {
+                  permissions: ["hr.self.access"],
+                  organizationId: "org-one",
+                  actorUserId: "actor-one",
+                  organizationName: "Test organization",
+                  timezone: "Asia/Bangkok",
+                  timezoneSupported: true,
+                  employee: mock.employeeId
+                    ? {
+                        id: mock.employeeId,
+                        code: "SAME-CODE",
+                        displayName: "Same name",
+                      }
+                    : undefined,
+                  sites: [],
+                  sitesComplete: true,
+                },
+              },
             },
           },
         },

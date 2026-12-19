@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { BARCODE_WASM_PATH } from "./barcodeWasm";
 const mocks = vi.hoisted(() => ({ decode: vi.fn(), bitmap: vi.fn() }));
 vi.mock("./barcodeImagePipeline", () => ({
   decodeBarcodeBitmap: mocks.decode,
@@ -19,7 +20,7 @@ beforeEach(async () => {
   await import("./barcodeImage.worker");
 });
 afterEach(() => vi.unstubAllGlobals());
-const data = (wasmUrl = "https://app.test/barcode/zxing_reader.wasm") => ({
+const data = (wasmUrl = `https://app.test${BARCODE_WASM_PATH}`) => ({
   file: new File(["pixels"], "label.jpg", { type: "image/jpeg" }),
   target: "LOCATION",
   wasmUrl,

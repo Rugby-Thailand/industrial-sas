@@ -239,6 +239,20 @@ describe("Staff LINE agents", () => {
     ).toBe(true);
     expect(JSON.stringify(agentRequest)).not.toContain(LINE_A);
     expect(JSON.stringify(agentRequest)).toMatch(/Today is 2026-11-\d\d/);
+    // Both steps of the run share one sticky cache key and an unchanged
+    // prefix: same tools, earlier messages resent byte for byte, then appended.
+    const followUp = requests[2]!.body;
+    const key = agentRequest.session_id;
+    expect(key).toMatch(/^staff-agent:\S+$/);
+    expect(String(key).length).toBeLessThanOrEqual(64);
+    expect(JSON.stringify(key)).not.toContain(LINE_A);
+    expect(agentRequest.prompt_cache_key).toBe(key);
+    expect(followUp).toMatchObject({ session_id: key, prompt_cache_key: key });
+    expect(followUp.tools).toEqual(agentRequest.tools);
+    const firstMessages = agentRequest.messages as unknown[];
+    expect(
+      (followUp.messages as unknown[]).slice(0, firstMessages.length),
+    ).toEqual(firstMessages);
     // Provider-reported cost per agent: $0.002 + $0.001.
     const [spend] = await rows(f, "chatAgentSpend");
     expect(spend).toMatchObject({
@@ -637,7 +651,11 @@ describe("Staff LINE agents", () => {
       () => ({
         model: "gpt-6-luna",
         choices: [{ message: { content: "Stock is steady." } }],
-        usage: { prompt_tokens: 10, completion_tokens: 5 },
+        usage: {
+          prompt_tokens: 3_000,
+          completion_tokens: 100,
+          prompt_tokens_details: { cached_tokens: 2_048 },
+        },
       }),
     ]);
     const reply = JSON.stringify(await ask(f, "Explain the stock trend"));
@@ -652,6 +670,20 @@ describe("Staff LINE agents", () => {
     });
     expect(requests[1]!.body).not.toHaveProperty("reasoning");
     expect(requests[1]!.body).not.toHaveProperty("provider");
+    expect(requests[1]!.body).not.toHaveProperty("session_id");
+    expect(requests[1]!.body.prompt_cache_key).toMatch(/^staff-agent:\S+$/);
+    // Cached input at $0.01/M, the rest at $0.10/M, output at $0.50/M:
+    // 2,048 × 0.01 + 952 × 0.1 + 100 × 0.5 = 165.68 micro-USD.
+    const event = (await rows(f, "aiUsageEvents")).find(
+      (row) => row.feature === "STAFF_CHAT",
+    );
+    expect(event).toMatchObject({
+      cachedInputUnitCount: 2_048,
+      costUsdNano: 165_680,
+      billingStatus: "ESTIMATED",
+    });
+    const [spend] = await rows(f, "chatAgentSpend");
+    expect(spend).toMatchObject({ agent: "warehouse", costUsdNano: 165_680 });
   });
 
   it("leaves reasoning to a model outside the OpenAI reasoning families", async () => {

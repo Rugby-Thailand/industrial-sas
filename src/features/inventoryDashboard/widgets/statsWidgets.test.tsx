@@ -1,5 +1,6 @@
 import {
   server,
+  laterVisit,
   nativeBack,
   lastArgs,
   SIAM,
@@ -327,6 +328,7 @@ describe("old stock share over time", () => {
       ),
     ).toBeVisible();
     cleanup();
+    laterVisit();
     server.answers["dashboard/stats:range"] = () =>
       range({ historyStartedOn: null, totals: {}, prevTotals: {}, days: [] });
     await renderWidget("oldStockShare", OldStockShare);

@@ -124,14 +124,20 @@ export const clerkScope = v.object({
   clerkOrgId: v.string(),
   clerkUserId: v.string(),
 });
+/**
+ * `null` changes only with a write; the others also at `refreshAt`, the next
+ * instant the answer can change with the clock alone.
+ */
 export const homeStatusReturns = v.union(
   v.null(),
+  v.object({ kind: v.literal("NONE"), refreshAt: v.number() }),
   v.object({
     kind: v.union(v.literal("CLOCKED_IN"), v.literal("CLOCKED_OUT")),
     occurredAt: v.number(),
     timezone: clockFields.timezone,
     employeeId: employeeFields.id,
     clerkScope,
+    refreshAt: v.number(),
   }),
 );
 
@@ -188,6 +194,8 @@ export const holidaysReturns = v.union(
     ok: v.literal(true),
     year: v.number(),
     ...clockFields,
+    /** The next business date, when `today` and `nextHoliday` move. */
+    refreshAt: v.number(),
     employee,
     complete: v.literal(true),
     holidays: v.array(holiday),

@@ -1,6 +1,7 @@
 import { OrganizationList } from "@clerk/nextjs";
 import { getTranslations } from "next-intl/server";
 
+import { ClerkUiNeeded } from "@/components/providers/IdentityProvider";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Notice } from "@/components/ui/Notice";
 
@@ -20,6 +21,7 @@ export async function OrganizationRequired({
         title={t("organizationRequiredBody")}
         testId="organization-required"
       />
+      <ClerkUiNeeded />
       <OrganizationList
         hidePersonal
         afterSelectOrganizationUrl={returnTo}

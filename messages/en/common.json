@@ -116,6 +116,9 @@
     "hrFrozenPeriods": "Closed periods",
     "openAccountMenu": "Open account menu",
     "closeAccountMenu": "Close account menu",
+    "accountMenu": "Account",
+    "manageAccount": "Manage account",
+    "signOut": "Sign out",
     "currentWarehouse": "Current warehouse"
   },
   "AuthorizationRefusal": {

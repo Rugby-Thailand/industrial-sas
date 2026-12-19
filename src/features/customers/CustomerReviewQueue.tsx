@@ -3,7 +3,7 @@
 import { useAuth } from "@clerk/nextjs";
 
 import type { FunctionArgs } from "convex/server";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery } from "@/lib/convex/react";
 import { Check, Link2, Plus, Search, Users } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useId, useState } from "react";

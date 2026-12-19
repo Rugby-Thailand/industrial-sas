@@ -1,0 +1,8 @@
+{
+  "description": "First-load JavaScript per route, in brotli bytes, from the Turbopack build's .next/diagnostics/route-bundle-stats.json. Report-only (scripts/ci/startup-js-budget.mjs). The first values are estimates: lower each to its first CI measurement plus 5% headroom, and raise one only in a reviewed change that says why.",
+  "routes": {
+    "/[locale]/dashboard": 430000,
+    "/[locale]/finished-goods": 470000,
+    "/[locale]/finished-goods/scan": 470000
+  }
+}

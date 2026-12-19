@@ -1014,6 +1014,36 @@ describe("Purchasing Orders queue", () => {
     expect(screen.queryByText("Destination closed")).toBeNull();
   });
 
+  it("keeps the queue and its filters on screen, dimmed and inert, while another filter loads", () => {
+    openDirectly(HUB_ORIGIN);
+    mocks.queries.set(
+      LIST_ORDERS,
+      ({ demandFilter }: { demandFilter: string }) =>
+        demandFilter === "BLOCKED" ? undefined : { ok: true, value: queue },
+    );
+    render(<PurchasingHub />);
+    const pick = () => screen.getByRole("checkbox", { name: /Order Nitrile/ });
+    fireEvent.click(pick());
+    expect(screen.getByTestId("orders-demand-rows")).not.toHaveAttribute(
+      "inert",
+    );
+
+    chooseOption("Demand status", "Blocked");
+    const rows = screen.getByTestId("orders-demand-rows");
+    expect(rows).toHaveAttribute("aria-busy", "true");
+    expect(rows).toHaveAttribute("inert");
+    expect(screen.getByTestId("orders-list-rows")).toHaveAttribute("inert");
+    expect(pick()).not.toBeChecked();
+    expect(
+      screen.getByRole("button", { name: "Create order draft" }),
+    ).toBeDisabled();
+    // The filters stay usable: the person can change their mind at once.
+    chooseOption("Demand status", "Orderable");
+    expect(screen.getByTestId("orders-demand-rows")).not.toHaveAttribute(
+      "inert",
+    );
+  });
+
   it("excludes selected demand that becomes blocked while viewing all demand", () => {
     openDirectly(HUB_ORIGIN);
     const hub = render(<PurchasingHub />);

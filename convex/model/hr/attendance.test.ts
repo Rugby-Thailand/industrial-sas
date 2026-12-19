@@ -8,6 +8,7 @@ import {
 } from "./attendance";
 import { fromLocal } from "./calendar";
 import {
+  clockInDateBoundaries,
   planFor,
   resolveClockInDate,
   validateSchedule,
@@ -402,5 +403,34 @@ describe("proposed corrections", () => {
     });
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error.code).toBe(code);
+  });
+});
+
+describe("clockInDateBoundaries", () => {
+  it("lists the early-arrival window, an overnight end and the upcoming shift", () => {
+    const early = {
+      kind: "SCHEDULED",
+      startAt: at("2026-10-06", "00:15"),
+    } as DayPlan;
+    expect(
+      clockInDateBoundaries(
+        "2026-10-05",
+        OFFSET,
+        plan("2026-10-04", NIGHT),
+        early,
+      ),
+    ).toEqual([
+      at("2026-10-05", "23:30"),
+      at("2026-10-05", "06:00"),
+      at("2026-10-05", "23:45"),
+      at("2026-10-06", "00:15"),
+    ]);
+    expect(
+      clockInDateBoundaries(
+        "2026-10-05",
+        OFFSET,
+        plan("2026-10-04", DAY, "Holiday"),
+      ),
+    ).toEqual([at("2026-10-05", "23:30")]);
   });
 });

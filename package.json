@@ -44,6 +44,7 @@
     "ci:test-discovery": "node scripts/ci/check-test-discovery.mjs",
     "worktree:setup": "node scripts/worktree-setup.mjs",
     "dev:seed": "node scripts/seed-local-test.mjs",
+    "perf:timing": "node scripts/performance/timing.mjs",
     "readme:demo-data": "node scripts/readme-assets/demo-data.mjs",
     "readme:capture": "node scripts/readme-assets/capture.mjs",
     "readme:publish": "node scripts/readme-assets/publish.mjs",

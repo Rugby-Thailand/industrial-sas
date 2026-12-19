@@ -398,9 +398,18 @@ it("filters across buildings, floors, sublocations and statuses without trapping
   fireEvent.change(screen.getByRole("textbox", { name: "Search locations" }), {
     target: { value: "Bay 1" },
   });
-  expect(
-    screen.queryByRole("link", { name: "Raw materials" }),
-  ).not.toBeInTheDocument();
+  // The last rows stay, dimmed and inert, until the search settles.
+  expect(screen.getByTestId("location-catalogue-rows")).toHaveAttribute(
+    "inert",
+  );
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("link", { name: "Raw materials" }),
+    ).not.toBeInTheDocument(),
+  );
+  expect(screen.getByTestId("location-catalogue-rows")).not.toHaveAttribute(
+    "inert",
+  );
   fireEvent.change(screen.getByRole("textbox", { name: "Search locations" }), {
     target: { value: "missing" },
   });

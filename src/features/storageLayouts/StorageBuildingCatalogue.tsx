@@ -3,10 +3,12 @@
 import { CursorPagination } from "@/components/system/CursorPagination";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { QueryGate } from "@/components/system/QueryGate";
+import { UpdatingRegion } from "@/components/system/UpdatingRegion";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Notice } from "@/components/ui/Notice";
 import { useCatalogueSync } from "@/hooks/useCatalogueSync";
 import { useCursorPagination } from "@/hooks/useCursorPagination";
+import { useKeptResult } from "@/hooks/useKeptResult";
 import {
   useDebouncedSearch,
   useScanContinuation,
@@ -20,7 +22,7 @@ import {
 } from "@/lib/convex/storageLayoutApi";
 import { storageBuildingPath } from "@/lib/navigation";
 import { useAuth } from "@clerk/nextjs";
-import { useQueries, useQuery } from "convex/react";
+import { useQueries, useQuery } from "@/lib/convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useTranslations } from "next-intl";
 import { useId, useMemo, type ReactNode } from "react";
@@ -70,10 +72,8 @@ function CatalogueContent({
   const { userId, orgId } = useAuth();
   const settled = useDebouncedSearch(search);
   const criteria = { warehouseId, search: settled, status };
-  const paging = useCursorPagination({
-    scope: `buildings:${orgId}:${userId}:${warehouseId}`,
-    criteria,
-  });
+  const scope = `buildings:${orgId}:${userId}:${warehouseId}`;
+  const paging = useCursorPagination({ scope, criteria });
   const scan = useScanContinuation(
     JSON.stringify([criteria, paging.cursor, paging.pageSize]),
   );
@@ -98,8 +98,15 @@ function CatalogueContent({
     resetKey: resetScope,
     hasRows: (value) => Boolean(value.page?.length),
   });
-  const ready = outcome?.ok && outcome.value.status === "ready";
-  const buildings = ready ? outcome.value.page : [];
+  const live =
+    outcome?.ok && outcome.value.status === "ready" ? outcome.value : undefined;
+  // While a search, status or page loads, the last page stays dimmed.
+  const kept = useKeptResult(
+    live,
+    outcome?.ok === false ? null : scope,
+    JSON.stringify([search, status, paging.cursor ?? null, paging.pageSize]),
+  );
+  const buildings = kept.data?.page ?? [];
   const searchId = useId();
   return (
     <div className="space-y-4">
@@ -113,7 +120,9 @@ function CatalogueContent({
       />
       {outcome && (!outcome.ok || outcome.value.status === "reset") ? (
         <QueryFailure />
-      ) : !ready ? (
+      ) : kept.data === undefined ||
+        // A kept empty answer is no help: show the loading state instead.
+        (kept.stale && buildings.length === 0) ? (
         <LoadingCard label={t("loadingBuildings")} />
       ) : buildings.length === 0 ? (
         settled.trim() === "" && status === "ALL" ? (
@@ -141,12 +150,16 @@ function CatalogueContent({
           />
         )
       ) : (
-        <div className="divide-y divide-border border-y border-border">
+        <UpdatingRegion
+          updating={kept.stale}
+          testId="building-catalogue-rows"
+          className="divide-y divide-border border-y border-border"
+        >
           <BuildingCatalogueRows
             warehouseId={warehouseId}
             buildings={buildings}
           />
-        </div>
+        </UpdatingRegion>
       )}
       <CursorPagination
         page={paging.page}
@@ -154,11 +167,11 @@ function CatalogueContent({
         onPageSizeChange={paging.setPageSize}
         onPrevious={paging.previous}
         onNext={() => {
-          if (ready) paging.next(outcome.value.continueCursor);
+          if (live) paging.next(live.continueCursor);
         }}
         canPrevious={paging.canPrevious}
-        canNext={Boolean(ready && !outcome.value.isDone)}
-        loading={!ready}
+        canNext={Boolean(live && !live.isDone)}
+        loading={live === undefined}
       />
       <Notice
         tone="muted"

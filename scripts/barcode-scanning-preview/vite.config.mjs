@@ -1,11 +1,15 @@
 import { defineConfig } from "vite";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import react from "@vitejs/plugin-react";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = dirname(fileURLToPath(import.meta.url));
 const repository = resolve(root, "../..");
+// The reader's file name carries its content hash; serve whichever is current.
+const reader = readdirSync(resolve(repository, "public/barcode"))
+  .filter((name) => name.endsWith(".wasm"))
+  .map((name) => `/barcode/${name}`)[0];
 export default defineConfig({
   root,
   // Both workspace harnesses run together in CI; their dependency graphs must
@@ -18,13 +22,9 @@ export default defineConfig({
       name: "local-reader",
       configureServer(server) {
         server.middlewares.use((req, res, next) => {
-          if (req.url !== "/barcode/zxing_reader.wasm") return next();
+          if (req.url !== reader) return next();
           res.setHeader("Content-Type", "application/wasm");
-          res.end(
-            readFileSync(
-              resolve(repository, "public/barcode/zxing_reader.wasm"),
-            ),
-          );
+          res.end(readFileSync(resolve(repository, `public${reader}`)));
         });
       },
     },

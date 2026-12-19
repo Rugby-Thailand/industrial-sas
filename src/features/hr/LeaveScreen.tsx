@@ -2,7 +2,7 @@
 
 import { useWorkflowStep } from "@/hooks/useWorkflowStep";
 
-import { useConvex, useMutation, useQuery } from "convex/react";
+import { useConvex, useMutation, useQuery } from "@/lib/convex/react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 

@@ -4,7 +4,7 @@ import {
   type ReadResult,
 } from "zxing-wasm/reader";
 import type { BarcodeImageTarget, BarcodeImageResult } from "./barcodeImage";
-import { classifyTicketBarcode } from "../../../convex/model/finishedGoods/jobScans";
+import { classifyTicketBarcode } from "../../../convex/model/finishedGoods/jobTicketCodes";
 import { inspectJobTicketPhoto } from "./jobTicketPhotoEvidence";
 import { linearBarcodeRegions } from "./barcodeRegions";
 import { createBarcodeReader, decodeBarcodeCanvas } from "./barcodeDecoder";

@@ -4,7 +4,7 @@ import {
   JOB_TICKET_CODE_LIMITS,
   JOB_TICKET_TEXT_LIMITS,
   MAX_JOB_TICKET_QUANTITY,
-} from "../../../../convex/model/finishedGoods/jobScans";
+} from "../../../../convex/model/finishedGoods/jobTicketCodes";
 import { parseTicketDate } from "../../../../convex/model/finishedGoods/ticketDates";
 
 export {

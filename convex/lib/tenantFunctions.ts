@@ -71,8 +71,6 @@ import {
   verifiedTargetId,
 } from "./tenantRequestTargets";
 import {
-  TENANT_CONTEXT_DENIAL_CODES,
-  TENANT_CONTEXT_DENIAL_MESSAGE,
   resolveTenantContext,
   toPublicDenial,
   type ActiveTenantContext,
@@ -82,7 +80,6 @@ import {
 import { createConvexTenantContextLookups } from "./tenantContextLookups";
 import {
   createTenantDocumentAccess,
-  TENANT_DB_ERROR_CODES,
   TenantDbError,
   type TenantDocumentAccess,
 } from "./tenantDb";
@@ -91,6 +88,10 @@ import {
   createQueryTenantStorage,
 } from "./tenantStorage";
 import { denialReason, type DenialReason } from "./validators";
+import { mintRequestId } from "./requestId";
+import { isSafePreflightFailure } from "./preflightFailure";
+
+export { mintRequestId };
 
 type FunctionValidator =
   PropertyValidators | Validator<unknown, "required", string> | void;
@@ -116,10 +117,25 @@ export interface TenantFunctionContext extends TenantPorts {
   readonly permissionGrants?: (
     codes: readonly string[],
   ) => Promise<readonly string[]>;
+  /**
+   * Query-only: the full verdict for another single-code gate, as if that
+   * query were registered on its own, sharing this request's tenant and
+   * lookups. `null` means allowed; otherwise the public denial to return.
+   */
+  readonly permissionDenial?: (
+    gate: AdditionalPermissionGate,
+  ) => Promise<PublicAuthorizationDenial | null>;
   /** Members of the active organization only; see `memberDirectory.ts`. */
   readonly members: MemberDirectoryPort;
 
   readonly permission: PermissionDefinition;
+}
+
+/** A plain single-code gate: no policy, override, selector or entitlement map. */
+export interface AdditionalPermissionGate {
+  readonly permissionCode: string;
+  readonly target: { readonly table: TenantTableName };
+  readonly entitlementKey?: string;
 }
 
 export interface TenantActionFunctionContext {
@@ -292,59 +308,12 @@ class SafeTenantFunctionFailure extends Error {
   }
 }
 
-export function mintRequestId(now = Date.now()): string {
-  if (!Number.isSafeInteger(now) || now < 0 || now > 0xffffffffffff) {
-    throw new Error("Cannot mint a request ID from this clock value.");
-  }
-
-  const bytes = new Uint8Array(16);
-  const random = new Uint8Array(10);
-  crypto.getRandomValues(random);
-
-  let timestamp = now;
-  for (let index = 5; index >= 0; index -= 1) {
-    bytes[index] = timestamp % 256;
-    timestamp = Math.floor(timestamp / 256);
-  }
-  bytes[6] = 0x70 | (random[0]! & 0x0f);
-  bytes[7] = random[1]!;
-  bytes[8] = 0x80 | (random[2]! & 0x3f);
-  for (let index = 9; index < 16; index += 1) {
-    bytes[index] = random[index - 6]!;
-  }
-
-  const hex = [...bytes].map((value) => value.toString(16).padStart(2, "0"));
-  return `${hex.slice(0, 4).join("")}-${hex.slice(4, 6).join("")}-${hex.slice(6, 8).join("")}-${hex.slice(8, 10).join("")}-${hex.slice(10).join("")}`;
-}
-
 function internalFailure(requestId: string): PublicTenantFunctionFailure {
   return Object.freeze({ code: "INTERNAL_ERROR", requestId });
 }
 
 function publicDatabaseFailure(error: TenantDbError): Value {
   return { ...error.toPublic() };
-}
-
-function isSafePreflightFailure(data: Value, requestId: string): boolean {
-  if (data === null || Array.isArray(data) || typeof data !== "object") {
-    return false;
-  }
-  if (Object.getPrototypeOf(data) !== Object.prototype) return false;
-  const record = data as { readonly [key: string]: Value | undefined };
-  if (record.requestId !== requestId || typeof record.code !== "string") {
-    return false;
-  }
-
-  const keys = Object.keys(record).sort();
-  const databaseFailure =
-    keys.join(",") === "code,requestId" &&
-    (TENANT_DB_ERROR_CODES as readonly string[]).includes(record.code);
-  const contextFailure =
-    keys.join(",") === "code,kind,message,requestId" &&
-    record.kind === "TENANT_CONTEXT_DENIED" &&
-    record.message === TENANT_CONTEXT_DENIAL_MESSAGE &&
-    (TENANT_CONTEXT_DENIAL_CODES as readonly string[]).includes(record.code);
-  return databaseFailure || contextFailure;
 }
 
 const denialValidator = v.object({
@@ -633,6 +602,21 @@ async function runTenantHandler<Args extends readonly unknown[], ReturnValue>(
               resolved.context,
               authorizationLookups,
             ),
+            permissionDenial: async (gate: AdditionalPermissionGate) => {
+              const verdict = await authorizeTenantRequest({
+                rawContext,
+                requestId,
+                tenant: resolved.context,
+                tenantDb,
+                spec: authorizationSpecOf<Args>("query", gate),
+                args,
+                audit: false,
+                lookups: authorizationLookups,
+              });
+              return typeof verdict === "string"
+                ? toPublicAuthorizationDenial(requestId, verdict)
+                : null;
+            },
           }
         : {}),
       members: createMemberDirectory(

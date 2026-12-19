@@ -70,7 +70,7 @@ function readServerQuery(
   return answer ? querySuccess(answer(args)) : undefined;
 }
 
-const convexClient = {
+const newClient = () => ({
   query(ref: Parameters<typeof getFunctionName>[0], args: Args = {}) {
     const result = readServerQuery(ref, args);
     return result === undefined
@@ -78,7 +78,15 @@ const convexClient = {
       : Promise.resolve(result);
   },
   action: vi.fn(),
-};
+});
+// Point-in-time answers are shared per client for a minute: each test, and
+// each later visit within a test, starts with a new client.
+let convexClient = newClient();
+/** Remounts after this read the server's current answers again. */
+export function laterVisit() {
+  convexClient = newClient();
+}
+beforeEach(laterVisit);
 
 /** Settle pending point-in-time query microtasks (including child widgets). */
 export async function flushQueries() {

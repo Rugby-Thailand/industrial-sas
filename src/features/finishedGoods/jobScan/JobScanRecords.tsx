@@ -2,7 +2,7 @@
 
 import { Spinner } from "@/components/ui/spinner";
 import { useRef, useState } from "react";
-import { useConvex, useQuery } from "convex/react";
+import { useConvex, useQuery } from "@/lib/convex/react";
 import { MapPin, XIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { CursorPagination } from "@/components/system/CursorPagination";

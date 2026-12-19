@@ -13,7 +13,7 @@ import {
   type MouseEvent,
 } from "react";
 import { useTranslations } from "next-intl";
-import { useQuery, useMutation } from "convex/react";
+import { useQuery, useMutation } from "@/lib/convex/react";
 import {
   Check,
   MapPin,

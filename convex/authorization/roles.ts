@@ -13,7 +13,11 @@ import type { Doc } from "../_generated/dataModel";
 import { administratorRemains } from "../lib/accessAdministrators";
 import { MEMBERSHIP_ROLE_LIMIT } from "../lib/authorization";
 import { grantedPermissionsAmong } from "../lib/navigationGrants";
-import { mutationWithOrg, queryWithOrg } from "../lib/tenantFunctions";
+import {
+  mutationWithOrg,
+  queryWithOrg,
+  type TenantFunctionContext,
+} from "../lib/tenantFunctions";
 import {
   chatLevel,
   chatTopic,
@@ -112,20 +116,25 @@ export const getMyEffectiveGrants = queryWithOrg({
   target: { table: "roles" },
   // Clock-free so Convex can cache it: the Access page reads the
   // time-dependent single-administrator flag from `listRoles`.
-  handler: async (ctx) => {
-    const grantedCodes = await visibleCodes(
-      ctx.tenantDb,
-      await grantedPermissionsAmong(ctx, TENANT_CODES),
-    );
-    return {
-      // Older tabs consume these two fields during the backend-first deploy.
-      permissionMode: "granular" as const,
-      switchedOffKeys: [],
-      grantedCodes: [...grantedCodes].sort(),
-      canManageAccess: grantedCodes.includes(ROLES_MANAGE),
-    };
-  },
+  handler: async (ctx) => ({
+    // Older tabs consume these two fields during the backend-first deploy.
+    permissionMode: "granular" as const,
+    switchedOffKeys: [],
+    ...(await effectiveGrantsOf(ctx)),
+  }),
 });
+
+/** The member's visible granted codes; the caller holds the Home gate. */
+export async function effectiveGrantsOf(ctx: TenantFunctionContext) {
+  const grantedCodes = await visibleCodes(
+    ctx.tenantDb,
+    await grantedPermissionsAmong(ctx, TENANT_CODES),
+  );
+  return {
+    grantedCodes: [...grantedCodes].sort(),
+    canManageAccess: grantedCodes.includes(ROLES_MANAGE),
+  };
+}
 
 export const listRoles = queryWithOrg({
   ...readAccess,

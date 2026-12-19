@@ -1,5 +1,6 @@
 import {
   server,
+  laterVisit,
   flushQueries,
   nativeBack,
   READ,
@@ -379,6 +380,7 @@ describe("Back", () => {
     // Then this browser comes to remember other filters: Siam Steel,
     // applied from the sheet.
     localStorage.clear();
+    laterVisit();
     server.answers = {
       ...reads,
       "dashboard/stock:customers": (args) => ({

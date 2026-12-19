@@ -2,7 +2,7 @@
 
 import { useWorkflowStep } from "@/hooks/useWorkflowStep";
 
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery } from "@/lib/convex/react";
 import { Megaphone, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId, useRef, useState } from "react";

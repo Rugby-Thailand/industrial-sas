@@ -3,7 +3,7 @@
 import { drafts } from "@/lib/browser/storage";
 import { useDraftKey } from "@/hooks/useDraftKey";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useConvex, useMutation, useQuery } from "convex/react";
+import { useConvex, useMutation, useQuery } from "@/lib/convex/react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { QueryGate } from "@/components/system/QueryGate";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";

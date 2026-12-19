@@ -537,6 +537,23 @@ it("shows employment eligibility and overnight timing at the end of a roster mon
   expect(overnight).toHaveAttribute("aria-pressed", "true");
 });
 
+it("never offers assignment against a previous search or month", () => {
+  open(HrRosterScreen, "/en/hr/roster");
+  const assign = screen.getByRole("button", { name: "Assign shifts" });
+  expect(assign).toBeEnabled();
+  state.queries.delete(getFunctionName(hrRefs.roster));
+  fireEvent.change(screen.getByLabelText("Employee code or name"), {
+    target: { value: "Somchai" },
+  });
+  expect(screen.getByTestId("hr-paged-updating")).toHaveAttribute("inert");
+  expect(assign).toBeDisabled();
+  fireEvent.change(screen.getByLabelText("Month"), {
+    target: { value: "2026-11" },
+  });
+  expect(screen.queryByRole("table")).toBeNull();
+  expect(assign).toBeDisabled();
+});
+
 it("roster month and employee filters keep the same page and are disabled while assigning", async () => {
   open(HrRosterScreen, "/en/hr/roster?keep=1#grid");
   fireEvent.change(screen.getByLabelText("Month"), { target: { value: "" } });

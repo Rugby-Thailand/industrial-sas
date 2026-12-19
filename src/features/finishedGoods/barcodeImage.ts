@@ -1,4 +1,5 @@
 import type { BarcodeCrop } from "./barcodeDecoder";
+import { BARCODE_WASM_PATH } from "./barcodeWasm";
 
 export type BarcodeImageTarget =
   | "LOCATION"
@@ -91,7 +92,7 @@ export function readBarcodeImage(
         file,
         target,
         crop,
-        wasmUrl: new URL("/barcode/zxing_reader.wasm", location.origin).href,
+        wasmUrl: new URL(BARCODE_WASM_PATH, location.origin).href,
       });
     } catch {
       finish(undefined, new ImageScanError("DECODER"));

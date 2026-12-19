@@ -1,6 +1,7 @@
 import { decodeBarcodeBitmap } from "./barcodeImagePipeline";
 import type { BarcodeImageTarget, BarcodeImageError } from "./barcodeImage";
 import type { BarcodeCrop } from "./barcodeDecoder";
+import { BARCODE_WASM_PATH } from "./barcodeWasm";
 
 self.onmessage = async (
   event: MessageEvent<{
@@ -15,8 +16,7 @@ self.onmessage = async (
   let image: ImageBitmap | undefined;
   let cropped: ImageBitmap | undefined;
   try {
-    const wasmUrl = new URL("/barcode/zxing_reader.wasm", self.location.origin)
-      .href;
+    const wasmUrl = new URL(BARCODE_WASM_PATH, self.location.origin).href;
     if (data.wasmUrl !== wasmUrl) {
       self.postMessage({ error: "DECODER" satisfies BarcodeImageError });
       return;

@@ -1,9 +1,15 @@
 import { fireEvent, screen } from "@testing-library/react";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { finishedGoodProduct } from "@tests/fixtures/finished-goods-ui";
-import { expect, it, vi } from "vitest";
-import { FinishedGoodsTable } from "./FinishedGoodsTable";
+import { beforeAll, expect, it, vi } from "vitest";
+import {
+  FinishedGoodsTable,
+  preloadDesktopCatalogueTable,
+} from "./FinishedGoodsTable";
 import { newFilters } from "./catalogueFilters";
+
+// The wide-screen table is its own chunk: load it before the first render.
+beforeAll(() => preloadDesktopCatalogueTable());
 
 vi.mock("@/i18n/navigation", () => ({ Link: "a" }));
 

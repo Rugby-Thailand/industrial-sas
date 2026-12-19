@@ -118,7 +118,13 @@ describe("AI usage ledger through authorized actions", () => {
       ctx.db.query("finishedGoodsJobScans").collect(),
     );
     expect(saved).toHaveLength(1);
-    expect(saved[0]?.aiRaw).toBe('{"factory_order":"FO1"}');
+    expect(saved[0]?.aiRaw).toBeUndefined();
+    const raw = await world.t.run((ctx) =>
+      ctx.db.query("finishedGoodsJobScanAiRaw").collect(),
+    );
+    expect(raw.map((row) => [row.jobScanId, row.aiRaw])).toEqual([
+      [saved[0]?._id, '{"factory_order":"FO1"}'],
+    ]);
     expect(after.summaries[0]?.operationCount).toBe(1);
     expect(after.summaries[0]?.knownCostUsdNano).toBe(588675);
     const reuse = await auth().mutation(

@@ -735,9 +735,11 @@ it("reads the exact clock receipt for Home only in the authenticated Clerk scope
     clerkUserId: "user_fixture_a",
   };
   const read = { expectedClerkScope, clockRefresh: 0 };
+  // Nothing to show; it can next change on its own when early arrivals for
+  // tomorrow open at 23:30.
   expect(await actor(w).query(api.hr.self.homeStatus, read)).toMatchObject({
     ok: true,
-    value: null,
+    value: { kind: "NONE", refreshAt: at(DATE, 23 * 60 + 30) },
   });
   expect(
     await actor(w).mutation(api.hr.self.clockIn, {
@@ -753,7 +755,16 @@ it("reads the exact clock receipt for Home only in the authenticated Clerk scope
       timezone: "Asia/Bangkok",
       employeeId,
       clerkScope: expectedClerkScope,
+      // The open day expires four hours after the planned 17:30 end.
+      refreshAt: at(DATE, 21 * 60 + 30),
     },
+  });
+  vi.setSystemTime(at(DATE, 21 * 60 + 30));
+  expect(
+    await actor(w).query(api.hr.self.homeStatus, { ...read, clockRefresh: 1 }),
+  ).toMatchObject({
+    ok: true,
+    value: { kind: "NONE", refreshAt: at(DATE, 23 * 60 + 30) },
   });
   await expect(
     actor(w).query(api.hr.self.homeStatus, {
@@ -764,4 +775,16 @@ it("reads the exact clock receipt for Home only in the authenticated Clerk scope
       },
     }),
   ).rejects.toMatchObject({ data: { code: "TENANT_SCOPE_MISMATCH" } });
+});
+
+it("tells the holiday calendar to refresh when the org's business date rolls over", async () => {
+  const w = await world();
+  await employee(w);
+  vi.setSystemTime(at(DATE, 10 * 60));
+  expect(
+    await actor(w).query(api.hr.self.holidays, { year: 2026 }),
+  ).toMatchObject({
+    ok: true,
+    value: { ok: true, today: DATE, refreshAt: at("2026-10-06", 0) },
+  });
 });

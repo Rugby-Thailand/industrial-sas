@@ -211,6 +211,7 @@ export const finishedGoodsWorkspace: WorkspaceContextValue = {
   organization: { id: "org-a", name: "Warehouse team" },
   warehouses: [{ id: "warehouse-a", code: "QA", name: "QA Warehouse" }],
   selectedWarehouseId: "warehouse-a",
+  queryWarehouseId: "warehouse-a",
   selectable: true,
   complete: true,
   loading: false,

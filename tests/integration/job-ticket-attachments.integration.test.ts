@@ -311,6 +311,35 @@ it("runs the registered scheduled dispatcher and bounds each tenant expiry batch
   }
 });
 
+it("schedules cleanup only for orgs with an expired unattached photo", async () => {
+  const w = await createPublicApiWorld(modules);
+  const scheduledCleanups = () =>
+    w.t.run(async (ctx) =>
+      (await ctx.db.system.query("_scheduled_functions").collect())
+        .filter((job) => job.name.endsWith("attachments:cleanupExpired"))
+        .map((job) => job.args[0] as { orgId: string }),
+    );
+  // A photo still inside its upload window is not expired.
+  await begin(w);
+  await w.t.mutation(internal.finishedGoods.attachments.dispatchCleanup, {});
+  expect(await scheduledCleanups()).toEqual([]);
+
+  await w.t.run((ctx) =>
+    ctx.db.insert("jobTicketAssets", {
+      orgId: w.orgB,
+      warehouseId: w.warehouses.alphaB,
+      createdByUserId: w.userA,
+      state: "READY",
+      expiresAt: 1,
+      mimeType: photo.contentType,
+      size: photo.size,
+      r2Key: `org/${w.orgB}/job-tickets/ready`,
+    }),
+  );
+  await w.t.mutation(internal.finishedGoods.attachments.dispatchCleanup, {});
+  expect(await scheduledCleanups()).toEqual([{ orgId: w.orgB }]);
+});
+
 it("returns a UTC reset at the upload limit", async () => {
   const w = await createPublicApiWorld(modules);
   const actor = w.t.withIdentity(PUBLIC_API_ACTOR);

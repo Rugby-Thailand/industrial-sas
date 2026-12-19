@@ -116,6 +116,9 @@
     "hrFrozenPeriods": "งวดที่ปิดแล้ว",
     "openAccountMenu": "เปิดเมนูบัญชี",
     "closeAccountMenu": "ปิดเมนูบัญชี",
+    "accountMenu": "บัญชี",
+    "manageAccount": "จัดการบัญชี",
+    "signOut": "ออกจากระบบ",
     "currentWarehouse": "คลังที่ใช้งาน"
   },
   "AuthorizationRefusal": {

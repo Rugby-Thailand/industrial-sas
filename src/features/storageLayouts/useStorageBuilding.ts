@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { useQuery } from "convex/react";
+import { useQuery } from "@/lib/convex/react";
 import {
   storageLayoutRefs,
   type StorageBuildingDetail,

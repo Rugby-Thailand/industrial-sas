@@ -7,6 +7,7 @@ import { quickMenuTile } from "@/lib/quickMenuCatalog";
 import { api } from "../../../convex/_generated/api";
 import {
   isQuickMenuKey,
+  quickMenuReadArgs,
   sameClerkScope,
 } from "../../../convex/model/home/quickMenu";
 
@@ -22,9 +23,7 @@ export function usePinnedSidebarMenus(eligible: boolean) {
       : null;
   const current = useQuery_experimental({
     query: currentRef,
-    args: scope
-      ? { expectedClerkScope: scope, includePurchasing: true }
-      : "skip",
+    args: scope ? quickMenuReadArgs(scope) : "skip",
   });
   const settled = scope === null || current.status !== "pending";
   if (

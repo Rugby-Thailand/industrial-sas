@@ -1,11 +1,11 @@
 "use client";
 
-import { useConvexAuth, useQuery_experimental } from "convex/react";
+import { useConvexAuth } from "convex/react";
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 
 import { failureCodeOf } from "@/lib/convex/ledgerState";
-import { hrRefs } from "@/lib/convex/hrApi";
 
+import { useShellSection } from "./shellBootstrap";
 import { useBusinessDate } from "./useBusinessDate";
 
 export interface HrSite {
@@ -62,10 +62,10 @@ export function HrAccessProvider({
   readonly allowPartialAccess?: boolean;
 }) {
   const { isAuthenticated, isLoading } = useConvexAuth();
-  const queryState = useQuery_experimental({
-    query: hrRefs.accessDisplay,
-    args: !isLoading && isAuthenticated ? {} : "skip",
-  });
+  const queryState = useShellSection(
+    "hrAccess",
+    !isLoading && isAuthenticated ? {} : "skip",
+  );
   const outcome = queryState.status === "success" ? queryState.data : undefined;
   const queryError =
     queryState.status === "error" ? queryState.error : undefined;

@@ -26,9 +26,13 @@ crons.interval(
   internal.finishedGoods.searchIndexBackfill.sweep,
   {},
 );
+// Only a rollback to code that does not maintain the search indexes leaves
+// writes for this to repair (convex/lib/searchReadiness.ts), so a half-hourly
+// pass is enough; run `reconcile` or `invalidate` by hand after a roll-forward
+// for exact results sooner.
 crons.interval(
   "reconcile derived search indexes with unmaintained writes",
-  { minutes: 1 },
+  { minutes: 30 },
   internal.finishedGoods.searchIndexBackfill.reconcileSweep,
   {},
 );

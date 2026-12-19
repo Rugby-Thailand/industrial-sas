@@ -7,10 +7,12 @@ import {
 } from "@/lib/workspace/warehouseStore";
 
 import {
-  readCurrentWorkspaceRef,
-  useWorkspace,
-  WorkspaceProvider,
-} from "./WorkspaceProvider";
+  failedSection,
+  shellBootstrap,
+} from "../../../tests/fixtures/shell-bootstrap";
+
+import { shellBootstrapRef } from "./shellBootstrap";
+import { useWorkspace, WorkspaceProvider } from "./WorkspaceProvider";
 
 const { useConvexAuthMock, useQueryExperimentalMock } = vi.hoisted(() => ({
   useConvexAuthMock: vi.fn(),
@@ -80,7 +82,7 @@ describe("the workspace provider", () => {
     });
     useQueryExperimentalMock.mockReturnValue({
       status: "success",
-      data: workspaceOutcome,
+      data: shellBootstrap({ workspace: workspaceOutcome }),
     });
   });
 
@@ -125,7 +127,7 @@ describe("the workspace provider", () => {
     );
 
     expect(useQueryExperimentalMock.mock.calls.at(-1)?.[0]).toEqual({
-      query: readCurrentWorkspaceRef,
+      query: shellBootstrapRef,
       args: "skip",
     });
     expect(screen.getByTestId("workspace-state")).toHaveTextContent(
@@ -153,7 +155,7 @@ describe("the workspace provider", () => {
     );
 
     expect(useQueryExperimentalMock.mock.calls.at(-1)?.[0]).toEqual({
-      query: readCurrentWorkspaceRef,
+      query: shellBootstrapRef,
       args: "skip",
     });
     expect(screen.getByTestId("workspace-state")).toHaveTextContent(
@@ -178,7 +180,7 @@ describe("the workspace provider", () => {
     );
 
     expect(useQueryExperimentalMock.mock.calls.at(-1)?.[0]).toEqual({
-      query: readCurrentWorkspaceRef,
+      query: shellBootstrapRef,
       args: {},
     });
     expect(screen.getByTestId("workspace-state")).toHaveTextContent(
@@ -230,7 +232,7 @@ describe("the workspace provider", () => {
     );
 
     expect(useQueryExperimentalMock.mock.calls.at(-1)?.[0]).toEqual({
-      query: readCurrentWorkspaceRef,
+      query: shellBootstrapRef,
       args: {},
     });
     expect(screen.getByTestId("workspace-state")).toHaveTextContent(
@@ -290,11 +292,144 @@ describe("the workspace provider", () => {
     );
 
     expect(useQueryExperimentalMock).toHaveBeenCalledWith({
-      query: readCurrentWorkspaceRef,
+      query: shellBootstrapRef,
       args: {},
     });
     expect(screen.getByTestId("workspace-state")).toHaveTextContent(
       '"failed":true',
+    );
+  });
+
+  it("reports a refused workspace section as denied", () => {
+    useQueryExperimentalMock.mockReturnValue({
+      status: "success",
+      data: shellBootstrap({ hrAccess: { ok: true, value: {} } }),
+    });
+
+    render(
+      <WorkspaceProvider>
+        <State />
+      </WorkspaceProvider>,
+    );
+
+    expect(screen.getByTestId("workspace-state")).toHaveTextContent(
+      '"denied":true',
+    );
+  });
+
+  it("contains a failed workspace section as a failure with its code", () => {
+    useQueryExperimentalMock.mockReturnValue({
+      status: "success",
+      data: shellBootstrap({ workspace: failedSection("INTERNAL_ERROR") }),
+    });
+
+    render(
+      <WorkspaceProvider>
+        <State />
+      </WorkspaceProvider>,
+    );
+
+    expect(screen.getByTestId("workspace-state")).toHaveTextContent(
+      '"failed":true',
+    );
+  });
+
+  function QueryWarehouse() {
+    const workspace = useWorkspace();
+    return (
+      <span data-testid="query-warehouse">
+        {`${workspace.readiness.kind}:${workspace.queryWarehouseId ?? "none"}:${workspace.selectedWarehouseId ?? "none"}`}
+      </span>
+    );
+  }
+
+  it("offers the stored warehouse to reads while the workspace read is pending, then keeps it once accepted", () => {
+    window.localStorage.setItem(WAREHOUSE_STORAGE_KEY, "wh_lph");
+    useQueryExperimentalMock.mockReturnValue({ status: "pending" });
+    const view = render(
+      <WorkspaceProvider>
+        <QueryWarehouse />
+      </WorkspaceProvider>,
+    );
+    expect(screen.getByTestId("query-warehouse")).toHaveTextContent(
+      "LOADING:wh_lph:none",
+    );
+
+    useQueryExperimentalMock.mockReturnValue({
+      status: "success",
+      data: shellBootstrap({ workspace: workspaceOutcome }),
+    });
+    view.rerender(
+      <WorkspaceProvider>
+        <QueryWarehouse />
+      </WorkspaceProvider>,
+    );
+    expect(screen.getByTestId("query-warehouse")).toHaveTextContent(
+      "READY_TO_QUERY:wh_lph:wh_lph",
+    );
+  });
+
+  it("switches reads to the server's answer when it rejects the stored warehouse", () => {
+    window.localStorage.setItem(WAREHOUSE_STORAGE_KEY, "wh_revoked");
+    useQueryExperimentalMock.mockReturnValue({ status: "pending" });
+    const view = render(
+      <WorkspaceProvider>
+        <QueryWarehouse />
+      </WorkspaceProvider>,
+    );
+    expect(screen.getByTestId("query-warehouse")).toHaveTextContent(
+      "LOADING:wh_revoked:none",
+    );
+
+    useQueryExperimentalMock.mockReturnValue({
+      status: "success",
+      data: shellBootstrap({
+        workspace: {
+          ...workspaceOutcome,
+          value: {
+            ...workspaceOutcome.value,
+            warehouses: [workspaceOutcome.value.warehouses[0]],
+          },
+        },
+      }),
+    });
+    view.rerender(
+      <WorkspaceProvider>
+        <QueryWarehouse />
+      </WorkspaceProvider>,
+    );
+    // The only warehouse the member may open replaces the revoked choice.
+    expect(screen.getByTestId("query-warehouse")).toHaveTextContent(
+      "READY_TO_QUERY:wh_bpu:wh_bpu",
+    );
+
+    useQueryExperimentalMock.mockReturnValue({
+      status: "success",
+      data: shellBootstrap(),
+    });
+    view.rerender(
+      <WorkspaceProvider>
+        <QueryWarehouse />
+      </WorkspaceProvider>,
+    );
+    expect(screen.getByTestId("query-warehouse")).toHaveTextContent(
+      "DENIED:none:none",
+    );
+  });
+
+  it("offers no warehouse before authentication settles", () => {
+    window.localStorage.setItem(WAREHOUSE_STORAGE_KEY, "wh_lph");
+    useConvexAuthMock.mockReturnValue({
+      isAuthenticated: false,
+      isLoading: true,
+    });
+    render(
+      <WorkspaceProvider>
+        <QueryWarehouse />
+      </WorkspaceProvider>,
+    );
+    expect(screen.getByTestId("query-warehouse")).toHaveTextContent(
+      "LOADING:none:none",
     );
   });
 });
