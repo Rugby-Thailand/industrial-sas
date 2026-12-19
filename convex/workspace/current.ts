@@ -10,7 +10,7 @@ const MAX_WORKSPACES = 100;
 type WarehouseDocument = Doc<"warehouses">;
 type MembershipWarehouseDocument = Doc<"membershipWarehouses">;
 
-const workspaceValidator = v.object({
+export const workspaceValidator = v.object({
   organization: v.object({ id: v.id("organizations"), name: v.string() }),
   warehouses: v.array(
     v.object({
@@ -60,28 +60,35 @@ async function allowedWarehouses(ctx: TenantFunctionContext): Promise<{
   return { warehouses, complete: scope.isDone };
 }
 
+export const WORKSPACE_GATE = Object.freeze({
+  permissionCode: "masterData.warehouse.read",
+  target: { table: "warehouses" },
+} as const);
+
+/** The organization, the member's warehouses and their navigation grants. */
+export async function currentWorkspace(ctx: TenantFunctionContext) {
+  const [allowed, navigationPermissions] = await Promise.all([
+    allowedWarehouses(ctx),
+    grantedNavigationPermissions(ctx),
+  ]);
+  return {
+    organization: {
+      id: ctx.tenant.organization._id,
+      name: ctx.tenant.organization.name,
+    },
+    warehouses: allowed.warehouses.map((warehouse) => ({
+      id: warehouse._id,
+      code: warehouse.code,
+      name: warehouse.name,
+    })),
+    navigationPermissions,
+    complete: allowed.complete,
+  };
+}
+
 export const readCurrent = queryWithOrg({
   args: { refreshKey: v.optional(v.number()) },
   returns: workspaceValidator,
-  permissionCode: "masterData.warehouse.read",
-  target: { table: "warehouses" },
-  handler: async (ctx) => {
-    const [allowed, navigationPermissions] = await Promise.all([
-      allowedWarehouses(ctx),
-      grantedNavigationPermissions(ctx),
-    ]);
-    return {
-      organization: {
-        id: ctx.tenant.organization._id,
-        name: ctx.tenant.organization.name,
-      },
-      warehouses: allowed.warehouses.map((warehouse) => ({
-        id: warehouse._id,
-        code: warehouse.code,
-        name: warehouse.name,
-      })),
-      navigationPermissions,
-      complete: allowed.complete,
-    };
-  },
+  ...WORKSPACE_GATE,
+  handler: currentWorkspace,
 });

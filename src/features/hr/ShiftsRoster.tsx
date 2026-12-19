@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery } from "@/lib/convex/react";
 import {
   CalendarRange,
   ChevronLeft,
@@ -600,12 +600,10 @@ function RosterView() {
         },
     "roster",
   );
-  const value =
-    view.kind === "ready" ? (view.value as unknown as RosterValue) : undefined;
   const assignment = useWorkflowStep(
     "rosterAssign",
     `hr-roster-assign:${site}:${month}`,
-    value !== undefined,
+    view.kind === "ready",
     undefined,
     { blocked: pending },
   );
@@ -671,7 +669,7 @@ function RosterView() {
         <Button
           type="button"
           onClick={assignment.enter}
-          disabled={assigning || value === undefined}
+          disabled={assigning || view.kind !== "ready" || view.updating}
         >
           {t("assign")}
         </Button>

@@ -695,7 +695,7 @@ describe("index-backed location picker search", () => {
 
     // A creation alone by code without the index (no layout write): the
     // accepted window (lib/searchReadiness.ts). Readers keep the postings, so
-    // the location is not proposed until reconcile (every minute) has posted
+    // the location is not proposed until reconcile (every 30 minutes) has posted
     // it in place, without a rebuild.
     await insertLegacy("LEG-NAMED-02", "ชั้นลับใหม่");
     const pending = await traverse(world, {

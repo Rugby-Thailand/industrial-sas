@@ -5,6 +5,7 @@ import {
   datesInRange,
   dayNumber,
   fromLocal,
+  nextRefreshAt,
   isoInstant,
   isoWeekday,
   parseLocalTime,
@@ -74,5 +75,21 @@ describe("HR calendar", () => {
     expect(parseLocalTime("00:00")).toBe(0);
     for (const bad of ["24:00", "7:00", "07:60", "07:00Z", null])
       expect(parseLocalTime(bad)).toBeNull();
+  });
+});
+
+describe("nextRefreshAt", () => {
+  const clock = {
+    today: "2026-10-05",
+    offset: 420,
+    now: fromLocal("2026-10-05", 600, 420),
+  };
+  it("is the next business date unless an earlier future boundary comes first", () => {
+    const midnight = fromLocal("2026-10-06", 0, 420);
+    expect(nextRefreshAt(clock)).toBe(midnight);
+    expect(nextRefreshAt(clock, [clock.now, clock.now - 1, midnight + 1])).toBe(
+      midnight,
+    );
+    expect(nextRefreshAt(clock, [clock.now + 5])).toBe(clock.now + 5);
   });
 });

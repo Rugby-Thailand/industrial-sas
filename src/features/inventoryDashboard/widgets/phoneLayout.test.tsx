@@ -1,5 +1,6 @@
 import {
   server,
+  laterVisit,
   flushQueries,
   nativeBack,
   lastArgs,
@@ -271,6 +272,7 @@ describe("long lists: the top five, then the sheet", () => {
     // One page: no pager.
     expect(within(sheet).queryByRole("navigation")).toBeNull();
     unmount();
+    laterVisit();
     server.answers["dashboard/space:zones"] = () => zones(11);
     await render("zoneList");
     fireEvent.click(screen.getByRole("button", { name: /^See all \(11\)/ }));
@@ -386,6 +388,7 @@ describe("late jobs", () => {
     // Without scan records Read, a job leads nowhere.
     expect(screen.queryByRole("link")).toBeNull();
     unmount();
+    laterVisit();
     server.answers["dashboard/alerts:summary"] = () =>
       alerts({ count: null, capped: true });
     await render("lateList");
@@ -486,6 +489,7 @@ describe("folded cards on a phone", () => {
     ).toBeVisible();
     expect(screen.queryByTestId("quality-dates")).toBeNull();
     unmount();
+    laterVisit();
     server.answers["dashboard/quality:summary"] = () => quality();
     await render("dataQuality");
     expect(

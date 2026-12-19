@@ -29,7 +29,7 @@ import {
   storageFloorPath,
 } from "@/lib/navigation";
 import { completeTask } from "@/lib/taskNavigation";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery } from "@/lib/convex/react";
 import { Zap } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";

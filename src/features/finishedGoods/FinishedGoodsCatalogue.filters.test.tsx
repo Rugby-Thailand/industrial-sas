@@ -9,7 +9,7 @@ import {
 import type { ComponentProps, ReactNode } from "react";
 import type * as ClerkModule from "@clerk/nextjs";
 import type * as WorkspaceModule from "@/components/providers/WorkspaceProvider";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { getFunctionName } from "convex/server";
 import { messagesFor } from "@/i18n/messages";
 import { EffectiveGrantsProvider } from "@/components/providers/EffectiveGrantsContext";
@@ -27,6 +27,10 @@ import {
 } from "@tests/fixtures/finished-goods-ui";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { FinishedGoodsCatalogue } from "@/features/finishedGoods/FinishedGoodsCatalogue";
+import { preloadDesktopCatalogueTable } from "./FinishedGoodsTable";
+
+// The wide-screen table is its own chunk: load it before the first render.
+beforeAll(() => preloadDesktopCatalogueTable());
 
 vi.mock("@clerk/nextjs", async (original) => ({
   ...(await original<typeof ClerkModule>()),

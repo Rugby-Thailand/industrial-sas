@@ -25,7 +25,7 @@ import {
   type FunctionArgs,
   type FunctionReturnType,
 } from "convex/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { fgRefs } from "@/lib/convex/finishedGoodsApi";
 
 const mocks = vi.hoisted(() => ({
@@ -138,6 +138,10 @@ import { FinishedGoodsCatalogue } from "./FinishedGoodsCatalogue";
 import { NewProductScreen } from "./NewProductScreen";
 import { ProductScreen } from "./ProductScreen";
 import { ProductBatches } from "./ProductBatches";
+import { preloadDesktopCatalogueTable } from "./FinishedGoodsTable";
+
+// The wide-screen table is its own chunk: load it before the first render.
+beforeAll(() => preloadDesktopCatalogueTable());
 
 async function chooseStatus(label: string) {
   fireEvent.click(screen.getByRole("button", { name: /^Filters(?: \(|$)/ }));

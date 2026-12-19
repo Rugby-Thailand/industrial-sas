@@ -1,12 +1,13 @@
 "use client";
 
-import { useQuery } from "convex/react";
+import { useQuery } from "@/lib/convex/react";
 import { ChevronRight, Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, type Ref } from "react";
 import { api } from "../../../convex/_generated/api";
 import { CursorPagination } from "@/components/system/CursorPagination";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
+import { UpdatingRegion } from "@/components/system/UpdatingRegion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SelectControl } from "@/components/ui/SelectControl";
@@ -14,6 +15,7 @@ import { Notice } from "@/components/ui/Notice";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useCatalogueSync } from "@/hooks/useCatalogueSync";
+import { useKeptResult } from "@/hooks/useKeptResult";
 import {
   useDebouncedSearch,
   useScanContinuation,
@@ -82,13 +84,16 @@ export function CustomerDirectory({
     paging,
     resetKey: criteriaKey,
   });
-  const entries =
-    outcome?.ok && outcome.value.status === "ready" ? outcome.value.page : [];
-  const canNext =
-    outcome?.ok &&
-    outcome.value.status === "ready" &&
-    !outcome.value.isDone &&
-    outcome.value.continueCursor;
+  const live =
+    outcome?.ok && outcome.value.status === "ready" ? outcome.value : undefined;
+  // While a search, status or page loads, the last page stays dimmed.
+  const kept = useKeptResult(
+    live,
+    !desktop || outcome?.ok === false ? null : scope,
+    JSON.stringify([search, status, paging.cursor ?? null]),
+  );
+  const entries = kept.data?.page ?? [];
+  const canNext = live && !live.isDone && live.continueCursor;
   return (
     <aside
       aria-label={t("title")}
@@ -130,18 +135,13 @@ export function CustomerDirectory({
           ]}
         />
       </div>
-      {outcome === undefined ||
-      (outcome.ok && outcome.value.status === "scanning") ? (
-        <div className="p-3">
-          <LedgerPanelStatus state={{ kind: "LOADING" }} />
-        </div>
-      ) : !outcome.ok ? (
+      {outcome && !outcome.ok ? (
         <div className="p-3">
           <LedgerPanelStatus
             state={{ kind: "DENIED", requestId: outcome.denial.requestId }}
           />
         </div>
-      ) : outcome.value.status === "reset" ? (
+      ) : outcome?.value.status === "reset" ? (
         <div className="p-3">
           <Notice
             tone="warning"
@@ -153,39 +153,47 @@ export function CustomerDirectory({
             }
           />
         </div>
+      ) : kept.data === undefined ||
+        // A kept empty answer is no help: show the loading state instead.
+        (kept.stale && entries.length === 0) ? (
+        <div className="p-3">
+          <LedgerPanelStatus state={{ kind: "LOADING" }} />
+        </div>
       ) : entries.length === 0 ? (
         <p className="p-4 text-sm text-muted">{t("workspace.noCustomers")}</p>
       ) : (
-        <ul className="max-h-[55dvh] divide-y divide-border overflow-y-auto">
-          {entries.map((entry) => (
-            <li key={entry.customerId}>
-              <Link
-                href={customerWorkspacePath(entry.customerId, { warehouse })}
-                aria-current={
-                  entry.customerId === currentId ? "page" : undefined
-                }
-                className="flex min-h-touch items-center gap-2 px-3 py-2 hover:bg-raised aria-[current=page]:bg-raised aria-[current=page]:text-link"
-                prefetch={false}
-              >
-                <span className="min-w-0 flex-1">
-                  <strong className="block text-sm font-medium wrap-anywhere">
-                    {entry.name}
-                  </strong>
-                  <span className="block text-xs wrap-anywhere text-muted">
-                    {[entry.code, entry.province].filter(Boolean).join(" · ")}
+        <UpdatingRegion updating={kept.stale} testId="customer-directory-rows">
+          <ul className="max-h-[55dvh] divide-y divide-border overflow-y-auto">
+            {entries.map((entry) => (
+              <li key={entry.customerId}>
+                <Link
+                  href={customerWorkspacePath(entry.customerId, { warehouse })}
+                  aria-current={
+                    entry.customerId === currentId ? "page" : undefined
+                  }
+                  className="flex min-h-touch items-center gap-2 px-3 py-2 hover:bg-raised aria-[current=page]:bg-raised aria-[current=page]:text-link"
+                  prefetch={false}
+                >
+                  <span className="min-w-0 flex-1">
+                    <strong className="block text-sm font-medium wrap-anywhere">
+                      {entry.name}
+                    </strong>
+                    <span className="block text-xs wrap-anywhere text-muted">
+                      {[entry.code, entry.province].filter(Boolean).join(" · ")}
+                    </span>
+                    {entry.status === "ARCHIVED" ? (
+                      <StatusBadge tone="muted" label={t("statusArchived")} />
+                    ) : null}
                   </span>
-                  {entry.status === "ARCHIVED" ? (
-                    <StatusBadge tone="muted" label={t("statusArchived")} />
-                  ) : null}
-                </span>
-                <ChevronRight
-                  aria-hidden="true"
-                  className="size-4 shrink-0 text-muted"
-                />
-              </Link>
-            </li>
-          ))}
-        </ul>
+                  <ChevronRight
+                    aria-hidden="true"
+                    className="size-4 shrink-0 text-muted"
+                  />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </UpdatingRegion>
       )}
       <div className="border-t border-border p-2 empty:hidden">
         <CursorPagination
@@ -196,10 +204,7 @@ export function CustomerDirectory({
           onNext={() => {
             if (canNext) paging.next(canNext);
           }}
-          loading={
-            outcome === undefined ||
-            (outcome.ok && outcome.value.status === "scanning")
-          }
+          loading={live === undefined}
           label={t("title")}
           separated={false}
           hideOnSinglePage

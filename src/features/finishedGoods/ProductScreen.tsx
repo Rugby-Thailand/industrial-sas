@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment } from "react";
-import { useQuery } from "convex/react";
+import { useQuery } from "@/lib/convex/react";
 import { QueryGate } from "@/components/system/QueryGate";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";

@@ -233,6 +233,24 @@ describe("message catalogues", () => {
     expect(bare).toEqual([]);
   });
 
+  it("never reads a message raw: the build precompiles every message", () => {
+    // next.config.ts sets `experimental.messages.precompile`, so `t.raw`
+    // would return compiled data instead of the message text.
+    const sources = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+        const path = join(dir, entry.name);
+        if (entry.isDirectory()) return sources(path);
+        return /\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name)
+          ? [path]
+          : [];
+      });
+    const rawReads = sources(join(process.cwd(), "src")).filter((file) =>
+      /\b(?!String\b)\w+\.raw\(/.test(readFileSync(file, "utf8")),
+    );
+
+    expect(rawReads).toEqual([]);
+  });
+
   it("has Thai characters in Thai prose messages", () => {
     const thaiCharacters = /[฀-๿]/;
     const exemptPrefixes = ["App.", "Locale.th", "Locale.en"];

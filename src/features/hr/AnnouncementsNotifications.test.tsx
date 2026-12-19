@@ -8,7 +8,12 @@ import {
 import type { ReactNode } from "react";
 import { getFunctionName } from "convex/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import {
+  getTestMutation,
+  registerTestMutation,
+} from "@tests/fixtures/convex-mutation";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
+import { hrRefs } from "@/lib/convex/hrApi";
 import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { trackAppHistory } from "@/lib/browser/appHistory";
 import { guardedNavigate } from "@/lib/navigationGuard";
@@ -28,9 +33,7 @@ const state = vi.hoisted(() => ({
 vi.mock("convex/react", () => ({
   useQuery: (ref: Parameters<typeof getFunctionName>[0], args: unknown) =>
     state.query(getFunctionName(ref), args),
-  useMutation:
-    (ref: Parameters<typeof getFunctionName>[0]) => (args: unknown) =>
-      state.mutation(getFunctionName(ref), args),
+  useMutation: getTestMutation,
 }));
 vi.mock("@/components/providers/HrAccessProvider", () => ({
   useHrAccess: () => state.access,
@@ -89,6 +92,21 @@ beforeEach(() => {
   state.mutation.mockResolvedValue(
     envelope({ written: true, documentId: "notice-new", version: 1 }),
   );
+  // The writes these screens may issue; each records its function name.
+  for (const ref of [
+    hrRefs.markNotification,
+    hrRefs.markAllNotifications,
+    hrRefs.recordAnnouncementReceipt,
+    hrRefs.saveAnnouncementDraft,
+    hrRefs.publishAnnouncement,
+    hrRefs.scheduleAnnouncement,
+    hrRefs.cancelAnnouncementSchedule,
+    hrRefs.archiveAnnouncement,
+    hrRefs.setAnnouncementPinned,
+  ])
+    registerTestMutation(ref, (args: unknown) =>
+      state.mutation(getFunctionName(ref), args),
+    );
   sessionStorage.clear();
 });
 afterEach(cleanup);
@@ -300,6 +318,35 @@ it("reading one notification records only notification status and keeps a safe l
     expect.objectContaining({ notificationId: "notification-1" }),
   ]);
 });
+it("a failed read keeps the notification and shows the write's failure", async () => {
+  state.query.mockReturnValue(
+    envelope({
+      ok: true,
+      items: [
+        {
+          _id: "notification-1",
+          title: "Safety briefing",
+          createdAt: 1,
+          unread: true,
+          event: "ANNOUNCEMENT_PUBLISHED",
+          announcementId: "notice-1",
+        },
+      ],
+      nextCursor: null,
+      unreadCount: 1,
+      unreadCountComplete: true,
+    }),
+  );
+  state.mutation.mockRejectedValueOnce(new Error("offline"));
+  renderWithIntl(<HrNotificationsScreen />, { locale: "en" });
+  fireEvent.click(screen.getByRole("button", { name: "Mark read" }));
+  await waitFor(() => expect(state.mutation).toHaveBeenCalledTimes(1));
+  // Convex drops the optimistic read with the failed write, leaving the
+  // server's unread row (modelled here by the query mock) and its failure.
+  expect(await screen.findByRole("alert")).toBeVisible();
+  expect(screen.getByText("Unread")).toBeVisible();
+});
+
 it("publication uses the newly saved version and an edited revision keeps its original link", async () => {
   const draft = {
     ...announcement(),

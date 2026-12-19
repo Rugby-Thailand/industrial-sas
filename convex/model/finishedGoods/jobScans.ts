@@ -1,4 +1,19 @@
-export const MAX_JOB_SCAN_ITEMS = 50;
+import {
+  classifyTicketBarcode,
+  JOB_TICKET_CODE_LIMITS,
+  JOB_TICKET_DETAIL_TEXT_LIMITS,
+  JOB_TICKET_TEXT_LIMITS,
+  MAX_JOB_TICKET_QUANTITY,
+} from "./jobTicketCodes";
+import { JOB_SCAN_FILTERS } from "./jobShipments";
+
+export {
+  classifyTicketBarcode,
+  JOB_TICKET_CODE_LIMITS,
+  JOB_TICKET_TEXT_LIMITS,
+  MAX_JOB_SCAN_ITEMS,
+  MAX_JOB_TICKET_QUANTITY,
+} from "./jobTicketCodes";
 
 /** Fields read from a factory job ticket (FM-PD-02). Only the two identities are required. */
 export type JobTicketFields = {
@@ -124,33 +139,6 @@ export function parseJobTicket(raw: unknown): Partial<JobTicketFields> {
   return fields;
 }
 
-/** A job ticket barcode is either the JOB NO. (FO… or FOM…) or the product barcode. */
-export function classifyTicketBarcode(
-  code: string,
-): "factoryOrder" | "productBarcodeText" {
-  return /^FOM?\d{4,}$/i.test(code.trim())
-    ? "factoryOrder"
-    : "productBarcodeText";
-}
-
-export const JOB_TICKET_CODE_LIMITS = {
-  factoryOrder: 100,
-  productBarcodeText: 200,
-} as const;
-
-const JOB_TICKET_DETAIL_TEXT_LIMITS = {
-  partName: 500,
-  customer: 500,
-  deliveryDate: 100,
-  manufacturingDate: 100,
-} as const;
-
-export const JOB_TICKET_TEXT_LIMITS = {
-  ...JOB_TICKET_CODE_LIMITS,
-  ...JOB_TICKET_DETAIL_TEXT_LIMITS,
-};
-export const MAX_JOB_TICKET_QUANTITY = 1_000_000_000;
-
 /** Intake and correction must accept the same ticket details. */
 export function jobTicketDetailError(fields: Partial<JobTicketFields>) {
   for (const field of Object.keys(
@@ -194,7 +182,6 @@ const MAX_JOB_SCAN_FLOOR = 999;
 export const MAX_JOB_SCAN_AI_CONTENT_LENGTH = 4_000;
 export const JOB_SCAN_AI_MAX_COMPLETION_TOKENS = 600;
 
-export const JOB_SCAN_FILTERS = ["ALL", "UNMAPPED", "MAPPED"] as const;
 type JobScanFilter = (typeof JOB_SCAN_FILTERS)[number];
 
 const JOB_SCAN_STORAGE_FORMATS = ["PALLET", "BOX", "OTHER"] as const;

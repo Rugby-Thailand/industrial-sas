@@ -7,7 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
-import { useHrClockRefresh } from "@/hooks/useHrQuery";
+import { answerRefreshAt, useHrClockRefresh } from "@/hooks/useHrQuery";
 import { Link } from "@/i18n/navigation";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { formatTime } from "@/lib/dateFormat";
@@ -30,7 +30,9 @@ export function DashboardAttendanceStatus() {
     access.employee !== undefined &&
     access.permissions.includes(HR_CODES.self) &&
     Boolean(orgId && userId);
-  const clockRefresh = useHrClockRefresh(canRead);
+  // Re-read when the server says the status can next change on its own.
+  const [refreshAt, setRefreshAt] = useState<number>();
+  const clockRefresh = useHrClockRefresh(canRead, refreshAt);
   const [settledRefresh, setSettledRefresh] = useState(clockRefresh);
   const expectedClerkScope =
     canRead && orgId && userId
@@ -55,12 +57,16 @@ export function DashboardAttendanceStatus() {
   // Keep the focused link while an equivalent subscription refreshes. Both
   // reads still use the current scope, and a refusal takes effect immediately.
   const status = refreshing.status === "pending" ? settled : refreshing;
+  const answerAt =
+    status.status === "success" ? answerRefreshAt(status.data) : undefined;
+  if (answerAt !== refreshAt) setRefreshAt(answerAt);
   const value =
     canRead && status.status === "success" && status.data.ok
       ? status.data.value
       : null;
   if (
     !value ||
+    value.kind === "NONE" ||
     value.employeeId !== access.employee?.id ||
     value.clerkScope.clerkOrgId !== orgId ||
     value.clerkScope.clerkUserId !== userId

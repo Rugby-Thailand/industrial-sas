@@ -10,6 +10,7 @@
 
 import type * as aiUsage_dimensions from "../aiUsage/dimensions.js";
 import type * as aiUsage_generation from "../aiUsage/generation.js";
+import type * as aiUsage_index from "../aiUsage/index.js";
 import type * as aiUsage_internal from "../aiUsage/internal.js";
 import type * as aiUsage_projection from "../aiUsage/projection.js";
 import type * as aiUsage_provision from "../aiUsage/provision.js";
@@ -91,6 +92,7 @@ import type * as finishedGoods_commands from "../finishedGoods/commands.js";
 import type * as finishedGoods_dailyHistorySweep from "../finishedGoods/dailyHistorySweep.js";
 import type * as finishedGoods_history from "../finishedGoods/history.js";
 import type * as finishedGoods_index from "../finishedGoods/index.js";
+import type * as finishedGoods_jobScanAiRaw from "../finishedGoods/jobScanAiRaw.js";
 import type * as finishedGoods_jobScanDates from "../finishedGoods/jobScanDates.js";
 import type * as finishedGoods_jobScanLocations from "../finishedGoods/jobScanLocations.js";
 import type * as finishedGoods_jobScanSelection from "../finishedGoods/jobScanSelection.js";
@@ -140,6 +142,7 @@ import type * as hr_selfPeriods from "../hr/selfPeriods.js";
 import type * as hr_selfReturns from "../hr/selfReturns.js";
 import type * as hr_setup from "../hr/setup.js";
 import type * as hr_shared from "../hr/shared.js";
+import type * as hr_yearHolidays from "../hr/yearHolidays.js";
 import type * as http from "../http.js";
 import type * as lib_accessAdministrators from "../lib/accessAdministrators.js";
 import type * as lib_actionQuota from "../lib/actionQuota.js";
@@ -171,9 +174,11 @@ import type * as lib_memberDirectory from "../lib/memberDirectory.js";
 import type * as lib_navigationGrants from "../lib/navigationGrants.js";
 import type * as lib_organizationDefaults from "../lib/organizationDefaults.js";
 import type * as lib_permissions from "../lib/permissions.js";
+import type * as lib_preflightFailure from "../lib/preflightFailure.js";
 import type * as lib_providerUsage from "../lib/providerUsage.js";
 import type * as lib_queryDocumentReader from "../lib/queryDocumentReader.js";
 import type * as lib_readBoundedBody from "../lib/readBoundedBody.js";
+import type * as lib_requestId from "../lib/requestId.js";
 import type * as lib_schemaPolicy from "../lib/schemaPolicy.js";
 import type * as lib_searchIndexWrites from "../lib/searchIndexWrites.js";
 import type * as lib_searchProvider from "../lib/searchProvider.js";
@@ -228,6 +233,7 @@ import type * as model_dashboard_spaceInsights from "../model/dashboard/spaceIns
 import type * as model_finishedGoods_dailyHistory from "../model/finishedGoods/dailyHistory.js";
 import type * as model_finishedGoods_jobScans from "../model/finishedGoods/jobScans.js";
 import type * as model_finishedGoods_jobShipments from "../model/finishedGoods/jobShipments.js";
+import type * as model_finishedGoods_jobTicketCodes from "../model/finishedGoods/jobTicketCodes.js";
 import type * as model_finishedGoods_locationImage from "../model/finishedGoods/locationImage.js";
 import type * as model_finishedGoods_packing from "../model/finishedGoods/packing.js";
 import type * as model_finishedGoods_palletIdentity from "../model/finishedGoods/palletIdentity.js";
@@ -297,6 +303,7 @@ import type * as procurement_releasePolicy from "../procurement/releasePolicy.js
 import type * as procurement_releaseRules from "../procurement/releaseRules.js";
 import type * as procurement_requests from "../procurement/requests.js";
 import type * as procurement_shared from "../procurement/shared.js";
+import type * as session_bootstrap from "../session/bootstrap.js";
 import type * as staffLine_admin from "../staffLine/admin.js";
 import type * as staffLine_agentWork from "../staffLine/agentWork.js";
 import type * as staffLine_agents from "../staffLine/agents.js";
@@ -337,6 +344,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   "aiUsage/dimensions": typeof aiUsage_dimensions;
   "aiUsage/generation": typeof aiUsage_generation;
+  "aiUsage/index": typeof aiUsage_index;
   "aiUsage/internal": typeof aiUsage_internal;
   "aiUsage/projection": typeof aiUsage_projection;
   "aiUsage/provision": typeof aiUsage_provision;
@@ -418,6 +426,7 @@ declare const fullApi: ApiFromModules<{
   "finishedGoods/dailyHistorySweep": typeof finishedGoods_dailyHistorySweep;
   "finishedGoods/history": typeof finishedGoods_history;
   "finishedGoods/index": typeof finishedGoods_index;
+  "finishedGoods/jobScanAiRaw": typeof finishedGoods_jobScanAiRaw;
   "finishedGoods/jobScanDates": typeof finishedGoods_jobScanDates;
   "finishedGoods/jobScanLocations": typeof finishedGoods_jobScanLocations;
   "finishedGoods/jobScanSelection": typeof finishedGoods_jobScanSelection;
@@ -467,6 +476,7 @@ declare const fullApi: ApiFromModules<{
   "hr/selfReturns": typeof hr_selfReturns;
   "hr/setup": typeof hr_setup;
   "hr/shared": typeof hr_shared;
+  "hr/yearHolidays": typeof hr_yearHolidays;
   http: typeof http;
   "lib/accessAdministrators": typeof lib_accessAdministrators;
   "lib/actionQuota": typeof lib_actionQuota;
@@ -498,9 +508,11 @@ declare const fullApi: ApiFromModules<{
   "lib/navigationGrants": typeof lib_navigationGrants;
   "lib/organizationDefaults": typeof lib_organizationDefaults;
   "lib/permissions": typeof lib_permissions;
+  "lib/preflightFailure": typeof lib_preflightFailure;
   "lib/providerUsage": typeof lib_providerUsage;
   "lib/queryDocumentReader": typeof lib_queryDocumentReader;
   "lib/readBoundedBody": typeof lib_readBoundedBody;
+  "lib/requestId": typeof lib_requestId;
   "lib/schemaPolicy": typeof lib_schemaPolicy;
   "lib/searchIndexWrites": typeof lib_searchIndexWrites;
   "lib/searchProvider": typeof lib_searchProvider;
@@ -555,6 +567,7 @@ declare const fullApi: ApiFromModules<{
   "model/finishedGoods/dailyHistory": typeof model_finishedGoods_dailyHistory;
   "model/finishedGoods/jobScans": typeof model_finishedGoods_jobScans;
   "model/finishedGoods/jobShipments": typeof model_finishedGoods_jobShipments;
+  "model/finishedGoods/jobTicketCodes": typeof model_finishedGoods_jobTicketCodes;
   "model/finishedGoods/locationImage": typeof model_finishedGoods_locationImage;
   "model/finishedGoods/packing": typeof model_finishedGoods_packing;
   "model/finishedGoods/palletIdentity": typeof model_finishedGoods_palletIdentity;
@@ -624,6 +637,7 @@ declare const fullApi: ApiFromModules<{
   "procurement/releaseRules": typeof procurement_releaseRules;
   "procurement/requests": typeof procurement_requests;
   "procurement/shared": typeof procurement_shared;
+  "session/bootstrap": typeof session_bootstrap;
   "staffLine/admin": typeof staffLine_admin;
   "staffLine/agentWork": typeof staffLine_agentWork;
   "staffLine/agents": typeof staffLine_agents;

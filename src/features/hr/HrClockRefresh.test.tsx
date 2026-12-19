@@ -58,17 +58,22 @@ it("Today renews server-time arguments across idle midnight while shell access s
   transport.read.mockImplementation((name: string, args: unknown) => {
     const key = JSON.stringify([name, args]);
     if (!cache.has(key)) {
-      if (name === "hr/access:display")
+      if (name === "session/bootstrap:current")
         cache.set(key, {
           ok: true,
           value: {
-            permissions: ["hr.self.access"],
-            organizationId: "org-a",
-            actorUserId: "actor-a",
-            timezone: "Asia/Bangkok",
-            timezoneSupported: true,
-            offsetMinutes: 420,
-            sites: [],
+            hrAccess: {
+              ok: true,
+              value: {
+                permissions: ["hr.self.access"],
+                organizationId: "org-a",
+                actorUserId: "actor-a",
+                timezone: "Asia/Bangkok",
+                timezoneSupported: true,
+                offsetMinutes: 420,
+                sites: [],
+              },
+            },
           },
         });
       if (name === "hr/self:today")
@@ -118,7 +123,9 @@ it("Today renews server-time arguments across idle midnight while shell access s
     screen.getByRole("heading", { name: /Wednesday.*14 October 2026/ }),
   ).toBeInTheDocument();
   expect(
-    [...cache.keys()].filter((key) => key.includes("hr/access:display")),
+    [...cache.keys()].filter((key) =>
+      key.includes("session/bootstrap:current"),
+    ),
   ).toHaveLength(1);
   expect(
     [...cache.keys()].filter((key) => key.includes("hr/self:today")).length,

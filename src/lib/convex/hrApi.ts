@@ -5,7 +5,6 @@ import { clientRef } from "./clientRef";
 /** Client references for the HR module, typed by the generated API. */
 export const hrRefs = Object.freeze({
   reconcileRequest: clientRef(api.hr.recovery.reconcileRequest),
-  accessDisplay: clientRef(api.hr.access.display),
   sitesPage: clientRef(api.hr.access.sitesPage),
   today: clientRef(api.hr.self.today),
   homeStatus: clientRef(api.hr.self.homeStatus),

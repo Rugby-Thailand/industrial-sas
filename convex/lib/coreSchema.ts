@@ -261,17 +261,7 @@ export const coreTables = {
       "by_orgId_entityTable_entityId_occurredAt",
       byOrg("entityTable", "entityId", "occurredAt"),
     )
-    .index(
-      "by_orgId_actorUserId_occurredAt",
-      byOrg("actorUserId", "occurredAt"),
-    )
-    .index("by_orgId_requestId", byOrg("requestId"))
-    // The tenant's own view of support access under an enabled grant
-    // (`INV-0006-09`).
-    .index(
-      "by_orgId_supportGrantId_occurredAt",
-      byOrg("supportGrantId", "occurredAt"),
-    ),
+    .index("by_orgId_requestId", byOrg("requestId")),
   idempotencyRecords: defineTable(
     tenantFields({
       operation: v.string(),

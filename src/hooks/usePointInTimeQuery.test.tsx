@@ -9,7 +9,8 @@ const convexQuery =
       args: Record<string, unknown>,
     ) => Promise<unknown>
   >();
-const convexClient = { query: convexQuery };
+// A new client per test: results are shared per client.
+let convexClient = { query: convexQuery };
 
 vi.mock("convex/react", () => ({
   useConvex: () => convexClient,
@@ -46,6 +47,7 @@ function setVisibility(state: DocumentVisibilityState) {
 
 beforeEach(() => {
   convexQuery.mockReset();
+  convexClient = { query: convexQuery };
   setVisibility("visible");
 });
 
@@ -370,5 +372,151 @@ describe("usePointInTimeQuery", () => {
     });
     expect(convexQuery).toHaveBeenCalledTimes(2);
     expect(result.current.data?.count).toBe(2);
+  });
+
+  it("shares one in-flight request between mounts of the same query and args", async () => {
+    const pending = deferred<SampleResult>();
+    convexQuery.mockReturnValueOnce(pending.promise);
+
+    const first = renderHook(() =>
+      usePointInTimeQuery(sampleQuery, { warehouseId: "wh-1" }),
+    );
+    const second = renderHook(() =>
+      usePointInTimeQuery(sampleQuery, { warehouseId: "wh-1" }),
+    );
+    expect(convexQuery).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      pending.resolve({ warehouseId: "wh-1", count: 1 });
+      await pending.promise;
+    });
+    expect(first.result.current.data).toEqual({
+      warehouseId: "wh-1",
+      count: 1,
+    });
+    expect(second.result.current.data).toEqual({
+      warehouseId: "wh-1",
+      count: 1,
+    });
+
+    // Without shareResultMs a settled answer is not reused.
+    convexQuery.mockResolvedValueOnce({ warehouseId: "wh-1", count: 2 });
+    const third = renderHook(() =>
+      usePointInTimeQuery(sampleQuery, { warehouseId: "wh-1" }),
+    );
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(convexQuery).toHaveBeenCalledTimes(2);
+    expect(third.result.current.data?.count).toBe(2);
+  });
+
+  it("reuses a shared result within shareResultMs, per client, and never for a manual refresh", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-14T10:00:00.000Z"));
+    let counter = 0;
+    convexQuery.mockImplementation(async () => ({
+      warehouseId: "wh-1",
+      count: ++counter,
+    }));
+    const options = { shareResultMs: 60_000 };
+    const mount = () =>
+      renderHook(() =>
+        usePointInTimeQuery(sampleQuery, { warehouseId: "wh-1" }, options),
+      );
+
+    const first = mount();
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(first.result.current.data?.count).toBe(1);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30_000);
+    });
+    const second = mount();
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(convexQuery).toHaveBeenCalledTimes(1);
+    expect(second.result.current.data?.count).toBe(1);
+
+    // Another client (a new identity) asks the server itself.
+    convexClient = { query: convexQuery };
+    const otherClient = mount();
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(convexQuery).toHaveBeenCalledTimes(2);
+    expect(otherClient.result.current.data?.count).toBe(2);
+    otherClient.unmount();
+
+    await act(async () => {
+      second.result.current.refresh();
+      await Promise.resolve();
+    });
+    expect(convexQuery).toHaveBeenCalledTimes(3);
+    expect(second.result.current.data?.count).toBe(3);
+
+    // A mount once the shared answer is older than shareResultMs asks again.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(61_000);
+    });
+    const late = mount();
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(convexQuery).toHaveBeenCalledTimes(4);
+    expect(late.result.current.data?.count).toBe(4);
+  });
+
+  it("polls once per interval for every mount that shares a result", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-14T10:00:00.000Z"));
+    let counter = 0;
+    convexQuery.mockImplementation(async () => ({
+      warehouseId: "wh-1",
+      count: ++counter,
+    }));
+    const options = {
+      refreshIntervalMs: 300_000,
+      staleAfterMs: 60_000,
+      shareResultMs: 60_000,
+    };
+    const mounts = [0, 1, 2, 3, 4].map(() =>
+      renderHook(() =>
+        usePointInTimeQuery(sampleQuery, { warehouseId: "wh-1" }, options),
+      ),
+    );
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(convexQuery).toHaveBeenCalledTimes(1);
+
+    // Focus within a minute of the answer: nothing to refresh.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30_000);
+      window.dispatchEvent(new Event("focus"));
+      await Promise.resolve();
+    });
+    expect(convexQuery).toHaveBeenCalledTimes(1);
+
+    // Focus after a minute: one refresh for all five mounts.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(40_000);
+      window.dispatchEvent(new Event("focus"));
+      await Promise.resolve();
+    });
+    expect(convexQuery).toHaveBeenCalledTimes(2);
+    for (const mount of mounts)
+      expect(mount.result.current.data?.count).toBe(2);
+
+    // The five-minute poll asks once for all five mounts.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(230_000);
+    });
+    expect(convexQuery).toHaveBeenCalledTimes(3);
+    for (const mount of mounts)
+      expect(mount.result.current.data?.count).toBe(3);
   });
 });

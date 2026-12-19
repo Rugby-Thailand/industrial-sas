@@ -27,7 +27,7 @@ import {
   type StorageStackPlacementRow,
 } from "@/lib/convex/storageLayoutApi";
 import { storageReviewPath } from "@/lib/navigation";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery } from "@/lib/convex/react";
 import { Pen, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRef, useState, type FormEvent } from "react";

@@ -117,7 +117,7 @@ for writes by maintained code too, and send searches to history after any
 burst of saves.
 
 **Repair.** `finishedGoods/searchIndexBackfill:reconcileSweep` runs every
-minute. For each built index with something to do it schedules `reconcile`;
+30 minutes. For each built index with something to do it schedules `reconcile`;
 idle indexes cost their readiness and reconcile rows, the counter and one
 empty index probe per phase, and write nothing.
 
@@ -140,9 +140,10 @@ branch's tracked tenant writer (every tenant mutation; derived rows are
 written in the same transaction), and for every layout write by any code's
 tracked writer (readers fall back at once). After a rollback-and-forward, a
 job scan or location that the old code inserted or changed is missing from
-search results until the next reconcile has looked at it: within about two
-minutes (the cron runs every minute; rows become eligible 30 s after they
-were written). Deletes by any code are harmless (postings only propose rows).
+search results until the next reconcile has looked at it: within about 31
+minutes (the cron runs every 30 minutes; rows become eligible 30 s after they
+were written). Maintained writes never wait for it, which is why the cron
+can be this slow. Deletes by any code are harmless (postings only propose rows).
 To make readers fall back at once instead, call `invalidate` after the
 roll-forward (rollout, step 5).
 
@@ -187,7 +188,7 @@ collected.
    `finishedGoods/searchIndexBackfill:invalidate '{"warehouseId":"<id>"}'`
    (optionally `"kind"`); the next sweep rebuilds it.
 
-5. After a rollback to `main` and back: within about two minutes of the
+5. After a rollback to `main` and back: within about 31 minutes of the
    roll-forward the reconcile cron repairs what `main` wrote; until then,
    scans and locations `main` wrote may be missing from search results
    (previous section). For exact results at once, run `invalidate` for the

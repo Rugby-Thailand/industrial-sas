@@ -1,13 +1,11 @@
 "use client";
 
-import { useConvexAuth, useQuery_experimental } from "convex/react";
+import { useConvexAuth } from "convex/react";
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 
 import { failureCodeOf } from "@/lib/convex/ledgerState";
-import { api } from "../../../convex/_generated/api";
-import { clientRef } from "@/lib/convex/clientRef";
 
-const aiUsageAccessRef = clientRef(api.aiUsage.reports.access);
+import { useShellSection } from "./shellBootstrap";
 
 export interface AiUsageAccessValue {
   /** LOADING until settled; NONE when the member cannot read the report. */
@@ -37,10 +35,10 @@ export function AiUsageAccessProvider({
   readonly allowPartialAccess?: boolean;
 }) {
   const { isAuthenticated, isLoading } = useConvexAuth();
-  const queryState = useQuery_experimental({
-    query: aiUsageAccessRef,
-    args: !isLoading && isAuthenticated ? {} : "skip",
-  });
+  const queryState = useShellSection(
+    "aiUsageAccess",
+    !isLoading && isAuthenticated ? {} : "skip",
+  );
   const outcome = queryState.status === "success" ? queryState.data : undefined;
   const queryError =
     queryState.status === "error" ? queryState.error : undefined;

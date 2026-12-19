@@ -75,9 +75,15 @@ type Outcome =
     }
   | { readonly ok: false; readonly requestId: string };
 
-const DASHBOARD_REFRESH_MS = 60_000;
+/**
+ * The dashboard reads thousands of rows per query, so it polls every five
+ * minutes, catches up on return to the tab after a minute, and widgets that
+ * read the same query and arguments (the alert cards) share one answer.
+ */
 const DASHBOARD_QUERY_OPTIONS = {
-  refreshIntervalMs: DASHBOARD_REFRESH_MS,
+  refreshIntervalMs: 5 * 60_000,
+  staleAfterMs: 60_000,
+  shareResultMs: 60_000,
 } as const;
 
 function readResult<Value>(result: {

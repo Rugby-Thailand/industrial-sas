@@ -18,6 +18,19 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 describe("external telemetry boundary", () => {
+  it("keeps the literal service worker path and strips the query and fragment", () => {
+    expect(
+      beforeSpeedInsightsSend({
+        type: "vital",
+        url: `https://app.example.test/sw.js?token=${secret}#${secret}`,
+      }),
+    ).toEqual({
+      type: "vital",
+      url: "https://app.example.test/sw.js",
+      route: "/sw.js",
+    });
+  });
+
   it("drops raw routes, business DOM selectors and SDK enrichment", () => {
     const input = {
       metrics: [

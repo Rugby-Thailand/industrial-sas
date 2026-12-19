@@ -1,2 +1,2 @@
 export { usePathname } from "./navigationBase";
-export { Link, useRouter } from "./navigationClient";
+export { IntentPrefetchProvider, Link, useRouter } from "./navigationClient";

@@ -109,15 +109,23 @@ async function dimensionLabels(
  * independent of warehouse access, so a usage-only role can reach the page.
  * Display only: every report function authorizes itself.
  */
-export const access = queryWithOrg({
-  args: {},
+export const AI_USAGE_ACCESS_GATE = Object.freeze({
   permissionCode: READ,
   target: { table: "aiCostSettings" },
-  handler: async (ctx) => ({
+} as const);
+
+export async function aiUsageAccessFacts(ctx: TenantFunctionContext) {
+  return {
     permissions: await grantedPermissionsAmong(ctx, [READ, CONFIGURE]),
     organizationName: ctx.tenant.organization.name,
     timezone: ctx.tenant.organization.settings.timezone,
-  }),
+  };
+}
+
+export const access = queryWithOrg({
+  args: {},
+  ...AI_USAGE_ACCESS_GATE,
+  handler: aiUsageAccessFacts,
 });
 
 export const summary = queryWithOrg({

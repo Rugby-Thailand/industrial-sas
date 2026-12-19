@@ -1,6 +1,7 @@
 import { SignIn } from "@clerk/nextjs";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import { ClerkUiNeeded } from "@/components/providers/IdentityProvider";
 import { SetupChecklist } from "@/components/system/SetupChecklist";
 import { PublicInfoNav } from "@/components/system/PublicInfoNav";
 import { Notice } from "@/components/ui/Notice";
@@ -25,6 +26,7 @@ export default async function SignInScreen({
     return (
       <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col items-center justify-center gap-4 px-4 py-8">
         <PageHeader title={t("title")} showBack={false} />
+        <ClerkUiNeeded />
         <SignIn
           routing="path"
           path={`/${locale}/sign-in`}

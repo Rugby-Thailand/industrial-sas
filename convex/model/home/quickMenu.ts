@@ -360,6 +360,26 @@ export function sameClerkScope(
   );
 }
 
+/**
+ * `workspace/quickMenus:current` arguments. The SSR preload, the sidebar and
+ * Home build them here, in one key order, so the client shares one
+ * subscription and the server answers from its cache; a retry alone adds
+ * `readRetryAttempt` to split off a new read.
+ */
+export function quickMenuReadArgs(
+  scope: QuickMenuClerkScope,
+  readRetryAttempt?: number,
+) {
+  return {
+    expectedClerkScope: {
+      clerkUserId: scope.clerkUserId,
+      clerkOrgId: scope.clerkOrgId,
+    },
+    includePurchasing: true,
+    ...(readRetryAttempt === undefined ? {} : { readRetryAttempt }),
+  };
+}
+
 /** `workspace/quickMenus:current` value. */
 export interface QuickMenuCurrent {
   readonly clerkScope: QuickMenuClerkScope;

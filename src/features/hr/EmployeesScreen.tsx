@@ -2,7 +2,7 @@
 
 import { CursorPagination } from "@/components/system/CursorPagination";
 import { FilterRadios } from "@/components/system/FilterRadios";
-import { useQuery } from "convex/react";
+import { useQuery } from "@/lib/convex/react";
 import { Pencil, Plus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";

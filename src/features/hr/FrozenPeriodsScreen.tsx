@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "convex/react";
+import { useQuery } from "@/lib/convex/react";
 import { ArrowLeft, ArrowRight, Archive, Download } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { OutcomeGate } from "@/components/system/DataGate";

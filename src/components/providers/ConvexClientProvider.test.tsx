@@ -6,7 +6,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type * as ConvexReact from "convex/react";
 import { useConvexAuth } from "convex/react";
@@ -14,6 +14,8 @@ import { ConvexClientProvider } from "./ConvexClientProvider";
 import { useSessionRetry } from "./SessionRetryContext";
 import { EnvironmentProvider } from "./EnvironmentProvider";
 import { messagesFor } from "@/i18n/messages";
+import { useQuery } from "@/lib/convex/react";
+import { makeFunctionReference } from "convex/server";
 
 const state = vi.hoisted(() => ({
   isLoaded: true,
@@ -24,7 +26,7 @@ const state = vi.hoisted(() => ({
   fieldMounts: 0,
   role: "member",
   audience: undefined as string | undefined,
-  clients: [] as { close: () => Promise<void> }[],
+  clients: [] as { close: () => Promise<void>; warm: Set<object> }[],
   getToken: vi.fn(
     async (_options: unknown): Promise<string | null> => "fixture-token",
   ),
@@ -62,6 +64,18 @@ vi.mock("convex/react", async (original) => ({
   ...(await original<typeof ConvexReact>()),
   ConvexReactClient: class {
     close = vi.fn(async () => {});
+    // Open query subscriptions on this client, one entry per subscriber.
+    warm = new Set<object>();
+    watchQuery() {
+      return {
+        onUpdate: () => {
+          const subscription = {};
+          this.warm.add(subscription);
+          return () => this.warm.delete(subscription);
+        },
+        localQueryResult: () => undefined,
+      };
+    }
     clearAuth() {}
     setAuth(
       fetchToken: NonNullable<typeof state.fetchToken>,
@@ -98,7 +112,23 @@ function Field() {
     </>
   );
 }
-const tree = () => (
+const customers = makeFunctionReference<"query", { search: string }>(
+  "customers/list:page",
+);
+function CustomerPage() {
+  useQuery(customers, { search: "" });
+  return <p>Customers</p>;
+}
+function Pages() {
+  const [open, setOpen] = useState(true);
+  return (
+    <>
+      <button onClick={() => setOpen(!open)}>Navigate</button>
+      {open && <CustomerPage />}
+    </>
+  );
+}
+const tree = (page: ReactNode = <Field />) => (
   <NextIntlClientProvider locale="en" messages={messagesFor("en")}>
     <EnvironmentProvider
       environment={{
@@ -107,9 +137,7 @@ const tree = () => (
         convexUrl: state.convexUrl,
       }}
     >
-      <ConvexClientProvider>
-        <Field />
-      </ConvexClientProvider>
+      <ConvexClientProvider>{page}</ConvexClientProvider>
     </EnvironmentProvider>
   </NextIntlClientProvider>
 );
@@ -258,3 +286,35 @@ it.each([
   expect(original.close).toHaveBeenCalledOnce();
   expect(state.fieldMounts).toBe(2);
 });
+
+it.each(["sign out", "change organization", "change user"])(
+  "keeps a page's queries warm only on its own client and ends them on %s",
+  async (change) => {
+    const view = render(tree(<Pages />));
+    await waitFor(() => expect(state.getToken).toHaveBeenCalled());
+    const original = state.clients[0]!;
+    // The page's own subscription and the keep-alive's.
+    expect(original.warm.size).toBe(2);
+
+    // Leaving the page keeps its query subscribed on this client.
+    fireEvent.click(screen.getByRole("button", { name: "Navigate" }));
+    expect(screen.queryByText("Customers")).not.toBeInTheDocument();
+    expect(original.warm.size).toBe(1);
+
+    if (change === "sign out") {
+      state.sessionId = null;
+      state.orgId = null;
+    }
+    if (change === "change organization") state.orgId = "org-b";
+    if (change === "change user") state.userId = "user-2";
+    await act(async () => view.rerender(tree(<Pages />)));
+
+    const next = state.clients.at(-1)!;
+    expect(next).not.toBe(original);
+    expect(original.close).toHaveBeenCalledOnce();
+    expect(original.warm.size).toBe(0);
+    // The remounted page subscribes afresh on the new client.
+    expect(screen.getByText("Customers")).toBeInTheDocument();
+    expect(next.warm.size).toBe(2);
+  },
+);

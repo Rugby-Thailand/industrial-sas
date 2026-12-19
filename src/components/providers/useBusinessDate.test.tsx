@@ -34,7 +34,13 @@ vi.mock("convex/react", async () => {
       query: Parameters<typeof getFunctionName>[0];
     }) => {
       mock.names.push(getFunctionName(query));
-      return { status: "success", data: { ok: true, value: mock.value } };
+      return {
+        status: "success",
+        data: {
+          ok: true,
+          value: { hrAccess: { ok: true, value: mock.value } },
+        },
+      };
     },
   };
 });
@@ -104,7 +110,7 @@ describe("organization business date on the client", () => {
       <HrAccessProvider>{children}</HrAccessProvider>
     );
     const hook = renderHook(() => useHrAccess(), { wrapper });
-    expect(new Set(mock.names)).toEqual(new Set(["hr/access:display"]));
+    expect(new Set(mock.names)).toEqual(new Set(["session/bootstrap:current"]));
     expect(hook.result.current).toMatchObject({
       status: "READY",
       timezone: "Asia/Bangkok",

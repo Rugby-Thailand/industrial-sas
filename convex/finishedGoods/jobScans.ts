@@ -34,6 +34,7 @@ import { command, created, failure, stamp } from "./commands";
 import { readJobScanSelection, reviewedVersions } from "./jobScanSelection";
 import { jobScanListFilter, shippedRecordRefusal } from "./jobShipments";
 import { ATTACHMENT_GRACE_MS } from "./attachments";
+import { deleteJobScanAiRaw, saveJobScanAiRaw } from "./jobScanAiRaw";
 import {
   MAX_JOB_SCAN_AI_CONTENT_LENGTH,
   MAX_JOB_SCAN_ITEMS,
@@ -794,7 +795,7 @@ export const saveJobScans = mutationWithOrg({
           return failure("ATTACHMENT_INVALID", `items.${index}.imageAssetId`);
         assets.add(asset._id);
       }
-      const linked = new Set<string>();
+      const linked = new Map<string, Id<"aiUsageOperations">>();
       for (const item of args.items) {
         if (!item.aiUsageOperationId) continue;
         const op = await ctx.tenantDb
@@ -814,7 +815,7 @@ export const saveJobScans = mutationWithOrg({
           linked.has(op.operationId)
         )
           return failure("AI_USAGE_LINK_INVALID");
-        linked.add(op.operationId);
+        linked.set(op.operationId, op._id);
       }
       const mapped = args.location
         ? await mapLocation(ctx, args.warehouseId, args.location)
@@ -856,8 +857,9 @@ export const saveJobScans = mutationWithOrg({
         });
         const stamps = created(ctx);
         const factoryOrder = item.factoryOrder.trim();
+        const { aiRaw, ...ticket } = item;
         const id = (await ctx.tenantDb.insert(TABLE, {
-          ...withTicketDates(item, stamps),
+          ...withTicketDates(ticket, stamps),
           ...customerLink,
           ...(reviewPending === undefined
             ? {}
@@ -870,6 +872,7 @@ export const saveJobScans = mutationWithOrg({
           ...(mapped ?? {}),
           ...stamps,
         })) as Id<"finishedGoodsJobScans">;
+        if (aiRaw) await saveJobScanAiRaw(ctx.tenantDb, id, aiRaw);
         if (customerLink.customerId) {
           await recordCustomerJobLink(
             ctx.tenantDb,
@@ -887,18 +890,11 @@ export const saveJobScans = mutationWithOrg({
             state: "ATTACHED",
             jobScanId: id,
           });
-        if (item.aiUsageOperationId) {
-          const op = await ctx.tenantDb
-            .byIndex<Doc<"aiUsageOperations">>(
-              "aiUsageOperations",
-              "by_orgId_operationId",
-              [{ field: "operationId", value: item.aiUsageOperationId }],
-            )
-            .unique();
-          await ctx.tenantDb.patch("aiUsageOperations", op!._id, {
+        const opId = item.aiUsageOperationId;
+        if (opId)
+          await ctx.tenantDb.patch("aiUsageOperations", linked.get(opId)!, {
             jobScanId: id,
           });
-        }
         firstId ||= id;
       }
       return { documentId: firstId };
@@ -1305,6 +1301,7 @@ export const deleteJobScans = mutationWithOrg({
               expiresAt: Date.now() + ATTACHMENT_GRACE_MS,
             });
         }
+        await deleteJobScanAiRaw(ctx.tenantDb, id);
         await ctx.tenantDb.delete(TABLE, id);
       }
       for (const customerId of affectedCustomers) {

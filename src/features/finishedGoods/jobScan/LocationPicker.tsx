@@ -4,7 +4,7 @@ import { Spinner } from "@/components/ui/spinner";
 
 import { useBackDisclosure } from "@/hooks/useBackDisclosure";
 import { useEffect, useId, useRef, useState } from "react";
-import { useConvex, useQuery } from "convex/react";
+import { useConvex, useQuery } from "@/lib/convex/react";
 import { Popover } from "radix-ui";
 import { Building2, Camera, MapPin, Plus, Search, X } from "lucide-react";
 import { useTranslations } from "next-intl";

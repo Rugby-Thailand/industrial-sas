@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery } from "@/lib/convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { Copy } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";

@@ -694,6 +694,15 @@ const BROWSER_STEPS = Object.freeze([
     },
   ],
   [
+    // Report-only: no `--strict` until 20 consecutive green runs.
+    "start-up JS budget",
+    (step) => runOf(step).includes("startup-js-budget.mjs"),
+    {
+      run: "node scripts/ci/startup-js-budget.mjs",
+      if: legAfter("smoke", "smoke-preparation"),
+    },
+  ],
+  [
     "smoke suite",
     (step) => /\btest:e2e(?![:\w])/.test(runOf(step)),
     {

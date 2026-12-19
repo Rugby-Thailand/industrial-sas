@@ -1,7 +1,7 @@
 "use client";
 
 import { useAuth } from "@clerk/nextjs";
-import { useQuery_experimental } from "convex/react";
+import { useQuery_experimental } from "@/lib/convex/react";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 

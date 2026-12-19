@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "convex/react";
+import { useQuery } from "@/lib/convex/react";
 import type { FunctionReturnType } from "convex/server";
 import {
   Box,

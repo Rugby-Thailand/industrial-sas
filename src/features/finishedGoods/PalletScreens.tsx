@@ -6,7 +6,7 @@ import {
   RecommendationErrorNotice,
   useStorageRecommendations,
 } from "./recommendations";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery } from "@/lib/convex/react";
 import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import {

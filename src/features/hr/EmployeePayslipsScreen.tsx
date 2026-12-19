@@ -2,11 +2,12 @@
 
 import { useAuth, useReverification } from "@clerk/nextjs";
 import { ConvexHttpClient } from "convex/browser";
-import { useQuery } from "convex/react";
+import { useQuery } from "@/lib/convex/react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 import { useAppEnvironment } from "@/components/providers/EnvironmentProvider";
+import { usePrepareClerkUi } from "@/components/providers/IdentityProvider";
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -254,6 +255,8 @@ function SensitiveStatementBody({
   const locale = useLocale();
   const { getToken, isSignedIn } = auth;
   const environment = useAppEnvironment();
+  // Reverification opens Clerk's own modal in the page language.
+  const prepareClerkUi = usePrepareClerkUi();
   const currentScope = useRef(scope);
   const generation = useRef(0);
   const mounted = useRef(true);
@@ -441,6 +444,7 @@ function SensitiveStatementBody({
   );
   const run = async (kind: "REVEAL" | "DOWNLOAD") => {
     if (pending) return;
+    prepareClerkUi();
     const operation = ++generation.current;
     const capturedScope = scope;
     const isCurrent = () =>

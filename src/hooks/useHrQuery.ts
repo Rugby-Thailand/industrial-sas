@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery, type OptionalRestArgsOrSkip } from "convex/react";
+import { useQuery, type OptionalRestArgsOrSkip } from "@/lib/convex/react";
 import type {
   FunctionArgs,
   FunctionReference,
@@ -62,18 +62,46 @@ const noSubscribe = () => () => {};
 const getSnapshot = () => snapshot;
 const getServerSnapshot = () => 0;
 
-/** Shared foreground and minute refresh for time-sensitive attendance reads. */
-export function useHrClockRefresh(enabled: boolean): number {
-  return useSyncExternalStore(
+/**
+ * Shared foreground and minute refresh for time-sensitive attendance reads.
+ * With `refreshAt` (the server's next instant the answer can change without
+ * a write) the token holds until a minute tick or foreground return at or
+ * after it, so a read that only changes with the business date re-runs once
+ * a day instead of every minute. A tick after a long absence is such a
+ * return.
+ */
+export function useHrClockRefresh(
+  enabled: boolean,
+  refreshAt?: number | undefined,
+): number {
+  const live = useSyncExternalStore(
     enabled ? subscribe : noSubscribe,
     getSnapshot,
     getServerSnapshot,
   );
+  const [held, setHeld] = useState(live);
+  const due = refreshAt === undefined || live >= refreshAt;
+  if (due && held !== live) setHeld(live);
+  return due ? live : held;
+}
+
+/** `refreshAt` of a tenant read's answer (`{ ok, value: { refreshAt } }`). */
+export function answerRefreshAt(answer: unknown): number | undefined {
+  if (typeof answer !== "object" || answer === null || !("value" in answer))
+    return undefined;
+  const { value } = answer;
+  return typeof value === "object" &&
+    value !== null &&
+    "refreshAt" in value &&
+    typeof value.refreshAt === "number"
+    ? value.refreshAt
+    : undefined;
 }
 
 /**
- * Refresh time-dependent HR reads while keeping the previous subscription live
- * until its replacement answers. A minute tick must not unmount a dirty editor.
+ * Refresh time-dependent HR reads (each minute, or at the answer's
+ * `refreshAt`) while keeping the previous subscription live until its
+ * replacement answers. A minute tick must not unmount a dirty editor.
  * Both subscriptions always use the caller's current args and Convex auth; no
  * cached result survives an identity, permission, filter or record change.
  */
@@ -83,7 +111,8 @@ export function useHrQuery<Query extends FunctionReference<"query">>(
   refreshClock = true,
 ): FunctionReturnType<Query> | undefined {
   const enabled = refreshClock && args !== "skip";
-  const token = useHrClockRefresh(enabled);
+  const [refreshAt, setRefreshAt] = useState<number>();
+  const token = useHrClockRefresh(enabled, refreshAt);
   const [settledToken, setSettledToken] = useState(token);
   const previousArgs =
     args === "skip"
@@ -106,5 +135,8 @@ export function useHrQuery<Query extends FunctionReference<"query">>(
     ...([currentArgs] as OptionalRestArgsOrSkip<Query>),
   );
   if (current !== undefined && settledToken !== token) setSettledToken(token);
-  return current ?? previous;
+  const answer = current ?? previous;
+  const answerAt = answerRefreshAt(answer);
+  if (answerAt !== refreshAt) setRefreshAt(answerAt);
+  return answer;
 }

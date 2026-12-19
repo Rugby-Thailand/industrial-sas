@@ -1,6 +1,6 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import { v } from "convex/values";
-import { internalMutation } from "../_generated/server";
+import { internalMutation, type MutationCtx } from "../_generated/server";
 import { internal } from "../_generated/api";
 import {
   mutationWithOrg,
@@ -262,6 +262,31 @@ export const signTicketPhotoUrls = mutationWithOrg({
   },
 });
 
+const EXPIRING_STATES = ["PENDING", "READY"] as const;
+
+function expiredAssets(
+  ctx: MutationCtx,
+  orgId: Id<"organizations">,
+  state: (typeof EXPIRING_STATES)[number],
+  now: number,
+) {
+  return ctx.db
+    .query("jobTicketAssets")
+    .withIndex("by_orgId_state_expiresAt", (q) =>
+      q.eq("orgId", orgId).eq("state", state).lte("expiresAt", now),
+    );
+}
+
+async function hasExpiredAssets(
+  ctx: MutationCtx,
+  orgId: Id<"organizations">,
+  now: number,
+) {
+  for (const state of EXPIRING_STATES)
+    if (await expiredAssets(ctx, orgId, state, now).first()) return true;
+  return false;
+}
+
 /** Delete one org's expired unattached photos; ATTACHED rows are never eligible. */
 export const cleanupExpired = internalMutation({
   args: { orgId: v.id("organizations") },
@@ -271,13 +296,10 @@ export const cleanupExpired = internalMutation({
     // Keep the keys for retry when the deployment can delete objects again.
     if (!r2Configured()) return { deleted: 0 };
     let deleted = 0;
-    for (const state of ["PENDING", "READY"] as const) {
-      const rows = await ctx.db
-        .query("jobTicketAssets")
-        .withIndex("by_orgId_state_expiresAt", (q) =>
-          q.eq("orgId", args.orgId).eq("state", state).lte("expiresAt", now),
-        )
-        .take(CLEANUP_BATCH);
+    for (const state of EXPIRING_STATES) {
+      const rows = await expiredAssets(ctx, args.orgId, state, now).take(
+        CLEANUP_BATCH,
+      );
       for (const row of rows) {
         await ctx.db.delete("jobTicketAssets", row._id);
         await deleteTicketPhoto(ctx, row.r2Key);
@@ -289,18 +311,27 @@ export const cleanupExpired = internalMutation({
   },
 });
 
+/**
+ * Hourly: schedule `cleanupExpired` only for orgs with an expired row, found
+ * with one index probe per state, so idle orgs cost no mutation.
+ */
 export const dispatchCleanup = internalMutation({
   args: { cursor: v.optional(v.string()) },
   handler: async (ctx, args): Promise<null> => {
+    // Keys stay for a later run when the deployment cannot delete objects.
+    if (!r2Configured()) return null;
+    const now = Date.now();
     const page = await ctx.db
       .query("organizations")
       .paginate({ cursor: args.cursor ?? null, numItems: 20 });
-    for (const org of page.page)
+    for (const org of page.page) {
+      if (!(await hasExpiredAssets(ctx, org._id, now))) continue;
       await ctx.scheduler.runAfter(
         0,
         internal.finishedGoods.attachments.cleanupExpired,
         { orgId: org._id },
       );
+    }
     if (!page.isDone)
       await ctx.scheduler.runAfter(
         1000,

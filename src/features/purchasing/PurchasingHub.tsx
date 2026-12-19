@@ -1,7 +1,7 @@
 "use client";
 
 import { useAuth } from "@clerk/nextjs";
-import { useQuery_experimental, type UseQueryResult } from "convex/react";
+import { useQuery_experimental, type UseQueryResult } from "@/lib/convex/react";
 import type {
   FunctionArgs,
   FunctionReference,
@@ -38,6 +38,7 @@ import {
   type PurchasingView,
 } from "@/lib/navigation";
 import { useCan } from "@/hooks/useCan";
+import { useKeptResult } from "@/hooks/useKeptResult";
 import { useQueuePage } from "./useQueuePage";
 import { OrdersQueue } from "./OrdersQueue";
 import {
@@ -218,6 +219,25 @@ function HubContent({ authenticated }: { authenticated: boolean }) {
         }
       : "skip",
   );
+  // While a filter or page loads, the buyer's queue keeps its last answer.
+  const keptOrders = useKeptResult(
+    ordersRead?.status === "success" && ordersRead.data.ok
+      ? ordersRead.data.value
+      : undefined,
+    view !== "orders" ||
+      !authenticated ||
+      !access?.ok ||
+      ordersRead?.status === "error" ||
+      (ordersRead?.status === "success" && !ordersRead.data.ok)
+      ? null
+      : "orders",
+    JSON.stringify([
+      orderPage.filter,
+      orderPage.cursor ?? null,
+      demandPage.filter,
+      demandPage.cursor ?? null,
+    ]),
+  );
   const receivingRead = useQueueQuery(
     api.procurement.receipts.listReceiving,
     view === "receiving"
@@ -306,7 +326,8 @@ function HubContent({ authenticated }: { authenticated: boolean }) {
     keepOrders &&
     (orders?.ok || checkingAccess || isRevalidating(ordersRead)) ? (
       <OrdersQueue
-        queue={orders?.ok ? orders.value : undefined}
+        queue={keptOrders.data}
+        updating={keptOrders.stale}
         unavailable={accessNotice ?? queueNotice(ordersRead, loadingLabel)}
         orderPage={orderPage}
         demandPage={demandPage}

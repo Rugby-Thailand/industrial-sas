@@ -16,6 +16,7 @@ import {
 import { resolveProposedInterval } from "../model/hr/attendance";
 import {
   addDays,
+  nextRefreshAt,
   toLocal,
   compareDates,
   inclusiveDayCount,
@@ -25,6 +26,7 @@ import {
 import { normalizeReason } from "../model/hr/employee";
 import { buildPeriodRows, periodTotals } from "../model/hr/period";
 import {
+  clockInDateBoundaries,
   isEmployedOn,
   openDayDeadline,
   EARLY_ARRIVAL_MINUTES,
@@ -45,6 +47,7 @@ import {
 } from "./selfReturns";
 import { hrCorrectionStatus } from "./schema/attendance";
 import { closedEmployeeRows } from "./periodData";
+import { yearHolidays } from "./yearHolidays";
 import {
   buildDayDetail,
   correctionView,
@@ -121,15 +124,19 @@ type SelfState =
       readonly day: AttendanceDay | null;
     };
 
-/** The authoritative attendance state the next clock command acts on. */
+/** The authoritative attendance state the next clock command acts on;
+ * `boundaries` collects when it can change with the clock alone. */
 async function selfState(
   ctx: TenantFunctionContext,
   employee: Employee,
   clock: OrgClock,
+  boundaries: number[] = [],
 ): Promise<SelfState> {
   const opens = await openDays(ctx, employee._id);
   for (const day of opens) {
     const plan = planFromStored(day.plan);
+    if (day.clockInAt !== undefined)
+      boundaries.push(openDayDeadline(plan, day.clockInAt));
     if (
       day.clockInAt !== undefined &&
       clock.now < openDayDeadline(plan, day.clockInAt)
@@ -188,6 +195,10 @@ async function selfState(
   ) {
     upcoming = (await load(tomorrow)).plan;
   }
+  const previous = known.get(yesterday)!.plan;
+  boundaries.push(
+    ...clockInDateBoundaries(today, clock.offset, previous, upcoming),
+  );
   const date = resolveClockInDate({
     upcoming,
     now: clock.now,
@@ -266,21 +277,26 @@ export const homeStatus = queryWithOrg({
     if (clock === null) return null;
     const employee = await linkedEmployee(ctx);
     if (employee?.status !== "ACTIVE") return null;
-    const state = await selfState(ctx, employee, clock);
-    if (state.kind !== "CLOCKED_IN" && state.kind !== "CLOCKED_OUT")
-      return null;
-    const occurredAt =
-      state.kind === "CLOCKED_IN"
-        ? state.day?.clockInAt
-        : state.day?.clockOutAt;
-    if (occurredAt === undefined) return null;
-    return {
-      kind: state.kind,
-      occurredAt,
-      timezone: clock.timezone,
-      employeeId: employee._id,
-      clerkScope: args.expectedClerkScope,
-    };
+    const boundaries: number[] = [];
+    const state = await selfState(ctx, employee, clock, boundaries);
+    const next = nextRefreshAt(clock, boundaries);
+    if (state.kind === "CLOCKED_IN" || state.kind === "CLOCKED_OUT") {
+      const occurredAt =
+        state.kind === "CLOCKED_IN"
+          ? state.day?.clockInAt
+          : state.day?.clockOutAt;
+      if (occurredAt !== undefined)
+        return {
+          kind: state.kind,
+          occurredAt,
+          timezone: clock.timezone,
+          employeeId: employee._id,
+          clerkScope: args.expectedClerkScope,
+          refreshAt: next,
+        };
+    }
+    // Nothing to show until a write or `refreshAt`.
+    return { kind: "NONE" as const, refreshAt: next };
   },
 });
 
@@ -371,35 +387,6 @@ async function recentCorrections(
   return items;
 }
 
-/** One holiday per site date, so a year holds at most 366. */
-const MAX_YEAR_HOLIDAYS = 366;
-
-/**
- * One site's complete holidays of a calendar year, in date order: a single
- * checked date-range read on the site's calendar index (tenant prefix
- * first), so other years are never read. ISO date strings order
- * chronologically, so no time-zone arithmetic is involved.
- */
-async function yearHolidays(
-  ctx: TenantFunctionContext,
-  warehouseId: string,
-  year: number,
-): Promise<readonly Doc<"hrHolidays">[]> {
-  return await ctx.tenantDb
-    .byIndex<Doc<"hrHolidays">>(
-      "hrHolidays",
-      "by_orgId_warehouseId_date",
-      [{ field: "warehouseId", value: warehouseId }],
-      {
-        field: "date",
-        lower: { value: `${year}-01-01`, inclusive: true },
-        upper: { value: `${year}-12-31`, inclusive: true },
-      },
-    )
-    // Fails rather than truncates if the one-per-date rule were broken.
-    .all(MAX_YEAR_HOLIDAYS);
-}
-
 /**
  * The linked employee's complete selected-year site calendar (see
  * `yearHolidays`), independently of older site calendars and the
@@ -434,6 +421,7 @@ export const holidays = queryWithOrg({
       year: args.year,
       today: clock.today,
       timezone: clock.timezone,
+      refreshAt: nextRefreshAt(clock),
       employee: await employeeSummary(ctx, employee),
       complete: true as const,
       holidays,

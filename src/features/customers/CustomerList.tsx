@@ -1,7 +1,7 @@
 "use client";
 
 import { useAuth } from "@clerk/nextjs";
-import { useQuery } from "convex/react";
+import { useQuery } from "@/lib/convex/react";
 import { ChevronRight, Link2, Plus } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useId, useState } from "react";
@@ -24,7 +24,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { UpdatingRegion } from "@/components/system/UpdatingRegion";
 import { useCatalogueSync } from "@/hooks/useCatalogueSync";
+import { useKeptResult } from "@/hooks/useKeptResult";
 import { useCursorPagination } from "@/hooks/useCursorPagination";
 import {
   useDebouncedSearch,
@@ -139,11 +141,24 @@ function CatalogueContent() {
     resetKey: JSON.stringify(criteria),
     hasRows: (value) => Boolean(value.page?.length),
   });
-  const ready = outcome?.ok && outcome.value.status === "ready";
+  const live =
+    outcome?.ok && outcome.value.status === "ready" ? outcome.value : undefined;
+  // While a search, status or page loads, the last page stays dimmed.
+  const kept = useKeptResult(
+    live,
+    outcome?.ok === false ? null : scope,
+    JSON.stringify([
+      filters.search,
+      filters.status,
+      paging.cursor ?? null,
+      paging.pageSize,
+    ]),
+  );
+  const ready = live !== undefined;
   const failed = outcome?.ok === true && outcome.value.status === "reset";
-  const customers = ready ? outcome.value.page : [];
+  const customers = kept.data?.page ?? [];
   const emptyRead =
-    ready && customers.length === 0
+    outcome?.ok && live?.page.length === 0
       ? JSON.stringify([scope, outcome.requestId])
       : null;
   const [staleEmptyRead, setStaleEmptyRead] = useState<string | null>(null);
@@ -250,7 +265,9 @@ function CatalogueContent() {
             </Button>
           }
         />
-      ) : !ready ? (
+      ) : kept.data === undefined ||
+        // A kept empty answer is no help: show the loading state instead.
+        (kept.stale && customers.length === 0) ? (
         <LedgerPanelStatus state={{ kind: "LOADING" }} label={t("loading")} />
       ) : customers.length === 0 ? (
         <EmptyState
@@ -292,7 +309,7 @@ function CatalogueContent() {
           }
         />
       ) : (
-        <>
+        <UpdatingRegion updating={kept.stale} testId="customer-list-updating">
           <div className="hidden md:block">
             <TableScroller label={t("tableLabel")} testId="customer-table">
               <Table scroll={false} className="table-fixed">
@@ -432,7 +449,7 @@ function CatalogueContent() {
               );
             })}
           </ul>
-        </>
+        </UpdatingRegion>
       )}
       {failed ? null : (
         <CursorPagination
@@ -441,10 +458,10 @@ function CatalogueContent() {
           onPageSizeChange={paging.setPageSize}
           onPrevious={paging.previous}
           onNext={() => {
-            if (ready) paging.next(outcome.value.continueCursor);
+            if (live) paging.next(live.continueCursor);
           }}
           canPrevious={paging.canPrevious}
-          canNext={Boolean(ready && !outcome.value.isDone)}
+          canNext={Boolean(live && !live.isDone)}
           loading={!ready}
         />
       )}

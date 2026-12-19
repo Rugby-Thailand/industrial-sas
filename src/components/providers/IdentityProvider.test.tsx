@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -6,11 +6,17 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { messagesFor } from "@/i18n/messages";
 
 import { EnvironmentProvider } from "./EnvironmentProvider";
-import { IdentityProvider } from "./IdentityProvider";
+import {
+  ClerkUiNeeded,
+  IdentityProvider,
+  usePrepareClerkUi,
+} from "./IdentityProvider";
 
 const state = vi.hoisted(() => ({
   clerkProps: [] as {
     publishableKey?: string;
+    prefetchUI?: boolean;
+    ui?: { ClerkUI?: unknown };
     localization?: Record<string, unknown>;
   }[],
   loadedEn: 0,
@@ -20,17 +26,15 @@ const state = vi.hoisted(() => ({
 vi.mock("@clerk/nextjs", () => ({
   ClerkProvider: ({
     children,
-    publishableKey,
-    localization,
+    ...props
   }: {
     children: ReactNode;
     publishableKey?: string;
+    prefetchUI?: boolean;
+    ui?: { ClerkUI?: unknown };
     localization?: Record<string, unknown>;
   }) => {
-    state.clerkProps.push({
-      ...(publishableKey === undefined ? {} : { publishableKey }),
-      ...(localization === undefined ? {} : { localization }),
-    });
+    state.clerkProps.push(props);
     return <div data-testid="clerk-provider">{children}</div>;
   },
 }));
@@ -38,22 +42,14 @@ vi.mock("@clerk/nextjs", () => ({
 vi.mock("@clerk/localizations/en-US", () => ({
   get enUS() {
     state.loadedEn += 1;
-    return {
-      locale: "en-US",
-      signIn: { start: { title: "Sign in (EN)" } },
-      userButton: { action__signOut: "Sign out" },
-    };
+    return { locale: "en-US", userButton: { action__signOut: "Sign out" } };
   },
 }));
 
 vi.mock("@clerk/localizations/th-TH", () => ({
   get thTH() {
     state.loadedTh += 1;
-    return {
-      locale: "th-TH",
-      signIn: { start: { title: "เข้าสู่ระบบ" } },
-      userButton: { action__signOut: "ออกจากระบบ" },
-    };
+    return { locale: "th-TH", userButton: { action__signOut: "ออกจากระบบ" } };
   },
 }));
 
@@ -74,77 +70,68 @@ afterEach(() => {
   else process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY = originalKey;
 });
 
-function renderTree(locale: "th" | "en", identityConfigured = true) {
+function renderTree(
+  locale: "th" | "en",
+  children: ReactNode = <span>content</span>,
+  identityConfigured = true,
+) {
   return render(
     <NextIntlClientProvider locale={locale} messages={messagesFor(locale)}>
       <EnvironmentProvider
-        environment={{
-          backendConfigured: true,
-          identityConfigured,
-        }}
+        environment={{ backendConfigured: true, identityConfigured }}
       >
-        <IdentityProvider>
-          <span>content</span>
-        </IdentityProvider>
+        <IdentityProvider>{children}</IdentityProvider>
       </EnvironmentProvider>
     </NextIntlClientProvider>,
   );
 }
 
-it("loads only the Thai Clerk catalogue for the th locale and keeps custom menu labels", async () => {
+const lastLocalization = () =>
+  state.clerkProps.at(-1)?.localization as
+    { locale?: string; userButton?: Record<string, string> } | undefined;
+
+it("leaves UI mounting to Clerk and defers the translation catalogue", async () => {
   renderTree("th");
 
-  const initial = state.clerkProps[0]?.localization as
-    { locale?: string; userButton?: Record<string, string> } | undefined;
-  expect(initial?.locale).toBeUndefined();
-  expect(initial?.userButton?.action__openUserMenu).toBe(
-    messagesFor("th").Navigation.openAccountMenu,
-  );
-  expect(initial?.userButton?.action__closeUserMenu).toBe(
-    messagesFor("th").Navigation.closeAccountMenu,
-  );
+  expect(state.clerkProps[0]).toEqual({
+    publishableKey: VALID_TEST_KEY,
+    prefetchUI: false,
+  });
+  // Give a stray load the chance to land.
+  await act(() => Promise.resolve());
+  expect(state.loadedTh + state.loadedEn).toBe(0);
+  expect(lastLocalization()).toBeUndefined();
+});
 
-  await waitFor(() =>
-    expect(state.clerkProps.at(-1)?.localization?.locale).toBe("th-TH"),
-  );
+it("loads only the Thai catalogue once a Clerk screen asks", async () => {
+  renderTree("th", <ClerkUiNeeded />);
 
-  expect(state.loadedTh).toBeGreaterThan(0);
-  expect(state.loadedEn).toBe(0);
-  const finalLocalization = state.clerkProps.at(-1)?.localization as {
-    locale?: string;
-    userButton?: Record<string, string>;
-  };
-  expect(finalLocalization.userButton).toMatchObject({
+  await waitFor(() => expect(lastLocalization()?.locale).toBe("th-TH"));
+  expect(lastLocalization()?.userButton).toEqual({
     action__signOut: "ออกจากระบบ",
-    action__openUserMenu: messagesFor("th").Navigation.openAccountMenu,
-    action__closeUserMenu: messagesFor("th").Navigation.closeAccountMenu,
   });
-});
-
-it("loads only the English Clerk catalogue for the en locale", async () => {
-  renderTree("en");
-
-  await waitFor(() =>
-    expect(state.clerkProps.at(-1)?.localization?.locale).toBe("en-US"),
-  );
-
-  expect(state.loadedEn).toBeGreaterThan(0);
-  expect(state.loadedTh).toBe(0);
-  const finalLocalization = state.clerkProps.at(-1)?.localization as {
-    userButton?: Record<string, string>;
-  };
-  expect(finalLocalization.userButton).toMatchObject({
-    action__signOut: "Sign out",
-    action__openUserMenu: messagesFor("en").Navigation.openAccountMenu,
-    action__closeUserMenu: messagesFor("en").Navigation.closeAccountMenu,
-  });
-});
-
-it("skips mounting ClerkProvider and loading catalogues when identity is unconfigured", () => {
-  renderTree("th", false);
-
-  expect(screen.getByText("content")).toBeInTheDocument();
-  expect(screen.queryByTestId("clerk-provider")).not.toBeInTheDocument();
   expect(state.loadedEn).toBe(0);
+  expect(state.clerkProps.every((props) => props.ui === undefined)).toBe(true);
+});
+
+it("loads only the English catalogue for the en locale, on intent", async () => {
+  function Intent() {
+    const prepare = usePrepareClerkUi();
+    return <button onClick={prepare}>Account</button>;
+  }
+  renderTree("en", <Intent />);
+  expect(lastLocalization()).toBeUndefined();
+
+  act(() => screen.getByRole("button", { name: "Account" }).click());
+
+  await waitFor(() => expect(lastLocalization()?.locale).toBe("en-US"));
   expect(state.loadedTh).toBe(0);
+});
+
+it("skips mounting ClerkProvider and loading catalogues when identity is unconfigured", async () => {
+  renderTree("th", <ClerkUiNeeded />, false);
+
+  expect(screen.queryByTestId("clerk-provider")).not.toBeInTheDocument();
+  await act(() => Promise.resolve());
+  expect(state.loadedEn + state.loadedTh).toBe(0);
 });

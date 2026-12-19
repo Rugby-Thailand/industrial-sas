@@ -46,6 +46,7 @@ import {
   badgeCount,
   isQuickMenuKey,
   MAX_READ_RETRY_ATTEMPT,
+  quickMenuReadArgs,
   sameClerkScope,
   unreadBadgeText,
   type QuickMenuKey as MenuKey,
@@ -149,16 +150,14 @@ export function DashboardLiveContent({
         : null,
     [isLoaded, userId, orgId],
   );
-  const [readRetryAttempt, setReadRetryAttempt] = useState(nextReadAttempt);
+  // Undefined until a real retry, so Home shares the sidebar's and the SSR
+  // preload's read (and the server's cache); a retry splits off a new read.
+  const [readRetryAttempt, setReadRetryAttempt] = useState<number>();
   const current = useQuery_experimental({
     query: currentRef,
     args:
       activeClerk && isAuthenticated && !isLoading
-        ? {
-            expectedClerkScope: activeClerk,
-            readRetryAttempt,
-            includePurchasing: true,
-          }
+        ? quickMenuReadArgs(activeClerk, readRetryAttempt)
         : "skip",
   });
   const snapshot =
@@ -192,7 +191,10 @@ export function DashboardLiveContent({
     query: unreadRef,
     args:
       readScope && canReadUnread
-        ? { expectedClerkScope: readScope, readRetryAttempt }
+        ? {
+            expectedClerkScope: readScope,
+            ...(readRetryAttempt === undefined ? {} : { readRetryAttempt }),
+          }
         : "skip",
   });
   const unreadSummary =
@@ -316,10 +318,16 @@ export function DashboardLiveContent({
     return () => window.removeEventListener("storage", sync);
   }, [snapshotOwner, snapshot]);
 
+  // A reconnect retries a failed read; a healthy one is resubscribed as is.
+  const readsFailed = current.status === "error" || unread.status === "error";
+  const failedReads = useRef(readsFailed);
+  useEffect(() => {
+    failedReads.current = readsFailed;
+  }, [readsFailed]);
   useEffect(() => {
     let connected = convex.connectionState().isWebSocketConnected;
     return convex.subscribeToConnectionState(({ isWebSocketConnected }) => {
-      if (!connected && isWebSocketConnected)
+      if (!connected && isWebSocketConnected && failedReads.current)
         setReadRetryAttempt(nextReadAttempt());
       connected = isWebSocketConnected;
     });

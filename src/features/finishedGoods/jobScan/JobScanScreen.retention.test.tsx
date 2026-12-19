@@ -43,15 +43,22 @@ vi.mock("convex/react", () => ({
   useQuery_experimental: () => ({
     status: "success",
     data: {
+      // The shell bootstrap answer; only its workspace section is read here.
       ok: true,
+      requestId: "shell",
       value: {
-        organization: { id: "org", name: "Company" },
-        warehouses: [
-          { id: "warehouse-a", code: "A", name: "Warehouse A" },
-          { id: "warehouse-b", code: "B", name: "Warehouse B" },
-        ],
-        navigationPermissions: [],
-        complete: true,
+        workspace: {
+          ok: true,
+          value: {
+            organization: { id: "org", name: "Company" },
+            warehouses: [
+              { id: "warehouse-a", code: "A", name: "Warehouse A" },
+              { id: "warehouse-b", code: "B", name: "Warehouse B" },
+            ],
+            navigationPermissions: [],
+            complete: true,
+          },
+        },
       },
     },
   }),

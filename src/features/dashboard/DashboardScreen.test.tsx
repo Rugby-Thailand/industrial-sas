@@ -30,6 +30,7 @@ import { trackAppHistory } from "@/lib/browser/appHistory";
 import { api } from "../../../convex/_generated/api";
 import {
   MAX_QUICK_MENU_VERSION,
+  quickMenuReadArgs,
   ZERO_UNREAD_COUNTS,
   type QuickMenuClerkScope,
 } from "../../../convex/model/home/quickMenu";
@@ -59,6 +60,8 @@ const mocks = vi.hoisted(() => ({
   verify: vi.fn(),
   auth: vi.fn(),
   replace: vi.fn(),
+  connection: undefined as
+    ((state: { isWebSocketConnected: boolean }) => void) | undefined,
 }));
 
 vi.mock("@/components/providers/HrAccessProvider", () => ({
@@ -83,7 +86,12 @@ vi.mock("convex/react", () => {
   const client = {
     query: mocks.verify,
     connectionState: () => ({ isWebSocketConnected: true }),
-    subscribeToConnectionState: () => () => undefined,
+    subscribeToConnectionState: (
+      listener: (state: { isWebSocketConnected: boolean }) => void,
+    ) => {
+      mocks.connection = listener;
+      return () => undefined;
+    },
   };
   return {
     useConvexAuth: () => {
@@ -263,6 +271,44 @@ describe("Dashboard quick menus", () => {
     ).toHaveTextContent(/^Announcements$/);
     fireEvent.click(screen.getByRole("button", { name: "All menus" }));
     expect(mocks.openMenus).toHaveBeenCalledOnce();
+  });
+
+  it("reads with the sidebar's and preload's arguments until a real retry", () => {
+    startAtHome();
+    mocks.hrAccess = true;
+    const reads = (name: string) =>
+      mocks.calls
+        .filter((call) => call.name === name)
+        .map((call) => JSON.stringify(call.args));
+    const shared = JSON.stringify(quickMenuReadArgs(clerkScope));
+    const unreadShared = JSON.stringify({
+      expectedClerkScope: { clerkUserId: "user-a", clerkOrgId: "org-a" },
+    });
+    const view = renderHome();
+    view.unmount();
+    // A remount and a reconnect while the reads are healthy keep them shared.
+    const again = renderHome();
+    act(() => {
+      mocks.connection?.({ isWebSocketConnected: false });
+      mocks.connection?.({ isWebSocketConnected: true });
+    });
+    again.rerender(ui());
+    expect(new Set(reads("workspace/quickMenus:current"))).toEqual(
+      new Set([shared]),
+    );
+    expect(new Set(reads("hr/notifications:unreadSummary"))).toEqual(
+      new Set([unreadShared]),
+    );
+    // A reconnect after a failed read retries it.
+    mocks.current = { status: "error", error: new Error("Read failed") };
+    again.rerender(ui());
+    act(() => {
+      mocks.connection?.({ isWebSocketConnected: false });
+      mocks.connection?.({ isWebSocketConnected: true });
+    });
+    expect(mocks.calls.at(-2)?.args).toMatchObject({
+      readRetryAttempt: expect.any(Number),
+    });
   });
 
   it("retries failed unread counts and distinguishes loading from a successful zero", () => {

@@ -18,6 +18,10 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import {
+  QueryKeepAlive,
+  QueryKeepAliveContext,
+} from "@/lib/convex/queryKeepAlive";
 import { useAppEnvironment } from "./EnvironmentProvider";
 import { RetryContext } from "./SessionRetryContext";
 
@@ -36,18 +40,29 @@ function useClerkAdapter() {
 
 // React Strict Mode replays effect setup on the same client. Close it only
 // when its last owner really unmounts, after the auth effects unsubscribe.
+// Its query keep-alive lives and ends with it: a new Clerk user or
+// organization remounts this client, so no warm result crosses identities.
+// No `expectAuth`: it would hold this client's requests until a first token
+// that a signed-out session never sends. Reads already wait for
+// `useConvexAuth`, and `setAuth` pauses the socket before a newly signed-in
+// tree subscribes, so nothing runs signed out and then again signed in.
 function useOwnedClient(url: string) {
-  const [client] = useState(() => new ConvexReactClient(url));
+  const [owned] = useState(() => {
+    const client = new ConvexReactClient(url);
+    return { client, keepAlive: new QueryKeepAlive(client) };
+  });
   const lease = useRef({ version: 0 });
   useEffect(() => {
     const counter = lease.current;
     const owner = ++counter.version;
     return () =>
       queueMicrotask(() => {
-        if (counter.version === owner) void client.close();
+        if (counter.version !== owner) return;
+        owned.keepAlive.dispose();
+        void owned.client.close();
       });
-  }, [client]);
-  return client;
+  }, [owned]);
+  return owned;
 }
 
 function RecoveryEvents({ retry }: { retry: (() => void) | undefined }) {
@@ -97,7 +112,7 @@ function SessionClient({
   url: string;
   children: ReactNode;
 }) {
-  const client = useOwnedClient(url);
+  const { client, keepAlive } = useOwnedClient(url);
   const clerk = useClerk();
   const { isLoaded, isSignedIn, sessionId, orgId, orgRole, sessionClaims } =
     useAuth();
@@ -148,7 +163,9 @@ function SessionClient({
       <ConvexProviderWithAuth client={client} useAuth={useClerkAdapter}>
         <RecoveryEvents retry={recovery} />
         <RetryContext.Provider value={recovery}>
-          {children}
+          <QueryKeepAliveContext.Provider value={keepAlive}>
+            {children}
+          </QueryKeepAliveContext.Provider>
         </RetryContext.Provider>
       </ConvexProviderWithAuth>
     </AdapterContext.Provider>
@@ -204,8 +221,14 @@ function AnonymousClient({
   url: string;
   children: ReactNode;
 }) {
-  const client = useOwnedClient(url);
-  return <ConvexProvider client={client}>{children}</ConvexProvider>;
+  const { client, keepAlive } = useOwnedClient(url);
+  return (
+    <ConvexProvider client={client}>
+      <QueryKeepAliveContext.Provider value={keepAlive}>
+        {children}
+      </QueryKeepAliveContext.Provider>
+    </ConvexProvider>
+  );
 }
 
 export function ConvexClientProvider({ children }: { children: ReactNode }) {

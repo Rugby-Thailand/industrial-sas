@@ -238,6 +238,7 @@ describe("workflow policy rejects regressions", () => {
     for (const name of [
       "Production-mode build (credential-free)",
       "Clean tree after build",
+      "Start-up JS budget (report-only)",
       "Anonymous smoke (desktop and mobile)",
       "Upload browser JUnit",
     ]) {
@@ -593,6 +594,28 @@ describe("workflow policy rejects regressions", () => {
         ),
       ),
     ).toContain(rule);
+  });
+
+  it("keeps the start-up JS budget report-only and after the build", () => {
+    const budget = namedStep("quality.yml", "Start-up JS budget (report-only)");
+    expectJobFailure("quality.yml", "browser", [
+      [
+        budget,
+        budget.replace(
+          "startup-js-budget.mjs",
+          "startup-js-budget.mjs --strict",
+        ),
+      ],
+    ]);
+    expectJobFailure("quality.yml", "browser", [
+      [
+        budget,
+        budget.replace(
+          "steps.smoke-preparation.outcome",
+          "steps.setup.outcome",
+        ),
+      ],
+    ]);
   });
 
   it("joins smoke preparation before clean-tree and test execution", () => {

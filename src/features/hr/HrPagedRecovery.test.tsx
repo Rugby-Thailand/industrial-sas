@@ -8,6 +8,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { getFunctionName } from "convex/server";
+import { getTestMutation } from "@tests/fixtures/convex-mutation";
 import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -48,7 +49,7 @@ const state = vi.hoisted(() => ({
 vi.mock("convex/react", () => ({
   useQuery: (ref: Parameters<typeof getFunctionName>[0], args: unknown) =>
     args === "skip" ? undefined : state.query(getFunctionName(ref), args),
-  useMutation: () => vi.fn(),
+  useMutation: getTestMutation,
 }));
 vi.mock("@/components/providers/HrAccessProvider", () => ({
   useHrAccess: () => state.access,
@@ -265,6 +266,32 @@ describe("terminal reset and stalled scans", () => {
 });
 
 describe("rows of the previous page while the next loads", () => {
+  it.each([
+    { ok: false, requestId: "denied" },
+    envelope({ ok: false, code: "NOT_FOUND" }),
+  ])("forgets employee rows after a denied or refused read (%#)", (failure) => {
+    let answer: unknown = envelope(ready([employee(0)]));
+    state.query.mockImplementation((name: string) =>
+      name === EMPLOYEES ? answer : undefined,
+    );
+    const view = renderWithIntl(<HrEmployeesScreen />, {
+      locale: "en",
+      preserveProviders: true,
+    });
+    expect(screen.getAllByText("Employee 0").length).toBeGreaterThan(0);
+    answer = failure;
+    view.rerender(<HrEmployeesScreen />);
+    expect(screen.queryAllByText("Employee 0")).toHaveLength(0);
+    answer = undefined;
+    fireEvent.change(screen.getByLabelText("Search employees"), {
+      target: { value: "Employee 9" },
+    });
+    act(() => {
+      vi.advanceTimersByTime(1_000);
+    });
+    expect(screen.queryAllByText("Employee 0")).toHaveLength(0);
+  });
+
   it("keeps employee rows visible but inert and their actions disabled", () => {
     let pending = false;
     state.query.mockImplementation((name: string, args: Args) => {
@@ -305,6 +332,34 @@ describe("rows of the previous page while the next loads", () => {
     expect(
       screen.getAllByRole("button", { name: "Edit Employee 2" })[0],
     ).toBeEnabled();
+  });
+
+  it("keeps the last rows dimmed and inert, not a skeleton, while a new search loads", () => {
+    state.query.mockImplementation((name: string, args: Args) => {
+      if (name !== EMPLOYEES) return undefined;
+      if (args.search === "Employee 9") return undefined;
+      return envelope(ready([employee(0), employee(1)]));
+    });
+    renderWithIntl(<HrEmployeesScreen />, {
+      locale: "en",
+      preserveProviders: true,
+    });
+    expect(
+      screen.getAllByRole("button", { name: "Edit Employee 0" })[0],
+    ).toBeEnabled();
+
+    fireEvent.change(screen.getByLabelText("Search employees"), {
+      target: { value: "Employee 9" },
+    });
+    act(() => {
+      vi.advanceTimersByTime(1_000);
+    });
+    expect(callsOf(EMPLOYEES).at(-1)).toMatchObject({ search: "Employee 9" });
+    const busy = screen.getByTestId("hr-paged-updating");
+    expect(busy).toHaveAttribute("aria-busy", "true");
+    expect(busy).toHaveAttribute("inert");
+    expect(within(busy).getAllByText("Employee 0").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Loading records…")).toBeNull();
   });
 
   it("does not let a retained review queue item be selected", () => {

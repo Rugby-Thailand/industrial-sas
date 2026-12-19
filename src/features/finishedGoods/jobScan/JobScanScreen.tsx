@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { useAction, useMutation, useQuery } from "convex/react";
+import { useAction, useMutation, useQuery } from "@/lib/convex/react";
 import { Camera, CheckCircle2, CircleAlert, Keyboard } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {

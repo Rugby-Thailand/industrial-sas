@@ -3,11 +3,13 @@ import type { ComponentProps } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 
 import { renderWithIntl } from "@tests/fixtures/intl-render";
+import type * as HrQuery from "@/hooks/useHrQuery";
 import { DashboardAttendanceStatus } from "./DashboardAttendanceStatus";
 
 const mock = vi.hoisted(() => ({
   organization: "org-a",
   clockRefresh: 0,
+  refreshAt: undefined as number | undefined,
   permission: true,
   query: vi.fn(),
 }));
@@ -34,8 +36,12 @@ vi.mock("@/components/providers/HrAccessProvider", () => ({
   }),
 }));
 
-vi.mock("@/hooks/useHrQuery", () => ({
-  useHrClockRefresh: () => mock.clockRefresh,
+vi.mock("@/hooks/useHrQuery", async (original) => ({
+  ...(await original<typeof HrQuery>()),
+  useHrClockRefresh: (_enabled: boolean, refreshAt?: number) => {
+    mock.refreshAt = refreshAt;
+    return mock.clockRefresh;
+  },
 }));
 
 vi.mock("@/i18n/navigation", () => ({
@@ -59,6 +65,7 @@ beforeEach(() => {
               timezone: "Asia/Bangkok",
               employeeId: "employee-a",
               clerkScope: { clerkOrgId: "org-a", clerkUserId: "user-a" },
+              refreshAt: Date.UTC(2026, 11, 1, 14, 30),
             },
           },
         },
@@ -127,4 +134,26 @@ it("keeps the same focused status link while the next clock read is pending", ()
   view.rerender(<DashboardAttendanceStatus />);
   expect(screen.getByRole("link", { name: "Clocked in 08:02" })).toBe(link);
   expect(link).toHaveFocus();
+});
+
+it("waits for the server's refreshAt instead of a minute tick, and shows nothing for NONE", () => {
+  const view = renderWithIntl(<DashboardAttendanceStatus />, {
+    locale: "en",
+    preserveProviders: true,
+  });
+  expect(mock.refreshAt).toBe(Date.UTC(2026, 11, 1, 14, 30));
+  mock.query.mockImplementation(({ args }) =>
+    args === "skip"
+      ? { status: "pending" }
+      : {
+          status: "success",
+          data: {
+            ok: true,
+            value: { kind: "NONE", refreshAt: Date.UTC(2026, 11, 1, 17) },
+          },
+        },
+  );
+  view.rerender(<DashboardAttendanceStatus />);
+  expect(screen.queryByRole("link")).toBeNull();
+  expect(mock.refreshAt).toBe(Date.UTC(2026, 11, 1, 17));
 });

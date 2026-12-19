@@ -1,5 +1,7 @@
 {
+  "aiUsage/reports:access": "Superseded by session/bootstrap:current on 2026-12-19; kept for tabs opened before that deploy. Remove after one release.",
   "aiUsage/reports:configure": "no caller on 2026-12-05; review",
+  "hr/access:display": "Superseded by session/bootstrap:current on 2026-12-19; kept for tabs opened before that deploy. Remove after one release.",
   "hr/org:managementView": "no caller on 2026-12-05; review",
   "procurement/policy:createDelegation": "no caller on 2026-12-05; review",
   "procurement/policy:revokeDelegation": "no caller on 2026-12-05; review",
@@ -12,5 +14,6 @@
   "storageLayouts/fg1Import:rollback": "One-off production layout import, already applied; run only from the archived operator scripts at c62834f56 (scripts/import-*-production.mjs, docs/pd-production-import.md).",
   "storageLayouts/pdImport:apply": "One-off production layout import, already applied; run only from the archived operator scripts at c62834f56 (scripts/import-*-production.mjs, docs/pd-production-import.md).",
   "storageLayouts/pdImport:preflight": "One-off production layout import, already applied; run only from the archived operator scripts at c62834f56 (scripts/import-*-production.mjs, docs/pd-production-import.md).",
-  "storageLayouts/pdImport:rollback": "One-off production layout import, already applied; run only from the archived operator scripts at c62834f56 (scripts/import-*-production.mjs, docs/pd-production-import.md)."
+  "storageLayouts/pdImport:rollback": "One-off production layout import, already applied; run only from the archived operator scripts at c62834f56 (scripts/import-*-production.mjs, docs/pd-production-import.md).",
+  "workspace/current:readCurrent": "Superseded by session/bootstrap:current on 2026-12-19; kept for tabs opened before that deploy. Remove after one release."
 }

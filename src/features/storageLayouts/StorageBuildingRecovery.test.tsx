@@ -48,6 +48,7 @@ import { storageLayoutRefs } from "@/lib/convex/storageLayoutApi";
 import { WAREHOUSE_STORAGE_KEY } from "@/lib/workspace/warehouseStore";
 import { StorageBuildingEditor } from "./StorageBuildingEditor";
 import { StorageBuildingReview } from "./StorageBuildingReview";
+import { shellBootstrap } from "@tests/fixtures/shell-bootstrap";
 
 const LAYOUT = getFunctionName(storageLayoutRefs.layout);
 const INVENTORY = getFunctionName(storageLayoutRefs.inventory);
@@ -57,16 +58,18 @@ const warehouses = [
 ];
 const workspaceWith = (list = warehouses) => ({
   status: "success",
-  data: {
-    ok: true,
-    requestId: "workspace",
-    value: {
-      organization: { id: "org-a", name: "Demo Factory" },
-      warehouses: list,
-      navigationPermissions: ["masterData.storageLayout.read"],
-      complete: true,
+  data: shellBootstrap({
+    workspace: {
+      ok: true,
+      requestId: "workspace",
+      value: {
+        organization: { id: "org-a", name: "Demo Factory" },
+        warehouses: list,
+        navigationPermissions: ["masterData.storageLayout.read"],
+        complete: true,
+      },
     },
-  },
+  }),
 });
 const notFound = { ok: true, requestId: "read", value: { found: false } };
 const building = {

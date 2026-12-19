@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "convex/react";
+import { useQuery } from "@/lib/convex/react";
 import { MessageSquare } from "lucide-react";
 import { useTranslations } from "next-intl";
 

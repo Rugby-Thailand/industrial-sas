@@ -87,11 +87,18 @@ export function DashboardWorkQueue({
     )
       ? workspace.warehouses.find((w) => w.id === workspace.selectedWarehouseId)
       : undefined;
+  // While the workspace read is pending, subscribe with this tab's stored
+  // warehouse so the queue loads alongside it; totals show only once the
+  // workspace confirms that warehouse (see the check below).
+  const queryWarehouseId =
+    workspace.readiness.kind === "READY_TO_QUERY"
+      ? warehouse?.id
+      : workspace.queryWarehouseId;
   const result = useQuery_experimental({
     query: queueRef,
     args:
-      warehouse && clerkScope
-        ? { warehouseId: warehouse.id, expectedClerkScope: clerkScope }
+      queryWarehouseId && clerkScope
+        ? { warehouseId: queryWarehouseId, expectedClerkScope: clerkScope }
         : "skip",
   });
   const value =

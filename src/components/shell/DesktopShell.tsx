@@ -369,7 +369,15 @@ function AppSidebar({
         collapsed={collapsed}
         {...(isMobile ? { onNavigate: navigateFromDrawer } : {})}
       />
-      <SidebarAccount collapsed={collapsed} />
+      <SidebarAccount
+        collapsed={collapsed}
+        {...(isMobile
+          ? {
+              onNavigate: navigateFromDrawer,
+              afterDrawerClose: searchHandoff.afterDrawerClose,
+            }
+          : {})}
+      />
     </Sidebar>
   );
 }

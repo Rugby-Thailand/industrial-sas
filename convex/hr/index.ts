@@ -8,6 +8,7 @@ import {
   self as leave,
 } from "./leave";
 import { correctionAlertsPage, dayDetail, decideCorrection } from "./review";
+export { HR_ACCESS_GATE, accessFacts as hrAccessFacts } from "./access";
 export const hrReads = {
   today,
   requests,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery } from "@/lib/convex/react";
 import { Bell } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { CursorPagination } from "@/components/system/CursorPagination";
@@ -22,6 +22,10 @@ import { AnnouncementTime } from "./AnnouncementsScreen";
 import { HrGate, HrInlineError, useHrBack, WriteFeedback } from "./HrShared";
 import { HrToolbar } from "./HrUi";
 import { useHrWrite } from "./useHrWrite";
+import {
+  optimisticNotificationRead,
+  optimisticNotificationsAllRead,
+} from "./optimisticHrReceipts";
 import { useHrListCriteria } from "./HrListCriteria";
 import { useHrCursorStack } from "./HrPagedList";
 
@@ -125,7 +129,9 @@ function NotificationsPage({
   };
 }) {
   const t = useTranslations("Hr.notifications");
-  const all = useMutation(hrRefs.markAllNotifications);
+  const all = useMutation(hrRefs.markAllNotifications).withOptimisticUpdate(
+    optimisticNotificationsAllRead,
+  );
   const write = useHrWrite<{ written: true; moreUnread: boolean }>(
     "notifications-mark-all",
   );
@@ -176,7 +182,9 @@ function NotificationsPage({
 }
 function NotificationItem({ row }: { readonly row: NotificationRow }) {
   const t = useTranslations("Hr.notifications");
-  const mark = useMutation(hrRefs.markNotification);
+  const mark = useMutation(hrRefs.markNotification).withOptimisticUpdate(
+    optimisticNotificationRead,
+  );
   const write = useHrWrite(`notification-read:${row._id}`);
   usePendingGuard(write.pending);
   const href = notificationHref(row);

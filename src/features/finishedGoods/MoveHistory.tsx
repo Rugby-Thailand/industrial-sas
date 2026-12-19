@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "convex/react";
+import { useQuery } from "@/lib/convex/react";
 import { CursorPagination } from "@/components/system/CursorPagination";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/Notice";

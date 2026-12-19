@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/IconButton";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Notice } from "@/components/ui/Notice";
-import { classifyTicketBarcode } from "../../../convex/model/finishedGoods/jobScans";
+import { classifyTicketBarcode } from "../../../convex/model/finishedGoods/jobTicketCodes";
 import { BarcodeCropControls } from "./BarcodeCropControls";
 import type { BarcodeCrop } from "./barcodeDecoder";
 import {

@@ -6,7 +6,10 @@ import { DashboardScreen } from "@/features/dashboard/DashboardScreen";
 import type { QuickMenuSnapshot } from "@/features/dashboard/DashboardLiveContent";
 import { clerkIdentityConfigured } from "@/lib/auth/appAccess";
 import { api } from "../../../../../convex/_generated/api";
-import { sameClerkScope } from "../../../../../convex/model/home/quickMenu";
+import {
+  quickMenuReadArgs,
+  sameClerkScope,
+} from "../../../../../convex/model/home/quickMenu";
 
 const PRELOAD_TIMEOUT_MS = 1_200;
 
@@ -31,7 +34,7 @@ async function preloadQuickMenu(): Promise<QuickMenuSnapshot | undefined> {
       if (!token) return undefined;
       const result = await fetchQuery(
         api.workspace.quickMenus.current,
-        { expectedClerkScope, includePurchasing: true },
+        quickMenuReadArgs(expectedClerkScope),
         { token },
       );
       return result.ok &&

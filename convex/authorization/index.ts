@@ -9,3 +9,4 @@ export {
   staffEnabled,
 } from "./chatAccess";
 export { visibleCodes } from "./roleRules";
+export { effectiveGrantsOf } from "./roles";

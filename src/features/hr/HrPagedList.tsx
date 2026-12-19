@@ -12,6 +12,7 @@
  * Records always come from the live, authorized query.
  */
 import { ClearFilterButton } from "@/components/system/FilterActions";
+import { useKeptResult } from "@/hooks/useKeptResult";
 import { useHrQuery } from "@/hooks/useHrQuery";
 import type {
   FunctionArgs,
@@ -229,19 +230,19 @@ export function useHrPagedQuery<Ref extends PageQuery>(
           readonly continueCursor: string;
         })
       : null;
-  // Keep the last page of the same criteria on screen while the next loads.
-  const [shown, setShown] = useState<{
-    key: string;
-    value: NonNullable<typeof current>;
-  } | null>(null);
-  if (
-    current !== null &&
-    shown?.value !== current &&
-    (shown?.key !== fingerprint ||
-      JSON.stringify(shown.value) !== JSON.stringify(current))
-  )
-    setShown({ key: fingerprint, value: current });
-  const retained = current ?? (shown?.key === fingerprint ? shown.value : null);
+  // Only search and paging may reuse rows. A site, month, tab or record
+  // change must never relabel a previous answer as the new selection.
+  const rowScope =
+    args === "skip" ||
+    outcome?.ok === false ||
+    (outcome?.ok && !outcome.value.ok)
+      ? null
+      : JSON.stringify([scope, { ...args, search: undefined }]);
+  const retained = useKeptResult(
+    current ?? undefined,
+    rowScope,
+    JSON.stringify([fingerprint, paging.cursor]),
+  ).data;
 
   let view: HrPagedView<Ref>;
   if (outcome?.ok === false)
@@ -255,7 +256,7 @@ export function useHrPagedQuery<Ref extends PageQuery>(
       recover,
       ...(interruption === "paused" ? { resume: recovery.resume } : {}),
     };
-  else if (retained !== null)
+  else if (retained !== undefined)
     view = {
       kind: "ready",
       value: retained,

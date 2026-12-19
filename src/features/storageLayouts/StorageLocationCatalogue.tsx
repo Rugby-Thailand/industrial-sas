@@ -11,12 +11,14 @@ import { useAuth } from "@clerk/nextjs";
 import { FilterRadios } from "@/components/system/FilterRadios";
 import { QueryGate } from "@/components/system/QueryGate";
 import { CursorPagination } from "@/components/system/CursorPagination";
+import { UpdatingRegion } from "@/components/system/UpdatingRegion";
 import { useCursorPagination } from "@/hooks/useCursorPagination";
+import { useKeptResult } from "@/hooks/useKeptResult";
 import {
   useDebouncedSearch,
   useScanContinuation,
 } from "@/hooks/useScanContinuation";
-import { useQuery } from "convex/react";
+import { useQuery } from "@/lib/convex/react";
 import { useLocale, useTranslations } from "next-intl";
 import {
   LayoutGrid,
@@ -175,15 +177,13 @@ function LocationCatalogueContent({
     zoneId: prefs.selection?.zoneId,
     supportPositionId: prefs.selection?.supportPositionId,
   };
-  const paging = useCursorPagination({
-    scope: scopeKey({
-      feature: "storage-location-catalogue",
-      organizationId: persistenceOrganization,
-      userId: persistenceUser,
-      warehouseId,
-    }),
-    criteria,
+  const listScope = scopeKey({
+    feature: "storage-location-catalogue",
+    organizationId: persistenceOrganization,
+    userId: persistenceUser,
+    warehouseId,
   });
+  const paging = useCursorPagination({ scope: listScope, criteria });
   const scan = useScanContinuation(
     JSON.stringify([criteria, paging.cursor, paging.pageSize]),
   );
@@ -236,9 +236,19 @@ function LocationCatalogueContent({
     resetKey: resetScope,
     hasRows: (value) => Boolean(value.page?.length),
   });
-  const ready = outcome?.ok && outcome.value.status === "ready";
-  const rows = ready ? outcome.value.page : [];
-  const shown = rows;
+  const live =
+    outcome?.ok && outcome.value.status === "ready" ? outcome.value : undefined;
+  // While a search, filter or page loads, the last page stays dimmed.
+  const kept = useKeptResult(
+    live,
+    !showLocations || outcome?.ok === false ? null : listScope,
+    JSON.stringify([
+      { ...criteria, search: prefs.search },
+      paging.cursor ?? null,
+      paging.pageSize,
+    ]),
+  );
+  const shown = kept.data?.page ?? [];
   const buildings = allOptions.map((r) => ({
     value: r.buildingId,
     label: `${r.buildingCode} · ${r.buildingName}`,
@@ -478,19 +488,25 @@ function LocationCatalogueContent({
               />
             </div>
           </div>
-          {!outcome || (outcome.ok && outcome.value.status === "scanning") ? (
-            <p role="status">
-              {tr("Loading locations…", "กำลังโหลดจุดจัดเก็บ…")}
-            </p>
-          ) : !outcome.ok || outcome.value.status === "reset" ? (
+          {outcome && (!outcome.ok || outcome.value.status === "reset") ? (
             <p role="alert">
               {tr(
                 "Locations could not be loaded. Check your access and connection, then refresh.",
                 "โหลดจุดจัดเก็บไม่ได้ กรุณาตรวจสอบสิทธิ์และการเชื่อมต่อ แล้วรีเฟรช",
               )}
             </p>
+          ) : kept.data === undefined ||
+            // A kept empty answer is no help: show the loading state instead.
+            (kept.stale && shown.length === 0) ? (
+            <p role="status">
+              {tr("Loading locations…", "กำลังโหลดจุดจัดเก็บ…")}
+            </p>
           ) : (
-            <>
+            <UpdatingRegion
+              updating={kept.stale}
+              testId="location-catalogue-rows"
+              className="space-y-4"
+            >
               <p className="text-sm text-muted">
                 {shown.length}{" "}
                 {tr("locations on this page", "จุดจัดเก็บในหน้านี้")}
@@ -746,7 +762,7 @@ function LocationCatalogueContent({
                   </Table>
                 </div>
               )}
-            </>
+            </UpdatingRegion>
           )}
           <CursorPagination
             page={paging.page}
@@ -754,11 +770,11 @@ function LocationCatalogueContent({
             onPageSizeChange={paging.setPageSize}
             onPrevious={paging.previous}
             onNext={() => {
-              if (ready) paging.next(outcome.value.continueCursor);
+              if (live) paging.next(live.continueCursor);
             }}
             canPrevious={paging.canPrevious}
-            canNext={Boolean(ready && !outcome.value.isDone)}
-            loading={!ready}
+            canNext={Boolean(live && !live.isDone)}
+            loading={live === undefined}
           />
         </>
       )}

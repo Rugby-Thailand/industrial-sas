@@ -13,6 +13,7 @@ import { pickMessages, ROUTE_NAMESPACES } from "@/i18n/clientMessages";
 import { pickFinishedGoodsRouteMessages } from "@/i18n/finishedGoodsClientMessages";
 import { messagesFor } from "@/i18n/messages";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
+import { shellBootstrap } from "@tests/fixtures/shell-bootstrap";
 import { QueryGate } from "./QueryGate";
 
 const mocks = vi.hoisted(() => ({ auth: vi.fn(), query: vi.fn() }));
@@ -21,7 +22,7 @@ vi.mock("convex/react", () => ({
   useQuery_experimental: mocks.query,
 }));
 
-const data = {
+const workspace = {
   ok: true,
   requestId: "workspace-request",
   value: {
@@ -31,6 +32,7 @@ const data = {
     complete: true,
   },
 };
+const data = shellBootstrap({ workspace });
 
 function Content({ scope = "WAREHOUSE" }: { scope?: "ORG" | "WAREHOUSE" }) {
   const { permissionsReady, navigationPermissions } = useWorkspace();
@@ -116,7 +118,12 @@ it("waits for authentication before deciding that a warehouse is missing", () =>
 it("allows organization reads without a selected warehouse", () => {
   mocks.query.mockReturnValue({
     status: "success",
-    data: { ...data, value: { ...data.value, warehouses: [] } },
+    data: shellBootstrap({
+      workspace: {
+        ...workspace,
+        value: { ...workspace.value, warehouses: [] },
+      },
+    }),
   });
   renderWithIntl(
     <WorkspaceProvider>
@@ -142,16 +149,18 @@ it.each(["BACKEND_MISSING", "SIGN_IN_REQUIRED"] as const)(
   },
 );
 
-const twoWarehouses = {
-  ...data,
-  value: {
-    ...data.value,
-    warehouses: [
-      { id: "warehouse-a", code: "WH-A", name: "North" },
-      { id: "warehouse-b", code: "WH-B", name: "South" },
-    ],
+const twoWarehouses = shellBootstrap({
+  workspace: {
+    ...workspace,
+    value: {
+      ...workspace.value,
+      warehouses: [
+        { id: "warehouse-a", code: "WH-A", name: "North" },
+        { id: "warehouse-b", code: "WH-B", name: "South" },
+      ],
+    },
   },
-};
+});
 
 it.each(["en", "th"] as const)(
   "translates the warehouse gate inside storage route message providers (%s)",
@@ -239,7 +248,12 @@ it.each([
   (locale, title, hint) => {
     mocks.query.mockReturnValue({
       status: "success",
-      data: { ...data, value: { ...data.value, warehouses: [] } },
+      data: shellBootstrap({
+        workspace: {
+          ...workspace,
+          value: { ...workspace.value, warehouses: [] },
+        },
+      }),
     });
     renderWithIntl(
       <WorkspaceProvider>

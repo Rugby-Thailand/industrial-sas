@@ -509,6 +509,54 @@ describe("customer list", () => {
     expect(screen.getByTestId("customer-cards")).toBeInTheDocument();
   });
 
+  it("forgets customer rows when access is revoked before the next search", () => {
+    mocks.queries.set(LIST, page([summary]));
+    render(<CustomerCatalogue />);
+    expect(screen.getByTestId("customer-table")).toHaveTextContent(full.name);
+
+    mocks.queries.set(LIST, {
+      ok: false,
+      denial: { code: "AUTHORIZATION_DENIED", requestId: "revoked" },
+    });
+    fireEvent.click(screen.getByRole("radio", { name: "Archived" }));
+    expect(screen.getByText(/revoked/)).toBeVisible();
+    fireEvent.change(screen.getByRole("searchbox"), {
+      target: { value: "som" },
+    });
+    expect(screen.queryAllByText(full.name)).toHaveLength(0);
+    expect(screen.queryByTestId("customer-table")).toBeNull();
+  });
+
+  it("dims the last rows instead of a skeleton while a search or status loads", async () => {
+    mocks.listResolver = (args) =>
+      args.status === "ARCHIVED" || args.search === "som"
+        ? undefined
+        : page([summary]);
+    render(<CustomerCatalogue />);
+    const rows = () => screen.getByTestId("customer-list-updating");
+    expect(rows()).not.toHaveAttribute("aria-busy");
+
+    // Typing skips the query until the text settles: the rows stay, inert.
+    fireEvent.change(screen.getByRole("searchbox"), {
+      target: { value: "som" },
+    });
+    expect(screen.queryByText("Loading customers…")).toBeNull();
+    expect(rows()).toHaveAttribute("aria-busy", "true");
+    expect(rows()).toHaveAttribute("inert");
+    expect(within(rows()).getAllByText(full.name).length).toBeGreaterThan(0);
+    await waitFor(() =>
+      expect(mocks.queryArgs.get(LIST)).toMatchObject({ search: "som" }),
+    );
+    expect(rows()).toHaveAttribute("aria-busy", "true");
+
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "" } });
+    await waitFor(() => expect(rows()).not.toHaveAttribute("aria-busy"));
+
+    fireEvent.click(screen.getByRole("radio", { name: "Archived" }));
+    expect(rows()).toHaveAttribute("inert");
+    expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
+  });
+
   it("asks for archived customers only through the status filter and badges them", async () => {
     mocks.queries.set(LIST, page([{ ...summary, status: "ARCHIVED" }]));
     render(<CustomerCatalogue />);

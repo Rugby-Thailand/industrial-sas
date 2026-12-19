@@ -2,7 +2,7 @@ import { readBarcodes, type ReadResult } from "zxing-wasm/reader";
 import {
   classifyTicketBarcode,
   JOB_TICKET_CODE_LIMITS,
-} from "../../../convex/model/finishedGoods/jobScans";
+} from "../../../convex/model/finishedGoods/jobTicketCodes";
 import type { BarcodeCrop } from "./barcodeDecoder";
 import type { BarcodeImageResult } from "./barcodeImage";
 

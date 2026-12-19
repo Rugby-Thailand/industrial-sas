@@ -129,6 +129,17 @@ describe("observability dimension allowlist", () => {
     ).toBeLessThanOrEqual(64);
   });
 
+  it("recognizes the service worker route without allowing arbitrary file names", () => {
+    expect(normalizeRoute("/sw.js")).toBe("sw.js");
+    expect(normalizeRoute("sw.js")).toBe("sw.js");
+    expect(normalizeRoute("/sw/js")).toBe(
+      `${ROUTE_PLACEHOLDER}.${ROUTE_PLACEHOLDER}`,
+    );
+    expect(normalizeRoute("/private.js")).toBe(
+      `${ROUTE_PLACEHOLDER}.${ROUTE_PLACEHOLDER}`,
+    );
+  });
+
   it("keeps the useful static dimensions of every current call site", () => {
     expect(
       redactDimensions({

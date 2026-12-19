@@ -664,6 +664,8 @@ describe("module import boundaries", () => {
     // Internal mutations that write through `ctx.db` or their own tenant
     // database skip `mutationWithOrg`'s writer. Each one is reviewed here.
     const reviewed: Readonly<Record<string, string>> = {
+      "convex/finishedGoods/jobScanAiRaw.ts":
+        "moves the deprecated aiRaw field, which feeds no projection",
       "convex/finishedGoods/searchIndexBackfill.ts":
         "reads sources and rebuilds the search projection",
       "convex/finishedGoods/totalsBackfill.ts":

@@ -10,6 +10,13 @@ export const MAX_JOB_TICKET_UPLOAD_BYTES = 16 * 1024 * 1024;
 export const MAX_JOB_TICKET_AI_DATA_URL = 4_000_000;
 
 const JPEG_QUALITY = 0.85;
+/**
+ * The stored photo is evidence people look at; AI reads its own copies
+ * above. 1,600 px is the size the production image benchmark
+ * (docs/reviews/production-image-ai-benchmark-2026-11-23.html) validated;
+ * the lower quality cuts the 4G upload by about 40 %.
+ */
+const UPLOAD_QUALITY = 0.7;
 /** List thumbnails: JPEG, because Safari cannot encode WebP from a canvas. */
 const THUMB_MAX_SIDE = 400;
 const THUMB_QUALITY = 0.75;
@@ -235,7 +242,10 @@ export async function prepareJobTicketPhoto(
   const inspection = Promise.resolve()
     .then(() => readBarcodeImage(file, "TICKET_PHOTO", signal))
     .catch(() => undefined);
-  const bitmap = await createImageBitmap(file);
+  // Camera photos keep their EXIF rotation in every drawn copy.
+  const bitmap = await createImageBitmap(file, {
+    imageOrientation: "from-image",
+  });
   const aiCanvas = document.createElement("canvas");
   let canvas = aiCanvas;
   const supplements: Partial<
@@ -317,14 +327,16 @@ export async function prepareJobTicketPhoto(
       await onAiReady(aiFile);
     }
     signal.throwIfAborted();
-    let image: File | undefined = aiFile;
-    if (canvas !== aiCanvas) {
-      try {
-        image = photoFile(await encodeJpeg(canvas, signal), file.name);
-      } catch {
-        signal.throwIfAborted();
-        image = aiFitsUpload ? aiFile : undefined;
-      }
+    // Always store a canvas re-encoding: it drops camera EXIF such as GPS.
+    let image: File | undefined;
+    try {
+      image = photoFile(
+        await encodeJpeg(canvas, signal, UPLOAD_QUALITY),
+        file.name,
+      );
+    } catch {
+      signal.throwIfAborted();
+      image = aiFitsUpload ? aiFile : undefined;
     }
     if (!image) return undefined;
     return { image, ...(await thumbnailOf(canvas, file.name, signal)) };

@@ -1,5 +1,15 @@
 import { readFileSync, readdirSync } from "node:fs";
+import { BARCODE_WASM_PATH } from "../../../src/features/finishedGoods/barcodeWasm";
 import { expect, test } from "../support/fixtures";
+
+test("pre-deploy tabs can still fetch the barcode reader", async ({
+  request,
+}) => {
+  const response = await request.get("/barcode/zxing_reader.wasm");
+  expect(response.status()).toBe(200);
+  expect(new URL(response.url()).pathname).toBe(BARCODE_WASM_PATH);
+  expect(response.headers()["content-type"]).toContain("application/wasm");
+});
 
 const cases = [
   {
@@ -41,11 +51,14 @@ for (const fixture of cases) {
     page,
     request,
   }) => {
-    const response = await request.get("/barcode/zxing_reader.wasm", {
+    const response = await request.get(BARCODE_WASM_PATH, {
       maxRedirects: 0,
     });
     expect(response.status()).toBe(200);
     expect(response.headers()["content-type"]).toContain("application/wasm");
+    expect(response.headers()["cache-control"]).toBe(
+      "public, max-age=31536000, immutable",
+    );
     expect([...new Uint8Array(await response.body()).slice(0, 4)]).toEqual([
       0, 97, 115, 109,
     ]);
@@ -83,7 +96,7 @@ for (const fixture of cases) {
 
     await page.goto("/en/sign-in");
     const result = await page.evaluate(
-      async ({ png, bootstrap, chunks, target, crop, type }) => {
+      async ({ png, bootstrap, chunks, target, crop, type, wasmPath }) => {
         const params = encodeURIComponent(
           JSON.stringify([chunks, "", "/_next/", "", ""]),
         );
@@ -112,7 +125,7 @@ for (const fixture of cases) {
             file,
             target,
             crop,
-            wasmUrl: `${location.origin}/barcode/zxing_reader.wasm`,
+            wasmUrl: `${location.origin}${wasmPath}`,
           });
         });
       },
@@ -122,6 +135,7 @@ for (const fixture of cases) {
         crop: fixture.crop,
         type: fixture.type,
         bootstrap: entry!.bootstrap,
+        wasmPath: BARCODE_WASM_PATH,
         // Match the emitted worker factory's reversal before bootstrap loading.
         chunks: entry!.chunks.map((path) => `/_next/${path}`).reverse(),
       },

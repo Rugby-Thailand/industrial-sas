@@ -97,7 +97,7 @@ describe("representative registered coverage of every shipping public module", (
       ...new Set(PUBLIC_API_EXAMPLES.map(({ name }) => name.split(":")[0])),
     ].sort();
     expect(coveredModules).toEqual(publicModules);
-    expect(coveredModules).toHaveLength(72);
+    expect(coveredModules).toHaveLength(73);
     expect(new Set(PUBLIC_API_EXAMPLES.map(({ kind }) => kind))).toEqual(
       new Set(["query", "mutation", "action"]),
     );
@@ -118,9 +118,9 @@ describe("representative registered coverage of every shipping public module", (
       "storageLayouts/fg1Import:preflight",
       "storageLayouts/pdImport:preflight",
     ]);
-    // The inventory covers 87 representative functions, not every public export
+    // The inventory covers 88 representative functions, not every public export
     // or every successful payload hidden behind nested v.any() validators.
-    expect(PUBLIC_API_EXAMPLES).toHaveLength(87);
+    expect(PUBLIC_API_EXAMPLES).toHaveLength(88);
     expect(publicEntries.length).toBeGreaterThan(PUBLIC_API_EXAMPLES.length);
   });
 
@@ -180,6 +180,7 @@ describe("representative registered coverage of every shipping public module", (
         !example.name.startsWith("customerLine/") &&
         !example.name.startsWith("staffLine/") &&
         !example.name.startsWith("procurement/") &&
+        !example.name.startsWith("session/") &&
         !example.name.startsWith("workspace/")
       ) {
         it("denies another tenant's warehouse without leaking its owner", async () => {
@@ -438,6 +439,12 @@ describe("representative registered payloads and safe HR capability gates", () =
       },
       // The seeded Org admin administers Access.
       "authorization/roles:getMyEffectiveGrants": { canManageAccess: true },
+      "session/bootstrap:current": {
+        workspace: { ok: true, value: { organization: { id: world.orgA } } },
+        hrAccess: { ok: true },
+        aiUsageAccess: { ok: true },
+        effectiveGrants: { ok: true, value: { canManageAccess: true } },
+      },
       "aiUsage/dimensions:warehouseOptions": {
         status: "ready",
         isDone: true,

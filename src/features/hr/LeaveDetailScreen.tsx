@@ -2,7 +2,7 @@
 
 import { useWorkflowStep } from "@/hooks/useWorkflowStep";
 
-import { useQuery } from "convex/react";
+import { useQuery } from "@/lib/convex/react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { useHrAccess } from "@/components/providers/HrAccessProvider";

@@ -1,10 +1,12 @@
 "use client";
 
 import { ClerkProvider } from "@clerk/nextjs";
-import { useLocale, useTranslations } from "next-intl";
+import { useLocale } from "next-intl";
 import {
+  createContext,
+  useCallback,
+  useContext,
   useEffect,
-  useMemo,
   useState,
   type ComponentProps,
   type ReactNode,
@@ -25,47 +27,52 @@ function loadClerkLocalization(locale: AppLocale): Promise<ClerkLocalization> {
     : import("@clerk/localizations/th-TH").then((module) => module.thTH);
 }
 
+const ClerkUiRequest = createContext<() => void>(() => undefined);
+
 /**
- * Clerk's account controls follow the page language. Only the active locale's
- * catalogue is loaded so the root bundle never ships both dictionaries, and
- * our own messages name the account menu trigger in both languages immediately.
+ * Clerk's own screens (sign-in, organization choice, the account profile,
+ * reverification) follow the page language. App pages do not show them at
+ * start, so the active locale's catalogue loads only once one asks for it,
+ * and the root bundle never ships either dictionary.
  */
-function useClerkLocalization(enabled: boolean): ClerkLocalization {
+function useClerkLocalization(enabled: boolean) {
   const locale = useLocale() as AppLocale;
-  const t = useTranslations("Navigation");
-  const openMenu = t("openAccountMenu");
-  const closeMenu = t("closeAccountMenu");
+  const [requested, setRequested] = useState(false);
   const [loaded, setLoaded] = useState<{
     readonly locale: AppLocale;
     readonly catalogue: ClerkLocalization;
   } | null>(null);
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || !requested) return;
     let active = true;
     void loadClerkLocalization(locale)
       .then((catalogue) => {
         if (active) setLoaded({ locale, catalogue });
       })
       .catch(() => {
-        // Keep the minimal fallback labels if the locale chunk fails to load.
+        // Clerk keeps its English labels if the locale chunk fails to load.
       });
     return () => {
       active = false;
     };
-  }, [enabled, locale]);
+  }, [enabled, requested, locale]);
 
-  return useMemo(() => {
-    const catalogue = loaded?.locale === locale ? loaded.catalogue : undefined;
-    return {
-      ...catalogue,
-      userButton: {
-        ...catalogue?.userButton,
-        action__openUserMenu: openMenu,
-        action__closeUserMenu: closeMenu,
-      },
-    };
-  }, [closeMenu, loaded, locale, openMenu]);
+  const request = useCallback(() => setRequested(true), []);
+  const localization = loaded?.locale === locale ? loaded.catalogue : undefined;
+  return { localization, request };
+}
+
+/** Request the active translation catalogue before showing a Clerk screen. */
+export function usePrepareClerkUi(): () => void {
+  return useContext(ClerkUiRequest);
+}
+
+/** Rendered by a screen that shows Clerk's UI, such as sign-in. */
+export function ClerkUiNeeded() {
+  const prepare = usePrepareClerkUi();
+  useEffect(() => prepare(), [prepare]);
+  return null;
 }
 
 export function IdentityProvider({
@@ -79,13 +86,18 @@ export function IdentityProvider({
   );
   const enabled =
     environment.identityConfigured && publishableKey !== undefined;
-  const localization = useClerkLocalization(enabled);
-
+  const { localization, request } = useClerkLocalization(enabled);
   if (!enabled || !publishableKey) return <>{children}</>;
 
   return (
-    <ClerkProvider publishableKey={publishableKey} localization={localization}>
-      {children}
+    <ClerkProvider
+      publishableKey={publishableKey}
+      prefetchUI={false}
+      {...(localization === undefined ? {} : { localization })}
+    >
+      <ClerkUiRequest.Provider value={request}>
+        {children}
+      </ClerkUiRequest.Provider>
     </ClerkProvider>
   );
 }

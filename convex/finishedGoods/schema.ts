@@ -289,7 +289,6 @@ export const finishedGoodsTables = {
     .index("by_orgId_productId", byOrg("productId"))
     .index("by_orgId_productId_status", byOrg("productId", "status"))
     .index("by_orgId_packingBatchId", byOrg("packingBatchId"))
-    .index("by_orgId_preparationBatchId", byOrg("preparationBatchId"))
     .index(
       "by_orgId_preparationBatchId_retiredAt",
       byOrg("preparationBatchId", "retiredAt"),
@@ -416,6 +415,12 @@ export const finishedGoodsTables = {
         v.literal("MANUAL"),
       ),
       imageAssetId: v.optional(v.id("jobTicketAssets")),
+      /**
+       * Deprecated: legacy AI ticket text. New saves write
+       * `finishedGoodsJobScanAiRaw`; `finishedGoods/jobScanAiRaw` migrates old
+       * rows there so list and dashboard reads stop paying for it. Remove once
+       * that migration has run everywhere.
+       */
       aiRaw: v.optional(v.string()),
       aiUsageOperationId: v.optional(v.string()),
       locationText: v.string(),
@@ -473,14 +478,10 @@ export const finishedGoodsTables = {
     .index("by_orgId_warehouseId_updatedAt", byOrg("warehouseId", "updatedAt"))
     .index("by_orgId_warehouseId", byOrg("warehouseId"))
     /**
-     * Customer activity reads only live scans: `voided` is fixed as missing so
-     * voided rows never consume a bounded read. Legacy scans omit `voided`.
-     * Warehouse reads count jobs in stock, so `shippedAt` is fixed as missing too.
+     * A customer's jobs in stock in a warehouse: `voided` and `shippedAt` are
+     * fixed as missing so voided or shipped rows never consume a bounded read.
+     * Legacy scans omit `voided`.
      */
-    .index(
-      "by_orgId_customerId_voided_createdAt",
-      byOrg("customerId", "voided", "createdAt"),
-    )
     .index(
       "by_orgId_warehouseId_customerId_voided_shippedAt_createdAt",
       byOrg("warehouseId", "customerId", "voided", "shippedAt", "createdAt"),
@@ -517,6 +518,16 @@ export const finishedGoodsTables = {
       "by_orgId_warehouseId_customerReviewPending_createdAt",
       byOrg("warehouseId", "customerReviewPending", "createdAt"),
     ),
+  /**
+   * The AI provider's raw ticket reading for one job scan, kept off the scan
+   * document so bulk scan reads do not carry it. Deleted with its scan.
+   */
+  finishedGoodsJobScanAiRaw: defineTable(
+    tenantFields({
+      jobScanId: v.id("finishedGoodsJobScans"),
+      aiRaw: v.string(),
+    }),
+  ).index("by_orgId_jobScanId", byOrg("jobScanId")),
   /**
    * Derived substring-search index for saved job scans
    * (`convex/lib/jobScanSearch.ts`). One row per scan: its newest-first key,

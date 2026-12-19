@@ -3,6 +3,10 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+/* Class names quoted in docs and test fixtures must not ship in the app CSS. */
+@source not "../../docs";
+@source not "../../tests";
+
 @custom-variant dark (&:is(.dark *));
 
 /* Touch controls compact only when the primary pointer is precise. */

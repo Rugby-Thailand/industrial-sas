@@ -5,7 +5,7 @@
  * writing transaction), never supplied by a client. Run with `restart: true`,
  * then pass each `continueCursor` and `runId` back until `ready`.
  *
- * `reconcile` (every minute, through `reconcileSweep`) repairs what writers
+ * `reconcile` (every 30 minutes, through `reconcileSweep`) repairs what writers
  * that do not maintain the indexes left behind; see
  * convex/lib/searchReadiness.ts for the markers readers check meanwhile.
  */
@@ -715,7 +715,7 @@ export const reconcile = internalMutation({
 });
 
 /**
- * Every minute: start `reconcile` for each built index with something to do
+ * Every 30 minutes: start `reconcile` for each built index with something to do
  * (a layout write that bypassed it, rows written since its watermark, or a
  * stalled pass). Idle indexes cost their readiness row, the layout counter
  * and one empty index probe per phase; nothing is written.

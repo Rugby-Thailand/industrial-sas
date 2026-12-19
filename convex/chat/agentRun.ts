@@ -213,6 +213,11 @@ export async function runAgent(ctx: ActionCtx, args: RunArgs) {
     { role: "user", content: args.question },
   ];
   const tools = toolSpecs(args.tools, args.actions);
+  // Every step resends the same system prompt, tools and earlier messages and
+  // only appends. One opaque key per run keeps its steps on the provider and
+  // cache that already hold that prefix (OpenRouter: `session_id`, falling
+  // back to `prompt_cache_key`; OpenAI: `prompt_cache_key`).
+  const cacheKey = `staff-agent:${args.workId}`;
   const work = {
     orgId: args.orgId,
     workId: args.workId,
@@ -266,7 +271,8 @@ export async function runAgent(ctx: ActionCtx, args: RunArgs) {
         // OpenRouter routes only to providers that don't collect prompts.
         ...(openai
           ? { store: false }
-          : { provider: { data_collection: "deny" } }),
+          : { provider: { data_collection: "deny" }, session_id: cacheKey }),
+        prompt_cache_key: cacheKey,
         max_completion_tokens: 1200,
       },
       readChoice,
