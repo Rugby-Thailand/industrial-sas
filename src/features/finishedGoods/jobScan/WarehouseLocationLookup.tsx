@@ -35,7 +35,7 @@ export function WarehouseLocationLookup({
   readonly onPick: (location: WarehouseLocationSelection) => void;
 }) {
   const t = useStorageLookupText();
-  const canReadImage = useCan("finishedGoodsLayoutOperations", "update");
+  const canReadImage = useCan("finishedGoodsOperations", "update");
   const completion = useRef<DialogCompletionHandle>(null);
 
   return (

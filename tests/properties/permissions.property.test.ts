@@ -23,6 +23,11 @@ import type {
   ActiveTenantContext,
   MembershipDocument,
 } from "../../convex/lib/tenantContext";
+import {
+  LAYOUT_EDIT_CODE,
+  OPERATIONS_CODE,
+  withBridgedOperations,
+} from "../../convex/model/authorization/operationsBridge";
 
 const warehouseId = fc.stringMatching(/^wh_[a-z]{1,8}$/);
 
@@ -127,8 +132,10 @@ const tenantCodes = PERMISSION_CATALOGUE.filter(
 ).map(({ code }) => code);
 
 /** In-memory lookups for one member holding `roles` (each a code list). */
+/** `split[i]` marks role i as saved after the #353 split. */
 function memberLookups(
   roles: readonly (readonly string[])[],
+  split: readonly boolean[] = roles.map(() => true),
 ): AuthorizationFactLookups {
   const roleId = (index: number) => `role_${index}` as RoleDocument["_id"];
   const indexOf = (id: RoleDocument["_id"]) =>
@@ -158,7 +165,12 @@ function memberLookups(
           }) as MembershipRoleDocument,
       ),
     findRole: async ({ roleId: id }) =>
-      ({ _id: id, orgId: ORG, status: "ACTIVE" }) as RoleDocument,
+      ({
+        _id: id,
+        orgId: ORG,
+        status: "ACTIVE",
+        ...(split[indexOf(id)] ? { operationsSplitAt: 1 } : {}),
+      }) as RoleDocument,
     findRolePermission: async ({ roleId: id, permissionCode }) =>
       rows(id).find((row) => row.permissionCode === permissionCode) ?? null,
     listRolePermissions: async ({ roleId: id }) => rows(id),
@@ -178,15 +190,25 @@ describe("roles add up (E2.4)", () => {
   it("grants exactly the union of every held role, with no deny rules", async () => {
     await fc.assert(
       fc.asyncProperty(
-        fc.array(fc.subarray(tenantCodes), {
-          minLength: 1,
-          maxLength: MEMBERSHIP_ROLE_LIMIT,
-        }),
-        async (roles) => {
-          const union = new Set(roles.flat());
+        fc.array(
+          fc.record({ codes: fc.subarray(tenantCodes), split: fc.boolean() }),
+          { minLength: 1, maxLength: MEMBERSHIP_ROLE_LIMIT },
+        ),
+        async (held) => {
+          const roles = held.map(({ codes }) => codes);
+          const split = held.map((role) => role.split);
+          // A role saved before #353 also does daily work through layout editing.
+          const union = new Set(
+            held.flatMap(({ codes, split: isSplit }) =>
+              withBridgedOperations(
+                codes,
+                isSplit ? { operationsSplitAt: 1 } : {},
+              ),
+            ),
+          );
           const grants = await createPermissionGrants(
             tenant,
-            memberLookups(roles),
+            memberLookups(roles, split),
           )(tenantCodes);
           expect(grants).toEqual(tenantCodes.filter((code) => union.has(code)));
 
@@ -198,7 +220,7 @@ describe("roles add up (E2.4)", () => {
               actorUserId: USER,
               membershipId: MEMBERSHIP,
               now: 1,
-              lookups: memberLookups(roles),
+              lookups: memberLookups(roles, split),
             });
             expect(facts.ok && facts.facts.granted).toBe(union.has(code));
           }
@@ -207,6 +229,28 @@ describe("roles add up (E2.4)", () => {
       ),
       { seed: 20261205, numRuns: 60 },
     );
+  });
+
+  it("#353: layout editing grants daily work only to a role saved before the split, and daily work never grants layout editing", async () => {
+    const decide = async (codes: readonly string[], split: boolean) =>
+      Promise.all(
+        [OPERATIONS_CODE, LAYOUT_EDIT_CODE].map(async (code) => {
+          const facts = await resolveAuthorizationFacts({
+            permission: PERMISSIONS_BY_CODE.get(code)!,
+            orgId: ORG,
+            actorUserId: USER,
+            membershipId: MEMBERSHIP,
+            now: 1,
+            lookups: memberLookups([codes], [split]),
+          });
+          return facts.ok && facts.facts.granted;
+        }),
+      );
+    // [operations, layout editing]
+    expect(await decide([LAYOUT_EDIT_CODE], false)).toEqual([true, true]);
+    expect(await decide([LAYOUT_EDIT_CODE], true)).toEqual([false, true]);
+    expect(await decide([OPERATIONS_CODE], false)).toEqual([true, false]);
+    expect(await decide([OPERATIONS_CODE], true)).toEqual([true, false]);
   });
 });
 

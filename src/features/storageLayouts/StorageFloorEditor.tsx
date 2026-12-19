@@ -102,7 +102,7 @@ export function BuildingModelWorkspace({
   readonly statusAction?: ReactNode;
 }) {
   const t = useTranslations("StorageLayouts");
-  const canManage = useCan("finishedGoodsLayoutOperations", "update");
+  const canManage = useCan("buildingLayouts", "update");
   const query = useWorkspaceQuery();
   const params = new URLSearchParams(query);
   const floorParam = params.get("floor");
@@ -420,7 +420,7 @@ function FloorForm({
   }, [dialogChange, areaEditorOpen]);
   const floor = { ...baseline, storageZones: savedFloor.storageZones };
   const t = useTranslations("StorageLayouts");
-  const canManage = useCan("finishedGoodsLayoutOperations", "update");
+  const canManage = useCan("buildingLayouts", "update");
   const editable = canManage && detail.building.status !== "ARCHIVED";
   const save = useMutation(storageLayoutRefs.saveFloor);
   const operation = useAsyncOperation({

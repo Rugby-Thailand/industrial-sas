@@ -1,3 +1,4 @@
+import { CODE } from "../model/authorization/featureRegistry";
 import { v } from "convex/values";
 import { actionWithOrg } from "../lib/tenantFunctions";
 import {
@@ -34,7 +35,7 @@ export const extractLocationLabel = actionWithOrg({
   rateLimit: LOCATION_IMAGE_RATE_LIMIT,
   args: { warehouseId: v.id("warehouses"), imageDataUrl: v.string() },
   returns: v.any(),
-  permissionCode: "masterData.storageLayout.manage",
+  permissionCode: CODE.finishedGoodsOperations.update,
   target: { table: "storageZones" },
   warehouseId: (args) => args.warehouseId,
   handler: async (ctx, args): Promise<LocationImageResult> => {

@@ -13,7 +13,7 @@ interface CustomerWarehouseStart {
 
 interface AllowedCustomerWarehouses {
   readonly hasWarehouseRead: boolean;
-  readonly hasWarehouseManage: boolean;
+  readonly hasWarehouseOperations: boolean;
   readonly orgWide: boolean;
   readonly warehouses: readonly Doc<"warehouses">[];
   readonly byId: ReadonlyMap<Id<"warehouses">, Doc<"warehouses">>;
@@ -86,9 +86,10 @@ async function accessibleWarehouse(
 }
 
 /**
- * Active warehouses the current member may read or manage for linked jobs and
- * products. Customers themselves are organization records; linked warehouse
- * data is shown only when the member also holds storage-layout access.
+ * Active warehouses the current member may read or work in for linked jobs
+ * and products. Customers themselves are organization records; linked
+ * warehouse data is shown only when the member also holds Buildings Read,
+ * and scans are linked with Finished Goods operations.
  * Inventory keys are warehouse codes for organization-wide access and
  * warehouse IDs for scoped access. Continuations include the lookahead key.
  */
@@ -100,18 +101,18 @@ export async function allowedCustomerWarehouses(
 ): Promise<AllowedCustomerWarehouses> {
   const grants = await grantedPermissionsAmong(ctx, [
     NAVIGATION_PERMISSION.storageLayouts,
-    NAVIGATION_PERMISSION.storageLayoutManage,
+    NAVIGATION_PERMISSION.finishedGoodsOperations,
   ]);
   const hasWarehouseRead = grants.includes(
     NAVIGATION_PERMISSION.storageLayouts,
   );
-  const hasWarehouseManage = grants.includes(
-    NAVIGATION_PERMISSION.storageLayoutManage,
+  const hasWarehouseOperations = grants.includes(
+    NAVIGATION_PERMISSION.finishedGoodsOperations,
   );
-  if (!hasWarehouseRead && !hasWarehouseManage) {
+  if (!hasWarehouseRead && !hasWarehouseOperations) {
     return {
       hasWarehouseRead: false,
-      hasWarehouseManage: false,
+      hasWarehouseOperations: false,
       orgWide: ctx.tenant.membership.scopeMode === "ORG_WIDE",
       warehouses: [],
       byId: new Map(),
@@ -124,7 +125,7 @@ export async function allowedCustomerWarehouses(
     const warehouses = warehouse ? [warehouse] : [];
     return {
       hasWarehouseRead,
-      hasWarehouseManage,
+      hasWarehouseOperations,
       orgWide: ctx.tenant.membership.scopeMode === "ORG_WIDE",
       warehouses,
       byId: new Map(warehouses.map((row) => [row._id, row])),
@@ -148,7 +149,7 @@ export async function allowedCustomerWarehouses(
     const next = rows[MAX_WAREHOUSES];
     return {
       hasWarehouseRead,
-      hasWarehouseManage,
+      hasWarehouseOperations,
       orgWide: true,
       warehouses,
       byId: new Map(warehouses.map((warehouse) => [warehouse._id, warehouse])),
@@ -182,7 +183,7 @@ export async function allowedCustomerWarehouses(
   );
   return {
     hasWarehouseRead,
-    hasWarehouseManage,
+    hasWarehouseOperations,
     orgWide: false,
     warehouses,
     byId: new Map(warehouses.map((warehouse) => [warehouse._id, warehouse])),

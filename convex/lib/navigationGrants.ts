@@ -3,6 +3,7 @@ import {
   NAVIGATION_PERMISSION_CODES,
   type NavigationPermissionCode,
 } from "../model/authorization/navigationPermissions";
+import { withBridgedOperations } from "../model/authorization/operationsBridge";
 
 import {
   MEMBERSHIP_ROLE_LIMIT,
@@ -26,7 +27,9 @@ export async function grantedNavigationPermissions(
 /**
  * The requested codes any active role grants: one bounded range read per
  * role, so the read count follows the roles held, never the codes asked
- * about (E4.5). A role with more rows than the limit grants nothing.
+ * about (E4.5). A role with more rows than the limit grants nothing. A role
+ * saved before the Finished Goods operations split still grants it through
+ * its layout grant (#353).
  */
 async function resolveActiveRoleGrants<Code extends string>(
   codes: readonly Code[],
@@ -42,11 +45,16 @@ async function resolveActiveRoleGrants<Code extends string>(
       const rows = await listPermissions(role._id);
       return rows.length > ROLE_PERMISSION_LIMIT
         ? []
-        : rows.filter((row) => row.roleId === role._id);
+        : withBridgedOperations(
+            rows
+              .filter((row) => row.roleId === role._id)
+              .map((row) => row.permissionCode),
+            role,
+          );
     }),
   );
-  for (const rows of perRole) {
-    for (const row of rows) held.add(row.permissionCode);
+  for (const roleCodes of perRole) {
+    for (const code of roleCodes) held.add(code);
   }
   return codes.filter((code) => held.has(code));
 }

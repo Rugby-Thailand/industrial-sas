@@ -111,9 +111,7 @@ export function StorageZonesPanel({
   onSavingChange,
   receiptHost,
 }: {
-  readonly panelRef?: Ref<{
-    create: () => void;
-  }>;
+  readonly panelRef?: Ref<{ create: () => void }>;
   readonly onSelectionClose?: () => void;
   readonly editRequest?:
     { readonly zoneId: string; readonly nonce: number } | undefined;
@@ -143,7 +141,8 @@ export function StorageZonesPanel({
     if (compact) return zones.filter((zone) => zone.zoneId === selectedZoneId);
     return matchingStorageLocations(zones, search);
   }, [search, zones, compact, selectedZoneId]);
-  const canManage = useCan("finishedGoodsLayoutOperations", "update");
+  const canManage = useCan("buildingLayouts", "update");
+  const canMove = useCan("finishedGoodsOperations", "update");
   const editable = canManage && layoutStatus !== "ARCHIVED";
   const createZone = useMutation(storageLayoutRefs.createZone);
   const updateZone = useMutation(storageLayoutRefs.updateZone);
@@ -1447,7 +1446,7 @@ export function StorageZonesPanel({
                                 <Eye className="size-4" />
                               </Link>
                             </Button>
-                            {canManage &&
+                            {canMove &&
                               (placement.status === "STORED" ||
                                 placement.moveState !== undefined) && (
                                 <Button

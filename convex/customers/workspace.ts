@@ -412,7 +412,7 @@ export const getCustomerPendingReview = queryWithOrg({
     if (!grants.includes(NAVIGATION_PERMISSION.customerManage)) return null;
 
     const scope = await allowedCustomerWarehouses(ctx, undefined, warehouseId);
-    if (!scope.hasWarehouseRead || !scope.hasWarehouseManage) return null;
+    if (!scope.hasWarehouseRead || !scope.hasWarehouseOperations) return null;
     if (warehouseId !== undefined && scope.warehouses.length === 0) return null;
     return readCustomerPendingReview(ctx, customer._id, scope);
   },
@@ -484,8 +484,8 @@ export const getCustomerWorkspace = queryWithOrg({
       canManage,
       canViewWarehouseData: allowed.hasWarehouseRead,
       canReview:
-        canManage && allowed.hasWarehouseRead && allowed.hasWarehouseManage,
-      canScan: allowed.hasWarehouseManage && customer.status === "ACTIVE",
+        canManage && allowed.hasWarehouseRead && allowed.hasWarehouseOperations,
+      canScan: allowed.hasWarehouseOperations && customer.status === "ACTIVE",
     };
     if (!allowed.hasWarehouseRead) {
       return {

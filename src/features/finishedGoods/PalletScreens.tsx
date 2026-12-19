@@ -160,7 +160,7 @@ function PalletLoader({
   view: "measure" | "storage" | "detail";
   crossWarehouseId?: string;
 }) {
-  const canManage = useCan("finishedGoodsLayoutOperations", "update");
+  const canManage = useCan("finishedGoodsOperations", "update");
   const result = useQuery(fgRefs.getPallet, {
     warehouseId,
     palletId,
@@ -231,7 +231,7 @@ function PackageScanLink({ detail }: { detail: PalletDetail }) {
 }
 function BatchMeasurementLink({ detail }: { detail: PalletDetail }) {
   const crumbs = usePalletTrail(detail);
-  const canManage = useCan("finishedGoodsLayoutOperations", "update");
+  const canManage = useCan("finishedGoodsOperations", "update");
   const { tr } = useUnitText(
     detail.pallet.storageFormat ?? detail.product?.storageFormat,
   );
@@ -913,7 +913,7 @@ function PalletDetailScreen({
   const { tr, locale } = useUnitText(
     detail.pallet.storageFormat ?? detail.product?.storageFormat,
   );
-  const canManage = useCan("finishedGoodsLayoutOperations", "update");
+  const canManage = useCan("finishedGoodsOperations", "update");
   const router = useRouter();
   const cancelMutation = useMutation(fgRefs.cancelReservation);
   const verifyMutation = useMutation(fgRefs.verifyDestination);

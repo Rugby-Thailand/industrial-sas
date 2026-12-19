@@ -1,3 +1,4 @@
+import { CODE } from "../model/authorization/featureRegistry";
 import { currentBatchUnits as activeUnits, packagesOf } from "./batches";
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
@@ -109,7 +110,7 @@ export const repackAvailable = mutationWithOrg({
     ),
   },
   returns: v.any(),
-  permissionCode: "masterData.storageLayout.manage",
+  permissionCode: CODE.finishedGoodsOperations.update,
   target: { table: "finishedGoodsBatches" },
   warehouseId: (a) => a.warehouseId,
   handler: async (ctx, args) =>

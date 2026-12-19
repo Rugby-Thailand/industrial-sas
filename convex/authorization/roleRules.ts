@@ -25,6 +25,7 @@ import {
   validateRoleCellSelection,
   type RoleCellSelectionProblem,
 } from "../model/authorization/featureRegistry";
+import { withBridgedOperations } from "../model/authorization/operationsBridge";
 
 const MAX_ROLE_NAME_LENGTH = 80;
 const MAX_ROLE_DESCRIPTION_LENGTH = 500;
@@ -207,17 +208,22 @@ export function rolePermissionRows(
 }
 
 /**
- * The role's registry codes. A stored code the registry no longer lists
- * (a removed feature) is never shown or granted, and the next save drops it.
+ * The role's registry codes as it grants them. A stored code the registry
+ * no longer lists (a removed feature) is never shown or granted, and the
+ * next save drops it. A role saved before #353 also shows the Finished Goods
+ * operations it still does through its layout grant, so the grid, copies
+ * and the next save keep that access.
  */
 export async function roleCodes(
   tenantDb: TenantDocumentAccess,
-  roleId: Id<"roles">,
+  role: Pick<Doc<"roles">, "_id" | "operationsSplitAt">,
 ): Promise<string[]> {
-  return (await rolePermissionRows(tenantDb, roleId))
-    .map((row) => row.permissionCode)
-    .filter(isTenantCode)
-    .sort();
+  return withBridgedOperations(
+    (await rolePermissionRows(tenantDb, role._id))
+      .map((row) => row.permissionCode)
+      .filter(isTenantCode),
+    role,
+  ).sort();
 }
 
 export async function roleHolders(

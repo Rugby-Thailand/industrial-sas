@@ -4,6 +4,7 @@
  * pallet leaves stock. A batch unit also counts toward its batch's
  * `shippedQuantity` and leaves its `packages`. Jobs ship separately; pallets and jobs are not linked.
  */
+import { CODE } from "../model/authorization/featureRegistry";
 import { v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import { inventoryWriter } from "../lib/inventoryWriter";
@@ -18,7 +19,7 @@ import { currentBatchUnits, packagesOf } from "./batches";
 import { command, failure, stamp } from "./commands";
 import { firstActiveMove, hasHeldPlacement, palletOf } from "./records";
 
-const MANAGE = "masterData.storageLayout.manage";
+const OPERATE = CODE.finishedGoodsOperations.update;
 
 export const shipPallet = mutationWithOrg({
   writer: inventoryWriter,
@@ -29,7 +30,7 @@ export const shipPallet = mutationWithOrg({
     expectedUpdatedAt: v.number(),
   },
   returns: v.any(),
-  permissionCode: MANAGE,
+  permissionCode: OPERATE,
   target: { table: "finishedGoodsPallets" },
   warehouseId: (args) => args.warehouseId,
   handler: (ctx, args) =>

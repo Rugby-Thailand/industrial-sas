@@ -1,3 +1,4 @@
+import { CODE } from "../model/authorization/featureRegistry";
 import {
   keysetScan,
   prefixSegments,
@@ -40,7 +41,7 @@ import { created } from "./commands";
 import { rows } from "./records";
 
 const READ = "masterData.storageLayout.read";
-const MANAGE = "masterData.storageLayout.manage";
+const OPERATE = CODE.finishedGoodsOperations.update;
 const operation = "finishedGoods.jobScan.location.create";
 const argsWarehouse = { warehouseId: v.id("warehouses") };
 
@@ -517,7 +518,7 @@ export const create = mutationWithOrg({
     floorId: v.optional(v.id("storageFloors")),
   },
   returns: v.any(),
-  permissionCode: MANAGE,
+  permissionCode: OPERATE,
   target: { table: "locations" },
   warehouseId: (args) => args.warehouseId,
   handler: async (ctx, args) => {

@@ -32,6 +32,9 @@ describe("every permission has exactly one cell (E1.1)", () => {
           "read": "aiUsage.read",
           "update": "aiUsage.configure",
         },
+        "buildingLayouts": {
+          "update": "masterData.storageLayout.manage",
+        },
         "buildings": {
           "activate": "masterData.storageLayout.activate",
           "create": "masterData.storageLayout.create",
@@ -57,8 +60,8 @@ describe("every permission has exactly one cell (E1.1)", () => {
           "read": "masterData.customer.read",
           "update": "masterData.customer.manage",
         },
-        "finishedGoodsLayoutOperations": {
-          "update": "masterData.storageLayout.manage",
+        "finishedGoodsOperations": {
+          "update": "finishedGoods.operations.manage",
         },
         "hrAdministration": {
           "update": "hr.admin.manage",
@@ -217,13 +220,78 @@ describe("five bundled pages get their own codes (E1.2)", () => {
     });
   });
 
-  it("keeps Buildings edits off the bundled operations row (Q9)", () => {
+  it("keeps Buildings edits off the Building layouts row (Q9)", () => {
     const actions = new Set(
       [
         ...actionsOf("convex/storageLayouts/writes.ts", "buildings").values(),
       ].flat(),
     );
     expect(actions).toEqual(new Set(["create", "update", "delete"]));
+  });
+});
+
+describe("Finished Goods operations stand apart from Building layouts (#353)", () => {
+  const OPERATE = CODE.finishedGoodsOperations.update;
+  const EDIT_LAYOUT = CODE.buildingLayouts.update;
+  const gatesIn = (modules: readonly string[]) => {
+    const { pairs } = scanHandlerGates();
+    return modules.map((modulePath) => ({
+      modulePath,
+      gated: new Set(
+        pairs
+          .filter((pair) => pair.modulePath === modulePath)
+          .map(({ code }) => code),
+      ),
+    }));
+  };
+
+  it("gates daily work on its own code and never on layout editing", () => {
+    const modules = FEATURE_REGISTRY.finishedGoodsOperations.alsoGates.update;
+    for (const { modulePath, gated } of gatesIn(modules)) {
+      expect([modulePath, gated.has(EDIT_LAYOUT)]).toEqual([modulePath, false]);
+    }
+    // Every finished-goods module of the row checks the code in a handler.
+    const finishedGoods = modules.filter((path) =>
+      path.startsWith("convex/finishedGoods/"),
+    );
+    expect(finishedGoods.length).toBeGreaterThan(5);
+    for (const { modulePath, gated } of gatesIn(finishedGoods)) {
+      expect([modulePath, gated.has(OPERATE)]).toEqual([modulePath, true]);
+    }
+  });
+
+  it("keeps zones, importers and named layouts on Building layouts alone", () => {
+    const modules = FEATURE_REGISTRY.buildingLayouts.alsoGates.update;
+    expect(modules).toEqual([
+      "convex/storageLayouts/zones.ts",
+      "convex/storageLayouts/fg1Import.ts",
+      "convex/storageLayouts/pdImport.ts",
+      "convex/storageLayouts/namedLayout.ts",
+    ]);
+    for (const { modulePath, gated } of gatesIn(modules)) {
+      expect([modulePath, gated.has(EDIT_LAYOUT), gated.has(OPERATE)]).toEqual([
+        modulePath,
+        true,
+        false,
+      ]);
+    }
+  });
+
+  it("is an ordinary Update cell that needs Buildings Read, like layout editing", () => {
+    for (const code of [OPERATE, EDIT_LAYOUT]) {
+      expect(CELL_BY_CODE.get(code)).toMatchObject({
+        action: "update",
+        scope: "WAREHOUSE",
+        readCode: CODE.buildings.read,
+      });
+      expect(SENSITIVE_PERMISSION_CODES.has(code)).toBe(false);
+      expect(validateRoleCellSelection([code])).toEqual([
+        { code, problem: "READ_REQUIRED", readCode: CODE.buildings.read },
+      ]);
+    }
+    expect(validateRoleCellSelection([CODE.buildings.read, OPERATE])).toEqual(
+      [],
+    );
   });
 });
 

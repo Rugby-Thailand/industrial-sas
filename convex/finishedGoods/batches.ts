@@ -1,3 +1,4 @@
+import { CODE } from "../model/authorization/featureRegistry";
 import { pageArgs as cataloguePageArgs, createUnitReader } from "./catalogue";
 import {
   paginatedScan,
@@ -33,7 +34,7 @@ import {
 import { command, compact, created, failure, stamp } from "./commands";
 import { firstActiveMove, nextCode, palletOf, productOf } from "./records";
 const READ = "masterData.storageLayout.read";
-const MANAGE = "masterData.storageLayout.manage";
+const OPERATE = CODE.finishedGoodsOperations.update;
 const format = v.union(
   v.literal("PALLET"),
   v.literal("BOX"),
@@ -371,7 +372,7 @@ export const saveBatchDraft = mutationWithOrg({
   writer: inventoryWriter,
   args: writeFields,
   returns: v.any(),
-  permissionCode: MANAGE,
+  permissionCode: OPERATE,
   target: { table: "finishedGoodsBatches" },
   warehouseId: (a) => a.warehouseId,
   handler: (ctx, args) => save(ctx, args, false),
@@ -380,7 +381,7 @@ export const commitBatch = mutationWithOrg({
   writer: inventoryWriter,
   args: writeFields,
   returns: v.any(),
-  permissionCode: MANAGE,
+  permissionCode: OPERATE,
   target: { table: "finishedGoodsBatches" },
   warehouseId: (a) => a.warehouseId,
   handler: (ctx, args) => save(ctx, args, true),
@@ -447,7 +448,7 @@ export const cancelLegacyUnit = mutationWithOrg({
     requestId: v.string(),
   },
   returns: v.any(),
-  permissionCode: MANAGE,
+  permissionCode: OPERATE,
   target: { table: "finishedGoodsPallets" },
   warehouseId: (a) => a.warehouseId,
   handler: (ctx, args) =>

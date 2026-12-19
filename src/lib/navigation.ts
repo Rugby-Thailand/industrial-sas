@@ -230,7 +230,7 @@ export const STATIC_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
       "add product",
       "create finished good",
     ],
-    permissionCodes: STORAGE_MANAGE,
+    permissionCodes: [NAVIGATION_PERMISSION.finishedGoodsOperations],
   },
   {
     key: "planner.jobScan",

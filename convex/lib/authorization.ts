@@ -4,6 +4,10 @@ import type { GenericId } from "convex/values";
 import type { DataModel } from "../schema";
 import { AUTHORIZATION_DENIAL_CODE } from "../model/authorization/denialCodes";
 import {
+  bridgedSourceOf,
+  isBridgedRole,
+} from "../model/authorization/operationsBridge";
+import {
   PERMISSIONS_BY_CODE,
   evaluateAuthorization,
   type AuthorizationDecision,
@@ -396,6 +400,10 @@ export async function resolveAuthorizationFacts(
       }),
     ),
   }));
+  // A role saved before the Finished Goods operations split also grants it
+  // through its old layout grant (#353, `operationsBridge.ts`). Read only
+  // for such a role, so split roles cost nothing extra.
+  const bridgedCode = bridgedSourceOf(permission.code);
   const scopeRead =
     targetWarehouseId !== undefined &&
     membership.scopeMode === "WAREHOUSE_SCOPED"
@@ -444,12 +452,25 @@ export async function resolveAuthorizationFacts(
       if (role.status !== "ACTIVE") continue;
 
       // Read with `grant.roleId`, which the check above proved is `role._id`.
-      const rolePermission = await read.rolePermission;
-      if (rolePermission === null) continue;
+      let grantRow = await read.rolePermission;
+      let expectedCode = permission.code;
       if (
-        rolePermission.orgId !== orgId ||
-        rolePermission.roleId !== role._id ||
-        rolePermission.permissionCode !== permission.code
+        grantRow === null &&
+        bridgedCode !== undefined &&
+        isBridgedRole(role)
+      ) {
+        grantRow = await lookups.findRolePermission({
+          orgId,
+          roleId: role._id,
+          permissionCode: bridgedCode,
+        });
+        expectedCode = bridgedCode;
+      }
+      if (grantRow === null) continue;
+      if (
+        grantRow.orgId !== orgId ||
+        grantRow.roleId !== role._id ||
+        grantRow.permissionCode !== expectedCode
       ) {
         return deny("NO_PERMISSION");
       }

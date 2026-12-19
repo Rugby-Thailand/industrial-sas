@@ -125,7 +125,7 @@ function MoveLoader({
     includeMoveHistory: false,
   });
   const crumbs = usePalletTrail(outcome?.ok ? outcome.value : undefined);
-  const canManage = useCan("finishedGoodsLayoutOperations", "update");
+  const canManage = useCan("finishedGoodsOperations", "update");
   const destinationStep = useWorkflowStep(
     "moveDestination",
     `move-destination:${warehouseId}:${palletId}`,
@@ -480,7 +480,7 @@ function ActiveMove({
     detail.pallet.storageFormat ?? detail.product?.storageFormat,
   );
   const router = useRouter();
-  const canManage = useCan("finishedGoodsLayoutOperations", "update");
+  const canManage = useCan("finishedGoodsOperations", "update");
   const startMutation = useMutation(fgRefs.startMove);
   const verifyMutation = useMutation(fgRefs.verifyMoveDestination);
   const completeMutation = useMutation(fgRefs.completeMove);

@@ -136,12 +136,20 @@ export function roleChatRows(ctx: TenantFunctionContext, roleId: RoleId) {
     .all(CHAT_TOPIC_KEYS.length);
 }
 
-/** Stores exactly `after`; rows outside it, unknown codes too, are deleted. */
+/**
+ * Stores exactly `after`; rows outside it, unknown codes too, are deleted.
+ * The saved cells are explicit, so the role leaves the #353 bridge.
+ */
 export async function writeRoleCodes(
   ctx: TenantFunctionContext,
   roleId: RoleId,
   after: readonly string[],
 ) {
+  const role = await ctx.tenantDb.get<Doc<"roles">>("roles", roleId);
+  if (role !== null && role.operationsSplitAt === undefined)
+    await ctx.tenantDb.patch("roles", roleId, {
+      operationsSplitAt: Date.now(),
+    });
   const keep = new Set(after);
   const rows = await rolePermissionRows(ctx.tenantDb, roleId);
   for (const row of rows)
@@ -210,6 +218,7 @@ export async function createCustomRole(
     ...(text.description ? { description: text.description } : {}),
     status: "ACTIVE" as const,
     seeded: false,
+    operationsSplitAt: now,
   })) as RoleId;
   await writeRoleCodes(ctx, roleId, grantedNow);
   await auditAccessChange(ctx, {
@@ -275,7 +284,7 @@ export async function applyApproval(
   if (approval.kind === "ROLE_EDIT") {
     if (await actorHolds(ctx, role._id))
       return refuse("SELF_ESCALATION", "approvalId");
-    const before = await roleCodes(ctx.tenantDb, role._id);
+    const before = await roleCodes(ctx.tenantDb, role);
     const after = [...new Set([...before, ...approval.addedCodes])].sort();
     const selection = checkSelection(after);
     if (selection !== null) return refuse("APPROVAL_STALE", "approvalId");

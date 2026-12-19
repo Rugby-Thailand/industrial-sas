@@ -176,7 +176,7 @@ export const listRoles = queryWithOrg({
         status: role.status,
         seeded: role.seeded,
         memberCount: (await roleHolders(ctx.tenantDb, role._id)).length,
-        permissionCodes: (await roleCodes(ctx.tenantDb, role._id)).filter(
+        permissionCodes: (await roleCodes(ctx.tenantDb, role)).filter(
           (code) => staffLineEnabled || !isStaffLineCode(code),
         ),
         pendingAddedCodes: [...(edits.get(role._id) ?? [])].sort(),
@@ -199,7 +199,7 @@ export const getRoleChatLevels = queryWithOrg({
     const role = await ctx.tenantDb.get<Doc<"roles">>("roles", roleId);
     if (!role) return [];
     const [permissionCodes, rows, procurement] = await Promise.all([
-      roleCodes(ctx.tenantDb, roleId),
+      roleCodes(ctx.tenantDb, role),
       role.seeded ? [] : roleChatRows(ctx, roleId),
       entitlementEnabled(ctx.tenantDb, PROCUREMENT_ENTITLEMENT),
     ]);
@@ -477,7 +477,7 @@ export const duplicateRole = mutationWithOrg({
             ? {}
             : { description: source.description }
           : { description: args.description }),
-        permissionCodes: await roleCodes(ctx.tenantDb, source._id),
+        permissionCodes: await roleCodes(ctx.tenantDb, source),
         ...(args.confirmSingleAdmin === undefined
           ? {}
           : { confirmSingleAdmin: args.confirmSingleAdmin }),
@@ -511,7 +511,7 @@ export const updateRoleCells = mutationWithOrg({
       )
         return refuse("ROLE_NAME_TAKEN", "name");
 
-      const before = await roleCodes(ctx.tenantDb, role._id);
+      const before = await roleCodes(ctx.tenantDb, role);
       // Hidden grants survive unrelated edits while the module is disabled.
       const requested = [...args.permissionCodes];
       if (
@@ -618,7 +618,7 @@ export const updateRoleChatLevels = mutationWithOrg({
       if (!topicEnabled(topic, { staffLine: true, procurement }))
         return refuse("ENTITLEMENT_DISABLED", "topic");
 
-      const web = webLevel(topic, await roleCodes(ctx.tenantDb, roleId));
+      const web = webLevel(topic, await roleCodes(ctx.tenantDb, role));
       if (lowerLevel(level, web) !== level)
         return refuse("CHAT_LEVEL_ABOVE_WEB_RIGHT", "level");
       const row = await ctx.tenantDb
@@ -721,7 +721,7 @@ export const assignMemberRoles = mutationWithOrg({
         if (role === null) return refuse("ROLE_NOT_FOUND", "roleIds");
         if (role.status !== "ACTIVE") return refuse("ROLE_ARCHIVED", "roleIds");
         const sensitive = sensitiveCodesAmong(
-          await roleCodes(ctx.tenantDb, role._id),
+          await roleCodes(ctx.tenantDb, role),
         );
         if (sensitive.length > 0) addedSensitive.set(role._id, sensitive);
       }

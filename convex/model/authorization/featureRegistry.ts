@@ -41,25 +41,30 @@ const dashboard = (name: string) => `convex/dashboard/${name}.ts`;
 const purchasing = { section: "purchasing", scope: "ORG" } as const;
 
 /**
- * Every module `masterData.storageLayout.manage` gates outside Buildings, so
- * the bundled row is transparent until a follow-up splits Finished Goods (Q9).
+ * Daily Finished Goods work (#353): packing and batches, the pallet workflow
+ * (measure, reserve and store, move, stack, ship, release), products,
+ * location-label photos and customer linking from scans.
  */
-const BUNDLED_OPERATIONS_GATES = [
-  layouts("zones"),
-  layouts("fg1Import"),
-  layouts("pdImport"),
-  layouts("namedLayout"),
+const FINISHED_GOODS_OPERATIONS_GATES = [
   fg("batches"),
   fg("batchManagement"),
   fg("workflow"),
   fg("scanning"),
   fg("palletShipments"),
-  fg("jobScans"),
   fg("jobScanLocations"),
   fg("locationImage"),
   fg("summaryMaintenance"),
   customers("linking"),
   customers("warehouseScope"),
+  customers("workspace"),
+];
+
+/** Editing a building's layout: zones and spots, the importers, named layouts. */
+const BUILDING_LAYOUT_GATES = [
+  layouts("zones"),
+  layouts("fg1Import"),
+  layouts("pdImport"),
+  layouts("namedLayout"),
 ];
 
 export const FEATURE_REGISTRY = {
@@ -128,13 +133,21 @@ export const FEATURE_REGISTRY = {
       activate: [fg("scanning"), fg("workflow")],
     },
   },
-  finishedGoodsLayoutOperations: {
-    route: "/finished-goods",
+  buildingLayouts: {
+    route: "/master-data/storage-layouts",
     section: "planner",
     scope: "WAREHOUSE",
     borrowedRead: "masterData.storageLayout.read",
     cells: { update: "masterData.storageLayout.manage" },
-    alsoGates: { update: BUNDLED_OPERATIONS_GATES },
+    alsoGates: { update: BUILDING_LAYOUT_GATES },
+  },
+  finishedGoodsOperations: {
+    route: "/finished-goods",
+    section: "planner",
+    scope: "WAREHOUSE",
+    borrowedRead: "masterData.storageLayout.read",
+    cells: { update: "finishedGoods.operations.manage" },
+    alsoGates: { update: FINISHED_GOODS_OPERATIONS_GATES },
   },
   scanRecords: {
     route: "/finished-goods/scan/records",

@@ -163,7 +163,8 @@ export function FloorMap(props: FloorMapProps) {
   const opener = useRef<Element | null>(null);
   const interaction = useRef<Element | null>(null);
   const detailsSheet = useRef<SheetCompletionHandle>(null);
-  const canManage = useCan("finishedGoodsLayoutOperations", "update");
+  const canEditLayout = useCan("buildingLayouts", "update");
+  const canMove = useCan("finishedGoodsOperations", "update");
   const showLocationLabels = useSyncExternalStore(
     subscribeLocationLabels,
     readLocationLabels,
@@ -455,7 +456,7 @@ export function FloorMap(props: FloorMapProps) {
             )}
           </p>
           <div className="mt-3 flex gap-2">
-            {props.onEditZone && canManage && (
+            {props.onEditZone && canEditLayout && (
               <Button
                 type="button"
                 size="sm"
@@ -554,33 +555,32 @@ export function FloorMap(props: FloorMapProps) {
                             <Eye />
                           </Link>
                         </Button>
-                        {canManage &&
-                          (p.status === "STORED" || p.moveState) && (
-                            <Button
-                              asChild
-                              size="sm"
-                              variant="outline"
-                              className={iconStyle}
+                        {canMove && (p.status === "STORED" || p.moveState) && (
+                          <Button
+                            asChild
+                            size="sm"
+                            variant="outline"
+                            className={iconStyle}
+                          >
+                            <Link
+                              href={`${palletPath(p.handlingUnitId)}/move`}
+                              aria-label={t(
+                                p.moveState
+                                  ? "continueSpotPalletMove"
+                                  : "moveSpotPallet",
+                                { lpn: p.lpn },
+                              )}
+                              title={t(
+                                p.moveState
+                                  ? "continueSpotPalletMove"
+                                  : "moveSpotPallet",
+                                { lpn: p.lpn },
+                              )}
                             >
-                              <Link
-                                href={`${palletPath(p.handlingUnitId)}/move`}
-                                aria-label={t(
-                                  p.moveState
-                                    ? "continueSpotPalletMove"
-                                    : "moveSpotPallet",
-                                  { lpn: p.lpn },
-                                )}
-                                title={t(
-                                  p.moveState
-                                    ? "continueSpotPalletMove"
-                                    : "moveSpotPallet",
-                                  { lpn: p.lpn },
-                                )}
-                              >
-                                <ArrowRightLeft />
-                              </Link>
-                            </Button>
-                          )}
+                              <ArrowRightLeft />
+                            </Link>
+                          </Button>
+                        )}
                       </div>
                     )}
                   </li>

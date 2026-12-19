@@ -788,7 +788,7 @@ export const reviewSummary = queryWithOrg({
       canReview:
         canManageCustomers &&
         allowed.hasWarehouseRead &&
-        allowed.hasWarehouseManage,
+        allowed.hasWarehouseOperations,
       unresolvedNameCount: names.size,
       unresolvedScanCount: scans.length,
       hasMore,
@@ -861,7 +861,7 @@ export const listUnresolvedNames = queryWithOrg({
     const canReview =
       canManageCustomers &&
       allowed.hasWarehouseRead &&
-      allowed.hasWarehouseManage;
+      allowed.hasWarehouseOperations;
     if (!allowed.hasWarehouseRead || scans.length === 0) {
       return {
         canViewWarehouseData: allowed.hasWarehouseRead,
@@ -971,13 +971,13 @@ export const resolveUnresolvedScans = mutationWithOrg({
     if (args.scans.length === 0 || args.scans.length > MAX_RESOLVE_SCANS)
       return failure("SCAN_GROUP_SIZE_INVALID");
 
-    // Authorize warehouse manage permission and exact per-scan warehouse scope
+    // Authorize Finished Goods operations and exact per-scan warehouse scope
     // BEFORE checking idempotency replay so revoked callers cannot probe or
     // replay earlier receipts.
     const required = [
       NAVIGATION_PERMISSION.customers,
       NAVIGATION_PERMISSION.storageLayouts,
-      NAVIGATION_PERMISSION.storageLayoutManage,
+      NAVIGATION_PERMISSION.finishedGoodsOperations,
     ] as const;
     const grants = await grantedPermissionsAmong(ctx, required);
     if (!required.every((code) => grants.includes(code)))
