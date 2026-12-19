@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { useAction, useMutation, useQuery } from "@/lib/convex/react";
+import { useAction, useMutation } from "@/lib/convex/react";
 import { Camera, CheckCircle2, CircleAlert, Keyboard } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
@@ -16,8 +16,6 @@ import { updateBrowserQuery } from "@/lib/browser/history";
 import { warehouseLabel } from "@/lib/workspace/workspace";
 import { Notice } from "@/components/ui/Notice";
 import { SelectControl } from "@/components/ui/SelectControl";
-import { api } from "../../../../convex/_generated/api";
-import { NAVIGATION_PERMISSION } from "../../../../convex/model/authorization/navigationPermissions";
 import { normalizeCustomerName } from "../../../../convex/model/customers/customers";
 import {
   Dialog,
@@ -58,9 +56,17 @@ import { usePhotoSelection } from "./usePhotoSelection";
 import { PhotoCapture } from "./PhotoCapture";
 import { ScanProgress } from "./ScanProgress";
 import { TicketCard, type TicketCardHandle } from "./TicketCard";
-import { TicketFieldScanner } from "./TicketFieldScanner";
+import { TicketFieldScanner, type FieldScanTarget } from "./TicketFieldScanner";
 import { toDataUrl } from "./imageDataUrl";
 import { useJobScanAcquisition } from "./useJobScanAcquisition";
+import {
+  JobScanDraftGate,
+  useJobScanDraftStore,
+  useResumeTicketStep,
+  type JobScanDraftSession,
+} from "./useJobScanDraft";
+import { JobScanDraftNotice } from "./JobScanDraftNotice";
+import { useScanCustomer } from "./useScanCustomer";
 import { prepareJobTicketPhoto } from "./prepareJobTicketPhoto";
 import {
   MAX_JOB_SCAN_ITEMS,
@@ -74,25 +80,13 @@ import {
   newTicket,
   toPayload,
   pickedLocationPayload,
-  type PickedLocation,
+  photoNeedsDecision,
   type TicketDraft,
   type TicketCodeField,
   type TicketIntake,
   ticketBarcodeError,
   undoIntake,
 } from "./ticketDraft";
-
-type FieldScanTarget = {
-  key: string;
-  field: TicketCodeField;
-  value: string;
-  index: number;
-};
-
-const photoNeedsDecision = (ticket: TicketDraft) =>
-  ticket.uploadState === "failed" ||
-  ticket.uploadState === "unavailable" ||
-  ticket.uploadState === "uploading";
 
 export function JobScanScreen({
   requestedWarehouseId,
@@ -130,7 +124,7 @@ function JobScanWarehouseView({
   requestedWarehouseId?: string;
 }) {
   const t = useTranslations("JobScan");
-  const { warehouses, selectWarehouse } = useWorkspace();
+  const { warehouses, selectWarehouse, organization } = useWorkspace();
   const fieldId = useId();
   const [explicitWarehouseId, setExplicitWarehouseId] = useState<
     string | undefined
@@ -191,52 +185,38 @@ function JobScanWarehouseView({
   }
 
   return (
-    <JobScanWorkflow
-      key={`${scope}:${warehouseId}`}
+    <JobScanDraftGate
+      key={`${scope}:${organization?.id ?? ""}:${warehouseId}`}
       warehouseId={warehouseId}
-    />
+    >
+      {(session) => (
+        <JobScanWorkflow warehouseId={warehouseId} session={session} />
+      )}
+    </JobScanDraftGate>
   );
 }
 
-function useScanCustomer() {
-  const customerId = useQueryParams().get("customer");
-  const { navigationPermissions } = useWorkspace();
-  const shouldLookup =
-    !!customerId &&
-    /^[A-Za-z0-9_-]{1,64}$/.test(customerId) &&
-    navigationPermissions.includes(NAVIGATION_PERMISSION.customers);
-  const outcome = useQuery(
-    api.customers.catalogue.getCustomer,
-    shouldLookup ? { customerId } : "skip",
-  );
-  const customer = shouldLookup && outcome?.ok ? outcome.value : null;
-  return {
-    pending: shouldLookup && outcome === undefined,
-    customer:
-      customer?.status === "ACTIVE"
-        ? {
-            customerId: customer.customerId,
-            name: customer.name,
-            code: customer.code,
-            normalizedName: normalizeCustomerName(customer.name),
-          }
-        : undefined,
-  };
-}
-
-function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
+function JobScanWorkflow({
+  warehouseId,
+  session,
+}: {
+  warehouseId: string;
+  session: JobScanDraftSession;
+}) {
   const t = useTranslations("JobScan");
   const canManage = useCan("scanRecords", "create");
-  const { customer: scanCustomer, pending: loadingScanCustomer } =
-    useScanCustomer();
-  // Tickets are not persisted, so neither are their save IDs (see module map).
-  const operation = useOperation();
+  const { restored } = session;
+  const scan = useScanCustomer(restored?.customerId);
+  const { customer: scanCustomer, pending: loadingScanCustomer } = scan;
+  // A persisted batch keeps its save IDs too, so a resend replays (module map).
+  const operation = useOperation(session.requestScope);
   const beginUpload = useMutation(fgRefs.beginTicketUpload);
   const extract = useAction(fgRefs.extractJobTicket);
   const save = useScanWrite(fgRefs.saveJobScans, "title");
   const finishUpload = useMutation(fgRefs.finishTicketUpload);
-  const [location, setLocation] = useState<PickedLocation>();
-  const [tickets, setTicketState] = useState<TicketDraft[]>([]);
+  const [location, setLocation] = useState(restored?.location);
+  const [tickets, setTicketState] = useState(restored?.tickets ?? []);
+  const [restoredCount, setRestoredCount] = useState(tickets.length);
   const [savedCount, setSavedCount] = useState(0);
   const scanCodeButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -245,7 +225,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
       scanCodeButton.current?.focus();
   }, [savedCount]);
   const cards = useRef(new Map<string, TicketCardHandle>());
-  const ticketsRef = useRef<TicketDraft[]>([]);
+  const ticketsRef = useRef<TicketDraft[]>(tickets);
   function setTickets(
     change: TicketDraft[] | ((current: TicketDraft[]) => TicketDraft[]),
   ) {
@@ -253,6 +233,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
       typeof change === "function" ? change(ticketsRef.current) : change;
     setTicketState(ticketsRef.current);
     if (ticketsRef.current.length > 0) setSavedCount(0);
+    else setRestoredCount(0);
   }
   const photos = usePhotoSelection(MAX_JOB_SCAN_ITEMS - tickets.length);
   const [panel, setPanel] = useState<"PHOTO" | "BARCODE" | null>(null);
@@ -284,6 +265,9 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
       .map((ticket) => [ticket.key, ticket.values]),
   );
   const duplicatesReviewed = reviewedDuplicates === duplicateFingerprint;
+  const customerId = scan.requestedId;
+  const draftStore = { session, operation, location, tickets, customerId };
+  const keepPhoto = useJobScanDraftStore(draftStore);
   const acquisition = useJobScanAcquisition({
     prepare: prepareJobTicketPhoto,
     toDataUrl,
@@ -299,6 +283,8 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
     addTicket: (ticket) => setTickets((current) => [...current, ticket]),
     updateTicket: (key, change) => update(key, change),
     onUploadError: (error) => console.error("Job ticket upload failed", error),
+    keepPhoto,
+    restored: restored?.photos,
   });
   const releasePreview = (ticket: TicketDraft) =>
     acquisition.release(ticket.key);
@@ -328,17 +314,19 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
     },
     { blocked: saving },
   );
+  function discardBatch() {
+    tickets.forEach(releasePreview);
+    setTickets([]);
+    photos.clear();
+    changePanel(null);
+  }
   const draft = useNavigationDraft({
     workflowScope: `job-scan:${warehouseId}`,
     dirty: tickets.length > 0 || photos.photos.length > 0,
     pending: saving,
-    discard: () => {
-      tickets.forEach(releasePreview);
-      setTickets([]);
-      photos.clear();
-      changePanel(null);
-    },
+    discard: discardBatch,
   });
+  useResumeTicketStep(session, locationStep);
 
   const update = (key: string, change: (ticket: TicketDraft) => TicketDraft) =>
     setTickets((current) =>
@@ -536,11 +524,11 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
       async () => {
         const outcome = await save({
           ...payload,
-          // Convex keeps sent mutations pending across reconnects. A payload-keyed
-          // ID replays an identical retry and lets an edited batch mint anew.
+          // A payload-keyed ID, stored with the batch, replays an identical
+          // resend, even after a reload; an edited batch mints anew.
           requestId: operation.request(
             `save:${JSON.stringify(payload)}`,
-            "ephemeral",
+            "durable",
           ),
         });
         const failure = writeFailure(outcome);
@@ -589,6 +577,15 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
 
   if (!canManage) return <ViewOnlyNotice />;
 
+  const draftNotice = (
+    <JobScanDraftNotice
+      restored={restoredCount}
+      contended={Boolean(session.contended)}
+      confirm={draft.requestTransition}
+      discard={discardBatch}
+      focusAfter={scanCodeButton}
+    />
+  );
   if (!location || !locationStep.active)
     return (
       <PageContainer size="form">
@@ -602,6 +599,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
             {t("customerContext", scanCustomer)}
           </p>
         )}
+        {draftNotice}
         <LocationPicker
           warehouseId={warehouseId}
           onPick={(value) => {
@@ -766,6 +764,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
         </div>
       </Panel>
 
+      {draftNotice}
       <Notice
         tone="success"
         testId="job-scan-save-notice"

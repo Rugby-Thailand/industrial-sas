@@ -221,7 +221,10 @@ export function TicketCard({
                         timeZoneName: "short",
                       }),
                     })
-                  : t("uploadFailed")}
+                  : ticket.previewUrl || ticket.uploadState === "failed"
+                    ? t("uploadFailed")
+                    : // Restored without its photo, or the photo expired.
+                      t("photoLost")}
               </p>
               {ticket.uploadState === "failed" && (
                 <Button
