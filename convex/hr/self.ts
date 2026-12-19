@@ -45,6 +45,14 @@ import {
   dayDetailReturns,
   profileReturns,
 } from "./selfReturns";
+import { clockEvidence } from "./clockEvidence";
+import {
+  clockArgs,
+  clockOutOvertime,
+  clockPayload,
+  clockReplay,
+  recordClock,
+} from "./clockRecord";
 import { hrCorrectionStatus } from "./schema/attendance";
 import { closedEmployeeRows } from "./periodData";
 import { yearHolidays } from "./yearHolidays";
@@ -67,6 +75,7 @@ import {
   fail,
   holidaysInRange,
   hrCommand,
+  isRefusal,
   linkedEmployee,
   livePlan,
   localTimeValidator,
@@ -576,65 +585,6 @@ export const requestDetail = queryWithOrg({
   },
 });
 
-const clockReplay = (ctx: TenantFunctionContext) => async (eventId: string) => {
-  const event = await ctx.tenantDb.get<Doc<"hrAttendanceEvents">>(
-    "hrAttendanceEvents",
-    eventId,
-  );
-  // A relinked account cannot recover a previous employee's saved receipt.
-  const employee = await linkedEmployee(ctx);
-  return event === null ||
-    event.actorUserId !== ctx.tenant.actor._id ||
-    employee?._id !== event.employeeId
-    ? null
-    : {
-        occurredAt: event.occurredAt,
-        businessDate: event.businessDate,
-        kind: event.kind,
-      };
-};
-
-async function recordClock(
-  ctx: TenantFunctionContext,
-  employee: Employee,
-  day: AttendanceDay,
-  kind: "CLOCK_IN" | "CLOCK_OUT",
-  requestId: string,
-  now: number,
-) {
-  await ctx.tenantDb.patch("hrAttendanceDays", day._id, {
-    ...(kind === "CLOCK_IN" ? { attendanceUserId: ctx.tenant.actor._id } : {}),
-    ...(kind === "CLOCK_IN"
-      ? { clockInAt: now, open: true, plan: day.plan }
-      : { clockOutAt: now, open: false }),
-    revision: day.revision + 1,
-    updatedAt: now,
-  });
-  const eventId = await ctx.tenantDb.insert("hrAttendanceEvents", {
-    dayId: day._id,
-    employeeId: employee._id,
-    warehouseId: employee.warehouseId,
-    businessDate: day.businessDate,
-    kind,
-    occurredAt: now,
-    actorUserId: ctx.tenant.actor._id,
-    requestId,
-    source: "ONLINE_SELF",
-  });
-  return {
-    documentId: eventId,
-    warehouseId: employee.warehouseId,
-    extra: { occurredAt: now, businessDate: day.businessDate, kind },
-    changes: [
-      { field: "businessDate", to: day.businessDate },
-      {
-        field: kind === "CLOCK_IN" ? "clockInAt" : "clockOutAt",
-        to: String(now),
-      },
-    ],
-  };
-}
-
 async function activeLinkedEmployee(ctx: TenantFunctionContext) {
   const employee = await linkedEmployee(ctx);
   if (employee === null) return fail("HR_NOT_LINKED");
@@ -643,7 +593,7 @@ async function activeLinkedEmployee(ctx: TenantFunctionContext) {
 }
 
 export const clockIn = mutationWithOrg({
-  args: { requestId: v.string(), expectedBusinessDate: v.optional(v.string()) },
+  args: clockArgs,
   returns: v.any(),
   permissionCode: SELF,
   target: { table: "hrAttendanceEvents" },
@@ -651,10 +601,7 @@ export const clockIn = mutationWithOrg({
     hrCommand(ctx, {
       operation: "hr.attendance.clockIn",
       requestId: args.requestId,
-      payload:
-        args.expectedBusinessDate === undefined
-          ? {}
-          : { expectedBusinessDate: args.expectedBusinessDate },
+      payload: clockPayload(args),
       table: "hrAttendanceEvents",
       replay: clockReplay(ctx),
       run: async () => {
@@ -718,6 +665,12 @@ export const clockIn = mutationWithOrg({
           clock.now,
         );
         if (conflict) return fail(conflict);
+        const evidence = await clockEvidence(ctx, employee, args.proof, {
+          date: state.date,
+          day: state.day,
+          now: clock.now,
+        });
+        if (isRefusal(evidence)) return evidence;
         const day = await ensureDay(ctx, employee, state.date, clock.offset);
         if (day.approvedLeaveRequestId !== undefined)
           return fail("HR_DAY_ON_APPROVED_LEAVE");
@@ -728,13 +681,14 @@ export const clockIn = mutationWithOrg({
           "CLOCK_IN",
           args.requestId,
           clock.now,
+          evidence,
         );
       },
     }),
 });
 
 export const clockOut = mutationWithOrg({
-  args: { requestId: v.string(), expectedBusinessDate: v.optional(v.string()) },
+  args: clockArgs,
   returns: v.any(),
   permissionCode: SELF,
   target: { table: "hrAttendanceEvents" },
@@ -742,10 +696,7 @@ export const clockOut = mutationWithOrg({
     hrCommand(ctx, {
       operation: "hr.attendance.clockOut",
       requestId: args.requestId,
-      payload:
-        args.expectedBusinessDate === undefined
-          ? {}
-          : { expectedBusinessDate: args.expectedBusinessDate },
+      payload: clockPayload(args),
       table: "hrAttendanceEvents",
       replay: clockReplay(ctx),
       run: async () => {
@@ -786,6 +737,21 @@ export const clockOut = mutationWithOrg({
           clock.now,
         );
         if (conflict) return fail(conflict);
+        const evidence = await clockEvidence(ctx, employee, args.proof, {
+          date: state.day.businessDate,
+          day: state.day,
+          now: clock.now,
+        });
+        if (isRefusal(evidence)) return evidence;
+        const overtime = await clockOutOvertime(
+          ctx,
+          employee,
+          state.day,
+          clock.now,
+          clock,
+        );
+        if (isRefusal(overtime)) return overtime;
+        await overtime();
         return await recordClock(
           ctx,
           employee,
@@ -793,6 +759,7 @@ export const clockOut = mutationWithOrg({
           "CLOCK_OUT",
           args.requestId,
           clock.now,
+          evidence,
         );
       },
     }),

@@ -9,45 +9,52 @@ import {
   queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
-import {
-  addDays,
-  datesInRange,
-  inclusiveDayCount,
-  isIsoDate,
-} from "../model/hr/calendar";
+import { addDays, isIsoDate } from "../model/hr/calendar";
+import { isEmployedOn } from "../model/hr/schedule";
 import {
   ACCOUNT_TYPES,
   accountPeriod,
   grantFor,
+  paidShare,
   type AccountType,
-  type LeaveType,
 } from "../model/hr/policy";
-import { rosterPlanFor } from "../model/hr/roster";
-import { isEmployedOn } from "../model/hr/schedule";
+import { attachmentViews, claimAttachments } from "./attachments";
+import {
+  canReadLeave,
+  leaveBlocker,
+  leaveSteps,
+  notifyLeaveApprovers,
+} from "./leaveApproval";
+import {
+  decideLeaveRequest,
+  leaveDecisionArgs,
+  reviewReceipt,
+} from "./leaveDecisions";
+import {
+  charge,
+  cleanReason,
+  effectiveBase,
+  grantedOn,
+  releaseClaims,
+} from "./leaveLedger";
+import { leaveDraftArgs, pendingConflict, planLeaveRequest } from "./leavePlan";
 import {
   activePolicy,
   annualAccountsInPeriod,
   leaveAccount,
   pendingImportedCarryover,
 } from "./policies";
-import { leaveTypeValidator } from "./schema/policy";
 import { deliverNotification } from "./notifications";
 import { hrListInput, hrPageArgs, hrScanPage } from "./pagination";
+import { enabledLeaveTypes } from "./requestSettings";
 import {
-  employeeDaysInRange,
-  employeeRosterInRange,
-  holidaysInRange,
-  hasCapturedPlan,
   periodLockReader,
   dayOf,
-  employmentOf,
-  ensureDay,
   fail,
   hrCommand,
   linkedEmployee,
-  livePlan,
+  employmentOf,
   orgClock,
-  storedPlan,
   holds,
   reviewAccess,
   reviewBlocker,
@@ -58,84 +65,7 @@ import {
 const SELF = HR_PERMISSION.selfAccess,
   REVIEW = HR_PERMISSION.teamReview;
 type Request = Doc<"hrLeaveRequests">;
-const LEAVE_TYPES: LeaveType[] = [
-  "ANNUAL",
-  "SICK",
-  "PERSONAL",
-  "MATERNITY",
-  "SPOUSE",
-  "NEWBORN_CARE",
-  "STERILIZATION",
-  "MILITARY",
-  "TRAINING",
-];
 type Account = Doc<"hrLeaveAccounts">;
-function effectiveBase(account: Account, date: string) {
-  return account.benefitSchedule
-    ? Math.max(
-        0,
-        ...account.benefitSchedule
-          .filter((entry) => entry.from <= date)
-          .map((entry) => entry.base),
-      )
-    : (account.baseGrant ?? account.granted);
-}
-function grantedOn(account: Account, date: string) {
-  return (
-    account.granted -
-    (account.baseGrant ?? account.granted) +
-    effectiveBase(account, date)
-  );
-}
-const activeStatus = (status: Request["status"]) =>
-  status === "PENDING" ||
-  status === "APPROVED" ||
-  status === "CANCELLATION_REQUESTED";
-function cleanReason(reason: string) {
-  const value = reason.trim();
-  return value.length >= 3 && value.length <= 1000 ? value : null;
-}
-async function claimOf(
-  ctx: TenantFunctionContext,
-  employeeId: string,
-  businessDate: string,
-) {
-  return await ctx.tenantDb
-    .byIndex<Doc<"hrLeaveDayClaims">>(
-      "hrLeaveDayClaims",
-      "by_orgId_employeeId_businessDate",
-      [
-        { field: "employeeId", value: employeeId },
-        { field: "businessDate", value: businessDate },
-      ],
-    )
-    .unique();
-}
-async function releaseClaims(
-  ctx: TenantFunctionContext,
-  row: Request,
-  dates: readonly string[] = row.dates,
-) {
-  for (const date of dates) {
-    const claim = await claimOf(ctx, row.employeeId, date);
-    if (claim?.leaveRequestId === row._id)
-      await ctx.tenantDb.delete("hrLeaveDayClaims", claim._id);
-  }
-}
-async function eventRequests(
-  ctx: TenantFunctionContext,
-  employeeId: string,
-  type: LeaveType,
-  eventDate: string,
-) {
-  return await ctx.tenantDb
-    .byIndex<Request>("hrLeaveRequests", "by_orgId_employeeId_type_eventDate", [
-      { field: "employeeId", value: employeeId },
-      { field: "type", value: type },
-      { field: "eventDate", value: eventDate },
-    ])
-    .all(1000);
-}
 /** Both entry points must page the same index range for their cursors to match. */
 function employeeLeavePage(
   ctx: TenantFunctionContext,
@@ -235,7 +165,7 @@ export const self = queryWithOrg({
         : openingBalanceRequired(accounts, active, employee, today)
           ? "OPENING_BALANCE_REQUIRED"
           : null,
-      types: LEAVE_TYPES,
+      types: await enabledLeaveTypes(ctx),
     };
   },
 });
@@ -335,7 +265,9 @@ export const queue = queryWithOrg({
           request.employeeId,
         );
         const blocker = employee
-          ? await reviewBlocker(ctx, scope, employee)
+          ? request.steps === undefined
+            ? await reviewBlocker(ctx, scope, employee)
+            : await leaveBlocker(ctx, scope, employee, request)
           : "NOT_FOUND";
         if (blocker === "LIMIT_EXCEEDED")
           return { ok: false as const, code: "LIMIT_EXCEEDED" };
@@ -403,7 +335,13 @@ export const queuePage = queryWithOrg({
           return false;
         const employee = await employeeOf(request.employeeId);
         if (employee === null) return false;
-        const blocker = await reviewAccess(ctx, scope, employee, grants);
+        const blocker = await leaveBlocker(
+          ctx,
+          scope,
+          employee,
+          request,
+          grants,
+        );
         if (blocker === "LIMIT_EXCEEDED") identitiesComplete = false;
         return blocker === null;
       },
@@ -423,351 +361,6 @@ export const queuePage = queryWithOrg({
     return { ok: true as const, ...page };
   },
 });
-async function charge(
-  ctx: TenantFunctionContext,
-  request: Request,
-  kind: "RESERVE" | "RELEASE" | "CONSUME" | "RESTORE",
-  reason: string,
-) {
-  if (!request.accountId) return;
-  const account = await ctx.tenantDb.get<Doc<"hrLeaveAccounts">>(
-    "hrLeaveAccounts",
-    request.accountId,
-  );
-  if (!account) throw new Error("Missing leave account");
-  const delta =
-    kind === "RESERVE"
-      ? {
-          used: 0,
-          reserved: request.days,
-          paidUsed: 0,
-          paidReserved: request.paidDays,
-        }
-      : kind === "RELEASE"
-        ? {
-            used: 0,
-            reserved: -request.days,
-            paidUsed: 0,
-            paidReserved: -request.paidDays,
-          }
-        : kind === "CONSUME"
-          ? {
-              used: request.days,
-              reserved: -request.days,
-              paidUsed: request.paidDays,
-              paidReserved: -request.paidDays,
-            }
-          : {
-              used: -request.days,
-              reserved: 0,
-              paidUsed: -request.paidDays,
-              paidReserved: 0,
-            };
-  if (
-    account.used + delta.used < 0 ||
-    account.reserved + delta.reserved < 0 ||
-    account.paidUsed + delta.paidUsed < 0 ||
-    account.paidReserved + delta.paidReserved < 0
-  )
-    throw new Error("Leave ledger invariant violated");
-  await ctx.tenantDb.patch("hrLeaveAccounts", account._id, {
-    used: account.used + delta.used,
-    reserved: account.reserved + delta.reserved,
-    paidUsed: account.paidUsed + delta.paidUsed,
-    paidReserved: account.paidReserved + delta.paidReserved,
-    version: account.version + 1,
-  });
-  await ctx.tenantDb.insert("hrLeaveLedger", {
-    accountId: account._id,
-    employeeId: request.employeeId,
-    leaveRequestId: request._id,
-    leaveRequestVersion: request.version,
-    kind,
-    grantedDelta: 0,
-    usedDelta: delta.used,
-    reservedDelta: delta.reserved,
-    paidUsedDelta: delta.paidUsed,
-    paidReservedDelta: delta.paidReserved,
-    at: Date.now(),
-    actorUserId: ctx.tenant.actor._id,
-    reason,
-  });
-  // A later HR correction must make restored carryover usable in the live
-  // anniversary account rather than stranding it in a past year.
-  const clock = orgClock(ctx);
-  if (
-    kind === "RESTORE" &&
-    account.type === "ANNUAL" &&
-    clock &&
-    account.periodEnd < clock.today
-  ) {
-    // A renewal consumes only its immediate predecessor. Move the credit to
-    // the most recently opened period even when this year's renewal is pending.
-    const [current] = await ctx.tenantDb
-      .byIndex<Doc<"hrLeaveAccounts">>(
-        "hrLeaveAccounts",
-        "by_orgId_employeeId_type_periodStart",
-        [
-          { field: "employeeId", value: request.employeeId },
-          { field: "type", value: "ANNUAL" },
-        ],
-        {
-          field: "periodStart",
-          lower: { value: account.periodEnd, inclusive: false },
-          upper: { value: clock.today, inclusive: true },
-        },
-      )
-      .take(1, "desc");
-    if (current) {
-      await ctx.tenantDb.patch("hrLeaveAccounts", account._id, {
-        granted: account.granted - request.days,
-      });
-      await ctx.tenantDb.patch("hrLeaveAccounts", current._id, {
-        granted: current.granted + request.days,
-        version: current.version + 1,
-      });
-      for (const [accountId, grantedDelta] of [
-        [account._id, -request.days],
-        [current._id, request.days],
-      ] as const)
-        await ctx.tenantDb.insert("hrLeaveLedger", {
-          accountId,
-          employeeId: request.employeeId,
-          leaveRequestId: request._id,
-          kind: "CARRYOVER",
-          grantedDelta,
-          usedDelta: 0,
-          reservedDelta: 0,
-          paidUsedDelta: 0,
-          paidReservedDelta: 0,
-          at: clock.now,
-          actorUserId: ctx.tenant.actor._id,
-          reason: `Restored annual days transferred to account ${current._id}`,
-        });
-    }
-  }
-}
-const leaveDraftArgs = {
-  type: leaveTypeValidator,
-  from: v.string(),
-  to: v.string(),
-  reason: v.string(),
-  evidence: v.optional(v.string()),
-  eventDate: v.optional(v.string()),
-};
-type LeaveDraft = {
-  type: LeaveType;
-  from: string;
-  to: string;
-  reason: string;
-  evidence?: string;
-  eventDate?: string;
-};
-/** One read-only planner drives preview, first submission and retained resubmission. */
-async function planLeaveRequest(
-  ctx: TenantFunctionContext,
-  employee: Employee,
-  args: LeaveDraft,
-) {
-  if (employee.status !== "ACTIVE") return fail("HR_EMPLOYEE_INACTIVE");
-  const site = await ctx.tenantDb.get<Doc<"warehouses">>(
-    "warehouses",
-    employee.warehouseId,
-  );
-  if (site?.status !== "ACTIVE") return fail("SITE_UNAVAILABLE");
-  const clock = orgClock(ctx);
-  if (!clock) return fail("TIMEZONE_UNSUPPORTED");
-  if (
-    !isIsoDate(args.from) ||
-    !isIsoDate(args.to) ||
-    inclusiveDayCount(args.from, args.to) < 1 ||
-    inclusiveDayCount(args.from, args.to) > 366
-  )
-    return fail("RANGE_INVALID");
-  const policy = await activePolicy(ctx, "LEAVE", args.from);
-  const currentPolicy = await activePolicy(ctx, "LEAVE", clock.today);
-  if (!policy || !currentPolicy) return fail("POLICY_NOT_ACTIVE");
-  const reason = cleanReason(args.reason);
-  if (!reason) return fail("REASON_REQUIRED", "reason");
-  const evidence = args.evidence?.trim();
-  if (evidence && evidence.length > 1000) return fail("EVIDENCE_INVALID");
-  if (args.type === "ANNUAL" && args.from < clock.today)
-    return fail("ANNUAL_LEAVE_PAST_DATE");
-  if (args.type === "TRAINING" && args.from < addDays(clock.today, 7))
-    return fail("TRAINING_NOTICE_REQUIRED");
-  if (
-    ["SPOUSE", "NEWBORN_CARE", "MATERNITY"].includes(args.type) &&
-    !isIsoDate(args.eventDate)
-  )
-    return fail("LEAVE_EVENT_DATE_REQUIRED", "eventDate");
-  if (
-    args.type === "SPOUSE" &&
-    (args.from < args.eventDate! || args.from > addDays(args.eventDate!, 90))
-  )
-    return fail("SPOUSE_BIRTH_WINDOW_INVALID");
-  if (
-    ["NEWBORN_CARE", "STERILIZATION", "MILITARY"].includes(args.type) &&
-    !evidence
-  )
-    return fail("EVIDENCE_REQUIRED", "evidence");
-  const allDates = datesInRange(args.from, args.to);
-  const snapshots = [];
-  const dates: string[] = [];
-  const lockForDate = periodLockReader(ctx, employee.warehouseId, allDates);
-  for (const date of allDates) {
-    if (!isEmployedOn(employmentOf(employee), date))
-      return fail("HR_OUTSIDE_EMPLOYMENT");
-    const periodLock = await lockForDate(date);
-    if (periodLock !== null) return fail(periodLock);
-    const day = await dayOf(ctx, employee._id, date);
-    const plan =
-      day && hasCapturedPlan(day, clock.offset)
-        ? day.plan
-        : storedPlan(await livePlan(ctx, employee, date, clock.offset));
-    if (plan.kind === "NONWORKING" && plan.reason === "NO_SCHEDULE")
-      return fail("SCHEDULE_REQUIRED");
-    if (plan.kind === "SCHEDULED" || args.type === "MATERNITY")
-      dates.push(date);
-    snapshots.push({
-      date,
-      ...(day ? { dayId: day._id } : {}),
-      revision: day?.revision ?? 0,
-      scheduled: plan.kind === "SCHEDULED",
-      plan,
-      ...("holidayName" in plan && plan.holidayName
-        ? { holidayName: plan.holidayName }
-        : {}),
-    });
-  }
-  if (!dates.length) return fail("LEAVE_NO_WORKING_DAYS");
-  for (const date of dates)
-    if (await claimOf(ctx, employee._id, date)) return fail("LEAVE_OVERLAP");
-  if (
-    args.type === "SICK" &&
-    dates.length >= 3 &&
-    !evidence &&
-    reason.length < 10
-  )
-    return fail("SICK_EVIDENCE_OR_EXPLANATION_REQUIRED");
-  let account: Doc<"hrLeaveAccounts"> | null = null;
-  let paidDays = dates.length;
-  let payPercent = 100;
-  if (ACCOUNT_TYPES.some((type) => type === args.type)) {
-    const type = args.type as AccountType;
-    const period = accountPeriod(
-      type,
-      employee.leaveServiceStartDate ?? employee.employmentStartDate,
-      args.from,
-    );
-    if (args.to > period.end) return fail("LEAVE_SPLIT_PERIOD_REQUIRED");
-    account = await leaveAccount(ctx, employee, type, args.from);
-    if (
-      !account ||
-      effectiveBase(account, args.from) <
-        grantFor(type, policy.config, period.eligible)
-    )
-      return fail("OPENING_BALANCE_REQUIRED");
-    if (
-      (type === "ANNUAL" || type === "PERSONAL") &&
-      grantedOn(account, args.from) - account.used - account.reserved <
-        dates.length
-    )
-      return fail("LEAVE_INSUFFICIENT_BALANCE");
-    paidDays = Math.min(
-      dates.length,
-      Math.max(
-        0,
-        grantedOn(account, args.from) - account.paidUsed - account.paidReserved,
-      ),
-    );
-  } else if (
-    args.type === "MATERNITY" ||
-    args.type === "SPOUSE" ||
-    args.type === "NEWBORN_CARE"
-  ) {
-    const eventRows = (
-      await eventRequests(ctx, employee._id, args.type, args.eventDate!)
-    ).filter((row) => activeStatus(row.status));
-    const daysUsed = eventRows.reduce((total, row) => total + row.days, 0);
-    const paidUsed = eventRows.reduce((total, row) => total + row.paidDays, 0);
-    const maximum =
-      args.type === "MATERNITY"
-        ? policy.config.maternityDays
-        : args.type === "SPOUSE"
-          ? policy.config.spouseDays
-          : policy.config.newbornCareDays;
-    if (daysUsed + dates.length > maximum) return fail("LEAVE_EVENT_LIMIT");
-    if (args.type === "MATERNITY")
-      paidDays = Math.min(
-        dates.length,
-        Math.max(0, policy.config.maternityPaidDays - paidUsed),
-      );
-    if (args.type === "NEWBORN_CARE") {
-      const maternity = (
-        await eventRequests(ctx, employee._id, "MATERNITY", args.eventDate!)
-      )
-        .filter(
-          (row) =>
-            row.type === "MATERNITY" &&
-            row.eventDate === args.eventDate &&
-            row.status === "APPROVED",
-        )
-        .sort((a, b) => b.to.localeCompare(a.to))[0];
-      if (
-        !maternity ||
-        args.from <= maternity.to ||
-        args.from < args.eventDate! ||
-        maternity.to < args.eventDate!
-      )
-        return fail("NEWBORN_CARE_AFTER_MATERNITY_REQUIRED");
-      payPercent = policy.config.newbornCarePayPercent;
-    }
-  } else if (args.type === "TRAINING") {
-    paidDays = 0;
-    payPercent = 0;
-  }
-  const fields = {
-    employeeId: employee._id,
-    warehouseId: employee.warehouseId,
-    type: args.type,
-    from: args.from,
-    to: args.to,
-    dates,
-    days: dates.length,
-    paidDays,
-    payPercent,
-    reason,
-    ...(evidence ? { evidence } : {}),
-    ...(args.eventDate ? { eventDate: args.eventDate } : {}),
-    policyVersionId: policy._id,
-    policyConfig: policy.config,
-    ...(account ? { accountId: account._id } : {}),
-    daySnapshots: snapshots,
-  };
-  const previewHash = await sha256Hex(
-    JSON.stringify({
-      fields,
-      today: clock.today,
-      currentPolicyId: currentPolicy._id,
-      employeeVersion: employee.version,
-      employment: employmentOf(employee),
-      schedule: employee.schedule ?? null,
-      account: account
-        ? {
-            id: account._id,
-            version: account.version,
-            granted: account.granted,
-            baseGrant: account.baseGrant ?? account.granted,
-            used: account.used,
-            reserved: account.reserved,
-            paidUsed: account.paidUsed,
-            paidReserved: account.paidReserved,
-          }
-        : null,
-    }),
-  );
-  return { fields, previewHash, now: clock.now };
-}
 async function returnedRequest(
   ctx: TenantFunctionContext,
   employee: Employee,
@@ -794,15 +387,6 @@ async function selfReceipt(
     days: row.days,
     paidDays: row.paidDays,
   };
-}
-async function reviewReceipt(ctx: TenantFunctionContext, id: string) {
-  const row = await ctx.tenantDb.get<Request>("hrLeaveRequests", id);
-  const employee = row
-    ? await ctx.tenantDb.get<Employee>("hrEmployees", row.employeeId)
-    : null;
-  if (!row || !employee) return fail("NOT_FOUND");
-  const blocker = await reviewAccess(ctx, await reviewScope(ctx), employee);
-  return blocker ? fail(blocker) : { version: row.version, status: row.status };
 }
 export const preview = queryWithOrg({
   args: {
@@ -831,7 +415,12 @@ export const preview = queryWithOrg({
       revision = retained.row.version;
     } else if (args.expectedVersion !== undefined)
       return { ok: false as const, code: "LEAVE_STALE" };
-    const plan = await planLeaveRequest(ctx, employee, args);
+    const plan = await planLeaveRequest(
+      ctx,
+      employee,
+      args,
+      args.leaveRequestId,
+    );
     if ("written" in plan) return { ok: false as const, code: plan.error.code };
     const previewHash =
       args.leaveRequestId === undefined
@@ -866,8 +455,11 @@ export const submit = mutationWithOrg({
         if (!args.expectedPreviewHash) return fail("LEAVE_PREVIEW_REQUIRED");
         if (args.expectedPreviewHash !== plan.previewHash)
           return fail("LEAVE_PREVIEW_STALE");
+        const routing = await leaveSteps(ctx, employee);
+        if ("written" in routing) return routing;
         const id = await ctx.tenantDb.insert("hrLeaveRequests", {
           ...plan.fields,
+          ...routing,
           status: "PENDING",
           version: 1,
           history: [
@@ -888,6 +480,8 @@ export const submit = mutationWithOrg({
           });
         const request = await ctx.tenantDb.getX<Request>("hrLeaveRequests", id);
         await charge(ctx, request, "RESERVE", "Leave submitted");
+        await claimAttachments(ctx, request.attachmentIds ?? [], id);
+        await notifyLeaveApprovers(ctx, id, "SUBMITTED");
         return {
           documentId: id,
           warehouseId: employee.warehouseId,
@@ -934,7 +528,12 @@ export const resubmit = mutationWithOrg({
           args.expectedVersion,
         );
         if ("written" in retained) return retained;
-        const plan = await planLeaveRequest(ctx, employee, args);
+        const plan = await planLeaveRequest(
+          ctx,
+          employee,
+          args,
+          retained.row._id,
+        );
         if ("written" in plan) return plan;
         const hash = await sha256Hex(
           `${plan.previewHash}:${args.leaveRequestId}:${retained.row.version}`,
@@ -942,6 +541,8 @@ export const resubmit = mutationWithOrg({
         if (!args.expectedPreviewHash) return fail("LEAVE_PREVIEW_REQUIRED");
         if (args.expectedPreviewHash !== hash)
           return fail("LEAVE_PREVIEW_STALE");
+        const routing = await leaveSteps(ctx, employee);
+        if ("written" in routing) return routing;
         const {
           _id: _originalId,
           _creationTime: _originalAt,
@@ -958,6 +559,7 @@ export const resubmit = mutationWithOrg({
         const version = retained.row.version + 1;
         await ctx.tenantDb.replace("hrLeaveRequests", retained.row._id, {
           ...plan.fields,
+          ...routing,
           status: "PENDING",
           version,
           history: [
@@ -982,6 +584,8 @@ export const resubmit = mutationWithOrg({
           retained.row._id,
         );
         await charge(ctx, request, "RESERVE", "Returned leave resubmitted");
+        await claimAttachments(ctx, request.attachmentIds ?? [], request._id);
+        await notifyLeaveApprovers(ctx, request._id, "SUBMITTED");
         return {
           documentId: retained.row._id,
           warehouseId: employee.warehouseId,
@@ -1061,6 +665,8 @@ export const cancel = mutationWithOrg({
             },
           ],
         });
+        if (status === "CANCELLATION_REQUESTED")
+          await notifyLeaveApprovers(ctx, row._id, status);
         return {
           documentId: row._id,
           warehouseId: employee.warehouseId,
@@ -1071,244 +677,12 @@ export const cancel = mutationWithOrg({
     });
   },
 });
-/** Recheck the entire submitted range, including days that originally consumed no leave. */
-async function pendingConflict(
-  ctx: TenantFunctionContext,
-  employee: Employee,
-  row: Request,
-  offset: number,
-) {
-  const [days, holidays, roster] = await Promise.all([
-    employeeDaysInRange(ctx, employee._id, row.from, row.to),
-    holidaysInRange(ctx, employee.warehouseId, row.from, row.to),
-    employeeRosterInRange(ctx, employee, row.from, row.to),
-  ]);
-  // A time-only shift move with the same paid duration preserves the captured
-  // plan. Replan when leave covers different dates or scheduled minutes.
-  const scheduledMinutes = (plan: Request["daySnapshots"][number]["plan"]) =>
-    plan.startAt !== undefined && plan.endAt !== undefined
-      ? (plan.endAt - plan.startAt) / 60_000 - plan.breakMinutes
-      : 0;
-  const charged = new Set(row.dates);
-  for (const snapshot of row.daySnapshots) {
-    const date = snapshot.date;
-    if (!isEmployedOn(employmentOf(employee), date))
-      return "LEAVE_EMPLOYMENT_CHANGED";
-    const day = days.get(date);
-    if (
-      charged.has(date) &&
-      ((day?.revision ?? 0) !== snapshot.revision ||
-        day?.clockInAt !== undefined ||
-        day?.clockOutAt !== undefined ||
-        day?.certification ||
-        day?.pendingCorrectionId)
-    )
-      return "LEAVE_ATTENDANCE_CONFLICT";
-    const current =
-      day && hasCapturedPlan(day, offset)
-        ? day.plan
-        : storedPlan(
-            rosterPlanFor({
-              date,
-              schedule: employee.schedule,
-              assignment: roster.get(date),
-              offsetMinutes: offset,
-              holidayName: holidays.get(date),
-            }),
-          );
-    if (
-      snapshot.plan.kind !== current.kind ||
-      scheduledMinutes(snapshot.plan) !== scheduledMinutes(current)
-    )
-      return "LEAVE_PLAN_CHANGED";
-  }
-  return null;
-}
 export const decide = mutationWithOrg({
-  args: {
-    requestId: v.string(),
-    leaveRequestId: v.string(),
-    expectedVersion: v.number(),
-    decision: v.union(
-      v.literal("APPROVE"),
-      v.literal("RETURN"),
-      v.literal("CONFIRM_CANCEL"),
-      v.literal("KEEP"),
-    ),
-    reason: v.optional(v.string()),
-  },
+  args: leaveDecisionArgs,
   returns: v.any(),
   permissionCode: REVIEW,
   target: { table: "hrLeaveRequests" },
-  handler: async (ctx, args) =>
-    hrCommand(ctx, {
-      operation: "hr.leave.decide",
-      requestId: args.requestId,
-      payload: args,
-      table: "hrLeaveRequests",
-      replay: async (id) => reviewReceipt(ctx, id),
-      run: async () => {
-        const row = await ctx.tenantDb.get<Request>(
-          "hrLeaveRequests",
-          args.leaveRequestId,
-        );
-        if (!row) return fail("NOT_FOUND");
-        const employee = await ctx.tenantDb.get<Employee>(
-          "hrEmployees",
-          row.employeeId,
-        );
-        if (!employee) return fail("NOT_FOUND");
-        const blocker = await reviewAccess(
-          ctx,
-          await reviewScope(ctx),
-          employee,
-        );
-        if (blocker) return fail(blocker);
-        if (row.version !== args.expectedVersion) return fail("LEAVE_STALE");
-        const clock = orgClock(ctx);
-        if (!clock) return fail("TIMEZONE_UNSUPPORTED");
-        const reason = args.reason ? cleanReason(args.reason) : null;
-        if ((args.decision === "RETURN" || args.decision === "KEEP") && !reason)
-          return fail("REASON_REQUIRED");
-        if (
-          row.status === "PENDING" &&
-          args.decision !== "APPROVE" &&
-          args.decision !== "RETURN"
-        )
-          return fail("LEAVE_STALE");
-        if (
-          row.status === "CANCELLATION_REQUESTED" &&
-          args.decision !== "CONFIRM_CANCEL" &&
-          args.decision !== "KEEP"
-        )
-          return fail("LEAVE_STALE");
-        if (row.status !== "PENDING" && row.status !== "CANCELLATION_REQUESTED")
-          return fail("LEAVE_STALE");
-        let status: Request["status"];
-        const attendanceRevisions = [];
-        const conflict =
-          row.status === "PENDING"
-            ? await pendingConflict(ctx, employee, row, clock.offset)
-            : null;
-        if (args.decision === "APPROVE" && conflict) return fail(conflict);
-        if (args.decision === "RETURN") {
-          // Statutory notification/evidence types cannot be rejected like discretionary annual leave.
-          if (
-            row.type !== "ANNUAL" &&
-            row.type !== "PERSONAL" &&
-            row.type !== "TRAINING" &&
-            !conflict
-          )
-            return fail("STATUTORY_LEAVE_EVIDENCE_REVIEW_REQUIRED");
-          status = "RETURNED";
-          await releaseClaims(ctx, row);
-          await charge(ctx, row, "RELEASE", reason!);
-        } else if (args.decision === "KEEP") {
-          status = "APPROVED";
-        } else {
-          if (args.decision === "CONFIRM_CANCEL" && row.from <= clock.today)
-            return fail("LEAVE_STARTED_HR_ADJUSTMENT_REQUIRED");
-          const lockForDate = periodLockReader(
-            ctx,
-            employee.warehouseId,
-            row.dates,
-          );
-          for (const date of row.dates) {
-            const periodLock = await lockForDate(date);
-            if (periodLock !== null) return fail(periodLock);
-            if (args.decision === "CONFIRM_CANCEL") {
-              const day = await dayOf(ctx, employee._id, date);
-              const applied = row.attendanceRevisions?.find(
-                (item) => item.date === date,
-              );
-              if (
-                !day ||
-                day.revision !== applied?.revision ||
-                day.approvedLeaveRequestId !== row._id
-              )
-                return fail("LEAVE_ATTENDANCE_CONFLICT");
-              if ((day.certificationHistory?.length ?? 0) >= 50)
-                return fail("CERTIFICATION_HISTORY_LIMIT");
-            }
-          }
-          // All checks complete before any attendance mutation; refusals cannot leave partial writes.
-          for (const date of row.dates) {
-            const day = await ensureDay(ctx, employee, date, clock.offset);
-            const revision = day.revision + 1;
-            await ctx.tenantDb.patch("hrAttendanceDays", day._id, {
-              revision,
-              plan: row.daySnapshots.find((snapshot) => snapshot.date === date)!
-                .plan,
-              approvedLeaveRequestId:
-                args.decision === "APPROVE" ? row._id : undefined,
-              open: false,
-              updatedAt: clock.now,
-              certification:
-                args.decision === "APPROVE"
-                  ? {
-                      disposition: "LEAVE",
-                      revision,
-                      reason: `Leave request ${row._id}`,
-                      decidedByUserId: ctx.tenant.actor._id,
-                      decidedAt: clock.now,
-                    }
-                  : undefined,
-              ...(args.decision === "CONFIRM_CANCEL" && day.certification
-                ? {
-                    certificationHistory: [
-                      ...(day.certificationHistory ?? []),
-                      {
-                        disposition: day.certification.disposition,
-                        reason: day.certification.reason,
-                        decidedByUserId: day.certification.decidedByUserId,
-                        decidedAt: day.certification.decidedAt,
-                      },
-                    ],
-                  }
-                : {}),
-            });
-            attendanceRevisions.push({ date, revision });
-          }
-          status = args.decision === "APPROVE" ? "APPROVED" : "CANCELLED";
-          if (status === "CANCELLED") await releaseClaims(ctx, row);
-          await charge(
-            ctx,
-            row,
-            args.decision === "APPROVE" ? "CONSUME" : "RESTORE",
-            reason ?? args.decision,
-          );
-        }
-        await ctx.tenantDb.patch("hrLeaveRequests", row._id, {
-          status,
-          version: row.version + 1,
-          updatedAt: clock.now,
-          ...(attendanceRevisions.length ? { attendanceRevisions } : {}),
-          history: [
-            ...row.history,
-            {
-              action: status,
-              at: clock.now,
-              actorUserId: ctx.tenant.actor._id,
-              ...(reason ? { reason } : {}),
-            },
-          ],
-        });
-        await retainReviewer(ctx, employee);
-        await deliverNotification(ctx, {
-          employeeId: row.employeeId,
-          event: "LEAVE_DECIDED",
-          title: "Leave request updated",
-          resourceId: row._id,
-          eventKey: `leave:${row._id}:${row.version + 1}`,
-        });
-        return {
-          documentId: row._id,
-          warehouseId: employee.warehouseId,
-          extra: { version: row.version + 1, status },
-          changes: [{ field: "status", from: row.status, to: status }],
-        };
-      },
-    }),
+  handler: async (ctx, args) => await decideLeaveRequest(ctx, args),
 });
 
 /** New periods derive from captured, reconciled prior periods; never seed initial usage. */
@@ -1683,6 +1057,8 @@ export const adjust = mutationWithOrg({
         for (const date of restore) {
           const periodLock = await lockForDate(date);
           if (periodLock !== null) return fail(periodLock);
+          // Hourly leave never took over the attendance day.
+          if (row.partial !== undefined) continue;
           const day = await dayOf(ctx, employee._id, date);
           if (
             !day ||
@@ -1695,11 +1071,12 @@ export const adjust = mutationWithOrg({
           if ((day.certificationHistory?.length ?? 0) >= 50)
             return fail("CERTIFICATION_HISTORY_LIMIT");
         }
-        const paidDates = row.dates.slice(0, row.paidDays);
-        const paidRestored = restore.filter((date) =>
-          paidDates.includes(date),
-        ).length;
-        for (const date of restore) {
+        const days = row.partial === undefined ? restore.length : row.days;
+        const paidRestored =
+          row.partial === undefined
+            ? restore.reduce((sum, date) => sum + paidShare(row, date), 0)
+            : row.paidDays;
+        for (const date of row.partial === undefined ? restore : []) {
           const day = (await dayOf(ctx, employee._id, date))!;
           await ctx.tenantDb.patch("hrAttendanceDays", day._id, {
             certification: undefined,
@@ -1724,7 +1101,7 @@ export const adjust = mutationWithOrg({
         await releaseClaims(ctx, row, restore);
         await charge(
           ctx,
-          { ...row, days: restore.length, paidDays: paidRestored },
+          { ...row, days, paidDays: paidRestored },
           "RESTORE",
           reason,
         );
@@ -1732,7 +1109,7 @@ export const adjust = mutationWithOrg({
         const status = dates.length ? "APPROVED" : "CANCELLED";
         await ctx.tenantDb.patch("hrLeaveRequests", row._id, {
           dates,
-          days: dates.length,
+          days: row.days - days,
           paidDays: row.paidDays - paidRestored,
           status,
           version: row.version + 1,
@@ -1806,13 +1183,14 @@ export const detail = queryWithOrg({
     );
     if (
       !employee ||
-      (await reviewAccess(ctx, await reviewScope(ctx), employee)) !== null
+      !(await canReadLeave(ctx, await reviewScope(ctx), employee, request))
     )
       return { ok: false as const, code: "NOT_FOUND" };
     const clock = orgClock(ctx);
     return {
       ok: true as const,
       request,
+      attachments: await attachmentViews(ctx, request.attachmentIds ?? []),
       employeeName: employee.displayName,
       employeeCode: employee.code,
       conflict:
@@ -1845,6 +1223,7 @@ export const selfDetail = queryWithOrg({
     return {
       ok: true as const,
       item: request,
+      attachments: await attachmentViews(ctx, request.attachmentIds ?? []),
       today: clock.today,
       revisions: await requestRevisions(ctx, request._id),
     };

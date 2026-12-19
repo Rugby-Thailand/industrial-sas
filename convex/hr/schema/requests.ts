@@ -1,6 +1,7 @@
 import { defineTable } from "convex/server";
 import { v, type Infer } from "convex/values";
 import { byOrg, tenantFields } from "../../lib/tenantTable";
+import { rosterShiftSnapshot } from "./rosterSnapshot";
 import type { HrFlowKind, HrRequestKind } from "../../model/hr/requests";
 
 export const requestKindValidator = v.union(
@@ -148,6 +149,23 @@ const requestFields = {
   ),
   submittedAt: v.number(),
   updatedAt: v.number(),
+  /** What an approved shift change replaced, so cancelling can restore it. */
+  rosterUndo: v.optional(
+    v.array(
+      v.object({
+        employeeId: v.id("hrEmployees"),
+        date: v.string(),
+        /** The roster revision this request wrote. */
+        revision: v.number(),
+        kind: v.union(
+          v.literal("SHIFT"),
+          v.literal("OFF"),
+          v.literal("CLEARED"),
+        ),
+        shift: v.optional(rosterShiftSnapshot),
+      }),
+    ),
+  ),
 };
 
 const audit = {

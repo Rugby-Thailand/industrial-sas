@@ -42,6 +42,9 @@ import {
   staticLanes,
   type HrLaneSource,
 } from "./pagination";
+import { historyFull, retainedCertification } from "./certificationHistory";
+export { MAX_CERTIFICATION_HISTORY } from "./certificationHistory";
+import { certifiedOvertime } from "./overtimeEntries";
 import {
   hasCapturedPlan,
   storedPlan,
@@ -61,6 +64,7 @@ import {
   fail,
   holidaysInRange,
   hrCommand,
+  isRefusal,
   livePlan,
   loadSiteDays,
   rosterAssignment,
@@ -628,34 +632,6 @@ export const dayCorrectionsPage = queryWithOrg({
   },
 });
 
-/** Re-certifications of one day stop here; history is never pruned. */
-export const MAX_CERTIFICATION_HISTORY = 50;
-
-const historyFull = (day: Doc<"hrAttendanceDays">) =>
-  day.certification !== undefined &&
-  (day.certificationHistory?.length ?? 0) >= MAX_CERTIFICATION_HISTORY;
-
-/** Keep the certification a new decision replaces, so no history is lost. */
-function retainedCertification(day: Doc<"hrAttendanceDays">) {
-  const previous = day.certification;
-  if (previous === undefined) return {};
-  return {
-    certificationHistory: [
-      ...(day.certificationHistory ?? []),
-      {
-        disposition: previous.disposition,
-        ...(previous.startAt === undefined
-          ? {}
-          : { startAt: previous.startAt }),
-        ...(previous.endAt === undefined ? {} : { endAt: previous.endAt }),
-        reason: previous.reason,
-        decidedByUserId: previous.decidedByUserId,
-        decidedAt: previous.decidedAt,
-      },
-    ],
-  };
-}
-
 async function reviewTarget(ctx: TenantFunctionContext, employeeId: string) {
   const employee = await ctx.tenantDb.get<Employee>("hrEmployees", employeeId);
   if (employee === null) return fail("NOT_FOUND", "employeeId");
@@ -717,6 +693,18 @@ export const correctionAlertsPage = queryWithOrg({
       : { ok: false as const, code: "LIMIT_EXCEEDED" };
   },
 });
+const notifyDecided = (
+  ctx: TenantFunctionContext,
+  correction: Doc<"hrCorrectionRequests">,
+) =>
+  deliverNotification(ctx, {
+    employeeId: correction.employeeId,
+    event: "CORRECTION_DECIDED",
+    eventKey: `correction:${correction._id}:${correction.version + 1}`,
+    title: "Attendance correction reviewed",
+    resourceId: correction._id,
+  });
+
 export const decideCorrection = mutationWithOrg({
   args: {
     requestId: v.string(),
@@ -799,13 +787,7 @@ export const decideCorrection = mutationWithOrg({
             updatedAt: decidedAt,
           });
           await retainReviewer(ctx, employee);
-          await deliverNotification(ctx, {
-            employeeId: employee._id,
-            event: "CORRECTION_DECIDED",
-            eventKey: `correction:${correction._id}:${correction.version + 1}`,
-            title: "Attendance correction reviewed",
-            resourceId: correction._id,
-          });
+          await notifyDecided(ctx, correction);
           return {
             documentId: correction._id,
             warehouseId: employee.warehouseId,
@@ -837,6 +819,19 @@ export const decideCorrection = mutationWithOrg({
         );
         if (conflict) return fail(conflict);
         if (historyFull(day)) return fail("CERTIFICATION_HISTORY_LIMIT");
+        const interval = {
+          startAt: correction.proposedStartAt,
+          endAt: correction.proposedEndAt,
+        };
+        const overtime = await certifiedOvertime(
+          ctx,
+          { employee, date: day.businessDate, clock },
+          planFromStored(day.plan),
+          day,
+          { disposition: "WORKED", ...interval },
+        );
+        if (isRefusal(overtime)) return overtime;
+        await overtime();
         const revision = day.revision + 1;
         await ctx.tenantDb.patch("hrAttendanceDays", day._id, {
           ...(!day.attendanceUserId && !day.clockInAt
@@ -845,8 +840,7 @@ export const decideCorrection = mutationWithOrg({
           ...retainedCertification(day),
           certification: {
             disposition: "WORKED",
-            startAt: correction.proposedStartAt,
-            endAt: correction.proposedEndAt,
+            ...interval,
             revision,
             reason: correction.reason,
             decidedByUserId: actorUserId,
@@ -875,13 +869,7 @@ export const decideCorrection = mutationWithOrg({
           ],
         });
         await retainReviewer(ctx, employee);
-        await deliverNotification(ctx, {
-          employeeId: employee._id,
-          event: "CORRECTION_DECIDED",
-          eventKey: `correction:${correction._id}:${correction.version + 1}`,
-          title: "Attendance correction reviewed",
-          resourceId: correction._id,
-        });
+        await notifyDecided(ctx, correction);
         return {
           documentId: correction._id,
           warehouseId: employee.warehouseId,
@@ -1037,9 +1025,20 @@ export const disposeDay = mutationWithOrg({
         } else if (args.start !== undefined || args.end !== undefined) {
           return fail("DISPOSITION_TIMES_UNEXPECTED");
         }
+        if (existing !== null && historyFull(existing))
+          return fail("CERTIFICATION_HISTORY_LIMIT");
+        const decision = { disposition, ...interval };
+        const overtime = await certifiedOvertime(
+          ctx,
+          { employee, date, clock },
+          plan,
+          existing,
+          decision,
+        );
+        if (isRefusal(overtime)) return overtime;
         const day =
           existing ?? (await ensureDay(ctx, employee, date, clock.offset));
-        if (historyFull(day)) return fail("CERTIFICATION_HISTORY_LIMIT");
+        await overtime();
         const revision = day.revision + 1;
         await ctx.tenantDb.patch("hrAttendanceDays", day._id, {
           plan: storedPlan(plan),
@@ -1048,10 +1047,7 @@ export const disposeDay = mutationWithOrg({
             : {}),
           ...retainedCertification(day),
           certification: {
-            disposition,
-            ...(interval === undefined
-              ? {}
-              : { startAt: interval.startAt, endAt: interval.endAt }),
+            ...decision,
             revision,
             reason,
             decidedByUserId: ctx.tenant.actor._id,

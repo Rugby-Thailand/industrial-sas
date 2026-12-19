@@ -2,10 +2,12 @@ import { defineTable } from "convex/server";
 import { v } from "convex/values";
 
 import { byOrg, tenantFields } from "../../lib/tenantTable";
+import { clockEvidenceFields } from "./clock";
 import { employeeLifecycleFields } from "./employeeProfile";
+import { holidayFacts } from "./holidayCalendars";
 import { employeeOrgFields } from "./org";
 import { hrDayResult } from "./payInputs";
-import { rosterProvenance } from "./roster";
+import { rosterProvenance, shiftOptions } from "./roster";
 
 export const hrSchedule = v.object({
   workDays: v.array(v.number()),
@@ -32,6 +34,7 @@ export const hrPlan = v.object({
   breakMinutes: v.number(),
   reason: v.optional(hrNonworkingReason),
   holidayName: v.optional(v.string()),
+  options: v.optional(shiftOptions),
   /** The dated roster assignment this plan was captured from, if any. */
   roster: v.optional(rosterProvenance),
 });
@@ -50,7 +53,10 @@ export const hrEventKind = v.union(
   v.literal("CLOCK_IN"),
   v.literal("CLOCK_OUT"),
 );
-export const hrEventSource = v.literal("ONLINE_SELF");
+export const hrEventSource = v.union(
+  v.literal("ONLINE_SELF"),
+  v.literal("DEVICE_IMPORT"),
+);
 export const hrCorrectionStatus = v.union(
   v.literal("PENDING"),
   v.literal("CERTIFIED"),
@@ -128,6 +134,9 @@ export const hrAttendanceTables = {
       warehouseId: v.id("warehouses"),
       date: v.string(),
       name: v.string(),
+      ...holidayFacts,
+      /** The named calendar this date was applied from. */
+      calendarId: v.optional(v.id("hrHolidayCalendars")),
       createdAt: v.number(),
       createdByUserId: v.id("users"),
     }),
@@ -222,8 +231,15 @@ export const hrAttendanceTables = {
       actorUserId: v.id("users"),
       requestId: v.string(),
       source: hrEventSource,
+      ...clockEvidenceFields,
     }),
-  ).index("by_orgId_dayId", byOrg("dayId")),
+  )
+    .index("by_orgId_dayId", byOrg("dayId"))
+    // One employee's punches over a date range, for boards and reports.
+    .index(
+      "by_orgId_employeeId_businessDate",
+      byOrg("employeeId", "businessDate"),
+    ),
   hrCorrectionRequests: defineTable(
     tenantFields({
       dayId: v.id("hrAttendanceDays"),
@@ -293,6 +309,8 @@ export const hrAttendanceTables = {
       latestClosedVersion: v.number(),
       revisionKey: v.optional(v.string()),
       revisionReason: v.optional(v.string()),
+      /** Confirmed payroll runs that paid from this period; it stays closed. */
+      payrollRunIds: v.optional(v.array(v.id("hrPayrollRuns"))),
       /** The unpublished version a CLOSING period is building. */
       closingVersionId: v.optional(v.id("hrPeriodVersions")),
       /** Why the last staged close was discarded, for the next attempt. */

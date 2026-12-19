@@ -176,7 +176,7 @@ export const flows = queryWithOrg({
       .byIndex<Flow>("hrApprovalFlows", "by_orgId_kind_departmentKey", [
         { field: "kind", value: args.kind },
       ])
-      .take(200),
+      .all(1000),
 });
 
 async function nodeRefusal(

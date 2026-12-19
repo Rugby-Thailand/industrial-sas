@@ -56,7 +56,8 @@ export function formulaSafe(value: string): string {
   return FORMULA_PREFIX.test(value) ? `'${value}` : value;
 }
 
-function csvField(value: string): string {
+/** One quoted CSV cell of plain, already safe text. */
+export function csvField(value: string): string {
   return /[",\r\n]/.test(value) || value !== value.trim()
     ? `"${value.replaceAll('"', '""')}"`
     : value;
@@ -65,7 +66,19 @@ function csvField(value: string): string {
 const instant = (value: number | undefined) =>
   value === undefined ? "" : isoInstant(value);
 
-const text = (value: string | undefined) => csvField(formulaSafe(value ?? ""));
+/** A complete file from user-supplied text: marked, quoted, formula-safe. */
+export const csvFile = (
+  header: readonly string[],
+  rows: readonly (readonly string[])[],
+  first = true,
+): string =>
+  `${first ? "\uFEFF" : ""}${(first ? [header, ...rows] : rows)
+    .map((row) => `${row.map((value) => csvText(value)).join(",")}\r\n`)
+    .join("")}`;
+
+/** One quoted and formula-safe field. */
+export const csvText = (value: string | undefined) =>
+  csvField(formulaSafe(value ?? ""));
 
 export function renderAttendanceCsv(
   version: CsvVersion,
@@ -77,9 +90,9 @@ export function renderAttendanceCsv(
       [
         csvField(version.periodId),
         String(version.version),
-        text(version.siteCode),
-        text(row.employeeCode),
-        text(row.employeeName),
+        csvText(version.siteCode),
+        csvText(row.employeeCode),
+        csvText(row.employeeName),
         row.businessDate,
         csvField(version.timezone),
         instant(row.plannedStartAt),
@@ -89,7 +102,7 @@ export function renderAttendanceCsv(
         String(row.workedMinutes),
         String(row.outsideShiftMinutes),
         row.disposition,
-        text(row.correctionReason),
+        csvText(row.correctionReason),
       ].join(","),
     );
   }

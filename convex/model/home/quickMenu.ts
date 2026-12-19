@@ -52,6 +52,12 @@ export const HR_NOTIFICATION_EVENTS = [
   "LEAVE_DECIDED",
   "CORRECTION_DECIDED",
   "PAYSLIP_PUBLISHED",
+  "REQUEST_UPDATED",
+  "REQUEST_WAITING",
+  "WARNING_ISSUED",
+  "DOCUMENT_EXPIRING",
+  "CLOCK_IN_MISSING",
+  "CLOCK_OUT_MISSING",
 ] as const;
 export type HrNotificationEvent = (typeof HR_NOTIFICATION_EVENTS)[number];
 
@@ -464,6 +470,12 @@ export const ZERO_UNREAD_COUNTS: HrUnreadCounts = Object.freeze({
   LEAVE_DECIDED: 0,
   CORRECTION_DECIDED: 0,
   PAYSLIP_PUBLISHED: 0,
+  REQUEST_UPDATED: 0,
+  REQUEST_WAITING: 0,
+  WARNING_ISSUED: 0,
+  DOCUMENT_EXPIRING: 0,
+  CLOCK_IN_MISSING: 0,
+  CLOCK_OUT_MISSING: 0,
 });
 
 /** The count a tile shows, or undefined for an unbadged tile. */

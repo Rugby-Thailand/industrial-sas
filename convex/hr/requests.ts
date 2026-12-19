@@ -20,8 +20,10 @@ import {
 import { activeDelegators, resolveSteps } from "./approvalFlows";
 import { attachmentRefusal, claimAttachments } from "./attachments";
 import { nextDocumentNumber } from "./documentNumbers";
-import { emitRequestEvent, type RequestEvent } from "./requestEvents";
+import { emitRequestEvent } from "./requestEvents";
 import { REQUEST_HANDLERS } from "./requestKinds";
+import { liveRequests, settingsRefusal } from "./requestSettings";
+import { rangeMinutes, type RequestEvent } from "../model/hr/requestRules";
 import type { RequestDetails, RequestKindHandler } from "./requestKinds/types";
 import { requestDetailsValidator } from "./schema/requests";
 import {
@@ -42,6 +44,8 @@ import {
 type Request = Doc<"hrRequests">;
 type Assignment = Doc<"hrRequestAssignments">;
 const HR_LANE = "HR";
+/** The step in which the other employee of a swap agrees. */
+const COLLEAGUE = "COLLEAGUE";
 const MAX_HISTORY = 200;
 
 const handlerOf = (kind: HrRequestKind) =>
@@ -78,9 +82,34 @@ async function conflictsOf(
   ctx: TenantFunctionContext,
   employee: Employee,
   submitterUserId: string,
+  counterparty: Employee | null = null,
 ): Promise<ReadonlySet<string> | null> {
   const identities = await employeeReviewIdentities(ctx, employee);
-  return identities === null ? null : new Set([...identities, submitterUserId]);
+  const others =
+    counterparty === null
+      ? []
+      : await employeeReviewIdentities(ctx, counterparty);
+  return identities === null || others === null
+    ? null
+    : new Set([...identities, ...others, submitterUserId]);
+}
+const counterpartyOf = async (
+  ctx: TenantFunctionContext,
+  details: RequestDetails,
+) => (await handlerOf(details.kind)?.counterparty?.(ctx, details)) ?? null;
+
+/** Hours asked for, when the kind has any. */
+function minutesOf(details: RequestDetails): number | undefined {
+  if (details.kind === "OFFSITE")
+    return details.hours === undefined
+      ? undefined
+      : (rangeMinutes(details.hours) ?? 0);
+  return details.kind === "OVERTIME"
+    ? details.intervals.reduce(
+        (sum, range) => sum + (rangeMinutes(range) ?? 0),
+        0,
+      )
+    : undefined;
 }
 
 async function assignmentsOf(ctx: TenantFunctionContext, requestId: string) {
@@ -160,7 +189,8 @@ async function subjectOf(
   return { employee, onBehalf: true };
 }
 
-async function prepare(
+/** Every check of one submission; nothing is written. */
+export async function prepareRequest(
   ctx: TenantFunctionContext,
   input: {
     employee: Employee;
@@ -176,7 +206,7 @@ async function prepare(
   const handler = handlerOf(details.kind);
   if (handler === undefined) return fail("REQUEST_KIND_UNAVAILABLE", "details");
   const reason = input.reason.trim();
-  if (reason.length === 0 || reason.length > MAX_REQUEST_REASON)
+  if (reason.length > MAX_REQUEST_REASON)
     return fail("REASON_REQUIRED", "reason");
   const valid = await handler.validate(ctx, {
     employee,
@@ -186,18 +216,73 @@ async function prepare(
     onBehalf: input.onBehalf,
   });
   if (isRefusal(valid)) return valid;
-  const files = await attachmentRefusal(
+  const attachmentIds = filesOf(valid.details, input.attachmentIds);
+  if (valid.attachmentRequired && attachmentIds.length === 0)
+    return fail("REQUEST_ATTACHMENT_REQUIRED", "attachmentIds");
+  const refused =
+    (await settingsRefusal(ctx, {
+      key: details.kind,
+      employee,
+      fromDate: valid.fromDate,
+      today: clock.today,
+      minutes: minutesOf(valid.details),
+      reason,
+      hasAttachment: attachmentIds.length > 0,
+      onBehalf: input.onBehalf,
+      count: async (from, to) =>
+        (
+          await liveRequests(
+            ctx,
+            employee._id,
+            details.kind,
+            from,
+            to,
+            input.currentRequestId,
+          )
+        ).length,
+    })) ??
+    (await attachmentRefusal(
+      ctx,
+      attachmentIds,
+      "REQUEST",
+      input.currentRequestId,
+    ));
+  if (refused) return refused;
+  const other = await counterpartyOf(ctx, valid.details);
+  const own = await conflictsOf(ctx, employee, ctx.tenant.actor._id);
+  const conflicts = await conflictsOf(
     ctx,
-    filesOf(valid.details, input.attachmentIds),
-    "REQUEST",
-    input.currentRequestId,
+    employee,
+    ctx.tenant.actor._id,
+    other,
   );
-  if (files) return files;
-  const conflicts = await conflictsOf(ctx, employee, ctx.tenant.actor._id);
-  if (conflicts === null) return fail("LIMIT_EXCEEDED");
-  const steps = await resolveSteps(ctx, details.kind, employee, conflicts);
-  return { handler, reason, valid, steps };
+  if (own === null || conflicts === null) return fail("LIMIT_EXCEEDED");
+  let steps = await resolveSteps(ctx, details.kind, employee, conflicts);
+  if (other !== null) {
+    if (
+      other.userId === undefined ||
+      own.has(other.userId) ||
+      (await ctx.members.get(other.userId))?.active !== true
+    )
+      return fail("COLLEAGUE_NOT_LINKED", "details");
+    steps = [
+      { label: COLLEAGUE, lane: "USERS", approverUserIds: [other.userId] },
+      ...steps,
+    ];
+  }
+  return {
+    employee,
+    handler,
+    reason,
+    valid,
+    steps,
+    attachmentIds: input.attachmentIds,
+  };
 }
+export type PreparedRequest = Exclude<
+  Awaited<ReturnType<typeof prepareRequest>>,
+  Refusal
+>;
 
 /** Apply the kind's effect; a refusal means nothing was written. */
 async function finish(
@@ -252,6 +337,38 @@ async function open(
   });
 }
 
+/** Number, save and route one submission that passed every check. */
+export async function saveRequest(
+  ctx: TenantFunctionContext,
+  ready: PreparedRequest,
+  clock: OrgClock,
+): Promise<{ readonly id: string; readonly number: string }> {
+  const { employee, valid } = ready;
+  const number = await nextDocumentNumber(ctx, valid.details.kind, clock.today);
+  const id = await ctx.tenantDb.insert("hrRequests", {
+    number,
+    kind: valid.details.kind,
+    employeeId: employee._id,
+    warehouseId: employee.warehouseId,
+    submittedByUserId: ctx.tenant.actor._id,
+    status: "PENDING" as const,
+    fromDate: valid.fromDate,
+    toDate: valid.toDate,
+    reason: ready.reason,
+    details: valid.details,
+    attachmentIds: ready.attachmentIds,
+    steps: ready.steps,
+    currentStep: 0,
+    revision: 1,
+    version: 1,
+    history: [entry(ctx, "SUBMITTED", clock.now)],
+    submittedAt: clock.now,
+    updatedAt: clock.now,
+  });
+  await open(ctx, (await getRequest(ctx, id))!, employee, ready.handler);
+  return { id, number };
+}
+
 export const submit = mutationWithOrg({
   args: { ...submitArgs, employeeId: v.optional(v.id("hrEmployees")) },
   returns: v.any(),
@@ -271,7 +388,7 @@ export const submit = mutationWithOrg({
         const { employee } = subject;
         if (employee.status !== "ACTIVE")
           return fail("EMPLOYEE_INACTIVE", "employeeId");
-        const ready = await prepare(ctx, {
+        const ready = await prepareRequest(ctx, {
           ...subject,
           clock,
           details: args.details,
@@ -279,32 +396,11 @@ export const submit = mutationWithOrg({
           attachmentIds: args.attachmentIds ?? [],
         });
         if (isRefusal(ready)) return ready;
-        const fields = {
-          number: await nextDocumentNumber(ctx, args.details.kind, clock.today),
-          kind: args.details.kind,
-          employeeId: employee._id,
-          warehouseId: employee.warehouseId,
-          submittedByUserId: ctx.tenant.actor._id,
-          status: "PENDING" as const,
-          fromDate: ready.valid.fromDate,
-          toDate: ready.valid.toDate,
-          reason: ready.reason,
-          details: ready.valid.details,
-          attachmentIds: args.attachmentIds ?? [],
-          steps: ready.steps as Request["steps"],
-          currentStep: 0,
-          revision: 1,
-          version: 1,
-          history: [entry(ctx, "SUBMITTED", clock.now)],
-          submittedAt: clock.now,
-          updatedAt: clock.now,
-        };
-        const id = await ctx.tenantDb.insert("hrRequests", fields);
-        await open(ctx, (await getRequest(ctx, id))!, employee, ready.handler);
+        const saved = await saveRequest(ctx, ready, clock);
         return {
-          documentId: id,
+          documentId: saved.id,
           warehouseId: employee.warehouseId,
-          extra: { number: fields.number },
+          extra: { number: saved.number },
         };
       },
       replay: async (id) => {
@@ -342,7 +438,7 @@ export const resubmit = mutationWithOrg({
         if (request.status !== "RETURNED") return fail("REQUEST_NOT_EDITABLE");
         if (request.kind !== args.details.kind)
           return fail("REQUEST_KIND_FIXED", "details");
-        const ready = await prepare(ctx, {
+        const ready = await prepareRequest(ctx, {
           ...subject,
           clock,
           details: args.details,
@@ -398,7 +494,15 @@ async function decisionFacts(
   employee: Employee,
   today: string,
 ) {
-  const conflicts = await conflictsOf(ctx, employee, request.submittedByUserId);
+  const agreeing =
+    request.status === "PENDING" &&
+    request.steps[request.currentStep]?.label === COLLEAGUE;
+  const conflicts = await conflictsOf(
+    ctx,
+    employee,
+    request.submittedByUserId,
+    agreeing ? null : await counterpartyOf(ctx, request.details),
+  );
   if (conflicts === null) return null;
   const actorIsHr =
     (await holds(ctx, HR_PERMISSION.adminManage)) &&
@@ -407,7 +511,10 @@ async function decisionFacts(
     conflictedUserIds: conflicts,
     actorIsHr,
     actorUserId: ctx.tenant.actor._id,
-    delegatorUserIds: await activeDelegators(ctx, request.kind, today),
+    // Only the colleague can agree to their own change of shift.
+    delegatorUserIds: agreeing
+      ? []
+      : await activeDelegators(ctx, request.kind, today),
   };
 }
 
@@ -704,6 +811,8 @@ export const reassign = mutationWithOrg({
         if (request.version !== args.expectedVersion)
           return fail("VERSION_CONFLICT", "expectedVersion");
         if (request.status !== "PENDING") return fail("REQUEST_NOT_PENDING");
+        if (request.steps[request.currentStep]?.label === COLLEAGUE)
+          return fail("APPROVER_INVALID", "userId");
         const reason = args.reason.trim();
         if (reason === "" || reason.length > MAX_REQUEST_REASON)
           return fail("REASON_REQUIRED", "reason");
@@ -711,6 +820,7 @@ export const reassign = mutationWithOrg({
           ctx,
           employee,
           request.submittedByUserId,
+          await counterpartyOf(ctx, request.details),
         );
         if (conflicts === null) return fail("LIMIT_EXCEEDED");
         if (

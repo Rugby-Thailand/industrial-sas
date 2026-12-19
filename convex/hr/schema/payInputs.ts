@@ -47,6 +47,11 @@ export const hrPayInputTables = {
       ),
       /** 15000 = 1.5×. */
       multiplierBasisPoints: v.number(),
+      /**
+       * Set only while the employee's pay type was unknown: use this rate
+       * instead when their pay does not already cover the day off.
+       */
+      unpaidDayMultiplierBasisPoints: v.optional(v.number()),
       requestedMinutes: v.number(),
       actualMinutes: v.number(),
       payableMinutes: v.number(),
@@ -64,6 +69,11 @@ export const hrPayInputTables = {
     .index(
       "by_orgId_warehouseId_businessDate",
       byOrg("warehouseId", "businessDate"),
+    )
+    // Waiting overtime of one employee, including entries approved late.
+    .index(
+      "by_orgId_employeeId_status_businessDate",
+      byOrg("employeeId", "status", "businessDate"),
     )
     .index("by_orgId_requestId", byOrg("requestId"))
     .index("by_orgId_runId", byOrg("runId")),

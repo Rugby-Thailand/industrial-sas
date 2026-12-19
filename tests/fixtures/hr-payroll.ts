@@ -1,0 +1,232 @@
+import type { Id } from "../../convex/_generated/dataModel";
+import * as bonuses from "../../convex/hr/bonuses";
+import * as payItems from "../../convex/hr/payItems";
+import * as files from "../../convex/hr/payrollFiles";
+import * as payments from "../../convex/hr/payrollPayments";
+import * as reads from "../../convex/hr/payrollReads";
+import * as runs from "../../convex/hr/payrollRuns";
+import * as settings from "../../convex/hr/payrollSettings";
+import * as slips from "../../convex/hr/payrollSlips";
+import * as salary from "../../convex/hr/salary";
+import { datesInRange, isoWeekday } from "../../convex/model/hr/calendar";
+import { HR_USER, hrRequestId, hrWorld, ready, saved } from "./hr-backend";
+
+/** The November 2026 pay range of the default settings. */
+export const FROM = "2026-10-26";
+export const TO = "2026-11-25";
+const HOUR = 3_600_000;
+
+type Day = { disposition?: string; result?: Record<string, unknown> };
+
+/**
+ * `hrWorld` with every payroll module, a second payroll administrator who may
+ * approve, and shortcuts for closed attendance, pay and runs of the range.
+ */
+export async function payrollWorld() {
+  const hr = await hrWorld({
+    "hr/bonuses": bonuses,
+    "hr/payItems": payItems,
+    "hr/payrollFiles": files,
+    "hr/payrollPayments": payments,
+    "hr/payrollReads": reads,
+    "hr/payrollRuns": runs,
+    "hr/payrollSettings": settings,
+    "hr/payrollSlips": slips,
+    "hr/salary": salary,
+  });
+  const { world, call } = hr;
+  const approver = await hr.member("approver", "ORG_ADMIN");
+  const insert = (table: string, fields: Record<string, unknown>) =>
+    world.t.run((ctx) =>
+      ctx.db.insert(table as never, { orgId: world.orgA, ...fields } as never),
+    ) as Promise<string>;
+  const audit = {
+    version: 1,
+    createdAt: 0,
+    createdByUserId: world.userA,
+    updatedAt: 0,
+    updatedByUserId: world.userA,
+  };
+  /** A closed site period with one frozen row per day for each employee. */
+  const close = async (
+    people: Record<string, Record<string, Day>>,
+    version = 1,
+    period?: string,
+  ) => {
+    const periodId =
+      period ??
+      (await insert("hrPeriods", {
+        warehouseId: world.warehouses.alphaA,
+        startDate: FROM,
+        endDate: TO,
+        status: "CLOSED",
+        draftVersion: version + 1,
+        latestClosedVersion: version,
+        ...audit,
+        version: undefined,
+      }));
+    const versionId = await insert("hrPeriodVersions", {
+      periodId,
+      warehouseId: world.warehouses.alphaA,
+      version,
+      startDate: FROM,
+      endDate: TO,
+      timezone: "Asia/Bangkok",
+      siteCode: "A",
+      siteName: "Alpha",
+      fingerprint: "x",
+      totals: {
+        employees: 1,
+        days: 31,
+        workedMinutes: 0,
+        outsideShiftMinutes: 0,
+        absentDays: 0,
+        leaveDays: 0,
+        nonworkingDays: 0,
+      },
+      closedByUserId: world.userA,
+      closedAt: version,
+    });
+    for (const [employeeId, days] of Object.entries(people))
+      for (const date of datesInRange(FROM, TO)) {
+        const scheduled = isoWeekday(date) <= 5;
+        const startAt = Date.parse(`${date}T01:00:00Z`);
+        await insert("hrPeriodRows", {
+          versionId,
+          employeeId,
+          employeeCode: "x",
+          employeeName: "x",
+          businessDate: date,
+          plan: scheduled
+            ? {
+                kind: "SCHEDULED",
+                startAt,
+                endAt: startAt + 9 * HOUR,
+                breakMinutes: 60,
+              }
+            : { kind: "NONWORKING", reason: "OFF", breakMinutes: 0 },
+          workedMinutes: 0,
+          outsideShiftMinutes: 0,
+          disposition: scheduled ? "WORKED" : "NONWORKING",
+          ...(scheduled
+            ? {
+                result: {
+                  classification: "ON_TIME",
+                  lateMinutes: 0,
+                  earlyLeaveMinutes: 0,
+                  penaltyPoints: 0,
+                },
+              }
+            : {}),
+          ...days[date],
+        });
+      }
+    return periodId;
+  };
+  const pay = async (
+    employeeId: string,
+    amountSatang: number,
+    payType: "MONTHLY" | "DAILY" = "MONTHLY",
+  ) =>
+    saved(
+      await call(HR_USER, salary.saveMany, {
+        requestId: hrRequestId(),
+        rows: [
+          {
+            employeeId,
+            effectiveDate: "2026-01-01",
+            payType,
+            amountSatang,
+            reason: "Start",
+            expectedVersion: 0,
+          },
+        ],
+      }),
+    );
+  const profile = async (
+    employeeId: string,
+    tax: Record<string, unknown> = { mode: "AUTOMATIC" },
+  ) =>
+    saved(
+      await call(HR_USER, salary.saveProfile, {
+        requestId: hrRequestId(),
+        employeeId,
+        expectedVersion: 0,
+        profile: { tax: tax as never, ssoMember: true },
+      }),
+    );
+  const overtime = (
+    employeeId: string,
+    rateClass: string,
+    multiplierBasisPoints: number,
+    payableMinutes: number,
+    businessDate = "2026-11-10",
+  ) =>
+    insert("hrOvertimeEntries", {
+      employeeId,
+      warehouseId: world.warehouses.alphaA,
+      businessDate,
+      rateClass,
+      multiplierBasisPoints,
+      requestedMinutes: payableMinutes,
+      actualMinutes: payableMinutes,
+      payableMinutes,
+      source: "AUTOMATIC",
+      status: "READY",
+      createdAt: 0,
+      updatedAt: 0,
+    });
+  const bank = (employeeId: string, accountNumber: string) =>
+    insert("hrEmployeePayments", {
+      employeeId,
+      method: "BANK",
+      bankName: "Bank",
+      accountNumber,
+      accountName: "Holder",
+      ...audit,
+    });
+  const create = async (fields: Record<string, unknown> = {}) =>
+    saved(
+      await call(HR_USER, runs.create, {
+        requestId: hrRequestId(),
+        kind: "REGULAR",
+        payMonth: "2026-11",
+        payType: "ALL",
+        ...fields,
+      } as never),
+    ).documentId as Id<"hrPayrollRuns">;
+  const calculate = async (runId: string) =>
+    saved(
+      await call(HR_USER, runs.calculate, { requestId: hrRequestId(), runId }),
+    );
+  const version = async (runId: string) =>
+    ready(await call(HR_USER, reads.run, { runId })).run.version as number;
+  const confirm = async (runId: string, subject = approver.subject) =>
+    call(subject, runs.confirm, {
+      requestId: hrRequestId(),
+      runId,
+      expectedVersion: await version(runId),
+    });
+  const rowsOf = async (runId: string) =>
+    ready(await call(HR_USER, reads.rows, { runId })).items;
+  const all = (table: string) =>
+    world.t.run((ctx) =>
+      ctx.db.query(table as never).collect(),
+    ) as unknown as Promise<Record<string, unknown>[]>;
+  return {
+    ...hr,
+    approver,
+    insert,
+    close,
+    pay,
+    profile,
+    overtime,
+    bank,
+    create,
+    calculate,
+    confirm,
+    version,
+    rowsOf,
+    all,
+  };
+}

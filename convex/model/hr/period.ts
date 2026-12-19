@@ -24,6 +24,7 @@ import {
   type DayStatus,
   type Disposition,
 } from "./attendance";
+import type { DayResult, ResultRow } from "./dayResult";
 import { rosterPlanFor, type RosterAssignment } from "./roster";
 import {
   isEmployedOn,
@@ -95,7 +96,16 @@ export interface PeriodRow {
   readonly disposition: Disposition | null;
   readonly correctionReason?: string;
   readonly recorded: boolean;
+  /** Present once the day is final and rules or leave say something. */
+  readonly result?: DayResult;
 }
+
+/** Classifies one finished employee date; see `./dayResult`. */
+export type ResultOf = (
+  employeeId: string,
+  date: IsoDate,
+  row: ResultRow,
+) => DayResult | undefined;
 
 interface PeriodTotals {
   readonly employees: number;
@@ -127,6 +137,7 @@ export function buildPeriodRows(input: {
     employeeId: string,
     date: IsoDate,
   ) => RosterAssignment | undefined;
+  readonly result?: ResultOf;
 }): readonly PeriodRow[] {
   const dates = datesInRange(input.startDate, input.endDate);
   const employees = [...input.employees].sort((a, b) =>
@@ -162,6 +173,15 @@ export function buildPeriodRows(input: {
         evaluation.certified && day?.certification?.reason
           ? day.certification.reason
           : undefined;
+      const status = employed ? evaluation.status : "EXCEPTION";
+      const result = input.result?.(employee.id, date, {
+        plan,
+        status,
+        disposition: evaluation.disposition,
+        actualStartAt: evaluation.effectiveStartAt,
+        actualEndAt: evaluation.effectiveEndAt,
+        workedMinutes: evaluation.workedMinutes,
+      });
       rows.push(
         Object.freeze({
           employeeId: employee.id,
@@ -183,7 +203,7 @@ export function buildPeriodRows(input: {
             : { actualEndAt: evaluation.effectiveEndAt }),
           workedMinutes: evaluation.workedMinutes,
           outsideShiftMinutes: evaluation.outsideShiftMinutes,
-          status: employed ? evaluation.status : "EXCEPTION",
+          status,
           ...(!employed
             ? { issue: "OUTSIDE_EMPLOYMENT" as const }
             : evaluation.issue === undefined
@@ -192,6 +212,7 @@ export function buildPeriodRows(input: {
           disposition: evaluation.disposition,
           ...(reason === undefined ? {} : { correctionReason: reason }),
           recorded: day !== undefined,
+          ...(result === undefined ? {} : { result }),
         }),
       );
     }
@@ -304,6 +325,11 @@ export function periodFingerprintText(rows: readonly PeriodRow[]): string {
               row.plan.roster.shiftVersion ?? null,
             ],
           ]),
+      // Only present values extend the text, so earlier fingerprints hold.
+      ...(row.plan.kind === "SCHEDULED" && row.plan.options !== undefined
+        ? [{ options: row.plan.options }]
+        : []),
+      ...(row.result === undefined ? [] : [{ result: row.result }]),
     ]),
   );
 }

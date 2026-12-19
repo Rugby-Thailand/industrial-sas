@@ -14,6 +14,7 @@ import {
   openDayDeadline,
   type DayPlan,
 } from "./schedule";
+import { breakMinutesWithin } from "./shiftOptions";
 
 export type Disposition = "WORKED" | "ABSENT" | "LEAVE" | "NONWORKING";
 export const DISPOSITIONS: readonly Disposition[] = Object.freeze([
@@ -122,7 +123,11 @@ function worked(
   return {
     effectiveStartAt: startAt,
     effectiveEndAt: endAt,
-    workedMinutes: workedMinutes(startAt, endAt, plan.breakMinutes),
+    workedMinutes: workedMinutes(
+      startAt,
+      endAt,
+      breakMinutesWithin(plan, startAt, endAt),
+    ),
     outsideShiftMinutes: outsideShiftMinutes(plan, startAt, endAt),
   };
 }
@@ -254,6 +259,14 @@ export function evaluateDay(input: DayInput): DayEvaluation {
       return Object.freeze({
         status: "UPCOMING",
         disposition: null,
+        certified: false,
+        ...zero,
+      });
+    // A freelance day never requires attendance.
+    if (plan.options?.mode === "FREELANCE")
+      return Object.freeze({
+        status: "READY",
+        disposition: "NONWORKING",
         certified: false,
         ...zero,
       });

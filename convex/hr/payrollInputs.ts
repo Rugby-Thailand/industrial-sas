@@ -1,0 +1,450 @@
+/**
+ * Everything one employee's pay is made from, read under a fixed bound and
+ * reduced to the pure calculator's arguments. The same function serves the
+ * calculation and the confirm, so a confirm compares like with like.
+ */
+import type { Doc, Id } from "../_generated/dataModel";
+import { sha256Hex } from "../lib/idempotency";
+import type { TenantFunctionContext } from "../lib/tenantFunctions";
+import { MS_PER_MINUTE } from "../model/hr/calendar";
+import type { LeaveFact } from "../model/hr/dayResult";
+import { sumSatang } from "../model/hr/money";
+import {
+  calculatePay,
+  salaryOn,
+  type PayDay,
+  type PayIssue,
+} from "../model/hr/payrollCalc";
+import { DEFAULT_ALLOWANCES } from "../model/hr/payrollStatutory";
+import { isEmployedOn } from "../model/hr/schedule";
+import { leaveFacts } from "./dayResults";
+import { itemsFor, itemsOfMonth } from "./payItems";
+import { published } from "./periodData";
+import {
+  salariesOf,
+  settingsOf,
+  type Row,
+  type Run,
+  type Settings,
+} from "./payrollShared";
+import { profileOf, providentOf } from "./salary";
+import {
+  employedInRange,
+  employmentOf,
+  orgClock,
+  type Employee,
+} from "./shared";
+
+type PeriodRow = Doc<"hrPeriodRows">;
+
+/** Frozen rows of one employee range: 31 days in up to 32 versions. */
+const MAX_FROZEN = 992;
+const MAX_OVERTIME = 500;
+const MAX_ADJUSTMENTS = 300;
+/** Posted pays in one year or month, supplementary runs included. */
+const MAX_POSTED = 200;
+
+/** Reads every employee of a step shares. */
+interface StepReads {
+  readonly offset: number;
+  readonly settings: Settings;
+  readonly items: readonly Doc<"hrPayItems">[];
+  readonly versions: Map<string, Promise<Doc<"hrPeriodVersions"> | null>>;
+}
+export const stepReads = async (
+  ctx: TenantFunctionContext,
+  run: Run,
+): Promise<StepReads> => ({
+  offset: orgClock(ctx)?.offset ?? 0,
+  settings: await settingsOf(ctx),
+  items: await itemsOfMonth(ctx, run.payMonth),
+  versions: new Map(),
+});
+
+/** The version when it is its period's current closed one, else null. */
+function currentVersion(
+  ctx: TenantFunctionContext,
+  reads: StepReads,
+  versionId: string,
+) {
+  let entry = reads.versions.get(versionId);
+  if (entry === undefined) {
+    entry = (async () => {
+      const version = await ctx.tenantDb.get<Doc<"hrPeriodVersions">>(
+        "hrPeriodVersions",
+        versionId,
+      );
+      if (!published(version)) return null;
+      const period = await ctx.tenantDb.get<Doc<"hrPeriods">>(
+        "hrPeriods",
+        version.periodId,
+      );
+      return period?.status === "CLOSED" &&
+        period.latestClosedVersion === version.version
+        ? version
+        : null;
+    })();
+    reads.versions.set(versionId, entry);
+  }
+  return entry;
+}
+
+/** One frozen row per date, from current closed versions only. */
+async function frozenRows(
+  ctx: TenantFunctionContext,
+  reads: StepReads,
+  run: Run,
+  employeeId: string,
+) {
+  const rows = await ctx.tenantDb
+    .byIndex<PeriodRow>(
+      "hrPeriodRows",
+      "by_orgId_employeeId_businessDate",
+      [{ field: "employeeId", value: employeeId }],
+      {
+        field: "businessDate",
+        lower: { value: run.from, inclusive: true },
+        upper: { value: run.to, inclusive: true },
+      },
+    )
+    .all(MAX_FROZEN);
+  const days = new Map<string, { row: PeriodRow; closedAt: number }>();
+  for (const row of rows) {
+    const version = await currentVersion(ctx, reads, row.versionId);
+    if (version === null) continue;
+    // After a site move both sites may have closed the date: the later
+    // close read the same attendance with more of it decided.
+    const known = days.get(row.businessDate);
+    if (known === undefined || known.closedAt < version.closedAt)
+      days.set(row.businessDate, { row, closedAt: version.closedAt });
+  }
+  return [...days.values()].map(({ row }) => row);
+}
+
+function payDay(
+  row: PeriodRow,
+  leave: LeaveFact | undefined,
+): { day: PayDay; unknownLeave: boolean } {
+  const { plan, disposition, result } = row;
+  const scheduled = plan.kind === "SCHEDULED";
+  const plannedMinutes =
+    plan.options?.mode === "HOURS" && plan.options.requiredMinutes !== undefined
+      ? plan.options.requiredMinutes
+      : scheduled && plan.startAt !== undefined && plan.endAt !== undefined
+        ? Math.max(
+            0,
+            Math.floor((plan.endAt - plan.startAt) / MS_PER_MINUTE) -
+              plan.breakMinutes,
+          )
+        : 0;
+  const onLeave = disposition === "LEAVE";
+  const percent = result?.leavePayPercent ?? leave?.payPercent;
+  const minutes =
+    result?.leaveMinutes ??
+    leave?.partial?.minutes ??
+    (onLeave ? plannedMinutes : 0);
+  return {
+    day: {
+      date: row.businessDate,
+      scheduled,
+      holiday: plan.reason === "HOLIDAY",
+      disposition,
+      plannedMinutes,
+      leaveMinutes: percent === undefined ? 0 : minutes,
+      leavePayPercent: percent ?? 100,
+      late:
+        disposition !== "WORKED"
+          ? false
+          : result === undefined
+            ? null
+            : result.classification === "LATE" ||
+              result.classification === "VERY_LATE" ||
+              // So late that the rules score the worked day as absent.
+              result.classification === "ABSENT",
+    },
+    unknownLeave: scheduled && onLeave && percent === undefined,
+  };
+}
+
+const postedRows = async (
+  ctx: TenantFunctionContext,
+  run: Run,
+  employeeId: string,
+  index:
+    | "by_orgId_employeeId_posted_taxYear"
+    | "by_orgId_employeeId_posted_payMonth",
+  field: string,
+  value: string,
+) =>
+  (
+    await ctx.tenantDb
+      .byIndex<Row>("hrPayrollRows", index, [
+        { field: "employeeId", value: employeeId },
+        { field: "posted", value: true },
+        { field, value },
+      ])
+      .all(MAX_POSTED)
+  ).filter((row) => row.runId !== run._id);
+
+/** The employee's row for this run, or null when the run does not pay them. */
+export async function evaluateEmployee(
+  ctx: TenantFunctionContext,
+  run: Run,
+  reads: StepReads,
+  employee: Employee,
+) {
+  const { settings } = reads;
+  if (
+    run.excludedEmployeeIds.includes(employee._id) ||
+    (run.employeeIds !== undefined && !run.employeeIds.includes(employee._id))
+  )
+    return null;
+  const regular = run.kind === "REGULAR";
+  const employed = regular && employedInRange(employee, run.from, run.to);
+  const ready = [
+    { field: "employeeId", value: employee._id },
+    { field: "status", value: "READY" },
+  ];
+  const adjustments =
+    regular && run.part !== run.parts
+      ? []
+      : await ctx.tenantDb
+          .byIndex<Doc<"hrPayAdjustments">>(
+            "hrPayAdjustments",
+            "by_orgId_employeeId_status_payMonth",
+            ready,
+            {
+              field: "payMonth",
+              upper: { value: run.payMonth, inclusive: true },
+            },
+          )
+          .all(MAX_ADJUSTMENTS);
+  const overtime = regular
+    ? await ctx.tenantDb
+        .byIndex<Doc<"hrOvertimeEntries">>(
+          "hrOvertimeEntries",
+          "by_orgId_employeeId_status_businessDate",
+          ready,
+          {
+            field: "businessDate",
+            upper: { value: run.to, inclusive: true },
+          },
+        )
+        .all(MAX_OVERTIME)
+    : [];
+  if (!employed && adjustments.length === 0 && overtime.length === 0)
+    return null;
+  const salaries = await salariesOf(ctx, employee._id);
+  const payType = (salaryOn(salaries, run.to) ?? salaries.at(-1))?.payType;
+  if (run.payType !== "ALL" && payType !== undefined && payType !== run.payType)
+    return null;
+
+  const [frozen, leave, profile, provident, items, bank] = await Promise.all([
+    employed ? frozenRows(ctx, reads, run, employee._id) : [],
+    employed
+      ? leaveFacts(ctx, employee._id, run.from, run.to, reads.offset)
+      : new Map<string, LeaveFact>(),
+    profileOf(ctx, employee._id),
+    providentOf(ctx, employee._id),
+    employed ? itemsFor(ctx, reads.items, employee._id) : [],
+    ctx.tenantDb
+      .byIndex<Doc<"hrEmployeePayments">>(
+        "hrEmployeePayments",
+        "by_orgId_employeeId",
+        [{ field: "employeeId", value: employee._id }],
+      )
+      .unique(),
+  ]);
+  const taxYear = run.payDate.slice(0, 4);
+  const [year, month, overlap] = await Promise.all([
+    postedRows(
+      ctx,
+      run,
+      employee._id,
+      "by_orgId_employeeId_posted_taxYear",
+      "taxYear",
+      taxYear,
+    ),
+    postedRows(
+      ctx,
+      run,
+      employee._id,
+      "by_orgId_employeeId_posted_payMonth",
+      "payMonth",
+      run.payMonth,
+    ),
+    regular
+      ? ctx.tenantDb
+          .byIndex<Row>(
+            "hrPayrollRows",
+            "by_orgId_employeeId_posted_to",
+            [
+              { field: "employeeId", value: employee._id },
+              { field: "posted", value: true },
+            ],
+            { field: "to", lower: { value: run.from, inclusive: true } },
+          )
+          .all(MAX_POSTED)
+      : [],
+  ]);
+  const opening =
+    profile?.opening?.taxYear === taxYear ? profile.opening : undefined;
+  const total = (
+    rows: readonly Row[],
+    key: "taxableIncome" | "tax" | "ssoEmployee" | "pvdEmployee" | "ssoWage",
+  ) => sumSatang(rows.map((row) => row[key]));
+
+  const days = new Map<string, PayDay>();
+  const issues = new Set<PayIssue | "ALREADY_PAID" | "LEAVE_PAY_UNKNOWN">();
+  for (const row of frozen) {
+    const { day, unknownLeave } = payDay(row, leave.get(row.businessDate));
+    days.set(day.date, day);
+    if (unknownLeave) issues.add("LEAVE_PAY_UNKNOWN");
+  }
+  if (
+    overlap.some(
+      (row) =>
+        row.runId !== run._id && row.kind === "REGULAR" && row.from <= run.to,
+    )
+  )
+    issues.add("ALREADY_PAID");
+
+  const member =
+    provident !== null &&
+    provident.joinDate <= run.to &&
+    (provident.leaveDate === undefined || provident.leaveDate >= run.to);
+  const pvd = member
+    ? {
+        employeeBasisPoints:
+          provident.employeeBasisPoints ?? settings.pvdEmployeeBasisPoints,
+        employerBasisPoints:
+          provident.employerBasisPoints ?? settings.pvdEmployerBasisPoints,
+      }
+    : null;
+  const tax = profile?.tax ?? { mode: "AUTOMATIC" as const };
+  const employment = employmentOf(employee);
+  const pay = calculatePay({
+    kind: run.kind,
+    payMonth: run.payMonth,
+    payDate: run.payDate,
+    from: run.from,
+    to: run.to,
+    part: run.part,
+    parts: run.parts,
+    monthDays: settings.monthDays,
+    hoursPerDay: settings.hoursPerDay,
+    salaries,
+    employedOn: (date) => isEmployedOn(employment, date),
+    days,
+    overtime: overtime.map((entry) => ({
+      id: entry._id,
+      date: entry.businessDate,
+      rateClass: entry.rateClass,
+      // The pay type was unknown when the entry was made: a daily wage does
+      // not cover a weekly day off, so work on it earns the higher rate.
+      multiplierBasisPoints:
+        entry.unpaidDayMultiplierBasisPoints !== undefined &&
+        salaryOn(salaries, entry.businessDate)?.payType === "DAILY"
+          ? entry.unpaidDayMultiplierBasisPoints
+          : entry.multiplierBasisPoints,
+      minutes: entry.payableMinutes,
+    })),
+    items,
+    adjustments: adjustments.map((row) => ({
+      id: row._id,
+      kind: row.kind,
+      label: row.label,
+      direction: row.direction,
+      amountSatang: row.amountSatang,
+      taxable: row.taxable,
+      ssoWage: row.ssoWage,
+    })),
+    tax:
+      tax.mode === "AUTOMATIC"
+        ? {
+            mode: tax.mode,
+            allowances: tax.allowancesSatang ?? DEFAULT_ALLOWANCES,
+          }
+        : tax,
+    ssoMember: profile?.ssoMember ?? false,
+    ssoMonth: {
+      wage: total(month, "ssoWage"),
+      contribution: total(month, "ssoEmployee"),
+    },
+    pvd,
+    yearToDate: {
+      income: total(year, "taxableIncome") + (opening?.incomeSatang ?? 0),
+      tax: total(year, "tax") + (opening?.taxSatang ?? 0),
+      sso: total(year, "ssoEmployee") + (opening?.ssoSatang ?? 0),
+      pvd: total(year, "pvdEmployee") + (opening?.pvdSatang ?? 0),
+    },
+  });
+  for (const issue of pay.issues) issues.add(issue);
+  const warnings = [
+    ...(profile === null ? ["PAYROLL_PROFILE_MISSING"] : []),
+    ...(bank === null || (bank.method === "BANK" && !bank.accountNumber)
+      ? ["PAYMENT_DETAILS_MISSING"]
+      : []),
+    // Starting mid-year without the earlier months would withhold too little.
+    ...(tax.mode === "AUTOMATIC" &&
+    year.length === 0 &&
+    opening === undefined &&
+    run.payDate.slice(5, 7) !== "01" &&
+    isEmployedOn(employment, `${taxYear}-01-31`)
+      ? ["TAX_OPENING_MISSING"]
+      : []),
+  ];
+  const inputs = {
+    periodVersionIds: [
+      ...new Set(frozen.map((row) => row.versionId)),
+    ] as Id<"hrPeriodVersions">[],
+    overtimeIds: overtime.map((entry) => entry._id),
+    adjustmentIds: adjustments.map((row) => row._id),
+  };
+  // Only the salaries that could matter to this range are kept.
+  const opened = salaryOn(salaries, run.from)?.effectiveDate ?? "";
+  const { issues: _issues, lines, ...figures } = pay;
+  const frozenPay = {
+    from: run.from,
+    to: run.to,
+    payDate: run.payDate,
+    salaries: salaries
+      .filter(
+        (salary) =>
+          salary.effectiveDate >= opened && salary.effectiveDate <= run.to,
+      )
+      .map(({ effectiveDate, payType: type, amountSatang }) => ({
+        effectiveDate,
+        payType: type,
+        amountSatang,
+      })),
+    ...inputs,
+    lines: [...lines],
+    issues: [...issues],
+    ...figures,
+  };
+  return {
+    runId: run._id,
+    kind: run.kind,
+    employeeId: employee._id,
+    employeeCode: employee.code,
+    employeeName: employee.displayName,
+    warehouseId: employee.warehouseId,
+    ...(employee.departmentId === undefined
+      ? {}
+      : { departmentId: employee.departmentId }),
+    payMonth: run.payMonth,
+    payDateMonth: run.payDate.slice(0, 7),
+    taxYear,
+    ...frozenPay,
+    warnings,
+    // Late edits to a waiting row that keep its ID still change its stamp.
+    fingerprint: await sha256Hex(
+      JSON.stringify([
+        frozenPay,
+        overtime.map((entry) => entry.updatedAt),
+        adjustments.map((row) => row.updatedAt),
+      ]),
+    ),
+  };
+}

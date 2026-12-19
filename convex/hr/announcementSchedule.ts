@@ -1,85 +1,10 @@
 /** Internal-only due worker. Organization and publisher come from the saved job. */
 import { internalMutation } from "../_generated/server";
 import { v } from "convex/values";
-import type { MutationCtx } from "../_generated/server";
-import type { Doc } from "../_generated/dataModel";
-import { resolveTenantContext } from "../lib/tenantContext";
-import { createConvexTenantContextLookups } from "../lib/tenantContextLookups";
-import { createTenantDocumentAccess } from "../lib/tenantDb";
-import { createMutationTenantStorage } from "../lib/tenantStorage";
-import { createMemberDirectory } from "../lib/memberDirectory";
-import { spendUsdThbRate } from "../lib/usdThbRate";
-import { HR_PERMISSION, PERMISSIONS_BY_CODE } from "../lib/permissions";
-import {
-  resolveAuthorizationFacts,
-  decideAuthorization,
-  NO_AUTHORIZATION_POLICY_FACTS,
-} from "../lib/authorization";
-import { createConvexAuthorizationLookups } from "../lib/authorizationLookupsConvex";
-import type { TenantFunctionContext } from "../lib/tenantFunctions";
+import { jobContext } from "./jobContext";
 import { publishAnnouncement, canManageAnnouncement } from "./announcements";
 import { hrCommand } from "./shared";
 
-async function publisherContext(
-  raw: MutationCtx,
-  row: Doc<"hrAnnouncements">,
-  requestId: string,
-): Promise<TenantFunctionContext | null> {
-  const actor = row.scheduledByUserId
-    ? await raw.db.get(row.scheduledByUserId)
-    : null;
-  const organization = await raw.db.get(row.orgId);
-  if (!actor || !organization) return null;
-  // This is a persisted delegation, never a client identity or fresh-auth claim.
-  const identity = {
-    subject: actor.clerkUserId,
-    org_id: organization.clerkOrganizationId,
-    tokenIdentifier: `announcement-scheduler:${row._id}`,
-    issuer: "internal-announcement-scheduler",
-  };
-  const resolved = await resolveTenantContext({
-    requestId,
-    identity,
-    lookups: createConvexTenantContextLookups(raw, requestId),
-  });
-  if (!resolved.ok || resolved.context.organization._id !== row.orgId)
-    return null;
-  const permission = PERMISSIONS_BY_CODE.get(HR_PERMISSION.adminManage);
-  if (!permission || permission.requiresStepUp) return null;
-  const tenant = resolved.context;
-  const facts = await resolveAuthorizationFacts({
-    permission,
-    orgId: row.orgId,
-    actorUserId: actor._id,
-    membershipId: tenant.membership._id,
-    now: Date.now(),
-    lookups: createConvexAuthorizationLookups(raw, requestId),
-  });
-  if (
-    !facts.ok ||
-    !decideAuthorization({
-      permission,
-      actorUserId: actor._id,
-      facts: facts.facts,
-      policy: NO_AUTHORIZATION_POLICY_FACTS,
-      now: Date.now(),
-    }).allowed
-  )
-    return null;
-  return {
-    requestId,
-    identity,
-    tenant,
-    permission,
-    tenantDb: createTenantDocumentAccess(
-      { orgId: row.orgId, requestId },
-      createMutationTenantStorage(raw, requestId),
-    ),
-    members: createMemberDirectory(raw.db, row.orgId),
-    usdThbRate: () => spendUsdThbRate(raw.db, Date.now()),
-    scheduler: raw.scheduler,
-  };
-}
 export const publishDue = internalMutation({
   args: {
     announcementId: v.id("hrAnnouncements"),
@@ -98,7 +23,12 @@ export const publishDue = internalMutation({
     )
       return { skipped: true };
     const requestId = `annsched-${row._id}-${row.version}`;
-    const ctx = await publisherContext(raw, row, requestId);
+    const ctx = await jobContext(raw, {
+      orgId: row.orgId,
+      userId: row.scheduledByUserId,
+      source: "announcement-scheduler",
+      requestId,
+    });
     let error = "SCHEDULE_PUBLISHER_UNAVAILABLE";
     if (ctx && (await canManageAnnouncement(ctx, row))) {
       const result = await hrCommand(ctx, {

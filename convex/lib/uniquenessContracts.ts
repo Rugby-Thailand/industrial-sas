@@ -76,6 +76,51 @@ export const UNIQUENESS_CONTRACTS: readonly UniquenessContract[] = [
     condition: ALWAYS,
   },
   {
+    table: "hrPayrollSettings",
+    key: ["orgId"],
+    condition: ALWAYS,
+  },
+  {
+    table: "hrSalaries",
+    key: ["orgId", "employeeId", "effectiveDate"],
+    condition: ALWAYS,
+  },
+  {
+    table: "hrPayrollProfiles",
+    key: ["orgId", "employeeId"],
+    condition: ALWAYS,
+  },
+  {
+    table: "hrProvidentMembers",
+    key: ["orgId", "employeeId"],
+    condition: ALWAYS,
+  },
+  {
+    table: "hrPayItems",
+    key: ["orgId", "code"],
+    condition: ALWAYS,
+  },
+  {
+    table: "hrPayItemEmployees",
+    key: ["orgId", "itemId", "employeeId"],
+    condition: ALWAYS,
+  },
+  {
+    table: "hrPayrollRows",
+    key: ["orgId", "runId", "employeeCode"],
+    condition: ALWAYS,
+  },
+  {
+    table: "hrPayrollRows",
+    key: ["orgId", "runId", "employeeId"],
+    condition: ALWAYS,
+  },
+  {
+    table: "hrPayBatchLines",
+    key: ["orgId", "batchId", "employeeId"],
+    condition: ALWAYS,
+  },
+  {
     table: "hrPayAdjustments",
     key: ["orgId", "sourceTable", "sourceId", "part"],
     condition: ALWAYS,
@@ -85,6 +130,26 @@ export const UNIQUENESS_CONTRACTS: readonly UniquenessContract[] = [
     key: ["orgId", "nameKey"],
     condition: ALWAYS,
   },
+  { table: "hrAdvanceSettings", key: ["orgId"], condition: ALWAYS },
+  { table: "hrClaimPayments", key: ["orgId", "requestId"], condition: ALWAYS },
+  { table: "hrRequestSettings", key: ["orgId", "key"], condition: ALWAYS },
+  {
+    table: "hrRequestEventSwitches",
+    key: ["orgId", "event"],
+    condition: ALWAYS,
+  },
+  {
+    table: "hrNotificationOutbox",
+    key: ["orgId", "channelId", "eventKey"],
+    condition: ALWAYS,
+  },
+  { table: "hrPeoplePolicies", key: ["orgId"], condition: ALWAYS },
+  {
+    table: "hrLeaveSettlements",
+    key: ["orgId", "employeeId", "lastWorkingDate"],
+    condition: ALWAYS,
+  },
+  { table: "hrWarningLetters", key: ["orgId", "number"], condition: ALWAYS },
   { table: "hrPolicyDrafts", key: ["orgId", "capability"], condition: ALWAYS },
   {
     table: "hrPolicyVersions",
@@ -119,6 +184,46 @@ export const UNIQUENESS_CONTRACTS: readonly UniquenessContract[] = [
   {
     table: "hrRosterAssignments",
     key: ["orgId", "employeeId", "businessDate"],
+    condition: ALWAYS,
+  },
+  {
+    table: "hrShiftPatterns",
+    key: ["orgId", "warehouseId", "nameKey"],
+    condition: ALWAYS,
+  },
+  {
+    table: "hrWorkRuleVersions",
+    key: ["orgId", "effectiveFrom"],
+    condition: ALWAYS,
+  },
+  {
+    table: "hrClockSettings",
+    key: ["orgId", "warehouseId"],
+    condition: ALWAYS,
+  },
+  {
+    table: "hrClockPlaces",
+    key: ["orgId", "warehouseId", "nameKey"],
+    condition: ALWAYS,
+  },
+  {
+    table: "hrClockDevices",
+    key: ["orgId", "serial"],
+    condition: ALWAYS,
+  },
+  {
+    table: "hrDeviceEnrollments",
+    key: ["orgId", "deviceId", "deviceUserCode"],
+    condition: ALWAYS,
+  },
+  {
+    table: "hrDevicePunches",
+    key: ["orgId", "deviceId", "deviceUserCode", "occurredAt"],
+    condition: ALWAYS,
+  },
+  {
+    table: "hrHolidayCalendars",
+    key: ["orgId", "year", "nameKey"],
     condition: ALWAYS,
   },
   {

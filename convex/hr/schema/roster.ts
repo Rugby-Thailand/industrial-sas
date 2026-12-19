@@ -21,6 +21,30 @@ const fixedTimes = {
   breakMinutes: v.number(),
 };
 
+const breakWindows = v.optional(
+  v.array(v.object({ startTime: v.string(), endTime: v.string() })),
+);
+/** Behaviour beyond a fixed block; see `model/hr/shiftOptions`. */
+export const shiftOptions = v.object({
+  mode: v.optional(
+    v.union(v.literal("FIXED"), v.literal("HOURS"), v.literal("FREELANCE")),
+  ),
+  requiredMinutes: v.optional(v.number()),
+  breaks: breakWindows,
+  overtime: v.optional(
+    v.union(v.literal("COMPANY"), v.literal("AUTOMATIC"), v.literal("REQUEST")),
+  ),
+});
+/** Other times on some weekdays or weeks of the month. */
+export const shiftPeriods = v.array(
+  v.object({
+    weekdays: v.array(v.number()),
+    weeks: v.optional(v.array(v.number())),
+    ...fixedTimes,
+    breaks: breakWindows,
+  }),
+);
+
 /** Provenance stored on a captured/frozen plan (see `hrPlan` in schema). */
 export const rosterProvenance = v.object({
   kind: v.union(v.literal("SHIFT"), v.literal("OFF")),
@@ -31,7 +55,7 @@ export const rosterProvenance = v.object({
 });
 
 export const hrRosterTables = {
-  /** Named FIXED shift definitions, one code per site. */
+  /** Named shift definitions, one code per site. */
   hrShifts: defineTable(
     tenantFields({
       warehouseId: v.id("warehouses"),
@@ -42,6 +66,8 @@ export const hrRosterTables = {
       color: shiftColor,
       status: v.union(v.literal("ACTIVE"), v.literal("INACTIVE")),
       ...fixedTimes,
+      options: v.optional(shiftOptions),
+      periods: v.optional(shiftPeriods),
       version: v.number(),
       createdAt: v.number(),
       createdByUserId: v.id("users"),
@@ -49,6 +75,22 @@ export const hrRosterTables = {
       updatedByUserId: v.id("users"),
     }),
   ).index("by_orgId_warehouseId_code", byOrg("warehouseId", "code")),
+  /** A repeating sequence of shifts and days off, one name per site. */
+  hrShiftPatterns: defineTable(
+    tenantFields({
+      warehouseId: v.id("warehouses"),
+      name: v.string(),
+      nameKey: v.string(),
+      status: v.union(v.literal("ACTIVE"), v.literal("INACTIVE")),
+      /** One entry per day of the cycle; no shift means a day off. */
+      slots: v.array(v.object({ shiftId: v.optional(v.id("hrShifts")) })),
+      version: v.number(),
+      createdAt: v.number(),
+      createdByUserId: v.id("users"),
+      updatedAt: v.number(),
+      updatedByUserId: v.id("users"),
+    }),
+  ).index("by_orgId_warehouseId_nameKey", byOrg("warehouseId", "nameKey")),
   /**
    * One row per employee business date once assigned. CLEARED is a tombstone
    * that restores the weekly fallback; rows are never deleted so `revision`
@@ -69,6 +111,7 @@ export const hrRosterTables = {
           color: shiftColor,
           version: v.number(),
           ...fixedTimes,
+          options: v.optional(shiftOptions),
         }),
       ),
       revision: v.number(),

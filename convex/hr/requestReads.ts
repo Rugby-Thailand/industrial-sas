@@ -1,5 +1,5 @@
 /** HR request lists, the approval queue, details and their files. */
-import { v } from "convex/values";
+import { v, type Infer } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import { HR_PERMISSION } from "../lib/permissions";
 import {
@@ -52,6 +52,80 @@ async function summary(ctx: TenantFunctionContext, request: Request) {
   };
 }
 
+/** Why the actor oversees an employee, without HR administration. */
+const relationValidator = v.union(
+  v.literal("REPORTING_LINE"),
+  v.literal("DEPARTMENT"),
+);
+type Relation = Infer<typeof relationValidator>;
+
+/** The relations the actor holds over one employee, inside their sites. */
+async function relationsTo(
+  ctx: TenantFunctionContext,
+  employee: Employee,
+  own: Employee | null,
+): Promise<readonly Relation[]> {
+  if (own?._id === employee._id) return [];
+  const relations: Relation[] = [];
+  if (employee.supervisorUserId === ctx.tenant.actor._id)
+    relations.push("REPORTING_LINE");
+  if (own !== null && employee.departmentId !== undefined) {
+    const department = await ctx.tenantDb.get<Doc<"hrDepartments">>(
+      "hrDepartments",
+      employee.departmentId,
+    );
+    if (department?.managerEmployeeId === own._id) relations.push("DEPARTMENT");
+  }
+  return relations.length > 0 &&
+    (await siteAllowed(ctx, await siteScope(ctx), employee.warehouseId))
+    ? relations
+    : [];
+}
+
+/** The queue's tabs; leave and time corrections keep their own queues. */
+const KIND_GROUPS = {
+  GENERAL: ["OVERTIME", "OFFSITE"],
+  SHIFT: ["SHIFT_CHANGE", "SHIFT_SWAP"],
+  HOLIDAY: ["HOLIDAY_CHANGE"],
+  MONEY: ["EXPENSE", "ADVANCE"],
+} as const satisfies Record<string, readonly Request["kind"][]>;
+const filterArgs = {
+  group: v.optional(
+    v.union(
+      v.literal("GENERAL"),
+      v.literal("SHIFT"),
+      v.literal("HOLIDAY"),
+      v.literal("MONEY"),
+    ),
+  ),
+  /** Part of the document number, employee code or name. */
+  search: v.optional(v.string()),
+  /** Requests whose own dates touch this range. */
+  from: v.optional(v.string()),
+  to: v.optional(v.string()),
+};
+function matches(
+  item: Awaited<ReturnType<typeof summary>>,
+  filter: {
+    readonly group?: keyof typeof KIND_GROUPS | undefined;
+    readonly search?: string | undefined;
+    readonly from?: string | undefined;
+    readonly to?: string | undefined;
+  },
+) {
+  const text = filter.search?.trim().toLowerCase();
+  return (
+    (filter.group === undefined ||
+      (KIND_GROUPS[filter.group] as readonly string[]).includes(item.kind)) &&
+    (filter.from === undefined || item.toDate >= filter.from) &&
+    (filter.to === undefined || item.fromDate <= filter.to) &&
+    (!text ||
+      [item.number, item.employee.code, item.employee.displayName].some(
+        (value) => value.toLowerCase().includes(text),
+      ))
+  );
+}
+
 const pageArgs = {
   cursor: v.optional(v.string()),
   limit: v.optional(v.number()),
@@ -96,6 +170,7 @@ export const queue = queryWithOrg({
     /** The caller's business date; the query itself never reads the clock. */
     today: v.string(),
     kind: v.optional(requestKindValidator),
+    ...filterArgs,
     limit: v.optional(v.number()),
   },
   returns: v.any(),
@@ -157,8 +232,10 @@ export const queue = queryWithOrg({
         )
           continue;
         seen.add(row.requestId);
+        const item = await summary(ctx, request);
+        if (!matches(item, args)) continue;
         items.push({
-          ...(await summary(ctx, request)),
+          ...item,
           purpose: row.purpose,
           ...(delegated ? { onBehalfOfUserId: key } : {}),
         });
@@ -173,7 +250,57 @@ export const queue = queryWithOrg({
   },
 });
 
-/** The employee, anyone on the chain or standing in, or HR in scope. */
+/**
+ * Requests of people the actor supervises, or of the department they manage.
+ * Reading never grants a decision: only the current step's approvers decide.
+ */
+export const team = queryWithOrg({
+  args: {
+    ...pageArgs,
+    relation: relationValidator,
+    kind: requestKindValidator,
+    status: v.optional(requestStatusValidator),
+    ...filterArgs,
+  },
+  returns: v.any(),
+  permissionCode: HR_PERMISSION.selfAccess,
+  target: { table: "hrRequests" },
+  handler: async (ctx, args) => {
+    const own = await linkedEmployee(ctx);
+    const page = await ctx.tenantDb
+      .byIndex<Request>("hrRequests", "by_orgId_kind_submittedAt", [
+        { field: "kind", value: args.kind },
+      ])
+      .page({
+        limit: pageLimit(args.limit),
+        order: "desc",
+        ...(args.cursor ? { cursor: args.cursor } : {}),
+      });
+    const overseen = new Map<string, boolean>();
+    const items = [];
+    for (const row of page.page) {
+      if (args.status && row.status !== args.status) continue;
+      let visible = overseen.get(row.employeeId);
+      if (visible === undefined) {
+        const employee = await getEmployee(ctx, row.employeeId);
+        visible =
+          employee !== null &&
+          (await relationsTo(ctx, employee, own)).includes(args.relation);
+        overseen.set(row.employeeId, visible);
+      }
+      if (!visible) continue;
+      const item = await summary(ctx, row);
+      if (matches(item, args)) items.push(item);
+    }
+    // A filtered page may be short; the cursor still advances.
+    return { items, nextCursor: page.isDone ? null : page.continueCursor };
+  },
+});
+
+/**
+ * The employee, their supervisor or department manager, anyone on the chain
+ * or standing in, or HR in scope.
+ */
 async function canRead(ctx: TenantFunctionContext, request: Request) {
   const actor = ctx.tenant.actor._id;
   const own = await linkedEmployee(ctx);
@@ -185,6 +312,9 @@ async function canRead(ctx: TenantFunctionContext, request: Request) {
     (await holds(ctx, HR_PERMISSION.adminManage)) &&
     (await siteAllowed(ctx, await siteScope(ctx), request.warehouseId))
   )
+    return true;
+  const employee = await getEmployee(ctx, request.employeeId);
+  if (employee !== null && (await relationsTo(ctx, employee, own)).length > 0)
     return true;
   // Deciding checks the delegation's dates; reading accepts any live one.
   const delegations = await ctx.tenantDb
@@ -259,6 +389,7 @@ export const list = queryWithOrg({
     kind: requestKindValidator,
     status: v.optional(requestStatusValidator),
     employeeId: v.optional(v.id("hrEmployees")),
+    ...filterArgs,
   },
   returns: v.any(),
   permissionCode: HR_PERMISSION.adminManage,
@@ -279,7 +410,8 @@ export const list = queryWithOrg({
       if (args.status && row.status !== args.status) continue;
       if (args.employeeId && row.employeeId !== args.employeeId) continue;
       if (!(await siteAllowed(ctx, scope, row.warehouseId))) continue;
-      items.push(await summary(ctx, row));
+      const item = await summary(ctx, row);
+      if (matches(item, args)) items.push(item);
     }
     return { items, nextCursor: page.isDone ? null : page.continueCursor };
   },

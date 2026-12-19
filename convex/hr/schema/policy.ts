@@ -7,6 +7,8 @@ import type {
   PolicyConfig,
 } from "../../model/hr/policy";
 import type { WorkRules } from "../../model/hr/workRules";
+import { requestStepValidator } from "./requests";
+import { rosterProvenance, shiftOptions } from "./roster";
 
 /*
  * Stored and argument validators for HR policy and leave records. The pure
@@ -77,6 +79,10 @@ export const leaveTypeValidator = v.union(
   v.literal("STERILIZATION"),
   v.literal("MILITARY"),
   v.literal("TRAINING"),
+  v.literal("UNPAID_PERSONAL"),
+  v.literal("UNPAID_SICK"),
+  v.literal("UNPAID_MATERNITY"),
+  v.literal("ORDINATION"),
 );
 
 // The validators and the pure rules' types live in different layers, so a
@@ -128,6 +134,23 @@ const requestFields = {
   reason: v.string(),
   evidence: v.optional(v.string()),
   eventDate: v.optional(v.string()),
+  /** Hourly leave on one date; absent means whole days. */
+  partial: v.optional(
+    v.object({
+      startTime: v.string(),
+      endTime: v.string(),
+      endsNextDay: v.boolean(),
+      minutes: v.number(),
+    }),
+  ),
+  attachmentIds: v.optional(v.array(v.id("hrAttachments"))),
+  /** A medical certificate promised later, until it is uploaded. */
+  certificate: v.optional(
+    v.union(v.literal("DEFERRED"), v.literal("PROVIDED")),
+  ),
+  /** Set when the organization configured a leave approval flow. */
+  steps: v.optional(v.array(requestStepValidator)),
+  currentStep: v.optional(v.number()),
   policyVersionId: v.id("hrPolicyVersions"),
   policyConfig: policyConfigValidator,
   accountId: v.optional(v.id("hrLeaveAccounts")),
@@ -147,6 +170,8 @@ const requestFields = {
         endsNextDay: v.optional(v.boolean()),
         reason: v.optional(v.string()),
         holidayName: v.optional(v.string()),
+        options: v.optional(shiftOptions),
+        roster: v.optional(rosterProvenance),
       }),
       holidayName: v.optional(v.string()),
     }),
@@ -155,6 +180,7 @@ const requestFields = {
     v.literal("PENDING"),
     v.literal("APPROVED"),
     v.literal("RETURNED"),
+    v.literal("REJECTED"),
     v.literal("WITHDRAWN"),
     v.literal("CANCELLATION_REQUESTED"),
     v.literal("CANCELLED"),

@@ -18,6 +18,7 @@ import {
   toLocal,
   type IsoDate,
 } from "./calendar";
+import type { ShiftOptions } from "./shiftOptions";
 
 /** Longest shift or attendance interval treated as plausible (16 hours). */
 export const MAX_PLAUSIBLE_MINUTES = 16 * 60;
@@ -125,6 +126,7 @@ export type DayPlan =
       readonly startTime: string;
       readonly endTime: string;
       readonly endsNextDay: boolean;
+      readonly options?: ShiftOptions | undefined;
       readonly roster?: RosterProvenance;
     }
   | {

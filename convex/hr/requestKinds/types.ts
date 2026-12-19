@@ -18,6 +18,14 @@ export type HrRequest = Doc<"hrRequests">;
  * finish every check before its first write.
  */
 export interface RequestKindHandler<K extends HrRequestKind> {
+  /**
+   * Another employee the request binds. They agree as its first step and may
+   * not approve it in any later one.
+   */
+  readonly counterparty?: (
+    ctx: TenantFunctionContext,
+    details: DetailsOf<K>,
+  ) => Promise<Employee | null>;
   /** Check and normalise before a (re)submission, against live records. */
   readonly validate: (
     ctx: TenantFunctionContext,
@@ -36,6 +44,8 @@ export interface RequestKindHandler<K extends HrRequestKind> {
         readonly details: DetailsOf<K>;
         readonly fromDate: string;
         readonly toDate: string;
+        /** The kind itself needs a file, whatever the catalogue says. */
+        readonly attachmentRequired?: boolean;
       }
   >;
   /** After the request row is saved; `validate` already made every check. */
