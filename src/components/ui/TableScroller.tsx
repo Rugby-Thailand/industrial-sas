@@ -27,9 +27,15 @@ export function TableScroller({
   testId,
   children,
   focusable = true,
+  pinnedStart = false,
 }: {
   readonly label: string;
   readonly focusable?: boolean;
+  /**
+   * The first column is sticky. Its own edge shows content scrolled under it,
+   * using `in-data-[overflow-left=true]:`, so the left fade is not drawn.
+   */
+  readonly pinnedStart?: boolean;
   readonly testId?: string;
   readonly children: ReactNode;
 }) {
@@ -107,14 +113,16 @@ export function TableScroller({
       >
         {children}
       </div>
-      <div
-        aria-hidden="true"
-        data-scroll-fade="left"
-        className={cn(
-          "pointer-events-none absolute inset-y-0.5 left-0.5 z-[5] w-5 bg-linear-to-r from-text/10 to-transparent transition-opacity duration-150",
-          edges.left ? "opacity-100" : "opacity-0",
-        )}
-      />
+      {pinnedStart ? null : (
+        <div
+          aria-hidden="true"
+          data-scroll-fade="left"
+          className={cn(
+            "pointer-events-none absolute inset-y-0.5 left-0.5 z-[5] w-5 bg-linear-to-r from-text/10 to-transparent transition-opacity duration-150",
+            edges.left ? "opacity-100" : "opacity-0",
+          )}
+        />
+      )}
       <div
         aria-hidden="true"
         data-scroll-fade="right"

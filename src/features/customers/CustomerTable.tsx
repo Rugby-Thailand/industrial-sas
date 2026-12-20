@@ -231,7 +231,8 @@ export function CustomerTable({
       return next;
     });
   const anyOpen = customers.some((c) => open.has(c.customerId));
-  const nameWidth = phone ? 214 : 300;
+  /** On a phone the name takes any spare width, from this minimum. */
+  const nameWidth = phone ? 188 : 300;
   const canTag = (customer: CustomerRow) =>
     canEdit && customer.status === "ACTIVE";
   const width = (field: CustomerField) =>
@@ -338,23 +339,28 @@ export function CustomerTable({
 
   return (
     <div className="@container">
-      <TableScroller label={t("tableLabel")} testId="customer-table">
+      <TableScroller
+        label={t("tableLabel")}
+        testId="customer-table"
+        // Columns scroll under the pinned customer; its edge shows the fade.
+        pinnedStart
+      >
         <Table
           scroll={false}
           className="table-fixed"
           style={{ minWidth: `${minWidth}px` }}
         >
           <colgroup>
-            <col style={{ width: `${nameWidth}px` }} />
+            <col style={phone ? undefined : { width: `${nameWidth}px` }} />
             {columns.map((field) => (
               <col key={field} style={{ width: `${width(field)}px` }} />
             ))}
-            {/* Takes any spare width, so bookmarks stay beside each other. */}
-            <col />
+            {/* On wider screens, takes the spare width so bookmarks stay together. */}
+            <col style={phone ? { width: "0px" } : undefined} />
           </colgroup>
           <TableHeader>
             <TableRow>
-              <TableHead className="sticky left-0 z-[2] bg-raised after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-border">
+              <TableHead className="sticky left-0 z-[2] bg-raised before:pointer-events-none before:absolute before:inset-y-0 before:left-full before:w-4 before:bg-linear-to-r before:from-text/10 before:to-transparent before:opacity-0 before:transition-opacity after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-border in-data-[overflow-left=true]:before:opacity-100">
                 <span className="flex items-center gap-1">
                   {t("colCustomer")}
                   {anyOpen ? (
@@ -418,7 +424,7 @@ export function CustomerTable({
                       if (!fromControl(event)) toggle(customer.customerId);
                     }}
                   >
-                    <TableCell className="sticky left-0 z-[1] bg-surface py-1.5 whitespace-normal group-hover:bg-raised group-data-[state=selected]:bg-selected after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-border">
+                    <TableCell className="sticky left-0 z-[1] bg-surface py-1.5 whitespace-normal group-hover:bg-raised group-data-[state=selected]:bg-selected before:pointer-events-none before:absolute before:inset-y-0 before:left-full before:w-4 before:bg-linear-to-r before:from-text/10 before:to-transparent before:opacity-0 before:transition-opacity after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-border in-data-[overflow-left=true]:before:opacity-100">
                       <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
                         <button
                           type="button"
