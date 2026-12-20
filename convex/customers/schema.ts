@@ -2,7 +2,11 @@ import { defineTable } from "convex/server";
 import { v } from "convex/values";
 
 import { byOrg, tenantFields } from "../lib/tenantTable";
-import { customerAliasFields, customerFields } from "./validators";
+import {
+  customerAliasFields,
+  customerFields,
+  customerTagFields,
+} from "./validators";
 
 export const customerTables = {
   customers: defineTable(
@@ -31,6 +35,10 @@ export const customerTables = {
       "by_orgId_status_legalNameEnStem",
       byOrg("status", "legalNameEnStem"),
     ),
+  customerTags: defineTable(tenantFields(customerTagFields)).index(
+    "by_orgId_normalizedName",
+    byOrg("normalizedName"),
+  ),
   customerCatalogueSignals: defineTable(
     tenantFields({ generation: v.number() }),
   ).index("by_orgId", byOrg()),

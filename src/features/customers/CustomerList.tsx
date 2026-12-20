@@ -2,8 +2,9 @@
 
 import { useAuth } from "@clerk/nextjs";
 import { useQuery } from "@/lib/convex/react";
-import { ChevronRight, Link2, Plus } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { Bookmark, ChevronRight, Columns3, Link2, Plus } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { Popover } from "radix-ui";
 import { useId, useState } from "react";
 import { api } from "../../../convex/_generated/api";
 import { CollectionToolbar } from "@/components/system/CollectionToolbar";
@@ -14,16 +15,8 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Notice } from "@/components/ui/Notice";
 import { choiceTargetClassName } from "@/components/ui/CheckboxControl";
-import { StatusBadge } from "@/components/ui/StatusBadge";
-import { TableScroller } from "@/components/ui/TableScroller";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { FilterTrigger } from "@/components/system/FilterActions";
+import { IconButton } from "@/components/ui/IconButton";
 import { UpdatingRegion } from "@/components/system/UpdatingRegion";
 import { useCatalogueSync } from "@/hooks/useCatalogueSync";
 import { useKeptResult } from "@/hooks/useKeptResult";
@@ -33,13 +26,26 @@ import {
   useScanContinuation,
 } from "@/hooks/useScanContinuation";
 import { Link } from "@/i18n/navigation";
-import { customerPath, ROUTES } from "@/lib/navigation";
+import { ROUTES } from "@/lib/navigation";
+import { cn } from "@/lib/utils";
 import { CustomerLineEntry } from "./CustomerLineEntry";
+import { AppliedCustomerFilters, CustomerFilterSheet } from "./CustomerFilters";
+import { CustomerTable } from "./CustomerTable";
+import type { CustomerTag } from "./CustomerTags";
+import {
+  CUSTOMER_FIELDS,
+  useCustomerBookmarks,
+  type CustomerField,
+} from "./customerColumns";
+import {
+  isReady,
+  serverFilters,
+  type CustomerFilterState,
+  type FilterField,
+} from "./customerFilterState";
 import { useCustomerCatalogueState } from "./useCustomerCatalogueState";
 import { CustomerGate } from "./customerAccess";
 import { useCan } from "@/hooks/useCan";
-
-const DASH = "—";
 
 export function CustomerCatalogue() {
   const t = useTranslations("Customers");
@@ -106,9 +112,88 @@ function CustomerReviewLink({
   );
 }
 
+function ColumnsMenu({
+  available,
+  bookmarks,
+  onToggle,
+  onReset,
+}: {
+  readonly available: readonly CustomerField[];
+  readonly bookmarks: readonly CustomerField[];
+  readonly onToggle: (field: CustomerField) => void;
+  readonly onReset: () => void;
+}) {
+  const t = useTranslations("Customers");
+  return (
+    <Popover.Root>
+      <Popover.Trigger asChild>
+        <IconButton label={t("columns.title")} variant="ghost">
+          <Columns3 aria-hidden="true" />
+        </IconButton>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content
+          aria-label={t("columns.title")}
+          align="end"
+          sideOffset={6}
+          collisionPadding={8}
+          className="z-50 w-64 max-w-[calc(100vw-1rem)] rounded-lg border border-border bg-popover p-2 text-popover-foreground shadow-lg"
+        >
+          <p className="px-2 pt-1 pb-1.5 text-sm font-semibold">
+            {t("columns.title")}
+          </p>
+          <ul className="max-h-72 overflow-y-auto">
+            {available.map((field) => {
+              const at = bookmarks.indexOf(field);
+              return (
+                <li key={field}>
+                  <button
+                    type="button"
+                    aria-pressed={at >= 0}
+                    onClick={() => onToggle(field)}
+                    className="flex min-h-touch w-full items-center gap-2 rounded-md px-2 text-left text-sm focus-ring hover:bg-raised dense:min-h-control"
+                  >
+                    <Bookmark
+                      aria-hidden="true"
+                      className={cn(
+                        "size-3.5 shrink-0",
+                        at >= 0 ? "fill-current text-link" : "text-muted",
+                      )}
+                    />
+                    <span className="min-w-0 flex-1 truncate">
+                      {t(`fields.${field}`)}
+                    </span>
+                    {at >= 0 ? (
+                      <span
+                        aria-hidden="true"
+                        className="text-xs text-muted tabular-nums"
+                      >
+                        {at + 1}
+                      </span>
+                    ) : null}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="px-2 pt-2 text-xs text-muted">{t("columns.hint")}</p>
+          <Button
+            type="button"
+            variant="link"
+            size="sm"
+            className="mt-1"
+            onClick={onReset}
+          >
+            {t("columns.reset")}
+          </Button>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+}
+
 function CatalogueContent() {
   const t = useTranslations("Customers");
-  const format = useFormatter();
   const stalled = useConnectionStall() !== null;
   const { userId, orgId } = useAuth();
   const canCreate = useCan("customers", "create");
@@ -117,7 +202,12 @@ function CatalogueContent() {
   const scope = `customers:${orgId ?? "null"}:${userId ?? "anonymous"}`;
   const { state: filters, update } = useCustomerCatalogueState(scope);
   const settled = useDebouncedSearch(filters.search);
-  const criteria = { search: settled, status: filters.status };
+  const applied = serverFilters(filters.filters);
+  const criteria = {
+    search: settled,
+    status: filters.status,
+    filters: applied ?? null,
+  };
   const paging = useCursorPagination({ scope, criteria });
   const scan = useScanContinuation(
     JSON.stringify([criteria, paging.cursor, paging.pageSize]),
@@ -128,6 +218,7 @@ function CatalogueContent() {
       ? {
           search: settled,
           ...(filters.status === "ALL" ? {} : { status: filters.status }),
+          ...(applied ? { filters: applied } : {}),
           pageSize: paging.pageSize,
           ...(paging.cursor ? { cursor: paging.cursor } : {}),
           ...(scan.cursor ? { scanCursor: scan.cursor } : {}),
@@ -150,6 +241,7 @@ function CatalogueContent() {
     JSON.stringify([
       filters.search,
       filters.status,
+      applied ?? null,
       paging.cursor ?? null,
       paging.pageSize,
     ]),
@@ -174,7 +266,10 @@ function CatalogueContent() {
     setStaleEmptyRead(null);
   const lastResult =
     stalled || (emptyRead !== null && staleEmptyRead === emptyRead);
-  const filtered = settled.trim() !== "" || filters.status !== "ACTIVE";
+  const filtered =
+    settled.trim() !== "" ||
+    filters.status !== "ACTIVE" ||
+    applied !== undefined;
   const statusGroup = useId();
   const searchId = useId();
   const canViewWarehouseData = Boolean(
@@ -191,7 +286,69 @@ function CatalogueContent() {
       ? activitySummaries.value.summaries.map((item) => [item.customerId, item])
       : [],
   );
-  const showWarehouseColumns = canViewWarehouseData;
+  const tagsOutcome = useQuery(api.customers.tags.listCustomerTags, {});
+  const tags: readonly CustomerTag[] = tagsOutcome?.ok ? tagsOutcome.value : [];
+  const tagById = new Map(tags.map((tag) => [tag.tagId as string, tag]));
+  const rowDetails = useQuery(
+    api.customers.catalogue.listCustomerRowDetails,
+    customers.length > 0
+      ? { customerIds: customers.map((customer) => customer.customerId) }
+      : "skip",
+  );
+  const detailById = new Map(
+    rowDetails?.ok
+      ? rowDetails.value.rows.map((row) => [row.customerId as string, row])
+      : [],
+  );
+  const available = CUSTOMER_FIELDS.filter(
+    (field) =>
+      ((field !== "products" && field !== "latestJob") ||
+        canViewWarehouseData) &&
+      (field !== "taxId" || canUpdate),
+  );
+  const {
+    bookmarks,
+    toggle: toggleBookmark,
+    reset,
+  } = useCustomerBookmarks(scope);
+  const columns = bookmarks.filter((field) => available.includes(field));
+  const filterFields: FilterField[] = [
+    "tags",
+    "province",
+    "contact",
+    "phone",
+    "address",
+    ...(canUpdate ? (["taxId"] as const) : []),
+    "notes",
+  ];
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const setFilters = (next: CustomerFilterState) => update({ filters: next });
+  const addTagFilter = (tag: CustomerTag) => {
+    const current = filters.filters;
+    const at = current.conditions.findIndex(
+      (c) => c.field === "tags" && c.op !== "none",
+    );
+    const existing = at >= 0 ? current.conditions[at] : undefined;
+    if (existing?.field === "tags") {
+      if (existing.tagIds.includes(tag.tagId)) return;
+      setFilters({
+        ...current,
+        conditions: current.conditions.map((c, i) =>
+          i === at && c.field === "tags"
+            ? { ...c, op: "all", tagIds: [...c.tagIds, tag.tagId] }
+            : c,
+        ),
+      });
+    } else
+      setFilters({
+        ...current,
+        conditions: [
+          ...current.conditions,
+          { field: "tags", op: "any", tagIds: [tag.tagId] },
+        ],
+      });
+  };
+  const filterCount = filters.filters.conditions.filter(isReady).length;
   const unresolvedNames = review?.ok ? review.value.unresolvedNameCount : 0;
   const unresolvedScans = review?.ok ? review.value.unresolvedScanCount : 0;
   const reviewHasMore = Boolean(review?.ok && review.value.hasMore);
@@ -208,6 +365,18 @@ function CatalogueContent() {
           // Full width on phones wraps status and Add below a full-width
           // search, so the placeholder is never clipped.
           <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">
+            <FilterTrigger
+              label={t("filters.title")}
+              count={filterCount}
+              aria-expanded={sheetOpen}
+              onClick={() => setSheetOpen(true)}
+            />
+            <ColumnsMenu
+              available={available}
+              bookmarks={columns}
+              onToggle={toggleBookmark}
+              onReset={reset}
+            />
             <fieldset className="flex flex-wrap items-center gap-x-3">
               <legend className="sr-only">{t("statusFilter")}</legend>
               {(["ACTIVE", "ARCHIVED", "ALL"] as const).map((status) => (
@@ -234,6 +403,20 @@ function CatalogueContent() {
             {canCreate ? <NewCustomerAction /> : null}
           </div>
         }
+      />
+      <AppliedCustomerFilters
+        filters={filters.filters}
+        tags={tagById}
+        onEdit={() => setSheetOpen(true)}
+        onChange={setFilters}
+      />
+      <CustomerFilterSheet
+        open={sheetOpen}
+        onOpenChange={setSheetOpen}
+        filters={filters.filters}
+        onApply={setFilters}
+        tags={tags}
+        fields={filterFields}
       />
       {review?.ok &&
       review.value.canViewWarehouseData &&
@@ -292,14 +475,18 @@ function CatalogueContent() {
                 )
           }
           action={
-            // Only Archived narrows below the default Active list; All
-            // already includes it, so clearing could not broaden the result.
-            filters.status === "ARCHIVED" ? (
+            // Only Archived and advanced filters narrow below the default
+            // Active list; All already includes it.
+            filters.status === "ARCHIVED" || applied !== undefined ? (
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => {
-                  update({ status: "ACTIVE" });
+                  update({
+                    status:
+                      filters.status === "ARCHIVED" ? "ACTIVE" : filters.status,
+                    filters: { ...filters.filters, conditions: [] },
+                  });
                   document.getElementById(searchId)?.focus();
                 }}
               >
@@ -310,145 +497,19 @@ function CatalogueContent() {
         />
       ) : (
         <UpdatingRegion updating={kept.stale} testId="customer-list-updating">
-          <div className="hidden md:block">
-            <TableScroller label={t("tableLabel")} testId="customer-table">
-              <Table scroll={false} className="table-fixed">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead
-                      className={showWarehouseColumns ? "w-[44%]" : "w-[64%]"}
-                    >
-                      {t("colCustomer")}
-                    </TableHead>
-                    <TableHead>{t("colProvince")}</TableHead>
-                    {showWarehouseColumns ? (
-                      <>
-                        <TableHead className="w-[12%] text-right">
-                          {t("colProducts")}
-                        </TableHead>
-                        <TableHead className="w-[24%]">
-                          {t("colLatestJob")}
-                        </TableHead>
-                      </>
-                    ) : null}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {customers.map((customer) => {
-                    const summary = activityByCustomerId.get(
-                      customer.customerId,
-                    );
-                    return (
-                      <TableRow key={customer.customerId}>
-                        <TableCell className="align-top">
-                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                            <Link
-                              href={customerPath(customer.customerId)}
-                              className="min-w-0 font-medium wrap-anywhere text-text hover:text-link hover:underline focus-visible:outline-2 focus-visible:outline-link"
-                            >
-                              {customer.name}
-                            </Link>
-                            {customer.status === "ARCHIVED" ? (
-                              <StatusBadge
-                                compact
-                                tone="muted"
-                                label={t("statusArchived")}
-                              />
-                            ) : null}
-                          </div>
-                          <div className="mt-0.5 font-mono text-xs wrap-anywhere text-muted">
-                            {customer.code}
-                          </div>
-                        </TableCell>
-                        <TableCell className="align-top text-sm wrap-anywhere">
-                          {customer.province ?? (
-                            <span className="text-muted">{DASH}</span>
-                          )}
-                        </TableCell>
-                        {showWarehouseColumns ? (
-                          <>
-                            <TableCell className="text-right align-top text-sm tabular-nums">
-                              {summary !== undefined ? (
-                                format.number(summary.linkedProductCount)
-                              ) : (
-                                <span className="text-muted">{DASH}</span>
-                              )}
-                            </TableCell>
-                            <TableCell className="align-top text-sm">
-                              {summary?.latestJob ? (
-                                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                                  <span className="font-mono text-xs text-text">
-                                    {summary.latestJob.factoryOrder}
-                                  </span>
-                                  <span className="text-xs text-muted tabular-nums">
-                                    {format.dateTime(
-                                      summary.latestJob.createdAt,
-                                      { dateStyle: "medium" },
-                                    )}
-                                  </span>
-                                </div>
-                              ) : (
-                                <span className="text-muted">{DASH}</span>
-                              )}
-                            </TableCell>
-                          </>
-                        ) : null}
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </TableScroller>
-          </div>
-          <ul
-            className="divide-y divide-border rounded-lg border border-border bg-surface md:hidden"
-            aria-label={t("tableLabel")}
-            data-testid="customer-cards"
-          >
-            {customers.map((customer) => {
-              const summary = activityByCustomerId.get(customer.customerId);
-              return (
-                <li key={customer.customerId}>
-                  <Link
-                    href={customerPath(customer.customerId)}
-                    className="flex min-h-touch items-center gap-3 px-4 py-3 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-link"
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <span className="min-w-0 font-medium wrap-anywhere text-text">
-                          {customer.name}
-                        </span>
-                        {customer.status === "ARCHIVED" ? (
-                          <StatusBadge
-                            tone="muted"
-                            label={t("statusArchived")}
-                          />
-                        ) : null}
-                      </span>
-                      <span className="mt-0.5 block text-xs wrap-anywhere text-muted">
-                        <span className="font-mono">{customer.code}</span>
-                        {customer.province ? ` · ${customer.province}` : null}
-                        {summary?.latestJob
-                          ? ` · ${t("latestJobMobile", {
-                              date: format.dateTime(
-                                summary.latestJob.createdAt,
-                                {
-                                  dateStyle: "short",
-                                },
-                              ),
-                            })}`
-                          : null}
-                      </span>
-                    </span>
-                    <ChevronRight
-                      aria-hidden="true"
-                      className="size-4 shrink-0 text-muted"
-                    />
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+          <CustomerTable
+            customers={customers}
+            columns={columns}
+            available={available}
+            bookmarks={bookmarks}
+            onBookmark={toggleBookmark}
+            details={detailById}
+            activity={activityByCustomerId}
+            tags={tagById}
+            tagOptions={tags}
+            canEdit={canUpdate}
+            onTagFilter={addTagFilter}
+          />
         </UpdatingRegion>
       )}
       {failed ? null : (

@@ -1,0 +1,519 @@
+"use client";
+
+import {
+  Bookmark,
+  ChevronRight,
+  ChevronsDownUp,
+  PencilLine,
+} from "lucide-react";
+import { useFormatter, useTranslations } from "next-intl";
+import { Fragment, useState, type MouseEvent, type ReactNode } from "react";
+import type { Doc, Id } from "../../../convex/_generated/dataModel";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { StatusBadge } from "@/components/ui/StatusBadge";
+import { TableScroller } from "@/components/ui/TableScroller";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { Link } from "@/i18n/navigation";
+import { customerEditPath, customerPath } from "@/lib/navigation";
+import { cn } from "@/lib/utils";
+import { CustomerTagList, type CustomerTag } from "./CustomerTags";
+import type { CustomerField } from "./customerColumns";
+
+const DASH = "—";
+
+export interface CustomerRow {
+  readonly customerId: Id<"customers">;
+  readonly code: string;
+  readonly name: string;
+  readonly status: "ACTIVE" | "ARCHIVED";
+  readonly province?: string | undefined;
+}
+
+export interface CustomerRowDetail {
+  readonly customerId: Id<"customers">;
+  readonly version: number;
+  readonly tagIds: readonly Id<"customerTags">[];
+  readonly contact?: Doc<"customers">["contact"];
+  readonly deliveryAddress?: Doc<"customers">["deliveryAddress"];
+  readonly notes?: string | undefined;
+  readonly taxId?: string | undefined;
+  readonly establishment?: Doc<"customers">["establishment"];
+}
+
+export interface CustomerActivity {
+  readonly linkedProductCount: number;
+  readonly latestJob?:
+    { readonly factoryOrder: string; readonly createdAt: number } | undefined;
+}
+
+/** Column widths in px; the customer column narrows on a phone. */
+const WIDTH: Record<CustomerField, number> = {
+  tags: 248,
+  products: 116,
+  latestJob: 172,
+  province: 140,
+  contact: 160,
+  phone: 136,
+  address: 240,
+  taxId: 152,
+  notes: 240,
+};
+const NUMERIC: ReadonlySet<CustomerField> = new Set(["products"]);
+
+/** Initials on a tag colour picked from the code, until customers have logos. */
+const TINT = [
+  "bg-cat-1/15 ring-cat-1/40",
+  "bg-cat-2/15 ring-cat-2/40",
+  "bg-cat-3/15 ring-cat-3/40",
+  "bg-cat-4/20 ring-cat-4/45",
+  "bg-cat-5/15 ring-cat-5/40",
+  "bg-cat-6/15 ring-cat-6/40",
+  "bg-cat-7/15 ring-cat-7/40",
+];
+
+export function customerInitials(name: string) {
+  const words = name.trim().split(/\s+/u).filter(Boolean);
+  const latin = words.filter((word) => /^[\p{L}\p{N}]/u.test(word));
+  if (latin.length >= 2 && /^[A-Za-z0-9]/.test(latin[0] ?? ""))
+    return `${latin[0]?.[0] ?? ""}${latin[1]?.[0] ?? ""}`.toUpperCase();
+  // Thai and single words: the first consonant or letter.
+  const first = name.match(/[ก-ฮ]|[\p{L}\p{N}]/u)?.[0] ?? "?";
+  return first.toUpperCase();
+}
+
+export function CustomerAvatar({
+  name,
+  code,
+}: {
+  readonly name: string;
+  readonly code: string;
+}) {
+  const hue = [...code].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % 7;
+  return (
+    <Avatar className="size-7" aria-hidden="true">
+      <AvatarFallback
+        className={cn("text-[0.6875rem] ring-1 ring-inset", TINT[hue])}
+      >
+        {customerInitials(name)}
+      </AvatarFallback>
+    </Avatar>
+  );
+}
+
+const filled = (value: string | undefined) =>
+  value?.trim() ? value : undefined;
+
+function addressText(detail: CustomerRowDetail | undefined) {
+  const a = detail?.deliveryAddress;
+  return (
+    [a?.line, a?.subdistrict, a?.district, a?.postcode]
+      .map((part) => part?.trim())
+      .filter(Boolean)
+      .join(", ") || undefined
+  );
+}
+
+function BookmarkButton({
+  on,
+  label,
+  onPress,
+  className,
+}: {
+  readonly on: boolean;
+  readonly label: string;
+  readonly onPress: () => void;
+  readonly className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      aria-label={label}
+      title={label}
+      onClick={(event) => {
+        event.stopPropagation();
+        onPress();
+      }}
+      className={cn(
+        "inline-grid size-7 shrink-0 place-items-center rounded-md text-muted focus-ring hover:bg-raised hover:text-text aria-pressed:text-link",
+        className,
+      )}
+    >
+      <Bookmark
+        aria-hidden="true"
+        className={cn("size-3.5", on && "fill-current")}
+      />
+    </button>
+  );
+}
+
+/** Clicks on a control inside a row act on that control, not the row. */
+const fromControl = (event: MouseEvent) =>
+  (event.target as HTMLElement).closest(
+    "a,button,input,label,select,textarea,[role=dialog]",
+  ) !== null || String(window.getSelection() ?? "") !== "";
+
+export function CustomerTable({
+  customers,
+  columns,
+  available,
+  bookmarks,
+  onBookmark,
+  details,
+  activity,
+  tags,
+  tagOptions,
+  canEdit,
+  onTagFilter,
+}: {
+  readonly customers: readonly CustomerRow[];
+  /** Bookmarked fields this person may see, in bookmark order. */
+  readonly columns: readonly CustomerField[];
+  readonly available: readonly CustomerField[];
+  readonly bookmarks: readonly CustomerField[];
+  readonly onBookmark: (field: CustomerField) => void;
+  readonly details: ReadonlyMap<string, CustomerRowDetail>;
+  readonly activity: ReadonlyMap<string, CustomerActivity>;
+  readonly tags: ReadonlyMap<string, CustomerTag>;
+  readonly tagOptions: readonly CustomerTag[];
+  readonly canEdit: boolean;
+  readonly onTagFilter: (tag: CustomerTag) => void;
+}) {
+  const t = useTranslations("Customers");
+  const format = useFormatter();
+  const phone = useMediaQuery("(max-width: 639px)");
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  const toggle = (id: string) =>
+    setOpen((current) => {
+      const next = new Set(current);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  const anyOpen = customers.some((c) => open.has(c.customerId));
+  const nameWidth = phone ? 184 : 300;
+  const minWidth = nameWidth + columns.reduce((n, f) => n + WIDTH[f], 0);
+  const fieldLabel = (field: CustomerField) => t(`fields.${field}`);
+
+  const tagList = (customer: CustomerRow, inRow: boolean) => {
+    const detail = details.get(customer.customerId);
+    if (!detail) return <span className="text-muted">{DASH}</span>;
+    return (
+      <CustomerTagList
+        customer={customer}
+        tagIds={detail.tagIds}
+        tags={tags}
+        {...(inRow ? { max: 2 } : {})}
+        edit={
+          canEdit && customer.status === "ACTIVE"
+            ? { version: detail.version, options: tagOptions, wide: !inRow }
+            : undefined
+        }
+        onFilter={onTagFilter}
+      />
+    );
+  };
+
+  /** A field's value; undefined when the customer has none. */
+  const value = (
+    customer: CustomerRow,
+    field: CustomerField,
+    inRow: boolean,
+  ): ReactNode | undefined => {
+    const detail = details.get(customer.customerId);
+    const summary = activity.get(customer.customerId);
+    switch (field) {
+      case "tags":
+        return !inRow && !detail?.tagIds.length && !canEdit
+          ? undefined
+          : tagList(customer, inRow);
+      case "products":
+        return summary === undefined
+          ? undefined
+          : inRow
+            ? format.number(summary.linkedProductCount)
+            : summary.linkedProductCount
+              ? t("row.linkedProducts", { count: summary.linkedProductCount })
+              : undefined;
+      case "latestJob":
+        return summary?.latestJob ? (
+          <span className="flex min-w-0 items-baseline gap-1.5">
+            <span className="font-mono text-xs text-text">
+              {summary.latestJob.factoryOrder}
+            </span>
+            <span className="text-xs whitespace-nowrap text-muted tabular-nums">
+              {format.dateTime(summary.latestJob.createdAt, {
+                dateStyle: "medium",
+              })}
+            </span>
+          </span>
+        ) : undefined;
+      case "province":
+        return filled(customer.province);
+      case "contact": {
+        const c = detail?.contact;
+        if (!filled(c?.name) && !filled(c?.role)) return undefined;
+        return inRow
+          ? (filled(c?.name) ?? c?.role)
+          : [c?.name, c?.role].filter((part) => part?.trim()).join(", ");
+      }
+      case "phone": {
+        const number = filled(detail?.contact?.phone);
+        return number ? (
+          <a
+            href={`tel:${number.replace(/[^\d+]/g, "")}`}
+            className="text-link underline-offset-4 focus-ring hover:underline"
+          >
+            {number}
+          </a>
+        ) : undefined;
+      }
+      case "address":
+        return addressText(detail);
+      case "taxId": {
+        if (!detail?.taxId) return undefined;
+        const place = detail.establishment;
+        return (
+          <span>
+            <span className="font-mono text-xs">{detail.taxId}</span>
+            {!inRow && place ? (
+              <span className="ms-2 text-xs text-muted">
+                {place.kind === "HEAD_OFFICE"
+                  ? t("headOffice")
+                  : t("branch", { code: place.code })}
+              </span>
+            ) : null}
+          </span>
+        );
+      }
+      case "notes":
+        return filled(detail?.notes);
+    }
+  };
+
+  return (
+    <div className="@container">
+      <TableScroller label={t("tableLabel")} testId="customer-table">
+        <Table
+          scroll={false}
+          className="table-fixed"
+          style={{ minWidth: `${minWidth}px` }}
+        >
+          <colgroup>
+            <col style={{ width: `${nameWidth}px` }} />
+            {columns.map((field) => (
+              <col key={field} style={{ width: `${WIDTH[field]}px` }} />
+            ))}
+          </colgroup>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="sticky left-0 z-[2] bg-raised after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-border">
+                <span className="flex items-center gap-1">
+                  {t("colCustomer")}
+                  {anyOpen ? (
+                    <button
+                      type="button"
+                      aria-label={t("row.collapseAll")}
+                      title={t("row.collapseAll")}
+                      onClick={() => setOpen(new Set())}
+                      className="inline-grid size-7 place-items-center rounded-md text-muted focus-ring hover:bg-surface hover:text-text"
+                    >
+                      <ChevronsDownUp aria-hidden="true" className="size-3.5" />
+                    </button>
+                  ) : null}
+                </span>
+              </TableHead>
+              {columns.map((field) => (
+                <TableHead
+                  key={field}
+                  className={cn(NUMERIC.has(field) && "text-right")}
+                >
+                  <span
+                    className={cn(
+                      "flex items-center gap-0.5",
+                      NUMERIC.has(field) && "justify-end",
+                    )}
+                  >
+                    <span className="truncate">{fieldLabel(field)}</span>
+                    <BookmarkButton
+                      on
+                      label={t("columns.remove", { field: fieldLabel(field) })}
+                      onPress={() => onBookmark(field)}
+                    />
+                  </span>
+                </TableHead>
+              ))}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {customers.map((customer) => {
+              const isOpen = open.has(customer.customerId);
+              const detailId = `customer-detail-${customer.customerId}`;
+              const rest = available
+                .filter((field) => !bookmarks.includes(field))
+                .map((field) => [field, value(customer, field, false)] as const)
+                .filter(([, v]) => v !== undefined);
+              return (
+                <Fragment key={customer.customerId}>
+                  <TableRow
+                    data-state={isOpen ? "selected" : undefined}
+                    data-testid="customer-row"
+                    className={cn(
+                      "group cursor-pointer",
+                      isOpen && "border-b-transparent",
+                    )}
+                    onClick={(event) => {
+                      if (!fromControl(event)) toggle(customer.customerId);
+                    }}
+                  >
+                    <TableCell className="sticky left-0 z-[1] bg-surface py-1.5 whitespace-normal group-hover:bg-raised group-data-[state=selected]:bg-selected after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-border">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <button
+                          type="button"
+                          aria-expanded={isOpen}
+                          aria-controls={isOpen ? detailId : undefined}
+                          aria-label={t(
+                            isOpen ? "row.collapse" : "row.expand",
+                            {
+                              name: customer.name,
+                            },
+                          )}
+                          onClick={() => toggle(customer.customerId)}
+                          className="-ms-1.5 inline-grid size-7 shrink-0 place-items-center rounded-md text-muted focus-ring hover:bg-surface hover:text-text"
+                        >
+                          <ChevronRight
+                            aria-hidden="true"
+                            className={cn(
+                              "size-4 transition-transform motion-reduce:transition-none",
+                              isOpen && "rotate-90",
+                            )}
+                          />
+                        </button>
+                        <CustomerAvatar
+                          name={customer.name}
+                          code={customer.code}
+                        />
+                        <span className="min-w-0 flex-1">
+                          <span className="line-clamp-2 leading-5 font-medium wrap-anywhere text-text">
+                            {customer.name}
+                          </span>
+                          <span className="flex items-center gap-1.5">
+                            {customer.status === "ARCHIVED" ? (
+                              <StatusBadge
+                                compact
+                                tone="muted"
+                                label={t("statusArchived")}
+                              />
+                            ) : null}
+                            <span className="truncate font-mono text-xs text-muted">
+                              {customer.code}
+                            </span>
+                          </span>
+                        </span>
+                      </div>
+                    </TableCell>
+                    {columns.map((field) => {
+                      const cell = value(customer, field, true);
+                      return (
+                        <TableCell
+                          key={field}
+                          className={cn(
+                            "py-1.5 text-sm group-data-[state=selected]:bg-selected",
+                            NUMERIC.has(field) && "text-right tabular-nums",
+                          )}
+                        >
+                          {cell === undefined ? (
+                            <span className="text-muted">{DASH}</span>
+                          ) : typeof cell === "string" ? (
+                            <span className="block truncate" title={cell}>
+                              {cell}
+                            </span>
+                          ) : (
+                            cell
+                          )}
+                        </TableCell>
+                      );
+                    })}
+                  </TableRow>
+                  {isOpen ? (
+                    <TableRow
+                      data-testid="customer-row-detail"
+                      className="bg-selected hover:bg-selected"
+                    >
+                      <TableCell
+                        colSpan={columns.length + 1}
+                        className="p-0 whitespace-normal"
+                      >
+                        <div
+                          id={detailId}
+                          className="sticky left-0 w-[100cqw] max-w-full px-3 pt-1 pb-3 sm:ps-11"
+                        >
+                          {rest.length ? (
+                            <dl className="grid gap-x-8 gap-y-1 sm:grid-cols-2 xl:grid-cols-3">
+                              {rest.map(([field, v]) => (
+                                <div
+                                  key={field}
+                                  className="grid grid-cols-[7.5rem_minmax(0,1fr)] items-start gap-2 py-0.5"
+                                >
+                                  <dt className="flex items-center gap-0.5 text-xs text-muted">
+                                    <span className="min-w-0 py-1.5">
+                                      {fieldLabel(field)}
+                                    </span>
+                                    <BookmarkButton
+                                      on={false}
+                                      label={t("columns.add", {
+                                        field: fieldLabel(field),
+                                      })}
+                                      onPress={() => onBookmark(field)}
+                                      className="size-6"
+                                    />
+                                  </dt>
+                                  <dd className="min-w-0 py-1 text-sm wrap-anywhere">
+                                    {v}
+                                  </dd>
+                                </div>
+                              ))}
+                            </dl>
+                          ) : (
+                            <p className="py-1 text-sm text-muted">
+                              {t("row.allInRow")}
+                            </p>
+                          )}
+                          <div className="mt-2 flex flex-wrap gap-2">
+                            <Button asChild variant="outline" size="sm">
+                              <Link href={customerPath(customer.customerId)}>
+                                {t("row.openPage")}
+                              </Link>
+                            </Button>
+                            {canEdit && customer.status === "ACTIVE" ? (
+                              <Button asChild variant="ghost" size="sm">
+                                <Link
+                                  href={customerEditPath(customer.customerId)}
+                                >
+                                  <PencilLine aria-hidden="true" />
+                                  {t("edit")}
+                                </Link>
+                              </Button>
+                            ) : null}
+                          </div>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ) : null}
+                </Fragment>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </TableScroller>
+    </div>
+  );
+}

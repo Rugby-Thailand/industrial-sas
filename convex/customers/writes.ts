@@ -17,6 +17,7 @@ import {
 import { writeContextOf } from "../lib/writeEnvelope";
 import { NAVIGATION_PERMISSION } from "../model/authorization/navigationPermissions";
 import { CODE } from "../model/authorization/featureRegistry";
+import { MAX_TAGS_PER_CUSTOMER } from "../model/customers/customerFilters";
 import {
   customerStemFields,
   validateCustomerFields,
@@ -179,7 +180,11 @@ type ExistingCustomerArgs = {
 async function changeCustomer(
   ctx: TenantFunctionContext,
   args: ExistingCustomerArgs,
-  operation: "customer.update" | "customer.archive" | "customer.restore",
+  operation:
+    | "customer.update"
+    | "customer.tags"
+    | "customer.archive"
+    | "customer.restore",
   patch: (
     row: Doc<"customers">,
     now: number,
@@ -198,7 +203,10 @@ async function changeCustomer(
     args.customerId,
   );
   if (!row) return failure("NOT_FOUND");
-  if (operation === "customer.update" && row.status === "ARCHIVED")
+  if (
+    (operation === "customer.update" || operation === "customer.tags") &&
+    row.status === "ARCHIVED"
+  )
     return failure("CUSTOMER_ARCHIVED");
   if (row.version !== args.expectedVersion) return failure("VERSION_CONFLICT");
 
@@ -244,6 +252,27 @@ export const updateCustomer = mutationWithOrg({
         },
       };
     }),
+});
+
+/** Replace one customer's tags; each must be one of the organization's tags. */
+export const setCustomerTags = mutationWithOrg({
+  ...manageCustomers,
+  args: { ...changeArgs, tagIds: v.array(v.id("customerTags")) },
+  target: targetCustomer,
+  handler: async (ctx, args) => {
+    const tagIds = [...new Set(args.tagIds)];
+    if (tagIds.length !== args.tagIds.length)
+      return failure("TAGS_INVALID", "tagIds");
+    if (tagIds.length > MAX_TAGS_PER_CUSTOMER)
+      return failure("TOO_MANY_TAGS", "tagIds");
+    for (const tagId of tagIds)
+      if (!(await ctx.tenantDb.get<Doc<"customerTags">>("customerTags", tagId)))
+        return failure("TAGS_INVALID", "tagIds");
+    return changeCustomer(ctx, args, "customer.tags", () => ({
+      ok: true as const,
+      value: { tagIds: tagIds.length ? tagIds : undefined },
+    }));
+  },
 });
 
 export const archiveCustomer = mutationWithOrg({

@@ -67,7 +67,68 @@ export const customerFields = {
   updatedByUserId: v.id("users"),
   archivedAt: v.optional(v.number()),
   archivedByUserId: v.optional(v.id("users")),
+  // Set only through setCustomerTags; the edit form leaves it alone.
+  tagIds: v.optional(v.array(v.id("customerTags"))),
 };
+
+export const customerTagFields = {
+  name: v.string(),
+  normalizedName: v.string(),
+  /** 1–7: the user-picked category colour `cat-N`. */
+  colour: v.number(),
+  createdAt: v.number(),
+  createdByUserId: v.id("users"),
+};
+
+export const customerTag = v.object({
+  tagId: v.id("customerTags"),
+  name: v.string(),
+  colour: v.number(),
+});
+
+const presenceField = v.union(
+  v.literal("contact"),
+  v.literal("phone"),
+  v.literal("address"),
+  v.literal("taxId"),
+  v.literal("notes"),
+);
+
+export const customerFilters = v.object({
+  match: v.union(v.literal("all"), v.literal("any")),
+  conditions: v.array(
+    v.union(
+      v.object({
+        field: v.literal("tags"),
+        op: v.union(v.literal("any"), v.literal("all"), v.literal("none")),
+        // Plain strings: a stale or mistyped ID from a URL matches nothing
+        // instead of failing the whole list.
+        tagIds: v.array(v.string()),
+      }),
+      v.object({
+        field: v.literal("province"),
+        op: v.union(v.literal("contains"), v.literal("empty")),
+        text: v.optional(v.string()),
+      }),
+      v.object({
+        field: presenceField,
+        op: v.union(v.literal("set"), v.literal("empty")),
+      }),
+    ),
+  ),
+});
+
+/** What an opened row and its bookmarked columns show, for one listed customer. */
+export const customerRowDetail = v.object({
+  customerId: v.id("customers"),
+  version: v.number(),
+  tagIds: v.array(v.id("customerTags")),
+  contact: v.optional(contact),
+  deliveryAddress: v.optional(deliveryAddress),
+  notes: v.optional(v.string()),
+  taxId: v.optional(v.string()),
+  establishment: v.optional(establishment),
+});
 
 export const customerLatestJob = v.object({
   jobScanId: v.id("finishedGoodsJobScans"),

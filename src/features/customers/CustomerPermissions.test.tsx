@@ -143,6 +143,10 @@ vi.mock("convex/react", () => ({
     if (name === "customerLine/groups:viewer") {
       return { ok: true, value: { canRead: false } };
     }
+    if (name === "customers/tags:listCustomerTags")
+      return { ok: true, value: [] };
+    if (name === "customers/catalogue:listCustomerRowDetails")
+      return { ok: true, value: { canManage: false, rows: [] } };
     return { ok: true, value: null };
   },
 }));
