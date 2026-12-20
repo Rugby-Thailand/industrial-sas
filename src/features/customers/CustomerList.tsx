@@ -2,10 +2,17 @@
 
 import { useAuth } from "@clerk/nextjs";
 import { useQuery } from "@/lib/convex/react";
-import { Bookmark, ChevronRight, Columns3, Link2, Plus } from "lucide-react";
+import {
+  Bookmark,
+  ChevronRight,
+  Columns3,
+  Funnel,
+  Link2,
+  Plus,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Popover } from "radix-ui";
-import { useId, useState } from "react";
+import { useId, useState, type ComponentProps, type ReactNode } from "react";
 import { api } from "../../../convex/_generated/api";
 import { CollectionToolbar } from "@/components/system/CollectionToolbar";
 import { CursorPagination } from "@/components/system/CursorPagination";
@@ -15,8 +22,6 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Notice } from "@/components/ui/Notice";
 import { choiceTargetClassName } from "@/components/ui/CheckboxControl";
-import { FilterTrigger } from "@/components/system/FilterActions";
-import { IconButton } from "@/components/ui/IconButton";
 import { UpdatingRegion } from "@/components/system/UpdatingRegion";
 import { useCatalogueSync } from "@/hooks/useCatalogueSync";
 import { useKeptResult } from "@/hooks/useKeptResult";
@@ -59,11 +64,46 @@ export function CustomerCatalogue() {
 function NewCustomerAction() {
   const t = useTranslations("Customers");
   return (
-    <Button asChild className="shrink-0">
+    <Button asChild className="shrink-0 max-sm:px-0">
       <Link href={`${ROUTES.customers}/new`} data-testid="new-customer-action">
         <Plus aria-hidden="true" className="size-4" />
-        {t("newCustomer")}
+        <span className="max-sm:sr-only">{t("newCustomer")}</span>
       </Link>
+    </Button>
+  );
+}
+
+/** Labelled beside the search on wider screens; a square icon on a phone. */
+function ToolbarButton({
+  label,
+  icon,
+  count = 0,
+  ...props
+}: Omit<ComponentProps<typeof Button>, "children"> & {
+  readonly label: string;
+  readonly icon: ReactNode;
+  readonly count?: number;
+}) {
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      aria-label={count ? `${label} (${count})` : label}
+      className="relative max-sm:px-0"
+      {...props}
+    >
+      {icon}
+      <span aria-hidden="true" className="max-sm:hidden">
+        {label}
+      </span>
+      {count > 0 ? (
+        <span
+          aria-hidden="true"
+          className="min-w-4 rounded-full bg-primary px-1 text-center text-[0.6875rem] leading-4 font-semibold text-primary-foreground tabular-nums max-sm:absolute max-sm:top-1 max-sm:right-1"
+        >
+          {count}
+        </span>
+      ) : null}
     </Button>
   );
 }
@@ -127,9 +167,10 @@ function ColumnsMenu({
   return (
     <Popover.Root>
       <Popover.Trigger asChild>
-        <IconButton label={t("columns.title")} variant="ghost">
-          <Columns3 aria-hidden="true" />
-        </IconButton>
+        <ToolbarButton
+          label={t("columns.title")}
+          icon={<Columns3 aria-hidden="true" />}
+        />
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content
@@ -142,7 +183,7 @@ function ColumnsMenu({
           <p className="px-2 pt-1 pb-1.5 text-sm font-semibold">
             {t("columns.title")}
           </p>
-          <ul className="max-h-72 overflow-y-auto">
+          <ul className="max-h-[min(28rem,55dvh)] overflow-y-auto">
             {available.map((field) => {
               const at = bookmarks.indexOf(field);
               return (
@@ -362,46 +403,51 @@ function CatalogueContent() {
         clearLabel={t("clearSearch")}
         searchId={searchId}
         actions={
-          // Full width on phones wraps status and Add below a full-width
-          // search, so the placeholder is never clipped.
-          <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">
-            <FilterTrigger
-              label={t("filters.title")}
-              count={filterCount}
-              aria-expanded={sheetOpen}
-              onClick={() => setSheetOpen(true)}
-            />
-            <ColumnsMenu
-              available={available}
-              bookmarks={columns}
-              onToggle={toggleBookmark}
-              onReset={reset}
-            />
-            <fieldset className="flex flex-wrap items-center gap-x-3">
-              <legend className="sr-only">{t("statusFilter")}</legend>
-              {(["ACTIVE", "ARCHIVED", "ALL"] as const).map((status) => (
-                <label key={status} className={choiceTargetClassName}>
-                  <input
-                    type="radio"
-                    name={statusGroup}
-                    value={status}
-                    className="size-4 accent-link focus-ring"
-                    checked={filters.status === status}
-                    onChange={() => update({ status })}
-                  />
-                  {t(
-                    {
-                      ACTIVE: "statusActive",
-                      ARCHIVED: "statusArchived",
-                      ALL: "statusAll",
-                    }[status],
-                  )}
-                </label>
-              ))}
-            </fieldset>
-            <CustomerLineEntry />
-            {canCreate ? <NewCustomerAction /> : null}
-          </div>
+          // Filters and Columns stay beside the search; on a phone, status
+          // and Add share the next line.
+          <>
+            <div className="flex shrink-0 items-center gap-2">
+              <ToolbarButton
+                label={t("filters.title")}
+                icon={<Funnel aria-hidden="true" />}
+                count={filterCount}
+                aria-expanded={sheetOpen}
+                onClick={() => setSheetOpen(true)}
+              />
+              <ColumnsMenu
+                available={available}
+                bookmarks={columns}
+                onToggle={toggleBookmark}
+                onReset={reset}
+              />
+            </div>
+            <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
+              <fieldset className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
+                <legend className="sr-only">{t("statusFilter")}</legend>
+                {(["ACTIVE", "ARCHIVED", "ALL"] as const).map((status) => (
+                  <label key={status} className={choiceTargetClassName}>
+                    <input
+                      type="radio"
+                      name={statusGroup}
+                      value={status}
+                      className="size-4 accent-link focus-ring"
+                      checked={filters.status === status}
+                      onChange={() => update({ status })}
+                    />
+                    {t(
+                      {
+                        ACTIVE: "statusActive",
+                        ARCHIVED: "statusArchived",
+                        ALL: "statusAll",
+                      }[status],
+                    )}
+                  </label>
+                ))}
+              </fieldset>
+              <CustomerLineEntry />
+              {canCreate ? <NewCustomerAction /> : null}
+            </div>
+          </>
         }
       />
       <AppliedCustomerFilters

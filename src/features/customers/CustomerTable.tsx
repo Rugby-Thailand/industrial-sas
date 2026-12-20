@@ -57,7 +57,7 @@ export interface CustomerActivity {
 
 /** Column widths in px; the customer column narrows on a phone. */
 const WIDTH: Record<CustomerField, number> = {
-  tags: 248,
+  tags: 280,
   products: 116,
   latestJob: 172,
   province: 140,
@@ -67,7 +67,23 @@ const WIDTH: Record<CustomerField, number> = {
   taxId: 152,
   notes: 240,
 };
+/** A phone shows the customer and the first bookmark without scrolling. */
+const PHONE_WIDTH: Partial<Record<CustomerField, number>> = {
+  tags: 168,
+  products: 88,
+  latestJob: 152,
+  address: 200,
+  notes: 200,
+};
 const NUMERIC: ReadonlySet<CustomerField> = new Set(["products"]);
+/** Opened on a phone, these take the full width; the rest sit two abreast. */
+const WIDE: ReadonlySet<CustomerField> = new Set([
+  "tags",
+  "contact",
+  "address",
+  "taxId",
+  "notes",
+]);
 
 /** Initials on a tag colour picked from the code, until customers have logos. */
 const TINT = [
@@ -199,8 +215,10 @@ export function CustomerTable({
       return next;
     });
   const anyOpen = customers.some((c) => open.has(c.customerId));
-  const nameWidth = phone ? 184 : 300;
-  const minWidth = nameWidth + columns.reduce((n, f) => n + WIDTH[f], 0);
+  const nameWidth = phone ? 190 : 300;
+  const width = (field: CustomerField) =>
+    (phone ? PHONE_WIDTH[field] : undefined) ?? WIDTH[field];
+  const minWidth = nameWidth + columns.reduce((n, f) => n + width(f), 0);
   const fieldLabel = (field: CustomerField) => t(`fields.${field}`);
 
   const tagList = (customer: CustomerRow, inRow: boolean) => {
@@ -211,7 +229,7 @@ export function CustomerTable({
         customer={customer}
         tagIds={detail.tagIds}
         tags={tags}
-        {...(inRow ? { max: 2 } : {})}
+        {...(inRow ? { max: phone ? 1 : 2 } : {})}
         edit={
           canEdit && customer.status === "ACTIVE"
             ? { version: detail.version, options: tagOptions, wide: !inRow }
@@ -310,8 +328,10 @@ export function CustomerTable({
           <colgroup>
             <col style={{ width: `${nameWidth}px` }} />
             {columns.map((field) => (
-              <col key={field} style={{ width: `${WIDTH[field]}px` }} />
+              <col key={field} style={{ width: `${width(field)}px` }} />
             ))}
+            {/* Takes any spare width, so bookmarks stay beside each other. */}
+            <col />
           </colgroup>
           <TableHeader>
             <TableRow>
@@ -351,6 +371,7 @@ export function CustomerTable({
                   </span>
                 </TableHead>
               ))}
+              <TableHead aria-hidden="true" className="p-0" />
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -375,7 +396,7 @@ export function CustomerTable({
                     }}
                   >
                     <TableCell className="sticky left-0 z-[1] bg-surface py-1.5 whitespace-normal group-hover:bg-raised group-data-[state=selected]:bg-selected after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-border">
-                      <div className="flex min-w-0 items-center gap-2">
+                      <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
                         <button
                           type="button"
                           aria-expanded={isOpen}
@@ -387,7 +408,7 @@ export function CustomerTable({
                             },
                           )}
                           onClick={() => toggle(customer.customerId)}
-                          className="-ms-1.5 inline-grid size-7 shrink-0 place-items-center rounded-md text-muted focus-ring hover:bg-surface hover:text-text"
+                          className="-ms-1 inline-grid size-6 shrink-0 place-items-center rounded-md text-muted focus-ring hover:bg-surface hover:text-text sm:-ms-1.5 sm:size-7"
                         >
                           <ChevronRight
                             aria-hidden="true"
@@ -402,7 +423,7 @@ export function CustomerTable({
                           code={customer.code}
                         />
                         <span className="min-w-0 flex-1">
-                          <span className="line-clamp-2 leading-5 font-medium wrap-anywhere text-text">
+                          <span className="line-clamp-2 leading-5 font-medium break-words text-text">
                             {customer.name}
                           </span>
                           <span className="flex items-center gap-1.5">
@@ -442,6 +463,10 @@ export function CustomerTable({
                         </TableCell>
                       );
                     })}
+                    <TableCell
+                      aria-hidden="true"
+                      className="p-0 group-data-[state=selected]:bg-selected"
+                    />
                   </TableRow>
                   {isOpen ? (
                     <TableRow
@@ -449,7 +474,7 @@ export function CustomerTable({
                       className="bg-selected hover:bg-selected"
                     >
                       <TableCell
-                        colSpan={columns.length + 1}
+                        colSpan={columns.length + 2}
                         className="p-0 whitespace-normal"
                       >
                         <div
@@ -457,14 +482,17 @@ export function CustomerTable({
                           className="sticky left-0 w-[100cqw] max-w-full px-3 pt-1 pb-3 sm:ps-11"
                         >
                           {rest.length ? (
-                            <dl className="grid gap-x-8 gap-y-1 sm:grid-cols-2 xl:grid-cols-3">
+                            <dl className="grid grid-flow-row-dense grid-cols-2 gap-x-4 gap-y-2 sm:gap-x-8 sm:gap-y-1 xl:grid-cols-3">
                               {rest.map(([field, v]) => (
                                 <div
                                   key={field}
-                                  className="grid grid-cols-[7.5rem_minmax(0,1fr)] items-start gap-2 py-0.5"
+                                  className={cn(
+                                    "flex min-w-0 flex-col sm:grid sm:grid-cols-[7.5rem_minmax(0,1fr)] sm:items-start sm:gap-2 sm:py-0.5",
+                                    WIDE.has(field) && "max-sm:col-span-2",
+                                  )}
                                 >
                                   <dt className="flex items-center gap-0.5 text-xs text-muted">
-                                    <span className="min-w-0 py-1.5">
+                                    <span className="min-w-0 sm:py-1.5">
                                       {fieldLabel(field)}
                                     </span>
                                     <BookmarkButton
@@ -476,7 +504,7 @@ export function CustomerTable({
                                       className="size-6"
                                     />
                                   </dt>
-                                  <dd className="min-w-0 py-1 text-sm wrap-anywhere">
+                                  <dd className="min-w-0 text-sm wrap-anywhere sm:py-1">
                                     {v}
                                   </dd>
                                 </div>

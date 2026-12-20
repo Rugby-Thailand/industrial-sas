@@ -46,14 +46,16 @@ function TagDot({ colour }: { readonly colour: number }) {
 export function TagChip({
   tag,
   onFilter,
+  className,
 }: {
   readonly tag: CustomerTag;
   readonly onFilter?: ((tag: CustomerTag) => void) | undefined;
+  readonly className?: string | false | undefined;
 }) {
   const t = useTranslations("Customers.tags");
   if (!onFilter)
     return (
-      <span className={chipClass}>
+      <span className={cn(chipClass, className)}>
         <TagDot colour={tag.colour} />
         <span className="truncate">{tag.name}</span>
       </span>
@@ -61,7 +63,11 @@ export function TagChip({
   return (
     <button
       type="button"
-      className={cn(chipClass, "focus-ring hover:border-border-strong")}
+      className={cn(
+        chipClass,
+        "focus-ring hover:border-border-strong",
+        className,
+      )}
       title={t("filterBy", { name: tag.name })}
       onClick={() => onFilter(tag)}
     >
@@ -115,7 +121,13 @@ export function CustomerTagList({
       )}
     >
       {shown.map((tag) => (
-        <TagChip key={tag.tagId} tag={tag} onFilter={onFilter} />
+        <TagChip
+          key={tag.tagId}
+          tag={tag}
+          onFilter={onFilter}
+          // A row keeps room for the count and the picker.
+          className={max !== undefined && "max-w-24 sm:max-w-28"}
+        />
       ))}
       {rest.length > 0 ? (
         <span
@@ -131,6 +143,12 @@ export function CustomerTagList({
           </span>
         </span>
       ) : null}
+      {own.length === 0 && max !== undefined ? (
+        // With a mouse the picker waits for hover, so the cell reads as empty.
+        <span className={cn("text-muted", edit && "pointer-coarse:hidden")}>
+          —
+        </span>
+      ) : null}
       {edit ? (
         <TagPicker
           customer={customer}
@@ -139,8 +157,6 @@ export function CustomerTagList({
           options={edit.options}
           wide={edit.wide}
         />
-      ) : own.length === 0 && max !== undefined ? (
-        <span className="text-muted">—</span>
       ) : null}
     </div>
   );
@@ -247,7 +263,10 @@ function TagPicker({
           title={t("editShort")}
           className={cn(
             "inline-flex min-h-6 shrink-0 items-center justify-center gap-1 rounded-full border border-dashed border-border-strong text-xs text-muted focus-ring hover:text-text",
-            wide ? "px-2" : "w-6",
+            wide
+              ? "px-2"
+              : // In a row: shown on hover or focus with a mouse, always on touch.
+                "w-6 pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100 pointer-fine:focus-visible:opacity-100 pointer-fine:data-[state=open]:opacity-100",
           )}
         >
           <Plus aria-hidden="true" className="size-3" />
