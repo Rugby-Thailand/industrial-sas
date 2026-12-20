@@ -126,7 +126,7 @@ export function CustomerTagList({
           tag={tag}
           onFilter={onFilter}
           // A row keeps room for the count and the picker.
-          className={max !== undefined && "max-w-24 sm:max-w-28"}
+          className={max !== undefined && "max-w-24 min-w-0 shrink sm:max-w-28"}
         />
       ))}
       {rest.length > 0 ? (
