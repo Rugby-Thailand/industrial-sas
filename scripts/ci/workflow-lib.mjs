@@ -588,7 +588,7 @@ const isBuild = (step) =>
 
 // Vitest shards (T11): every project in timing-balanced shards. Each shard
 // is gated by its own exit status and uploads only its own native JUnit file.
-export const TEST_SHARDS = 3;
+export const TEST_SHARDS = 5;
 const SHARD_JUNIT = `test-results/vitest-junit/shard-\${{ matrix.shard }}-${TEST_SHARDS}.xml`;
 export const VITEST_SHARD_COMMAND = [
   "pnpm exec vitest run",
@@ -829,6 +829,48 @@ function coverageProblems(job) {
       ];
 }
 
+export const PREFLIGHT_IF =
+  "${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}";
+export const QUALITY_REUSE_IF =
+  "${{ !cancelled() && (needs.preflight.result == 'skipped' || (needs.preflight.result == 'success' && needs.preflight.outputs.reusable != 'true')) }}";
+const PREFLIGHT_PERMISSIONS = Object.freeze({
+  contents: "read",
+  actions: "read",
+  "pull-requests": "read",
+});
+const REUSED_PR_CHECK_EXPR =
+  "${{ needs.preflight.result == 'success' && needs.preflight.outputs.reusable == 'true' }}";
+
+function preflightProblems(job) {
+  const problems = [];
+  const at = "quality.yml:preflight";
+  if (normalizeSpace(job?.if).trim() !== PREFLIGHT_IF)
+    problems.push(`${at}: if must be exactly ${PREFLIGHT_IF}`);
+  if (job?.needs !== undefined) problems.push(`${at}: must not have needs`);
+  if (job?.defaults !== undefined)
+    problems.push(`${at}: cannot override default shell or directory`);
+  if (!same(job?.permissions, PREFLIGHT_PERMISSIONS))
+    problems.push(
+      `${at}: permissions must be exactly ${JSON.stringify(PREFLIGHT_PERMISSIONS)}`,
+    );
+  if (!same(job?.outputs, { reusable: "${{ steps.reuse.outputs.reusable }}" }))
+    problems.push(`${at}: outputs must expose only reusable from steps.reuse`);
+  const runs = stepsOf(job).filter((step) => step.run !== undefined);
+  if (
+    runs.length !== 1 ||
+    runs[0].id !== "reuse" ||
+    runs[0].run !== "node scripts/ci/reusable-pr-check.mjs" ||
+    runs[0].if !== undefined ||
+    runs[0].shell !== undefined ||
+    runs[0]["working-directory"] !== undefined ||
+    !same(runs[0].env, { GITHUB_TOKEN: "${{ github.token }}" })
+  )
+    problems.push(
+      `${at}: must run node scripts/ci/reusable-pr-check.mjs unconditionally with github.token`,
+    );
+  return problems;
+}
+
 function qualityProblems(workflow) {
   const problems = [];
   const jobs = workflow.jobs ?? {};
@@ -853,6 +895,7 @@ function qualityProblems(workflow) {
 
   if (
     !sameSet(Object.keys(jobs), [
+      "preflight",
       "validate",
       "test",
       "browser",
@@ -885,24 +928,38 @@ function qualityProblems(workflow) {
     const prOnly = String(step?.env?.PULL_REQUEST_ONLY ?? "")
       .split(",")
       .filter(Boolean);
+    const pushOnly = String(step?.env?.PUSH_ONLY ?? "")
+      .split(",")
+      .filter(Boolean);
     if (!step || step.env?.NEEDS_JSON !== "${{ toJSON(needs) }}")
       problems.push("quality.yml:check: aggregate.mjs must read toJSON(needs)");
     if (step?.env?.EVENT_NAME !== "${{ github.event_name }}")
       problems.push("quality.yml:check: aggregate.mjs needs EVENT_NAME");
     if (!sameSet(required, needs))
       problems.push("quality.yml:check: REQUIRED_JOBS must equal needs");
+    if (!sameSet(pushOnly, ["preflight"]))
+      problems.push("quality.yml:check: PUSH_ONLY must be preflight");
+    if (
+      normalizeSpace(step?.env?.REUSED_PR_CHECK).trim() !== REUSED_PR_CHECK_EXPR
+    )
+      problems.push(
+        `quality.yml:check: REUSED_PR_CHECK must be ${REUSED_PR_CHECK_EXPR}`,
+      );
     for (const id of prOnly)
       if (jobs[id]?.if !== "${{ github.event_name == 'pull_request' }}")
         problems.push(
           `quality.yml:${id}: PR-only job must be gated on pull_request`,
         );
+    for (const id of pushOnly)
+      if (normalizeSpace(jobs[id]?.if).trim() !== PREFLIGHT_IF)
+        problems.push(
+          `quality.yml:${id}: push-only job must be gated on main push`,
+        );
     for (const id of gated) {
-      const condition = jobs[id]?.if;
-      if (
-        condition !== undefined &&
-        !prOnly.includes(id) &&
-        condition !== "${{ !cancelled() }}"
-      )
+      if (prOnly.includes(id) || pushOnly.includes(id)) continue;
+      if (!sameSet(asList(jobs[id]?.needs), ["preflight"]))
+        problems.push(`quality.yml:${id}: mandatory job must need preflight`);
+      if (normalizeSpace(jobs[id]?.if).trim() !== QUALITY_REUSE_IF)
         problems.push(`quality.yml:${id}: mandatory job has a skipping if`);
     }
   }
@@ -911,11 +968,12 @@ function qualityProblems(workflow) {
     const job = jobs[id];
     if (job?.environment !== undefined || secretNames(job).length > 0)
       problems.push(`quality.yml:${id}: quality jobs must stay secret-free`);
-    if (job?.permissions !== undefined)
+    if (id !== "preflight" && job?.permissions !== undefined)
       problems.push(
         `quality.yml:${id}: quality jobs keep workflow read permissions`,
       );
   }
+  if (jobs.preflight) problems.push(...preflightProblems(jobs.preflight));
 
   const validationLanes = {
     static: ["pnpm lint", "pnpm arch:score"],

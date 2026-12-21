@@ -153,17 +153,17 @@ describe("owned workflows", () => {
 
 describe("workflow policy rejects regressions", () => {
   it.each([
-    ["missing shard", "shard: [1, 2, 3]", "shard: [1, 2]"],
-    ["duplicate shard", "shard: [1, 2, 3]", "shard: [1, 2, 2]"],
+    ["missing shard", "shard: [1, 2, 3, 4, 5]", "shard: [1, 2, 3, 4]"],
+    ["duplicate shard", "shard: [1, 2, 3, 4, 5]", "shard: [1, 2, 3, 4, 4]"],
     [
       "fail-fast cancellation",
-      "      fail-fast: false\n      matrix:\n        shard: [1, 2, 3]",
-      "      fail-fast: true\n      matrix:\n        shard: [1, 2, 3]",
+      "      fail-fast: false\n      matrix:\n        shard: [1, 2, 3, 4, 5]",
+      "      fail-fast: true\n      matrix:\n        shard: [1, 2, 3, 4, 5]",
     ],
     [
       "mismatched total",
+      "--shard=${{ matrix.shard }}/5",
       "--shard=${{ matrix.shard }}/3",
-      "--shard=${{ matrix.shard }}/2",
     ],
     [
       "filtered projects",
@@ -189,8 +189,8 @@ describe("workflow policy rejects regressions", () => {
     ],
     [
       "wrong report path",
+      "path: test-results/vitest-junit/shard-${{ matrix.shard }}-5.xml",
       "path: test-results/vitest-junit/shard-${{ matrix.shard }}-3.xml",
-      "path: test-results/vitest-junit/shard-${{ matrix.shard }}-2.xml",
     ],
   ])("rejects %s in native test shards", (_reason, from, to) => {
     if (
@@ -320,8 +320,8 @@ describe("workflow policy rejects regressions", () => {
     expect(
       problemsWith("quality.yml", [
         [
-          "[validate, test, browser, dependency-review]",
-          "[validate, test, browser]",
+          "[preflight, validate, test, browser, dependency-review]",
+          "[preflight, validate, test, browser]",
         ],
       ]),
     ).toEqual(
@@ -338,11 +338,51 @@ describe("workflow policy rejects regressions", () => {
     expect(
       problemsWith("quality.yml", [
         [
-          "    name: Browser (${{ matrix.suite }})\n",
-          "    name: Browser (${{ matrix.suite }})\n    if: ${{ github.event_name == 'push' }}\n",
+          "    name: Browser (${{ matrix.suite }})\n    needs: [preflight]\n    if: ${{ !cancelled() && (needs.preflight.result == 'skipped' || (needs.preflight.result == 'success' && needs.preflight.outputs.reusable != 'true')) }}\n",
+          "    name: Browser (${{ matrix.suite }})\n    needs: [preflight]\n    if: ${{ github.event_name == 'push' }}\n",
         ],
       ]),
     ).toContain("quality.yml:browser: mandatory job has a skipping if");
+    expect(
+      problemsWith("quality.yml", [
+        [
+          "    name: Browser (${{ matrix.suite }})\n    needs: [preflight]\n",
+          "    name: Browser (${{ matrix.suite }})\n",
+        ],
+      ]),
+    ).toContain("quality.yml:browser: mandatory job must need preflight");
+    expect(
+      problemsWith("quality.yml", [
+        [
+          "if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}",
+          "if: ${{ github.event_name == 'pull_request' }}",
+        ],
+      ]),
+    ).toContain(
+      "quality.yml:preflight: if must be exactly ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}",
+    );
+    expect(
+      problemsWith("quality.yml", [
+        [
+          "REUSED_PR_CHECK: ${{ needs.preflight.result == 'success' && needs.preflight.outputs.reusable == 'true' }}",
+          "REUSED_PR_CHECK: true",
+        ],
+      ]),
+    ).toContain(
+      "quality.yml:check: REUSED_PR_CHECK must be ${{ needs.preflight.result == 'success' && needs.preflight.outputs.reusable == 'true' }}",
+    );
+    expect(
+      problemsWith("quality.yml", [["          PUSH_ONLY: preflight\n", ""]]),
+    ).toContain("quality.yml:check: PUSH_ONLY must be preflight");
+    expectJobFailure("quality.yml", "preflight", [
+      ["      pull-requests: read\n", "      pull-requests: write\n"],
+    ]);
+    expectJobFailure("quality.yml", "preflight", [
+      [
+        "        run: node scripts/ci/reusable-pr-check.mjs",
+        "        run: echo reusable=true >> $GITHUB_OUTPUT",
+      ],
+    ]);
   });
 
   it("keeps PR cancellation and unique non-PR quality groups", () => {
@@ -392,9 +432,11 @@ describe("workflow policy rejects regressions", () => {
       " && github.ref == 'refs/heads/main'",
       " && github.event_name == 'push'",
     ])
-      expect(problemsWith("quality.yml", [[predicate, ""]])).toContain(
-        deployProblem,
-      );
+      expect(
+        problemsWith("quality.yml", [
+          [deployIf, deployIf.replace(predicate, "")],
+        ]),
+      ).toContain(deployProblem);
     expect(
       problemsWith("quality.yml", [
         [deployIf, deployIf.replace(" }}", " || true }}")],
@@ -839,13 +881,13 @@ describe("workflow policy rejects regressions", () => {
   it("prevents validate from skipping required suites via job outputs", () => {
     for (const [from, to] of [
       [
-        "  browser:\n",
-        "  browser:\n    if: ${{ needs.validate.outputs.workspace == 'true' }}\n",
+        "    name: Browser (${{ matrix.suite }})\n    needs: [preflight]\n    if: ${{ !cancelled() && (needs.preflight.result == 'skipped' || (needs.preflight.result == 'success' && needs.preflight.outputs.reusable != 'true')) }}\n",
+        "    name: Browser (${{ matrix.suite }})\n    needs: [preflight]\n    if: ${{ needs.validate.outputs.workspace == 'true' }}\n",
       ],
       ["  validate:\n", "  validate:\n    outputs:\n      workspace: false\n"],
       [
-        "          REQUIRED_JOBS: validate,test,browser,dependency-review",
-        "          REQUIRED_JOBS: validate,test,browser,dependency-review\n          ALLOWED_SKIPS: browser",
+        "          REQUIRED_JOBS: preflight,validate,test,browser,dependency-review",
+        "          REQUIRED_JOBS: preflight,validate,test,browser,dependency-review\n          ALLOWED_SKIPS: browser",
       ],
     ])
       expect(
@@ -1183,6 +1225,44 @@ describe("aggregate entrypoint", () => {
     ).toBe(1);
     expect(
       run({ EVENT_NAME: "push", NEEDS_JSON: needs("skipped") }).status,
+    ).toBe(1);
+    expect(
+      run({
+        REQUIRED_JOBS: "preflight,validate,build,dependency-review",
+        PULL_REQUEST_ONLY: "dependency-review",
+        PUSH_ONLY: "preflight",
+        REUSED_PR_CHECK: "true",
+        EVENT_NAME: "push",
+        NEEDS_JSON: JSON.stringify({
+          preflight: { result: "success" },
+          validate: { result: "skipped" },
+          build: { result: "skipped" },
+          "dependency-review": { result: "skipped" },
+        }),
+      }).status,
+    ).toBe(0);
+    expect(
+      run({
+        REQUIRED_JOBS: "preflight,validate,build,dependency-review",
+        PULL_REQUEST_ONLY: "dependency-review",
+        PUSH_ONLY: "preflight",
+        REUSED_PR_CHECK: "true",
+        EVENT_NAME: "pull_request",
+        NEEDS_JSON: JSON.stringify({
+          preflight: { result: "skipped" },
+          validate: { result: "skipped" },
+          build: { result: "skipped" },
+          "dependency-review": { result: "success" },
+        }),
+      }).status,
+    ).toBe(1);
+    expect(
+      run({
+        ...env,
+        EVENT_NAME: "push",
+        REUSED_PR_CHECK: "maybe",
+        NEEDS_JSON: needs("skipped"),
+      }).status,
     ).toBe(1);
     expect(
       run({ ...env, EVENT_NAME: "push", NEEDS_JSON: "not json" }).status,
