@@ -1,7 +1,9 @@
 name: Planner quality
 # One workflow owns the merge gate and the production deploy. PRs (including
 # forks and Dependabot) run only the secret-free quality jobs and the stable
-# `check`. Main pushes run full CI, then deploy that exact commit.
+# `check`. Main pushes reuse a passing PR run when the exact git tree already
+# passed `check` on the merged PR, otherwise run full CI, then deploy that
+# exact commit.
 on:
   push:
     branches: [main]
@@ -16,8 +18,39 @@ concurrency:
   group: ${{ github.event_name == 'pull_request' && format('planner-quality-pr-{0}', github.event.pull_request.number) || format('planner-quality-run-{0}', github.run_id) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
+  preflight:
+    name: Reuse PR check
+    # Main-push-only: reuses a passing PR quality run only when the exact git
+    # tree already passed `check` on the merged PR. Never runs on PRs or manual
+    # dispatches, and falls back to full CI whenever reuse cannot be proven.
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      reusable: ${{ steps.reuse.outputs.reusable }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/ci
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - id: reuse
+        name: Verify reusable PR quality run
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/ci/reusable-pr-check.mjs
+
   validate:
     name: Validate (${{ matrix.lane }})
+    needs: [preflight]
+    if: ${{ !cancelled() && (needs.preflight.result == 'skipped' || (needs.preflight.result == 'success' && needs.preflight.outputs.reusable != 'true')) }}
     strategy:
       fail-fast: false
       matrix:
@@ -72,13 +105,15 @@ jobs:
         run: pnpm ci:clean-tree
 
   test:
-    name: Tests (${{ matrix.shard }}/3)
+    name: Tests (${{ matrix.shard }}/5)
+    needs: [preflight]
+    if: ${{ !cancelled() && (needs.preflight.result == 'skipped' || (needs.preflight.result == 'success' && needs.preflight.outputs.reusable != 'true')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -90,11 +125,11 @@ jobs:
       - name: Vitest shard
         run: >-
           pnpm exec vitest run
-          --shard=${{ matrix.shard }}/3
+          --shard=${{ matrix.shard }}/5
           --reporter=default
           --reporter=github-actions
           --reporter=junit
-          --outputFile.junit=test-results/vitest-junit/shard-${{ matrix.shard }}-3.xml
+          --outputFile.junit=test-results/vitest-junit/shard-${{ matrix.shard }}-5.xml
       - name: Upload shard JUnit
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -102,7 +137,7 @@ jobs:
           name: vitest-junit-${{ matrix.shard }}
           # Re-running a failed shard replaces only its own report.
           overwrite: true
-          path: test-results/vitest-junit/shard-${{ matrix.shard }}-3.xml
+          path: test-results/vitest-junit/shard-${{ matrix.shard }}-5.xml
           retention-days: 7
           if-no-files-found: error
 
@@ -111,6 +146,8 @@ jobs:
   # workflow.
   browser:
     name: Browser (${{ matrix.suite }})
+    needs: [preflight]
+    if: ${{ !cancelled() && (needs.preflight.result == 'skipped' || (needs.preflight.result == 'success' && needs.preflight.outputs.reusable != 'true')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     strategy:
@@ -190,7 +227,7 @@ jobs:
   # cancelled, missing or unexpectedly skipped jobs never produce a green check.
   check:
     if: ${{ always() }}
-    needs: [validate, test, browser, dependency-review]
+    needs: [preflight, validate, test, browser, dependency-review]
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:
@@ -206,8 +243,10 @@ jobs:
         env:
           NEEDS_JSON: ${{ toJSON(needs) }}
           EVENT_NAME: ${{ github.event_name }}
-          REQUIRED_JOBS: validate,test,browser,dependency-review
+          REQUIRED_JOBS: preflight,validate,test,browser,dependency-review
           PULL_REQUEST_ONLY: dependency-review
+          PUSH_ONLY: preflight
+          REUSED_PR_CHECK: ${{ needs.preflight.result == 'success' && needs.preflight.outputs.reusable == 'true' }}
         run: node scripts/ci/aggregate.mjs
 
   # Production deploy of the exact commit after full CI passes on main. The

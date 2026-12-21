@@ -91,16 +91,22 @@ const AGGREGATE_EVENTS = new Set(["pull_request", "push", "workflow_dispatch"]);
 /**
  * The stable `check` gate (CI-01/S10). Every mandatory job must succeed.
  * Jobs listed in `pullRequestOnly` must succeed on pull_request events and
- * must be skipped (by their own `if`) on push/workflow_dispatch; any other
- * state — failure, cancellation, an unexpected skip or an unexpected run —
- * fails. When `required` is given, a required job absent from `needs` and a
- * reported job that is not declared required both fail (configuration drift).
+ * must be skipped (by their own `if`) on push/workflow_dispatch; jobs listed
+ * in `pushOnly` (the main-push reuse preflight) must succeed on push and be
+ * skipped elsewhere. Only when `event === "push"` and `reusedPrCheck === true`
+ * (proven by the passing `pushOnly` preflight job) are the remaining quality
+ * jobs expected to be skipped; any other state — failure, cancellation, an
+ * unexpected skip or an unexpected run — fails. When `required` is given, a
+ * required job absent from `needs` and a reported job that is not declared
+ * required both fail (configuration drift).
  *
  * @param {{
  *   event: string | undefined,
  *   results: Record<string, string | undefined>,
  *   required?: readonly string[],
  *   pullRequestOnly?: readonly string[],
+ *   pushOnly?: readonly string[],
+ *   reusedPrCheck?: boolean,
  * }} input
  * @returns {string[]}
  */
@@ -109,6 +115,8 @@ export function aggregateProblems({
   results,
   required,
   pullRequestOnly = [],
+  pushOnly = [],
+  reusedPrCheck = false,
 }) {
   const problems = [];
   if (!AGGREGATE_EVENTS.has(event)) {
@@ -119,18 +127,37 @@ export function aggregateProblems({
     if (!declared.includes(job))
       problems.push(`${job}: PR-only job is not a required job`);
   }
+  for (const job of pushOnly) {
+    if (!declared.includes(job))
+      problems.push(`${job}: push-only job is not a required job`);
+    if (pullRequestOnly.includes(job))
+      problems.push(`${job}: job cannot be both PR-only and push-only`);
+  }
+  if (reusedPrCheck) {
+    if (event !== "push")
+      problems.push(
+        `reused PR check is only allowed on push (got ${event || "missing"})`,
+      );
+    if (pushOnly.length === 0)
+      problems.push("reused PR check requires a push-only preflight job");
+  }
   if (required) {
     for (const job of Object.keys(results).sort()) {
       if (!required.includes(job))
         problems.push(`${job}: reported but not declared required`);
     }
   }
+  const reuseActive = reusedPrCheck && event === "push" && pushOnly.length > 0;
   for (const job of [...declared].sort()) {
     const result = results[job];
-    const expected =
-      pullRequestOnly.includes(job) && event !== "pull_request"
-        ? "skipped"
-        : "success";
+    let expected = "success";
+    if (pullRequestOnly.includes(job)) {
+      expected = event === "pull_request" ? "success" : "skipped";
+    } else if (pushOnly.includes(job)) {
+      expected = event === "push" ? "success" : "skipped";
+    } else if (reuseActive) {
+      expected = "skipped";
+    }
     if (result !== expected) {
       problems.push(`${job}: ${result || "missing"} (expected ${expected})`);
     }
