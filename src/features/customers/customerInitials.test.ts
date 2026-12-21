@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { customerInitials } from "./CustomerTable";
+import { customerInitials } from "./CustomerAvatar";
 
 describe("customerInitials", () => {
   it.each([

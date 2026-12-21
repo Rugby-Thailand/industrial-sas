@@ -38,15 +38,16 @@ import { AppliedCustomerFilters, CustomerFilterSheet } from "./CustomerFilters";
 import { CustomerTable } from "./CustomerTable";
 import type { CustomerTag } from "./CustomerTags";
 import {
-  CUSTOMER_FIELDS,
   useCustomerBookmarks,
+  visibleCustomerFields,
   type CustomerField,
 } from "./customerColumns";
 import {
+  appendTagFilter,
   isReady,
   serverFilters,
+  visibleFilterFields,
   type CustomerFilterState,
-  type FilterField,
 } from "./customerFilterState";
 import { useCustomerCatalogueState } from "./useCustomerCatalogueState";
 import { CustomerGate } from "./customerAccess";
@@ -341,53 +342,19 @@ function CatalogueContent() {
       ? rowDetails.value.rows.map((row) => [row.customerId as string, row])
       : [],
   );
-  const available = CUSTOMER_FIELDS.filter(
-    (field) =>
-      ((field !== "products" && field !== "latestJob") ||
-        canViewWarehouseData) &&
-      (field !== "taxId" || canUpdate),
-  );
+  const available = visibleCustomerFields(canViewWarehouseData, canUpdate);
   const {
     bookmarks,
     toggle: toggleBookmark,
     reset,
   } = useCustomerBookmarks(scope);
   const columns = bookmarks.filter((field) => available.includes(field));
-  const filterFields: FilterField[] = [
-    "tags",
-    "province",
-    "contact",
-    "phone",
-    "address",
-    ...(canUpdate ? (["taxId"] as const) : []),
-    "notes",
-  ];
+  const filterFields = visibleFilterFields(canUpdate);
   const [sheetOpen, setSheetOpen] = useState(false);
   const setFilters = (next: CustomerFilterState) => update({ filters: next });
   const addTagFilter = (tag: CustomerTag) => {
-    const current = filters.filters;
-    const at = current.conditions.findIndex(
-      (c) => c.field === "tags" && c.op !== "none",
-    );
-    const existing = at >= 0 ? current.conditions[at] : undefined;
-    if (existing?.field === "tags") {
-      if (existing.tagIds.includes(tag.tagId)) return;
-      setFilters({
-        ...current,
-        conditions: current.conditions.map((c, i) =>
-          i === at && c.field === "tags"
-            ? { ...c, op: "all", tagIds: [...c.tagIds, tag.tagId] }
-            : c,
-        ),
-      });
-    } else
-      setFilters({
-        ...current,
-        conditions: [
-          ...current.conditions,
-          { field: "tags", op: "any", tagIds: [tag.tagId] },
-        ],
-      });
+    const next = appendTagFilter(filters.filters, tag.tagId);
+    if (next !== filters.filters) setFilters(next);
   };
   const filterCount = filters.filters.conditions.filter(isReady).length;
   const unresolvedNames = review?.ok ? review.value.unresolvedNameCount : 0;

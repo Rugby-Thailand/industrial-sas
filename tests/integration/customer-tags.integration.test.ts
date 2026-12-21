@@ -179,6 +179,37 @@ describe("customer tags", () => {
       ok: false,
       code: "TAGS_INVALID",
     });
+    // Replaying the same requestId returns the recorded outcome without conflict.
+    expect(
+      allowed(
+        await actorA.mutation(writes.setCustomerTags, {
+          requestId: `set-${customerId}-${vip}`,
+          customerId,
+          expectedVersion: 1,
+          tagIds: [vip],
+        }),
+      ),
+    ).toEqual({ ok: true, customerId, replayed: true });
+    // Archived customers cannot be tagged.
+    expect(
+      allowed(
+        await actorA.mutation(writes.archiveCustomer, {
+          requestId: "archive-c1",
+          customerId,
+          expectedVersion: 2,
+        }),
+      ),
+    ).toMatchObject({ ok: true });
+    expect(
+      allowed(
+        await actorA.mutation(writes.setCustomerTags, {
+          requestId: "tag-archived",
+          customerId,
+          expectedVersion: 3,
+          tagIds: [],
+        }),
+      ),
+    ).toMatchObject({ ok: false, code: "CUSTOMER_ARCHIVED" });
   });
 
   it("keeps tags inside their organization", async () => {

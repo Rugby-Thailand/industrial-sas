@@ -4,7 +4,10 @@ import type { Doc } from "../_generated/dataModel";
 import { paginatedOrderedScan } from "../lib/cataloguePagination";
 import { grantedPermissionsAmong } from "../lib/navigationGrants";
 import { TENANT_INDEX_MAX_PAGE_SIZE } from "../lib/tenantDb";
-import { queryWithOrg } from "../lib/tenantFunctions";
+import {
+  queryWithOrg,
+  type TenantFunctionContext,
+} from "../lib/tenantFunctions";
 import { NAVIGATION_PERMISSION } from "../model/authorization/navigationPermissions";
 import {
   customerTextMatches,
@@ -14,7 +17,7 @@ import {
 } from "../model/customers/customers";
 import {
   activeConditions,
-  customerMatchesFilters,
+  compileCustomerFilters,
   filtersRefusal,
 } from "../model/customers/customerFilters";
 import { customerCatalogueGeneration } from "./catalogueGeneration";
@@ -59,16 +62,18 @@ const pageValidator = v.object({
   scanned: v.number(),
 });
 
+async function canManageCustomers(ctx: TenantFunctionContext) {
+  const grants = await grantedPermissionsAmong(ctx, [
+    NAVIGATION_PERMISSION.customerManage,
+  ]);
+  return grants.includes(NAVIGATION_PERMISSION.customerManage);
+}
+
 export const viewer = queryWithOrg({
   ...readCustomers,
   args: {},
   returns: v.object({ canManage: v.boolean() }),
-  handler: async (ctx) => {
-    const grants = await grantedPermissionsAmong(ctx, [
-      NAVIGATION_PERMISSION.customerManage,
-    ]);
-    return { canManage: grants.includes(NAVIGATION_PERMISSION.customerManage) };
-  },
+  handler: async (ctx) => ({ canManage: await canManageCustomers(ctx) }),
 });
 
 export const listCustomersPage = queryWithOrg({
@@ -90,11 +95,7 @@ export const listCustomersPage = queryWithOrg({
     const canManage =
       candidateTaxId !== null ||
       args.filters?.conditions.some(({ field }) => field === "taxId")
-        ? (
-            await grantedPermissionsAmong(ctx, [
-              NAVIGATION_PERMISSION.customerManage,
-            ])
-          ).includes(NAVIGATION_PERMISSION.customerManage)
+        ? await canManageCustomers(ctx)
         : false;
     // Tax details belong to customer administration, so only a manager can
     // filter on them or find a customer by an exact tax ID.
@@ -108,12 +109,11 @@ export const listCustomersPage = queryWithOrg({
       };
     const exactTaxId =
       candidateTaxId !== null && canManage ? candidateTaxId : null;
-    const filters = activeConditions(args.filters).length
-      ? {
-          match: args.filters?.match ?? "all",
-          conditions: activeConditions(args.filters),
-        }
+    const conditions = activeConditions(args.filters);
+    const filters = conditions.length
+      ? { match: args.filters?.match ?? "all", conditions }
       : undefined;
+    const matchesFilters = compileCustomerFilters(filters);
     const narrowed = Boolean(needle) || filters !== undefined;
     const result = await paginatedOrderedScan(ctx, {
       scope: { entity: "customers", status, needle, exactTaxId, filters },
@@ -146,7 +146,7 @@ export const listCustomersPage = queryWithOrg({
         (!needle ||
           customerTextMatches(row, needle) ||
           (exactTaxId !== null && row.taxId === exactTaxId)) &&
-        customerMatchesFilters(row, filters),
+        matchesFilters(row),
     });
     return {
       ...result,
@@ -178,9 +178,7 @@ export const listCustomerRowDetails = queryWithOrg({
   handler: async (ctx, { customerIds }) => {
     const ids = [...new Set(customerIds)];
     if (ids.length > MAX_ROW_DETAILS) throw new Error("TOO_MANY_CUSTOMERS");
-    const canManage = (
-      await grantedPermissionsAmong(ctx, [NAVIGATION_PERMISSION.customerManage])
-    ).includes(NAVIGATION_PERMISSION.customerManage);
+    const canManage = await canManageCustomers(ctx);
     const rows = await Promise.all(
       ids.map((id) => ctx.tenantDb.get<Doc<"customers">>("customers", id)),
     );
@@ -230,10 +228,7 @@ export const getCustomer = queryWithOrg({
     if (!row) return null;
     // Tax details belong to customer administration: read-only members get
     // the record without them (workspace contract, permission matrix).
-    const grants = await grantedPermissionsAmong(ctx, [
-      NAVIGATION_PERMISSION.customerManage,
-    ]);
-    if (!grants.includes(NAVIGATION_PERMISSION.customerManage)) {
+    if (!(await canManageCustomers(ctx))) {
       const { taxId: _taxId, ...visible } = customerDetail(row);
       return visible;
     }

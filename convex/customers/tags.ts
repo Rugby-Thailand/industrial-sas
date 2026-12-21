@@ -66,20 +66,17 @@ export const createCustomerTag = mutationWithOrg({
 
     const name = normalizeCustomerTagName(args.name);
     if (!name.ok) return { ok: false as const, code: name.code };
+    // Bounded to MAX_CUSTOMER_TAGS (50): one read checks both duplicates and the limit.
+    const rows = await ctx.tenantDb
+      .byIndex<TagRow>("customerTags", "by_orgId_normalizedName")
+      .take(MAX_CUSTOMER_TAGS);
     // The same name, in any case or spacing, is the tag that already exists.
-    const existing = await ctx.tenantDb
-      .byIndex<TagRow>("customerTags", "by_orgId_normalizedName", [
-        { field: "normalizedName", value: name.normalizedName },
-      ])
-      .first();
+    const existing = rows.find(
+      (row) => row.normalizedName === name.normalizedName,
+    );
     if (existing)
       return { ok: true as const, tagId: existing._id, replayed: false };
-    const count = (
-      await ctx.tenantDb
-        .byIndex<TagRow>("customerTags", "by_orgId_normalizedName")
-        .take(MAX_CUSTOMER_TAGS)
-    ).length;
-    if (count >= MAX_CUSTOMER_TAGS)
+    if (rows.length >= MAX_CUSTOMER_TAGS)
       return { ok: false as const, code: "TAG_LIMIT_REACHED" };
 
     const write = await createMasterDataRow({
@@ -95,7 +92,7 @@ export const createCustomerTag = mutationWithOrg({
       document: {
         name: name.name,
         normalizedName: name.normalizedName,
-        colour: (count % CUSTOMER_TAG_COLOURS) + 1,
+        colour: (rows.length % CUSTOMER_TAG_COLOURS) + 1,
         createdAt: context.now,
         createdByUserId: context.actorUserId,
       },

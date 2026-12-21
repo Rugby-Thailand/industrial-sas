@@ -1,7 +1,30 @@
 import type { Id } from "../../../convex/_generated/dataModel";
+import {
+  CUSTOMER_PRESENCE_FIELDS,
+  MAX_CUSTOMER_TAGS,
+  MAX_FILTER_CONDITIONS,
+  MAX_FILTER_PROVINCE_LENGTH,
+  MAX_FILTER_TAG_ID_LENGTH,
+  type CustomerPresenceField,
+} from "../../../convex/model/customers/customerFilters";
 
-export type PresenceField = "contact" | "phone" | "address" | "taxId" | "notes";
-export type FilterField = "tags" | "province" | PresenceField;
+export type FilterField = "tags" | "province" | CustomerPresenceField;
+
+const FILTER_FIELDS: readonly FilterField[] = [
+  "tags",
+  "province",
+  ...CUSTOMER_PRESENCE_FIELDS,
+];
+
+export const FILTER_OPS: Record<FilterField, readonly string[]> = {
+  tags: ["any", "all", "none"],
+  province: ["contains", "empty"],
+  contact: ["set", "empty"],
+  phone: ["set", "empty"],
+  address: ["set", "empty"],
+  taxId: ["set", "empty"],
+  notes: ["set", "empty"],
+};
 
 export type FilterCondition =
   | {
@@ -14,7 +37,7 @@ export type FilterCondition =
       readonly op: "contains" | "empty";
       readonly text: string;
     }
-  | { readonly field: PresenceField; readonly op: "set" | "empty" };
+  | { readonly field: CustomerPresenceField; readonly op: "set" | "empty" };
 
 export interface CustomerFilterState {
   readonly match: "all" | "any";
@@ -22,19 +45,70 @@ export interface CustomerFilterState {
 }
 
 export const NO_FILTERS: CustomerFilterState = { match: "all", conditions: [] };
-export const MAX_CONDITIONS = 8;
-const PRESENCE: readonly string[] = [
-  "contact",
-  "phone",
-  "address",
-  "taxId",
-  "notes",
-];
+export const MAX_CONDITIONS = MAX_FILTER_CONDITIONS;
+
+export function visibleFilterFields(
+  canManage: boolean,
+): readonly FilterField[] {
+  return canManage
+    ? FILTER_FIELDS
+    : FILTER_FIELDS.filter((field) => field !== "taxId");
+}
+
+export function isFilterField(value: string): value is FilterField {
+  return (FILTER_FIELDS as readonly string[]).includes(value);
+}
 
 export function newCondition(field: FilterField): FilterCondition {
   if (field === "tags") return { field, op: "any", tagIds: [] };
   if (field === "province") return { field, op: "contains", text: "" };
   return { field, op: "set" };
+}
+
+export function changeConditionOp(
+  condition: FilterCondition,
+  op: string,
+): FilterCondition {
+  if (condition.field === "tags")
+    return op === "any" || op === "all" || op === "none"
+      ? { ...condition, op }
+      : condition;
+  if (condition.field === "province")
+    return op === "contains" || op === "empty"
+      ? { ...condition, op }
+      : condition;
+  return op === "set" || op === "empty" ? { ...condition, op } : condition;
+}
+
+/** Add a clicked tag to the current filter state without exceeding condition limits. */
+export function appendTagFilter(
+  current: CustomerFilterState,
+  tagId: Id<"customerTags">,
+): CustomerFilterState {
+  const at = current.conditions.findIndex(
+    (condition) => condition.field === "tags" && condition.op !== "none",
+  );
+  const existing = at >= 0 ? current.conditions[at] : undefined;
+  if (existing?.field === "tags") {
+    if (existing.tagIds.includes(tagId)) return current;
+    if (existing.tagIds.length >= MAX_CUSTOMER_TAGS) return current;
+    return {
+      ...current,
+      conditions: current.conditions.map((condition, index) =>
+        index === at && condition.field === "tags"
+          ? { ...condition, op: "all", tagIds: [...condition.tagIds, tagId] }
+          : condition,
+      ),
+    };
+  }
+  if (current.conditions.length >= MAX_CONDITIONS) return current;
+  return {
+    ...current,
+    conditions: [
+      ...current.conditions,
+      { field: "tags", op: "any", tagIds: [tagId] },
+    ],
+  };
 }
 
 /** A condition with nothing chosen yet does not filter. */
@@ -45,6 +119,13 @@ export function isReady(condition: FilterCondition) {
   return true;
 }
 
+function isPresenceField(value: unknown): value is CustomerPresenceField {
+  return (
+    typeof value === "string" &&
+    (CUSTOMER_PRESENCE_FIELDS as readonly string[]).includes(value)
+  );
+}
+
 function readCondition(value: unknown): FilterCondition | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const c = value as Record<string, unknown>;
@@ -52,8 +133,10 @@ function readCondition(value: unknown): FilterCondition | null {
     c.field === "tags" &&
     (c.op === "any" || c.op === "all" || c.op === "none") &&
     Array.isArray(c.tagIds) &&
-    c.tagIds.length <= 50 &&
-    c.tagIds.every((id) => typeof id === "string" && id.length < 64)
+    c.tagIds.length <= MAX_CUSTOMER_TAGS &&
+    c.tagIds.every(
+      (id) => typeof id === "string" && id.length <= MAX_FILTER_TAG_ID_LENGTH,
+    )
   )
     return {
       field: "tags",
@@ -64,15 +147,11 @@ function readCondition(value: unknown): FilterCondition | null {
     c.field === "province" &&
     (c.op === "contains" || c.op === "empty") &&
     typeof c.text === "string" &&
-    c.text.length <= 200
+    c.text.length <= MAX_FILTER_PROVINCE_LENGTH
   )
     return { field: "province", op: c.op, text: c.text };
-  if (
-    typeof c.field === "string" &&
-    PRESENCE.includes(c.field) &&
-    (c.op === "set" || c.op === "empty")
-  )
-    return { field: c.field as PresenceField, op: c.op };
+  if (isPresenceField(c.field) && (c.op === "set" || c.op === "empty"))
+    return { field: c.field, op: c.op };
   return null;
 }
 

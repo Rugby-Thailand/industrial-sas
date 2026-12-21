@@ -2,8 +2,8 @@
 
 import { Plus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useId, useState } from "react";
-import type { Id } from "../../../convex/_generated/dataModel";
+import { useId, useRef, useState } from "react";
+import { MAX_FILTER_PROVINCE_LENGTH } from "../../../convex/model/customers/customerFilters";
 import { AppliedFilterChip } from "@/components/system/FilterActions";
 import { CheckboxField } from "@/components/ui/CheckboxControl";
 import { IconButton } from "@/components/ui/IconButton";
@@ -12,14 +12,20 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   Sheet,
+  SheetClose,
   SheetContent,
   SheetDescription,
   SheetHeader,
   SheetTitle,
+  type SheetCompletionHandle,
 } from "@/components/ui/sheet";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
-import { tagDotClass, type CustomerTag } from "./CustomerTags";
+import { cn } from "@/lib/utils";
+import { TagDot, type CustomerTag } from "./CustomerTags";
 import {
+  changeConditionOp,
+  FILTER_OPS,
+  isFilterField,
   isReady,
   MAX_CONDITIONS,
   newCondition,
@@ -27,20 +33,14 @@ import {
   type FilterCondition,
   type FilterField,
 } from "./customerFilterState";
-import { cn } from "@/lib/utils";
 
-const OPS: Record<FilterField, readonly string[]> = {
-  tags: ["any", "all", "none"],
-  province: ["contains", "empty"],
-  contact: ["set", "empty"],
-  phone: ["set", "empty"],
-  address: ["set", "empty"],
-  taxId: ["set", "empty"],
-  notes: ["set", "empty"],
-};
+interface DraftCondition {
+  readonly id: number;
+  readonly condition: FilterCondition;
+}
 
 /** One line describing a finished condition, for its chip. */
-export function useDescribeCondition(tags: ReadonlyMap<string, CustomerTag>) {
+function useDescribeCondition(tags: ReadonlyMap<string, CustomerTag>) {
   const t = useTranslations("Customers.filters");
   return (condition: FilterCondition) => {
     const field = t(`field.${condition.field}`);
@@ -81,7 +81,10 @@ export function AppliedCustomerFilters({
       {ready.map((condition, index) => {
         const label = describe(condition);
         return (
-          <span key={index} className="inline-flex items-center gap-1.5">
+          <span
+            key={`${condition.field}:${condition.op}:${index}`}
+            className="inline-flex items-center gap-1.5"
+          >
             {index > 0 ? (
               <span className="text-xs text-muted">
                 {t(filters.match === "all" ? "and" : "or")}
@@ -116,7 +119,7 @@ export function AppliedCustomerFilters({
 
 /**
  * The filter builder. Edits are a draft until Apply, so the list and its
- * history entry change once.
+ * history entry change once after the sheet's foreground entry is consumed.
  */
 export function CustomerFilterSheet({
   open,
@@ -135,8 +138,9 @@ export function CustomerFilterSheet({
 }) {
   const t = useTranslations("Customers.filters");
   const phone = useMediaQuery("(max-width: 639px)");
+  const completion = useRef<SheetCompletionHandle | null>(null);
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
+    <Sheet open={open} onOpenChange={onOpenChange} completionRef={completion}>
       <SheetContent
         side={phone ? "bottom" : "right"}
         closeLabel={t("close")}
@@ -155,11 +159,9 @@ export function CustomerFilterSheet({
             initial={filters}
             tags={tags}
             fields={fields}
-            onApply={(next) => {
-              onApply(next);
-              onOpenChange(false);
-            }}
-            onCancel={() => onOpenChange(false)}
+            onApply={(next) =>
+              completion.current?.complete(() => onApply(next))
+            }
           />
         ) : null}
       </SheetContent>
@@ -172,80 +174,88 @@ function FilterDraft({
   tags,
   fields,
   onApply,
-  onCancel,
 }: {
   readonly initial: CustomerFilterState;
   readonly tags: readonly CustomerTag[];
   readonly fields: readonly FilterField[];
   readonly onApply: (next: CustomerFilterState) => void;
-  readonly onCancel: () => void;
 }) {
   const t = useTranslations("Customers.filters");
   const matchId = useId();
-  const [draft, setDraft] = useState<CustomerFilterState>(() =>
-    initial.conditions.length
-      ? initial
-      : { ...initial, conditions: [newCondition(fields[0] ?? "tags")] },
+  const nextId = useRef(Math.max(initial.conditions.length, 1));
+  const allocate = (condition: FilterCondition): DraftCondition => ({
+    id: ++nextId.current,
+    condition,
+  });
+  const [match, setMatch] = useState<"all" | "any">(initial.match);
+  const [rows, setRows] = useState<readonly DraftCondition[]>(() =>
+    (initial.conditions.length
+      ? initial.conditions
+      : [newCondition(fields[0] ?? "tags")]
+    ).map((condition, index) => ({ id: index + 1, condition })),
   );
-  const replace = (index: number, next: FilterCondition) =>
-    setDraft({
-      ...draft,
-      conditions: draft.conditions.map((c, i) => (i === index ? next : c)),
-    });
+
+  const replace = (id: number, next: FilterCondition) =>
+    setRows((current) =>
+      current.map((row) => (row.id === id ? { ...row, condition: next } : row)),
+    );
+  const remove = (id: number) =>
+    setRows((current) => current.filter((row) => row.id !== id));
   const unused = fields.find(
-    (field) => !draft.conditions.some((c) => c.field === field),
+    (field) => !rows.some((row) => row.condition.field === field),
   );
   return (
-    <>
+    <form
+      className="flex min-h-0 flex-1 flex-col"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onApply({
+          match,
+          conditions: rows.map((row) => row.condition).filter(isReady),
+        });
+      }}
+    >
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
-        {draft.conditions.length > 1 ? (
+        {rows.length > 1 ? (
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <label htmlFor={matchId}>{t("matchLabel")}</label>
             <SelectControl
               id={matchId}
               size="compact"
-              value={draft.match}
+              value={match}
               placeholder={t("matchLabel")}
               emptyLabel={t("matchLabel")}
               options={[
                 { value: "all", label: t("matchAll") },
                 { value: "any", label: t("matchAny") },
               ]}
-              onValueChange={(match) =>
-                setDraft({ ...draft, match: match === "any" ? "any" : "all" })
+              onValueChange={(value) =>
+                setMatch(value === "any" ? "any" : "all")
               }
               className="w-auto"
             />
           </div>
         ) : null}
-        {draft.conditions.map((condition, index) => (
+        {rows.map((row) => (
           <ConditionRow
-            key={index}
-            condition={condition}
+            key={row.id}
+            condition={row.condition}
             fields={fields}
             tags={tags}
-            onChange={(next) => replace(index, next)}
-            onRemove={() =>
-              setDraft({
-                ...draft,
-                conditions: draft.conditions.filter((_, i) => i !== index),
-              })
-            }
+            onChange={(next) => replace(row.id, next)}
+            onRemove={() => remove(row.id)}
           />
         ))}
-        {draft.conditions.length < MAX_CONDITIONS ? (
+        {rows.length < MAX_CONDITIONS ? (
           <Button
             type="button"
             variant="ghost"
             size="sm"
             onClick={() =>
-              setDraft({
-                ...draft,
-                conditions: [
-                  ...draft.conditions,
-                  newCondition(unused ?? fields[0] ?? "tags"),
-                ],
-              })
+              setRows((current) => [
+                ...current,
+                allocate(newCondition(unused ?? fields[0] ?? "tags")),
+              ])
             }
           >
             <Plus aria-hidden="true" />
@@ -254,32 +264,24 @@ function FilterDraft({
         ) : null}
       </div>
       <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        {draft.conditions.length ? (
+        {rows.length ? (
           <Button
             type="button"
             variant="link"
             className="me-auto"
-            onClick={() => setDraft({ ...draft, conditions: [] })}
+            onClick={() => setRows([])}
           >
             {t("clear")}
           </Button>
         ) : null}
-        <Button type="button" variant="outline" onClick={onCancel}>
-          {t("cancel")}
-        </Button>
-        <Button
-          type="button"
-          onClick={() =>
-            onApply({
-              ...draft,
-              conditions: draft.conditions.filter(isReady),
-            })
-          }
-        >
-          {t("apply")}
-        </Button>
+        <SheetClose asChild>
+          <Button type="button" variant="outline">
+            {t("cancel")}
+          </Button>
+        </SheetClose>
+        <Button type="submit">{t("apply")}</Button>
       </div>
-    </>
+    </form>
   );
 }
 
@@ -315,9 +317,9 @@ function ConditionRow({
             value: field,
             label: t(`field.${field}`),
           }))}
-          onValueChange={(field) =>
-            onChange(newCondition(field as FilterField))
-          }
+          onValueChange={(field) => {
+            if (isFilterField(field)) onChange(newCondition(field));
+          }}
         />
         <SelectControl
           size="compact"
@@ -325,13 +327,11 @@ function ConditionRow({
           value={condition.op}
           placeholder={t("opLabel")}
           emptyLabel={t("opLabel")}
-          options={OPS[condition.field].map((op) => ({
+          options={FILTER_OPS[condition.field].map((op) => ({
             value: op,
             label: t(`op.${opGroup}.${op}`),
           }))}
-          onValueChange={(op) =>
-            onChange({ ...condition, op } as FilterCondition)
-          }
+          onValueChange={(op) => onChange(changeConditionOp(condition, op))}
         />
         <IconButton
           label={t("removeCondition", { field: t(`field.${condition.field}`) })}
@@ -351,13 +351,7 @@ function ConditionRow({
                 key={tag.tagId}
                 label={
                   <span className="flex min-w-0 items-center gap-2">
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        "size-2 shrink-0 rounded-full",
-                        tagDotClass(tag.colour),
-                      )}
-                    />
+                    <TagDot colour={tag.colour} />
                     <span className="truncate">{tag.name}</span>
                   </span>
                 }
@@ -367,7 +361,7 @@ function ConditionRow({
                     ...condition,
                     tagIds: condition.tagIds.includes(tag.tagId)
                       ? condition.tagIds.filter((id) => id !== tag.tagId)
-                      : [...condition.tagIds, tag.tagId as Id<"customerTags">],
+                      : [...condition.tagIds, tag.tagId],
                   })
                 }
               />
@@ -377,7 +371,7 @@ function ConditionRow({
       ) : condition.field === "province" && condition.op === "contains" ? (
         <Input
           value={condition.text}
-          maxLength={200}
+          maxLength={MAX_FILTER_PROVINCE_LENGTH}
           aria-label={t("provinceText")}
           placeholder={t("provinceText")}
           onChange={(event) =>

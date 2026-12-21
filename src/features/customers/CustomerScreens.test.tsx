@@ -482,7 +482,7 @@ const type = (name: RegExp | string, value: string) =>
   });
 
 describe("customer list", () => {
-  it("lists active customers with an avatar, code and bookmarked tags; an opened row shows the rest and links to its page", () => {
+  it("lists active customers with an avatar, code and bookmarked tags; an opened row shows the rest and links to its page", async () => {
     mocks.queries.set(
       LIST,
       page([
@@ -596,6 +596,21 @@ describe("customer list", () => {
     expect(screen.getByTestId("customer-filter-chips")).toHaveTextContent(
       "Tags include any of VIP",
     );
+
+    // Opening the filter sheet and applying consumes its foreground history entry cleanly.
+    fireEvent.click(screen.getByRole("button", { name: /Filters/ }));
+    const sheet = screen.getByTestId("customer-filter-sheet");
+    fireEvent.click(
+      within(sheet).getByRole("button", { name: "Clear filters" }),
+    );
+    fireEvent.click(within(sheet).getByRole("button", { name: "Apply" }));
+    await waitFor(() =>
+      expect(screen.queryByTestId("customer-filter-sheet")).toBeNull(),
+    );
+    await waitFor(() =>
+      expect(screen.queryByTestId("customer-filter-chips")).toBeNull(),
+    );
+    expect(window.location.search).not.toMatch(/overlay/);
   });
 
   it("forgets customer rows when access is revoked before the next search", () => {

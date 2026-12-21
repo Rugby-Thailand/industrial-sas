@@ -7,7 +7,7 @@ import { preferences } from "@/lib/browser/storage";
  * Every customer field the list can show. Bookmarked fields are columns in
  * every row; the rest show only when a row is opened.
  */
-export const CUSTOMER_FIELDS = [
+const CUSTOMER_FIELDS = [
   "tags",
   "products",
   "latestJob",
@@ -20,11 +20,24 @@ export const CUSTOMER_FIELDS = [
 ] as const;
 export type CustomerField = (typeof CUSTOMER_FIELDS)[number];
 
-export const DEFAULT_BOOKMARKS: readonly CustomerField[] = [
+const DEFAULT_BOOKMARKS: readonly CustomerField[] = [
   "tags",
   "products",
   "latestJob",
 ];
+
+/** Customer list fields this viewer has access to see. */
+export function visibleCustomerFields(
+  canViewWarehouseData: boolean,
+  canManage: boolean,
+): readonly CustomerField[] {
+  return CUSTOMER_FIELDS.filter(
+    (field) =>
+      ((field !== "products" && field !== "latestJob") ||
+        canViewWarehouseData) &&
+      (field !== "taxId" || canManage),
+  );
+}
 
 const isField = (value: unknown): value is CustomerField =>
   typeof value === "string" &&

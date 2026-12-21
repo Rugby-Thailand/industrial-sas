@@ -9,7 +9,6 @@ import {
 import { useFormatter, useTranslations } from "next-intl";
 import { Fragment, useState, type MouseEvent, type ReactNode } from "react";
 import type { Doc, Id } from "../../../convex/_generated/dataModel";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TableScroller } from "@/components/ui/TableScroller";
@@ -25,10 +24,15 @@ import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { Link } from "@/i18n/navigation";
 import { customerEditPath, customerPath } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
+import { CustomerAvatar } from "./CustomerAvatar";
 import { CustomerTagList, type CustomerTag } from "./CustomerTags";
 import type { CustomerField } from "./customerColumns";
 
 const DASH = "—";
+
+/** Pinned customer column with a right divider and scroll fade on overflow. */
+const PINNED_CELL_CLASS =
+  "sticky left-0 before:pointer-events-none before:absolute before:inset-y-0 before:left-full before:w-4 before:bg-linear-to-r before:from-text/10 before:to-transparent before:opacity-0 before:transition-opacity after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-border in-data-[overflow-left=true]:before:opacity-100";
 
 export interface CustomerRow {
   readonly customerId: Id<"customers">;
@@ -85,62 +89,6 @@ const WIDE: ReadonlySet<CustomerField> = new Set([
   "notes",
 ]);
 
-/** Initials on a tag colour picked from the code, until customers have logos. */
-const TINT = [
-  "bg-cat-1/15 ring-cat-1/40",
-  "bg-cat-2/15 ring-cat-2/40",
-  "bg-cat-3/15 ring-cat-3/40",
-  "bg-cat-4/20 ring-cat-4/45",
-  "bg-cat-5/15 ring-cat-5/40",
-  "bg-cat-6/15 ring-cat-6/40",
-  "bg-cat-7/15 ring-cat-7/40",
-];
-
-/** Legal forms and honorifics that would give every company the same initial. */
-const NAME_NOISE =
-  /^(?:บริษัท|บจก\.?|บมจ\.?|ห้างหุ้นส่วนจำกัด|ห้างหุ้นส่วนสามัญ|หจก\.?|ร้าน|คุณ)\s*|\s*(?:จำกัด|\(มหาชน\)|co\.?,?|ltd\.?|pcl\.?|inc\.?|limited)\s*$/giu;
-
-export function customerInitials(name: string) {
-  let core = name.trim();
-  for (let before = ""; before !== core;) {
-    before = core;
-    core = core.replace(NAME_NOISE, "").trim();
-  }
-  if (!core) core = name.trim();
-  const words = core
-    .split(/\s+/u)
-    .filter((word) => /^[\p{L}\p{N}]/u.test(word));
-  if (words.length >= 2 && /^[A-Za-z0-9]/.test(words[0] ?? ""))
-    return `${words[0]?.[0] ?? ""}${words[1]?.[0] ?? ""}`.toUpperCase();
-  // Thai and single words: the first consonant or letter.
-  const first = core.match(/[\p{L}\p{N}]/u)?.[0] ?? "?";
-  // A leading Thai vowel such as เ is not an initial; use the consonant.
-  if (/[\u0E00-\u0E7F]/u.test(first)) return core.match(/[ก-ฮ]/u)?.[0] ?? first;
-  return first.toUpperCase();
-}
-
-export function CustomerAvatar({
-  name,
-  code,
-}: {
-  readonly name: string;
-  readonly code: string;
-}) {
-  const hue = [...code].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % 7;
-  return (
-    <Avatar className="size-9 rounded-lg" aria-hidden="true">
-      <AvatarFallback
-        className={cn(
-          "rounded-lg text-xs tracking-wide ring-1 ring-inset",
-          TINT[hue],
-        )}
-      >
-        {customerInitials(name)}
-      </AvatarFallback>
-    </Avatar>
-  );
-}
-
 const filled = (value: string | undefined) =>
   value?.trim() ? value : undefined;
 
@@ -190,9 +138,97 @@ function BookmarkButton({
 
 /** Clicks on a control inside a row act on that control, not the row. */
 const fromControl = (event: MouseEvent) =>
-  (event.target as HTMLElement).closest(
-    "a,button,input,label,select,textarea,[role=dialog]",
-  ) !== null || String(window.getSelection() ?? "") !== "";
+  (event.target instanceof Element &&
+    event.target.closest(
+      "a,button,input,label,select,textarea,[role=dialog]",
+    ) !== null) ||
+  String(window.getSelection() ?? "") !== "";
+
+function CustomerRowDetails({
+  customer,
+  detailId,
+  colSpan,
+  entries,
+  bookmarks,
+  canEditCustomer,
+  fieldLabel,
+  onBookmark,
+}: {
+  readonly customer: CustomerRow;
+  readonly detailId: string;
+  readonly colSpan: number;
+  readonly entries: readonly (readonly [CustomerField, ReactNode])[];
+  readonly bookmarks: readonly CustomerField[];
+  readonly canEditCustomer: boolean;
+  readonly fieldLabel: (field: CustomerField) => string;
+  readonly onBookmark: (field: CustomerField) => void;
+}) {
+  const t = useTranslations("Customers");
+  return (
+    <TableRow
+      data-testid="customer-row-detail"
+      className="bg-selected hover:bg-selected"
+    >
+      <TableCell colSpan={colSpan} className="p-0 whitespace-normal">
+        <div
+          id={detailId}
+          className="sticky left-0 w-[100cqw] max-w-full px-3 pt-1 pb-3 sm:ps-11"
+        >
+          {entries.length ? (
+            <dl className="grid grid-flow-row-dense grid-cols-2 gap-x-4 gap-y-2 sm:gap-x-8 sm:gap-y-1 xl:grid-cols-3">
+              {entries.map(([field, content]) => (
+                <div
+                  key={field}
+                  className={cn(
+                    "flex min-w-0 flex-col sm:grid sm:grid-cols-[7.5rem_minmax(0,1fr)] sm:items-start sm:gap-2 sm:py-0.5",
+                    WIDE.has(field) && "max-sm:col-span-2",
+                  )}
+                >
+                  <dt className="flex items-center gap-0.5 text-xs text-muted">
+                    <span className="min-w-0 sm:py-1.5">
+                      {fieldLabel(field)}
+                    </span>
+                    <BookmarkButton
+                      on={bookmarks.includes(field)}
+                      label={t(
+                        bookmarks.includes(field)
+                          ? "columns.remove"
+                          : "columns.add",
+                        { field: fieldLabel(field) },
+                      )}
+                      onPress={() => onBookmark(field)}
+                      className="size-6"
+                    />
+                  </dt>
+                  <dd className="min-w-0 text-sm wrap-anywhere sm:py-1">
+                    {content}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <p className="py-1 text-sm text-muted">{t("row.allInRow")}</p>
+          )}
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Button asChild variant="outline" size="sm">
+              <Link href={customerPath(customer.customerId)}>
+                {t("row.openPage")}
+              </Link>
+            </Button>
+            {canEditCustomer ? (
+              <Button asChild variant="ghost" size="sm">
+                <Link href={customerEditPath(customer.customerId)}>
+                  <PencilLine aria-hidden="true" />
+                  {t("edit")}
+                </Link>
+              </Button>
+            ) : null}
+          </div>
+        </div>
+      </TableCell>
+    </TableRow>
+  );
+}
 
 export function CustomerTable({
   customers,
@@ -233,14 +269,14 @@ export function CustomerTable({
   const anyOpen = customers.some((c) => open.has(c.customerId));
   /** On a phone the name takes any spare width, from this minimum. */
   const nameWidth = phone ? 188 : 300;
-  const canTag = (customer: CustomerRow) =>
+  const canEditRow = (customer: CustomerRow) =>
     canEdit && customer.status === "ACTIVE";
   const width = (field: CustomerField) =>
     (phone ? PHONE_WIDTH[field] : undefined) ?? WIDTH[field];
   const minWidth = nameWidth + columns.reduce((n, f) => n + width(f), 0);
   const fieldLabel = (field: CustomerField) => t(`fields.${field}`);
 
-  const tagList = (customer: CustomerRow, inRow: boolean) => {
+  const renderTags = (customer: CustomerRow, inRow: boolean) => {
     const detail = details.get(customer.customerId);
     if (!detail) return <span className="text-muted">{DASH}</span>;
     return (
@@ -251,7 +287,7 @@ export function CustomerTable({
         {...(inRow ? { max: phone ? 1 : 2 } : {})}
         edit={
           // A phone row has no room for the picker; tag from the opened row.
-          canTag(customer) && !(inRow && phone)
+          canEditRow(customer) && !(inRow && phone)
             ? { version: detail.version, options: tagOptions, wide: !inRow }
             : undefined
         }
@@ -261,7 +297,7 @@ export function CustomerTable({
   };
 
   /** A field's value; undefined when the customer has none. */
-  const value = (
+  const fieldValue = (
     customer: CustomerRow,
     field: CustomerField,
     inRow: boolean,
@@ -270,9 +306,9 @@ export function CustomerTable({
     const summary = activity.get(customer.customerId);
     switch (field) {
       case "tags":
-        return !inRow && !detail?.tagIds.length && !canEdit
+        return !inRow && !detail?.tagIds.length && !canEditRow(customer)
           ? undefined
-          : tagList(customer, inRow);
+          : renderTags(customer, inRow);
       case "products":
         return summary === undefined
           ? undefined
@@ -305,14 +341,18 @@ export function CustomerTable({
       }
       case "phone": {
         const number = filled(detail?.contact?.phone);
-        return number ? (
+        if (!number) return undefined;
+        const dial = number.replace(/[^\d+]/g, "");
+        return dial ? (
           <a
-            href={`tel:${number.replace(/[^\d+]/g, "")}`}
+            href={`tel:${dial}`}
             className="text-link underline-offset-4 focus-ring hover:underline"
           >
             {number}
           </a>
-        ) : undefined;
+        ) : (
+          number
+        );
       }
       case "address":
         return addressText(detail);
@@ -360,7 +400,7 @@ export function CustomerTable({
           </colgroup>
           <TableHeader>
             <TableRow>
-              <TableHead className="sticky left-0 z-[2] bg-raised before:pointer-events-none before:absolute before:inset-y-0 before:left-full before:w-4 before:bg-linear-to-r before:from-text/10 before:to-transparent before:opacity-0 before:transition-opacity after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-border in-data-[overflow-left=true]:before:opacity-100">
+              <TableHead className={cn(PINNED_CELL_CLASS, "z-[2] bg-raised")}>
                 <span className="flex items-center gap-1">
                   {t("colCustomer")}
                   {anyOpen ? (
@@ -403,14 +443,21 @@ export function CustomerTable({
             {customers.map((customer) => {
               const isOpen = open.has(customer.customerId);
               const detailId = `customer-detail-${customer.customerId}`;
-              const rest = available
-                .filter(
-                  (field) =>
-                    !bookmarks.includes(field) ||
-                    (field === "tags" && phone && canTag(customer)),
-                )
-                .map((field) => [field, value(customer, field, false)] as const)
-                .filter(([, v]) => v !== undefined);
+              const editable = canEditRow(customer);
+              const entries = isOpen
+                ? available
+                    .filter(
+                      (field) =>
+                        !bookmarks.includes(field) ||
+                        (field === "tags" && phone && editable),
+                    )
+                    .flatMap((field) => {
+                      const content = fieldValue(customer, field, false);
+                      return content === undefined
+                        ? []
+                        : ([[field, content]] as const);
+                    })
+                : [];
               return (
                 <Fragment key={customer.customerId}>
                   <TableRow
@@ -424,7 +471,12 @@ export function CustomerTable({
                       if (!fromControl(event)) toggle(customer.customerId);
                     }}
                   >
-                    <TableCell className="sticky left-0 z-[1] bg-surface py-1.5 whitespace-normal group-hover:bg-raised group-data-[state=selected]:bg-selected before:pointer-events-none before:absolute before:inset-y-0 before:left-full before:w-4 before:bg-linear-to-r before:from-text/10 before:to-transparent before:opacity-0 before:transition-opacity after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-border in-data-[overflow-left=true]:before:opacity-100">
+                    <TableCell
+                      className={cn(
+                        PINNED_CELL_CLASS,
+                        "z-[1] bg-surface py-1.5 whitespace-normal group-hover:bg-raised group-data-[state=selected]:bg-selected",
+                      )}
+                    >
                       <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
                         <button
                           type="button"
@@ -432,9 +484,7 @@ export function CustomerTable({
                           aria-controls={isOpen ? detailId : undefined}
                           aria-label={t(
                             isOpen ? "row.collapse" : "row.expand",
-                            {
-                              name: customer.name,
-                            },
+                            { name: customer.name },
                           )}
                           onClick={() => toggle(customer.customerId)}
                           className="-ms-1 inline-grid size-6 shrink-0 place-items-center rounded-md text-muted focus-ring hover:bg-surface hover:text-text sm:-ms-1.5 sm:size-7"
@@ -471,7 +521,7 @@ export function CustomerTable({
                       </div>
                     </TableCell>
                     {columns.map((field) => {
-                      const cell = value(customer, field, true);
+                      const cell = fieldValue(customer, field, true);
                       return (
                         <TableCell
                           key={field}
@@ -498,75 +548,16 @@ export function CustomerTable({
                     />
                   </TableRow>
                   {isOpen ? (
-                    <TableRow
-                      data-testid="customer-row-detail"
-                      className="bg-selected hover:bg-selected"
-                    >
-                      <TableCell
-                        colSpan={columns.length + 2}
-                        className="p-0 whitespace-normal"
-                      >
-                        <div
-                          id={detailId}
-                          className="sticky left-0 w-[100cqw] max-w-full px-3 pt-1 pb-3 sm:ps-11"
-                        >
-                          {rest.length ? (
-                            <dl className="grid grid-flow-row-dense grid-cols-2 gap-x-4 gap-y-2 sm:gap-x-8 sm:gap-y-1 xl:grid-cols-3">
-                              {rest.map(([field, v]) => (
-                                <div
-                                  key={field}
-                                  className={cn(
-                                    "flex min-w-0 flex-col sm:grid sm:grid-cols-[7.5rem_minmax(0,1fr)] sm:items-start sm:gap-2 sm:py-0.5",
-                                    WIDE.has(field) && "max-sm:col-span-2",
-                                  )}
-                                >
-                                  <dt className="flex items-center gap-0.5 text-xs text-muted">
-                                    <span className="min-w-0 sm:py-1.5">
-                                      {fieldLabel(field)}
-                                    </span>
-                                    <BookmarkButton
-                                      on={bookmarks.includes(field)}
-                                      label={t(
-                                        bookmarks.includes(field)
-                                          ? "columns.remove"
-                                          : "columns.add",
-                                        { field: fieldLabel(field) },
-                                      )}
-                                      onPress={() => onBookmark(field)}
-                                      className="size-6"
-                                    />
-                                  </dt>
-                                  <dd className="min-w-0 text-sm wrap-anywhere sm:py-1">
-                                    {v}
-                                  </dd>
-                                </div>
-                              ))}
-                            </dl>
-                          ) : (
-                            <p className="py-1 text-sm text-muted">
-                              {t("row.allInRow")}
-                            </p>
-                          )}
-                          <div className="mt-2 flex flex-wrap gap-2">
-                            <Button asChild variant="outline" size="sm">
-                              <Link href={customerPath(customer.customerId)}>
-                                {t("row.openPage")}
-                              </Link>
-                            </Button>
-                            {canTag(customer) ? (
-                              <Button asChild variant="ghost" size="sm">
-                                <Link
-                                  href={customerEditPath(customer.customerId)}
-                                >
-                                  <PencilLine aria-hidden="true" />
-                                  {t("edit")}
-                                </Link>
-                              </Button>
-                            ) : null}
-                          </div>
-                        </div>
-                      </TableCell>
-                    </TableRow>
+                    <CustomerRowDetails
+                      customer={customer}
+                      detailId={detailId}
+                      colSpan={columns.length + 2}
+                      entries={entries}
+                      bookmarks={bookmarks}
+                      canEditCustomer={editable}
+                      fieldLabel={fieldLabel}
+                      onBookmark={onBookmark}
+                    />
                   ) : null}
                 </Fragment>
               );

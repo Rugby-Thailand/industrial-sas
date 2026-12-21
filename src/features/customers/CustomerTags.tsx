@@ -7,6 +7,10 @@ import { useState } from "react";
 import { useMutation } from "@/lib/convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
+import {
+  MAX_CUSTOMER_TAG_NAME_LENGTH,
+  normalizeCustomerTagName,
+} from "../../../convex/model/customers/customerFilters";
 import { CheckboxField } from "@/components/ui/CheckboxControl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,12 +32,12 @@ const DOT: Record<number, string> = {
   6: "bg-cat-6",
   7: "bg-cat-7",
 };
-export const tagDotClass = (colour: number) => DOT[colour] ?? "bg-cat-7";
+const tagDotClass = (colour: number) => DOT[colour] ?? "bg-cat-7";
 
 const chipClass =
   "inline-flex min-h-6 max-w-40 shrink-0 items-center gap-1.5 rounded-full border border-border bg-surface px-2 text-xs font-medium text-text";
 
-function TagDot({ colour }: { readonly colour: number }) {
+export function TagDot({ colour }: { readonly colour: number }) {
   return (
     <span
       aria-hidden="true"
@@ -43,7 +47,7 @@ function TagDot({ colour }: { readonly colour: number }) {
 }
 
 /** A tag; pressing it filters the list to customers with that tag. */
-export function TagChip({
+function TagChip({
   tag,
   onFilter,
   className,
@@ -195,11 +199,18 @@ function TagPicker({
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const needle = query.trim().toLocaleLowerCase();
-  const matching = options.filter((tag) =>
-    tag.name.toLocaleLowerCase().includes(needle),
-  );
-  const exact = options.some((tag) => tag.name.toLocaleLowerCase() === needle);
+  const normalized = normalizeCustomerTagName(query);
+  const needle = normalized.ok ? normalized.normalizedName : "";
+  const matching = options.filter((tag) => {
+    const candidate = normalizeCustomerTagName(tag.name);
+    return candidate.ok && candidate.normalizedName.includes(needle);
+  });
+  const exact =
+    needle !== "" &&
+    options.some((tag) => {
+      const candidate = normalizeCustomerTagName(tag.name);
+      return candidate.ok && candidate.normalizedName === needle;
+    });
 
   async function save(next: readonly Id<"customerTags">[]) {
     const outcome = await setTags({
@@ -243,6 +254,7 @@ function TagPicker({
       if (!outcome.ok) return setError("DENIED");
       if (!outcome.value.ok) return setError(errorKey(outcome.value.code));
       setQuery("");
+      setError(null);
       if (!tagIds.includes(outcome.value.tagId))
         await save([...tagIds, outcome.value.tagId]);
     });
@@ -284,12 +296,12 @@ function TagPicker({
         >
           <Input
             value={query}
-            maxLength={30}
+            maxLength={MAX_CUSTOMER_TAG_NAME_LENGTH}
             aria-label={t("findOrCreate")}
             placeholder={t("findOrCreate")}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key === "Enter" && needle && !exact) {
+              if (event.key === "Enter" && normalized.ok && !exact) {
                 event.preventDefault();
                 void create();
               }
@@ -314,7 +326,7 @@ function TagPicker({
               <p className="px-2 py-1.5 text-sm text-muted">{t("none")}</p>
             ) : null}
           </div>
-          {needle && !exact ? (
+          {normalized.ok && !exact ? (
             <Button
               type="button"
               variant="ghost"
@@ -324,7 +336,7 @@ function TagPicker({
               onClick={() => void create()}
             >
               <Plus aria-hidden="true" />
-              {t("create", { name: query.trim() })}
+              {t("create", { name: normalized.name })}
             </Button>
           ) : null}
           {error ? (
