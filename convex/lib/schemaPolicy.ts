@@ -24,6 +24,7 @@ export const GLOBAL_TABLES = [
 export const TENANT_TABLES = [
   "warehouses",
   "customers",
+  "customerTags",
   "customerCatalogueSignals",
   "customerAliases",
   "customerWarehouseActivity",

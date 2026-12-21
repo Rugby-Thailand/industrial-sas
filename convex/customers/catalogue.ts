@@ -4,7 +4,10 @@ import type { Doc } from "../_generated/dataModel";
 import { paginatedOrderedScan } from "../lib/cataloguePagination";
 import { grantedPermissionsAmong } from "../lib/navigationGrants";
 import { TENANT_INDEX_MAX_PAGE_SIZE } from "../lib/tenantDb";
-import { queryWithOrg } from "../lib/tenantFunctions";
+import {
+  queryWithOrg,
+  type TenantFunctionContext,
+} from "../lib/tenantFunctions";
 import { NAVIGATION_PERMISSION } from "../model/authorization/navigationPermissions";
 import {
   customerTextMatches,
@@ -12,13 +15,23 @@ import {
   normalizeCustomerName,
   normalizeTaxId,
 } from "../model/customers/customers";
+import {
+  activeConditions,
+  compileCustomerFilters,
+  filtersRefusal,
+} from "../model/customers/customerFilters";
 import { customerCatalogueGeneration } from "./catalogueGeneration";
 import { nextCustomerCode } from "./customerCodes";
 import {
   customerDetailFields,
+  customerFilters,
+  customerRowDetail,
   customerStatus,
   customerSummary,
 } from "./validators";
+
+/** One page's worth: the largest list page size. */
+const MAX_ROW_DETAILS = 100;
 
 const readCustomers = {
   permissionCode: NAVIGATION_PERMISSION.customers,
@@ -49,16 +62,18 @@ const pageValidator = v.object({
   scanned: v.number(),
 });
 
+async function canManageCustomers(ctx: TenantFunctionContext) {
+  const grants = await grantedPermissionsAmong(ctx, [
+    NAVIGATION_PERMISSION.customerManage,
+  ]);
+  return grants.includes(NAVIGATION_PERMISSION.customerManage);
+}
+
 export const viewer = queryWithOrg({
   ...readCustomers,
   args: {},
   returns: v.object({ canManage: v.boolean() }),
-  handler: async (ctx) => {
-    const grants = await grantedPermissionsAmong(ctx, [
-      NAVIGATION_PERMISSION.customerManage,
-    ]);
-    return { canManage: grants.includes(NAVIGATION_PERMISSION.customerManage) };
-  },
+  handler: async (ctx) => ({ canManage: await canManageCustomers(ctx) }),
 });
 
 export const listCustomersPage = queryWithOrg({
@@ -66,6 +81,8 @@ export const listCustomersPage = queryWithOrg({
   args: {
     status: v.optional(customerStatus),
     search: v.optional(v.string()),
+    /** Advanced filters, answered across every customer, not just one page. */
+    filters: v.optional(customerFilters),
     pageSize: v.number(),
     cursor: v.optional(v.string()),
     scanCursor: v.optional(v.string()),
@@ -75,20 +92,33 @@ export const listCustomersPage = queryWithOrg({
     const { status, cursor, scanCursor, pageSize } = args;
     const needle = normalizeCustomerName(args.search ?? "");
     const candidateTaxId = normalizeTaxId(args.search ?? "");
-    // Exact matches reveal the customer behind a tax ID, even in a summary.
+    const canManage =
+      candidateTaxId !== null ||
+      args.filters?.conditions.some(({ field }) => field === "taxId")
+        ? await canManageCustomers(ctx)
+        : false;
+    // Tax details belong to customer administration, so only a manager can
+    // filter on them or find a customer by an exact tax ID.
+    if (filtersRefusal(args.filters, canManage) !== null)
+      return {
+        status: "reset" as const,
+        page: [],
+        isDone: false,
+        continueCursor: "",
+        scanned: 0,
+      };
     const exactTaxId =
-      candidateTaxId !== null &&
-      (
-        await grantedPermissionsAmong(ctx, [
-          NAVIGATION_PERMISSION.customerManage,
-        ])
-      ).includes(NAVIGATION_PERMISSION.customerManage)
-        ? candidateTaxId
-        : null;
+      candidateTaxId !== null && canManage ? candidateTaxId : null;
+    const conditions = activeConditions(args.filters);
+    const filters = conditions.length
+      ? { match: args.filters?.match ?? "all", conditions }
+      : undefined;
+    const matchesFilters = compileCustomerFilters(filters);
+    const narrowed = Boolean(needle) || filters !== undefined;
     const result = await paginatedOrderedScan(ctx, {
-      scope: { entity: "customers", status, needle, exactTaxId },
+      scope: { entity: "customers", status, needle, exactTaxId, filters },
       pageSize,
-      confirmNextMatch: Boolean(needle),
+      confirmNextMatch: narrowed,
       cursor,
       scanCursor,
       generation: () => customerCatalogueGeneration(ctx.tenantDb),
@@ -106,7 +136,7 @@ export const listCustomersPage = queryWithOrg({
             // largest bounded chunk the tenant index allows: fewer sequential
             // calls through long unmatched stretches. An unfiltered page reads
             // exactly the rows it shows.
-            limit: needle ? TENANT_INDEX_MAX_PAGE_SIZE : pageSize,
+            limit: narrowed ? TENANT_INDEX_MAX_PAGE_SIZE : pageSize,
             ...(raw ? { cursor: raw } : {}),
             ...(end ? { endCursor: end } : {}),
           }),
@@ -115,7 +145,8 @@ export const listCustomersPage = queryWithOrg({
         (!status || row.status === status) &&
         (!needle ||
           customerTextMatches(row, needle) ||
-          (exactTaxId !== null && row.taxId === exactTaxId)),
+          (exactTaxId !== null && row.taxId === exactTaxId)) &&
+        matchesFilters(row),
     });
     return {
       ...result,
@@ -128,6 +159,53 @@ export const listCustomersPage = queryWithOrg({
           ? {}
           : { province: deliveryAddress.province }),
       })),
+    };
+  },
+});
+
+/**
+ * Tags, contact, address and notes for the customers on one list page: the
+ * bookmarked columns and opened rows. Tax details only for managers, as in
+ * getCustomer.
+ */
+export const listCustomerRowDetails = queryWithOrg({
+  ...readCustomers,
+  args: { customerIds: v.array(v.id("customers")) },
+  returns: v.object({
+    canManage: v.boolean(),
+    rows: v.array(customerRowDetail),
+  }),
+  handler: async (ctx, { customerIds }) => {
+    const ids = [...new Set(customerIds)];
+    if (ids.length > MAX_ROW_DETAILS) throw new Error("TOO_MANY_CUSTOMERS");
+    const canManage = await canManageCustomers(ctx);
+    const rows = await Promise.all(
+      ids.map((id) => ctx.tenantDb.get<Doc<"customers">>("customers", id)),
+    );
+    return {
+      canManage,
+      rows: rows.flatMap((row) =>
+        row === null
+          ? []
+          : [
+              {
+                customerId: row._id,
+                version: row.version,
+                tagIds: row.tagIds ?? [],
+                ...(row.contact === undefined ? {} : { contact: row.contact }),
+                ...(row.deliveryAddress === undefined
+                  ? {}
+                  : { deliveryAddress: row.deliveryAddress }),
+                ...(row.notes === undefined ? {} : { notes: row.notes }),
+                ...(canManage && row.taxId !== undefined
+                  ? { taxId: row.taxId }
+                  : {}),
+                ...(canManage && row.establishment !== undefined
+                  ? { establishment: row.establishment }
+                  : {}),
+              },
+            ],
+      ),
     };
   },
 });
@@ -150,10 +228,7 @@ export const getCustomer = queryWithOrg({
     if (!row) return null;
     // Tax details belong to customer administration: read-only members get
     // the record without them (workspace contract, permission matrix).
-    const grants = await grantedPermissionsAmong(ctx, [
-      NAVIGATION_PERMISSION.customerManage,
-    ]);
-    if (!grants.includes(NAVIGATION_PERMISSION.customerManage)) {
+    if (!(await canManageCustomers(ctx))) {
       const { taxId: _taxId, ...visible } = customerDetail(row);
       return visible;
     }

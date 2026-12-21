@@ -209,6 +209,8 @@ const LIST = "customers/catalogue:listCustomersPage";
 const GET = "customers/catalogue:getCustomer";
 const SIMILAR = "customers/catalogue:findSimilarCustomers";
 const SUGGEST = "customers/catalogue:suggestCustomerCode";
+const TAGS = "customers/tags:listCustomerTags";
+const ROW_DETAILS = "customers/catalogue:listCustomerRowDetails";
 const CREATE = api.customers.writes.createCustomer;
 const UPDATE = api.customers.writes.updateCustomer;
 const ARCHIVE = api.customers.writes.archiveCustomer;
@@ -480,7 +482,7 @@ const type = (name: RegExp | string, value: string) =>
   });
 
 describe("customer list", () => {
-  it("lists active customers with code and delivery province, each linking to its page", () => {
+  it("lists active customers with an avatar, code and bookmarked tags; an opened row shows the rest and links to its page", async () => {
     mocks.queries.set(
       LIST,
       page([
@@ -493,20 +495,122 @@ describe("customer list", () => {
         },
       ]),
     );
+    mocks.queries.set(TAGS, {
+      ok: true,
+      value: [{ tagId: "tag-vip", name: "VIP", colour: 1 }],
+    });
+    mocks.queries.set(ROW_DETAILS, {
+      ok: true,
+      value: {
+        canManage: false,
+        rows: [
+          {
+            customerId: "customer-a",
+            version: 1,
+            tagIds: ["tag-vip"],
+            contact: full.contact,
+            deliveryAddress: full.deliveryAddress,
+          },
+          { customerId: "b", version: 1, tagIds: [] },
+        ],
+      },
+    });
     render(<CustomerCatalogue />);
     expect(mocks.queryArgs.get(LIST)).toMatchObject({
       status: "ACTIVE",
       pageSize: 20,
     });
+    expect(mocks.queryArgs.get(ROW_DETAILS)).toEqual({
+      customerIds: ["customer-a", "b"],
+    });
     const table = screen.getByTestId("customer-table");
-    const link = within(table).getByRole("link", { name: full.name });
-    expect(link).toHaveAttribute("href", "/master-data/customers/customer-a");
-    expect(within(table).getByText("C-0007")).toBeVisible();
-    expect(within(table).getByText("Samut Prakan")).toBeVisible();
-    // A customer without an address reads as a dash, never as blank.
-    expect(within(table).getByText("—")).toBeVisible();
+    // Tags is the bookmarked column a reader sees before opening a row.
+    expect(
+      within(table)
+        .getAllByRole("columnheader")
+        .map((cell) => cell.textContent),
+    ).toEqual(["Customer", "Tags"]);
+    const [first, second] = within(table).getAllByTestId("customer-row");
+    expect(first).toHaveTextContent(full.name);
+    expect(first).toHaveTextContent("C-0007");
+    expect(within(first!).getByText("VIP")).toBeVisible();
+    // A customer without tags has none; an editor sees only the picker.
+    expect(within(second!).queryByRole("button", { name: "VIP" })).toBeNull();
+    expect(
+      within(second!).getByRole("button", {
+        name: "Edit tags for Somboon Engineering",
+      }),
+    ).toBeVisible();
+    expect(within(table).queryByText("Samut Prakan")).toBeNull();
     expect(within(table).queryByText("Archived")).toBeNull();
-    expect(screen.getByTestId("customer-cards")).toBeInTheDocument();
+
+    fireEvent.click(
+      within(first!).getByRole("button", {
+        name: `Show details for ${full.name}`,
+      }),
+    );
+    const detail = screen.getByTestId("customer-row-detail");
+    expect(detail).toHaveTextContent("Samut Prakan");
+    expect(detail).toHaveTextContent("Somchai, Purchasing");
+    expect(
+      within(detail).getByRole("link", { name: "081-234-5678" }),
+    ).toHaveAttribute("href", "tel:081-234-5678".replace(/-/g, ""));
+    expect(
+      within(detail).getByRole("link", { name: "Open customer page" }),
+    ).toHaveAttribute("href", "/master-data/customers/customer-a");
+
+    // Bookmarking Province moves it from the opened row into every row.
+    fireEvent.click(
+      within(detail).getByRole("button", {
+        name: "Show Province in every row",
+      }),
+    );
+    expect(
+      within(table)
+        .getAllByRole("columnheader")
+        .map((cell) => cell.textContent),
+    ).toEqual(["Customer", "Tags", "Province"]);
+    expect(within(first!).getByText("Samut Prakan")).toBeVisible();
+    expect(screen.getByTestId("customer-row-detail")).not.toHaveTextContent(
+      "Samut Prakan",
+    );
+    expect(
+      JSON.parse(
+        window.localStorage.getItem(
+          "customer-columns:customers:org-a:user-a",
+        ) ?? "null",
+      ),
+    ).toEqual({
+      version: 1,
+      bookmarks: ["tags", "products", "latestJob", "province"],
+    });
+
+    // Pressing a tag asks the server for every customer with it.
+    fireEvent.click(within(first!).getByRole("button", { name: "VIP" }));
+    expect(mocks.queryArgs.get(LIST)).toMatchObject({
+      filters: {
+        match: "all",
+        conditions: [{ field: "tags", op: "any", tagIds: ["tag-vip"] }],
+      },
+    });
+    expect(screen.getByTestId("customer-filter-chips")).toHaveTextContent(
+      "Tags include any of VIP",
+    );
+
+    // Opening the filter sheet and applying consumes its foreground history entry cleanly.
+    fireEvent.click(screen.getByRole("button", { name: /Filters/ }));
+    const sheet = screen.getByTestId("customer-filter-sheet");
+    fireEvent.click(
+      within(sheet).getByRole("button", { name: "Clear filters" }),
+    );
+    fireEvent.click(within(sheet).getByRole("button", { name: "Apply" }));
+    await waitFor(() =>
+      expect(screen.queryByTestId("customer-filter-sheet")).toBeNull(),
+    );
+    await waitFor(() =>
+      expect(screen.queryByTestId("customer-filter-chips")).toBeNull(),
+    );
+    expect(window.location.search).not.toMatch(/overlay/);
   });
 
   it("forgets customer rows when access is revoked before the next search", () => {
@@ -722,9 +826,7 @@ describe("customer list", () => {
     mocks.queries.set(LIST, page([summary]));
     render(<CustomerCatalogue />);
     expect(
-      within(screen.getByTestId("customer-table")).getByRole("link", {
-        name: full.name,
-      }),
+      within(screen.getByTestId("customer-table")).getByText(full.name),
     ).toBeVisible();
     expect(screen.getByTestId("new-customer-action")).toBeVisible();
   });
@@ -808,9 +910,8 @@ describe("customer list", () => {
     expect(starts).toBe(2);
     fireEvent.click(screen.getByRole("button", { name: "Load again" }));
     expect(
-      await within(await screen.findByTestId("customer-table")).findByRole(
-        "link",
-        { name: full.name },
+      await within(await screen.findByTestId("customer-table")).findByText(
+        full.name,
       ),
     ).toBeVisible();
     expect(screen.queryByTestId("customer-list-changed")).toBeNull();

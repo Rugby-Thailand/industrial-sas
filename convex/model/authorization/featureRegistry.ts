@@ -79,7 +79,7 @@ export const FEATURE_REGISTRY = {
     route: "/master-data/customers",
     section: "planner",
     scope: "ORG",
-    modules: [customers("writes"), customers("catalogue")],
+    modules: [customers("writes"), customers("catalogue"), customers("tags")],
     cells: {
       read: "masterData.customer.read",
       create: "masterData.customer.create",

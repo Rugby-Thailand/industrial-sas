@@ -17,6 +17,7 @@ import {
 import { writeContextOf } from "../lib/writeEnvelope";
 import { NAVIGATION_PERMISSION } from "../model/authorization/navigationPermissions";
 import { CODE } from "../model/authorization/featureRegistry";
+import { MAX_TAGS_PER_CUSTOMER } from "../model/customers/customerFilters";
 import {
   customerStemFields,
   validateCustomerFields,
@@ -179,11 +180,19 @@ type ExistingCustomerArgs = {
 async function changeCustomer(
   ctx: TenantFunctionContext,
   args: ExistingCustomerArgs,
-  operation: "customer.update" | "customer.archive" | "customer.restore",
+  operation:
+    | "customer.update"
+    | "customer.tags"
+    | "customer.archive"
+    | "customer.restore",
   patch: (
     row: Doc<"customers">,
     now: number,
-  ) => Result<Record<string, unknown>, { code: string; field?: string }>,
+  ) =>
+    | Result<Record<string, unknown>, { code: string; field?: string }>
+    | Promise<
+        Result<Record<string, unknown>, { code: string; field?: string }>
+      >,
 ) {
   const context = writeContext(ctx, operation, args.requestId);
   const replay = await replayTenantWriteIfPresent({
@@ -198,11 +207,14 @@ async function changeCustomer(
     args.customerId,
   );
   if (!row) return failure("NOT_FOUND");
-  if (operation === "customer.update" && row.status === "ARCHIVED")
+  if (
+    (operation === "customer.update" || operation === "customer.tags") &&
+    row.status === "ARCHIVED"
+  )
     return failure("CUSTOMER_ARCHIVED");
   if (row.version !== args.expectedVersion) return failure("VERSION_CONFLICT");
 
-  const changes = patch(row, context.now);
+  const changes = await patch(row, context.now);
   if (!changes.ok) return failure(changes.error.code, changes.error.field);
   const affectsCatalogue = catalogueFields.some(
     (field) =>
@@ -242,6 +254,32 @@ export const updateCustomer = mutationWithOrg({
           ...validated.value,
           ...customerStemFields(validated.value),
         },
+      };
+    }),
+});
+
+/** Replace one customer's tags; each must be one of the organization's tags. */
+export const setCustomerTags = mutationWithOrg({
+  ...manageCustomers,
+  args: { ...changeArgs, tagIds: v.array(v.id("customerTags")) },
+  target: targetCustomer,
+  handler: (ctx, args) =>
+    changeCustomer(ctx, args, "customer.tags", async () => {
+      const tagIds = [...new Set(args.tagIds)];
+      if (tagIds.length !== args.tagIds.length)
+        return { ok: false, error: { code: "TAGS_INVALID", field: "tagIds" } };
+      if (tagIds.length > MAX_TAGS_PER_CUSTOMER)
+        return { ok: false, error: { code: "TOO_MANY_TAGS", field: "tagIds" } };
+      const existing = await Promise.all(
+        tagIds.map((tagId) =>
+          ctx.tenantDb.get<Doc<"customerTags">>("customerTags", tagId),
+        ),
+      );
+      if (existing.some((tag) => tag === null))
+        return { ok: false, error: { code: "TAGS_INVALID", field: "tagIds" } };
+      return {
+        ok: true as const,
+        value: { tagIds: tagIds.length ? tagIds : undefined },
       };
     }),
 });

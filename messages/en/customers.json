@@ -79,10 +79,6 @@
     "statusAll": "All",
     "tableLabel": "Customer list",
     "colCustomer": "Customer",
-    "colProvince": "Delivery province",
-    "colProducts": "Products",
-    "colLatestJob": "Latest job",
-    "latestJobMobile": "Latest job {date}",
     "reviewUnlinkedNames": "Review unlinked job-ticket names",
     "reviewViewNames": "View unlinked job-ticket names",
     "reviewCounts": "{names, plural, one {# name} other {# names}} · {scans, plural, one {# ticket} other {# tickets}}",
@@ -152,7 +148,7 @@
     "emptyBody": "Add the customers you make and deliver for. Only the name is required.",
     "emptyBodyViewOnly": "An administrator can add customers.",
     "noMatches": "No customers match",
-    "noMatchesBody": "Try another name, code or tax ID, or change the status.",
+    "noMatchesBody": "Try another name, code or tax ID, or change the status or filters.",
     "clearFilters": "Clear filters",
     "edit": "Edit",
     "archive": "Archive",
@@ -246,6 +242,95 @@
       "deliveryAddress": "Shorten this value.",
       "contact": "Check this value. An email needs an @.",
       "notes": "Up to 2,000 characters."
+    },
+    "fields": {
+      "tags": "Tags",
+      "products": "Products",
+      "latestJob": "Latest job",
+      "province": "Province",
+      "contact": "Contact",
+      "phone": "Phone",
+      "address": "Deliver to",
+      "taxId": "Tax ID",
+      "notes": "Notes"
+    },
+    "columns": {
+      "title": "Columns",
+      "hint": "Bookmarked columns show in every row, in the order you bookmark them. Everything else shows when you open a customer.",
+      "reset": "Reset columns",
+      "add": "Show {field} in every row",
+      "remove": "Remove the {field} bookmark"
+    },
+    "row": {
+      "expand": "Show details for {name}",
+      "collapse": "Hide details for {name}",
+      "collapseAll": "Hide all details",
+      "openPage": "Open customer page",
+      "linkedProducts": "{count, plural, one {# linked product} other {# linked products}}",
+      "allInRow": "Everything on file for this customer already shows in the row."
+    },
+    "tags": {
+      "filterBy": "Show customers tagged {name}",
+      "more": "{count, plural, one {# more tag} other {# more tags}}: {names}",
+      "edit": "Edit tags for {name}",
+      "editShort": "Tag",
+      "findOrCreate": "Find or create a tag",
+      "none": "No tags yet. Type a name to create one.",
+      "create": "Create “{name}”",
+      "errors": {
+        "VERSION_CONFLICT": "This customer just changed. Try again.",
+        "TOO_MANY_TAGS": "A customer can have up to 10 tags.",
+        "TAG_LIMIT_REACHED": "Your organization already has 50 tags, the most allowed.",
+        "TAG_NAME_TOO_LONG": "Use up to 30 characters.",
+        "CUSTOMER_ARCHIVED": "Restore this customer before tagging it.",
+        "DENIED": "You don't have access to change tags.",
+        "UNKNOWN": "Couldn't save the tags. Check your connection and try again."
+      }
+    },
+    "filters": {
+      "title": "Filters",
+      "description": "Show customers that match these conditions.",
+      "close": "Close",
+      "matchLabel": "Show customers matching",
+      "matchAll": "all conditions",
+      "matchAny": "any condition",
+      "fieldLabel": "Field",
+      "opLabel": "Condition",
+      "add": "Add condition",
+      "clear": "Clear filters",
+      "cancel": "Cancel",
+      "apply": "Apply",
+      "removeCondition": "Remove the {field} condition",
+      "noTags": "No tags yet. Tag a customer first.",
+      "provinceText": "Province name",
+      "and": "and",
+      "or": "or",
+      "editChip": "Edit filter: {label}",
+      "removeChip": "Remove filter: {label}",
+      "field": {
+        "tags": "Tags",
+        "province": "Province",
+        "contact": "Contact",
+        "phone": "Phone",
+        "address": "Delivery address",
+        "taxId": "Tax ID",
+        "notes": "Notes"
+      },
+      "op": {
+        "tags": {
+          "any": "include any of",
+          "all": "include all of",
+          "none": "include none of"
+        },
+        "province": {
+          "contains": "contains",
+          "empty": "is missing"
+        },
+        "presence": {
+          "set": "is filled in",
+          "empty": "is missing"
+        }
+      }
     }
   }
 }

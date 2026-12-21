@@ -289,6 +289,10 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   example("customers/catalogue:listCustomersPage", "query", () => ({
     pageSize: 20,
   })),
+  example("customers/catalogue:listCustomerRowDetails", "query", () => ({
+    customerIds: [],
+  })),
+  example("customers/tags:listCustomerTags", "query", () => ({})),
   example("customers/linking:reviewSummary", "query", () => ({})),
   example("customers/workspace:getCustomerWorkspace", "query", () => ({
     customerId: "missing-customer",
