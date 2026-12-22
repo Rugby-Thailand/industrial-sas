@@ -16,6 +16,8 @@ import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StickyActionBar } from "@/components/ui/StickyActionBar";
+import { Textarea } from "@/components/ui/textarea";
+import { Panel } from "@/components/ui/Panel";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
 import { useRefusalFormatter } from "@/hooks/useRefusalFormatter";
 import { useRouter } from "@/i18n/navigation";
@@ -565,7 +567,7 @@ function RequestForm({
         disabled={locked || (mode === "edit" && !canUpdate)}
         className="max-w-4xl min-w-0 space-y-4"
       >
-        <div className="grid gap-4 rounded-lg border border-border bg-surface p-4 sm:grid-cols-2">
+        <Panel as="div" className="grid gap-4 sm:grid-cols-2">
           <FormField
             id={`${idPrefix}-title`}
             label={t("fields.title")}
@@ -669,22 +671,18 @@ function RequestForm({
             error={fieldError("notes")}
           >
             {(props) => (
-              <textarea
+              <Textarea
                 {...props}
                 value={draft.notes}
                 rows={3}
                 maxLength={2000}
                 onChange={(event) => edit({ notes: event.target.value })}
-                className="w-full rounded-md border border-input bg-surface px-3 py-2 text-sm text-text focus-visible:outline-2 focus-visible:outline-ring"
               />
             )}
           </FormField>
-        </div>
+        </Panel>
 
-        <section
-          aria-labelledby={`${idPrefix}-lines`}
-          className="space-y-3 rounded-lg border border-border bg-surface p-4"
-        >
+        <Panel aria-labelledby={`${idPrefix}-lines`} className="space-y-3">
           <h2
             id={`${idPrefix}-lines`}
             className="text-sm font-semibold text-text"
@@ -811,7 +809,7 @@ function RequestForm({
               </span>
             </p>
           </div>
-        </section>
+        </Panel>
 
         {failure ? (
           <Notice

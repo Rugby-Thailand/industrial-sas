@@ -656,6 +656,7 @@
     },
     "chooseDestination": "Choose a warehouse",
     "loadingDestinations": "Loading warehouses…",
-    "noDestinations": "No warehouse is available to you. Ask an administrator for warehouse access."
+    "noDestinations": "No warehouse is available to you. Ask an administrator for warehouse access.",
+    "clearSearch": "Clear search"
   }
 }

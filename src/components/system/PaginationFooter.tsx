@@ -70,6 +70,11 @@ export function PaginationFooter({
   const afterFirst = useRef(false);
   // Hidden while the first page loads; kept while a page the user asked for loads.
   const [navigated, setNavigated] = useState(false);
+  // A list with more pages keeps its pager while it reloads, so the page
+  // below doesn't jump.
+  const [hadPages, setHadPages] = useState(false);
+  if (!loading && hadPages !== (canPrevious || canNext))
+    setHadPages(canPrevious || canNext);
   const previousAvailable = canPrevious && !disabled;
   const nextAvailable = canNext && !disabled;
 
@@ -103,7 +108,7 @@ export function PaginationFooter({
     hideOnSinglePage &&
     !canPrevious &&
     !canNext &&
-    !(loading && navigated) &&
+    !(loading && (navigated || hadPages)) &&
     !first
   )
     return null;

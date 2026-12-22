@@ -22,6 +22,7 @@ import { SectionHeader } from "@/components/ui/SectionHeader";
 import { Panel } from "@/components/ui/Panel";
 import { SelectControl } from "@/components/ui/SelectControl";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { Disclosure } from "@/components/ui/Disclosure";
 import type { RefValue } from "@/lib/convex/clientRef";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { HR_CODES } from "@/lib/navigation";
@@ -438,7 +439,7 @@ export function LeaveForm({
         ) : null}
         {preview ? (
           <section
-            className="bg-surface-alt space-y-3 rounded-lg p-4"
+            className="space-y-3 rounded-lg bg-raised p-4"
             data-testid="hr-leave-preview"
           >
             <h3 className="font-semibold text-text">{t("previewTitle")}</h3>
@@ -543,10 +544,7 @@ export function LeaveRequestCard({
         </p>
       ) : null}
       {request.history.length ? (
-        <details>
-          <summary className="min-h-touch cursor-pointer text-sm text-link">
-            {t("timeline")}
-          </summary>
+        <Disclosure plain keepMounted label={t("timeline")}>
           <HrHistoryTimeline
             entries={request.history}
             timezone={timezone}
@@ -556,7 +554,7 @@ export function LeaveRequestCard({
                 : t(`status.${request.status}`)
             }
           />
-        </details>
+        </Disclosure>
       ) : null}
       {hideDetailLink ? null : (
         <Link

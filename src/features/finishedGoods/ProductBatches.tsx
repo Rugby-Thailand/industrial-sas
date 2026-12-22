@@ -27,6 +27,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { Disclosure } from "@/components/ui/Disclosure";
 import { Link, useRouter } from "@/i18n/navigation";
 import { fgRefs, type Product } from "@/lib/convex/finishedGoodsApi";
 import { useCan } from "@/hooks/useCan";
@@ -644,13 +645,12 @@ function BatchHistory({
       : "skip",
   );
   return (
-    <details
-      className="text-sm"
-      onToggle={(event) => setOpen(event.currentTarget.open)}
+    <Disclosure
+      plain
+      label={t("copy.packing-history")}
+      open={open}
+      onToggle={setOpen}
     >
-      <summary className="cursor-pointer text-muted">
-        {t("copy.packing-history")}
-      </summary>
       {open &&
         (!detail ? (
           <Loading />
@@ -702,6 +702,6 @@ function BatchHistory({
             {t("copy.no-packing-revisions-yet")}
           </p>
         ))}
-    </details>
+    </Disclosure>
   );
 }

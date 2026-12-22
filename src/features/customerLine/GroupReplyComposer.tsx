@@ -8,6 +8,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import type { DialogCompletionHandle } from "@/components/ui/dialog";
 import { FormField } from "@/components/ui/FormField";
 import { ErrorNotice, Notice } from "@/components/ui/Notice";
+import { Textarea } from "@/components/ui/textarea";
 import type { LineQuestion } from "./lineApi";
 import type { ReplyReview } from "./useGroupReply";
 
@@ -62,7 +63,7 @@ export function GroupReplyComposer({
       {/* No shared textarea primitive yet; this matches the other form callers. */}
       <FormField id={replyFieldId} label={t("replyLabel")} required>
         {(props) => (
-          <textarea
+          <Textarea
             {...props}
             ref={textareaRef}
             rows={3}
@@ -71,7 +72,6 @@ export function GroupReplyComposer({
             disabled={busy}
             placeholder={t("replyPlaceholder")}
             onChange={(event) => onDraftChange(event.target.value)}
-            className="w-full rounded-md border border-input bg-surface px-3 py-2 text-sm text-text focus-visible:outline-2 focus-visible:outline-ring"
           />
         )}
       </FormField>

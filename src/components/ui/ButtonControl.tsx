@@ -82,6 +82,7 @@ function Button({
         data-variant={variant}
         data-size={size}
         className={classes}
+        data-pending={pending || undefined}
         aria-busy={pending || props["aria-busy"]}
         aria-disabled={unavailable || props["aria-disabled"]}
         onClickCapture={(event) => {
@@ -115,6 +116,7 @@ function Button({
       {...(onKeyDownCapture === undefined ? {} : { onKeyDownCapture })}
       {...(onClickCapture === undefined ? {} : { onClickCapture })}
       {...props}
+      data-pending={pending || undefined}
       aria-busy={pending || props["aria-busy"]}
     >
       {pending ? (

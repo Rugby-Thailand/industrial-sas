@@ -17,7 +17,7 @@ export function LocalPagination<Size extends number>({
   pageSizes = LOCAL_PAGE_SIZES as readonly number[] as readonly Size[],
   onPageSizeChange,
   label,
-  hideOnSinglePage = false,
+  hideOnSinglePage = true,
   separated = false,
 }: {
   /** 1-based page number. */

@@ -89,28 +89,24 @@ describe("Table options", () => {
       </Table>,
     );
     expect(screen.getByText("Default Head")).toHaveClass(
-      "dense:h-9",
+      "dense:h-8",
       "dense:px-3",
-      "dense:py-1.5",
+      "dense:py-1",
     );
     expect(screen.getByText("Default Cell")).toHaveClass(
-      "dense:h-10",
+      "dense:h-9",
       "dense:px-3",
-      "dense:py-1.5",
+      "dense:py-1",
     );
     const customHead = screen.getByText("Custom Head");
     expect(customHead).toHaveClass("h-auto", "py-2.5", "dense:px-3");
-    expect(customHead).not.toHaveClass("dense:h-9", "dense:py-1.5");
+    expect(customHead).not.toHaveClass("dense:h-8", "dense:py-1");
     const zeroPad = screen.getByText("Zero Pad Cell");
     expect(zeroPad).toHaveClass("h-auto", "p-0");
-    expect(zeroPad).not.toHaveClass("dense:h-10", "dense:px-3", "dense:py-1.5");
+    expect(zeroPad).not.toHaveClass("dense:h-9", "dense:px-3", "dense:py-1");
     const emptyCell = screen.getByText("Empty State Cell");
     expect(emptyCell).toHaveClass("h-auto", "px-4", "py-8");
-    expect(emptyCell).not.toHaveClass(
-      "dense:h-10",
-      "dense:px-3",
-      "dense:py-1.5",
-    );
+    expect(emptyCell).not.toHaveClass("dense:h-9", "dense:px-3", "dense:py-1");
   });
 });
 

@@ -20,6 +20,7 @@ import { Label } from "@/components/ui/label";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel } from "@/components/ui/Panel";
+import { Disclosure } from "@/components/ui/Disclosure";
 import { HrSiteSelect } from "./HrSiteSelect";
 import { hrRefs } from "@/lib/convex/hrApi";
 import {
@@ -50,7 +51,6 @@ import {
 } from "./HrShared";
 import { useHrListCriteria, navigationKey } from "./HrListCriteria";
 import { HrPagedState, HrSearchField, useHrPagedQuery } from "./HrPagedList";
-import { HrDisclosure } from "./HrUi";
 import { useHrWrite, type HrWriteState } from "./useHrWrite";
 
 const CSV_COLUMNS =
@@ -579,7 +579,9 @@ function PolicyPanel({
   const access = useHrAccess();
   return (
     <Panel className="py-1 xl:col-span-2">
-      <HrDisclosure
+      <Disclosure
+        plain
+        keepMounted
         id={FOCUS_TARGET_IDS.policy}
         label={t("policy")}
         open={open}
@@ -609,7 +611,7 @@ function PolicyPanel({
             },
           ]}
         />
-      </HrDisclosure>
+      </Disclosure>
     </Panel>
   );
 }

@@ -1,0 +1,134 @@
+import { ChevronRight } from "lucide-react";
+import type { ComponentPropsWithoutRef, ReactNode } from "react";
+import { Link } from "@/i18n/navigation";
+import { cn } from "@/lib/utils";
+
+/** The frame around ListRows. `plain` is for a list inside a card or dialog. */
+export function RowList({
+  plain = false,
+  className,
+  ...props
+}: ComponentPropsWithoutRef<"ul"> & { readonly plain?: boolean }) {
+  return (
+    <ul
+      {...props}
+      className={cn(
+        "min-w-0 divide-y divide-border",
+        !plain && "rounded-lg border border-border bg-surface",
+        className,
+      )}
+    />
+  );
+}
+
+/**
+ * One record in a list: its name, one line of facts, a status and what it
+ * opens. The whole row opens the record; `actions` stay separate buttons
+ * beside it. Content that doesn't fit wraps to a second line, then is cut.
+ */
+export function ListRow({
+  title,
+  facts,
+  leading,
+  status,
+  value,
+  children,
+  href,
+  onOpen,
+  actions,
+  selected = false,
+  disabled = false,
+  "aria-label": ariaLabel,
+  className,
+  testId,
+}: {
+  readonly title: ReactNode;
+  /** Short facts on one muted line, already joined with “ · ”. */
+  readonly facts?: ReactNode;
+  /** An avatar, icon or checkbox before the text. */
+  readonly leading?: ReactNode;
+  readonly status?: ReactNode;
+  /** A figure at the end, such as an amount. */
+  readonly value?: ReactNode;
+  /** Extra lines under the facts, such as what to do next. */
+  readonly children?: ReactNode;
+  readonly href?: string;
+  readonly onOpen?: () => void;
+  readonly actions?: ReactNode;
+  readonly selected?: boolean;
+  readonly disabled?: boolean;
+  readonly "aria-label"?: string | undefined;
+  readonly className?: string;
+  readonly testId?: string;
+}) {
+  const opens = href !== undefined || onOpen !== undefined;
+  const body = (
+    <>
+      {leading}
+      <span className="min-w-0 flex-1">
+        <span className="line-clamp-2 text-sm leading-5 font-semibold wrap-anywhere text-text">
+          {title}
+        </span>
+        {facts ? (
+          <span className="line-clamp-2 text-xs leading-4 wrap-anywhere text-muted">
+            {facts}
+          </span>
+        ) : null}
+        {children}
+      </span>
+      {status || value ? (
+        <span className="flex max-w-[45%] shrink-0 flex-col items-end gap-0.5 text-right dense:flex-row-reverse dense:items-center dense:gap-3">
+          {value ? (
+            <span className="text-sm font-medium text-text tabular-nums">
+              {value}
+            </span>
+          ) : null}
+          {status}
+        </span>
+      ) : null}
+      {opens ? (
+        <ChevronRight
+          aria-hidden="true"
+          className="-mr-1 size-4 shrink-0 text-muted"
+        />
+      ) : null}
+    </>
+  );
+  const row = cn(
+    "flex min-h-14 w-full min-w-0 flex-1 items-center gap-3 px-3 py-2 text-left dense:min-h-11 dense:py-1.5",
+    opens &&
+      "cursor-pointer transition-colors group-first/row:rounded-t-[7px] group-last/row:rounded-b-[7px] hover:bg-raised focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60",
+    className,
+  );
+  const shared = {
+    className: row,
+    "aria-label": ariaLabel,
+    "aria-current": selected ? ("true" as const) : undefined,
+    ...(testId === undefined ? {} : { "data-testid": testId }),
+  };
+  return (
+    <li
+      className={cn(
+        "group/row flex min-w-0 items-center",
+        selected && "bg-selected",
+      )}
+    >
+      {href !== undefined ? (
+        <Link href={href} {...shared}>
+          {body}
+        </Link>
+      ) : onOpen !== undefined ? (
+        <button type="button" onClick={onOpen} disabled={disabled} {...shared}>
+          {body}
+        </button>
+      ) : (
+        <div {...shared} aria-current={undefined}>
+          {body}
+        </div>
+      )}
+      {actions ? (
+        <div className="flex shrink-0 items-center gap-1 pr-2">{actions}</div>
+      ) : null}
+    </li>
+  );
+}

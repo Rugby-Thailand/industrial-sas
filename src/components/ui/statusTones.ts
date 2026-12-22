@@ -1,6 +1,6 @@
 /**
- * Status colours, defined once (docs/design/colors.md). StatusBadge draws a
- * pill from `edge`, `surface` and `ink`; StatusIcon draws its tile from
+ * Status colours, defined once (docs/design/colors.md). StatusBadge fills
+ * a problem with `surface` and `ink` and colours other marks with `mark`; StatusIcon draws its tile from
  * `surface` and `ink`, or a bare icon in `mark`; Tag uses `surface` and `ink`.
  */
 export type StatusTone =
@@ -10,9 +10,9 @@ export const STATUS_TONES: Readonly<
   Record<
     StatusTone,
     {
-      /** A pill's border. */
+      /** A selected option's border. */
       readonly edge: string;
-      /** A pill's or a tile's fill. */
+      /** A badge's or a tile's fill. */
       readonly surface: string;
       /** Text and icons on `surface`. */
       readonly ink: string;

@@ -246,7 +246,6 @@ function LinkPreview({
       <div className="flex flex-col gap-2 sm:flex-row-reverse sm:justify-start">
         <Button
           type="button"
-          size="lg"
           pending={operation.busy}
           pendingLabel={t("linking")}
           onClick={submit}
@@ -255,7 +254,6 @@ function LinkPreview({
         </Button>
         <Button
           type="button"
-          size="lg"
           variant="outline"
           disabled={operation.busy}
           onClick={onCancel}

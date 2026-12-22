@@ -19,6 +19,7 @@ import { Notice } from "@/components/ui/Notice";
 import { Panel } from "@/components/ui/Panel";
 import { SelectControl } from "@/components/ui/SelectControl";
 import { Label } from "@/components/ui/label";
+import { Disclosure } from "@/components/ui/Disclosure";
 import { useDraftGuard } from "@/components/providers/draftGuard";
 import { usePageSearchContext } from "@/components/shell/search/pageContext";
 import { hrRefs } from "@/lib/convex/hrApi";
@@ -45,7 +46,6 @@ import {
   WriteFeedback,
 } from "./HrShared";
 import { HrPagedState, useHrPagedQuery } from "./HrPagedList";
-import { HrDisclosure } from "./HrUi";
 import { ReviewComparisonTable } from "./ReviewComparisonTable";
 import {
   TimeSideField,
@@ -132,7 +132,9 @@ export function ReviewDetail({
             </div>
             {/* Read-only: calculated times, earlier decisions and the logs.
                 The original times stay in the decision area above. */}
-            <HrDisclosure
+            <Disclosure
+              plain
+              keepMounted
               label={t("details")}
               className="border-t border-border"
               contentClassName="space-y-5"
@@ -159,7 +161,7 @@ export function ReviewDetail({
                   }
                 />
               </section>
-            </HrDisclosure>
+            </Disclosure>
           </Panel>
         );
       }}
@@ -938,7 +940,9 @@ function AllDayCorrections({
   const t = useTranslations("Hr.day");
   const [open, setOpen] = useState(false);
   return (
-    <HrDisclosure
+    <Disclosure
+      plain
+      keepMounted
       label={t("allRequestsShow")}
       open={open}
       onToggle={setOpen}
@@ -952,7 +956,7 @@ function AllDayCorrections({
           timezone={timezone}
         />
       ) : null}
-    </HrDisclosure>
+    </Disclosure>
   );
 }
 

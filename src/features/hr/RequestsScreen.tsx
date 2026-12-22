@@ -10,7 +10,6 @@ import { OutcomeGate } from "@/components/system/DataGate";
 import { PaginationFooter } from "@/components/system/PaginationFooter";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/ui/FormField";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel } from "@/components/ui/Panel";
@@ -22,6 +21,7 @@ import {
   FilterTrigger,
 } from "@/components/system/FilterActions";
 import { SheetTrigger } from "@/components/ui/sheet";
+import { SearchField } from "@/components/ui/SearchField";
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import { useCursorPagination } from "@/hooks/useCursorPagination";
 import { Link } from "@/i18n/navigation";
@@ -205,15 +205,16 @@ function RequestsContent() {
             />
             <FormField id={`${id}-text`} label={t("text")}>
               {(field) => (
-                <Input
+                <SearchField
                   {...field}
-                  type="search"
+                  label={t("text")}
+                  placeholder=""
+                  clearLabel={filterText("clearSearch")}
                   maxLength={100}
                   value={draft.text}
-                  onChange={(event) => {
-                    const text = event.currentTarget.value;
-                    setDraft((current) => ({ ...current, text }));
-                  }}
+                  onValueChange={(text) =>
+                    setDraft((current) => ({ ...current, text }))
+                  }
                 />
               )}
             </FormField>

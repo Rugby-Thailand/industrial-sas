@@ -3,7 +3,7 @@
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
-import { useCollapsible } from "@/components/ui/CollapsibleSection";
+import { useDisclosure } from "@/components/ui/Disclosure";
 import type { OccupancyStep } from "@/features/storageLayouts";
 import { cn } from "@/lib/utils";
 import { ChartFrame, LineLegend, type Lines, type TableView } from "./charts";
@@ -268,7 +268,7 @@ export function SmallTrend({
   const t = useTranslations("InventoryDashboard.trend");
   const title = useCardTitle();
   const phone = usePhone();
-  const { open, panelId, toggle } = useCollapsible();
+  const { open, panelId, toggle } = useDisclosure();
   const Chevron = open ? ChevronUp : ChevronDown;
   return (
     <ChartFrame table={table}>

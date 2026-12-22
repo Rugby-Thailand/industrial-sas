@@ -5,7 +5,6 @@ import { Spinner } from "@/components/ui/spinner";
 import { useBackDisclosure } from "@/hooks/useBackDisclosure";
 import { useEffect, useId, useRef, useState } from "react";
 import { useConvex, useQuery } from "@/lib/convex/react";
-import { Popover } from "radix-ui";
 import { Building2, Camera, MapPin, Plus, Search, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { FormField } from "@/components/ui/FormField";
@@ -14,7 +13,6 @@ import { Input } from "@/components/ui/input";
 import { ScanCodeInput } from "@/components/ui/ScanCodeInput";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { CursorPagination } from "@/components/system/CursorPagination";
-import { CURSOR_PAGE_SIZES } from "@/components/system/PageSizeSelect";
 import { QueryErrorBoundary } from "@/components/system/QueryErrorBoundary";
 import { useCursorPagination } from "@/hooks/useCursorPagination";
 import { useScanRecovery } from "@/hooks/useScanRecovery";
@@ -37,6 +35,11 @@ import {
   DialogTitle,
   type DialogCompletionHandle,
 } from "@/components/ui/dialog";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { AddLocationForm } from "./AddLocationForm";
 import type { PickedLocation } from "./ticketDraft";
 import {
@@ -465,7 +468,6 @@ function LocationPickerSession({
                           <Button
                             type="button"
                             variant="outline"
-                            className="min-h-12"
                             disabled={checking}
                             onClick={() => readQrPhotoWithAi()}
                           >
@@ -607,7 +609,6 @@ function LocationPickerSession({
             scannedMissing={scannedMissing}
             confirmedMissing={confirmedMissing}
             acquiring={checking || camera}
-            compact={presentation === "compact"}
             onChoose={choose}
             onAdd={allowRegistration ? startAdding : undefined}
           />
@@ -680,7 +681,6 @@ function LocationChoices({
   scannedMissing,
   confirmedMissing,
   acquiring,
-  compact,
   onChoose,
   onAdd,
 }: {
@@ -693,7 +693,6 @@ function LocationChoices({
   scannedMissing: boolean;
   confirmedMissing: string | undefined;
   acquiring: boolean;
-  compact: boolean;
   onChoose: (location: PickedLocation) => void;
   onAdd: (() => void) | undefined;
 }) {
@@ -838,15 +837,7 @@ function LocationChoices({
   const settledCount =
     complete && current ? rows.length + (exactChoice ? 1 : 0) : undefined;
   const noMatch = exhausted && !rows.length && !exactChoice;
-  const showPagination =
-    Boolean(shown) &&
-    (!compact ||
-      paging.page > 1 ||
-      paging.canPrevious ||
-      paging.historyTruncated ||
-      paging.pageSize !== CURSOR_PAGE_SIZES[0] ||
-      Boolean(previous) ||
-      Boolean(current && current.status === "ready" && !current.isDone));
+  const showPagination = Boolean(shown);
   const choiceButton =
     "flex min-h-12 w-full items-center gap-3 px-3 py-2 text-left hover:bg-raised focus-visible:bg-raised focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent disabled:cursor-default disabled:hover:bg-transparent";
 
@@ -1047,8 +1038,8 @@ function BuildingFilter({
   const [open, setOpen] = useState(false);
   const [failures, setFailures] = useState(0);
   return (
-    <Popover.Root open={open} onOpenChange={setOpen}>
-      <Popover.Trigger asChild>
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
         <IconButton
           label={t("filterByBuilding")}
           variant={value ? "active" : "ghost"}
@@ -1065,46 +1056,38 @@ function BuildingFilter({
             />
           )}
         </IconButton>
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Content
-          align="end"
-          sideOffset={8}
-          collisionPadding={16}
-          className="z-50 w-[min(20rem,calc(100vw-2rem))] rounded-lg border border-border bg-surface p-2 shadow-lg"
-        >
-          {open && (
-            <QueryErrorBoundary
-              resetKey={`${warehouseId}:${failures}`}
-              fallback={() => (
-                <div className="space-y-2 p-2">
-                  <p role="alert" className="text-sm text-danger">
-                    {t("buildingsFailed")}
-                  </p>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="min-h-11"
-                    onClick={() => setFailures((value) => value + 1)}
-                  >
-                    {t("retryLocations")}
-                  </Button>
-                </div>
-              )}
-            >
-              <BuildingOptions
-                warehouseId={warehouseId}
-                value={value}
-                onChange={(next) => {
-                  onChange(next);
-                  setOpen(false);
-                }}
-              />
-            </QueryErrorBoundary>
-          )}
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
+      </PopoverTrigger>
+      <PopoverContent className="w-80">
+        {open && (
+          <QueryErrorBoundary
+            resetKey={`${warehouseId}:${failures}`}
+            fallback={() => (
+              <div className="space-y-2 p-2">
+                <p role="alert" className="text-sm text-danger">
+                  {t("buildingsFailed")}
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setFailures((value) => value + 1)}
+                >
+                  {t("retryLocations")}
+                </Button>
+              </div>
+            )}
+          >
+            <BuildingOptions
+              warehouseId={warehouseId}
+              value={value}
+              onChange={(next) => {
+                onChange(next);
+                setOpen(false);
+              }}
+            />
+          </QueryErrorBoundary>
+        )}
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -1183,7 +1166,7 @@ function BuildingOptions({
     options.length > 8 ||
     (ready && !result.isDone);
   const option = (selected: boolean) =>
-    cn("min-h-11 w-full justify-start text-left", selected && "font-semibold");
+    cn("w-full justify-start text-left", selected && "font-semibold");
   return (
     <div className="flex flex-col gap-1">
       {searchable && (
@@ -1253,7 +1236,7 @@ function BuildingOptions({
           <Button
             type="button"
             variant="outline"
-            className="min-h-11 w-full"
+            className="w-full"
             onClick={retry}
           >
             {t("retryLocations")}
@@ -1261,12 +1244,7 @@ function BuildingOptions({
         </div>
       )}
       {tracked.paused && !denied && (
-        <Button
-          type="button"
-          variant="outline"
-          className="min-h-11"
-          onClick={recovery.resume}
-        >
+        <Button type="button" variant="outline" onClick={recovery.resume}>
           {t("keepSearching")}
         </Button>
       )}
@@ -1277,7 +1255,6 @@ function BuildingOptions({
         <Button
           type="button"
           variant="ghost"
-          className="min-h-11"
           onClick={() =>
             setPages({
               search: settled,

@@ -116,9 +116,9 @@ function defaultCellDensity(
   const value = className ?? "";
   return cn(
     !HAS_HEIGHT.test(value) &&
-      (kind === "head" ? "h-12 dense:h-9" : "h-14 dense:h-10"),
+      (kind === "head" ? "h-11 dense:h-8" : "h-12 dense:h-9"),
     !HAS_PX.test(value) && "px-4 dense:px-3",
-    !HAS_PY.test(value) && "py-3 dense:py-1.5",
+    !HAS_PY.test(value) && "py-1.5 dense:py-1",
   );
 }
 

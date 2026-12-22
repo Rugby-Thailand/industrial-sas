@@ -573,11 +573,10 @@ function EmployeeFilters({
           id={`${id}-search`}
           label={t("search")}
           placeholder={t("searchHint")}
-          clearLabel={filterText("clearSearch")}
           pause={filtersOpen || disabled}
           value={criteria.q}
           onSettled={(q) => setCriteria({ q }, q !== "")}
-          className="grid min-w-0 flex-1 gap-2 sm:max-w-72"
+          className="min-w-0 flex-1 sm:max-w-72"
         />
         <div className="flex items-center gap-1 self-end">
           <HrFilterSheet

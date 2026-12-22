@@ -6,7 +6,7 @@ import { AreaColorPicker } from "@/components/storageLayouts/AreaColorPicker";
 import { StorageZoneDraftPreview } from "@/components/storageLayouts/StorageZoneDraftPreview";
 import { QueryGate } from "@/components/system/QueryGate";
 import { Button } from "@/components/ui/button";
-import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
+import { Disclosure } from "@/components/ui/Disclosure";
 import {
   Dialog,
   DialogClose,
@@ -240,7 +240,7 @@ export function BuildingModelWorkspace({
               variant={view === "storage" ? "active" : "ghost"}
               aria-label={t("storageFloorView")}
               title={t("storageFloorView")}
-              className="min-h-11 min-w-11 max-sm:aria-pressed:bg-transparent max-sm:aria-pressed:hover:bg-transparent"
+              className="max-sm:aria-pressed:bg-transparent max-sm:aria-pressed:hover:bg-transparent"
               aria-pressed={view === "storage"}
               onClick={() => select({ view: "storage" })}
             >
@@ -255,7 +255,7 @@ export function BuildingModelWorkspace({
               variant={view === "building" ? "active" : "ghost"}
               aria-label={t("buildingModelView")}
               title={t("buildingModelView")}
-              className="min-h-11 min-w-11 max-sm:aria-pressed:bg-transparent max-sm:aria-pressed:hover:bg-transparent"
+              className="max-sm:aria-pressed:bg-transparent max-sm:aria-pressed:hover:bg-transparent"
               aria-pressed={view === "building"}
               onClick={() => select({ view: "building" })}
             >
@@ -722,7 +722,7 @@ function FloorForm({
              * otherwise. Collapsed with an "inherits" badge while untouched, so
              * the plan and zones stay the screen's subject.
              */}
-            <CollapsibleSection
+            <Disclosure
               label={t("floorDimensions")}
               icon={Ruler}
               {...(width === "" && depth === "" && height === ""
@@ -754,7 +754,7 @@ function FloorForm({
                 }
                 disabled={!editable || pending}
               />
-            </CollapsibleSection>
+            </Disclosure>
             <div role="status" aria-atomic="true">
               <AreaOverview
                 grossAreaSqMm={grossAreaSqMm}
@@ -1079,7 +1079,7 @@ export function ReservedBlocks({
     else close();
   };
   return (
-    <section className="min-w-0 rounded-lg border border-border bg-surface p-4">
+    <section className="min-w-0 rounded-lg border border-border bg-surface p-4 dense:p-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-semibold text-text">{t("reservedZones")}</h2>
         <Dialog

@@ -2,11 +2,10 @@
 
 /**
  * HR-scoped presentation primitives: the toolbar, statistic strip, recorded
- * time cell, disclosure and identity mark shared by the HR screens. Self-contained (no
+ * time cell and identity mark shared by the HR screens. Self-contained (no
  * HR data hooks) so every screen can compose them without new behaviour.
  */
-import { ChevronDown } from "lucide-react";
-import { useId, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -205,78 +204,5 @@ export function HrInitials({
     >
       {initials}
     </span>
-  );
-}
-
-/**
- * A labelled show/hide section for secondary detail. The content stays
- * mounted while closed, so a form inside keeps its typed draft and its
- * unsaved-work guard. Pass `open` to follow a URL or other outside state.
- */
-export function HrDisclosure({
-  label,
-  badge,
-  open: controlledOpen,
-  defaultOpen = false,
-  onToggle,
-  id,
-  className,
-  contentClassName,
-  testId,
-  children,
-}: {
-  readonly label: string;
-  /** A short count or state beside the label. */
-  readonly badge?: ReactNode;
-  readonly open?: boolean | undefined;
-  readonly defaultOpen?: boolean;
-  readonly onToggle?: (open: boolean) => void;
-  /** Placed on the wrapper, e.g. a deep-link focus target. */
-  readonly id?: string;
-  readonly className?: string | undefined;
-  readonly contentClassName?: string | undefined;
-  readonly testId?: string;
-  readonly children: ReactNode;
-}) {
-  const panelId = useId();
-  const [localOpen, setLocalOpen] = useState(defaultOpen);
-  const open = controlledOpen ?? localOpen;
-  return (
-    <div id={id} className={cn("rounded-lg", className)}>
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={panelId}
-        onClick={() => {
-          if (controlledOpen === undefined) setLocalOpen(!open);
-          onToggle?.(!open);
-        }}
-        className="flex min-h-touch w-full items-center gap-2 rounded-lg py-2 text-left text-sm font-semibold text-text outline-none hover:text-link focus-visible:ring-3 focus-visible:ring-ring"
-        {...(testId === undefined ? {} : { "data-testid": testId })}
-      >
-        <span className="min-w-0 break-words">{label}</span>
-        {badge === undefined ? null : (
-          <span className="rounded-full bg-raised px-2 py-0.5 text-xs font-normal text-muted tabular-nums">
-            {badge}
-          </span>
-        )}
-        <ChevronDown
-          aria-hidden="true"
-          className={cn(
-            "ml-auto size-4 shrink-0 text-muted transition-transform motion-reduce:transition-none",
-            open && "rotate-180",
-          )}
-        />
-      </button>
-      <div
-        id={panelId}
-        role="group"
-        aria-label={label}
-        hidden={!open}
-        className={cn("pt-2 pb-1", contentClassName)}
-      >
-        {children}
-      </div>
-    </div>
   );
 }

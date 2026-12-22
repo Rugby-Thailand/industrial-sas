@@ -7,7 +7,6 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { Popover } from "radix-ui";
 import { ArrowDown, ArrowUp, Filter } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/FormField";
@@ -23,6 +22,11 @@ import {
   type SheetCompletionHandle,
 } from "@/components/ui/sheet";
 import { DetailsPanel } from "@/components/ui/DetailsPanel";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { CollectionToolbar } from "@/components/system/CollectionToolbar";
 import {
   AppliedFilterChip,
@@ -463,8 +467,8 @@ export function ColumnFilter({
   return (
     <div className="flex items-center gap-1">
       <span>{children}</span>
-      <Popover.Root open={open} onOpenChange={setOpen}>
-        <Popover.Trigger asChild>
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
           <Button
             type="button"
             variant={count || sorted ? "active" : "ghost"}
@@ -482,33 +486,29 @@ export function ColumnFilter({
                 <ArrowUp className="size-3" aria-hidden="true" />
               ))}
           </Button>
-        </Popover.Trigger>
-        <Popover.Portal>
-          <Popover.Content
-            align="start"
-            sideOffset={6}
-            collisionPadding={12}
-            aria-labelledby={titleId}
-            className="z-50 flex max-h-[min(80dvh,var(--radix-popover-content-available-height))] w-80 max-w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-xl border border-border bg-popover p-4 text-popover-foreground shadow-xl"
+        </PopoverTrigger>
+        <PopoverContent
+          align="start"
+          aria-labelledby={titleId}
+          className="flex w-80 flex-col overflow-hidden p-3"
+        >
+          <h2
+            id={titleId}
+            className="mb-4 shrink-0 text-lg leading-7 font-semibold"
           >
-            <h2
-              id={titleId}
-              className="mb-4 shrink-0 text-lg leading-7 font-semibold"
-            >
-              {filterLabel(column, props.tab, tr)}
-            </h2>
-            <FilterEditor
-              {...props}
-              scope={{ column }}
-              onChange={(next) => {
-                props.onChange(next);
-                setOpen(false);
-              }}
-              onClose={() => setOpen(false)}
-            />
-          </Popover.Content>
-        </Popover.Portal>
-      </Popover.Root>
+            {filterLabel(column, props.tab, tr)}
+          </h2>
+          <FilterEditor
+            {...props}
+            scope={{ column }}
+            onChange={(next) => {
+              props.onChange(next);
+              setOpen(false);
+            }}
+            onClose={() => setOpen(false)}
+          />
+        </PopoverContent>
+      </Popover>
     </div>
   );
 }

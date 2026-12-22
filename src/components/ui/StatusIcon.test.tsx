@@ -76,10 +76,11 @@ describe("StatusIcon", () => {
     );
     const badge = classesOf(screen.getByText("Badge").parentElement);
     const tile = classesOf(container.lastElementChild);
-    const { edge, surface, ink } = STATUS_TONES[tone];
-    for (const name of [edge, surface, ink]) {
-      expect(badge, `badge has ${name}`).toContain(name);
-    }
+    const { surface, ink } = STATUS_TONES[tone];
+    // Only a problem fills the badge.
+    if (tone === "danger" || tone === "warning")
+      for (const name of [surface, ink])
+        expect(badge, `badge has ${name}`).toContain(name);
     for (const name of [surface, ink]) {
       expect(tile, `tile has ${name}`).toContain(name);
     }

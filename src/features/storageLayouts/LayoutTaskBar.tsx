@@ -94,7 +94,6 @@ export function LayoutTaskBar({
           variant={editing ? "ghost" : "active"}
           aria-pressed={!editing}
           title={t("layoutActions.task.viewHint")}
-          className="min-h-11"
           disabled={pending}
           onClick={() => {
             if (editing) onView();
@@ -108,7 +107,6 @@ export function LayoutTaskBar({
             asChild
             size="sm"
             variant="ghost"
-            className="min-h-11"
             title={t("layoutActions.task.storeHint")}
           >
             <Link
@@ -124,7 +122,6 @@ export function LayoutTaskBar({
             type="button"
             size="sm"
             variant="ghost"
-            className="min-h-11"
             disabled
             aria-describedby="layout-store-hint"
           >
@@ -139,7 +136,6 @@ export function LayoutTaskBar({
             variant={editing ? "active" : "ghost"}
             aria-pressed={editing}
             title={t("layoutActions.task.editHint")}
-            className="min-h-11"
             disabled={pending}
             onClick={() => {
               if (!editing) onEdit();
@@ -174,7 +170,7 @@ function LayoutHelpDialog({
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button type="button" size="sm" variant="ghost" className="min-h-11">
+        <Button type="button" size="sm" variant="ghost">
           <CircleHelp aria-hidden="true" className="size-4" />
           {t("layoutActions.help.open")}
         </Button>

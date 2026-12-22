@@ -1752,6 +1752,9 @@ describe("compact workspace spot completion", () => {
       name: "Selected location",
     });
     fireEvent.click(
+      within(inspector).getByRole("button", { name: "Location actions" }),
+    );
+    fireEvent.click(
       within(inspector).getByRole("button", { name: "Archive spot" }),
     );
     const confirm = await screen.findByRole("dialog", {

@@ -1,13 +1,10 @@
 import type { ReactNode } from "react";
+import { cn } from "@/lib/utils";
 
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from "@/components/ui/empty";
-
+/**
+ * Nothing to show, said in one row: icon, what's missing, and the next step.
+ * `compact` drops the frame, for a list already inside a card.
+ */
 export function EmptyState({
   icon,
   title,
@@ -30,68 +27,38 @@ export function EmptyState({
   const hasAction = action !== undefined && action !== null && action !== false;
   const hasIcon = icon !== undefined && icon !== null && icon !== false;
   return (
-    <Empty
+    <div
       role={announce ? "status" : undefined}
-      className={
+      data-slot="empty"
+      className={cn(
+        "flex w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-2 text-start text-sm",
         compact
-          ? "items-start justify-start gap-1 rounded-none border-0 px-0 py-2 text-start text-wrap"
-          : hasAction
-            ? "gap-2.5 border border-dashed border-border-strong bg-surface p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:text-start sm:text-wrap"
-            : "gap-2 border border-dashed border-border-strong bg-surface px-4 py-5"
-      }
+          ? "py-2"
+          : "min-h-14 rounded-lg border border-dashed border-border-strong/60 bg-surface px-3 py-2",
+      )}
       {...(testId === undefined ? {} : { "data-testid": testId })}
     >
-      <EmptyHeader
-        className={
-          compact
-            ? "max-w-none items-start gap-0.5"
-            : hasAction
-              ? hasIcon
-                ? "max-w-none min-w-0 flex-1 items-center gap-1 sm:flex-row sm:items-center sm:gap-3"
-                : "max-w-none min-w-0 flex-1 items-center gap-1 sm:items-start"
-              : "gap-1"
-        }
-      >
+      <div className="flex min-w-0 flex-[1_1_12rem] items-center gap-3">
         {hasIcon ? (
-          <div className="shrink-0 text-muted" aria-hidden="true">
+          <span
+            className="shrink-0 text-muted [&_svg]:size-5"
+            aria-hidden="true"
+          >
             {icon}
-          </div>
+          </span>
         ) : null}
-        {hasAction && hasIcon && !compact ? (
-          <div className="flex min-w-0 flex-1 flex-col items-center gap-1 sm:items-start">
-            <EmptyTitle className="w-full font-semibold break-words text-text">
-              {title}
-            </EmptyTitle>
-            {body === undefined ? null : (
-              <EmptyDescription className="w-full leading-relaxed break-words text-muted">
-                {body}
-              </EmptyDescription>
-            )}
-          </div>
-        ) : (
-          <>
-            <EmptyTitle className="font-semibold break-words text-text">
-              {title}
-            </EmptyTitle>
-            {body === undefined ? null : (
-              <EmptyDescription className="leading-relaxed break-words text-muted">
-                {body}
-              </EmptyDescription>
-            )}
-          </>
-        )}
-      </EmptyHeader>
-      {hasAction ? (
-        <EmptyContent
-          className={
-            compact
-              ? "w-auto items-start"
-              : "w-auto shrink-0 items-center sm:items-end"
-          }
-        >
-          {action}
-        </EmptyContent>
-      ) : null}
-    </Empty>
+        <div className="min-w-0 flex-1">
+          <p className="leading-5 font-semibold break-words text-text">
+            {title}
+          </p>
+          {body === undefined ? null : (
+            <div className="text-xs leading-[1.125rem] break-words text-muted [&_a]:underline [&_a]:underline-offset-4 [&_a:hover]:text-link">
+              {body}
+            </div>
+          )}
+        </div>
+      </div>
+      {hasAction ? <div className="shrink-0">{action}</div> : null}
+    </div>
   );
 }

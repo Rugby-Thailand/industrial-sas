@@ -142,7 +142,7 @@ function BuildingReviewAction({
   const t = useTranslations("StorageLayouts");
   if (!useCan("buildings", "activate") || status === "ACTIVE") return null;
   return (
-    <Button asChild size="sm" variant="outline" className="min-h-11">
+    <Button asChild size="sm" variant="outline">
       <Link href={storageReviewPath(buildingId)}>
         {status === "ARCHIVED" ? t("layoutActions.reactivate") : t("review")}
       </Link>
@@ -405,7 +405,7 @@ function BuildingDimensionsForm({
         </p>
       ) : null}
       {blocked ? null : (
-        <Button size="default" disabled={operation.busy || !dirty}>
+        <Button disabled={operation.busy || !dirty}>
           {operation.busy
             ? t("saving")
             : heightChanged && stockCount > 0
@@ -510,11 +510,7 @@ function BuildingFloorCountForm({
             }}
           />
         </div>
-        <Button
-          size="default"
-          variant="outline"
-          disabled={operation.busy || !valid}
-        >
+        <Button variant="outline" disabled={operation.busy || !valid}>
           {operation.busy ? t("saving") : t("addFloors")}
         </Button>
       </div>

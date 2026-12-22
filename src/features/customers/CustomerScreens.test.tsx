@@ -658,7 +658,7 @@ describe("customer list", () => {
 
     fireEvent.click(screen.getByRole("radio", { name: "Archived" }));
     expect(rows()).toHaveAttribute("inert");
-    expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Next page" })).toBeNull();
   });
 
   it("asks for archived customers only through the status filter and badges them", async () => {
@@ -2812,7 +2812,7 @@ describe("customer v2 linking, detail activity and review queue", () => {
       name: "Choose a customer",
     });
     fireEvent.change(
-      within(reopened).getByRole("textbox", {
+      within(reopened).getByRole("searchbox", {
         name: "Search customer name or code",
       }),
       { target: { value: "C-0012" } },

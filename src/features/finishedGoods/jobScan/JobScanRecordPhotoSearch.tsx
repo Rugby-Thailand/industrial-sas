@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/Notice";
+import { Panel } from "@/components/ui/Panel";
 import type { RefValue } from "@/lib/convex/clientRef";
 import type { fgRefs } from "@/lib/convex/finishedGoodsApi";
 import { barcodeImageProblem } from "../barcodeDecoder";
@@ -221,7 +222,7 @@ export function JobScanRecordPhotoSearch({
     <Button
       type="button"
       variant="outline"
-      className="min-h-12 flex-1"
+      className="flex-1"
       onClick={() => {
         setFileError(undefined);
         camera.current?.stop();
@@ -254,7 +255,10 @@ export function JobScanRecordPhotoSearch({
   const renderDock = (extra: ReactNode, shutter: ReactNode) => (
     <>
       {fileWarning}
-      <div className="grid grid-cols-2 items-center justify-items-center gap-2 rounded-lg border border-border bg-surface p-3 sm:grid-cols-[1fr_auto_1fr]">
+      <Panel
+        as="div"
+        className="grid grid-cols-2 items-center justify-items-center gap-2 sm:grid-cols-[1fr_auto_1fr]"
+      >
         <div className="flex min-w-0 sm:justify-self-start">
           <Button
             type="button"
@@ -270,7 +274,7 @@ export function JobScanRecordPhotoSearch({
           {shutter}
         </div>
         <div className="flex min-w-0 sm:justify-self-end">{extra}</div>
-      </div>
+      </Panel>
     </>
   );
   const stillCamera = (extra: ReactNode) => (
@@ -306,7 +310,7 @@ export function JobScanRecordPhotoSearch({
               className="block h-auto max-h-[45dvh] w-auto max-w-full rounded-lg"
             />
           </div>
-          <div className="shrink-0 space-y-3 rounded-lg border border-border bg-surface p-3">
+          <Panel as="div" className="shrink-0 space-y-3">
             {busy && (
               <div className="flex flex-wrap items-center gap-2">
                 <p role="status" aria-live="polite" className="flex-1 text-sm">
@@ -323,7 +327,7 @@ export function JobScanRecordPhotoSearch({
               <Button
                 type="button"
                 variant="outline"
-                className="min-h-12 w-full"
+                className="w-full"
                 disabled={!active}
                 onClick={() => {
                   if (photo) void readPhoto(photo);
@@ -360,7 +364,7 @@ export function JobScanRecordPhotoSearch({
                         type="button"
                         variant="outline"
                         aria-pressed={field === candidate.field}
-                        className="h-auto min-h-12 w-full justify-start py-2 text-left break-all whitespace-normal aria-pressed:border-accent aria-pressed:bg-accent-surface"
+                        className="h-auto w-full justify-start py-2 text-left break-all whitespace-normal aria-pressed:border-accent aria-pressed:bg-accent-surface"
                         onClick={() => {
                           setField(candidate.field);
                           setCode(candidate.value);
@@ -420,7 +424,7 @@ export function JobScanRecordPhotoSearch({
               </Button>
               {typeInstead}
             </div>
-          </div>
+          </Panel>
         </>
       )}
       <input

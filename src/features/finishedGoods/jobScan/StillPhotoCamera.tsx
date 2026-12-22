@@ -123,7 +123,7 @@ export function StillPhotoCamera({
                 <Button
                   type="button"
                   variant="outline"
-                  className="min-h-12 flex-1"
+                  className="flex-1"
                   onClick={retry}
                 >
                   {t("retryCamera")}

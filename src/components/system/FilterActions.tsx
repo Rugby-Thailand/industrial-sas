@@ -4,33 +4,41 @@ import { Funnel, X } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import { IconButton } from "@/components/ui/IconButton";
 import { Button } from "@/components/ui/button";
+import { CountBadge } from "@/components/ui/CountBadge";
 import { cn } from "@/lib/utils";
 
 type IconActionProps = Omit<ComponentProps<typeof IconButton>, "children">;
 
+/** Opens a list's filters: an icon on phones, the word beside it on desktop. */
 export function FilterTrigger({
   label,
   count,
   className,
   ...props
-}: IconActionProps & { count: number }) {
+}: Omit<ComponentProps<typeof Button>, "children" | "size" | "aria-label"> & {
+  readonly label: string;
+  readonly count: number;
+}) {
+  const name = count ? `${label} (${count})` : label;
   return (
-    <IconButton
+    <Button
+      type="button"
+      variant="outline"
       {...props}
-      label={count ? `${label} (${count})` : label}
-      variant="ghost"
-      className={cn("relative", className)}
+      aria-label={name}
+      title={name}
+      className={cn("relative max-md:min-w-button max-md:px-0", className)}
     >
       <Funnel aria-hidden="true" />
+      <span className="max-md:hidden">{label}</span>
       {count > 0 && (
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute top-0 right-0 min-w-4 rounded-full bg-primary px-1 text-center text-[0.6875rem] leading-4 font-semibold text-primary-foreground tabular-nums"
-        >
-          {count}
-        </span>
+        <CountBadge
+          count={count}
+          tone="accent"
+          className="pointer-events-none max-md:absolute max-md:-top-1.5 max-md:-right-1.5"
+        />
       )}
-    </IconButton>
+    </Button>
   );
 }
 

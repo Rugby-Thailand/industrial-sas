@@ -31,6 +31,9 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { Disclosure } from "@/components/ui/Disclosure";
+import { Panel } from "@/components/ui/Panel";
+import { DescriptionList } from "@/components/ui/DescriptionList";
 import { completeTask } from "@/lib/taskNavigation";
 import { useDraftGuard } from "@/components/providers/draftGuard";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -618,7 +621,7 @@ function Measurement({
               )}
             </label>
           )}
-          <div className="flex flex-wrap justify-end gap-3 rounded-lg border border-border bg-surface p-3">
+          <Panel as="div" className="flex flex-wrap justify-end gap-3">
             <div className="flex flex-wrap gap-2">
               <Button
                 type="button"
@@ -635,7 +638,7 @@ function Measurement({
                   : tr("Save and find storage", "บันทึกและหาจุดจัดเก็บ")}
               </Button>
             </div>
-          </div>
+          </Panel>
         </fieldset>
       </form>
     </>
@@ -1351,31 +1354,31 @@ function PalletDetailScreen({
               </Button>
             </section>
           ) : null}
-          <details className="border-t border-border pt-2">
-            <summary className="flex min-h-11 cursor-pointer items-center font-semibold">
-              {tr("Pallet QR and dimensions", "QR และขนาดพาเลท")}
-            </summary>
-            <div className="space-y-3 pb-3">
-              <QR value={`ISAS:PALLET:1:${pallet._id}`} label={pallet.code} />
-              <dl className="grid grid-cols-3 gap-3 text-sm">
-                {[
+          <Disclosure
+            plain
+            keepMounted
+            label={tr("Pallet QR and dimensions", "QR และขนาดพาเลท")}
+            className="border-t border-border"
+            contentClassName="space-y-3 pb-3"
+          >
+            <QR value={`ISAS:PALLET:1:${pallet._id}`} label={pallet.code} />
+            <DescriptionList
+              layout="grid"
+              items={(
+                [
                   [tr("Length", "ยาว"), pallet.lengthMm],
                   [tr("Width", "กว้าง"), pallet.widthMm],
                   [tr("Height", "สูง"), pallet.heightMm],
-                ].map(([label, value]) => (
-                  <div key={label}>
-                    <dt className="text-xs text-muted">{label}</dt>
-                    <dd className="mt-1 font-mono">
-                      {typeof value === "number" ? mmText(value) : "—"}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-          </details>
+                ] as const
+              ).map(([label, value]) => ({
+                label,
+                value: typeof value === "number" ? mmText(value) : "—",
+              }))}
+            />
+          </Disclosure>
         </div>
       </div>
-      <div className="mt-5 flex flex-wrap justify-end gap-3 rounded-lg border border-border bg-surface p-3">
+      <Panel as="div" className="mt-5 flex flex-wrap justify-end gap-3">
         <div className="flex flex-wrap gap-2">
           <ShipPallet warehouseId={warehouseId} detail={detail} />
           {reserved && canManage ? (
@@ -1433,7 +1436,7 @@ function PalletDetailScreen({
             </>
           ) : null}
         </div>
-      </div>
+      </Panel>
       <MoveHistory detail={detail} />
       <Dialog
         open={cancel && canManage && reserved}

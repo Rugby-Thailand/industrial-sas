@@ -8,7 +8,7 @@ import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { useAppEnvironment } from "@/components/providers/EnvironmentProvider";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { Button } from "@/components/ui/button";
-import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
+import { Disclosure } from "@/components/ui/Disclosure";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { FormField } from "@/components/ui/FormField";
 import { FormSelect } from "@/components/ui/FormSelect";
@@ -681,7 +681,7 @@ function PrimaryCredentialsCard({
 
   if (connection && connection.state !== "disconnected") {
     return (
-      <CollapsibleSection
+      <Disclosure
         label={t("settingsUpdateCredentials")}
         testId="line-update-credentials-section"
       >
@@ -689,7 +689,7 @@ function PrimaryCredentialsCard({
           {t("settingsConnectDescription")}
         </p>
         {form}
-      </CollapsibleSection>
+      </Disclosure>
     );
   }
 

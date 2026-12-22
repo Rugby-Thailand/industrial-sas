@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/Notice";
+import { Disclosure } from "@/components/ui/Disclosure";
 import { completeTask } from "@/lib/taskNavigation";
 import { Link, useRouter } from "@/i18n/navigation";
 import {
@@ -136,14 +137,11 @@ export function DestinationSummary({
           </div>
         ))}
       </dl>
-      <details className="text-sm text-muted">
-        <summary className="w-fit cursor-pointer">
-          {t("copy.coordinate-guide")}
-        </summary>
+      <Disclosure plain keepMounted label={t("copy.coordinate-guide")}>
         <p className="mt-2">
           {t("copy.x-y-start-at-the-marked-origin-in-the-plan")}
         </p>
-      </details>
+      </Disclosure>
     </div>
   );
 }

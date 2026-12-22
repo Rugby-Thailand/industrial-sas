@@ -81,10 +81,7 @@ export function PageFailure({
           }}
           data-testid="route-error-retry"
         >
-          <Spinner
-            aria-hidden="true"
-            className={cn(!retrying && "invisible")}
-          />
+          <Spinner aria-hidden="true" className={cn(!retrying && "hidden")} />
           <span className="inline-grid">
             <span aria-hidden="true" className="invisible [grid-area:1/1]">
               {retryLabel}

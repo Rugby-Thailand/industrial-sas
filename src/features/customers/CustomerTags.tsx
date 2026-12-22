@@ -2,7 +2,6 @@
 
 import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Popover } from "radix-ui";
 import { useState } from "react";
 import { useMutation } from "@/lib/convex/react";
 import { api } from "../../../convex/_generated/api";
@@ -14,6 +13,11 @@ import {
 import { CheckboxField } from "@/components/ui/CheckboxControl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
 export interface CustomerTag {
@@ -260,7 +264,7 @@ function TagPicker({
     });
 
   return (
-    <Popover.Root
+    <Popover
       onOpenChange={(open) => {
         if (!open) {
           setQuery("");
@@ -268,7 +272,7 @@ function TagPicker({
         }
       }}
     >
-      <Popover.Trigger asChild>
+      <PopoverTrigger asChild>
         <button
           type="button"
           aria-label={t("edit", { name: customer.name })}
@@ -284,68 +288,63 @@ function TagPicker({
           <Plus aria-hidden="true" className="size-3" />
           {wide ? t("editShort") : null}
         </button>
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Content
-          aria-label={t("edit", { name: customer.name })}
-          align="start"
-          sideOffset={6}
-          collisionPadding={8}
-          className="z-50 w-64 max-w-[calc(100vw-1rem)] rounded-lg border border-border bg-popover p-2 text-popover-foreground shadow-lg"
-          onClick={(event) => event.stopPropagation()}
-        >
-          <Input
-            value={query}
-            maxLength={MAX_CUSTOMER_TAG_NAME_LENGTH}
-            aria-label={t("findOrCreate")}
-            placeholder={t("findOrCreate")}
-            onChange={(event) => setQuery(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && normalized.ok && !exact) {
-                event.preventDefault();
-                void create();
+      </PopoverTrigger>
+      <PopoverContent
+        aria-label={t("edit", { name: customer.name })}
+        align="start"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <Input
+          value={query}
+          maxLength={MAX_CUSTOMER_TAG_NAME_LENGTH}
+          aria-label={t("findOrCreate")}
+          placeholder={t("findOrCreate")}
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && normalized.ok && !exact) {
+              event.preventDefault();
+              void create();
+            }
+          }}
+        />
+        <div className="mt-1 max-h-64 overflow-y-auto" aria-busy={busy}>
+          {matching.map((tag) => (
+            <CheckboxField
+              key={tag.tagId}
+              label={
+                <span className="flex min-w-0 items-center gap-2">
+                  <TagDot colour={tag.colour} />
+                  <span className="truncate">{tag.name}</span>
+                </span>
               }
-            }}
-          />
-          <div className="mt-1 max-h-64 overflow-y-auto" aria-busy={busy}>
-            {matching.map((tag) => (
-              <CheckboxField
-                key={tag.tagId}
-                label={
-                  <span className="flex min-w-0 items-center gap-2">
-                    <TagDot colour={tag.colour} />
-                    <span className="truncate">{tag.name}</span>
-                  </span>
-                }
-                checked={tagIds.includes(tag.tagId)}
-                disabled={busy}
-                onChange={() => void toggle(tag.tagId)}
-              />
-            ))}
-            {options.length === 0 && !needle ? (
-              <p className="px-2 py-1.5 text-sm text-muted">{t("none")}</p>
-            ) : null}
-          </div>
-          {normalized.ok && !exact ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="w-full justify-start"
+              checked={tagIds.includes(tag.tagId)}
               disabled={busy}
-              onClick={() => void create()}
-            >
-              <Plus aria-hidden="true" />
-              {t("create", { name: normalized.name })}
-            </Button>
+              onChange={() => void toggle(tag.tagId)}
+            />
+          ))}
+          {options.length === 0 && !needle ? (
+            <p className="px-2 py-1.5 text-sm text-muted">{t("none")}</p>
           ) : null}
-          {error ? (
-            <p role="alert" className="px-2 pt-1 text-sm text-destructive">
-              {t(`errors.${error}`)}
-            </p>
-          ) : null}
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
+        </div>
+        {normalized.ok && !exact ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="w-full justify-start"
+            disabled={busy}
+            onClick={() => void create()}
+          >
+            <Plus aria-hidden="true" />
+            {t("create", { name: normalized.name })}
+          </Button>
+        ) : null}
+        {error ? (
+          <p role="alert" className="px-2 pt-1 text-sm text-destructive">
+            {t(`errors.${error}`)}
+          </p>
+        ) : null}
+      </PopoverContent>
+    </Popover>
   );
 }

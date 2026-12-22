@@ -153,8 +153,7 @@ function QuickMenuEditor({
       <Button
         type="button"
         variant="ghost"
-        size="icon-sm"
-        className="min-h-11 min-w-10"
+        size="icon"
         ref={(element) => {
           if (element) rowButtons.current.set(id, element);
           else rowButtons.current.delete(id);

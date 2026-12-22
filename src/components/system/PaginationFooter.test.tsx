@@ -179,6 +179,18 @@ describe("PaginationFooter", () => {
     expect(screen.queryByRole("navigation")).toBeNull();
   });
 
+  it("keeps the pager of a longer list while the list reloads", () => {
+    const view = render(<PaginationFooter {...base} hideOnSinglePage />);
+    view.rerender(
+      <PaginationFooter {...base} canNext={false} hideOnSinglePage loading />,
+    );
+    expect(screen.getByRole("navigation")).toBeInTheDocument();
+    view.rerender(
+      <PaginationFooter {...base} canNext={false} hideOnSinglePage />,
+    );
+    expect(screen.queryByRole("navigation")).toBeNull();
+  });
+
   it("stays visible while a page the user asked for loads", () => {
     const props = { ...base, canPrevious: true, hideOnSinglePage: true };
     const view = render(<PaginationFooter {...props} />);

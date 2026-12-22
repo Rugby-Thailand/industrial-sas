@@ -85,7 +85,6 @@ it("keeps the last rows of the same query while a write restarts its scan", () =
   view.rerender(<FinishedGoodsCatalogue />);
   expect(product()).toBeVisible();
   expect(loading()).toBeNull();
-  expect(screen.getByText("Page 1 …")).toBeVisible();
 
   // Another query never shows the previous query's rows.
   fireEvent.change(

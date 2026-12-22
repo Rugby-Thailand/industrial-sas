@@ -17,13 +17,14 @@ import { Button } from "@/components/ui/button";
 import { CheckboxField } from "@/components/ui/CheckboxControl";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FormField } from "@/components/ui/FormField";
-import { Input, fieldControlClassName } from "@/components/ui/input";
+import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel } from "@/components/ui/Panel";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { SelectControl } from "@/components/ui/SelectControl";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { Textarea } from "@/components/ui/textarea";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { HR_CODES } from "@/lib/navigation";
 import {
@@ -367,9 +368,9 @@ function AnnouncementEditor({
         </FormField>
         <FormField id={`${id}-body`} label={t("fieldBody")} required>
           {(field) => (
-            <textarea
+            <Textarea
               id={field.id}
-              className={`${fieldControlClassName} min-h-48`}
+              className="min-h-48"
               value={draft.body}
               maxLength={12000}
               required

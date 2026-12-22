@@ -25,14 +25,11 @@ export function OpenInBrowser({
       <PageHeader title={t("title")} showBack={false} />
       <Notice tone="accent" title={t("inAppTitle")} body={t("inAppBody")} />
       <div className="flex flex-col gap-2">
-        <a href={externalHref} className={buttonVariants({ size: "lg" })}>
+        <a href={externalHref} className={buttonVariants()}>
           <ExternalLink aria-hidden="true" className="size-4" />
           {t("openInBrowser")}
         </a>
-        <a
-          href={signInHref}
-          className={buttonVariants({ size: "lg", variant: "outline" })}
-        >
+        <a href={signInHref} className={buttonVariants({ variant: "outline" })}>
           {t("signInHere")}
         </a>
       </div>

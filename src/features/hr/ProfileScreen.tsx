@@ -39,7 +39,7 @@ function MyLineLink() {
   return (
     <Link
       href={ROUTES.myLine}
-      className={`${panelClassName({})} hover:bg-surface-muted mt-6 flex max-w-3xl items-center gap-3 focus-ring`}
+      className={`${panelClassName({})} mt-6 flex max-w-3xl items-center gap-3 focus-ring hover:bg-raised`}
       data-testid="hr-profile-my-line"
     >
       <MessageCircle aria-hidden="true" className="size-5 text-link" />

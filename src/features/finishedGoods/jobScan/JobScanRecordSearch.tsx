@@ -18,6 +18,7 @@ import { IconButton } from "@/components/ui/IconButton";
 import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/Notice";
 import { ScanCodeInput } from "@/components/ui/ScanCodeInput";
+import { Textarea } from "@/components/ui/textarea";
 import { fgRefs } from "@/lib/convex/finishedGoodsApi";
 import type { JobScanSearchIntent } from "../../../../convex/model/finishedGoods/jobScans";
 import { BarcodeCameraBox } from "../BarcodeCameraBox";
@@ -520,9 +521,8 @@ function RecordSearchPrompt({
     >
       <label className="grid gap-2 text-sm font-medium">
         {t("recordTools.searchPrompt")}
-        <textarea
+        <Textarea
           autoComplete="off"
-          className="min-h-20 w-full rounded-lg border border-border-strong bg-background px-3 py-2 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
           placeholder={t("recordTools.searchExample")}
           value={prompt}
           onChange={(event) => {

@@ -24,6 +24,9 @@ import { FormSelect } from "@/components/ui/FormSelect";
 import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { Textarea } from "@/components/ui/textarea";
+import { Panel } from "@/components/ui/Panel";
+import { Timeline } from "@/components/ui/Timeline";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
 import { useWorkflowStep } from "@/hooks/useWorkflowStep";
 import { Link } from "@/i18n/navigation";
@@ -321,10 +324,7 @@ function RevisionLines({
   const t = useTranslations("Purchasing.orders");
   const terms = revision.terms;
   return (
-    <section
-      aria-label={t("linesTitle")}
-      className="space-y-3 rounded-lg border border-border bg-surface p-4"
-    >
+    <Panel aria-label={t("linesTitle")} className="space-y-3">
       <p className="text-sm text-muted">{t("deliverTo", { destination })}</p>
       <ul className="divide-y divide-border">
         {revision.lines.map((line) => (
@@ -384,7 +384,7 @@ function RevisionLines({
           )}
         </dl>
       ) : null}
-    </section>
+    </Panel>
   );
 }
 
@@ -417,7 +417,7 @@ function Envelopes({
 }) {
   const t = useTranslations("Purchasing.orders");
   return (
-    <section className="space-y-2 rounded-lg border border-border bg-surface p-4 text-sm">
+    <Panel className="space-y-2 text-sm">
       <h2 className="font-semibold text-text">{t("envelopeTitle")}</h2>
       <ul className="space-y-1" data-testid="purchase-order-envelopes">
         {envelopes.map((row) => (
@@ -441,7 +441,7 @@ function Envelopes({
       {envelopes.some((row) => row.exceeded) ? (
         <Notice tone="warning" title={t("envelopeExceeded")} />
       ) : null}
-    </section>
+    </Panel>
   );
 }
 
@@ -476,8 +476,8 @@ function Comparison({
     </>
   );
   return (
-    <section
-      className="space-y-2 rounded-lg border border-border bg-surface p-4 text-sm"
+    <Panel
+      className="space-y-2 text-sm"
       data-testid="purchase-order-comparison"
     >
       <h2 className="font-semibold text-text">
@@ -533,7 +533,7 @@ function Comparison({
         {t("compareTotal")}:{" "}
         {cell(money(current.totalMinor), money(base.totalMinor))}
       </p>
-    </section>
+    </Panel>
   );
 }
 
@@ -543,50 +543,47 @@ function History({ revisions }: { readonly revisions: readonly Revision[] }) {
   const at = (time: number) =>
     format.dateTime(time, { dateStyle: "medium", timeStyle: "short" });
   return (
-    <ol className="space-y-2 text-sm" data-testid="purchase-order-history">
-      {revisions.map((row) => (
-        <li
-          key={row.revision}
-          className="rounded-md border border-border bg-surface p-3"
-        >
-          <p className="font-medium text-text">
-            {t("revision", { revision: row.revision })}
-          </p>
-          {row.discardedAt !== undefined ? (
-            <p className="text-xs text-muted">
-              {t("discardedRevision", { at: at(row.discardedAt) })}
-            </p>
-          ) : null}
-          {row.authorized ? (
-            <p className="text-xs text-muted">
-              {t("authorizedBy", {
-                name: row.authorized.by.name,
-                at: at(row.authorized.at),
-              })}
-              {row.authorized.beyondEnvelope
-                ? ` · ${t("beyondEnvelope")}`
-                : null}
-            </p>
-          ) : null}
-          {row.issued ? (
-            <p className="text-xs text-muted">
-              {row.issued.method === "PROVIDER"
-                ? t("delivery.providerIssued", {
-                    recipient: row.issued.recipient,
-                    at: at(row.issued.sentAt),
-                    name: row.issued.recordedBy.name,
-                  })
-                : t("issuedBy", {
-                    channel: t(`channels.${row.issued.channel}`),
-                    recipient: row.issued.recipient,
-                    at: at(row.issued.sentAt),
-                    name: row.issued.recordedBy.name,
-                  })}
-            </p>
-          ) : null}
-        </li>
-      ))}
-    </ol>
+    <Timeline
+      testId="purchase-order-history"
+      items={revisions.map((row) => ({
+        id: String(row.revision),
+        title: t("revision", { revision: row.revision }),
+        detail: (
+          <>
+            {row.discardedAt !== undefined ? (
+              <p>{t("discardedRevision", { at: at(row.discardedAt) })}</p>
+            ) : null}
+            {row.authorized ? (
+              <p>
+                {t("authorizedBy", {
+                  name: row.authorized.by.name,
+                  at: at(row.authorized.at),
+                })}
+                {row.authorized.beyondEnvelope
+                  ? ` · ${t("beyondEnvelope")}`
+                  : null}
+              </p>
+            ) : null}
+            {row.issued ? (
+              <p>
+                {row.issued.method === "PROVIDER"
+                  ? t("delivery.providerIssued", {
+                      recipient: row.issued.recipient,
+                      at: at(row.issued.sentAt),
+                      name: row.issued.recordedBy.name,
+                    })
+                  : t("issuedBy", {
+                      channel: t(`channels.${row.issued.channel}`),
+                      recipient: row.issued.recipient,
+                      at: at(row.issued.sentAt),
+                      name: row.issued.recordedBy.name,
+                    })}
+              </p>
+            ) : null}
+          </>
+        ),
+      }))}
+    />
   );
 }
 
@@ -603,10 +600,10 @@ function SupplierCopy({
   const t = useTranslations("Purchasing.orders");
   const { supplier, terms } = revision;
   return (
-    <section
+    <Panel
       data-print-root
       aria-label={t("copyTitle")}
-      className="space-y-3 rounded-lg border border-border bg-surface p-4 text-sm"
+      className="space-y-3 text-sm"
       data-testid="purchase-order-supplier-copy"
     >
       <h2 className="text-base font-semibold text-text">
@@ -643,7 +640,7 @@ function SupplierCopy({
           </p>
         ) : null,
       )}
-    </section>
+    </Panel>
   );
 }
 
@@ -841,7 +838,7 @@ function SendAction({
             error={fieldError(failed, "evidenceNote")}
           >
             {(props) => (
-              <textarea
+              <Textarea
                 {...props}
                 value={form.evidenceNote}
                 rows={3}
@@ -849,7 +846,6 @@ function SendAction({
                 onChange={(event) =>
                   setForm({ ...form, evidenceNote: event.target.value })
                 }
-                className="w-full rounded-md border border-input bg-surface px-3 py-2 text-sm text-text focus-visible:outline-2 focus-visible:outline-ring"
               />
             )}
           </FormField>
@@ -1187,7 +1183,7 @@ function RevisionEditor({
             error={fieldError("terms.supplierNote")}
           >
             {(props) => (
-              <textarea
+              <Textarea
                 {...props}
                 value={form.supplierNote}
                 rows={3}
@@ -1195,7 +1191,6 @@ function RevisionEditor({
                 onChange={(event) =>
                   update({ supplierNote: event.target.value })
                 }
-                className="w-full rounded-md border border-input bg-surface px-3 py-2 text-sm text-text focus-visible:outline-2 focus-visible:outline-ring"
               />
             )}
           </FormField>

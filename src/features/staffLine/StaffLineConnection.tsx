@@ -9,7 +9,7 @@ import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { useAppEnvironment } from "@/components/providers/EnvironmentProvider";
 import AnimatedToggle from "@/components/ui/animated-toggle";
 import { Button } from "@/components/ui/button";
-import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
+import { Disclosure } from "@/components/ui/Disclosure";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FormField } from "@/components/ui/FormField";
@@ -443,13 +443,10 @@ function CredentialsForm({
 
   if (connection?.state === "active")
     return (
-      <CollapsibleSection
-        label={t("replaceTitle")}
-        testId="staff-line-replace-keys"
-      >
+      <Disclosure label={t("replaceTitle")} testId="staff-line-replace-keys">
         <p className="mb-4 text-sm text-muted">{t("replaceDescription")}</p>
         {form}
-      </CollapsibleSection>
+      </Disclosure>
     );
   return (
     <Panel as="section" className="space-y-4">

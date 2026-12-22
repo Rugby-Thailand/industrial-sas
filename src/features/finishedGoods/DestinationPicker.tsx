@@ -1,8 +1,8 @@
 "use client";
 
-import { Check, MapPin, Search, X } from "lucide-react";
+import { Check, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { SearchField } from "@/components/ui/SearchField";
 import { PaginationFooter } from "@/components/system/PaginationFooter";
 import {
   LOCAL_PAGE_SIZES,
@@ -103,35 +103,18 @@ export function DestinationPicker({
             : candidates.length}
         </span>
       </h2>
-      <div className="relative">
-        <Search
-          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted"
-          aria-hidden="true"
-        />
-        <Input
-          aria-label={
-            moving
-              ? t("copy.search-move-destinations")
-              : t("copy.search-storage-locations")
-          }
-          placeholder={t("copy.building-location-or-rack")}
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          className="pr-12 pl-9"
-        />
-        {search && (
-          <Button
-            variant="ghost"
-            size="icon"
-            className="absolute top-1/2 right-0 -translate-y-1/2"
-            aria-label={t("copy.clear-search")}
-            title={t("copy.clear-search")}
-            onClick={() => setSearch("")}
-          >
-            <X aria-hidden="true" />
-          </Button>
-        )}
-      </div>
+      <SearchField
+        label={
+          moving
+            ? t("copy.search-move-destinations")
+            : t("copy.search-storage-locations")
+        }
+        placeholder={t("copy.building-location-or-rack")}
+        clearLabel={t("copy.clear-search")}
+        type="text"
+        value={search}
+        onValueChange={setSearch}
+      />
       {filtered.length === 0 ? (
         <div className="space-y-2 rounded-xl border border-dashed border-border p-4 text-sm">
           <p role="status">

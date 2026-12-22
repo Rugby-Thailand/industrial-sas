@@ -39,6 +39,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel } from "@/components/ui/Panel";
 import { SelectControl } from "@/components/ui/SelectControl";
 import { TableScroller } from "@/components/ui/TableScroller";
+import { SearchField } from "@/components/ui/SearchField";
 import { useWorkflowStep } from "@/hooks/useWorkflowStep";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
 import { Link } from "@/i18n/navigation";
@@ -580,6 +581,7 @@ function shiftMonth(month: string, delta: number): string {
 
 function RosterView() {
   const t = useTranslations("Hr.shifts");
+  const controls = useTranslations("Hr.filterControls");
   const id = useId();
   const access = useHrAccess();
   const [site, setSite] = useSite();
@@ -656,16 +658,15 @@ function RosterView() {
             </Button>
           </div>
         </div>
-        <div className="grid w-full gap-2 sm:w-56">
-          <Label htmlFor={`${id}-search`}>{t("searchEmployee")}</Label>
-          <Input
-            id={`${id}-search`}
-            type="search"
-            value={search}
-            disabled={assigning}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-        </div>
+        <SearchField
+          id={`${id}-search`}
+          className="w-full sm:w-56"
+          label={t("searchEmployee")}
+          clearLabel={controls("clearSearch")}
+          value={search}
+          disabled={assigning}
+          onValueChange={setSearch}
+        />
         <Button
           type="button"
           onClick={assignment.enter}

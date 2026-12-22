@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { customerInitials } from "./CustomerAvatar";
+import { initialsOf } from "./initials";
 
-describe("customerInitials", () => {
+describe("initialsOf", () => {
   it.each([
     ["Bluebay Supermarkets", "BS"],
     ["CP Retail Distribution Centre (Wang Noi)", "CR"],
@@ -11,7 +11,7 @@ describe("customerInitials", () => {
     ["J&T Bakery House", "JB"],
     ["Makro", "M"],
   ])("uses the first two words of %s", (name, initials) => {
-    expect(customerInitials(name)).toBe(initials);
+    expect(initialsOf(name)).toBe(initials);
   });
 
   it.each([
@@ -22,10 +22,15 @@ describe("customerInitials", () => {
     ["ร้านป้าแดงก๋วยเตี๋ยวเรือ", "ป"],
     ["สยามบรรจุภัณฑ์", "ส"],
   ])("skips the legal form in %s", (name, initials) => {
-    expect(customerInitials(name)).toBe(initials);
+    expect(initialsOf(name)).toBe(initials);
   });
 
   it("keeps a name that is only a legal form", () => {
-    expect(customerInitials("บริษัท")).toBe("บ");
+    expect(initialsOf("บริษัท")).toBe("บ");
+  });
+
+  it("leaves out a nickname in brackets", () => {
+    expect(initialsOf("Somchai (Nick) Jaidee")).toBe("SJ");
+    expect(initialsOf("(Nick)")).toBe("N");
   });
 });

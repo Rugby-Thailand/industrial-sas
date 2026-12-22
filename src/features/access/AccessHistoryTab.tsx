@@ -95,7 +95,7 @@ export function AccessHistoryTab({
                       </span>
                       <span className="text-muted">
                         {t("history.beforeLabel")}:{" "}
-                        <code className="bg-surface-muted rounded px-1 py-0.5 font-mono">
+                        <code className="rounded bg-raised px-1 py-0.5 font-mono">
                           {change.from ?? t("history.emptyValue")}
                         </code>
                       </span>
@@ -104,7 +104,7 @@ export function AccessHistoryTab({
                       </span>
                       <span className="text-text">
                         {t("history.afterLabel")}:{" "}
-                        <code className="bg-surface-muted rounded px-1 py-0.5 font-mono">
+                        <code className="rounded bg-raised px-1 py-0.5 font-mono">
                           {change.to ?? t("history.emptyValue")}
                         </code>
                       </span>

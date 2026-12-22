@@ -7,9 +7,9 @@ import type {
   FunctionReference,
   FunctionReturnType,
 } from "convex/server";
-import { ChevronRight, Plus, Settings } from "lucide-react";
+import { Plus, Settings } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useId, useState, type KeyboardEvent } from "react";
+import { useId, useState } from "react";
 
 import { api } from "../../../convex/_generated/api";
 import {
@@ -28,6 +28,9 @@ import { CursorPagination } from "@/components/system/CursorPagination";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { Notice } from "@/components/ui/Notice";
 import { buttonVariants } from "@/components/ui/buttonVariants";
+import { TabList, tabPanelProps } from "@/components/ui/Tabs";
+import { ListRow, RowList } from "@/components/ui/ListRow";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { Link } from "@/i18n/navigation";
 import { failureCodeOf } from "@/lib/convex/ledgerState";
 import { useGuardedUrl, useQueryParams } from "@/lib/deepLink";
@@ -50,31 +53,6 @@ import { RequestStatusBadge } from "./RequestStatusBadge";
 import { moneyText } from "./purchaseDraft";
 
 type Queue = FunctionReturnType<typeof api.procurement.requests.listMine>;
-/** Keys that move focus between tabs; activation stays Enter or Space. */
-const TAB_KEYS: Readonly<
-  Record<string, (index: number, count: number) => number>
-> = {
-  ArrowRight: (index, count) => (index + 1) % count,
-  ArrowLeft: (index, count) => (index - 1 + count) % count,
-  Home: () => 0,
-  End: (_, count) => count - 1,
-};
-
-/**
- * Roving focus within a tablist. Tabs are activated manually, because
- * choosing a queue replaces the URL and loads it.
- */
-function moveTabFocus(event: KeyboardEvent<HTMLButtonElement>) {
-  const move = TAB_KEYS[event.key];
-  const tabs = Array.from(
-    event.currentTarget
-      .closest('[role="tablist"]')
-      ?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? [],
-  );
-  if (move === undefined || tabs.length === 0) return;
-  event.preventDefault();
-  tabs[move(tabs.indexOf(event.currentTarget), tabs.length)]?.focus();
-}
 
 export function PurchasingHub() {
   const { authenticated, readiness } = useWorkspace();
@@ -305,8 +283,6 @@ function HubContent({ authenticated }: { authenticated: boolean }) {
   const choose = (next: PurchasingView) =>
     openUrl(purchasingViewPath(next), undefined, "replace");
   const tabbed = views.length > 1;
-  const tabId = (candidate: PurchasingView) => `${id}-tab-${candidate}`;
-  const panelId = `${id}-panel`;
   const mine = queueOutcome(mineRead);
   const assigned = queueOutcome(assignedRead);
   const orders = queueOutcome(ordersRead);
@@ -379,31 +355,17 @@ function HubContent({ authenticated }: { authenticated: boolean }) {
       {view === undefined ? null : (
         <div className="flex flex-wrap items-center justify-between gap-3">
           {tabbed ? (
-            // Tabs wrap to the content width rather than widen the page.
-            <div
-              role="tablist"
-              aria-label={t("views")}
-              className="flex max-w-full min-w-0 flex-wrap gap-1 rounded-lg border border-border bg-raised p-1"
-            >
-              {views.map((candidate) => (
-                <button
-                  key={candidate}
-                  id={tabId(candidate)}
-                  type="button"
-                  role="tab"
-                  aria-selected={candidate === view}
-                  aria-controls={panelId}
-                  tabIndex={candidate === view ? 0 : -1}
-                  onKeyDown={moveTabFocus}
-                  onClick={() => {
-                    if (candidate !== view) choose(candidate);
-                  }}
-                  className="min-h-touch rounded-md px-3 text-sm text-text focus-visible:outline-2 focus-visible:outline-ring aria-selected:bg-surface aria-selected:font-medium aria-selected:shadow-sm dense:min-h-control"
-                >
-                  {navigation(PURCHASING_QUEUES[candidate].labelKey)}
-                </button>
-              ))}
-            </div>
+            <TabList
+              id={id}
+              label={t("views")}
+              value={view}
+              onValueChange={choose}
+              onePanel
+              tabs={views.map((candidate) => ({
+                value: candidate,
+                label: navigation(PURCHASING_QUEUES[candidate].labelKey),
+              }))}
+            />
           ) : (
             <h2 className="text-base font-semibold text-text">
               {navigation(PURCHASING_QUEUES[view].labelKey)}
@@ -425,10 +387,9 @@ function HubContent({ authenticated }: { authenticated: boolean }) {
         </div>
       )}
       <div
-        role={tabbed ? "tabpanel" : undefined}
-        id={tabbed ? panelId : undefined}
-        aria-labelledby={tabbed && view ? tabId(view) : undefined}
-        tabIndex={tabbed ? 0 : undefined}
+        {...(tabbed && view
+          ? { ...tabPanelProps(id, view, { shared: true }), tabIndex: 0 }
+          : {})}
         className="rounded-lg focus-visible:outline-2 focus-visible:outline-ring"
       >
         {queue}
@@ -448,41 +409,30 @@ function QueueList({
   const locale = useLocale();
   if (queue.items.length === 0)
     return (
-      <p className="rounded-lg border border-border bg-surface p-4 text-sm text-muted">
-        {view === "mine" ? t("emptyMine") : t("emptyApprovals")}
-      </p>
+      <EmptyState
+        title={view === "mine" ? t("emptyMine") : t("emptyApprovals")}
+      />
     );
   return (
     <>
-      <ul className="divide-y divide-border rounded-lg border border-border bg-surface">
+      <RowList>
         {queue.items.map((item) => (
-          <li key={item.purchaseRequestId}>
-            <Link
-              href={purchaseRequestPath(item.purchaseRequestId)}
-              className="flex min-h-touch items-center gap-3 p-3 hover:bg-raised focus-visible:outline-2 focus-visible:outline-ring"
-            >
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-medium wrap-anywhere text-text">
-                  {item.title}
-                </span>
-                <span className="mt-1 block text-xs text-muted">
-                  <span className="font-mono">{item.number}</span>
-                  {" · "}
-                  {item.department}
-                  {view === "approvals" ? ` · ${item.requesterName}` : null}
-                </span>
-              </span>
-              <span className="flex shrink-0 flex-col items-end gap-1">
-                <RequestStatusBadge status={item.status} />
-                <span className="text-sm text-text tabular-nums">
-                  {moneyText(locale, item.totalMinor, item.currency)}
-                </span>
-              </span>
-              <ChevronRight aria-hidden="true" className="size-4 text-muted" />
-            </Link>
-          </li>
+          <ListRow
+            key={item.purchaseRequestId}
+            href={purchaseRequestPath(item.purchaseRequestId)}
+            title={item.title}
+            facts={
+              <>
+                <span className="font-mono">{item.number}</span>
+                {` · ${item.department}`}
+                {view === "approvals" ? ` · ${item.requesterName}` : null}
+              </>
+            }
+            value={moneyText(locale, item.totalMinor, item.currency)}
+            status={<RequestStatusBadge status={item.status} />}
+          />
         ))}
-      </ul>
+      </RowList>
       {queue.isDone ? null : (
         <p className="text-xs text-muted">{t("recentOnly")}</p>
       )}

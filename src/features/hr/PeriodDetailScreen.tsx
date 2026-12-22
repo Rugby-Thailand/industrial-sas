@@ -40,6 +40,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { TableScroller } from "@/components/ui/TableScroller";
+import { Disclosure } from "@/components/ui/Disclosure";
 import type { RefValue } from "@/lib/convex/clientRef";
 import { usePageSearchContext } from "@/components/shell/search/pageContext";
 import { hrRefs } from "@/lib/convex/hrApi";
@@ -71,7 +72,7 @@ import {
   useHrError,
 } from "./HrShared";
 import { HrPagedState, useHrLocalPage, useHrPagedQuery } from "./HrPagedList";
-import { HrDisclosure, HrStatStrip, HrStateChip, type HrStat } from "./HrUi";
+import { HrStatStrip, HrStateChip, type HrStat } from "./HrUi";
 import { useHrWrite, type HrWriteState } from "./useHrWrite";
 import { downloadCsv } from "@/lib/csv";
 
@@ -417,7 +418,9 @@ function PeriodView({
         ) : null}
         {hasVersions ||
         (period.revisionReason && period.status !== "CLOSED") ? (
-          <HrDisclosure
+          <Disclosure
+            plain
+            keepMounted
             label={t("versions")}
             badge={
               versionOptions.length > 1 ? versionOptions.length : undefined
@@ -467,7 +470,7 @@ function PeriodView({
                 )}
               </div>
             ) : null}
-          </HrDisclosure>
+          </Disclosure>
         ) : null}
       </Panel>
 
@@ -484,9 +487,14 @@ function PeriodView({
       {view.kind === "PAGED" ? <DraftEmployees periodId={period.id} /> : null}
       {view.kind === "CLOSED" && view.rowsPaged ? (
         <Panel className="py-1">
-          <HrDisclosure label={t("frozenRows")} testId="hr-period-frozen-rows">
+          <Disclosure
+            plain
+            keepMounted
+            label={t("frozenRows")}
+            testId="hr-period-frozen-rows"
+          >
             <FrozenRows versionId={view.versionId} timezone={period.timezone} />
-          </HrDisclosure>
+          </Disclosure>
         </Panel>
       ) : null}
 
@@ -494,9 +502,14 @@ function PeriodView({
       <ExceptionList rows={rows} scope={listScope} />
       {rows.length > 0 ? (
         <Panel className="py-1">
-          <HrDisclosure label={t("byEmployee")} testId="hr-period-breakdown">
+          <Disclosure
+            plain
+            keepMounted
+            label={t("byEmployee")}
+            testId="hr-period-breakdown"
+          >
             <EmployeeTable rows={rows} scope={listScope} />
-          </HrDisclosure>
+          </Disclosure>
         </Panel>
       ) : null}
     </div>
@@ -523,7 +536,9 @@ function AllVersions({
   const locale = useLocale();
   const [open, setOpen] = useState(false);
   return (
-    <HrDisclosure
+    <Disclosure
+      plain
+      keepMounted
       label={t("allVersions")}
       open={open}
       onToggle={setOpen}
@@ -540,7 +555,7 @@ function AllVersions({
           locale={locale}
         />
       ) : null}
-    </HrDisclosure>
+    </Disclosure>
   );
 }
 
@@ -1294,7 +1309,9 @@ function ClosedControls({
       />
       {latest ? (
         // Stays mounted while closed, so a typed reason and its guard remain.
-        <HrDisclosure
+        <Disclosure
+          plain
+          keepMounted
           label={t("revise")}
           open={showRevise}
           onToggle={setShowRevise}
@@ -1323,7 +1340,7 @@ function ClosedControls({
             state={revising.state}
             onRetry={() => void revising.retry()}
           />
-        </HrDisclosure>
+        </Disclosure>
       ) : null}
     </section>
   );

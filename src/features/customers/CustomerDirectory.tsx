@@ -1,18 +1,18 @@
 "use client";
 
 import { useQuery } from "@/lib/convex/react";
-import { ChevronRight, Search } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState, type Ref } from "react";
+import { useState, type RefObject } from "react";
 import { api } from "../../../convex/_generated/api";
 import { CursorPagination } from "@/components/system/CursorPagination";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { UpdatingRegion } from "@/components/system/UpdatingRegion";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { SelectControl } from "@/components/ui/SelectControl";
 import { Notice } from "@/components/ui/Notice";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { SearchField } from "@/components/ui/SearchField";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useCatalogueSync } from "@/hooks/useCatalogueSync";
 import { useKeptResult } from "@/hooks/useKeptResult";
@@ -37,7 +37,7 @@ export function CustomerDirectory({
   readonly scope: string;
   readonly currentId: string;
   readonly warehouse: string;
-  readonly searchRef: Ref<HTMLInputElement>;
+  readonly searchRef: RefObject<HTMLInputElement | null>;
   readonly navigating: boolean;
 }) {
   const t = useTranslations("Customers");
@@ -104,23 +104,14 @@ export function CustomerDirectory({
         {t("title")}
       </h2>
       <div className="space-y-2 border-b border-border p-3">
-        <label className="block text-sm text-muted">
-          {t("workspace.directorySearch")}
-          <span className="relative mt-1 block">
-            <Search
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2"
-            />
-            <Input
-              ref={searchRef}
-              type="search"
-              className="pl-8"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder={t("workspace.searchPlaceholder")}
-            />
-          </span>
-        </label>
+        <SearchField
+          inputRef={searchRef}
+          label={t("workspace.directorySearch")}
+          placeholder={t("workspace.searchPlaceholder")}
+          clearLabel={t("clearSearch")}
+          value={search}
+          onValueChange={setSearch}
+        />
         <SelectControl
           label={t("statusFilter")}
           placeholder={t("statusFilter")}

@@ -430,7 +430,7 @@ function PackageAssignment({
       ? batchPath(batchId)
       : FG_PATH;
   return (
-    <PageContainer size="wide">
+    <PageContainer size="wide" className="large-controls">
       <PageHeader
         title={tr("Assign package labels", "จัดเก็บบรรจุภัณฑ์ตามฉลาก")}
         backFallbackHref={parent}
@@ -565,7 +565,7 @@ function PackageAssignment({
                     <Button
                       type="button"
                       variant="outline"
-                      className="min-h-11 px-3"
+                      className="px-3"
                       onClick={() => {
                         generation.current++;
                         setUnits((current) =>
@@ -739,7 +739,10 @@ function PackageAssignment({
           if (!receiptId && !op.busy && (!uncertain || open)) setReview(open);
         }}
       >
-        <DialogContent closeLabel={tr("Back to edit", "กลับไปแก้ไข")}>
+        <DialogContent
+          closeLabel={tr("Back to edit", "กลับไปแก้ไข")}
+          className="large-controls"
+        >
           <DialogHeader>
             <DialogTitle>
               {tr("Confirm package storage", "ยืนยันการจัดเก็บบรรจุภัณฑ์")}

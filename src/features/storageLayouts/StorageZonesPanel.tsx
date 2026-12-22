@@ -82,6 +82,9 @@ import { ListTree } from "lucide-react";
 import { measuredMillimetres } from "./measure";
 import { findFreePlacement, placementProblem } from "./zonePlacement";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { SearchField } from "@/components/ui/SearchField";
+import { Disclosure } from "@/components/ui/Disclosure";
+import { Panel } from "@/components/ui/Panel";
 import {
   LocationScannedTickets,
   PositionScanRecordsLink,
@@ -1244,16 +1247,17 @@ export function StorageZonesPanel({
               </>
             )}
             {compact && editable && (
-              <details className="mb-3 text-xs text-muted">
-                <summary className="flex min-h-11 cursor-pointer items-center py-2">
-                  {t("canvasLocationActions")}
-                </summary>
+              <Disclosure
+                plain
+                keepMounted
+                label={t("canvasLocationActions")}
+                className="mb-3"
+              >
                 {zone.mode !== "SIMPLE" ? (
                   <Button
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="min-h-11"
                     disabled={pendingAction !== undefined || blocked}
                     onClick={() => {
                       lastPositionsZoneId.current = zone.zoneId;
@@ -1268,14 +1272,13 @@ export function StorageZonesPanel({
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="min-h-11"
                   disabled={pendingAction !== undefined || blocked}
                   onClick={() => requestArchive(zone)}
                 >
                   <Archive className="size-4" />
                   {t("archiveZone")}
                 </Button>
-              </details>
+              </Disclosure>
             )}
             {zone.importNote && (
               <p className="mt-3 rounded-md border border-border bg-raised p-3 text-xs text-muted">
@@ -1486,7 +1489,7 @@ export function StorageZonesPanel({
                 <Button
                   type="button"
                   variant="outline"
-                  className="min-h-11 w-full whitespace-normal"
+                  className="w-full whitespace-normal"
                   aria-label={t("editStorageZone", { label: zone.label })}
                   disabled={pendingAction !== undefined || blocked}
                   onClick={() => {
@@ -1643,11 +1646,11 @@ export function StorageZonesPanel({
   }
 
   return (
-    <section
+    <Panel
       id="storage-stacks-section"
       tabIndex={-1}
       aria-label={t("storageZones")}
-      className="min-w-0 scroll-mt-20 rounded-lg border border-border bg-surface p-4 outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      className="min-w-0 scroll-mt-20 outline-none focus-visible:ring-2 focus-visible:ring-accent"
     >
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
         <div className="flex min-w-0 items-start gap-3">
@@ -1696,41 +1699,15 @@ export function StorageZonesPanel({
 
       {!compact ? (
         <>
-          <div className="relative mt-4">
-            <Label htmlFor={searchId} className="sr-only">
-              {t("searchStorageSpots")}
-            </Label>
-            <Search
-              className="pointer-events-none absolute top-3.5 left-3 size-4 text-muted"
-              aria-hidden="true"
-            />
-            <Input
-              id={searchId}
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") event.preventDefault();
-              }}
-              placeholder={t("searchStorageSpotsPlaceholder")}
-              className="pr-11 pl-9 [&::-webkit-search-cancel-button]:appearance-none"
-            />
-            {search && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="absolute top-0 right-0 size-11 p-0"
-                aria-label={t("clearSpotSearch")}
-                onClick={() => {
-                  setSearch("");
-                  document.getElementById(searchId)?.focus();
-                }}
-              >
-                <X className="size-4" />
-              </Button>
-            )}
-          </div>
+          <SearchField
+            id={searchId}
+            className="mt-4"
+            label={t("searchStorageSpots")}
+            placeholder={t("searchStorageSpotsPlaceholder")}
+            clearLabel={t("clearSpotSearch")}
+            value={search}
+            onValueChange={setSearch}
+          />
           <p role="status" className="mt-2 text-xs text-muted">
             {t("spotSearchCount", {
               count: visibleZones.length,
@@ -1782,7 +1759,7 @@ export function StorageZonesPanel({
           <Notice tone={message.tone} title={message.text} />
         </div>
       )}
-    </section>
+    </Panel>
   );
 }
 

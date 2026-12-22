@@ -11,7 +11,6 @@ import {
   Plus,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Popover } from "radix-ui";
 import { useId, useState, type ComponentProps, type ReactNode } from "react";
 import { api } from "../../../convex/_generated/api";
 import { CollectionToolbar } from "@/components/system/CollectionToolbar";
@@ -22,6 +21,11 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Notice } from "@/components/ui/Notice";
 import { choiceTargetClassName } from "@/components/ui/CheckboxControl";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { UpdatingRegion } from "@/components/system/UpdatingRegion";
 import { useCatalogueSync } from "@/hooks/useCatalogueSync";
 import { useKeptResult } from "@/hooks/useKeptResult";
@@ -166,71 +170,63 @@ function ColumnsMenu({
 }) {
   const t = useTranslations("Customers");
   return (
-    <Popover.Root>
-      <Popover.Trigger asChild>
+    <Popover>
+      <PopoverTrigger asChild>
         <ToolbarButton
           label={t("columns.title")}
           icon={<Columns3 aria-hidden="true" />}
         />
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Content
-          aria-label={t("columns.title")}
-          align="end"
-          sideOffset={6}
-          collisionPadding={8}
-          className="z-50 w-64 max-w-[calc(100vw-1rem)] rounded-lg border border-border bg-popover p-2 text-popover-foreground shadow-lg"
-        >
-          <p className="px-2 pt-1 pb-1.5 text-sm font-semibold">
-            {t("columns.title")}
-          </p>
-          <ul className="max-h-[min(28rem,55dvh)] overflow-y-auto">
-            {available.map((field) => {
-              const at = bookmarks.indexOf(field);
-              return (
-                <li key={field}>
-                  <button
-                    type="button"
-                    aria-pressed={at >= 0}
-                    onClick={() => onToggle(field)}
-                    className="flex min-h-touch w-full items-center gap-2 rounded-md px-2 text-left text-sm focus-ring hover:bg-raised dense:min-h-control"
-                  >
-                    <Bookmark
+      </PopoverTrigger>
+      <PopoverContent aria-label={t("columns.title")}>
+        <p className="px-2 pt-1 pb-1.5 text-sm font-semibold">
+          {t("columns.title")}
+        </p>
+        <ul className="max-h-[min(28rem,55dvh)] overflow-y-auto">
+          {available.map((field) => {
+            const at = bookmarks.indexOf(field);
+            return (
+              <li key={field}>
+                <button
+                  type="button"
+                  aria-pressed={at >= 0}
+                  onClick={() => onToggle(field)}
+                  className="flex min-h-touch w-full items-center gap-2 rounded-md px-2 text-left text-sm focus-ring hover:bg-raised dense:min-h-control"
+                >
+                  <Bookmark
+                    aria-hidden="true"
+                    className={cn(
+                      "size-3.5 shrink-0",
+                      at >= 0 ? "fill-current text-link" : "text-muted",
+                    )}
+                  />
+                  <span className="min-w-0 flex-1 truncate">
+                    {t(`fields.${field}`)}
+                  </span>
+                  {at >= 0 ? (
+                    <span
                       aria-hidden="true"
-                      className={cn(
-                        "size-3.5 shrink-0",
-                        at >= 0 ? "fill-current text-link" : "text-muted",
-                      )}
-                    />
-                    <span className="min-w-0 flex-1 truncate">
-                      {t(`fields.${field}`)}
+                      className="text-xs text-muted tabular-nums"
+                    >
+                      {at + 1}
                     </span>
-                    {at >= 0 ? (
-                      <span
-                        aria-hidden="true"
-                        className="text-xs text-muted tabular-nums"
-                      >
-                        {at + 1}
-                      </span>
-                    ) : null}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-          <p className="px-2 pt-2 text-xs text-muted">{t("columns.hint")}</p>
-          <Button
-            type="button"
-            variant="link"
-            size="sm"
-            className="mt-1"
-            onClick={onReset}
-          >
-            {t("columns.reset")}
-          </Button>
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
+                  ) : null}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="px-2 pt-2 text-xs text-muted">{t("columns.hint")}</p>
+        <Button
+          type="button"
+          variant="link"
+          size="sm"
+          className="mt-1"
+          onClick={onReset}
+        >
+          {t("columns.reset")}
+        </Button>
+      </PopoverContent>
+    </Popover>
   );
 }
 

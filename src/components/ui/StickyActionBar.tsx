@@ -47,7 +47,7 @@ export function StickyActionBar({
       ref={ref}
       {...props}
       className={cn(
-        "border-t border-border p-4 pb-[max(1rem,env(safe-area-inset-bottom))]",
+        "border-t border-border px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]",
         POSITIONS[placement],
         className,
       )}

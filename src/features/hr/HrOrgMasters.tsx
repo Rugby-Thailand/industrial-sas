@@ -588,7 +588,7 @@ function ManagerPickerField({
         label={t("managerSearch")}
         value={search}
         onSettled={setSearch}
-        className="grid w-full gap-1"
+        className="w-full"
       />
       {view.kind === "ready" &&
       !view.updating &&

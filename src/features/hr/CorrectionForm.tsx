@@ -9,6 +9,7 @@ import { FormField } from "@/components/ui/FormField";
 import { Notice } from "@/components/ui/Notice";
 import { Panel } from "@/components/ui/Panel";
 import { SectionHeader } from "@/components/ui/SectionHeader";
+import { Textarea } from "@/components/ui/textarea";
 import { useDraftGuard } from "@/components/providers/draftGuard";
 import { hrRefs } from "@/lib/convex/hrApi";
 
@@ -55,7 +56,7 @@ export function ReasonField({
       {...(error === undefined ? {} : { error })}
     >
       {(field) => (
-        <textarea
+        <Textarea
           {...field}
           ref={inputRef}
           value={value}
@@ -64,7 +65,6 @@ export function ReasonField({
           disabled={disabled}
           {...(placeholder === undefined ? {} : { placeholder })}
           onChange={(event) => onChange(event.target.value)}
-          className="min-h-24 w-full rounded-md border border-input bg-surface px-3 py-2 text-base text-text outline-none placeholder:text-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring disabled:bg-disabled-surface aria-invalid:border-destructive md:text-sm"
         />
       )}
     </FormField>

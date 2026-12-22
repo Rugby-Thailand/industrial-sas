@@ -106,7 +106,7 @@ export function CustomerWarehouseSection({
         section === "products" ? (
           <Button
             variant="link"
-            className="h-auto min-h-touch px-0 whitespace-normal"
+            className="px-0 whitespace-normal"
             onClick={() => onSection("stock")}
           >
             {t("openStock")}
@@ -416,11 +416,7 @@ const ROW =
 function ViewAll({ onClick }: { readonly onClick: () => void }) {
   const t = useTranslations("Customers.workspace");
   return (
-    <Button
-      variant="link"
-      className="h-auto min-h-touch shrink-0 px-0"
-      onClick={onClick}
-    >
+    <Button variant="link" className="shrink-0 px-0" onClick={onClick}>
       {t("viewAll")}
     </Button>
   );

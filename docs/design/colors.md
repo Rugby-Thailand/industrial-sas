@@ -31,7 +31,7 @@ shadcn's `--chart-1…5` point at `data-1`, `data-2`, `data-neutral`, `ramp-3` a
 
 1. **Blue means "you can act".** Solid accent is only for the one primary action on a screen. Anything else that is selected uses the light selected look.
 2. **Warm colours mean "needs attention".** Amber, orange and red are only for warning and danger, never for a data series. The one warm mark on a chart is the space forecast's dashed projection to full, in `stroke-warning`: a status, not a series.
-3. **Status is never colour alone.** It always comes with its icon and a label. A colour under 3:1 on its surface is allowed only with a visible label or icon beside it and a table view: the ramp's light end `ramp-1` and the labelled `cat-*` swatches. `theme-contrast.test.ts` names each one.
+3. **Status is never colour alone.** It always comes with a label. Only a problem (warning, danger) is filled and has an icon; waiting has a clock, and everything else is a dot beside plain text, so a full list shows what needs attention. A colour under 3:1 on its surface is allowed only with a visible label or icon beside it and a table view: the ramp's light end `ramp-1` and the labelled `cat-*` swatches. `theme-contrast.test.ts` names each one.
 4. **One data blue.** A ranked list (customers, zones by name) uses one colour and the bar length shows the amount. Never shade a bar by its own value.
 5. **Shade steps only for ordered buckets** (age bands, days late), light to dark.
 6. **Space always uses the occupancy scale:** map, bars and strips alike.

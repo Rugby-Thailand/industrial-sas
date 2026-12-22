@@ -1027,7 +1027,7 @@ function MemberPickerField({
         placeholder={t("memberSearchHint")}
         value={search}
         onSettled={setSearch}
-        className="grid w-full gap-1"
+        className="w-full"
       />
       {view.kind === "ready" &&
       !view.updating &&

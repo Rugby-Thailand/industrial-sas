@@ -12,7 +12,8 @@ import {
 
 const eslint = new ESLint();
 
-type Guard = "select" | "table" | "pager" | "pagination" | "colour";
+type Guard =
+  "select" | "table" | "textarea" | "tabs" | "pager" | "pagination" | "colour";
 
 // Each guard's message is distinct, so a finding names its rule.
 const guardOf = ({
@@ -29,9 +30,13 @@ const guardOf = ({
         ? "select"
         : message.includes("@/components/ui/table")
           ? "table"
-          : message.includes("feature pager")
-            ? "pager"
-            : `unknown: ${message}`
+          : message.includes("@/components/ui/textarea")
+            ? "textarea"
+            : message.includes("@/components/ui/Tabs")
+              ? "tabs"
+              : message.includes("feature pager")
+                ? "pager"
+                : `unknown: ${message}`
       : ruleId === "@typescript-eslint/no-restricted-imports" &&
           message.includes("PaginationFooter")
         ? "pagination"
@@ -78,6 +83,24 @@ describe("UI reuse lint guardrails", () => {
     const all = `${rawTable}\n${nativeSelect}\nexport function ReviewPager() { return null; }`;
     expect(await guards(all, legacyFeature)).toEqual(["select", "pager"]);
     expect(await guards(all, legacyComponent)).toEqual(["select"]);
+  });
+
+  it("rejects a raw <textarea> and a hand-made tab bar except in their primitives", async () => {
+    const text = `export const View = () => <><textarea /><div role="tablist" /></>;`;
+    for (const file of [
+      feature,
+      component,
+      route,
+      "src/features/hr/ShiftsRoster.tsx",
+    ]) {
+      expect(await guards(text, file), file).toEqual(["textarea", "tabs"]);
+    }
+    expect(await guards(text, "src/components/ui/textarea.tsx")).toEqual([
+      "tabs",
+    ]);
+    expect(await guards(text, "src/components/ui/Tabs.tsx")).toEqual([
+      "textarea",
+    ]);
   });
 
   it("drops an allowlist override once its list is empty", () => {

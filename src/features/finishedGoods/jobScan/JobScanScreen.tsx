@@ -141,7 +141,7 @@ function JobScanWarehouseView({
 
   if (targetRequestedId && !isRequestedAuthorized) {
     return (
-      <PageContainer size="form">
+      <PageContainer size="scan">
         <Heading title={t("title")} backFallbackHref={FG_PATH} />
         <Notice
           tone="warning"
@@ -588,7 +588,7 @@ function JobScanWorkflow({
   );
   if (!location || !locationStep.active)
     return (
-      <PageContainer size="form">
+      <PageContainer size="scan">
         <Heading
           backFallbackHref={FG_PATH}
           title={t("locationStepTitle")}
@@ -713,7 +713,7 @@ function JobScanWorkflow({
 
   return (
     <PageContainer
-      size="form"
+      size="scan"
       {...(tickets.length ? { actionInset: "responsive" as const } : {})}
     >
       <Heading
@@ -1085,7 +1085,7 @@ function JobScanWorkflow({
         <StickyActionBar placement="responsive">
           <div className="mx-auto max-w-3xl">
             <Button
-              className="min-h-12 w-full"
+              className="w-full"
               disabled={Boolean(blocker) || saving}
               onClick={() => void submit()}
             >

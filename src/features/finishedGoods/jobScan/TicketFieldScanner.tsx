@@ -11,6 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Panel } from "@/components/ui/Panel";
 import { BarcodeCameraBox } from "../BarcodeCameraBox";
 import { ticketBarcodeError, type TicketCodeField } from "./ticketDraft";
 
@@ -112,7 +113,7 @@ function TicketFieldScanSession({
         </DialogDescription>
       </DialogHeader>
       {candidate ? (
-        <div className="mx-auto my-auto w-full max-w-xl space-y-3 rounded-lg border border-border bg-surface p-4">
+        <Panel as="div" className="mx-auto my-auto w-full max-w-xl space-y-3">
           <p className="text-sm">{t("replaceScanHint")}</p>
           <dl className="space-y-3 rounded-lg border border-border p-3">
             <div>
@@ -139,7 +140,7 @@ function TicketFieldScanSession({
               {t("replaceValue")}
             </Button>
           </DialogFooter>
-        </div>
+        </Panel>
       ) : (
         <BarcodeCameraBox
           mode="PACKAGES"

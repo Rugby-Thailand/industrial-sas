@@ -1,7 +1,6 @@
 "use client";
 
 import type { FunctionReturnType } from "convex/server";
-import { ChevronRight } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 
 import type { api } from "../../../convex/_generated/api";
@@ -14,7 +13,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Link } from "@/i18n/navigation";
+import { ListRow, RowList } from "@/components/ui/ListRow";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Panel } from "@/components/ui/Panel";
 import { purchaseOrderPath } from "@/lib/navigation";
 import { DeliveryBadge, useFailureText } from "./OrderDelivery";
 import {
@@ -37,17 +38,6 @@ type FinanceValue = Extract<
   { ok: true }
 >["value"];
 
-const rowClass =
-  "flex min-h-touch items-center gap-3 p-3 hover:bg-raised focus-visible:outline-2 focus-visible:outline-ring";
-
-function Empty({ text }: { readonly text: string }) {
-  return (
-    <p className="rounded-lg border border-border bg-surface p-4 text-sm text-muted">
-      {text}
-    </p>
-  );
-}
-
 function RecentOnly({ isDone }: { readonly isDone: boolean }) {
   const t = useTranslations("Purchasing");
   return isDone ? null : (
@@ -62,36 +52,33 @@ export function ReceivingQueue({
   readonly queue: Value<"listReceiving">;
 }) {
   const t = useTranslations("Purchasing.receiving");
-  if (queue.items.length === 0) return <Empty text={t("emptyReceiving")} />;
+  if (queue.items.length === 0)
+    return <EmptyState title={t("emptyReceiving")} />;
   return (
-    <>
-      <ul className="divide-y divide-border rounded-lg border border-border bg-surface">
-        {queue.items.map((item) => (
-          <li key={item.orderId}>
-            <Link
-              href={purchaseOrderPath(item.orderId, "receiving")}
-              className={rowClass}
-            >
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-medium wrap-anywhere text-text">
-                  <span className="font-mono">{item.number}</span>
-                  {` · ${item.supplierName}`}
-                </span>
-                <span className="mt-1 block text-xs text-muted">
-                  {t("queueLine", {
-                    revision: item.issuedRevision,
-                    destination: item.destination,
-                  })}
-                  {item.amendmentPending ? ` · ${t("amendmentShort")}` : null}
-                </span>
-              </span>
-              <ReceivingBadge status={item.receivingStatus} />
-              <ChevronRight aria-hidden="true" className="size-4 text-muted" />
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </>
+    <RowList>
+      {queue.items.map((item) => (
+        <ListRow
+          key={item.orderId}
+          href={purchaseOrderPath(item.orderId, "receiving")}
+          title={
+            <>
+              <span className="font-mono">{item.number}</span>
+              {` · ${item.supplierName}`}
+            </>
+          }
+          facts={
+            <>
+              {t("queueLine", {
+                revision: item.issuedRevision,
+                destination: item.destination,
+              })}
+              {item.amendmentPending ? ` · ${t("amendmentShort")}` : null}
+            </>
+          }
+          status={<ReceivingBadge status={item.receivingStatus} />}
+        />
+      ))}
+    </RowList>
   );
 }
 
@@ -113,8 +100,8 @@ export function ExceptionsQueue({
   const deliveries = sends?.items ?? [];
   if (receipts.length === 0 && deliveries.length === 0)
     return (
-      <Empty
-        text={
+      <EmptyState
+        title={
           sends === undefined
             ? t("emptyExceptions")
             : delivery(queue === undefined ? "emptySends" : "emptyExceptions")
@@ -124,81 +111,61 @@ export function ExceptionsQueue({
   return (
     <>
       {deliveries.length > 0 ? (
-        <ul
-          className="divide-y divide-border rounded-lg border border-border bg-surface"
-          data-testid="purchasing-send-exceptions"
-        >
+        <RowList data-testid="purchasing-send-exceptions">
           {deliveries.map((item) => (
-            <li key={item.dispatchId}>
-              <Link
-                href={purchaseOrderPath(item.orderId, "exceptions")}
-                className={rowClass}
-                aria-label={delivery("exceptionLink", {
-                  number: item.orderNumber,
-                  revision: item.revision,
-                })}
-              >
-                <span className="min-w-0 flex-1 text-sm">
-                  <span className="block font-mono font-medium text-text">
-                    {item.orderNumber}
-                  </span>
-                  <span className="mt-1 block text-xs text-muted">
-                    {delivery("exceptionLine", {
-                      revision: item.revision,
-                      state: delivery(`state.${item.state}`),
-                    })}
-                    {item.conflict
-                      ? ` · ${delivery("conflict")}`
-                      : item.failureCode
-                        ? ` · ${failure(item.failureCode, item.nextAction === "RECONCILE")}`
-                        : null}
-                  </span>
-                  <span className="mt-1 block text-xs text-text">
-                    {delivery(`next.${item.nextAction}`)}
-                  </span>
-                  <span className="block text-xs text-muted">
-                    {delivery("owner", { name: item.owner.name })}
-                  </span>
+            <ListRow
+              key={item.dispatchId}
+              href={purchaseOrderPath(item.orderId, "exceptions")}
+              aria-label={delivery("exceptionLink", {
+                number: item.orderNumber,
+                revision: item.revision,
+              })}
+              title={<span className="font-mono">{item.orderNumber}</span>}
+              facts={
+                <>
+                  {delivery("exceptionLine", {
+                    revision: item.revision,
+                    state: delivery(`state.${item.state}`),
+                  })}
+                  {item.conflict
+                    ? ` · ${delivery("conflict")}`
+                    : item.failureCode
+                      ? ` · ${failure(item.failureCode, item.nextAction === "RECONCILE")}`
+                      : null}
+                </>
+              }
+              status={<DeliveryBadge state={item.state} />}
+            >
+              <span className="mt-0.5 block text-xs leading-4 text-text">
+                {delivery(`next.${item.nextAction}`)}
+                <span className="text-muted">
+                  {" · "}
+                  {delivery("owner", { name: item.owner.name })}
                 </span>
-                <DeliveryBadge state={item.state} />
-                <ChevronRight
-                  aria-hidden="true"
-                  className="size-4 text-muted"
-                />
-              </Link>
-            </li>
+              </span>
+            </ListRow>
           ))}
-        </ul>
+        </RowList>
       ) : null}
       {receipts.length > 0 ? (
-        <ul className="divide-y divide-border rounded-lg border border-border bg-surface">
+        <RowList>
           {receipts.map((item) => (
-            <li key={item.exceptionId}>
-              <Link
-                href={purchaseOrderPath(item.orderId, "exceptions")}
-                className={rowClass}
-                aria-label={t("exceptionLink", {
-                  number: item.orderNumber,
-                  lineKey: item.lineKey,
-                })}
-              >
-                <span className="min-w-0 flex-1 text-sm">
-                  <span className="block font-mono font-medium text-text">
-                    {item.orderNumber}
-                  </span>
-                  <ExceptionSummary
-                    exception={{ ...item, state: "OPEN" }}
-                    line={item}
-                  />
-                </span>
-                <ChevronRight
-                  aria-hidden="true"
-                  className="size-4 text-muted"
-                />
-              </Link>
-            </li>
+            <ListRow
+              key={item.exceptionId}
+              href={purchaseOrderPath(item.orderId, "exceptions")}
+              aria-label={t("exceptionLink", {
+                number: item.orderNumber,
+                lineKey: item.lineKey,
+              })}
+              title={<span className="font-mono">{item.orderNumber}</span>}
+            >
+              <ExceptionSummary
+                exception={{ ...item, state: "OPEN" }}
+                line={item}
+              />
+            </ListRow>
           ))}
-        </ul>
+        </RowList>
       ) : null}
       <RecentOnly isDone={(queue?.isDone ?? true) && (sends?.isDone ?? true)} />
     </>
@@ -209,38 +176,27 @@ export function ExceptionsQueue({
 export function FinanceBook({ book }: { readonly book: FinanceValue }) {
   const t = useTranslations("Purchasing.receiving");
   const locale = useLocale();
-  if (book.items.length === 0) return <Empty text={t("emptyFinance")} />;
+  if (book.items.length === 0) return <EmptyState title={t("emptyFinance")} />;
   return (
-    <>
-      <ul
-        className="divide-y divide-border rounded-lg border border-border bg-surface"
-        data-testid="purchasing-finance"
-      >
-        {book.items.map((item) => (
-          <li key={item.orderId}>
-            <Link
-              href={purchaseOrderPath(item.orderId, "finance")}
-              className={rowClass}
-            >
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-medium wrap-anywhere text-text">
-                  <span className="font-mono">{item.number}</span>
-                  {` · ${item.supplierName}`}
-                </span>
-                <span className="mt-1 block text-xs text-muted">
-                  {t("financeIssued", {
-                    revision: item.issuedRevision,
-                    total: moneyText(locale, item.totalMinor, item.currency),
-                  })}
-                </span>
-              </span>
-              <ReceivingBadge status={item.receivingStatus} />
-              <ChevronRight aria-hidden="true" className="size-4 text-muted" />
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </>
+    <RowList data-testid="purchasing-finance">
+      {book.items.map((item) => (
+        <ListRow
+          key={item.orderId}
+          href={purchaseOrderPath(item.orderId, "finance")}
+          title={
+            <>
+              <span className="font-mono">{item.number}</span>
+              {` · ${item.supplierName}`}
+            </>
+          }
+          facts={t("financeIssued", {
+            revision: item.issuedRevision,
+            total: moneyText(locale, item.totalMinor, item.currency),
+          })}
+          status={<ReceivingBadge status={item.receivingStatus} />}
+        />
+      ))}
+    </RowList>
   );
 }
 
@@ -251,7 +207,7 @@ export function FinanceRevision({ item }: { readonly item: ReceivingDetail }) {
   const format = useFormatter();
   const money = (minor: number) => moneyText(locale, minor, item.currency);
   return (
-    <div className="space-y-2 rounded-lg border border-border bg-surface p-4 text-sm">
+    <Panel as="div" className="space-y-2 text-sm">
       <p className="font-medium text-text">
         {t("financeIssued", {
           revision: item.issuedRevision,
@@ -297,7 +253,7 @@ export function FinanceRevision({ item }: { readonly item: ReceivingDetail }) {
           ))}
         </TableBody>
       </Table>
-    </div>
+    </Panel>
   );
 }
 

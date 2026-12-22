@@ -3,15 +3,7 @@
 import { useQuery } from "@/lib/convex/react";
 import { SlidersHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
-import {
-  lazy,
-  Suspense,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type KeyboardEvent,
-} from "react";
+import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { businessDate } from "../../../convex/model/finishedGoods/dailyHistory";
 import type { DashboardSettingsValues } from "../../../convex/model/dashboard/settings";
@@ -22,6 +14,8 @@ import { QueryGate } from "@/components/system/QueryGate";
 import { IconButton } from "@/components/ui/IconButton";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { TabList, tabPanelProps } from "@/components/ui/Tabs";
+import { CountBadge } from "@/components/ui/CountBadge";
 import { useCan } from "@/hooks/useCan";
 import { useDraftKey } from "@/hooks/useDraftKey";
 import { cn } from "@/lib/utils";
@@ -497,73 +491,41 @@ function Tabs({
 }) {
   const t = useTranslations("InventoryDashboard.tabs");
   const id = useId();
-  const tabs = entries.map((entry) => entry.id);
-  const label = (tab: string) =>
-    entries.find((entry) => entry.id === tab)?.label ?? tab;
-  const move = (event: KeyboardEvent<HTMLDivElement>) => {
-    const index = tabs.indexOf(current);
-    const next =
-      event.key === "ArrowRight"
-        ? tabs[(index + 1) % tabs.length]
-        : event.key === "ArrowLeft"
-          ? tabs[(index - 1 + tabs.length) % tabs.length]
-          : undefined;
-    if (!next) return;
-    event.preventDefault();
-    onSelect(next);
-    document.getElementById(`${id}-${next}`)?.focus();
-  };
   return (
     <>
-      <div
-        role="tablist"
-        aria-label={t("label")}
-        onKeyDown={move}
-        className="flex gap-0.5 overflow-x-auto rounded-xl bg-raised p-1"
-      >
-        {tabs.map((tab) => {
+      <TabList
+        id={id}
+        label={t("label")}
+        value={current}
+        onValueChange={onSelect}
+        activation="automatic"
+        onePanel
+        tabs={entries.map(({ id: value, label }) => {
           // Null (uncounted) must survive: it shows a marker, not nothing.
-          const badge = badges[tab] === undefined ? 0 : badges[tab];
-          const shown = badge === null || badge > 0;
-          return (
-            <button
-              key={tab}
-              id={`${id}-${tab}`}
-              type="button"
-              role="tab"
-              aria-selected={tab === current}
-              aria-controls={`${id}-panel`}
-              tabIndex={tab === current ? 0 : -1}
-              onClick={() => onSelect(tab)}
-              className={cn(
-                "flex min-h-10 flex-1 shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-semibold whitespace-nowrap focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                tab === current
-                  ? "bg-surface text-text shadow-sm"
-                  : "text-muted hover:text-text",
-              )}
-            >
-              {label(tab)}
-              {shown ? " " : null}
-              {shown ? (
-                <span className="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-badge-danger-surface px-1 text-[11px] font-bold text-badge-danger">
-                  <span aria-hidden>
-                    {badge === null ? "?" : badge > 99 ? "99+" : badge}
-                  </span>
-                  <span className="sr-only">
-                    {badge === null
-                      ? t("badgeUncounted")
-                      : t("badge", { count: badge })}
-                  </span>
-                </span>
-              ) : null}
-            </button>
-          );
+          const count = badges[value] === undefined ? 0 : badges[value];
+          return {
+            value,
+            label,
+            ...(count === 0
+              ? {}
+              : {
+                  badge: (
+                    <CountBadge
+                      tone="danger"
+                      count={count}
+                      label={
+                        count === null
+                          ? t("badgeUncounted")
+                          : t("badge", { count })
+                      }
+                    />
+                  ),
+                }),
+          };
         })}
-      </div>
+      />
       <div
-        id={`${id}-panel`}
-        role="tabpanel"
-        aria-labelledby={`${id}-${current}`}
+        {...tabPanelProps(id, current, { shared: true })}
         className="space-y-3"
       >
         {panel}

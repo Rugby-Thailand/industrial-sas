@@ -193,9 +193,9 @@ describe("employee registry pages", () => {
     chooseOption("Records per page", "50");
     expect(employeeCalls().at(-1)).toEqual({ pageSize: 50 });
     expect(screen.getByText("45 employees on this page")).toBeInTheDocument();
-    expect(
-      screen.queryByRole("navigation", { name: "Employee list pages" }),
-    ).toBeNull();
+    // One page now, but the size select stays so the change can be undone.
+    chooseOption("Records per page", "20");
+    expect(employeeCalls().at(-1)).toEqual({ pageSize: 20 });
   });
 
   it("offers only the page sizes the HR endpoints accept", async () => {

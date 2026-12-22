@@ -1939,10 +1939,9 @@ describe("server catalogue pages", () => {
       screen.getByRole("textbox", { name: "Search finished goods" }),
       { target: { value: "Paged product 39" } },
     );
-    expect(screen.getByText("Page 1")).toBeVisible();
+    // Back on page 1, where the one match needs no pager.
     expect(screen.getByText("Paged product 39")).toBeVisible();
-    chooseOption("Records per page", "50");
-    expect(screen.getByText("Page 1")).toBeVisible();
+    expect(screen.queryByText(/^Page \d/)).toBeNull();
   });
 });
 
@@ -1967,7 +1966,7 @@ it("continues a bounded scan without displaying an empty result", () => {
   expect(
     screen.queryByRole("heading", { name: "No matching records" }),
   ).not.toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
+  expect(screen.queryByRole("button", { name: "Next page" })).toBeNull();
   expect(screen.queryByText("0 records on this page")).not.toBeInTheDocument();
   expect(mocks.query).toHaveBeenCalledWith(
     expect.stringContaining("catalogue:page"),

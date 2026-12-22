@@ -288,7 +288,7 @@ function ReviewContent() {
           placeholder={t("searchHint")}
           value={criteria.q}
           onSettled={(q) => setCriteria({ q }, true)}
-          className="grid w-full gap-2 sm:w-56"
+          className="w-full sm:w-56"
         />
         <div
           role="group"

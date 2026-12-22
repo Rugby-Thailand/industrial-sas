@@ -28,6 +28,10 @@ import { Input } from "@/components/ui/input";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { Notice } from "@/components/ui/Notice";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { Textarea } from "@/components/ui/textarea";
+import { SearchField } from "@/components/ui/SearchField";
+import { Disclosure } from "@/components/ui/Disclosure";
+import { Panel } from "@/components/ui/Panel";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
 import { DecisionLog } from "./ReleaseDecision";
 import { PurchasingGate, usePurchasingAccess } from "./PurchasingGate";
@@ -57,8 +61,6 @@ type PublishArgs = Omit<
 
 const MODES: readonly Mode[] = ["OFF", "DRY_RUN", "ENABLED"];
 const CURRENCIES = Object.keys(PROCUREMENT_CURRENCIES) as ProcurementCurrency[];
-const textArea =
-  "w-full rounded-md border border-input bg-surface px-3 py-2 text-sm text-text focus-visible:outline-2 focus-visible:outline-ring";
 
 /**
  * Purchasing settings, each section by its own grant: suppliers, approval
@@ -121,19 +123,15 @@ function SettingsContent() {
     );
   return (
     <div className="max-w-4xl space-y-6">
-      <div className="max-w-sm">
-        <FormField id={`${id}-supplier-search`} label={t("supplierSearch")}>
-          {(props) => (
-            <Input
-              {...props}
-              type="search"
-              maxLength={200}
-              value={supplierSearch}
-              onChange={(event) => setSupplierSearch(event.target.value)}
-            />
-          )}
-        </FormField>
-      </div>
+      <SearchField
+        id={`${id}-supplier-search`}
+        className="max-w-sm"
+        label={t("supplierSearch")}
+        clearLabel={t("clearSearch")}
+        maxLength={200}
+        value={supplierSearch}
+        onValueChange={setSupplierSearch}
+      />
       {pending ? loading : null}
       {supplierView ? <SupplierSection view={supplierView} /> : null}
       {supplierView ? (
@@ -351,9 +349,9 @@ function SupplierSection({ view }: { readonly view: Suppliers }) {
   const [openSupplier, setOpenSupplier] = useState<Supplier | null>(null);
   const suppliers = includeOpenSupplier(view.suppliers, openSupplier);
   return (
-    <section
+    <Panel
       aria-labelledby={`${id}-title`}
-      className="space-y-3 rounded-lg border border-border bg-surface p-4"
+      className="space-y-3"
       data-testid="purchasing-settings-suppliers"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -394,7 +392,7 @@ function SupplierSection({ view }: { readonly view: Suppliers }) {
           ))}
         </ul>
       )}
-    </section>
+    </Panel>
   );
 }
 
@@ -685,12 +683,14 @@ function useApproverChoices(approvers: Approvers | undefined) {
         hint={t("approverSearchHint")}
       >
         {(props) => (
-          <Input
+          <SearchField
             {...props}
-            type="search"
+            label={t("approverSearch")}
+            placeholder=""
+            clearLabel={t("clearSearch")}
             maxLength={200}
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onValueChange={setSearch}
           />
         )}
       </FormField>
@@ -731,9 +731,9 @@ function ApprovalSection({
           max: moneyText(locale, rule.maxTotalMinor, rule.currency),
         });
   return (
-    <section
+    <Panel
       aria-labelledby={`${id}-title`}
-      className="space-y-3 rounded-lg border border-border bg-surface p-4"
+      className="space-y-3"
       data-testid="purchasing-settings-approvals"
     >
       <SectionHeader
@@ -790,7 +790,7 @@ function ApprovalSection({
           ))}
         </ul>
       )}
-    </section>
+    </Panel>
   );
 }
 
@@ -1272,9 +1272,9 @@ function ReleaseSection({
   const money = (minor: number, currency: string) =>
     moneyText(locale, minor, currency);
   return (
-    <section
+    <Panel
       aria-labelledby={`${id}-title`}
-      className="space-y-4 rounded-lg border border-border bg-surface p-4"
+      className="space-y-4"
       data-testid="purchasing-settings-release"
     >
       <SectionHeader
@@ -1312,8 +1312,7 @@ function ReleaseSection({
           </p>
         ) : null}
         {organization.history.length > 1 ? (
-          <details className="text-xs text-muted">
-            <summary className="cursor-pointer">{t("history")}</summary>
+          <Disclosure plain keepMounted label={t("history")}>
             <ol className="mt-2 space-y-1">
               {organization.history.map((rule) => (
                 <li key={rule.ruleId}>
@@ -1325,7 +1324,7 @@ function ReleaseSection({
                 </li>
               ))}
             </ol>
-          </details>
+          </Disclosure>
         ) : null}
       </div>
       <PauseControl pause={organization.pause} canResume={view.canEnable} />
@@ -1388,7 +1387,7 @@ function ReleaseSection({
           />
         ) : null}
       </div>
-    </section>
+    </Panel>
   );
 }
 
@@ -1697,7 +1696,7 @@ function RuleEditor({
             error={error(failed, "note")}
           >
             {(props) => (
-              <textarea
+              <Textarea
                 {...props}
                 value={form.note}
                 rows={2}
@@ -1705,7 +1704,6 @@ function RuleEditor({
                 onChange={(event) =>
                   setForm({ ...form, note: event.target.value })
                 }
-                className={textArea}
               />
             )}
           </FormField>
@@ -1829,13 +1827,12 @@ function PauseControl({
               error={failed === "note" ? t("noteError") : undefined}
             >
               {(props) => (
-                <textarea
+                <Textarea
                   {...props}
                   value={note}
                   rows={2}
                   maxLength={500}
                   onChange={(event) => setNote(event.target.value)}
-                  className={textArea}
                 />
               )}
             </FormField>

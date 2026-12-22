@@ -4,6 +4,8 @@ import { cn } from "@/lib/utils";
 const WIDTHS = {
   compact: "mx-auto w-full max-w-xl",
   form: "mx-auto w-full max-w-3xl",
+  /** A form worked at arm’s length: scanning, moving stock. */
+  scan: "large-controls mx-auto w-full max-w-3xl",
   wide: "mx-auto w-full max-w-7xl",
   full: "w-full",
 } as const;
