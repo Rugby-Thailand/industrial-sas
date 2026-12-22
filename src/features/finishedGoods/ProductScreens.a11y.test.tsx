@@ -81,7 +81,7 @@ it("keeps catalogue search, status filters, and record navigation accessible", a
     workspace: false,
   });
   expect(await axe(container)).toHaveNoViolations();
-  fireEvent.click(screen.getByRole("button", { name: "Storage units" }));
+  fireEvent.click(screen.getByRole("radio", { name: "Storage units" }));
   expect(await axe(container)).toHaveNoViolations();
 });
 
@@ -108,13 +108,13 @@ it.each(["en", "th"] as const)(
       workspace: false,
     });
     fireEvent.click(
-      screen.getByRole("button", {
+      screen.getByRole("radio", {
         name: locale === "en" ? "Table view" : "มุมมองตาราง",
       }),
     );
     expect(await axe(container)).toHaveNoViolations();
     fireEvent.click(
-      screen.getByRole("button", {
+      screen.getByRole("radio", {
         name: locale === "en" ? "Storage units" : "รายการหน่วยจัดเก็บ",
       }),
     );
@@ -127,7 +127,7 @@ it.each(["en", "th"] as const)(
   async (locale) => {
     renderWithIntl(<FinishedGoodsCatalogue />, { locale, workspace: false });
     fireEvent.click(
-      screen.getByRole("button", {
+      screen.getByRole("radio", {
         name: locale === "en" ? "Table view" : "มุมมองตาราง",
       }),
     );

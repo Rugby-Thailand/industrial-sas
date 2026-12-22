@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { MoreHorizontal } from "lucide-react";
 import { Popover } from "radix-ui";
-import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/IconButton";
 
 /** Keep camera controls together; secondary actions collapse by scene width. */
 export function SceneToolbar({
@@ -34,15 +34,9 @@ export function SceneToolbar({
             <div className="@min-[540px]/scene-toolbar:hidden">
               <Popover.Root>
                 <Popover.Trigger asChild>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label={moreLabel}
-                    title={moreLabel}
-                  >
+                  <IconButton variant="ghost" label={moreLabel}>
                     <MoreHorizontal aria-hidden="true" />
-                  </Button>
+                  </IconButton>
                 </Popover.Trigger>
                 <Popover.Portal>
                   <Popover.Content

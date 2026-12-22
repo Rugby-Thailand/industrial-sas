@@ -121,10 +121,7 @@ it("opens the spot link as Storage units and restores its exact location after c
     locale: "en",
     workspace: false,
   });
-  expect(screen.getByRole("button", { name: "Storage units" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  expect(screen.getByRole("radio", { name: "Storage units" })).toBeChecked();
   expect(screen.getByText("Location F1-L16-2")).toBeVisible();
   expect(query).toHaveBeenCalledWith(
     "finishedGoods/catalogue:page",

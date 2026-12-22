@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/IconButton";
 import { Notice } from "@/components/ui/Notice";
 import { SELECTED } from "@/components/ui/optionClasses";
+import { Segmented } from "@/components/ui/Segmented";
 import { cn } from "@/lib/utils";
 import { AddWidgetSheet } from "./AddWidgetSheet";
 import { toolbarIcon } from "./FilterBar";
@@ -198,30 +199,16 @@ function TargetSwitch({
 }) {
   const t = useTranslations("InventoryDashboard.customize");
   return (
-    <div
-      role="group"
-      aria-label={t("target")}
-      className="inline-flex gap-0.5 rounded-lg bg-raised p-0.5"
-    >
-      {(["own", "default"] as const).map((value) => (
-        <button
-          key={value}
-          type="button"
-          aria-pressed={target === value}
-          disabled={disabled && target !== value}
-          onClick={() => onChange(value)}
-          className={cn(
-            // 36 px to see, 48 px tall to tap.
-            "relative min-h-9 rounded-md px-3 text-xs font-semibold after:absolute after:inset-x-0 after:-inset-y-1 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50",
-            target === value
-              ? "bg-surface text-text shadow-sm"
-              : "text-muted hover:text-text",
-          )}
-        >
-          {t(value === "own" ? "targetOwn" : "targetDefault")}
-        </button>
-      ))}
-    </div>
+    <Segmented
+      label={t("target")}
+      value={target}
+      onValueChange={onChange}
+      options={(["own", "default"] as const).map((value) => ({
+        value,
+        label: t(value === "own" ? "targetOwn" : "targetDefault"),
+        disabled: disabled && target !== value,
+      }))}
+    />
   );
 }
 

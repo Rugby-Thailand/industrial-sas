@@ -23,6 +23,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/Notice";
 import { Panel } from "@/components/ui/Panel";
+import { IconButton } from "@/components/ui/IconButton";
 import type { RefValue } from "@/lib/convex/clientRef";
 import type { fgRefs } from "@/lib/convex/finishedGoodsApi";
 import { barcodeImageProblem } from "../barcodeDecoder";
@@ -474,16 +475,14 @@ export function JobScanRecordPhotoSearch({
             </DialogDescription>
           </DialogHeader>
           {retaking && photo !== undefined && stillCamera(null)}
-          <Button
-            type="button"
+          <IconButton
             variant="ghost"
-            size="icon"
             className="fixed top-[max(.75rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))] z-10 size-11 rounded-full border border-border bg-surface text-text"
-            aria-label={t("backToPhoto")}
+            label={t("backToPhoto")}
             onClick={cancelRetake}
           >
             <X aria-hidden="true" className="size-5" />
-          </Button>
+          </IconButton>
         </DialogContent>
       </Dialog>
     </section>

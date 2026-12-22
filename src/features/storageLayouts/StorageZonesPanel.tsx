@@ -85,6 +85,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { SearchField } from "@/components/ui/SearchField";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { Panel } from "@/components/ui/Panel";
+import { IconButton } from "@/components/ui/IconButton";
 import {
   LocationScannedTickets,
   PositionScanRecordsLink,
@@ -1582,16 +1583,13 @@ export function StorageZonesPanel({
                   {t("canvasSelectedLocation")}
                 </span>
                 {!mobile && (
-                  <Button
-                    type="button"
+                  <IconButton
                     variant="ghost"
-                    size="icon"
-                    aria-label={t("mapClearSelection")}
-                    title={t("mapClearSelection")}
+                    label={t("mapClearSelection")}
                     onClick={onSelectionClose}
                   >
                     <X aria-hidden="true" />
-                  </Button>
+                  </IconButton>
                 )}
               </div>
             )}

@@ -22,6 +22,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { FilterRadios } from "@/components/system/FilterRadios";
 import { DimensionFilter, useDimensionLabels } from "./DimensionFilter";
 import {
   activeConditionCount,
@@ -100,29 +101,14 @@ function RadioChoiceGroup({
       >
         {title}
       </legend>
-      <div className="flex flex-wrap gap-2">
-        {options.map((option) => (
-          <label
-            key={option.value}
-            className={`inline-flex min-h-touch items-center gap-2 rounded-md border border-border bg-surface px-3 py-1.5 text-sm text-text has-checked:border-primary/40 has-checked:bg-accent-surface has-focus-visible:ring-2 has-focus-visible:ring-ring ${
-              option.disabled
-                ? "cursor-not-allowed opacity-50"
-                : "cursor-pointer hover:bg-raised"
-            }`}
-          >
-            <input
-              type="radio"
-              name={name}
-              value={option.value}
-              checked={value === option.value}
-              disabled={option.disabled}
-              onChange={() => onChange(option.value)}
-              className="size-4 shrink-0 accent-primary"
-            />
-            <span>{option.label}</span>
-          </label>
-        ))}
-      </div>
+      <FilterRadios
+        id={name}
+        label={title}
+        value={value}
+        options={options}
+        onChange={onChange}
+        wrap
+      />
     </fieldset>
   );
 }

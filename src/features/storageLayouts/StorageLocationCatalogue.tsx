@@ -8,7 +8,6 @@ import {
 import { NamedLocationCatalogue } from "./NamedLocationCatalogue";
 import { useId, useSyncExternalStore, useState, type ReactNode } from "react";
 import { useAuth } from "@clerk/nextjs";
-import { FilterRadios } from "@/components/system/FilterRadios";
 import { QueryGate } from "@/components/system/QueryGate";
 import { CursorPagination } from "@/components/system/CursorPagination";
 import { UpdatingRegion } from "@/components/system/UpdatingRegion";
@@ -50,6 +49,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Segmented } from "@/components/ui/Segmented";
 import { DataGate } from "@/components/system/DataGate";
 import { ClearFilterButton } from "@/components/system/FilterActions";
 import {
@@ -325,31 +325,31 @@ function LocationCatalogueContent({
   return (
     <div className="space-y-4">
       {children && (
-        <div
-          className="inline-flex max-w-full flex-wrap gap-1 rounded-lg border border-border bg-surface p-1"
-          role="group"
-          aria-label={tr("Catalogue view", "มุมมองรายการ")}
-        >
-          {(["cards", "table"] as const).map((view) => {
-            const label =
-              view === "cards"
-                ? tr("Buildings", "อาคาร")
-                : tr("All locations", "จุดจัดเก็บทั้งหมด");
-            const Icon = view === "cards" ? LayoutGrid : Table2;
-            return (
-              <Button
-                key={view}
-                variant={prefs.view === view ? "active" : "ghost"}
-                size="sm"
-                aria-pressed={prefs.view === view}
-                onClick={() => change({ view })}
-              >
-                <Icon className="size-4" aria-hidden="true" />
-                {label}
-              </Button>
-            );
-          })}
-        </div>
+        <Segmented
+          label={tr("Catalogue view", "มุมมองรายการ")}
+          value={prefs.view}
+          onValueChange={(view) => change({ view })}
+          options={[
+            {
+              value: "cards",
+              label: (
+                <>
+                  <LayoutGrid aria-hidden="true" />
+                  {tr("Buildings", "อาคาร")}
+                </>
+              ),
+            },
+            {
+              value: "table",
+              label: (
+                <>
+                  <Table2 aria-hidden="true" />
+                  {tr("All locations", "จุดจัดเก็บทั้งหมด")}
+                </>
+              ),
+            },
+          ]}
+        />
       )}
       {!showLocations && children ? (
         children({
@@ -382,7 +382,7 @@ function LocationCatalogueContent({
               <p className="text-xs font-medium text-muted">
                 {t("occupancyFilter")}
               </p>
-              <FilterRadios
+              <Segmented
                 id={occupancyId}
                 label={t("occupancyFilter")}
                 value={occupancy}
@@ -390,13 +390,7 @@ function LocationCatalogueContent({
                   value,
                   label: occupancyLabels[index]!,
                 }))}
-                onChange={(next) => {
-                  const value = OCCUPANCY_FILTERS.find(
-                    (candidate) => candidate === next,
-                  );
-                  if (value) change({ occupancy: value });
-                }}
-                wrap
+                onValueChange={(value) => change({ occupancy: value })}
               />
             </div>
             {prefs.selection && (

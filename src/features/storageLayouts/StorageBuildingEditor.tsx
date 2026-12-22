@@ -15,6 +15,7 @@ import {
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/Notice";
+import { IconButton } from "@/components/ui/IconButton";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
 import { useCan } from "@/hooks/useCan";
 import { Link } from "@/i18n/navigation";
@@ -177,16 +178,13 @@ export function BuildingSettingsDialog({
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button
-          type="button"
-          size="icon"
+        <IconButton
           variant="ghost"
-          aria-label={t("openSettings")}
-          title={t("openSettings")}
+          label={t("openSettings")}
           className="shrink-0 text-muted hover:text-text"
         >
           <Pen aria-hidden="true" className="size-4" />
-        </Button>
+        </IconButton>
       </DialogTrigger>
       <DialogContent
         closeLabel={t("closeSettings")}

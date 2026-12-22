@@ -10,7 +10,6 @@ import { useMutation, useQuery } from "@/lib/convex/react";
 import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import {
-  CheckCircle2,
   MapPin,
   Pencil,
   MoveRight,
@@ -34,6 +33,8 @@ import {
 import { Disclosure } from "@/components/ui/Disclosure";
 import { Panel } from "@/components/ui/Panel";
 import { DescriptionList } from "@/components/ui/DescriptionList";
+import { Segmented } from "@/components/ui/Segmented";
+import { ListRow, RowList } from "@/components/ui/ListRow";
 import { completeTask } from "@/lib/taskNavigation";
 import { useDraftGuard } from "@/components/providers/draftGuard";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -558,25 +559,16 @@ function Measurement({
                 <h2 className="mb-3 text-lg leading-7 font-semibold">
                   {tr("External dimensions", "ขนาดภายนอก")}
                 </h2>
-                <div
-                  role="group"
-                  aria-label={tr("Measurement unit", "หน่วยวัด")}
-                  className="mb-4 grid grid-cols-2 gap-2"
-                >
-                  {(["m", "cm"] as const).map((v) => (
-                    <Button
-                      type="button"
-                      key={v}
-                      variant={form.unit === v ? "active" : "outline"}
-                      aria-pressed={form.unit === v}
-                      onClick={() => unit(v)}
-                    >
-                      {v === "m"
-                        ? tr("Metres", "เมตร")
-                        : tr("Centimetres", "เซนติเมตร")}
-                    </Button>
-                  ))}
-                </div>
+                <Segmented
+                  className="mb-4"
+                  label={tr("Measurement unit", "หน่วยวัด")}
+                  value={form.unit}
+                  onValueChange={unit}
+                  options={[
+                    { value: "m", label: tr("Metres", "เมตร") },
+                    { value: "cm", label: tr("Centimetres", "เซนติเมตร") },
+                  ]}
+                />
                 <div className="grid gap-4">
                   {(["length", "width", "height"] as const).map((field) => (
                     <Field
@@ -1119,11 +1111,11 @@ function PalletDetailScreen({
         </div>
       ) : null}
       {stored && !activeMove ? (
-        <div className="mb-5 flex items-center gap-3 rounded-lg border border-success/40 bg-success/10 p-4 text-success">
-          <CheckCircle2 className="size-6" aria-hidden="true" />
-          <span className="font-medium">
-            {tr("Storage confirmed", "ยืนยันจัดเก็บแล้ว")}
-          </span>
+        <div className="mb-5">
+          <Notice
+            tone="success"
+            title={tr("Storage confirmed", "ยืนยันจัดเก็บแล้ว")}
+          />
         </div>
       ) : null}
       {detail.supportPallet ? (
@@ -1571,32 +1563,31 @@ function LocationOnlyPalletDetail({
                 ? tr("Similar size", "ขนาดใกล้เคียงกัน")
                 : tr("Mixed sizes", "ขนาดต่างกัน")}
             </p>
-            <ol className="space-y-2">
+            <RowList>
               {receipt.orderedUnits.map((unit, index) => (
-                <li
+                <ListRow
                   key={unit.unitId}
-                  className="flex flex-wrap items-center gap-3 rounded-lg border border-border p-3"
-                >
-                  <span className="font-semibold">
-                    {index + 1}
-                    {index === 0 ? ` · ${tr("Top", "บนสุด")}` : ""}
-                    {index === receipt.orderedUnits.length - 1
-                      ? ` · ${tr("Bottom", "ล่างสุด")}`
-                      : ""}
-                  </span>
-                  <Link
-                    href={palletPath(unit.unitId)}
-                    className="text-link underline"
-                  >
-                    {unit.code}
-                  </Link>
-                  <span>{unit.productName}</span>
-                  <span className="ml-auto">
-                    {unit.fillPercent}% {tr("full", "เต็ม")}
-                  </span>
-                </li>
+                  href={palletPath(unit.unitId)}
+                  title={unit.code}
+                  facts={[
+                    index === 0
+                      ? tr("Top", "บนสุด")
+                      : index === receipt.orderedUnits.length - 1
+                        ? tr("Bottom", "ล่างสุด")
+                        : null,
+                    unit.productName,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                  leading={
+                    <span className="w-5 text-center text-sm text-muted tabular-nums">
+                      {index + 1}
+                    </span>
+                  }
+                  value={`${unit.fillPercent}% ${tr("full", "เต็ม")}`}
+                />
               ))}
-            </ol>
+            </RowList>
           </>
         )}
         {receipt?.canReleaseLocationOnly && (

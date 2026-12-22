@@ -13,7 +13,6 @@ import {
   type RefObject,
 } from "react";
 
-import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/IconButton";
 import {
   Dialog,
@@ -230,16 +229,14 @@ function SearchBody({
           </DialogDescription>
         </DialogHeader>
         <DialogClose asChild>
-          <Button
-            type="button"
+          <IconButton
             variant="ghost"
-            size="icon"
             className="-mr-1 shrink-0"
-            aria-label={t("close")}
+            label={t("close")}
             data-testid="global-search-close"
           >
             <X aria-hidden="true" className="size-4" />
-          </Button>
+          </IconButton>
         </DialogClose>
       </div>
       {/* The box has the row to itself: the AI is offered in the list. */}

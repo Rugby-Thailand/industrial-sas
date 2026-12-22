@@ -13,6 +13,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { IconButton } from "@/components/ui/IconButton";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { quickMenuTile } from "@/lib/quickMenuCatalog";
 import type { QuickMenuKey as MenuKey } from "../../../convex/model/home/quickMenu";
@@ -150,20 +151,18 @@ function QuickMenuEditor({
     ];
     const id = `${action}:${key}`;
     return (
-      <Button
-        type="button"
+      <IconButton
         variant="ghost"
-        size="icon"
         ref={(element) => {
           if (element) rowButtons.current.set(id, element);
           else rowButtons.current.delete(id);
         }}
-        aria-label={t(actionKey[action], { label })}
+        label={t(actionKey[action], { label })}
         disabled={!canEdit || disabled}
         onClick={() => edit(key, index, action)}
       >
         <Icon aria-hidden />
-      </Button>
+      </IconButton>
     );
   }
 

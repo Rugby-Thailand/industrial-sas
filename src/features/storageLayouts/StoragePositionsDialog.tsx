@@ -19,6 +19,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Notice } from "@/components/ui/Notice";
+import { ListRow, RowList } from "@/components/ui/ListRow";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
 import {
   storageLayoutRefs,
@@ -206,19 +207,23 @@ function PositionsManager({
         {exact.length === 0 ? (
           <Notice tone="warning" title={t("layoutActions.positions.none")} />
         ) : (
-          <ul className="divide-y divide-border rounded-lg border border-border">
+          <RowList>
             {exact.map((position) => (
-              <li
+              <ListRow
                 key={position.locationId}
-                className="flex flex-wrap items-center justify-between gap-2 p-3"
-              >
-                <div className="min-w-0">
-                  <p className="font-mono text-sm font-semibold break-all">
-                    {position.code}
-                  </p>
-                  <p className="text-sm">{position.label}</p>
-                  <p className="text-xs text-muted tabular-nums">
-                    X {position.xMm === undefined ? "—" : metres(position.xMm)}{" "}
+                title={
+                  <>
+                    <span className="font-mono">{position.code}</span>
+                    {" · "}
+                    {position.label}
+                  </>
+                }
+                facts={
+                  <>
+                    {" "}
+                    X {position.xMm === undefined
+                      ? "—"
+                      : metres(position.xMm)}{" "}
                     · Y{" "}
                     {position.yMm === undefined ? "—" : metres(position.yMm)} ·{" "}
                     {position.widthMm === undefined
@@ -232,53 +237,57 @@ function PositionsManager({
                     {position.elevationMm === undefined
                       ? ""
                       : ` · ${t("elevationValue", { value: metres(position.elevationMm) })}`}
-                  </p>
-                  <code className="text-xs break-all text-muted">
-                    {t("layoutActions.qr.exact")}: {position.qrValue}
-                  </code>
-                </div>
-                {position.positionId === undefined ? null : (
-                  <div className="flex gap-1">
-                    {position.kind === "RACK_SLOT" ? null : (
+                  </>
+                }
+                actions={
+                  position.positionId === undefined ? undefined : (
+                    <>
+                      {" "}
+                      {position.kind === "RACK_SLOT" ? null : (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={operation.busy}
+                          onClick={() => {
+                            editGeneration.current += 1;
+                            setSavedEdit(undefined);
+                            setEditing(position);
+                            editStep.enter();
+                          }}
+                          aria-label={t("layoutActions.positions.edit", {
+                            code: position.code,
+                          })}
+                        >
+                          <PencilLine aria-hidden="true" className="size-4" />
+                          {t("edit")}
+                        </Button>
+                      )}
                       <Button
                         type="button"
                         size="sm"
-                        variant="outline"
-                        disabled={operation.busy}
+                        variant="ghost"
+                        disabled={operation.busy || occupied}
                         onClick={() => {
-                          editGeneration.current += 1;
-                          setSavedEdit(undefined);
-                          setEditing(position);
-                          editStep.enter();
+                          setRefusal(undefined);
+                          setArchiving(position);
                         }}
-                        aria-label={t("layoutActions.positions.edit", {
+                        aria-label={t("layoutActions.positions.archive", {
                           code: position.code,
                         })}
                       >
-                        <PencilLine aria-hidden="true" className="size-4" />
-                        {t("edit")}
+                        <Archive aria-hidden="true" className="size-4" />
                       </Button>
-                    )}
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      disabled={operation.busy || occupied}
-                      onClick={() => {
-                        setRefusal(undefined);
-                        setArchiving(position);
-                      }}
-                      aria-label={t("layoutActions.positions.archive", {
-                        code: position.code,
-                      })}
-                    >
-                      <Archive aria-hidden="true" className="size-4" />
-                    </Button>
-                  </div>
-                )}
-              </li>
+                    </>
+                  )
+                }
+              >
+                <code className="block text-xs break-all text-muted">
+                  {t("layoutActions.qr.exact")}: {position.qrValue}
+                </code>
+              </ListRow>
             ))}
-          </ul>
+          </RowList>
         )}
         {editingActive && editing?.positionId !== undefined ? (
           <PositionForm

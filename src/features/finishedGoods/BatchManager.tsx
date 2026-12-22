@@ -33,6 +33,8 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { StatusReason } from "@/components/ui/StatusReason";
+import { Segmented } from "@/components/ui/Segmented";
+import { IconButton } from "@/components/ui/IconButton";
 import { Link, useRouter } from "@/i18n/navigation";
 import { fgRefs, type ManagedBatch } from "@/lib/convex/finishedGoodsApi";
 import {
@@ -176,39 +178,41 @@ export function BatchManager({
               : t("copy.storage-and-packing")}
           </DialogDescription>
         </DialogHeader>
-        <div
-          className="flex flex-wrap gap-2 border-b border-border pb-3"
-          role="group"
-          aria-label={t("copy.batch-view")}
-        >
-          <Button
-            variant={mode === "view" ? "active" : "ghost"}
-            disabled={editorState.busy}
-            onClick={() => setMode("view")}
-            aria-pressed={mode === "view"}
-          >
-            <MapPin className="size-4" />
-            <span className="text-sm">{t("copy.storage")}</span>
-          </Button>
-          {canManage && (
-            <Button
-              variant={mode === "edit" ? "active" : "ghost"}
-              disabled={editorState.busy}
-              onClick={() => {
-                setHasEdited(true);
-                setMode("edit");
-              }}
-              aria-pressed={mode === "edit"}
-            >
-              <Pencil className="size-4" />
-              <span className="text-sm">
-                {unitId !== undefined
-                  ? `${t("copy.edit-unit")} · ${result?.ok ? (result.value?.units.find((unit) => unit._id === unitId)?.code ?? "—") : "—"}`
-                  : t("copy.edit-available-units")}
-              </span>
-            </Button>
-          )}
-        </div>
+        <Segmented
+          label={t("copy.batch-view")}
+          value={mode}
+          disabled={editorState.busy}
+          onValueChange={(next) => {
+            if (next === "edit") setHasEdited(true);
+            setMode(next);
+          }}
+          options={[
+            {
+              value: "view",
+              label: (
+                <>
+                  <MapPin aria-hidden="true" />
+                  {t("copy.storage")}
+                </>
+              ),
+            },
+            ...(canManage
+              ? [
+                  {
+                    value: "edit" as const,
+                    label: (
+                      <>
+                        <Pencil aria-hidden="true" />
+                        {unitId !== undefined
+                          ? `${t("copy.edit-unit")} · ${result?.ok ? (result.value?.units.find((unit) => unit._id === unitId)?.code ?? "—") : "—"}`
+                          : t("copy.edit-available-units")}
+                      </>
+                    ),
+                  },
+                ]
+              : []),
+          ]}
+        />
         {!result ? (
           <Loading />
         ) : !result.ok || !result.value ? (
@@ -825,10 +829,9 @@ function AvailableEditor({
                     ? `${r.originalCode} · ${t("copy.replacement")}`
                     : `${t("copy.new-unit")} ${i + 1}`}
                 </span>
-                <Button
-                  size="icon"
+                <IconButton
                   variant="ghost"
-                  aria-label={`${t("copy.remove-unit")} ${i + 1}`}
+                  label={`${t("copy.remove-unit")} ${i + 1}`}
                   onClick={() => {
                     setUndoRows(rows);
                     setRows(rows.filter((x) => x.id !== r.id));
@@ -836,7 +839,7 @@ function AvailableEditor({
                   }}
                 >
                   <Trash2 className="size-4" />
-                </Button>
+                </IconButton>
               </div>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <Field

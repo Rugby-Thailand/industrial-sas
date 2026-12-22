@@ -29,6 +29,7 @@ import { Input } from "@/components/ui/input";
 import { Panel } from "@/components/ui/Panel";
 import { FormSelect } from "@/components/ui/FormSelect";
 import { ListRow, RowList } from "@/components/ui/ListRow";
+import { IconButton } from "@/components/ui/IconButton";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { FOCUS_TARGET_IDS } from "@/lib/navigation";
 
@@ -184,16 +185,14 @@ function MasterList({
                   }
                   status={<OrgStatusBadge status={row.status} />}
                   actions={
-                    <Button
-                      type="button"
+                    <IconButton
                       variant="ghost"
-                      size="icon"
                       disabled={disabled}
-                      aria-label={t(`editLabel.${kind}`, { name: row.name })}
+                      label={t(`editLabel.${kind}`, { name: row.name })}
                       onClick={() => onEdit(row)}
                     >
                       <Pencil aria-hidden="true" />
-                    </Button>
+                    </IconButton>
                   }
                 >
                   {row.managerEmployeeId === undefined ? null : (

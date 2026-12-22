@@ -41,6 +41,7 @@ import { SelectControl } from "@/components/ui/SelectControl";
 import { TableScroller } from "@/components/ui/TableScroller";
 import { SearchField } from "@/components/ui/SearchField";
 import { Toolbar } from "@/components/ui/Toolbar";
+import { IconButton } from "@/components/ui/IconButton";
 import { useWorkflowStep } from "@/hooks/useWorkflowStep";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
 import { Link } from "@/i18n/navigation";
@@ -628,16 +629,14 @@ function RosterView() {
         <div className="grid gap-2">
           <Label htmlFor={`${id}-month`}>{t("month")}</Label>
           <div className="flex items-center gap-1">
-            <Button
-              type="button"
+            <IconButton
               variant="outline"
-              size="icon"
-              aria-label={t("previousMonth")}
+              label={t("previousMonth")}
               disabled={assigning || !validMonth}
               onClick={() => setMonth(shiftMonth(month, -1))}
             >
               <ChevronLeft aria-hidden="true" />
-            </Button>
+            </IconButton>
             <Input
               id={`${id}-month`}
               type="month"
@@ -646,16 +645,14 @@ function RosterView() {
               onChange={(event) => setMonth(event.target.value)}
               className="w-48"
             />
-            <Button
-              type="button"
+            <IconButton
               variant="outline"
-              size="icon"
-              aria-label={t("nextMonth")}
+              label={t("nextMonth")}
               disabled={assigning || !validMonth}
               onClick={() => setMonth(shiftMonth(month, 1))}
             >
               <ChevronRight aria-hidden="true" />
-            </Button>
+            </IconButton>
           </div>
         </div>
         <SearchField

@@ -20,6 +20,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { IconButton } from "@/components/ui/IconButton";
 import { Link } from "@/i18n/navigation";
 import { fgRefs } from "@/lib/convex/finishedGoodsApi";
 import { FG_PATH, palletPath, batchPath } from "@/lib/navigation";
@@ -528,13 +529,11 @@ function PackageAssignment({
                     {units.length - firstMovableIndex > 1 &&
                       index >= firstMovableIndex && (
                         <>
-                          <Button
-                            type="button"
+                          <IconButton
                             variant="outline"
-                            size="icon"
                             className="size-11 aria-disabled:opacity-50"
                             aria-disabled={index === firstMovableIndex}
-                            aria-label={tr(
+                            label={tr(
                               `Move ${unit.code} up`,
                               `เลื่อน ${unit.code} ขึ้น`,
                             )}
@@ -543,14 +542,12 @@ function PackageAssignment({
                             }
                           >
                             <ChevronUp aria-hidden="true" />
-                          </Button>
-                          <Button
-                            type="button"
+                          </IconButton>
+                          <IconButton
                             variant="outline"
-                            size="icon"
                             className="size-11 aria-disabled:opacity-50"
                             aria-disabled={index === units.length - 1}
-                            aria-label={tr(
+                            label={tr(
                               `Move ${unit.code} down`,
                               `เลื่อน ${unit.code} ลง`,
                             )}
@@ -559,7 +556,7 @@ function PackageAssignment({
                             }
                           >
                             <ChevronDown aria-hidden="true" />
-                          </Button>
+                          </IconButton>
                         </>
                       )}
                     <Button

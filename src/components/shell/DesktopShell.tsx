@@ -46,7 +46,6 @@ import {
   WorkspaceContextBar,
 } from "@/components/shell/WorkspaceContextBar";
 import { useConnectionStall } from "@/components/system/connectionStall";
-import { Button } from "@/components/ui/button";
 import type { SheetCompletionHandle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
@@ -58,6 +57,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { IconButton } from "@/components/ui/IconButton";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { ROUTES, isHrPath } from "@/lib/navigation";
 import { guardedNavigate } from "@/lib/navigationGuard";
@@ -174,15 +174,13 @@ function NavigationDisclosure({
         : "expandSidebar",
   );
   return (
-    <Button
+    <IconButton
       ref={buttonRef}
       variant="ghost"
-      size="icon"
       data-slot="sidebar-trigger"
       className="aria-expanded:bg-transparent"
       onClick={toggleSidebar}
-      aria-label={label}
-      title={label}
+      label={label}
       aria-expanded={expanded}
       {...(!isMobile || openMobile ? { "aria-controls": PRIMARY_NAV_ID } : {})}
     >
@@ -196,7 +194,7 @@ function NavigationDisclosure({
       ) : (
         <PanelLeft aria-hidden="true" data-testid="sidebar-toggle-icon" />
       )}
-    </Button>
+    </IconButton>
   );
 }
 

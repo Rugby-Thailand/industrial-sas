@@ -5,13 +5,13 @@ import { useTranslations } from "next-intl";
 import { useSyncExternalStore } from "react";
 
 import { sidebarRowClassName } from "@/components/shell/sidebarRow";
-import { Button } from "@/components/ui/button";
 import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { IconButton } from "@/components/ui/IconButton";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 
 import { useSearchControls, type SearchMode } from "./GlobalSearchProvider";
@@ -44,13 +44,10 @@ export function HeaderSearchTrigger() {
     controls.canSearchPeople ? "triggerLabelPeople" : "triggerLabel",
   );
   return (
-    <Button
-      type="button"
+    <IconButton
       variant="ghost"
-      size="icon"
-      aria-label={label}
+      label={label}
       aria-haspopup="dialog"
-      title={label}
       onClick={(event) => {
         event.currentTarget.focus();
         controls.open("SEARCH");
@@ -59,7 +56,7 @@ export function HeaderSearchTrigger() {
       data-testid="header-search"
     >
       <Search aria-hidden="true" className="size-[1.125rem]" />
-    </Button>
+    </IconButton>
   );
 }
 

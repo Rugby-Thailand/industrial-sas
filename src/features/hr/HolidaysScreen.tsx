@@ -20,6 +20,7 @@ import { SectionHeader } from "@/components/ui/SectionHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Toolbar } from "@/components/ui/Toolbar";
 import { ListRow, RowList } from "@/components/ui/ListRow";
+import { IconButton } from "@/components/ui/IconButton";
 import { Link } from "@/i18n/navigation";
 import { hrRefs } from "@/lib/convex/hrApi";
 import type { RefValue } from "@/lib/convex/clientRef";
@@ -356,11 +357,9 @@ function HolidayList({
                     <>
                       {" "}
                       {canUpdate ? (
-                        <Button
-                          type="button"
+                        <IconButton
                           variant="ghost"
-                          size="icon"
-                          aria-label={t("editHoliday", { name: holiday.name })}
+                          label={t("editHoliday", { name: holiday.name })}
                           onClick={() => {
                             setDate(holiday.date);
                             setName(holiday.name);
@@ -369,21 +368,19 @@ function HolidayList({
                           }}
                         >
                           <Pencil aria-hidden="true" className="size-4" />
-                        </Button>
+                        </IconButton>
                       ) : null}
                       {canDelete ? (
-                        <Button
-                          type="button"
+                        <IconButton
                           variant="ghost"
-                          size="icon"
                           disabled={removingId === holiday.id}
-                          aria-label={t("removeHoliday", {
+                          label={t("removeHoliday", {
                             name: holiday.name,
                           })}
                           onClick={() => void handleRemove(holiday)}
                         >
                           <Trash2 aria-hidden="true" className="size-4" />
-                        </Button>
+                        </IconButton>
                       ) : null}
                     </>
                   }

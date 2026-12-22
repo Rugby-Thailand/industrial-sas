@@ -88,7 +88,7 @@ describe("FloorLocationTable", () => {
     );
     expect(screen.getByRole("button", { name: "Add location" })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Next page" }));
-    fireEvent.click(screen.getByRole("button", { name: "Grid view" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Grid view" }));
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(screen.getAllByRole("listitem")).toHaveLength(25);
     expect(
@@ -97,7 +97,7 @@ describe("FloorLocationTable", () => {
       }),
     ).toBeVisible();
     chooseOption("Sort by", "Location name");
-    fireEvent.click(screen.getByRole("button", { name: "Table view" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Table view" }));
     expect(
       screen.getByRole("columnheader", { name: "Location name" }),
     ).toHaveAttribute("aria-sort", "ascending");
@@ -162,7 +162,7 @@ describe("FloorLocationTable", () => {
       target: { value: "Z9" },
     });
     expect(searchChange).toHaveBeenCalledWith("Z9");
-    fireEvent.click(screen.getByRole("button", { name: "Grid view" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Grid view" }));
     const selected = screen.getByRole("button", {
       name: "Select location Z205 · Location 56",
     });
@@ -417,7 +417,7 @@ describe("FloorLocationTable", () => {
       }
       render(<FloorLocationTable zones={candidates} onSelect={select} />);
       fireEvent.click(
-        screen.getByRole("button", {
+        screen.getByRole("radio", {
           name: locale === "th" ? "มุมมองกริด" : "Grid view",
         }),
       );

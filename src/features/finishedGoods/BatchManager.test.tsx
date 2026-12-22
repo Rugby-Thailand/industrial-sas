@@ -392,9 +392,9 @@ it("names the scoped edit tab and preserves that scope when another unit is prev
   fireEvent.change(screen.getByLabelText("Length (m) · 1"), {
     target: { value: "0.8" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Storage" }));
+  fireEvent.click(screen.getByRole("radio", { name: "Storage" }));
   fireEvent.click(screen.getByRole("button", { name: /^P-002/ }));
-  fireEvent.click(screen.getByRole("button", { name: "Edit unit · P-003" }));
+  fireEvent.click(screen.getByRole("radio", { name: "Edit unit · P-003" }));
   expect(
     screen.getByRole("heading", { name: "Correcting unit · P-003" }),
   ).toBeVisible();
@@ -497,8 +497,8 @@ it("keeps unsaved edits while switching between storage and packing", () => {
   fireEvent.change(screen.getByLabelText("Quantity · 1"), {
     target: { value: "30" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Storage" }));
-  fireEvent.click(screen.getByRole("button", { name: "Edit available units" }));
+  fireEvent.click(screen.getByRole("radio", { name: "Storage" }));
+  fireEvent.click(screen.getByRole("radio", { name: "Edit available units" }));
   expect(screen.getByLabelText("Quantity · 1")).toHaveValue(30);
   expect(mocks.write).not.toHaveBeenCalled();
 });
@@ -579,7 +579,7 @@ it("read-only users can view storage but cannot edit or move", () => {
   mocks.canManage = false;
   render(component());
   expect(
-    screen.queryByRole("button", { name: "Edit available units" }),
+    screen.queryByRole("radio", { name: "Edit available units" }),
   ).not.toBeInTheDocument();
   expect(
     screen.queryByRole("link", { name: "Move unit" }),
@@ -642,13 +642,13 @@ it("preserves dirty packing through storage tabs and still protects closing ther
   fireEvent.change(screen.getByLabelText("Quantity per unit"), {
     target: { value: "30" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Storage" }));
+  fireEvent.click(screen.getByRole("radio", { name: "Storage" }));
   expect(
     screen.queryByRole("dialog", { name: "Discard packing changes?" }),
   ).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Close" }));
   fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
-  fireEvent.click(screen.getByRole("button", { name: "Edit available units" }));
+  fireEvent.click(screen.getByRole("radio", { name: "Edit available units" }));
   expect(screen.getByLabelText("Quantity per unit")).toHaveValue(30);
   expect(mocks.close).not.toHaveBeenCalled();
 });
@@ -665,9 +665,9 @@ it("prevents dialog dismissal and tab changes during save and permits close afte
   fireEvent.click(screen.getByRole("button", { name: "Review changes" }));
   fireEvent.click(screen.getByRole("button", { name: "Confirm repacking" }));
   expect(screen.getByRole("button", { name: "Saving…" })).toBeDisabled();
-  expect(screen.getByRole("button", { name: "Storage" })).toBeDisabled();
+  expect(screen.getByRole("radio", { name: "Storage" })).toBeDisabled();
   expect(
-    screen.getByRole("button", { name: "Edit available units" }),
+    screen.getByRole("radio", { name: "Edit available units" }),
   ).toBeDisabled();
   expect(
     screen.queryByRole("button", { name: "Close" }),
@@ -751,7 +751,7 @@ it("keeps edits on cancelled Storage navigation and discards to the exact chosen
   fireEvent.change(screen.getByLabelText("Length (m) · 1"), {
     target: { value: "0.8" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Storage" }));
+  fireEvent.click(screen.getByRole("radio", { name: "Storage" }));
   fireEvent.click(screen.getByRole("button", { name: /^P-001/ }));
   fireEvent.click(screen.getByRole("link", { name: "Move unit" }));
   expect(mocks.push).not.toHaveBeenCalled();
@@ -764,9 +764,9 @@ it("keeps edits on cancelled Storage navigation and discards to the exact chosen
       ),
     ).toHaveLength(1),
   );
-  fireEvent.click(screen.getByRole("button", { name: "Edit unit · P-003" }));
+  fireEvent.click(screen.getByRole("radio", { name: "Edit unit · P-003" }));
   expect(screen.getByLabelText("Length (m) · 1")).toHaveValue(0.8);
-  fireEvent.click(screen.getByRole("button", { name: "Storage" }));
+  fireEvent.click(screen.getByRole("radio", { name: "Storage" }));
   fireEvent.click(screen.getByRole("link", { name: "Move unit" }));
   fireEvent.click(screen.getByRole("button", { name: "Discard changes" }));
   await waitFor(() =>

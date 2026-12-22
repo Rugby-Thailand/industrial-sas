@@ -27,6 +27,8 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { IconButton } from "@/components/ui/IconButton";
+import { FilterRadios } from "@/components/system/FilterRadios";
 import { CollectionToolbar } from "@/components/system/CollectionToolbar";
 import {
   AppliedFilterChip,
@@ -297,21 +299,21 @@ function ConditionFields({
     );
   if (condition === "measurement")
     return (
-      <fieldset className="space-y-1">
-        <legend className="text-sm font-medium">{t("copy.measurement")}</legend>
-        {["", "measured", "unmeasured"].map((value) => (
-          <label key={value} className={choiceTargetClassName}>
-            <input
-              type="radio"
-              name={name}
-              className="size-4 shrink-0 accent-primary focus-ring"
-              checked={f.measurement === value}
-              onChange={() => update({ measurement: value })}
-            />
-            {value ? filterLabel(value, tab, tr) : t("copy.all")}
-          </label>
-        ))}
-      </fieldset>
+      <div className="space-y-1">
+        <p className="text-sm font-medium" aria-hidden="true">
+          {t("copy.measurement")}
+        </p>
+        <FilterRadios
+          id={name}
+          label={t("copy.measurement")}
+          value={f.measurement}
+          options={["", "measured", "unmeasured"].map((value) => ({
+            value,
+            label: value ? filterLabel(value, tab, tr) : t("copy.all"),
+          }))}
+          onChange={(measurement) => update({ measurement })}
+        />
+      </div>
     );
   return (
     <RangeFields
@@ -469,13 +471,10 @@ export function ColumnFilter({
       <span>{children}</span>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
-          <Button
-            type="button"
+          <IconButton
             variant={count || sorted ? "active" : "ghost"}
-            size="icon"
             className="inline-flex min-h-touch min-w-touch shrink-0 items-center justify-center gap-1 rounded-md focus-visible:outline-2 focus-visible:outline-ring"
-            aria-label={`${t("copy.filter-and-sort")} ${filterLabel(column, props.tab, tr)}`}
-            title={`${t("copy.filter-and-sort")} ${filterLabel(column, props.tab, tr)}`}
+            label={`${t("copy.filter-and-sort")} ${filterLabel(column, props.tab, tr)}`}
           >
             <Filter className="size-3.5" aria-hidden="true" />
             {count > 0 && <span className="text-xs">{count}</span>}
@@ -485,7 +484,7 @@ export function ColumnFilter({
               ) : (
                 <ArrowUp className="size-3" aria-hidden="true" />
               ))}
-          </Button>
+          </IconButton>
         </PopoverTrigger>
         <PopoverContent
           align="start"

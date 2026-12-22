@@ -450,7 +450,7 @@ describe("physical pallet measurement", () => {
     expect(screen.getByRole("spinbutton", { name: "Length (m)" })).toHaveValue(
       1.2,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Centimetres" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Centimetres" }));
     expect(screen.getByRole("spinbutton", { name: "Length (cm)" })).toHaveValue(
       120,
     );
@@ -460,7 +460,7 @@ describe("physical pallet measurement", () => {
     expect(screen.getByRole("spinbutton", { name: "Height (cm)" })).toHaveValue(
       140,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Metres" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Metres" }));
     expect(screen.getByRole("spinbutton", { name: "Length (m)" })).toHaveValue(
       1.2,
     );
@@ -500,14 +500,14 @@ describe("physical pallet measurement", () => {
 
   it("preserves millimetre rounding and quantity confirmation when switching centimetres to metres", async () => {
     renderPallet("measure");
-    fireEvent.click(screen.getByRole("button", { name: "Centimetres" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Centimetres" }));
     number("Length (cm)", "123.44999");
     number("Actual quantity", "250");
     const confirmation = screen.getByRole("checkbox", {
       name: "I checked the outside dimensions again after changing the quantity.",
     });
     fireEvent.click(confirmation);
-    fireEvent.click(screen.getByRole("button", { name: "Metres" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Metres" }));
     expect(confirmation).toBeChecked();
     fireEvent.click(
       screen.getByRole("button", { name: "Save and find storage" }),
@@ -567,17 +567,14 @@ describe("physical pallet measurement", () => {
 
   it("restores measurement drafts after remount including the selected unit", () => {
     const first = renderPallet("measure");
-    fireEvent.click(screen.getByRole("button", { name: "Centimetres" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Centimetres" }));
     number("Length (cm)", "135");
     first.unmount();
     renderPallet("measure");
     expect(screen.getByRole("spinbutton", { name: "Length (cm)" })).toHaveValue(
       135,
     );
-    expect(screen.getByRole("button", { name: "Centimetres" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(screen.getByRole("radio", { name: "Centimetres" })).toBeChecked();
   });
 
   it("shows reserved instructions instead of allowing a reserved pallet to be remeasured", () => {
@@ -1864,10 +1861,10 @@ it("reads saved location-only group order without inventing a geometric scene", 
     .getAllByRole("list")
     .find((list) => !list.closest("nav"))!;
   expect(within(group).getAllByRole("listitem")[0]).toHaveTextContent(
-    "1 · TopAItem A75% full",
+    "1ATop · Item A75% full",
   );
   expect(within(group).getAllByRole("listitem")[1]).toHaveTextContent(
-    "2 · BottomBItem B50% full",
+    "2BBottom · Item B50% full",
   );
   expect(
     screen.queryByRole("link", { name: /Move pallet/ }),

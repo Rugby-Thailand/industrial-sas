@@ -31,11 +31,12 @@ it("keeps product identity, quantity unit and next action when only enriched pal
     />,
     { locale: "en" },
   );
-  expect(screen.getByText(finishedGoodProduct.sku)).toBeVisible();
-  expect(screen.getByText(finishedGoodProduct.name)).toBeVisible();
+  expect(screen.getByText(new RegExp(finishedGoodProduct.sku))).toBeVisible();
+  expect(screen.getByText(new RegExp(finishedGoodProduct.name))).toBeVisible();
   expect(screen.getByText(/500 PCS/)).toBeVisible();
-  expect(screen.getByText("Pallet")).toBeVisible();
-  expect(
-    screen.getByRole("link", { name: /View details P-001/ }),
-  ).toHaveAttribute("href", "/finished-goods/pallets/pallet-a");
+  expect(screen.getByText(/^Pallet ·/)).toBeVisible();
+  expect(screen.getByRole("link", { name: /^P-001/ })).toHaveAttribute(
+    "href",
+    "/finished-goods/pallets/pallet-a",
+  );
 });

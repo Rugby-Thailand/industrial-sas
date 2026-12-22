@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery } from "@/lib/convex/react";
-import { Bell } from "lucide-react";
+import { Bell, Check } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { CursorPagination } from "@/components/system/CursorPagination";
 import { usePendingGuard } from "@/components/providers/draftGuard";
@@ -14,6 +14,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Toolbar } from "@/components/ui/Toolbar";
 import { ListRow, RowList } from "@/components/ui/ListRow";
+import { IconButton } from "@/components/ui/IconButton";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import { HR_CODES } from "@/lib/navigation";
@@ -201,9 +202,9 @@ function NotificationItem({ row }: { readonly row: NotificationRow }) {
       }
       {...(href ? { href } : {})}
       actions={
-        <Button
+        <IconButton
+          label={t("markRead")}
           variant="ghost"
-          size="sm"
           disabled={!row.unread || write.locked}
           pending={write.pending}
           onClick={() =>
@@ -212,8 +213,8 @@ function NotificationItem({ row }: { readonly row: NotificationRow }) {
             )
           }
         >
-          {t("markRead")}
-        </Button>
+          <Check aria-hidden="true" />
+        </IconButton>
       }
       footer={
         <WriteFeedback state={write.state} onRetry={() => void write.retry()} />

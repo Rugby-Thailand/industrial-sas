@@ -22,6 +22,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel } from "@/components/ui/Panel";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { ListRow, RowList } from "@/components/ui/ListRow";
+import { IconButton } from "@/components/ui/IconButton";
 import { HrSiteSelect } from "./HrSiteSelect";
 import { hrRefs } from "@/lib/convex/hrApi";
 import {
@@ -413,16 +414,14 @@ function HolidayRow({
       facts={holiday.name}
       actions={
         canDelete ? (
-          <Button
-            type="button"
+          <IconButton
             variant="ghost"
-            size="icon"
             disabled={removing.locked}
-            aria-label={t("removeHoliday", { name: holiday.name })}
+            label={t("removeHoliday", { name: holiday.name })}
             onClick={send}
           >
             <Trash2 aria-hidden="true" />
-          </Button>
+          </IconButton>
         ) : undefined
       }
       footer={

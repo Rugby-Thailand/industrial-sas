@@ -860,8 +860,8 @@ describe("finished goods catalogue", () => {
     });
   it("restores search, status, tab and table layout after returning to the catalogue", async () => {
     const first = renderCatalogue();
-    fireEvent.click(screen.getByRole("button", { name: "Storage units" }));
-    fireEvent.click(screen.getByRole("button", { name: "Table view" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Storage units" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Table view" }));
     fireEvent.change(
       screen.getByRole("textbox", { name: "Search finished goods" }),
       { target: { value: "Packaging cartons" } },
@@ -872,13 +872,8 @@ describe("finished goods catalogue", () => {
     expect(
       screen.getByRole("textbox", { name: "Search finished goods" }),
     ).toHaveValue("Packaging cartons");
-    expect(
-      screen.getByRole("button", { name: "Storage units" }),
-    ).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("button", { name: "Table view" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(screen.getByRole("radio", { name: "Storage units" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Table view" })).toBeChecked();
     expect(
       screen.getByRole("button", {
         name: "Edit Status: Awaiting measurement",
@@ -940,14 +935,8 @@ describe("finished goods catalogue", () => {
     expect(
       screen.getByRole("textbox", { name: "Search finished goods" }),
     ).toHaveValue("");
-    expect(screen.getByRole("button", { name: "Products" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    expect(screen.getByRole("button", { name: "Table view" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(screen.getByRole("radio", { name: "Products" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Table view" })).toBeChecked();
     expect(
       screen.queryByRole("button", { name: /^Remove filter Status/ }),
     ).not.toBeInTheDocument();
@@ -955,8 +944,8 @@ describe("finished goods catalogue", () => {
 
   it("persists cleared filters while preserving the chosen tab and layout", async () => {
     const first = renderCatalogue();
-    fireEvent.click(screen.getByRole("button", { name: "Storage units" }));
-    fireEvent.click(screen.getByRole("button", { name: "Table view" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Storage units" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Table view" }));
     await chooseStatus("Stored");
     fireEvent.change(
       screen.getByRole("textbox", { name: "Search finished goods" }),
@@ -980,9 +969,7 @@ describe("finished goods catalogue", () => {
       screen.queryByRole("button", { name: "Clear filters" }),
     ).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
-    expect(
-      screen.getByRole("button", { name: "Storage units" }),
-    ).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("radio", { name: "Storage units" })).toBeChecked();
     expect(
       screen.getByRole("table", { name: "Storage units table" }),
     ).toBeVisible();
@@ -990,8 +977,8 @@ describe("finished goods catalogue", () => {
 
   it("restores the same view when the catalogue is reopened in Thai", () => {
     const first = renderCatalogue();
-    fireEvent.click(screen.getByRole("button", { name: "Storage units" }));
-    fireEvent.click(screen.getByRole("button", { name: "Table view" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Storage units" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Table view" }));
     fireEvent.change(
       screen.getByRole("textbox", { name: "Search finished goods" }),
       { target: { value: "Packaging cartons" } },
@@ -1055,7 +1042,7 @@ describe("finished goods catalogue", () => {
     expect(
       screen.getByRole("link", { name: "Create finished good" }),
     ).toHaveAttribute("href", "/finished-goods/new");
-    fireEvent.click(screen.getByRole("button", { name: "Storage units" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Storage units" }));
     expect(
       screen.getByRole("heading", { name: "No storage units yet" }),
     ).toBeVisible();
@@ -1090,12 +1077,12 @@ describe("finished goods catalogue", () => {
 
   it("finds a pallet by its product name and sends unmeasured pallets to scanning", () => {
     renderCatalogue();
-    fireEvent.click(screen.getByRole("button", { name: "Storage units" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Storage units" }));
     fireEvent.change(
       screen.getByRole("textbox", { name: "Search finished goods" }),
       { target: { value: "Packaging cartons" } },
     );
-    fireEvent.click(screen.getByRole("button", { name: "Card view" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Card view" }));
     const name = screen.getByRole("heading", { name: "Packaging cartons" });
     const card = name.closest("article");
     if (!card) throw new Error("Pallet card missing");
@@ -1220,7 +1207,7 @@ describe("catalogue table view", () => {
       locale: "en",
       workspace: false,
     });
-    fireEvent.click(screen.getByRole("button", { name: "Table view" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Table view" }));
     const table = screen.getByRole("table", { name: "Finished goods table" });
     expect(
       within(table).getByRole("link", {
@@ -1239,7 +1226,7 @@ describe("catalogue table view", () => {
     ).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
     expect(screen.getByRole("table")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Storage units" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Storage units" }));
     expect(
       screen.getByRole("table", { name: "Storage units table" }),
     ).toBeVisible();
@@ -1251,7 +1238,7 @@ describe("catalogue table view", () => {
       "href",
       expect.stringContaining("/finished-goods/pallets/"),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Card view" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Card view" }));
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
 
@@ -1261,7 +1248,7 @@ describe("catalogue table view", () => {
       locale: "en",
       workspace: false,
     });
-    fireEvent.click(screen.getByRole("button", { name: "Table view" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Table view" }));
     expect(
       screen.queryByRole("link", { name: "Edit FG-001" }),
     ).not.toBeInTheDocument();
@@ -1289,9 +1276,9 @@ describe("pallet relocation in catalogue", () => {
     expect(screen.getByText("Stored units").parentElement).toHaveTextContent(
       "Stored units0",
     );
-    fireEvent.click(screen.getByRole("button", { name: "Storage units" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Storage units" }));
     expect(screen.getByText("Moving", { exact: true })).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Table view" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Table view" }));
     expect(within(screen.getByRole("table")).getByText("Moving")).toBeVisible();
     await chooseStatus("Stored");
     expect(
@@ -1325,7 +1312,7 @@ describe("product quantity and recorded pallet count", () => {
       locale: "en",
       workspace: false,
     });
-    fireEvent.click(screen.getByRole("button", { name: "Card view" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Card view" }));
     expect(
       screen.getByText("Total in storage units: 400 pieces"),
     ).toBeVisible();
@@ -1333,7 +1320,7 @@ describe("product quantity and recorded pallet count", () => {
     expect(
       screen.queryByText("Default per storage unit: 50 pieces"),
     ).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Table view" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Table view" }));
     expect(
       within(screen.getByRole("table")).getByText("400 pieces"),
     ).toBeVisible();
@@ -1361,7 +1348,7 @@ describe("product quantity and recorded pallet count", () => {
       locale: "en",
       workspace: false,
     });
-    fireEvent.click(screen.getByRole("button", { name: "Card view" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Card view" }));
     expect(
       screen.getByText("Total in storage units: 100 pieces"),
     ).toBeVisible();
@@ -1556,7 +1543,7 @@ describe("column filter interactions", () => {
     });
   it("applies and cancels header filters, shows chips and preserves filters between layouts", () => {
     catalogue();
-    fireEvent.click(screen.getByRole("button", { name: "Table view" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Table view" }));
     expect(
       screen.getAllByRole("button", { name: /^Filter and sort/ }),
     ).toHaveLength(5);
@@ -1581,7 +1568,7 @@ describe("column filter interactions", () => {
         .getByRole("button", { name: "Filter and sort Product" })
         .closest("th"),
     ).toHaveAttribute("aria-sort", "descending");
-    fireEvent.click(screen.getByRole("button", { name: "Card view" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Card view" }));
     expect(
       screen.getByRole("button", { name: "Edit Product: FG-001" }),
     ).toBeVisible();
@@ -1599,10 +1586,10 @@ describe("column filter interactions", () => {
   });
   it("Clear all filters keeps the search, sort, layout and the other tab", async () => {
     catalogue();
-    fireEvent.click(screen.getByRole("button", { name: "Card view" }));
-    fireEvent.click(screen.getByRole("button", { name: "Storage units" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Card view" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Storage units" }));
     await chooseStatus("Stored");
-    fireEvent.click(screen.getByRole("button", { name: "Products" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Products" }));
     chooseOption("Sort order", "SKU · Descending");
     fireEvent.change(
       screen.getByRole("textbox", { name: "Search finished goods" }),
@@ -1698,7 +1685,7 @@ describe("column filter interactions", () => {
     );
     const push = vi.spyOn(window.history, "pushState");
     catalogue();
-    fireEvent.click(screen.getByRole("button", { name: "Card view" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Card view" }));
     const data = push.mock.calls.at(-1)?.[0];
     expect(data).toMatchObject({ retained: true });
     expect(data.__NA).toBeUndefined();
@@ -1707,8 +1694,8 @@ describe("column filter interactions", () => {
   });
   it("applies storage-unit dimensions and sorting after changing tabs", () => {
     catalogue();
-    fireEvent.click(screen.getByRole("button", { name: "Table view" }));
-    fireEvent.click(screen.getByRole("button", { name: "Storage units" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Table view" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Storage units" }));
     fireEvent.click(
       screen.getByRole("button", { name: "Filter and sort Dimensions (m)" }),
     );
@@ -1734,8 +1721,8 @@ describe("column filter interactions", () => {
       "/finished-goods?other=keep#records",
     );
     const view = catalogue();
-    fireEvent.click(screen.getByRole("button", { name: "Storage units" }));
-    fireEvent.click(screen.getByRole("button", { name: "Table view" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Storage units" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Table view" }));
     fireEvent.change(
       screen.getByRole("textbox", { name: "Search finished goods" }),
       { target: { value: "LOT-001" } },
@@ -1760,10 +1747,7 @@ describe("column filter interactions", () => {
       );
       window.dispatchEvent(new PopStateEvent("popstate"));
     });
-    expect(screen.getByRole("button", { name: "Table view" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(screen.getByRole("radio", { name: "Table view" })).toBeChecked();
     act(() => {
       window.history.replaceState(null, "", saved);
       window.dispatchEvent(new PopStateEvent("popstate"));
@@ -1801,7 +1785,7 @@ describe("direct catalogue unit actions", () => {
         locale: "en",
         workspace: false,
       });
-      fireEvent.click(screen.getByRole("button", { name: "Storage units" }));
+      fireEvent.click(screen.getByRole("radio", { name: "Storage units" }));
       expect(
         screen.getByRole("link", { name: `${label} P-001` }),
       ).toHaveAttribute("href", href);
@@ -1809,7 +1793,7 @@ describe("direct catalogue unit actions", () => {
         "href",
         "/finished-goods/pallets/pallet-a",
       );
-      fireEvent.click(screen.getByRole("button", { name: "Table view" }));
+      fireEvent.click(screen.getByRole("radio", { name: "Table view" }));
       expect(
         screen.getByRole("link", { name: `${label} P-001` }),
       ).toHaveAttribute("href", href);
@@ -1833,11 +1817,11 @@ describe("direct catalogue unit actions", () => {
       locale: "en",
       workspace: false,
     });
-    fireEvent.click(screen.getByRole("button", { name: "Storage units" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Storage units" }));
     expect(
       screen.getByRole("link", { name: "Scan Packages P-001" }),
     ).toHaveAttribute("href", "/finished-goods/packages/scan?unitId=pallet-a");
-    fireEvent.click(screen.getByRole("button", { name: "Table view" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Table view" }));
     expect(
       screen.getByRole("link", { name: "Scan Packages P-001" }),
     ).toHaveAttribute("href", "/finished-goods/packages/scan?unitId=pallet-a");
@@ -1860,11 +1844,11 @@ describe("direct catalogue unit actions", () => {
       locale: "en",
       workspace: false,
     });
-    fireEvent.click(screen.getByRole("button", { name: "Storage units" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Storage units" }));
     expect(
       screen.getByRole("link", { name: "Continue move P-001" }),
     ).toHaveAttribute("href", "/finished-goods/pallets/pallet-a/move");
-    fireEvent.click(screen.getByRole("button", { name: "Table view" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Table view" }));
     expect(
       screen.getByRole("link", { name: "Continue move P-001" }),
     ).toHaveAttribute("href", "/finished-goods/pallets/pallet-a/move");
@@ -1904,7 +1888,7 @@ describe("server catalogue pages", () => {
     fireEvent.click(screen.getByRole("button", { name: "Next page" }));
     expect(screen.getByText("Page 2")).toBeVisible();
     expect(screen.getByText("Paged product 20")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Table view" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Table view" }));
     expect(screen.getByText("Paged product 20")).toBeVisible();
     first.unmount();
     renderWithIntl(<FinishedGoodsCatalogue />, {

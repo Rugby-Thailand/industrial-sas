@@ -26,6 +26,9 @@ import {
   DialogFooter,
   type DialogCompletionHandle,
 } from "@/components/ui/dialog";
+import { Segmented } from "@/components/ui/Segmented";
+import { ListRow, RowList } from "@/components/ui/ListRow";
+import { IconButton } from "@/components/ui/IconButton";
 import { Link, useRouter } from "@/i18n/navigation";
 import { fgRefs, type Product } from "@/lib/convex/finishedGoodsApi";
 import { useEffectiveWarehouse } from "@/lib/workspace/useEffectiveWarehouse";
@@ -817,48 +820,42 @@ function PackingForm({
             </Notice>
           )}
           <div className={`${panel} space-y-4`}>
-            <div
-              className="flex flex-wrap gap-2"
-              role="group"
-              aria-label={t("copy.preparation-mode")}
-            >
-              <Button
-                type="button"
-                variant={draft.simplePacking ? "active" : "outline"}
-                aria-pressed={draft.simplePacking}
-                onClick={() => persist({ ...draft, simplePacking: true })}
-              >
-                {t("copy.simple-packing")}
-              </Button>
-              <Button
-                type="button"
-                variant={!draft.simplePacking ? "active" : "outline"}
-                aria-pressed={!draft.simplePacking}
-                onClick={() => persist({ ...draft, simplePacking: false })}
-              >
-                {t("copy.exact-measurements-optional")}
-              </Button>
-            </div>
+            <Segmented
+              label={t("copy.preparation-mode")}
+              value={draft.simplePacking ? "simple" : "exact"}
+              onValueChange={(mode) =>
+                persist({ ...draft, simplePacking: mode === "simple" })
+              }
+              options={[
+                { value: "simple", label: t("copy.simple-packing") },
+                {
+                  value: "exact",
+                  label: t("copy.exact-measurements-optional"),
+                },
+              ]}
+            />
             {draft.simplePacking && (
               <>
-                <p className="font-medium">
+                <p className="font-medium" aria-hidden="true">
                   {t("copy.are-all-packages-pallets-a-similar-size")}
                 </p>
-                <div className="flex gap-2">
-                  {[true, false].map((sameSize) => (
-                    <Button
-                      type="button"
-                      key={String(sameSize)}
-                      variant={
-                        draft.sameSize === sameSize ? "active" : "outline"
-                      }
-                      aria-pressed={draft.sameSize === sameSize}
-                      onClick={() => persist({ ...draft, sameSize })}
-                    >
-                      {sameSize ? t("copy.yes") : t("copy.no")}
-                    </Button>
-                  ))}
-                </div>
+                <Segmented
+                  label={t("copy.are-all-packages-pallets-a-similar-size")}
+                  value={
+                    draft.sameSize === undefined
+                      ? ""
+                      : draft.sameSize
+                        ? "yes"
+                        : "no"
+                  }
+                  onValueChange={(answer) =>
+                    persist({ ...draft, sameSize: answer === "yes" })
+                  }
+                  options={[
+                    { value: "yes", label: t("copy.yes") },
+                    { value: "no", label: t("copy.no") },
+                  ]}
+                />
                 <p className="font-medium">{t("copy.how-full-are-they")}</p>
                 <div className="flex flex-wrap gap-2">
                   {[
@@ -931,11 +928,9 @@ function PackingForm({
                     <h2 className="text-lg leading-7 font-semibold">
                       {rowName(index)}
                     </h2>
-                    <Button
-                      type="button"
+                    <IconButton
                       variant="ghost"
-                      size="icon"
-                      aria-label={`${t("copy.remove")} ${rowName(index)}`}
+                      label={`${t("copy.remove")} ${rowName(index)}`}
                       onClick={() =>
                         persist({
                           ...draft,
@@ -947,7 +942,7 @@ function PackingForm({
                       }
                     >
                       <Trash2 className="size-4" />
-                    </Button>
+                    </IconButton>
                   </div>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <Field
@@ -1054,11 +1049,9 @@ function PackingForm({
                         <h2 className="text-lg leading-7 font-semibold">
                           {rowName(draft.rows.indexOf(selected))}
                         </h2>
-                        <Button
-                          type="button"
+                        <IconButton
                           variant="ghost"
-                          size="icon"
-                          aria-label={t("copy.remove-unit")}
+                          label={t("copy.remove-unit")}
                           onClick={() => {
                             const rows = draft.rows.filter(
                               (r) => r.id !== selected.id,
@@ -1074,7 +1067,7 @@ function PackingForm({
                           }}
                         >
                           <Trash2 className="size-4" />
-                        </Button>
+                        </IconButton>
                       </div>
                       <Field
                         label={t("copy.unit-quantity")}
@@ -1094,28 +1087,17 @@ function PackingForm({
                           "copy.measure-all-outer-dimensions-including-the-base-and-packaging-these-meas",
                         )}
                       </p>
-                      <div
-                        className="flex gap-2"
-                        aria-label={t("copy.dimension-units")}
-                      >
-                        {(["m", "cm"] as const).map((unit) => (
-                          <Button
-                            key={unit}
-                            type="button"
-                            variant={
-                              draft.displayUnit === unit ? "active" : "outline"
-                            }
-                            aria-pressed={draft.displayUnit === unit}
-                            onClick={() =>
-                              persist({ ...draft, displayUnit: unit })
-                            }
-                          >
-                            {unit === "m"
-                              ? t("copy.metres")
-                              : t("copy.centimetres")}
-                          </Button>
-                        ))}
-                      </div>
+                      <Segmented
+                        label={t("copy.dimension-units")}
+                        value={draft.displayUnit}
+                        onValueChange={(displayUnit) =>
+                          persist({ ...draft, displayUnit })
+                        }
+                        options={[
+                          { value: "m", label: t("copy.metres") },
+                          { value: "cm", label: t("copy.centimetres") },
+                        ]}
+                      />
                       <div className="grid gap-4 sm:grid-cols-3">
                         <PackingDimensionFields
                           row={selected}
@@ -1358,18 +1340,20 @@ function PackingForm({
               {t("copy.after")}: {draft.rows.length} {plural}
             </p>
           )}
-          <ol className="space-y-2">
+          <RowList>
             {draft.rows.map((r, i) => (
-              <li key={r.id} className="rounded-lg border border-border p-3">
-                {rowName(i)} · {r.quantity} {product.unit}
-                <span className="block text-sm text-muted">
-                  {draft.simplePacking
+              <ListRow
+                key={r.id}
+                title={rowName(i)}
+                facts={
+                  draft.simplePacking
                     ? `${r.fillPercent ?? draft.groupFill}% ${t("copy.full")}`
-                    : `${r.length} × ${r.width} × ${r.height} ${t("copy.m")}`}
-                </span>
-              </li>
+                    : `${r.length} × ${r.width} × ${r.height} ${t("copy.m")}`
+                }
+                value={`${r.quantity} ${product.unit}`}
+              />
             ))}
-          </ol>
+          </RowList>
           <ErrorNotice message={localError || op.error} />
           {draft.pending && (
             <Notice
