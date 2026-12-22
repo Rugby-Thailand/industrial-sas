@@ -38,7 +38,9 @@ export function Timeline({
             aria-hidden="true"
             className="absolute top-1.5 -left-4 z-10 size-2 rounded-full bg-link"
           />
-          <p className="font-medium wrap-anywhere text-text">{item.title}</p>
+          <div className="font-medium wrap-anywhere text-text">
+            {item.title}
+          </div>
           {item.time === undefined ? null : (
             <time
               dateTime={
@@ -52,7 +54,7 @@ export function Timeline({
             </time>
           )}
           {item.detail ? (
-            <div className="col-span-full text-xs leading-[1.125rem] wrap-anywhere whitespace-pre-wrap text-muted">
+            <div className="col-span-full text-xs leading-[1.125rem] wrap-anywhere whitespace-pre-line text-muted">
               {item.detail}
             </div>
           ) : null}

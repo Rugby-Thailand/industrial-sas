@@ -20,6 +20,7 @@ import { QueryErrorBoundary } from "@/components/system/QueryErrorBoundary";
 import { Button } from "@/components/ui/button";
 import { SelectControl } from "@/components/ui/SelectControl";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { ListRow, RowList } from "@/components/ui/ListRow";
 import { Link } from "@/i18n/navigation";
 import {
   jobScanRecordSearchPath,
@@ -620,54 +621,38 @@ function ProductRows({ products }: { readonly products: readonly Product[] }) {
   if (products.length === 0)
     return <p className="text-sm text-muted">{t("noProducts")}</p>;
   return (
-    <ul
-      className="divide-y divide-border"
-      data-testid="customer-linked-products"
-    >
+    <RowList plain data-testid="customer-linked-products">
       {products.map((product) => (
-        <li key={product.productId}>
-          <Link
-            href={productPath(product.productId, product.warehouseId)}
-            prefetch={false}
-            className={ROW}
-          >
-            <Box
-              aria-hidden="true"
-              className="hidden size-4 shrink-0 text-muted sm:block"
-            />
-            <span className="min-w-0 flex-1 wrap-anywhere">
-              <strong className="block font-mono font-medium text-link">
-                {product.sku}
-              </strong>
-              <span className="block">{product.name}</span>
-              <small className="text-muted">
-                {[
-                  product.warehouseName,
-                  product.customerReference,
-                  ...product.zones,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </small>
+        <ListRow
+          key={product.productId}
+          href={productPath(product.productId, product.warehouseId)}
+          prefetch={false}
+          title={
+            <>
+              <span className="font-mono">{product.sku}</span>
+              {` · ${product.name}`}
+            </>
+          }
+          facts={[
+            product.warehouseName,
+            product.customerReference,
+            ...product.zones,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+          value={
+            product.storedCount === undefined
+              ? t("stockPending")
+              : t("palletCount", { count: product.storedCount })
+          }
+          status={
+            <span className="text-xs text-muted">
+              {t(`productStatus.${product.status}`)}
             </span>
-            <span className="max-w-[40%] text-end text-xs wrap-anywhere text-muted">
-              <span className="block">
-                {t(`productStatus.${product.status}`)}
-              </span>
-              <span className="block">
-                {product.storedCount === undefined
-                  ? t("stockPending")
-                  : t("palletCount", { count: product.storedCount })}
-              </span>
-            </span>
-            <ChevronRight
-              aria-hidden="true"
-              className="size-4 shrink-0 text-muted"
-            />
-          </Link>
-        </li>
+          }
+        />
       ))}
-    </ul>
+    </RowList>
   );
 }
 
@@ -688,39 +673,28 @@ function StockRows({ products }: { readonly products: readonly Product[] }) {
             {product.warehouseName}
           </p>
           {product.pallets.length > 0 ? (
-            <ul className="mt-2 divide-y divide-border">
+            <RowList plain className="mt-2">
               {product.pallets.map((pallet) => (
-                <li key={pallet.palletId}>
-                  <Link
-                    href={palletPath(pallet.palletId, product.warehouseId)}
-                    prefetch={false}
-                    className={ROW}
-                  >
+                <ListRow
+                  key={pallet.palletId}
+                  href={palletPath(pallet.palletId, product.warehouseId)}
+                  prefetch={false}
+                  leading={
                     <Package
                       aria-hidden="true"
                       className="size-4 shrink-0 text-muted"
                     />
-                    <span className="min-w-0 flex-1 wrap-anywhere">
-                      <strong className="block font-mono font-medium text-link">
-                        {pallet.code}
-                      </strong>
-                      <small className="text-muted">
-                        {[pallet.positionCode, pallet.zoneLabel]
-                          .filter(Boolean)
-                          .join(" · ") || t("noPosition")}
-                      </small>
-                    </span>
-                    <span className="text-end">
-                      {format.number(pallet.quantity)} {product.unit}
-                    </span>
-                    <ChevronRight
-                      aria-hidden="true"
-                      className="size-4 shrink-0 text-muted"
-                    />
-                  </Link>
-                </li>
+                  }
+                  title={<span className="font-mono">{pallet.code}</span>}
+                  facts={
+                    [pallet.positionCode, pallet.zoneLabel]
+                      .filter(Boolean)
+                      .join(" · ") || t("noPosition")
+                  }
+                  value={`${format.number(pallet.quantity)} ${product.unit}`}
+                />
               ))}
-            </ul>
+            </RowList>
           ) : (
             <p className="mt-2 text-sm text-muted">{t("noPallets")}</p>
           )}
@@ -729,37 +703,26 @@ function StockRows({ products }: { readonly products: readonly Product[] }) {
               <p className="text-xs font-medium text-muted">
                 {t("movingPalletsHeading")}
               </p>
-              <ul className="mt-1 divide-y divide-border">
+              <RowList plain className="mt-1">
                 {product.movingPallets.map((pallet) => (
-                  <li key={pallet.palletId}>
-                    <Link
-                      href={palletPath(pallet.palletId, product.warehouseId)}
-                      prefetch={false}
-                      className={ROW}
-                    >
+                  <ListRow
+                    key={pallet.palletId}
+                    href={palletPath(pallet.palletId, product.warehouseId)}
+                    prefetch={false}
+                    leading={
                       <Package
                         aria-hidden="true"
                         className="size-4 shrink-0 text-muted"
                       />
-                      <span className="min-w-0 flex-1 wrap-anywhere">
-                        <strong className="block font-mono font-medium text-link">
-                          {pallet.code}
-                        </strong>
-                        <small className="mt-0.5 inline-block">
-                          <StatusBadge tone="warning" label={t("inTransit")} />
-                        </small>
-                      </span>
-                      <span className="text-end">
-                        {format.number(pallet.quantity)} {product.unit}
-                      </span>
-                      <ChevronRight
-                        aria-hidden="true"
-                        className="size-4 shrink-0 text-muted"
-                      />
-                    </Link>
-                  </li>
+                    }
+                    title={<span className="font-mono">{pallet.code}</span>}
+                    status={
+                      <StatusBadge tone="warning" label={t("inTransit")} />
+                    }
+                    value={`${format.number(pallet.quantity)} ${product.unit}`}
+                  />
                 ))}
-              </ul>
+              </RowList>
             </div>
           ) : null}
           {product.hasMorePallets ? (

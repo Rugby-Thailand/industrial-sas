@@ -4,7 +4,7 @@ import { useAuth } from "@clerk/nextjs";
 
 import type { FunctionArgs } from "convex/server";
 import { useMutation, useQuery } from "@/lib/convex/react";
-import { Check, Link2, Plus, Users } from "lucide-react";
+import { Link2, Plus, Users } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useId, useState } from "react";
 
@@ -29,6 +29,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { SearchField } from "@/components/ui/SearchField";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { Panel } from "@/components/ui/Panel";
+import { ListRow, RowList } from "@/components/ui/ListRow";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
 import { useCursorStack } from "@/hooks/useCursorStack";
 import { useRouter } from "@/i18n/navigation";
@@ -720,35 +721,25 @@ function CustomerPickerDialog({
               {t("reviewPickerEmpty")}
             </p>
           ) : options.length > 0 ? (
-            <ul className="max-h-72 divide-y divide-border overflow-y-auto rounded-md border border-border">
+            <RowList className="max-h-72 overflow-y-auto">
               {options.map((customer) => (
-                <li key={customer.customerId}>
-                  <button
-                    type="button"
-                    className="flex min-h-touch w-full items-center justify-between gap-2 px-3 py-2 text-left hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-link"
-                    onClick={() => {
-                      setSearch("");
-                      pages.reset();
-                      onSelect(customer);
-                    }}
-                  >
-                    <span className="min-w-0">
-                      <span className="block text-sm font-medium wrap-anywhere text-text">
-                        {customer.name}
-                      </span>
-                      <span className="block text-xs text-muted">
-                        <span className="font-mono">{customer.code}</span>
-                        {customer.province ? ` · ${customer.province}` : null}
-                      </span>
-                    </span>
-                    <Check
-                      aria-hidden="true"
-                      className="size-4 shrink-0 text-muted"
-                    />
-                  </button>
-                </li>
+                <ListRow
+                  key={customer.customerId}
+                  onOpen={() => {
+                    setSearch("");
+                    pages.reset();
+                    onSelect(customer);
+                  }}
+                  title={customer.name}
+                  facts={
+                    <>
+                      <span className="font-mono">{customer.code}</span>
+                      {customer.province ? ` · ${customer.province}` : null}
+                    </>
+                  }
+                />
               ))}
-            </ul>
+            </RowList>
           ) : (
             <p
               className="py-4 text-center text-sm text-muted"

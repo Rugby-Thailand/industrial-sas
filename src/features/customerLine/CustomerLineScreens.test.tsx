@@ -556,7 +556,7 @@ describe("CustomerLineInbox attention", () => {
     expect(
       screen.getByTestId("line-group-link-grp-dispatch"),
     ).toHaveTextContent("Needs reply · 9+");
-    expect(screen.getByTestId("line-pending-count")).toHaveTextContent("1");
+    expect(screen.getByRole("radio", { name: /1$/ })).toBeInTheDocument();
     // Invite steps are open without a click.
     expect(screen.getByTestId("line-invite-instructions")).toBeVisible();
 

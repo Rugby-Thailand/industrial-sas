@@ -13,6 +13,7 @@ import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/input";
 import { Panel } from "@/components/ui/Panel";
 import { SectionHeader } from "@/components/ui/SectionHeader";
+import { ListRow, RowList } from "@/components/ui/ListRow";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
 import { useCursorStack } from "@/hooks/useCursorStack";
 import {
@@ -124,45 +125,38 @@ export function GroupContactsSection({
           testId="line-contacts-empty"
         />
       ) : (
-        <ul
-          className="divide-y divide-border rounded-lg border border-border"
-          data-testid="line-contacts-list"
-        >
+        <RowList data-testid="line-contacts-list">
           {contacts.map((contact) => {
             const isVerified = contact.state === "verified";
             const canVerifyOrRevoke =
               canManageGroups && (isVerified || contact.state !== "left");
             return (
-              <li
+              <ListRow
                 key={contact._id}
-                className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5"
-              >
-                <div className="min-w-0 space-y-1">
-                  <p className="text-sm font-medium wrap-anywhere text-text">
-                    {contact.name}
-                  </p>
-                  <ContactStateBadge state={contact.state} />
-                </div>
-                {canVerifyOrRevoke ? (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => openContactDialog(contact, !isVerified)}
-                    data-testid={`line-contact-action-${contact._id}`}
-                  >
-                    {isVerified ? (
-                      <ShieldOff aria-hidden="true" className="size-4" />
-                    ) : (
-                      <ShieldCheck aria-hidden="true" className="size-4" />
-                    )}
-                    {isVerified ? t("revokeContact") : t("verifyContact")}
-                  </Button>
-                ) : null}
-              </li>
+                title={contact.name}
+                status={<ContactStateBadge state={contact.state} />}
+                actions={
+                  canVerifyOrRevoke ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => openContactDialog(contact, !isVerified)}
+                      data-testid={`line-contact-action-${contact._id}`}
+                    >
+                      {isVerified ? (
+                        <ShieldOff aria-hidden="true" className="size-4" />
+                      ) : (
+                        <ShieldCheck aria-hidden="true" className="size-4" />
+                      )}
+                      {isVerified ? t("revokeContact") : t("verifyContact")}
+                    </Button>
+                  ) : undefined
+                }
+              />
             );
           })}
-        </ul>
+        </RowList>
       )}
 
       <CursorPagination

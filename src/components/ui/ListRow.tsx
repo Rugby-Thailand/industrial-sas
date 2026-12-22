@@ -3,7 +3,7 @@ import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
-/** The frame around ListRows. `plain` is for a list inside a card or dialog. */
+/** The frame around ListRows. `plain` is for a list inside a padded card. */
 export function RowList({
   plain = false,
   className,
@@ -14,7 +14,7 @@ export function RowList({
       {...props}
       className={cn(
         "min-w-0 divide-y divide-border",
-        !plain && "rounded-lg border border-border bg-surface",
+        plain ? "-mx-3" : "rounded-lg border border-border bg-surface",
         className,
       )}
     />
@@ -38,6 +38,7 @@ export function ListRow({
   actions,
   selected = false,
   disabled = false,
+  prefetch,
   "aria-label": ariaLabel,
   className,
   testId,
@@ -55,8 +56,11 @@ export function ListRow({
   readonly href?: string;
   readonly onOpen?: () => void;
   readonly actions?: ReactNode;
+  /** The record that is open, or a ticked row. */
   readonly selected?: boolean;
   readonly disabled?: boolean;
+  /** `false` for a long list whose pages are costly to load. */
+  readonly prefetch?: false;
   readonly "aria-label"?: string | undefined;
   readonly className?: string;
   readonly testId?: string;
@@ -103,7 +107,6 @@ export function ListRow({
   const shared = {
     className: row,
     "aria-label": ariaLabel,
-    "aria-current": selected ? ("true" as const) : undefined,
     ...(testId === undefined ? {} : { "data-testid": testId }),
   };
   return (
@@ -114,17 +117,26 @@ export function ListRow({
       )}
     >
       {href !== undefined ? (
-        <Link href={href} {...shared}>
+        <Link
+          href={href}
+          {...shared}
+          aria-current={selected ? "page" : undefined}
+          {...(prefetch === undefined ? {} : { prefetch })}
+        >
           {body}
         </Link>
       ) : onOpen !== undefined ? (
-        <button type="button" onClick={onOpen} disabled={disabled} {...shared}>
+        <button
+          type="button"
+          onClick={onOpen}
+          disabled={disabled}
+          {...shared}
+          aria-current={selected || undefined}
+        >
           {body}
         </button>
       ) : (
-        <div {...shared} aria-current={undefined}>
-          {body}
-        </div>
+        <div {...shared}>{body}</div>
       )}
       {actions ? (
         <div className="flex shrink-0 items-center gap-1 pr-2">{actions}</div>

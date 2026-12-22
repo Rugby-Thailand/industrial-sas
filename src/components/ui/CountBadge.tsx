@@ -15,15 +15,19 @@ export function CountBadge({
   count,
   tone = "neutral",
   label,
+  more = false,
   className,
 }: {
   readonly count: number | null;
+  /** Counting stopped early: shows “9+”. */
+  readonly more?: boolean;
   readonly tone?: keyof typeof TONES;
   /** Spoken in place of the bare number, such as “3 alerts”. */
   readonly label?: string | undefined;
   readonly className?: string | undefined;
 }) {
-  const text = count === null ? "?" : count > 99 ? "99+" : String(count);
+  const text =
+    count === null ? "?" : count > 99 ? "99+" : `${count}${more ? "+" : ""}`;
   return (
     <span
       className={cn(

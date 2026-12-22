@@ -1,7 +1,6 @@
 "use client";
 
 import { useQuery } from "@/lib/convex/react";
-import { ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, type RefObject } from "react";
 import { api } from "../../../convex/_generated/api";
@@ -13,6 +12,7 @@ import { SelectControl } from "@/components/ui/SelectControl";
 import { Notice } from "@/components/ui/Notice";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { SearchField } from "@/components/ui/SearchField";
+import { ListRow, RowList } from "@/components/ui/ListRow";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useCatalogueSync } from "@/hooks/useCatalogueSync";
 import { useKeptResult } from "@/hooks/useKeptResult";
@@ -20,7 +20,6 @@ import {
   useDebouncedSearch,
   useScanContinuation,
 } from "@/hooks/useScanContinuation";
-import { Link } from "@/i18n/navigation";
 import { customerWorkspacePath } from "@/lib/navigation";
 import {
   readRememberedCustomerStatus,
@@ -154,36 +153,23 @@ export function CustomerDirectory({
         <p className="p-4 text-sm text-muted">{t("workspace.noCustomers")}</p>
       ) : (
         <UpdatingRegion updating={kept.stale} testId="customer-directory-rows">
-          <ul className="max-h-[55dvh] divide-y divide-border overflow-y-auto">
+          <RowList plain className="mx-0 max-h-[55dvh] overflow-y-auto">
             {entries.map((entry) => (
-              <li key={entry.customerId}>
-                <Link
-                  href={customerWorkspacePath(entry.customerId, { warehouse })}
-                  aria-current={
-                    entry.customerId === currentId ? "page" : undefined
-                  }
-                  className="flex min-h-touch items-center gap-2 px-3 py-2 hover:bg-raised aria-[current=page]:bg-raised aria-[current=page]:text-link"
-                  prefetch={false}
-                >
-                  <span className="min-w-0 flex-1">
-                    <strong className="block text-sm font-medium wrap-anywhere">
-                      {entry.name}
-                    </strong>
-                    <span className="block text-xs wrap-anywhere text-muted">
-                      {[entry.code, entry.province].filter(Boolean).join(" · ")}
-                    </span>
-                    {entry.status === "ARCHIVED" ? (
-                      <StatusBadge tone="muted" label={t("statusArchived")} />
-                    ) : null}
-                  </span>
-                  <ChevronRight
-                    aria-hidden="true"
-                    className="size-4 shrink-0 text-muted"
-                  />
-                </Link>
-              </li>
+              <ListRow
+                key={entry.customerId}
+                href={customerWorkspacePath(entry.customerId, { warehouse })}
+                prefetch={false}
+                selected={entry.customerId === currentId}
+                title={entry.name}
+                facts={[entry.code, entry.province].filter(Boolean).join(" · ")}
+                status={
+                  entry.status === "ARCHIVED" ? (
+                    <StatusBadge tone="muted" label={t("statusArchived")} />
+                  ) : undefined
+                }
+              />
             ))}
-          </ul>
+          </RowList>
         </UpdatingRegion>
       )}
       <div className="border-t border-border p-2 empty:hidden">

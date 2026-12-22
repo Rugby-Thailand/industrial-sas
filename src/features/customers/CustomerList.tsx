@@ -20,12 +20,12 @@ import { useConnectionStall } from "@/components/system/connectionStall";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Notice } from "@/components/ui/Notice";
-import { choiceTargetClassName } from "@/components/ui/CheckboxControl";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { Segmented } from "@/components/ui/Segmented";
 import { UpdatingRegion } from "@/components/system/UpdatingRegion";
 import { useCatalogueSync } from "@/hooks/useCatalogueSync";
 import { useKeptResult } from "@/hooks/useKeptResult";
@@ -308,7 +308,6 @@ function CatalogueContent() {
     settled.trim() !== "" ||
     filters.status !== "ACTIVE" ||
     applied !== undefined;
-  const statusGroup = useId();
   const searchId = useId();
   const canViewWarehouseData = Boolean(
     review?.ok && review.value.canViewWarehouseData,
@@ -385,28 +384,17 @@ function CatalogueContent() {
               />
             </div>
             <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
-              <fieldset className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
-                <legend className="sr-only">{t("statusFilter")}</legend>
-                {(["ACTIVE", "ARCHIVED", "ALL"] as const).map((status) => (
-                  <label key={status} className={choiceTargetClassName}>
-                    <input
-                      type="radio"
-                      name={statusGroup}
-                      value={status}
-                      className="size-4 accent-link focus-ring"
-                      checked={filters.status === status}
-                      onChange={() => update({ status })}
-                    />
-                    {t(
-                      {
-                        ACTIVE: "statusActive",
-                        ARCHIVED: "statusArchived",
-                        ALL: "statusAll",
-                      }[status],
-                    )}
-                  </label>
-                ))}
-              </fieldset>
+              <Segmented
+                label={t("statusFilter")}
+                value={filters.status}
+                onValueChange={(status) => update({ status })}
+                options={[
+                  { value: "ACTIVE", label: t("statusActive") },
+                  { value: "ARCHIVED", label: t("statusArchived") },
+                  { value: "ALL", label: t("statusAll") },
+                ]}
+                className="mr-auto sm:mr-0"
+              />
               <CustomerLineEntry />
               {canCreate ? <NewCustomerAction /> : null}
             </div>
