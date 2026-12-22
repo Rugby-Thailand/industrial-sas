@@ -24,7 +24,7 @@ export function CursorPagination<Size extends PageSize = PageSize>({
   label,
   status,
   separated = true,
-  hideOnSinglePage = false,
+  hideOnSinglePage = true,
   testIdPrefix,
 }: {
   readonly page: number;
@@ -53,11 +53,16 @@ export function CursorPagination<Size extends PageSize = PageSize>({
   readonly testIdPrefix?: string | undefined;
 }) {
   const t = useTranslations("Pagination");
+  // A larger page size can make the list one page; keep the way back.
+  const enlarged =
+    pageSize !== undefined &&
+    onPageSizeChange !== undefined &&
+    pageSize > Math.min(...pageSizes);
   return (
     <PaginationFooter
       label={label ?? t("pagination")}
       separated={separated}
-      hideOnSinglePage={hideOnSinglePage}
+      hideOnSinglePage={hideOnSinglePage && !enlarged}
       testIdPrefix={testIdPrefix}
       pageSizeControl={
         pageSize !== undefined && onPageSizeChange ? (

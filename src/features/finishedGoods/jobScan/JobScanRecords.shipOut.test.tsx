@@ -263,7 +263,7 @@ it("offers Return to stock instead of Delete under Shipped, within 24 hours", as
   ];
   const user = userEvent.setup();
   render();
-  await user.click(screen.getByRole("button", { name: "Shipped" }));
+  await user.click(screen.getByRole("radio", { name: "Shipped" }));
   expect(screen.queryByText("FO003")).not.toBeInTheDocument();
   expect(screen.getByText(/Ref DN-1/)).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /^Delete record/ })).toBeNull();
@@ -313,7 +313,7 @@ it("leaves expired shipments out of Select All and drops one that expires while 
     ];
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     render();
-    await user.click(screen.getByRole("button", { name: "Shipped" }));
+    await user.click(screen.getByRole("radio", { name: "Shipped" }));
     expect(screen.getByText("FO003")).toBeInTheDocument();
     expect(screen.queryByRole("checkbox", { name: "Select FO003" })).toBeNull();
     await user.click(

@@ -7,11 +7,11 @@ import { useCallback, useId, useRef, useState } from "react";
 import { api } from "../../../convex/_generated/api";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { StatusBadge } from "@/components/ui/StatusBadge";
+import { TabList, tabPanelProps } from "@/components/ui/Tabs";
+import { CountBadge } from "@/components/ui/CountBadge";
 import { useRefusalFormatter } from "@/hooks/useRefusalFormatter";
 import { readDenialReason } from "@/lib/authorization/refusalMessage";
 import { ROUTES } from "@/lib/navigation";
-import { cn } from "@/lib/utils";
 
 import { AccessApprovalsTab } from "./AccessApprovalsTab";
 import { AccessHistoryTab } from "./AccessHistoryTab";
@@ -112,48 +112,28 @@ export function AccessScreen({ initialTab = "roles" }: AccessScreenProps = {}) {
         />
       ) : (
         <div className="space-y-5">
-          <div
-            role="tablist"
-            aria-label={t("title")}
-            className="flex flex-wrap gap-1 border-b border-border pb-2"
-          >
-            {TABS.map((tab) => {
-              const selected = activeTab === tab;
-              const tabId = `${tabBaseId}-tab-${tab}`;
-              const panelId = `${tabBaseId}-panel-${tab}`;
-              return (
-                <button
-                  key={tab}
-                  id={tabId}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  aria-controls={panelId}
-                  onClick={() => handleTabSelect(tab)}
-                  className={cn(
-                    "inline-flex min-h-touch items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium focus-ring transition-colors",
-                    selected
-                      ? "bg-primary text-primary-foreground"
-                      : "hover:bg-surface-muted text-muted hover:text-text",
-                  )}
-                >
-                  <span>{t(`tabs.${tab}`)}</span>
-                  {tab === "approvals" && pendingApprovals.length > 0 ? (
-                    <StatusBadge
-                      tone={selected ? "neutral" : "pending"}
-                      label={String(pendingApprovals.length)}
-                    />
-                  ) : null}
-                </button>
-              );
-            })}
-          </div>
+          <TabList
+            id={tabBaseId}
+            label={t("title")}
+            value={activeTab}
+            onValueChange={handleTabSelect}
+            tabs={TABS.map((tab) => ({
+              value: tab,
+              label: t(`tabs.${tab}`),
+              ...(tab === "approvals" && pendingApprovals.length > 0
+                ? {
+                    badge: (
+                      <CountBadge
+                        tone="accent"
+                        count={pendingApprovals.length}
+                      />
+                    ),
+                  }
+                : {}),
+            }))}
+          />
 
-          <div
-            id={`${tabBaseId}-panel-${activeTab}`}
-            role="tabpanel"
-            aria-labelledby={`${tabBaseId}-tab-${activeTab}`}
-          >
+          <div {...tabPanelProps(tabBaseId, activeTab)}>
             {activeTab === "roles" ? (
               <AccessRolesTab
                 staffLineEnabled={

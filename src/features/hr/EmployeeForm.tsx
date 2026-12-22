@@ -413,7 +413,7 @@ export function EmployeeForm({
       onSubmit={onSubmit}
       noValidate
       aria-labelledby={`${id}-title`}
-      className="space-y-5 rounded-xl border border-border bg-surface p-4"
+      className="space-y-5 rounded-lg border border-border bg-surface p-4"
       data-testid="hr-employee-form"
     >
       <SectionTitle>
@@ -1027,7 +1027,7 @@ function MemberPickerField({
         placeholder={t("memberSearchHint")}
         value={search}
         onSettled={setSearch}
-        className="grid w-full gap-1"
+        className="w-full"
       />
       {view.kind === "ready" &&
       !view.updating &&

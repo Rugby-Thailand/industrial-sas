@@ -15,6 +15,10 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Notice } from "@/components/ui/Notice";
+import { Toolbar } from "@/components/ui/Toolbar";
+import { EntityAvatar } from "@/components/ui/EntityAvatar";
+import { Segmented } from "@/components/ui/Segmented";
+import { ListRow, RowList } from "@/components/ui/ListRow";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { useQueryParams, useUrlBackedState } from "@/lib/deepLink";
 import {
@@ -36,7 +40,6 @@ import {
   type HrPageRow,
 } from "./HrPagedList";
 import { HrSiteSelect } from "./HrSiteSelect";
-import { HrInitials, HrToolbar } from "./HrUi";
 import { CorrectionAlerts } from "./CorrectionAlerts";
 import { ReviewDetail } from "./ReviewDetail";
 
@@ -257,7 +260,7 @@ function ReviewContent() {
   // window) is wide enough, so it stays usable next to the app sidebar.
   return (
     <div className="@container space-y-4">
-      <HrToolbar
+      <Toolbar
         className={selected === undefined ? undefined : "hidden @3xl:flex"}
       >
         <HrFilterRange
@@ -288,27 +291,19 @@ function ReviewContent() {
           placeholder={t("searchHint")}
           value={criteria.q}
           onSettled={(q) => setCriteria({ q }, true)}
-          className="grid w-full gap-2 sm:w-56"
+          className="w-full sm:w-56"
         />
-        <div
-          role="group"
-          aria-label={t("tabs")}
-          className="flex w-full gap-1 rounded-lg border border-border bg-raised p-1 sm:ml-auto sm:w-auto"
-        >
-          {(["OPEN", "CERTIFIED"] as const).map((value) => (
-            <Button
-              key={value}
-              type="button"
-              variant={tab === value ? "active" : "ghost"}
-              aria-pressed={tab === value}
-              onClick={() => switchTab(value)}
-              className="flex-1 sm:flex-none"
-            >
-              {t(value === "OPEN" ? "tabOpen" : "tabCertified")}
-            </Button>
-          ))}
-        </div>
-      </HrToolbar>
+        <Segmented
+          label={t("tabs")}
+          value={tab}
+          onValueChange={switchTab}
+          options={[
+            { value: "OPEN", label: t("tabOpen") },
+            { value: "CERTIFIED", label: t("tabCertified") },
+          ]}
+          className="sm:ml-auto"
+        />
+      </Toolbar>
 
       <div className="grid items-start gap-4 @3xl:grid-cols-[minmax(16rem,22rem)_minmax(0,1fr)]">
         <div
@@ -354,7 +349,7 @@ function ReviewContent() {
           ) : selected === undefined ? (
             <div
               role="status"
-              className="hidden flex-col items-center gap-3 rounded-xl border border-border bg-surface px-6 py-12 text-center @3xl:flex"
+              className="hidden flex-col items-center gap-3 rounded-lg border border-border bg-surface px-6 py-12 text-center @3xl:flex"
             >
               <span className="flex size-12 items-center justify-center rounded-full bg-accent-surface text-link">
                 <CalendarCheck aria-hidden="true" className="size-6" />
@@ -418,58 +413,38 @@ function QueueList({
           count: items.length,
         })}
       </p>
-      <ul className="space-y-2 @3xl:max-h-[calc(100dvh-16rem)] @3xl:overflow-y-auto @3xl:pr-1">
-        {items.map((item) => {
-          const active =
-            selected?.employeeId === item.employeeId &&
-            selected.businessDate === item.businessDate;
-          return (
-            <li
-              key={`${item.employeeId}:${item.businessDate}`}
-              className="@container"
-            >
-              <button
-                type="button"
-                onClick={() => onSelect(item)}
-                disabled={busy}
-                aria-pressed={active}
-                className={`grid min-h-touch w-full grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-1.5 rounded-xl border p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring @md:grid-cols-[auto_minmax(0,1fr)_auto] @md:items-center ${
-                  active
-                    ? "border-border bg-accent-surface shadow-[inset_4px_0_0_var(--color-link)]"
-                    : "border-border bg-surface hover:border-border-strong hover:bg-raised"
-                }`}
-              >
-                <HrInitials name={item.employeeName} size="sm" />
-                <span className="min-w-0 flex-1">
-                  <span className="block font-semibold break-words text-text">
-                    {item.employeeName}
-                  </span>
-                  <span className="block text-xs break-words text-muted">
-                    <span className="whitespace-nowrap">
-                      {item.employeeCode}
-                    </span>
-                    {item.siteCode ? ` · ${item.siteCode}` : ""}
-                  </span>
-                  <span className="mt-1 block text-sm text-text">
-                    {formatBusinessDate(item.businessDate, locale, {
-                      weekday: true,
-                      short: true,
-                    })}
-                  </span>
-                </span>
-                {/* Below the identity in a narrow card so the code stays readable. */}
-                <span className="col-start-2 @md:col-start-3 @md:row-start-1">
-                  <DayStatusBadge
-                    status={item.status}
-                    issue={item.issue}
-                    disposition={item.disposition}
-                  />
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+      <RowList className="@3xl:max-h-[calc(100dvh-16rem)] @3xl:overflow-y-auto">
+        {items.map((item) => (
+          <ListRow
+            key={`${item.employeeId}:${item.businessDate}`}
+            onOpen={() => onSelect(item)}
+            disabled={busy}
+            selected={
+              selected?.employeeId === item.employeeId &&
+              selected.businessDate === item.businessDate
+            }
+            leading={<EntityAvatar name={item.employeeName} size="sm" />}
+            title={item.employeeName}
+            facts={
+              <>
+                {item.employeeCode}
+                {item.siteCode ? ` · ${item.siteCode}` : ""} ·{" "}
+                {formatBusinessDate(item.businessDate, locale, {
+                  weekday: true,
+                  short: true,
+                })}
+              </>
+            }
+            status={
+              <DayStatusBadge
+                status={item.status}
+                issue={item.issue}
+                disposition={item.disposition}
+              />
+            }
+          />
+        ))}
+      </RowList>
     </section>
   );
 }

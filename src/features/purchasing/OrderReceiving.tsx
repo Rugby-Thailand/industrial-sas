@@ -20,6 +20,8 @@ import { FormSelect } from "@/components/ui/FormSelect";
 import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/Notice";
 import { StatusBadge, type BadgeTone } from "@/components/ui/StatusBadge";
+import { Textarea } from "@/components/ui/textarea";
+import { Panel } from "@/components/ui/Panel";
 import { OrderCommand, type CommandTarget } from "./OrderCommand";
 
 export type ReceivingDetail = NonNullable<
@@ -62,9 +64,6 @@ function unitsOrZero(text: string, scale: number): number | null {
   return text.trim() === "" ? 0 : quantityUnitsAt(text.trim(), scale, 0);
 }
 
-const textArea =
-  "w-full rounded-md border border-input bg-surface px-3 py-2 text-sm text-text focus-visible:outline-2 focus-visible:outline-ring";
-
 /**
  * Receipt evidence of an issued order against its issued revision: line
  * balances, the append-only receipt history and review exceptions, with the
@@ -97,9 +96,9 @@ export function OrderReceiving({
   const at = (time: number) =>
     format.dateTime(time, { dateStyle: "medium", timeStyle: "short" });
   return (
-    <section
+    <Panel
       aria-labelledby={`${id}-title`}
-      className="space-y-3 rounded-lg border border-border bg-surface p-4 text-sm print:hidden"
+      className="space-y-3 text-sm print:hidden"
       data-testid="purchase-order-receiving"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -244,7 +243,7 @@ export function OrderReceiving({
           </ul>
         </>
       ) : null}
-    </section>
+    </Panel>
   );
 }
 
@@ -551,7 +550,7 @@ function RecordReceiptAction({
           })}
           <FormField id={`${id}-note`} label={t("note")}>
             {(props) => (
-              <textarea
+              <Textarea
                 {...props}
                 value={form.note}
                 rows={2}
@@ -559,7 +558,6 @@ function RecordReceiptAction({
                 onChange={(event) =>
                   setForm({ ...form, note: event.target.value })
                 }
-                className={textArea}
               />
             )}
           </FormField>
@@ -709,7 +707,7 @@ function CorrectReceiptAction({
             }
           >
             {(props) => (
-              <textarea
+              <Textarea
                 {...props}
                 value={form.note}
                 rows={2}
@@ -717,7 +715,6 @@ function CorrectReceiptAction({
                 onChange={(change) =>
                   setForm({ ...form, note: change.target.value })
                 }
-                className={textArea}
               />
             )}
           </FormField>
@@ -863,7 +860,7 @@ function CancelOutstandingAction({
             }
           >
             {(props) => (
-              <textarea
+              <Textarea
                 {...props}
                 value={form.reason}
                 rows={2}
@@ -871,7 +868,6 @@ function CancelOutstandingAction({
                 onChange={(event) =>
                   setForm({ ...form, reason: event.target.value })
                 }
-                className={textArea}
               />
             )}
           </FormField>
@@ -961,7 +957,7 @@ function ResolveExceptionAction({
             error={failed === "note" ? common("fieldError") : undefined}
           >
             {(props) => (
-              <textarea
+              <Textarea
                 {...props}
                 value={form.note}
                 rows={2}
@@ -969,7 +965,6 @@ function ResolveExceptionAction({
                 onChange={(event) =>
                   setForm({ ...form, note: event.target.value })
                 }
-                className={textArea}
               />
             )}
           </FormField>

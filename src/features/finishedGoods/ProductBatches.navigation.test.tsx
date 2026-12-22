@@ -491,9 +491,7 @@ it("shows what is left of a batch, with what has shipped beside it", async () =>
   expect(
     screen.getByText(/^300 pieces · 1 \S+ · Shipped 200 pieces$/),
   ).toBeVisible();
-  const disclosure = screen.getByText("Packing history").closest("details")!;
-  disclosure.open = true;
-  fireEvent(disclosure, new Event("toggle"));
+  fireEvent.click(screen.getByRole("button", { name: "Packing history" }));
   expect(
     await screen.findByText(
       /^Revision 2 · 300 pieces · 1 \S+ · Shipped 200 pieces/,
@@ -528,11 +526,12 @@ it("loads revision history only when expanded and pages without changing locale 
       name.endsWith(":pageBatchRevisions"),
     ),
   ).toBe(false);
-  const disclosure = screen.getByText("Packing history").closest("details")!;
-  disclosure.open = true;
-  fireEvent(disclosure, new Event("toggle"));
+  fireEvent.click(screen.getByRole("button", { name: "Packing history" }));
   await screen.findByText(/Revision 2/);
-  const historyNext = Array.from(disclosure.querySelectorAll("button")).find(
+  const history = screen
+    .getByRole("button", { name: "Packing history" })
+    .closest("div")!;
+  const historyNext = Array.from(history.querySelectorAll("button")).find(
     (button) => button.getAttribute("aria-label") === "Next page",
   )!;
   fireEvent.click(historyNext);

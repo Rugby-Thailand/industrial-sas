@@ -96,10 +96,7 @@ it("a warehouse total opens exactly the units it counts, and its chip undoes it"
   fireEvent.click(storage);
 
   // One tap: units tab, both statuses the total counts, nothing else hidden.
-  expect(screen.getByRole("button", { name: "Storage units" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  expect(screen.getByRole("radio", { name: "Storage units" })).toBeChecked();
   expect(search).toHaveValue("");
   expect(storage).toHaveAttribute("aria-pressed", "true");
   expect([...new Set(units())].sort()).toEqual(["U-PLACE", "U-RESERVED"]);

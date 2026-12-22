@@ -1,0 +1,155 @@
+import { ChevronRight } from "lucide-react";
+import { useId, type ComponentPropsWithoutRef, type ReactNode } from "react";
+import { Link } from "@/i18n/navigation";
+import { cn } from "@/lib/utils";
+
+/** The frame around ListRows. `plain` is for a list inside a padded card. */
+export function RowList({
+  plain = false,
+  className,
+  ...props
+}: ComponentPropsWithoutRef<"ul"> & { readonly plain?: boolean }) {
+  return (
+    <ul
+      {...props}
+      className={cn(
+        "min-w-0 divide-y divide-border",
+        plain ? "-mx-3" : "rounded-lg border border-border bg-surface",
+        className,
+      )}
+    />
+  );
+}
+
+/**
+ * One record in a list: its name, one line of facts, a status and what it
+ * opens. The whole row opens the record; `actions` stay separate buttons
+ * beside it. Content that doesn't fit wraps to a second line, then is cut.
+ */
+export function ListRow({
+  title,
+  facts,
+  leading,
+  status,
+  value,
+  children,
+  href,
+  onOpen,
+  actions,
+  footer,
+  selected = false,
+  disabled = false,
+  prefetch,
+  "aria-label": ariaLabel,
+  className,
+  testId,
+}: {
+  readonly title: ReactNode;
+  /** Short facts on one muted line, already joined with “ · ”. */
+  readonly facts?: ReactNode;
+  /** An avatar, icon or checkbox before the text. */
+  readonly leading?: ReactNode;
+  readonly status?: ReactNode;
+  /** A figure at the end, such as an amount. */
+  readonly value?: ReactNode;
+  /** Extra lines under the facts, such as what to do next. */
+  readonly children?: ReactNode;
+  readonly href?: string;
+  readonly onOpen?: () => void;
+  readonly actions?: ReactNode;
+  /** Full width under the row, such as a failed change with its retry. */
+  readonly footer?: ReactNode;
+  /** The record that is open, or a ticked row. */
+  readonly selected?: boolean;
+  readonly disabled?: boolean;
+  /** `false` for a long list whose pages are costly to load. */
+  readonly prefetch?: false;
+  readonly "aria-label"?: string | undefined;
+  readonly className?: string;
+  readonly testId?: string;
+}) {
+  const factsId = useId();
+  const opens = href !== undefined || onOpen !== undefined;
+  const body = (
+    <>
+      {leading}
+      <span className="min-w-0 flex-1">
+        <span className="line-clamp-2 text-sm leading-5 font-semibold wrap-anywhere text-text">
+          {title}
+        </span>
+        {facts ? (
+          <span
+            id={factsId}
+            className="line-clamp-2 text-xs leading-4 wrap-anywhere text-muted"
+          >
+            {facts}
+          </span>
+        ) : null}
+        {children}
+      </span>
+      {status || value ? (
+        <span className="flex max-w-[45%] shrink-0 flex-col items-end gap-0.5 text-right dense:flex-row-reverse dense:items-center dense:gap-3">
+          {value ? (
+            <span className="text-sm font-medium text-text tabular-nums">
+              {value}
+            </span>
+          ) : null}
+          {status}
+        </span>
+      ) : null}
+      {opens ? (
+        <ChevronRight
+          aria-hidden="true"
+          className="-mr-1 size-4 shrink-0 text-muted"
+        />
+      ) : null}
+    </>
+  );
+  const row = cn(
+    "flex min-h-14 w-full min-w-0 flex-1 items-center gap-3 px-3 py-2 text-left dense:min-h-11 dense:py-1.5",
+    opens &&
+      "cursor-pointer transition-colors group-first/row:rounded-t-[7px] group-last/row:rounded-b-[7px] hover:bg-raised focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60",
+    className,
+  );
+  const shared = {
+    className: row,
+    "aria-label": ariaLabel,
+    // A replaced name would drop the facts, so they become the description.
+    "aria-describedby": ariaLabel && facts ? factsId : undefined,
+    ...(testId === undefined ? {} : { "data-testid": testId }),
+  };
+  return (
+    <li className={cn("group/row min-w-0", selected && "bg-selected")}>
+      <div className="flex min-w-0 items-center">
+        {href !== undefined ? (
+          <Link
+            href={href}
+            {...shared}
+            aria-current={selected ? "page" : undefined}
+            {...(prefetch === undefined ? {} : { prefetch })}
+          >
+            {body}
+          </Link>
+        ) : onOpen !== undefined ? (
+          <button
+            type="button"
+            onClick={onOpen}
+            disabled={disabled}
+            {...shared}
+            aria-current={selected || undefined}
+          >
+            {body}
+          </button>
+        ) : (
+          <div {...shared}>{body}</div>
+        )}
+        {actions ? (
+          <div className="flex shrink-0 items-center gap-1 pr-2">{actions}</div>
+        ) : null}
+      </div>
+      {footer ? (
+        <div className="px-3 not-empty:pb-2 empty:hidden">{footer}</div>
+      ) : null}
+    </li>
+  );
+}

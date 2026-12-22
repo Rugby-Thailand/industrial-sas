@@ -61,7 +61,7 @@ export function FloorPositionDetail({
   const titleCode = groupCode ?? zone.code;
   return (
     <section
-      className="mt-5 min-w-0 rounded-xl border border-border p-3 sm:p-4"
+      className="mt-5 min-w-0 rounded-lg border border-border p-3 sm:p-4"
       aria-label={t("floorPositionDetail", { code: titleCode })}
     >
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">

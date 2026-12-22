@@ -8,7 +8,7 @@ import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { useAppEnvironment } from "@/components/providers/EnvironmentProvider";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { Button } from "@/components/ui/button";
-import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
+import { Disclosure } from "@/components/ui/Disclosure";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { FormField } from "@/components/ui/FormField";
 import { FormSelect } from "@/components/ui/FormSelect";
@@ -18,6 +18,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel } from "@/components/ui/Panel";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { ListRow, RowList } from "@/components/ui/ListRow";
 import { CustomerGate } from "@/features/customers/customerAccess";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
 import {
@@ -380,10 +381,9 @@ function CustomerLineSettingsContent() {
                 testId="line-settings-setup-notice"
               />
             ) : null}
-            <ul
+            <RowList
               aria-label={t("readinessTitle")}
               data-testid="line-readiness-checks"
-              className="divide-y divide-border rounded-lg border border-border"
             >
               <ReadinessRow
                 label={t("checkIdentity")}
@@ -400,7 +400,7 @@ function CustomerLineSettingsContent() {
                 timestamp={connection.testSentAt}
                 format={format}
               />
-            </ul>
+            </RowList>
             <p className="text-xs leading-relaxed text-muted">
               {t("groupJoinHint")}
             </p>
@@ -517,32 +517,34 @@ function ReadinessRow({
   const t = useTranslations("CustomerLine");
   const passed = typeof timestamp === "number" && timestamp > 0;
   return (
-    <li className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-sm">
-      <span className="flex items-center gap-2 font-medium text-text">
-        {passed ? (
+    <ListRow
+      title={label}
+      leading={
+        passed ? (
           <CheckCircle2
             aria-hidden="true"
             className="size-4 shrink-0 text-success"
           />
         ) : (
           <Clock aria-hidden="true" className="size-4 shrink-0 text-muted" />
-        )}
-        {label}
-      </span>
-      <StatusBadge
-        tone={passed ? "success" : "pending"}
-        label={
-          passed
-            ? t("checkPassed", {
-                time: format.dateTime(timestamp, {
-                  dateStyle: "short",
-                  timeStyle: "short",
-                }),
-              })
-            : t("checkPending")
-        }
-      />
-    </li>
+        )
+      }
+      status={
+        <StatusBadge
+          tone={passed ? "success" : "pending"}
+          label={
+            passed
+              ? t("checkPassed", {
+                  time: format.dateTime(timestamp, {
+                    dateStyle: "short",
+                    timeStyle: "short",
+                  }),
+                })
+              : t("checkPending")
+          }
+        />
+      }
+    />
   );
 }
 
@@ -681,7 +683,7 @@ function PrimaryCredentialsCard({
 
   if (connection && connection.state !== "disconnected") {
     return (
-      <CollapsibleSection
+      <Disclosure
         label={t("settingsUpdateCredentials")}
         testId="line-update-credentials-section"
       >
@@ -689,7 +691,7 @@ function PrimaryCredentialsCard({
           {t("settingsConnectDescription")}
         </p>
         {form}
-      </CollapsibleSection>
+      </Disclosure>
     );
   }
 

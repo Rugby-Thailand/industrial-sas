@@ -20,11 +20,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { EntityAvatar } from "@/components/ui/EntityAvatar";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { Link } from "@/i18n/navigation";
 import { customerEditPath, customerPath } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
-import { CustomerAvatar } from "./CustomerAvatar";
 import { CustomerTagList, type CustomerTag } from "./CustomerTags";
 import type { CustomerField } from "./customerColumns";
 
@@ -497,9 +497,10 @@ export function CustomerTable({
                             )}
                           />
                         </button>
-                        <CustomerAvatar
+                        <EntityAvatar
+                          shape="company"
                           name={customer.name}
-                          code={customer.code}
+                          seed={customer.code}
                         />
                         <span className="min-w-0 flex-1">
                           <span className="line-clamp-2 leading-5 font-medium break-words text-text">

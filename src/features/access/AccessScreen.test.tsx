@@ -747,7 +747,9 @@ describe("AccessScreen", () => {
       );
       renderAccessScreen("history");
       expect(
-        screen.getByTestId("access-history-item-hist-1"),
+        within(screen.getByTestId("access-history-timeline")).getAllByRole(
+          "listitem",
+        )[0]!,
       ).toHaveTextContent("Admin Brian via LINE");
     });
 
@@ -756,7 +758,9 @@ describe("AccessScreen", () => {
 
       const list = screen.getByTestId("access-history-timeline");
       expect(list.tagName).toBe("OL");
-      const item = screen.getByTestId("access-history-item-hist-1");
+      const item = within(
+        screen.getByTestId("access-history-timeline"),
+      ).getAllByRole("listitem")[0]!;
       expect(item.tagName).toBe("LI");
       expect(item).toHaveTextContent("access.role.update");
       expect(item).toHaveTextContent("Admin Brian");

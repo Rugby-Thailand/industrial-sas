@@ -43,12 +43,23 @@ describe("StatusBadge", () => {
     expect(badge("รอตรวจ")).toHaveAttribute("title", "รอการตรวจสอบคุณภาพ");
   });
 
-  it("draws a smaller pill when compact, with the same glyph and words", () => {
-    renderWithIntl(<StatusBadge compact tone="warning" label="ใกล้เต็ม" />);
+  it.each(["warning", "danger"] as const)("fills a %s status", (tone) => {
+    renderWithIntl(<StatusBadge tone={tone} label="เกินกำหนด" />);
+    expect(badge("เกินกำหนด")).toHaveClass(`bg-badge-${tone}-surface`);
+  });
 
-    const pill = badge("ใกล้เต็ม");
-    expect(pill).toHaveClass("text-[11px]", "py-px", "whitespace-nowrap");
-    expect(pill).not.toHaveClass("py-1");
-    expect(pill.firstElementChild).toHaveTextContent("▲");
+  it.each(["success", "neutral", "accent", "muted", "pending"] as const)(
+    "keeps a %s status plain, with a mark beside the words",
+    (tone) => {
+      renderWithIntl(<StatusBadge tone={tone} label="ปกติ" />);
+      const status = badge("ปกติ");
+      expect(status.className).not.toMatch(/\bbg-/);
+      expect(status.firstElementChild?.firstElementChild).not.toBeNull();
+    },
+  );
+
+  it("shrinks its text when compact", () => {
+    renderWithIntl(<StatusBadge compact tone="warning" label="ใกล้เต็ม" />);
+    expect(badge("ใกล้เต็ม")).toHaveClass("text-[11px]", "whitespace-nowrap");
   });
 });

@@ -807,7 +807,7 @@ describe("registered location layout completion", () => {
         }),
       ).getAllByRole("listitem");
       expect(within(rows[0]!).getByText("DOCK SHELF")).toBeVisible();
-      expect(within(rows[0]!).getByText("Dock shelf")).toBeVisible();
+      expect(within(rows[0]!).getByText(/· Dock shelf$/)).toBeVisible();
       expect(within(rows[1]!).getAllByText("DOCK-1")).toHaveLength(1);
     },
   );
@@ -1751,6 +1751,9 @@ describe("compact workspace spot completion", () => {
     const inspector = await screen.findByRole("complementary", {
       name: "Selected location",
     });
+    fireEvent.click(
+      within(inspector).getByRole("button", { name: "Location actions" }),
+    );
     fireEvent.click(
       within(inspector).getByRole("button", { name: "Archive spot" }),
     );

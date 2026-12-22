@@ -3,7 +3,6 @@
 import { Pencil } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import {
   Table,
@@ -14,6 +13,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { TableScroller } from "@/components/ui/TableScroller";
+import { IconButton } from "@/components/ui/IconButton";
 
 export const COLORS = [
   "sky",
@@ -134,16 +134,14 @@ export function ShiftsTable({
                 />
               </TableCell>
               <TableCell className={`${CELL} text-right`}>
-                <Button
-                  type="button"
+                <IconButton
                   variant="ghost"
-                  size="icon"
                   disabled={disabled}
-                  aria-label={t("editLabel", { code: row.code })}
+                  label={t("editLabel", { code: row.code })}
                   onClick={() => onEdit(row.id)}
                 >
                   <Pencil aria-hidden="true" />
-                </Button>
+                </IconButton>
               </TableCell>
             </TableRow>
           ))}

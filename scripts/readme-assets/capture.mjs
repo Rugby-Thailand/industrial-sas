@@ -95,7 +95,7 @@ const SCENES = {
         .click();
       await settle(page, 3000);
       await page.goto(`${app}/en/finished-goods`);
-      await page.getByRole("button", { name: "Products", exact: true }).click();
+      await page.getByRole("radio", { name: "Products", exact: true }).click();
       await page.getByRole("table").waitFor({ timeout: 60_000 });
       await settle(page, 800);
     },
@@ -183,19 +183,19 @@ const SCENES = {
     async prepare(page, app) {
       // Open a pallet once so its route is compiled before recording.
       await page
-        .getByRole("button", { name: "Storage units", exact: true })
+        .getByRole("radio", { name: "Storage units", exact: true })
         .waitFor({ timeout: 60_000 });
       await page
-        .getByRole("button", { name: "Storage units", exact: true })
+        .getByRole("radio", { name: "Storage units", exact: true })
         .click();
       await settle(page, 1500);
       await page.getByText("View details", { exact: true }).first().click();
       await settle(page, 4000);
       await page.goto(`${app}/en/finished-goods`);
       await page
-        .getByRole("button", { name: "Products", exact: true })
+        .getByRole("radio", { name: "Products", exact: true })
         .waitFor({ timeout: 60_000 });
-      await page.getByRole("button", { name: "Products", exact: true }).click();
+      await page.getByRole("radio", { name: "Products", exact: true }).click();
       await settle(page, 1000);
       await collapseSidebar(page);
     },
@@ -215,7 +215,7 @@ const SCENES = {
       await d.wait(600);
       await d.zoom(null, 1, 600);
       await d.click(
-        page.getByRole("button", { name: "Storage units", exact: true }),
+        page.getByRole("radio", { name: "Storage units", exact: true }),
       );
       await settle(page, 600);
       await d.type(

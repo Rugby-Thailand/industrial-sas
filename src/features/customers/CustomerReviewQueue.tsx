@@ -4,7 +4,7 @@ import { useAuth } from "@clerk/nextjs";
 
 import type { FunctionArgs } from "convex/server";
 import { useMutation, useQuery } from "@/lib/convex/react";
-import { Check, Link2, Plus, Search, Users } from "lucide-react";
+import { Link2, Plus, Users } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useId, useState } from "react";
 
@@ -24,9 +24,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { SearchField } from "@/components/ui/SearchField";
+import { Disclosure } from "@/components/ui/Disclosure";
+import { Panel } from "@/components/ui/Panel";
+import { ListRow, RowList } from "@/components/ui/ListRow";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
 import { useCursorStack } from "@/hooks/useCursorStack";
 import { useRouter } from "@/i18n/navigation";
@@ -462,9 +465,10 @@ function ReviewGroupCard({
       : null;
 
   return (
-    <article
+    <Panel
+      as="article"
       aria-labelledby={headingId}
-      className="space-y-4 rounded-lg border border-border bg-surface p-4"
+      className="space-y-4"
       data-testid="review-group-card"
     >
       <div className="space-y-1">
@@ -489,10 +493,11 @@ function ReviewGroupCard({
         </p>
       </div>
 
-      <details className="text-sm">
-        <summary className="cursor-pointer font-medium text-link hover:underline">
-          {t("reviewShowTickets", { count: group.scans.length })}
-        </summary>
+      <Disclosure
+        plain
+        keepMounted
+        label={t("reviewShowTickets", { count: group.scans.length })}
+      >
         <ul className="mt-2 divide-y divide-border rounded-md border border-border bg-canvas px-3">
           {group.scans.map((scan) => (
             <li
@@ -514,7 +519,7 @@ function ReviewGroupCard({
             </li>
           ))}
         </ul>
-      </details>
+      </Disclosure>
 
       <div className="space-y-3 border-t border-border pt-3">
         <p className="text-sm text-muted">{reasonLabel}</p>
@@ -639,7 +644,7 @@ function ReviewGroupCard({
           </div>
         ) : null}
       </div>
-    </article>
+    </Panel>
   );
 }
 
@@ -693,22 +698,15 @@ function CustomerPickerDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
-          <div className="relative">
-            <Search
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted"
-            />
-            <Input
-              value={search}
-              onChange={(event) => {
-                setSearch(event.target.value);
-                pages.reset();
-              }}
-              placeholder={t("reviewPickerSearch")}
-              aria-label={t("reviewPickerSearch")}
-              className="pl-9"
-            />
-          </div>
+          <SearchField
+            label={t("reviewPickerSearch")}
+            clearLabel={t("clearSearch")}
+            value={search}
+            onValueChange={(value) => {
+              setSearch(value);
+              pages.reset();
+            }}
+          />
           {outcome === undefined ? (
             <LedgerPanelStatus
               state={{ kind: "LOADING" }}
@@ -723,35 +721,25 @@ function CustomerPickerDialog({
               {t("reviewPickerEmpty")}
             </p>
           ) : options.length > 0 ? (
-            <ul className="max-h-72 divide-y divide-border overflow-y-auto rounded-md border border-border">
+            <RowList className="max-h-72 overflow-y-auto">
               {options.map((customer) => (
-                <li key={customer.customerId}>
-                  <button
-                    type="button"
-                    className="flex min-h-touch w-full items-center justify-between gap-2 px-3 py-2 text-left hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-link"
-                    onClick={() => {
-                      setSearch("");
-                      pages.reset();
-                      onSelect(customer);
-                    }}
-                  >
-                    <span className="min-w-0">
-                      <span className="block text-sm font-medium wrap-anywhere text-text">
-                        {customer.name}
-                      </span>
-                      <span className="block text-xs text-muted">
-                        <span className="font-mono">{customer.code}</span>
-                        {customer.province ? ` · ${customer.province}` : null}
-                      </span>
-                    </span>
-                    <Check
-                      aria-hidden="true"
-                      className="size-4 shrink-0 text-muted"
-                    />
-                  </button>
-                </li>
+                <ListRow
+                  key={customer.customerId}
+                  onOpen={() => {
+                    setSearch("");
+                    pages.reset();
+                    onSelect(customer);
+                  }}
+                  title={customer.name}
+                  facts={
+                    <>
+                      <span className="font-mono">{customer.code}</span>
+                      {customer.province ? ` · ${customer.province}` : null}
+                    </>
+                  }
+                />
               ))}
-            </ul>
+            </RowList>
           ) : (
             <p
               className="py-4 text-center text-sm text-muted"

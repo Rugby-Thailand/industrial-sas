@@ -124,6 +124,16 @@ const rawTable = {
   selector: "JSXOpeningElement[name.name='table']",
   message: `Use Table from @/components/ui/table; wrap a wide one in TableScroller with <Table scroll={false}>. ${guide}`,
 };
+const rawTextarea = {
+  selector: "JSXOpeningElement[name.name='textarea']",
+  message: `Use Textarea from @/components/ui/textarea. ${guide}`,
+};
+const rawTabs = {
+  selector: "JSXAttribute[name.name='role'][value.value='tablist']",
+  message: `Use TabList from @/components/ui/Tabs; its arrow keys and panel links are shared. ${guide}`,
+};
+// Selectors for all of src; a primitive drops only its own.
+const everywhere = [nativeSelect, rawTable, rawTextarea, rawTabs];
 const pagerName = "/^(?:[A-Z]\\w*)?(?:Pager|Pagination)$/";
 const pagerMessage = `Use CursorPagination, LocalPagination, or PaginationFooter with PageSizeSelect, from @/components/system instead of a feature pager. ${guide}`;
 // Components only: plain functions, or memo()/forwardRef() wrappers.
@@ -157,6 +167,7 @@ const rawColour = ["Literal[value", "TemplateElement[value.raw"].map(
 // Flat config replaces the whole option list, so every override restates
 // the selectors that still apply to its files.
 const restrictedSyntax = (...selectors) => ["error", ...selectors.flat()];
+const without = (own) => everywhere.filter((rule) => rule !== own);
 const isFeature = (file) => file.startsWith("src/features/");
 // ESLint rejects `files: []`, so an override disappears once its allowlist empties.
 export const allowlistOverride = (files, selectors) =>
@@ -248,30 +259,28 @@ export default tseslint.config(
   },
   {
     files: ["src/**/*.{ts,tsx}"],
-    rules: { "no-restricted-syntax": restrictedSyntax(nativeSelect, rawTable) },
+    rules: { "no-restricted-syntax": restrictedSyntax(everywhere) },
   },
   {
     files: ["src/features/**/*.{ts,tsx}"],
     rules: {
-      "no-restricted-syntax": restrictedSyntax(
-        nativeSelect,
-        rawTable,
-        featurePager,
-      ),
+      "no-restricted-syntax": restrictedSyntax(everywhere, featurePager),
     },
   },
-  {
-    files: [
-      "src/components/ui/table.tsx",
-      ...legacyRawTables.filter((file) => !isFeature(file)),
-    ],
-    rules: { "no-restricted-syntax": restrictedSyntax(nativeSelect) },
-  },
+  ...[
+    ["src/components/ui/table.tsx", rawTable],
+    ["src/components/ui/textarea.tsx", rawTextarea],
+    ["src/components/ui/Tabs.tsx", rawTabs],
+  ].flatMap(([file, own]) => allowlistOverride([file], without(own))),
+  ...allowlistOverride(
+    legacyRawTables.filter((file) => !isFeature(file)),
+    without(rawTable),
+  ),
   ...allowlistOverride(legacyRawTables.filter(isFeature), [
-    nativeSelect,
+    ...without(rawTable),
     featurePager,
   ]),
-  ...allowlistOverride(legacyFeaturePagers, [nativeSelect, rawTable]),
+  ...allowlistOverride(legacyFeaturePagers, everywhere),
   {
     // The core rule under its own name: the per-file no-restricted-syntax
     // overrides above cannot drop it, and disabling one rule leaves the other.

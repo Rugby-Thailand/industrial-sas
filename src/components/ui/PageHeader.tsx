@@ -64,7 +64,7 @@ export function PageHeader({
                   : "basis-40",
           )}
         >
-          <div className="flex min-h-touch items-center gap-1 dense:min-h-control">
+          <div className="flex min-h-button items-center gap-1 dense:min-h-control">
             {showBack ? (
               <PageBackButton
                 fallbackHref={

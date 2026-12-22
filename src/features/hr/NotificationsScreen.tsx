@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery } from "@/lib/convex/react";
-import { Bell } from "lucide-react";
+import { Bell, Check } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { CursorPagination } from "@/components/system/CursorPagination";
 import { usePendingGuard } from "@/components/providers/draftGuard";
@@ -11,16 +11,16 @@ import { CheckboxField } from "@/components/ui/CheckboxControl";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { Panel } from "@/components/ui/Panel";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { Link } from "@/i18n/navigation";
+import { Toolbar } from "@/components/ui/Toolbar";
+import { ListRow, RowList } from "@/components/ui/ListRow";
+import { IconButton } from "@/components/ui/IconButton";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import { HR_CODES } from "@/lib/navigation";
 import { CorrectionAlerts } from "./CorrectionAlerts";
 import { AnnouncementTime } from "./AnnouncementsScreen";
 import { HrGate, HrInlineError, useHrBack, WriteFeedback } from "./HrShared";
-import { HrToolbar } from "./HrUi";
 import { useHrWrite } from "./useHrWrite";
 import {
   optimisticNotificationRead,
@@ -88,7 +88,7 @@ function NotificationsContent() {
   });
   return (
     <div className="space-y-section">
-      <HrToolbar label={t("filters")}>
+      <Toolbar label={t("filters")}>
         <CheckboxField
           label={t("unreadOnly")}
           checked={unreadOnly}
@@ -96,7 +96,7 @@ function NotificationsContent() {
             setCriteria({ unread: event.target.checked ? "1" : "" })
           }
         />
-      </HrToolbar>
+      </Toolbar>
       <OutcomeGate outcome={outcome}>
         {({ value }) =>
           value.ok ? (
@@ -167,13 +167,11 @@ function NotificationsPage({
         />
       ) : null}
       {result.items.length ? (
-        <ul className="space-y-3">
+        <RowList>
           {result.items.map((row) => (
-            <li key={row._id}>
-              <NotificationItem row={row} />
-            </li>
+            <NotificationItem key={row._id} row={row} />
           ))}
-        </ul>
+        </RowList>
       ) : (
         <EmptyState icon={<Bell />} title={t("empty")} body={t("emptyHint")} />
       )}
@@ -189,32 +187,24 @@ function NotificationItem({ row }: { readonly row: NotificationRow }) {
   usePendingGuard(write.pending);
   const href = notificationHref(row);
   return (
-    <Panel className="space-y-3">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="font-semibold wrap-anywhere text-text">
-            {row.event !== "ANNOUNCEMENT_PUBLISHED" &&
-            t.has(`event.${row.event}`)
-              ? t(`event.${row.event}`)
-              : row.title}
-          </h2>
-          <p className="text-xs text-muted">
-            <AnnouncementTime at={row.createdAt} />
-          </p>
-        </div>
+    <ListRow
+      title={
+        row.event !== "ANNOUNCEMENT_PUBLISHED" && t.has(`event.${row.event}`)
+          ? t(`event.${row.event}`)
+          : row.title
+      }
+      facts={<AnnouncementTime at={row.createdAt} />}
+      status={
         <StatusBadge
           tone={row.unread ? "accent" : "muted"}
           label={t(row.unread ? "unread" : "read")}
         />
-      </div>
-      <div className="flex flex-wrap gap-3">
-        {href ? (
-          <Button asChild variant="outline">
-            <Link href={href}>{t("open")}</Link>
-          </Button>
-        ) : null}
-        <Button
-          variant="outline"
+      }
+      {...(href ? { href } : {})}
+      actions={
+        <IconButton
+          label={t("markRead")}
+          variant="ghost"
           disabled={!row.unread || write.locked}
           pending={write.pending}
           onClick={() =>
@@ -223,10 +213,12 @@ function NotificationItem({ row }: { readonly row: NotificationRow }) {
             )
           }
         >
-          {t("markRead")}
-        </Button>
-      </div>
-      <WriteFeedback state={write.state} onRetry={() => void write.retry()} />
-    </Panel>
+          <Check aria-hidden="true" />
+        </IconButton>
+      }
+      footer={
+        <WriteFeedback state={write.state} onRetry={() => void write.retry()} />
+      }
+    />
   );
 }

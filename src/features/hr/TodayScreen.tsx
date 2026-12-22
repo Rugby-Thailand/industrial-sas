@@ -12,6 +12,8 @@ import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel } from "@/components/ui/Panel";
+import { EntityAvatar } from "@/components/ui/EntityAvatar";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Link } from "@/i18n/navigation";
 import type { RefValue } from "@/lib/convex/clientRef";
 import { hrRefs } from "@/lib/convex/hrApi";
@@ -28,7 +30,7 @@ import {
   useHrBack,
   WriteFeedback,
 } from "./HrShared";
-import { HrInitials, HrStateChip, HrTimeCell } from "./HrUi";
+import { HrTimeCell } from "./HrUi";
 import { HrShortcuts } from "./HrShortcuts";
 import { HrHomeUpdates } from "./HrHomeUpdates";
 import { HrUpcomingHoliday } from "./HolidaysScreen";
@@ -202,7 +204,7 @@ function TodayView({ today }: { readonly today: TodayValue }) {
         >
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex min-w-0 items-center gap-3">
-              <HrInitials name={today.employee.displayName} />
+              <EntityAvatar name={today.employee.displayName} />
               <div className="min-w-0">
                 <h2
                   id="hr-today-heading"
@@ -217,12 +219,12 @@ function TodayView({ today }: { readonly today: TodayValue }) {
                 </p>
               </div>
             </div>
-            <HrStateChip
-              tone={STATE_TONES[today.state] ?? "neutral"}
-              testId="hr-today-state"
-            >
-              {stateLabel}
-            </HrStateChip>
+            <span data-testid="hr-today-state">
+              <StatusBadge
+                tone={STATE_TONES[today.state] ?? "neutral"}
+                label={stateLabel}
+              />
+            </span>
           </div>
 
           <div className="grid grid-cols-2 gap-3">

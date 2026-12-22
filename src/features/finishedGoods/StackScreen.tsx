@@ -4,7 +4,6 @@ import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { useState } from "react";
 import { useMutation, useQuery } from "@/lib/convex/react";
 import { CursorPagination } from "@/components/system/CursorPagination";
-import { Input } from "@/components/ui/input";
 import { useCatalogueSync } from "@/hooks/useCatalogueSync";
 import { useCursorPagination } from "@/hooks/useCursorPagination";
 import { useDebouncedSearch } from "@/hooks/useScanContinuation";
@@ -15,6 +14,7 @@ import { QueryGate } from "@/components/system/QueryGate";
 import { Notice } from "@/components/ui/Notice";
 import { Button } from "@/components/ui/button";
 import { SelectControl } from "@/components/ui/SelectControl";
+import { SearchField } from "@/components/ui/SearchField";
 import { Link, useRouter } from "@/i18n/navigation";
 import { fgRefs, type Pallet } from "@/lib/convex/finishedGoodsApi";
 import { PalletScene } from "./PalletScene";
@@ -437,7 +437,7 @@ function StackLoader({
               ) : null}
             </>
           ) : (
-            <div className="flex min-h-72 items-center justify-center rounded-xl border border-dashed border-border p-6 text-center text-muted">
+            <div className="flex min-h-72 items-center justify-center rounded-lg border border-dashed border-border p-6 text-center text-muted">
               {t("copy.choose-an-upper-pallet-to-preview-its-exact-position")}
             </div>
           )}
@@ -643,13 +643,12 @@ function StackChoiceControls({
   const { ready, paging } = choices;
   return (
     <div className="space-y-3">
-      <Input
-        type="search"
-        aria-label={t("paging.stackSearch")}
-        placeholder={t("paging.stackSearch")}
+      <SearchField
+        label={t("paging.stackSearch")}
+        clearLabel={t("copy.clear-search")}
         value={choices.search}
         disabled={disabled}
-        onChange={(event) => choices.setSearch(event.target.value)}
+        onValueChange={choices.setSearch}
       />
       {choices.failed ? (
         <Notice

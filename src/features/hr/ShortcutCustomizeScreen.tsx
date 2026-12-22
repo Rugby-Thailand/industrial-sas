@@ -22,6 +22,7 @@ import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel } from "@/components/ui/Panel";
 import { SectionHeader } from "@/components/ui/SectionHeader";
+import { IconButton } from "@/components/ui/IconButton";
 import { hrRefs } from "@/lib/convex/hrApi";
 import type { RefValue } from "@/lib/convex/clientRef";
 import { HR_CODES, ROUTES } from "@/lib/navigation";
@@ -454,16 +455,14 @@ function ShortcutEditor({
                 data-shortcut-key={item.key}
                 className="flex min-w-0 items-center gap-3 py-2"
               >
-                <Button
+                <IconButton
                   ref={(node) => {
                     if (node) handles.current.set(item.key, node);
                     else handles.current.delete(item.key);
                   }}
-                  type="button"
                   variant="ghost"
-                  size="icon"
                   className="cursor-grab touch-none aria-pressed:cursor-grabbing"
-                  aria-label={t("handle", {
+                  label={t("handle", {
                     label,
                     position: index + 1,
                     total: draft.length,
@@ -489,7 +488,7 @@ function ShortcutEditor({
                   }}
                 >
                   <GripVertical aria-hidden="true" className="size-4" />
-                </Button>
+                </IconButton>
                 <Icon
                   aria-hidden="true"
                   className="size-5 shrink-0 text-link"

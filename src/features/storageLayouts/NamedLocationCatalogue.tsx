@@ -17,6 +17,7 @@ import { MapPinned } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { Notice } from "@/components/ui/Notice";
+import { ListRow, RowList } from "@/components/ui/ListRow";
 import { useCan } from "@/hooks/useCan";
 import {
   CompleteNamedLayoutDialog,
@@ -116,63 +117,75 @@ export function NamedLocationCatalogue({
           result.status === "ready" ? (
             <>
               {result.page.length ? (
-                <ul className="divide-y divide-border rounded-lg border border-border">
+                <RowList>
                   {result.page.map((row) =>
                     row.location ? (
-                      <li key={row._id} className="space-y-2 p-3">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-mono font-semibold break-all">
-                            {row.location.code}
-                          </span>
-                          {row.location.name === row.location.code ? null : (
-                            <span className="text-sm">{row.location.name}</span>
-                          )}
+                      <ListRow
+                        key={row._id}
+                        title={
+                          <>
+                            <span className="font-mono">
+                              {row.location.code}
+                            </span>
+                            {row.location.name === row.location.code
+                              ? ""
+                              : ` · ${row.location.name}`}
+                          </>
+                        }
+                        facts={
+                          <>
+                            <Link
+                              className="text-link hover:underline"
+                              href={storageBuildingPath(
+                                row.location.buildingId,
+                              )}
+                            >
+                              {row.location.buildingName}
+                            </Link>
+                            {row.location.floorNumber === undefined
+                              ? ""
+                              : ` · ${t("floorNumber", { number: row.location.floorNumber })}`}
+                            {` · ${t("dimensionsNotRecorded")}`}
+                          </>
+                        }
+                        status={
                           <StatusBadge
                             tone="warning"
                             label={t("layoutPending")}
                           />
-                        </div>
-                        <p className="text-sm text-muted">
-                          <Link
-                            className="text-link hover:underline"
-                            href={storageBuildingPath(row.location.buildingId)}
-                          >
-                            {row.location.buildingName}
-                          </Link>
-                          {row.location.floorNumber === undefined
-                            ? ""
-                            : ` · ${t("floorNumber", { number: row.location.floorNumber })}`}
-                        </p>
-                        <p className="text-sm text-muted">
-                          {t("dimensionsNotRecorded")}
-                        </p>
-                        {canManage ? (
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            onClick={() => {
-                              const location = row.location!;
-                              setCompleted(undefined);
-                              lastCompleting.current = {
-                                locationId: location.locationId,
-                                code: location.code,
-                                name: location.name,
-                                buildingId: location.buildingId,
-                                floorNumber: location.floorNumber,
-                              };
-                              setCompleting(lastCompleting.current);
-                            }}
-                            aria-label={`${tl("complete")} · ${row.location.code}`}
-                          >
-                            <MapPinned aria-hidden="true" className="size-4" />
-                            {tl("complete")}
-                          </Button>
-                        ) : null}
-                      </li>
+                        }
+                        actions={
+                          canManage ? (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              onClick={() => {
+                                const location = row.location!;
+                                setCompleted(undefined);
+                                lastCompleting.current = {
+                                  locationId: location.locationId,
+                                  code: location.code,
+                                  name: location.name,
+                                  buildingId: location.buildingId,
+                                  floorNumber: location.floorNumber,
+                                };
+                                setCompleting(lastCompleting.current);
+                              }}
+                              aria-label={`${tl("complete")} · ${row.location.code}`}
+                            >
+                              <MapPinned
+                                aria-hidden="true"
+                                className="size-4"
+                              />
+                              {tl("complete")}
+                            </Button>
+                          ) : undefined
+                        }
+                      />
                     ) : null,
                   )}
-                </ul>
+                </RowList>
               ) : (
                 <p className="text-sm text-muted">
                   {t("noRegisteredLocations")}

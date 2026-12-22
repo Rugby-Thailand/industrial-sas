@@ -19,6 +19,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { TableScroller } from "@/components/ui/TableScroller";
+import { ListRow, RowList } from "@/components/ui/ListRow";
 import { Link } from "@/i18n/navigation";
 import { hrRefs } from "@/lib/convex/hrApi";
 import type { RefValue } from "@/lib/convex/clientRef";
@@ -26,7 +27,6 @@ import { HR_CODES, ROUTES } from "@/lib/navigation";
 import { downloadCsv } from "@/lib/csv";
 import { formatBusinessDate, formatDateTime } from "./format";
 import { Duration, HrGate, HrInlineError, TimeText } from "./HrShared";
-import { HrActionCard } from "./HrActionCard";
 import { HrStackFirst, useHrCursorStack } from "./HrPagedList";
 
 export function HrFrozenPeriodsScreen() {
@@ -70,23 +70,17 @@ function FrozenList() {
                 body={t(value.isDone ? "emptyHint" : "scanHint")}
               />
             ) : (
-              <ul className="space-y-3">
+              <RowList>
                 {value.items.map((item) => (
-                  <li key={item.id}>
-                    <HrActionCard
-                      icon={Archive}
-                      href={`${ROUTES.hrFrozenPeriods}/${encodeURIComponent(item.id)}`}
-                      label={`${formatBusinessDate(item.from, locale)} – ${formatBusinessDate(item.to, locale)}`}
-                      description={`${item.siteName} · ${t("revision", { version: item.revision })}`}
-                      value={formatDateTime(
-                        item.closedAt,
-                        locale,
-                        item.timezone,
-                      )}
-                    />
-                  </li>
+                  <ListRow
+                    key={item.id}
+                    href={`${ROUTES.hrFrozenPeriods}/${encodeURIComponent(item.id)}`}
+                    title={`${formatBusinessDate(item.from, locale)} – ${formatBusinessDate(item.to, locale)}`}
+                    facts={`${item.siteName} · ${t("revision", { version: item.revision })}`}
+                    value={formatDateTime(item.closedAt, locale, item.timezone)}
+                  />
                 ))}
-              </ul>
+              </RowList>
             )}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <HrStackFirst nav={nav} />

@@ -608,9 +608,9 @@ describe("review queue tabs (round 2 polish)", () => {
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Employee A/ }));
     expect(
-      screen.getByRole("button", { name: /Employee A/, pressed: true }),
+      screen.getByRole("button", { name: /Employee A/, current: true }),
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Certified/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /Certified/ }));
     expect(calls.at(-1)).toMatchObject({ tab: "CERTIFIED" });
     expect(
       screen.getByText("1 certified item on this page"),
@@ -622,7 +622,7 @@ describe("review queue tabs (round 2 polish)", () => {
       screen.queryByRole("button", { name: /Back to the list/ }),
     ).not.toBeInTheDocument();
     // The employee code stays fully visible in a queue card.
-    expect(screen.getByText("EMP-C")).toBeInTheDocument();
+    expect(screen.getByText(/EMP-C/)).toBeInTheDocument();
   });
 });
 

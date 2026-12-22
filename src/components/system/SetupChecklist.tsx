@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 
 import { useAppEnvironment } from "@/components/providers/EnvironmentProvider";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { Disclosure } from "@/components/ui/Disclosure";
 
 export function SetupChecklist() {
   const t = useTranslations("Setup");
@@ -41,26 +42,20 @@ export function SetupChecklist() {
               />
             </div>
             {row.body === undefined ? null : (
-              <details className="mt-1 text-sm text-muted">
-                <summary className="flex min-h-11 cursor-pointer items-center">
-                  {t("technicalDetails")}
-                </summary>
+              <Disclosure plain keepMounted label={t("technicalDetails")}>
                 <p className="pb-2 leading-relaxed">{row.body}</p>
-              </details>
+              </Disclosure>
             )}
           </li>
         ))}
       </ul>
       {hasMissingDependency ? (
-        <details>
-          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">
-            {t("technicalDetails")}
-          </summary>
+        <Disclosure plain keepMounted label={t("technicalDetails")}>
           <p className="text-sm text-muted">{t("envHint")}</p>
           <p className="mt-3 text-sm leading-relaxed text-text">
             {t("noFakeAuth")}
           </p>
-        </details>
+        </Disclosure>
       ) : null}
     </section>
   );

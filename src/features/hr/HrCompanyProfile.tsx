@@ -17,6 +17,7 @@ import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/Notice";
 import { Panel } from "@/components/ui/Panel";
+import { IconButton } from "@/components/ui/IconButton";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { FOCUS_TARGET_IDS } from "@/lib/navigation";
 
@@ -345,11 +346,9 @@ function CompanyForm({
                     <span className="text-sm font-medium text-text">
                       {t("account", { number: index + 1 })}
                     </span>
-                    <Button
-                      type="button"
+                    <IconButton
                       variant="ghost"
-                      size="icon"
-                      aria-label={t("removeAccount", { number: index + 1 })}
+                      label={t("removeAccount", { number: index + 1 })}
                       onClick={() => {
                         // Account errors are keyed by position; a removed
                         // row would shift them onto its neighbours.
@@ -367,7 +366,7 @@ function CompanyForm({
                       }}
                     >
                       <Trash2 aria-hidden="true" />
-                    </Button>
+                    </IconButton>
                   </div>
                   <div className="grid gap-3 sm:grid-cols-3">
                     <FormField

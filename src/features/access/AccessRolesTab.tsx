@@ -309,7 +309,7 @@ export function AccessRolesTab({
                       key={role._id}
                       data-testid={`access-role-row-${role._id}`}
                       data-selected={selected ? "true" : "false"}
-                      className={selected ? "bg-surface-muted/60" : undefined}
+                      className={selected ? "bg-raised/60" : undefined}
                     >
                       <TableCell wrap>
                         <div className="space-y-0.5">

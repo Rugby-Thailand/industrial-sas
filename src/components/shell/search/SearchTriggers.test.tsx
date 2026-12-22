@@ -180,13 +180,13 @@ describe("header search trigger", () => {
       { locale: "th" },
     );
 
-  it("puts a named 48 px search button in the phone header that opens normal search", () => {
+  it("puts a named search button in the phone header that opens normal search", () => {
     renderHeader();
     const search = screen.getByTestId("header-search");
     // No keyboard shortcut on a phone; the Thai name says what it finds.
     expect(search).toHaveAccessibleName("ค้นหาเมนูหรือพนักงาน");
     expect(search).toHaveAttribute("aria-haspopup", "dialog");
-    expect(search).toHaveClass("min-h-touch", "min-w-touch");
+    expect(search).toHaveClass("min-h-button", "min-w-button");
     expect(search.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
     fireEvent.click(search);
     // Focused first, so the dialog hands focus back here when it closes.

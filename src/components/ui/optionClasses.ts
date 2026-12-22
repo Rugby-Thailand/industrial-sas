@@ -3,7 +3,7 @@ import { STATUS_TONES } from "./statusTones";
 const { edge, surface, ink } = STATUS_TONES.accent;
 
 /**
- * The light selected look (docs/design/colors.md): StatusBadge's accent
+ * The light selected look (docs/design/colors.md): the accent status
  * tone, `border-link bg-selected text-link`. It keeps its fill on hover,
  * drops its edge while disabled, and adds a 2 px outline in forced colours,
  * where the system replaces fills and edge colours. Solid accent is for a

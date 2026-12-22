@@ -1,8 +1,8 @@
 "use client";
 
-import { Check, MapPin, Search, X } from "lucide-react";
+import { Check, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { SearchField } from "@/components/ui/SearchField";
 import { PaginationFooter } from "@/components/system/PaginationFooter";
 import {
   LOCAL_PAGE_SIZES,
@@ -103,37 +103,20 @@ export function DestinationPicker({
             : candidates.length}
         </span>
       </h2>
-      <div className="relative">
-        <Search
-          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted"
-          aria-hidden="true"
-        />
-        <Input
-          aria-label={
-            moving
-              ? t("copy.search-move-destinations")
-              : t("copy.search-storage-locations")
-          }
-          placeholder={t("copy.building-location-or-rack")}
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          className="pr-12 pl-9"
-        />
-        {search && (
-          <Button
-            variant="ghost"
-            size="icon"
-            className="absolute top-1/2 right-0 -translate-y-1/2"
-            aria-label={t("copy.clear-search")}
-            title={t("copy.clear-search")}
-            onClick={() => setSearch("")}
-          >
-            <X aria-hidden="true" />
-          </Button>
-        )}
-      </div>
+      <SearchField
+        label={
+          moving
+            ? t("copy.search-move-destinations")
+            : t("copy.search-storage-locations")
+        }
+        placeholder={t("copy.building-location-or-rack")}
+        clearLabel={t("copy.clear-search")}
+        type="text"
+        value={search}
+        onValueChange={setSearch}
+      />
       {filtered.length === 0 ? (
-        <div className="space-y-2 rounded-xl border border-dashed border-border p-4 text-sm">
+        <div className="space-y-2 rounded-lg border border-dashed border-border p-4 text-sm">
           <p role="status">
             {moving
               ? t("copy.no-matching-destinations")
@@ -152,7 +135,7 @@ export function DestinationPicker({
             moving ? t("copy.destination-options") : t("copy.location-options")
           }
           tabIndex={0}
-          className="flex gap-2 overflow-x-auto rounded-xl pb-2 outline-none focus-visible:ring-2 focus-visible:ring-ring 2xl:max-h-[32rem] 2xl:flex-col 2xl:overflow-y-auto 2xl:pr-2"
+          className="flex gap-2 overflow-x-auto rounded-lg pb-2 outline-none focus-visible:ring-2 focus-visible:ring-ring 2xl:max-h-[32rem] 2xl:flex-col 2xl:overflow-y-auto 2xl:pr-2"
         >
           {[...pinned, ...shown].map((candidate) => {
             const key = destinationKey(candidate);
@@ -163,7 +146,7 @@ export function DestinationPicker({
                 type="button"
                 aria-pressed={key === selected}
                 onClick={() => onSelect(key)}
-                className={`min-w-52 shrink-0 rounded-xl border border-border p-3 text-left transition outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset 2xl:min-w-0 ${key === selected ? "bg-accent-surface hover:bg-accent-surface" : "bg-surface hover:bg-raised"}`}
+                className={`min-w-52 shrink-0 rounded-lg border border-border p-3 text-left transition outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset 2xl:min-w-0 ${key === selected ? "bg-accent-surface hover:bg-accent-surface" : "bg-surface hover:bg-raised"}`}
               >
                 <span className="flex flex-wrap items-center gap-2">
                   {key === selected ? (

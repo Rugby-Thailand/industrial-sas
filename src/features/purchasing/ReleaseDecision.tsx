@@ -6,6 +6,7 @@ import { useId } from "react";
 
 import type { api } from "../../../convex/_generated/api";
 import { StatusBadge, type BadgeTone } from "@/components/ui/StatusBadge";
+import { Panel } from "@/components/ui/Panel";
 import { Link } from "@/i18n/navigation";
 import { purchaseOrderPath } from "@/lib/navigation";
 import { moneyText } from "./purchaseDraft";
@@ -72,9 +73,9 @@ export function ReleaseDecision({
   const id = useId();
   if (decision === undefined) return null;
   return (
-    <section
+    <Panel
       aria-labelledby={`${id}-title`}
-      className="space-y-2 rounded-lg border border-border bg-surface p-4 text-sm print:hidden"
+      className="space-y-2 text-sm print:hidden"
       data-testid="purchase-order-automatic-release"
     >
       <h2
@@ -102,7 +103,7 @@ export function ReleaseDecision({
           })}
         </p>
       ) : null}
-    </section>
+    </Panel>
   );
 }
 

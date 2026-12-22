@@ -66,7 +66,7 @@ export function CustomerDelivery({
       {addressLines.length > 0 ? (
         <Button
           variant="link"
-          className="h-auto min-h-touch px-0"
+          className="px-0"
           onClick={() => void copyAddress()}
         >
           <Copy aria-hidden="true" className="size-4" />

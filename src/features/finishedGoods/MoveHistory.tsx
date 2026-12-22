@@ -4,6 +4,7 @@ import { useQuery } from "@/lib/convex/react";
 import { CursorPagination } from "@/components/system/CursorPagination";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/Notice";
+import { Timeline } from "@/components/ui/Timeline";
 import { useCatalogueSync } from "@/hooks/useCatalogueSync";
 import { useCursorPagination } from "@/hooks/useCursorPagination";
 import { useScanRecovery } from "@/hooks/useScanRecovery";
@@ -102,10 +103,12 @@ export function MoveHistory({ detail }: { detail: PalletDetail }) {
       ) : !ready ? (
         <Loading />
       ) : (
-        <ul className="space-y-3">
-          {ready.items.map((move) => (
-            <li key={move._id} className="border-t border-border pt-3 text-sm">
-              <p className="font-medium">
+        <Timeline
+          items={ready.items.map((move) => ({
+            id: move._id,
+            title: (
+              <>
+                {" "}
                 {move.sourceDestination
                   ? `${move.sourceDestination.buildingCode} · ${tr("Floor", "ชั้น")} ${move.sourceDestination.floorNumber} · ${move.sourceDestination.locationName}`
                   : "—"}{" "}
@@ -113,38 +116,43 @@ export function MoveHistory({ detail }: { detail: PalletDetail }) {
                 {move.targetDestination
                   ? `${move.targetDestination.buildingCode} · ${tr("Floor", "ชั้น")} ${move.targetDestination.floorNumber} · ${move.targetDestination.locationName}`
                   : "—"}
-              </p>
-              <p className="mt-1 text-muted">
-                {move.status === "COMPLETED"
-                  ? tr("Completed", "เสร็จสิ้น")
-                  : move.status === "RETURNED"
-                    ? tr("Returned to source", "คืนต้นทางแล้ว")
-                    : move.status === "CANCELLED"
-                      ? tr("Cancelled", "ยกเลิกแล้ว")
-                      : move.status === "IN_TRANSIT"
-                        ? tr("In transit", "อยู่ระหว่างย้าย")
-                        : tr("Prepared", "เตรียมย้ายแล้ว")}{" "}
-                · {new Date(move.createdAt).toLocaleString(locale)}
-              </p>
-              {move.sourcePlacement?.mode === "GEOMETRIC" &&
-              move.targetPlacement?.mode === "GEOMETRIC" ? (
-                <p className="mt-1 font-mono text-xs break-words text-muted">
-                  {move.sourcePlacement.positionCode}: X{" "}
-                  {mmText(move.sourcePlacement.xMm ?? 0)} · Y{" "}
-                  {mmText(move.sourcePlacement.yMm ?? 0)} · Z{" "}
-                  {mmText(move.sourcePlacement.zMm ?? 0)} ·{" "}
-                  {move.sourcePlacement.rotation}° →{" "}
-                  {move.targetPlacement.positionCode}: X{" "}
-                  {mmText(move.targetPlacement.xMm ?? 0)} · Y{" "}
-                  {mmText(move.targetPlacement.yMm ?? 0)} · Z{" "}
-                  {mmText(move.targetPlacement.zMm ?? 0)} ·{" "}
-                  {move.targetPlacement.rotation}°
+              </>
+            ),
+            time: new Date(move.createdAt).toLocaleString(locale),
+            at: move.createdAt,
+            detail: (
+              <>
+                <p>
+                  {move.status === "COMPLETED"
+                    ? tr("Completed", "เสร็จสิ้น")
+                    : move.status === "RETURNED"
+                      ? tr("Returned to source", "คืนต้นทางแล้ว")
+                      : move.status === "CANCELLED"
+                        ? tr("Cancelled", "ยกเลิกแล้ว")
+                        : move.status === "IN_TRANSIT"
+                          ? tr("In transit", "อยู่ระหว่างย้าย")
+                          : tr("Prepared", "เตรียมย้ายแล้ว")}
                 </p>
-              ) : null}
-              {move.reason ? <p className="mt-1">{move.reason}</p> : null}
-            </li>
-          ))}
-        </ul>
+                {move.sourcePlacement?.mode === "GEOMETRIC" &&
+                move.targetPlacement?.mode === "GEOMETRIC" ? (
+                  <p className="font-mono">
+                    {move.sourcePlacement.positionCode}: X{" "}
+                    {mmText(move.sourcePlacement.xMm ?? 0)} · Y{" "}
+                    {mmText(move.sourcePlacement.yMm ?? 0)} · Z{" "}
+                    {mmText(move.sourcePlacement.zMm ?? 0)} ·{" "}
+                    {move.sourcePlacement.rotation}° →{" "}
+                    {move.targetPlacement.positionCode}: X{" "}
+                    {mmText(move.targetPlacement.xMm ?? 0)} · Y{" "}
+                    {mmText(move.targetPlacement.yMm ?? 0)} · Z{" "}
+                    {mmText(move.targetPlacement.zMm ?? 0)} ·{" "}
+                    {move.targetPlacement.rotation}°
+                  </p>
+                ) : null}
+                {move.reason ? <p>{move.reason}</p> : null}
+              </>
+            ),
+          }))}
+        />
       )}
       {(paging.canPrevious || (ready && !ready.isDone)) && (
         <CursorPagination

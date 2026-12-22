@@ -666,7 +666,7 @@ function ActiveMove({
     <Button
       type="button"
       variant="outline"
-      className="min-h-12 w-full whitespace-normal"
+      className="w-full whitespace-normal"
       aria-expanded={scanMode}
       disabled={op.busy}
       onClick={() => changeScanMode(!scanMode)}
@@ -677,7 +677,7 @@ function ActiveMove({
     </Button>
   );
   return (
-    <PageContainer actionInset="responsive">
+    <PageContainer actionInset="responsive" className="large-controls">
       <Heading
         breadcrumbs={crumbs}
         title={
@@ -951,7 +951,7 @@ function ActiveMove({
           }
         }}
       >
-        <DialogContent closeLabel={t("copy.close")}>
+        <DialogContent closeLabel={t("copy.close")} className="large-controls">
           <DialogHeader>
             <DialogTitle>
               {dialog === "cancel"
@@ -1002,7 +1002,7 @@ function ActiveMove({
                   <Button
                     type="button"
                     variant="outline"
-                    className="min-h-12 w-full whitespace-normal"
+                    className="w-full whitespace-normal"
                     disabled={op.busy}
                     aria-expanded={returnScanMode}
                     onClick={() => changeReturnScanMode(!returnScanMode)}

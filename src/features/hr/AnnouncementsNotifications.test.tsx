@@ -307,7 +307,7 @@ it("reading one notification records only notification status and keeps a safe l
     }),
   );
   renderWithIntl(<HrNotificationsScreen />, { locale: "en" });
-  expect(screen.getByRole("link", { name: "Open record" })).toHaveAttribute(
+  expect(screen.getByRole("link", { name: /Safety briefing/ })).toHaveAttribute(
     "href",
     "/hr/announcements/notice-1",
   );

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel } from "@/components/ui/Panel";
+import { Disclosure } from "@/components/ui/Disclosure";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { HR_CODES } from "@/lib/navigation";
 import { HrGate, HrInlineError, HrQueryState, SectionTitle } from "./HrShared";
@@ -67,10 +68,12 @@ function LeaveDetail({ requestId }: { readonly requestId: string }) {
                 <Panel className="space-y-4">
                   <SectionTitle>{t("revisions")}</SectionTitle>
                   {outcome.value.revisions.map((revision) => (
-                    <details key={revision.version}>
-                      <summary className="min-h-touch cursor-pointer text-sm font-semibold text-text">
-                        {t("revision", { version: revision.version })}
-                      </summary>
+                    <Disclosure
+                      key={revision.version}
+                      plain
+                      keepMounted
+                      label={t("revision", { version: revision.version })}
+                    >
                       <LeaveRequestCard
                         request={{
                           ...revision.snapshot,
@@ -84,7 +87,7 @@ function LeaveDetail({ requestId }: { readonly requestId: string }) {
                           </li>
                         ))}
                       </ul>
-                    </details>
+                    </Disclosure>
                   ))}
                 </Panel>
               ) : null}

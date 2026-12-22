@@ -16,6 +16,7 @@ import { Notice } from "@/components/ui/Notice";
 import { Panel } from "@/components/ui/Panel";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { SelectControl } from "@/components/ui/SelectControl";
+import { Disclosure } from "@/components/ui/Disclosure";
 import type { RefValue } from "@/lib/convex/clientRef";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { guardedNavigate } from "@/lib/navigationGuard";
@@ -397,10 +398,7 @@ function PolicyEditor({
           onRetry={() => void activating.retry()}
         />
       </section>
-      <details className="text-sm">
-        <summary className="min-h-touch cursor-pointer text-link">
-          {t("sources")}
-        </summary>
+      <Disclosure plain keepMounted label={t("sources")}>
         <ul className="space-y-2">
           {policy.sources.map((source) => (
             <li key={source.url}>
@@ -415,7 +413,7 @@ function PolicyEditor({
             </li>
           ))}
         </ul>
-      </details>
+      </Disclosure>
     </div>
   );
 }
@@ -445,10 +443,7 @@ function OpeningBalances({ policy }: { readonly policy: ReadyPolicy }) {
   const employeeId = employee?.id ?? "";
   const account = employee?.accounts.find((item) => item.type === type);
   return (
-    <details className="rounded-lg border border-border p-4">
-      <summary className="min-h-touch cursor-pointer font-semibold text-text">
-        {t("opening")}
-      </summary>
+    <Disclosure keepMounted label={t("opening")}>
       <FormField id={`${id}-asof`} label={t("asOf")} required>
         {(field) => (
           <Input
@@ -534,7 +529,7 @@ function OpeningBalances({ policy }: { readonly policy: ReadyPolicy }) {
           ) : null}
         </div>
       )}
-    </details>
+    </Disclosure>
   );
 }
 

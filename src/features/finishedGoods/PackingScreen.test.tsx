@@ -149,19 +149,13 @@ const show = (batchId?: string, locale: "en" | "th" = "en", simple = false) => {
     { finishedGoodsWorkflow: "packing", locale, workspace: false },
   );
   if (!simple) {
-    const root = within(packingPage).queryByRole("group", {
-      name: locale === "th" ? "รูปแบบการจัดเตรียม" : "Preparation mode",
+    const exact = within(packingPage).queryByRole("radio", {
+      name:
+        locale === "th"
+          ? "วัดขนาดละเอียด (ไม่บังคับ)"
+          : "Exact measurements (optional)",
     });
-    if (root) {
-      fireEvent.click(
-        getButton(
-          locale === "th"
-            ? "วัดขนาดละเอียด (ไม่บังคับ)"
-            : "Exact measurements (optional)",
-          { root },
-        ),
-      );
-    }
+    if (exact) fireEvent.click(exact);
   }
   return view;
 };
@@ -191,11 +185,10 @@ const check = () =>
     }),
   );
 function measure() {
-  const advanced = findButton("Exact measurements (optional)", {
-    root: within(packingPage).getByRole("group", { name: "Preparation mode" }),
-    pressed: false,
+  const advanced = within(packingPage).getByRole("radio", {
+    name: "Exact measurements (optional)",
   });
-  if (advanced) fireEvent.click(advanced);
+  fireEvent.click(advanced);
   input("Length (m)", "1.001");
   input("Width (m)", "1");
   input("Height (m)", "1.4");
@@ -401,10 +394,14 @@ describe("batch packing", () => {
     show();
     split();
     measure();
-    fireEvent.click(getButton("Centimetres", { root: selectedUnit() }));
+    fireEvent.click(
+      within(selectedUnit()).getByRole("radio", { name: "Centimetres" }),
+    );
     expect(getInput("Length (cm)")).toHaveValue(100.1);
     expect(screen.getByLabelText(/I checked/)).toBeChecked();
-    fireEvent.click(getButton("Metres", { root: selectedUnit() }));
+    fireEvent.click(
+      within(selectedUnit()).getByRole("radio", { name: "Metres" }),
+    );
     expect(getInput("Length (m)")).toHaveValue(1.001);
     expect(screen.getByLabelText(/I checked/)).toBeChecked();
   });
@@ -1144,7 +1141,7 @@ it("creates simple packages with fullness presets without requiring measurements
 it("blocks invalid fullness without demanding dimensions for mixed sizes", () => {
   show(undefined, "en", true);
   split();
-  fireEvent.click(getButton("No"));
+  fireEvent.click(within(packingPage).getByRole("radio", { name: "No" }));
   input("Fullness (%) · pallet 1", "101");
   expect(getButton("Review and create")).toBeDisabled();
   input("Fullness (%) · pallet 1", "25");

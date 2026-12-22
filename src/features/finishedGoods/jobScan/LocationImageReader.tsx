@@ -25,6 +25,7 @@ import {
   useCompletionHandle,
   type DialogCompletionHandle,
 } from "@/components/ui/dialog";
+import { Panel } from "@/components/ui/Panel";
 import { barcodeImageProblem, type BarcodeCrop } from "../barcodeDecoder";
 import { CameraFrame } from "../CameraFrame";
 import type {
@@ -277,7 +278,7 @@ export function LocationImageReader({
     <Button
       type="button"
       variant="outline"
-      className="min-h-12 flex-1"
+      className="flex-1"
       onClick={() => {
         cancelReplacement();
         setFileError(undefined);
@@ -296,7 +297,10 @@ export function LocationImageReader({
   const cameraDock = (shutter: ReactNode) => (
     <>
       {fileWarning}
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-lg border border-border bg-surface p-3">
+      <Panel
+        as="div"
+        className="grid grid-cols-[1fr_auto_1fr] items-center gap-2"
+      >
         <div className="flex justify-start">
           <Button type="button" variant="outline" onClick={chooseImage}>
             <ImagePlus aria-hidden="true" className="size-5" />
@@ -305,7 +309,7 @@ export function LocationImageReader({
         </div>
         {shutter}
         <div />
-      </div>
+      </Panel>
     </>
   );
 
@@ -370,7 +374,7 @@ export function LocationImageReader({
               </CameraFrame>
             </div>
           )}
-          <div className="shrink-0 space-y-3 rounded-lg border border-border bg-surface p-3">
+          <Panel as="div" className="shrink-0 space-y-3">
             {busy ? (
               <div className="flex flex-wrap items-center gap-2">
                 <p role="status" aria-live="polite" className="flex-1 text-sm">
@@ -384,7 +388,7 @@ export function LocationImageReader({
               <Button
                 type="button"
                 variant="outline"
-                className="min-h-12 w-full"
+                className="w-full"
                 onClick={retry}
               >
                 {t("locationAiRetry")}
@@ -474,7 +478,7 @@ export function LocationImageReader({
                 </IconButton>
               )}
             </div>
-          </div>
+          </Panel>
         </>
       )}
       <input

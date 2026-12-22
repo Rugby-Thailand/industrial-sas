@@ -39,6 +39,9 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel } from "@/components/ui/Panel";
 import { SelectControl } from "@/components/ui/SelectControl";
 import { TableScroller } from "@/components/ui/TableScroller";
+import { SearchField } from "@/components/ui/SearchField";
+import { Toolbar } from "@/components/ui/Toolbar";
+import { IconButton } from "@/components/ui/IconButton";
 import { useWorkflowStep } from "@/hooks/useWorkflowStep";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
 import { Link } from "@/i18n/navigation";
@@ -56,7 +59,6 @@ import {
   WriteFeedback,
 } from "./HrShared";
 import { HrSiteSelect } from "./HrSiteSelect";
-import { HrToolbar } from "./HrUi";
 import {
   COLORS,
   ShiftsTable,
@@ -148,7 +150,7 @@ function ShiftCatalogue() {
     target?.id == null ? undefined : items.find((row) => row.id === target.id);
   return (
     <div className="space-y-5">
-      <HrToolbar label={t("filters")}>
+      <Toolbar label={t("filters")}>
         <div className="grid w-full gap-2 sm:w-64">
           <Label htmlFor={`${id}-site`}>{t("site")}</Label>
           <HrSiteSelect
@@ -169,7 +171,7 @@ function ShiftCatalogue() {
           <Plus aria-hidden="true" />
           {t("add")}
         </Button>
-      </HrToolbar>
+      </Toolbar>
       {site === "" ? (
         <EmptyState title={t("chooseSite")} body={t("chooseSiteHint")} />
       ) : (
@@ -580,6 +582,7 @@ function shiftMonth(month: string, delta: number): string {
 
 function RosterView() {
   const t = useTranslations("Hr.shifts");
+  const controls = useTranslations("Hr.filterControls");
   const id = useId();
   const access = useHrAccess();
   const [site, setSite] = useSite();
@@ -610,7 +613,7 @@ function RosterView() {
   const assigning = assignment.active;
   return (
     <div className="space-y-5">
-      <HrToolbar label={t("filters")}>
+      <Toolbar label={t("filters")}>
         <div className="grid w-full gap-2 sm:w-56">
           <Label htmlFor={`${id}-site`}>{t("site")}</Label>
           <HrSiteSelect
@@ -626,16 +629,14 @@ function RosterView() {
         <div className="grid gap-2">
           <Label htmlFor={`${id}-month`}>{t("month")}</Label>
           <div className="flex items-center gap-1">
-            <Button
-              type="button"
+            <IconButton
               variant="outline"
-              size="icon"
-              aria-label={t("previousMonth")}
+              label={t("previousMonth")}
               disabled={assigning || !validMonth}
               onClick={() => setMonth(shiftMonth(month, -1))}
             >
               <ChevronLeft aria-hidden="true" />
-            </Button>
+            </IconButton>
             <Input
               id={`${id}-month`}
               type="month"
@@ -644,28 +645,25 @@ function RosterView() {
               onChange={(event) => setMonth(event.target.value)}
               className="w-48"
             />
-            <Button
-              type="button"
+            <IconButton
               variant="outline"
-              size="icon"
-              aria-label={t("nextMonth")}
+              label={t("nextMonth")}
               disabled={assigning || !validMonth}
               onClick={() => setMonth(shiftMonth(month, 1))}
             >
               <ChevronRight aria-hidden="true" />
-            </Button>
+            </IconButton>
           </div>
         </div>
-        <div className="grid w-full gap-2 sm:w-56">
-          <Label htmlFor={`${id}-search`}>{t("searchEmployee")}</Label>
-          <Input
-            id={`${id}-search`}
-            type="search"
-            value={search}
-            disabled={assigning}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-        </div>
+        <SearchField
+          id={`${id}-search`}
+          className="w-full sm:w-56"
+          label={t("searchEmployee")}
+          clearLabel={controls("clearSearch")}
+          value={search}
+          disabled={assigning}
+          onValueChange={setSearch}
+        />
         <Button
           type="button"
           onClick={assignment.enter}
@@ -673,7 +671,7 @@ function RosterView() {
         >
           {t("assign")}
         </Button>
-      </HrToolbar>
+      </Toolbar>
       {site === "" ? (
         <EmptyState title={t("chooseSite")} body={t("chooseSiteHint")} />
       ) : !validMonth ? (

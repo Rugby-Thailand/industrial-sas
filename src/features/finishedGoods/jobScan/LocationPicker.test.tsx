@@ -152,9 +152,8 @@ it("browses the first page without typing, in every picker", () => {
   expect(
     within(results()).getByRole("button", { name: /ZONE-B/ }),
   ).toBeEnabled();
-  // The shared pager is visible once a page is ready, even with one page.
-  expect(screen.getByRole("navigation", { name: "Pagination" })).toBeVisible();
-  expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
+  // One page needs no pager.
+  expect(screen.queryByRole("navigation", { name: "Pagination" })).toBeNull();
   expect(mocks.exact).not.toHaveBeenCalled();
 });
 
@@ -990,7 +989,7 @@ it("recovers a failed building-options query locally without losing the draft", 
   }
 });
 
-it("hides single-page pagination only in compact presentation while keeping normal pickers unchanged", async () => {
+it("hides single-page pagination in every presentation", async () => {
   vi.useFakeTimers();
   try {
     mocks.search.mockReturnValue(page([zone("F2-L12-3"), zone("F2-L12-4")]));
@@ -1023,13 +1022,9 @@ it("hides single-page pagination only in compact presentation while keeping norm
     ).not.toBeInTheDocument();
     compact.unmount();
 
-    // Normal and jobScan pickers keep the always-visible pager on a single page.
     mocks.search.mockReturnValue(page([zone("F2-L12-3"), zone("F2-L12-4")]));
     render({ presentation: "jobScan" });
-    expect(
-      screen.getByRole("navigation", { name: "Pagination" }),
-    ).toBeVisible();
-    expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
+    expect(screen.queryByRole("navigation", { name: "Pagination" })).toBeNull();
   } finally {
     vi.useRealTimers();
   }

@@ -304,7 +304,7 @@ describe("global search dialog", () => {
     const clear = screen.getByRole("button", { name: "Clear search" });
     // Typed text stops short of the button, which is a full touch target.
     expect(input()).toHaveClass("pr-12");
-    expect(clear).toHaveClass("min-h-touch", "min-w-touch");
+    expect(clear).toHaveClass("min-h-button", "min-w-button");
     // A pointer press does not take focus from the box.
     expect(fireEvent.mouseDown(clear)).toBe(false);
     fireEvent.click(clear);
@@ -1738,7 +1738,7 @@ describe("search guidance", () => {
     // Cancel is beside the words, not inside what is announced, and keeps a
     // full touch target.
     const cancel = within(running).getByRole("button", { name: "Cancel" });
-    expect(cancel).toHaveClass("min-h-touch");
+    expect(cancel).toHaveClass("min-h-button");
     expect(words).not.toContainElement(cancel);
     // It takes the row's place after the typed results, outside the list,
     // and no other AI control is shown while it runs.

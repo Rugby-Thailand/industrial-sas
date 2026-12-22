@@ -24,6 +24,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { TableScroller } from "@/components/ui/TableScroller";
+import { Segmented } from "@/components/ui/Segmented";
 import {
   PageSizeSelect,
   LOCAL_PAGE_SIZES,
@@ -248,30 +249,32 @@ function LocationTable({
                   setPage(0);
                 }}
               />
-              <div
-                className="hidden gap-1 min-[581px]:flex"
-                role="group"
-                aria-label={thai ? "รูปแบบรายการ" : "Location view"}
-              >
-                <IconButton
-                  type="button"
-                  variant={layout === "table" ? "active" : "ghost"}
-                  label={labels.table}
-                  aria-pressed={layout === "table"}
-                  onClick={() => setLayout("table")}
-                >
-                  <List aria-hidden="true" />
-                </IconButton>
-                <IconButton
-                  type="button"
-                  variant={layout === "grid" ? "active" : "ghost"}
-                  label={labels.grid}
-                  aria-pressed={layout === "grid"}
-                  onClick={() => setLayout("grid")}
-                >
-                  <LayoutGrid aria-hidden="true" />
-                </IconButton>
-              </div>
+              <Segmented
+                className="max-[580px]:hidden"
+                label={thai ? "รูปแบบรายการ" : "Location view"}
+                value={layout}
+                onValueChange={setLayout}
+                options={[
+                  {
+                    value: "table",
+                    label: (
+                      <>
+                        <List aria-hidden="true" />
+                        <span className="sr-only">{labels.table}</span>
+                      </>
+                    ),
+                  },
+                  {
+                    value: "grid",
+                    label: (
+                      <>
+                        <LayoutGrid aria-hidden="true" />
+                        <span className="sr-only">{labels.grid}</span>
+                      </>
+                    ),
+                  },
+                ]}
+              />
               {actions}
             </>
           }

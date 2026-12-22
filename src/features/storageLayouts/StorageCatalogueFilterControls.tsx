@@ -10,6 +10,7 @@ import {
   SelectControl,
   type SelectControlOption,
 } from "@/components/ui/SelectControl";
+import { Segmented } from "@/components/ui/Segmented";
 import type { LocationCatalogueState } from "./useLocationCatalogueState";
 
 export function StorageCatalogueSearch({
@@ -62,7 +63,7 @@ export function StorageCatalogueStatuses({
   const labels = [t("allStatuses"), t("active"), t("draft"), t("archived")];
   return (
     <div className="flex flex-wrap items-center gap-1">
-      <FilterRadios
+      <Segmented
         id={id}
         label={t("statusFilter")}
         value={value}
@@ -70,11 +71,7 @@ export function StorageCatalogueStatuses({
           value: status,
           label: labels[index]!,
         }))}
-        onChange={(next) => {
-          const status = statuses.find((candidate) => candidate === next);
-          if (status) onChange(status);
-        }}
-        wrap
+        onValueChange={onChange}
       />
       {value !== "ALL" ? (
         <ClearFilterButton

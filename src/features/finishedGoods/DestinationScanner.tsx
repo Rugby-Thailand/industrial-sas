@@ -165,7 +165,7 @@ function DestinationScanSession({
               type="button"
               variant="outline"
               disabled={disabled}
-              className="min-h-12 w-full whitespace-normal"
+              className="w-full whitespace-normal"
             >
               <Camera className="size-4" aria-hidden="true" />
               {cameraLabel ?? scanText("startCamera")}
@@ -209,7 +209,7 @@ function DestinationScanSession({
               <Button
                 ref={retryScan}
                 type="button"
-                className="min-h-12 w-full"
+                className="w-full"
                 disabled={disabled}
                 onClick={() => verification.setError("")}
               >

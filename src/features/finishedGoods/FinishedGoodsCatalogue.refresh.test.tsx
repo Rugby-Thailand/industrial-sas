@@ -85,7 +85,6 @@ it("keeps the last rows of the same query while a write restarts its scan", () =
   view.rerender(<FinishedGoodsCatalogue />);
   expect(product()).toBeVisible();
   expect(loading()).toBeNull();
-  expect(screen.getByText("Page 1 …")).toBeVisible();
 
   // Another query never shows the previous query's rows.
   fireEvent.change(
@@ -106,7 +105,7 @@ it("starts another tab from the loading state while the scan restarts", () => {
   expect(product()).toBeVisible();
   rescan.on = true;
   view.rerender(<FinishedGoodsCatalogue />);
-  fireEvent.click(screen.getByRole("button", { name: "Storage units" }));
+  fireEvent.click(screen.getByRole("radio", { name: "Storage units" }));
   expect(product()).toBeNull();
   expect(loading()).toBeVisible();
 

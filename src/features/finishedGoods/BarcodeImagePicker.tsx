@@ -210,7 +210,7 @@ export function BarcodeImagePicker({
             type="button"
             variant="outline"
             aria-describedby={privacyId}
-            className={actions ? "min-h-12" : "min-h-12 w-full"}
+            className={actions ? undefined : "w-full"}
             disabled={disabled || reading}
             onClick={() => input.current?.click()}
           >
@@ -248,7 +248,7 @@ export function BarcodeImagePicker({
             {cropping && (
               <div
                 aria-hidden="true"
-                className="border-focus pointer-events-none absolute border-2 bg-white/10"
+                className="pointer-events-none absolute border-2 border-link bg-white/10"
                 style={{
                   left: `${crop.x * 100}%`,
                   top: `${crop.y * 100}%`,
@@ -322,7 +322,6 @@ export function BarcodeImagePicker({
           <Button
             type="button"
             variant="outline"
-            className="min-h-12"
             onClick={() => {
               clear();
             }}
@@ -366,7 +365,7 @@ export function BarcodeImagePicker({
                 <Button
                   type="button"
                   key={code}
-                  className="h-auto min-h-12 w-full font-mono break-all whitespace-normal"
+                  className="h-auto w-full font-mono break-all whitespace-normal"
                   disabled={disabled}
                   onClick={() => accept([code])}
                 >
@@ -377,7 +376,7 @@ export function BarcodeImagePicker({
           ) : (
             <Button
               type="button"
-              className="min-h-12 w-full"
+              className="w-full"
               disabled={disabled}
               onClick={() => accept(result.codes)}
             >
@@ -391,7 +390,7 @@ export function BarcodeImagePicker({
           <Button
             type="button"
             variant="outline"
-            className="min-h-12 w-full"
+            className="w-full"
             disabled={!onScanAgain}
             onClick={onScanAgain}
           >
@@ -403,7 +402,7 @@ export function BarcodeImagePicker({
         <Button
           type="button"
           variant="outline"
-          className="min-h-12 w-full"
+          className="w-full"
           disabled={disabled}
           onClick={() => {
             const file = selected.current,

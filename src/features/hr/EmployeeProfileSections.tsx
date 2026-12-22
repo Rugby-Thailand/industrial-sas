@@ -30,6 +30,8 @@ import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/Notice";
 import { SelectControl } from "@/components/ui/SelectControl";
+import { Textarea } from "@/components/ui/textarea";
+import { Panel } from "@/components/ui/Panel";
 import { hrRefs } from "@/lib/convex/hrApi";
 
 import {
@@ -273,11 +275,7 @@ function ProfileCard({
   const t = useTranslations("Hr.employeeProfile");
   const id = useId();
   return (
-    <section
-      aria-labelledby={id}
-      className="space-y-3 rounded-xl border border-border bg-surface p-4"
-      data-testid={testId}
-    >
+    <Panel aria-labelledby={id} className="space-y-3" data-testid={testId}>
       <div className="flex items-center justify-between gap-3">
         <SectionTitle>
           <span id={id}>{title}</span>
@@ -294,7 +292,7 @@ function ProfileCard({
         </Button>
       </div>
       {children}
-    </section>
+    </Panel>
   );
 }
 
@@ -425,9 +423,9 @@ function LifecycleSection({
         ]),
   ];
   return (
-    <section
+    <Panel
       aria-labelledby={id}
-      className="space-y-4 rounded-xl border border-border bg-surface p-4"
+      className="space-y-4"
       data-testid="hr-employee-lifecycle"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -502,7 +500,7 @@ function LifecycleSection({
           <p className="text-xs text-muted">{t("historyTruncated")}</p>
         )}
       </div>
-    </section>
+    </Panel>
   );
 }
 
@@ -1145,7 +1143,7 @@ function LifecycleForm({
             error={errors.reason}
           >
             {(field) => (
-              <textarea
+              <Textarea
                 {...field}
                 value={draft.reason}
                 maxLength={500}
@@ -1156,7 +1154,6 @@ function LifecycleForm({
                     reason: event.target.value,
                   }))
                 }
-                className="min-h-24 w-full rounded-md border border-input bg-surface px-3 py-2 text-base text-text outline-none placeholder:text-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring disabled:bg-disabled-surface aria-invalid:border-destructive md:text-sm"
               />
             )}
           </FormField>

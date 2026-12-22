@@ -20,6 +20,9 @@ import { Label } from "@/components/ui/label";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel } from "@/components/ui/Panel";
+import { Disclosure } from "@/components/ui/Disclosure";
+import { ListRow, RowList } from "@/components/ui/ListRow";
+import { IconButton } from "@/components/ui/IconButton";
 import { HrSiteSelect } from "./HrSiteSelect";
 import { hrRefs } from "@/lib/convex/hrApi";
 import {
@@ -50,7 +53,6 @@ import {
 } from "./HrShared";
 import { useHrListCriteria, navigationKey } from "./HrListCriteria";
 import { HrPagedState, HrSearchField, useHrPagedQuery } from "./HrPagedList";
-import { HrDisclosure } from "./HrUi";
 import { useHrWrite, type HrWriteState } from "./useHrWrite";
 
 const CSV_COLUMNS =
@@ -367,7 +369,7 @@ function SiteHolidays({
                     {t(year === "" ? "noHolidays" : "noHolidaysInYear")}
                   </p>
                 ) : (
-                  <ul className="divide-y divide-border rounded-lg border border-border">
+                  <RowList>
                     {items.map((holiday) => (
                       <HolidayRow
                         key={holiday.id}
@@ -375,7 +377,7 @@ function SiteHolidays({
                         canDelete={canDelete}
                       />
                     ))}
-                  </ul>
+                  </RowList>
                 )
               }
             </HrPagedState>
@@ -404,35 +406,31 @@ function HolidayRow({
       remove({ requestId, holidayId: holiday.id }),
     );
   return (
-    <li className="space-y-1 px-3 py-1 text-sm">
-      <div className="flex items-center justify-between gap-3">
-        <span className="min-w-0">
-          <span className="font-semibold text-text">
-            {formatBusinessDate(holiday.date, locale, {
-              weekday: true,
-              short: true,
-            })}
-          </span>
-          <span className="block break-words text-muted">{holiday.name}</span>
-        </span>
-        {canDelete ? (
-          <Button
-            type="button"
+    <ListRow
+      title={formatBusinessDate(holiday.date, locale, {
+        weekday: true,
+        short: true,
+      })}
+      facts={holiday.name}
+      actions={
+        canDelete ? (
+          <IconButton
             variant="ghost"
-            size="icon"
             disabled={removing.locked}
-            aria-label={t("removeHoliday", { name: holiday.name })}
+            label={t("removeHoliday", { name: holiday.name })}
             onClick={send}
           >
             <Trash2 aria-hidden="true" />
-          </Button>
-        ) : null}
-      </div>
-      <WriteFeedback
-        state={removing.state}
-        onRetry={() => void removing.retry()}
-      />
-    </li>
+          </IconButton>
+        ) : undefined
+      }
+      footer={
+        <WriteFeedback
+          state={removing.state}
+          onRetry={() => void removing.retry()}
+        />
+      }
+    />
   );
 }
 
@@ -484,11 +482,11 @@ function AccessPanel() {
               {t(criteria.mq === "" ? "noMembers" : "noMemberMatches")}
             </p>
           ) : (
-            <ul className="divide-y divide-border rounded-lg border border-border">
+            <RowList>
               {items.map((member) => (
                 <MemberAccessRow key={member.userId} member={member} />
               ))}
-            </ul>
+            </RowList>
           )
         }
       </HrPagedState>
@@ -579,7 +577,9 @@ function PolicyPanel({
   const access = useHrAccess();
   return (
     <Panel className="py-1 xl:col-span-2">
-      <HrDisclosure
+      <Disclosure
+        plain
+        keepMounted
         id={FOCUS_TARGET_IDS.policy}
         label={t("policy")}
         open={open}
@@ -609,7 +609,7 @@ function PolicyPanel({
             },
           ]}
         />
-      </HrDisclosure>
+      </Disclosure>
     </Panel>
   );
 }

@@ -436,7 +436,7 @@ describe("scanned record deletion", () => {
     for (const cancel of screen.getAllByRole("button", { name: "Cancel" }))
       expect(cancel).toBeDisabled();
     expect(
-      screen.getByRole("button", { name: "All", hidden: true }),
+      screen.getByRole("radio", { name: "All", hidden: true }),
     ).toBeDisabled();
     // Records pager stays locked while the single-page compact picker omits its footer.
     for (const next of document.querySelectorAll<HTMLButtonElement>(
@@ -567,7 +567,7 @@ describe("scanned record deletion", () => {
       locale: "en",
       workspace: false,
     });
-    await user.click(screen.getByRole("button", { name: "All" }));
+    await user.click(screen.getByRole("radio", { name: "All" }));
     await user.click(screen.getByRole("checkbox", { name: "Select FO001" }));
     await user.click(screen.getByRole("checkbox", { name: "Select FO002" }));
     await user.click(
@@ -760,7 +760,7 @@ describe("saved record search and paging", () => {
       progressive: true,
     });
     // A pager cannot advance from an unfinished page.
-    expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Next page" })).toBeNull();
     pending.clear();
     view.rerender(<JobScanRecordsScreen />);
     expect(await screen.findByText("TRAY-2")).toBeInTheDocument();
@@ -810,7 +810,7 @@ describe("saved record search and paging", () => {
       locale: "en",
       workspace: false,
     });
-    await user.click(screen.getByRole("button", { name: "All" }));
+    await user.click(screen.getByRole("radio", { name: "All" }));
     await user.type(
       screen.getByRole("textbox", { name: /Search Job No/, hidden: true }),
       "FO00",
@@ -826,10 +826,7 @@ describe("saved record search and paging", () => {
       locale: "en",
       workspace: false,
     });
-    expect(screen.getByRole("button", { name: "All" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(screen.getByRole("radio", { name: "All" })).toBeChecked();
     expect(screen.getByRole("textbox", { name: /Search Job No/ })).toHaveValue(
       "FO00",
     );
@@ -1508,7 +1505,7 @@ it("opens the location Dialog from a row pencil button, shows Thai/English conte
     locale: "en",
     workspace: false,
   });
-  await user.click(screen.getByRole("button", { name: "All" }));
+  await user.click(screen.getByRole("radio", { name: "All" }));
   const pencil = screen.getByRole("button", {
     name: "Change location for FO002",
   });

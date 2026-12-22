@@ -7,7 +7,7 @@ import { useId, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { flushSync } from "react-dom";
 import { Trash2 } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
-import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
+import { Disclosure } from "@/components/ui/Disclosure";
 import { FormField } from "@/components/ui/FormField";
 import { IconButton } from "@/components/ui/IconButton";
 import { SelectControl } from "@/components/ui/SelectControl";
@@ -310,7 +310,7 @@ export function TicketCard({
       {customerNameMismatch && (
         <p className="text-sm text-warning">{t("customerNameMismatch")}</p>
       )}
-      <CollapsibleSection
+      <Disclosure
         open={detailsOpen}
         onToggle={setDetailsOpen}
         label={t("moreDetails")}
@@ -327,7 +327,7 @@ export function TicketCard({
             disabled={disabled}
           />
         ))}
-      </CollapsibleSection>
+      </Disclosure>
     </li>
   );
 }

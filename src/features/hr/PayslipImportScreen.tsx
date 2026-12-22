@@ -29,6 +29,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { TableScroller } from "@/components/ui/TableScroller";
+import { Disclosure } from "@/components/ui/Disclosure";
 import type { RefValue } from "@/lib/convex/clientRef";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { HR_CODES } from "@/lib/navigation";
@@ -598,13 +599,10 @@ function ImportBatch({ batch }: { readonly batch: Batch }) {
       <p className="text-xs break-all text-muted">
         {t("fingerprint")}: {batch.sourceHash}
       </p>
-      <details>
-        <summary className="min-h-touch cursor-pointer text-sm text-link">
-          {t("review")}
-        </summary>
+      <Disclosure plain keepMounted label={t("review")}>
         <SourceRows rows={batch.rows} />
         <ExcludedSourceRows exclusions={batch.exclusions ?? []} />
-      </details>
+      </Disclosure>
       {batch.status === "STAGED" ? (
         <div className="space-y-3">
           <label className="flex min-h-touch items-start gap-3 text-sm">

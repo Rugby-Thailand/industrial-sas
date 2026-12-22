@@ -16,12 +16,15 @@ import { api } from "../../../convex/_generated/api";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { Button } from "@/components/ui/button";
-import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
+import { Disclosure } from "@/components/ui/Disclosure";
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StickyActionBar } from "@/components/ui/StickyActionBar";
+import { Textarea } from "@/components/ui/textarea";
+import { Panel } from "@/components/ui/Panel";
+import { Segmented } from "@/components/ui/Segmented";
 import { useUnansweredCommand } from "@/hooks/useUnansweredCommand";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
 import { useRouter } from "@/i18n/navigation";
@@ -471,7 +474,10 @@ function CustomerFormBody({
             testId="customer-archived-edit"
           />
         ) : null}
-        <div className="grid gap-4 rounded-lg border border-border bg-surface p-4 sm:grid-cols-[minmax(0,1fr)_10rem]">
+        <Panel
+          as="div"
+          className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_10rem]"
+        >
           <FormField
             id={`${idPrefix}-name`}
             label={t("name")}
@@ -564,9 +570,9 @@ function CustomerFormBody({
               </ul>
             </Notice>
           ) : null}
-        </div>
+        </Panel>
 
-        <CollapsibleSection
+        <Disclosure
           label={t("sectionTax")}
           badge={sectionBadge("tax")}
           open={openSections.has("tax")}
@@ -625,9 +631,9 @@ function CustomerFormBody({
               }}
             />
           </div>
-        </CollapsibleSection>
+        </Disclosure>
 
-        <CollapsibleSection
+        <Disclosure
           label={t("sectionAddress")}
           badge={sectionBadge("address")}
           open={openSections.has("address")}
@@ -667,9 +673,9 @@ function CustomerFormBody({
               </FormField>
             ))}
           </div>
-        </CollapsibleSection>
+        </Disclosure>
 
-        <CollapsibleSection
+        <Disclosure
           label={t("sectionContact")}
           badge={sectionBadge("contact")}
           open={openSections.has("contact")}
@@ -726,9 +732,9 @@ function CustomerFormBody({
               )}
             </FormField>
           </div>
-        </CollapsibleSection>
+        </Disclosure>
 
-        <CollapsibleSection
+        <Disclosure
           label={t("sectionNotes")}
           badge={sectionBadge("notes")}
           open={openSections.has("notes")}
@@ -742,16 +748,15 @@ function CustomerFormBody({
             error={fieldError("notes")}
           >
             {(props) => (
-              <textarea
+              <Textarea
                 {...props}
                 {...field("notes")}
                 rows={4}
                 maxLength={2000}
-                className="w-full rounded-md border border-input bg-surface px-3 py-2 text-sm text-text focus-visible:outline-2 focus-visible:outline-ring"
               />
             )}
           </FormField>
-        </CollapsibleSection>
+        </Disclosure>
 
         {stale ? (
           <Notice
@@ -841,33 +846,27 @@ function EstablishmentField({
 }) {
   const t = useTranslations("Customers");
   const options = [
-    ["", t("unspecified")],
-    ["HEAD_OFFICE", t("headOffice")],
-    ["BRANCH", t("branchOption")],
+    { value: "", label: t("unspecified") },
+    { value: "HEAD_OFFICE", label: t("headOffice") },
+    { value: "BRANCH", label: t("branchOption") },
   ] as const;
   const branchId = `${idPrefix}-branchCode`;
   return (
-    <fieldset className="grid min-w-0 content-start gap-2">
-      <legend className="mb-label text-xs leading-[1.125rem] font-medium text-text">
-        {t("establishment")}
-      </legend>
-      <div className="flex flex-wrap gap-1 rounded-lg border border-border bg-raised p-1">
-        {options.map(([value, label]) => (
-          <label
-            key={value || "none"}
-            className="flex min-h-touch flex-1 cursor-pointer items-center justify-center rounded-md px-3 text-sm text-text has-[:checked]:bg-surface has-[:checked]:font-medium has-[:checked]:shadow-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring dense:min-h-control"
-          >
-            <input
-              type="radio"
-              name={`${idPrefix}-establishment`}
-              value={value}
-              checked={draft.establishment === value}
-              onChange={() => onChange({ establishment: value })}
-              className="sr-only"
-            />
-            {label}
-          </label>
-        ))}
+    <div className="grid min-w-0 content-start gap-2">
+      <div>
+        <p
+          aria-hidden="true"
+          className="mb-label text-xs leading-[1.125rem] font-medium text-text"
+        >
+          {t("establishment")}
+        </p>
+        <Segmented
+          fill
+          label={t("establishment")}
+          value={draft.establishment}
+          options={options}
+          onValueChange={(establishment) => onChange({ establishment })}
+        />
       </div>
       {draft.establishment === "BRANCH" ? (
         <FormField
@@ -890,6 +889,6 @@ function EstablishmentField({
       ) : error ? (
         <p className="text-xs text-danger">{error}</p>
       ) : null}
-    </fieldset>
+    </div>
   );
 }

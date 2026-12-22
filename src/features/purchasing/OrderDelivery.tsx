@@ -12,6 +12,8 @@ import type {
 } from "../../../convex/model/procurement/dispatch";
 import { FormField } from "@/components/ui/FormField";
 import { StatusBadge, type BadgeTone } from "@/components/ui/StatusBadge";
+import { Textarea } from "@/components/ui/textarea";
+import { Panel } from "@/components/ui/Panel";
 import { OrderCommand, type CommandTarget } from "./OrderCommand";
 
 type Detail = NonNullable<
@@ -47,8 +49,6 @@ const KNOWN_FAILURES = [
   "CURRENCY_MISMATCH",
   "SUPPLIER_NOT_OPTED_IN",
 ] as const;
-const textArea =
-  "w-full rounded-md border border-input bg-surface px-3 py-2 text-sm text-text focus-visible:outline-2 focus-visible:outline-ring";
 
 export function DeliveryBadge({ state }: { readonly state: DeliveryState }) {
   const t = useTranslations("Purchasing.orders.delivery");
@@ -101,9 +101,9 @@ export function OrderDelivery({
     order.dispatchStatus === "ISSUED" ? order.issuedRevision : order.revision;
   if (deliveries.length === 0) return null;
   return (
-    <section
+    <Panel
       aria-labelledby={`${id}-title`}
-      className="space-y-3 rounded-lg border border-border bg-surface p-4 text-sm print:hidden"
+      className="space-y-3 text-sm print:hidden"
       data-testid="purchase-order-delivery"
     >
       <h2 id={`${id}-title`} className="font-semibold text-text">
@@ -118,7 +118,7 @@ export function OrderDelivery({
           expanded={row.revision === revision || needsOwner(row)}
         />
       ))}
-    </section>
+    </Panel>
   );
 }
 
@@ -372,13 +372,12 @@ function AcknowledgeAction({
             error={failed === "note" ? common("fieldError") : undefined}
           >
             {(props) => (
-              <textarea
+              <Textarea
                 {...props}
                 value={note}
                 rows={3}
                 maxLength={1000}
                 onChange={(event) => setNote(event.target.value)}
-                className={textArea}
               />
             )}
           </FormField>

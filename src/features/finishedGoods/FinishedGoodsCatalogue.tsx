@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { StatusReason } from "@/components/ui/StatusReason";
 import { IconButton } from "@/components/ui/IconButton";
 import { ScanIcon } from "@/components/ui/ScanIcon";
+import { Segmented } from "@/components/ui/Segmented";
 import { Link } from "@/i18n/navigation";
 import { fgRefs } from "@/lib/convex/finishedGoodsApi";
 import { CatalogueFilterBar, CatalogueSort } from "./CatalogueFilterControls";
@@ -388,24 +389,16 @@ function Catalogue({
           ))}
         </div>
       </div>
-      <div
-        className="mb-4 flex flex-wrap items-center gap-2"
-        role="group"
-        aria-label={t("copy.view-records")}
-      >
-        {(["products", "pallets"] as const).map((value) => (
-          <Button
-            key={value}
-            variant={tab === value ? "active" : "ghost"}
-            aria-pressed={tab === value}
-            onClick={() => updateState({ tab: value })}
-          >
-            {value === "products"
-              ? t("copy.products-f41f9c")
-              : t("copy.storage-units-965913")}
-          </Button>
-        ))}
-      </div>
+      <Segmented
+        className="mb-4"
+        label={t("copy.view-records")}
+        value={tab}
+        onValueChange={(value) => updateState({ tab: value })}
+        options={[
+          { value: "products", label: t("copy.products-f41f9c") },
+          { value: "pallets", label: t("copy.storage-units-965913") },
+        ]}
+      />
       {tab === "pallets" && (
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <WarehouseLocationLookup
@@ -448,31 +441,32 @@ function Catalogue({
               value={filters.sort}
               onChange={(sort) => updateState({ [tab]: { ...filters, sort } })}
             />
-            <div
-              className="hidden gap-1 lg:flex"
-              role="group"
-              aria-label={t("copy.display-layout")}
-            >
-              {(["cards", "table"] as const).map((value) => (
-                <IconButton
-                  key={value}
-                  variant={layout === value ? "active" : "ghost"}
-                  aria-pressed={layout === value}
-                  label={
-                    value === "cards"
-                      ? t("copy.card-view")
-                      : t("copy.table-view")
-                  }
-                  onClick={() => updateState({ layout: value })}
-                >
-                  {value === "cards" ? (
-                    <LayoutGrid className="size-4" aria-hidden="true" />
-                  ) : (
-                    <List className="size-4" aria-hidden="true" />
-                  )}
-                </IconButton>
-              ))}
-            </div>
+            <Segmented
+              className="max-lg:hidden"
+              label={t("copy.display-layout")}
+              value={layout}
+              onValueChange={(value) => updateState({ layout: value })}
+              options={[
+                {
+                  value: "cards",
+                  label: (
+                    <>
+                      <LayoutGrid aria-hidden="true" />
+                      <span className="sr-only">{t("copy.card-view")}</span>
+                    </>
+                  ),
+                },
+                {
+                  value: "table",
+                  label: (
+                    <>
+                      <List aria-hidden="true" />
+                      <span className="sr-only">{t("copy.table-view")}</span>
+                    </>
+                  ),
+                },
+              ]}
+            />
           </>
         }
       />

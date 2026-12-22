@@ -472,13 +472,15 @@ describe("customize mode", () => {
     await customize();
     const note = "Everyone without their own layout sees this";
     expect(screen.queryByText(note)).toBeNull();
-    press("Warehouse default");
-    expect(button("Warehouse default")).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("radio", { name: "Warehouse default" }));
+    expect(
+      screen.getByRole("radio", { name: "Warehouse default" }),
+    ).toBeChecked();
     expect(screen.getByText(note)).toBeVisible();
     expect(button("Reset to standard layout")).toBeVisible();
     press("Move Jobs in stock earlier");
     // Switching is locked while there are unsaved changes, and says so.
-    expect(button("My dashboard")).toBeDisabled();
+    expect(screen.getByRole("radio", { name: "My dashboard" })).toBeDisabled();
     expect(screen.getByText("Save or cancel to switch")).toBeVisible();
     press("Save");
     await waitFor(() =>
@@ -494,7 +496,7 @@ describe("customize mode", () => {
     await render([READ]);
     await customize();
     expect(
-      screen.queryByRole("button", { name: "Warehouse default" }),
+      screen.queryByRole("radio", { name: "Warehouse default" }),
     ).toBeNull();
   });
 

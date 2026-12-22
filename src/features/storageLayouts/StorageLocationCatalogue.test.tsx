@@ -216,7 +216,7 @@ it("records view changes and restores the previous view with browser Back", asyn
   renderPage();
   const before = window.location.href;
   const length = window.history.length;
-  fireEvent.click(screen.getByRole("button", { name: "All locations" }));
+  fireEvent.click(screen.getByRole("radio", { name: "All locations" }));
   expect(window.history.length).toBe(length + 1);
   expect(window.location.href).not.toBe(before);
   expect(new URLSearchParams(window.location.search).get("other")).toBe("keep");
@@ -242,7 +242,7 @@ it("records view changes and restores the previous view with browser Back", asyn
 });
 it("does not retain one actor's view preferences after an actor switch", async () => {
   const view = renderPage();
-  fireEvent.click(screen.getByRole("button", { name: "All locations" }));
+  fireEvent.click(screen.getByRole("radio", { name: "All locations" }));
   expect(
     screen.getByRole("table", { name: "All storage locations" }),
   ).toBeVisible();
@@ -260,13 +260,11 @@ it("does not retain one actor's view preferences after an actor switch", async (
 });
 it("switches to all locations, opens coordinates and QR, and exposes exact planner links", async () => {
   const { container } = renderPage();
-  const buildings = screen.getByRole("button", { name: "Buildings" });
-  const locations = screen.getByRole("button", { name: "All locations" });
-  expect(buildings).toHaveTextContent("Buildings");
-  expect(buildings).toHaveAttribute("aria-pressed", "true");
-  expect(locations).toHaveTextContent("All locations");
+  const buildings = screen.getByRole("radio", { name: "Buildings" });
+  const locations = screen.getByRole("radio", { name: "All locations" });
+  expect(buildings).toBeChecked();
   fireEvent.click(locations);
-  expect(locations).toHaveAttribute("aria-pressed", "true");
+  expect(locations).toBeChecked();
   const results = screen.getByRole("table", { name: "All storage locations" });
   expect(results).toBeVisible();
   const firstRow = within(results).getByRole("row", { name: /FG-1/ });
@@ -328,7 +326,7 @@ it("expands and closes scanned tickets inside one location row", async () => {
     },
   });
   renderPage();
-  fireEvent.click(screen.getByRole("button", { name: "All locations" }));
+  fireEvent.click(screen.getByRole("radio", { name: "All locations" }));
   const entry = within(screen.getByRole("row", { name: /FG-1/ }));
   const disclosure = entry.getByText(/Sublocations \/ occupancy/);
   const before = window.location.href;
@@ -361,7 +359,7 @@ it.each([
       </StorageLocationCatalogue>,
       { locale, workspace: false, preserveProviders: true },
     );
-    fireEvent.click(screen.getByRole("button", { name: view }));
+    fireEvent.click(screen.getByRole("radio", { name: view }));
     const cell = (name: string) =>
       screen.getByRole("link", { name }).closest("td")!;
     expect(within(cell("FG-1")).getAllByText("FG-1")).toHaveLength(1);
@@ -381,7 +379,7 @@ it("offers one New building action beside the all-locations search", () => {
   renderPage();
   // The building cards view supplies its own action through its filters.
   expect(screen.queryByRole("link", { name: "New building" })).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "All locations" }));
+  fireEvent.click(screen.getByRole("radio", { name: "All locations" }));
   const actions = screen.getAllByRole("link", { name: "New building" });
   expect(actions).toHaveLength(1);
   expect(actions[0]).toHaveAttribute(
@@ -395,7 +393,7 @@ it("offers one New building action beside the all-locations search", () => {
 
 it("filters across buildings, floors, sublocations and statuses without trapping an empty result", async () => {
   renderPage();
-  fireEvent.click(screen.getByRole("button", { name: "All locations" }));
+  fireEvent.click(screen.getByRole("radio", { name: "All locations" }));
   fireEvent.change(screen.getByRole("textbox", { name: "Search locations" }), {
     target: { value: "Bay 1" },
   });
@@ -426,7 +424,7 @@ it("filters across buildings, floors, sublocations and statuses without trapping
 });
 it("restores view and filters after refresh and hides edit actions for readers", async () => {
   const first = renderPage();
-  fireEvent.click(screen.getByRole("button", { name: "All locations" }));
+  fireEvent.click(screen.getByRole("radio", { name: "All locations" }));
   fireEvent.change(screen.getByRole("textbox", { name: "Search locations" }), {
     target: { value: "Annex" },
   });
@@ -446,15 +444,15 @@ it("restores view and filters after refresh and hides edit actions for readers",
 it("shows an honest empty state and retains view controls", () => {
   mock.rows = [];
   renderPage();
-  fireEvent.click(screen.getByRole("button", { name: "All locations" }));
+  fireEvent.click(screen.getByRole("radio", { name: "All locations" }));
   expect(screen.getByText(/No locations yet/)).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "Buildings" }));
+  fireEvent.click(screen.getByRole("radio", { name: "Buildings" }));
   expect(screen.getByText("Building cards")).toBeVisible();
 });
 it("shows read failure without reporting an empty warehouse", () => {
   mock.ok = false;
   renderPage();
-  fireEvent.click(screen.getByRole("button", { name: "All locations" }));
+  fireEvent.click(screen.getByRole("radio", { name: "All locations" }));
   expect(screen.getByRole("alert")).toHaveTextContent(
     "Locations could not be loaded",
   );
@@ -481,7 +479,7 @@ it("distinguishes both move holds while displaying one pallet and the union foot
     },
   ];
   renderPage();
-  fireEvent.click(screen.getByRole("button", { name: "All locations" }));
+  fireEvent.click(screen.getByRole("radio", { name: "All locations" }));
   const summary = screen.getByText(/Sublocations \/ occupancy/);
   fireEvent.click(summary);
   await waitFor(() => expect(summary).toHaveTextContent("(1 / 1)"));
@@ -501,7 +499,7 @@ it("clears individual location conditions and all filters without clearing searc
     "/en/master-data/storage-layouts?other=keep#records",
   );
   renderPage();
-  fireEvent.click(screen.getByRole("button", { name: "All locations" }));
+  fireEvent.click(screen.getByRole("radio", { name: "All locations" }));
   const search = screen.getByRole("textbox", { name: "Search locations" });
   fireEvent.change(search, { target: { value: "Bay 1" } });
   fireEvent.click(screen.getByRole("radio", { name: "Active" }));
@@ -562,7 +560,7 @@ it("searches accumulated building and floor choices while preserving the selecte
     ],
   ];
   renderPage();
-  fireEvent.click(screen.getByRole("button", { name: "All locations" }));
+  fireEvent.click(screen.getByRole("radio", { name: "All locations" }));
   const buildingFilter = screen.getByLabelText("Building", {
     selector: "summary",
   });
@@ -612,7 +610,7 @@ it("opens Locations directly with occupancy counts and no required catalogue tog
   expect(
     screen.getByRole("table", { name: "All storage locations" }),
   ).toBeVisible();
-  expect(screen.queryByRole("button", { name: "All locations" })).toBeNull();
+  expect(screen.queryByRole("radio", { name: "All locations" })).toBeNull();
   expect(screen.getByText("1 stored unit · 0 reserved units")).toBeVisible();
   expect(screen.getByText("0 stored units · 2 reserved units")).toBeVisible();
   fireEvent.click(screen.getByRole("radio", { name: "Reserved only" }));
@@ -740,7 +738,7 @@ it.each(["en", "th"] as const)(
       { locale, workspace: false, preserveProviders: true },
     );
     fireEvent.click(
-      screen.getByRole("button", {
+      screen.getByRole("radio", {
         name: th ? "จุดจัดเก็บทั้งหมด" : "All locations",
       }),
     );

@@ -151,7 +151,7 @@ export function ZoneFillMap({
       role="group"
       aria-label={label}
       viewBox={frame.viewBox}
-      className="h-auto max-h-[28rem] w-full rounded-xl border border-border bg-background"
+      className="h-auto max-h-[28rem] w-full rounded-lg border border-border bg-background"
     >
       <rect
         width={building.widthMm}

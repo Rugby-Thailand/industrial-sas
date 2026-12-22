@@ -219,7 +219,7 @@ describe("StorageCatalogueFilters", () => {
       screen.getByRole("textbox", { name: "Search buildings" }).parentElement!
         .nextElementSibling,
     ).toBe(only());
-    fireEvent.click(screen.getByRole("button", { name: "All locations" }));
+    fireEvent.click(screen.getByRole("radio", { name: "All locations" }));
     expect(
       screen.getByRole("textbox", { name: "Search locations" }).parentElement!
         .nextElementSibling,
@@ -574,9 +574,9 @@ describe("StorageBuildingCatalogue occupancy", () => {
     fireEvent.click(screen.getByRole("button", { name: "Next page" }));
     expect(details(next.name)).toBeVisible();
     expect(details(building.name)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "All locations" }));
+    fireEvent.click(screen.getByRole("radio", { name: "All locations" }));
     expect(harness.active()).not.toContain(occupancyBatchQuery);
-    fireEvent.click(screen.getByRole("button", { name: "Buildings" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Buildings" }));
     expect(details(next.name)).toBeVisible();
     fireEvent.click(screen.getByRole("radio", { name: "Draft" }));
     fireEvent.change(

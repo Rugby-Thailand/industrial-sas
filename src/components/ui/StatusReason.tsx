@@ -2,7 +2,6 @@
 
 import { CircleAlert, Info, LockKeyhole, X } from "lucide-react";
 import { useLocale } from "next-intl";
-import { Popover } from "radix-ui";
 import { useState } from "react";
 
 import { Link } from "@/i18n/navigation";
@@ -13,6 +12,12 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "./tooltip";
+import {
+  Popover,
+  PopoverClose,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 
 /** Secondary explanations stay out of document flow; recovery destinations remain real links. */
 export function StatusReason({
@@ -53,7 +58,7 @@ export function StatusReason({
   );
   return (
     <TooltipProvider delayDuration={250}>
-      <Popover.Root
+      <Popover
         open={expanded}
         onOpenChange={(open) => {
           setExpanded(open);
@@ -64,9 +69,9 @@ export function StatusReason({
           {href ? (
             <TooltipTrigger asChild>{trigger}</TooltipTrigger>
           ) : (
-            <Popover.Trigger asChild>
+            <PopoverTrigger asChild>
               <TooltipTrigger asChild>{trigger}</TooltipTrigger>
-            </Popover.Trigger>
+            </PopoverTrigger>
           )}
           <TooltipContent
             side="bottom"
@@ -77,31 +82,27 @@ export function StatusReason({
           </TooltipContent>
         </Tooltip>
         {!href ? (
-          <Popover.Portal>
-            <Popover.Content
-              side="bottom"
-              align="end"
-              sideOffset={6}
-              collisionPadding={16}
-              aria-label={label}
-              className="z-50 flex w-80 max-w-[calc(100vw-2rem)] items-start gap-2 rounded-lg border border-border bg-overlay p-4 text-sm leading-5 text-text shadow-lg"
-            >
-              <p className="min-w-0 flex-1">{message}</p>
-              <Popover.Close asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={
-                    locale === "th" ? "ปิดคำอธิบาย" : "Close explanation"
-                  }
-                >
-                  <X aria-hidden="true" />
-                </Button>
-              </Popover.Close>
-            </Popover.Content>
-          </Popover.Portal>
+          <PopoverContent
+            side="bottom"
+            align="end"
+            aria-label={label}
+            className="flex w-80 items-start gap-2 p-3 leading-5"
+          >
+            <p className="min-w-0 flex-1">{message}</p>
+            <PopoverClose asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={
+                  locale === "th" ? "ปิดคำอธิบาย" : "Close explanation"
+                }
+              >
+                <X aria-hidden="true" />
+              </Button>
+            </PopoverClose>
+          </PopoverContent>
         ) : null}
-      </Popover.Root>
+      </Popover>
       {announce ? (
         <span role="alert" className="sr-only">
           {message}

@@ -10,7 +10,6 @@ import { useMutation, useQuery } from "@/lib/convex/react";
 import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import {
-  CheckCircle2,
   MapPin,
   Pencil,
   MoveRight,
@@ -31,6 +30,11 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { Disclosure } from "@/components/ui/Disclosure";
+import { Panel } from "@/components/ui/Panel";
+import { DescriptionList } from "@/components/ui/DescriptionList";
+import { Segmented } from "@/components/ui/Segmented";
+import { ListRow, RowList } from "@/components/ui/ListRow";
 import { completeTask } from "@/lib/taskNavigation";
 import { useDraftGuard } from "@/components/providers/draftGuard";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -555,25 +559,16 @@ function Measurement({
                 <h2 className="mb-3 text-lg leading-7 font-semibold">
                   {tr("External dimensions", "ขนาดภายนอก")}
                 </h2>
-                <div
-                  role="group"
-                  aria-label={tr("Measurement unit", "หน่วยวัด")}
-                  className="mb-4 grid grid-cols-2 gap-2"
-                >
-                  {(["m", "cm"] as const).map((v) => (
-                    <Button
-                      type="button"
-                      key={v}
-                      variant={form.unit === v ? "active" : "outline"}
-                      aria-pressed={form.unit === v}
-                      onClick={() => unit(v)}
-                    >
-                      {v === "m"
-                        ? tr("Metres", "เมตร")
-                        : tr("Centimetres", "เซนติเมตร")}
-                    </Button>
-                  ))}
-                </div>
+                <Segmented
+                  className="mb-4"
+                  label={tr("Measurement unit", "หน่วยวัด")}
+                  value={form.unit}
+                  onValueChange={unit}
+                  options={[
+                    { value: "m", label: tr("Metres", "เมตร") },
+                    { value: "cm", label: tr("Centimetres", "เซนติเมตร") },
+                  ]}
+                />
                 <div className="grid gap-4">
                   {(["length", "width", "height"] as const).map((field) => (
                     <Field
@@ -618,7 +613,7 @@ function Measurement({
               )}
             </label>
           )}
-          <div className="flex flex-wrap justify-end gap-3 rounded-lg border border-border bg-surface p-3">
+          <Panel as="div" className="flex flex-wrap justify-end gap-3">
             <div className="flex flex-wrap gap-2">
               <Button
                 type="button"
@@ -635,7 +630,7 @@ function Measurement({
                   : tr("Save and find storage", "บันทึกและหาจุดจัดเก็บ")}
               </Button>
             </div>
-          </div>
+          </Panel>
         </fieldset>
       </form>
     </>
@@ -1116,11 +1111,11 @@ function PalletDetailScreen({
         </div>
       ) : null}
       {stored && !activeMove ? (
-        <div className="mb-5 flex items-center gap-3 rounded-xl border border-success/40 bg-success/10 p-4 text-success">
-          <CheckCircle2 className="size-6" aria-hidden="true" />
-          <span className="font-medium">
-            {tr("Storage confirmed", "ยืนยันจัดเก็บแล้ว")}
-          </span>
+        <div className="mb-5">
+          <Notice
+            tone="success"
+            title={tr("Storage confirmed", "ยืนยันจัดเก็บแล้ว")}
+          />
         </div>
       ) : null}
       {detail.supportPallet ? (
@@ -1351,31 +1346,31 @@ function PalletDetailScreen({
               </Button>
             </section>
           ) : null}
-          <details className="border-t border-border pt-2">
-            <summary className="flex min-h-11 cursor-pointer items-center font-semibold">
-              {tr("Pallet QR and dimensions", "QR และขนาดพาเลท")}
-            </summary>
-            <div className="space-y-3 pb-3">
-              <QR value={`ISAS:PALLET:1:${pallet._id}`} label={pallet.code} />
-              <dl className="grid grid-cols-3 gap-3 text-sm">
-                {[
+          <Disclosure
+            plain
+            keepMounted
+            label={tr("Pallet QR and dimensions", "QR และขนาดพาเลท")}
+            className="border-t border-border"
+            contentClassName="space-y-3 pb-3"
+          >
+            <QR value={`ISAS:PALLET:1:${pallet._id}`} label={pallet.code} />
+            <DescriptionList
+              layout="grid"
+              items={(
+                [
                   [tr("Length", "ยาว"), pallet.lengthMm],
                   [tr("Width", "กว้าง"), pallet.widthMm],
                   [tr("Height", "สูง"), pallet.heightMm],
-                ].map(([label, value]) => (
-                  <div key={label}>
-                    <dt className="text-xs text-muted">{label}</dt>
-                    <dd className="mt-1 font-mono">
-                      {typeof value === "number" ? mmText(value) : "—"}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-          </details>
+                ] as const
+              ).map(([label, value]) => ({
+                label,
+                value: typeof value === "number" ? mmText(value) : "—",
+              }))}
+            />
+          </Disclosure>
         </div>
       </div>
-      <div className="mt-5 flex flex-wrap justify-end gap-3 rounded-lg border border-border bg-surface p-3">
+      <Panel as="div" className="mt-5 flex flex-wrap justify-end gap-3">
         <div className="flex flex-wrap gap-2">
           <ShipPallet warehouseId={warehouseId} detail={detail} />
           {reserved && canManage ? (
@@ -1433,7 +1428,7 @@ function PalletDetailScreen({
             </>
           ) : null}
         </div>
-      </div>
+      </Panel>
       <MoveHistory detail={detail} />
       <Dialog
         open={cancel && canManage && reserved}
@@ -1568,32 +1563,31 @@ function LocationOnlyPalletDetail({
                 ? tr("Similar size", "ขนาดใกล้เคียงกัน")
                 : tr("Mixed sizes", "ขนาดต่างกัน")}
             </p>
-            <ol className="space-y-2">
+            <RowList>
               {receipt.orderedUnits.map((unit, index) => (
-                <li
+                <ListRow
                   key={unit.unitId}
-                  className="flex flex-wrap items-center gap-3 rounded-lg border border-border p-3"
-                >
-                  <span className="font-semibold">
-                    {index + 1}
-                    {index === 0 ? ` · ${tr("Top", "บนสุด")}` : ""}
-                    {index === receipt.orderedUnits.length - 1
-                      ? ` · ${tr("Bottom", "ล่างสุด")}`
-                      : ""}
-                  </span>
-                  <Link
-                    href={palletPath(unit.unitId)}
-                    className="text-link underline"
-                  >
-                    {unit.code}
-                  </Link>
-                  <span>{unit.productName}</span>
-                  <span className="ml-auto">
-                    {unit.fillPercent}% {tr("full", "เต็ม")}
-                  </span>
-                </li>
+                  href={palletPath(unit.unitId)}
+                  title={unit.code}
+                  facts={[
+                    index === 0
+                      ? tr("Top", "บนสุด")
+                      : index === receipt.orderedUnits.length - 1
+                        ? tr("Bottom", "ล่างสุด")
+                        : null,
+                    unit.productName,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                  leading={
+                    <span className="w-5 text-center text-sm text-muted tabular-nums">
+                      {index + 1}
+                    </span>
+                  }
+                  value={`${unit.fillPercent}% ${tr("full", "เต็ม")}`}
+                />
               ))}
-            </ol>
+            </RowList>
           </>
         )}
         {receipt?.canReleaseLocationOnly && (

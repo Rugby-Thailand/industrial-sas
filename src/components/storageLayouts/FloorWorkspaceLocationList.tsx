@@ -97,7 +97,6 @@ export function FloorWorkspaceLocationList({
             type="button"
             size="sm"
             variant="ghost"
-            className="min-h-11"
             onClick={selection.onShowMap}
           >
             <Map aria-hidden="true" />

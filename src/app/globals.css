@@ -12,6 +12,11 @@
 /* Touch controls compact only when the primary pointer is precise. */
 @custom-variant dense (@media (width >= 48rem) and (pointer: fine));
 
+/* Scan screens: full 48 px buttons on a phone, for one hand or gloves. */
+@utility large-controls {
+  --button-height: 3rem;
+}
+
 @theme inline {
   --font-sans:
     var(--font-geist), var(--font-noto-sans-thai, "Noto Sans Thai"), sans-serif;
@@ -84,7 +89,11 @@
   --color-scene-aisle: var(--scene-aisle);
 
   --spacing-touch: 3rem;
-  --spacing-control: 2.25rem;
+  /* Drawn height of a phone button; its tap area stays --spacing-touch.
+     `large-controls` raises it for everything inside. */
+  --spacing-button: var(--button-height, 2.5rem);
+  --spacing-control: 2rem;
+  --spacing-row: 1.75rem;
   --spacing-label: 0.125rem;
   --spacing-field: 0.5rem;
   --spacing-section: 1rem;

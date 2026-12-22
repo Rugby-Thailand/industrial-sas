@@ -29,11 +29,11 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Notice } from "@/components/ui/Notice";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { StickyActionBar } from "@/components/ui/StickyActionBar";
+import { Segmented } from "@/components/ui/Segmented";
 import type { RefValue } from "@/lib/convex/clientRef";
 import { fgRefs } from "@/lib/convex/finishedGoodsApi";
 import { requireWritten } from "@/lib/convex/mutationOutcome";
 import { guardedNavigate } from "@/lib/navigationGuard";
-import { cn } from "@/lib/utils";
 import { ErrorNotice, Heading, Loading, useOperation } from "../shared";
 import { useCan } from "@/hooks/useCan";
 import { ScanJobTicketsAction } from "./scanRecordPermissions";
@@ -420,38 +420,23 @@ function Records({
   return (
     <>
       <div className="space-y-3">
-        <div
-          role="group"
-          aria-label={t("recordList.status")}
-          className="grid grid-cols-4 border-b border-border sm:flex"
-        >
-          {(["UNMAPPED", "MAPPED", "ALL", "SHIPPED"] as const).map((value) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={filter === value}
-              disabled={operation.busy || editing !== null}
-              onClick={() => {
-                updateCriteria({ filter: value });
-                clearSelection();
-              }}
-              className={cn(
-                "-mb-px min-h-11 border-b-2 px-2 text-sm font-medium transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:min-w-44 sm:px-6 md:min-h-9",
-                filter === value
-                  ? "border-link text-text"
-                  : "border-transparent text-muted",
-              )}
-            >
-              {value === "ALL"
-                ? t("all")
-                : value === "SHIPPED"
-                  ? t("shipped")
-                  : value === "MAPPED"
-                    ? t("mapped")
-                    : t("unmapped")}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          label={t("recordList.status")}
+          fill
+          className="sm:w-fit"
+          value={filter}
+          disabled={operation.busy || editing !== null}
+          onValueChange={(value) => {
+            updateCriteria({ filter: value });
+            clearSelection();
+          }}
+          options={[
+            { value: "UNMAPPED", label: t("unmapped") },
+            { value: "MAPPED", label: t("mapped") },
+            { value: "ALL", label: t("all") },
+            { value: "SHIPPED", label: t("shipped") },
+          ]}
+        />
         <JobScanRecordSearch
           warehouseId={warehouseId}
           criteria={criteria}

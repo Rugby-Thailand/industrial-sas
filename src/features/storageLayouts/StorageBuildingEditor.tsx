@@ -15,6 +15,7 @@ import {
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/Notice";
+import { IconButton } from "@/components/ui/IconButton";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
 import { useCan } from "@/hooks/useCan";
 import { Link } from "@/i18n/navigation";
@@ -142,7 +143,7 @@ function BuildingReviewAction({
   const t = useTranslations("StorageLayouts");
   if (!useCan("buildings", "activate") || status === "ACTIVE") return null;
   return (
-    <Button asChild size="sm" variant="outline" className="min-h-11">
+    <Button asChild size="sm" variant="outline">
       <Link href={storageReviewPath(buildingId)}>
         {status === "ARCHIVED" ? t("layoutActions.reactivate") : t("review")}
       </Link>
@@ -177,16 +178,13 @@ export function BuildingSettingsDialog({
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button
-          type="button"
-          size="icon"
+        <IconButton
           variant="ghost"
-          aria-label={t("openSettings")}
-          title={t("openSettings")}
+          label={t("openSettings")}
           className="shrink-0 text-muted hover:text-text"
         >
           <Pen aria-hidden="true" className="size-4" />
-        </Button>
+        </IconButton>
       </DialogTrigger>
       <DialogContent
         closeLabel={t("closeSettings")}
@@ -405,7 +403,7 @@ function BuildingDimensionsForm({
         </p>
       ) : null}
       {blocked ? null : (
-        <Button size="default" disabled={operation.busy || !dirty}>
+        <Button disabled={operation.busy || !dirty}>
           {operation.busy
             ? t("saving")
             : heightChanged && stockCount > 0
@@ -510,11 +508,7 @@ function BuildingFloorCountForm({
             }}
           />
         </div>
-        <Button
-          size="default"
-          variant="outline"
-          disabled={operation.busy || !valid}
-        >
+        <Button variant="outline" disabled={operation.busy || !valid}>
           {operation.busy ? t("saving") : t("addFloors")}
         </Button>
       </div>

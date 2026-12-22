@@ -8,8 +8,8 @@ import { api } from "../../../convex/_generated/api";
 import { NAVIGATION_PERMISSION } from "../../../convex/model/authorization/navigationPermissions";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { CursorPagination } from "@/components/system/CursorPagination";
-import { Input } from "@/components/ui/input";
 import { SelectControl } from "@/components/ui/SelectControl";
+import { SearchField } from "@/components/ui/SearchField";
 import { useCursorStack } from "@/hooks/useCursorStack";
 
 export interface CustomerPickerProps {
@@ -75,15 +75,14 @@ export function CustomerPicker({
     <div className="space-y-1.5">
       <span className="block text-sm font-medium text-text">{label}</span>
       {searchPlaceholder ? (
-        <Input
-          type="search"
+        <SearchField
+          label={searchPlaceholder}
+          clearLabel={t("clearSearch")}
           value={search}
-          onChange={(event) => {
-            setSearch(event.target.value);
+          onValueChange={(value) => {
+            setSearch(value);
             pages.reset();
           }}
-          placeholder={searchPlaceholder}
-          aria-label={searchPlaceholder}
           disabled={disabled}
           data-testid={testId ? `${testId}-search` : undefined}
         />

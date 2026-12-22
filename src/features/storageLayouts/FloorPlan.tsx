@@ -333,7 +333,7 @@ function FloorVolume({
       role="img"
       aria-label={t("volumeLabel")}
       viewBox={`${visualViewBox.x} ${visualViewBox.y} ${visualViewBox.width} ${visualViewBox.height}`}
-      className="h-[28rem] w-full rounded-xl border border-accent/60 bg-background"
+      className="h-[28rem] w-full rounded-lg border border-accent/60 bg-background"
       onPointerMove={(event) => {
         if (!onPlacementChange) return;
         const drag = dragState.current;
@@ -615,7 +615,7 @@ function FloorPlanDrawing({
       role="img"
       aria-label={t("planLabel")}
       viewBox={viewBox}
-      className="h-[28rem] w-full rounded-xl border border-accent/60 bg-background"
+      className="h-[28rem] w-full rounded-lg border border-accent/60 bg-background"
     >
       <defs>
         <pattern

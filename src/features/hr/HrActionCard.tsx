@@ -59,11 +59,11 @@ export function HrActionCard({
       <span
         aria-hidden="true"
         className={cn(
-          "flex size-12 shrink-0 items-center justify-center rounded-xl bg-raised text-link",
+          "flex size-9 shrink-0 items-center justify-center rounded-lg bg-raised text-link",
           compactOnMobile && "max-sm:size-7 max-[24rem]:hidden",
         )}
       >
-        <Icon className={cn("size-6", compactOnMobile && "max-sm:size-4")} />
+        <Icon className={cn("size-5", compactOnMobile && "max-sm:size-4")} />
       </span>
       <span className="min-w-0 flex-1">
         <span

@@ -10,7 +10,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { useCollapsible } from "@/components/ui/CollapsibleSection";
+import { useDisclosure } from "@/components/ui/Disclosure";
 import { IconButton } from "@/components/ui/IconButton";
 import { InfoDialog } from "@/components/ui/InfoDialog";
 import { Tag } from "@/components/ui/Tag";
@@ -89,7 +89,7 @@ const PHONE = "(width < 40rem)";
 /** A phone's width, where secondary cards fold and trends start small. */
 export const usePhone = () => useMediaQuery(PHONE);
 
-type Disclosure = ReturnType<typeof useCollapsible>;
+type Disclosure = ReturnType<typeof useDisclosure>;
 
 /**
  * A secondary card's fold: on a phone it starts as its header row alone
@@ -100,7 +100,7 @@ type Disclosure = ReturnType<typeof useCollapsible>;
 export function useFold(folds: boolean, startFolded = true): Disclosure | null {
   const phone = usePhone();
   const [chosen, setChosen] = useState<boolean | null>(null);
-  const disclosure = useCollapsible({
+  const disclosure = useDisclosure({
     open: chosen ?? !startFolded,
     onToggle: setChosen,
   });
@@ -162,7 +162,7 @@ export function WidgetCard({
       aria-labelledby={id}
       data-testid={testId}
       className={cn(
-        "min-w-0 rounded-xl border border-border bg-surface p-3 sm:p-3.5",
+        "min-w-0 rounded-lg border border-border bg-surface p-3 sm:p-3.5",
         size === "full" ? "col-span-2" : "col-span-1",
       )}
     >

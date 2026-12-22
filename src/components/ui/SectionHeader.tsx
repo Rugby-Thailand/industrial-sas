@@ -7,8 +7,8 @@ import { hasHeaderContent } from "./hasHeaderContent";
 import { InfoDialog } from "./InfoDialog";
 
 /**
- * The heading row of an ordinary titled task section: an 18/28 semibold
- * heading, optional `helpText` kept behind a compact ⓘ popup (never printed
+ * The heading row of an ordinary titled task section: a 16/24 semibold
+ * heading (14/20 at level 3), optional `helpText` kept behind a compact ⓘ popup (never printed
  * under the heading), optional short inline `meta` (such as a count), and an
  * action slot that wraps below the heading on narrow screens. Outer spacing
  * belongs to the surrounding layout (for example `space-y-section`), so the
@@ -31,7 +31,7 @@ export function SectionHeader({
   readonly actions?: ReactNode;
   /** For `aria-labelledby` on the section this header names. */
   readonly id?: string;
-  /** Heading level within the page outline; the visual size stays the same. */
+  /** Heading level within the page outline; level 3 is one size smaller. */
   readonly level?: 2 | 3;
   readonly className?: string;
 }) {
@@ -50,7 +50,10 @@ export function SectionHeader({
         <div className="flex min-w-0 items-center gap-2">
           <Heading
             {...(id === undefined ? {} : { id })}
-            className="min-w-0 text-lg leading-7 font-semibold tracking-[-0.01em] text-balance break-words text-text"
+            className={cn(
+              "min-w-0 font-semibold text-balance break-words text-text",
+              level === 3 ? "text-sm leading-5" : "text-base leading-6",
+            )}
           >
             {title}
           </Heading>

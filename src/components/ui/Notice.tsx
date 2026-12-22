@@ -1,3 +1,11 @@
+import {
+  CircleAlert,
+  CircleCheck,
+  Clock,
+  Info,
+  TriangleAlert,
+  type LucideIcon,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
@@ -33,6 +41,18 @@ const TONE_TITLE_CLASSES: Readonly<Record<BadgeTone, string>> = {
   muted: "text-muted",
 };
 
+const TONE_ICONS: Readonly<Partial<Record<BadgeTone, LucideIcon>>> = {
+  accent: Info,
+  success: CircleCheck,
+  warning: TriangleAlert,
+  danger: CircleAlert,
+  pending: Clock,
+};
+
+/**
+ * A message in the page. The title and a short body share a line and wrap
+ * together when they don't fit.
+ */
 export function Notice({
   tone = "neutral",
   title,
@@ -56,6 +76,7 @@ export function Notice({
 }) {
   const hasDetails = children != null && children !== false;
   const presentation = layout ?? (hasDetails ? "panel" : "row");
+  const Icon = TONE_ICONS[tone];
   const hasAction = action != null && action !== false;
   return (
     <div
@@ -81,14 +102,25 @@ export function Notice({
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
         <div
           role={hasAction ? role : undefined}
-          className="min-w-0 flex-[1_1_10rem] wrap-anywhere"
+          className="flex min-w-0 flex-[1_1_10rem] gap-2 wrap-anywhere"
         >
-          <p
-            className={cn("leading-5 font-semibold", TONE_TITLE_CLASSES[tone])}
-          >
-            {title}
-          </p>
-          {body ? <p className="leading-5 text-text">{body}</p> : null}
+          {Icon && presentation !== "inline" ? (
+            <Icon
+              aria-hidden="true"
+              className={cn("mt-0.5 size-4 shrink-0", TONE_TITLE_CLASSES[tone])}
+            />
+          ) : null}
+          <div className="flex min-w-0 flex-1 flex-wrap gap-x-2">
+            <p
+              className={cn(
+                "leading-5 font-semibold",
+                TONE_TITLE_CLASSES[tone],
+              )}
+            >
+              {title}
+            </p>
+            {body ? <p className="leading-5 text-text">{body}</p> : null}
+          </div>
         </div>
         {hasAction ? (
           <div className="max-w-full [&_a]:whitespace-normal [&_button]:whitespace-normal">

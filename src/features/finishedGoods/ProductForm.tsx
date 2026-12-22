@@ -19,6 +19,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { Disclosure } from "@/components/ui/Disclosure";
 import { Link, useRouter } from "@/i18n/navigation";
 import { CustomerPicker } from "@/features/customers/CustomerPicker";
 import { fgRefs, type Product } from "@/lib/convex/finishedGoodsApi";
@@ -481,10 +482,7 @@ export function ProductForm({
                   </productForm.Field>
                 </div>
               </section>
-              <details className="border-b border-border pb-3">
-                <summary className="flex min-h-11 cursor-pointer items-center font-medium">
-                  {t("copy.references-optional")}
-                </summary>
+              <Disclosure keepMounted label={t("copy.references-optional")}>
                 <div className="mt-4 grid gap-4 sm:grid-cols-2">
                   <productForm.Field name="customerId">
                     {(field) => (
@@ -531,7 +529,7 @@ export function ProductForm({
                     )}
                   </productForm.Field>
                 </div>
-              </details>
+              </Disclosure>
             </fieldset>
             <aside className="border-t border-border py-3">
               <SectionHeader

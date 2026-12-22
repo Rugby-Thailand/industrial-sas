@@ -5,9 +5,10 @@ import { Copy, ExternalLink } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
+import { Disclosure } from "@/components/ui/Disclosure";
 import { Input } from "@/components/ui/input";
 import { StatusBadge, type BadgeTone } from "@/components/ui/StatusBadge";
+import { Panel } from "@/components/ui/Panel";
 import {
   customerLineRefs,
   type LineConnectionState,
@@ -222,23 +223,23 @@ export function InviteInstructions({
 
   if (showExpanded) {
     return (
-      <section className="space-y-2 rounded-lg border border-border bg-surface p-4">
+      <Panel className="space-y-2">
         <h2 className="text-base leading-6 font-semibold text-text">
           {t("inviteTitle")}
         </h2>
         {content}
-      </section>
+      </Panel>
     );
   }
 
   return (
-    <CollapsibleSection
+    <Disclosure
       label={t("inviteTitle")}
       open={open}
       onToggle={setOpen}
       testId="line-invite-collapsible"
     >
       {content}
-    </CollapsibleSection>
+    </Disclosure>
   );
 }

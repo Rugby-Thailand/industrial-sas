@@ -35,6 +35,10 @@ import { useCan } from "@/hooks/useCan";
 import { PurchasingGate } from "./PurchasingGate";
 import { SettingsCommand } from "./PurchasingSettings";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Panel } from "@/components/ui/Panel";
+import { Timeline } from "@/components/ui/Timeline";
+import { DescriptionList } from "@/components/ui/DescriptionList";
 import { RequestStatusBadge } from "./RequestStatusBadge";
 import {
   draftFromRequest,
@@ -219,27 +223,16 @@ function RequestSummary({ request }: { readonly request: Detail }) {
   const locale = useLocale();
   const money = (minor: number) => moneyText(locale, minor, request.currency);
   return (
-    <section
-      aria-label={t("details")}
-      className="space-y-3 rounded-lg border border-border bg-surface p-4"
-    >
-      <dl className="grid gap-3 text-sm sm:grid-cols-3">
-        {(
-          [
-            [t("fields.department"), request.department],
-            [t("fields.category"), request.category],
-            [t("fields.destination"), request.destination],
-            [t("fields.neededBy"), request.neededBy],
-          ] as const
-        ).map(([label, value]) =>
-          value ? (
-            <div key={label}>
-              <dt className="text-xs text-muted">{label}</dt>
-              <dd className="text-text">{value}</dd>
-            </div>
-          ) : null,
-        )}
-      </dl>
+    <Panel aria-label={t("details")} className="space-y-3">
+      <DescriptionList
+        layout="grid"
+        items={[
+          { label: t("fields.department"), value: request.department },
+          { label: t("fields.category"), value: request.category },
+          { label: t("fields.destination"), value: request.destination },
+          { label: t("fields.neededBy"), value: request.neededBy },
+        ].filter((item) => item.value)}
+      />
       {request.notes ? (
         <p className="text-sm whitespace-pre-line text-text">{request.notes}</p>
       ) : null}
@@ -267,7 +260,7 @@ function RequestSummary({ request }: { readonly request: Detail }) {
           {money(request.totalMinor)}
         </span>
       </p>
-    </section>
+    </Panel>
   );
 }
 
@@ -284,8 +277,8 @@ function Sourcing({ lines }: { readonly lines: readonly SourcingLine[] }) {
   const amount = (units: number, line: SourcingLine) =>
     `${formatDecimal(units, line.quantityScale)} ${line.unit}`;
   return (
-    <section
-      className="space-y-2 rounded-lg border border-border bg-surface p-4 text-sm"
+    <Panel
+      className="space-y-2 text-sm"
       data-testid="purchase-request-sourcing"
     >
       <h2 className="font-semibold text-text">{t("sourcingTitle")}</h2>
@@ -330,7 +323,7 @@ function Sourcing({ lines }: { readonly lines: readonly SourcingLine[] }) {
           </li>
         ))}
       </ul>
-    </section>
+    </Panel>
   );
 }
 
@@ -427,7 +420,7 @@ function RouteAndHistory({ request }: { readonly request: Detail }) {
       ? t("actorViaLine", { name: decision.actorName })
       : decision.actorName;
   return (
-    <section className="space-y-3 rounded-lg border border-border bg-surface p-4">
+    <Panel className="space-y-3">
       {route ? (
         <div className="space-y-1 text-sm">
           <h2 className="font-semibold text-text">{t("routeTitle")}</h2>
@@ -468,43 +461,40 @@ function RouteAndHistory({ request }: { readonly request: Detail }) {
         {request.decisions.length === 0 && !request.reassignments?.length ? (
           <p className="text-muted">{t("historyEmpty")}</p>
         ) : (
-          <ol className="space-y-2" data-testid="purchase-request-decisions">
-            {request.decisions.map((decision) => (
-              <li
-                key={`${decision.revision}-${decision.decidedAt}`}
-                className="rounded-md border border-border p-3"
-              >
-                <p className="font-medium text-text">
-                  {t(`outcome.${decision.outcome}`)}
-                </p>
-                <p className="text-xs text-muted">
-                  {decision.onBehalfOfName
-                    ? t("decisionOnBehalf", {
-                        name: actorName(decision),
-                        principal: decision.onBehalfOfName,
-                        revision: decision.revision,
-                      })
-                    : t("decisionBy", {
-                        name: actorName(decision),
-                        revision: decision.revision,
-                      })}
-                  {" · "}
-                  {format.dateTime(decision.decidedAt, {
-                    dateStyle: "medium",
-                    timeStyle: "short",
-                  })}
-                </p>
-                {decision.reason ? (
-                  <p className="mt-1 whitespace-pre-line text-text">
-                    {decision.reason}
+          <Timeline
+            testId="purchase-request-decisions"
+            items={request.decisions.map((decision) => ({
+              id: `${decision.revision}-${decision.decidedAt}`,
+              title: t(`outcome.${decision.outcome}`),
+              at: decision.decidedAt,
+              time: format.dateTime(decision.decidedAt, {
+                dateStyle: "medium",
+                timeStyle: "short",
+              }),
+              detail: (
+                <>
+                  <p>
+                    {decision.onBehalfOfName
+                      ? t("decisionOnBehalf", {
+                          name: actorName(decision),
+                          principal: decision.onBehalfOfName,
+                          revision: decision.revision,
+                        })
+                      : t("decisionBy", {
+                          name: actorName(decision),
+                          revision: decision.revision,
+                        })}
                   </p>
-                ) : null}
-              </li>
-            ))}
-          </ol>
+                  {decision.reason ? (
+                    <p className="text-text">{decision.reason}</p>
+                  ) : null}
+                </>
+              ),
+            }))}
+          />
         )}
       </div>
-    </section>
+    </Panel>
   );
 }
 
@@ -597,10 +587,7 @@ function DecisionPanel({
   return (
     <>
       {canDecide ? (
-        <section
-          aria-labelledby={`${reasonId}-title`}
-          className="space-y-3 rounded-lg border border-border bg-surface p-4"
-        >
+        <Panel aria-labelledby={`${reasonId}-title`} className="space-y-3">
           <div>
             <h2
               id={`${reasonId}-title`}
@@ -631,7 +618,7 @@ function DecisionPanel({
               {t("reject")}
             </Button>
           </div>
-        </section>
+        </Panel>
       ) : null}
       <ConfirmDialog
         open={decision !== null}
@@ -682,7 +669,7 @@ function DecisionPanel({
           hint={t("reasonHint")}
         >
           {(props) => (
-            <textarea
+            <Textarea
               {...props}
               value={reason}
               rows={3}
@@ -692,7 +679,6 @@ function DecisionPanel({
                 setReason(event.target.value);
                 if (failure === "REASON_REQUIRED") setFailure(undefined);
               }}
-              className="w-full rounded-md border border-input bg-surface px-3 py-2 text-sm text-text focus-visible:outline-2 focus-visible:outline-ring"
             />
           )}
         </FormField>

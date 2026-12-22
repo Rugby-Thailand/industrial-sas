@@ -17,13 +17,15 @@ import { Button } from "@/components/ui/button";
 import { CheckboxField } from "@/components/ui/CheckboxControl";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FormField } from "@/components/ui/FormField";
-import { Input, fieldControlClassName } from "@/components/ui/input";
+import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel } from "@/components/ui/Panel";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { SelectControl } from "@/components/ui/SelectControl";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { Textarea } from "@/components/ui/textarea";
+import { ListRow, RowList } from "@/components/ui/ListRow";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { HR_CODES } from "@/lib/navigation";
 import {
@@ -367,9 +369,9 @@ function AnnouncementEditor({
         </FormField>
         <FormField id={`${id}-body`} label={t("fieldBody")} required>
           {(field) => (
-            <textarea
+            <Textarea
               id={field.id}
-              className={`${fieldControlClassName} min-h-48`}
+              className="min-h-48"
               value={draft.body}
               maxLength={12000}
               required
@@ -694,13 +696,15 @@ function AnnouncementReceipts({
               <p className="text-sm text-muted">
                 {t("recipientCount", { count: value.recipientCount })}
               </p>
-              <ul className="divide-y divide-border">
+              <RowList plain>
                 {value.items.map((row: AnnouncementReceiptRow) => (
-                  <li key={row._id} className="space-y-2 py-3">
-                    <p className="font-medium text-text">
-                      {row.employeeCode} · {row.employeeName}
-                    </p>
-                    <div className="flex flex-wrap gap-3">
+                  <ListRow
+                    key={row._id}
+                    title={row.employeeName}
+                    facts={row.employeeCode}
+                  >
+                    {" "}
+                    <span className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
                       <StatusBadge
                         tone={row.readAt ? "muted" : "accent"}
                         label={t(row.readAt ? "read" : "unread")}
@@ -715,10 +719,10 @@ function AnnouncementReceipts({
                         )}
                       />
                       <AnnouncementTime at={row.acknowledgedAt} />
-                    </div>
-                  </li>
+                    </span>
+                  </ListRow>
                 ))}
-              </ul>
+              </RowList>
               <CursorPagination
                 {...nav.controls(value.nextCursor)}
                 label={t("receipts")}

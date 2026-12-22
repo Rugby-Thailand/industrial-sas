@@ -3,25 +3,25 @@ import { cn } from "@/lib/utils";
 
 /**
  * Task surfaces.
- * - `surface`: the one framed surface of a task (border, 12px radius).
+ * - `surface`: the one framed surface of a task (border, 8px radius).
  * - `plain`: a section inside that surface; grouped by heading and spacing.
  * - `divided`: a plain section separated from the previous one by a rule.
  */
 const APPEARANCES = {
-  surface: "rounded-xl border border-border bg-surface",
+  surface: "rounded-lg border border-border bg-surface",
   plain: "",
   divided: "border-t border-border",
 } as const;
 
 const PADDINGS = {
-  default: "p-section",
+  default: "p-section dense:p-3",
   compact: "p-3",
   none: "",
 } as const;
 
 /** `divided` sections only pad above their rule; their task surface pads the sides. */
 const DIVIDED_PADDINGS = {
-  default: "pt-section",
+  default: "pt-section dense:pt-3",
   compact: "pt-3",
   none: "",
 } as const;

@@ -104,7 +104,6 @@ function PagedSiteSelect({
   filter = false,
 }: HrSiteSelectProps) {
   const t = useTranslations("Hr.sitePicker");
-  const tControls = useTranslations("Hr.filterControls");
   const message = useHrError();
   const access = useHrAccess();
   const [search, setSearch] = useState("");
@@ -170,8 +169,7 @@ function PagedSiteSelect({
         value={search}
         onSettled={setSearch}
         searchOnEnter={filter}
-        {...(filter ? { clearLabel: tControls("clearSearch") } : {})}
-        className="grid w-full gap-1"
+        className="w-full"
       />
       {filter ? (
         <div
@@ -303,7 +301,7 @@ function PagedSiteChecklist({
         placeholder={t("searchHint")}
         value={search}
         onSettled={setSearch}
-        className="grid w-full gap-1 sm:w-64"
+        className="w-full sm:w-64"
       />
       {offPage.length > 0 ? (
         <div className="space-y-1" data-testid="hr-site-checklist-chosen">

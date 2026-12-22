@@ -7,6 +7,7 @@ import { Check, Palette, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { IconButton } from "@/components/ui/IconButton";
 import {
   AREA_COLOR_PRESETS,
   areaColorText,
@@ -92,19 +93,14 @@ export function AreaColorPicker({
               sideOffset={8}
               collisionPadding={16}
               aria-label={t("customTitle")}
-              className="z-[60] w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-popover p-4 text-popover-foreground shadow-xl"
+              className="z-[60] w-72 max-w-[calc(100vw-2rem)] rounded-lg border border-border bg-popover p-4 text-popover-foreground shadow-xl"
             >
               <div className="mb-3 flex items-center justify-between gap-2">
                 <h3 className="font-semibold">{t("customTitle")}</h3>
                 <Popover.Close asChild>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label={t("close")}
-                  >
+                  <IconButton variant="ghost" label={t("close")}>
                     <X className="size-4" />
-                  </Button>
+                  </IconButton>
                 </Popover.Close>
               </div>
               <Label htmlFor={`${id}-picker`}>{t("picker")}</Label>

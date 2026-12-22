@@ -15,13 +15,13 @@ import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel } from "@/components/ui/Panel";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { Toolbar } from "@/components/ui/Toolbar";
+import { ListRow, RowList } from "@/components/ui/ListRow";
 import { Link } from "@/i18n/navigation";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { HR_CODES, ROUTES } from "@/lib/navigation";
 import { formatDateTime } from "./format";
 import { HrGate, HrInlineError, useHrBack, WriteFeedback } from "./HrShared";
-import { HrActionCard } from "./HrActionCard";
-import { HrToolbar } from "./HrUi";
 import { useHrWrite } from "./useHrWrite";
 import { optimisticAnnouncementReceipt } from "./optimisticHrReceipts";
 import { useHrListCriteria } from "./HrListCriteria";
@@ -115,7 +115,7 @@ function AnnouncementsFeed() {
   });
   return (
     <div className="space-y-section">
-      <HrToolbar label={t("filters")}>
+      <Toolbar label={t("filters")}>
         <CheckboxField
           label={t("pinnedOnly")}
           checked={pinnedOnly}
@@ -123,7 +123,7 @@ function AnnouncementsFeed() {
             setCriteria({ pinned: event.target.checked ? "1" : "" })
           }
         />
-      </HrToolbar>
+      </Toolbar>
       <OutcomeGate outcome={outcome}>
         {({ value }) =>
           value.ok ? (
@@ -159,41 +159,39 @@ function AnnouncementFeedPage({
     <>
       {result.gate ? <Notice tone="warning" title={t("policyGate")} /> : null}
       {result.items.length ? (
-        <ul className="space-y-3">
+        <RowList>
           {result.items.map(({ announcement, receipt, authorName }) => (
-            <li key={announcement._id}>
-              <HrActionCard
-                icon={Megaphone}
-                label={announcement.title}
-                href={`/hr/announcements/${encodeURIComponent(announcement._id)}`}
-                description={
-                  <>
-                    {authorName ?? t("unknownAuthor")} ·{" "}
-                    <AnnouncementTime at={announcement.publishedAt} />
-                  </>
-                }
-                value={
-                  <StatusBadge
-                    tone={
-                      receipt.acknowledgedAt
-                        ? "success"
-                        : receipt.readAt
-                          ? "muted"
-                          : "accent"
-                    }
-                    label={t(
-                      receipt.acknowledgedAt
-                        ? "acknowledged"
-                        : receipt.readAt
-                          ? "read"
-                          : "unread",
-                    )}
-                  />
-                }
-              />
-            </li>
+            <ListRow
+              key={announcement._id}
+              title={announcement.title}
+              href={`/hr/announcements/${encodeURIComponent(announcement._id)}`}
+              facts={
+                <>
+                  {authorName ?? t("unknownAuthor")} ·{" "}
+                  <AnnouncementTime at={announcement.publishedAt} />
+                </>
+              }
+              status={
+                <StatusBadge
+                  tone={
+                    receipt.acknowledgedAt
+                      ? "success"
+                      : receipt.readAt
+                        ? "muted"
+                        : "accent"
+                  }
+                  label={t(
+                    receipt.acknowledgedAt
+                      ? "acknowledged"
+                      : receipt.readAt
+                        ? "read"
+                        : "unread",
+                  )}
+                />
+              }
+            />
           ))}
-        </ul>
+        </RowList>
       ) : (
         <EmptyState
           icon={<Megaphone />}

@@ -136,7 +136,7 @@ export function PhotoCapture({
               <Button
                 type="button"
                 variant="outline"
-                className="min-h-12 whitespace-normal"
+                className="whitespace-normal"
                 disabled={full}
                 onClick={() => input.current?.click()}
               >
@@ -146,7 +146,7 @@ export function PhotoCapture({
               {shutter}
               <Button
                 type="button"
-                className="min-h-12 whitespace-normal"
+                className="whitespace-normal"
                 disabled={!photos.length || photos.length > limit}
                 onClick={() => {
                   const files = getFiles();

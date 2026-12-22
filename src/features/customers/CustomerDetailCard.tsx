@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from "react";
+import { Panel } from "@/components/ui/Panel";
 
 export function CustomerDetailCard({
   title,
@@ -11,10 +12,7 @@ export function CustomerDetailCard({
 }) {
   const id = useId();
   return (
-    <section
-      aria-labelledby={id}
-      className="min-w-0 space-y-3 rounded-lg border border-border bg-surface p-4"
-    >
+    <Panel aria-labelledby={id} className="min-w-0 space-y-3">
       <div className="flex items-baseline justify-between gap-2">
         <h2 id={id} className="text-lg leading-7 font-semibold text-text">
           {title}
@@ -22,6 +20,6 @@ export function CustomerDetailCard({
         {action}
       </div>
       {children}
-    </section>
+    </Panel>
   );
 }

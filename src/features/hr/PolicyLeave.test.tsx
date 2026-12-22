@@ -227,9 +227,10 @@ it("preserves the Thai leave timeline order, saved instants and fallback status"
     }),
   );
   renderWithIntl(<HrLeaveScreen />, { locale: "th" });
-  const summary = screen.getByText("ประวัติคำขอ", { selector: "summary" });
-  fireEvent.click(summary);
-  const list = within(summary.closest("details")!).getByRole("list");
+  fireEvent.click(screen.getByRole("button", { name: "ประวัติคำขอ" }));
+  const list = within(
+    screen.getByRole("group", { name: "ประวัติคำขอ" }),
+  ).getByRole("list");
   const [submitted, legacy] = within(list).getAllByRole("listitem");
   expect(submitted).toHaveTextContent("ส่งคำขอ");
   expect(submitted?.querySelector("time")).toHaveAttribute("datetime", instant);
@@ -1205,9 +1206,7 @@ it("shows both annual periods and requires HR to choose how the signed opening t
   );
   renderWithIntl(<HrPolicySettings />, { locale: "en" });
   fireEvent.click(
-    screen.getByText("Reconcile opening leave balances", {
-      selector: "summary",
-    }),
+    screen.getByRole("button", { name: "Reconcile opening leave balances" }),
   );
   expect(screen.queryByText(/The year starting 2026-01-01/)).toBeNull();
   fireEvent.change(screen.getByLabelText(/Reconciled through/), {

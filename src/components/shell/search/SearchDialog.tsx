@@ -13,7 +13,6 @@ import {
   type RefObject,
 } from "react";
 
-import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/IconButton";
 import {
   Dialog,
@@ -117,7 +116,7 @@ export function SearchDialog({
       <DialogContent
         size="lg"
         showCloseButton={false}
-        className="top-0 left-0 h-dvh max-h-dvh w-full max-w-none translate-x-0 translate-y-0 content-start gap-3 rounded-none p-3 sm:top-[10vh] sm:left-1/2 sm:h-auto sm:max-h-[min(42rem,80dvh)] sm:w-[calc(100%-2rem)] sm:max-w-2xl sm:-translate-x-1/2 sm:rounded-xl sm:p-4"
+        className="top-0 left-0 h-dvh max-h-dvh w-full max-w-none translate-x-0 translate-y-0 content-start gap-3 rounded-none p-3 sm:top-[10vh] sm:left-1/2 sm:h-auto sm:max-h-[min(42rem,80dvh)] sm:w-[calc(100%-2rem)] sm:max-w-2xl sm:-translate-x-1/2 sm:rounded-lg sm:p-4"
         data-testid="global-search"
         // Focus the input here rather than with autoFocus: the dialog first
         // records the opener, so Escape returns focus to the trigger.
@@ -230,16 +229,14 @@ function SearchBody({
           </DialogDescription>
         </DialogHeader>
         <DialogClose asChild>
-          <Button
-            type="button"
+          <IconButton
             variant="ghost"
-            size="icon"
             className="-mr-1 shrink-0"
-            aria-label={t("close")}
+            label={t("close")}
             data-testid="global-search-close"
           >
             <X aria-hidden="true" className="size-4" />
-          </Button>
+          </IconButton>
         </DialogClose>
       </div>
       {/* The box has the row to itself: the AI is offered in the list. */}

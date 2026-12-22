@@ -16,6 +16,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Notice } from "@/components/ui/Notice";
+import { Textarea } from "@/components/ui/textarea";
 import type { RefValue } from "@/lib/convex/clientRef";
 import { fgRefs } from "@/lib/convex/finishedGoodsApi";
 import { writeFailure } from "@/lib/convex/mutationOutcome";
@@ -323,10 +324,9 @@ export function JobScanRecordAssist({
             <div className="space-y-2">
               <label className="grid gap-2 text-sm font-medium">
                 {t("recordTools.editPrompt")}
-                <textarea
+                <Textarea
                   aria-describedby={editHintId}
                   autoComplete="off"
-                  className="min-h-20 w-full rounded-lg border border-border-strong bg-background px-3 py-2 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
                   placeholder={t("recordTools.editExample")}
                   value={prompt}
                   onChange={(event) => {

@@ -180,7 +180,7 @@ function show(ui: ReactNode) {
 }
 function packingReview() {
   fireEvent.click(
-    screen.getByRole("button", { name: "Exact measurements (optional)" }),
+    screen.getByRole("radio", { name: "Exact measurements (optional)" }),
   );
   const fields: [string, string][] = [
     ["Batch total quantity", "50"],

@@ -1,15 +1,15 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CollapsibleSection, useCollapsible } from "./CollapsibleSection";
+import { Disclosure, useDisclosure } from "./Disclosure";
 
 afterEach(cleanup);
 
-describe("CollapsibleSection", () => {
+describe("Disclosure", () => {
   it("starts closed, unmounts closed content and points its toggle at it", () => {
     render(
-      <CollapsibleSection label="More">
+      <Disclosure label="More">
         <p>Inside</p>
-      </CollapsibleSection>,
+      </Disclosure>,
     );
     const toggle = screen.getByRole("button", { name: "More" });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
@@ -25,19 +25,32 @@ describe("CollapsibleSection", () => {
   it("follows a controlled open and reports each toggle", () => {
     const onToggle = vi.fn();
     render(
-      <CollapsibleSection label="More" open onToggle={onToggle}>
+      <Disclosure label="More" open onToggle={onToggle}>
         <p>Inside</p>
-      </CollapsibleSection>,
+      </Disclosure>,
     );
     fireEvent.click(screen.getByRole("button", { name: "More" }));
     expect(onToggle).toHaveBeenCalledWith(false);
     // The owner did not close it.
     expect(screen.getByText("Inside")).toBeVisible();
   });
+
+  it("keeps closed content mounted, hidden and named when asked", () => {
+    render(
+      <Disclosure label="More" plain keepMounted>
+        <input aria-label="Draft" defaultValue="kept" />
+      </Disclosure>,
+    );
+    const draft = screen.getByLabelText("Draft");
+    expect(draft).not.toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "More" }));
+    expect(screen.getByRole("group", { name: "More" })).toContainElement(draft);
+    expect(draft).toBeVisible();
+  });
 });
 
 function CardHeader() {
-  const { open, panelId, toggle } = useCollapsible();
+  const { open, panelId, toggle } = useDisclosure();
   return (
     <section>
       <h3>Title</h3>
@@ -47,7 +60,7 @@ function CardHeader() {
   );
 }
 
-describe("useCollapsible", () => {
+describe("useDisclosure", () => {
   it("gives a header of its own the same disclosure", () => {
     render(<CardHeader />);
     const toggle = screen.getByRole("button", { name: "Show Title" });

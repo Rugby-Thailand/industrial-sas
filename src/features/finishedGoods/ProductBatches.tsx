@@ -27,6 +27,9 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { Disclosure } from "@/components/ui/Disclosure";
+import { ListRow, RowList } from "@/components/ui/ListRow";
+import { IconButton } from "@/components/ui/IconButton";
 import { Link, useRouter } from "@/i18n/navigation";
 import { fgRefs, type Product } from "@/lib/convex/finishedGoodsApi";
 import { useCan } from "@/hooks/useCan";
@@ -262,79 +265,71 @@ export function ProductBatches({
     legacy = false,
     editable = false,
   ) => (
-    <li
+    <ListRow
       key={unit._id}
-      className="flex flex-wrap items-center justify-between gap-3 py-3"
-    >
-      <Link href={unitLink(unit)} className="min-w-0 hover:underline">
-        <span className="font-medium">
-          {unitNoun(unit.storageFormat ?? product.storageFormat, tr)} ·{" "}
-          {unit.code}
-        </span>
-        <span className="mt-1 block text-sm text-muted">
-          {unit.quantity} {product.unit} ·{" "}
-          {unit.lengthMm && unit.widthMm && unit.heightMm
-            ? `${unit.lengthMm / 1000} × ${unit.widthMm / 1000} × ${unit.heightMm / 1000} m`
-            : t("copy.measurements-not-recorded")}
-        </span>
-      </Link>
-      <div className="flex flex-wrap items-center gap-2">
-        <Status value={palletDisplayStatus(unit)} />
-        {canManage && editable && unit.preparationBatchId && (
-          <Button
-            variant="ghost"
-            size="icon"
-            title={t("copy.edit-packing-and-dimensions")}
-            aria-label={`${t("copy.edit-packing-and-dimensions")} ${unit.code}`}
-            onClick={() =>
-              openManager({
-                id: unit.preparationBatchId!,
-                mode: "edit",
-                unitId: unit._id,
-              })
-            }
-          >
-            <Pencil className="size-4" />
-          </Button>
-        )}
-        {unit.preparationBatchId && (
-          <Button
-            variant="ghost"
-            size="icon"
-            title={t("copy.view-storage")}
-            aria-label={`${t("copy.view-storage")} ${unit.code}`}
-            onClick={() =>
-              openManager({
-                id: unit.preparationBatchId!,
-                mode: "view",
-                unitId: unit._id,
-              })
-            }
-          >
-            <Eye className="size-4" />
-          </Button>
-        )}
-        {legacy &&
-          canManage &&
-          ["AWAITING_MEASUREMENT", "AWAITING_PLACEMENT"].includes(
-            unit.status,
-          ) &&
-          !unit.moveStatus && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setReviewId(unit._id);
-                setReason("");
-                op.setError("");
-              }}
+      href={unitLink(unit)}
+      title={`${unitNoun(unit.storageFormat ?? product.storageFormat, tr)} · ${unit.code}`}
+      facts={`${unit.quantity} ${product.unit} · ${
+        unit.lengthMm && unit.widthMm && unit.heightMm
+          ? `${unit.lengthMm / 1000} × ${unit.widthMm / 1000} × ${unit.heightMm / 1000} m`
+          : t("copy.measurements-not-recorded")
+      }`}
+      status={<Status value={palletDisplayStatus(unit)} />}
+      actions={
+        <>
+          {" "}
+          {canManage && editable && unit.preparationBatchId && (
+            <IconButton
+              variant="ghost"
+              label={`${t("copy.edit-packing-and-dimensions")} ${unit.code}`}
+              onClick={() =>
+                openManager({
+                  id: unit.preparationBatchId!,
+                  mode: "edit",
+                  unitId: unit._id,
+                })
+              }
             >
-              {t("copy.review-cancellation")}
-            </Button>
+              <Pencil className="size-4" />
+            </IconButton>
           )}
-      </div>
-    </li>
+          {unit.preparationBatchId && (
+            <IconButton
+              variant="ghost"
+              label={`${t("copy.view-storage")} ${unit.code}`}
+              onClick={() =>
+                openManager({
+                  id: unit.preparationBatchId!,
+                  mode: "view",
+                  unitId: unit._id,
+                })
+              }
+            >
+              <Eye className="size-4" />
+            </IconButton>
+          )}
+          {legacy &&
+            canManage &&
+            ["AWAITING_MEASUREMENT", "AWAITING_PLACEMENT"].includes(
+              unit.status,
+            ) &&
+            !unit.moveStatus && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setReviewId(unit._id);
+                  setReason("");
+                  op.setError("");
+                }}
+              >
+                {t("copy.review-cancellation")}
+              </Button>
+            )}
+        </>
+      }
+    />
   );
   return (
     <section
@@ -408,25 +403,21 @@ export function ProductBatches({
               </p>
             </div>
             <div className="flex gap-1">
-              <Button
+              <IconButton
                 variant="ghost"
-                size="icon"
-                title={t("copy.view-storage")}
-                aria-label={`${t("copy.view-storage")} ${batch._id.slice(-8)}`}
+                label={`${t("copy.view-storage")} ${batch._id.slice(-8)}`}
                 onClick={() => openManager({ id: batch._id, mode: "view" })}
               >
                 <MapPin className="size-4" />
-              </Button>
+              </IconButton>
               {canManage && batch.status === "CREATED" && (
-                <Button
+                <IconButton
                   variant="ghost"
-                  size="icon"
-                  title={t("copy.edit-available-units")}
-                  aria-label={`${t("copy.edit-available-units")} ${batch._id.slice(-8)}`}
+                  label={`${t("copy.edit-available-units")} ${batch._id.slice(-8)}`}
                   onClick={() => openManager({ id: batch._id, mode: "edit" })}
                 >
                   <Pencil className="size-4" />
-                </Button>
+                </IconButton>
               )}
               {canManage && batch.status === "DRAFT" && (
                 <Button asChild variant="outline">
@@ -482,9 +473,9 @@ export function ProductBatches({
               "copy.these-records-are-shown-individually-matching-skus-do-not-establish-that",
             )}
           />
-          <ul className="divide-y divide-border">
+          <RowList plain>
             {legacyUnits.map((unit) => renderUnit(unit, true))}
-          </ul>
+          </RowList>
         </article>
       )}
       {(legacyUnits.length > 0 ||
@@ -644,13 +635,12 @@ function BatchHistory({
       : "skip",
   );
   return (
-    <details
-      className="text-sm"
-      onToggle={(event) => setOpen(event.currentTarget.open)}
+    <Disclosure
+      plain
+      label={t("copy.packing-history")}
+      open={open}
+      onToggle={setOpen}
     >
-      <summary className="cursor-pointer text-muted">
-        {t("copy.packing-history")}
-      </summary>
       {open &&
         (!detail ? (
           <Loading />
@@ -660,30 +650,25 @@ function BatchHistory({
           />
         ) : detail.value.page.length ? (
           <>
-            <ul className="mt-3 space-y-2">
+            <RowList plain>
               {detail.value.page.map((revision) => (
-                <li
+                <ListRow
                   key={revision._id}
-                  className="rounded-lg border border-border p-3"
-                >
-                  {t("copy.revision")} {revision.revision} ·{" "}
-                  {remainingBatchQuantity(revision) ?? "—"} {unit} ·{" "}
-                  {revision.status === "DRAFT"
-                    ? t("copy.draft")
-                    : unitCountLabel(
-                        revision.storageFormat,
-                        revision.palletIds.length,
-                        tr,
-                      )}
-                  {shippedText(t("copy.shipped"), revision, unit)}
-                  <span className="mt-1 block text-xs text-muted">
-                    {revision.packages
-                      .map((row) => `${row.quantity ?? "—"} ${unit}`)
-                      .join(" + ")}
-                  </span>
-                </li>
+                  title={`${t("copy.revision")} ${revision.revision} · ${remainingBatchQuantity(revision) ?? "—"} ${unit} · ${
+                    revision.status === "DRAFT"
+                      ? t("copy.draft")
+                      : unitCountLabel(
+                          revision.storageFormat,
+                          revision.palletIds.length,
+                          tr,
+                        )
+                  }${shippedText(t("copy.shipped"), revision, unit)}`}
+                  facts={revision.packages
+                    .map((row) => `${row.quantity ?? "—"} ${unit}`)
+                    .join(" + ")}
+                />
               ))}
-            </ul>
+            </RowList>
             <CursorPagination
               page={paging.page}
               pageSize={20}
@@ -702,6 +687,6 @@ function BatchHistory({
             {t("copy.no-packing-revisions-yet")}
           </p>
         ))}
-    </details>
+    </Disclosure>
   );
 }

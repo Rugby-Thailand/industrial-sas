@@ -287,7 +287,7 @@ export function AccessMembersTab({
 
           {editingMember ? (
             <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4">
-              <div className="bg-surface-muted/40 space-y-1.5 rounded-lg border border-border p-3">
+              <div className="space-y-1.5 rounded-lg border border-border bg-raised/40 p-3">
                 <p className="text-xs font-medium text-muted">
                   {t("members.columns.warehouseScope")}
                 </p>

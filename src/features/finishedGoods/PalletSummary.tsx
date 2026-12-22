@@ -2,6 +2,7 @@
 
 import type { PalletDetail } from "@/lib/convex/finishedGoodsApi";
 import { Status, palletDisplayStatus, mmText, useUnitText } from "./shared";
+import { Disclosure } from "@/components/ui/Disclosure";
 
 export function Summary({
   detail,
@@ -52,14 +53,11 @@ export function Summary({
         })}
       />
       {compact ? (
-        <details className="text-sm">
-          <summary className="flex min-h-11 cursor-pointer items-center text-muted">
-            {tr("Details", "รายละเอียด")}
-          </summary>
+        <Disclosure plain keepMounted label={tr("Details", "รายละเอียด")}>
           <div className="mt-2 flex flex-wrap items-center gap-3">
             {extraDetails}
           </div>
-        </details>
+        </Disclosure>
       ) : (
         extraDetails
       )}

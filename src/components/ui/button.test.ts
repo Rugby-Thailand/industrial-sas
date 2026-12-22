@@ -8,8 +8,8 @@ describe("buttonVariants disabled colours", () => {
     (variant) => {
       const classes = buttonVariants({ variant });
 
-      expect(classes).toContain("disabled:bg-disabled-surface");
-      expect(classes).toContain("disabled:text-disabled");
+      expect(classes).toContain("disabled:bg-raised");
+      expect(classes).toContain("disabled:text-muted/55");
     },
   );
 
@@ -17,6 +17,6 @@ describe("buttonVariants disabled colours", () => {
     const classes = buttonVariants({ variant: "ghost" });
 
     expect(classes).toContain("disabled:bg-transparent");
-    expect(classes).toContain("disabled:text-disabled");
+    expect(classes).toContain("disabled:text-muted/55");
   });
 });

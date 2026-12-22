@@ -3,7 +3,7 @@
 import { CursorPagination } from "@/components/system/CursorPagination";
 import { FilterRadios } from "@/components/system/FilterRadios";
 import { useQuery } from "@/lib/convex/react";
-import { Pencil, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { appHistoryIndex } from "@/lib/browser/appHistory";
@@ -24,7 +24,6 @@ import { Label } from "@/components/ui/label";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectControl } from "@/components/ui/SelectControl";
-import { StatusBadge } from "@/components/ui/StatusBadge";
 import {
   Table,
   TableBody,
@@ -34,6 +33,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { TableScroller } from "@/components/ui/TableScroller";
+import { Toolbar } from "@/components/ui/Toolbar";
+import { EntityAvatar } from "@/components/ui/EntityAvatar";
+import { ListRow, RowList } from "@/components/ui/ListRow";
+import { Segmented } from "@/components/ui/Segmented";
 import { usePageSearchContext } from "@/components/shell/search/pageContext";
 import { Link } from "@/i18n/navigation";
 import { hrRefs } from "@/lib/convex/hrApi";
@@ -75,7 +78,6 @@ import { HrPagedState, HrSearchField, useHrPagedQuery } from "./HrPagedList";
 import { HrSiteSelect, siteLabel } from "./HrSiteSelect";
 import { HrFilterSheet } from "./HrFilterSheet";
 import { orgItems, type MasterRow } from "./HrOrgShared";
-import { HrInitials, HrToolbar } from "./HrUi";
 
 type EmployeeRow = {
   readonly id: string;
@@ -448,19 +450,19 @@ function EmployeesContent({
                           disabled={locked}
                         />
                       </div>
-                      <ul
-                        className="space-y-3 lg:hidden"
+                      <RowList
+                        className="lg:hidden"
                         aria-label={t("tableLabel")}
                       >
                         {items.map((employee) => (
-                          <EmployeeCard
+                          <EmployeeListRow
                             key={employee.id}
                             employee={employee}
                             onEdit={edit}
                             disabled={locked}
                           />
                         ))}
-                      </ul>
+                      </RowList>
                     </>
                   )}
                 </div>
@@ -568,18 +570,17 @@ function EmployeeFilters({
   };
   return (
     <div inert={disabled}>
-      <HrToolbar label={t("filters")} className="items-start">
+      <Toolbar label={t("filters")}>
         <HrSearchField
           id={`${id}-search`}
           label={t("search")}
           placeholder={t("searchHint")}
-          clearLabel={filterText("clearSearch")}
           pause={filtersOpen || disabled}
           value={criteria.q}
           onSettled={(q) => setCriteria({ q }, q !== "")}
-          className="grid min-w-0 flex-1 gap-2 sm:max-w-72"
+          className="min-w-0 flex-1 sm:max-w-72"
         />
-        <div className="flex items-center gap-1 self-end">
+        <div className="flex items-center gap-1">
           <HrFilterSheet
             open={filtersOpen}
             onOpenChange={changeOpen}
@@ -654,16 +655,12 @@ function EmployeeFilters({
             />
           ) : null}
         </div>
-        <div className="w-full">
-          <FilterRadios
-            id={`${id}-quick-status`}
-            label={t("status")}
-            value={status?.value ?? ""}
-            options={quickStatuses}
-            onChange={(status) => setCriteria({ status })}
-            wrap
-          />
-        </div>
+        <Segmented
+          label={t("status")}
+          value={status?.value ?? ""}
+          options={quickStatuses}
+          onValueChange={(status) => setCriteria({ status })}
+        />
         {applied.length > 0 ? (
           <ul className="flex w-full flex-wrap items-center gap-2">
             {applied.map(({ key, label }) => (
@@ -682,12 +679,13 @@ function EmployeeFilters({
             ))}
           </ul>
         ) : null}
-      </HrToolbar>
+      </Toolbar>
     </div>
   );
 }
 
-function EmployeeCard({
+/** On a phone the whole row opens the editor. */
+function EmployeeListRow({
   employee,
   onEdit,
   disabled,
@@ -697,59 +695,31 @@ function EmployeeCard({
   readonly disabled: boolean;
 }) {
   const t = useTranslations("Hr.employees");
+  const active = (employee.employmentState ?? employee.status) === "ACTIVE";
   return (
-    <li className="space-y-3 rounded-xl border border-border bg-surface p-4">
-      <div className="flex items-start gap-3">
-        <HrInitials name={employee.displayName} />
-        <div className="min-w-0 flex-1">
-          <p className="font-semibold break-words text-text">
-            {employee.displayName}
-          </p>
-          <p className="text-xs text-muted">
-            {employee.code} · {employee.siteCode}
-          </p>
-        </div>
-        <EmployeeStatus employee={employee} />
-      </div>
-      <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
-        <div>
-          <dt className="text-xs text-muted">{t("department")}</dt>
-          <dd className="break-words text-text">
-            {employee.departmentName ?? "—"}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-xs text-muted">{t("position")}</dt>
-          <dd className="break-words text-text">
-            {employee.positionName ?? "—"}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-xs text-muted">{t("account")}</dt>
-          <dd>
-            <AccountCell employee={employee} />
-          </dd>
-        </div>
-        <div>
-          <dt className="text-xs text-muted">{t("supervisor")}</dt>
-          <dd>
-            <SupervisorCell employee={employee} />
-          </dd>
-        </div>
-        <div className="sm:col-span-2">
-          <dt className="text-xs text-muted">{t("schedule")}</dt>
-          <dd>
-            <ScheduleCell employee={employee} />
-          </dd>
-        </div>
-      </dl>
-      <EditButton
-        employee={employee}
-        onEdit={onEdit}
-        disabled={disabled}
-        className="w-full sm:w-auto"
-      />
-    </li>
+    <ListRow
+      onOpen={() => onEdit(employee)}
+      disabled={disabled}
+      aria-label={t("editLabel", { name: employee.displayName })}
+      leading={<EntityAvatar name={employee.displayName} size="sm" />}
+      title={employee.displayName}
+      facts={[
+        employee.code,
+        employee.siteCode,
+        employee.positionName ?? employee.departmentName,
+        employee.linkedUserId ? undefined : t("unlinked"),
+      ]
+        .filter(Boolean)
+        .join(" · ")}
+      // Working is the normal case, so only another state is named.
+      status={
+        active && !employee.separation ? undefined : (
+          <EmployeeStatus employee={employee} />
+        )
+      }
+    >
+      <AccountNote employee={employee} />
+    </ListRow>
   );
 }
 
@@ -876,21 +846,17 @@ function EmployeeTable({
     <TableScroller label={t("tableLabel")}>
       <Table scroll={false} className="table-fixed">
         <colgroup>
-          <col className="w-[22%]" />
+          <col className="w-[26%]" />
+          <col className="w-[18%]" />
+          <col className="w-[15%]" />
+          <col className="w-[20%]" />
           <col className="w-[12%]" />
-          <col className="w-[12%]" />
-          <col className="w-[13%]" />
-          <col className="w-[12%]" />
-          <col className="w-[13%]" />
-          <col className="w-[8%]" />
-          <col className="w-[8%]" />
+          <col className="w-[9%]" />
         </colgroup>
         <TableHeader>
           <TableRow>
             <TableHead>{t("employee")}</TableHead>
-            <TableHead>{t("department")}</TableHead>
             <TableHead>{t("position")}</TableHead>
-            <TableHead>{t("account")}</TableHead>
             <TableHead>{t("supervisor")}</TableHead>
             <TableHead>{t("schedule")}</TableHead>
             <TableHead>{t("status")}</TableHead>
@@ -904,25 +870,28 @@ function EmployeeTable({
             <TableRow key={employee.id}>
               <TableCell>
                 <div className="flex min-w-0 items-center gap-3">
-                  <HrInitials name={employee.displayName} size="sm" />
+                  <EntityAvatar name={employee.displayName} size="sm" />
                   <div className="min-w-0">
                     <span className="block truncate font-semibold text-text">
                       {employee.displayName}
                     </span>
                     <span className="block truncate text-xs text-muted">
                       {employee.code} · {employee.siteCode}
+                      {employee.linkedUserId ? "" : ` · ${t("unlinked")}`}
                     </span>
+                    <AccountNote employee={employee} />
                   </div>
                 </div>
               </TableCell>
               <TableCell className="break-words whitespace-normal">
-                {employee.departmentName ?? "—"}
-              </TableCell>
-              <TableCell className="break-words whitespace-normal">
-                {employee.positionName ?? "—"}
-              </TableCell>
-              <TableCell className="break-words whitespace-normal">
-                <AccountCell employee={employee} />
+                <span className="block text-text">
+                  {employee.positionName ?? "—"}
+                </span>
+                {employee.departmentName ? (
+                  <span className="block text-xs text-muted">
+                    {employee.departmentName}
+                  </span>
+                ) : null}
               </TableCell>
               <TableCell className="break-words whitespace-normal">
                 <SupervisorCell employee={employee} />
@@ -971,21 +940,27 @@ function EmployeeStatus({ employee }: { readonly employee: EmployeeRow }) {
   );
 }
 
-function AccountCell({ employee }: { readonly employee: EmployeeRow }) {
+/** The linked account, only when its name differs or it can't be used yet. */
+function AccountNote({ employee }: { readonly employee: EmployeeRow }) {
   const t = useTranslations("Hr.employees");
-  if (!employee.linkedUserId)
-    return <StatusBadge tone="muted" label={t("unlinked")} />;
+  if (!employee.linkedUserId) return null;
+  const problem = !employee.linkedActive
+    ? t("memberInactive")
+    : employee.linkedSelfAccess === false
+      ? t("noSelfAccess")
+      : null;
+  const name = employee.linkedName ?? t("unknownMember");
   return (
-    <span className="text-text">
-      {employee.linkedName ?? t("unknownMember")}
-      {!employee.linkedActive ? (
-        <span className="block text-xs text-warning">
-          {t("memberInactive")}
+    <>
+      {name === employee.displayName ? null : (
+        <span className="block text-xs leading-4 wrap-anywhere text-muted">
+          {t("account")}: {name}
         </span>
-      ) : employee.linkedSelfAccess === false ? (
-        <span className="block text-xs text-warning">{t("noSelfAccess")}</span>
-      ) : null}
-    </span>
+      )}
+      {problem === null ? null : (
+        <span className="block text-xs leading-4 text-warning">{problem}</span>
+      )}
+    </>
   );
 }
 
@@ -1102,24 +1077,21 @@ function EditButton({
   employee,
   onEdit,
   disabled,
-  className,
 }: {
   readonly employee: EmployeeRow;
   readonly onEdit: (employee: EmployeeRow) => void;
   readonly disabled: boolean;
-  readonly className?: string;
 }) {
   const t = useTranslations("Hr.employees");
   return (
     <Button
       type="button"
-      variant="outline"
+      variant="ghost"
+      size="sm"
       onClick={() => onEdit(employee)}
       disabled={disabled}
       aria-label={t("editLabel", { name: employee.displayName })}
-      className={className}
     >
-      <Pencil aria-hidden="true" />
       {t("edit")}
     </Button>
   );

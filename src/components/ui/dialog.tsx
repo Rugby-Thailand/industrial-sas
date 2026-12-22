@@ -172,8 +172,8 @@ function DialogContent({
         }}
         className={cn(
           camera
-            ? "dark fixed inset-0 z-50 flex h-dvh flex-col gap-3 overflow-y-auto overscroll-contain bg-camera-surface pt-[max(1rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] text-popover-foreground [&>[data-slot=dialog-header]]:shrink-0"
-            : "fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-6 overflow-y-auto rounded-xl border border-border bg-popover p-4 text-popover-foreground shadow-2xl duration-150 sm:p-6 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+            ? "dark fixed inset-0 z-50 flex h-dvh flex-col gap-3 overflow-y-auto overscroll-contain bg-camera-surface pt-[max(1rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] text-popover-foreground large-controls [&_[data-slot=dialog-footer]]:bg-camera-surface [&>[data-slot=dialog-header]]:shrink-0"
+            : "fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-lg border border-border bg-popover p-4 text-popover-foreground shadow-2xl duration-150 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
           {
             "max-w-lg": size === "sm",
             "max-w-2xl": size === "md",
@@ -194,7 +194,7 @@ function DialogContent({
               className={
                 camera
                   ? "fixed top-[max(.75rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))] z-10 size-11 rounded-full border border-border bg-surface text-text"
-                  : "absolute top-3 right-3"
+                  : "absolute top-2 right-2"
               }
             >
               <XIcon className={camera ? "size-5" : "size-4"} />
@@ -211,18 +211,19 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="dialog-header"
-      className={cn("grid gap-2 pr-12", className)}
+      className={cn("grid gap-1 pr-12", className)}
       {...props}
     />
   );
 }
 
+/** Stays in view while a long dialog scrolls behind it. */
 function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="dialog-footer"
       className={cn(
-        "flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end",
+        "sticky -bottom-4 z-10 -mx-4 -mb-4 flex flex-col-reverse gap-2 border-t border-border bg-popover px-4 py-3 sm:flex-row sm:justify-end",
         className,
       )}
       {...props}
@@ -237,7 +238,7 @@ function DialogTitle({
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn("text-lg leading-7 font-semibold text-text", className)}
+      className={cn("text-base leading-6 font-semibold text-text", className)}
       {...props}
     />
   );

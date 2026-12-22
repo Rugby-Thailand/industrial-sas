@@ -1,18 +1,18 @@
 "use client";
 
 import { useQuery } from "@/lib/convex/react";
-import { ChevronRight, Search } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState, type Ref } from "react";
+import { useState, type RefObject } from "react";
 import { api } from "../../../convex/_generated/api";
 import { CursorPagination } from "@/components/system/CursorPagination";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { UpdatingRegion } from "@/components/system/UpdatingRegion";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { SelectControl } from "@/components/ui/SelectControl";
 import { Notice } from "@/components/ui/Notice";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { SearchField } from "@/components/ui/SearchField";
+import { ListRow, RowList } from "@/components/ui/ListRow";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useCatalogueSync } from "@/hooks/useCatalogueSync";
 import { useKeptResult } from "@/hooks/useKeptResult";
@@ -20,7 +20,6 @@ import {
   useDebouncedSearch,
   useScanContinuation,
 } from "@/hooks/useScanContinuation";
-import { Link } from "@/i18n/navigation";
 import { customerWorkspacePath } from "@/lib/navigation";
 import {
   readRememberedCustomerStatus,
@@ -37,7 +36,7 @@ export function CustomerDirectory({
   readonly scope: string;
   readonly currentId: string;
   readonly warehouse: string;
-  readonly searchRef: Ref<HTMLInputElement>;
+  readonly searchRef: RefObject<HTMLInputElement | null>;
   readonly navigating: boolean;
 }) {
   const t = useTranslations("Customers");
@@ -104,23 +103,14 @@ export function CustomerDirectory({
         {t("title")}
       </h2>
       <div className="space-y-2 border-b border-border p-3">
-        <label className="block text-sm text-muted">
-          {t("workspace.directorySearch")}
-          <span className="relative mt-1 block">
-            <Search
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2"
-            />
-            <Input
-              ref={searchRef}
-              type="search"
-              className="pl-8"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder={t("workspace.searchPlaceholder")}
-            />
-          </span>
-        </label>
+        <SearchField
+          inputRef={searchRef}
+          label={t("workspace.directorySearch")}
+          placeholder={t("workspace.searchPlaceholder")}
+          clearLabel={t("clearSearch")}
+          value={search}
+          onValueChange={setSearch}
+        />
         <SelectControl
           label={t("statusFilter")}
           placeholder={t("statusFilter")}
@@ -163,36 +153,23 @@ export function CustomerDirectory({
         <p className="p-4 text-sm text-muted">{t("workspace.noCustomers")}</p>
       ) : (
         <UpdatingRegion updating={kept.stale} testId="customer-directory-rows">
-          <ul className="max-h-[55dvh] divide-y divide-border overflow-y-auto">
+          <RowList plain className="mx-0 max-h-[55dvh] overflow-y-auto">
             {entries.map((entry) => (
-              <li key={entry.customerId}>
-                <Link
-                  href={customerWorkspacePath(entry.customerId, { warehouse })}
-                  aria-current={
-                    entry.customerId === currentId ? "page" : undefined
-                  }
-                  className="flex min-h-touch items-center gap-2 px-3 py-2 hover:bg-raised aria-[current=page]:bg-raised aria-[current=page]:text-link"
-                  prefetch={false}
-                >
-                  <span className="min-w-0 flex-1">
-                    <strong className="block text-sm font-medium wrap-anywhere">
-                      {entry.name}
-                    </strong>
-                    <span className="block text-xs wrap-anywhere text-muted">
-                      {[entry.code, entry.province].filter(Boolean).join(" · ")}
-                    </span>
-                    {entry.status === "ARCHIVED" ? (
-                      <StatusBadge tone="muted" label={t("statusArchived")} />
-                    ) : null}
-                  </span>
-                  <ChevronRight
-                    aria-hidden="true"
-                    className="size-4 shrink-0 text-muted"
-                  />
-                </Link>
-              </li>
+              <ListRow
+                key={entry.customerId}
+                href={customerWorkspacePath(entry.customerId, { warehouse })}
+                prefetch={false}
+                selected={entry.customerId === currentId}
+                title={entry.name}
+                facts={[entry.code, entry.province].filter(Boolean).join(" · ")}
+                status={
+                  entry.status === "ARCHIVED" ? (
+                    <StatusBadge tone="muted" label={t("statusArchived")} />
+                  ) : undefined
+                }
+              />
             ))}
-          </ul>
+          </RowList>
         </UpdatingRegion>
       )}
       <div className="border-t border-border p-2 empty:hidden">

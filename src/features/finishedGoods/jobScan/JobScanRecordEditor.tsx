@@ -15,6 +15,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { Disclosure } from "@/components/ui/Disclosure";
 import { CustomerPicker } from "@/features/customers/CustomerPicker";
 import { fgRefs } from "@/lib/convex/finishedGoodsApi";
 import { writeFailure } from "@/lib/convex/mutationOutcome";
@@ -289,10 +290,7 @@ export function JobScanRecordEditor({
           </fieldset>
           <ErrorNotice message={op.error} />
           {history?.ok && history.value && history.value.items.length > 0 && (
-            <details className="text-sm">
-              <summary className="cursor-pointer font-medium">
-                {t("correctionHistory")}
-              </summary>
+            <Disclosure plain keepMounted label={t("correctionHistory")}>
               <ul className="mt-2 max-h-48 space-y-3 overflow-auto">
                 {history.value.items.map((item) => (
                   <li key={item.id}>
@@ -312,7 +310,7 @@ export function JobScanRecordEditor({
                 ))}
               </ul>
               {!history.value.complete && <p>{t("recentCorrections")}</p>}
-            </details>
+            </Disclosure>
           )}
           <DialogFooter>
             <Button

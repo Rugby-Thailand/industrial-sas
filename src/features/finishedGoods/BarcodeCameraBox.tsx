@@ -209,7 +209,7 @@ export function BarcodeCameraBox({
           <Button
             type="button"
             variant="outline"
-            className="min-h-12 w-full"
+            className="w-full"
             onClick={open}
             disabled={scanDisabled}
           >
@@ -220,7 +220,7 @@ export function BarcodeCameraBox({
           <Button
             type="button"
             variant="outline"
-            className="min-h-12 w-full"
+            className="w-full"
             onClick={open}
             disabled={scanDisabled}
           >

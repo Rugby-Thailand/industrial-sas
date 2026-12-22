@@ -2,23 +2,20 @@
 
 import { useQuery } from "@/lib/convex/react";
 import { api } from "../../../convex/_generated/api";
-import {
-  ChevronRight,
-  ExternalLink,
-  MessageSquare,
-  Settings2,
-} from "lucide-react";
+import { ExternalLink, MessageSquare, Settings2 } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
-import { useId, useState } from "react";
+import { useState } from "react";
 import { CursorPagination } from "@/components/system/CursorPagination";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { Button } from "@/components/ui/button";
-import { choiceTargetClassName } from "@/components/ui/CheckboxControl";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel } from "@/components/ui/Panel";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { ListRow, RowList } from "@/components/ui/ListRow";
+import { Segmented } from "@/components/ui/Segmented";
+import { CountBadge } from "@/components/ui/CountBadge";
 import { CustomerGate } from "@/features/customers/customerAccess";
 import { Link } from "@/i18n/navigation";
 import { updateBrowserQuery } from "@/lib/browser/history";
@@ -512,35 +509,24 @@ function GroupFilter({
   readonly onChange: (next: LineGroupFilter | undefined) => void;
 }) {
   const t = useTranslations("CustomerLine");
-  const name = useId();
   return (
-    <fieldset
-      className="flex flex-wrap items-center gap-x-4"
-      data-testid="line-groups-filter"
-    >
-      <legend className="sr-only">{t("filterLabel")}</legend>
-      {FILTERS.map((option) => (
-        <label key={option.label} className={choiceTargetClassName}>
-          <input
-            type="radio"
-            name={name}
-            value={option.value ?? "all"}
-            className="size-4 accent-link focus-ring"
-            checked={value === option.value}
-            onChange={() => onChange(option.value)}
-          />
-          {t(option.label)}
-          {option.value === "pending" && pendingCount?.count ? (
-            <span
-              className="rounded-full border border-border-strong/45 bg-raised px-2 py-0.5 text-xs font-semibold text-text tabular-nums"
-              data-testid="line-pending-count"
-            >
-              {formatBoundedCount(pendingCount)}
-            </span>
-          ) : null}
-        </label>
-      ))}
-    </fieldset>
+    <Segmented<LineGroupFilter | "all">
+      label={t("filterLabel")}
+      testId="line-groups-filter"
+      value={value ?? "all"}
+      onValueChange={(next) => onChange(next === "all" ? undefined : next)}
+      options={FILTERS.map((option) => ({
+        value: option.value ?? "all",
+        label: (
+          <>
+            {t(option.label)}
+            {option.value === "pending" && pendingCount?.count ? (
+              <CountBadge count={pendingCount.count} more={pendingCount.more} />
+            ) : null}
+          </>
+        ),
+      }))}
+    />
   );
 }
 
@@ -606,78 +592,54 @@ function GroupRows({
   const t = useTranslations("CustomerLine");
   const format = useFormatter();
   return (
-    <ul
-      aria-label={t("groupListLabel")}
-      data-testid={testId}
-      className="divide-y divide-border rounded-lg border border-border bg-surface"
-    >
-      {groups.map((group) => {
-        const edgeClass = group.openQuestions
-          ? "border-l-[3px] border-l-link"
-          : group.state === "pending"
-            ? "border-l-[3px] border-l-badge-pending"
-            : "";
-        return (
-          <li key={group._id}>
-            <Link
-              href={customerLineGroupPath(group._id, customerId)}
-              data-testid={`line-group-link-${group._id}`}
-              className={`flex min-h-touch items-center gap-3 px-3.5 py-2.5 hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-link dense:min-h-11 dense:py-2 ${edgeClass}`}
-            >
-              <span className="min-w-0 flex-1 space-y-0.5">
-                <span className="flex flex-wrap items-center gap-1.5">
-                  <span className="font-semibold wrap-anywhere text-text">
-                    {group.name}
-                  </span>
-                  <GroupStateBadge
-                    state={group.state}
-                    ignored={
-                      group.state === "disconnected" &&
-                      !group.customerId &&
-                      !group.providerDeparture
-                    }
-                  />
-                  {group.providerDeparture ? (
-                    <ProviderDepartureBadge
-                      departure={group.providerDeparture}
-                    />
-                  ) : null}
-                  {group.openQuestions ? (
-                    <StatusBadge
-                      compact
-                      tone="accent"
-                      label={t("needsReplyCount", {
-                        total: formatBoundedCount(group.openQuestions),
-                      })}
-                    />
-                  ) : null}
-                </span>
-                <span className="block text-xs wrap-anywhere text-muted">
-                  {showReviewJoin
-                    ? t("reviewJoin")
-                    : (group.customerName ?? t("unlinkedCustomer"))}
-                  {" · "}
-                  <span className="tabular-nums">
-                    {t(
-                      group.state === "pending" ? "joinedAt" : "lastActivity",
-                      {
-                        time: format.dateTime(group.lastActivityAt, {
-                          dateStyle: "medium",
-                          timeStyle: "short",
-                        }),
-                      },
-                    )}
-                  </span>
-                </span>
+    <RowList aria-label={t("groupListLabel")} data-testid={testId}>
+      {groups.map((group) => (
+        <ListRow
+          key={group._id}
+          href={customerLineGroupPath(group._id, customerId)}
+          testId={`line-group-link-${group._id}`}
+          title={group.name}
+          facts={
+            <>
+              {showReviewJoin
+                ? t("reviewJoin")
+                : (group.customerName ?? t("unlinkedCustomer"))}
+              {" · "}
+              <span className="tabular-nums">
+                {t(group.state === "pending" ? "joinedAt" : "lastActivity", {
+                  time: format.dateTime(group.lastActivityAt, {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  }),
+                })}
               </span>
-              <ChevronRight
-                aria-hidden="true"
-                className="size-4 shrink-0 text-muted"
+            </>
+          }
+          status={
+            <span className="flex flex-col items-end gap-0.5 dense:flex-row dense:items-center dense:gap-3">
+              {group.openQuestions ? (
+                <StatusBadge
+                  tone="accent"
+                  label={t("needsReplyCount", {
+                    total: formatBoundedCount(group.openQuestions),
+                  })}
+                />
+              ) : null}
+              {group.providerDeparture ? (
+                <ProviderDepartureBadge departure={group.providerDeparture} />
+              ) : null}
+              <GroupStateBadge
+                state={group.state}
+                ignored={
+                  group.state === "disconnected" &&
+                  !group.customerId &&
+                  !group.providerDeparture
+                }
               />
-            </Link>
-          </li>
-        );
-      })}
-    </ul>
+            </span>
+          }
+        />
+      ))}
+    </RowList>
   );
 }

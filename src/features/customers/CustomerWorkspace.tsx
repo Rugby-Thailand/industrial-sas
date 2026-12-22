@@ -14,6 +14,8 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { ScanIcon } from "@/components/ui/ScanIcon";
 import { SelectControl } from "@/components/ui/SelectControl";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { tabClassName, tabStripClassName } from "@/components/ui/Tabs";
+import { cn } from "@/lib/utils";
 import { Link } from "@/i18n/navigation";
 import {
   useGuardedUrl,
@@ -332,9 +334,9 @@ function WorkspaceContent({
         ) : null}
 
         <div inert={changingUrl} aria-busy={changingUrl} className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <nav
-              className="flex max-w-full gap-1 overflow-x-auto"
+              className={cn(tabStripClassName, "flex-1")}
               aria-label={t("workspace.sections")}
             >
               {(showWarehouse
@@ -345,19 +347,15 @@ function WorkspaceContent({
                   item === section ||
                   (section === "stock" && item === "products");
                 return (
-                  <Button
+                  <button
                     key={item}
-                    variant="ghost"
-                    className={
-                      selected
-                        ? "rounded-none border-b-2 border-current text-link"
-                        : "rounded-none border-b-2 border-transparent text-muted"
-                    }
+                    type="button"
+                    className={tabClassName(selected)}
                     aria-current={selected ? "page" : undefined}
                     onClick={() => chooseSection(item)}
                   >
                     {t(`workspace.${item}`)}
-                  </Button>
+                  </button>
                 );
               })}
             </nav>
@@ -403,7 +401,7 @@ function WorkspaceContent({
                   action={
                     <Button
                       variant="link"
-                      className="h-auto min-h-touch px-0"
+                      className="px-0"
                       onClick={() => chooseSection("details")}
                     >
                       {t("workspace.details")}
