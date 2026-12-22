@@ -18,6 +18,8 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel } from "@/components/ui/Panel";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { Toolbar } from "@/components/ui/Toolbar";
+import { ListRow, RowList } from "@/components/ui/ListRow";
 import { Link } from "@/i18n/navigation";
 import { hrRefs } from "@/lib/convex/hrApi";
 import type { RefValue } from "@/lib/convex/clientRef";
@@ -28,7 +30,6 @@ import { readAuthorizationRefusal } from "@/lib/authorization/refusalMessage";
 import { formatBusinessDate } from "./format";
 import { useCan } from "@/hooks/useCan";
 import { HrGate, HrInlineError, useHrBack, useHrError } from "./HrShared";
-import { HrToolbar } from "./HrUi";
 import { holidayCsv } from "./selfService";
 import { classifyOutcome } from "./useHrWrite";
 
@@ -68,7 +69,7 @@ function HolidaysContent() {
   const id = useId();
   return (
     <div className="space-y-group">
-      <HrToolbar>
+      <Toolbar>
         <FormField id={id} label={t("year")}>
           {(field) => (
             <Input
@@ -89,7 +90,7 @@ function HolidaysContent() {
         >
           {t("currentYear")}
         </Button>
-      </HrToolbar>
+      </Toolbar>
       {valid ? (
         <OutcomeGate outcome={outcome}>
           {({ value }) => <HolidayList result={value} />}
@@ -334,59 +335,61 @@ function HolidayList({
                 monthOnly: true,
               })}
             />
-            <ul className="divide-y divide-border">
+            <RowList plain>
               {holidays.map((holiday) => (
-                <li
+                <ListRow
                   key={holiday.id}
-                  className="flex min-h-touch flex-wrap items-center justify-between gap-3 py-3"
-                >
-                  <div>
-                    <p className="font-medium text-text">{holiday.name}</p>
-                    <time
-                      dateTime={holiday.date}
-                      className="text-sm text-muted"
-                    >
+                  title={holiday.name}
+                  facts={
+                    <time dateTime={holiday.date}>
                       {formatBusinessDate(holiday.date, locale, {
                         weekday: true,
                       })}
                     </time>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {result.nextHoliday?.id === holiday.id ? (
+                  }
+                  status={
+                    result.nextHoliday?.id === holiday.id ? (
                       <StatusBadge tone="accent" label={t("next")} />
-                    ) : null}
-                    {canUpdate ? (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        aria-label={t("editHoliday", { name: holiday.name })}
-                        onClick={() => {
-                          setDate(holiday.date);
-                          setName(holiday.name);
-                          setWriteError(null);
-                          setSavedBanner(false);
-                        }}
-                      >
-                        <Pencil aria-hidden="true" className="size-4" />
-                      </Button>
-                    ) : null}
-                    {canDelete ? (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        disabled={removingId === holiday.id}
-                        aria-label={t("removeHoliday", { name: holiday.name })}
-                        onClick={() => void handleRemove(holiday)}
-                      >
-                        <Trash2 aria-hidden="true" className="size-4" />
-                      </Button>
-                    ) : null}
-                  </div>
-                </li>
+                    ) : null
+                  }
+                  actions={
+                    <>
+                      {" "}
+                      {canUpdate ? (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          aria-label={t("editHoliday", { name: holiday.name })}
+                          onClick={() => {
+                            setDate(holiday.date);
+                            setName(holiday.name);
+                            setWriteError(null);
+                            setSavedBanner(false);
+                          }}
+                        >
+                          <Pencil aria-hidden="true" className="size-4" />
+                        </Button>
+                      ) : null}
+                      {canDelete ? (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          disabled={removingId === holiday.id}
+                          aria-label={t("removeHoliday", {
+                            name: holiday.name,
+                          })}
+                          onClick={() => void handleRemove(holiday)}
+                        >
+                          <Trash2 aria-hidden="true" className="size-4" />
+                        </Button>
+                      ) : null}
+                    </>
+                  }
+                />
               ))}
-            </ul>
+            </RowList>
           </Panel>
         ))
       )}

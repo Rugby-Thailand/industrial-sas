@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel } from "@/components/ui/Panel";
 import { panelClassName } from "@/components/ui/Panel";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { EntityAvatar } from "@/components/ui/EntityAvatar";
 import { useMyLine } from "@/hooks/useMyLine";
 import { Link } from "@/i18n/navigation";
 import { hrRefs } from "@/lib/convex/hrApi";
@@ -16,7 +17,6 @@ import { HR_CODES, ROUTES } from "@/lib/navigation";
 
 import { formatBusinessDate, weekdayName } from "./format";
 import { Facts, HrGate, HrQueryState, PlanText, useHrBack } from "./HrShared";
-import { HrInitials } from "./HrUi";
 
 export function HrProfileScreen() {
   const t = useTranslations("Hr.profile");
@@ -90,7 +90,7 @@ function ProfileContent() {
             >
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-3">
-                  <HrInitials name={employee.displayName} size="lg" />
+                  <EntityAvatar name={employee.displayName} size="lg" />
                   {/* The code and the full site follow in the facts below. */}
                   <h2
                     id="hr-profile-heading"

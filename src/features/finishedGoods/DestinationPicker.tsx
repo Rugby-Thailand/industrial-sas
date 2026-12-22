@@ -116,7 +116,7 @@ export function DestinationPicker({
         onValueChange={setSearch}
       />
       {filtered.length === 0 ? (
-        <div className="space-y-2 rounded-xl border border-dashed border-border p-4 text-sm">
+        <div className="space-y-2 rounded-lg border border-dashed border-border p-4 text-sm">
           <p role="status">
             {moving
               ? t("copy.no-matching-destinations")
@@ -135,7 +135,7 @@ export function DestinationPicker({
             moving ? t("copy.destination-options") : t("copy.location-options")
           }
           tabIndex={0}
-          className="flex gap-2 overflow-x-auto rounded-xl pb-2 outline-none focus-visible:ring-2 focus-visible:ring-ring 2xl:max-h-[32rem] 2xl:flex-col 2xl:overflow-y-auto 2xl:pr-2"
+          className="flex gap-2 overflow-x-auto rounded-lg pb-2 outline-none focus-visible:ring-2 focus-visible:ring-ring 2xl:max-h-[32rem] 2xl:flex-col 2xl:overflow-y-auto 2xl:pr-2"
         >
           {[...pinned, ...shown].map((candidate) => {
             const key = destinationKey(candidate);
@@ -146,7 +146,7 @@ export function DestinationPicker({
                 type="button"
                 aria-pressed={key === selected}
                 onClick={() => onSelect(key)}
-                className={`min-w-52 shrink-0 rounded-xl border border-border p-3 text-left transition outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset 2xl:min-w-0 ${key === selected ? "bg-accent-surface hover:bg-accent-surface" : "bg-surface hover:bg-raised"}`}
+                className={`min-w-52 shrink-0 rounded-lg border border-border p-3 text-left transition outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset 2xl:min-w-0 ${key === selected ? "bg-accent-surface hover:bg-accent-surface" : "bg-surface hover:bg-raised"}`}
               >
                 <span className="flex flex-wrap items-center gap-2">
                   {key === selected ? (

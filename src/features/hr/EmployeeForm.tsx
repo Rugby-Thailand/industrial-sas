@@ -413,7 +413,7 @@ export function EmployeeForm({
       onSubmit={onSubmit}
       noValidate
       aria-labelledby={`${id}-title`}
-      className="space-y-5 rounded-xl border border-border bg-surface p-4"
+      className="space-y-5 rounded-lg border border-border bg-surface p-4"
       data-testid="hr-employee-form"
     >
       <SectionTitle>

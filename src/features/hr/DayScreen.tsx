@@ -67,7 +67,7 @@ function DayContent({ businessDate }: { readonly businessDate: string }) {
         const { detail, timezone, today } = result;
         return (
           <DayDetailView detail={detail} timezone={timezone}>
-            <div id={FOCUS_TARGET_IDS.correction} className="rounded-xl">
+            <div id={FOCUS_TARGET_IDS.correction} className="rounded-lg">
               <CorrectionArea
                 key={`${detail.employeeId}:${businessDate}`}
                 detail={detail}

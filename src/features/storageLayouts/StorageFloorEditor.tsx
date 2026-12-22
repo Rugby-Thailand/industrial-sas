@@ -781,13 +781,13 @@ function FloorForm({
         ) : null}
       </div>
       {!workspace || hasUnsavedFloorChanges || confirmingImpact ? (
-        <aside className="space-y-3 rounded-xl border border-border bg-surface p-4">
+        <aside className="space-y-3 rounded-lg border border-border bg-surface p-4">
           {workspace ? (
             <p role="status" className="text-sm font-medium">
               {t("unsavedFloorChanges")}
             </p>
           ) : (
-            <section className="rounded-2xl border border-border bg-surface p-5">
+            <section className="rounded-lg border border-border bg-surface p-5">
               <p className="text-xs font-semibold tracking-[.15em] text-muted uppercase">
                 {detail.building.code}
               </p>
@@ -1255,7 +1255,7 @@ export function ReservedBlocks({
         {blocks.map((block) => (
           <article
             key={block.id}
-            className="min-w-0 rounded-xl border border-border bg-background p-4"
+            className="min-w-0 rounded-lg border border-border bg-background p-4"
           >
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0 flex-1">

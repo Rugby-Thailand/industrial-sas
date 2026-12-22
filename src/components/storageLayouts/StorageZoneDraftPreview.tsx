@@ -251,7 +251,7 @@ export function StorageZoneDraftPreview({
   };
 
   return (
-    <figure className="overflow-hidden rounded-xl border border-border bg-background">
+    <figure className="overflow-hidden rounded-lg border border-border bg-background">
       <figcaption className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-2 py-1">
         <div>
           <p className="text-sm font-semibold text-text">{previewLabel}</p>

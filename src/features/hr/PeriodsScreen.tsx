@@ -25,6 +25,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { TableScroller } from "@/components/ui/TableScroller";
+import { Toolbar } from "@/components/ui/Toolbar";
 import { Link } from "@/i18n/navigation";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { HR_CODES, hrPeriodPath } from "@/lib/navigation";
@@ -35,7 +36,6 @@ import { HrGate, HrInlineError, useHrBack, WriteFeedback } from "./HrShared";
 import { useHrListCriteria } from "./HrListCriteria";
 import { HrPagedState, useHrPagedQuery } from "./HrPagedList";
 import { HrSiteSelect } from "./HrSiteSelect";
-import { HrToolbar } from "./HrUi";
 import { useWorkflowStep } from "@/hooks/useWorkflowStep";
 import { useTaskCompletion } from "@/hooks/useTaskCompletion";
 import { flushSync } from "react-dom";
@@ -113,7 +113,7 @@ function PeriodsContent({
     <div className="space-y-6">
       {creating && live ? <CreatePeriodForm onCancel={onCancel} /> : null}
       <section aria-label={t("tableLabel")} className="space-y-3">
-        <HrToolbar label={t("filters")}>
+        <Toolbar label={t("filters")}>
           <div className="grid w-full gap-2 sm:w-56">
             <Label htmlFor={`${id}-site`}>{t("site")}</Label>
             <HrSiteSelect
@@ -149,7 +149,7 @@ function PeriodsContent({
               {t("clearFilters")}
             </Button>
           ) : null}
-        </HrToolbar>
+        </Toolbar>
         <HrPagedState
           view={view}
           refused={(code) => <HrInlineError code={code} />}
@@ -329,7 +329,7 @@ function CreatePeriodForm({ onCancel }: { readonly onCancel: () => void }) {
       onSubmit={onSubmit}
       noValidate
       aria-labelledby={`${id}-title`}
-      className="space-y-4 rounded-xl border border-border bg-surface p-4"
+      className="space-y-4 rounded-lg border border-border bg-surface p-4"
     >
       <SectionHeader
         id={`${id}-title`}

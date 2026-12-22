@@ -584,7 +584,7 @@ export function PalletScene({
   );
 
   return (
-    <figure className="min-w-0 overflow-hidden rounded-xl border border-border bg-background">
+    <figure className="min-w-0 overflow-hidden rounded-lg border border-border bg-background">
       {measuredAreaPartial && (
         <p className="border-b border-border p-3 text-sm">
           {locale === "th"

@@ -20,6 +20,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { TableScroller } from "@/components/ui/TableScroller";
+import { Toolbar } from "@/components/ui/Toolbar";
 import { Link } from "@/i18n/navigation";
 import type { RefValue } from "@/lib/convex/clientRef";
 import { hrRefs } from "@/lib/convex/hrApi";
@@ -46,7 +47,6 @@ import {
   HrFilterRange,
   type FilterRange,
 } from "./HrFilterRange";
-import { HrToolbar } from "./HrUi";
 
 export function HrHistoryScreen() {
   const t = useTranslations("Hr.history");
@@ -167,7 +167,7 @@ function HistoryContent() {
   const outcome = useHrQuery(hrRefs.history, range);
   return (
     <div className="space-y-4">
-      <HrToolbar className="items-start">
+      <Toolbar className="items-start">
         <HrFilterRange
           id={`${id}-range`}
           {...fields}
@@ -182,7 +182,7 @@ function HistoryContent() {
           today={today}
           onChange={setRange}
         />
-      </HrToolbar>
+      </Toolbar>
       <HrQueryState outcome={outcome}>
         {() =>
           outcome?.ok ? (
@@ -448,7 +448,7 @@ function HistoryTable({
         {rows.map((row) => (
           <li
             key={row.businessDate}
-            className="rounded-xl border border-border bg-surface px-4 py-2"
+            className="rounded-lg border border-border bg-surface px-4 py-2"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               {dateLink(row)}

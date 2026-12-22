@@ -426,7 +426,7 @@ function Dashboard({
                 }
               />
               {current.widgets.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-border p-4 text-center text-sm text-muted">
+                <p className="rounded-lg border border-dashed border-border p-4 text-center text-sm text-muted">
                   {t("customize.emptyTabView")}
                 </p>
               ) : (

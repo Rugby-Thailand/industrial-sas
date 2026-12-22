@@ -92,7 +92,7 @@ export function AreaColorPicker({
               sideOffset={8}
               collisionPadding={16}
               aria-label={t("customTitle")}
-              className="z-[60] w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-popover p-4 text-popover-foreground shadow-xl"
+              className="z-[60] w-72 max-w-[calc(100vw-2rem)] rounded-lg border border-border bg-popover p-4 text-popover-foreground shadow-xl"
             >
               <div className="mb-3 flex items-center justify-between gap-2">
                 <h3 className="font-semibold">{t("customTitle")}</h3>

@@ -1119,7 +1119,7 @@ function PalletDetailScreen({
         </div>
       ) : null}
       {stored && !activeMove ? (
-        <div className="mb-5 flex items-center gap-3 rounded-xl border border-success/40 bg-success/10 p-4 text-success">
+        <div className="mb-5 flex items-center gap-3 rounded-lg border border-success/40 bg-success/10 p-4 text-success">
           <CheckCircle2 className="size-6" aria-hidden="true" />
           <span className="font-medium">
             {tr("Storage confirmed", "ยืนยันจัดเก็บแล้ว")}

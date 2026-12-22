@@ -1,5 +1,5 @@
 import { ChevronRight } from "lucide-react";
-import type { ComponentPropsWithoutRef, ReactNode } from "react";
+import { useId, type ComponentPropsWithoutRef, type ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
@@ -36,6 +36,7 @@ export function ListRow({
   href,
   onOpen,
   actions,
+  footer,
   selected = false,
   disabled = false,
   prefetch,
@@ -56,6 +57,8 @@ export function ListRow({
   readonly href?: string;
   readonly onOpen?: () => void;
   readonly actions?: ReactNode;
+  /** Full width under the row, such as a failed change with its retry. */
+  readonly footer?: ReactNode;
   /** The record that is open, or a ticked row. */
   readonly selected?: boolean;
   readonly disabled?: boolean;
@@ -65,6 +68,7 @@ export function ListRow({
   readonly className?: string;
   readonly testId?: string;
 }) {
+  const factsId = useId();
   const opens = href !== undefined || onOpen !== undefined;
   const body = (
     <>
@@ -74,7 +78,10 @@ export function ListRow({
           {title}
         </span>
         {facts ? (
-          <span className="line-clamp-2 text-xs leading-4 wrap-anywhere text-muted">
+          <span
+            id={factsId}
+            className="line-clamp-2 text-xs leading-4 wrap-anywhere text-muted"
+          >
             {facts}
           </span>
         ) : null}
@@ -107,39 +114,41 @@ export function ListRow({
   const shared = {
     className: row,
     "aria-label": ariaLabel,
+    // A replaced name would drop the facts, so they become the description.
+    "aria-describedby": ariaLabel && facts ? factsId : undefined,
     ...(testId === undefined ? {} : { "data-testid": testId }),
   };
   return (
-    <li
-      className={cn(
-        "group/row flex min-w-0 items-center",
-        selected && "bg-selected",
-      )}
-    >
-      {href !== undefined ? (
-        <Link
-          href={href}
-          {...shared}
-          aria-current={selected ? "page" : undefined}
-          {...(prefetch === undefined ? {} : { prefetch })}
-        >
-          {body}
-        </Link>
-      ) : onOpen !== undefined ? (
-        <button
-          type="button"
-          onClick={onOpen}
-          disabled={disabled}
-          {...shared}
-          aria-current={selected || undefined}
-        >
-          {body}
-        </button>
-      ) : (
-        <div {...shared}>{body}</div>
-      )}
-      {actions ? (
-        <div className="flex shrink-0 items-center gap-1 pr-2">{actions}</div>
+    <li className={cn("group/row min-w-0", selected && "bg-selected")}>
+      <div className="flex min-w-0 items-center">
+        {href !== undefined ? (
+          <Link
+            href={href}
+            {...shared}
+            aria-current={selected ? "page" : undefined}
+            {...(prefetch === undefined ? {} : { prefetch })}
+          >
+            {body}
+          </Link>
+        ) : onOpen !== undefined ? (
+          <button
+            type="button"
+            onClick={onOpen}
+            disabled={disabled}
+            {...shared}
+            aria-current={selected || undefined}
+          >
+            {body}
+          </button>
+        ) : (
+          <div {...shared}>{body}</div>
+        )}
+        {actions ? (
+          <div className="flex shrink-0 items-center gap-1 pr-2">{actions}</div>
+        ) : null}
+      </div>
+      {footer ? (
+        <div className="px-3 not-empty:pb-2 empty:hidden">{footer}</div>
       ) : null}
     </li>
   );

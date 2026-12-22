@@ -40,6 +40,7 @@ import { Panel } from "@/components/ui/Panel";
 import { SelectControl } from "@/components/ui/SelectControl";
 import { TableScroller } from "@/components/ui/TableScroller";
 import { SearchField } from "@/components/ui/SearchField";
+import { Toolbar } from "@/components/ui/Toolbar";
 import { useWorkflowStep } from "@/hooks/useWorkflowStep";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
 import { Link } from "@/i18n/navigation";
@@ -57,7 +58,6 @@ import {
   WriteFeedback,
 } from "./HrShared";
 import { HrSiteSelect } from "./HrSiteSelect";
-import { HrToolbar } from "./HrUi";
 import {
   COLORS,
   ShiftsTable,
@@ -149,7 +149,7 @@ function ShiftCatalogue() {
     target?.id == null ? undefined : items.find((row) => row.id === target.id);
   return (
     <div className="space-y-5">
-      <HrToolbar label={t("filters")}>
+      <Toolbar label={t("filters")}>
         <div className="grid w-full gap-2 sm:w-64">
           <Label htmlFor={`${id}-site`}>{t("site")}</Label>
           <HrSiteSelect
@@ -170,7 +170,7 @@ function ShiftCatalogue() {
           <Plus aria-hidden="true" />
           {t("add")}
         </Button>
-      </HrToolbar>
+      </Toolbar>
       {site === "" ? (
         <EmptyState title={t("chooseSite")} body={t("chooseSiteHint")} />
       ) : (
@@ -612,7 +612,7 @@ function RosterView() {
   const assigning = assignment.active;
   return (
     <div className="space-y-5">
-      <HrToolbar label={t("filters")}>
+      <Toolbar label={t("filters")}>
         <div className="grid w-full gap-2 sm:w-56">
           <Label htmlFor={`${id}-site`}>{t("site")}</Label>
           <HrSiteSelect
@@ -674,7 +674,7 @@ function RosterView() {
         >
           {t("assign")}
         </Button>
-      </HrToolbar>
+      </Toolbar>
       {site === "" ? (
         <EmptyState title={t("chooseSite")} body={t("chooseSiteHint")} />
       ) : !validMonth ? (

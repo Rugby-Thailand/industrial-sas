@@ -28,6 +28,7 @@ import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/input";
 import { Panel } from "@/components/ui/Panel";
 import { FormSelect } from "@/components/ui/FormSelect";
+import { ListRow, RowList } from "@/components/ui/ListRow";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { FOCUS_TARGET_IDS } from "@/lib/navigation";
 
@@ -166,49 +167,41 @@ function MasterList({
               {t(`empty.${kind}`)}
             </p>
           ) : (
-            <ul
-              aria-label={title}
-              className="divide-y divide-border rounded-lg border border-border"
-            >
+            <RowList aria-label={title}>
               {rows.map((row) => (
-                <li
+                <ListRow
                   key={row.id}
-                  className="flex items-start justify-between gap-3 px-3 py-2"
+                  title={row.name}
+                  facts={
+                    [
+                      row.nameEn,
+                      kind === "level"
+                        ? t("sortOrderValue", { order: row.sortOrder ?? 0 })
+                        : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ") || undefined
+                  }
+                  status={<OrgStatusBadge status={row.status} />}
+                  actions={
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      disabled={disabled}
+                      aria-label={t(`editLabel.${kind}`, { name: row.name })}
+                      onClick={() => onEdit(row)}
+                    >
+                      <Pencil aria-hidden="true" />
+                    </Button>
+                  }
                 >
-                  <div className="min-w-0 text-sm">
-                    <span className="block font-semibold break-words text-text">
-                      {row.name}
-                    </span>
-                    {row.nameEn ? (
-                      <span className="block text-xs break-words text-muted">
-                        {row.nameEn}
-                      </span>
-                    ) : null}
-                    {kind === "level" ? (
-                      <span className="block text-xs text-muted">
-                        {t("sortOrderValue", { order: row.sortOrder ?? 0 })}
-                      </span>
-                    ) : null}
-                    {row.managerEmployeeId === undefined ? null : (
-                      <ManagerName employeeId={row.managerEmployeeId} />
-                    )}
-                    <span className="mt-1 block">
-                      <OrgStatusBadge status={row.status} />
-                    </span>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    disabled={disabled}
-                    aria-label={t(`editLabel.${kind}`, { name: row.name })}
-                    onClick={() => onEdit(row)}
-                  >
-                    <Pencil aria-hidden="true" />
-                  </Button>
-                </li>
+                  {row.managerEmployeeId === undefined ? null : (
+                    <ManagerName employeeId={row.managerEmployeeId} />
+                  )}
+                </ListRow>
               ))}
-            </ul>
+            </RowList>
           )
         }
       </HrQueryState>

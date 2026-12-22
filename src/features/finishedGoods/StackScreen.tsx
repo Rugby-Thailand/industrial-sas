@@ -437,7 +437,7 @@ function StackLoader({
               ) : null}
             </>
           ) : (
-            <div className="flex min-h-72 items-center justify-center rounded-xl border border-dashed border-border p-6 text-center text-muted">
+            <div className="flex min-h-72 items-center justify-center rounded-lg border border-dashed border-border p-6 text-center text-muted">
               {t("copy.choose-an-upper-pallet-to-preview-its-exact-position")}
             </div>
           )}

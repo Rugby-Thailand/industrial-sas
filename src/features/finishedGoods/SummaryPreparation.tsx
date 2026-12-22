@@ -36,7 +36,7 @@ export function SummaryPreparation({ warehouseId }: { warehouseId: string }) {
     }
   }
   return (
-    <div className="rounded-xl border border-border p-5">
+    <div className="rounded-lg border border-border p-5">
       <p role="status" className="text-sm text-muted">
         {busy
           ? t("copy.preparing-complete-warehouse-totals")

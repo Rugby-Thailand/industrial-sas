@@ -162,7 +162,7 @@ export function WidgetCard({
       aria-labelledby={id}
       data-testid={testId}
       className={cn(
-        "min-w-0 rounded-xl border border-border bg-surface p-3 sm:p-3.5",
+        "min-w-0 rounded-lg border border-border bg-surface p-3 sm:p-3.5",
         size === "full" ? "col-span-2" : "col-span-1",
       )}
     >

@@ -22,6 +22,9 @@ import {
 } from "@/components/system/FilterActions";
 import { SheetTrigger } from "@/components/ui/sheet";
 import { SearchField } from "@/components/ui/SearchField";
+import { Toolbar } from "@/components/ui/Toolbar";
+import { ListRow, RowList } from "@/components/ui/ListRow";
+import { Segmented } from "@/components/ui/Segmented";
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import { useCursorPagination } from "@/hooks/useCursorPagination";
 import { Link } from "@/i18n/navigation";
@@ -38,9 +41,7 @@ import {
   TimeText,
   useHrBack,
 } from "./HrShared";
-import { HrActionCard } from "./HrActionCard";
 import { useHrListCriteria } from "./HrListCriteria";
-import { HrToolbar } from "./HrUi";
 import { HrFilterSheet } from "./HrFilterSheet";
 import { filterRangeIssue, HrFilterRange } from "./HrFilterRange";
 
@@ -155,14 +156,12 @@ function RequestsContent() {
     result?.ok && !result.isDone ? result.continueCursor : undefined;
   return (
     <div className="space-y-group">
-      <HrToolbar label={t("filters")} className="items-center justify-between">
-        <FilterRadios
-          id={`${id}-quick-status`}
+      <Toolbar label={t("filters")} className="items-center">
+        <Segmented
           label={t("status")}
           value={status}
           options={statusOptions}
-          onChange={(value) => setCriteria({ status: statusPatch(value) })}
-          wrap
+          onValueChange={(value) => setCriteria({ status: statusPatch(value) })}
         />
         <div className="flex items-center gap-1">
           <HrFilterSheet
@@ -256,7 +255,7 @@ function RequestsContent() {
             ))}
           </ul>
         ) : null}
-      </HrToolbar>
+      </Toolbar>
       <OutcomeGate outcome={outcome}>
         {({ value }) => (
           <RequestsPage
@@ -333,21 +332,19 @@ function RequestsPage({
           }
         />
       ) : (
-        <ul className="space-y-3">
+        <RowList>
           {items.map((item) => (
-            <li key={item.id}>
-              <HrActionCard
-                icon={ClipboardList}
-                href={`${ROUTES.hrRequests}/${encodeURIComponent(item.id)}`}
-                label={formatBusinessDate(item.businessDate, locale, {
-                  weekday: true,
-                })}
-                description={item.reason}
-                value={<CorrectionBadge status={item.status} />}
-              />
-            </li>
+            <ListRow
+              key={item.id}
+              href={`${ROUTES.hrRequests}/${encodeURIComponent(item.id)}`}
+              title={formatBusinessDate(item.businessDate, locale, {
+                weekday: true,
+              })}
+              facts={item.reason}
+              status={<CorrectionBadge status={item.status} />}
+            />
           ))}
-        </ul>
+        </RowList>
       )}
     </div>
   );

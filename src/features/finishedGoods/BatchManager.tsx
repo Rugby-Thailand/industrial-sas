@@ -410,7 +410,7 @@ function StorageView({
         ) : (
           <>
             {p?.mode === "LOCATION_ONLY" ? (
-              <div className="space-y-2 rounded-xl border border-border p-5">
+              <div className="space-y-2 rounded-lg border border-border p-5">
                 <p className="font-semibold">
                   {t("copy.location")}: {p.positionCode}
                 </p>
@@ -471,7 +471,7 @@ function StorageView({
                 )}
               </>
             ) : (
-              <div className="rounded-xl border border-dashed border-border p-8 text-center">
+              <div className="rounded-lg border border-dashed border-border p-8 text-center">
                 <MapPin className="mx-auto mb-3 size-6 text-muted" />
                 <p>{t("copy.no-storage-position-yet")}</p>
                 <p className="mt-2 text-sm text-muted">
@@ -923,7 +923,7 @@ function AvailableEditor({
         <div
           role="region"
           aria-label={t("copy.confirm-repacking")}
-          className="space-y-3 rounded-xl border border-border-strong bg-selected p-4"
+          className="space-y-3 rounded-lg border border-border-strong bg-selected p-4"
         >
           <p>
             {t("copy.replace-available-units")}:{" "}

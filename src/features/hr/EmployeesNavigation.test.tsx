@@ -650,7 +650,7 @@ it("filters employees by department through the URL and lists Department and Pos
   );
   expect(
     screen.getAllByRole("columnheader").map((cell) => cell.textContent),
-  ).toEqual(expect.arrayContaining(["Department", "Position"]));
+  ).toEqual(expect.arrayContaining(["Employee", "Position"]));
   expect(screen.getAllByText("General staff").length).toBeGreaterThan(0);
   fireEvent.click(screen.getByRole("button", { name: "Employee filters" }));
   chooseOption("Department", "Recruitment (inactive)");

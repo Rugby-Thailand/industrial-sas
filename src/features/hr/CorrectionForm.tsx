@@ -246,7 +246,7 @@ export function CorrectionForm({
       onSubmit={onSubmit}
       aria-labelledby="hr-correction-title"
       noValidate
-      className="rounded-xl border border-border bg-surface p-4"
+      className="rounded-lg border border-border bg-surface p-4"
     >
       <SectionHeader
         className="mb-4"

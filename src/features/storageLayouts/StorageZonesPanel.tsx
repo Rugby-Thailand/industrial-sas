@@ -1045,7 +1045,7 @@ export function StorageZonesPanel({
             className={
               compact
                 ? "min-w-0 outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                : "min-w-0 scroll-mt-20 rounded-xl border border-border bg-background p-3 outline-none target:border-accent target:ring-1 target:ring-accent focus-visible:ring-2 focus-visible:ring-accent"
+                : "min-w-0 scroll-mt-20 rounded-lg border border-border bg-background p-3 outline-none target:border-accent target:ring-1 target:ring-accent focus-visible:ring-2 focus-visible:ring-accent"
             }
           >
             {compact ? (
@@ -1654,7 +1654,7 @@ export function StorageZonesPanel({
     >
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
         <div className="flex min-w-0 items-start gap-3">
-          <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-success-surface text-success">
+          <div className="grid size-10 shrink-0 place-items-center rounded-lg bg-success-surface text-success">
             <QrCode className="size-5" />
           </div>
           <div className="min-w-0">
@@ -1717,7 +1717,7 @@ export function StorageZonesPanel({
         </>
       ) : null}
       {visibleZones.length === 0 && (
-        <div className="mt-4 rounded-xl border border-dashed border-border px-4 py-8 text-center">
+        <div className="mt-4 rounded-lg border border-dashed border-border px-4 py-8 text-center">
           <Search
             className="mx-auto mb-2 size-5 text-muted"
             aria-hidden="true"

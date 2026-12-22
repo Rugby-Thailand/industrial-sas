@@ -21,6 +21,7 @@ import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel } from "@/components/ui/Panel";
 import { Disclosure } from "@/components/ui/Disclosure";
+import { ListRow, RowList } from "@/components/ui/ListRow";
 import { HrSiteSelect } from "./HrSiteSelect";
 import { hrRefs } from "@/lib/convex/hrApi";
 import {
@@ -367,7 +368,7 @@ function SiteHolidays({
                     {t(year === "" ? "noHolidays" : "noHolidaysInYear")}
                   </p>
                 ) : (
-                  <ul className="divide-y divide-border rounded-lg border border-border">
+                  <RowList>
                     {items.map((holiday) => (
                       <HolidayRow
                         key={holiday.id}
@@ -375,7 +376,7 @@ function SiteHolidays({
                         canDelete={canDelete}
                       />
                     ))}
-                  </ul>
+                  </RowList>
                 )
               }
             </HrPagedState>
@@ -404,18 +405,14 @@ function HolidayRow({
       remove({ requestId, holidayId: holiday.id }),
     );
   return (
-    <li className="space-y-1 px-3 py-1 text-sm">
-      <div className="flex items-center justify-between gap-3">
-        <span className="min-w-0">
-          <span className="font-semibold text-text">
-            {formatBusinessDate(holiday.date, locale, {
-              weekday: true,
-              short: true,
-            })}
-          </span>
-          <span className="block break-words text-muted">{holiday.name}</span>
-        </span>
-        {canDelete ? (
+    <ListRow
+      title={formatBusinessDate(holiday.date, locale, {
+        weekday: true,
+        short: true,
+      })}
+      facts={holiday.name}
+      actions={
+        canDelete ? (
           <Button
             type="button"
             variant="ghost"
@@ -426,13 +423,15 @@ function HolidayRow({
           >
             <Trash2 aria-hidden="true" />
           </Button>
-        ) : null}
-      </div>
-      <WriteFeedback
-        state={removing.state}
-        onRetry={() => void removing.retry()}
-      />
-    </li>
+        ) : undefined
+      }
+      footer={
+        <WriteFeedback
+          state={removing.state}
+          onRetry={() => void removing.retry()}
+        />
+      }
+    />
   );
 }
 
@@ -484,11 +483,11 @@ function AccessPanel() {
               {t(criteria.mq === "" ? "noMembers" : "noMemberMatches")}
             </p>
           ) : (
-            <ul className="divide-y divide-border rounded-lg border border-border">
+            <RowList>
               {items.map((member) => (
                 <MemberAccessRow key={member.userId} member={member} />
               ))}
-            </ul>
+            </RowList>
           )
         }
       </HrPagedState>

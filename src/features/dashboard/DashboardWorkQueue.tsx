@@ -123,7 +123,7 @@ export function DashboardWorkQueue({
     <section
       data-home-work-queue=""
       aria-labelledby="home-queue-heading"
-      className="min-w-0 self-start rounded-2xl border border-border bg-surface p-3.5 sm:p-4"
+      className="min-w-0 self-start rounded-lg border border-border bg-surface p-3.5 sm:p-4"
     >
       <h2 id="home-queue-heading" className="text-base font-semibold text-text">
         {t("title")}

@@ -110,7 +110,7 @@ export function LayoutEditor({
           editor.loadSaved();
         }}
       />
-      <div className="rounded-xl border border-border bg-surface">
+      <div className="rounded-lg border border-border bg-surface">
         {tab.widgets.length === 0 ? (
           <p className="p-4 text-center text-sm text-muted">{t("emptyTab")}</p>
         ) : (

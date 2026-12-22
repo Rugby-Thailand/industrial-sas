@@ -102,10 +102,7 @@ export function ReviewDetail({
           (correction) => correction.id === detail.pendingCorrectionId,
         );
         return (
-          <Panel
-            aria-labelledby="hr-day-summary"
-            className="space-y-4 p-3 sm:p-4"
-          >
+          <Panel aria-labelledby="hr-day-summary" className="space-y-4">
             <DayHeading
               detail={detail}
               heading={`${employee.displayName} · ${employee.code}`}

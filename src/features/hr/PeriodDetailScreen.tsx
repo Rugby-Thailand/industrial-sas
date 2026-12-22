@@ -41,6 +41,9 @@ import {
 } from "@/components/ui/table";
 import { TableScroller } from "@/components/ui/TableScroller";
 import { Disclosure } from "@/components/ui/Disclosure";
+import { StatusBadge } from "@/components/ui/StatusBadge";
+import { StatStrip, type Stat } from "@/components/ui/StatStrip";
+import { ListRow, RowList } from "@/components/ui/ListRow";
 import type { RefValue } from "@/lib/convex/clientRef";
 import { usePageSearchContext } from "@/components/shell/search/pageContext";
 import { hrRefs } from "@/lib/convex/hrApi";
@@ -72,7 +75,6 @@ import {
   useHrError,
 } from "./HrShared";
 import { HrPagedState, useHrLocalPage, useHrPagedQuery } from "./HrPagedList";
-import { HrStatStrip, HrStateChip, type HrStat } from "./HrUi";
 import { useHrWrite, type HrWriteState } from "./useHrWrite";
 import { downloadCsv } from "@/lib/csv";
 
@@ -316,7 +318,7 @@ function PeriodView({
 
   return (
     <div className="space-y-4">
-      <Panel className="space-y-4 p-4 sm:p-5" aria-labelledby={`${id}-heading`}>
+      <Panel className="space-y-4" aria-labelledby={`${id}-heading`}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <h2
@@ -335,14 +337,14 @@ function PeriodView({
             </p>
           </div>
           <div className="flex flex-col items-start gap-1 sm:items-end">
-            <HrStateChip
-              tone={shown.closed ? "success" : "pending"}
-              testId="hr-period-shown"
-            >
-              {t(shown.closed ? "shownClosed" : "shownDraft", {
-                version: shown.version,
-              })}
-            </HrStateChip>
+            <span data-testid="hr-period-shown">
+              <StatusBadge
+                tone={shown.closed ? "success" : "pending"}
+                label={t(shown.closed ? "shownClosed" : "shownDraft", {
+                  version: shown.version,
+                })}
+              />
+            </span>
             {view.kind === "CLOSED" ? (
               <p className="text-xs text-muted">
                 {t("closedAt", {
@@ -374,20 +376,14 @@ function PeriodView({
           <CloseFailureNotice failure={closeFailure} />
         )}
         {/* The one next step for the version on screen. */}
-        {view.kind === "DRAFT" ? (
+        {view.kind === "DRAFT" || view.kind === "PAGED" ? (
           <CloseControls
             periodId={period.id}
             version={period.draftVersion}
             blocker={view.blocker}
-            fingerprint={view.fingerprint}
-            rows={view.rows}
-          />
-        ) : view.kind === "PAGED" ? (
-          <CloseControls
-            periodId={period.id}
-            version={period.draftVersion}
-            blocker={view.blocker}
-            rows={[]}
+            {...(view.kind === "DRAFT"
+              ? { fingerprint: view.fingerprint, rows: view.rows }
+              : { rows: [] })}
           />
         ) : view.kind === "CLOSING" ? (
           view.state === "UNAVAILABLE" ? (
@@ -516,7 +512,6 @@ function PeriodView({
   );
 }
 
-/** Opens any closed version by number when more exist than the list shows. */
 /**
  * Every closed version, newest first, a page at a time, so versions older
  * than the selector's newest ones are discoverable, not only by number.
@@ -533,7 +528,6 @@ function AllVersions({
   readonly onOpen: (version: number) => void;
 }) {
   const t = useTranslations("Hr.period");
-  const locale = useLocale();
   const [open, setOpen] = useState(false);
   return (
     <Disclosure
@@ -552,7 +546,6 @@ function AllVersions({
           timezone={timezone}
           shown={shown}
           onOpen={onOpen}
-          locale={locale}
         />
       ) : null}
     </Disclosure>
@@ -564,15 +557,14 @@ function AllVersionsList({
   timezone,
   shown,
   onOpen,
-  locale,
 }: {
   readonly periodId: string;
   readonly timezone: string;
   readonly shown: number | undefined;
   readonly onOpen: (version: number) => void;
-  readonly locale: string;
 }) {
   const t = useTranslations("Hr.period");
+  const locale = useLocale();
   const { view, paging } = useHrPagedQuery(
     hrRefs.periodVersionsPage,
     { periodId },
@@ -610,6 +602,7 @@ function AllVersionsList({
   );
 }
 
+/** Opens any closed version by number when more exist than the list shows. */
 function VersionNumberPicker({
   latest,
   listed,
@@ -680,11 +673,10 @@ function Totals({ view }: { readonly view: { readonly totals: unknown } }) {
     leaveDays: number;
   };
   const open = (totals.exceptions ?? 0) + (totals.unfinished ?? 0);
-  const items: HrStat[] = [
+  const items: Stat[] = [
     {
       label: t("worked"),
       value: <Duration minutes={totals.workedMinutes} />,
-      tone: "accent",
     },
     // Only a draft has days still to resolve.
     ...(totals.exceptions === undefined
@@ -693,7 +685,7 @@ function Totals({ view }: { readonly view: { readonly totals: unknown } }) {
           {
             label: t("exceptions"),
             value: open,
-            tone: open > 0 ? ("warning" as const) : ("success" as const),
+            tone: open > 0 ? ("warning" as const) : undefined,
           },
         ]),
     { label: t("employees"), value: totals.employees },
@@ -701,7 +693,7 @@ function Totals({ view }: { readonly view: { readonly totals: unknown } }) {
     { label: t("absent"), value: totals.absentDays },
     { label: t("leave"), value: totals.leaveDays },
   ];
-  return <HrStatStrip items={items} label={t("totals")} compact />;
+  return <StatStrip items={items} label={t("totals")} />;
 }
 
 const BLOCKER_KEYS = new Set([
@@ -1459,48 +1451,38 @@ function ExceptionList({
       <p className="text-sm text-muted" role="status">
         {t("openCount", { count: open.length })}
       </p>
-      <ul className="divide-y divide-border rounded-lg border border-border bg-surface">
-        {open.slice(local.start, local.end).map((row) => {
-          const content = (
-            <>
-              <span className="min-w-0">
-                <span className="font-semibold text-text">
-                  {row.employeeName}
-                </span>
-                <span className="text-muted"> · {row.employeeCode} · </span>
+      <RowList>
+        {open.slice(local.start, local.end).map((row) => (
+          <ListRow
+            key={`${row.employeeId}:${row.businessDate}`}
+            title={row.employeeName}
+            facts={
+              <>
+                {row.employeeCode} ·{" "}
                 {formatBusinessDate(row.businessDate, locale, {
                   weekday: true,
                   short: true,
                 })}
-              </span>
+              </>
+            }
+            status={
               <DayStatusBadge
                 status={row.status}
                 issue={row.issue}
                 disposition={row.disposition}
               />
-            </>
-          );
-          const layout =
-            "flex min-h-touch flex-wrap items-center justify-between gap-2 px-4 py-2 text-sm";
-          return (
-            <li key={`${row.employeeId}:${row.businessDate}`}>
-              {canReview && row.status === "EXCEPTION" ? (
-                <Link
-                  href={hrReviewPath({
+            }
+            {...(canReview && row.status === "EXCEPTION"
+              ? {
+                  href: hrReviewPath({
                     employeeId: row.employeeId,
                     date: row.businessDate,
-                  })}
-                  className={`${layout} hover:bg-raised focus-visible:outline-2 focus-visible:outline-ring`}
-                >
-                  {content}
-                </Link>
-              ) : (
-                <div className={layout}>{content}</div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+                  }),
+                }
+              : {})}
+          />
+        ))}
+      </RowList>
       <LocalPagination {...local.controls} label={t("openPagination")} />
     </section>
   );
