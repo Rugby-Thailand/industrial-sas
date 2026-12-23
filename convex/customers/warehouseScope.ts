@@ -3,6 +3,7 @@ import { grantedPermissionsAmong } from "../lib/navigationGrants";
 import { TENANT_INDEX_MAX_PAGE_SIZE } from "../lib/tenantDb";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { NAVIGATION_PERMISSION } from "../model/authorization/navigationPermissions";
+import { readOnce } from "./childWrites";
 
 // Reserve one row for lookahead within the tenant accessor's take limit.
 const MAX_WAREHOUSES = TENANT_INDEX_MAX_PAGE_SIZE - 1;
@@ -60,6 +61,32 @@ export async function canAccessWarehouse(
   warehouseId: Id<"warehouses">,
 ): Promise<boolean> {
   return (await accessibleWarehouse(ctx, warehouseId)) !== null;
+}
+
+/**
+ * The product when this member may see it: Buildings Read, and a warehouse in
+ * their scope. The grant, each warehouse and each product are read once per
+ * request, however many records link to them.
+ */
+export function readableProducts(ctx: TenantFunctionContext) {
+  const granted = readOnce(
+    async (code: typeof NAVIGATION_PERMISSION.storageLayouts) =>
+      (await grantedPermissionsAmong(ctx, [code])).includes(code),
+  );
+  const canAccess = readOnce((warehouseId: Id<"warehouses">) =>
+    canAccessWarehouse(ctx, warehouseId),
+  );
+  return readOnce(async (productId: Id<"finishedGoodsProducts">) => {
+    const product = await ctx.tenantDb.get<Doc<"finishedGoodsProducts">>(
+      "finishedGoodsProducts",
+      productId,
+    );
+    return product &&
+      (await granted(NAVIGATION_PERMISSION.storageLayouts)) &&
+      (await canAccess(product.warehouseId))
+      ? product
+      : null;
+  });
 }
 
 async function accessibleWarehouse(

@@ -159,6 +159,7 @@ const report = {
       completeCostUsdNano: 120_000,
     }),
     STAFF_CHAT: metrics(),
+    CUSTOMER_SETUP: metrics(),
     AI_SEARCH: metrics(),
   },
   models: [],
@@ -226,13 +227,13 @@ describe("AiUsageScreen access", () => {
       "en",
       "AI usage",
       "About this page",
-      /Usage and cost overview for job ticket photos/,
+      /Usage and cost overview for job ticket photos.*Customer setup/,
     ],
     [
       "th",
       "การใช้งาน AI",
       "เกี่ยวกับหน้านี้",
-      /ภาพรวมการใช้งานและค่าใช้จ่ายของรูปใบงาน/,
+      /ภาพรวมการใช้งานและค่าใช้จ่ายของรูปใบงาน.*การตั้งค่าลูกค้า/,
     ],
   ] as const)(
     "shows the %s overview only in page help",
@@ -263,11 +264,11 @@ describe("AiUsageScreen access", () => {
     expect(
       await screen.findByRole("heading", { name: "Baht estimate" }),
     ).toBeInTheDocument();
-    const details = screen
-      .getByTestId("usage-estimate")
-      .querySelector("details")!;
-    const toggle = details.querySelector("summary")!;
-    expect(details).not.toHaveAttribute("open");
+    const details = screen.getByTestId("usage-estimate");
+    const toggle = within(details).getByRole("button", {
+      name: "Baht estimate",
+    });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(
       within(details).queryByRole("link", { name: /Frankfurter/ }),
     ).toBeNull();
@@ -275,11 +276,11 @@ describe("AiUsageScreen access", () => {
     const sourceLink = await within(details).findByRole("link", {
       name: /Frankfurter/,
     });
-    expect(details).toHaveAttribute("open");
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
     expect(sourceLink).toBeVisible();
     fireEvent.click(toggle);
     await waitFor(() => expect(sourceLink).not.toBeInTheDocument());
-    expect(details).not.toHaveAttribute("open");
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByText("Baht estimate settings")).toBeNull();
     expect(screen.queryByRole("spinbutton")).toBeNull();
     expect(screen.queryByRole("button", { name: /Save/ })).toBeNull();
@@ -341,6 +342,33 @@ describe("AiUsageScreen statement and feature strip", () => {
       }),
     );
 
+  it.each([
+    ["JOB_TICKET_SCAN", "2 photos", "Average per photo"],
+    ["LOCATION_LABEL_SCAN", "2 photos", "Average per photo"],
+    ["AI_SEARCH", "2 searches", "Average per search"],
+    ["CUSTOMER_SETUP", "2 requests", "Average per request"],
+    ["STAFF_CHAT", "2 requests", "Average per request"],
+  ])("counts %s as %s", (kind, count, average) => {
+    withReport({
+      byFeature: {
+        ...report.byFeature,
+        [kind]: metrics({
+          operationCount: 2,
+          attemptCount: 2,
+          knownCostUsdNano: 800_000_000,
+          completeOperationCount: 2,
+          completeCostUsdNano: 800_000_000,
+        }),
+      },
+    });
+    renderWithIntl(<AiUsageScreen />, { locale: "en" });
+    const feature = within(entry(kind));
+    expect(feature.getByText(count)).toBeInTheDocument();
+    expect(
+      feature.getByText(new RegExp(`${average} US\\$0\\.40`)),
+    ).toBeVisible();
+  });
+
   it("totals confirmed USD and estimates baht only from the automatic rate and published fee", async () => {
     withReport({
       byFeature: {
@@ -359,6 +387,7 @@ describe("AiUsageScreen statement and feature strip", () => {
           completeCostUsdNano: 500_000_000,
         }),
         STAFF_CHAT: metrics(),
+        CUSTOMER_SETUP: metrics(),
         AI_SEARCH: metrics(),
       },
     });
@@ -450,8 +479,8 @@ describe("AiUsageScreen statement and feature strip", () => {
       await within(statement()).findByText("Rate or fee is out of date"),
     ).toBeVisible();
     expect(
-      screen.getByTestId("usage-estimate").querySelector("details"),
-    ).not.toHaveAttribute("open");
+      screen.getByRole("button", { name: "Baht estimate" }),
+    ).toHaveAttribute("aria-expanded", "false");
     await openEstimate();
     expect(await screen.findByText(/^Stale · checked/)).toBeInTheDocument();
     expect(screen.getByText(/Reference rate for 2026-10-08/)).toBeVisible();
@@ -468,6 +497,7 @@ describe("AiUsageScreen statement and feature strip", () => {
         }),
         LOCATION_LABEL_SCAN: metrics(),
         STAFF_CHAT: metrics(),
+        CUSTOMER_SETUP: metrics(),
         AI_SEARCH: metrics({
           operationCount: 1,
           attemptCount: 1,

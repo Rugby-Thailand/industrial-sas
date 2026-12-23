@@ -1,15 +1,15 @@
 import type { FunctionArgs, FunctionReturnType } from "convex/server";
 import type { fgRefs } from "@/lib/convex/finishedGoodsApi";
+import { uploadSignedFile } from "@/lib/uploadSignedFile";
 import {
   UploadLimitError,
   type StoredTicketPhoto,
   type UploadAttempt,
 } from "./acquisition";
 import type { PreparedTicketPhoto } from "./prepareJobTicketPhoto";
-import {
-  THUMBNAIL_UPLOAD_TIMEOUT_MS,
-  uploadTicketPhoto,
-} from "./uploadTicketPhoto";
+
+/** An optional thumbnail must not hold up Save for long. */
+const THUMBNAIL_UPLOAD_TIMEOUT_MS = 8_000;
 
 type Begin = typeof fgRefs.beginTicketUpload;
 type Finish = typeof fgRefs.finishTicketUpload;
@@ -52,10 +52,10 @@ export async function storeTicketPhoto(
     attempt.assetId = intent.value.assetId;
     const { thumb } = intent.value;
     await Promise.all([
-      uploadTicketPhoto(intent.value, image, signal),
+      uploadSignedFile(intent.value, image, signal),
       thumb &&
         thumbnail &&
-        uploadTicketPhoto(
+        uploadSignedFile(
           { method: "PUT", ...thumb },
           thumbnail,
           signal,

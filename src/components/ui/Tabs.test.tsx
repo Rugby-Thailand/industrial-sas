@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CountBadge } from "./CountBadge";
-import { TabList, tabPanelProps } from "./Tabs";
+import { TabList, TabNav, tabPanelProps } from "./Tabs";
 
 afterEach(cleanup);
 
@@ -83,6 +83,22 @@ describe("TabList", () => {
     expect(onChange).toHaveBeenCalledExactlyOnceWith("two");
   });
 
+  it("keeps one tab in the tab order when the value matches none", () => {
+    render(
+      <TabList
+        id="demo"
+        label="Views"
+        tabs={TABS}
+        value={"gone" as Value}
+        onValueChange={() => {}}
+      />,
+    );
+    const tabs = screen.getAllByRole("tab");
+    expect(tabs.map((tab) => tab.tabIndex)).toEqual([0, -1, -1]);
+    for (const tab of tabs)
+      expect(tab).toHaveAttribute("aria-selected", "false");
+  });
+
   it("ignores a press on the open tab", () => {
     const onChange = vi.fn();
     render(<Example onChange={onChange} />);
@@ -96,5 +112,105 @@ describe("CountBadge", () => {
     render(<CountBadge count={null} label="Not counted" />);
     expect(screen.getByText("?")).toHaveAttribute("aria-hidden", "true");
     expect(screen.getByText("Not counted")).toHaveClass("sr-only");
+  });
+});
+
+describe("TabNav", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  /** A 200 px strip at `barLeft` whose open tab is 80 px wide at `tabLeft`. */
+  function layOut({
+    barLeft = 0,
+    tabLeft = 300,
+    clientWidth = (): number => 200,
+    positioned = false,
+  } = {}) {
+    const isBar = (element: HTMLElement) => element.tagName === "NAV";
+    const get = (name: keyof HTMLElement) =>
+      vi.spyOn(HTMLElement.prototype, name as "offsetLeft", "get");
+    get("offsetWidth").mockReturnValue(80);
+    get("clientWidth").mockImplementation(clientWidth);
+    get("offsetLeft").mockImplementation(function (this: HTMLElement) {
+      return isBar(this) ? barLeft : tabLeft;
+    });
+    vi.spyOn(HTMLElement.prototype, "offsetParent", "get").mockImplementation(
+      function (this: HTMLElement) {
+        return positioned && !isBar(this) ? this.parentElement : document.body;
+      },
+    );
+  }
+  const nav = (names: readonly (string | null | false)[]) => (
+    <TabNav value="details" aria-label="Sections">
+      {names.map((name) =>
+        name ? (
+          <button
+            key={name}
+            aria-current={name === "details" ? "page" : undefined}
+          >
+            {name}
+          </button>
+        ) : (
+          name
+        ),
+      )}
+    </TabNav>
+  );
+  const strip = () => screen.getByRole("navigation", { name: "Sections" });
+
+  it("scrolls the open section into view when more sections join", () => {
+    layOut();
+    const { rerender } = render(nav(["overview", null, "details"]));
+    expect(strip().scrollLeft).toBe(180);
+    strip().scrollLeft = 0;
+    rerender(nav(["overview", null, "details"]));
+    expect(strip().scrollLeft).toBe(0);
+    // A section that was null and now shows counts as one more.
+    rerender(nav(["overview", "jobs", "details"]));
+    expect(strip().scrollLeft).toBe(180);
+  });
+
+  it.each([
+    ["shares its origin with its tabs", false, 340],
+    ["is its tabs' origin", true, 300],
+  ])("measures from the strip when it %s", (_, positioned, tabLeft) => {
+    layOut({ barLeft: 40, tabLeft, positioned });
+    render(nav(["overview", "details"]));
+    expect(strip().scrollLeft).toBe(180);
+  });
+
+  it("keeps the open section in view when the strip is resized", () => {
+    let width = 400;
+    layOut({ clientWidth: () => width });
+    let resize = () => {};
+    const observe = vi.fn();
+    const disconnect = vi.fn();
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: () => void) {
+          resize = callback;
+        }
+        observe = observe;
+        disconnect = disconnect;
+      },
+    );
+    const { unmount } = render(nav(["overview", "details"]));
+    expect(observe).toHaveBeenCalledExactlyOnceWith(strip());
+    expect(strip().scrollLeft).toBe(0);
+    width = 200;
+    resize();
+    expect(strip().scrollLeft).toBe(180);
+    unmount();
+    expect(disconnect).toHaveBeenCalledOnce();
+  });
+
+  it("works without ResizeObserver", () => {
+    layOut();
+    vi.stubGlobal("ResizeObserver", undefined);
+    render(nav(["overview", "details"]));
+    expect(strip().scrollLeft).toBe(180);
   });
 });

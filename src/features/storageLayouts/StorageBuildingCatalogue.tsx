@@ -1,5 +1,6 @@
 "use client";
 
+import { DescriptionList } from "@/components/ui/DescriptionList";
 import { CursorPagination } from "@/components/system/CursorPagination";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { QueryGate } from "@/components/system/QueryGate";
@@ -35,7 +36,7 @@ import {
   StorageCatalogueStatuses,
 } from "./StorageCatalogueFilterControls";
 import { LoadingCard, QueryFailure } from "./StorageLayoutQueryStates";
-import { metres, Metric } from "./storageLayoutShared";
+import { metres } from "./storageLayoutShared";
 import {
   NewBuildingAction,
   StorageLocationCatalogue,
@@ -320,13 +321,17 @@ function BuildingCatalogueRow({
           }}
         />
       </div>
-      <dl className="grid grid-cols-2 gap-3 text-sm">
-        <Metric label={t("floors")} value={String(building.floorCount)} />
-        <Metric
-          label={t("dimensions")}
-          value={`${metres(building.widthMm)} × ${metres(building.depthMm)} m`}
-        />
-      </dl>
+      <DescriptionList
+        layout="columns"
+        className="tabular-nums"
+        items={[
+          { label: t("floors"), value: building.floorCount },
+          {
+            label: t("dimensions"),
+            value: `${metres(building.widthMm)} × ${metres(building.depthMm)} m`,
+          },
+        ]}
+      />
       <BuildingCatalogueOccupancy occupancy={occupancy} />
     </article>
   );

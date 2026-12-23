@@ -36,6 +36,8 @@ vi.mock("convex/react", () => ({
 }));
 const record: RefValue<typeof fgRefs.listJobScans>["items"][number] = {
   partName: undefined,
+  hasCustomer: false,
+  deliveryOn: undefined,
   customer: undefined,
   deliveryDate: undefined,
   manufacturingDate: undefined,

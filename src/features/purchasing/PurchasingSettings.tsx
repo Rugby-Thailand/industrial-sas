@@ -1,5 +1,6 @@
 "use client";
 
+import { SectionCard } from "@/components/ui/SectionCard";
 import { useMutation, useQuery } from "@/lib/convex/react";
 import type { FunctionArgs, FunctionReturnType } from "convex/server";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
@@ -345,21 +346,14 @@ function includeOpenSupplier<Row extends { supplierId: string }>(
 
 function SupplierSection({ view }: { readonly view: Suppliers }) {
   const t = useTranslations("Purchasing.settings");
-  const id = useId();
   const [openSupplier, setOpenSupplier] = useState<Supplier | null>(null);
   const suppliers = includeOpenSupplier(view.suppliers, openSupplier);
   return (
-    <Panel
-      aria-labelledby={`${id}-title`}
-      className="space-y-3"
+    <SectionCard
+      title={t("suppliersTitle")}
+      actions={<SupplierEditor />}
       data-testid="purchasing-settings-suppliers"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id={`${id}-title`} className="text-base font-semibold text-text">
-          {t("suppliersTitle")}
-        </h2>
-        <SupplierEditor />
-      </div>
       {suppliers.length === 0 ? (
         <p className="text-sm text-muted">{t("noSuppliers")}</p>
       ) : (
@@ -392,7 +386,7 @@ function SupplierSection({ view }: { readonly view: Suppliers }) {
           ))}
         </ul>
       )}
-    </Panel>
+    </SectionCard>
   );
 }
 

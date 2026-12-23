@@ -41,6 +41,18 @@ export async function verifiedTargetId(input: {
   return document === null ? undefined : id;
 }
 
+/** The stored status of the row an action is aimed at; null without one. */
+export async function storedTargetStatus(
+  tenantDb: TenantDocumentAccess,
+  table: string,
+  id: string | undefined,
+): Promise<string | null> {
+  if (id === undefined || id.length === 0) return null;
+  const row = await tenantDb.get(table as TenantTableName, id);
+  const status = (row as { readonly status?: unknown } | null)?.status;
+  return typeof status === "string" ? status : null;
+}
+
 export function refuseProjectedSourceWrites(
   db: TenantDocumentAccess,
 ): TenantDocumentAccess {

@@ -9,6 +9,7 @@ import {
 import { useFormatter, useTranslations } from "next-intl";
 import { Fragment, useState, type MouseEvent, type ReactNode } from "react";
 import type { Doc, Id } from "../../../convex/_generated/dataModel";
+import { PhoneLink } from "@/components/ui/ContactLink";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TableScroller } from "@/components/ui/TableScroller";
@@ -342,17 +343,7 @@ export function CustomerTable({
       case "phone": {
         const number = filled(detail?.contact?.phone);
         if (!number) return undefined;
-        const dial = number.replace(/[^\d+]/g, "");
-        return dial ? (
-          <a
-            href={`tel:${dial}`}
-            className="text-link underline-offset-4 focus-ring hover:underline"
-          >
-            {number}
-          </a>
-        ) : (
-          number
-        );
+        return <PhoneLink value={number} plain />;
       }
       case "address":
         return addressText(detail);

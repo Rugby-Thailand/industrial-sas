@@ -117,7 +117,9 @@ it("renders a direct location pencil button for managers in English and Thai and
   });
   await user.click(actionsTrigger);
   await user.click(screen.getByRole("menuitem", { name: "Change location" }));
-  expect(onChangeLocation).toHaveBeenLastCalledWith(actionsTrigger);
+  // Focus is back on the menu button, so the dialog it opens returns there.
+  expect(onChangeLocation).toHaveBeenCalledTimes(2);
+  expect(actionsTrigger).toHaveFocus();
 
   await user.click(actionsTrigger);
   await user.click(

@@ -33,6 +33,8 @@ export const ROUTE_NAMESPACES = {
     "AuthorizationRefusal",
     "Workspace",
     "Customers",
+    "CustomerProfile",
+    "CustomerWork",
     "CustomerLine",
     "Pagination",
     "Panel",

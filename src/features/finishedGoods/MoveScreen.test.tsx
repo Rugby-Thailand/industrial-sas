@@ -1008,14 +1008,11 @@ it.each(["en", "th"])(
     await renderMoveSelection(locale);
     expect(screen.queryByText("FULL-B unavailable")).not.toBeInTheDocument();
     expect(screen.queryByText("Rack too small")).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", {
-        name:
-          locale === "en"
-            ? /^Available destinations\s*1$/
-            : /^ปลายทางที่ใช้ได้\s*1$/,
-      }),
-    ).toBeVisible();
+    const heading = screen.getByRole("heading", {
+      name: locale === "en" ? "Available destinations" : "ปลายทางที่ใช้ได้",
+    });
+    // The count sits beside the heading, not in its name.
+    expect(heading.parentElement!.parentElement).toHaveTextContent(/1$/);
   },
 );
 

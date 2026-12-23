@@ -98,9 +98,48 @@ vi.mock("convex/react", () => ({
       return mocks.listResolver(args as Record<string, unknown>);
     const result = mocks.queries.get(name);
     if (result instanceof Error) throw result;
+    if (result === undefined && name === "customers/places:getCustomerPlaces")
+      return placesOfProfile(
+        mocks.queries.get("customers/catalogue:getCustomer"),
+      );
     return result;
   },
 }));
+/** As the server reads an old profile: its address and contact are the first site and contact. */
+function placesOfProfile(outcome: unknown) {
+  const customer = (
+    outcome as
+      | {
+          value?: {
+            deliveryAddress?: object;
+            contact?: { role?: string };
+          } | null;
+        }
+      | undefined
+  )?.value;
+  if (!customer) return undefined;
+  const { role, ...contact } = customer.contact ?? {};
+  return {
+    ok: true,
+    value: {
+      timezone: "Asia/Bangkok",
+      sites: customer.deliveryAddress
+        ? [{ ...customer.deliveryAddress, isDefault: true, version: 0 }]
+        : [],
+      contacts: customer.contact
+        ? [
+            {
+              ...contact,
+              position: role,
+              role: "OTHER",
+              isPrimary: true,
+              version: 0,
+            },
+          ]
+        : [],
+    },
+  };
+}
 vi.mock("@clerk/nextjs", () => ({
   useAuth: () => mocks.auth,
 }));
@@ -1027,7 +1066,7 @@ describe("new customer", () => {
     type(/Customer name/, "Private Co");
     fireEvent.click(screen.getByRole("button", { name: /Tax details/ }));
     type("Tax ID", "0105553012341");
-    fireEvent.click(screen.getByRole("button", { name: /^Contact/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Main contact/ }));
     type(/Contact name/, "Somchai Secret");
     for (let attempt = 0; attempt < 2; attempt += 1) {
       await act(async () => {
@@ -2445,13 +2484,32 @@ describe("customer v2 linking, detail activity and review queue", () => {
       value: { ok: true, aliasId: "alias-1", replayed: false },
     });
 
+    mocks.queries.set(
+      WORKSPACE_PRODUCTS,
+      workspacePage([
+        {
+          ...product,
+          customerPartNo: "TR-778",
+          customerPartName: "Carton lid",
+          standardPackQty: 50,
+          customerReference: "OLD-1",
+        },
+      ]),
+    );
     render(<CustomerDetail customerId="customer-a" />);
     expect(screen.getByTestId("customer-recent-jobs")).toHaveTextContent(
       "FO-2511-0423",
     );
-    expect(screen.getByTestId("customer-linked-products")).toHaveTextContent(
-      "TRR-BX5",
-    );
+    chooseWorkspaceSection("Products");
+    const products = screen.getByTestId("customer-linked-products");
+    expect(products).toHaveTextContent("TRR-BX5");
+    for (const fact of [
+      "Customer part no.: TR-778",
+      "Carton lid",
+      "50 pcs per box",
+      "Customer reference: OLD-1",
+    ])
+      expect(products).toHaveTextContent(fact);
     expect(
       within(screen.getByTestId("customer-linked-products")).getByRole("link"),
     ).toHaveAttribute(
@@ -2676,6 +2734,7 @@ describe("customer v2 linking, detail activity and review queue", () => {
               },
             ],
             matchKind: "SIMILAR",
+            partMatches: [],
             candidates: [
               {
                 customerId: "customer-a",
@@ -2761,6 +2820,7 @@ describe("customer v2 linking, detail activity and review queue", () => {
               },
             ],
             matchKind: "NONE",
+            partMatches: [],
             candidates: [],
           },
         ],
@@ -2871,6 +2931,7 @@ describe("customer v2 linking, detail activity and review queue", () => {
               },
             ],
             matchKind: "SIMILAR",
+            partMatches: [],
             candidates: [
               {
                 customerId: "customer-a",
@@ -3009,6 +3070,7 @@ describe("customer v2 linking, detail activity and review queue", () => {
               },
             ],
             matchKind: "SIMILAR",
+            partMatches: [],
             candidates: [
               {
                 customerId: "customer-a",
@@ -3133,6 +3195,7 @@ describe("customer v2 linking, detail activity and review queue", () => {
               },
             ],
             matchKind: "NONE",
+            partMatches: [],
             candidates: [],
           },
         ],
@@ -3236,6 +3299,7 @@ describe("customer v2 linking, detail activity and review queue", () => {
         },
       ],
       matchKind: "SIMILAR" as const,
+      partMatches: [],
       candidates: [
         {
           customerId: "customer-a",
@@ -3323,6 +3387,7 @@ describe("customer v2 linking, detail activity and review queue", () => {
               },
             ],
             matchKind: "NONE",
+            partMatches: [],
             candidates: [],
           },
         ],
@@ -3524,6 +3589,7 @@ describe("customer v2 linking, detail activity and review queue", () => {
               },
             ],
             matchKind: "NONE",
+            partMatches: [],
             candidates: [],
           },
         ],
@@ -4296,13 +4362,15 @@ describe("customer workspace navigation", () => {
     try {
       const copy = screen.getByRole("button", { name: "Copy address" });
       fireEvent.click(copy);
-      expect(await screen.findByText("Address copied.")).toBeVisible();
+      expect(
+        await screen.findByRole("button", { name: "Copied" }),
+      ).toBeVisible();
       expect(clipboard).toHaveBeenCalledWith(
         "99/1 Moo 5\nBang Phli\nSamut Prakan 10540",
       );
       fireEvent.click(copy);
       expect(
-        await screen.findByText(/Couldn’t copy automatically/),
+        await screen.findByText("Selected. Copy it by hand."),
       ).toBeVisible();
       expect(href()).toBe(WORKSPACE_URL);
     } finally {

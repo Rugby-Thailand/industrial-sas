@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   TENANT_DB_ERROR_MESSAGE,
+  TENANT_INDEX_MAX_BATCH_SIZE,
   TENANT_INDEX_MAX_CURSOR_LENGTH,
   TENANT_INDEX_MAX_PAGE_SIZE,
   TenantDbError,
@@ -450,6 +451,33 @@ describe("an indexed read", () => {
 
     expect(found.alpha?._id).toBe(world.warehouses.alphaA);
     expect(found.missing).toBe(null);
+  });
+
+  it("reads up to a limit and says whether there is more", async () => {
+    const world = await createConvexTenantWorld();
+
+    await world.t.run(async (ctx) => {
+      const reader = createTenantDocumentAccess(
+        { orgId: world.orgA, requestId: REQUEST_ID },
+        createMutationTenantStorage(ctx, REQUEST_ID),
+      ).byIndex<WarehouseLike>(TABLE, BY_CODE);
+      const upTo = async (limit: number) => {
+        const { rows, truncated } = await reader.upTo(limit);
+        return [rows.map((row) => row.code).join(), truncated];
+      };
+      expect(await upTo(3)).toEqual(["ALPHA,BRAVO,CHARLIE", true]);
+      expect(await upTo(4)).toEqual(["ALPHA,BRAVO,CHARLIE,DELTA", false]);
+      // A budget used up still learns that it left rows unread.
+      expect(await upTo(0)).toEqual(["", true]);
+      for (const limit of [-1, 1.5, Number.NaN, TENANT_INDEX_MAX_BATCH_SIZE])
+        expect((await denial(() => reader.upTo(limit))).code).toBe(
+          "INVALID_LIMIT",
+        );
+      // Reading everything still refuses a range that does not fit.
+      expect((await denial(() => reader.all(3))).code).toBe(
+        "CAPACITY_DATA_LIMIT",
+      );
+    });
   });
 
   it("spends no pagination budget on a read whose range fits", async () => {

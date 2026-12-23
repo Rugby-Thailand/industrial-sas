@@ -1,4 +1,5 @@
 "use client";
+import { TextLink } from "@/components/ui/TextLink";
 import { updateBrowserQuery } from "@/lib/browser/history";
 import { useWorkspaceQuery, workspaceStateEvent } from "./useWorkspaceQuery";
 
@@ -1037,6 +1038,8 @@ export function StorageZonesPanel({
         const distinctPositions = zone.positions.filter(
           (position) => position.qrValue !== zone.qrValue,
         );
+        const spotSearch =
+          Boolean(search.trim()) && distinctPositions.length > 0;
         return (
           <article
             key={zone.zoneId}
@@ -1128,10 +1131,7 @@ export function StorageZonesPanel({
             ) : (
               <>
                 <div className="flex flex-wrap items-start gap-3">
-                  <details className="shrink-0">
-                    <summary className="cursor-pointer text-sm text-link">
-                      QR
-                    </summary>
+                  <Disclosure plain label="QR" className="shrink-0">
                     <LocationQrCode
                       value={zone.qrValue}
                       size={80}
@@ -1139,8 +1139,8 @@ export function StorageZonesPanel({
                       level="M"
                       label={t("qrForZone", { code: zone.code })}
                       className="size-24 shrink-0 self-start p-2"
-                    />{" "}
-                  </details>
+                    />
+                  </Disclosure>
 
                   <div className="min-w-0 flex-1">
                     <h3 className="font-semibold break-words text-text">
@@ -1156,34 +1156,6 @@ export function StorageZonesPanel({
                       {metres(zone.widthMm)} × {metres(zone.depthMm)} m ·{" "}
                       {metres(zone.maxStackHeightMm)} m
                     </p>
-                    {compact && (
-                      <dl className="mt-2 grid grid-cols-2 gap-2 text-xs text-muted">
-                        <div>
-                          <dt>{t("floors")}</dt>
-                          <dd>{t("floor", { floor: floorNumber })}</dd>
-                        </div>
-                        <div>
-                          <dt>{t("locationArea")}</dt>
-                          <dd>
-                            {(
-                              (zone.widthMm * zone.depthMm) /
-                              1_000_000
-                            ).toLocaleString()}{" "}
-                            m²
-                          </dd>
-                        </div>
-                        <div>
-                          <dt>{t("locationStatus")}</dt>
-                          <dd>
-                            {inventory.incomplete
-                              ? t("locationTable.unmeasured")
-                              : inventory.units > 0
-                                ? t("locationTable.stored")
-                                : t("locationTable.vacant")}
-                          </dd>
-                        </div>
-                      </dl>
-                    )}
                     <div className="mt-2 flex flex-wrap gap-2">
                       {!compact && (
                         <Button
@@ -1286,15 +1258,14 @@ export function StorageZonesPanel({
                 {zone.importNote}
               </p>
             )}
-            <details
-              className="mt-3 border-t border-border pt-3"
-              open={
-                search.trim() && distinctPositions.length > 0 ? true : undefined
-              }
+            <Disclosure
+              // A search may match a spot, so its result starts open.
+              key={spotSearch ? "labels-found" : "labels"}
+              plain
+              defaultOpen={spotSearch}
+              label={t("spotLabels", { count: distinctPositions.length + 1 })}
+              className="mt-3 border-t border-border pt-1"
             >
-              <summary className="flex min-h-11 cursor-pointer items-center text-xs font-medium text-link focus-visible:outline-2 focus-visible:outline-accent">
-                {t("spotLabels", { count: distinctPositions.length + 1 })}
-              </summary>
               <p className="mt-2 text-xs font-medium text-text">
                 {t(
                   zone.positions.length > 1
@@ -1347,8 +1318,8 @@ export function StorageZonesPanel({
                             warehouseId={warehouseId}
                             position={position}
                           />
-                          <Link
-                            className="inline-flex min-h-touch items-center text-xs text-link hover:underline"
+                          <TextLink
+                            className="text-xs"
                             href={finishedGoodsAtLocationPath(warehouseId, {
                               locationId: position.locationId,
                               code: position.code,
@@ -1359,14 +1330,14 @@ export function StorageZonesPanel({
                             prefetch={false}
                           >
                             {t("viewUnitsForLocation", { code: position.code })}
-                          </Link>
+                          </TextLink>
                         </div>
                       </div>
                     </li>
                   ))}
                 </ul>
               )}
-            </details>
+            </Disclosure>
             {/* The compact inventory summary already states an empty location. */}
             {!compact && inventory.units === 0 && !inventory.incomplete && (
               <p className="mt-3 border-t border-border pt-3 text-xs text-muted">
@@ -1375,15 +1346,13 @@ export function StorageZonesPanel({
             )}
             <LocationOnlyInventory zone={zone} />
             {zone.placements.length > 0 && (
-              <details
-                open={!compact || !!detailsHost?.selectedUnitId}
-                className="mt-4 border-t border-border pt-3"
+              <Disclosure
+                key={`pallets-${detailsHost?.selectedUnitId ?? "all"}`}
+                plain
+                defaultOpen={!compact || !!detailsHost?.selectedUnitId}
+                label={t("palletsAtLocation", { count: inventory.units })}
+                className="mt-4 border-t border-border pt-1"
               >
-                <summary className="flex min-h-11 cursor-pointer items-center text-xs font-semibold text-muted">
-                  {t("palletsAtLocation", {
-                    count: inventory.units,
-                  })}
-                </summary>
                 <p className="mt-1 text-xs text-muted">
                   {t("heldFootprintArea", {
                     area: (
@@ -1483,7 +1452,7 @@ export function StorageZonesPanel({
                       </li>
                     ))}
                 </ul>
-              </details>
+              </Disclosure>
             )}
             {compact && editable && (
               <div className={canvasStyles.footer}>

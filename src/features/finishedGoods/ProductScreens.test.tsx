@@ -2533,6 +2533,196 @@ describe("product screen customer v2 linking", () => {
     });
   });
 
+  it("edits the customer's part number, and clears it when the customer changes", async () => {
+    mocks.canReadCustomers = true;
+    const owned = {
+      ...finishedGoodProduct,
+      customerId: "cust-1",
+      customerPartNo: "TR-778",
+      customerPartName: "Carton lid",
+      standardPackQty: 50,
+    };
+    const fallback = mocks.query.getMockImplementation()!;
+    mocks.query.mockImplementation((name, args) =>
+      name.endsWith(":getProduct")
+        ? querySuccess(owned)
+        : name.endsWith(":searchCustomerOptions")
+          ? querySuccess({
+              items: ["1", "2"].map((n) => ({
+                customerId: `cust-${n}`,
+                code: `C-${n}`,
+                name: `Customer ${n}`,
+                status: "ACTIVE",
+              })),
+              hasMore: false,
+            })
+          : fallback(name, args),
+    );
+    mocks.save.mockResolvedValue(
+      writeFailure("DUPLICATE_PART_NO", "customerPartNo"),
+    );
+    renderWithIntl(<ProductScreen productId="product-a" />, {
+      locale: "en",
+      workspace: false,
+    });
+    fireEvent.click(screen.getByText("References (optional)"));
+    const number = () =>
+      screen.getByRole("textbox", { name: "Customer part no." });
+    const perBox = () =>
+      screen.getByRole("spinbutton", { name: "Quantity per box (pieces)" });
+    expect(number()).toHaveValue("TR-778");
+    expect(perBox()).toHaveValue(50);
+
+    fireEvent.change(perBox(), { target: { value: "0" } });
+    expect(screen.getByText("Enter a quantity above zero.")).toBeVisible();
+    fireEvent.change(perBox(), { target: { value: "" } });
+    fireEvent.change(number(), { target: { value: "TR-779" } });
+    const save = () =>
+      fireEvent.click(
+        screen.getByRole("button", { name: "Save product details" }),
+      );
+    save();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "This customer already has a product with this part number.",
+    );
+    expect(mocks.save.mock.calls[0]![0]).toMatchObject({
+      customerPartNo: "TR-779",
+      customerPartName: "Carton lid",
+      standardPackQty: null,
+    });
+    expect(mocks.save.mock.calls[0]![0]).not.toHaveProperty("customerLink");
+
+    chooseOption("Customer", "Customer 2 (C-2)");
+    expect(number()).toHaveValue("");
+    expect(perBox()).toHaveValue(null);
+    // Back to the first customer: their saved number is there again.
+    chooseOption("Customer", "Customer 1 (C-1)");
+    expect(number()).toHaveValue("TR-778");
+    chooseOption("Customer", "Not linked");
+    expect(
+      screen.queryByRole("textbox", { name: "Customer part no." }),
+    ).toBeNull();
+    save();
+    await waitFor(() => expect(mocks.save).toHaveBeenCalledTimes(2));
+    expect(mocks.save.mock.calls[1]![0]).not.toHaveProperty("customerPartNo");
+  });
+
+  it("never sends a quantity per box of zero or less", async () => {
+    mocks.canReadCustomers = true;
+    const fallback = mocks.query.getMockImplementation()!;
+    mocks.query.mockImplementation((name, args) =>
+      name.endsWith(":getProduct")
+        ? querySuccess({
+            ...finishedGoodProduct,
+            customerId: "cust-1",
+            standardPackQty: 50,
+          })
+        : name.endsWith(":searchCustomerOptions")
+          ? querySuccess({ items: [], hasMore: false })
+          : fallback(name, args),
+    );
+    renderWithIntl(<ProductScreen productId="product-a" />, {
+      locale: "en",
+      workspace: false,
+    });
+    fireEvent.click(screen.getByText("References (optional)"));
+    fireEvent.change(
+      screen.getByRole("spinbutton", { name: "Quantity per box (pieces)" }),
+      { target: { value: "-5" } },
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Save product details" }),
+    );
+    expect(await screen.findByRole("alert")).toBeVisible();
+    expect(mocks.save).not.toHaveBeenCalled();
+  });
+
+  it("never merges a part number into a product that now belongs to another customer", async () => {
+    let live: object = {
+      ...finishedGoodProduct,
+      customerId: "cust-1",
+      customerPartNo: "TR-778",
+    };
+    const fallback = mocks.query.getMockImplementation()!;
+    mocks.query.mockImplementation((name, args) =>
+      name.endsWith(":getProduct")
+        ? querySuccess(live)
+        : name.endsWith(":searchCustomerOptions")
+          ? querySuccess({ items: [], hasMore: false })
+          : fallback(name, args),
+    );
+    const newer = {
+      ...finishedGoodProduct,
+      customerId: "cust-2",
+      customerPartNo: "EW-1",
+      updatedAt: finishedGoodProduct.updatedAt + 1,
+    };
+    const options = {
+      locale: "en",
+      workspace: false,
+      preserveProviders: true,
+    } as const;
+    mocks.canReadCustomers = true;
+    const view = renderWithIntl(
+      <ProductScreen productId="product-a" />,
+      options,
+    );
+    fireEvent.click(screen.getByText("References (optional)"));
+    const number = () =>
+      screen.getByRole("textbox", { name: "Customer part no." });
+    fireEvent.change(number(), { target: { value: "TR-779" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Product name" }), {
+      target: { value: "My name" },
+    });
+    live = newer;
+    view.rerender(<ProductScreen productId="product-a" />);
+    expect(screen.getByRole("alert")).toHaveTextContent("EW-1");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Merge my changed fields" }),
+    );
+    expect(number()).toHaveValue("EW-1");
+    expect(screen.getByRole("textbox", { name: "Product name" })).toHaveValue(
+      "My name",
+    );
+    view.unmount();
+    localStorage.clear();
+
+    // Without customer access the part number is not shown there either.
+    mocks.canReadCustomers = false;
+    live = { ...newer, updatedAt: 1, customerPartNo: "SECRET-1" };
+    const restricted = renderWithIntl(
+      <ProductScreen productId="product-a" />,
+      options,
+    );
+    live = { ...newer, updatedAt: 2, customerPartNo: "SECRET-2" };
+    restricted.rerender(<ProductScreen productId="product-a" />);
+    expect(screen.getByRole("alert")).not.toHaveTextContent("SECRET");
+  });
+
+  it("keeps the part number out of the form and the save without customer access", async () => {
+    mocks.canReadCustomers = false;
+    const fallback = mocks.query.getMockImplementation()!;
+    mocks.query.mockImplementation((name, args) =>
+      name.endsWith(":getProduct")
+        ? querySuccess({ ...finishedGoodProduct, customerPartNo: "TR-778" })
+        : fallback(name, args),
+    );
+    mocks.save.mockResolvedValue(savedProductOutcome);
+    renderWithIntl(<ProductScreen productId="product-a" />, {
+      locale: "en",
+      workspace: false,
+    });
+    fireEvent.click(screen.getByText("References (optional)"));
+    expect(
+      screen.queryByRole("textbox", { name: "Customer part no." }),
+    ).toBeNull();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Save product details" }),
+    );
+    await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
+    expect(mocks.save.mock.calls[0]![0]).not.toHaveProperty("customerPartNo");
+  });
+
   it("syncs cross-warehouse product links into packing and yields when the user switches warehouse", async () => {
     window.history.replaceState(
       null,
@@ -2692,7 +2882,9 @@ describe("product screen customer v2 linking", () => {
 
     const alert = screen.getByRole("alert");
     expect(alert).toHaveTextContent("Customer");
-    expect(alert).toHaveTextContent("Not linked → Thai Box (C-0002)");
+    expect(alert).toHaveTextContent(
+      /Before\s*Not linked\s*Saved now\s*Thai Box \(C-0002\)/,
+    );
     view.unmount();
 
     // Without customer read permission, customerId conflict is hidden and getCustomer is not queried.

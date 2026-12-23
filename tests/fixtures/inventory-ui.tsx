@@ -99,6 +99,7 @@ export async function flushQueries() {
 
 vi.mock("convex/react", () => ({
   useMutation: getTestMutation,
+  useAction: getTestMutation,
   useConvex: () => convexClient,
   useQuery(
     ref: Parameters<typeof getFunctionName>[0],

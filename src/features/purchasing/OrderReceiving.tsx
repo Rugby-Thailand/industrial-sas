@@ -14,6 +14,7 @@ import {
   RECEIVER_EXCEPTION_REASONS,
   type ReceivingStatus,
 } from "../../../convex/model/procurement/receiving";
+import { SectionCard } from "@/components/ui/SectionCard";
 import { CheckboxField } from "@/components/ui/CheckboxControl";
 import { FormField } from "@/components/ui/FormField";
 import { FormSelect } from "@/components/ui/FormSelect";
@@ -21,7 +22,6 @@ import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/Notice";
 import { StatusBadge, type BadgeTone } from "@/components/ui/StatusBadge";
 import { Textarea } from "@/components/ui/textarea";
-import { Panel } from "@/components/ui/Panel";
 import { OrderCommand, type CommandTarget } from "./OrderCommand";
 
 export type ReceivingDetail = NonNullable<
@@ -82,7 +82,6 @@ export function OrderReceiving({
 }) {
   const t = useTranslations("Purchasing.receiving");
   const format = useFormatter();
-  const id = useId();
   // Commands send the balance they were opened on: a renewed request from
   // the same observed balance is refused as stale.
   const target = {
@@ -96,17 +95,12 @@ export function OrderReceiving({
   const at = (time: number) =>
     format.dateTime(time, { dateStyle: "medium", timeStyle: "short" });
   return (
-    <Panel
-      aria-labelledby={`${id}-title`}
-      className="space-y-3 text-sm print:hidden"
+    <SectionCard
+      title={t("title", { revision: receiving.issuedRevision })}
+      actions={<ReceivingBadge status={receiving.receivingStatus} />}
+      className="text-sm print:hidden"
       data-testid="purchase-order-receiving"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id={`${id}-title`} className="font-semibold text-text">
-          {t("title", { revision: receiving.issuedRevision })}
-        </h2>
-        <ReceivingBadge status={receiving.receivingStatus} />
-      </div>
       {receiving.amendmentPending ? (
         <Notice tone="warning" title={t("amendmentPending")} />
       ) : null}
@@ -243,7 +237,7 @@ export function OrderReceiving({
           </ul>
         </>
       ) : null}
-    </Panel>
+    </SectionCard>
   );
 }
 

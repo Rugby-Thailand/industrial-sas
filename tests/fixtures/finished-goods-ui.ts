@@ -208,7 +208,11 @@ import type { WorkspaceContextValue } from "@/components/providers/WorkspaceProv
 export const finishedGoodsWorkspace: WorkspaceContextValue = {
   readiness: { kind: "READY_TO_QUERY" },
   authenticated: true,
-  organization: { id: "org-a", name: "Warehouse team" },
+  organization: {
+    id: "org-a",
+    name: "Warehouse team",
+    timezone: "Asia/Bangkok",
+  },
   warehouses: [{ id: "warehouse-a", code: "QA", name: "QA Warehouse" }],
   selectedWarehouseId: "warehouse-a",
   queryWarehouseId: "warehouse-a",

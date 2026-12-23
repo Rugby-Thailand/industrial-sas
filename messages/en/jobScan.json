@@ -380,6 +380,34 @@
     "returnedNotice": "Returned to stock.",
     "undoShipOut": "Undo",
     "dismiss": "Dismiss",
-    "deleteMistakeHint": "For scans made by mistake. Use Ship out when goods leave."
+    "deleteMistakeHint": "For scans made by mistake. Use Ship out when goods leave.",
+    "shipmentSiteValue": "to {site}",
+    "shipment": {
+      "loading": "Loading customer requirements…",
+      "noCustomer": "Jobs without a linked customer",
+      "jobs": "{count, plural, one {# job} other {# jobs}}",
+      "deliverTo": "Deliver to",
+      "noSite": "Not specified",
+      "unnamedSite": "Delivery site",
+      "removedSite": "Removed site",
+      "siteGone": "This delivery site was removed. Choose again.",
+      "unlinked": "This job is no longer linked to a customer.",
+      "noRules": "No requirements for this customer yet."
+    },
+    "delivery": {
+      "on": "Due {date}",
+      "today": "Due today",
+      "late": "Late, due {date}"
+    },
+    "linkedFilter": {
+      "customer": "Customer",
+      "anyCustomer": "Any customer",
+      "searchCustomer": "Search customer name or code",
+      "customerGone": "Customer not found",
+      "removeCustomer": "Remove the customer filter",
+      "dueBy": "Due by {date}",
+      "removeDue": "Remove the due date filter",
+      "noMatches": "No jobs match these filters."
+    }
   }
 }

@@ -154,6 +154,7 @@ describe("tenant-bound Convex actions", () => {
       "identity",
       "permission",
       "requestId",
+      "targetStatus",
       "tenant",
     ]);
 

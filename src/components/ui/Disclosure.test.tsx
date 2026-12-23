@@ -35,6 +35,25 @@ describe("Disclosure", () => {
     expect(screen.getByText("Inside")).toBeVisible();
   });
 
+  it.each([2, 3] as const)("makes its label a level %d heading", (level) => {
+    render(
+      <Disclosure label="More" level={level}>
+        <p>Inside</p>
+      </Disclosure>,
+    );
+    const heading = screen.getByRole("heading", { level, name: "More" });
+    const toggle = screen.getByRole("button", { name: "More" });
+    expect(heading).toContainElement(toggle);
+    fireEvent.click(toggle);
+    expect(screen.getByText("Inside")).toBeVisible();
+    expect(heading).not.toContainElement(screen.getByText("Inside"));
+  });
+
+  it("is no heading without a level", () => {
+    render(<Disclosure label="More">Inside</Disclosure>);
+    expect(screen.queryByRole("heading")).toBeNull();
+  });
+
   it("keeps closed content mounted, hidden and named when asked", () => {
     render(
       <Disclosure label="More" plain keepMounted>

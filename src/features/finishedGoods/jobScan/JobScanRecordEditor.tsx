@@ -16,7 +16,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Disclosure } from "@/components/ui/Disclosure";
-import { CustomerPicker } from "@/features/customers/CustomerPicker";
+import { CustomerPicker } from "@/features/customers";
 import { fgRefs } from "@/lib/convex/finishedGoodsApi";
 import { writeFailure } from "@/lib/convex/mutationOutcome";
 import type { RefValue } from "@/lib/convex/clientRef";

@@ -1,15 +1,10 @@
 "use client";
 
+import { TextLink } from "@/components/ui/TextLink";
+import { SectionCard } from "@/components/ui/SectionCard";
 import { useQuery } from "@/lib/convex/react";
 import type { FunctionReturnType } from "convex/server";
-import {
-  Box,
-  ChevronRight,
-  ClipboardList,
-  MapPin,
-  Package,
-  TriangleAlert,
-} from "lucide-react";
+import { MapPin, Package, TriangleAlert } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
 import { api } from "../../../convex/_generated/api";
@@ -21,7 +16,6 @@ import { Button } from "@/components/ui/button";
 import { SelectControl } from "@/components/ui/SelectControl";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { ListRow, RowList } from "@/components/ui/ListRow";
-import { Link } from "@/i18n/navigation";
 import {
   jobScanRecordSearchPath,
   palletPath,
@@ -31,7 +25,8 @@ import {
   type CustomerWorkspaceSection,
 } from "@/lib/navigation";
 import { useCursorStack } from "@/hooks/useCursorStack";
-import { CustomerDetailCard } from "./CustomerDetailCard";
+import { StockCard } from "./CustomerWorkCards";
+import type { CustomerWork } from "./customerRecords";
 
 type SuccessValue<T> = T extends { ok: true; value: infer Value }
   ? Value
@@ -62,6 +57,10 @@ type SectionProps = {
     filter?: CustomerWorkspaceJobFilter,
   ) => void;
   readonly onFilter: (filter: CustomerWorkspaceJobFilter) => void;
+  /** For the overview: ages of what is in stock, once read. */
+  readonly stock?: CustomerWork["stock"] | undefined;
+  /** For the overview: open complaints, first under Needs attention. */
+  readonly complaints?: ReactNode;
 };
 
 export function CustomerWarehouseSection({
@@ -73,41 +72,39 @@ export function CustomerWarehouseSection({
   filter,
   onSection,
   onFilter,
+  stock,
+  complaints,
 }: SectionProps) {
   const t = useTranslations("Customers.workspace");
   if (loading) return <LedgerPanelStatus state={{ kind: "LOADING" }} />;
-  if (!shell?.access.canViewWarehouseData) return null;
-  if (!shell.scopeAvailable) return null;
+  if (!shell?.access.canViewWarehouseData || !shell.scopeAvailable)
+    return section === "overview" ? (
+      <AttentionCard complaints={complaints} />
+    ) : null;
   const args = {
     customerId,
     ...(warehouse === "all"
       ? {}
       : { warehouseId: warehouse as Id<"warehouses"> }),
   };
-  if (section === "overview" && shell.overviewCursor) {
-    return (
-      <ContinuedWarehouseOverview
-        args={args}
-        shell={shell}
-        onSection={onSection}
-        cursor={shell.overviewCursor}
-      />
+  if (section === "overview") {
+    const overview = { args, shell, onSection, stock, complaints };
+    return shell.overviewCursor ? (
+      <ContinuedWarehouseOverview {...overview} cursor={shell.overviewCursor} />
+    ) : (
+      <WarehouseOverview {...overview} />
     );
   }
-  if (section === "overview")
-    return (
-      <WarehouseOverview shell={shell} args={args} onSection={onSection} />
-    );
   if (section === "jobs")
     return <WorkspaceJobs args={args} filter={filter} onFilter={onFilter} />;
   return (
-    <CustomerDetailCard
+    <SectionCard
       title={t(section === "stock" ? "stock" : "products")}
-      action={
+      actions={
         section === "products" ? (
           <Button
             variant="link"
-            className="px-0 whitespace-normal"
+            className="whitespace-normal"
             onClick={() => onSection("stock")}
           >
             {t("openStock")}
@@ -119,7 +116,7 @@ export function CustomerWarehouseSection({
         args={args}
         mode={section === "stock" ? "stock" : "products"}
       />
-    </CustomerDetailCard>
+    </SectionCard>
   );
 }
 
@@ -132,6 +129,8 @@ type OverviewProps = {
   readonly shell: Workspace;
   readonly args: ScopeArgs;
   readonly onSection: SectionProps["onSection"];
+  readonly stock: SectionProps["stock"];
+  readonly complaints: ReactNode;
 };
 
 /** Keep each activity page subscribed so inserts and removals update its totals. */
@@ -139,7 +138,7 @@ function ContinuedWarehouseOverview({
   cursor,
   shell,
   args,
-  onSection,
+  ...overview
 }: OverviewProps & { readonly cursor: string }) {
   const outcome = useQuery(api.customers.workspace.continueCustomerOverview, {
     customerId: args.customerId,
@@ -175,76 +174,75 @@ function ContinuedWarehouseOverview({
         cursor={nextCursor}
         args={args}
         shell={merged}
-        onSection={onSection}
+        {...overview}
       />
     );
-  return <WarehouseOverview args={args} shell={merged} onSection={onSection} />;
+  return <WarehouseOverview args={args} shell={merged} {...overview} />;
 }
 
-function AttentionCard({
-  review,
-  unmapped,
-}: {
+type AttentionProps = {
+  readonly complaints: ReactNode;
   readonly review?: ReactNode;
-  readonly unmapped: ReactNode;
-}) {
+  readonly unmapped?: ReactNode;
+};
+
+function AttentionCard({ complaints, review, unmapped }: AttentionProps) {
   const t = useTranslations("Customers.workspace");
-  if (!review && !unmapped) return null;
+  if (!complaints && !review && !unmapped) return null;
   return (
-    <CustomerDetailCard title={t("attention")}>
-      <ul className="divide-y divide-border">
-        {review ? <li>{review}</li> : null}
-        {unmapped ? <li>{unmapped}</li> : null}
-      </ul>
-    </CustomerDetailCard>
+    <SectionCard title={t("attention")}>
+      <RowList plain>
+        {complaints}
+        {review}
+        {unmapped}
+      </RowList>
+    </SectionCard>
   );
 }
 
 function WarehouseAttention({
   args,
   canReview,
-  unmapped,
-}: {
+  ...rows
+}: Omit<AttentionProps, "review"> & {
   readonly args: ScopeArgs;
   readonly canReview: boolean;
-  readonly unmapped: ReactNode;
 }) {
   const t = useTranslations("Customers.workspace");
   const [retry, setRetry] = useState(0);
-  if (!canReview) return <AttentionCard unmapped={unmapped} />;
+  if (!canReview) return <AttentionCard {...rows} />;
   return (
     <QueryErrorBoundary
       resetKey={JSON.stringify([args, retry])}
       fallback={() => (
         <AttentionCard
-          unmapped={unmapped}
+          {...rows}
           review={
-            <div className={ROW}>
-              <p className="flex-1">{t("reviewCountUnavailable")}</p>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setRetry((attempt) => attempt + 1)}
-              >
-                {t("retry")}
-              </Button>
-            </div>
+            <ListRow
+              title={t("reviewCountUnavailable")}
+              actions={
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setRetry((attempt) => attempt + 1)}
+                >
+                  {t("retry")}
+                </Button>
+              }
+            />
           }
         />
       )}
     >
-      <CustomerPendingReview args={args} unmapped={unmapped} />
+      <CustomerPendingReview args={args} {...rows} />
     </QueryErrorBoundary>
   );
 }
 
 function CustomerPendingReview({
   args,
-  unmapped,
-}: {
-  readonly args: ScopeArgs;
-  readonly unmapped: ReactNode;
-}) {
+  ...rows
+}: Omit<AttentionProps, "review"> & { readonly args: ScopeArgs }) {
   const t = useTranslations("Customers.workspace");
   const outcome = useQuery(
     api.customers.workspace.getCustomerPendingReview,
@@ -254,15 +252,19 @@ function CustomerPendingReview({
   if (!pending) {
     return (
       <AttentionCard
-        unmapped={unmapped}
+        {...rows}
         review={
-          <p role="status" className={ROW}>
-            {t(
-              outcome === undefined
-                ? "reviewCountLoading"
-                : "reviewCountUnavailable",
-            )}
-          </p>
+          <ListRow
+            title={
+              <span role="status">
+                {t(
+                  outcome === undefined
+                    ? "reviewCountLoading"
+                    : "reviewCountUnavailable",
+                )}
+              </span>
+            }
+          />
         }
       />
     );
@@ -270,41 +272,45 @@ function CustomerPendingReview({
   const showReview = pending.names > 0 || !pending.complete;
   return (
     <AttentionCard
-      unmapped={unmapped}
+      {...rows}
       review={
         showReview ? (
-          <Link href={ROUTES.customerReview} className={ROW}>
-            <TriangleAlert
-              aria-hidden="true"
-              className="size-4 shrink-0 text-warning"
-            />
-            <span className="min-w-0 flex-1">
-              <strong className="block font-medium">{t("reviewNames")}</strong>
-              <small className="text-muted">
-                {pending.names === 0
-                  ? t("reviewCountUnknown")
-                  : t(
-                      pending.complete ? "reviewCounts" : "reviewCountsPartial",
-                      {
-                        names: pending.names,
-                        scans: pending.scans,
-                      },
-                    )}
-              </small>
-            </span>
-            <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
-          </Link>
+          <ListRow
+            href={ROUTES.customerReview}
+            leading={
+              <TriangleAlert
+                aria-hidden="true"
+                className="size-4 shrink-0 text-warning"
+              />
+            }
+            title={t("reviewNames")}
+            facts={
+              pending.names === 0
+                ? t("reviewCountUnknown")
+                : t(pending.complete ? "reviewCounts" : "reviewCountsPartial", {
+                    names: pending.names,
+                    scans: pending.scans,
+                  })
+            }
+          />
         ) : null
       }
     />
   );
 }
 
-function WarehouseOverview({ shell, args, onSection }: OverviewProps) {
+function WarehouseOverview({
+  shell,
+  args,
+  onSection,
+  stock,
+  complaints,
+}: OverviewProps) {
   const t = useTranslations("Customers.workspace");
+  const profile = useTranslations("CustomerProfile.stock");
   const format = useFormatter();
   const rollup = shell.rollup;
-  if (!rollup) return null;
+  if (!rollup) return <AttentionCard complaints={complaints} />;
   const showUnmapped =
     rollup.unmappedJobs.count > 0 || !rollup.unmappedJobs.complete;
   const bounded = ({
@@ -314,112 +320,78 @@ function WarehouseOverview({ shell, args, onSection }: OverviewProps) {
     count: number;
     complete: boolean;
   }) => (complete ? format.number(count) : t("atLeast", { count }));
+  const anything = [
+    rollup.linkedJobs,
+    rollup.linkedProducts,
+    rollup.storedPallets,
+  ].some(({ count, complete }) => count > 0 || !complete);
   return (
-    <div className="min-w-0 space-y-4">
-      <div
-        aria-label={t("warehouseSummary")}
-        className="grid grid-cols-3 divide-x divide-border rounded-lg border border-border bg-surface"
-      >
-        {(
-          [
-            {
-              section: "jobs",
-              count: rollup.linkedJobs,
-              icon: ClipboardList,
-              label: t("linkedJobs"),
-            },
-            {
-              section: "products",
-              count: rollup.linkedProducts,
-              icon: Box,
-              label: t("linkedProducts"),
-            },
-            {
-              section: "stock",
-              count: rollup.storedPallets,
-              icon: Package,
-              label: t("stock"),
-            },
-          ] as const
-        ).map(({ section, count, icon: Icon, label }) => (
-          <button
-            key={section}
-            type="button"
-            onClick={() => onSection(section)}
-            className="min-w-0 p-2.5 text-start hover:bg-raised focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:p-4"
-          >
-            <Icon aria-hidden="true" className="mb-1 size-4 text-muted" />
-            <span className="block text-xs wrap-anywhere text-muted">
-              {label}
-            </span>
-            <strong className="mt-1 block text-xl tabular-nums">
-              {section === "stock" && !count.complete && count.count === 0 ? (
-                <span className="text-sm font-medium text-muted">
-                  {t("stockPending")}
-                </span>
-              ) : (
-                bounded(count)
-              )}
-            </strong>
-          </button>
-        ))}
-      </div>
+    <>
       <WarehouseAttention
         args={args}
         canReview={shell.access.canReview}
+        complaints={complaints}
         unmapped={
           showUnmapped ? (
-            <button
-              type="button"
-              className={ROW}
-              onClick={() => onSection("jobs", "unmapped")}
-            >
-              <MapPin
-                aria-hidden="true"
-                className="size-4 shrink-0 text-warning"
-              />
-              <span className="flex-1">
-                {rollup.unmappedJobs.count === 0
+            <ListRow
+              leading={
+                <MapPin
+                  aria-hidden="true"
+                  className="size-4 shrink-0 text-warning"
+                />
+              }
+              title={
+                rollup.unmappedJobs.count === 0
                   ? t("unmappedCountUnknown")
                   : t(
                       rollup.unmappedJobs.complete
                         ? "unmappedCount"
                         : "unmappedCountPartial",
-                      {
-                        count: rollup.unmappedJobs.count,
-                      },
-                    )}
-              </span>
-              <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
-            </button>
+                      { count: rollup.unmappedJobs.count },
+                    )
+              }
+              onOpen={() => onSection("jobs", "unmapped")}
+            />
           ) : null
         }
       />
-      <CustomerDetailCard
-        title={t("latestJobs")}
-        action={<ViewAll onClick={() => onSection("jobs")} />}
-      >
-        <JobRows jobs={shell.latestJobs} />
-      </CustomerDetailCard>
-      <CustomerDetailCard
-        title={t("linkedProducts")}
-        action={<ViewAll onClick={() => onSection("products")} />}
-      >
-        <WorkspaceProducts args={args} mode="preview" />
-      </CustomerDetailCard>
-    </div>
-  );
-}
-
-const ROW =
-  "flex min-h-touch w-full items-center gap-3 rounded-sm px-1 py-2 text-start text-sm hover:bg-raised focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
-
-function ViewAll({ onClick }: { readonly onClick: () => void }) {
-  const t = useTranslations("Customers.workspace");
-  return (
-    <Button variant="link" className="shrink-0 px-0" onClick={onClick}>
-      {t("viewAll")}
-    </Button>
+      {anything ? (
+        <StockCard
+          stock={stock}
+          figures={{
+            jobs: bounded(rollup.linkedJobs),
+            products: bounded(rollup.linkedProducts),
+            pallets:
+              !rollup.storedPallets.complete &&
+              rollup.storedPallets.count === 0 ? (
+                <span className="text-sm font-medium text-muted">
+                  {t("stockPending")}
+                </span>
+              ) : (
+                bounded(rollup.storedPallets)
+              ),
+          }}
+          onOpen={onSection}
+        >
+          {shell.latestJobs.length ? (
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-medium">{profile("latest")}</h3>
+                <Button
+                  variant="link"
+                  size="sm"
+                  className="shrink-0 px-0"
+                  onClick={() => onSection("jobs")}
+                >
+                  {t("viewAll")}
+                </Button>
+              </div>
+              <JobRows jobs={shell.latestJobs} />
+            </div>
+          ) : null}
+        </StockCard>
+      ) : null}
+    </>
   );
 }
 
@@ -429,63 +401,45 @@ function JobRows({ jobs }: { readonly jobs: readonly Job[] }) {
   if (jobs.length === 0)
     return <p className="text-sm text-muted">{t("noLinkedJobs")}</p>;
   return (
-    <ul className="divide-y divide-border" data-testid="customer-recent-jobs">
+    <RowList plain data-testid="customer-recent-jobs">
       {jobs.map((job) => (
-        <li key={job.jobScanId}>
-          <Link
-            href={jobScanRecordSearchPath(job.warehouseId, job.factoryOrder)}
-            className={ROW}
-            prefetch={false}
-          >
-            <ClipboardList
-              aria-hidden="true"
-              className="hidden size-4 shrink-0 text-muted sm:block"
+        <ListRow
+          key={job.jobScanId}
+          href={jobScanRecordSearchPath(job.warehouseId, job.factoryOrder)}
+          prefetch={false}
+          title={<span className="font-mono">{job.factoryOrder}</span>}
+          facts={[
+            job.partName ?? job.productCode,
+            job.partName ? job.productCode : undefined,
+            job.quantity === undefined
+              ? undefined
+              : t("workspace.quantity", { count: job.quantity }),
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+          status={
+            <StatusBadge
+              tone={job.mapped ? "success" : "warning"}
+              label={t(job.mapped ? "workspace.mapped" : "workspace.unmapped")}
             />
-            <span className="min-w-0 flex-1 wrap-anywhere">
-              <strong className="block font-mono font-medium text-link">
-                {job.factoryOrder}
-              </strong>
-              <span className="block">
-                {job.partName ?? job.productCode}
-                {job.partName && job.productCode ? ` · ${job.productCode}` : ""}
-              </span>
-              <small className="text-muted">
-                {[
-                  job.warehouseName,
-                  format.dateTime(job.createdAt, {
-                    dateStyle: "short",
-                    timeStyle: "short",
-                  }),
-                  t(`workspace.source.${job.source}`),
-                ].join(" · ")}
-              </small>
-              {job.quantity === undefined ? null : (
-                <small className="block text-muted">
-                  {t("workspace.quantity", { count: job.quantity })}
-                </small>
-              )}
-            </span>
-            <span className="text-end wrap-anywhere">
-              <StatusBadge
-                tone={job.mapped ? "success" : "warning"}
-                label={t(
-                  job.mapped ? "workspace.mapped" : "workspace.unmapped",
-                )}
-              />
-              {job.locationCode || job.locationName || job.locationText ? (
-                <small className="block text-muted">
-                  {job.locationCode ?? job.locationName ?? job.locationText}
-                </small>
-              ) : null}
-            </span>
-            <ChevronRight
-              aria-hidden="true"
-              className="size-4 shrink-0 text-muted"
-            />
-          </Link>
-        </li>
+          }
+        >
+          <span className="line-clamp-2 text-xs leading-4 text-muted">
+            {[
+              job.locationCode ?? job.locationName ?? job.locationText,
+              job.warehouseName,
+              format.dateTime(job.createdAt, {
+                dateStyle: "short",
+                timeStyle: "short",
+              }),
+              t(`workspace.source.${job.source}`),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
+        </ListRow>
       ))}
-    </ul>
+    </RowList>
   );
 }
 
@@ -506,9 +460,9 @@ function WorkspaceJobs({
     ...(pages.cursor ? { cursor: pages.cursor } : {}),
   });
   return (
-    <CustomerDetailCard
+    <SectionCard
       title={t("jobs")}
-      action={
+      actions={
         <SelectControl
           label={t("jobFilter")}
           placeholder={t("jobFilter")}
@@ -528,7 +482,7 @@ function WorkspaceJobs({
       <PageResults outcome={outcome} paging={{ pages, label: t("jobs") }}>
         {(jobs) => <JobRows jobs={jobs} />}
       </PageResults>
-    </CustomerDetailCard>
+    </SectionCard>
   );
 }
 
@@ -537,7 +491,7 @@ function WorkspaceProducts({
   mode,
 }: {
   readonly args: ScopeArgs;
-  readonly mode: "preview" | "products" | "stock";
+  readonly mode: "products" | "stock";
 }) {
   const t = useTranslations("Customers.workspace");
   const pages = useCursorStack();
@@ -546,14 +500,10 @@ function WorkspaceProducts({
     {
       ...args,
       ...(pages.cursor ? { cursor: pages.cursor } : {}),
-      ...(mode === "preview" ? { pageSize: 5, includePallets: false } : {}),
     },
   );
   return (
-    <PageResults
-      outcome={outcome}
-      {...(mode === "preview" ? {} : { paging: { pages, label: t(mode) } })}
-    >
+    <PageResults outcome={outcome} paging={{ pages, label: t(mode) }}>
       {(products) =>
         mode === "stock" ? (
           <StockRows products={products} />
@@ -582,8 +532,7 @@ function PageResults<Item>({
       }
     | { ok: false; denial: { requestId: string } }
     | undefined;
-  /** Omit for a preview without paging. */
-  readonly paging?: {
+  readonly paging: {
     readonly pages: ReturnType<typeof useCursorStack>;
     readonly label: string;
   };
@@ -601,23 +550,22 @@ function PageResults<Item>({
       ) : page?.canViewWarehouseData ? (
         children(page.items)
       ) : null}
-      {paging ? (
-        <CursorPagination
-          {...paging.pages.controls(
-            page?.canViewWarehouseData && !page.isDone
-              ? page.continueCursor
-              : undefined,
-            outcome === undefined,
-          )}
-          label={paging.label}
-        />
-      ) : null}
+      <CursorPagination
+        {...paging.pages.controls(
+          page?.canViewWarehouseData && !page.isDone
+            ? page.continueCursor
+            : undefined,
+          outcome === undefined,
+        )}
+        label={paging.label}
+      />
     </>
   );
 }
 
 function ProductRows({ products }: { readonly products: readonly Product[] }) {
   const t = useTranslations("Customers.workspace");
+  const work = useTranslations("CustomerWork.packing");
   if (products.length === 0)
     return <p className="text-sm text-muted">{t("noProducts")}</p>;
   return (
@@ -634,8 +582,17 @@ function ProductRows({ products }: { readonly products: readonly Product[] }) {
             </>
           }
           facts={[
+            product.customerPartNo &&
+              `${work("partNo")}: ${product.customerPartNo}`,
+            product.customerPartName,
+            product.standardPackQty &&
+              work("perBox", {
+                quantity: product.standardPackQty,
+                unit: product.unit,
+              }),
+            product.customerReference &&
+              t("oldReference", { reference: product.customerReference }),
             product.warehouseName,
-            product.customerReference,
             ...product.zones,
           ]
             .filter(Boolean)
@@ -726,11 +683,11 @@ function StockRows({ products }: { readonly products: readonly Product[] }) {
             </div>
           ) : null}
           {product.hasMorePallets ? (
-            <Button asChild variant="link" className="px-0">
-              <Link href={productPath(product.productId, product.warehouseId)}>
-                {t("allPallets")}
-              </Link>
-            </Button>
+            <TextLink
+              href={productPath(product.productId, product.warehouseId)}
+            >
+              {t("allPallets")}
+            </TextLink>
           ) : null}
         </li>
       ))}

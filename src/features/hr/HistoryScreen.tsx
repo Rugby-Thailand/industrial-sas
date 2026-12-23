@@ -1,6 +1,8 @@
 "use client";
 
+import { TextLink } from "@/components/ui/TextLink";
 import { CheckCircle2, CircleAlert, Clock, CalendarDays } from "lucide-react";
+import { DescriptionList } from "@/components/ui/DescriptionList";
 import { useHrQuery } from "@/hooks/useHrQuery";
 import { useLocale, useTranslations } from "next-intl";
 import { useId } from "react";
@@ -309,13 +311,9 @@ function HistorySummary({
         <EmptyState
           title={t("empty")}
           action={
-            <button
-              type="button"
-              onClick={() => setFilter("ALL")}
-              className="min-h-touch text-sm font-medium text-link focus-ring"
-            >
+            <Button variant="link" onClick={() => setFilter("ALL")}>
               {t("clear")}
-            </button>
+            </Button>
           }
         />
       ) : (
@@ -368,15 +366,12 @@ function HistoryTable({
     return <EmptyState title={t("empty")} body={t("emptyHint")} />;
   const timezone = result.timezone;
   const dateLink = (row: HistoryRow) => (
-    <Link
-      href={hrDayPath(row.businessDate)}
-      className="inline-flex min-h-touch items-center font-semibold text-link underline-offset-4 hover:underline"
-    >
+    <TextLink href={hrDayPath(row.businessDate)}>
       {formatBusinessDate(row.businessDate, locale, {
         weekday: true,
         short: true,
       })}
-    </Link>
+    </TextLink>
   );
   return (
     <>
@@ -461,35 +456,40 @@ function HistoryTable({
             <p className="text-xs text-muted">
               <PlanText plan={row.plan} />
             </p>
-            <dl className="mt-2 grid grid-cols-3 gap-2 pb-1 text-sm">
-              <div className="min-w-0">
-                <dt className="text-xs text-muted">{t("original")}</dt>
-                <dd>
-                  <Interval
-                    start={row.originalStartAt}
-                    end={row.originalEndAt}
-                    timezone={timezone}
-                  />
-                </dd>
-              </div>
-              <div className="min-w-0">
-                <dt className="text-xs text-muted">{t("effective")}</dt>
-                <dd>
-                  <Interval
-                    start={row.effectiveStartAt}
-                    end={row.effectiveEndAt}
-                    timezone={timezone}
-                    emphasis={changed(row)}
-                  />
-                </dd>
-              </div>
-              <div className="min-w-0 text-right">
-                <dt className="text-xs text-muted">{t("worked")}</dt>
-                <dd className="font-semibold tabular-nums">
-                  <Duration minutes={row.workedMinutes} />
-                </dd>
-              </div>
-            </dl>
+            <DescriptionList
+              layout="columns"
+              className="mt-2 pb-1"
+              items={[
+                {
+                  id: "original",
+                  label: t("original"),
+                  value: (
+                    <Interval
+                      start={row.originalStartAt}
+                      end={row.originalEndAt}
+                      timezone={timezone}
+                    />
+                  ),
+                },
+                {
+                  id: "effective",
+                  label: t("effective"),
+                  value: (
+                    <Interval
+                      start={row.effectiveStartAt}
+                      end={row.effectiveEndAt}
+                      timezone={timezone}
+                      emphasis={changed(row)}
+                    />
+                  ),
+                },
+                {
+                  id: "worked",
+                  label: t("worked"),
+                  value: <Duration minutes={row.workedMinutes} />,
+                },
+              ]}
+            />
             {row.correction ? (
               <div className="flex items-center gap-2 border-t border-border pt-2 pb-1 text-xs text-muted">
                 {t("request")}

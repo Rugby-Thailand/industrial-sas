@@ -10,6 +10,7 @@ const CUSTOMER_WORKSPACE_SECTIONS = [
   "jobs",
   "products",
   "stock",
+  "documents",
   "details",
 ] as const;
 export type CustomerWorkspaceSection =
@@ -30,7 +31,7 @@ const WAREHOUSE_SECTIONS: readonly CustomerWorkspaceSection[] = [
 
 /**
  * Normalized workspace state. Members without warehouse data see only the
- * overview and details; the caller replaces a URL whose normalized form differs.
+ * overview, documents and details; the caller replaces a URL whose normalized form differs.
  */
 export function readCustomerWorkspaceUrl(
   params: ParamReader,

@@ -46,6 +46,8 @@ const COUNT_CAPS = Object.freeze({
   pendingGroups: 20,
   /** A customer's most recently active groups checked for open questions. */
   customerGroups: 20,
+  /** A customer's most recently active groups read for its activity list. */
+  activityGroups: 5,
 });
 
 type BoundedCount = { count: number; more: boolean };
@@ -307,6 +309,73 @@ export const countCustomerOpenQuestions = queryWithOrg({
     );
   },
 });
+
+/**
+ * The newest questions in a customer's most recently active groups, for the
+ * customer's activity list. A question the sender took back has no text left
+ * and is left out. `cutoffAt` is set when a limit was reached: questions
+ * before it may be missing. Null when the reader may not see Customer LINE
+ * or the customer is archived.
+ */
+export async function recentCustomerQuestions(
+  ctx: TenantFunctionContext,
+  customerId: Id<"customers">,
+  limit: number,
+) {
+  if (!(await holds(ctx, CAPABILITY_GRANTS.read))) return null;
+  const [connection, customer] = await Promise.all([
+    primaryConnection(ctx),
+    ctx.tenantDb.get<Doc<"customers">>("customers", customerId),
+  ]);
+  if (connection === null || customer?.status !== "ACTIVE") return null;
+  const groups = await ctx.tenantDb
+    .byIndex<Group>(
+      "customerLineGroups",
+      "by_orgId_connectionId_customerId_current_lastActivityAt",
+      [
+        { field: "connectionId", value: connection._id },
+        { field: "customerId", value: customerId },
+        { field: "current", value: true },
+      ],
+    )
+    .take(COUNT_CAPS.activityGroups + 1, "desc");
+  // No question in a group left unread is newer than its last activity.
+  const unread = groups[COUNT_CAPS.activityGroups];
+  const read = await Promise.all(
+    groups
+      .slice(0, COUNT_CAPS.activityGroups)
+      .map((group) =>
+        ctx.tenantDb
+          .byIndex<Question>(
+            "customerLineQuestions",
+            "by_orgId_groupId_createdAt",
+            [{ field: "groupId", value: group._id }],
+          )
+          .take(limit + 1, "desc"),
+      ),
+  );
+  const cutoffs = [
+    ...(unread ? [unread.lastActivityAt] : []),
+    ...read.flatMap((rows) =>
+      rows.length > limit ? [rows[limit - 1]!.createdAt] : [],
+    ),
+  ];
+  return {
+    questions: read
+      .flatMap((rows) => rows.slice(0, limit))
+      .filter((question) => question.text)
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .slice(0, limit)
+      .map((question) => ({
+        at: question.createdAt,
+        groupId: question.groupId,
+        sender: question.senderLabel,
+        text: question.text,
+        open: question.state === "open",
+      })),
+    ...(cutoffs.length ? { cutoffAt: Math.max(...cutoffs) } : {}),
+  };
+}
 
 /** Recent unassigned joins for the customer-specific connect flow. */
 export const listPendingGroups = queryWithOrg({

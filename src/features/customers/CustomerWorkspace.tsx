@@ -1,10 +1,11 @@
 "use client";
 
 import { useAuth } from "@clerk/nextjs";
+import { SectionCard } from "@/components/ui/SectionCard";
 import { useQuery } from "@/lib/convex/react";
-import { List, PencilLine, Phone } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { useEffect, useRef } from "react";
+import { Images, List, PencilLine, Phone, Warehouse } from "lucide-react";
+import { NextIntlClientProvider, useLocale, useTranslations } from "next-intl";
+import { useCallback, useEffect, useRef } from "react";
 import { api } from "../../../convex/_generated/api";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
@@ -14,8 +15,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { ScanIcon } from "@/components/ui/ScanIcon";
 import { SelectControl } from "@/components/ui/SelectControl";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { tabClassName, tabStripClassName } from "@/components/ui/Tabs";
-import { cn } from "@/lib/utils";
+import { TabNav, tabClassName } from "@/components/ui/Tabs";
 import { Link } from "@/i18n/navigation";
 import {
   useGuardedUrl,
@@ -31,21 +31,42 @@ import {
   type CustomerWorkspaceSection,
   type CustomerWorkspaceUrlState,
 } from "@/lib/navigation";
+import { formatBoundedCount } from "@/lib/boundedCount";
+import { customerJobRecordsPath } from "@/lib/customerJobRecordsPath";
 import { warehouseLabel } from "@/lib/workspace/workspace";
 import { CustomerWriteSession, CustomerGate } from "./customerAccess";
 import { CustomerAliasesCard, LifecycleAction } from "./CustomerDetail";
-import { CustomerDetailCard } from "./CustomerDetailCard";
 import { CustomerLineEntry } from "./CustomerLineEntry";
-import { CustomerDelivery, CustomerRegistration } from "./CustomerProfileCards";
+import { CustomerRegistration } from "./CustomerProfileCards";
+import { ActivityCard } from "./CustomerActivity";
+import { CustomerAddMenu } from "./CustomerAddMenu";
+import { ComplaintsCard, useOpenComplaints } from "./CustomerComplaints";
+import { ContainersCard } from "./CustomerContainers";
 import { CustomerDirectory } from "./CustomerDirectory";
+import { CustomerDocuments } from "./CustomerDocuments";
+import { DefaultSiteCard, PlacesCards } from "./CustomerPlaces";
+import { RequirementsAlert, RequirementsCard } from "./CustomerRequirements";
 import {
   CustomerWarehouseSection,
   type Workspace,
 } from "./CustomerWarehouseSection";
+import { DueCard, ShippedOnTimeCard } from "./CustomerWorkCards";
+import { answered } from "./customerRecords";
 import type { CustomerDetailRow } from "./customerTypes";
+import {
+  RequirementsEditors,
+  useRequirementsEditor,
+} from "./RequirementsEditors";
+import { useBusinessDate } from "@/hooks/useBusinessClock";
 import { useCan } from "@/hooks/useCan";
 
-const SECTIONS = ["overview", "jobs", "products", "details"] as const;
+const SECTIONS = [
+  "overview",
+  "jobs",
+  "products",
+  "documents",
+  "details",
+] as const;
 const PARAMS = ["section", "warehouse", "filter"] as const;
 
 function workspaceHref(
@@ -131,9 +152,11 @@ function WorkspaceContent({
   readonly customer: CustomerDetailRow;
 }) {
   const t = useTranslations("Customers");
+  const profileText = useTranslations("CustomerProfile");
   const { orgId, userId } = useAuth();
   const allowUpdate = useCan("customers", "update");
   const allowArchive = useCan("customers", "delete");
+  const canReadRecords = useCan("scanRecords", "read");
   const workspace = useWorkspace();
   const params = useQueryParams();
   const query = params.toString();
@@ -153,7 +176,10 @@ function WorkspaceContent({
     ...(selection.warehouse === "all"
       ? {}
       : { warehouseId: selection.warehouse }),
-    ...(selection.section === "overview" ? {} : { includeOverview: false }),
+    // Documents links to the photos on job tickets, with how many jobs.
+    ...(selection.section === "overview" || selection.section === "documents"
+      ? {}
+      : { includeOverview: false }),
   });
   const shell = shellOutcome?.ok ? shellOutcome.value : undefined;
   const access = shell?.access;
@@ -167,8 +193,65 @@ function WorkspaceContent({
   const canonicalHref = workspaceHref(customerId, normalized, query, "");
   const canonicalQuery = canonicalHref.split("?")[1] ?? "";
   const directorySearch = useRef<HTMLInputElement>(null);
-  const contactRef = useRef<HTMLDivElement>(null);
-  const focusContact = useRef(false);
+  const contact = useSectionTarget(section);
+  const rules = useSectionTarget(section);
+
+  const archived = customer.status === "ARCHIVED";
+  const canEdit = allowUpdate && !archived;
+  // Dates and hours are the organisation's, not the device's.
+  const locale = useLocale();
+  const timezone =
+    shell?.timezone ?? workspace.organization?.timezone ?? undefined;
+  const today = useBusinessDate(timezone);
+  // What each card shows is read with the tab it is on.
+  const profile = section === "overview" || section === "details";
+  const record = { customerId };
+  const onProfile = profile ? record : "skip";
+  // Undefined while a list is not known; an empty one is empty for sure.
+  const requirementsOutcome = useQuery(
+    api.customers.requirements.getCustomerRequirements,
+    record,
+  );
+  const requirements = answered(requirementsOutcome);
+  const places = answered(
+    useQuery(api.customers.places.getCustomerPlaces, onProfile),
+  );
+  const complaintsOutcome = useQuery(
+    api.customers.records.listCustomerComplaints,
+    onProfile,
+  );
+  const complaints = answered(complaintsOutcome);
+  const containersOutcome = useQuery(
+    api.customers.records.listCustomerContainers,
+    onProfile,
+  );
+  const containers = answered(containersOutcome);
+  const scope =
+    state.warehouse === "all"
+      ? record
+      : { ...record, warehouseId: state.warehouse };
+  const work = answered(
+    useQuery(
+      api.customers.due.getCustomerWork,
+      section === "overview" && showWarehouse && today
+        ? { ...scope, today }
+        : "skip",
+    ),
+  );
+  const activity = answered(
+    useQuery(
+      api.customers.activity.getCustomerActivity,
+      section === "overview" ? scope : "skip",
+    ),
+  );
+  const linkedJobs = shell?.rollup?.linkedJobs;
+  const editor = useRequirementsEditor();
+  const openComplaints = useOpenComplaints({
+    customerId,
+    complaints,
+    canEdit,
+    today,
+  });
 
   useEffect(() => {
     if (access && !changingUrl && canonicalQuery !== query)
@@ -187,18 +270,13 @@ function WorkspaceContent({
     setChangingUrl,
   ]);
 
-  useEffect(() => {
-    if (section === "overview" && focusContact.current && contactRef.current) {
-      focusContact.current = false;
-      contactRef.current.focus();
-    }
-  }, [section]);
-
   function chooseSection(
     next: CustomerWorkspaceSection,
     filter: CustomerWorkspaceUrlState["filter"] = "all",
     after?: () => void,
   ) {
+    contact.stopWaiting();
+    rules.stopWaiting();
     const value = { section: next, filter, warehouse: state.warehouse };
     if (changingUrl || (next === section && filter === state.filter)) return;
     navigate(
@@ -229,8 +307,38 @@ function WorkspaceContent({
     );
   }
 
-  const archived = customer.status === "ARCHIVED";
-  return (
+  /** Moves to a card that Overview shows, from whichever tab is open. */
+  function reveal(target: ReturnType<typeof useSectionTarget>) {
+    if (!target.focus())
+      chooseSection("overview", "all", () => target.focusOnceShown("overview"));
+  }
+
+  const warehouseSection = (
+    <CustomerWarehouseSection
+      key={JSON.stringify([customerId, state.warehouse, state.filter, section])}
+      customerId={customerId}
+      shell={shell}
+      loading={shellOutcome === undefined}
+      section={section}
+      warehouse={state.warehouse}
+      filter={state.filter}
+      onSection={chooseSection}
+      onFilter={chooseFilter}
+      stock={work?.stock}
+      complaints={openComplaints.rows}
+    />
+  );
+  const requirementsCard = requirements !== undefined && (
+    <RequirementsCard
+      requirements={requirements}
+      canEdit={canEdit}
+      onEdit={editor.edit}
+      onAssist={() => editor.assist()}
+      onCompare={editor.assist}
+      cardRef={rules.ref}
+    />
+  );
+  const page = (
     <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(12rem,16rem)_minmax(0,1fr)]">
       <CustomerDirectory
         key={`${orgId}:${userId}`}
@@ -284,20 +392,19 @@ function WorkspaceContent({
                 </Button>
               ) : null}
               {customer.contact ? (
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    if (section === "overview" || section === "details")
-                      contactRef.current?.focus();
-                    else
-                      chooseSection("overview", "all", () => {
-                        focusContact.current = true;
-                      });
-                  }}
-                >
+                <Button variant="outline" onClick={() => reveal(contact)}>
                   <Phone aria-hidden="true" className="size-4" />
                   {t("workspace.contact")}
                 </Button>
+              ) : null}
+              {canEdit ? (
+                <CustomerAddMenu
+                  customerId={customerId}
+                  today={today}
+                  onAddRequirements={
+                    requirements === null ? editor.edit : undefined
+                  }
+                />
               ) : null}
               <Button
                 variant="outline"
@@ -312,7 +419,7 @@ function WorkspaceContent({
                   {t("workspace.allCustomers")}
                 </Link>
               </Button>
-              {allowUpdate && !archived ? (
+              {canEdit ? (
                 <Button asChild variant="outline">
                   <Link href={customerEditPath(customerId)}>
                     <PencilLine aria-hidden="true" className="size-4" />
@@ -332,16 +439,25 @@ function WorkspaceContent({
             {...(allowArchive ? { body: t("archivedNoticeBody") } : {})}
           />
         ) : null}
+        {requirements ? (
+          <RequirementsAlert
+            requirements={requirements}
+            onSeeAll={() => reveal(rules)}
+          />
+        ) : null}
 
         <div inert={changingUrl} aria-busy={changingUrl} className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            <nav
-              className={cn(tabStripClassName, "flex-1")}
+            <TabNav
+              value={section}
+              // Too narrow for tabs and picker together: the picker wraps
+              // below instead of squeezing the tabs out of view.
+              className="flex-[1_0_auto]"
               aria-label={t("workspace.sections")}
             >
               {(showWarehouse
                 ? SECTIONS
-                : (["overview", "details"] as const)
+                : (["overview", "documents", "details"] as const)
               ).map((item) => {
                 const selected =
                   item === section ||
@@ -358,7 +474,7 @@ function WorkspaceContent({
                   </button>
                 );
               })}
-            </nav>
+            </TabNav>
             {showWarehouse && shell ? (
               <WarehouseScope
                 shell={shell}
@@ -393,100 +509,199 @@ function WorkspaceContent({
             />
           ) : null}
           {section === "overview" ? (
-            <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-              <div className="space-y-4">
-                <CustomerDelivery customer={customer} contactRef={contactRef} />
-                <CustomerDetailCard
-                  title={t("sectionTax")}
-                  action={
-                    <Button
-                      variant="link"
-                      className="px-0"
-                      onClick={() => chooseSection("details")}
-                    >
-                      {t("workspace.details")}
-                    </Button>
-                  }
-                >
-                  <p className="text-sm wrap-anywhere text-muted">
-                    {[
-                      customer.legalNameTh,
-                      customer.legalNameEn,
-                      customer.establishment?.kind === "HEAD_OFFICE"
-                        ? t("headOffice")
-                        : customer.establishment?.kind === "BRANCH"
-                          ? t("branch", { code: customer.establishment.code })
-                          : undefined,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ") || t("workspace.noRegistration")}
-                  </p>
-                </CustomerDetailCard>
+            <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+              <div className="min-w-0 space-y-4">
+                {work?.stock && today ? (
+                  <DueCard
+                    stock={work.stock}
+                    complete={work.complete}
+                    customerId={customerId}
+                    today={today}
+                  />
+                ) : null}
+                {warehouseSection}
+                {activity ? (
+                  <ActivityCard
+                    events={activity}
+                    customerId={customerId}
+                    canEdit={canEdit}
+                  />
+                ) : null}
               </div>
-              <CustomerWarehouseSection
-                key={JSON.stringify([
-                  customerId,
-                  state.warehouse,
-                  state.filter,
-                  section,
-                ])}
-                customerId={customerId}
-                shell={shell}
-                loading={shellOutcome === undefined}
-                section={section}
-                warehouse={state.warehouse}
-                filter={state.filter}
-                onSection={chooseSection}
-                onFilter={chooseFilter}
-              />
+              <div className="min-w-0 space-y-4">
+                {requirements ? requirementsCard : null}
+                {places ? (
+                  <DefaultSiteCard
+                    places={places}
+                    timezone={timezone}
+                    instructions={customer.notes}
+                    onSeeAll={() => chooseSection("details")}
+                    contactRef={contact.ref}
+                  />
+                ) : null}
+                {work?.shipped ? (
+                  <ShippedOnTimeCard shipped={work.shipped} />
+                ) : null}
+                {containers ? (
+                  <ContainersCard
+                    hideEmpty
+                    customerId={customerId}
+                    containers={containers}
+                    canEdit={canEdit}
+                  />
+                ) : null}
+              </div>
+              {openComplaints.sheet}
             </div>
           ) : section === "details" ? (
             <div className="grid items-start gap-4 xl:grid-cols-2">
-              <CustomerDelivery
-                customer={customer}
-                contactRef={contactRef}
-                showNotes={false}
-              />
-              <CustomerRegistration
-                customer={customer}
-                canManage={allowUpdate}
-              />
-              {showWarehouse ? (
-                <CustomerAliasesCard
-                  customerId={customerId}
-                  canEdit={allowUpdate && !archived}
+              <div className="min-w-0 space-y-4">
+                {requirementsCard}
+                <CardLoading outcome={requirementsOutcome} />
+                {places ? (
+                  <PlacesCards
+                    customerId={customerId}
+                    places={places}
+                    timezone={timezone}
+                    canEdit={canEdit}
+                    contactRef={contact.ref}
+                  />
+                ) : null}
+                {customer.notes ? (
+                  <SectionCard title={t("workspace.deliveryInstructions")}>
+                    <p className="text-sm wrap-anywhere whitespace-pre-line">
+                      {customer.notes}
+                    </p>
+                  </SectionCard>
+                ) : null}
+              </div>
+              <div className="min-w-0 space-y-4">
+                <CustomerRegistration
+                  customer={customer}
+                  canManage={allowUpdate}
                 />
-              ) : null}
-              {customer.notes ? (
-                <CustomerDetailCard title={t("sectionNotes")}>
-                  <p className="text-sm wrap-anywhere whitespace-pre-line">
-                    {customer.notes}
-                  </p>
-                </CustomerDetailCard>
-              ) : null}
+                {showWarehouse ? (
+                  <CustomerAliasesCard
+                    customerId={customerId}
+                    canEdit={canEdit}
+                  />
+                ) : null}
+                {complaints ? (
+                  <ComplaintsCard
+                    customerId={customerId}
+                    complaints={complaints}
+                    canEdit={canEdit}
+                    today={today}
+                  />
+                ) : null}
+                <CardLoading outcome={complaintsOutcome} />
+                {containers ? (
+                  <ContainersCard
+                    customerId={customerId}
+                    containers={containers}
+                    canEdit={canEdit}
+                  />
+                ) : null}
+                <CardLoading outcome={containersOutcome} />
+              </div>
             </div>
-          ) : (
-            <CustomerWarehouseSection
-              key={JSON.stringify([
-                customerId,
-                state.warehouse,
-                state.filter,
-                section,
-              ])}
+          ) : section === "documents" ? (
+            <CustomerDocuments
               customerId={customerId}
-              shell={shell}
-              loading={shellOutcome === undefined}
-              section={section}
-              warehouse={state.warehouse}
-              filter={state.filter}
-              onSection={chooseSection}
-              onFilter={chooseFilter}
+              canEdit={canEdit}
+              onReadRequirements={editor.assist}
+              ticketPhotos={
+                canReadRecords && linkedJobs?.count ? (
+                  <Button asChild variant="ghost">
+                    <Link
+                      href={customerJobRecordsPath({
+                        customerId,
+                        warehouseId:
+                          state.warehouse === "all"
+                            ? undefined
+                            : state.warehouse,
+                      })}
+                      prefetch={false}
+                    >
+                      <Images aria-hidden="true" />
+                      {profileText("documents.ticketPhotos", {
+                        total: formatBoundedCount({
+                          count: linkedJobs.count,
+                          more: !linkedJobs.complete,
+                        }),
+                      })}
+                    </Link>
+                  </Button>
+                ) : null
+              }
             />
+          ) : (
+            warehouseSection
           )}
         </div>
+        {canEdit && requirements !== undefined ? (
+          <RequirementsEditors
+            editor={editor}
+            customerId={customerId}
+            requirements={requirements}
+          />
+        ) : null}
       </div>
     </div>
   );
+  return (
+    <NextIntlClientProvider
+      locale={locale}
+      {...(timezone === undefined ? {} : { timeZone: timezone })}
+    >
+      {page}
+    </NextIntlClientProvider>
+  );
+}
+
+/** Holds a card's place until what it shows is known. */
+function CardLoading({ outcome }: { readonly outcome: unknown }) {
+  return outcome === undefined ? (
+    <LedgerPanelStatus state={{ kind: "LOADING" }} />
+  ) : null;
+}
+
+/** A card to move focus to, now or once the tab it is on has loaded it. */
+function useSectionTarget(section: CustomerWorkspaceSection) {
+  const node = useRef<HTMLDivElement | null>(null);
+  const waiting = useRef<CustomerWorkspaceSection | null>(null);
+  const ref = useCallback(
+    (next: HTMLDivElement | null) => {
+      node.current = next;
+      if (!next || waiting.current !== section) return;
+      waiting.current = null;
+      next.focus();
+    },
+    [section],
+  );
+  // The tab was left before it had the card: another tab's card, or this one
+  // much later, must not take the focus.
+  useEffect(
+    () => () => {
+      if (waiting.current === section) waiting.current = null;
+    },
+    [section],
+  );
+  return {
+    ref,
+    /** False when the card is not on this tab. */
+    focus: () => {
+      node.current?.focus();
+      return node.current !== null;
+    },
+    focusOnceShown: (on: CustomerWorkspaceSection) => {
+      waiting.current = on;
+    },
+    /** The person went somewhere else instead. */
+    stopWaiting: () => {
+      waiting.current = null;
+    },
+  };
 }
 
 function WarehouseScope({
@@ -500,31 +715,27 @@ function WarehouseScope({
 }) {
   const t = useTranslations("Customers.workspace");
   return (
-    <div className="my-1 min-w-0">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
-        <span aria-hidden="true">{t("warehouse")}</span>
-        <SelectControl
-          label={t("warehouse")}
-          placeholder={t("warehouse")}
-          emptyLabel={t("allWarehouses")}
-          value={warehouse}
-          onValueChange={onChange}
-          className="min-w-0"
-          options={[
-            { value: "all", label: t("allWarehouses") },
-            ...(warehouse !== "all" &&
-            !shell.warehouses.some(
-              ({ warehouseId }) => warehouseId === warehouse,
-            )
-              ? [{ value: warehouse, label: t("selectedWarehouse") }]
-              : []),
-            ...shell.warehouses.map(({ warehouseId, code, name }) => ({
-              value: warehouseId,
-              label: warehouseLabel({ id: warehouseId, code, name }),
-            })),
-          ]}
-        />
-      </div>
+    <div className="my-1 w-60 max-md:w-full">
+      <SelectControl
+        label={t("warehouse")}
+        placeholder={t("warehouse")}
+        emptyLabel={t("allWarehouses")}
+        value={warehouse}
+        onValueChange={onChange}
+        leadingIcon={<Warehouse className="size-4" />}
+        className="w-full"
+        options={[
+          { value: "all", label: t("allWarehouses") },
+          ...(warehouse !== "all" &&
+          !shell.warehouses.some(({ warehouseId }) => warehouseId === warehouse)
+            ? [{ value: warehouse, label: t("selectedWarehouse") }]
+            : []),
+          ...shell.warehouses.map(({ warehouseId, code, name }) => ({
+            value: warehouseId,
+            label: warehouseLabel({ id: warehouseId, code, name }),
+          })),
+        ]}
+      />
       {shell.warehousesComplete ? null : (
         <p className="mt-1 text-xs text-muted">{t("warehouseListPartial")}</p>
       )}

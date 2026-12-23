@@ -37,6 +37,7 @@ import {
 import { Link } from "@/i18n/navigation";
 import { ROUTES } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
+import { CustomerDueList, DueCount, useDueCustomers } from "./CustomerDueList";
 import { CustomerLineEntry } from "./CustomerLineEntry";
 import { AppliedCustomerFilters, CustomerFilterSheet } from "./CustomerFilters";
 import { CustomerTable } from "./CustomerTable";
@@ -61,8 +62,47 @@ export function CustomerCatalogue() {
   const t = useTranslations("Customers");
   return (
     <CustomerGate loadingLabel={t("loading")}>
-      <CatalogueContent />
+      <CustomerModes />
     </CustomerGate>
+  );
+}
+
+const useCatalogueScope = () => {
+  const { userId, orgId } = useAuth();
+  return `customers:${orgId ?? "null"}:${userId ?? "anonymous"}`;
+};
+
+/** All customers, or the ones with something due. Back returns to the last one. */
+function CustomerModes() {
+  const t = useTranslations("Customers");
+  const { state, update } = useCustomerCatalogueState(useCatalogueScope());
+  const due = useDueCustomers();
+  if (!due.available) return <CatalogueContent />;
+  return (
+    <div className="space-y-3">
+      <Segmented
+        label={t("due.mode")}
+        value={state.mode}
+        onValueChange={(mode) => update({ mode })}
+        options={[
+          { value: "ALL", label: t("due.all") },
+          {
+            value: "DUE",
+            label: (
+              <>
+                {t("due.title")}
+                <DueCount outcome={due.outcome} />
+              </>
+            ),
+          },
+        ]}
+      />
+      {state.mode === "DUE" ? (
+        <CustomerDueList outcome={due.outcome} />
+      ) : (
+        <CatalogueContent />
+      )}
+    </div>
   );
 }
 
@@ -233,11 +273,10 @@ function ColumnsMenu({
 function CatalogueContent() {
   const t = useTranslations("Customers");
   const stalled = useConnectionStall() !== null;
-  const { userId, orgId } = useAuth();
   const canCreate = useCan("customers", "create");
   const canUpdate = useCan("customers", "update");
   const review = useQuery(api.customers.linking.reviewSummary, {});
-  const scope = `customers:${orgId ?? "null"}:${userId ?? "anonymous"}`;
+  const scope = useCatalogueScope();
   const { state: filters, update } = useCustomerCatalogueState(scope);
   const settled = useDebouncedSearch(filters.search);
   const applied = serverFilters(filters.filters);

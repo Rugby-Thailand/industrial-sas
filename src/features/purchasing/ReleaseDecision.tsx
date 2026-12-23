@@ -2,11 +2,10 @@
 
 import type { FunctionReturnType } from "convex/server";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
-import { useId } from "react";
 
 import type { api } from "../../../convex/_generated/api";
+import { SectionCard } from "@/components/ui/SectionCard";
 import { StatusBadge, type BadgeTone } from "@/components/ui/StatusBadge";
-import { Panel } from "@/components/ui/Panel";
 import { Link } from "@/i18n/navigation";
 import { purchaseOrderPath } from "@/lib/navigation";
 import { moneyText } from "./purchaseDraft";
@@ -70,21 +69,14 @@ export function ReleaseDecision({
 }) {
   const t = useTranslations("Purchasing.automatic");
   const format = useFormatter();
-  const id = useId();
   if (decision === undefined) return null;
   return (
-    <Panel
-      aria-labelledby={`${id}-title`}
+    <SectionCard
+      title={t("title")}
+      actions={<DecisionBadge outcome={decision.outcome} />}
       className="space-y-2 text-sm print:hidden"
       data-testid="purchase-order-automatic-release"
     >
-      <h2
-        id={`${id}-title`}
-        className="flex flex-wrap items-center gap-2 font-semibold text-text"
-      >
-        {t("title")}
-        <DecisionBadge outcome={decision.outcome} />
-      </h2>
       <p className="text-text">
         {t(`summary.${decision.outcome}`, {
           at: format.dateTime(decision.evaluatedAt, {
@@ -103,7 +95,7 @@ export function ReleaseDecision({
           })}
         </p>
       ) : null}
-    </Panel>
+    </SectionCard>
   );
 }
 

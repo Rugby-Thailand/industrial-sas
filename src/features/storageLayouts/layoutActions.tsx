@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, type ComponentProps } from "react";
 import { useTranslations } from "next-intl";
 import { RotateCcw } from "lucide-react";
 
+import { DescriptionList } from "@/components/ui/DescriptionList";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/Notice";
@@ -238,32 +239,34 @@ export function BlockedImpact({
       body={t("layoutActions.blocked.description")}
       testId="layout-blocked-impact"
     >
-      <dl className="grid grid-cols-2 gap-3 text-sm">
-        <div>
-          <dt className="text-xs text-muted">
-            {t("layoutActions.blocked.measured")}
-          </dt>
-          <dd className="font-semibold tabular-nums">{units.length}</dd>
-        </div>
-        <div>
-          <dt className="text-xs text-muted">
-            {t("layoutActions.blocked.unmeasured")}
-          </dt>
-          <dd className="font-semibold tabular-nums">{unmeasuredCount}</dd>
-        </div>
-        {currentPlan === undefined ? null : (
-          <div>
-            <dt className="text-xs text-muted">{t("currentPlan")}</dt>
-            <dd className="font-semibold tabular-nums">{currentPlan}</dd>
-          </div>
-        )}
-        {proposedPlan === undefined ? null : (
-          <div>
-            <dt className="text-xs text-muted">{t("proposedPlan")}</dt>
-            <dd className="font-semibold tabular-nums">{proposedPlan}</dd>
-          </div>
-        )}
-      </dl>
+      <DescriptionList
+        layout="columns"
+        className="tabular-nums"
+        items={[
+          {
+            id: "measured",
+            label: t("layoutActions.blocked.measured"),
+            value: units.length,
+          },
+          {
+            id: "unmeasured",
+            label: t("layoutActions.blocked.unmeasured"),
+            value: unmeasuredCount,
+          },
+          ...(currentPlan === undefined
+            ? []
+            : [{ id: "current", label: t("currentPlan"), value: currentPlan }]),
+          ...(proposedPlan === undefined
+            ? []
+            : [
+                {
+                  id: "proposed",
+                  label: t("proposedPlan"),
+                  value: proposedPlan,
+                },
+              ]),
+        ]}
+      />
       {units.length > 0 ? (
         <ul className="mt-3 flex flex-wrap gap-2">
           {units.map((unit) => (

@@ -22,6 +22,9 @@ export interface CustomerPickerProps {
   readonly testId?: string;
 }
 
+/** The "no customer" choice, told apart from a blank the user did not choose. */
+const UNLINKED = "UNLINKED";
+
 /**
  * Optional searchable active-customer selector for products and job-scan
  * corrections. Only queries customer options when the signed-in member holds
@@ -64,7 +67,7 @@ export function CustomerPicker({
   const emptyIntermediatePage =
     !loading && rows.length === 0 && (paging.canPrevious || paging.canNext);
   const options = [
-    { value: "", label: unlinkedLabel },
+    { value: UNLINKED, label: unlinkedLabel },
     ...rows.map((customer) => ({
       value: customer.customerId,
       label: `${customer.name} (${customer.code})`,
@@ -89,8 +92,12 @@ export function CustomerPicker({
       ) : null}
       <SelectControl
         label={label}
-        value={value}
-        onValueChange={onChange}
+        value={value || UNLINKED}
+        onValueChange={(next) => {
+          // Blank is not a choice: the select reports it on its own while the
+          // options don't hold a value that was set from outside.
+          if (next) onChange(next === UNLINKED ? "" : next);
+        }}
         options={options}
         placeholder={unlinkedLabel}
         emptyLabel={unlinkedLabel}

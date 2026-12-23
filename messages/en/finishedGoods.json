@@ -482,7 +482,12 @@
       "awaiting-placement": "Awaiting placement",
       "reserved-awaiting-storage": "Reserved · Awaiting storage",
       "replace-retired-package-labels-before-storage": "Replace retired package labels before storage.",
-      "labels-map-to-replacement-group": "Retired labels map to this complete replacement group. Quantities may be split or combined."
+      "labels-map-to-replacement-group": "Retired labels map to this complete replacement group. Quantities may be split or combined.",
+      "customer-part-no": "Customer part no.",
+      "customer-part-name": "Customer part name",
+      "quantity-per-box-in-unit": "Quantity per box ({unit})",
+      "packing-warns-when-a-box-differs": "Packing warns when a box holds another quantity.",
+      "enter-more-than-zero": "Enter a quantity above zero."
     },
     "palletShip": {
       "action": "Ship out",

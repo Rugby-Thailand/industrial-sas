@@ -42,8 +42,17 @@ async function compiledClasses(candidates: Iterable<string>) {
   const { root } = await postcss([tailwind()]).process(css, { from: globals });
   const found = new Set<string>();
   root.walkRules((rule) => {
-    for (const match of rule.selector.matchAll(/\.((?:\\.|[\w-])+)/g))
-      found.add((match[1] ?? "").replaceAll(/\\(.)/g, "$1"));
+    // A class that starts with a digit is written as its code point: `\\32 xl`.
+    for (const match of rule.selector.matchAll(
+      /\.((?:\\[\da-f]{1,6} |\\.|[\w-])+)/g,
+    ))
+      found.add(
+        (match[1] ?? "")
+          .replaceAll(/\\([\da-f]{1,6}) /g, (_, code: string) =>
+            String.fromCodePoint(parseInt(code, 16)),
+          )
+          .replaceAll(/\\(.)/g, "$1"),
+      );
   });
   return found;
 }

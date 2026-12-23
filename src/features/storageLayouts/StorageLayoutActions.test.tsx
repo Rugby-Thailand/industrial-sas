@@ -512,6 +512,7 @@ describe("storage spot editor actions", () => {
         ],
       }),
     ]);
+    fireEvent.click(screen.getByRole("button", { name: "QR labels (3)" }));
     expect(
       screen.getByText("Spot QR · scanning asks for an exact position"),
     ).toBeInTheDocument();
@@ -588,6 +589,8 @@ describe("storage spot editor actions", () => {
       expect(
         within(same).getByRole("heading", { name: "PD-F01-Z01" }),
       ).toBeInTheDocument();
+      expect(within(same).getAllByText("PD-F01-Z01")).toHaveLength(1);
+      fireEvent.click(within(same).getByRole("button", { name: /\(3\)$/ }));
       expect(within(same).getAllByText("PD-F01-Z01")).toHaveLength(1);
       expect(within(same).getAllByText("PD-F01-Z01-P1")).toHaveLength(1);
       // A position whose name differs keeps both its name and code.

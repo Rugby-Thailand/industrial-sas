@@ -1,5 +1,6 @@
 "use client";
 
+import { SectionCard } from "@/components/ui/SectionCard";
 import { useMutation, useQuery } from "@/lib/convex/react";
 import { Pencil } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -31,7 +32,6 @@ import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/Notice";
 import { SelectControl } from "@/components/ui/SelectControl";
 import { Textarea } from "@/components/ui/textarea";
-import { Panel } from "@/components/ui/Panel";
 import { hrRefs } from "@/lib/convex/hrApi";
 
 import {
@@ -45,7 +45,7 @@ import {
   useRefusalFields,
   type FieldErrors,
 } from "./HrOrgShared";
-import { SectionTitle, WriteFeedback } from "./HrShared";
+import { WriteFeedback } from "./HrShared";
 import { useHrWrite, type HrWriteState } from "./useHrWrite";
 
 const PERSONAL = [
@@ -219,9 +219,9 @@ function EmployeeProfileSession({
             values={profile?.profile}
             empty={t("noContact")}
           />
-          <h4 className="pt-2 text-sm font-semibold text-text">
+          <h3 className="pt-2 text-sm font-semibold text-text">
             {t("emergency")}
-          </h4>
+          </h3>
           <ProfileSummary
             keys={EMERGENCY}
             values={profile?.profile}
@@ -273,13 +273,10 @@ function ProfileCard({
   readonly children: ReactNode;
 }) {
   const t = useTranslations("Hr.employeeProfile");
-  const id = useId();
   return (
-    <Panel aria-labelledby={id} className="space-y-3" data-testid={testId}>
-      <div className="flex items-center justify-between gap-3">
-        <SectionTitle>
-          <span id={id}>{title}</span>
-        </SectionTitle>
+    <SectionCard
+      title={title}
+      actions={
         <Button
           type="button"
           variant="outline"
@@ -290,9 +287,11 @@ function ProfileCard({
           <Pencil aria-hidden="true" />
           {t("edit")}
         </Button>
-      </div>
+      }
+      data-testid={testId}
+    >
       {children}
-    </Panel>
+    </SectionCard>
   );
 }
 
@@ -380,7 +379,6 @@ function LifecycleSection({
   const t = useTranslations("Hr.employeeProfile");
   const locale = useLocale();
   const timezone = useHrAccess().timezone ?? "Asia/Bangkok";
-  const id = useId();
   const date = (value: string) => formatBusinessDate(value, locale);
   const separated = lifecycle.separation !== undefined;
   const facts = [
@@ -423,19 +421,11 @@ function LifecycleSection({
         ]),
   ];
   return (
-    <Panel
-      aria-labelledby={id}
-      className="space-y-4"
-      data-testid="hr-employee-lifecycle"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <SectionTitle>
-            <span id={id}>{t("lifecycle")}</span>
-          </SectionTitle>
-          <EmploymentStateBadge state={lifecycle.state} />
-        </div>
-        <div className="flex flex-wrap gap-2">
+    <SectionCard
+      title={t("lifecycle")}
+      meta={<EmploymentStateBadge state={lifecycle.state} />}
+      actions={
+        <>
           {lifecycle.state === "PROBATION" ? (
             <Button
               type="button"
@@ -465,11 +455,14 @@ function LifecycleSection({
               {t("action.OFFBOARD")}
             </Button>
           )}
-        </div>
-      </div>
+        </>
+      }
+      className="space-y-4"
+      data-testid="hr-employee-lifecycle"
+    >
       <DescriptionList layout="rows" items={facts} />
       <div className="space-y-2 border-t border-border pt-3">
-        <h4 className="text-sm font-semibold text-text">{t("history")}</h4>
+        <h3 className="text-sm font-semibold text-text">{t("history")}</h3>
         {lifecycle.events.length === 0 ? (
           <p className="text-sm text-muted">{t("noHistory")}</p>
         ) : (
@@ -500,7 +493,7 @@ function LifecycleSection({
           <p className="text-xs text-muted">{t("historyTruncated")}</p>
         )}
       </div>
-    </Panel>
+    </SectionCard>
   );
 }
 

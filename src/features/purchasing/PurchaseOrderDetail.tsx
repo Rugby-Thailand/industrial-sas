@@ -1,5 +1,7 @@
 "use client";
 
+import { SectionCard } from "@/components/ui/SectionCard";
+import { DescriptionList } from "@/components/ui/DescriptionList";
 import { useMutation, useQuery } from "@/lib/convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { Printer } from "lucide-react";
@@ -367,22 +369,16 @@ function RevisionLines({
       </ul>
       <Totals revision={revision} money={money} />
       {terms.paymentTerms || terms.deliveryDate || terms.supplierNote ? (
-        <dl className="grid gap-2 border-t border-border pt-3 text-sm sm:grid-cols-3">
-          {(
-            [
-              ["paymentTerms", terms.paymentTerms],
-              ["deliveryDate", terms.deliveryDate],
-              ["supplierNote", terms.supplierNote],
-            ] as const
-          ).map(([key, value]) =>
-            value ? (
-              <div key={key}>
-                <dt className="text-xs text-muted">{t(key)}</dt>
-                <dd className="whitespace-pre-line text-text">{value}</dd>
-              </div>
-            ) : null,
-          )}
-        </dl>
+        <DescriptionList
+          className="border-t border-border pt-3"
+          items={(["paymentTerms", "deliveryDate", "supplierNote"] as const)
+            .filter((key) => terms[key])
+            .map((key) => ({
+              id: key,
+              label: t(key),
+              value: <span className="whitespace-pre-line">{terms[key]}</span>,
+            }))}
+        />
       ) : null}
     </Panel>
   );
@@ -417,8 +413,7 @@ function Envelopes({
 }) {
   const t = useTranslations("Purchasing.orders");
   return (
-    <Panel className="space-y-2 text-sm">
-      <h2 className="font-semibold text-text">{t("envelopeTitle")}</h2>
+    <SectionCard title={t("envelopeTitle")} className="space-y-2 text-sm">
       <ul className="space-y-1" data-testid="purchase-order-envelopes">
         {envelopes.map((row) => (
           <li
@@ -441,7 +436,7 @@ function Envelopes({
       {envelopes.some((row) => row.exceeded) ? (
         <Notice tone="warning" title={t("envelopeExceeded")} />
       ) : null}
-    </Panel>
+    </SectionCard>
   );
 }
 
@@ -476,13 +471,11 @@ function Comparison({
     </>
   );
   return (
-    <Panel
+    <SectionCard
+      title={t("compareTitle", { revision: base.revision })}
       className="space-y-2 text-sm"
       data-testid="purchase-order-comparison"
     >
-      <h2 className="font-semibold text-text">
-        {t("compareTitle", { revision: base.revision })}
-      </h2>
       <ul className="divide-y divide-border">
         {current.lines.map((line) => {
           const before = was.get(line.lineKey);
@@ -518,22 +511,24 @@ function Comparison({
         })}
       </ul>
       {terms.length > 0 ? (
-        <dl className="space-y-1 border-t border-border pt-2">
-          {terms.map((key) => (
-            <div key={key} className="grid grid-cols-2 gap-2">
-              <dt>{t(key)}</dt>
-              <dd className="wrap-anywhere whitespace-pre-line">
+        <DescriptionList
+          className="border-t border-border pt-2"
+          items={terms.map((key) => ({
+            id: key,
+            label: t(key),
+            value: (
+              <span className="wrap-anywhere whitespace-pre-line">
                 {cell(current.terms[key] ?? "—", base.terms[key] ?? "—")}
-              </dd>
-            </div>
-          ))}
-        </dl>
+              </span>
+            ),
+          }))}
+        />
       ) : null}
       <p className="text-right tabular-nums">
         {t("compareTotal")}:{" "}
         {cell(money(current.totalMinor), money(base.totalMinor))}
       </p>
-    </Panel>
+    </SectionCard>
   );
 }
 

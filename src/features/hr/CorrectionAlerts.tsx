@@ -1,7 +1,7 @@
 "use client";
+import { TextLink } from "@/components/ui/TextLink";
 import { useTranslations } from "next-intl";
 import { CursorPagination } from "@/components/system/CursorPagination";
-import { Link } from "@/i18n/navigation";
 import { hrReviewPath } from "@/lib/navigation";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { HrPagedState, useHrPagedQuery } from "./HrPagedList";
@@ -26,15 +26,14 @@ export function CorrectionAlerts() {
               <ul>
                 {items.map((item) => (
                   <li key={item.id}>
-                    <Link
-                      className="inline-flex min-h-touch items-center text-link underline"
+                    <TextLink
                       href={hrReviewPath({
                         employeeId: item.employeeId,
                         date: item.businessDate,
                       })}
                     >
                       {item.employeeName} · {item.businessDate}
-                    </Link>
+                    </TextLink>
                   </li>
                 ))}
               </ul>

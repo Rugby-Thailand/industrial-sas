@@ -10,10 +10,10 @@ import type {
   DeliveryAction,
   DeliveryState,
 } from "../../../convex/model/procurement/dispatch";
+import { SectionCard } from "@/components/ui/SectionCard";
 import { FormField } from "@/components/ui/FormField";
 import { StatusBadge, type BadgeTone } from "@/components/ui/StatusBadge";
 import { Textarea } from "@/components/ui/textarea";
-import { Panel } from "@/components/ui/Panel";
 import { OrderCommand, type CommandTarget } from "./OrderCommand";
 
 type Detail = NonNullable<
@@ -96,19 +96,15 @@ export function OrderDelivery({
   readonly canRelease: boolean;
 }) {
   const t = useTranslations("Purchasing.orders.delivery");
-  const id = useId();
   const revision =
     order.dispatchStatus === "ISSUED" ? order.issuedRevision : order.revision;
   if (deliveries.length === 0) return null;
   return (
-    <Panel
-      aria-labelledby={`${id}-title`}
-      className="space-y-3 text-sm print:hidden"
+    <SectionCard
+      title={t("title")}
+      className="text-sm print:hidden"
       data-testid="purchase-order-delivery"
     >
-      <h2 id={`${id}-title`} className="font-semibold text-text">
-        {t("title")}
-      </h2>
       {deliveries.map((row) => (
         <DeliveryCard
           key={row.dispatchId}
@@ -118,7 +114,7 @@ export function OrderDelivery({
           expanded={row.revision === revision || needsOwner(row)}
         />
       ))}
-    </Panel>
+    </SectionCard>
   );
 }
 

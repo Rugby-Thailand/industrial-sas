@@ -312,6 +312,8 @@ export interface TenantStoragePort {
     equality: TenantIndexEquality,
     limit: number,
     range?: TenantIndexRange,
+    /** Return the row past `limit` instead of refusing the read. */
+    overflow?: "return",
   ) => Promise<unknown>;
 
   readonly indexedPage: (
@@ -340,6 +342,15 @@ export interface TenantIndexReader<
   Document extends TenantOwnedDocument = TenantOwnedDocument,
 > {
   readonly all: (limit: number) => Promise<readonly Document[]>;
+
+  /**
+   * The first `limit` rows and whether the range holds more, in one read. A
+   * limit of 0 only asks whether there is a row, for a budget used up.
+   */
+  readonly upTo: (limit: number) => Promise<{
+    readonly rows: readonly Document[];
+    readonly truncated: boolean;
+  }>;
 
   readonly first: () => Promise<Document | null>;
 
@@ -754,7 +765,35 @@ export function createTenantDocumentAccess(
         answer.map((row: unknown) => assertIndexedRow<Document>(row)),
       );
     };
-    return Object.freeze({ first, unique, take, page, all });
+
+    const upTo = async (limit: number) => {
+      if (
+        !Number.isSafeInteger(limit) ||
+        limit < 0 ||
+        limit >= TENANT_INDEX_MAX_BATCH_SIZE
+      )
+        throw new TenantDbError("INVALID_LIMIT", requestId);
+      if (!port.indexedBatch) throw invalidQuery();
+      const answer = await port.indexedBatch(
+        facts.table,
+        facts.name,
+        equality,
+        limit,
+        range,
+        "return",
+      );
+      if (!Array.isArray(answer) || answer.length > limit + 1)
+        throw invalidResult();
+      return Object.freeze({
+        rows: Object.freeze(
+          answer
+            .slice(0, limit)
+            .map((row: unknown) => assertIndexedRow<Document>(row)),
+        ),
+        truncated: answer.length > limit,
+      });
+    };
+    return Object.freeze({ first, unique, take, page, all, upTo });
   };
 
   return Object.freeze({

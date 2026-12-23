@@ -4,7 +4,33 @@ import {
   TENANT_CONTEXT_DENIAL_CODES,
   TENANT_CONTEXT_DENIAL_MESSAGE,
 } from "./tenantContext";
-import { TENANT_DB_ERROR_CODES } from "./tenantDb";
+import { TENANT_DB_ERROR_CODES, type TenantDbError } from "./tenantDb";
+
+interface PublicTenantFunctionFailure {
+  readonly [key: string]: Value | undefined;
+  readonly code: string;
+  readonly requestId: string;
+}
+
+export class SafeTenantFunctionFailure extends Error {
+  readonly data: Value;
+
+  constructor(data: Value) {
+    super("Tenant function denied the request.");
+    this.name = "SafeTenantFunctionFailure";
+    this.data = data;
+  }
+}
+
+export function internalFailure(
+  requestId: string,
+): PublicTenantFunctionFailure {
+  return Object.freeze({ code: "INTERNAL_ERROR", requestId });
+}
+
+export function publicDatabaseFailure(error: TenantDbError): Value {
+  return { ...error.toPublic() };
+}
 
 /** Only a database or tenant-context refusal minted for this request passes. */
 export function isSafePreflightFailure(

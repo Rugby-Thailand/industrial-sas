@@ -79,7 +79,18 @@ export const FEATURE_REGISTRY = {
     route: "/master-data/customers",
     section: "planner",
     scope: "ORG",
-    modules: [customers("writes"), customers("catalogue"), customers("tags")],
+    modules: [
+      customers("writes"),
+      customers("catalogue"),
+      customers("tags"),
+      customers("requirements"),
+      customers("places"),
+      customers("documents"),
+      customers("records"),
+      customers("activity"),
+      customers("due"),
+      customers("setupAi"),
+    ],
     cells: {
       read: "masterData.customer.read",
       create: "masterData.customer.create",
@@ -128,6 +139,8 @@ export const FEATURE_REGISTRY = {
         fg("scanning"),
         fg("jobScans"),
         fg("jobScanLocations"),
+        // Packing reads what the product's customer requires.
+        fg("jobRequirements"),
       ],
       // Releasing a location-only scan and recovering a move.
       activate: [fg("scanning"), fg("workflow")],
@@ -154,7 +167,12 @@ export const FEATURE_REGISTRY = {
     section: "planner",
     scope: "WAREHOUSE",
     // Ticket photos are uploaded while saving scans and signed for reading them.
-    modules: [fg("jobScans"), fg("jobShipments"), fg("attachments")],
+    modules: [
+      fg("jobScans"),
+      fg("jobShipments"),
+      fg("jobRequirements"),
+      fg("attachments"),
+    ],
     cells: {
       read: "finishedGoods.scanRecords.read",
       create: "finishedGoods.scanRecords.create",

@@ -8,12 +8,25 @@ import {
   legacyFeaturePagers,
   legacyRawTables,
   rawColourExceptions,
+  rawDetailsExceptions,
+  rawListExceptions,
 } from "../../eslint.config.mjs";
 
 const eslint = new ESLint();
 
 type Guard =
-  "select" | "table" | "textarea" | "tabs" | "pager" | "pagination" | "colour";
+  | "select"
+  | "table"
+  | "textarea"
+  | "tabs"
+  | "pager"
+  | "pagination"
+  | "colour"
+  | "list"
+  | "details"
+  | "copy"
+  | "contact"
+  | "text-link";
 
 // Each guard's message is distinct, so a finding names its rule.
 const guardOf = ({
@@ -23,24 +36,26 @@ const guardOf = ({
   ruleId: string | null;
   message: string;
 }) =>
-  ruleId === "colour/no-raw"
-    ? "colour"
-    : ruleId === "no-restricted-syntax"
-      ? message.includes("<select>")
-        ? "select"
-        : message.includes("@/components/ui/table")
-          ? "table"
-          : message.includes("@/components/ui/textarea")
-            ? "textarea"
-            : message.includes("@/components/ui/Tabs")
-              ? "tabs"
-              : message.includes("feature pager")
-                ? "pager"
-                : `unknown: ${message}`
-      : ruleId === "@typescript-eslint/no-restricted-imports" &&
-          message.includes("PaginationFooter")
-        ? "pagination"
-        : null;
+  ruleId?.startsWith("reuse/no-raw-")
+    ? ruleId.slice("reuse/no-raw-".length)
+    : ruleId === "colour/no-raw"
+      ? "colour"
+      : ruleId === "no-restricted-syntax"
+        ? message.includes("<select>")
+          ? "select"
+          : message.includes("@/components/ui/table")
+            ? "table"
+            : message.includes("@/components/ui/textarea")
+              ? "textarea"
+              : message.includes("@/components/ui/Tabs")
+                ? "tabs"
+                : message.includes("feature pager")
+                  ? "pager"
+                  : `unknown: ${message}`
+        : ruleId === "@typescript-eslint/no-restricted-imports" &&
+            message.includes("PaginationFooter")
+          ? "pagination"
+          : null;
 
 async function guards(text: string, filePath: string): Promise<Guard[]> {
   const [result] = await eslint.lintText(text, { filePath });
@@ -101,6 +116,81 @@ describe("UI reuse lint guardrails", () => {
     expect(await guards(text, "src/components/ui/Tabs.tsx")).toEqual([
       "textarea",
     ]);
+  });
+
+  it("rejects hand-made fact lists, fold-outs, copy buttons, contact and text links", async () => {
+    const text = `export const View = ({ phone }: { phone: string }) => (
+      <>
+        <dl />
+        <details />
+        <button onClick={() => void navigator.clipboard.writeText(phone)} />
+        <a href={\`tel:\${phone}\`}>{phone}</a>
+        <Link href="/" className="inline-flex min-h-touch text-sm text-link" />
+        <Link href="/" className="min-h-touch rounded-md border text-link" />
+        <Link href="/" className="min-h-touch text-text hover:text-link" />
+      </>
+    );`;
+    const all = ["list", "details", "copy", "contact", "text-link"];
+    for (const file of [feature, component, route]) {
+      expect(await guards(text, file), file).toEqual(all);
+    }
+    // Each exception lifts its own guard only.
+    const without = (own: string) => all.filter((guard) => guard !== own);
+    for (const [file, own] of [
+      ["src/components/ui/DescriptionList.tsx", "list"],
+      ["src/components/storageLayouts/FloorMap.tsx", "details"],
+      ["src/components/ui/CopyButton.tsx", "copy"],
+      ["src/components/ui/TextLink.tsx", "text-link"],
+      ["src/lib/contactLinks.ts", "contact"],
+    ] as const) {
+      const probe = file.endsWith(".ts")
+        ? "export const href = (phone: string) => `tel:${phone}`;"
+        : text;
+      expect(await guards(probe, file), file).toEqual(
+        file.endsWith(".ts") ? [] : without(own),
+      );
+    }
+    expect(
+      await guards(
+        `import { CopyButton } from "@/components/ui/CopyButton";
+        import { PhoneLink } from "@/components/ui/ContactLink";
+        export const View = () => (
+          <><PhoneLink value="02 123 4567" /><CopyButton text="1" label="Copy" /></>
+        );`,
+        feature,
+      ),
+    ).toEqual([]);
+  });
+
+  it("rejects a hand-made tel: or mailto: link in a string or a template, in any case", async () => {
+    for (const href of [
+      '"tel:021234567"',
+      '"TEL:021234567"',
+      '"mailto:sales@example.org"',
+      '"MailTo:sales@example.org"',
+      "{`tel:${value}`}",
+      "{`TEL:${value}`}",
+      "{`mailto:${value}`}",
+      '{"mailto:" + value}',
+    ]) {
+      const text = `export const View = ({ value }: { value: string }) => <a href=${href}>{value}</a>;`;
+      for (const file of [feature, component, route]) {
+        expect(await guards(text, file), `${href} in ${file}`).toEqual([
+          "contact",
+        ]);
+      }
+      // The privacy, terms and about pages print the operator's own address.
+      expect(
+        await guards(text, "src/app/[locale]/(public)/probe/page.tsx"),
+        href,
+      ).toEqual([]);
+    }
+    for (const text of [
+      'export const label = "Hotel: Bangkok";',
+      'export const label = "See mailto: links";',
+    ]) {
+      expect(await guards(text, feature), text).toEqual([]);
+    }
   });
 
   it("drops an allowlist override once its list is empty", () => {
@@ -267,6 +357,8 @@ describe("UI reuse lint guardrails", () => {
       [legacyRawTables, "table"],
       [legacyFeaturePagers, "pager"],
       [rawColourExceptions, "colour"],
+      [rawListExceptions, "list"],
+      [rawDetailsExceptions, "details"],
     ] as const) {
       expect(list).toEqual([...new Set(list)].sort());
       for (const file of list) {

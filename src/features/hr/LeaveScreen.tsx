@@ -1,5 +1,7 @@
 "use client";
 
+import { TextLink } from "@/components/ui/TextLink";
+import { SectionCard } from "@/components/ui/SectionCard";
 import { useWorkflowStep } from "@/hooks/useWorkflowStep";
 
 import { useConvex, useMutation, useQuery } from "@/lib/convex/react";
@@ -12,7 +14,6 @@ import {
 } from "@/components/providers/draftGuard";
 import { Button } from "@/components/ui/button";
 import { CheckboxField } from "@/components/ui/CheckboxControl";
-import { Link } from "@/i18n/navigation";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/input";
@@ -36,7 +37,6 @@ import {
   HrGate,
   HrInlineError,
   HrQueryState,
-  SectionTitle,
   useHrBack,
   WriteFeedback,
 } from "./HrShared";
@@ -97,8 +97,7 @@ function LeaveView({ result }: { readonly result: SelfLeave }) {
       result.accounts.some((account) => account.rolloverPending) ? (
         <RenewEntitlements employeeId={result.employeeId} />
       ) : null}
-      <Panel className="space-y-4">
-        <SectionTitle>{t("balances")}</SectionTitle>
+      <SectionCard title={t("balances")}>
         {result.accounts.length === 0 ? (
           <p className="text-sm text-muted">{t("noAccounts")}</p>
         ) : (
@@ -133,12 +132,11 @@ function LeaveView({ result }: { readonly result: SelfLeave }) {
             ))}
           </div>
         )}
-      </Panel>
+      </SectionCard>
       {result.gate === null ? (
         <LeaveForm employeeId={result.employeeId} types={result.types} />
       ) : null}
-      <Panel className="space-y-4">
-        <SectionTitle>{t("requests")}</SectionTitle>
+      <SectionCard title={t("requests")}>
         {historyOpen ? (
           <LeaveHistory first={result} close={history.back} />
         ) : (
@@ -166,7 +164,7 @@ function LeaveView({ result }: { readonly result: SelfLeave }) {
             ) : null}
           </>
         )}
-      </Panel>
+      </SectionCard>
     </div>
   );
 }
@@ -557,12 +555,7 @@ export function LeaveRequestCard({
         </Disclosure>
       ) : null}
       {hideDetailLink ? null : (
-        <Link
-          className="inline-flex min-h-touch items-center text-sm text-link"
-          href={`/hr/leave/${request._id}`}
-        >
-          {t("detail")}
-        </Link>
+        <TextLink href={`/hr/leave/${request._id}`}>{t("detail")}</TextLink>
       )}
       {actions}
     </article>

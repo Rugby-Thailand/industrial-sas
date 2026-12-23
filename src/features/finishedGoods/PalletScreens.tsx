@@ -1,4 +1,6 @@
 "use client";
+import { SectionHeader } from "@/components/ui/SectionHeader";
+import { SectionCard } from "@/components/ui/SectionCard";
 import { packageScanPath } from "@/lib/navigation";
 import { drafts } from "@/lib/browser/storage";
 import {
@@ -515,10 +517,10 @@ function Measurement({
                 </p>
               ) : null}
             </div>
-            <div className={`${panel} space-y-5`}>
-              <h2 className="text-lg leading-7 font-semibold">
-                {tr("Physical pallet", "พาเลทจริง")}
-              </h2>
+            <SectionCard
+              title={tr("Physical pallet", "พาเลทจริง")}
+              className="space-y-5"
+            >
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field
                   label={tr("Pallet ID", "รหัสพาเลท")}
@@ -556,9 +558,11 @@ function Measurement({
                 </div>
               </div>
               <div className="border-t border-border pt-5">
-                <h2 className="mb-3 text-lg leading-7 font-semibold">
-                  {tr("External dimensions", "ขนาดภายนอก")}
-                </h2>
+                <SectionHeader
+                  level={3}
+                  title={tr("External dimensions", "ขนาดภายนอก")}
+                  className="mb-3"
+                />
                 <Segmented
                   className="mb-4"
                   label={tr("Measurement unit", "หน่วยวัด")}
@@ -596,7 +600,7 @@ function Measurement({
                   />
                 </div>
               </div>
-            </div>
+            </SectionCard>
           </div>
           {Number(form.quantity) !== pallet.quantity && valid && (
             <label className="flex items-start gap-3 text-sm">
@@ -1161,12 +1165,14 @@ function PalletDetailScreen({
         <div className={panel}>
           {destination && coords ? (
             <>
-              <h2 className="mb-4 text-lg leading-7 font-semibold">
-                {activeMove?.status === "IN_TRANSIT"
-                  ? `${tr("Last confirmed source", "ต้นทางที่ยืนยันล่าสุด")} · `
-                  : ""}
-                {destination.locationName}
-              </h2>
+              <SectionHeader
+                title={
+                  activeMove?.status === "IN_TRANSIT"
+                    ? `${tr("Last confirmed source", "ต้นทางที่ยืนยันล่าสุด")} · ${destination.locationName}`
+                    : destination.locationName
+                }
+                className="mb-4"
+              />
               <PalletScene
                 {...sceneProps(destination, detail)}
                 placement={coords}
@@ -1198,19 +1204,11 @@ function PalletDetailScreen({
         </div>
         <div className="space-y-4">
           {destination && coords ? (
-            <section
-              className={panel}
-              aria-labelledby="exact-destination-title"
-            >
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                <h2
-                  id="exact-destination-title"
-                  className="flex items-center gap-2 text-lg leading-7 font-semibold"
-                >
-                  <MapPin className="size-4" aria-hidden="true" />
-                  {tr("Exact destination", "ปลายทางที่แน่นอน")}
-                </h2>
-                {canManage &&
+            <SectionCard
+              title={tr("Exact destination", "ปลายทางที่แน่นอน")}
+              icon={MapPin}
+              actions={
+                canManage &&
                 !activeMove &&
                 !detail.stackChildren?.length &&
                 (stored || reserved) ? (
@@ -1228,8 +1226,9 @@ function PalletDetailScreen({
                         : tr("Change storage position", "เปลี่ยนจุดจัดเก็บ")}
                     </Link>
                   </Button>
-                ) : null}
-              </div>
+                ) : null
+              }
+            >
               <DestinationSummary
                 destination={destination}
                 placement={coords}
@@ -1262,22 +1261,16 @@ function PalletDetailScreen({
                   />
                 </div>
               ) : null}
-            </section>
+            </SectionCard>
           ) : null}
           {reserved && canManage ? (
-            <section
-              className={`${panel} space-y-4`}
-              aria-label={tr(
+            <SectionCard
+              title={tr(
                 "Verify destination and placement",
                 "ตรวจสอบปลายทางและการวาง",
               )}
+              className="space-y-4"
             >
-              <h2 className="text-lg leading-7 font-semibold">
-                {tr(
-                  "Verify destination and placement",
-                  "ตรวจสอบปลายทางและการวาง",
-                )}
-              </h2>
               <DestinationScanner
                 storageFormat={
                   detail.pallet.storageFormat ?? detail.product?.storageFormat
@@ -1344,7 +1337,7 @@ function PalletDetailScreen({
                   ? tr("Saving…", "กำลังบันทึก…")
                   : tr("Confirm stored", "ยืนยันว่าจัดเก็บแล้ว")}
               </Button>
-            </section>
+            </SectionCard>
           ) : null}
           <Disclosure
             plain
@@ -1529,10 +1522,10 @@ function LocationOnlyPalletDetail({
         <ShipPallet warehouseId={warehouseId} detail={detail} />
       </Heading>
       <Summary detail={detail} />
-      <section className={`${panel} space-y-4`}>
-        <h2 className="text-lg leading-7 font-semibold">
-          {tr("Saved storage location", "จุดจัดเก็บที่บันทึก")}
-        </h2>
+      <SectionCard
+        title={tr("Saved storage location", "จุดจัดเก็บที่บันทึก")}
+        className="space-y-4"
+      >
         <p>
           {receipt
             ? `${receipt.location.code} · ${receipt.location.name}`
@@ -1625,7 +1618,7 @@ function LocationOnlyPalletDetail({
             </fieldset>
           </form>
         )}
-      </section>
+      </SectionCard>
     </>
   );
 }

@@ -1,0 +1,263 @@
+"use client";
+
+import { Box, ClipboardList, Package, Truck } from "lucide-react";
+import { useFormatter, useTranslations } from "next-intl";
+import type { ReactNode } from "react";
+import { Button } from "@/components/ui/button";
+import { DescriptionList } from "@/components/ui/DescriptionList";
+import { SectionCard } from "@/components/ui/SectionCard";
+import { SegmentBar, type Segment } from "@/components/ui/SegmentBar";
+import { StatStrip } from "@/components/ui/StatStrip";
+import { useBusinessDateText } from "@/hooks/useBusinessClock";
+import { useCan } from "@/hooks/useCan";
+import { Link } from "@/i18n/navigation";
+import { customerJobRecordsPath } from "@/lib/customerJobRecordsPath";
+import type { CustomerWork } from "./customerRecords";
+
+type Stock = NonNullable<CustomerWork["stock"]>;
+type Shipped = NonNullable<CustomerWork["shipped"]>;
+
+/**
+ * What must leave next, from the delivery dates on jobs in stock. A job
+ * without a usable date is counted, not hidden.
+ */
+export function DueCard({
+  stock,
+  complete,
+  customerId,
+  today,
+}: {
+  readonly stock: Stock;
+  readonly complete: boolean;
+  readonly customerId: string;
+  readonly today: string;
+}) {
+  const t = useTranslations("CustomerProfile.due");
+  const format = useFormatter();
+  const canShip = useCan("scanRecords", "update");
+  const { due, ready, soonDays } = stock;
+  if (!stock.jobs) return null;
+  const soon = due.today + due.soon;
+  return (
+    <SectionCard title={t("title")} data-testid="customer-due">
+      <StatStrip
+        label={t("title")}
+        items={[
+          {
+            id: "late",
+            label: t("late"),
+            value: format.number(due.late),
+            tone: due.late ? "danger" : "neutral",
+          },
+          {
+            id: "soon",
+            label:
+              soonDays === null ? t("soon") : t("soonDays", { days: soonDays }),
+            value: format.number(soon),
+            tone: due.today ? "warning" : "neutral",
+            ...(due.today ? { hint: t("today", { count: due.today }) } : {}),
+          },
+          { id: "later", label: t("later"), value: format.number(due.later) },
+          {
+            id: "undated",
+            label: t("undated"),
+            value: format.number(due.undated),
+          },
+        ]}
+      />
+      {complete ? null : (
+        <p className="text-xs text-muted">{t("someWarehouses")}</p>
+      )}
+      {canShip && ready.length ? (
+        <div className="flex flex-wrap gap-2">
+          {ready.map((warehouse) => (
+            <Button asChild key={warehouse.warehouseId} variant="outline">
+              <Link
+                href={customerJobRecordsPath({
+                  warehouseId: warehouse.warehouseId,
+                  customerId,
+                  dueBy: today,
+                })}
+                prefetch={false}
+              >
+                <Truck aria-hidden="true" />
+                {ready.length === 1
+                  ? t("choose", { count: warehouse.jobs })
+                  : t("chooseIn", {
+                      warehouse: warehouse.name,
+                      count: warehouse.jobs,
+                    })}
+              </Link>
+            </Button>
+          ))}
+        </div>
+      ) : null}
+    </SectionCard>
+  );
+}
+
+/** Seven server age bands as the bar's four steps: a week, a month, 90 days, older. */
+const STEP: readonly Segment["step"][] = [0, 1, 2, 2, 3, 3, 3];
+
+/** What we hold for them, how long it has been here, and the newest jobs. */
+export function StockCard({
+  stock,
+  figures,
+  children,
+  onOpen,
+}: {
+  readonly stock: Stock | null | undefined;
+  /** Figures as text: a count may be “At least 100”, or still pending. */
+  readonly figures: {
+    readonly jobs: string;
+    readonly products: string;
+    readonly pallets: ReactNode;
+  };
+  readonly children: ReactNode;
+  readonly onOpen: (section: "jobs" | "products" | "stock") => void;
+}) {
+  const t = useTranslations("CustomerProfile.stock");
+  const workspace = useTranslations("Customers.workspace");
+  const format = useFormatter();
+  const bands = new Map<
+    Segment["step"],
+    { from: number; to: number | null; jobs: number }
+  >();
+  stock?.ages.forEach(({ minDays, maxDays, jobs }, index) => {
+    const step = STEP[index] ?? 3;
+    const band = bands.get(step);
+    bands.set(step, {
+      from: band?.from ?? minDays,
+      to: maxDays,
+      jobs: (band?.jobs ?? 0) + jobs,
+    });
+  });
+  const segments = [...bands].map(([step, { from, to, jobs }]) => ({
+    id: String(step),
+    step,
+    label:
+      to === null ? t("bandOver", { days: from - 1 }) : t("band", { from, to }),
+    value: jobs,
+    valueLabel: format.number(jobs),
+  }));
+  return (
+    <SectionCard title={t("title")}>
+      <StatStrip
+        label={workspace("warehouseSummary")}
+        items={[
+          {
+            id: "jobs",
+            icon: ClipboardList,
+            label: workspace("linkedJobs"),
+            value: figures.jobs,
+            onOpen: () => onOpen("jobs"),
+          },
+          {
+            id: "stock",
+            icon: Package,
+            label: workspace("stock"),
+            value: figures.pallets,
+            onOpen: () => onOpen("stock"),
+          },
+          {
+            id: "products",
+            icon: Box,
+            label: workspace("linkedProducts"),
+            value: figures.products,
+            onOpen: () => onOpen("products"),
+          },
+        ]}
+      />
+      {stock?.oldest ? (
+        <div className="space-y-2">
+          <h3 className="text-sm font-medium">{t("age")}</h3>
+          <SegmentBar
+            label={segments
+              .map((part) =>
+                t("bandJobs", { band: part.label, count: part.value }),
+              )
+              .join(", ")}
+            segments={segments}
+          />
+          <p className="text-sm text-muted">
+            {t("oldest", {
+              job: stock.oldest.factoryOrder,
+              days: stock.oldest.days,
+            })}
+          </p>
+        </div>
+      ) : null}
+      {children}
+    </SectionCard>
+  );
+}
+
+/**
+ * Whether their jobs left on or before the delivery date on the ticket. A
+ * percentage only once there is enough history; until then, the counts.
+ */
+export function ShippedOnTimeCard({ shipped }: { readonly shipped: Shipped }) {
+  const t = useTranslations("CustomerProfile.shipped");
+  const format = useFormatter();
+  const date = useBusinessDateText();
+  const dated = shipped.onTime + shipped.late;
+  return (
+    <SectionCard title={t("title")} helpText={t("help")}>
+      <p className="flex flex-wrap items-baseline gap-x-2">
+        <span className="text-xl font-semibold tabular-nums">
+          {dated === 0
+            ? t("jobs", { count: shipped.jobs })
+            : shipped.share === null
+              ? t("counts", { onTime: shipped.onTime, dated })
+              : format.number(shipped.share, {
+                  style: "percent",
+                  maximumFractionDigits: 0,
+                })}
+        </span>
+        <span className="text-sm text-muted">
+          {shipped.share === null
+            ? t("since", { date: date(shipped.since) })
+            : t("countsSince", {
+                onTime: shipped.onTime,
+                dated,
+                date: date(shipped.since),
+              })}
+        </span>
+      </p>
+      <DescriptionList
+        layout="columns"
+        items={[
+          ...(dated
+            ? [
+                {
+                  id: "late",
+                  label: t("late"),
+                  value: t("jobs", { count: shipped.late }),
+                },
+              ]
+            : []),
+          ...(shipped.late
+            ? [
+                {
+                  id: "average",
+                  label: t("averageLate"),
+                  value: t("days", {
+                    days: Math.round(shipped.averageDaysLate * 10) / 10,
+                  }),
+                },
+              ]
+            : []),
+          ...(shipped.undated
+            ? [
+                {
+                  id: "undated",
+                  label: t("undated"),
+                  value: t("jobs", { count: shipped.undated }),
+                },
+              ]
+            : []),
+        ]}
+      />
+    </SectionCard>
+  );
+}

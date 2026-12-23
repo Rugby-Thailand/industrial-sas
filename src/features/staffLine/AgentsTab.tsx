@@ -1,5 +1,6 @@
 "use client";
 
+import { SectionCard } from "@/components/ui/SectionCard";
 import { useMutation, useQuery } from "@/lib/convex/react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useId, useState, type FormEvent } from "react";
@@ -10,7 +11,6 @@ import { CheckboxField } from "@/components/ui/CheckboxControl";
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/input";
 import { ErrorNotice, Notice } from "@/components/ui/Notice";
-import { Panel } from "@/components/ui/Panel";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { SelectControl } from "@/components/ui/SelectControl";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -151,21 +151,20 @@ function AgentCard({
   };
 
   return (
-    <Panel
-      appearance="surface"
-      className="space-y-3"
-      data-testid={`staff-line-agent-${agent.key}`}
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-base font-semibold">{t(`names.${agent.key}`)}</h3>
-        <div className="flex items-center gap-2">
+    <SectionCard
+      level={3}
+      title={t(`names.${agent.key}`)}
+      actions={
+        <>
           <Tag tone="neutral">{t(`levels.${spec.level}`)}</Tag>
           <StatusBadge
             tone={agent.enabled ? "success" : "muted"}
             label={t(agent.enabled ? "on" : "off")}
           />
-        </div>
-      </div>
+        </>
+      }
+      data-testid={`staff-line-agent-${agent.key}`}
+    >
       <p className="text-sm text-muted">{t(`topics.${agent.key}`)}</p>
       <p
         className="text-sm"
@@ -245,6 +244,6 @@ function AgentCard({
           </div>
         ) : null}
       </form>
-    </Panel>
+    </SectionCard>
   );
 }

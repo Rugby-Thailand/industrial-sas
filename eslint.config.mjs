@@ -164,6 +164,62 @@ const rawColour = ["Literal[value", "TemplateElement[value.raw"].map(
       "Use a colour token (bg-data-1, text-warning, fill-occupancy-2…), not a raw colour. See docs/design/colors.md.",
   }),
 );
+export const rawListExceptions = [
+  "src/components/ui/DescriptionList.tsx",
+  "src/components/ui/StatStrip.tsx",
+  "src/features/customers/CustomerTable.tsx",
+  "src/features/inventoryDashboard/widgets/stats.tsx",
+  "src/features/purchasing/PurchaseOrderDetail.tsx",
+  "src/features/storageLayouts/BuildingAreaDetails.tsx",
+  "src/features/storageLayouts/StorageZonesPanel.tsx",
+];
+export const rawDetailsExceptions = [
+  "src/components/storageLayouts/FloorMap.tsx",
+  "src/features/storageLayouts/StorageCatalogueFilterControls.tsx",
+  "src/features/storageLayouts/StorageLocationCatalogue.tsx",
+];
+// Shared parts that a feature must not redraw. Each is the core rule under its
+// own name, so one allowlist never switches off another guard.
+const reuse = {
+  "no-raw-list": {
+    selector: 'JSXOpeningElement[name.name="dl"]',
+    message: `Use DescriptionList for labelled facts, StatStrip for headline figures or ChangeList for before and after. ${guide}`,
+    // Drawn around controls, a chart key, a canvas or a money column.
+    ignores: rawListExceptions,
+  },
+  "no-raw-details": {
+    selector: 'JSXOpeningElement[name.name="details"]',
+    message: `Use Disclosure from @/components/ui/Disclosure instead of <details>. ${guide}`,
+    ignores: rawDetailsExceptions,
+  },
+  "no-raw-copy": {
+    selector:
+      'CallExpression[callee.object.property.name="clipboard"][callee.property.name="writeText"]',
+    message: `Use CopyButton from @/components/ui/CopyButton; it also handles a refused clipboard. ${guide}`,
+    ignores: ["src/components/ui/CopyButton.tsx"],
+  },
+  "no-raw-contact": {
+    selector:
+      ":matches(Literal[value=/^(?:tel|mailto):/i], TemplateElement[value.raw=/^(?:tel|mailto):/i])",
+    message: `Use PhoneLink or EmailLink from @/components/ui/ContactLink; a phone extension must not be dialled. ${guide}`,
+    // The public pages print one fixed, known address in running text.
+    ignores: ["src/lib/contactLinks.ts", "src/app/*/(public)/**"],
+  },
+  "no-raw-text-link": {
+    selector:
+      'JSXOpeningElement[name.name="Link"] > JSXAttribute[name.name="className"] > Literal[value=/^(?!.*\\bborder\\b)(?=.*\\bmin-h-touch\\b).*(?:^|\\s)text-link\\b/]',
+    message: `Use TextLink from @/components/ui/TextLink for a link drawn as text. ${guide}`,
+    ignores: ["src/components/ui/TextLink.tsx"],
+  },
+};
+const reusePlugin = {
+  rules: Object.fromEntries(
+    Object.keys(reuse).map((name) => [
+      name,
+      builtinRules.get("no-restricted-syntax"),
+    ]),
+  ),
+};
 // Flat config replaces the whole option list, so every override restates
 // the selectors that still apply to its files.
 const restrictedSyntax = (...selectors) => ["error", ...selectors.flat()];
@@ -296,6 +352,12 @@ export default tseslint.config(
     },
     rules: { "colour/no-raw": ["error", ...rawColour] },
   },
+  ...Object.entries(reuse).map(([name, { selector, message, ignores }]) => ({
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["**/*.test.{ts,tsx}", "**/*.spec.{ts,tsx}", ...ignores],
+    plugins: { reuse: reusePlugin },
+    rules: { [`reuse/${name}`]: ["error", { selector, message }] },
+  })),
   {
     files: ["convex/**/*.ts"],
     rules: { "@typescript-eslint/no-restricted-imports": rawBuilders() },

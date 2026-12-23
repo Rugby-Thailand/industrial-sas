@@ -1,5 +1,6 @@
 "use client";
 
+import { SectionCard } from "@/components/ui/SectionCard";
 import { useMutation, useQuery } from "@/lib/convex/react";
 import { Archive, ArchiveRestore, Plus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -22,7 +23,6 @@ import { readCustomerWrite, type CustomerWriteFailure } from "./customerWrites";
 import { CustomerWriteSession, CustomerGate } from "./customerAccess";
 import { useUnansweredCommand } from "@/hooks/useUnansweredCommand";
 import { CustomerEditor } from "./CustomerForm";
-import { CustomerDetailCard } from "./CustomerDetailCard";
 import type { CustomerDetailRow } from "./customerTypes";
 
 export function EditCustomerForm({
@@ -209,7 +209,7 @@ export function CustomerAliasesCard({
   const displayError = error ?? (operation.error ? t("errors.UNKNOWN") : null);
 
   return (
-    <CustomerDetailCard title={t("sectionAliases")}>
+    <SectionCard title={t("sectionAliases")}>
       {loadingPage ? (
         <LedgerPanelStatus state={{ kind: "LOADING" }} label={t("loading")} />
       ) : aliasPageDenied ? (
@@ -291,7 +291,7 @@ export function CustomerAliasesCard({
           </Button>
         </form>
       ) : null}
-    </CustomerDetailCard>
+    </SectionCard>
   );
 }
 

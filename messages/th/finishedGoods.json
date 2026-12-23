@@ -482,7 +482,12 @@
       "awaiting-placement": "รอเลือกจุดจัดเก็บ",
       "reserved-awaiting-storage": "จองแล้ว · รอจัดเก็บ",
       "replace-retired-package-labels-before-storage": "เปลี่ยนฉลากบรรจุภัณฑ์ที่เลิกใช้ก่อนจัดเก็บ",
-      "labels-map-to-replacement-group": "ฉลากเก่าถูกแทนที่ด้วยกลุ่มฉลากใหม่นี้ จำนวนอาจถูกแบ่งหรือรวม"
+      "labels-map-to-replacement-group": "ฉลากเก่าถูกแทนที่ด้วยกลุ่มฉลากใหม่นี้ จำนวนอาจถูกแบ่งหรือรวม",
+      "customer-part-no": "รหัสชิ้นงานลูกค้า",
+      "customer-part-name": "ชื่อชิ้นงานของลูกค้า",
+      "quantity-per-box-in-unit": "จำนวนต่อกล่อง ({unit})",
+      "packing-warns-when-a-box-differs": "ระบบเตือนตอนแพ็กเมื่อกล่องไม่ตรงจำนวนนี้",
+      "enter-more-than-zero": "ใส่จำนวนมากกว่าศูนย์"
     },
     "palletShip": {
       "action": "ส่งออก",

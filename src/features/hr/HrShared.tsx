@@ -389,21 +389,6 @@ export function Facts({
   return <DescriptionList layout={dense ? "dense" : "rows"} items={items} />;
 }
 
-export function SectionTitle({
-  children,
-  action,
-}: {
-  readonly children: ReactNode;
-  readonly action?: ReactNode;
-}) {
-  return (
-    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-      <h2 className="text-lg leading-7 font-semibold text-text">{children}</h2>
-      {action}
-    </div>
-  );
-}
-
 interface CorrectionHistoryEntry {
   readonly action: string;
   readonly at: number;

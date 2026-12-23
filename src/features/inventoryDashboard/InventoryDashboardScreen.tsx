@@ -5,7 +5,6 @@ import { SlidersHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { businessDate } from "../../../convex/model/finishedGoods/dailyHistory";
 import type { DashboardSettingsValues } from "../../../convex/model/dashboard/settings";
 import { useEffectiveGrants } from "@/components/providers/EffectiveGrantsContext";
 import { DataGate } from "@/components/system/DataGate";
@@ -16,6 +15,7 @@ import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { TabList, tabPanelProps } from "@/components/ui/Tabs";
 import { CountBadge } from "@/components/ui/CountBadge";
+import { useBusinessDate } from "@/hooks/useBusinessClock";
 import { useCan } from "@/hooks/useCan";
 import { useDraftKey } from "@/hooks/useDraftKey";
 import { cn } from "@/lib/utils";
@@ -133,24 +133,6 @@ function WarehouseDashboard({
   );
 }
 
-/**
- * Today's business date in the organisation timezone. Re-read every minute
- * and on focus, so live widgets move to the new day after midnight.
- */
-function useBusinessToday(timezone: string) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const refresh = () => setNow(Date.now());
-    const timer = setInterval(refresh, 60_000);
-    window.addEventListener("focus", refresh);
-    return () => {
-      clearInterval(timer);
-      window.removeEventListener("focus", refresh);
-    };
-  }, []);
-  return businessDate(timezone, now);
-}
-
 function Dashboard({
   warehouseId,
   scope,
@@ -172,7 +154,7 @@ function Dashboard({
   const t = useTranslations("InventoryDashboard");
   const tt = useTranslations("InventoryDashboard.tabs");
   const canConfigure = useCan("inventoryDashboard", "update");
-  const today = useBusinessToday(timezone);
+  const today = useBusinessDate(timezone);
   const { state, update } = useDashboardState(scope);
   const linked = pickFilters(state);
   const base: DashboardContext = {

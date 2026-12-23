@@ -1,10 +1,11 @@
 "use client";
 
+import { TextLink } from "@/components/ui/TextLink";
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
+import { SectionHeader } from "@/components/ui/SectionHeader";
 import { Panel } from "@/components/ui/Panel";
-import { Link } from "@/i18n/navigation";
 import type { RefValue } from "@/lib/convex/clientRef";
 import type { hrRefs } from "@/lib/convex/hrApi";
 import { ROUTES } from "@/lib/navigation";
@@ -17,7 +18,6 @@ import {
   Duration,
   Facts,
   PlanText,
-  SectionTitle,
   TimeText,
 } from "./HrShared";
 
@@ -68,13 +68,12 @@ export function DayDetailView({
           timezone={timezone}
           older={
             // Every request of this date, in the employee's full history.
-            <Link
+            <TextLink
               href={`${ROUTES.hrRequests}?from=${detail.businessDate}&to=${detail.businessDate}`}
-              className="inline-flex min-h-touch items-center text-sm font-semibold text-link underline-offset-4 focus-ring hover:underline"
               data-testid="hr-corrections-all"
             >
               {t("allRequests")}
-            </Link>
+            </TextLink>
           }
         />
       </Panel>
@@ -283,9 +282,7 @@ export function DayEvents({ detail, timezone }: DayPart) {
   const locale = useLocale();
   return (
     <>
-      <SectionTitle>
-        <span id="hr-day-events">{t("events")}</span>
-      </SectionTitle>
+      <SectionHeader id="hr-day-events" title={t("events")} className="mb-3" />
       {detail.events.length === 0 ? (
         <p className="text-sm text-muted">{t("noEvents")}</p>
       ) : (
@@ -325,9 +322,11 @@ export function DayRequests({
   const t = useTranslations("Hr.day");
   return (
     <>
-      <SectionTitle>
-        <span id="hr-day-requests">{t("requests")}</span>
-      </SectionTitle>
+      <SectionHeader
+        id="hr-day-requests"
+        title={t("requests")}
+        className="mb-3"
+      />
       {detail.correctionsIncomplete ? (
         <div className="mb-2 space-y-1">
           <p

@@ -3,6 +3,7 @@ import type { GenericMutationCtx, GenericQueryCtx } from "convex/server";
 import type { Id } from "../_generated/dataModel";
 import type { DataModel } from "../schema";
 import {
+  customerFilePrefix,
   hrFilePrefix,
   signTicketPhotoUpload,
   signTicketPhotoView,
@@ -38,6 +39,8 @@ export interface MutationPorts {
   readonly photos: TenantPhotoObjects;
   /** The same confinement for private HR files, under their own prefix. */
   readonly hrFiles: TenantPhotoObjects;
+  /** The same confinement for customer documents, under their own prefix. */
+  readonly customerFiles: TenantPhotoObjects;
 }
 
 function photoObjects(
@@ -65,6 +68,7 @@ export function mutationPorts(
     scheduler,
     photos: photoObjects(ticketPhotoPrefix(orgId), () => ticketPhotoKey(orgId)),
     hrFiles: photoObjects(hrFilePrefix(orgId)),
+    customerFiles: photoObjects(customerFilePrefix(orgId)),
   };
 }
 

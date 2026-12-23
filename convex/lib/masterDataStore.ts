@@ -77,7 +77,7 @@ export const CODE_FIELD = Object.freeze({
   maxLength: MAX_CODE_LENGTH,
 });
 
-interface UniquenessCheck {
+export interface UniquenessCheck {
   readonly field: string;
   readonly index: string;
   readonly equality: readonly {

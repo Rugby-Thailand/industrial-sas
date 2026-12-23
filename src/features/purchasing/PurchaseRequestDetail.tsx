@@ -1,5 +1,6 @@
 "use client";
 
+import { SectionCard } from "@/components/ui/SectionCard";
 import { useMutation, useQuery } from "@/lib/convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { Copy } from "lucide-react";
@@ -277,11 +278,11 @@ function Sourcing({ lines }: { readonly lines: readonly SourcingLine[] }) {
   const amount = (units: number, line: SourcingLine) =>
     `${formatDecimal(units, line.quantityScale)} ${line.unit}`;
   return (
-    <Panel
+    <SectionCard
+      title={t("sourcingTitle")}
       className="space-y-2 text-sm"
       data-testid="purchase-request-sourcing"
     >
-      <h2 className="font-semibold text-text">{t("sourcingTitle")}</h2>
       <ul className="space-y-2">
         {lines.map((line) => (
           <li key={line.lineKey}>
@@ -323,7 +324,7 @@ function Sourcing({ lines }: { readonly lines: readonly SourcingLine[] }) {
           </li>
         ))}
       </ul>
-    </Panel>
+    </SectionCard>
   );
 }
 
@@ -587,18 +588,10 @@ function DecisionPanel({
   return (
     <>
       {canDecide ? (
-        <Panel aria-labelledby={`${reasonId}-title`} className="space-y-3">
-          <div>
-            <h2
-              id={`${reasonId}-title`}
-              className="text-sm font-semibold text-text"
-            >
-              {t("decideTitle")}
-            </h2>
-            <p className="text-sm text-muted">
-              {t("decideBody", { revision: request.revision })}
-            </p>
-          </div>
+        <SectionCard title={t("decideTitle")}>
+          <p className="text-sm text-muted">
+            {t("decideBody", { revision: request.revision })}
+          </p>
           <div className="flex flex-wrap gap-2">
             <Button type="button" onClick={() => open("APPROVED")}>
               {t("approve")}
@@ -618,7 +611,7 @@ function DecisionPanel({
               {t("reject")}
             </Button>
           </div>
-        </Panel>
+        </SectionCard>
       ) : null}
       <ConfirmDialog
         open={decision !== null}

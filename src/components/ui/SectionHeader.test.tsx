@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 
 import { renderWithIntl } from "../../../tests/fixtures/intl-render";
 
+import { Button } from "./button";
+import { IconButton } from "./IconButton";
 import { SectionHeader } from "./SectionHeader";
 
 describe("SectionHeader", () => {
@@ -57,6 +59,51 @@ describe("SectionHeader", () => {
     expect(screen.getByText("0")).toBeVisible();
     expect(screen.queryByRole("button")).toBeNull();
     expect(container.firstElementChild?.children).toHaveLength(1);
+  });
+
+  it("lines boxless words up with the edge, never an icon-only button", () => {
+    renderWithIntl(
+      <SectionHeader
+        title="Roles"
+        actions={
+          <>
+            <Button variant="ghost">Edit</Button>
+            <Button variant="link" size="sm">
+              All
+            </Button>
+            <IconButton variant="ghost" label="Remove">
+              x
+            </IconButton>
+          </>
+        }
+      />,
+      { locale: "en" },
+    );
+    const [edit, all, remove] = screen.getAllByRole("button");
+    const row = edit!.parentElement!;
+    // The margin each button gets: jsdom matches the selector in the class.
+    const margins = (button: HTMLElement) =>
+      [...row.classList].flatMap((name) => {
+        const [, dense, selector, margin] =
+          /^(dense:)?\[&>(.+)\]:(-m[lr]-[\d.]+)$/.exec(name) ?? [];
+        return selector &&
+          button.matches(selector.replace(/:(?:first|last)-child$/, ""))
+          ? [`${dense ?? ""}${margin}`]
+          : [];
+      });
+    expect(margins(edit!)).toEqual([
+      "-ml-3",
+      "-mr-3",
+      "dense:-ml-2.5",
+      "dense:-mr-2.5",
+    ]);
+    expect(margins(all!)).toEqual([
+      "-ml-3",
+      "-mr-3",
+      "dense:-ml-2",
+      "dense:-mr-2",
+    ]);
+    expect(margins(remove!)).toEqual([]);
   });
 
   it("localizes the section info trigger in Thai", () => {

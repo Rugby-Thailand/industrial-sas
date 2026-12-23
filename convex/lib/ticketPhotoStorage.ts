@@ -30,6 +30,11 @@ export function hrFilePrefix(orgId: string): string {
   return `org/${orgId}/hr/`;
 }
 
+/** Customer documents: standards, drawings and packing reference photos. */
+export function customerFilePrefix(orgId: string): string {
+  return `org/${orgId}/customer-documents/`;
+}
+
 function r2Config() {
   const endpoint = process.env.R2_ENDPOINT?.trim();
   const bucket = process.env.R2_BUCKET?.trim();
@@ -103,6 +108,31 @@ export async function signTicketPhotoView(
     url: (await signer.sign()).url.href,
     expiresAt: start + TICKET_PHOTO_VIEW_TTL_SECONDS * 1000,
   };
+}
+
+const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+
+/**
+ * Whether a link is a signed one to this organization's own customer
+ * document, so an action never sends a provider to any other address.
+ */
+export function isCustomerFileLink(orgId: string, link: string): boolean {
+  const config = r2Config();
+  if (!config || !URL.canParse(link)) return false;
+  const url = new URL(link);
+  const { protocol, hostname, port } = new URL(config.endpoint);
+  const folder = `/${customerFilePrefix(orgId)}`;
+  return (
+    url.protocol === protocol &&
+    url.hostname === `${config.bucket}.${hostname}` &&
+    url.port === port &&
+    !url.username &&
+    !url.password &&
+    url.pathname.startsWith(folder) &&
+    // One generated key, so no encoded separator or parent folder either.
+    UUID.test(url.pathname.slice(folder.length)) &&
+    url.searchParams.has("X-Amz-Signature")
+  );
 }
 
 /*

@@ -178,6 +178,27 @@ Finished-goods and storage-layout source rows (`PROJECTED_SOURCE_TABLES` in `con
 - `mutationWithOrg` (`convex/lib/tenantFunctions.ts`) knows only the generic `TenantWriteOwner` contract. When a mutation declares no writer, its handler database refuses writes to those tables, and the whole transaction fails. HR, AI-usage and workspace mutations declare no writer and cannot reach the projection modules (`module-boundaries` test).
 - Raw internal writers (staging seeds, operational migrations, backfills) bypass `mutationWithOrg`. Each is named with its reason in `module-boundaries` ("names every raw writer…"). Seeds rely on `scripts/seed-local-test.mjs` running the totals, occupancy and search backfills afterwards.
 
+## Customer records
+
+One customer has rows in several tables (`convex/customers/schema.ts`). Pure rules are in `convex/model/customers`.
+
+| Records                                | Module                                 | Rule to keep                                                                                                                                                                         |
+| -------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Packing and shipping requirements      | `convex/customers/requirements.ts`     | One row per customer. A requirement nobody set is absent, never a default.                                                                                                           |
+| Delivery sites, contacts               | `convex/customers/places.ts`           | `customers.deliveryAddress` and `customers.contact` are copies of the default site and the primary contact. Both directions of the copy live in this file.                           |
+| Documents and packing reference photos | `convex/customers/documents.ts`        | Start (signed PUT), then finish. A new version marks the old one superseded; removing the newest brings the old one back.                                                            |
+| Notes, complaints, containers          | `convex/customers/records.ts`          | A container balance changes only through a movement.                                                                                                                                 |
+| Due, in stock, shipped on time         | `convex/customers/due.ts`              | The caller passes `today`; a query never reads the clock. A warehouse the member cannot see adds nothing.                                                                            |
+| Recent activity                        | `convex/customers/activity.ts`         | Merged from what is already recorded. There is no activity table.                                                                                                                    |
+| Set up with AI                         | `convex/customers/setupAi.ts`          | It only proposes. Saving goes through the same functions as typing.                                                                                                                  |
+| Customer part numbers                  | `convex/finishedGoods/productRules.ts` | Fields on the product. One customer uses a number once in a warehouse. A matching number on a ticket is a suggestion (`convex/customers/partMatches.ts`) and never links the ticket. |
+
+- Writes to a customer's own rows use `writeCustomerChild()` in `convex/customers/childWrites.ts`: replay, customer and version checks, audit row and receipt. Names, phone numbers and free text stay out of the audit row.
+- Warehouse staff get requirements through `convex/finishedGoods/jobRequirements.ts`. Access to the job or product is enough; customer read is not needed. It returns the name, requirement lines and delivery sites, never a contact, tax ID or note.
+- `src/features/customers` has one public import for other features: `CustomerPicker` from its `index.ts`. Wording that finished goods also shows is in `src/components/customers`.
+
+To deploy these records, follow [customer records](../operations/customer-records.md).
+
 ## Supported HR sizes
 
 | Limit                                           | Value                                     | Source                                                                                                                              |

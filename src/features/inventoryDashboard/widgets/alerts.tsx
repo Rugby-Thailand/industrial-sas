@@ -8,7 +8,8 @@ import { useCan } from "@/hooks/useCan";
 import { Link } from "@/i18n/navigation";
 import { jobScanRecordsPath } from "@/lib/navigation";
 import { useAlerts } from "../dashboardApi";
-import { BarList, ChartFrame, RAMP } from "./charts";
+import { RAMP } from "@/components/ui/SegmentBar";
+import { BarList, ChartFrame } from "./charts";
 import {
   KpiTile,
   WhenReady,

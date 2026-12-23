@@ -1,7 +1,8 @@
 "use client";
 
+import { CopyButton } from "@/components/ui/CopyButton";
 import { useAction, useMutation, useQuery } from "@/lib/convex/react";
-import { CheckCircle2, Clock, Copy, Send, Unlink } from "lucide-react";
+import { CheckCircle2, Clock, Send, Unlink } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useId, useRef, useState, type FormEvent } from "react";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
@@ -142,7 +143,6 @@ function CustomerLineSettingsContent() {
   const [testFeedbackGroupId, setTestFeedbackGroupId] = useState("");
   const [testError, setTestError] = useState<string | null>(null);
   const [testStatus, setTestStatus] = useState("");
-  const [copyStatus, setCopyStatus] = useState("");
   const webhookRef = useRef<HTMLElement>(null);
 
   if (
@@ -209,29 +209,6 @@ function CustomerLineSettingsContent() {
         convexUrl: environment.convexUrl,
       })
     : "";
-
-  async function handleCopyWebhook() {
-    if (!webhookUrl) return;
-    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-      try {
-        await navigator.clipboard.writeText(webhookUrl);
-        setCopyStatus(t("copied"));
-        return;
-      } catch {
-        // Fall through to status hint if clipboard is unavailable.
-      }
-    }
-    if (webhookRef.current && typeof window !== "undefined") {
-      const selection = window.getSelection();
-      if (selection) {
-        const range = document.createRange();
-        range.selectNodeContents(webhookRef.current);
-        selection.removeAllRanges();
-        selection.addRange(range);
-      }
-    }
-    setCopyStatus(t("copyWebhookFallbackSelected"));
-  }
 
   async function handleSendTestPing() {
     if (
@@ -343,20 +320,14 @@ function CustomerLineSettingsContent() {
               >
                 {webhookUrl}
               </code>
-              <Button
-                type="button"
-                size="sm"
+              <CopyButton
+                text={webhookUrl}
+                label={t("copyWebhookUrl")}
+                source={webhookRef}
                 variant="outline"
-                onClick={() => void handleCopyWebhook()}
-                data-testid="line-copy-webhook"
-              >
-                <Copy aria-hidden="true" className="size-4" />
-                {t("copyWebhookUrl")}
-              </Button>
+                testId="line-copy-webhook"
+              />
             </div>
-            <p role="status" className="text-xs text-muted">
-              {copyStatus}
-            </p>
           </div>
 
           <div className="space-y-3 border-t border-border pt-4">
@@ -567,6 +538,7 @@ function PrimaryCredentialsCard({
   const [accessToken, setAccessToken] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState("");
+  const [open, setOpen] = useState(false);
 
   useNavigationDraft({
     dirty: channelSecret.trim().length > 0 || accessToken.trim().length > 0,
@@ -589,7 +561,7 @@ function PrimaryCredentialsCard({
     }
     setError(null);
     setStatusMessage("");
-    await operation.run(
+    const outcome = await operation.run(
       async () =>
         connectPrimary({
           channelSecret: trimmedSecret,
@@ -606,6 +578,8 @@ function PrimaryCredentialsCard({
         setStatusMessage(t("connectSuccess"));
       },
     );
+    // Folded away while connecting: a refusal opens the form again.
+    if (outcome === null || !readLineWriteOutcome(outcome).ok) setOpen(true);
   }
 
   const displayedError = error ?? (operation.error || null);
@@ -686,6 +660,9 @@ function PrimaryCredentialsCard({
       <Disclosure
         label={t("settingsUpdateCredentials")}
         testId="line-update-credentials-section"
+        open={open}
+        onToggle={setOpen}
+        keepMounted
       >
         <p className="mb-4 text-sm text-muted">
           {t("settingsConnectDescription")}

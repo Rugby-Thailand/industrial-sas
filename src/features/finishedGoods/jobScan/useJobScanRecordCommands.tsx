@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { PackageCheck, Trash2, Undo2 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogClose,
   type DialogCompletionHandle,
   DialogContent,
   DialogDescription,
@@ -16,6 +18,7 @@ import {
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/input";
 import { ErrorNotice, Notice } from "@/components/ui/Notice";
+import { useFinishSaved } from "@/hooks/useFinishSaved";
 import type { RefValue } from "@/lib/convex/clientRef";
 import { fgRefs } from "@/lib/convex/finishedGoodsApi";
 import { requireWritten } from "@/lib/convex/mutationOutcome";
@@ -24,8 +27,9 @@ import {
   MAX_SHIPMENT_REF_LENGTH,
   RETURN_TO_STOCK_WINDOW_MS,
 } from "../../../../convex/model/finishedGoods/jobShipments";
-import type { useOperation } from "../shared";
+import { Loading, type useOperation } from "../shared";
 import { useScanWrite } from "./scanWrite";
+import { ShipmentCustomers, useShipmentCustomers } from "./ShipmentCustomers";
 
 type JobScanRecord = RefValue<typeof fgRefs.listJobScans>["items"][number];
 type Kind = "delete" | "ship" | "return";
@@ -79,7 +83,7 @@ export function recordActionable(
 
 /**
  * Delete, Ship out and Return to stock for reviewed rows of the records list.
- * Each confirmation snapshots the rows' versions and opens the shared
+ * Ship out has one block per customer. Each confirmation snapshots the rows' versions and opens the shared
  * Back-aware dialog, which Back cannot dismiss while the write is pending.
  * Shipping reports success with Undo, which returns the same rows to stock.
  */
@@ -109,7 +113,9 @@ export function useJobScanRecordCommands({
   );
   const completion = useRef<DialogCompletionHandle>(null);
   const [review, setReview] = useState<Review | null>(null);
-  const [pending, setPending] = useState(false);
+  const [phase, setPhase] = useState<"idle" | "sending" | "saved">("idle");
+  // The dialog can't be left while a write is on its way.
+  const blocked = operation.busy || phase === "sending";
   const [shipmentRef, setShipmentRef] = useState("");
   const [done, setDone] = useState<Done | null>(null);
   const visible = new Set(records?.map((record) => record.id));
@@ -122,21 +128,77 @@ export function useJobScanRecordCommands({
           snapshot.id === record.id && snapshot.version !== record.version,
       ),
     ) ?? [];
-  if (review && fresh && !operation.busy && !pending && !reviewVisible)
+  if (review && fresh && !blocked && phase === "idle" && !reviewVisible)
     setReview(null);
+  const shipping = useShipmentCustomers(
+    warehouseId,
+    review?.kind === "ship" ? review.ids : undefined,
+  );
+  const dirty =
+    review?.kind === "ship" &&
+    (shipping.dirty || (shipping.failed && shipmentRef.trim() !== ""));
+  const draftScope = useId();
+  const guard = useNavigationDraft({
+    foregroundScope: draftScope,
+    dirty,
+    pending: blocked,
+    discard: () => {
+      setShipmentRef("");
+      shipping.reset();
+    },
+  });
+  const finish = useFinishSaved(dirty ? guard : undefined, blocked, () =>
+    completion.current?.complete(() => {
+      if (!review) return;
+      const { kind, ids, expectedVersions } = review;
+      onSettled(ids);
+      setReview(null);
+      setPhase("idle");
+      if (kind === "ship")
+        setDone({
+          kind: "shipped",
+          undo: {
+            ids,
+            expectedVersions: expectedVersions.map(({ id, version }) => ({
+              id,
+              version: version + 1,
+            })),
+          },
+        });
+      else if (kind === "return") setDone({ kind: "returned" });
+      operation.clearRequests();
+    }),
+  );
 
   // One ephemeral ID per payload: an identical retry replays, an edited
   // reference or a new review mints a new ID. Versions guard every write.
-  const send = (kind: "ship" | "return", target: Target, ref?: string) => {
-    const payload = ref ? { ...target, shipmentRef: ref } : target;
-    const requestId = operation.request(
+  const requestFor = (kind: "ship" | "return", payload: Target) =>
+    operation.request(
       JSON.stringify([kind, warehouseId, payload]),
       "ephemeral",
     );
-    return kind === "ship"
-      ? ship({ warehouseId, requestId, ...payload })
-      : returnToStock({ warehouseId, requestId, ...target });
+  const sendShipment = (target: Target) => {
+    const ref = shipmentRef.trim();
+    const payload = {
+      ...target,
+      ...(shipping.shipments
+        ? { shipments: shipping.shipments }
+        : ref
+          ? { shipmentRef: ref }
+          : {}),
+    };
+    return ship({
+      warehouseId,
+      requestId: requestFor("ship", payload),
+      ...payload,
+    });
   };
+  const sendReturn = (target: Target) =>
+    returnToStock({
+      warehouseId,
+      requestId: requestFor("return", target),
+      ...target,
+    });
 
   function confirm(kind: Kind, ids: readonly string[]) {
     if (!actionable || !ids.length) return;
@@ -147,6 +209,7 @@ export function useJobScanRecordCommands({
     if (expectedVersions?.length !== ids.length) return;
     setDone(null);
     setShipmentRef("");
+    shipping.reset();
     const target = { ids: [...ids], expectedVersions };
     // Deletion keeps its fresh ID per confirmation.
     setReview(
@@ -156,18 +219,24 @@ export function useJobScanRecordCommands({
     );
   }
 
+  // Ship out waits for its customers, so nobody misses what they ask for.
+  const submittable =
+    actionable &&
+    changed.length === 0 &&
+    (review?.kind !== "ship" ||
+      (shipping.shipments !== undefined && !shipping.siteGone) ||
+      shipping.failed);
+
   async function submit() {
     // A confirmation opened on fresh rows waits while they are being updated.
-    if (!review || !actionable || !reviewVisible || changed.length) return;
-    const { kind } = review;
+    if (!review || !submittable || !reviewVisible || phase !== "idle") return;
     const target = {
       ids: review.ids,
       expectedVersions: review.expectedVersions,
     };
-    const ref = kind === "ship" ? shipmentRef.trim() : "";
     // Live rows can disappear as soon as the write commits. Keep the owned
     // dialog until the successful operation consumes its history entry.
-    setPending(true);
+    setPhase("sending");
     const saved = await operation.run(
       async () =>
         requireWritten(
@@ -177,38 +246,23 @@ export function useJobScanRecordCommands({
                 requestId: review.requestId,
                 ...target,
               })
-            : await send(review.kind, target, ref),
+            : review.kind === "ship"
+              ? await sendShipment(target)
+              : await sendReturn(target),
         ),
       () => {
-        operation.complete(() =>
-          completion.current?.complete(() => {
-            onSettled(target.ids);
-            setReview(null);
-            setPending(false);
-            if (kind === "ship")
-              setDone({
-                kind: "shipped",
-                undo: {
-                  ids: target.ids,
-                  expectedVersions: target.expectedVersions.map(
-                    ({ id, version }) => ({ id, version: version + 1 }),
-                  ),
-                },
-              });
-            else if (kind === "return") setDone({ kind: "returned" });
-            operation.clearRequests();
-          }),
-        );
+        setPhase("saved");
+        finish();
       },
     );
-    if (saved === null) setPending(false);
+    if (saved === null) setPhase("idle");
   }
 
   async function undo() {
     if (done?.kind !== "shipped" || operation.busy) return;
     const { undo: target } = done;
     await operation.run(
-      async () => requireWritten(await send("return", target)),
+      async () => requireWritten(await sendReturn(target)),
       () => {
         setDone({ kind: "returned" });
         operation.clearRequests();
@@ -221,9 +275,10 @@ export function useJobScanRecordCommands({
     <Dialog
       open={review !== null}
       completionRef={completion}
-      backPending={operation.busy}
+      backPending={blocked}
+      draftScope={draftScope}
       onOpenChange={(open) => {
-        if (!open && !operation.busy) setReview(null);
+        if (!open && !blocked) setReview(null);
       }}
     >
       {review && (
@@ -251,7 +306,23 @@ export function useJobScanRecordCommands({
           {review.kind === "delete" && (
             <p className="text-sm text-muted">{t("deleteMistakeHint")}</p>
           )}
-          {review.kind === "ship" && (
+          {review.kind === "ship" && !shipping.failed && (
+            <>
+              {shipping.groups ? (
+                <ShipmentCustomers
+                  shipping={shipping}
+                  disabled={blocked}
+                  jobNumber={(jobScanId) =>
+                    records?.find((record) => record.id === jobScanId)
+                      ?.factoryOrder
+                  }
+                />
+              ) : (
+                <Loading label={t("shipment.loading")} />
+              )}
+            </>
+          )}
+          {review.kind === "ship" && shipping.failed && (
             <FormField
               id="job-scan-shipment-ref"
               label={t("shipmentRef")}
@@ -263,7 +334,7 @@ export function useJobScanRecordCommands({
                   value={shipmentRef}
                   maxLength={MAX_SHIPMENT_REF_LENGTH}
                   autoComplete="off"
-                  disabled={operation.busy}
+                  disabled={blocked}
                   onChange={(event) => setShipmentRef(event.target.value)}
                 />
               )}
@@ -292,16 +363,14 @@ export function useJobScanRecordCommands({
             </p>
           )}
           <DialogFooter>
-            <Button
-              variant="outline"
-              disabled={operation.busy}
-              onClick={() => setReview(null)}
-            >
-              {t("cancel")}
-            </Button>
+            <DialogClose asChild>
+              <Button variant="outline" disabled={blocked}>
+                {t("cancel")}
+              </Button>
+            </DialogClose>
             <Button
               variant={review.kind === "delete" ? "destructive" : "default"}
-              disabled={!actionable || changed.length > 0}
+              disabled={!submittable || blocked}
               onClick={submit}
             >
               {review.kind === "delete" ? (

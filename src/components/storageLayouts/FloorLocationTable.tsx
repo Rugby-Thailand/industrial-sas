@@ -11,6 +11,7 @@ import { useStorageLayoutMobile } from "./useStorageLayoutMobile";
 import { useLocale, useTranslations } from "next-intl";
 import { memo, useMemo, useState, useEffect, type ReactNode } from "react";
 
+import { DescriptionList } from "@/components/ui/DescriptionList";
 import { PaginationFooter } from "@/components/system/PaginationFooter";
 import { CollectionToolbar } from "@/components/system/CollectionToolbar";
 import { IconButton } from "@/components/ui/IconButton";
@@ -30,6 +31,7 @@ import {
   LOCAL_PAGE_SIZES,
 } from "@/components/system/PageSizeSelect";
 
+import { cn } from "@/lib/utils";
 import { LocationFilters, type LocationFilter } from "./LocationFilters";
 import {
   locationInventory,
@@ -414,45 +416,55 @@ function LocationTable({
               className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
             >
               {visible.map(({ zone, counts }) => (
-                <div role="listitem" key={zone.zoneId}>
+                <div
+                  role="listitem"
+                  key={zone.zoneId}
+                  className={cn(
+                    "relative space-y-3 rounded-lg border border-border p-4",
+                    selectedId === zone.zoneId
+                      ? "bg-selected"
+                      : "bg-surface hover:bg-raised",
+                  )}
+                >
+                  {/* A button holds text only, so the facts sit beside it;
+                      its area still covers the whole card. */}
                   <button
                     type="button"
                     aria-pressed={selectedId === zone.zoneId}
                     aria-label={`${thai ? "เลือกจุดจัดเก็บ" : "Select location"} ${zone.code} · ${zone.label}`}
                     onClick={() => onSelect(zone.zoneId)}
-                    className="h-full w-full space-y-3 rounded-lg border border-border bg-surface p-4 text-left hover:bg-raised aria-pressed:bg-selected"
+                    className="block w-full space-y-3 text-left outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring"
                   >
                     {/* An equal code would repeat the name below it. */}
                     {zone.label !== zone.code && (
-                      <div className="text-xs break-words text-muted">
+                      <span className="block text-xs break-words text-muted">
                         {zone.code}
-                      </div>
+                      </span>
                     )}
-                    <div className="font-medium break-words">{zone.label}</div>
-                    <div className="text-sm text-muted">
-                      {number.format(zone.widthMm / 1000)} ×{" "}
-                      {number.format(zone.depthMm / 1000)} ×{" "}
-                      {number.format(zone.maxStackHeightMm / 1000)} m
-                    </div>
-                    <dl className="grid grid-cols-2 gap-2 text-sm">
-                      {(
-                        [
-                          [labels.units, counts.units, counts.totalIncomplete],
-                          [labels.stored, counts.stored, counts.incomplete],
-                          [labels.reserved, counts.reserved, counts.incomplete],
-                          [labels.unmeasured, counts.unmeasured, false],
-                        ] as const
-                      ).map(([label, count, incomplete]) => (
-                        <div key={label}>
-                          <dt className="text-xs text-muted">{label}</dt>
-                          <dd className="tabular-nums">
-                            {incomplete ? "≥ " : ""}
-                            {number.format(count)}
-                          </dd>
-                        </div>
-                      ))}
-                    </dl>
+                    <span className="block font-medium break-words">
+                      {zone.label}
+                    </span>
                   </button>
+                  <div className="text-sm text-muted">
+                    {number.format(zone.widthMm / 1000)} ×{" "}
+                    {number.format(zone.depthMm / 1000)} ×{" "}
+                    {number.format(zone.maxStackHeightMm / 1000)} m
+                  </div>
+                  <DescriptionList
+                    layout="columns"
+                    className="tabular-nums"
+                    items={(
+                      [
+                        [labels.units, counts.units, counts.totalIncomplete],
+                        [labels.stored, counts.stored, counts.incomplete],
+                        [labels.reserved, counts.reserved, counts.incomplete],
+                        [labels.unmeasured, counts.unmeasured, false],
+                      ] as const
+                    ).map(([label, count, incomplete]) => ({
+                      label,
+                      value: `${incomplete ? "≥ " : ""}${number.format(count)}`,
+                    }))}
+                  />
                 </div>
               ))}
             </div>

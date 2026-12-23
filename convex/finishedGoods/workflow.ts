@@ -52,6 +52,11 @@ import {
   projectProductCustomerFields,
 } from "../customers/warehouseScope";
 import { command, compact, created, failure, stamp } from "./commands";
+import {
+  customerPartArgs,
+  customerPartPatch,
+  productInUseRefusal,
+} from "./productRules";
 import { nextCode, palletOf, productOf, rows } from "./records";
 import {
   dimensions,
@@ -86,6 +91,7 @@ const productFields = {
   storageCondition: v.string(),
   notes: v.optional(v.string()),
   customerReference: v.optional(v.string()),
+  ...customerPartArgs,
   productReference: v.optional(v.string()),
 };
 
@@ -165,58 +171,14 @@ export const saveProduct = mutationWithOrg({
         }
         if (before?.status === "ACTIVE" && args.draft)
           return failure("PRODUCT_ALREADY_ACTIVE");
-        if (
+        const inUse =
           before &&
-          (before.unit.trim().toUpperCase() !== unit.toUpperCase() ||
-            (args.storageFormat !== undefined &&
-              before.storageFormat !== args.storageFormat))
-        ) {
-          const existingPallet = await ctx.tenantDb
-            .byIndex<Doc<"finishedGoodsPallets">>(
-              "finishedGoodsPallets",
-              "by_orgId_productId",
-              [{ field: "productId", value: before._id }],
-            )
-            .first();
-          if (existingPallet)
-            return failure(
-              "PRODUCT_PACKING_IN_USE",
-              before.unit.trim().toUpperCase() !== unit.toUpperCase()
-                ? "unit"
-                : "storageFormat",
-            );
-        }
-        // Product requirements are as physical as the destination's conditions:
-        // changing either side must not invalidate an existing hold or stock.
-        const normalizedCondition = (condition: string) =>
-          condition.trim().toUpperCase() === "ANY"
-            ? ""
-            : condition.trim().toUpperCase();
-        if (
-          before &&
-          normalizedCondition(before.storageCondition) !==
-            normalizedCondition(storageCondition)
-        ) {
-          // Both exact index ranges participate in Convex OCC: a concurrent
-          // reservation or storage transition conflicts with this requirement edit.
-          const occupied = await Promise.all(
-            (["RESERVED", "STORED"] as const).map((status) =>
-              ctx.tenantDb
-                .byIndex<Doc<"finishedGoodsPallets">>(
-                  "finishedGoodsPallets",
-                  "by_orgId_productId_status",
-                  [
-                    { field: "productId", value: before._id },
-                    { field: "status", value: status },
-                  ],
-                )
-                .first(),
-            ),
-          );
-          if (occupied.some(Boolean)) {
-            return failure("LOCATION_OCCUPIED", "storageCondition");
-          }
-        }
+          (await productInUseRefusal(ctx, before, {
+            unit,
+            storageFormat: args.storageFormat,
+            storageCondition,
+          }));
+        if (inUse) return inUse;
         // Explicit customer link only: `customerReference` may be a part
         // number and is never auto-linked. Omitted or KEEP preserves existing
         // links on unrelated edits. Both SET and CLEAR require customer read.
@@ -227,6 +189,8 @@ export const saveProduct = mutationWithOrg({
         );
         if (!link.ok) return failure(link.code, "customerId");
         const { customerId, customerLinkSource } = link;
+        const part = await customerPartPatch(ctx, args, before, customerId);
+        if ("written" in part) return part;
         const fields = {
           sku,
           name,
@@ -239,6 +203,7 @@ export const saveProduct = mutationWithOrg({
           customerReference: args.customerReference?.trim(),
           customerId,
           customerLinkSource,
+          ...part,
           productReference: args.productReference?.trim(),
           status: args.draft ? "DRAFT" : "ACTIVE",
           ...stamp(ctx),
@@ -250,6 +215,7 @@ export const saveProduct = mutationWithOrg({
           const linkChanges = diffFields(before, {
             customerId,
             customerLinkSource,
+            ...part,
           });
           await ctx.tenantDb.patch("finishedGoodsProducts", before._id, fields);
           if (before.customerId !== customerId) {
@@ -289,11 +255,8 @@ export const saveProduct = mutationWithOrg({
           );
         }
         const createChanges = diffFields(
-          {
-            customerId: undefined,
-            customerLinkSource: undefined,
-          },
-          { customerId, customerLinkSource },
+          {},
+          { customerId, customerLinkSource, ...part },
         );
         return {
           documentId,

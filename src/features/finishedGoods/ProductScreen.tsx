@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment } from "react";
+import { ChangeList } from "@/components/ui/ChangeList";
 import { useQuery } from "@/lib/convex/react";
 import { QueryGate } from "@/components/system/QueryGate";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
@@ -11,8 +12,35 @@ import { useEffectiveWarehouse } from "@/lib/workspace/useEffectiveWarehouse";
 import { api } from "../../../convex/_generated/api";
 import { NAVIGATION_PERMISSION } from "../../../convex/model/authorization/navigationPermissions";
 import { ProductBatches } from "./ProductBatches";
-import { ProductForm, type ProductDraft } from "./ProductForm";
+import {
+  PRODUCT_PART_FIELDS,
+  ProductForm,
+  type ProductDraft,
+} from "./ProductForm";
 import { Loading, Missing, Status, useDraftKey, useFGText } from "./shared";
+
+/** Shown and merged only with the customer they belong to. */
+const isCustomerField = (field: string) =>
+  field === "customerId" ||
+  (PRODUCT_PART_FIELDS as readonly string[]).includes(field);
+
+/**
+ * The draft's part number, name and quantity per box over the saved ones.
+ * They belong to a customer, so they never move to another customer's product.
+ */
+function mergePart(form: ProductDraft, latest: ProductDraft) {
+  const base = form.baseValues ?? {};
+  const mine = form.customerId !== (base.customerId ?? "");
+  const theirs = latest.customerId !== (base.customerId ?? "");
+  if (theirs && !mine) return {};
+  const fields = PRODUCT_PART_FIELDS.filter((field) =>
+    !mine
+      ? form[field] !== base[field]
+      : // Both chose the same customer: a blank here is only not filled in yet.
+        form.customerId !== latest.customerId || form[field] !== "",
+  );
+  return Object.fromEntries(fields.map((field) => [field, form[field]]));
+}
 
 export function ProductScreen({
   productId,
@@ -170,6 +198,7 @@ function ProductDetailConflict({
         if (form[field] !== form.baseValues?.[field])
           resolved[field] = form[field];
       }
+      Object.assign(resolved, mergePart(form, latestValues));
     }
     reset(resolved, latestValues);
   }
@@ -188,78 +217,60 @@ function ProductDetailConflict({
           "ฉบับร่างยังอยู่ ตรวจค่าปัจจุบันก่อนรวมการแก้ไขหรือโหลดข้อมูลที่บันทึก",
         )}
       </p>
-      <dl className="space-y-2 text-sm">
-        {(
+      <ChangeList
+        label={tr("Changed fields", "ฟิลด์ที่เปลี่ยน")}
+        beforeLabel={tr("Before", "ก่อนแก้ไข")}
+        afterLabel={tr("Saved now", "ที่บันทึกล่าสุด")}
+        changes={(
           [
-            "sku",
-            "name",
-            "unit",
-            "storageCondition",
-            "notes",
-            "customerId",
-            "customerReference",
-            "productReference",
+            ["sku", t("copy.sku")],
+            ["name", t("copy.product-name")],
+            ["unit", t("copy.counting-unit-78d38c")],
+            ["storageCondition", t("copy.storage-condition")],
+            ["notes", t("copy.storage-notes")],
+            ["customerId", t("copy.linked-customer")],
+            ["customerReference", t("copy.customer-reference")],
+            ["productReference", t("copy.product-reference")],
+            ["customerPartNo", t("copy.customer-part-no")],
+            ["customerPartName", t("copy.customer-part-name")],
+            [
+              "standardPackQty",
+              t("copy.quantity-per-box-in-unit", { unit: form.unit }),
+            ],
           ] as const
         )
           .filter(
-            (field) =>
-              (field !== "customerId" || canReadCustomers) &&
+            ([field]) =>
+              (canReadCustomers || !isCustomerField(field)) &&
               latestValues[field] !== form.baseValues?.[field],
           )
-          .map((field) => (
-            <div key={field}>
-              <dt className="font-medium">
-                {
-                  {
-                    sku: t("copy.sku"),
-                    name: t("copy.product-name"),
-                    unit: t("copy.counting-unit-78d38c"),
-                    storageCondition: t("copy.storage-condition"),
-                    notes: t("copy.storage-notes"),
-                    customerId: t("copy.linked-customer"),
-                    customerReference: t("copy.customer-reference"),
-                    productReference: t("copy.product-reference"),
-                  }[field]
-                }
-              </dt>
-              <dd className="break-words">
-                {field === "customerId" ? (
-                  <>
-                    <ProductCustomerConflictValue
-                      customerId={form.baseValues?.customerId}
-                      unlinkedLabel={t("copy.no-linked-customer")}
-                    />{" "}
-                    →{" "}
-                    <ProductCustomerConflictValue
-                      customerId={latestValues.customerId}
-                      unlinkedLabel={t("copy.no-linked-customer")}
-                    />
-                    {form.customerId !== latestValues.customerId && (
-                      <span className="block text-muted">
-                        {tr("Your draft", "ฉบับร่างของคุณ")}:{" "}
-                        <ProductCustomerConflictValue
-                          customerId={form.customerId}
-                          unlinkedLabel={t("copy.no-linked-customer")}
-                        />
-                      </span>
-                    )}
-                  </>
-                ) : (
-                  <>
-                    {form.baseValues?.[field] || "—"} →{" "}
-                    {latestValues[field] || "—"}
-                    {form[field] !== latestValues[field] && (
-                      <span className="block text-muted">
-                        {tr("Your draft", "ฉบับร่างของคุณ")}:{" "}
-                        {form[field] || "—"}
-                      </span>
-                    )}
-                  </>
-                )}
-              </dd>
-            </div>
-          ))}
-      </dl>
+          .map(([field, label]) => {
+            const shown = (value: string | undefined) =>
+              field === "customerId" ? (
+                <ProductCustomerConflictValue
+                  customerId={value}
+                  unlinkedLabel={t("copy.no-linked-customer")}
+                />
+              ) : (
+                value || "—"
+              );
+            return {
+              id: field,
+              label,
+              before: shown(form.baseValues?.[field]),
+              after: (
+                <>
+                  {shown(latestValues[field])}
+                  {form[field] === latestValues[field] ? null : (
+                    <span className="block font-normal text-muted">
+                      {tr("Your draft", "ฉบับร่างของคุณ")}: {shown(form[field])}
+                    </span>
+                  )}
+                </>
+              ),
+            };
+          })}
+      />
       <div className="flex flex-wrap gap-2">
         <Button
           type="button"

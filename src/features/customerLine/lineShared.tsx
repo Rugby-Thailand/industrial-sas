@@ -1,14 +1,15 @@
 "use client";
 
+import { SectionCard } from "@/components/ui/SectionCard";
+import { CopyButton } from "@/components/ui/CopyButton";
 import { useQuery } from "@/lib/convex/react";
-import { Copy, ExternalLink } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { Input } from "@/components/ui/input";
 import { StatusBadge, type BadgeTone } from "@/components/ui/StatusBadge";
-import { Panel } from "@/components/ui/Panel";
 import {
   customerLineRefs,
   type LineConnectionState,
@@ -160,25 +161,9 @@ export function InviteInstructions({
   const t = useTranslations("CustomerLine");
   const fieldId = useId();
   const idRef = useRef<HTMLInputElement>(null);
-  const [copyMessage, setCopyMessage] = useState("");
   // Open by default so the steps are visible; staff may still fold them.
   const [open, setOpen] = useState(true);
   const profileUrl = lineProfileUrl(basicId);
-
-  async function handleCopy() {
-    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-      try {
-        await navigator.clipboard.writeText(basicId);
-        setCopyMessage(t("copied"));
-        return;
-      } catch {
-        // Leave the ID selected for manual copying.
-      }
-    }
-    idRef.current?.focus();
-    idRef.current?.select();
-    setCopyMessage(t("copyFallbackSelected"));
-  }
 
   const content = (
     <div className="space-y-2.5" data-testid="line-invite-instructions">
@@ -204,31 +189,21 @@ export function InviteInstructions({
           value={basicId}
           className="w-44 max-w-full font-mono"
         />
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          onClick={() => void handleCopy()}
-          data-testid="copy-invite-button"
-        >
-          <Copy aria-hidden="true" className="size-4" />
-          {t("copyInvite")}
-        </Button>
-        <span role="status" className="text-xs text-muted">
-          {copyMessage}
-        </span>
+        <CopyButton
+          text={basicId}
+          label={t("copyInvite")}
+          source={idRef}
+          testId="copy-invite-button"
+        />
       </div>
     </div>
   );
 
   if (showExpanded) {
     return (
-      <Panel className="space-y-2">
-        <h2 className="text-base leading-6 font-semibold text-text">
-          {t("inviteTitle")}
-        </h2>
+      <SectionCard title={t("inviteTitle")} className="space-y-2">
         {content}
-      </Panel>
+      </SectionCard>
     );
   }
 

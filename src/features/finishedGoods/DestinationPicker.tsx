@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, MapPin } from "lucide-react";
+import { SectionHeader } from "@/components/ui/SectionHeader";
 import { Button } from "@/components/ui/button";
 import { SearchField } from "@/components/ui/SearchField";
 import { PaginationFooter } from "@/components/system/PaginationFooter";
@@ -93,16 +94,20 @@ export function DestinationPicker({
   const moving = context === "move";
   return (
     <section className="min-w-0 space-y-3">
-      <h2 className="text-lg leading-7 font-semibold">
-        {moving
-          ? t("copy.available-destinations")
-          : t("copy.available-locations")}
-        <span className="ml-2 font-normal text-muted" aria-live="polite">
-          {search.trim()
-            ? `${filtered.length} / ${candidates.length}`
-            : candidates.length}
-        </span>
-      </h2>
+      <SectionHeader
+        title={
+          moving
+            ? t("copy.available-destinations")
+            : t("copy.available-locations")
+        }
+        meta={
+          <span aria-live="polite">
+            {search.trim()
+              ? `${filtered.length} / ${candidates.length}`
+              : candidates.length}
+          </span>
+        }
+      />
       <SearchField
         label={
           moving

@@ -49,7 +49,11 @@ describe("current workspace query", () => {
 
     const value = valueOf(outcome);
     expect(value).toEqual({
-      organization: { id: world.orgA, name: "Tenant A" },
+      organization: {
+        id: world.orgA,
+        name: "Tenant A",
+        timezone: "Asia/Bangkok",
+      },
       warehouses: [
         {
           id: world.warehouses.alphaA,

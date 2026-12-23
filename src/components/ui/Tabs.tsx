@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Children,
   useEffect,
   useRef,
   type ComponentPropsWithoutRef,
@@ -9,8 +10,8 @@ import {
 } from "react";
 import { cn } from "@/lib/utils";
 
-/** The strip under a page's tabs; also for a `nav` of links that look the same. */
-export const tabStripClassName =
+/** The strip under a page's tabs. */
+const tabStripClassName =
   "flex max-w-full min-w-0 gap-1 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_var(--color-border)] [scrollbar-width:none]";
 
 export const tabClassName = (selected: boolean) =>
@@ -26,6 +27,57 @@ export interface TabItem<Value extends string> {
   readonly label: ReactNode;
   /** Usually a CountBadge. */
   readonly badge?: ReactNode;
+}
+
+/**
+ * On a phone the open tab may start outside the strip: scroll it in, also
+ * when tabs join the strip after it first showed or the strip is resized.
+ */
+function useTabInView<Strip extends HTMLElement>(value: string, count: number) {
+  const strip = useRef<Strip>(null);
+  useEffect(() => {
+    const bar = strip.current;
+    if (!bar) return;
+    const reveal = () => {
+      const tab = bar.querySelector<HTMLElement>(
+        '[aria-selected="true"], [aria-current="page"]',
+      );
+      if (!tab) return;
+      // A positioned strip is its tabs' own origin; else both share one.
+      const start =
+        tab.offsetParent === bar
+          ? tab.offsetLeft
+          : tab.offsetLeft - bar.offsetLeft;
+      if (start < bar.scrollLeft) bar.scrollLeft = start;
+      else if (start + tab.offsetWidth > bar.scrollLeft + bar.clientWidth)
+        bar.scrollLeft = start + tab.offsetWidth - bar.clientWidth;
+    };
+    reveal();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(reveal);
+    observer.observe(bar);
+    return () => observer.disconnect();
+  }, [value, count]);
+  return strip;
+}
+
+/**
+ * A `nav` that looks like TabList, for sections with their own address. Give
+ * each child `tabClassName` and the open one `aria-current="page"`.
+ */
+export function TabNav({
+  value,
+  className,
+  ...props
+}: ComponentPropsWithoutRef<"nav"> & { readonly value: string }) {
+  const strip = useTabInView<HTMLElement>(
+    value,
+    // Sections a person may not open render as null or false.
+    Children.toArray(props.children).length,
+  );
+  return (
+    <nav {...props} ref={strip} className={cn(tabStripClassName, className)} />
+  );
 }
 
 const MOVES: Readonly<
@@ -63,17 +115,9 @@ export function TabList<Value extends string>({
   readonly onePanel?: boolean;
   readonly className?: string;
 }) {
-  const strip = useRef<HTMLDivElement>(null);
-  // On a phone the open tab may start outside the strip.
-  useEffect(() => {
-    const bar = strip.current;
-    const tab = bar?.querySelector<HTMLElement>('[aria-selected="true"]');
-    if (!bar || !tab) return;
-    const start = tab.offsetLeft - bar.offsetLeft;
-    if (start < bar.scrollLeft) bar.scrollLeft = start;
-    else if (start + tab.offsetWidth > bar.scrollLeft + bar.clientWidth)
-      bar.scrollLeft = start + tab.offsetWidth - bar.clientWidth;
-  }, [value]);
+  const strip = useTabInView<HTMLDivElement>(value, tabs.length);
+  // Without an open tab the first one keeps the list in the tab order.
+  const stop = tabs.some((tab) => tab.value === value) ? value : tabs[0]?.value;
 
   function move(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     const next = MOVES[event.key]?.(index, tabs.length);
@@ -104,7 +148,7 @@ export function TabList<Value extends string>({
             role="tab"
             aria-selected={selected}
             aria-controls={panelId(id, onePanel ? undefined : tab.value)}
-            tabIndex={selected ? 0 : -1}
+            tabIndex={tab.value === stop ? 0 : -1}
             onKeyDown={(event) => move(event, index)}
             onClick={() => {
               if (!selected) onValueChange(tab.value);
