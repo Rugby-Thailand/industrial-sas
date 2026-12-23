@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef } from "react";
 import {
+  ClipboardList,
   ImageOff,
   MapPin,
   MoreVertical,
@@ -10,12 +10,13 @@ import {
   Sparkles,
   Undo2,
 } from "lucide-react";
-import { DropdownMenu } from "radix-ui";
 import { useFormatter, useTranslations } from "next-intl";
+import { ActionMenu, type MenuAction } from "@/components/ui/ActionMenu";
 import { CheckboxControl } from "@/components/ui/CheckboxControl";
 import { IconButton } from "@/components/ui/IconButton";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { useBusinessDateText } from "@/hooks/useBusinessClock";
 import { Link } from "@/i18n/navigation";
 import { customerPath } from "@/lib/navigation";
 import type { RefValue } from "@/lib/convex/clientRef";
@@ -41,6 +42,8 @@ export function JobScanRecordRow({
   onReturn,
   onEdit,
   onAssist,
+  onCustomer,
+  today,
 }: {
   record: JobScanRecord;
   warehouseId: string;
@@ -59,19 +62,20 @@ export function JobScanRecordRow({
   onReturn?: () => void;
   onEdit: () => void;
   onAssist?: () => void;
+  /** Shows what the linked customer asks for. */
+  onCustomer?: () => void;
+  /** The business date delivery dates are compared with, once known. */
+  today?: string | undefined;
 }) {
   const canSelect = actionable && (canUpdate || canDelete);
   const t = useTranslations("JobScan");
+  const work = useTranslations("CustomerWork");
   const format = useFormatter();
   const photo = useTicketPhotoUrl({
     warehouseId,
     photoAssetId: record.photoAssetId,
   });
   const placeholder = useThumbhashBackground(record.photoThumbhash);
-  const changingLocation = useRef(false);
-  // AI edit opens once focus is back on the trigger, so its Dialog restores there.
-  const assisting = useRef(false);
-  const menuTrigger = useRef<HTMLButtonElement>(null);
   const locationCode = record.locationCode ?? record.locationText;
   // A distinct name or original label adds information; an equal one repeats the code.
   const locationName =
@@ -82,6 +86,48 @@ export function JobScanRecordRow({
   const locationActionLabel = record.mapped
     ? t("changeLocationRecord", { job: record.factoryOrder })
     : t("setLocationRecord", { job: record.factoryOrder });
+  const menu: MenuAction[] = [
+    ...(canUpdate
+      ? [
+          {
+            id: "edit",
+            label: t("editRecord"),
+            icon: Pencil,
+            onSelect: onEdit,
+          },
+          ...(onAssist
+            ? [
+                {
+                  id: "assist",
+                  label: t("recordTools.aiEdit"),
+                  icon: Sparkles,
+                  onSelect: onAssist,
+                },
+              ]
+            : []),
+          ...(shipped
+            ? []
+            : [
+                {
+                  id: "location",
+                  label: t("changeLocation"),
+                  icon: MapPin,
+                  onSelect: () => onChangeLocation(),
+                },
+              ]),
+        ]
+      : []),
+    ...(record.hasCustomer && onCustomer
+      ? [
+          {
+            id: "customer",
+            label: work("title"),
+            icon: ClipboardList,
+            onSelect: onCustomer,
+          },
+        ]
+      : []),
+  ];
   return (
     <li className="grid grid-cols-[1.5rem_2.75rem_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 py-3 sm:grid-cols-[1.5rem_3.5rem_minmax(0,1fr)_auto] sm:gap-x-3 lg:grid-cols-[1.5rem_3.5rem_minmax(0,1fr)_17rem_auto]">
       {canSelect && (
@@ -238,82 +284,28 @@ export function JobScanRecordRow({
               dateStyle: "medium",
               timeStyle: "short",
             })}
+            {record.shipmentSiteName &&
+              ` · ${t("shipmentSiteValue", { site: record.shipmentSiteName })}`}
             {record.shipmentRef &&
               ` · ${t("shipmentRefValue", { ref: record.shipmentRef })}`}
           </p>
         )}
+        {!shipped && record.deliveryOn && today && (
+          <DeliveryDate date={record.deliveryOn} today={today} />
+        )}
       </div>
-      {(canUpdate || canDelete) && (
+      {(menu.length > 0 || canDelete) && (
         <div className="col-start-4 row-start-1 flex items-center gap-0.5 lg:col-start-5">
-          {canUpdate && (
-            <DropdownMenu.Root>
-              <DropdownMenu.Trigger asChild>
-                <IconButton
-                  ref={menuTrigger}
-                  variant="ghost"
-                  className="text-muted"
-                  label={t("recordActions", {
-                    job: record.factoryOrder,
-                  })}
-                  disabled={disabled}
-                >
-                  <MoreVertical aria-hidden="true" className="size-5" />
-                </IconButton>
-              </DropdownMenu.Trigger>
-              <DropdownMenu.Portal>
-                <DropdownMenu.Content
-                  align="end"
-                  sideOffset={6}
-                  onCloseAutoFocus={(event) => {
-                    if (changingLocation.current) {
-                      event.preventDefault();
-                      changingLocation.current = false;
-                    } else if (assisting.current) {
-                      event.preventDefault();
-                      assisting.current = false;
-                      menuTrigger.current?.focus();
-                      onAssist?.();
-                    }
-                  }}
-                  className="z-50 min-w-44 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg"
-                >
-                  <DropdownMenu.Item
-                    onSelect={onEdit}
-                    className="flex min-h-touch cursor-pointer items-center gap-2 rounded-md px-3 text-sm outline-none data-highlighted:bg-raised"
-                  >
-                    <Pencil aria-hidden="true" className="size-4" />
-                    {t("editRecord")}
-                  </DropdownMenu.Item>
-                  {onAssist && (
-                    <DropdownMenu.Item
-                      onSelect={() => {
-                        assisting.current = true;
-                      }}
-                      className="flex min-h-touch cursor-pointer items-center gap-2 rounded-md px-3 text-sm outline-none data-highlighted:bg-raised"
-                    >
-                      <Sparkles
-                        aria-hidden="true"
-                        className="size-4 text-accent"
-                      />
-                      {t("recordTools.aiEdit")}
-                    </DropdownMenu.Item>
-                  )}
-                  {!shipped && (
-                    <DropdownMenu.Item
-                      onSelect={() => {
-                        changingLocation.current = true;
-                        onChangeLocation(menuTrigger.current);
-                      }}
-                      className="flex min-h-touch cursor-pointer items-center gap-2 rounded-md px-3 text-sm outline-none data-highlighted:bg-raised"
-                    >
-                      <MapPin aria-hidden="true" className="size-4" />
-                      {t("changeLocation")}
-                    </DropdownMenu.Item>
-                  )}
-                </DropdownMenu.Content>
-              </DropdownMenu.Portal>
-            </DropdownMenu.Root>
-          )}
+          <ActionMenu actions={menu}>
+            <IconButton
+              variant="ghost"
+              className="text-muted"
+              label={t("recordActions", { job: record.factoryOrder })}
+              disabled={disabled}
+            >
+              <MoreVertical aria-hidden="true" className="size-5" />
+            </IconButton>
+          </ActionMenu>
           {shipped
             ? canUpdate &&
               actionable &&
@@ -344,5 +336,29 @@ export function JobScanRecordRow({
         </div>
       )}
     </li>
+  );
+}
+
+/** When the job must leave: only late and today stand out. */
+function DeliveryDate({
+  date,
+  today,
+}: {
+  readonly date: string;
+  readonly today: string;
+}) {
+  const t = useTranslations("JobScan.delivery");
+  const text = useBusinessDateText()(date);
+  if (date > today)
+    return (
+      <p className="text-xs text-muted sm:text-sm">{t("on", { date: text })}</p>
+    );
+  return (
+    <p>
+      <StatusBadge
+        tone={date < today ? "danger" : "warning"}
+        label={date < today ? t("late", { date: text }) : t("today")}
+      />
+    </p>
   );
 }

@@ -44,6 +44,7 @@ const FEATURE_LABEL_KEYS: Readonly<Record<Feature, string>> = Object.freeze({
   JOB_TICKET_SCAN: "image",
   LOCATION_LABEL_SCAN: "locationScan",
   AI_SEARCH: "search",
+  CUSTOMER_SETUP: "customerSetup",
   STAFF_CHAT: "staffChat",
 });
 
@@ -253,7 +254,7 @@ function UsageReport({
             {t("loading")}
           </p>
           <Skeleton className="h-24 w-full rounded-lg" />
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-5">
             {FEATURES.map((kind) => (
               <Skeleton key={kind} className="h-16 w-full rounded-lg" />
             ))}

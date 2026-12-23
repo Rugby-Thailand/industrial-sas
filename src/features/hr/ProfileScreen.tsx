@@ -1,5 +1,6 @@
 "use client";
 
+import { SectionCard } from "@/components/ui/SectionCard";
 import { useHrQuery } from "@/hooks/useHrQuery";
 import { ChevronRight, MessageCircle } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -141,13 +142,7 @@ function ProfileContent() {
                 ]}
               />
             </Panel>
-            <Panel aria-labelledby="hr-profile-schedule">
-              <h2
-                id="hr-profile-schedule"
-                className="mb-3 text-lg leading-7 font-semibold text-text"
-              >
-                {t("schedule")}
-              </h2>
+            <SectionCard title={t("schedule")}>
               {schedule === undefined ? (
                 <p className="text-sm text-muted">{t("noSchedule")}</p>
               ) : (
@@ -188,7 +183,7 @@ function ProfileContent() {
                 />
               )}
               <p className="mt-4 text-xs text-muted">{t("readOnly")}</p>
-            </Panel>
+            </SectionCard>
           </div>
         );
       }}

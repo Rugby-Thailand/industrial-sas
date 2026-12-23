@@ -1,5 +1,6 @@
 "use client";
 
+import { TextLink } from "@/components/ui/TextLink";
 import { useQuery } from "@/lib/convex/react";
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
@@ -7,7 +8,6 @@ import type { ReactNode } from "react";
 import { OutcomeGate } from "@/components/system/DataGate";
 import { Panel } from "@/components/ui/Panel";
 import { SectionHeader } from "@/components/ui/SectionHeader";
-import { Link } from "@/i18n/navigation";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { ROUTES } from "@/lib/navigation";
 import { formatBusinessDate } from "./format";
@@ -36,12 +36,9 @@ export function HrHomeUpdates() {
         id="hr-home-updates"
         title={t("title")}
         actions={
-          <Link
-            href={ROUTES.hrNotifications}
-            className="inline-flex min-h-touch items-center rounded-md text-sm font-semibold text-link focus-ring"
-          >
+          <TextLink href={ROUTES.hrNotifications}>
             {t("notifications")}
-          </Link>
+          </TextLink>
         }
       />
       <OutcomeGate outcome={notifications}>
@@ -94,12 +91,11 @@ export function HrHomeUpdates() {
                           announcement: { _id: string; title: string };
                         }) => (
                           <li key={item.announcement._id}>
-                            <Link
-                              className="inline-flex min-h-touch items-center rounded-md text-link focus-ring hover:underline"
+                            <TextLink
                               href={`${ROUTES.hrAnnouncements}/${encodeURIComponent(item.announcement._id)}`}
                             >
                               {item.announcement.title}
-                            </Link>
+                            </TextLink>
                           </li>
                         ),
                       )}
@@ -164,12 +160,7 @@ function Update({
     <section className="py-3 first:pt-0 last:pb-0">
       <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-semibold text-text">{title}</h3>
-        <Link
-          href={href}
-          className="inline-flex min-h-touch items-center rounded-md text-sm font-semibold text-link focus-ring"
-        >
-          {t("view", { section: title })}
-        </Link>
+        <TextLink href={href}>{t("view", { section: title })}</TextLink>
       </div>
       <div className="text-sm text-muted">{children}</div>
     </section>

@@ -1,5 +1,6 @@
 "use client";
 
+import { SectionCard } from "@/components/ui/SectionCard";
 import { useQuery } from "@/lib/convex/react";
 import { CursorPagination } from "@/components/system/CursorPagination";
 import { Button } from "@/components/ui/button";
@@ -9,7 +10,7 @@ import { useCatalogueSync } from "@/hooks/useCatalogueSync";
 import { useCursorPagination } from "@/hooks/useCursorPagination";
 import { useScanRecovery } from "@/hooks/useScanRecovery";
 import { fgRefs, type PalletDetail } from "@/lib/convex/finishedGoodsApi";
-import { Loading, mmText, panel, useFGText, useUnitText } from "./shared";
+import { Loading, mmText, useFGText, useUnitText } from "./shared";
 
 const hasRows = (value: object) =>
   "items" in value && Array.isArray(value.items) && value.items.length > 0;
@@ -74,17 +75,11 @@ export function MoveHistory({ detail }: { detail: PalletDetail }) {
   // Keep the panel (and the focused control) while a retry loads.
   if (!outcome && !paging.canPrevious && !recovery.attempt) return null;
   return (
-    <section
-      className={`${panel} mt-5 space-y-3`}
-      aria-labelledby={`move-history-${palletId}`}
+    <SectionCard
+      title={tr("Movement history", "ประวัติการย้าย")}
+      className="mt-5"
       aria-busy={!ready && !failed}
     >
-      <h2
-        id={`move-history-${palletId}`}
-        className="text-lg leading-7 font-semibold"
-      >
-        {tr("Movement history", "ประวัติการย้าย")}
-      </h2>
       {failed ? (
         <Notice
           tone="danger"
@@ -171,6 +166,6 @@ export function MoveHistory({ detail }: { detail: PalletDetail }) {
           loading={!ready}
         />
       )}
-    </section>
+    </SectionCard>
   );
 }

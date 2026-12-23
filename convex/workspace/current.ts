@@ -11,7 +11,12 @@ type WarehouseDocument = Doc<"warehouses">;
 type MembershipWarehouseDocument = Doc<"membershipWarehouses">;
 
 export const workspaceValidator = v.object({
-  organization: v.object({ id: v.id("organizations"), name: v.string() }),
+  organization: v.object({
+    id: v.id("organizations"),
+    name: v.string(),
+    /** Business dates and opening hours follow it, not the device. */
+    timezone: v.string(),
+  }),
   warehouses: v.array(
     v.object({
       id: v.id("warehouses"),
@@ -75,6 +80,7 @@ export async function currentWorkspace(ctx: TenantFunctionContext) {
     organization: {
       id: ctx.tenant.organization._id,
       name: ctx.tenant.organization.name,
+      timezone: ctx.tenant.organization.settings.timezone,
     },
     warehouses: allowed.warehouses.map((warehouse) => ({
       id: warehouse._id,

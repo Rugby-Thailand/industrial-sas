@@ -1,0 +1,134 @@
+import { act, renderHook } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { useSignedLinks } from "./useSignedLinks";
+
+const signed = (ids: readonly string[], round = 1) => ({
+  ok: true as const,
+  value: ids.map((documentId) => ({
+    documentId,
+    url: `https://files.test/${documentId}?${round}`,
+  })),
+});
+const later = (ms: number) =>
+  act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
+beforeEach(() => void vi.useFakeTimers());
+afterEach(() => void vi.useRealTimers());
+
+it("signs each file once, new ones as they show, and renews before the link ends", async () => {
+  let round = 1;
+  const sign = vi.fn(async (ids: readonly string[]) => signed(ids, round));
+  const { result, rerender } = renderHook(
+    ({ ids }: { ids: readonly string[] }) => useSignedLinks(ids, sign),
+    { initialProps: { ids: ["a"] } },
+  );
+  await later(0);
+  expect(result.current.links.get("a")).toBe("https://files.test/a?1");
+  rerender({ ids: ["a", "b"] });
+  await later(0);
+  expect(sign.mock.calls).toEqual([[["a"]], [["b"]]]);
+
+  await later(30 * 60_000);
+  expect(sign).toHaveBeenCalledTimes(2);
+  round = 2;
+  await later(22 * 60_000);
+  expect(result.current.links.get("a")).toBe("https://files.test/a?2");
+});
+
+it("asks again a minute after a refusal or a lost answer", async () => {
+  const sign = vi
+    .fn(async (ids: readonly string[]) => signed(ids))
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValueOnce({ ok: false } as never);
+  const { result } = renderHook(() => useSignedLinks(["a"], sign));
+  await later(0);
+  expect(result.current.links.size).toBe(0);
+  await later(61_000);
+  expect(result.current.links.size).toBe(0);
+  await later(61_000);
+  expect(result.current.links.get("a")).toBeDefined();
+  expect(sign).toHaveBeenCalledTimes(3);
+});
+
+/** A signer whose answers arrive when, and in the order, the test says. */
+function heldSigner() {
+  const calls: {
+    ids: readonly string[];
+    answer: (value: ReturnType<typeof signed>) => Promise<void>;
+  }[] = [];
+  const sign = vi.fn(
+    (ids: readonly string[]) =>
+      new Promise<ReturnType<typeof signed>>((resolve) => {
+        calls.push({
+          ids,
+          answer: (value) =>
+            act(async () => {
+              resolve(value);
+              await Promise.resolve();
+            }),
+        });
+      }),
+  );
+  return { sign, calls };
+}
+
+it("keeps the newest link when an older answer arrives last", async () => {
+  const { sign, calls } = heldSigner();
+  const { result } = renderHook(() => useSignedLinks(["a"], sign));
+  await later(51 * 60_000);
+  expect(sign).toHaveBeenCalledTimes(2);
+  await calls[1]!.answer(signed(["a"], 2));
+  await calls[0]!.answer(signed(["a"], 1));
+  expect(result.current.links.get("a")).toBe("https://files.test/a?2");
+});
+
+it("forgets files that are no longer shown, and drops their late answers", async () => {
+  const { sign, calls } = heldSigner();
+  const { result, rerender } = renderHook(
+    ({ ids }: { ids: readonly string[] }) => useSignedLinks(ids, sign),
+    { initialProps: { ids: ["a", "b"] } },
+  );
+  await calls[0]!.answer(signed(["a", "b"]));
+  expect(result.current.links.size).toBe(2);
+  rerender({ ids: ["b", "c"] });
+  expect([...result.current.links.keys()]).toEqual(["b"]);
+  rerender({ ids: ["b"] });
+  await calls[1]!.answer(signed(["c"]));
+  expect([...result.current.links.keys()]).toEqual(["b"]);
+  // Shown again, it is signed again.
+  rerender({ ids: ["a", "b"] });
+  expect(calls[2]!.ids).toEqual(["a"]);
+});
+
+it("does nothing with an answer that arrives after the page is gone", async () => {
+  const { sign, calls } = heldSigner();
+  const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  const { unmount } = renderHook(() => useSignedLinks(["a"], sign));
+  unmount();
+  await calls[0]!.answer(signed(["a"]));
+  await later(2 * 60_000);
+  expect(sign).toHaveBeenCalledTimes(1);
+  expect(errors).not.toHaveBeenCalled();
+  errors.mockRestore();
+});
+
+it("asks for a new link when one does not open, but never in a loop", async () => {
+  let round = 0;
+  const sign = vi.fn(async (ids: readonly string[]) => signed(ids, ++round));
+  const { result } = renderHook(() => useSignedLinks(["a"], sign));
+  await later(5 * 60_000);
+  act(() => result.current.invalidate("a"));
+  await later(0);
+  expect(result.current.links.get("a")).toBe("https://files.test/a?2");
+  // Only just signed: the next check asks, and the old link stays until then.
+  act(() => result.current.invalidate("a"));
+  await later(0);
+  expect(sign).toHaveBeenCalledTimes(2);
+  for (let minute = 0; minute < 10; minute += 1) {
+    await later(60_000);
+    act(() => result.current.invalidate("a"));
+  }
+  expect(sign).toHaveBeenCalledTimes(4);
+  expect(result.current.links.get("a")).toBe("https://files.test/a?4");
+});

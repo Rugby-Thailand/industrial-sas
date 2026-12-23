@@ -1,6 +1,9 @@
 "use client";
 
+import { TextLink } from "@/components/ui/TextLink";
 import { useMutation } from "convex/react";
+import { DescriptionList } from "@/components/ui/DescriptionList";
+import { SectionCard } from "@/components/ui/SectionCard";
 import { useHrQuery } from "@/hooks/useHrQuery";
 import { ArrowRight, CheckCircle2, Clock } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -25,7 +28,6 @@ import {
   HrGate,
   HrQueryState,
   PlanText,
-  SectionTitle,
   type PlanLike,
   useHrBack,
   WriteFeedback,
@@ -308,44 +310,37 @@ function TodayView({ today }: { readonly today: TodayValue }) {
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-border pt-3">
-            <dl className="flex min-w-0 flex-wrap gap-x-4 gap-y-1 text-sm">
-              <div className="flex min-w-0 flex-wrap gap-x-2">
-                <dt className="text-muted">{t("planned")}</dt>
-                <dd className="font-semibold text-text">
-                  <PlanText plan={plan} />
-                </dd>
-              </div>
-              <div className="flex min-w-0 flex-wrap gap-x-2">
-                <dt className="text-muted">{t("site")}</dt>
-                <dd className="min-w-0 font-semibold break-words text-text">
-                  {today.employee.site?.name ?? "—"}
-                </dd>
-              </div>
-            </dl>
-            <Link
-              href={hrDayPath(today.businessDate)}
-              className="inline-flex min-h-touch items-center text-sm font-semibold text-link underline-offset-4 hover:underline"
-            >
+            <DescriptionList
+              layout="columns"
+              className="flex-1 basis-60"
+              items={[
+                {
+                  id: "planned",
+                  label: t("planned"),
+                  value: <PlanText plan={plan} />,
+                },
+                {
+                  id: "site",
+                  label: t("site"),
+                  value: today.employee.site?.name ?? "—",
+                },
+              ]}
+            />
+            <TextLink href={hrDayPath(today.businessDate)}>
               {t("dayDetail")}
-            </Link>
+            </TextLink>
           </div>
         </Panel>
 
         <div className="space-y-6">
           <HrUpcomingHoliday today={today.today} />
-          <Panel aria-labelledby="hr-requests-heading" className="h-fit">
-            <SectionTitle
-              action={
-                <Link
-                  href={ROUTES.hrRequests}
-                  className="inline-flex min-h-touch items-center text-sm font-semibold text-link underline-offset-4 hover:underline"
-                >
-                  {t("allRequests")}
-                </Link>
-              }
-            >
-              <span id="hr-requests-heading">{t("requests")}</span>
-            </SectionTitle>
+          <SectionCard
+            title={t("requests")}
+            actions={
+              <TextLink href={ROUTES.hrRequests}>{t("allRequests")}</TextLink>
+            }
+            className="h-fit"
+          >
             {today.corrections.length === 0 ? (
               <p className="text-sm text-muted">{t("noRequests")}</p>
             ) : (
@@ -368,7 +363,7 @@ function TodayView({ today }: { readonly today: TodayValue }) {
                 ))}
               </ul>
             )}
-          </Panel>
+          </SectionCard>
         </div>
       </div>
       <HrHomeUpdates />
@@ -426,12 +421,7 @@ function SavedClock({
             ) : null}
           </div>
         </div>
-        <Link
-          href={ROUTES.hrTime}
-          className="inline-flex min-h-touch items-center text-sm font-semibold text-link underline-offset-4 hover:underline"
-        >
-          {t("viewHistory")}
-        </Link>
+        <TextLink href={ROUTES.hrTime}>{t("viewHistory")}</TextLink>
       </div>
     </div>
   );

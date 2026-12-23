@@ -1,10 +1,22 @@
 "use client";
 
+import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { hasHeaderContent } from "./hasHeaderContent";
 import { InfoDialog } from "./InfoDialog";
+
+/**
+ * An action without a box lines its words up with the card's edge, so each
+ * margin undoes the button's own padding for its size. An icon-only button has
+ * no padding to undo.
+ */
+const FLUSH_ACTIONS = [
+  "[&>:is([data-variant=ghost],[data-variant=link]):not([data-size=icon]):first-child]:-ml-3 [&>:is([data-variant=ghost],[data-variant=link]):not([data-size=icon]):last-child]:-mr-3",
+  "dense:[&>:is([data-variant=ghost],[data-variant=link])[data-size=touch]:first-child]:-ml-2.5 dense:[&>:is([data-variant=ghost],[data-variant=link])[data-size=touch]:last-child]:-mr-2.5",
+  "dense:[&>:is([data-variant=ghost],[data-variant=link])[data-size=sm]:first-child]:-ml-2 dense:[&>:is([data-variant=ghost],[data-variant=link])[data-size=sm]:last-child]:-mr-2",
+];
 
 /**
  * The heading row of an ordinary titled task section: a 16/24 semibold
@@ -16,6 +28,7 @@ import { InfoDialog } from "./InfoDialog";
  */
 export function SectionHeader({
   title,
+  icon: Icon,
   helpText,
   meta,
   actions,
@@ -24,6 +37,7 @@ export function SectionHeader({
   className,
 }: {
   readonly title: string;
+  readonly icon?: LucideIcon;
   /** Reference description kept behind the section's ⓘ popup. */
   readonly helpText?: ReactNode;
   /** Short non-interactive fact or live count beside the heading. */
@@ -48,6 +62,9 @@ export function SectionHeader({
     >
       <div className="flex min-w-0 flex-1 basis-40 flex-wrap items-center gap-x-2 gap-y-0.5">
         <div className="flex min-w-0 items-center gap-2">
+          {Icon === undefined ? null : (
+            <Icon aria-hidden="true" className="size-4 shrink-0 text-muted" />
+          )}
           <Heading
             {...(id === undefined ? {} : { id })}
             className={cn(
@@ -68,7 +85,9 @@ export function SectionHeader({
         ) : null}
       </div>
       {hasHeaderContent(actions) ? (
-        <div className="flex flex-wrap items-center gap-2">{actions}</div>
+        <div className={cn("flex flex-wrap items-center gap-2", FLUSH_ACTIONS)}>
+          {actions}
+        </div>
       ) : null}
     </div>
   );

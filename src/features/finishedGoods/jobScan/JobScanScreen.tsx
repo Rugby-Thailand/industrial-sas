@@ -1,5 +1,6 @@
 "use client";
 
+import { TextLink } from "@/components/ui/TextLink";
 import { useEffect, useId, useRef, useState } from "react";
 import { useAction, useMutation } from "@/lib/convex/react";
 import { Camera, CheckCircle2, CircleAlert, Keyboard } from "lucide-react";
@@ -36,7 +37,6 @@ import { CheckboxControl } from "@/components/ui/CheckboxControl";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { StickyActionBar } from "@/components/ui/StickyActionBar";
 import { ScanIcon } from "@/components/ui/ScanIcon";
-import { Link } from "@/i18n/navigation";
 import { fgRefs } from "@/lib/convex/finishedGoodsApi";
 import { writeFailure } from "@/lib/convex/mutationOutcome";
 import { useCan } from "@/hooks/useCan";
@@ -780,30 +780,26 @@ function JobScanWorkflow({
         action={
           <div className="flex flex-wrap gap-x-3">
             {savedCount > 0 && (
-              <Button asChild variant="link" className="px-0">
-                <Link
-                  href={jobScanRecordsPath({
-                    warehouseId,
-                    search: location.code ?? "",
-                    ...(location.locationId
-                      ? { locationId: location.locationId }
-                      : {}),
-                  })}
-                >
-                  {t("viewRecords")}
-                </Link>
-              </Button>
+              <TextLink
+                href={jobScanRecordsPath({
+                  warehouseId,
+                  search: location.code ?? "",
+                  ...(location.locationId
+                    ? { locationId: location.locationId }
+                    : {}),
+                })}
+              >
+                {t("viewRecords")}
+              </TextLink>
             )}
             {savedCount > 0 && scanCustomer && (
-              <Button asChild variant="link" className="px-0">
-                <Link
-                  href={customerWorkspacePath(scanCustomer.customerId, {
-                    section: "jobs",
-                  })}
-                >
-                  {t("viewCustomerJobs")}
-                </Link>
-              </Button>
+              <TextLink
+                href={customerWorkspacePath(scanCustomer.customerId, {
+                  section: "jobs",
+                })}
+              >
+                {t("viewCustomerJobs")}
+              </TextLink>
             )}
           </div>
         }

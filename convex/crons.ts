@@ -49,6 +49,12 @@ crons.interval(
   internal.finishedGoods.attachments.dispatchCleanup,
   {},
 );
+crons.interval(
+  "delete abandoned customer document uploads",
+  { hours: 1 },
+  internal.customers.documents.dispatchCleanup,
+  {},
+);
 // 02:30 Bangkok: re-check Staff LINE rich menus and re-link linked people.
 crons.cron(
   "reconcile staff LINE rich menus",

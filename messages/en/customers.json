@@ -20,10 +20,6 @@
       "searchPlaceholder": "Name or customer code",
       "retry": "Try again",
       "noCustomers": "No customers match these filters.",
-      "noRegistration": "No registered name yet.",
-      "copyAddress": "Copy address",
-      "addressCopied": "Address copied.",
-      "addressCopyFailed": "Couldn’t copy automatically. Copy the selected address manually.",
       "deliveryInstructions": "Delivery instructions",
       "warehouseSummary": "Warehouse activity summary",
       "linkedJobs": "Linked job tickets",
@@ -64,7 +60,9 @@
         "DRAFT": "Draft",
         "ACTIVE": "Active",
         "ARCHIVED": "Archived"
-      }
+      },
+      "oldReference": "Customer reference: {reference}",
+      "documents": "Documents"
     },
     "title": "Customers",
     "summary": "The customers you make and deliver for.",
@@ -163,13 +161,10 @@
     "archivedNotice": "This customer is archived",
     "archivedNoticeBody": "It is hidden from the customer list. Restore it to edit.",
     "archivedCannotEdit": "Restore this customer before editing.",
-    "sectionDelivery": "Delivery and contact",
     "sectionTax": "Tax details",
-    "sectionAddress": "Delivery address",
-    "sectionContact": "Contact",
+    "sectionAddress": "Default delivery site",
+    "sectionContact": "Main contact",
     "sectionNotes": "Notes",
-    "noDelivery": "No delivery address yet",
-    "noContact": "No contact yet",
     "legalNameTh": "Registered name (Thai)",
     "legalNameEn": "Registered name (English)",
     "taxId": "Tax ID",
@@ -331,6 +326,537 @@
           "empty": "is missing"
         }
       }
+    },
+    "reviewReasonPart": "A part number on these tickets belongs to this customer.",
+    "reviewReasonPartShared": "Part numbers on these tickets match multiple customers. Choose the right one.",
+    "reviewPartMatch": "Part no. {partNo} is on ticket {ticket}",
+    "due": {
+      "mode": "Customers shown",
+      "all": "All customers",
+      "title": "Due",
+      "loading": "Loading what is due…",
+      "late": "Late",
+      "today": "Due today",
+      "soon": "Due soon",
+      "soonDays": "Due in {days, plural, one {# day} other {# days}}",
+      "lateJobs": "{count, plural, one {# job} other {# jobs}} late",
+      "todayJobs": "{count, plural, one {# job} other {# jobs}} due today",
+      "soonJobs": "{count, plural, one {# job} other {# jobs}} due soon",
+      "empty": "Nothing due",
+      "emptyBody": "No job in stock is late or due soon.",
+      "emptyBodyDays": "No job in stock is late or due in {days, plural, one {# day} other {# days}}.",
+      "partial": "More is due than this list can show. The most urgent comes first.",
+      "unlinked": "{count, plural, one {# more due job is} other {# more due jobs are}} not linked to a customer yet.",
+      "review": "Review names",
+      "undated": "Leaves out {count, plural, one {# job} other {# jobs}} in stock without a usable delivery date.",
+      "undatedPartial": "Leaves out at least {count, plural, one {# job} other {# jobs}} in stock without a usable delivery date."
+    }
+  },
+  "CustomerWork": {
+    "title": "Customer requirements",
+    "requirements": {
+      "palletType": {
+        "WOOD": "Use wooden pallets",
+        "PLASTIC": "Use plastic pallets",
+        "CUSTOMER_OWNED": "Use the customer’s own pallets"
+      },
+      "maxStackHeight": "Stack no higher than {metres, number} m, pallet included",
+      "mixedLots": "Mixed lots allowed on one pallet",
+      "noMixedLots": "No mixed lots. One lot per pallet",
+      "partialDelivery": "Part deliveries allowed",
+      "noPartialDelivery": "Complete orders only. No part deliveries",
+      "documents": "Send with the goods: {documents}",
+      "labelNote": "Label: {note}"
+    },
+    "document": {
+      "DELIVERY_NOTE_COPIES": "Delivery note copies",
+      "PACKING_LIST": "Packing list",
+      "INSPECTION_REPORT": "Inspection report or CoA",
+      "PO_NUMBER": "PO number on the delivery note"
+    },
+    "site": {
+      "days": {
+        "1": "Mon",
+        "2": "Tue",
+        "3": "Wed",
+        "4": "Thu",
+        "5": "Fri",
+        "6": "Sat",
+        "7": "Sun"
+      },
+      "open": "Open now, closes {until}",
+      "opens": "Opens at {at} today",
+      "closed": "Closed for today",
+      "vehicle": {
+        "PICKUP_4W": "4-wheel pickup",
+        "TRUCK_6W": "6-wheel truck",
+        "TRUCK_10W": "10-wheel truck",
+        "TRAILER": "trailer"
+      },
+      "maxVehicle": "Largest truck: {vehicle}",
+      "bookHours": "Book {hours, plural, one {# hour} other {# hours}} ahead",
+      "bookDays": "Book {days, plural, one {# day} other {# days}} ahead",
+      "unloading": {
+        "CUSTOMER_FORKLIFT": "They unload with a forklift",
+        "WE_UNLOAD": "We unload",
+        "EITHER": "Either side can unload"
+      },
+      "receives": "Receives {hours}"
+    },
+    "packing": {
+      "partNo": "Customer part no.",
+      "perBox": "{quantity, number} {unit} per box",
+      "photos": "Packing reference photos",
+      "openPhoto": "Open photo: {title}",
+      "differs": "Quantity per box differs from the customer’s",
+      "differsDetail": "The customer asks for {quantity, number} {unit} per box. Different: {boxes}. You can still save.",
+      "more": "{count, number} more",
+      "use": "Split by {quantity, number} {unit} per box"
+    }
+  },
+  "CustomerProfile": {
+    "customers": "Customers",
+    "save": "Save",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "close": "Close",
+    "removing": "Removing…",
+    "conflictBody": "Your edits are still here. Loading the latest version replaces them.",
+    "loadLatest": "Discard my edits and load the latest",
+    "showLatest": "Show the latest",
+    "errors": {
+      "VERSION_CONFLICT": "Someone else changed this while you were editing",
+      "CUSTOMER_ARCHIVED": "This customer is archived. Restore it before editing.",
+      "NOT_FOUND": "This was already removed.",
+      "FIELD_INVALID": "Check the marked field.",
+      "DUPLICATE_KEY": "This name is already used.",
+      "SITE_IS_DEFAULT": "Make another site the default first, then remove this one.",
+      "CONTACT_IS_PRIMARY": "Make someone else the main contact first, then remove this one.",
+      "TOO_MANY_SITES": "This customer already has 30 sites. Remove one you don’t use first.",
+      "TOO_MANY_CONTACTS": "This customer already has 50 contacts. Remove one you don’t use first.",
+      "TOO_MANY_DOCUMENTS": "This customer already has 100 documents. Remove one you don’t use first.",
+      "TOO_MANY_CONTAINERS": "This customer already has 30 container types. Remove one you don’t use first.",
+      "UPLOAD_EXPIRED": "The upload ran out of time. Choose the file and try again.",
+      "UPLOAD_FAILED": "The file could not be uploaded. Check your connection and try again.",
+      "UPLOAD_LIMITED": "You reached today’s upload limit. Try again tomorrow.",
+      "CONTAINER_NOT_EMPTY": "There is still a balance. Record the returns before removing it.",
+      "UNKNOWN": "The change could not be saved. Check your connection and try again."
+    },
+    "requirements": {
+      "title": "Shipping requirements",
+      "sheetHint": "Fill in only what the customer asks for. Staff see it while packing and shipping.",
+      "seeAll": "See all {count, number}",
+      "changedBy": "Changed by {name}, {date}",
+      "changedOn": "Changed {date}",
+      "assist": "Edit with AI",
+      "edit": "Edit",
+      "add": "Add",
+      "empty": "No requirements for this customer yet.",
+      "unset": "Not specified",
+      "pallet": "Pallet",
+      "palletType": {
+        "WOOD": "Wood",
+        "PLASTIC": "Plastic",
+        "CUSTOMER_OWNED": "Customer’s own"
+      },
+      "stackHeight": "Stack height",
+      "stackHeightMetres": "Highest stack (metres)",
+      "metres": "Up to {metres, number} m, pallet included",
+      "mixedLots": "Mixed lots on one pallet",
+      "partialDelivery": "Part deliveries",
+      "allowed": "Allowed",
+      "notAllowed": "Not allowed",
+      "documents": "Documents with the goods",
+      "label": "Label",
+      "labelHint": "For example: top right corner, showing the part number and lot.",
+      "rules": "Other rules",
+      "rulesHint": "One action per line, only for what has no field above.",
+      "ruleText": "Rule {number}",
+      "ruleScope": "When rule {number} applies",
+      "addRule": "Add a rule",
+      "removeRule": "Remove rule {number}",
+      "scope": {
+        "ALWAYS": "Always",
+        "PACKING": "When packing",
+        "SHIPPING": "When shipping"
+      },
+      "sourceField": "Taken from",
+      "sourceHint": "When a new revision is uploaded, you are asked to check these again.",
+      "sourceNone": "No document",
+      "source": "From {document}",
+      "sourceReplaced": "Requirements still come from {source}",
+      "newer": "A newer one is on file: {document}",
+      "compare": "Compare",
+      "fieldErrors": {
+        "maxStackHeightMm": "Enter metres, from 0.1 to 10.",
+        "labelNote": "Use up to 300 characters.",
+        "rules": "Use up to 200 characters per rule and at most 10 rules."
+      }
+    },
+    "assist": {
+      "title": "Edit requirements with AI",
+      "description": "Paste the customer’s text or choose their manual, then check old against new before saving.",
+      "source": "Read from",
+      "pasted": "Pasted text",
+      "text": "Customer’s text",
+      "textHint": "This text is sent to AI to read. It is not saved.",
+      "requirementsExample": "For example: wooden pallets, stack up to 1.2 m, no mixed lots, attach CoA and 3 copies of the delivery note",
+      "reading": "Reading…",
+      "readingDocument": "Reading the document. This can take a minute…",
+      "review": "Review changes",
+      "reviewTitle": "Check before saving",
+      "reviewBody": "Anything the source doesn’t mention stays as it is.",
+      "same": "Nothing differs from the saved requirements.",
+      "sameWithSource": "Nothing differs from the saved requirements. Save to record that they were checked against this document.",
+      "before": "Now",
+      "after": "New",
+      "changeText": "Go back",
+      "confirm": "Save changes",
+      "readAgain": "Compare what was read with the latest requirements before saving.",
+      "fill": "Fill in with AI",
+      "fillText": "Paste the text",
+      "fillHint": "This text is sent to AI to read. Check the fields below before saving.",
+      "fillAction": "Fill in",
+      "filled": "Filled in. Check the fields below before saving.",
+      "siteExample": "For example: Plant 2, Amata City, receives Mon–Fri 08:00–11:00, 10-wheel max, book 1 day ahead",
+      "contactExample": "For example: Khun Somchai, purchasing, 081-234-5678, somchai@example.co.th",
+      "errors": {
+        "UNSUPPORTED": "Nothing to fill in was found in this source.",
+        "PROMPT_INVALID": "Use up to 8,000 characters.",
+        "AI_UNAVAILABLE": "AI can’t be used right now. You can still fill this in yourself.",
+        "AI_TIMEOUT": "Reading took too long. Try again, or paste only the part that matters.",
+        "AI_UNREADABLE": "It couldn’t be read. Try again, or fill it in yourself.",
+        "RATE_LIMITED": "AI was used too often. Try again in {minutes, plural, one {# minute} other {# minutes}}."
+      }
+    },
+    "places": {
+      "deliveryTitle": "Delivery and contact",
+      "defaultSite": "Default site",
+      "seeAll": "All sites and contacts",
+      "instructions": "Delivery instructions",
+      "callReceiving": "Receiving",
+      "copyAddress": "Copy address",
+      "openMap": "Open map",
+      "booking": "Booking",
+      "sites": "Delivery sites",
+      "contacts": "Contacts",
+      "primary": "Main",
+      "addSite": "Add site",
+      "editSite": "Edit site",
+      "addContact": "Add contact",
+      "editContact": "Edit contact",
+      "editNamed": "Edit {name}",
+      "noSites": "No delivery sites yet.",
+      "noContacts": "No contacts yet.",
+      "unset": "Not specified",
+      "allSites": "All sites",
+      "removedSite": "Removed site",
+      "removedContact": "Removed contact",
+      "removeSite": "Remove site",
+      "removeSiteTitle": "Remove {name}?",
+      "removeSiteBody": "Job tickets already shipped there keep showing its name.",
+      "removeContact": "Remove contact",
+      "removeContactTitle": "Remove {name}?",
+      "fields": {
+        "label": "Site name",
+        "line": "Address",
+        "subdistrict": "Subdistrict",
+        "district": "District",
+        "province": "Province",
+        "postcode": "Postcode",
+        "mapUrl": "Map link",
+        "hours": "Receives",
+        "from": "From",
+        "to": "To",
+        "maxVehicle": "Largest truck",
+        "bookAheadHours": "Book ahead (hours)",
+        "unloading": "Unloading",
+        "siteRules": "Site rules",
+        "receivingContact": "Receives the goods",
+        "isDefault": "Make this the default site"
+      },
+      "hoursDays": "Receiving days, range {number}",
+      "addHours": "Add hours",
+      "removeHours": "Remove range {number}",
+      "siteRulesHint": "For example: safety shoes, ID exchange, gate pass.",
+      "defaultHint": "Chosen first when shipping out, and shown in the customer list.",
+      "contactFields": {
+        "name": "Name",
+        "position": "Job title",
+        "phone": "Phone",
+        "email": "Email",
+        "role": "Contact for",
+        "site": "Works at",
+        "isPrimary": "Make this the main contact"
+      },
+      "primaryHint": "Shown in the customer list and on Overview.",
+      "role": {
+        "PURCHASING": "Purchasing",
+        "RECEIVING": "Receiving",
+        "QA": "Quality (QA)",
+        "PLANNING": "Planning",
+        "BILLING": "Billing",
+        "OTHER": "Other"
+      },
+      "fieldErrors": {
+        "label": "Enter a site name or an address, up to 200 characters.",
+        "line": "Use up to 200 characters.",
+        "subdistrict": "Use up to 200 characters.",
+        "district": "Use up to 200 characters.",
+        "province": "Use up to 200 characters.",
+        "postcode": "Use up to 10 characters.",
+        "mapUrl": "The link must start with https://",
+        "siteRules": "Use up to 1,000 characters.",
+        "receivingHours": "Choose at least one day, and an end time after the start.",
+        "bookAheadHours": "Enter 1 to 336 hours.",
+        "name": "Enter a name, a phone number or an email.",
+        "position": "Use up to 200 characters.",
+        "phone": "Use up to 32 characters.",
+        "email": "Check this email address.",
+        "siteId": "This site was removed. Choose again.",
+        "receivingContactId": "This contact was removed. Choose again."
+      }
+    },
+    "due": {
+      "title": "Due",
+      "late": "Late",
+      "soon": "Due soon",
+      "soonDays": "Due in {days, plural, one {# day} other {# days}}",
+      "today": "{count, number} today",
+      "later": "Later",
+      "undated": "No usable date",
+      "someWarehouses": "Counts the first warehouses you can see.",
+      "choose": "Choose jobs to ship ({count, number})",
+      "chooseIn": "Choose jobs to ship from {warehouse} ({count, number})"
+    },
+    "stock": {
+      "title": "In stock",
+      "age": "Time in the warehouse",
+      "band": "{from}–{to} days",
+      "bandOver": "Over {days} days",
+      "bandJobs": "{band}: {count, plural, one {# job} other {# jobs}}",
+      "oldest": "Oldest: {job}, here {days, plural, one {# day} other {# days}}",
+      "latest": "Latest"
+    },
+    "shipped": {
+      "title": "Shipped on time",
+      "help": "Compares the day a job left the warehouse with the delivery date on its ticket. It does not say when the goods arrived or whether the quantity was complete. A percentage shows after 90 days of history and 20 jobs with a date.",
+      "counts": "{onTime, number} of {dated, number} jobs",
+      "since": "since {date}",
+      "countsSince": "{onTime, number} of {dated, number} jobs since {date}",
+      "jobs": "{count, plural, one {# job} other {# jobs}}",
+      "late": "Shipped late",
+      "averageLate": "Average delay",
+      "days": "{days, plural, one {# day} other {# days}}",
+      "undated": "No date on ticket"
+    },
+    "activity": {
+      "title": "Recent activity",
+      "scanned": "Scanned {count, plural, one {# job} other {# jobs}}",
+      "scannedMore": "Scanned at least {count, plural, one {# job} other {# jobs}}",
+      "shipped": "Shipped {count, plural, one {# job} other {# jobs}}",
+      "shippedMore": "Shipped at least {count, plural, one {# job} other {# jobs}}",
+      "jobsAndMore": "{jobs} and {count, number} more",
+      "to": "to {site}",
+      "reference": "Delivery note {reference}",
+      "question": "{sender} asked in LINE",
+      "waiting": "Waiting for a reply",
+      "note": "{hasName, select, yes {Note by {name}} other {Note}}",
+      "addNote": "Add note",
+      "noteHint": "Everyone who can see this customer can read it.",
+      "noteText": "Note",
+      "removeNote": "Remove note",
+      "removeNoteTitle": "Remove this note?",
+      "field": {
+        "name": "name",
+        "legalNameTh": "registered name (Thai)",
+        "legalNameEn": "registered name (English)",
+        "taxId": "tax ID",
+        "establishment": "head office or branch",
+        "deliveryAddress": "delivery address",
+        "contact": "contact",
+        "notes": "delivery instructions"
+      },
+      "changed": {
+        "customer": {
+          "create": "Customer added",
+          "update": "Customer details changed",
+          "archive": "Customer archived",
+          "restore": "Customer restored",
+          "tags": "Tags changed",
+          "alias": {
+            "add": "Job-ticket name added",
+            "remove": "Job-ticket name removed"
+          },
+          "requirements": {
+            "save": "Shipping requirements changed"
+          },
+          "site": {
+            "save": "Delivery site changed",
+            "remove": "Delivery site removed"
+          },
+          "contact": {
+            "save": "Contact changed",
+            "remove": "Contact removed"
+          },
+          "document": {
+            "add": "Document added",
+            "update": "Document details changed",
+            "remove": "Document removed"
+          },
+          "complaint": {
+            "save": "Complaint recorded"
+          },
+          "container": {
+            "save": "Returnable container changed",
+            "move": "Containers received or returned",
+            "remove": "Returnable container removed"
+          }
+        }
+      }
+    },
+    "documents": {
+      "documentsTitle": "Documents",
+      "add": "Add document",
+      "edit": "Edit details",
+      "replace": "Upload new version",
+      "remove": "Remove document",
+      "replaceHint": "Replaces {document}. The old version stays under “Earlier versions”.",
+      "upload": "Upload",
+      "file": "File",
+      "fileHint": "PDF or image, up to 15 MB",
+      "kind": "Kind",
+      "all": "All",
+      "title": "Document name",
+      "revision": "Revision",
+      "revisionHint": "For example: Rev 5",
+      "site": "For delivery site",
+      "allSites": "All sites",
+      "product": "For product",
+      "allProducts": "All products",
+      "productPhotoHint": "Choose a product to show this photo while packing it.",
+      "productsPartial": "Shows the first {count, number} products.",
+      "kinds": {
+        "PACKAGING_STANDARD": "Packaging standard",
+        "LABEL_SAMPLE": "Label sample",
+        "QUALITY_AGREEMENT": "Quality agreement",
+        "DRAWING": "Drawing",
+        "REFERENCE_PHOTO": "Packing reference photo",
+        "OTHER": "Other"
+      },
+      "view": "View",
+      "grid": "Grid",
+      "list": "List",
+      "showMore": "Show more ({count, number})",
+      "earlier": "Earlier versions ({count, number})",
+      "empty": "No documents yet",
+      "emptyHint": "Keep the customer’s packaging standard, label samples and drawings here.",
+      "opensInTab": "(opens in a new tab)",
+      "actions": "Options for {document}",
+      "readRequirements": "Read requirements with AI",
+      "removeTitle": "Remove {document}?",
+      "removeRestores": "The version before it becomes the current one again.",
+      "ticketPhotos": "Ticket photos ({total})",
+      "fieldErrors": {
+        "file": "Use a PDF, JPG, PNG or WebP file up to 15 MB.",
+        "title": "Enter a name, up to 200 characters.",
+        "kind": "A packing reference photo must be an image.",
+        "revision": "Use up to 40 characters.",
+        "siteId": "This site was removed. Choose again.",
+        "productId": "This product no longer belongs to this customer. Choose again."
+      }
+    },
+    "complaints": {
+      "title": "Complaints",
+      "complaint": "Complaint",
+      "add": "Add complaint",
+      "hint": "Start with what the customer reported. The cause and the fix can be added later.",
+      "empty": "No complaints yet.",
+      "wordsHint": "In the customer’s own words.",
+      "jobsHint": "One job number per line.",
+      "addProduct": "Choose a product",
+      "removeProduct": "Remove {product}",
+      "otherProduct": "Product in another warehouse",
+      "fields": {
+        "receivedOn": "Date reported",
+        "words": "What the customer reported",
+        "quantity": "Quantity affected",
+        "jobs": "Jobs affected",
+        "products": "Products affected",
+        "owner": "Person responsible",
+        "status": "Status",
+        "containment": "Containment",
+        "rootCause": "Root cause",
+        "correctiveAction": "Corrective action",
+        "closedOn": "Date closed"
+      },
+      "status": {
+        "OPEN": "Open",
+        "CONTAINED": "Contained",
+        "CLOSED": "Closed"
+      },
+      "statusHint": {
+        "OPEN": "Still needs containment.",
+        "CONTAINED": "Needs the containment filled in.",
+        "CLOSED": "Needs containment, root cause, corrective action and the date closed."
+      },
+      "fieldErrors": {
+        "receivedOn": "Choose the date it was reported.",
+        "words": "Enter what the customer reported.",
+        "quantity": "Enter a number from 0 to 1,000,000.",
+        "jobs": "Enter up to 20 job numbers.",
+        "productIds": "A product no longer belongs to this customer. Remove it and try again.",
+        "owner": "Use up to 200 characters.",
+        "containment": "Enter the containment.",
+        "rootCause": "Enter the root cause.",
+        "correctiveAction": "Enter the corrective action.",
+        "closedOn": "Choose the date closed, not before it was reported."
+      }
+    },
+    "containers": {
+      "title": "Returnable containers",
+      "add": "Add container",
+      "edit": "Edit container",
+      "editNamed": "Edit {name}",
+      "remove": "Remove container",
+      "removeTitle": "Remove {name}?",
+      "hint": "Racks, boxes or pallets that are lent and must come back.",
+      "empty": "No lent containers yet.",
+      "name": "Container name",
+      "nameHint": "For example: Steel rack A",
+      "nameError": "Use up to 100 characters.",
+      "ownerLabel": "Belongs to",
+      "owner": {
+        "CUSTOMER": "Theirs, held here",
+        "US": "Ours, held at their site"
+      },
+      "move": {
+        "CUSTOMER": {
+          "IN": "Received",
+          "OUT": "Returned"
+        },
+        "US": {
+          "IN": "Came back",
+          "OUT": "Sent out"
+        }
+      },
+      "moves": "Latest movements",
+      "balanceAfter": "Balance {count, number}",
+      "balanceNow": "Balance now: {count, number}",
+      "quantity": "Quantity",
+      "quantityError": "Enter a whole number, 1 or more.",
+      "tooMany": "Only {count, number} held.",
+      "reference": "Reference or note",
+      "referenceError": "Use up to 200 characters.",
+      "record": "Record"
+    },
+    "add": {
+      "menu": "Add",
+      "note": "Note",
+      "document": "Document",
+      "complaint": "Complaint",
+      "requirements": "Shipping requirements",
+      "container": "Returnable container"
     }
   }
 }

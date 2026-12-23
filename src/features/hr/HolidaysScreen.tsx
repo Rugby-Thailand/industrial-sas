@@ -1,5 +1,6 @@
 "use client";
 
+import { TextLink } from "@/components/ui/TextLink";
 import { useHrQuery } from "@/hooks/useHrQuery";
 import { useRefusalFormatter } from "@/hooks/useRefusalFormatter";
 import { useMutation } from "convex/react";
@@ -21,7 +22,6 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Toolbar } from "@/components/ui/Toolbar";
 import { ListRow, RowList } from "@/components/ui/ListRow";
 import { IconButton } from "@/components/ui/IconButton";
-import { Link } from "@/i18n/navigation";
 import { hrRefs } from "@/lib/convex/hrApi";
 import type { RefValue } from "@/lib/convex/clientRef";
 import { HR_CODES, ROUTES } from "@/lib/navigation";
@@ -355,7 +355,6 @@ function HolidayList({
                   }
                   actions={
                     <>
-                      {" "}
                       {canUpdate ? (
                         <IconButton
                           variant="ghost"
@@ -433,12 +432,7 @@ export function HrUpcomingHoliday({ today }: { readonly today: string }) {
           {formatBusinessDate(next.date, locale, { weekday: true })}
         </p>
       ) : null}
-      <Link
-        href={ROUTES.hrHolidays}
-        className="inline-flex min-h-touch items-center text-sm font-medium text-link underline-offset-4 focus-ring hover:underline"
-      >
-        {t("viewAll")}
-      </Link>
+      <TextLink href={ROUTES.hrHolidays}>{t("viewAll")}</TextLink>
     </Panel>
   );
 }

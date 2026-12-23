@@ -1,4 +1,7 @@
 "use client";
+import { DescriptionList } from "@/components/ui/DescriptionList";
+import { SectionHeader } from "@/components/ui/SectionHeader";
+import { SectionCard } from "@/components/ui/SectionCard";
 import { useMutation, useQuery } from "@/lib/convex/react";
 import { Check, Pencil } from "lucide-react";
 import type { ReactNode } from "react";
@@ -31,7 +34,6 @@ import {
   Loading,
   mmText,
   palletPath,
-  panel,
   useFGText,
   useUnitText,
   useDraftKey,
@@ -121,22 +123,19 @@ export function DestinationSummary({
             : destination.positionCode}
         </p>
       </div>
-      <dl className="grid grid-cols-2 gap-3 text-sm">
-        {[
-          ["X", mmText(placement.xMm)],
-          ["Y", mmText(placement.yMm)],
-          [
-            t("copy.base-elevation"),
-            mmText(placement.zMm ?? destination.support.zMm),
-          ],
-          [t("copy.orientation"), `${placement.rotation}°`],
-        ].map(([label, value]) => (
-          <div key={label}>
-            <dt className="text-sm text-muted">{label}</dt>
-            <dd className="mt-1 font-mono">{value}</dd>
-          </div>
-        ))}
-      </dl>
+      <DescriptionList
+        layout="columns"
+        items={[
+          { label: "X", value: mmText(placement.xMm) },
+          { label: "Y", value: mmText(placement.yMm) },
+          {
+            label: t("copy.base-elevation"),
+            value: mmText(placement.zMm ?? destination.support.zMm),
+          },
+          { label: t("copy.orientation"), value: `${placement.rotation}°` },
+        ]}
+        className="tabular-nums"
+      />
       <Disclosure plain keepMounted label={t("copy.coordinate-guide")}>
         <p className="mt-2">
           {t("copy.x-y-start-at-the-marked-origin-in-the-plan")}
@@ -436,9 +435,7 @@ export function PlacementEditor({
         className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_300px]"
       >
         <div className="min-w-0">
-          <h2 className="mb-3 text-lg leading-7 font-semibold">
-            {candidate.locationName}
-          </h2>
+          <SectionHeader title={candidate.locationName} className="mb-3" />
           <PalletScene
             {...props}
             {...(moving &&
@@ -473,10 +470,7 @@ export function PlacementEditor({
             label={detail.pallet.code}
           />
         </div>
-        <aside className={`${panel} space-y-4`}>
-          <h2 className="text-lg leading-7 font-semibold">
-            {t("copy.exact-position")}
-          </h2>
+        <SectionCard title={t("copy.exact-position")} className="space-y-4">
           {!moving && detail.pallet.status === "AWAITING_PLACEMENT" && (
             <Link
               onClick={onActivate}
@@ -611,7 +605,7 @@ export function PlacementEditor({
               )}
             />
           ) : null}
-        </aside>
+        </SectionCard>
       </fieldset>
     </div>
   );

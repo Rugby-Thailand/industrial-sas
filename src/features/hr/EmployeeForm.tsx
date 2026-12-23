@@ -1,5 +1,6 @@
 "use client";
 
+import { SectionHeader } from "@/components/ui/SectionHeader";
 import { useMutation, useQuery } from "@/lib/convex/react";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useState, type FormEvent } from "react";
@@ -30,7 +31,7 @@ import {
   type HrPageRow,
 } from "./HrPagedList";
 import { orgItems, RadioFieldset, type MasterRow } from "./HrOrgShared";
-import { SectionTitle, WriteFeedback, useHrError } from "./HrShared";
+import { WriteFeedback, useHrError } from "./HrShared";
 import { HrSiteSelect } from "./HrSiteSelect";
 import { useHrWrite, type HrWriteState } from "./useHrWrite";
 
@@ -416,13 +417,12 @@ export function EmployeeForm({
       className="space-y-5 rounded-lg border border-border bg-surface p-4"
       data-testid="hr-employee-form"
     >
-      <SectionTitle>
-        <span id={`${id}-title`}>
-          {employee === undefined
-            ? t("addTitle")
-            : t("editTitle", { code: employee.code })}
-        </span>
-      </SectionTitle>
+      <SectionHeader
+        id={`${id}-title`}
+        title={
+          employee ? t("editTitle", { code: employee.code }) : t("addTitle")
+        }
+      />
       {/* Fixed while pending or uncertain, so a retry is the same command. */}
       <fieldset disabled={write.locked} className="contents">
         <div className="grid gap-4 sm:grid-cols-2">

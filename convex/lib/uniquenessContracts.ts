@@ -366,6 +366,12 @@ export const UNIQUENESS_CONTRACTS: readonly UniquenessContract[] = [
     key: ["orgId", "warehouseId", "sku"],
     condition: { kind: "nonEmpty", field: "sku" },
   },
+  // One customer uses a part number once in a warehouse.
+  {
+    table: "finishedGoodsProducts",
+    key: ["orgId", "warehouseId", "customerId", "customerPartKey"],
+    condition: whenPresent("customerId", "customerPartKey"),
+  },
   {
     table: "storageBuildings",
     key: ["orgId", "warehouseId", "code"],
@@ -505,6 +511,16 @@ export const UNIQUENESS_CONTRACTS: readonly UniquenessContract[] = [
   {
     table: "customerAliases",
     key: ["orgId", "customerId", "normalizedAlias"],
+    condition: ALWAYS,
+  },
+  {
+    table: "customerRequirements",
+    key: ["orgId", "customerId"],
+    condition: ALWAYS,
+  },
+  {
+    table: "customerContainers",
+    key: ["orgId", "customerId", "owner", "normalizedName"],
     condition: ALWAYS,
   },
   {

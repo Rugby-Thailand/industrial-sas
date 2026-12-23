@@ -1333,6 +1333,7 @@ describe("customer workspace reads", () => {
         canReview: false,
         canScan: false,
       },
+      timezone: "Asia/Bangkok",
       warehouses: [],
       warehousesComplete: true,
       scopeAvailable: true,

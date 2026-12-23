@@ -1,4 +1,5 @@
 "use client";
+import { SectionHeader } from "@/components/ui/SectionHeader";
 import { completeTask } from "@/lib/taskNavigation";
 import { resolveWriteError } from "@/lib/resolveWriteError";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
@@ -83,6 +84,7 @@ import {
   type Mode,
   type Payload,
 } from "./packingDraft";
+import { PackingCustomer, PackQuantityWarning } from "./PackingCustomer";
 import { PackingDimensionFields } from "./PackingDimensionFields";
 import { ChangedCompletion, PackingCompletion } from "./PackingCompletion";
 import { PackingSummaryTable } from "./PackingSummaryTable";
@@ -681,6 +683,7 @@ function PackingForm({
             }
           />
         )}
+        <PackingCustomer warehouseId={warehouseId} product={product} />
         <fieldset disabled={!editable} className="min-w-0 space-y-5">
           <Panel className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <Field
@@ -765,6 +768,13 @@ function PackingForm({
               {preview.length} {plural} ({preview.join(" + ")})
             </p>
           )}
+          <PackQuantityWarning
+            product={product}
+            draft={draft}
+            boxName={rowName}
+            disabled={!editable}
+            onUse={(capacity) => revise({ mode: "CAPACITY", capacity })}
+          />
           {undoDraft && (
             <div
               role="status"
@@ -924,26 +934,26 @@ function PackingForm({
                   className={`${panel} space-y-3`}
                   aria-label={rowName(index)}
                 >
-                  <div className="flex items-center justify-between">
-                    <h2 className="text-lg leading-7 font-semibold">
-                      {rowName(index)}
-                    </h2>
-                    <IconButton
-                      variant="ghost"
-                      label={`${t("copy.remove")} ${rowName(index)}`}
-                      onClick={() =>
-                        persist({
-                          ...draft,
-                          rows: draft.rows.filter((r) => r.id !== row.id),
-                          mode: "MANUAL",
-                          customized: true,
-                          splitPending: false,
-                        })
-                      }
-                    >
-                      <Trash2 className="size-4" />
-                    </IconButton>
-                  </div>
+                  <SectionHeader
+                    title={rowName(index)}
+                    actions={
+                      <IconButton
+                        variant="ghost"
+                        label={`${t("copy.remove")} ${rowName(index)}`}
+                        onClick={() =>
+                          persist({
+                            ...draft,
+                            rows: draft.rows.filter((r) => r.id !== row.id),
+                            mode: "MANUAL",
+                            customized: true,
+                            splitPending: false,
+                          })
+                        }
+                      >
+                        <Trash2 className="size-4" />
+                      </IconButton>
+                    }
+                  />
                   <div className="grid gap-4 sm:grid-cols-2">
                     <Field
                       label={`${t("copy.quantity")} · ${rowName(index)}`}
@@ -1045,30 +1055,30 @@ function PackingForm({
                       className={`${panel} space-y-4`}
                       aria-label={t("copy.selected-storage-unit")}
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <h2 className="text-lg leading-7 font-semibold">
-                          {rowName(draft.rows.indexOf(selected))}
-                        </h2>
-                        <IconButton
-                          variant="ghost"
-                          label={t("copy.remove-unit")}
-                          onClick={() => {
-                            const rows = draft.rows.filter(
-                              (r) => r.id !== selected.id,
-                            );
-                            persist({
-                              ...draft,
-                              rows,
-                              selected: rows[0]?.id ?? "",
-                              customized: true,
-                              mode: "MANUAL",
-                              splitPending: false,
-                            });
-                          }}
-                        >
-                          <Trash2 className="size-4" />
-                        </IconButton>
-                      </div>
+                      <SectionHeader
+                        title={rowName(draft.rows.indexOf(selected))}
+                        actions={
+                          <IconButton
+                            variant="ghost"
+                            label={t("copy.remove-unit")}
+                            onClick={() => {
+                              const rows = draft.rows.filter(
+                                (r) => r.id !== selected.id,
+                              );
+                              persist({
+                                ...draft,
+                                rows,
+                                selected: rows[0]?.id ?? "",
+                                customized: true,
+                                mode: "MANUAL",
+                                splitPending: false,
+                              });
+                            }}
+                          >
+                            <Trash2 className="size-4" />
+                          </IconButton>
+                        }
+                      />
                       <Field
                         label={t("copy.unit-quantity")}
                         value={selected.quantity}

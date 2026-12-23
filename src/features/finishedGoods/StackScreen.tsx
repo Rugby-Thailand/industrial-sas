@@ -1,4 +1,6 @@
 "use client";
+import { DescriptionList } from "@/components/ui/DescriptionList";
+import { SectionCard } from "@/components/ui/SectionCard";
 import { completeTask } from "@/lib/taskNavigation";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { useState } from "react";
@@ -364,11 +366,11 @@ function StackLoader({
         )}
       />
       <div className="grid items-start gap-4 xl:grid-cols-[1.35fr_1fr]">
-        <section className={`${panel} space-y-4`}>
-          <h2 className="flex items-center gap-2 text-lg leading-7 font-semibold">
-            <Layers3 className="size-5" />
-            {t("copy.preview-and-check")}
-          </h2>
+        <SectionCard
+          title={t("copy.preview-and-check")}
+          icon={Layers3}
+          className="space-y-4"
+        >
           {candidate && upper ? (
             <>
               <PalletScene
@@ -414,19 +416,14 @@ function StackLoader({
                   90°
                 </Button>
               </div>
-              <dl className="grid grid-cols-2 gap-3 text-sm">
-                <div>
-                  <dt className="text-muted">
-                    {t("copy.top-elevation-available-ceiling")}
-                  </dt>
-                  <dd>
-                    {(candidate.zMm + candidate.heightMm) / 1000} /{" "}
-                    {(candidate.support.zMm + candidate.support.heightMm) /
-                      1000}{" "}
-                    m
-                  </dd>
-                </div>
-              </dl>
+              <DescriptionList
+                items={[
+                  {
+                    label: t("copy.top-elevation-available-ceiling"),
+                    value: `${(candidate.zMm + candidate.heightMm) / 1000} / ${(candidate.support.zMm + candidate.support.heightMm) / 1000} m`,
+                  },
+                ]}
+              />
               {!error ? (
                 <p className="flex items-center gap-2 text-sm text-success">
                   <CheckCircle2 className="size-4" />
@@ -457,18 +454,20 @@ function StackLoader({
               "copy.one-pallet-per-level-weight-and-load-checks-are-not-enabled-in-this-vers",
             )}
           </p>
-        </section>
+        </SectionCard>
         <div className="space-y-4">
-          <section className={`${panel} space-y-4`}>
-            <h2 className="text-lg leading-7 font-semibold">
-              1. {t("copy.support-cb893d")} ·{" "}
+          <SectionCard
+            title={`1. ${t("copy.support-cb893d")}`}
+            actions={
               <Link
-                className="text-link underline"
+                className="font-mono text-sm text-link underline"
                 href={palletPath(lower._id)}
               >
                 {lower.code}
               </Link>
-            </h2>
+            }
+            className="space-y-4"
+          >
             <Limits
               key={lower._id}
               warehouseId={warehouseId}
@@ -492,7 +491,7 @@ function StackLoader({
                 {t("copy.open-upper-pallet")} · {p.positionCode}
               </Link>
             ))}
-          </section>
+          </SectionCard>
           <section className={`${panel} space-y-4`}>
             <div className="block space-y-2 text-sm">
               <span className="font-semibold">2. {t("copy.upper-pallet")}</span>

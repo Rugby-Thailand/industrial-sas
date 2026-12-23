@@ -1,8 +1,8 @@
 "use client";
 
-import { ChevronDown, ExternalLink } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
-import { useState } from "react";
+import type { ReactNode } from "react";
 
 import {
   FUNDING_SOURCE_DOCS,
@@ -11,6 +11,8 @@ import {
   type UsageEstimate,
 } from "@/lib/aiUsage/estimateSources";
 
+import { Disclosure } from "@/components/ui/Disclosure";
+import { DescriptionList } from "@/components/ui/DescriptionList";
 import type { UsageFormat } from "./format";
 
 type EstimateProps = {
@@ -31,34 +33,19 @@ export function AutomaticEstimate({
   timezone,
 }: EstimateProps) {
   const t = useTranslations("AiUsage");
-  const [open, setOpen] = useState(false);
   return (
     <section
-      aria-labelledby="usage-estimate"
+      aria-label={t("estimateTitle")}
       aria-busy={estimate === undefined}
       data-testid="usage-estimate"
     >
-      <details
-        className="group"
-        onToggle={(event) => setOpen(event.currentTarget.open)}
-      >
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-sm text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
-          <h2 id="usage-estimate" className="text-sm font-medium">
-            {t("estimateTitle")}
-          </h2>
-          <ChevronDown
-            aria-hidden="true"
-            className="size-4 shrink-0 group-open:rotate-180"
-          />
-        </summary>
-        {open ? (
-          <EstimateDetails
-            estimate={estimate}
-            format={format}
-            timezone={timezone}
-          />
-        ) : null}
-      </details>
+      <Disclosure plain level={2} label={t("estimateTitle")}>
+        <EstimateDetails
+          estimate={estimate}
+          format={format}
+          timezone={timezone}
+        />
+      </Disclosure>
     </section>
   );
 }
@@ -133,32 +120,62 @@ function EstimateDetails({ estimate, format, timezone }: EstimateProps) {
   ];
   return (
     <div className="space-y-4 pt-3">
-      <dl className="grid gap-4 text-sm sm:grid-cols-3 sm:gap-6">
-        {sources.map(({ label, value, detail, href, name, source }) => (
-          <div key={href} className="min-w-0 space-y-1">
-            <dt className="text-muted">{label}</dt>
-            <dd className="text-base font-semibold tabular-nums sm:text-lg">
-              {value}
-            </dd>
-            <dd className="text-xs leading-relaxed text-muted">
-              {detail} {link(href, name)}
-            </dd>
-            <dd className="text-xs">{state(source)}</dd>
-          </div>
-        ))}
-        <div className="min-w-0 space-y-1">
-          <dt className="text-muted">{t("estimateSnapshotLabel")}</dt>
-          <dd className="text-xs tabular-nums sm:text-sm">
-            {estimate ? when(estimate.loadedAt) : t("estimateLoading")}
-          </dd>
-          <dd className="text-xs leading-relaxed text-muted">
-            {t("snapshotNote")}
-          </dd>
-        </div>
-      </dl>
+      <DescriptionList
+        layout="columns"
+        items={[
+          ...sources.map(({ label, value, detail, href, name, source }) => ({
+            id: href,
+            label,
+            value: (
+              <EstimateFact
+                value={value}
+                note={
+                  <>
+                    {detail} {link(href, name)}
+                  </>
+                }
+                state={state(source)}
+              />
+            ),
+          })),
+          {
+            id: "loaded",
+            label: t("estimateSnapshotLabel"),
+            value: (
+              <EstimateFact
+                value={
+                  estimate ? when(estimate.loadedAt) : t("estimateLoading")
+                }
+                note={t("snapshotNote")}
+              />
+            ),
+          },
+        ]}
+      />
       <p className="max-w-prose text-xs leading-relaxed text-muted">
         {t("estimateNote")}
       </p>
     </div>
+  );
+}
+
+/** One figure, where it comes from and how fresh it is. */
+function EstimateFact({
+  value,
+  note,
+  state,
+}: {
+  readonly value: string;
+  readonly note: ReactNode;
+  readonly state?: ReactNode;
+}) {
+  return (
+    <span className="block space-y-1 font-normal">
+      <span className="block font-semibold tabular-nums">{value}</span>
+      <span className="block text-xs leading-relaxed text-muted">{note}</span>
+      {state === undefined ? null : (
+        <span className="block text-xs">{state}</span>
+      )}
+    </span>
   );
 }

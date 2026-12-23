@@ -1,5 +1,16 @@
 import { v } from "convex/values";
 import { customerLinkSource } from "../lib/validators";
+import { CONTACT_ROLES, UNLOADING, VEHICLES } from "../model/customers/places";
+import {
+  COMPLAINT_STATUSES,
+  CONTAINER_OWNERS,
+  DOCUMENT_KINDS,
+} from "../model/customers/records";
+import {
+  PALLET_TYPES,
+  RULE_SCOPES,
+  SHIPPING_DOCUMENTS,
+} from "../model/customers/requirements";
 
 export { customerLinkSource };
 
@@ -117,6 +128,76 @@ export const customerFilters = v.object({
     ),
   ),
 });
+
+const literals = <const Values extends readonly [string, string, ...string[]]>(
+  values: Values,
+) => v.union(...values.map((value) => v.literal(value as Values[number])));
+
+export const requirementFields = {
+  palletType: v.optional(literals(PALLET_TYPES)),
+  maxStackHeightMm: v.optional(v.number()),
+  mixedLotsAllowed: v.optional(v.boolean()),
+  partialDeliveryAllowed: v.optional(v.boolean()),
+  documents: v.optional(v.array(literals(SHIPPING_DOCUMENTS))),
+  labelNote: v.optional(v.string()),
+};
+export const requirementRule = v.object({
+  text: v.string(),
+  appliesTo: literals(RULE_SCOPES),
+});
+/** What warehouse staff see: the lines, never who wrote them or a contact. */
+export const workRequirements = v.object({
+  ...requirementFields,
+  rules: v.array(requirementRule),
+});
+
+const receivingHours = v.array(
+  v.object({ days: v.array(v.number()), from: v.string(), to: v.string() }),
+);
+/** The part of a site a driver or dispatcher needs; no contact. */
+export const siteFields = {
+  label: v.optional(v.string()),
+  line: v.optional(v.string()),
+  subdistrict: v.optional(v.string()),
+  district: v.optional(v.string()),
+  province: v.optional(v.string()),
+  postcode: v.optional(v.string()),
+  mapUrl: v.optional(v.string()),
+  receivingHours: v.optional(receivingHours),
+  maxVehicle: v.optional(literals(VEHICLES)),
+  bookAheadHours: v.optional(v.number()),
+  unloading: v.optional(literals(UNLOADING)),
+  siteRules: v.optional(v.string()),
+};
+export const contactFields = {
+  name: v.optional(v.string()),
+  role: literals(CONTACT_ROLES),
+  position: v.optional(v.string()),
+  phone: v.optional(v.string()),
+  email: v.optional(v.string()),
+};
+export const documentKind = literals(DOCUMENT_KINDS);
+export const complaintFields = {
+  receivedOn: v.string(),
+  words: v.string(),
+  quantity: v.optional(v.number()),
+  containment: v.optional(v.string()),
+  rootCause: v.optional(v.string()),
+  correctiveAction: v.optional(v.string()),
+  owner: v.optional(v.string()),
+  status: literals(COMPLAINT_STATUSES),
+  closedOn: v.optional(v.string()),
+};
+export const containerOwner = literals(CONTAINER_OWNERS);
+
+/** Who changed a versioned customer record, and when. */
+export const versionedFields = {
+  version: v.number(),
+  createdAt: v.number(),
+  createdByUserId: v.id("users"),
+  updatedAt: v.number(),
+  updatedByUserId: v.id("users"),
+};
 
 /** What an opened row and its bookmarked columns show, for one listed customer. */
 export const customerRowDetail = v.object({

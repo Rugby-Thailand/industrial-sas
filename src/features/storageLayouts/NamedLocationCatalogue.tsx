@@ -1,5 +1,6 @@
 "use client";
 
+import { TextLink } from "@/components/ui/TextLink";
 import { useQuery } from "@/lib/convex/react";
 import { useTranslations } from "next-intl";
 import { api } from "../../../convex/_generated/api";
@@ -91,12 +92,11 @@ export function NamedLocationCatalogue({
             floor: completed.floorNumber,
           })}
           action={
-            <Link
-              className="inline-flex min-h-touch min-w-touch items-center text-sm text-link underline-offset-4 hover:underline"
+            <TextLink
               href={`${storageBuildingPath(completed.buildingId)}?floor=${completed.floorNumber}`}
             >
               {tl("openFloor", { floor: completed.floorNumber })}
-            </Link>
+            </TextLink>
           }
         />
       ) : null}

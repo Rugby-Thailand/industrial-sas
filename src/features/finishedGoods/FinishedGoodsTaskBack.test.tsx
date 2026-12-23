@@ -143,12 +143,14 @@ beforeEach(() => {
   mocks.query.mockClear().mockImplementation((name: string) =>
     name.endsWith(":getProduct")
       ? querySuccess(finishedGoodProduct)
-      : name.endsWith(":get")
-        ? querySuccess({ product: finishedGoodProduct, batch, units: [unit] })
-        : querySuccess({
-            batches: [{ batch, units: [unit], history: [], editable: true }],
-            legacyUnits: [],
-          }),
+      : name.endsWith(":forProduct")
+        ? querySuccess(null)
+        : name.endsWith(":get")
+          ? querySuccess({ product: finishedGoodProduct, batch, units: [unit] })
+          : querySuccess({
+              batches: [{ batch, units: [unit], history: [], editable: true }],
+              legacyUnits: [],
+            }),
   );
   window.history.replaceState(
     { appNavigationIndex: 0, __NA: true },

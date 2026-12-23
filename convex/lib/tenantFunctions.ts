@@ -24,7 +24,6 @@ import {
   type Infer,
   type PropertyValidators,
   type Validator,
-  type Value,
 } from "convex/values";
 
 import type { DataModel } from "../schema";
@@ -68,6 +67,7 @@ import {
   type TenantPreconditions,
   refuseProjectedSourceWrites,
   resolveDeviceCorrelation,
+  storedTargetStatus,
   verifiedTargetId,
 } from "./tenantRequestTargets";
 import {
@@ -89,7 +89,12 @@ import {
 } from "./tenantStorage";
 import { denialReason, type DenialReason } from "./validators";
 import { mintRequestId } from "./requestId";
-import { isSafePreflightFailure } from "./preflightFailure";
+import {
+  internalFailure,
+  isSafePreflightFailure,
+  publicDatabaseFailure,
+  SafeTenantFunctionFailure,
+} from "./preflightFailure";
 
 export { mintRequestId };
 
@@ -144,6 +149,8 @@ export interface TenantActionFunctionContext {
   readonly identity: UserIdentity;
   readonly tenant: ActiveTenantContext;
   readonly permission: PermissionDefinition;
+  /** The declared target's status; null when it is missing or another tenant's. */
+  readonly targetStatus: string | null;
   /**
    * Present when the action declares `rateLimit`: the persisted per-actor
    * quota consumed by the authorization preflight. The handler must refuse
@@ -159,12 +166,6 @@ interface TenantPolicyContext {
   readonly permission: PermissionDefinition;
   /** The clock the decision is made against, so a policy cannot use its own. */
   readonly now: number;
-}
-
-interface PublicTenantFunctionFailure {
-  readonly [key: string]: Value | undefined;
-  readonly code: string;
-  readonly requestId: string;
 }
 
 export type TenantFunctionOutcome<Value> =
@@ -298,24 +299,6 @@ type StorageFactory = (
   ctx: RawTenantContext,
   requestId: string,
 ) => Parameters<typeof createTenantDocumentAccess>[1];
-
-class SafeTenantFunctionFailure extends Error {
-  readonly data: Value;
-
-  constructor(data: Value) {
-    super("Tenant function denied the request.");
-    this.name = "SafeTenantFunctionFailure";
-    this.data = data;
-  }
-}
-
-function internalFailure(requestId: string): PublicTenantFunctionFailure {
-  return Object.freeze({ code: "INTERNAL_ERROR", requestId });
-}
-
-function publicDatabaseFailure(error: TenantDbError): Value {
-  return { ...error.toPublic() };
-}
 
 const denialValidator = v.object({
   kind: v.literal("AUTHORIZATION_DENIED"),
@@ -720,6 +703,11 @@ export const actionAuthorizationPreflight = internalMutationGeneric({
         ok: true as const,
         context: resolved.context,
         permissionCode: granted.code,
+        targetStatus: await storedTargetStatus(
+          tenantDb,
+          args.targetTable,
+          args.targetId,
+        ),
       };
       if (args.rateLimit === undefined) return allowed;
       assertActionRateLimit(args.rateLimit);
@@ -748,6 +736,7 @@ type PreflightVerdict =
       readonly context: ActiveTenantContext;
       /** The granted code: the first allowed one of an OR gate. */
       readonly permissionCode: string;
+      readonly targetStatus: string | null;
       readonly quota?: ActionQuotaVerdict;
     }
   | { readonly ok: false; readonly reason: DenialReason };
@@ -829,6 +818,7 @@ async function runTenantAction<Args extends readonly unknown[], ReturnValue>(
     requestId,
     identity,
     tenant: verdict.context,
+    targetStatus: verdict.targetStatus,
     aiUsage: createAiUsagePort(rawContext, {
       orgId: verdict.context.organization._id,
       actorUserId: verdict.context.actor._id,

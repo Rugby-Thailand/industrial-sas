@@ -69,6 +69,7 @@ const report = {
     JOB_TICKET_SCAN: { ...metrics(), operationCount: 2, attemptCount: 2 },
     LOCATION_LABEL_SCAN: metrics(),
     STAFF_CHAT: metrics(),
+    CUSTOMER_SETUP: metrics(),
     AI_SEARCH: metrics(),
   },
   breakdown: [],

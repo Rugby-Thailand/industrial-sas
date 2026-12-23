@@ -1,5 +1,6 @@
 "use client";
 
+import { SectionCard } from "@/components/ui/SectionCard";
 import { useMutation, useQuery } from "@/lib/convex/react";
 import { Plus, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -682,13 +683,7 @@ function RequestForm({
           </FormField>
         </Panel>
 
-        <Panel aria-labelledby={`${idPrefix}-lines`} className="space-y-3">
-          <h2
-            id={`${idPrefix}-lines`}
-            className="text-sm font-semibold text-text"
-          >
-            {t("lines")}
-          </h2>
+        <SectionCard title={t("lines")}>
           {fieldError("lines") ? (
             <p className="text-xs text-danger">{fieldError("lines")}</p>
           ) : null}
@@ -809,7 +804,7 @@ function RequestForm({
               </span>
             </p>
           </div>
-        </Panel>
+        </SectionCard>
 
         {failure ? (
           <Notice

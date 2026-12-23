@@ -7,6 +7,7 @@ export interface WarehouseOption {
 export interface OrganizationSummary {
   readonly id: string;
   readonly name: string;
+  readonly timezone?: string;
 }
 
 export interface WorkspaceSnapshot {

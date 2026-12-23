@@ -1,5 +1,6 @@
 "use client";
 
+import { TextLink } from "@/components/ui/TextLink";
 import { Spinner } from "@/components/ui/spinner";
 
 import { useMutation, useQuery } from "@/lib/convex/react";
@@ -16,7 +17,6 @@ import { StatusReason } from "@/components/ui/StatusReason";
 import { storageWriteMessage } from "./layoutActions";
 import { storageReviewPath } from "@/lib/navigation";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { Link } from "@/i18n/navigation";
 import { Notice } from "@/components/ui/Notice";
 import {
   storageLayoutRefs,
@@ -435,12 +435,9 @@ function StatusConfirmation({
           tone="warning"
           title={t("layoutActions.statusNotReady")}
           action={
-            <Link
-              href={storageReviewPath(buildingId)}
-              className="inline-flex min-h-touch min-w-touch items-center text-sm text-link underline-offset-4 hover:underline"
-            >
+            <TextLink href={storageReviewPath(buildingId)}>
               {t("review")}
-            </Link>
+            </TextLink>
           }
         />
       ) : null}

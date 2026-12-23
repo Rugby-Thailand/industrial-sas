@@ -6,6 +6,7 @@ import {
   ChartNoAxesColumn,
   ChevronRight,
   CircleCheck,
+  ClipboardList,
   Clock,
   DollarSign,
   ImageIcon,
@@ -40,8 +41,25 @@ const FEATURE_ICONS: Readonly<Record<Feature, LucideIcon>> = {
   JOB_TICKET_SCAN: ImageIcon,
   LOCATION_LABEL_SCAN: ScanText,
   AI_SEARCH: Search,
+  CUSTOMER_SETUP: ClipboardList,
   STAFF_CHAT: MessageCircle,
 };
+
+/**
+ * What one operation is called: a photo, a search or a request. A new feature
+ * has to name its own.
+ */
+const PHOTO = { count: "unitPhotos", average: "averagePhoto" } as const;
+const REQUEST = { count: "unitRequests", average: "averageRequest" } as const;
+const FEATURE_UNITS = {
+  JOB_TICKET_SCAN: PHOTO,
+  LOCATION_LABEL_SCAN: PHOTO,
+  AI_SEARCH: { count: "unitSearches", average: "averageSearch" },
+  CUSTOMER_SETUP: REQUEST,
+  STAFF_CHAT: REQUEST,
+} as const satisfies Readonly<
+  Record<Feature, { readonly count: string; readonly average: string }>
+>;
 
 /** One accent disc for every figure: the icon and its label say which one. */
 function IconDisc({
@@ -269,7 +287,7 @@ export function UsageStatement({
 }
 
 /**
- * Photo and search counts in one strip (one row each on phones). Each entry
+ * Photo, search and request counts in one strip (one row each on phones). Each entry
  * applies, or clears, its feature filter. Counts are never combined, and
  * retries add provider calls, never photos.
  */
@@ -292,7 +310,7 @@ export function FeatureStrip({
   return (
     <section
       aria-label={t("featureStrip")}
-      className="grid divide-y divide-border border-b border-border sm:grid-cols-3 sm:divide-x sm:divide-y-0"
+      className="grid border-b border-border sm:grid-cols-2 2xl:grid-cols-5"
     >
       {features.map((kind) => (
         <FeatureEntry
@@ -329,7 +347,7 @@ function FeatureEntry({
 }) {
   const t = useTranslations("AiUsage");
   const icon = FEATURE_ICONS[kind];
-  const search = kind === "AI_SEARCH";
+  const unit = FEATURE_UNITS[kind];
   const used = m.operationCount > 0 || m.attemptCount > 0;
   return (
     <button
@@ -338,7 +356,7 @@ function FeatureEntry({
       title={action}
       onClick={onPress}
       data-testid={`usage-feature-${kind}`}
-      className={`group grid min-h-touch min-w-0 grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-0.5 py-3 text-left transition-colors hover:bg-raised focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-x-4 sm:px-5 sm:py-5 sm:first:pl-0 lg:px-8 ${
+      className={`group grid min-h-touch min-w-0 grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-0.5 border-border py-3 text-left transition-colors not-first:border-t hover:bg-raised focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-x-4 sm:px-5 sm:py-5 sm:odd:pl-0 sm:even:border-l sm:nth-2:border-t-0 sm:max-2xl:last:odd:col-span-2 lg:px-8 2xl:not-first:border-t-0 2xl:not-first:border-l 2xl:not-first:pl-8 ${
         pressed ? "bg-accent-surface/60" : ""
       }`}
     >
@@ -351,7 +369,7 @@ function FeatureEntry({
       <span className="col-start-3 row-span-2 row-start-1 text-lg font-semibold text-text tabular-nums sm:col-start-2 sm:row-span-1 sm:row-start-2 sm:text-2xl sm:leading-tight">
         <span aria-hidden="true">{format.num(m.operationCount)}</span>
         <span className="sr-only">
-          {t(search ? "unitSearches" : "unitPhotos", {
+          {t(unit.count, {
             count: m.operationCount,
           })}
         </span>
@@ -372,7 +390,7 @@ function FeatureEntry({
               )}
             </span>
             <span className="block">
-              {t(search ? "averageSearch" : "averagePhoto")}{" "}
+              {t(unit.average)}{" "}
               {m.completeOperationCount
                 ? format.usd(m.completeCostUsdNano / m.completeOperationCount)
                 : "—"}

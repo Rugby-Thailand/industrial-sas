@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { DescriptionList } from "@/components/ui/DescriptionList";
 import { StatusIcon } from "@/components/ui/StatusIcon";
 import { useQuality, type Ready } from "../dashboardApi";
 import {
@@ -106,18 +107,21 @@ export function DataQuality({ ctx, size, definition }: WidgetProps) {
       info={
         <>
           <p>{t("intro")}</p>
-          <dl className="space-y-2">
-            {rows.map((row) => (
-              <div key={row.id}>
-                <dt className="font-medium text-text">{row.label}</dt>
-                <dd>
+          <DescriptionList
+            items={rows.map((row) => ({
+              id: row.id,
+              label: row.label,
+              value: (
+                <>
                   {row.count}
                   {row.breakdown ? ` · ${row.breakdown}` : null}
-                </dd>
-                <dd>{row.meaning}</dd>
-              </div>
-            ))}
-          </dl>
+                  <span className="block font-normal text-muted">
+                    {row.meaning}
+                  </span>
+                </>
+              ),
+            }))}
+          />
         </>
       }
     >

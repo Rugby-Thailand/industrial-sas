@@ -1,8 +1,9 @@
 "use client";
 
 import { useId, useLayoutEffect, useRef, useState } from "react";
+import { ChangeList } from "@/components/ui/ChangeList";
 import { useConvex, useMutation, useQuery } from "@/lib/convex/react";
-import { ArrowRight, Sparkles, XIcon } from "lucide-react";
+import { Sparkles, XIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { Button } from "@/components/ui/button";
@@ -434,31 +435,18 @@ export function JobScanRecordAssist({
                 )}
               </DialogDescription>
             </DialogHeader>
-            <ul className="max-h-64 divide-y divide-border overflow-auto rounded-lg border border-border">
-              {review.changes.map((change) => (
-                <li key={change.field} className="space-y-1 px-3 py-2 text-sm">
-                  <p className="font-medium">{t(change.field)}</p>
-                  <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 break-words">
-                    <span className="text-muted">
-                      <span className="block text-xs">
-                        {t("recordTools.previousValue")}
-                      </span>
-                      {display(change, change.from)}
-                    </span>
-                    <ArrowRight
-                      className="size-4 text-muted"
-                      aria-hidden="true"
-                    />
-                    <span>
-                      <span className="block text-xs text-muted">
-                        {t("recordTools.proposedValue")}
-                      </span>
-                      {display(change, change.to)}
-                    </span>
-                  </div>
-                </li>
-              ))}
-            </ul>
+            <ChangeList
+              label={t("recordTools.reviewChanges")}
+              beforeLabel={t("recordTools.previousValue")}
+              afterLabel={t("recordTools.proposedValue")}
+              changes={review.changes.map((change) => ({
+                id: change.field,
+                label: t(change.field),
+                before: display(change, change.from),
+                after: display(change, change.to),
+              }))}
+              className="max-h-64 overflow-auto"
+            />
             {review.ticketPatch?.customer !== undefined &&
               !customerLinkConflict && (
                 <p className="text-sm text-muted">

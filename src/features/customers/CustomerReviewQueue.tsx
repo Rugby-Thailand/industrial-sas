@@ -37,14 +37,11 @@ import { customerNewPath, ROUTES } from "@/lib/navigation";
 import { returnFromTask } from "@/lib/taskNavigation";
 import { CustomerGate } from "./customerAccess";
 import { reviewPrefillScope, saveReviewPrefillName } from "./reviewPrefill";
-
-interface ReviewCandidate {
-  readonly customerId: Id<"customers">;
-  readonly code: string;
-  readonly name: string;
-  readonly province?: string;
-  readonly status: "ACTIVE" | "ARCHIVED";
-}
+import {
+  reviewSuggestions,
+  type ReviewCandidate,
+  type ReviewPartMatch,
+} from "./reviewSuggestions";
 
 interface ReviewGroup {
   readonly normalizedName: string;
@@ -68,6 +65,7 @@ interface ReviewGroup {
   readonly matchKind: "AMBIGUOUS" | "ARCHIVED" | "SIMILAR" | "NONE";
   readonly suggestionsIncomplete?: boolean;
   readonly candidates: readonly ReviewCandidate[];
+  readonly partMatches: readonly ReviewPartMatch[];
 }
 
 export function CustomerReviewQueue() {
@@ -363,27 +361,20 @@ function ReviewGroupCard({
     navigation: "write",
   });
 
-  const activeCandidates = group.candidates.filter(
-    (candidate) => candidate.status === "ACTIVE",
-  );
+  const { offered, start } = reviewSuggestions(group);
   // Per plan: a decision applies to the listed tickets only by default.
   const [rememberAlias, setRememberAlias] = useState(false);
   const [errorState, setErrorState] = useState<ReviewErrorState | null>(null);
 
   const visibleCandidates: readonly ReviewCandidate[] = selectedCustomer
-    ? activeCandidates.some(
+    ? offered.some(
         (candidate) => candidate.customerId === selectedCustomer.customerId,
       )
-      ? activeCandidates
-      : [selectedCustomer, ...activeCandidates]
-    : activeCandidates;
+      ? offered
+      : [selectedCustomer, ...offered]
+    : offered;
 
-  const defaultCandidate =
-    group.matchKind === "SIMILAR" && activeCandidates.length === 1
-      ? activeCandidates[0]
-      : undefined;
-  const effectiveSelectedId =
-    selectedCustomer?.customerId ?? defaultCandidate?.customerId ?? "";
+  const effectiveSelectedId = selectedCustomer?.customerId ?? start ?? "";
   const retryingAction =
     !operation.busy && pendingCommand ? pendingCommand.action : null;
   const controlsLocked = operation.busy || pendingCommand !== null;
@@ -395,7 +386,11 @@ function ReviewGroupCard({
         ? t("reviewReasonArchived")
         : group.matchKind === "SIMILAR"
           ? t("reviewReasonSimilar")
-          : t("reviewReasonNone");
+          : group.partMatches.length > 1
+            ? t("reviewReasonPartShared")
+            : group.partMatches.length === 1
+              ? t("reviewReasonPart")
+              : t("reviewReasonNone");
 
   async function submit(action: "LINK" | "SKIP") {
     if (operation.busy) return;
@@ -537,6 +532,9 @@ function ReviewGroupCard({
           >
             {visibleCandidates.map((candidate) => {
               const checked = effectiveSelectedId === candidate.customerId;
+              const part = group.partMatches.find(
+                (match) => match.customerId === candidate.customerId,
+              );
               return (
                 <label
                   key={candidate.customerId}
@@ -559,6 +557,14 @@ function ReviewGroupCard({
                       <span className="font-mono">{candidate.code}</span>
                       {candidate.province ? ` · ${candidate.province}` : null}
                     </span>
+                    {part ? (
+                      <span className="block text-xs wrap-anywhere text-text">
+                        {t("reviewPartMatch", {
+                          partNo: part.partNo,
+                          ticket: part.factoryOrder,
+                        })}
+                      </span>
+                    ) : null}
                   </span>
                 </label>
               );

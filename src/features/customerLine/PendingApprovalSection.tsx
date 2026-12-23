@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { ErrorNotice, Notice } from "@/components/ui/Notice";
 import { Panel } from "@/components/ui/Panel";
 import { SectionHeader } from "@/components/ui/SectionHeader";
-import { CustomerPicker } from "@/features/customers/CustomerPicker";
+import { CustomerPicker } from "@/features/customers";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
 import { api } from "../../../convex/_generated/api";
 import {

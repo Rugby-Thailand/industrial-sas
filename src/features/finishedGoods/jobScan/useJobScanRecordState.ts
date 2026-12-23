@@ -5,6 +5,7 @@ import type {
   JobScanSearchFacets,
   JobScanSearchField,
 } from "../../../../convex/model/finishedGoods/jobScans";
+import { isIsoDate } from "../../../../convex/model/hr/calendar";
 import {
   JOB_SCAN_LIST_FILTERS,
   type JobScanListFilter,
@@ -17,6 +18,12 @@ export type JobScanRecordState = {
   exactCode?: true | undefined;
   locationId?: string | undefined;
   facets?: JobScanSearchFacets | undefined;
+  /** One linked customer's jobs. The link never carries their name. */
+  customerId?: string | undefined;
+  /** In-stock jobs to be delivered by this business date, earliest first. */
+  dueBy?: string | undefined;
+  /** Opened to ship what is due: tick the jobs the first answer lists. */
+  pick?: true | undefined;
 };
 
 const initial: JobScanRecordState = { filter: "UNMAPPED", search: "" };
@@ -70,15 +77,31 @@ function read(value: unknown): JobScanRecordState {
     (!searchField ||
       searchField === "factoryOrder" ||
       searchField === "productBarcodeText");
+  const customerId =
+    typeof state.customerId === "string" &&
+    /^[\w-]{1,64}$/.test(state.customerId)
+      ? state.customerId
+      : undefined;
+  const filter = FILTERS.includes(state.filter as JobScanListFilter)
+    ? (state.filter as JobScanListFilter)
+    : initial.filter;
+  // A shipped job is not due any more.
+  const dueBy =
+    filter !== "SHIPPED" &&
+    typeof state.dueBy === "string" &&
+    isIsoDate(state.dueBy)
+      ? state.dueBy
+      : undefined;
   return {
-    filter: FILTERS.includes(state.filter as JobScanListFilter)
-      ? (state.filter as JobScanListFilter)
-      : initial.filter,
+    filter,
     search,
     ...(locationId ? { locationId } : {}),
     ...(!locationId && searchField ? { searchField } : {}),
     ...(exactCode ? { exactCode: true } : {}),
     ...(facets ? { facets } : {}),
+    ...(customerId ? { customerId } : {}),
+    ...(dueBy ? { dueBy } : {}),
+    ...(dueBy && state.pick === true ? { pick: true } : {}),
   };
 }
 
@@ -91,7 +114,11 @@ const codec = {
     }
   },
   encode: (state: JobScanRecordState) =>
-    state.filter === initial.filter && !state.search && !state.facets
+    state.filter === initial.filter &&
+    !state.search &&
+    !state.facets &&
+    !state.customerId &&
+    !state.dueBy
       ? null
       : JSON.stringify(state),
   readPreference: read,

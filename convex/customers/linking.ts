@@ -36,11 +36,8 @@ import {
 } from "./activityReads";
 import { bumpCustomerCatalogueGeneration } from "./catalogueGeneration";
 import { approveCustomerAlias, createReviewCandidateReader } from "./matching";
-import {
-  customerLatestJob,
-  customerStatus,
-  customerSummary,
-} from "./validators";
+import { createPartMatchReader, partMatch } from "./partMatches";
+import { customerLatestJob, customerSummary } from "./validators";
 import {
   allowedCustomerWarehouses,
   canAccessWarehouse,
@@ -766,6 +763,8 @@ export const reviewSummary = queryWithOrg({
   returns: v.object({
     canViewWarehouseData: v.boolean(),
     canReview: v.boolean(),
+    /** For the caller's `today`: queries never read the clock. */
+    timezone: v.string(),
     unresolvedNameCount: v.number(),
     unresolvedScanCount: v.number(),
     hasMore: v.boolean(),
@@ -789,6 +788,7 @@ export const reviewSummary = queryWithOrg({
         canManageCustomers &&
         allowed.hasWarehouseRead &&
         allowed.hasWarehouseOperations,
+      timezone: ctx.tenant.organization.settings.timezone,
       unresolvedNameCount: names.size,
       unresolvedScanCount: scans.length,
       hasMore,
@@ -837,15 +837,9 @@ export const listUnresolvedNames = queryWithOrg({
           v.literal("NONE"),
         ),
         suggestionsIncomplete: v.optional(v.boolean()),
-        candidates: v.array(
-          v.object({
-            customerId: v.id("customers"),
-            code: v.string(),
-            name: v.string(),
-            province: v.optional(v.string()),
-            status: customerStatus,
-          }),
-        ),
+        candidates: v.array(customerSummary),
+        /** Customers whose own part number is on one of these tickets. */
+        partMatches: v.array(partMatch),
       }),
     ),
   }),
@@ -905,6 +899,7 @@ export const listUnresolvedNames = queryWithOrg({
     }
 
     const candidatesForName = createReviewCandidateReader(ctx.tenantDb);
+    const partMatches = createPartMatchReader(ctx.tenantDb);
     const groups = await Promise.all(
       [...grouped.entries()].map(async ([normalizedName, bucket]) => {
         const { matchKind, candidates, suggestionsIncomplete } =
@@ -933,6 +928,9 @@ export const listUnresolvedNames = queryWithOrg({
           matchKind,
           ...(suggestionsIncomplete ? { suggestionsIncomplete: true } : {}),
           candidates: candidates.map(toSummary),
+          partMatches: (await partMatches(bucket.scans)).map(
+            ({ customer, ...match }) => ({ ...toSummary(customer), ...match }),
+          ),
         };
       }),
     );

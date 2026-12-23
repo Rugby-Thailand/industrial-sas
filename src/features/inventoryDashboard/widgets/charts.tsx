@@ -21,6 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import type { RAMP } from "@/components/ui/SegmentBar";
 import { cn } from "@/lib/utils";
 import { OptionButton } from "../FilterSheet";
 import type { ZONE_BAR_FILL } from "./mapScale";
@@ -188,17 +189,6 @@ export interface Bar {
 }
 
 /**
- * The ramp, light to dark, for ordered buckets only (age bands, days late).
- * Each step names its label ink.
- */
-export const RAMP = [
-  "bg-ramp-1 text-ramp-1-contrast",
-  "bg-ramp-2 text-ramp-2-contrast",
-  "bg-ramp-3 text-ramp-3-contrast",
-  "bg-ramp-4 text-ramp-4-contrast",
-] as const;
-
-/**
  * Horizontal bars from one baseline, scaled to the largest value (or `max`,
  * the largest of a whole list shown a page at a time). `short` labels
  * ("1–7 days") get a fixed 5.5 rem column, so none is cut off.
@@ -262,69 +252,6 @@ export function BarList({
         </li>
       ))}
     </ul>
-  );
-}
-
-export interface Segment {
-  readonly id: string;
-  readonly label: string;
-  readonly value: number;
-  readonly valueLabel: string;
-  /** 0 (lightest) to 3 (darkest) on the `RAMP`. */
-  readonly step: 0 | 1 | 2 | 3;
-  /** Status marker in the key, never colour alone. */
-  readonly marker?: ReactNode;
-}
-
-/**
- * One bar split into ordered parts on the `RAMP`. A part wide enough prints its
- * count; the key under it gives the rest. `label` reads every part.
- */
-export function SegmentBar({
-  segments,
-  label,
-}: {
-  readonly segments: readonly Segment[];
-  readonly label: string;
-}) {
-  const total = segments.reduce((sum, part) => sum + part.value, 0);
-  const printed = (part: Segment) => part.value / Math.max(1, total) >= 0.1;
-  return (
-    <div>
-      <div role="img" aria-label={label} className="flex h-7 gap-0.5">
-        {segments
-          .filter((part) => part.value > 0)
-          .map((part) => (
-            <span
-              key={part.id}
-              className={cn(
-                "grid min-w-1 place-items-center overflow-hidden rounded text-xs font-bold tabular-nums",
-                RAMP[part.step],
-              )}
-              style={{ flex: `${part.value} 1 0` }}
-            >
-              {printed(part) ? part.valueLabel : null}
-            </span>
-          ))}
-      </div>
-      <ul
-        aria-hidden
-        className="mt-1.5 flex flex-wrap gap-x-2.5 gap-y-1 text-[11px] text-muted"
-      >
-        {segments.map((part) => (
-          <li key={part.id} className="flex items-center gap-1">
-            {part.marker}
-            <span
-              className={cn(
-                "size-3 rounded-[3px] border border-border-strong",
-                RAMP[part.step],
-              )}
-            />
-            {printed(part) ? part.label : `${part.label} · ${part.valueLabel}`}
-          </li>
-        ))}
-      </ul>
-    </div>
   );
 }
 

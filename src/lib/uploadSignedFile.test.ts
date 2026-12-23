@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { uploadTicketPhoto } from "./uploadTicketPhoto";
+import { uploadSignedFile } from "./uploadSignedFile";
 
 const image = new File(["photo"], "ticket.jpg", { type: "image/jpeg" });
 
@@ -13,7 +13,7 @@ it("PUTs the raw file with exactly the signed Content-Type and reads no body", a
   const json = vi.spyOn(response, "json");
   const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(response);
   vi.stubGlobal("fetch", fetch);
-  const result = await uploadTicketPhoto(
+  const result = await uploadSignedFile(
     {
       method: "PUT",
       uploadUrl: "https://bucket.r2.example/key?X-Amz-Signature=s",
@@ -40,12 +40,12 @@ it("rejects a refused PUT so the upload can be retried", async () => {
     vi.fn().mockResolvedValue(new Response(null, { status: 403 })),
   );
   await expect(
-    uploadTicketPhoto(
+    uploadSignedFile(
       { method: "PUT", uploadUrl: "https://r2", contentType: "image/jpeg" },
       image,
       new AbortController().signal,
     ),
-  ).rejects.toThrow("Photo upload failed (403)");
+  ).rejects.toThrow("File upload failed (403)");
 });
 
 it("times out a stalled PUT after 30 seconds and honours the caller's abort", async () => {
@@ -66,11 +66,7 @@ it("times out a stalled PUT after 30 seconds and honours the caller's abort", as
     uploadUrl: "https://r2",
     contentType: "image/jpeg",
   } as const;
-  const stalled = uploadTicketPhoto(
-    target,
-    image,
-    new AbortController().signal,
-  );
+  const stalled = uploadSignedFile(target, image, new AbortController().signal);
   const timedOut = expect(stalled).rejects.toMatchObject({
     name: "TimeoutError",
   });
@@ -78,7 +74,25 @@ it("times out a stalled PUT after 30 seconds and honours the caller's abort", as
   await timedOut;
 
   const caller = new AbortController();
-  const cancelled = uploadTicketPhoto(target, image, caller.signal);
+  const cancelled = uploadSignedFile(target, image, caller.signal);
   caller.abort(new Error("discarded"));
   await expect(cancelled).rejects.toThrow("discarded");
+});
+
+it("sends nothing once the caller gave up, also without throwIfAborted", async () => {
+  const fetch = vi.fn();
+  vi.stubGlobal("fetch", fetch);
+  const target = {
+    method: "PUT",
+    uploadUrl: "https://r2",
+    contentType: "image/jpeg",
+  } as const;
+  const caller = new AbortController();
+  caller.abort();
+  // Older supported browsers have no AbortSignal.throwIfAborted().
+  Object.defineProperty(caller.signal, "throwIfAborted", { value: undefined });
+  await expect(
+    uploadSignedFile(target, image, caller.signal),
+  ).rejects.toMatchObject({ name: "AbortError" });
+  expect(fetch).not.toHaveBeenCalled();
 });

@@ -3333,8 +3333,9 @@ describe("supplier delivery from the order", () => {
     renderOrder();
     const panel = screen.getByTestId("purchase-order-automatic-release");
     expect(
-      within(panel).getByRole("heading", { name: /Automatic release/ }),
-    ).toHaveTextContent("Held for the buyer");
+      within(panel).getByRole("heading", { name: "Automatic release" }),
+    ).toBeVisible();
+    expect(panel).toHaveTextContent("Held for the buyer");
     expect(panel).toHaveTextContent(
       "Enabled · organization rule version 4 · supplier rule version 2",
     );

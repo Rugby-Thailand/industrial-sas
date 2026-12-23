@@ -201,6 +201,12 @@ export const finishedGoodsTables = {
       customerReference: v.optional(v.string()),
       customerId: v.optional(v.id("customers")),
       customerLinkSource: v.optional(customerLinkSource),
+      /** The linked customer's own number, name and pack size for this product. */
+      customerPartNo: v.optional(v.string()),
+      /** `customerPartNo` as it is compared (`customerPartKey`). */
+      customerPartKey: v.optional(v.string()),
+      customerPartName: v.optional(v.string()),
+      standardPackQty: v.optional(v.number()),
       productReference: v.optional(v.string()),
       status: v.union(
         v.literal("DRAFT"),
@@ -220,6 +226,15 @@ export const finishedGoodsTables = {
     .index(
       "by_orgId_warehouseId_customerId",
       byOrg("warehouseId", "customerId"),
+    )
+    // One customer uses a part number once in a warehouse.
+    .index(
+      "by_orgId_warehouseId_customerId_customerPartKey",
+      byOrg("warehouseId", "customerId", "customerPartKey"),
+    )
+    .index(
+      "by_orgId_warehouseId_customerPartKey",
+      byOrg("warehouseId", "customerPartKey"),
     ),
   finishedGoodsPallets: defineTable(
     tenantFields({
@@ -378,10 +393,13 @@ export const finishedGoodsTables = {
       voidReason: v.optional(v.string()),
       voidedAt: v.optional(v.number()),
       voidedByUserId: v.optional(v.id("users")),
-      /** Set while the job has left the warehouse; return to stock clears all three. */
+      /** Set while the job has left the warehouse; return to stock clears it and the shipment fields. */
       shippedAt: v.optional(v.number()),
       shippedByUserId: v.optional(v.id("users")),
       shipmentRef: v.optional(v.string()),
+      /** Where it was sent; the name is the one the site had that day. */
+      shipmentSiteId: v.optional(v.id("customerSites")),
+      shipmentSiteName: v.optional(v.string()),
       warehouseId: v.id("warehouses"),
       factoryOrder: v.string(),
       productBarcodeText: v.string(),
@@ -500,6 +518,14 @@ export const finishedGoodsTables = {
         "mapped",
         "createdAt",
       ),
+    )
+    /**
+     * One customer's jobs in stock by delivery date, so late, due soon, later
+     * and undated are one range each. Shortened to Convex's 64 characters.
+     */
+    .index(
+      "by_orgId_warehouse_customer_voided_shippedAt_deliveryOn",
+      byOrg("warehouseId", "customerId", "voided", "shippedAt", "deliveryOn"),
     )
     /**
      * Legacy review stream: rows with neither a link decision nor a v2 review

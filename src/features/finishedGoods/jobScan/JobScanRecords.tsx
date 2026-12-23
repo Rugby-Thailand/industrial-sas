@@ -29,21 +29,26 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Notice } from "@/components/ui/Notice";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { StickyActionBar } from "@/components/ui/StickyActionBar";
-import { Segmented } from "@/components/ui/Segmented";
 import type { RefValue } from "@/lib/convex/clientRef";
 import { fgRefs } from "@/lib/convex/finishedGoodsApi";
 import { requireWritten } from "@/lib/convex/mutationOutcome";
 import { guardedNavigate } from "@/lib/navigationGuard";
 import { ErrorNotice, Heading, Loading, useOperation } from "../shared";
+import { useWorkspace } from "@/components/providers/WorkspaceProvider";
+import { useBusinessDate } from "@/hooks/useBusinessClock";
 import { useCan } from "@/hooks/useCan";
 import { ScanJobTicketsAction } from "./scanRecordPermissions";
 import { JobScanRecordEditor } from "./JobScanRecordEditor";
 import { JobScanRecordAssist } from "./JobScanRecordAssist";
 import { JobScanRecordRow } from "./JobScanRecordRow";
-import { JobScanRecordSearch } from "./JobScanRecordSearch";
+import { JobCustomerDialog, useCustomerJob } from "./JobCustomerDialog";
+import { JobScanRecordCriteria } from "./JobScanRecordCriteria";
 import { pickedLocationPayload, type PickedLocation } from "./ticketDraft";
 import { LocationPicker } from "./LocationPicker";
-import { useJobScanRecordState } from "./useJobScanRecordState";
+import {
+  useJobScanRecordState,
+  type JobScanRecordState,
+} from "./useJobScanRecordState";
 import { useScanWrite } from "./scanWrite";
 import {
   RecordCommandButtons,
@@ -137,8 +142,18 @@ function Records({
   const assign = useScanWrite(fgRefs.assignJobScanLocation, "changeLocation");
   const { state: criteria, update: updateCriteria } =
     useJobScanRecordState(viewKey);
-  const { filter, search, searchField, exactCode, locationId, facets } =
-    criteria;
+  const {
+    filter,
+    search,
+    searchField,
+    exactCode,
+    locationId,
+    facets,
+    customerId,
+    dueBy,
+  } = criteria;
+  const today = useBusinessDate(useWorkspace().organization?.timezone);
+  const customerJob = useCustomerJob();
   const [selection, setSelection] = useState<{
     scope: string;
     ids: string[];
@@ -191,18 +206,21 @@ function Records({
       exactCode,
       locationId,
       facets,
+      customerId,
+      dueBy,
     },
   });
-  const requestKey = JSON.stringify([
+  const criteriaKey = JSON.stringify([
     filter,
     settledSearch,
     searchField,
     exactCode,
     locationId,
     facets,
-    paging.cursor,
-    paging.pageSize,
+    customerId,
+    dueBy,
   ]);
+  const requestKey = `${criteriaKey}:${paging.cursor}:${paging.pageSize}`;
   const recovery = useScanRecovery(requestKey);
   // Rows answer only the settled criteria: obsolete pages are never shown.
   const outcome = useQuery(
@@ -216,6 +234,8 @@ function Records({
           ...(exactCode && settledSearch ? { exactCode } : {}),
           ...(locationId ? { locationId } : {}),
           ...(facets ? { facets } : {}),
+          ...(customerId ? { customerId } : {}),
+          ...(dueBy ? { dueBy } : {}),
           cursor: paging.cursor,
           pageSize: paging.pageSize,
           progressive: true,
@@ -301,6 +321,12 @@ function Records({
     if (locationSelection) setLocationEpoch((epoch) => epoch + 1);
     setLocationSelection(null);
   }
+  // Opened from a customer's Due card: the first answer starts ticked.
+  const [picked, setPicked] = useState("");
+  if (criteria.pick && canUpdate && fresh && ready && picked !== criteriaKey) {
+    setPicked(criteriaKey);
+    setSelection({ scope: selectionScope, ids: visibleIds });
+  }
   // Only records visible on this page can be acted on, including live removals.
   const selected =
     selection.scope === selectionScope
@@ -375,6 +401,13 @@ function Records({
     operation.setError("");
   }
 
+  function changeCriteria(next: Partial<JobScanRecordState>) {
+    // What is ticked belongs to the list it was opened on.
+    const due = next.filter === "SHIPPED" ? { dueBy: undefined } : {};
+    updateCriteria({ ...next, ...due, pick: undefined });
+    clearSelection();
+  }
+
   function openLocationPicker(ids: string[], opener?: HTMLElement | null) {
     if (!actionable || !ids.length) return;
     if (retainedRemap.current) discardRemapReview();
@@ -419,51 +452,16 @@ function Records({
 
   return (
     <>
-      <div className="space-y-3">
-        <Segmented
-          label={t("recordList.status")}
-          fill
-          className="sm:w-fit"
-          value={filter}
-          disabled={operation.busy || editing !== null}
-          onValueChange={(value) => {
-            updateCriteria({ filter: value });
-            clearSelection();
-          }}
-          options={[
-            { value: "UNMAPPED", label: t("unmapped") },
-            { value: "MAPPED", label: t("mapped") },
-            { value: "ALL", label: t("all") },
-            { value: "SHIPPED", label: t("shipped") },
-          ]}
-        />
-        <JobScanRecordSearch
-          warehouseId={warehouseId}
-          criteria={criteria}
-          canManage={canUpdate}
-          disabled={operation.busy || editing !== null || assisting !== null}
-          onChange={(next) => {
-            updateCriteria(next);
-            clearSelection();
-          }}
-          interpret={async (prompt) => {
-            const outcome = await convex.action(fgRefs.interpretJobScanSearch, {
-              warehouseId,
-              prompt,
-            });
-            return outcome.ok && outcome.value.ok ? outcome.value.value : null;
-          }}
-          readTicketPhoto={async (imageDataUrl) => {
-            const outcome = await convex.action(fgRefs.readJobTicketForSearch, {
-              warehouseId,
-              imageDataUrl,
-            });
-            return outcome.ok
-              ? outcome.value
-              : { ok: false, error: { code: "AI_DENIED" } };
-          }}
-        />
-      </div>
+      <JobScanRecordCriteria
+        warehouseId={warehouseId}
+        criteria={criteria}
+        canUpdate={canUpdate}
+        disabled={operation.busy || editing !== null}
+        searchDisabled={
+          operation.busy || editing !== null || assisting !== null
+        }
+        onChange={changeCriteria}
+      />
 
       <div>
         {commands.notice}
@@ -544,16 +542,7 @@ function Records({
                   <Button
                     variant="outline"
                     disabled={operation.busy || editing !== null}
-                    onClick={() => {
-                      updateCriteria({
-                        search: "",
-                        searchField: undefined,
-                        exactCode: undefined,
-                        locationId: undefined,
-                        facets: undefined,
-                      });
-                      clearSelection();
-                    }}
+                    onClick={() => changeCriteria({ search: "" })}
                   >
                     {t("recordList.clearSearch")}
                   </Button>
@@ -561,7 +550,11 @@ function Records({
               }
             />
           ) : (
-            <EmptyState title={t("empty")} />
+            <EmptyState
+              title={t(
+                customerId || dueBy ? "linkedFilter.noMatches" : "empty",
+              )}
+            />
           )
         ) : (
           <>
@@ -609,6 +602,8 @@ function Records({
                     onAssist={() => {
                       if (actionable) setAssisting(record);
                     }}
+                    onCustomer={() => customerJob.show(record)}
+                    today={today}
                   />
                 ))}
               </ul>
@@ -1049,6 +1044,7 @@ function Records({
       </Dialog>
 
       {commands.dialog}
+      <JobCustomerDialog warehouseId={warehouseId} {...customerJob.dialog} />
 
       {canUpdate && selected.length > 0 && !shippedView && (
         <StickyActionBar placement="responsive">

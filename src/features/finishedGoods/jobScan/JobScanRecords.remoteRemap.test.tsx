@@ -77,6 +77,7 @@ vi.mock("convex/react", () => ({
             row.id === (args as unknown as { jobScanId: string }).jobScanId,
         ),
       });
+    if (name.endsWith(":forJobs")) return querySuccess([]);
     if (!name.endsWith(":listJobScans"))
       return querySuccess({ items: [], status: "ready", isDone: true });
     const items = store.records.filter(

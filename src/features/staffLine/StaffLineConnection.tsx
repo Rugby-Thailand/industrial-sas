@@ -1,10 +1,11 @@
 "use client";
 
 import { useAction, useMutation } from "convex/react";
-import { Copy, Trash2, Unlink } from "lucide-react";
+import { Trash2, Unlink } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useId, useRef, useState, type FormEvent } from "react";
 
+import { CopyButton } from "@/components/ui/CopyButton";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { useAppEnvironment } from "@/components/providers/EnvironmentProvider";
 import AnimatedToggle from "@/components/ui/animated-toggle";
@@ -84,29 +85,11 @@ function ConnectionPanel({
   const disconnecting = useAdminOperation("staff-line-disconnect");
   const removing = useAdminOperation("staff-line-remove");
   const [dialog, setDialog] = useState<"disconnect" | "remove" | null>(null);
-  const [copyStatus, setCopyStatus] = useState("");
   const webhookRef = useRef<HTMLElement>(null);
   const active = connection.state === "active";
   const webhookUrl = resolveLineWebhookUrl(connection.webhookPath, {
     convexUrl: environment.convexUrl,
   });
-
-  async function copyWebhook() {
-    try {
-      await navigator.clipboard.writeText(webhookUrl);
-      setCopyStatus(t("copied"));
-    } catch {
-      const node = webhookRef.current;
-      const selection = window.getSelection();
-      if (node && selection) {
-        const range = document.createRange();
-        range.selectNodeContents(node);
-        selection.removeAllRanges();
-        selection.addRange(range);
-      }
-      setCopyStatus(t("copyFallback"));
-    }
-  }
 
   const confirm = (
     operation: ReturnType<typeof useAdminOperation>,
@@ -200,20 +183,14 @@ function ConnectionPanel({
             >
               {webhookUrl}
             </code>
-            <Button
-              type="button"
-              size="sm"
+            <CopyButton
+              text={webhookUrl}
+              label={t("copy")}
+              source={webhookRef}
               variant="outline"
-              onClick={() => void copyWebhook()}
-            >
-              <Copy aria-hidden="true" className="size-4" />
-              {t("copy")}
-            </Button>
+            />
           </div>
           <p className="text-xs text-muted">{t("webhookHint")}</p>
-          <p role="status" className="text-xs text-muted">
-            {copyStatus}
-          </p>
         </div>
       ) : null}
 
@@ -291,6 +268,7 @@ function CredentialsForm({
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState("");
   const [confirmEndLinks, setConfirmEndLinks] = useState(false);
+  const [open, setOpen] = useState(false);
 
   const clear = () => {
     setChannelSecret("");
@@ -305,7 +283,7 @@ function CredentialsForm({
 
   async function send(endLinks: boolean) {
     setStatus("");
-    await operation.run(
+    const outcome = await operation.run(
       async () => {
         try {
           return valueOf(
@@ -335,6 +313,8 @@ function CredentialsForm({
         finish();
       },
     );
+    // Folded away while connecting: a refusal or a question opens it again.
+    if (outcome === null || outcome === "CONFIRM") setOpen(true);
   }
 
   function submit(event: FormEvent) {
@@ -443,7 +423,13 @@ function CredentialsForm({
 
   if (connection?.state === "active")
     return (
-      <Disclosure label={t("replaceTitle")} testId="staff-line-replace-keys">
+      <Disclosure
+        label={t("replaceTitle")}
+        testId="staff-line-replace-keys"
+        open={open}
+        onToggle={setOpen}
+        keepMounted
+      >
         <p className="mb-4 text-sm text-muted">{t("replaceDescription")}</p>
         {form}
       </Disclosure>

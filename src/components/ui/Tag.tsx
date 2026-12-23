@@ -21,7 +21,7 @@ export function Tag({
     <span
       title={title}
       className={cn(
-        "rounded px-1.5 py-0.5 text-[11px] font-semibold whitespace-nowrap",
+        "rounded px-1.5 py-0.5 text-[11px] leading-4 font-semibold whitespace-nowrap",
         surface,
         ink,
       )}

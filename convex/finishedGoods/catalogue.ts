@@ -28,7 +28,6 @@ import {
   createRowComparator,
   type FilterRow,
 } from "./catalogueFilters";
-import { readProductSummary as readSummary } from "../lib/finishedGoodsSummary";
 import {
   canReadCustomers,
   projectProductCustomerFields,
@@ -89,10 +88,10 @@ async function readiness(ctx: TenantFunctionContext, warehouseId: string) {
       }
     : null;
 }
-export { readProductSummary as readSummary } from "../lib/finishedGoodsSummary";
 import {
   finishedGoodsGeneration,
   PRODUCT_SUMMARY_VERSION,
+  readProductSummary as readSummary,
 } from "../lib/finishedGoodsSummary";
 import { readWarehouseTotals } from "../lib/warehouseTotals";
 export async function activeMove(ctx: TenantFunctionContext, palletId: string) {
@@ -430,7 +429,8 @@ async function readSearchedProducts(
     let found = false;
     let currentTail: string;
     if (fresh) {
-      const prefix = `${product.name} ${product.sku} `.toLocaleLowerCase();
+      const prefix =
+        `${product.customerPartNo ?? ""} ${product.name} ${product.sku} `.toLocaleLowerCase();
       found = prefix.includes(needle);
       currentTail = trimTail(prefix);
     } else {

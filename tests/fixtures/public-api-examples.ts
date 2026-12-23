@@ -300,6 +300,33 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   example("customers/workspace:getCustomerPendingReview", "query", () => ({
     customerId: "missing-customer",
   })),
+  example("customers/requirements:getCustomerRequirements", "query", () => ({
+    customerId: "missing-customer",
+  })),
+  example("customers/places:getCustomerPlaces", "query", () => ({
+    customerId: "missing-customer",
+  })),
+  example("customers/documents:listCustomerDocuments", "query", () => ({
+    customerId: "missing-customer",
+  })),
+  example("customers/records:listCustomerComplaints", "query", () => ({
+    customerId: "missing-customer",
+  })),
+  example("customers/activity:getCustomerActivity", "query", () => ({
+    customerId: "missing-customer",
+  })),
+  example("customers/due:listDueCustomers", "query", () => ({
+    today: "2026-12-10",
+  })),
+  example("customers/setupAi:proposeCustomerSetup", "action", () => ({
+    customerId: "missing-customer",
+    target: "CONTACT",
+    text: " ",
+  })),
+  example("finishedGoods/jobRequirements:forJobs", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    jobScanIds: [],
+  })),
   example("dashboard/alerts:summary", "query", (w) => ({
     warehouseId: w.warehouses.alphaA,
     today: "2026-12-10",

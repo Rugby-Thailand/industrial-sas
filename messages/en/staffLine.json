@@ -35,8 +35,6 @@
       "webhookUrl": "Webhook URL",
       "webhookHint": "Paste this in LINE Developers → Messaging API → Webhook URL, then turn Use webhook on.",
       "copy": "Copy",
-      "copied": "Copied.",
-      "copyFallback": "Selected. Copy it with your keyboard.",
       "enabled": "Answer staff messages",
       "enabledHint": "A new connection starts Off. While Off, the account doesn't answer.",
       "enabledOn": "On",

@@ -70,7 +70,6 @@ import {
   HrGate,
   HrInlineError,
   HrQueryState,
-  SectionTitle,
   WriteFeedback,
   useHrError,
 } from "./HrShared";
@@ -1445,9 +1444,7 @@ function ExceptionList({
   if (open.length === 0) return null;
   return (
     <section aria-labelledby="hr-period-open" className="space-y-2">
-      <SectionTitle>
-        <span id="hr-period-open">{t("openDays")}</span>
-      </SectionTitle>
+      <SectionHeader id="hr-period-open" title={t("openDays")} />
       <p className="text-sm text-muted" role="status">
         {t("openCount", { count: open.length })}
       </p>

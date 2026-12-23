@@ -89,6 +89,7 @@ vi.mock("convex/react", () => ({
     args: { filter: string; cursor: string | null },
   ) => {
     const name = getFunctionName(ref);
+    if ((args as unknown) === "skip") return undefined;
     if (name.endsWith(":searchPage"))
       return mocks.searchLocations
         ? mocks.searchLocations(args as unknown as Record<string, unknown>)
@@ -106,6 +107,13 @@ vi.mock("convex/react", () => ({
           { id: "building-a", code: "A", name: "Building A", floors: [] },
         ],
       });
+    if (name.endsWith(":forJobs"))
+      return querySuccess([
+        {
+          customer: null,
+          jobScanIds: (args as unknown as { jobScanIds: string[] }).jobScanIds,
+        },
+      ]);
     if (name.endsWith(":resolve"))
       return querySuccess({ ok: false, error: { code: "LOCATION_NOT_FOUND" } });
     if (mocks.denied) return { ok: false, requestId: "denied-query" };

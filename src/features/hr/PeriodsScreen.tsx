@@ -1,5 +1,6 @@
 "use client";
 
+import { TextLink } from "@/components/ui/TextLink";
 import { useMutation } from "convex/react";
 import { Plus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -26,7 +27,6 @@ import {
 } from "@/components/ui/table";
 import { TableScroller } from "@/components/ui/TableScroller";
 import { Toolbar } from "@/components/ui/Toolbar";
-import { Link } from "@/i18n/navigation";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { HR_CODES, hrPeriodPath } from "@/lib/navigation";
 
@@ -195,10 +195,7 @@ function PeriodsContent({
                       {items.map((period) => (
                         <TableRow key={period.id}>
                           <TableCell>
-                            <Link
-                              href={hrPeriodPath(period.id)}
-                              className="inline-flex min-h-touch items-center font-semibold text-link underline-offset-4 hover:underline"
-                            >
+                            <TextLink href={hrPeriodPath(period.id)}>
                               {t("rangeLabel", {
                                 from: formatBusinessDate(
                                   period.startDate,
@@ -209,7 +206,7 @@ function PeriodsContent({
                                   short: true,
                                 }),
                               })}
-                            </Link>
+                            </TextLink>
                           </TableCell>
                           <TableCell>
                             {period.siteCode} · {period.siteName}

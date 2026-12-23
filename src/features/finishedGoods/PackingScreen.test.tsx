@@ -32,6 +32,7 @@ const mocks = vi.hoisted(() => ({
   blockedReason: "BATCH_UNITS_RESERVED",
   deniedRead: undefined as string | undefined,
   realScene: false,
+  customerWork: null as unknown,
 }));
 vi.mock("@clerk/nextjs", async (importOriginal) => ({
   ...(await importOriginal<typeof ClerkModule>()),
@@ -67,28 +68,30 @@ vi.mock("convex/react", () => ({
     mocks.queryCalls.push({ name, args });
     return name.endsWith(":replacementLabels")
       ? undefined
-      : mocks.deniedRead
-        ? queryDenied(mocks.deniedRead)
-        : args.batchId
-          ? querySuccess({
-              batch: mocks.batch ?? serverBatch("CREATED", 1),
-              product: {
+      : name.endsWith(":forProduct")
+        ? querySuccess(mocks.customerWork)
+        : mocks.deniedRead
+          ? queryDenied(mocks.deniedRead)
+          : args.batchId
+            ? querySuccess({
+                batch: mocks.batch ?? serverBatch("CREATED", 1),
+                product: {
+                  ...finishedGoodProduct,
+                  status: mocks.status,
+                  unit: mocks.unit,
+                },
+                units: [],
+                history: [],
+                editable: mocks.batchEditable,
+                blockedReason: mocks.batchEditable
+                  ? undefined
+                  : mocks.blockedReason,
+              })
+            : querySuccess({
                 ...finishedGoodProduct,
                 status: mocks.status,
                 unit: mocks.unit,
-              },
-              units: [],
-              history: [],
-              editable: mocks.batchEditable,
-              blockedReason: mocks.batchEditable
-                ? undefined
-                : mocks.blockedReason,
-            })
-          : querySuccess({
-              ...finishedGoodProduct,
-              status: mocks.status,
-              unit: mocks.unit,
-            });
+              });
   },
 }));
 vi.mock("@/components/system/QueryGate", () => ({

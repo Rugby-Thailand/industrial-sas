@@ -70,11 +70,11 @@ const jobScans = [...base, "AuthorizationRefusal", "JobScan"] as const;
 const WORKFLOWS = {
   catalogue: [...inventory, "JobScan", "Table"],
   product: [...inventory, "Customers"],
-  packing: inventory,
+  packing: [...inventory, "CustomerWork"],
   pallet: inventory,
   stack: inventory,
   jobScan: jobScans,
-  jobScanRecords: [...jobScans, "Customers"],
+  jobScanRecords: [...jobScans, "Customers", "CustomerWork"],
   packageScan: inventory,
   inventoryDashboard: [
     ...base,

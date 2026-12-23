@@ -4,7 +4,8 @@ import { useTranslations } from "next-intl";
 import { StatusIcon } from "@/components/ui/StatusIcon";
 import { activeFilterCount } from "../dashboardState";
 import { useAging, useByCustomer, type ReadState } from "../dashboardApi";
-import { BarList, ChartFrame, SegmentBar, type Segment } from "./charts";
+import { SegmentBar, type Segment } from "@/components/ui/SegmentBar";
+import { BarList, ChartFrame } from "./charts";
 import { TopRows } from "./ListSheet";
 import {
   Code,

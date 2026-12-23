@@ -8,8 +8,11 @@ import {
   addDays,
   businessDateOf,
   dayNumber,
+  formatLocalTime,
   fromLocal,
+  isoWeekday,
   timezoneOffsetMinutes,
+  toLocal,
   type IsoDate,
 } from "../hr/calendar";
 
@@ -22,6 +25,16 @@ const DEFAULT_OFFSET_MINUTES = 420;
  */
 export function businessDate(timezone: string | undefined, ms: number) {
   return businessDateOf(ms, offsetOf(timezone));
+}
+
+/** The organisation-local date, ISO weekday (Monday 1) and `HH:MM` of an instant. */
+export function businessClock(timezone: string | undefined, ms: number) {
+  const { date, minute } = toLocal(ms, offsetOf(timezone));
+  return {
+    today: date,
+    weekday: isoWeekday(date),
+    time: formatLocalTime(minute),
+  };
 }
 
 /** The first instant of an organisation-local date. */

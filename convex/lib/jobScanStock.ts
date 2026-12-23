@@ -39,12 +39,72 @@ export function jobScanHistoryRange(
   };
 }
 
-/** The records list: newest scan first in stock, newest shipment first when shipped. */
+/** Jobs in stock with a delivery date through `dueBy`, for one customer or all. */
+function dueJobs(
+  db: TenantDocumentAccess,
+  warehouseId: string,
+  customerId: string | undefined,
+  dueBy: string,
+) {
+  return db.byIndex<Doc<typeof TABLE>>(
+    TABLE,
+    customerId === undefined
+      ? "by_orgId_warehouseId_voided_shippedAt_deliveryOn"
+      : "by_orgId_warehouse_customer_voided_shippedAt_deliveryOn",
+    [
+      { field: "warehouseId", value: warehouseId },
+      ...(customerId === undefined
+        ? []
+        : [{ field: "customerId", value: customerId }]),
+      LIVE,
+      IN_STOCK,
+    ],
+    {
+      field: "deliveryOn",
+      // The empty string sorts before every date and after a missing one.
+      lower: { value: "", inclusive: true },
+      upper: { value: dueBy, inclusive: true },
+    },
+  );
+}
+
+/**
+ * The records list: newest scan first in stock, newest shipment first when
+ * shipped. `customerId` and `dueBy` narrow the range itself, so other jobs
+ * never consume the read.
+ */
 export function jobScanListReader(
   db: TenantDocumentAccess,
   warehouseId: string,
   filter: JobScanListFilter,
+  {
+    customerId,
+    dueBy,
+  }: {
+    readonly customerId?: string | undefined;
+    readonly dueBy?: string | undefined;
+  } = {},
 ) {
+  if (filter !== "SHIPPED" && dueBy !== undefined)
+    return dueJobs(db, warehouseId, customerId, dueBy);
+  if (customerId !== undefined)
+    return filter === "SHIPPED"
+      ? db.byIndex<Doc<typeof TABLE>>(
+          TABLE,
+          "by_orgId_warehouseId_customerId_voided_shippedAt_createdAt",
+          [
+            { field: "warehouseId", value: warehouseId },
+            { field: "customerId", value: customerId },
+            LIVE,
+          ],
+          { field: "shippedAt", lower: { value: 0, inclusive: true } },
+        )
+      : customerStockJobs(
+          db,
+          customerId,
+          warehouseId,
+          filter === "ALL" ? undefined : filter === "MAPPED",
+        );
   if (filter !== "SHIPPED") {
     const { index, equality } = jobScanHistoryRange(warehouseId, filter);
     return db.byIndex<Doc<typeof TABLE>>(TABLE, index, equality);

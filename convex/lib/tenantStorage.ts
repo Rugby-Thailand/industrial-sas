@@ -383,6 +383,7 @@ function createReads(
     equality: TenantIndexEquality,
     limit: number,
     suppliedRange?: TenantIndexRange,
+    overflow?: "return",
   ): Promise<unknown> => {
     const name = checkedTable(table);
     const facts = describeTenantIndex(name, index);
@@ -391,7 +392,7 @@ function createReads(
     const checkedBounds = checkedRange(facts, terms, suppliedRange);
     if (
       !Number.isSafeInteger(limit) ||
-      limit < 1 ||
+      limit < (overflow === "return" ? 0 : 1) ||
       limit > TENANT_INDEX_MAX_BATCH_SIZE
     )
       throw new TenantDbError("INVALID_LIMIT", requestId);
@@ -404,7 +405,7 @@ function createReads(
       })
       .take(limit + 1);
     if (!Array.isArray(answer)) throw invalidResult();
-    if (answer.length > limit)
+    if (answer.length > limit && overflow !== "return")
       throw new TenantDbError("CAPACITY_DATA_LIMIT", requestId);
     return answer;
   };

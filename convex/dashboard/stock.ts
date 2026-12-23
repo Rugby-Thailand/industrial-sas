@@ -35,7 +35,7 @@ import {
 } from "./shared";
 
 /** Upper edges (days since scan, inclusive) of the aging buckets; the last is open. */
-const AGE_BUCKET_EDGES = [7, 30, 60, 90, 180, 365] as const;
+export const AGE_BUCKET_EDGES = [7, 30, 60, 90, 180, 365] as const;
 const OLDEST_LISTED = 5;
 const CUSTOMERS_LISTED = 50;
 /** Most customers linked to the warehouse one filter-choice read considers. */

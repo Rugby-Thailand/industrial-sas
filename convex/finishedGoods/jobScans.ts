@@ -1,14 +1,10 @@
 import { customerLinkArg } from "../customers/validators";
-import type {
-  ImageProviderOutcome as JobTicketProviderOutcome,
-  ImageProviderPolicy,
-} from "../lib/imageProvider";
+import type { ImageProviderOutcome as JobTicketProviderOutcome } from "../lib/imageProvider";
 import {
   imageProviderRequest,
   requestImageProvider as requestJobTicketProvider,
-  strictOpenRouterChatAdapter,
 } from "../lib/imageProvider";
-import { OPENROUTER_CHAT_URL } from "../lib/searchProvider";
+import { STRUCTURED_AI_POLICY, runStructuredAi } from "../lib/structuredAi";
 export {
   IMAGE_PROVIDER_POLICY as JOB_TICKET_PROVIDER_POLICY,
   requestImageProvider as requestJobTicketProvider,
@@ -24,7 +20,6 @@ import {
   actionWithOrg,
   mutationWithOrg,
   queryWithOrg,
-  type TenantActionFunctionContext,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
 import { inventoryWriter } from "../lib/inventoryWriter";
@@ -36,7 +31,6 @@ import { jobScanListFilter, shippedRecordRefusal } from "./jobShipments";
 import { ATTACHMENT_GRACE_MS } from "./attachments";
 import { deleteJobScanAiRaw, saveJobScanAiRaw } from "./jobScanAiRaw";
 import {
-  MAX_JOB_SCAN_AI_CONTENT_LENGTH,
   MAX_JOB_SCAN_ITEMS,
   JOB_TICKET_JSON_SCHEMA,
   JOB_TICKET_PROMPT,
@@ -54,7 +48,6 @@ import {
   parseJobTicket,
   parseJobTicketSearchCandidatesContent,
   validJobScanAiPrompt,
-  type JobScanInterpretResult,
 } from "../model/finishedGoods/jobScans";
 import { validLocationImage } from "../model/finishedGoods/locationImage";
 import { withTicketDates } from "./jobScanDates";
@@ -182,13 +175,7 @@ const extractionOutcome = v.union(
   }),
 );
 
-export const JOB_SCAN_AI_PROVIDER_POLICY: ImageProviderPolicy = Object.freeze({
-  attemptTimeoutMs: 12_000,
-  totalDeadlineMs: 12_000,
-  maxRetries: 0,
-  minRetryBudgetMs: 0,
-  maxResponseBytes: 64 * 1024,
-});
+export const JOB_SCAN_AI_PROVIDER_POLICY = STRUCTURED_AI_POLICY;
 
 export const JOB_SCAN_SEARCH_AI_RATE_LIMIT = Object.freeze({
   key: "finishedGoods.jobScanSearch.ai",
@@ -340,126 +327,6 @@ const jobScanEditProposalOutcome = v.union(
     retryAfterMs: v.number(),
   }),
 );
-
-const STRICT_CHAT_ADAPTER = strictOpenRouterChatAdapter(
-  MAX_JOB_SCAN_AI_CONTENT_LENGTH,
-);
-
-function openRouterTextConfig() {
-  const apiKey = process.env.OPENROUTER_API_KEY?.trim();
-  const model =
-    process.env.OPENROUTER_SEARCH_MODEL?.trim() ||
-    process.env.OPENROUTER_MODEL?.trim() ||
-    "openai/gpt-6-luna";
-  return apiKey ? { apiKey, model } : null;
-}
-
-async function runJobScanStructuredAi<T, Fallback extends string>(
-  ctx: TenantActionFunctionContext,
-  options: {
-    readonly eventPrefix: string;
-    readonly fallback: Fallback;
-    readonly rateLimitWindowMs: number;
-    readonly prompt: string;
-    readonly buildBody: (model: string) => object;
-    readonly parse: (content: string) => JobScanInterpretResult<T>;
-  },
-): Promise<
-  | { readonly ok: true; readonly value: T }
-  | {
-      readonly ok: false;
-      readonly error: {
-        readonly code: "UNSUPPORTED";
-        readonly fallback: Fallback;
-      };
-    }
-  | {
-      readonly ok: false;
-      readonly error: {
-        readonly code:
-          "PROMPT_INVALID" | "AI_UNAVAILABLE" | "AI_TIMEOUT" | "AI_UNREADABLE";
-      };
-    }
-  | {
-      readonly ok: false;
-      readonly error: { readonly code: "RATE_LIMITED" };
-      readonly retryAfterMs: number;
-    }
-> {
-  if (!validJobScanAiPrompt(options.prompt))
-    return { ok: false as const, error: { code: "PROMPT_INVALID" as const } };
-  if (ctx.quota === undefined || !ctx.quota.allowed)
-    return {
-      ok: false as const,
-      error: { code: "RATE_LIMITED" as const },
-      retryAfterMs: ctx.quota?.retryAfterMs ?? options.rateLimitWindowMs,
-    };
-  const config = openRouterTextConfig();
-  if (!config)
-    return { ok: false as const, error: { code: "AI_UNAVAILABLE" as const } };
-
-  const body = JSON.stringify(options.buildBody(config.model));
-  const send = (signal: AbortSignal) =>
-    fetch(OPENROUTER_CHAT_URL, {
-      method: "POST",
-      signal,
-      headers: {
-        Authorization: `Bearer ${config.apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body,
-    });
-  let outcome: JobTicketProviderOutcome;
-  try {
-    outcome = await requestJobTicketProvider(send, {
-      adapter: STRICT_CHAT_ADAPTER,
-      policy: JOB_SCAN_AI_PROVIDER_POLICY,
-      tracking: {
-        port: ctx.aiUsage,
-        feature: "AI_SEARCH",
-        model: config.model,
-      },
-      validateContent: (content) =>
-        options.parse(content).kind !== "UNREADABLE",
-    });
-  } catch {
-    return { ok: false as const, error: { code: "AI_UNAVAILABLE" as const } };
-  }
-  if (!outcome.ok) {
-    // Static fields only: never the prompt, provider body, model text or key.
-    console.warn(
-      JSON.stringify({
-        event: `${options.eventPrefix}.provider.failed`,
-        reason: outcome.reason,
-        ...(outcome.status === undefined ? {} : { status: outcome.status }),
-        attempts: outcome.attempts,
-        elapsedMs: outcome.elapsedMs,
-      }),
-    );
-    const code =
-      outcome.reason === "timeout"
-        ? ("AI_TIMEOUT" as const)
-        : outcome.reason === "too_large" || outcome.reason === "malformed"
-          ? ("AI_UNREADABLE" as const)
-          : ("AI_UNAVAILABLE" as const);
-    return { ok: false as const, error: { code } };
-  }
-  const parsed = options.parse(outcome.content);
-  if (parsed.kind === "OK") return { ok: true as const, value: parsed.value };
-  if (parsed.kind === "UNSUPPORTED")
-    return {
-      ok: false as const,
-      error: { code: "UNSUPPORTED" as const, fallback: options.fallback },
-    };
-  console.warn(
-    JSON.stringify({
-      event: `${options.eventPrefix}.provider.unreadable`,
-      attempts: outcome.attempts,
-      elapsedMs: outcome.elapsedMs,
-    }),
-  );
-  return { ok: false as const, error: { code: "AI_UNREADABLE" as const } };
-}
 
 /** Resolve and derive all parents on the server; client snapshots are never trusted. */
 async function mapLocation(
@@ -719,11 +586,11 @@ export const interpretJobScanSearch = actionWithOrg({
     ctx,
     args,
   ): Promise<Infer<typeof jobScanSearchInterpretOutcome>> =>
-    runJobScanStructuredAi(ctx, {
+    runStructuredAi(ctx, {
       eventPrefix: "jobScan.searchAi",
       fallback: "MANUAL_SEARCH",
       rateLimitWindowMs: JOB_SCAN_SEARCH_AI_RATE_LIMIT.windowMs,
-      prompt: args.prompt,
+      promptValid: validJobScanAiPrompt(args.prompt),
       buildBody: (model) =>
         jobScanSearchRequestBody({ model, prompt: args.prompt }),
       parse: (content) => parseJobScanSearchContent(content, args.prompt),
@@ -742,11 +609,11 @@ export const proposeJobScanEdit = actionWithOrg({
     ctx,
     args,
   ): Promise<Infer<typeof jobScanEditProposalOutcome>> =>
-    runJobScanStructuredAi(ctx, {
+    runStructuredAi(ctx, {
       eventPrefix: "jobScan.editAi",
       fallback: "MANUAL_EDIT",
       rateLimitWindowMs: JOB_SCAN_EDIT_AI_RATE_LIMIT.windowMs,
-      prompt: args.prompt,
+      promptValid: validJobScanAiPrompt(args.prompt),
       buildBody: (model) =>
         jobScanEditRequestBody({ model, prompt: args.prompt }),
       parse: (content) => parseJobScanEditContent(content, args.prompt),
@@ -1330,6 +1197,10 @@ export const listJobScans = queryWithOrg({
     locationId: optionalText,
     /** Optional structured filters applied alongside status and text search. */
     facets: v.optional(jobScanSearchFacets),
+    /** One linked customer's jobs; matches nothing without customer read. */
+    customerId: optionalText,
+    /** In-stock jobs with a delivery date through this business date. */
+    dueBy: optionalText,
     cursor: v.optional(v.union(v.string(), v.null())),
     /**
      * Current clients opt into `scanning` progress. Without it each response
@@ -1347,10 +1218,17 @@ export const listJobScans = queryWithOrg({
   target: { table: TABLE },
   warehouseId: (args) => args.warehouseId,
   handler: async (ctx, args) => {
+    const allowCustomerRead = await canReadCustomers(ctx);
+    const customerFilter =
+      args.customerId === undefined || allowCustomerRead
+        ? args.customerId
+        : "none";
+    const dueBy = args.filter === "SHIPPED" ? undefined : args.dueBy;
     const reader = jobScanListReader(
       ctx.tenantDb,
       args.warehouseId,
       args.filter,
+      { customerId: customerFilter, dueBy },
     );
     const pageSize = Math.min(
       Math.max(1, Math.floor(args.pageSize ?? 20)),
@@ -1476,8 +1354,14 @@ export const listJobScans = queryWithOrg({
       exactCodeField ||
       searchField ||
       hasFacets ||
+      customerFilter !== undefined ||
+      dueBy !== undefined ||
       args.locationId !== undefined
         ? {
+            ...(customerFilter !== undefined
+              ? { customerId: customerFilter }
+              : {}),
+            ...(dueBy !== undefined ? { dueBy } : {}),
             ...(exact ? { exactCode: true, locationCodeNeedle } : {}),
             ...(exactCodeField ? { exactCode: true } : {}),
             ...(searchField ? { searchField } : {}),
@@ -1501,7 +1385,6 @@ export const listJobScans = queryWithOrg({
               : {}),
           }
         : undefined;
-    const allowCustomerRead = await canReadCustomers(ctx);
     // Reuse lookups shared by records in the same response.
     const cached = new Map<string, Promise<unknown>>();
     const parent = <T>(
@@ -1541,7 +1424,9 @@ export const listJobScans = queryWithOrg({
     const accept = async (scan: Doc<"finishedGoodsJobScans">) => {
       if (
         scan.warehouseId !== args.warehouseId ||
-        !inJobScanListFilter(scan, args.filter)
+        !inJobScanListFilter(scan, args.filter) ||
+        (customerFilter !== undefined && scan.customerId !== customerFilter) ||
+        (dueBy !== undefined && !(scan.deliveryOn && scan.deliveryOn <= dueBy))
       )
         return false;
       if (args.locationId !== undefined) {
@@ -1669,12 +1554,17 @@ export const listJobScans = queryWithOrg({
       pageSize,
       cursor: args.cursor,
       scanCursor: args.scanCursor,
-      filtering: Boolean(needle) || hasFacets || args.locationId !== undefined,
+      filtering:
+        Boolean(needle) ||
+        hasFacets ||
+        args.locationId !== undefined ||
+        (dueBy !== undefined && args.filter !== "ALL"),
       progressive: args.progressive === true,
       read: (range, limit) =>
         reader.page({
           limit,
-          order: "desc",
+          // Due jobs run from the latest one; everything else newest first.
+          order: dueBy === undefined ? "desc" : "asc",
           ...(range.raw ? { cursor: range.raw } : {}),
           ...(range.end ? { endCursor: range.end } : {}),
         }),
@@ -1708,7 +1598,10 @@ export const listJobScans = queryWithOrg({
         ...(allowCustomerRead && linkedCustomer?.code !== undefined
           ? { customerCode: linkedCustomer.code }
           : {}),
+        /** Someone without customer read can still open its requirements. */
+        hasCustomer: scan.customerId !== undefined,
         deliveryDate: scan.deliveryDate,
+        deliveryOn: scan.deliveryOn,
         manufacturingDate: scan.manufacturingDate,
         quantity: scan.quantity,
         factoryQuantity: scan.factoryQuantity,
@@ -1728,7 +1621,11 @@ export const listJobScans = queryWithOrg({
         version: scan.version ?? 1,
         ...(scan.shippedAt === undefined
           ? {}
-          : { shippedAt: scan.shippedAt, shipmentRef: scan.shipmentRef }),
+          : {
+              shippedAt: scan.shippedAt,
+              shipmentRef: scan.shipmentRef,
+              shipmentSiteName: scan.shipmentSiteName,
+            }),
       };
     }
   },

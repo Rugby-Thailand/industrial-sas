@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { useTranslations } from "next-intl";
+import { ChangeList } from "@/components/ui/ChangeList";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -115,16 +116,13 @@ function TicketFieldScanSession({
       {candidate ? (
         <Panel as="div" className="mx-auto my-auto w-full max-w-xl space-y-3">
           <p className="text-sm">{t("replaceScanHint")}</p>
-          <dl className="space-y-3 rounded-lg border border-border p-3">
-            <div>
-              <dt className="text-xs text-muted">{t("currentValue")}</dt>
-              <dd className="font-mono break-all">{value}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted">{t("scannedValue")}</dt>
-              <dd className="font-mono font-semibold break-all">{candidate}</dd>
-            </div>
-          </dl>
+          <ChangeList
+            mono
+            label={t("scanField", { field: t(field) })}
+            beforeLabel={t("currentValue")}
+            afterLabel={t("scannedValue")}
+            changes={[{ id: field, before: value, after: candidate }]}
+          />
           <DialogFooter>
             <Button
               type="button"

@@ -8,6 +8,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 
 import { api } from "../../../convex/_generated/api";
 import type { Feature } from "../../../convex/model/aiUsage/usage";
+import { DescriptionList } from "@/components/ui/DescriptionList";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/Notice";
 import { clientRef, type RefValue } from "@/lib/convex/clientRef";
@@ -303,39 +304,45 @@ export function RecentActivity({
               {open ? (
                 <tr id={detailsId} className="border-b border-border">
                   <td colSpan={columns.length} className="px-2 pb-3 sm:px-4">
-                    <dl className="grid gap-x-6 gap-y-2 rounded-md bg-raised px-4 py-3 text-xs sm:grid-cols-4">
-                      <div className="min-w-0">
-                        <dt className="text-muted">{t("attempts")}</dt>
-                        <dd className="tabular-nums">
-                          {t("callCount", { count: item.attemptCount })}
-                          {item.attemptCount > 1
-                            ? ` · ${t("retries")} ${num(item.attemptCount - 1)}`
-                            : null}
-                        </dd>
-                      </div>
-                      <div className="min-w-0">
-                        <dt className="text-muted">{t("actualModel")}</dt>
-                        <dd className="break-words">
-                          {(other.length ? other : item.actualModels).join(
-                            ", ",
-                          ) || "—"}
-                        </dd>
-                      </div>
-                      <div className="min-w-0">
-                        <dt className="text-muted">{t("duration")}</dt>
-                        <dd className="tabular-nums">
-                          {t("seconds", {
+                    <DescriptionList
+                      layout="columns"
+                      className="rounded-md bg-raised px-4 py-3 tabular-nums"
+                      items={[
+                        {
+                          id: "attempts",
+                          label: t("attempts"),
+                          value: `${t("callCount", { count: item.attemptCount })}${
+                            item.attemptCount > 1
+                              ? ` · ${t("retries")} ${num(item.attemptCount - 1)}`
+                              : ""
+                          }`,
+                        },
+                        {
+                          id: "model",
+                          label: t("actualModel"),
+                          value:
+                            (other.length ? other : item.actualModels).join(
+                              ", ",
+                            ) || "—",
+                        },
+                        {
+                          id: "duration",
+                          label: t("duration"),
+                          value: t("seconds", {
                             seconds: num(item.durationMs / 1000),
-                          })}
-                        </dd>
-                      </div>
-                      <div className="min-w-0">
-                        <dt className="text-muted">{t("operationId")}</dt>
-                        <dd className="font-mono break-all">
-                          {item.operationId}
-                        </dd>
-                      </div>
-                    </dl>
+                          }),
+                        },
+                        {
+                          id: "operation",
+                          label: t("operationId"),
+                          value: (
+                            <span className="font-mono text-xs break-all">
+                              {item.operationId}
+                            </span>
+                          ),
+                        },
+                      ]}
+                    />
                   </td>
                 </tr>
               ) : null}

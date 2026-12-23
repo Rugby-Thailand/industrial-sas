@@ -1,5 +1,6 @@
 "use client";
 
+import { SectionCard } from "@/components/ui/SectionCard";
 import { useWorkflowStep } from "@/hooks/useWorkflowStep";
 
 import { useQuery } from "@/lib/convex/react";
@@ -7,11 +8,10 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { Panel } from "@/components/ui/Panel";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { HR_CODES } from "@/lib/navigation";
-import { HrGate, HrInlineError, HrQueryState, SectionTitle } from "./HrShared";
+import { HrGate, HrInlineError, HrQueryState } from "./HrShared";
 import {
   LeaveCancel,
   LeaveForm,
@@ -65,8 +65,7 @@ function LeaveDetail({ requestId }: { readonly requestId: string }) {
                 />
               ) : null}
               {outcome.value.revisions.length ? (
-                <Panel className="space-y-4">
-                  <SectionTitle>{t("revisions")}</SectionTitle>
+                <SectionCard title={t("revisions")}>
                   {outcome.value.revisions.map((revision) => (
                     <Disclosure
                       key={revision.version}
@@ -89,7 +88,7 @@ function LeaveDetail({ requestId }: { readonly requestId: string }) {
                       </ul>
                     </Disclosure>
                   ))}
-                </Panel>
+                </SectionCard>
               ) : null}
             </div>
           ) : (

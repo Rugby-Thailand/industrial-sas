@@ -1,5 +1,6 @@
 "use client";
 
+import { TextLink } from "@/components/ui/TextLink";
 import { useMutation, useQuery } from "@/lib/convex/react";
 import {
   CalendarRange,
@@ -44,7 +45,6 @@ import { Toolbar } from "@/components/ui/Toolbar";
 import { IconButton } from "@/components/ui/IconButton";
 import { useWorkflowStep } from "@/hooks/useWorkflowStep";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
-import { Link } from "@/i18n/navigation";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { HR_CODES, ROUTES } from "@/lib/navigation";
 
@@ -92,18 +92,8 @@ export function ShiftsRosterLinks() {
         description={t("settingsIntro")}
       />
       <div className="flex flex-wrap gap-3">
-        <Link
-          href={ROUTES.hrShifts}
-          className="inline-flex min-h-touch items-center font-medium text-link underline-offset-4 focus-ring hover:underline"
-        >
-          {t("title")}
-        </Link>
-        <Link
-          href={ROUTES.hrRoster}
-          className="inline-flex min-h-touch items-center font-medium text-link underline-offset-4 focus-ring hover:underline"
-        >
-          {t("rosterTitle")}
-        </Link>
+        <TextLink href={ROUTES.hrShifts}>{t("title")}</TextLink>
+        <TextLink href={ROUTES.hrRoster}>{t("rosterTitle")}</TextLink>
       </div>
     </Panel>
   );

@@ -1942,9 +1942,7 @@ describe("CustomerLineSettings", () => {
 
     renderScreen(<CustomerLineSettings />);
     fireEvent.click(screen.getByTestId("line-copy-webhook"));
-    expect(
-      screen.getByText("Webhook URL selected. You can copy it now."),
-    ).toBeVisible();
+    expect(screen.getByText("Selected. Copy it by hand.")).toBeVisible();
 
     chooseOption("Test group", "Thairungruang · Receiving");
     fireEvent.click(screen.getByTestId("line-send-test-ping"));

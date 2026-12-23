@@ -1,5 +1,6 @@
 "use client";
 
+import { SectionCard } from "@/components/ui/SectionCard";
 import { useMutation, useQuery } from "@/lib/convex/react";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useRef, useState } from "react";
@@ -48,7 +49,6 @@ import {
   HrGate,
   HrInlineError,
   HrQueryState,
-  SectionTitle,
   useHrBack,
   WriteFeedback,
 } from "./HrShared";
@@ -90,8 +90,7 @@ function ImportContent() {
           outcome.value.ok ? (
             <div className="space-y-6">
               <ImportForm hashRequired={outcome.value.hashRequired} />
-              <Panel className="space-y-4">
-                <SectionTitle>{t("imports")}</SectionTitle>
+              <SectionCard title={t("imports")} className="space-y-4">
                 {outcome.value.items.length ? (
                   <ul className="space-y-4">
                     {outcome.value.items.map((batch) => (
@@ -125,7 +124,7 @@ function ImportContent() {
                     {t("next")}
                   </Button>
                 </div>
-              </Panel>
+              </SectionCard>
             </div>
           ) : outcome.value.code === "POLICY_NOT_ACTIVE" ? (
             <Notice tone="warning" title={t("gate")} body={t("gateHint")} />

@@ -1,9 +1,9 @@
 "use client";
 
+import { TextLink } from "@/components/ui/TextLink";
 import { useQuery } from "@/lib/convex/react";
 import { useFormatter, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
-import { Link } from "@/i18n/navigation";
 import { fgRefs } from "@/lib/convex/finishedGoodsApi";
 import type { RefValue } from "@/lib/convex/clientRef";
 import {
@@ -111,31 +111,31 @@ export function LocationScannedTickets({
             </Button>
           )}
           {!empty && (
-            <Link
+            <TextLink
               href={jobScanRecordsPath({
                 warehouseId,
                 search: code,
                 locationId,
               })}
               prefetch={false}
-              className="inline-flex min-h-touch items-center text-xs font-medium text-link underline-offset-4 hover:underline"
+              className="text-xs"
             >
               {t("viewSpotTickets")}
-            </Link>
+            </TextLink>
           )}
         </section>
       )}
-      <Link
+      <TextLink
         href={finishedGoodsAtLocationPath(warehouseId, {
           locationId,
           code,
           ...(supportPositionId ? { supportPositionId } : {}),
         })}
         prefetch={false}
-        className="inline-flex min-h-touch items-center text-xs font-medium text-link underline-offset-4 hover:underline"
+        className="text-xs"
       >
         {layout("viewStoredGoods")}
-      </Link>
+      </TextLink>
     </>
   );
 }
@@ -150,8 +150,8 @@ export function PositionScanRecordsLink({
   const t = useTranslations("StorageLayouts");
   if (!useCan("scanRecords", "read")) return null;
   return (
-    <Link
-      className="inline-flex min-h-touch items-center text-xs text-link hover:underline"
+    <TextLink
+      className="text-xs"
       href={jobScanRecordsPath({
         warehouseId,
         locationId: position.locationId,
@@ -160,6 +160,6 @@ export function PositionScanRecordsLink({
       prefetch={false}
     >
       {t("viewScansForLocation", { code: position.code })}
-    </Link>
+    </TextLink>
   );
 }

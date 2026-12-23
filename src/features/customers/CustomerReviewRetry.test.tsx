@@ -63,6 +63,7 @@ const group = {
     },
   ],
   matchKind: "SIMILAR" as const,
+  partMatches: [],
   candidates: [
     {
       customerId: "customer-a",

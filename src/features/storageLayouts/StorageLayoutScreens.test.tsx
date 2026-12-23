@@ -668,6 +668,9 @@ describe("BuildingModelWorkspace", () => {
       within(details).getAllByRole("button", { name: "Hide details" }),
     ).toHaveLength(1);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    fireEvent.click(
+      within(details).getByRole("button", { name: /^1 .*(?:unit|pallet)/i }),
+    );
     expect(
       within(details).getByRole("link", { name: "Open pallet P-005" }),
     ).toHaveAttribute("href", "/finished-goods/pallets/held-pallet");
@@ -2097,6 +2100,7 @@ it("shows reserved and stored exact positions on spot cards with pallet links an
   expect(screen.getByText("Reserved")).toBeInTheDocument();
   expect(screen.getByText("Stored")).toBeInTheDocument();
   expect(screen.getByText("POS-002")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "QR" }));
   expect(container.querySelector(".size-24")).toHaveClass(
     "shrink-0",
     "self-start",
@@ -2557,16 +2561,16 @@ describe("searchable storage spots", () => {
         ],
       },
     ]);
-    expect(screen.getAllByRole("img")).toHaveLength(2);
-    const details = screen.getByRole("article").querySelectorAll("details")[1];
-    expect(details).not.toHaveAttribute("open");
+    const labels = () => screen.getByRole("button", { name: "QR labels (2)" });
+    expect(labels()).toHaveAttribute("aria-expanded", "false");
     fireEvent.change(
       screen.getByRole("searchbox", { name: "Search storage spots" }),
       { target: { value: "rack-02" } },
     );
     expect(screen.getAllByRole("article")).toHaveLength(1);
-    expect(screen.getAllByRole("img")).toHaveLength(2);
-    expect(details).toHaveAttribute("open");
+    // Only the distinct position's QR; the spot's own is behind “QR”.
+    expect(screen.getAllByRole("img")).toHaveLength(1);
+    expect(labels()).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByText("Rack upper")).toBeVisible();
     const scanLink = screen.getByRole<HTMLAnchorElement>("link", {
       name: "Scans at RACK-02",

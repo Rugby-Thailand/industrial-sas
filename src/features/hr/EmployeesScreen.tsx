@@ -1,5 +1,6 @@
 "use client";
 
+import { TextLink } from "@/components/ui/TextLink";
 import { CursorPagination } from "@/components/system/CursorPagination";
 import { FilterRadios } from "@/components/system/FilterRadios";
 import { useQuery } from "@/lib/convex/react";
@@ -38,7 +39,6 @@ import { EntityAvatar } from "@/components/ui/EntityAvatar";
 import { ListRow, RowList } from "@/components/ui/ListRow";
 import { Segmented } from "@/components/ui/Segmented";
 import { usePageSearchContext } from "@/components/shell/search/pageContext";
-import { Link } from "@/i18n/navigation";
 import { hrRefs } from "@/lib/convex/hrApi";
 import {
   useDeepLinkFocus,
@@ -1041,12 +1041,9 @@ function EmployeeSavedReceipt({
             {missing.map((entry) => (
               <li key={entry.key} className="space-y-1">
                 <p className="text-text">{entry.text}</p>
-                <Link
-                  href={accessHref(entry.name)}
-                  className="inline-flex min-h-touch items-center font-medium text-link underline-offset-4 focus-ring hover:underline"
-                >
+                <TextLink href={accessHref(entry.name)}>
                   {t("grantAccess", { name: entry.name })}
-                </Link>
+                </TextLink>
               </li>
             ))}
           </ul>

@@ -21,10 +21,13 @@ import {
 } from "@/components/ui/dialog";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { Link, useRouter } from "@/i18n/navigation";
-import { CustomerPicker } from "@/features/customers/CustomerPicker";
+import { CustomerPicker } from "@/features/customers";
 import { fgRefs, type Product } from "@/lib/convex/finishedGoodsApi";
 import { optimisticProductDetails } from "./optimisticProductDetails";
 import { useCan } from "@/hooks/useCan";
+import { useWorkspace } from "@/components/providers/WorkspaceProvider";
+import { NAVIGATION_PERMISSION } from "../../../convex/model/authorization/navigationPermissions";
+import { PART_LIMITS } from "../../../convex/model/customers/partNumbers";
 import {
   ErrorNotice,
   FG_PATH,
@@ -42,6 +45,12 @@ import {
   written,
 } from "./shared";
 
+/** What the linked customer calls the product; it belongs to that customer. */
+export const PRODUCT_PART_FIELDS = [
+  "customerPartNo",
+  "customerPartName",
+  "standardPackQty",
+] as const;
 export type ProductDraft = {
   sku: string;
   name: string;
@@ -51,10 +60,30 @@ export type ProductDraft = {
   customerId: string;
   customerReference: string;
   productReference: string;
+  customerPartNo: string;
+  customerPartName: string;
+  standardPackQty: string;
   savedProductId?: string;
   expectedUpdatedAt?: number;
   baseValues?: Record<string, string>;
 };
+/** The customer's number, name and quantity per box; blank for another customer. */
+const partValues = (product?: Product) => ({
+  customerPartNo: product?.customerPartNo ?? "",
+  customerPartName: product?.customerPartName ?? "",
+  standardPackQty: String(product?.standardPackQty ?? ""),
+});
+/** Blank, or a number the server takes: more than zero. */
+const isPackQuantity = (value: string) =>
+  !value.trim() || (Number.isFinite(Number(value)) && Number(value) > 0);
+/** What the form sends for them. */
+const partArgs = (form: ProductDraft) => ({
+  customerPartNo: form.customerPartNo,
+  customerPartName: form.customerPartName,
+  standardPackQty: form.standardPackQty.trim()
+    ? Number(form.standardPackQty)
+    : null,
+});
 function initialDraft(
   product?: Product,
   locale: "th" | "en" = "th",
@@ -68,6 +97,7 @@ function initialDraft(
     customerId: product?.customerId ?? "",
     customerReference: product?.customerReference ?? "",
     productReference: product?.productReference ?? "",
+    ...partValues(product),
     ...(product
       ? {
           savedProductId: product._id,
@@ -81,6 +111,7 @@ function initialDraft(
             customerId: product.customerId ?? "",
             customerReference: product.customerReference ?? "",
             productReference: product.productReference ?? "",
+            ...partValues(product),
           },
         }
       : {}),
@@ -107,6 +138,7 @@ function readDraft(key: string, fallback: ProductDraft): ProductDraft {
         "customerId",
         "customerReference",
         "productReference",
+        ...PRODUCT_PART_FIELDS,
       ] as const) {
         if (typeof candidate[field] === "string")
           clean[field] = candidate[field];
@@ -121,7 +153,11 @@ function readDraft(key: string, fallback: ProductDraft): ProductDraft {
           (value) => typeof value === "string",
         )
       )
-        clean.baseValues = candidate.baseValues as Record<string, string>;
+        // A draft kept from before a field existed has no base for it.
+        clean.baseValues = {
+          ...fallback.baseValues,
+          ...(candidate.baseValues as Record<string, string>),
+        };
       if (typeof candidate.savedProductId === "string")
         clean.savedProductId = candidate.savedProductId;
       return clean;
@@ -154,6 +190,9 @@ export function ProductForm({
   const fgCrumb = useFGCrumb();
   const { t, locale } = useFGText();
   const canManage = useCan("finishedGoodsOperations", "update");
+  const canReadCustomers = useWorkspace().navigationPermissions.includes(
+    NAVIGATION_PERMISSION.customers,
+  );
   const router = useRouter();
   const saveProduct = useMutation(fgRefs.saveProduct).withOptimisticUpdate(
     optimisticProductDetails,
@@ -247,6 +286,9 @@ export function ProductForm({
           (!form.sku.trim() || !form.name.trim() || !form.unit.trim())
         )
           throw new Error("INVALID_INPUT");
+        const sendsPart = canReadCustomers && form.customerId !== "";
+        if (sendsPart && !isPackQuantity(form.standardPackQty))
+          throw new Error("INVALID_INPUT");
         const initialCustomerId = form.baseValues?.customerId ?? "";
         const customerLink =
           form.customerId === initialCustomerId
@@ -269,6 +311,8 @@ export function ProductForm({
           customerReference: form.customerReference,
           productReference: form.productReference,
           ...(customerLink === undefined ? {} : { customerLink }),
+          // Without the customer on screen the saved part number stays as it is.
+          ...(sendsPart ? partArgs(form) : {}),
           draft: draftFlag,
         };
         const formKey = JSON.stringify({
@@ -280,6 +324,7 @@ export function ProductForm({
           customerId: form.customerId,
           customerReference: form.customerReference,
           productReference: form.productReference,
+          ...partArgs(form),
           expectedUpdatedAt: form.expectedUpdatedAt,
           next,
           packing,
@@ -493,6 +538,12 @@ export function ProductForm({
                           onChange={(v) => {
                             op.setError("");
                             field.handleChange(v);
+                            // The number belongs to the customer it was given by.
+                            const own = partValues(
+                              v === product?.customerId ? product : undefined,
+                            );
+                            for (const name of PRODUCT_PART_FIELDS)
+                              productForm.setFieldValue(name, own[name]);
                           }}
                           unlinkedLabel={t("copy.no-linked-customer")}
                           searchPlaceholder={t("copy.search-customer")}
@@ -502,6 +553,57 @@ export function ProductForm({
                       </div>
                     )}
                   </productForm.Field>
+                  {canReadCustomers && form.customerId ? (
+                    <>
+                      <productForm.Field name="customerPartNo">
+                        {(field) => (
+                          <Field
+                            label={t("copy.customer-part-no")}
+                            value={field.state.value}
+                            onChange={(v) => {
+                              op.setError("");
+                              field.handleChange(v);
+                            }}
+                            maxLength={PART_LIMITS.number}
+                          />
+                        )}
+                      </productForm.Field>
+                      <productForm.Field name="customerPartName">
+                        {(field) => (
+                          <Field
+                            label={t("copy.customer-part-name")}
+                            value={field.state.value}
+                            onChange={(v) => {
+                              op.setError("");
+                              field.handleChange(v);
+                            }}
+                            maxLength={PART_LIMITS.name}
+                          />
+                        )}
+                      </productForm.Field>
+                      <productForm.Field name="standardPackQty">
+                        {(field) => (
+                          <Field
+                            label={t("copy.quantity-per-box-in-unit", {
+                              unit: form.unit,
+                            })}
+                            hint={t("copy.packing-warns-when-a-box-differs")}
+                            value={field.state.value}
+                            onChange={(v) => {
+                              op.setError("");
+                              field.handleChange(v);
+                            }}
+                            type="number"
+                            inputMode="decimal"
+                            step="any"
+                            {...(isPackQuantity(field.state.value)
+                              ? {}
+                              : { error: t("copy.enter-more-than-zero") })}
+                          />
+                        )}
+                      </productForm.Field>
+                    </>
+                  ) : null}
                   <productForm.Field name="customerReference">
                     {(field) => (
                       <Field

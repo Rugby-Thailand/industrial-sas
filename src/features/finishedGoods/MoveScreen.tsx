@@ -1,5 +1,6 @@
 "use client";
 
+import { SectionCard } from "@/components/ui/SectionCard";
 import { useMutation, useQuery } from "@/lib/convex/react";
 import { useState } from "react";
 import {
@@ -279,19 +280,12 @@ function MoveSelection({
       detail.destination &&
       detail.placement &&
       detail.placement.mode !== "LOCATION_ONLY" ? (
-        <Panel
-          as="section"
-          aria-label={t("copy.current-stored-position")}
-          className="mb-4"
-        >
-          <h2 className="mb-2 text-lg leading-7 font-semibold">
-            {t("copy.from")}
-          </h2>
+        <SectionCard title={t("copy.current-stored-position")} className="mb-4">
           <DestinationSummary
             destination={detail.destination}
             placement={detail.placement}
           />
-        </Panel>
+        </SectionCard>
       ) : null}
       {!outcome && !rec.error ? (
         <Loading />
@@ -422,8 +416,7 @@ function RecoverMove({
     );
   }
   return (
-    <Panel className="mb-5 space-y-3">
-      <h2 className="font-semibold">{label}</h2>
+    <SectionCard title={label} className="mb-5">
       <p>
         {tr(
           "The assigned operator no longer has access to manage this move.",
@@ -460,7 +453,7 @@ function RecoverMove({
       >
         {label}
       </Button>
-    </Panel>
+    </SectionCard>
   );
 }
 
@@ -778,12 +771,14 @@ function ActiveMove({
           </section>
         ) : null}
         {owner ? (
-          <Panel as="section" className="order-1 min-w-0 space-y-4 md:order-2">
-            <h2 className="text-lg leading-7 font-semibold">
-              {inTransit
+          <SectionCard
+            title={
+              inTransit
                 ? t("copy.place-at-this-destination")
-                : t("copy.pick-up-this-pallet")}
-            </h2>
+                : t("copy.pick-up-this-pallet")
+            }
+            className="order-1 space-y-4 md:order-2"
+          >
             {inTransit ? (
               <DestinationScanner
                 storageFormat={
@@ -892,7 +887,7 @@ function ActiveMove({
                   : t("copy.tick-after-pickup-both-spaces-stay-reserved")}
               </p>
             </StickyActionBar>
-          </Panel>
+          </SectionCard>
         ) : null}
       </div>
       {issueSaved ? (

@@ -1,6 +1,8 @@
 "use client";
 
 import { useMutation } from "convex/react";
+import { SectionHeader } from "@/components/ui/SectionHeader";
+import { DescriptionList } from "@/components/ui/DescriptionList";
 import { useHrQuery } from "@/hooks/useHrQuery";
 import { Check, MessageSquarePlus, Undo2 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -41,7 +43,6 @@ import {
   HrInlineError,
   HrQueryState,
   PlanText,
-  SectionTitle,
   TimeText,
   WriteFeedback,
 } from "./HrShared";
@@ -179,29 +180,28 @@ function RecordedTimes({
 }) {
   const t = useTranslations("Hr.review");
   return (
-    <dl
-      className="grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-x-4 gap-y-2 rounded-lg bg-raised px-3 py-2 text-sm"
-      data-testid="hr-review-recorded"
-    >
-      <div className="min-w-0">
-        <dt className="text-xs text-muted">{t("planned")}</dt>
-        <dd className="font-medium break-words text-text">
-          <PlanText plan={detail.plan} />
-        </dd>
-      </div>
-      <div className="min-w-0">
-        <dt className="text-xs text-muted">{t("recordedIn")}</dt>
-        <dd className="font-medium text-text tabular-nums">
-          <TimeText at={detail.originalStartAt} timeZone={timezone} />
-        </dd>
-      </div>
-      <div className="min-w-0">
-        <dt className="text-xs text-muted">{t("recordedOut")}</dt>
-        <dd className="font-medium text-text tabular-nums">
-          <TimeText at={detail.originalEndAt} timeZone={timezone} />
-        </dd>
-      </div>
-    </dl>
+    <DescriptionList
+      layout="columns"
+      className="rounded-lg bg-raised px-3 py-2"
+      testId="hr-review-recorded"
+      items={[
+        {
+          id: "planned",
+          label: t("planned"),
+          value: <PlanText plan={detail.plan} />,
+        },
+        {
+          id: "in",
+          label: t("recordedIn"),
+          value: <TimeText at={detail.originalStartAt} timeZone={timezone} />,
+        },
+        {
+          id: "out",
+          label: t("recordedOut"),
+          value: <TimeText at={detail.originalEndAt} timeZone={timezone} />,
+        },
+      ]}
+    />
   );
 }
 
@@ -835,9 +835,7 @@ function DispositionForm({
       aria-labelledby={`${id}-title`}
       className="space-y-4"
     >
-      <SectionTitle>
-        <span id={`${id}-title`}>{t("disposeTitle")}</span>
-      </SectionTitle>
+      <SectionHeader id={`${id}-title`} title={t("disposeTitle")} />
       <div className="grid gap-2 sm:max-w-sm">
         <Label htmlFor={`${id}-choice`}>{t("disposition")}</Label>
         <SelectControl

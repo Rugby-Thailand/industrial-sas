@@ -10,7 +10,11 @@ import {
 
 export type CustomerStatusFilter = "ACTIVE" | "ARCHIVED" | "ALL";
 
+/** The whole directory, or only customers with something due. */
+type CustomerListMode = "ALL" | "DUE";
+
 interface CustomerCatalogueState {
+  mode: CustomerListMode;
   search: string;
   status: CustomerStatusFilter;
   filters: CustomerFilterState;
@@ -18,6 +22,7 @@ interface CustomerCatalogueState {
 
 /** Active customers first: archived ones stay one filter away (plan: List). */
 const initial: CustomerCatalogueState = {
+  mode: "ALL",
   search: "",
   status: "ACTIVE",
   filters: NO_FILTERS,
@@ -32,6 +37,7 @@ function read(value: unknown): CustomerCatalogueState {
       state.status === "ARCHIVED" ||
       state.status === "ALL")
     ? {
+        mode: state.mode === "DUE" ? "DUE" : "ALL",
         search: state.search,
         status: state.status,
         filters: readFilters(state.filters),
@@ -51,10 +57,12 @@ const options = {
         return initial;
       }
     },
-    encode: (state: CustomerCatalogueState) => JSON.stringify(state),
+    encode: ({ mode, ...state }: CustomerCatalogueState) =>
+      JSON.stringify(mode === "ALL" ? state : { mode, ...state }),
     // A remembered search from any earlier build is ignored, never restored.
     readPreference: (value: unknown) => ({
       ...read(value),
+      mode: "ALL" as const,
       search: "",
       filters: NO_FILTERS,
     }),
@@ -68,7 +76,7 @@ const options = {
   },
 };
 
-/** Search, status and filters live in the URL, so Back to the list restores them; only the status is remembered between visits. */
+/** Mode, search, status and filters live in the URL, so Back to the list restores them; only the status is remembered between visits. */
 export function useCustomerCatalogueState(scope: string) {
   return useCatalogueUrlState(scope, options);
 }

@@ -35,8 +35,6 @@
       "webhookUrl": "ลิงก์ Webhook",
       "webhookHint": "วางใน LINE Developers → Messaging API → Webhook URL แล้วเปิด Use webhook",
       "copy": "คัดลอก",
-      "copied": "คัดลอกแล้ว",
-      "copyFallback": "เลือกข้อความแล้ว คัดลอกด้วยแป้นพิมพ์",
       "enabled": "ตอบข้อความพนักงาน",
       "enabledHint": "การเชื่อมใหม่เริ่มที่ปิด ระหว่างปิดบัญชีจะไม่ตอบ",
       "enabledOn": "เปิด",

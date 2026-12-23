@@ -46,6 +46,7 @@ export function Disclosure({
   label,
   icon: Icon,
   badge,
+  level,
   open: controlledOpen,
   defaultOpen,
   onToggle,
@@ -61,6 +62,8 @@ export function Disclosure({
   readonly icon?: LucideIcon;
   /** A short count or state at the end of the row. */
   readonly badge?: ReactNode;
+  /** Makes the label a heading, for a whole section that starts closed. */
+  readonly level?: 2 | 3;
   readonly open?: boolean | undefined;
   readonly defaultOpen?: boolean;
   readonly onToggle?: (open: boolean) => void;
@@ -78,6 +81,33 @@ export function Disclosure({
     defaultOpen,
     onToggle,
   });
+  const button = (
+    <button
+      {...toggle}
+      className={cn(
+        "flex min-h-touch w-full items-center gap-2 rounded-lg py-1.5 text-left text-sm font-semibold text-text focus-ring transition-colors dense:min-h-9",
+        plain ? "hover:text-link" : "px-3 hover:bg-raised",
+      )}
+      {...(testId === undefined ? {} : { "data-testid": testId })}
+    >
+      <ChevronRight
+        aria-hidden="true"
+        className={cn(
+          "size-4 shrink-0 text-muted transition-transform motion-reduce:transition-none",
+          open && "rotate-90",
+        )}
+      />
+      {Icon === undefined ? null : (
+        <Icon aria-hidden="true" className="size-4 shrink-0 text-muted" />
+      )}
+      <span className="min-w-0 break-words">{label}</span>
+      {badge === undefined ? null : (
+        <span className="ml-auto shrink-0 text-xs font-normal text-muted tabular-nums">
+          {badge}
+        </span>
+      )}
+    </button>
+  );
   return (
     <div
       id={id}
@@ -87,31 +117,13 @@ export function Disclosure({
         className,
       )}
     >
-      <button
-        {...toggle}
-        className={cn(
-          "flex min-h-touch w-full items-center gap-2 rounded-lg py-1.5 text-left text-sm font-semibold text-text focus-ring transition-colors dense:min-h-9",
-          plain ? "hover:text-link" : "px-3 hover:bg-raised",
-        )}
-        {...(testId === undefined ? {} : { "data-testid": testId })}
-      >
-        <ChevronRight
-          aria-hidden="true"
-          className={cn(
-            "size-4 shrink-0 text-muted transition-transform motion-reduce:transition-none",
-            open && "rotate-90",
-          )}
-        />
-        {Icon === undefined ? null : (
-          <Icon aria-hidden="true" className="size-4 shrink-0 text-muted" />
-        )}
-        <span className="min-w-0 break-words">{label}</span>
-        {badge === undefined ? null : (
-          <span className="ml-auto shrink-0 text-xs font-normal text-muted tabular-nums">
-            {badge}
-          </span>
-        )}
-      </button>
+      {level === undefined ? (
+        button
+      ) : level === 2 ? (
+        <h2>{button}</h2>
+      ) : (
+        <h3>{button}</h3>
+      )}
       {open || keepMounted ? (
         <div
           id={panelId}

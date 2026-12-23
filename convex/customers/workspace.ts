@@ -95,6 +95,10 @@ const workspaceProduct = v.object({
   warehouseId: v.id("warehouses"),
   warehouseName: v.string(),
   customerReference: v.optional(v.string()),
+  customerPartNo: v.optional(v.string()),
+  customerPartName: v.optional(v.string()),
+  /** What the customer asks for in one box. */
+  standardPackQty: v.optional(v.number()),
   /** From the warehouse product summary; absent while it is being built. */
   storedCount: v.optional(v.number()),
   totalQuantity: v.optional(v.number()),
@@ -439,6 +443,8 @@ export const getCustomerWorkspace = queryWithOrg({
         canReview: v.boolean(),
         canScan: v.boolean(),
       }),
+      /** For the caller's `today`: queries never read the clock. */
+      timezone: v.string(),
       warehouses: v.array(
         v.object({
           warehouseId: v.id("warehouses"),
@@ -487,9 +493,11 @@ export const getCustomerWorkspace = queryWithOrg({
         canManage && allowed.hasWarehouseRead && allowed.hasWarehouseOperations,
       canScan: allowed.hasWarehouseOperations && customer.status === "ACTIVE",
     };
+    const { timezone } = ctx.tenant.organization.settings;
     if (!allowed.hasWarehouseRead) {
       return {
         access,
+        timezone,
         warehouses: [],
         warehousesComplete: true,
         scopeAvailable: warehouseId === undefined,
@@ -546,6 +554,7 @@ export const getCustomerWorkspace = queryWithOrg({
       warehouseId === undefined || selectedWarehouse !== undefined;
     const shell = {
       access,
+      timezone,
       warehouses,
       warehousesComplete: complete,
       scopeAvailable,
@@ -868,6 +877,15 @@ export const listCustomerWorkspaceProducts = queryWithOrg({
           ...(product.customerReference === undefined
             ? {}
             : { customerReference: product.customerReference }),
+          ...(product.customerPartNo === undefined
+            ? {}
+            : { customerPartNo: product.customerPartNo }),
+          ...(product.customerPartName === undefined
+            ? {}
+            : { customerPartName: product.customerPartName }),
+          ...(product.standardPackQty === undefined
+            ? {}
+            : { standardPackQty: product.standardPackQty }),
           ...(summary === null
             ? {}
             : { storedCount: summary.stored, totalQuantity: summary.quantity }),

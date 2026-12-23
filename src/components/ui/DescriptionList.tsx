@@ -6,18 +6,28 @@ export interface DescriptionItem {
   readonly id?: string;
   readonly label: ReactNode;
   readonly value: ReactNode;
-  /** Span both phone columns in `grid` layout (e.g. a full address). */
+  /** Takes a whole row in `grid` and `columns` (e.g. a full address). */
   readonly fullWidth?: boolean;
 }
 
+/** Label above value. */
+const STACKED = { label: "text-xs leading-4", value: "mt-0.5" } as const;
+/** Stacked while the list is narrow, then the label moves beside its value. */
+const BESIDE = {
+  pair: "@sm:contents",
+  label: "text-xs leading-4 @sm:text-sm @sm:leading-5",
+  value: "mt-0.5 @sm:mt-0",
+  // A long label wraps before it can squeeze the values.
+  list: "@sm:grid-cols-[fit-content(45%)_minmax(0,1fr)] @sm:gap-x-6",
+} as const;
+
 /**
- * Labelled facts for summaries and inspectors.
- * - `rows`: label beside value from `sm`; on phones each label sits tight
- *   above its value in a single column so prose, codes and chip lists never
- *   cramp.
- * - `grid`: two-column grid on phones for short key/value facts (falling back
- *   to one column for a single item, or per-item `fullWidth`), then label
- *   beside value from `sm`.
+ * Labelled facts for summaries and inspectors. Every layout follows the width
+ * the list has, not the screen's, so it also fits a narrow card on a desktop.
+ * - `rows`: one fact a line, label above its value; beside it from 24 rem.
+ * - `grid`: short facts two by two while narrow, then as `rows`.
+ * - `columns`: label above value in as many columns as fit, for a few short
+ *   facts such as sizes and times.
  * - `dense`: label beside value at every width, for narrow evidence cards.
  * Callers supply the values, including units, already formatted.
  */
@@ -25,50 +35,59 @@ export function DescriptionList({
   items,
   layout = "rows",
   className,
+  testId,
 }: {
   readonly items: readonly DescriptionItem[];
-  readonly layout?: "rows" | "grid" | "dense";
+  readonly layout?: "rows" | "grid" | "columns" | "dense";
   readonly className?: string;
+  readonly testId?: string;
 }) {
-  const stackedOnPhone = layout === "rows" || layout === "grid";
-  const twoColPhone = layout === "grid" && items.length > 1;
+  const beside = layout === "rows" || layout === "grid";
+  const twoColumns = layout === "grid" && items.length > 1;
+  const wide = (item: DescriptionItem) =>
+    item.fullWidth && (twoColumns || layout === "columns");
   return (
-    <dl
+    <div
       className={cn(
         "min-w-0 text-sm",
-        stackedOnPhone &&
-          cn(
-            "grid gap-y-2 sm:grid-cols-[max-content_minmax(0,1fr)] sm:gap-x-6 sm:gap-y-2",
-            twoColPhone ? "grid-cols-2 gap-x-4" : "grid-cols-1",
-          ),
-        layout === "dense" &&
-          "grid grid-cols-[minmax(5.5rem,max-content)_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1.5",
+        layout !== "dense" && "@container",
         className,
       )}
+      {...(testId === undefined ? {} : { "data-testid": testId })}
     >
-      {items.map((item, index) => {
-        const key =
-          item.id ??
-          (typeof item.label === "string" ? item.label : String(index));
-        return (
-          // Phones (`rows` / `grid`): each pair is one grid item so the label
-          // stays tight above its value. From `sm`, and always for `dense`,
-          // the pair dissolves into the label/value grid.
+      <dl
+        className={cn(
+          "grid",
+          beside && ["gap-y-2", BESIDE.list],
+          beside && (twoColumns ? "grid-cols-2 gap-x-4" : "grid-cols-1"),
+          layout === "columns" && [
+            "grid-cols-[repeat(auto-fit,minmax(min(100%,6rem),1fr))] gap-x-4 gap-y-2",
+            // Four sit two by two while narrow, not three and one.
+            items.length === 4 && "@max-md:grid-cols-2",
+          ],
+          layout === "dense" &&
+            "grid-cols-[minmax(5.5rem,max-content)_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1.5",
+        )}
+      >
+        {items.map((item, index) => (
+          // A pair is one grid cell, so the label stays by its value. Beside
+          // each other, the pair dissolves into the label and value columns.
           <div
-            key={key}
-            className={
-              stackedOnPhone
-                ? cn(
-                    "min-w-0 sm:contents",
-                    twoColPhone && item.fullWidth && "col-span-2",
-                  )
-                : "contents"
+            key={
+              item.id ??
+              (typeof item.label === "string" ? item.label : String(index))
             }
+            className={cn(
+              layout === "dense" ? "contents" : "min-w-0",
+              beside && BESIDE.pair,
+              wide(item) && "col-span-full",
+            )}
           >
             <dt
               className={cn(
                 "break-words text-muted",
-                stackedOnPhone && "text-xs leading-4 sm:text-sm sm:leading-5",
+                beside && BESIDE.label,
+                layout === "columns" && STACKED.label,
               )}
             >
               {item.label}
@@ -76,14 +95,15 @@ export function DescriptionList({
             <dd
               className={cn(
                 "min-w-0 font-medium break-words text-text",
-                stackedOnPhone && "mt-0.5 sm:mt-0",
+                beside && BESIDE.value,
+                layout === "columns" && STACKED.value,
               )}
             >
               {item.value}
             </dd>
           </div>
-        );
-      })}
-    </dl>
+        ))}
+      </dl>
+    </div>
   );
 }

@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 
-import type { Doc } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
 import {
   CODE_FIELD,
   createMasterDataRow,
@@ -25,6 +25,7 @@ import {
 import type { Result } from "../model/result";
 import { bumpCustomerCatalogueGeneration } from "./catalogueGeneration";
 import { customerCodeSequenceKey, nextCustomerCode } from "./customerCodes";
+import { same, syncPlacesFromProfile } from "./places";
 import { editableCustomerFields } from "./validators";
 
 const requestArgs = { requestId: v.string() };
@@ -61,6 +62,8 @@ async function finishWrite(
   ctx: TenantFunctionContext,
   write: Result<MasterDataOutcome, MasterDataError>,
   affectsCatalogue: boolean,
+  places: { deliveryAddress: boolean; contact: boolean } | null,
+  now: number,
 ) {
   if (!write.ok)
     return failure(
@@ -69,6 +72,13 @@ async function finishWrite(
     );
   if (affectsCatalogue && !write.value.replayed)
     await bumpCustomerCatalogueGeneration(ctx.tenantDb);
+  if ((places?.deliveryAddress || places?.contact) && !write.value.replayed)
+    await syncPlacesFromProfile(
+      ctx,
+      write.value.documentId as Id<"customers">,
+      places,
+      now,
+    );
   return success(write.value);
 }
 
@@ -167,6 +177,11 @@ export const createCustomer = mutationWithOrg({
         },
       }),
       true,
+      {
+        deliveryAddress: editable.value.deliveryAddress !== undefined,
+        contact: editable.value.contact !== undefined,
+      },
+      context.now,
     );
   },
 });
@@ -222,6 +237,16 @@ async function changeCustomer(
       changes.value[field] !== row[field],
   );
 
+  const changed = (field: "deliveryAddress" | "contact") =>
+    !same(row[field], changes.value[field] as object | undefined);
+  const placeChanges =
+    operation === "customer.update"
+      ? {
+          deliveryAddress: changed("deliveryAddress"),
+          contact: changed("contact"),
+        }
+      : null;
+
   return finishWrite(
     ctx,
     await updateMasterDataRow({
@@ -236,7 +261,10 @@ async function changeCustomer(
         version: row.version + 1,
       },
     }),
-    affectsCatalogue,
+    affectsCatalogue ||
+      Boolean(placeChanges?.deliveryAddress || placeChanges?.contact),
+    placeChanges,
+    context.now,
   );
 }
 

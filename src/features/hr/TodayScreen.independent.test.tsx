@@ -52,7 +52,6 @@ vi.mock("./HrShared", () => ({
   CorrectionBadge: () => null,
   Facts: () => null,
   PlanText: () => null,
-  SectionTitle: ({ children }: { children: ReactNode }) => <h2>{children}</h2>,
   TimeText: () => null,
   WriteFeedback: ({
     state,

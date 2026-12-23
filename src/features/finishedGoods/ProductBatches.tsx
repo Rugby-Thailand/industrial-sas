@@ -1,4 +1,5 @@
 "use client";
+import { ChangeList } from "@/components/ui/ChangeList";
 import { completeTask } from "@/lib/taskNavigation";
 import { packageScanPath } from "@/lib/navigation";
 import { updateBrowserQuery } from "@/lib/browser/history";
@@ -361,10 +362,8 @@ export function ProductBatches({
         </div>
       )}
       <div>
-        <h2 className="text-lg leading-7 font-semibold">
-          {t("copy.preparation-batches")}
-        </h2>
-        <p className="mt-2 text-sm text-muted">
+        <SectionHeader title={t("copy.preparation-batches")} />
+        <p className="mt-1 text-sm text-muted">
           {t("copy.total-in-storage-units")}: {summary.quantity} {product.unit}{" "}
           · {summaryFormatText(summary, tr)}
         </p>
@@ -533,25 +532,22 @@ export function ProductBatches({
           {reviewUnit && (
             <>
               <p className="font-mono">{reviewUnit.code}</p>
-              <dl className="grid grid-cols-2 gap-3 text-sm">
-                <div>
-                  <dt>{t("copy.before-8f819c")}</dt>
-                  <dd>
-                    {summary.quantity} {product.unit} · {summary.count}{" "}
-                    {t("copy.storage-units")}
-                  </dd>
-                </div>
-                <div>
-                  <dt>{t("copy.after-41c591")}</dt>
-                  <dd>
-                    {Math.round(
-                      (summary.quantity - reviewUnit.quantity) * 1000,
-                    ) / 1000}{" "}
-                    {product.unit} ·{" "}
-                    {unitCountLabel("OTHER", summary.count - 1, tr)}
-                  </dd>
-                </div>
-              </dl>
+              <ChangeList
+                label={t("copy.review-cancellation-of-legacy-unit")}
+                beforeLabel={t("copy.before-8f819c")}
+                afterLabel={t("copy.after-41c591")}
+                changes={[
+                  {
+                    id: "stock",
+                    before: `${summary.quantity} ${product.unit} · ${summary.count} ${t("copy.storage-units")}`,
+                    after: `${
+                      Math.round(
+                        (summary.quantity - reviewUnit.quantity) * 1000,
+                      ) / 1000
+                    } ${product.unit} · ${unitCountLabel("OTHER", summary.count - 1, tr)}`,
+                  },
+                ]}
+              />
               <Field
                 label={t("copy.cancellation-reason")}
                 value={reason}

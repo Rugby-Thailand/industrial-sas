@@ -79,7 +79,11 @@ export function SelectControl({
   return (
     <Select
       value={toInternal(value)}
-      onValueChange={(next) => onValueChange(fromInternal(next))}
+      onValueChange={(next) => {
+        // Radix emits "" when the controlled value is not in the loaded options yet.
+        if (next === "") return;
+        onValueChange(fromInternal(next));
+      }}
       disabled={closed}
       required={required}
       {...(name === undefined ? {} : { name })}
@@ -96,6 +100,8 @@ export function SelectControl({
         className={cn(
           size === "compact" &&
             "min-h-touch px-3 py-2 text-sm dense:min-h-control dense:py-1.5",
+          // The value takes no class of its own.
+          leadingIcon !== undefined && "*:data-[slot=select-value]:flex-1",
           className,
         )}
         {...(testId === undefined ? {} : { "data-testid": testId })}
@@ -108,10 +114,7 @@ export function SelectControl({
             {leadingIcon}
           </span>
         )}
-        <SelectValue
-          className={leadingIcon === undefined ? undefined : "flex-1"}
-          placeholder={isEmpty ? emptyLabel : placeholder}
-        />
+        <SelectValue placeholder={isEmpty ? emptyLabel : placeholder} />
       </SelectTrigger>
       <SelectContent>
         {isEmpty ? (
