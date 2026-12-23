@@ -228,7 +228,7 @@ async function unlinkPlace(
 async function retirePlace(
   ctx: TenantFunctionContext,
   customerId: Id<"customers">,
-  table: PlaceTable,
+  table: "customerSites" | "customerContacts",
   row: Site | Contact,
   now: number,
 ) {
@@ -347,7 +347,7 @@ async function refreshProfileCopy(
 async function settlePlaces(
   ctx: TenantFunctionContext,
   customerId: Id<"customers">,
-  table: PlaceTable,
+  table: "customerSites" | "customerContacts",
   chosenId: string,
   chosen: boolean,
   now: number,
