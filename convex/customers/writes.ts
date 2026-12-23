@@ -261,8 +261,7 @@ async function changeCustomer(
         version: row.version + 1,
       },
     }),
-    affectsCatalogue ||
-      Boolean(placeChanges?.deliveryAddress || placeChanges?.contact),
+    affectsCatalogue,
     placeChanges,
     context.now,
   );
