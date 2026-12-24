@@ -157,6 +157,8 @@ export const stockTables = {
       palletHeightMm: v.optional(v.number()),
       /** Pallets on top of each other, or boards of a shelf. */
       stackHigh: v.optional(v.number()),
+      /** Upper case, in place of the plan's. "ANY": good for everything. */
+      condition: v.optional(v.string()),
       countedAt: v.optional(v.number()),
       countedByUserId: v.optional(v.id("users")),
       ...stamps,

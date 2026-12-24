@@ -22,8 +22,17 @@ const TABS_ID = "stock-desk";
 const Work = dynamic(() =>
   import("../work/WorkPages").then((m) => m.WorkPages),
 );
+const Placing = dynamic(() =>
+  import("../placing/PlacingPages").then((m) => m.PlacingPages),
+);
 const Trade = dynamic(() =>
   import("../trade/TradePages").then((m) => m.TradePages),
+);
+const Goods = dynamic(() =>
+  import("../goods/GoodsPages").then((m) => m.GoodsPages),
+);
+const Counting = dynamic(() =>
+  import("../counting/CountingPages").then((m) => m.CountingPages),
 );
 const Office = dynamic(() =>
   import("../office/OfficePages").then((m) => m.OfficePages),
@@ -38,8 +47,14 @@ function OpenPage({ page }: { readonly page: DeskPage }): ReactNode {
   const { at } = page;
   // Another record starts its page anew.
   const key = `${at}/${page.id ?? ""}`;
+  if (includes(DESK_PAGES.placing, at))
+    return <Placing key={key} page={{ ...page, at }} />;
   if (includes(DESK_PAGES.trade, at))
     return <Trade key={key} page={{ ...page, at }} />;
+  if (includes(DESK_PAGES.goods, at))
+    return <Goods key={key} page={{ ...page, at }} />;
+  if (includes(DESK_PAGES.counting, at))
+    return <Counting key={key} page={{ ...page, at }} />;
   if (includes(DESK_PAGES.office, at))
     return <Office key={key} page={{ ...page, at }} />;
   return <Work key={key} page={{ ...page, at }} />;

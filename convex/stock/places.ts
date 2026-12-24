@@ -19,7 +19,11 @@ import {
   type HoldRow,
   type PalletRow,
 } from "../model/stock/assemble";
-import type { PlaceSettings, PlaceState } from "../model/stock/board";
+import {
+  conditionKey,
+  type PlaceSettings,
+  type PlaceState,
+} from "../model/stock/board";
 import { placeOfRows } from "../model/storageMap/rows";
 
 type Placement = Doc<"finishedGoodsPlacements">;
@@ -48,6 +52,9 @@ export const settingsOf = (
         ...(row.palletDepthMm === undefined ? {} : { pd: row.palletDepthMm }),
         ...(row.palletHeightMm === undefined ? {} : { ph: row.palletHeightMm }),
         ...(row.stackHigh === undefined ? {} : { high: row.stackHigh }),
+        ...(row.condition === undefined
+          ? {}
+          : { condition: conditionKey(row.condition) }),
         ...(row.countedAt === undefined ? {} : { countedAt: row.countedAt }),
       }
     : {};

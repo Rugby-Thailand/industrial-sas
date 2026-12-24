@@ -3,11 +3,11 @@ import type { Id } from "../_generated/dataModel";
 import { stamp } from "../finishedGoods";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import {
+  palletReturnPatch,
   palletStatusPatch,
   unplacedStatus,
 } from "../model/finishedGoods/palletLifecycle";
 import type { StockChange } from "./command";
-import { palletReturnPatch } from "./handlingFound";
 import {
   conditionsOf,
   countedPlace,

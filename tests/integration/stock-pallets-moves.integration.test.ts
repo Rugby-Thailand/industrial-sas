@@ -466,6 +466,38 @@ describe("limits of a place", () => {
     );
   });
 
+  it("sets the storage conditions of a place, in place of the plan's", async () => {
+    const world = await createStockWorld();
+    const pallet = await world.pallet({ product: "label" });
+    const put = (code: PlaceCode) => ({
+      buildingId: world.buildingId,
+      palletIds: [pallet],
+      locationId: at(world, code),
+      how: "RESERVE",
+    });
+    const cool = await done(
+      world,
+      placeSettings.save,
+      save(world, ["A01"], { condition: " cool " }),
+    );
+    expect(cool.text.key).toBe("pallets.limits");
+    expect(await settings(world)).toMatchObject([{ condition: "COOL" }]);
+    await refuses(world, handling.putAway, put("A01"), "PLACE_CONDITION");
+    await done(
+      world,
+      placeSettings.save,
+      save(world, ["A01"], { condition: "any" }),
+    );
+    expect(await settings(world)).toMatchObject([{ condition: "ANY" }]);
+    await done(world, handling.putAway, put("A01"));
+    await done(
+      world,
+      placeSettings.save,
+      save(world, ["A01"], { condition: null }),
+    );
+    expect((await settings(world))[0]!.condition).toBeUndefined();
+  });
+
   it("needs the right to change places", async () => {
     const world = await createStockWorld({ role: "SUPERVISOR" });
     expectDenied(

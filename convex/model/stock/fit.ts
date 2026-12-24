@@ -4,13 +4,14 @@
  * Every place has its own pallet size and stacking.
  */
 import type { Load } from "../storageMap/language";
-import type {
-  BoardPallet,
-  BoardPlace,
-  PlaceSettings,
-  PlaceState,
-  Seat,
-  SeatedPallet,
+import {
+  conditionAt,
+  type BoardPallet,
+  type BoardPlace,
+  type PlaceSettings,
+  type PlaceState,
+  type Seat,
+  type SeatedPallet,
 } from "./board";
 
 /** Air beside a pallet, so a person can put it down. */
@@ -256,11 +257,12 @@ export function roomIn(
     return refuse({ code: "STAGING_ONLY" });
   if (pallets.some((p) => state.seats.some((s) => s.pallet.id === p.id)))
     return refuse({ code: "ALREADY_HERE" });
-  if (place.condition)
+  const has = conditionAt(state);
+  if (has)
     for (const p of pallets) {
       const needs = conditionOf(p.productId);
-      if (needs && needs !== place.condition)
-        return refuse({ code: "CONDITION", needs, has: place.condition });
+      if (needs && needs !== has)
+        return refuse({ code: "CONDITION", needs, has });
     }
   const fit = fitOf(place, settings);
   if (!positionsOf(fit)) return refuse({ code: "TOO_SMALL" });

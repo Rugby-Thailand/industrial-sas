@@ -361,6 +361,29 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   example("stock/board:buildings", "query", (w) => ({
     warehouseId: w.warehouses.alphaA,
   })),
+  example("stock/handling:pallet", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    palletId: w.palletId,
+  })),
+  example("stock/history:entries", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    buildingId: w.buildingId,
+  })),
+  example("stock/moves:list", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    buildingId: w.buildingId,
+  })),
+  example("stock/problems:list", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    buildingId: w.buildingId,
+  })),
+  example("stock/placeSettings:save", "mutation", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    requestId: "public-place-settings",
+    buildingId: w.buildingId,
+    locationIds: [],
+    set: { stackHigh: 2 },
+  })),
   example("dashboard/stats:range", "query", (w) => ({
     warehouseId: w.warehouses.alphaA,
     today: "2026-12-10",

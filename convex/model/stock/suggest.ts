@@ -4,11 +4,12 @@
  * server checks the chosen place again with `roomIn`.
  */
 import { DEFAULT_LOAD } from "../storageMap/language";
-import type {
-  BoardPallet,
-  BoardProduct,
-  PlaceState,
-  SeatedPallet,
+import {
+  conditionAt,
+  type BoardPallet,
+  type BoardProduct,
+  type PlaceState,
+  type SeatedPallet,
 } from "./board";
 import { fitOf, isStaging, loadOf, roomFor, roomIn, type Room } from "./fit";
 import type { StockSettingsValues } from "./settings";
@@ -53,15 +54,16 @@ export function suggestPlaces(
       const free = rooms[i]?.free ?? 0;
       if (!free) return [];
       const { place, seats } = state;
+      const condition = conditionAt(state);
       const staging = isStaging(place);
       const same = seats.some((seat) => products.has(seat.pallet.productId));
       const empty = !seats.length;
-      const conditionUnset = picky && !place.condition;
+      const conditionUnset = picky && !condition;
       const score =
         (leaves && staging ? 5000 : 0) +
         (conditionUnset ? 0 : 600) -
         // Dry and cool places are kept for goods that need them.
-        (!picky && place.condition ? 250 : 0) +
+        (!picky && condition ? 250 : 0) +
         (free >= pallets.length ? 400 : 0) +
         (rule === "SAME" && same ? 300 : 0) +
         (rule === "FILL" && !empty ? 200 : 0) +

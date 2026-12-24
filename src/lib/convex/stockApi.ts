@@ -31,3 +31,55 @@ export const layoutPlanRefs = {
   setMeasures: typedClientRef(api.storageLayouts.plans.setMeasures),
 };
 export type LayoutPlan = RefValue<typeof layoutPlanRefs.list>[number];
+
+/** Pallets by hand: put away, measure, correct, hold, take out, find again. */
+export const palletRefs = {
+  pallet: typedClientRef(api.stock.handling.pallet),
+  place: typedClientRef(api.stock.handling.place),
+  putAway: typedClientRef(api.stock.handling.putAway),
+  putAwayMany: typedClientRef(api.stock.handling.putAwayMany),
+  confirm: typedClientRef(api.stock.handling.confirm),
+  release: typedClientRef(api.stock.handling.release),
+  setSize: typedClientRef(api.stock.handling.setSize),
+  addPallets: typedClientRef(api.stock.handling.addPallets),
+  correct: typedClientRef(api.stock.handling.correct),
+  hold: typedClientRef(api.stock.handling.hold),
+  takeOut: typedClientRef(api.stock.handling.takeOut),
+  takePieces: typedClientRef(api.stock.handling.takePieces),
+  found: typedClientRef(api.stock.handling.found),
+  writeOffMissing: typedClientRef(api.stock.handling.writeOffMissing),
+};
+export type PalletPage = NonNullable<RefValue<typeof palletRefs.pallet>>;
+export type PlacePage = NonNullable<RefValue<typeof palletRefs.place>>;
+
+export const moveRefs = {
+  list: typedClientRef(api.stock.moves.list),
+  plan: typedClientRef(api.stock.moves.plan),
+  moveNow: typedClientRef(api.stock.moves.moveNow),
+  pickUp: typedClientRef(api.stock.moves.pickUp),
+  putBack: typedClientRef(api.stock.moves.putBack),
+  cancel: typedClientRef(api.stock.moves.cancel),
+  arrive: typedClientRef(api.stock.moves.arrive),
+  note: typedClientRef(api.stock.moves.note),
+};
+export type OpenMove = RefValue<typeof moveRefs.list>["items"][number];
+
+export const placeSettingsRefs = {
+  save: typedClientRef(api.stock.placeSettings.save),
+};
+
+export const problemRefs = {
+  list: typedClientRef(api.stock.problems.list),
+  report: typedClientRef(api.stock.problems.report),
+  settle: typedClientRef(api.stock.problems.settle),
+};
+export type Problem = RefValue<typeof problemRefs.list>["items"][number];
+
+export const historyRefs = {
+  entries: typedClientRef(api.stock.history.entries),
+  entry: typedClientRef(api.stock.history.entry),
+  about: typedClientRef(api.stock.history.about),
+  undo: typedClientRef(api.stock.history.undo),
+};
+export type HistoryLine = RefValue<typeof historyRefs.entries>["items"][number];
+export type HistoryEntry = NonNullable<RefValue<typeof historyRefs.entry>>;

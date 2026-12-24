@@ -73,6 +73,8 @@ export function useWords() {
         }),
       product: (id: string) => products.get(id)?.name ?? t("unknownProduct"),
       place: (id: string) => stock.byId.get(id)?.place.code ?? t("otherPlace"),
+      /** Storage conditions: "DRY" is a dry area, "" is not set. */
+      condition: (code: string) => t("condition", { code: code || "NONE" }),
       /** Facts on one line. */
       line: (...facts: readonly (string | false | null | undefined)[]) =>
         facts.filter(Boolean).join(" · "),

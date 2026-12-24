@@ -9,7 +9,7 @@ import {
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
-import type { PlaceSettings } from "../model/stock/board";
+import { conditionKey, type PlaceSettings } from "../model/stock/board";
 import {
   clashOf,
   fitOf,
@@ -55,6 +55,7 @@ interface Wanted {
   readonly palletDepthMm?: number | null | undefined;
   readonly palletHeightMm?: number | null | undefined;
   readonly stackHigh?: number | null | undefined;
+  readonly condition?: string | null | undefined;
 }
 type Limits = Pick<
   SettingsRow,
@@ -63,9 +64,19 @@ type Limits = Pick<
   | "palletDepthMm"
   | "palletHeightMm"
   | "stackHigh"
+  | "condition"
 >;
 const FIELDS = [
   "closedReason",
+  "palletWidthMm",
+  "palletDepthMm",
+  "palletHeightMm",
+  "stackHigh",
+  "condition",
+] as const satisfies readonly (keyof Limits)[];
+
+/** These decide what fits. */
+const SIZES = [
   "palletWidthMm",
   "palletDepthMm",
   "palletHeightMm",
@@ -79,6 +90,8 @@ function wrongValue(set: Wanted): StockRefusal | null {
       undefined,
       "closedReason",
     );
+  if (typeof set.condition === "string" && !typed(set.condition))
+    return refused("TEXT_TOO_LONG", undefined, "condition");
   for (const field of ["palletWidthMm", "palletDepthMm"] as const) {
     const value = set[field];
     if (typeof value === "number" && !sideOk(value))
@@ -104,7 +117,9 @@ function limitsWith(row: SettingsRow | null, set: Wanted): Limits {
       asked === undefined
         ? row?.[field]
         : typeof asked === "string"
-          ? typed(asked)
+          ? field === "condition"
+            ? conditionKey(asked) || "ANY"
+            : typed(asked)
           : asked;
     if (value !== undefined && value !== null) next[field] = value;
   }
@@ -188,11 +203,8 @@ async function saveLimits(
     const row = await placeSettingsRow(ctx, id);
     const limits = limitsWith(row, set);
     if (FIELDS.every((field) => row?.[field] === limits[field])) continue;
-    // Everything but the reason decides what fits.
     const next = settingsOf({ ...limits } as SettingsRow);
-    const sized = FIELDS.some(
-      (field) => field !== "closedReason" && row?.[field] !== limits[field],
-    );
+    const sized = SIZES.some((field) => row?.[field] !== limits[field]);
     if (sized) {
       const { place, seats } = open;
       const fit = fitOf(place, next);
@@ -259,6 +271,8 @@ export const save = mutationWithOrg({
       palletDepthMm: mm,
       palletHeightMm: mm,
       stackHigh: mm,
+      /** Storage conditions; "ANY" when it is good for everything. */
+      condition: v.optional(v.union(v.string(), v.null())),
     }),
   },
   returns: v.any(),

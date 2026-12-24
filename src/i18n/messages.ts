@@ -11,10 +11,13 @@ import enJobScan from "../../messages/en/jobScan.json";
 import enPurchasing from "../../messages/en/purchasing.json";
 import enStaffLine from "../../messages/en/staffLine.json";
 import enStockCounts from "../../messages/en/stockCounts.json";
+import enStockCountingUi from "../../messages/en/stockCountingUi.json";
 import enStockFlows from "../../messages/en/stockFlows.json";
+import enStockGoodsUi from "../../messages/en/stockGoodsUi.json";
 import enStockMapUi from "../../messages/en/stockMapUi.json";
 import enStockOfficeUi from "../../messages/en/stockOfficeUi.json";
 import enStockPallets from "../../messages/en/stockPallets.json";
+import enStockPlacingUi from "../../messages/en/stockPlacingUi.json";
 import enStockTradeUi from "../../messages/en/stockTradeUi.json";
 import enStockWorkUi from "../../messages/en/stockWorkUi.json";
 import enStorageLayouts from "../../messages/en/storageLayouts.json";
@@ -31,10 +34,13 @@ import thJobScan from "../../messages/th/jobScan.json";
 import thPurchasing from "../../messages/th/purchasing.json";
 import thStaffLine from "../../messages/th/staffLine.json";
 import thStockCounts from "../../messages/th/stockCounts.json";
+import thStockCountingUi from "../../messages/th/stockCountingUi.json";
 import thStockFlows from "../../messages/th/stockFlows.json";
+import thStockGoodsUi from "../../messages/th/stockGoodsUi.json";
 import thStockMapUi from "../../messages/th/stockMapUi.json";
 import thStockOfficeUi from "../../messages/th/stockOfficeUi.json";
 import thStockPallets from "../../messages/th/stockPallets.json";
+import thStockPlacingUi from "../../messages/th/stockPlacingUi.json";
 import thStockTradeUi from "../../messages/th/stockTradeUi.json";
 import thStockWorkUi from "../../messages/th/stockWorkUi.json";
 import thStorageLayouts from "../../messages/th/storageLayouts.json";
@@ -60,7 +66,10 @@ const th = {
   ...thStockCounts,
   ...thStockMapUi,
   ...thStockWorkUi,
+  ...thStockPlacingUi,
   ...thStockTradeUi,
+  ...thStockGoodsUi,
+  ...thStockCountingUi,
   ...thStockOfficeUi,
 };
 
@@ -83,7 +92,10 @@ const en = {
   ...enStockCounts,
   ...enStockMapUi,
   ...enStockWorkUi,
+  ...enStockPlacingUi,
   ...enStockTradeUi,
+  ...enStockGoodsUi,
+  ...enStockCountingUi,
   ...enStockOfficeUi,
 };
 

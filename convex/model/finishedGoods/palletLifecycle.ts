@@ -78,3 +78,17 @@ export function palletRetirementPatch(
     storedAt: undefined,
   };
 }
+
+/**
+ * A missing pallet is in stock again: the opposite of the retirement write.
+ * Spread it together with `palletStatusPatch`.
+ */
+export const palletReturnPatch = (): {
+  retiredAt: undefined;
+  retirementKind: undefined;
+  retirementReason: undefined;
+} => ({
+  retiredAt: undefined,
+  retirementKind: undefined,
+  retirementReason: undefined,
+});

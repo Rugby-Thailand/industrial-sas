@@ -35,7 +35,8 @@
       "size2": "{w} × {d} ม.",
       "size3": "{w} × {d} × {h} ม.",
       "unknownProduct": "ไม่รู้จักสินค้านี้",
-      "otherPlace": "ช่องอื่น"
+      "otherPlace": "ช่องอื่น",
+      "condition": "{code, select, DRY {พื้นที่แห้ง} COOL {พื้นที่เย็น} AMBIENT {พื้นที่ทั่วไป} NONE {ไม่ได้ตั้งไว้} other {{code}}}"
     },
     "number": {
       "less": "{label}: ลดลงหนึ่ง",
@@ -50,6 +51,31 @@
       "more": "มีอีก {count, number} รายการ พิมพ์เพื่อค้นหา",
       "none": "ไม่พบสินค้าที่ตรงกัน",
       "loading": "กำลังโหลดสินค้า…"
+    },
+    "pallet": {
+      "hold": "พักไว้",
+      "holdWhy": "พักไว้: {reason}",
+      "expired": "หมดอายุแล้ว",
+      "expiresIn": "{days, plural, =0 {หมดอายุวันนี้} other {หมดอายุในอีก # วัน}}",
+      "reserved": "ยังไม่ได้วาง",
+      "planned": "รอย้าย",
+      "moving": "ยกแล้ว",
+      "booked": "กำลังออก",
+      "unmeasured": "ยังไม่มีขนาด",
+      "waiting": "รอช่องเก็บ",
+      "plannedTo": "จะย้ายไป {spot}",
+      "movingTo": "ยกแล้ว กำลังไป {spot}",
+      "lot": "ล็อต {lot}",
+      "age": "{days, plural, =0 {เข้าสต็อกวันนี้} other {อยู่ในสต็อก # วัน}}",
+      "open": "เปิด {pallet}"
+    },
+    "reason": {
+      "other": "เหตุผลอื่น",
+      "what": "เหตุผลคืออะไร"
+    },
+    "paged": {
+      "loading": "กำลังโหลด…",
+      "more": "แสดงเพิ่ม"
     },
     "resize": "ขนาดแผนผัง",
     "floorShort": "ชั้น {n}",

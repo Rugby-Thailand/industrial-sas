@@ -3,7 +3,10 @@
 import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/IconButton";
+import { historyRefs } from "@/lib/convex/stockApi";
+import { useStockCommand } from "../data/useStockCommand";
 import { useDesk } from "./DeskContext";
 
 const SHOWN_MS = 8000;
@@ -14,14 +17,25 @@ const SHOWN_MS = 8000;
  */
 export function DeskMessage() {
   const t = useTranslations("StockMap");
-  const { message, dismissMessage } = useDesk();
+  const { message, dismissMessage, tell, warehouseId } = useDesk();
+  const undo = useStockCommand(historyRefs.undo);
   const [held, setHeld] = useState(false);
   const key = message?.key;
+  const waits = held || undo.busy;
   useEffect(() => {
-    if (key === undefined || held) return;
+    if (key === undefined || waits) return;
     const timer = setTimeout(dismissMessage, SHOWN_MS);
     return () => clearTimeout(timer);
-  }, [key, held, dismissMessage]);
+  }, [key, waits, dismissMessage]);
+  // Why it could not be undone takes the place of the message.
+  const failed = undo.failure?.message;
+  const clear = undo.clear;
+  useEffect(() => {
+    if (failed === undefined) return;
+    tell({ text: failed });
+    clear();
+  }, [failed, tell, clear]);
+  const historyId = message?.historyId;
   return (
     <div role="status" className="shrink-0">
       {message ? (
@@ -34,6 +48,20 @@ export function DeskMessage() {
           onBlur={() => setHeld(false)}
         >
           <p className="min-w-0 flex-1 wrap-anywhere">{message.text}</p>
+          {historyId === undefined ? null : (
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={undo.busy}
+              onClick={() =>
+                undo.run({ warehouseId, historyId }, () =>
+                  tell({ text: t("undone", { text: message.text }) }),
+                )
+              }
+            >
+              {t("undo")}
+            </Button>
+          )}
           <IconButton
             variant="ghost"
             label={t("close")}

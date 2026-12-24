@@ -1,7 +1,7 @@
 "use client";
 
-import { useTranslations } from "next-intl";
-import { useCallback } from "react";
+import { useFormatter, useTranslations } from "next-intl";
+import { useCallback, useMemo } from "react";
 
 type Values = Readonly<Record<string, string | number>>;
 interface Sentences {
@@ -9,14 +9,43 @@ interface Sentences {
   has(key: never): boolean;
 }
 
+/** Days come as "2027-03-31"; people read them in their own language. */
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+const DAY = {
+  timeZone: "UTC",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+} as const;
+
 /**
  * The server answers with codes and keys. Their sentences are kept with the
  * part of the stock that made them: `StockPallets`, `StockFlows`, `StockCounts`.
  */
 export function useStockTexts() {
-  const pallets = useTranslations("StockPallets") as unknown as Sentences;
-  const flows = useTranslations("StockFlows") as unknown as Sentences;
-  const counts = useTranslations("StockCounts") as unknown as Sentences;
+  const palletTexts = useTranslations("StockPallets") as unknown as Sentences;
+  const flowTexts = useTranslations("StockFlows") as unknown as Sentences;
+  const countTexts = useTranslations("StockCounts") as unknown as Sentences;
+  const format = useFormatter();
+  const [pallets, flows, counts] = useMemo(() => {
+    const readable = (texts: Sentences): Sentences =>
+      Object.assign(
+        (key: never, values: Values = {}) =>
+          texts(
+            key,
+            Object.fromEntries(
+              Object.entries(values).map(([name, value]) => [
+                name,
+                typeof value === "string" && ISO_DAY.test(value)
+                  ? format.dateTime(new Date(`${value}T00:00:00Z`), DAY)
+                  : value,
+              ]),
+            ),
+          ),
+        { has: (key: never) => texts.has(key) },
+      );
+    return [readable(palletTexts), readable(flowTexts), readable(countTexts)];
+  }, [palletTexts, flowTexts, countTexts, format]);
 
   /** Why something was refused, such as `PLACE_BEING_COUNTED`. */
   const errorText = useCallback(
@@ -42,5 +71,15 @@ export function useStockTexts() {
     },
     [pallets, flows, counts],
   );
-  return { errorText, eventText };
+  /** A reason from a list, such as `DAMAGED`, or what somebody typed. */
+  const reasonText = useCallback(
+    (reason: string) => {
+      const key = `reasons.${reason}` as never;
+      return /^[A-Z_]+$/.test(reason) && pallets.has(key)
+        ? pallets(key)
+        : reason;
+    },
+    [pallets],
+  );
+  return { errorText, eventText, reasonText };
 }

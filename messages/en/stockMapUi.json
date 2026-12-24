@@ -35,7 +35,8 @@
       "size2": "{w} × {d} m",
       "size3": "{w} × {d} × {h} m",
       "unknownProduct": "Unknown product",
-      "otherPlace": "Another spot"
+      "otherPlace": "Another spot",
+      "condition": "{code, select, DRY {Dry area} COOL {Cool area} AMBIENT {Normal area} NONE {Not set} other {{code}}}"
     },
     "number": {
       "less": "{label}: one less",
@@ -50,6 +51,31 @@
       "more": "{count, plural, one {# more. Type to find it.} other {# more. Type to find one.}}",
       "none": "No product matches",
       "loading": "Loading products…"
+    },
+    "pallet": {
+      "hold": "On hold",
+      "holdWhy": "On hold: {reason}",
+      "expired": "Expired",
+      "expiresIn": "{days, plural, =0 {Expires today} one {Expires in # day} other {Expires in # days}}",
+      "reserved": "Not placed yet",
+      "planned": "Will move",
+      "moving": "Picked up",
+      "booked": "Going out",
+      "unmeasured": "No size yet",
+      "waiting": "Needs a spot",
+      "plannedTo": "Will move to {spot}",
+      "movingTo": "Picked up, going to {spot}",
+      "lot": "Lot {lot}",
+      "age": "{days, plural, =0 {In stock since today} one {In stock # day} other {In stock # days}}",
+      "open": "Open {pallet}"
+    },
+    "reason": {
+      "other": "Something else",
+      "what": "What is it?"
+    },
+    "paged": {
+      "loading": "Loading…",
+      "more": "Show more"
     },
     "resize": "Size of the map",
     "floorShort": "F{n}",

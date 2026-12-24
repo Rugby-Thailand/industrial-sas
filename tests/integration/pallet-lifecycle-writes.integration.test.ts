@@ -39,6 +39,7 @@ const FINISHED_GOODS = "convex/finishedGoods";
 const APPROVED_SPREADS = new Set([
   `${LIFECYCLE}#palletStatusPatch`,
   `${LIFECYCLE}#palletRetirementPatch`,
+  `${LIFECYCLE}#palletReturnPatch`,
   `${COMMANDS}#stamp`,
   `${COMMANDS}#created`,
   `${FINISHED_GOODS}#stamp`,
@@ -66,6 +67,8 @@ const REVIEWED_GENERIC_WRITERS: Readonly<Record<string, number>> = {
   // Raw backfill and sweep progress rows, patched by ID.
   "convex/finishedGoods/searchIndexBackfill.ts": 1,
   "convex/storageLayouts/zoneOccupancyBackfill.ts": 1,
+  // Floors, zones, positions and places of a layout in code, never pallets.
+  "convex/storageLayouts/plansApply.ts": 1,
   // Records a stock command's writes, then forwards them.
   "convex/stock/recorder.ts": 3,
   // Puts back the fields a stock command changed, and ends the placements,

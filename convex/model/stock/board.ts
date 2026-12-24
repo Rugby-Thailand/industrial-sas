@@ -41,6 +41,8 @@ export interface PlaceSettings {
   readonly ph?: number | undefined;
   /** Pallets on top of each other, or boards of a shelf. */
   readonly high?: number | undefined;
+  /** Upper case; "" when goods of every condition may stand here. */
+  readonly condition?: string | undefined;
   /** When it was last counted. */
   readonly countedAt?: number | undefined;
 }
@@ -94,6 +96,10 @@ export interface PlaceState {
   /** Somebody is counting it, so it must stay as it is. */
   readonly counting?: boolean | undefined;
 }
+
+/** The storage conditions of a place: what was set for it, else the plan's. */
+export const conditionAt = (state: Pick<PlaceState, "place" | "settings">) =>
+  state.settings.condition ?? state.place.condition;
 
 /** What a rule needs to know about a product. */
 export interface BoardProduct {
