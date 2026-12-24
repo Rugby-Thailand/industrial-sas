@@ -123,6 +123,8 @@ Three helpers write a business change, an audit row and an idempotency receipt i
 | Retired request          | —                                                      | Actor-scoped fence returns `REQUEST_RETIRED`                                     | —                                              |
 | Refusal                  | Returned with a DENIED audit row                       | Returned with a DENIED audit row                                                 | Returned as `Result`                           |
 
+Finished-goods and job-scan commands that put goods on a spot, take them off or ship them ask `convex/lib/stockGuards.ts` first, before any write. It reads what the storage map keeps and answers `PLACE_CLOSED`, `PLACE_BEING_COUNTED` or `PALLET_ON_HOLD`. It is in `convex/lib` because `convex/stock` is built on finished goods, so an import back would be a cycle. A new command that changes where goods stand calls it too ([test](../../tests/integration/stock-guards.integration.test.ts)).
+
 Client callers unwrap these outcomes in `src/lib/convex/mutationOutcome.ts`. `writeFailure()` builds one `WriteOutcomeError` for a denial or refusal: the existing copy key as `message`, plus the code, field, request ID and replay flag. `requireWritten()` throws it or returns the receipt, and `written()` returns only the document ID. The job-scan location and record editors read the refused field and `STALE_REVISION` from it.
 
 On the client, `useAsyncOperation` gets its request ID from `useRequestIdentity`, which keeps one ID per command key. Finished-goods `useOperation().request(key, policy)` requires a typed `"durable"` or `"ephemeral"` policy at every call; other `useAsyncOperation` callers get the durable default.

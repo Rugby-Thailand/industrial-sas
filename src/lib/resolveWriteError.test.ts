@@ -51,7 +51,8 @@ describe("resolveWriteError", () => {
     "explains confirmed finished-goods refusals instead of the generic %s retry",
     (_locale, catalogue) => {
       // Codes returned by finished-goods mutations (workflow, batches,
-      // batchManagement and jobScans) that previously fell back to FG_UNKNOWN.
+      // batchManagement and jobScans) that previously fell back to FG_UNKNOWN,
+      // and what the storage map refuses through `convex/lib/stockGuards.ts`.
       const codes = [
         "PRODUCT_ALREADY_ACTIVE",
         "PRODUCT_DRAFT",
@@ -59,6 +60,9 @@ describe("resolveWriteError", () => {
         "LOCATION_ONLY_ACTION_UNAVAILABLE",
         "SCAN_GROUP_SIZE_INVALID",
         "STACK_SETTINGS_STALE",
+        "PLACE_CLOSED",
+        "PLACE_BEING_COUNTED",
+        "PALLET_ON_HOLD",
       ];
       const generic = resolveWriteError("NOT_A_REAL_CODE", catalogue);
       const messages = codes.map((code) => resolveWriteError(code, catalogue));

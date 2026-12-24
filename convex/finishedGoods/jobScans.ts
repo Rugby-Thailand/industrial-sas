@@ -58,7 +58,9 @@ import { withTicketDates } from "./jobScanDates";
 import {
   jobLocationReader,
   normalizeJobLocationCode,
+  ticketMoveRefusal,
 } from "./jobScanLocations";
+import { arrivingRefusal } from "../lib/stockGuards";
 import { boundedRecordPage } from "../lib/boundedRecordPage";
 import { jobScanListReader } from "../lib/jobScanStock";
 import { inJobScanListFilter } from "../model/finishedGoods/jobShipments";
@@ -658,6 +660,8 @@ export const saveJobScans = mutationWithOrg({
         ? await mapLocation(ctx, args.warehouseId, args.location)
         : null;
       if (args.location && !mapped) return failure("LOCATION_UNAVAILABLE");
+      const refusal = mapped && (await arrivingRefusal(ctx, mapped));
+      if (refusal) return failure(refusal);
       const locationText = (
         args.locationText.trim() ||
         mapped?.locationCode ||
@@ -800,6 +804,9 @@ export const updateJobScan = mutationWithOrg({
         ? await mapLocation(ctx, args.warehouseId, args.location)
         : null;
       if (args.location && !destination) return failure("LOCATION_UNAVAILABLE");
+      const refusal =
+        destination && (await ticketMoveRefusal(ctx, [before], destination));
+      if (refusal) return failure(refusal);
       const locationPatch = destination
         ? {
             mapped: true,
@@ -1062,6 +1069,8 @@ export const assignJobScanLocation = mutationWithOrg({
       if ("written" in selection) return selection;
       const mapped = await mapLocation(ctx, args.warehouseId, args.location);
       if (!mapped) return failure("LOCATION_UNAVAILABLE");
+      const refusal = await ticketMoveRefusal(ctx, selection.records, mapped);
+      if (refusal) return failure(refusal);
       const auditEntries = [];
       for (const before of selection.records) {
         const fields = {

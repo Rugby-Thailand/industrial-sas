@@ -8,6 +8,7 @@ import {
 } from "../lib/tenantFunctions";
 import { inventoryWriter } from "../lib/inventoryWriter";
 import { grantedPermissionsAmong } from "../lib/navigationGrants";
+import { arrivingRefusal, leavingRefusal } from "../lib/stockGuards";
 import {
   palletStatusPatch,
   unplacedStatus,
@@ -378,6 +379,8 @@ export const confirmScanAssignment = mutationWithOrg({
           target.resolved.version !== args.location.version
         )
           return failure("LOCATION_CHANGED");
+        const refusal = await arrivingRefusal(ctx, target.resolved);
+        if (refusal) return failure(refusal);
         // Unknown occupancy would invalidate an existing measured reservation or
         // move target. Reading this range also conflicts with concurrent holds.
         const reserved = await rows<Doc<"finishedGoodsPlacements">>(
@@ -572,6 +575,8 @@ export const releaseLocationOnly = mutationWithOrg({
           }))
         )
           return failure("UNIT_UNAVAILABLE");
+        const refusal = await leavingRefusal(ctx, placement);
+        if (refusal) return failure(refusal);
         const status = unplacedStatus(pallet);
         await ctx.tenantDb.patch("finishedGoodsPlacements", placement._id, {
           status: "RELEASED",
