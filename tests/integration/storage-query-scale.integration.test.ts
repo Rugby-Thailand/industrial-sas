@@ -2602,7 +2602,7 @@ describe("zone surfaces", () => {
     await reserveFirst(seed, upper, "reserve-after-old-row");
     expect(
       await seed.world.t.run(async (ctx) => ctx.db.get(entries!._id)),
-    ).toMatchObject({ version: 2, buildingId: seed.building._id });
+    ).toMatchObject({ version: 3, buildingId: seed.building._id });
     await expectOccupancyParity(seed, upper);
   }, 120000);
 

@@ -1,0 +1,353 @@
+/**
+ * The places a command or a page works with, as the shared rules see them:
+ * what the layout says, what was set for the place, who counts it and which
+ * pallets stand there.
+ */
+import type { Doc, Id } from "../_generated/dataModel";
+import type { TenantFunctionContext } from "../lib/tenantFunctions";
+import {
+  palletFacts,
+  zoneOccupancyEntries,
+  zoneOccupancyReady,
+  type HeldPlacement,
+  type OccupancyPallet,
+} from "../lib/zoneOccupancy";
+import {
+  holdsOf,
+  seatsOf,
+  type HeldSeat,
+  type HoldRow,
+  type PalletRow,
+} from "../model/stock/assemble";
+import type { PlaceSettings, PlaceState } from "../model/stock/board";
+import { placeOfRows } from "../model/storageMap/rows";
+
+type Placement = Doc<"finishedGoodsPlacements">;
+type Move = Doc<"finishedGoodsMoves">;
+const HELD = ["RESERVED", "STORED"] as const;
+/** More pallets than any one place of a layout holds. */
+const MAX_HELD = 500;
+
+/** A place opened by a command. `seats` follows what the command writes. */
+export interface OpenPlace extends PlaceState {
+  seats: HeldSeat[];
+  readonly zone: Doc<"storageZones">;
+  /** The exact position, or the area's default one when it has one. */
+  readonly position: Doc<"storagePositions"> | null;
+  /** The place itself: it, its floor and its building are in use. */
+  readonly active: boolean;
+}
+
+export const settingsOf = (
+  row: Doc<"stockPlaceSettings"> | null,
+): PlaceSettings =>
+  row
+    ? {
+        ...(row.closedReason === undefined ? {} : { closed: row.closedReason }),
+        ...(row.palletWidthMm === undefined ? {} : { pw: row.palletWidthMm }),
+        ...(row.palletDepthMm === undefined ? {} : { pd: row.palletDepthMm }),
+        ...(row.palletHeightMm === undefined ? {} : { ph: row.palletHeightMm }),
+        ...(row.stackHigh === undefined ? {} : { high: row.stackHigh }),
+        ...(row.countedAt === undefined ? {} : { countedAt: row.countedAt }),
+      }
+    : {};
+
+export const holdRow = (p: HeldPlacement): HoldRow => ({
+  id: p._id,
+  palletId: p.palletId,
+  zoneId: p.zoneId,
+  stored: p.status === "STORED",
+  ...(p.supportPositionId ? { positionId: p.supportPositionId } : {}),
+  ...(p.mode === "LOCATION_ONLY"
+    ? {}
+    : p.slot
+      ? { slot: p.slot }
+      : {
+          x: p.xMm,
+          y: p.yMm,
+          z: p.zMm,
+          ...(p.supportPalletId ? { onPalletId: p.supportPalletId } : {}),
+        }),
+});
+
+export const palletRow = (p: OccupancyPallet): PalletRow => ({
+  id: p._id,
+  code: p.code,
+  productId: p.productId,
+  lot: p.lot ?? "",
+  pieces: p.quantity,
+  w: p.sizeMm?.w ?? null,
+  d: p.sizeMm?.d ?? null,
+  h: p.sizeMm?.h ?? null,
+  since: p.since ?? 0,
+  rev: p.rev ?? 0,
+  ...(p.expiresOn === undefined ? {} : { expires: p.expiresOn }),
+  ...(p.holdReason === undefined ? {} : { hold: p.holdReason }),
+  ...(p.shipmentId === undefined ? {} : { shipmentId: p.shipmentId }),
+  ...(p.placementId === undefined ? {} : { holdId: p.placementId }),
+  ...(p.moveState === undefined
+    ? {}
+    : { move: p.moveState === "MOVING" ? "moving" : "planned" }),
+});
+export const palletRowOf = (
+  pallet: Doc<"finishedGoodsPallets">,
+  move?: Move | null,
+): PalletRow =>
+  palletRow({
+    ...palletFacts(pallet),
+    ...(move
+      ? { moveState: move.status === "IN_TRANSIT" ? "MOVING" : "PLANNED" }
+      : {}),
+  });
+
+/** The move somebody planned or is carrying out for this pallet. */
+export async function activeMove(
+  ctx: TenantFunctionContext,
+  palletId: string,
+): Promise<Move | null> {
+  for (const status of ["IN_TRANSIT", "RESERVED"] as const) {
+    const move = await ctx.tenantDb
+      .byIndex<Move>("finishedGoodsMoves", "by_orgId_palletId_status", [
+        { field: "palletId", value: palletId },
+        { field: "status", value: status },
+      ])
+      .first();
+    if (move) return move;
+  }
+  return null;
+}
+
+export interface ZoneStock {
+  readonly holds: readonly HoldRow[];
+  readonly pallets: ReadonlyMap<string, PalletRow>;
+}
+
+/** Straight from the placements, for places without a derived row. */
+async function readZone(
+  ctx: TenantFunctionContext,
+  zoneId: string,
+): Promise<ZoneStock> {
+  const placements = (
+    await Promise.all(
+      HELD.map((status) =>
+        ctx.tenantDb
+          .byIndex<Placement>(
+            "finishedGoodsPlacements",
+            "by_orgId_zoneId_status",
+            [
+              { field: "zoneId", value: zoneId },
+              { field: "status", value: status },
+            ],
+          )
+          .all(MAX_HELD),
+      ),
+    )
+  ).flat();
+  const ids = [...new Set(placements.map((p) => p.palletId))];
+  const rows = await Promise.all(
+    ids.map(async (id) => {
+      const [pallet, move] = await Promise.all([
+        ctx.tenantDb.get<Doc<"finishedGoodsPallets">>(
+          "finishedGoodsPallets",
+          id,
+        ),
+        activeMove(ctx, id),
+      ]);
+      return pallet && palletRowOf(pallet, move);
+    }),
+  );
+  return {
+    holds: placements.map(holdRow),
+    pallets: new Map(rows.flatMap((row) => (row ? [[row.id, row]] : []))),
+  };
+}
+
+/**
+ * Reads what stands in an area: from its derived row when those are in step,
+ * else from the placements. `direct` is for a command that already wrote:
+ * derived rows follow only when it ends.
+ */
+export function zoneStockReader(
+  ctx: TenantFunctionContext,
+  warehouseId: string,
+  direct = false,
+) {
+  let ready: Promise<boolean> | undefined;
+  return async (zoneId: string): Promise<ZoneStock> => {
+    ready ??= direct
+      ? Promise.resolve(false)
+      : zoneOccupancyReady(ctx.tenantDb, warehouseId);
+    if (!(await ready)) return readZone(ctx, zoneId);
+    const entries = await zoneOccupancyEntries(ctx.tenantDb, zoneId);
+    if (!entries) return readZone(ctx, zoneId);
+    const pallets = new Map<string, PalletRow>();
+    for (const [id, facts] of entries.pallets) {
+      const row = palletRow(facts);
+      if (facts.activeMove !== undefined || !facts.placementId)
+        pallets.set(id, row);
+      else {
+        const move = await activeMove(ctx, id);
+        pallets.set(id, {
+          ...row,
+          ...(move
+            ? { move: move.status === "IN_TRANSIT" ? "moving" : "planned" }
+            : {}),
+        });
+      }
+    }
+    return { holds: entries.placements.map(holdRow), pallets };
+  };
+}
+
+export async function placeSettingsRow(
+  ctx: TenantFunctionContext,
+  locationId: string,
+) {
+  return ctx.tenantDb
+    .byIndex<Doc<"stockPlaceSettings">>(
+      "stockPlaceSettings",
+      "by_orgId_locationId",
+      [{ field: "locationId", value: locationId }],
+    )
+    .unique();
+}
+
+/** The open counts' lines for one place. Normally none or one. */
+export async function activeCountLines(
+  ctx: TenantFunctionContext,
+  locationId: string,
+) {
+  return ctx.tenantDb
+    .byIndex<Doc<"stockCountLines">>(
+      "stockCountLines",
+      "by_orgId_locationId_active",
+      [
+        { field: "locationId", value: locationId },
+        { field: "active", value: true },
+      ],
+    )
+    .take(5);
+}
+/** Must the place stay as it is until this line is counted? */
+export const keptStill = (line: Doc<"stockCountLines">) =>
+  line.active && line.still && line.status !== "COUNTED";
+
+type Layout = Pick<OpenPlace, "zone" | "position">;
+
+async function layoutOf(
+  ctx: TenantFunctionContext,
+  locationId: string,
+): Promise<Layout | null> {
+  const db = ctx.tenantDb;
+  const at = [{ field: "locationId", value: locationId }];
+  const [zone, position] = await Promise.all([
+    db
+      .byIndex<Doc<"storageZones">>("storageZones", "by_orgId_locationId", at)
+      .first(),
+    db
+      .byIndex<Doc<"storagePositions">>(
+        "storagePositions",
+        "by_orgId_locationId",
+        at,
+      )
+      .first(),
+  ]);
+  if (zone) return { zone, position };
+  const parent =
+    position &&
+    (await db.get<Doc<"storageZones">>("storageZones", position.zoneId));
+  return parent ? { zone: parent, position } : null;
+}
+
+/**
+ * Opens places for one command and keeps them, so every step of the command
+ * sees what the steps before it did.
+ */
+export function openPlaces(
+  ctx: TenantFunctionContext,
+  warehouseId: Id<"warehouses">,
+  options: { readonly direct?: boolean } = {},
+) {
+  const stock = zoneStockReader(ctx, warehouseId, options.direct);
+  const opened = new Map<string, Promise<OpenPlace | null>>();
+  const floors = new Map<string, Promise<Doc<"storageFloors"> | null>>();
+  const buildings = new Map<string, Promise<Doc<"storageBuildings"> | null>>();
+  const once = <T>(
+    cache: Map<string, Promise<T>>,
+    id: string,
+    read: () => Promise<T>,
+  ) => {
+    const found = cache.get(id) ?? read();
+    cache.set(id, found);
+    return found;
+  };
+
+  const load = async (locationId: string): Promise<OpenPlace | null> => {
+    const layout = await layoutOf(ctx, locationId);
+    if (layout?.zone.warehouseId !== warehouseId) return null;
+    const { zone, position } = layout;
+    const db = ctx.tenantDb;
+    const [building, floor, settings, lines, held] = await Promise.all([
+      once(buildings, zone.buildingId, () =>
+        db.get<Doc<"storageBuildings">>("storageBuildings", zone.buildingId),
+      ),
+      once(floors, zone.floorId, () =>
+        db.get<Doc<"storageFloors">>("storageFloors", zone.floorId),
+      ),
+      placeSettingsRow(ctx, locationId),
+      activeCountLines(ctx, locationId),
+      stock(zone._id),
+    ]);
+    if (!building || !floor) return null;
+    const place = placeOfRows(zone, position, floor.floorNumber);
+    const own = settingsOf(settings);
+    const exact = position !== null && !position.isDefault;
+    return {
+      place,
+      settings: own,
+      counting: lines.some(keptStill),
+      seats: seatsOf(
+        place,
+        own,
+        holdsOf(place, exact, held.holds),
+        held.pallets,
+      ),
+      zone,
+      position,
+      active:
+        zone.status === "ACTIVE" &&
+        building.status === "ACTIVE" &&
+        (!exact || position.status === "ACTIVE"),
+    };
+  };
+  const open = (locationId: string) =>
+    once(opened, locationId, () => load(locationId));
+
+  return {
+    open,
+    /** The place a placement is on. */
+    async openFor(
+      placement: Pick<Placement, "zoneId" | "locationId" | "supportPositionId">,
+    ) {
+      return open(await placeIdOf(ctx, placement));
+    },
+  };
+}
+export type Places = ReturnType<typeof openPlaces>;
+
+/** The `locations` id of the place a placement is on. */
+export async function placeIdOf(
+  ctx: TenantFunctionContext,
+  placement: Pick<Placement, "locationId" | "supportPositionId">,
+): Promise<Id<"locations">> {
+  if (!placement.supportPositionId) return placement.locationId;
+  const position = await ctx.tenantDb.get<Doc<"storagePositions">>(
+    "storagePositions",
+    placement.supportPositionId,
+  );
+  return position && !position.isDefault
+    ? position.locationId
+    : placement.locationId;
+}
+
+/** The product's storage conditions, for the shared fit rules. */

@@ -301,6 +301,11 @@ export const finishedGoodsTables = {
       transferId: v.optional(v.id("stockTransfers")),
       /** The building it waits in while it has no place. */
       waitingBuildingId: v.optional(v.id("storageBuildings")),
+      /**
+       * When the goods came into stock, if that was before the pallet was
+       * made: pieces split off another pallet keep its date.
+       */
+      arrivedAt: v.optional(v.number()),
       /** Where it stood when a count did not find it. */
       missingFromLocationId: v.optional(v.id("locations")),
       lengthMm: v.optional(v.number()),
@@ -334,6 +339,11 @@ export const finishedGoodsTables = {
     .index(
       "by_orgId_warehouseId_retiredAt_status_statusChangedAt",
       byOrg("warehouseId", "retiredAt", "status", "statusChangedAt"),
+    )
+    // Pallets a count did not find.
+    .index(
+      "by_orgId_warehouseId_retirementKind",
+      byOrg("warehouseId", "retirementKind"),
     ),
   finishedGoodsPlacements: defineTable(
     v.union(

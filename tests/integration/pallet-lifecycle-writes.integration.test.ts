@@ -33,15 +33,19 @@ const LIFECYCLE_FIELDS = new Set([
 ]);
 const LIFECYCLE = "convex/model/finishedGoods/palletLifecycle";
 const COMMANDS = "convex/finishedGoods/commands";
+/** The feature's root re-exports the same helpers to other features. */
+const FINISHED_GOODS = "convex/finishedGoods";
 /** Spreads that never carry an inline lifecycle field, by exporting module. */
 const APPROVED_SPREADS = new Set([
   `${LIFECYCLE}#palletStatusPatch`,
   `${LIFECYCLE}#palletRetirementPatch`,
   `${COMMANDS}#stamp`,
   `${COMMANDS}#created`,
+  `${FINISHED_GOODS}#stamp`,
+  `${FINISHED_GOODS}#created`,
 ]);
 /** Drops undefined values only, so its object-literal argument is checked. */
-const COMPACT = `${COMMANDS}#compact`;
+const COMPACT = new Set([`${COMMANDS}#compact`, `${FINISHED_GOODS}#compact`]);
 
 /**
  * Writers whose table and payload are parameters: they forward writes that
@@ -62,6 +66,11 @@ const REVIEWED_GENERIC_WRITERS: Readonly<Record<string, number>> = {
   // Raw backfill and sweep progress rows, patched by ID.
   "convex/finishedGoods/searchIndexBackfill.ts": 1,
   "convex/storageLayouts/zoneOccupancyBackfill.ts": 1,
+  // Records a stock command's writes, then forwards them.
+  "convex/stock/recorder.ts": 3,
+  // Puts back the fields a stock command changed, and ends the placements,
+  // moves and plans it made. Pallets it made end through the helpers.
+  "convex/stock/undoing.ts": 3,
 };
 
 interface Finding {
@@ -215,7 +224,8 @@ function payloadChecker(imports: ReadonlyMap<string, string>) {
       if (helper && APPROVED_SPREADS.has(helper)) return [];
       const argument = spread.arguments[0] && unwrap(spread.arguments[0]);
       if (
-        helper === COMPACT &&
+        helper !== undefined &&
+        COMPACT.has(helper) &&
         spread.arguments.length === 1 &&
         argument &&
         ts.isObjectLiteralExpression(argument)

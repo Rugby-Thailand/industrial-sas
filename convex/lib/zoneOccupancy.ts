@@ -1,4 +1,5 @@
 import type { Doc, Id } from "../_generated/dataModel";
+import { measured } from "../model/finishedGoods/placement";
 import { storageFootprintUsage } from "../model/storageLayout/areaUsage";
 import { TenantDbError, type TenantDocumentAccess } from "./tenantDb";
 
@@ -17,8 +18,8 @@ import { TenantDbError, type TenantDocumentAccess } from "./tenantDb";
  * whole warehouse, because the building of every placement in such a zone
  * cannot be checked cheaply.
  */
-export const ZONE_OCCUPANCY_VERSION = 2;
-/** Keeps an entries row far below Convex's 1 MiB document limit (~0.9 KB each). */
+export const ZONE_OCCUPANCY_VERSION = 3;
+/** Keeps an entries row below Convex's 1 MiB document limit (~1.2 KB each). */
 export const MAX_ZONE_OCCUPANCY_ENTRIES = 500;
 
 type Placement = Doc<"finishedGoodsPlacements">;
@@ -54,6 +55,7 @@ export type HeldPlacement = PickPresent<
   | "depthMm"
   | "heightMm"
   | "rotation"
+  | "slot"
   | "assignmentId"
   | "sequence"
 >;
@@ -69,6 +71,8 @@ export type OccupancyPallet = Omit<
   StoredPallet,
   "warehouseId" | "stackUnknown" | "activeMove"
 > & { warehouseId: Id<"warehouses">; activeMove?: boolean };
+/** Its active move: planned, or already picked up. */
+type MoveState = NonNullable<StoredPallet["moveState"]>;
 
 /**
  * Stored form: the row's warehouse, no active move and no stacked pallets are
@@ -134,6 +138,22 @@ export function palletFacts(pallet: Pallet): OccupancyPallet {
     ...(pallet.maxStackLevels === undefined
       ? {}
       : { maxStackLevels: pallet.maxStackLevels }),
+    // What the storage map shows (`convex/stock/places.ts`).
+    since: pallet.arrivedAt ?? pallet.createdAt,
+    rev: pallet.updatedAt,
+    ...(pallet.lot === undefined ? {} : { lot: pallet.lot }),
+    ...(pallet.expiresOn === undefined ? {} : { expiresOn: pallet.expiresOn }),
+    ...(pallet.holdReason === undefined
+      ? {}
+      : { holdReason: pallet.holdReason }),
+    ...(pallet.shipmentId === undefined
+      ? {}
+      : { shipmentId: pallet.shipmentId }),
+    ...(measured(pallet)
+      ? {
+          sizeMm: { w: pallet.widthMm, d: pallet.lengthMm, h: pallet.heightMm },
+        }
+      : {}),
   };
 }
 
@@ -157,7 +177,9 @@ const STACK_FACTS_PER_REBUILD = 50;
 async function stackFacts(
   db: Pick<TenantDocumentAccess, "byIndex">,
   palletId: string,
-): Promise<Pick<OccupancyPallet, "activeMove" | "stackedPalletIds">> {
+): Promise<
+  Pick<OccupancyPallet, "activeMove" | "stackedPalletIds" | "moveState">
+> {
   const [moves, children] = await Promise.all([
     Promise.all(
       (["RESERVED", "IN_TRANSIT"] as const).map((status) =>
@@ -189,8 +211,14 @@ async function stackFacts(
     ),
   ]);
   const held = children.flat();
+  const moveState: MoveState | undefined = moves[1]
+    ? "MOVING"
+    : moves[0]
+      ? "PLANNED"
+      : undefined;
   return {
-    activeMove: moves.some((move) => move !== null),
+    activeMove: moveState !== undefined,
+    ...(moveState === undefined ? {} : { moveState }),
     ...(held.length > MAX_STACK_FACT_CHILDREN
       ? {}
       : {
@@ -242,6 +270,7 @@ export function heldPlacement(p: Placement | HeldPlacement): HeldPlacement {
     depthMm: p.depthMm,
     heightMm: p.heightMm,
     rotation: p.rotation,
+    slot: p.slot,
   }) as HeldPlacement;
 }
 

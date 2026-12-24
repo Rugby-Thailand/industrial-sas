@@ -111,6 +111,32 @@ export function packagesOf(units: readonly Doc<"finishedGoodsPallets">[]) {
     dimensionsChecked: Boolean(p.lengthMm && p.widthMm && p.heightMm),
   }));
 }
+/**
+ * Units of a packing batch left or came back outside the packing screens. The
+ * batch keeps its total: `shippedQuantity` takes what left, and `packages`
+ * describes the live units again.
+ */
+export async function batchUnitsChanged(
+  ctx: TenantFunctionContext,
+  batchId: Id<"finishedGoodsBatches">,
+  leftQuantity: number,
+) {
+  const batch = await ctx.tenantDb.get<Doc<"finishedGoodsBatches">>(
+    "finishedGoodsBatches",
+    batchId,
+  );
+  if (!batch) return;
+  await ctx.tenantDb.patch("finishedGoodsBatches", batch._id, {
+    shippedQuantity: Math.max(
+      0,
+      (Math.round((batch.shippedQuantity ?? 0) * 1000) +
+        Math.round(leftQuantity * 1000)) /
+        1000,
+    ),
+    packages: packagesOf(await currentBatchUnits(ctx, batch._id)),
+    ...stamp(ctx),
+  });
+}
 /** Every physical hold is inspected independently of the convenience pallet status. */
 async function editableUnit(
   ctx: TenantFunctionContext,

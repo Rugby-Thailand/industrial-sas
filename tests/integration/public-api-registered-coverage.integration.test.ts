@@ -97,7 +97,7 @@ describe("representative registered coverage of every shipping public module", (
       ...new Set(PUBLIC_API_EXAMPLES.map(({ name }) => name.split(":")[0])),
     ].sort();
     expect(coveredModules).toEqual(publicModules);
-    expect(coveredModules).toHaveLength(121);
+    expect(coveredModules).toHaveLength(122);
     expect(new Set(PUBLIC_API_EXAMPLES.map(({ kind }) => kind))).toEqual(
       new Set(["query", "mutation", "action"]),
     );
@@ -118,9 +118,9 @@ describe("representative registered coverage of every shipping public module", (
       "storageLayouts/fg1Import:preflight",
       "storageLayouts/pdImport:preflight",
     ]);
-    // The inventory covers 137 representative functions, not every public export
+    // The inventory covers 138 representative functions, not every public export
     // or every successful payload hidden behind nested v.any() validators.
-    expect(PUBLIC_API_EXAMPLES).toHaveLength(137);
+    expect(PUBLIC_API_EXAMPLES).toHaveLength(138);
     expect(publicEntries.length).toBeGreaterThan(PUBLIC_API_EXAMPLES.length);
   });
 
@@ -341,6 +341,7 @@ describe("representative registered payloads and safe HR capability gates", () =
         palletCounts: true,
         totals: { jobsIn: 0, jobsShipped: 0 },
       },
+      "stock/board:buildings": [],
       "dashboard/quality:summary": {
         ok: true,
         jobs: { total: 0, located: 0, aiRead: 0 },

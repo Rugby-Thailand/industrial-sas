@@ -1,0 +1,50 @@
+/**
+ * How a warehouse works with its stock. A warehouse without saved settings
+ * uses the defaults. "Full" and "old" are the inventory dashboard's
+ * (`model/dashboard/settings.ts`): both screens warn about the same things.
+ * There is no pallet size or stacking here: each place has its own.
+ */
+export interface StockSettingsValues {
+  /** Which place to suggest first: with the same product, part full, empty. */
+  readonly suggest: "SAME" | "FILL" | "EMPTY";
+  /** Scan the label of the place or the pallet before a step is finished. */
+  readonly scanLabels: boolean;
+  /** A place is due for a count this many days after the last one. */
+  readonly countEveryDays: number;
+  readonly expirySoonDays: number;
+  /** A shipment with less stock than asked: keep what is short, or refuse. */
+  readonly shortShipments: "KEEP" | "BLOCK";
+  /** Whoever counted cannot approve the count. */
+  readonly secondApprover: boolean;
+  /** Counters do not see the number in the system. */
+  readonly blindCounts: boolean;
+  /** This much more than ordered may be taken in. */
+  readonly overReceivePercent: number;
+}
+
+export const DEFAULT_STOCK_SETTINGS: StockSettingsValues = {
+  suggest: "SAME",
+  scanLabels: false,
+  countEveryDays: 30,
+  expirySoonDays: 30,
+  shortShipments: "KEEP",
+  secondApprover: true,
+  blindCounts: true,
+  overReceivePercent: 0,
+};
+
+export const STOCK_SETTING_FIELDS = Object.keys(
+  DEFAULT_STOCK_SETTINGS,
+) as (keyof StockSettingsValues)[];
+
+export const STOCK_SETTING_LIMITS = {
+  countEveryDays: { min: 1, max: 365 },
+  expirySoonDays: { min: 1, max: 365 },
+  overReceivePercent: { min: 0, max: 100 },
+} as const;
+
+/** What every rule of the map needs: the stock's settings and the shared two. */
+export interface StockRules extends StockSettingsValues {
+  readonly fullPercent: number;
+  readonly oldDays: number;
+}
