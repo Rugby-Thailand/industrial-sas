@@ -22,7 +22,7 @@ export interface Sum {
 
 const round = (value: number, digits: number) =>
   Math.round(value * 10 ** digits) / 10 ** digits + 0;
-export const roundPieces = (pieces: number) => round(pieces, 3);
+const roundPieces = (pieces: number) => round(pieces, 3);
 export const roundMoney = (value: number) => round(value, 2);
 
 /** Sums by key, the largest first. */
@@ -93,7 +93,7 @@ export function lossesOf(rows: readonly DayRow[], today: IsoDate) {
 
 /* In and out */
 
-export const FLOW_WEEKS = 12;
+const FLOW_WEEKS = 12;
 const CAME_IN = new Set(["RECEIVED", "CUSTOMER_RETURN", "CAME_FROM_BUILDING"]);
 const WENT_OUT = new Set(["SHIPPED", "USED", "SENT_TO_BUILDING"]);
 /** Use is worked out from what left in the last eight weeks. */
@@ -138,7 +138,7 @@ export function dailyUse(rows: readonly DayRow[], today: IsoDate) {
 }
 
 /** Whole days the stock lasts. Null: hardly anything left in eight weeks. */
-export const lastsDays = (pieces: number, perDay: number) =>
+const lastsDays = (pieces: number, perDay: number) =>
   perDay < 0.5 ? null : Math.floor(pieces / perDay);
 
 /** How long every product here lasts, what runs out first on top. */
@@ -364,7 +364,7 @@ export interface MorningFacts {
   readonly low: readonly string[];
   readonly toApprove: number;
 }
-export interface MorningLine {
+interface MorningLine {
   /** `summary.<key>` of the message file. */
   readonly key: string;
   readonly values: Readonly<Record<string, string | number>>;

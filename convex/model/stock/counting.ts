@@ -9,7 +9,7 @@ import { freeSeats, hasBoards } from "./fit";
 import { COUNT_REASONS } from "./reasons";
 
 /** Why a count differs from the system, as codes. */
-export type CountReason = (typeof COUNT_REASONS)[number];
+type CountReason = (typeof COUNT_REASONS)[number];
 export const isCountReason = (reason: string): reason is CountReason =>
   (COUNT_REASONS as readonly string[]).includes(reason);
 
@@ -32,9 +32,9 @@ export function splitReasons(reason: string): readonly string[] {
 }
 
 /** Places a count of what is due starts with. */
-export const LONGEST = 12;
+const LONGEST = 12;
 
-export interface DuePlace {
+interface DuePlace {
   readonly placeId: string;
   /** Days since it was counted. Null: never. */
   readonly days: number | null;
@@ -115,7 +115,7 @@ export const roomForFound = (
   found: number,
 ) => freeSeats(without(state, missing)).length >= found;
 
-export interface CountedLine extends Marks {
+interface CountedLine extends Marks {
   readonly active: boolean;
   readonly countedBy?: string | undefined;
   readonly reason?: string | undefined;

@@ -35,7 +35,7 @@ export interface RowProblem {
   readonly code: string;
   readonly values?: Readonly<Record<string, string | number>>;
 }
-export type ReadRow =
+type ReadRow =
   | { readonly row: ImportRow; readonly problem?: undefined }
   | { readonly line: number; readonly problem: RowProblem };
 
