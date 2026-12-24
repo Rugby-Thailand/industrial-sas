@@ -161,6 +161,8 @@ export const triedSizes = v.union(
   }),
   v.object({
     drawn: v.literal(true),
+    /** The building as the map would draw it. */
+    layout: v.any(),
     /** False when the stock would not fit. Other conflicts may be saved. */
     canSave: v.boolean(),
     ...counts,

@@ -10,6 +10,7 @@ import {
 } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
 import { addDays } from "../model/hr/calendar";
+import { amountOk } from "../model/stock/amounts";
 import { CAME_BACK_HOLD, RETURN_REASONS } from "../model/stock/reasons";
 import { roundPieces } from "../model/stock/shipping";
 import { stockCommand, type StockChange } from "./command";
@@ -17,6 +18,7 @@ import { makePallets, type NewPallet } from "./lotsShared";
 import {
   instantsOf,
   labelReader,
+  MAX_PIECES,
   nextOf,
   pageArgs,
   pageOf,
@@ -24,6 +26,7 @@ import {
   todayArg,
   todayOf,
 } from "./productsShared";
+import { productReader } from "./rules";
 import {
   buildingArgs,
   buildingOf,
@@ -153,6 +156,7 @@ async function takeBack(
     return refused("DISPATCH_NOT_FOUND");
   if (!RETURN_REASONS.some((code) => code === input.reason))
     return refused("REASON_NEEDED", undefined, "reason");
+  const product = productReader(ctx, warehouseId);
   const back = new Map<string, number>();
   for (const { palletId, pieces } of input.lines) {
     if (pieces === 0) continue;
@@ -160,10 +164,11 @@ async function takeBack(
     if (!left)
       return refused("PALLET_NOT_IN_SHIPMENT", { pallet: "" }, "lines");
     const values = { pallet: left.code, pieces: outOf(left) };
-    if (!(pieces > 0) || back.has(palletId))
+    const unit = (await product(left.productId))?.unit ?? "";
+    if (!amountOk(pieces, unit, MAX_PIECES) || back.has(palletId))
       return refused("QUANTITY_INVALID", { product: left.code }, "lines");
     if (pieces > outOf(left)) return refused("MORE_THAN_SENT", values, "lines");
-    back.set(palletId, roundPieces(pieces));
+    back.set(palletId, pieces);
   }
   if (!back.size) return refused("NOTHING_CHOSEN", undefined, "lines");
   if (back.size > MAX_PALLETS)

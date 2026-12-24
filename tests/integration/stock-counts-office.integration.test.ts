@@ -464,7 +464,8 @@ describe("stock from a file", () => {
         values: { product: "Paper", line: 3 },
       },
     });
-    expectRefused(await run(world, [{ ...good[0], pieces: 0 }]), "ROW_PIECES");
+    for (const pieces of [0, 1.5])
+      expectRefused(await run(world, [{ ...good[0], pieces }]), "ROW_PIECES");
     expect(await world.rows("finishedGoodsPallets")).toHaveLength(0);
   });
 

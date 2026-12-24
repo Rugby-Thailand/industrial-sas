@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { FormSelect } from "@/components/ui/FormSelect";
 import { useCan } from "@/hooks/useCan";
 import { palletRefs } from "@/lib/convex/stockApi";
+import { countsWhole } from "../../../../convex/model/stock/amounts";
 import type { BoardPallet } from "../../../../convex/model/stock/board";
 import { allAbove } from "../../../../convex/model/stock/fit";
 import type { PlacedPallet } from "../data/boardStock";
@@ -198,7 +199,7 @@ function Pieces({
           amount: words.pieces(pallet.pieces, pallet.productId),
         })}
         value={pieces}
-        whole={false}
+        whole={countsWhole(product?.unit ?? "")}
         onChange={setPieces}
         error={wrongPieces ?? task.errorOf("pieces")}
       />

@@ -94,7 +94,9 @@ describe("reading rows", () => {
           ",50,1",
           "Lid,,1",
           "Lid,0,1",
+          // The unit decides later whether 1.5 is right.
           "Lid,1.5,1",
+          "Lid,1.2345,1",
           "Lid,100000,1",
           "Lid,50,0",
           "Lid,50,61",
@@ -109,6 +111,7 @@ describe("reading rows", () => {
       "ROW_NO_PRODUCT",
       "ROW_PIECES",
       "ROW_PIECES",
+      null,
       "ROW_PIECES",
       "ROW_PIECES",
       "ROW_PALLETS",
