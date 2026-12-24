@@ -8,13 +8,15 @@ import type {
   PlaceState,
 } from "../../../../convex/model/stock/board";
 import type { IsoDate } from "../../../../convex/model/hr/calendar";
-import { dueOf, type DuePlace } from "../../../../convex/model/stock/counting";
+import { dueOf } from "../../../../convex/model/stock/counting";
 import { daysLeft } from "../../../../convex/model/stock/leave";
 import type { Board } from "../data/useBoard";
 
 const DAY_MS = 86_400_000;
 export const daysHere = (pallet: Pick<BoardPallet, "since">, now: number) =>
   Math.max(0, Math.floor((now - pallet.since) / DAY_MS));
+
+type DueList = Readonly<ReturnType<typeof dueOf>["due"]>;
 
 /** Pallets that wait for the same thing. */
 export interface PalletGroup {
@@ -39,9 +41,9 @@ export interface BoardWork {
   /** By product, the oldest first. */
   readonly old: readonly PalletGroup[];
   /** Places with stock that nobody counted for a while. */
-  readonly due: readonly DuePlace[];
+  readonly due: DueList;
   /** The ones that waited longest: a count starts with these. */
-  readonly longest: readonly DuePlace[];
+  readonly longest: DueList;
 }
 
 export function groupBy<Item>(
