@@ -106,7 +106,9 @@ export function ExpiredPage() {
           (id) => board.stock.pallets.get(id)?.at.place.code ?? [],
         ),
       );
-      return places.size ? { filter: { places, pallets: ids }, legend } : null;
+      return places.size && !board.stock.loading
+        ? { filter: { places, pallets: ids }, legend }
+        : null;
     }, [lots, board, legend]),
   );
 
@@ -132,7 +134,7 @@ export function ExpiredPage() {
     pieces,
     oneProduct.size === 1 ? [...oneProduct][0] : undefined,
   );
-  if (board.stock.loading)
+  if (board.stock.loading || board.unplacedLoading)
     return (
       <PanelPage title={t("title")} parent={HOME}>
         <LedgerPanelStatus state={{ kind: "LOADING" }} />

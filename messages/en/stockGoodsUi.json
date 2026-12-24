@@ -255,7 +255,7 @@
       "title": "Minimum stock",
       "of": "{product} in {building}",
       "least": "Keep at least",
-      "leastHelp": "Below this, the product shows up under Running low.",
+      "leastHelp": "Below this, the product shows up as below minimum.",
       "orderUpTo": "Order up to (optional)",
       "orderUpToHelp": "Used to work out how much to order, in full pallets. Without it, twice the minimum.",
       "enterNumber": "Enter a number",

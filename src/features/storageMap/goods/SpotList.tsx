@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { ListRow } from "@/components/ui/ListRow";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useDesk } from "../desk/DeskContext";
@@ -8,6 +9,8 @@ import { Group } from "../parts/Group";
 import { usePalletWords } from "../parts/usePalletWords";
 import { useWords } from "../parts/useWords";
 import { useSpotsLit, type Spot } from "./useSpots";
+
+const NONE: readonly Spot[] = [];
 
 /** Where it stands, lit on the map, with what somebody has to know. */
 export function SpotList({
@@ -28,11 +31,11 @@ export function SpotList({
   const words = useWords();
   const { markOf } = usePalletWords();
   const { board, open } = useDesk();
-  useSpotsLit(spots, legend);
-  if (!spots.length)
-    return board.stock.loading ? null : (
-      <p className="text-sm text-muted">{empty}</p>
-    );
+  // Pallets arrive in parts: some of the spots are no answer yet.
+  const { loading } = board.stock;
+  useSpotsLit(loading ? NONE : spots, legend);
+  if (loading) return <LedgerPanelStatus state={{ kind: "LOADING" }} />;
+  if (!spots.length) return <p className="text-sm text-muted">{empty}</p>;
   return (
     <Group title={title} items={spots} keyOf={({ id }) => id}>
       {({ id, code, pallets, pieces, leaves }) => {

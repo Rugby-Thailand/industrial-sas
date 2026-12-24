@@ -68,6 +68,15 @@ describe("one product", () => {
     expect(now.layer().legend).toBe("Lit spots have Stretch film.");
   });
 
+  it("shows no spots before all pallets are read", () => {
+    serveProduct();
+    openPage("product/film", { ...world, loading: "stock" });
+    expect(screen.queryByRole("button", { name: /^A\d/ })).toBeNull();
+    expect(now.layer().filter).toBeUndefined();
+    now.change({ loading: "stock" });
+    expect(screen.queryByText("None on a spot in this building.")).toBeNull();
+  });
+
   it("goes on with what waits, and brings some from another building", () => {
     serveProduct();
     openPage("product/film", world);
@@ -305,6 +314,17 @@ describe("expired lots", () => {
         reason: "EXPIRED",
       }),
     );
+  });
+
+  it("say nothing before all pallets are read", () => {
+    lots();
+    openPage("expired", { ...world, loading: "stock" });
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(now.layer().filter).toBeUndefined();
+    now.change({ loading: "unplaced" });
+    expect(screen.queryByText("Nothing has expired")).toBeNull();
+    now.change({});
+    expect(screen.getByText("Nothing has expired")).toBeVisible();
   });
 
   it("say why the server refused", async () => {

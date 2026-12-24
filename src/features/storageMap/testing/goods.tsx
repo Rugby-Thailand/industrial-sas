@@ -139,6 +139,8 @@ export interface World {
   /** Codes of closed spots, with the reason. */
   readonly closed?: Readonly<Record<string, string>>;
   readonly counting?: readonly string[];
+  /** The stock, or the pallets without a spot, are still being read. */
+  readonly loading?: "stock" | "unplaced";
 }
 
 const PRODUCTS: readonly BoardProduct[] = [
@@ -208,7 +210,11 @@ function boardOf(world: World): Board {
   } as unknown as StockMarks;
   return {
     layout,
-    stock: boards(layout, [part], marks),
+    stock: {
+      ...boards(layout, [part], marks),
+      loading: world.loading === "stock",
+    },
+    unplacedLoading: world.loading === "unplaced",
     marks,
     unplaced: {
       waiting: world.waiting ?? [],
