@@ -1,17 +1,11 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { lazy, Suspense } from "react";
 import { Button } from "@/components/ui/button";
+import { QrCode } from "@/features/storageKit";
 import type { BoardPallet } from "../../../../convex/model/stock/board";
 import { useWords } from "../parts/useWords";
 import { useGo } from "./useGo";
-
-const SIZE = 96;
-// The encoder loads with the first pallet somebody opens.
-const QRCodeSVG = lazy(() =>
-  import("qrcode.react").then((module) => ({ default: module.QRCodeSVG })),
-);
 
 /** The label as it is printed, so it can be scanned from the screen too. */
 export function PalletLabel({
@@ -28,17 +22,12 @@ export function PalletLabel({
     <section className="space-y-1.5">
       <h3 className="text-sm font-semibold">{t("label")}</h3>
       <div className="flex items-center gap-3">
-        <div className="shrink-0 rounded-lg bg-white p-2">
-          <Suspense fallback={<div style={{ width: SIZE, height: SIZE }} />}>
-            <QRCodeSVG
-              value={`ISAS:PALLET:1:${pallet.id}`}
-              size={SIZE}
-              title={t("labelOf", { pallet: pallet.code })}
-              role="img"
-              className="block"
-            />
-          </Suspense>
-        </div>
+        <QrCode
+          value={`ISAS:PALLET:1:${pallet.id}`}
+          label={t("labelOf", { pallet: pallet.code })}
+          size={96}
+          padding={8}
+        />
         <div className="min-w-0 text-sm">
           <p className="font-semibold">{pallet.code}</p>
           <p className="wrap-anywhere text-muted">{product}</p>

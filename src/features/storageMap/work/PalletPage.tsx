@@ -14,12 +14,11 @@ import { useQuery } from "@/lib/convex/react";
 import {
   historyRefs,
   palletRefs,
-  type HistoryLine,
   type PalletPage as PalletAnswer,
 } from "@/lib/convex/stockApi";
 import { conditionKey } from "../../../../convex/model/stock/board";
 import { isExpired } from "../../../../convex/model/stock/leave";
-import { usePaged, type Paged } from "../data/usePaged";
+import { usePaged } from "../data/usePaged";
 import { useStockTexts } from "../data/useStockTexts";
 import { useDesk } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
@@ -60,8 +59,7 @@ function Pallet({ page }: { readonly page: PalletAnswer }) {
   const rights = useRights();
   const steps = useSteps();
   const go = useGo();
-  // The type of the items gets lost in `usePaged` for answers with a refusal.
-  const history: Paged<HistoryLine> = usePaged(
+  const history = usePaged(
     historyRefs.about,
     { warehouseId, subject: page.pallet.id },
     LATEST,
