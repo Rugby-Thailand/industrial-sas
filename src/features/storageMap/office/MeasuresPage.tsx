@@ -333,7 +333,10 @@ function TrialResult({
   );
 }
 
-/** The list to walk around with; the last column is for the pencil. */
+/**
+ * The list to walk around with; the last column is for the pencil. The
+ * numbers are those on the drawing, so a size without one has none here.
+ */
 function MeasureSheet({
   plan: { measures, name },
   place,
@@ -350,12 +353,18 @@ function MeasureSheet({
     <>
       <h1 className="text-lg font-semibold">{t("title")}</h1>
       <p className="mb-3">
-        {words.line(labelIn(name, locale) || place, words.day(today))}
+        {words.line(
+          labelIn(name, locale) || place,
+          format.dateTime(new Date(`${today}T00:00:00Z`), {
+            timeZone: "UTC",
+            dateStyle: "long",
+          }),
+        )}
       </p>
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>{t("no")}</TableHead>
+            <TableHead className="w-12">{t("no")}</TableHead>
             <TableHead>{t("what")}</TableHead>
             <TableHead numeric>{t("now")}</TableHead>
             <TableHead>{t("from")}</TableHead>
@@ -363,9 +372,9 @@ function MeasureSheet({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {measures.map((measure, i) => (
+          {measures.map((measure) => (
             <TableRow key={measure.id}>
-              <TableCell>{measure.no ?? i + 1}</TableCell>
+              <TableCell>{measure.no ?? "–"}</TableCell>
               <TableCell wrap>{labelIn(measure.label, locale)}</TableCell>
               <TableCell numeric>
                 {format.number(measure.measured ?? measure.value)}
