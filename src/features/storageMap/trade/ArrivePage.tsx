@@ -1,18 +1,19 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { RefValue } from "@/lib/convex/clientRef";
 import { useQuery } from "@/lib/convex/react";
 import { transferRefs } from "@/lib/convex/stockApi";
 import { useStockTexts } from "../data/useStockTexts";
-import { useDesk } from "../desk/DeskContext";
+import { useDesk, useMapLayer } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
 import { Choices } from "../parts/Choices";
 import { Group } from "../parts/Group";
 import { ScanField, type ScanAnswer } from "../parts/ScanField";
 import { TaskFailure, TaskFoot } from "../parts/TaskFoot";
 import { TickRow } from "../parts/TickRow";
+import { useReadsCodes } from "../parts/useReadsCodes";
 import { useStockTask } from "../parts/useStockTask";
 import { useWords } from "../parts/useWords";
 import { COMING_IN } from "../parts/address";
@@ -141,6 +142,8 @@ function ArriveForm({
       }),
     };
   };
+  const onCode = useReadsCodes(readLabel);
+  useMapLayer(useMemo(() => ({ onCode }), [onCode]));
   function confirm() {
     setTried(true);
     if (nothing) return;

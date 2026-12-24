@@ -285,10 +285,21 @@ describe("deliveries", () => {
     const world = await createStockWorld();
     await setUp(world);
     const deliveryId = await expected(world);
-    const { palletIds, historyId } = await done(world, deliveries.receive, {
+    const receive = {
+      requestId: "asked-twice",
       deliveryId,
       deliveryNote: "INV-1",
       lines: [came(world, { pieces: 300 })],
+    };
+    const { palletIds, historyId } = await done(
+      world,
+      deliveries.receive,
+      receive,
+    );
+    // The first answer got lost: the second says the same.
+    expect(await done(world, deliveries.receive, receive)).toMatchObject({
+      replayed: true,
+      palletIds,
     });
     const made = await live(world);
     expect(palletIds).toHaveLength(3);

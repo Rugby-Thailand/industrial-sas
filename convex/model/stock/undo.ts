@@ -87,7 +87,8 @@ const PAPERS = new Set(["stockShipments", "stockDeliveries"]);
 /**
  * The fields that must still be as the change left them. A pallet that left
  * since cannot be changed back at all. Its goods, booking and hold depend on
- * each other, so none of them goes back alone when another one changed.
+ * each other, so none of them goes back alone when another one changed. And
+ * one that came or went does not go back while it got a place since.
  */
 function watched(table: string, changed: readonly string[]) {
   const also = PAPERS.has(table)
@@ -96,7 +97,9 @@ function watched(table: string, changed: readonly string[]) {
       ? []
       : changed.every((key) => SEAT.has(key))
         ? LEFT
-        : GOODS;
+        : changed.some((key) => LEFT.includes(key))
+          ? [...GOODS, "placementId", "status"]
+          : GOODS;
   return [...new Set([...changed, ...also])].sort();
 }
 

@@ -402,6 +402,7 @@
       },
       "metres": "m",
       "enterSize": "Enter a size.",
+      "enterStack": "Enter a number.",
       "room": "Room for {count, plural, one {# pallet} other {# pallets}}: {floor, number} on the floor, {high, number} high.",
       "roomBoards": "Room for {count, plural, one {# pallet} other {# pallets}}, {floor, number} on each board.",
       "roomLevel": "Room for {count, plural, one {# pallet} other {# pallets}} on this level.",

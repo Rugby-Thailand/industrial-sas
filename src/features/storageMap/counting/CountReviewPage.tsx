@@ -274,7 +274,10 @@ function Review({
     isReasons,
   );
   const [tried, setTried] = useState(false);
-  const [progress, setProgress] = useState<number | null>(null);
+  const [progress, setProgress] = useState<{
+    readonly done: number;
+    readonly spots: number;
+  } | null>(null);
 
   // The spots that are as listed were closed when the count was finished.
   const pending = useMemo(() => lines.filter(({ done }) => !done), [lines]);
@@ -330,13 +333,12 @@ function Review({
         };
         onResult(all);
         parts += 1;
+        const part = { done: total - left, spots: total };
         // Undo would only take back the last part.
         if (left > 0 || parts > 1)
-          tell({
-            text: left ? t("part", { done: total - left, spots: total }) : said,
-          });
+          tell({ text: left ? t("part", part) : said });
         if (left > 0) {
-          setProgress(total - left);
+          setProgress(part);
           next(all);
         } else {
           forget();
@@ -470,7 +472,7 @@ function Review({
         </div>
         {progress !== null && !approve.failure ? (
           <p role="status" className="text-sm text-muted">
-            {t("part", { done: progress, spots: count.places })}
+            {t("part", progress)}
           </p>
         ) : null}
         {tried && without.length > 0 ? (

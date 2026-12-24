@@ -2,6 +2,7 @@
 
 import { useFormatter, useTranslations } from "next-intl";
 import { useCallback, useMemo } from "react";
+import { useList } from "../parts/useList";
 
 type Values = Readonly<Record<string, string | number>>;
 interface Sentences {
@@ -27,6 +28,7 @@ export function useStockTexts() {
   const flowTexts = useTranslations("StockFlows") as unknown as Sentences;
   const countTexts = useTranslations("StockCounts") as unknown as Sentences;
   const format = useFormatter();
+  const list = useList();
   const [pallets, flows, counts] = useMemo(() => {
     /** For goods counted in several units, or in one without a name. */
     const pieces = palletTexts("unit" as never);
@@ -84,10 +86,10 @@ export function useStockTexts() {
     (reason: string) => {
       const keys = reason.split(",").map((code) => `reasons.${code}` as never);
       return /^[A-Z_,]+$/.test(reason) && keys.every((key) => pallets.has(key))
-        ? format.list(keys.map((key) => pallets(key)))
+        ? list(keys.map((key) => pallets(key)))
         : reason;
     },
-    [pallets, format],
+    [pallets, list],
   );
   return { errorText, eventText, reasonText };
 }

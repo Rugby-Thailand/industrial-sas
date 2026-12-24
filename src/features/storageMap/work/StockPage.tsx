@@ -86,11 +86,8 @@ export function StockPage({ tab }: { readonly tab?: string | undefined }) {
   // On no spot, so on no floor and of no colour: a search may still mean them.
   const waiting = useMemo((): readonly StockPallet[] => {
     if (floor !== null || lit) return [];
-    const wanted = hits && new Set(hits.products.map(({ id }) => id));
-    return unplaced.waiting.flatMap((pallet) =>
-      pallets.has(pallet.id) || wanted?.has(pallet.productId) === false
-        ? []
-        : { pallet },
+    return (hits ? hits.waiting : unplaced.waiting).flatMap((pallet) =>
+      pallets.has(pallet.id) ? [] : { pallet },
     );
   }, [unplaced.waiting, pallets, floor, lit, hits]);
   const clear =

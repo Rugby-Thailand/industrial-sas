@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { CheckboxField } from "@/components/ui/CheckboxControl";
 import { useCan } from "@/hooks/useCan";
@@ -15,6 +15,7 @@ import { useDesk, useMapLayer } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
 import { ScanField, type ScanAnswer } from "../parts/ScanField";
 import { TaskFailure } from "../parts/TaskFoot";
+import { useReadsCodes } from "../parts/useReadsCodes";
 import { useStockTask } from "../parts/useStockTask";
 import { useWords } from "../parts/useWords";
 import { GOING_OUT } from "../parts/address";
@@ -79,7 +80,7 @@ function LoadForm({
   const words = useWords();
   const trade = useTradeWords();
   const { errorText } = useStockTexts();
-  const { warehouseId, board, today, open, back, tell } = useDesk();
+  const { warehouseId, board, today, open, back } = useDesk();
   const mayPlan = useCan("stock", "planWork");
   const { scanLabels } = board.rules;
   const { stock } = board;
@@ -165,23 +166,9 @@ function LoadForm({
     }),
     [walk, loaded],
   );
-  const read = useRef(readLabel);
-  useEffect(() => {
-    read.current = readLabel;
-  });
+  const onCode = useReadsCodes(readLabel);
   useMapLayer(
-    useMemo(
-      () => ({
-        filter,
-        route,
-        // A hand scanner types anywhere, so its answer is a message.
-        onCode(text) {
-          tell({ text: read.current(text).text });
-          return true;
-        },
-      }),
-      [filter, route, tell],
-    ),
+    useMemo(() => ({ filter, route, onCode }), [filter, route, onCode]),
   );
 
   const count = loaded.size;

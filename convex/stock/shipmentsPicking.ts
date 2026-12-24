@@ -191,8 +191,13 @@ export function leavingReader(ctx: TenantFunctionContext, scope: Scope) {
         // Something not looked at yet could leave before the rest of these.
         const later = order.findIndex(({ rank }) => rank > next.rank);
         const sure = later < 0 ? order : order.slice(0, later);
-        const { short } = pickFor(line, sure, ({ seat }) => seat.pallet.pieces);
-        if (short <= 0) return sure;
+        const { picked, short } = pickFor(
+          line,
+          sure,
+          ({ seat }) => seat.pallet.pieces,
+        );
+        // More than leaves at once is refused, so nobody needs the rest.
+        if (short <= 0 || picked.length > MAX_PALLETS) return sure;
       }
     },
     cut: () => cut,

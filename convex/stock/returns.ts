@@ -137,10 +137,7 @@ interface ReturnInput {
 async function takeBack(
   ctx: TenantFunctionContext,
   input: ReturnInput,
-): Promise<
-  | StockRefusal
-  | { change: StockChange; palletIds: Id<"finishedGoodsPallets">[] }
-> {
+): Promise<StockRefusal | StockChange> {
   const { warehouseId } = input;
   const dispatch = await rowOf<Dispatch>(
     ctx,
@@ -204,28 +201,26 @@ async function takeBack(
   });
   const from = dispatch.to?.name;
   return {
-    palletIds,
-    change: {
-      documentId: dispatch._id,
-      event: {
-        buildingId: dispatch.buildingId,
-        kind: "CUSTOMER_RETURN",
-        key: from ? "flows.cameBack" : "flows.cameBackOpen",
-        values: {
-          pieces: roundPieces(wanted.reduce((sum, p) => sum + p.pieces, 0)),
-          unit: await unitOf(
-            ctx,
-            warehouseId,
-            wanted.map(({ productId }) => productId),
-          ),
-          pallets: palletIds.length,
-          ...(from ? { from } : {}),
-          reference: dispatch.reference ?? dispatch.number,
-        },
-        reason: input.reason,
-        ...(from ? { party: from } : {}),
+    documentId: dispatch._id,
+    event: {
+      buildingId: dispatch.buildingId,
+      kind: "CUSTOMER_RETURN",
+      key: from ? "flows.cameBack" : "flows.cameBackOpen",
+      values: {
+        pieces: roundPieces(wanted.reduce((sum, p) => sum + p.pieces, 0)),
+        unit: await unitOf(
+          ctx,
+          warehouseId,
+          wanted.map(({ productId }) => productId),
+        ),
+        pallets: palletIds.length,
+        ...(from ? { from } : {}),
+        reference: dispatch.reference ?? dispatch.number,
       },
+      reason: input.reason,
+      ...(from ? { party: from } : {}),
     },
+    answer: { palletIds },
   };
 }
 
@@ -249,20 +244,12 @@ export const comeBack = mutationWithOrg({
   target: { table: "stockDispatches", id: (args) => args.dispatchId },
   warehouseId: ofWarehouse,
   writer: inventoryWriter,
-  handler: async (ctx, args) => {
-    let palletIds: string[] | undefined;
-    const outcome = await stockCommand(
+  handler: (ctx, args) =>
+    stockCommand(
       ctx,
       args,
       "stock.returns.comeBack",
       "stockDispatches",
-      async (inner) => {
-        const result = await takeBack(inner, args);
-        if ("written" in result) return result;
-        palletIds = result.palletIds;
-        return result.change;
-      },
-    );
-    return palletIds ? { ...outcome, palletIds } : outcome;
-  },
+      (inner) => takeBack(inner, args),
+    ),
 });

@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import {
   deliveryRefs,
@@ -431,6 +431,18 @@ describe("pallets from another building", () => {
         reason: "Fell off",
       }),
     );
+  });
+
+  it("are ticked by a hand scanner, wherever the focus is", () => {
+    serveAll();
+    openPage("arrive/t1");
+    const read = (code: string) => act(() => void now.layer().onCode!(code));
+    read("ISAS:PALLET:1:6");
+    expect(now.message()).toBe("P-000006 is here, 1 of 2");
+    expect(now.page()).toBe("b1/arrive/t1");
+    read("ISAS:PALLET:1:9");
+    expect(now.message()).toMatch(/is not in this delivery/);
+    expect(button("1 pallet arrived")).toBeEnabled();
   });
 
   it("say why it was refused, and keep what was ticked", async () => {

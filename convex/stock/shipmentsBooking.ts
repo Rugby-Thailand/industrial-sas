@@ -28,7 +28,7 @@ export interface Booked {
 }
 
 /** The pallet may have fewer pieces by now than when it was booked. */
-const bookedOn = (row: Booking, pallet: Pallet): Booked => {
+export const bookedNow = (row: Booking, pallet: Pallet): Booked => {
   const part = row.pieces !== undefined && row.pieces < pallet.quantity;
   return { row, pallet, part, pieces: part ? row.pieces! : pallet.quantity };
 };
@@ -79,7 +79,7 @@ export async function bookingsOf(
     .all(MAX_PALLETS);
   return Promise.all(
     rows.map(async (row) =>
-      bookedOn(
+      bookedNow(
         row,
         await ctx.tenantDb.getX<Pallet>("finishedGoodsPallets", row.palletId),
       ),
@@ -165,7 +165,7 @@ export async function unbook(
     if (!row) continue;
     const pallet = await db.getX<Pallet>("finishedGoodsPallets", palletId);
     const list = taken.get(row.shipmentId) ?? [];
-    taken.set(row.shipmentId, [...list, bookedOn(row, pallet)]);
+    taken.set(row.shipmentId, [...list, bookedNow(row, pallet)]);
   }
   for (const [shipmentId, booked] of taken) {
     const shipment = await db.getX<Shipment>("stockShipments", shipmentId);

@@ -319,6 +319,92 @@ describe("undo, after somebody worked on", () => {
     },
   );
 
+  it("brings no move back for a pallet that stands somewhere else by now", async () => {
+    const w = await createStockWorld();
+    const pallet = await w.pallet({ at: ["A01", 0, 0] });
+    const some = { ...inBuilding(w), palletIds: [pallet] };
+    await done(w, moves.plan, {
+      ...inBuilding(w),
+      moves: [{ palletId: pallet, locationId: at(w, "A02") }],
+    });
+    const cancelled = await done(w, moves.cancel, some);
+    const moved = await done(w, moves.moveNow, {
+      ...some,
+      locationId: at(w, "SH1"),
+    });
+    expect(await undoCode(w, cancelled)).toBe("CHANGED_SINCE");
+    expect(await undoCode(w, moved)).toBe("UNDONE");
+    // Back where the move starts, it can go on.
+    expect(await undoCode(w, cancelled)).toBe("UNDONE");
+  });
+
+  it("books and moves nothing here that another building has by now", async () => {
+    const w = await createStockWorld();
+    const pallet = await w.pallet({ at: ["A01", 0, 0] });
+    await done(w, moves.plan, {
+      ...inBuilding(w),
+      moves: [{ palletId: pallet, locationId: at(w, "A02") }],
+    });
+    const moveEnded = await done(w, moves.cancel, {
+      ...inBuilding(w),
+      palletIds: [pallet],
+    });
+    const { documentId: shipmentId } = await plan(w, { byHand: [pallet] });
+    const cancelled = await done(w, shipments.cancel, { shipmentId });
+    await toOther(w, pallet);
+    await done(w, handling.putAway, {
+      buildingId: w.otherBuildingId,
+      locationId: at(w, "B01"),
+      palletIds: [pallet],
+      how: "PLACE",
+    });
+    expect(await undoCode(w, cancelled)).toBe("CHANGED_SINCE");
+    expect(await undoCode(w, moveEnded)).toBe("CHANGED_SINCE");
+    expect((await w.get(pallet))!.shipmentId).toBeUndefined();
+  });
+
+  it("does not send a pallet back on its way that has a place reserved", async () => {
+    const w = await createStockWorld();
+    const pallet = await w.pallet({ at: ["A01", 0, 0] });
+    const arrived = await toOther(w, pallet);
+    const there = { buildingId: w.otherBuildingId, palletIds: [pallet] };
+    await done(w, handling.putAway, {
+      ...there,
+      locationId: at(w, "B01"),
+      how: "RESERVE",
+    });
+    expect(await undoCode(w, arrived)).toBe("CHANGED_SINCE");
+    await done(w, handling.release, there);
+    expect(await undoCode(w, arrived)).toBe("UNDONE");
+    expect((await w.get(pallet))!.transferId).toBeDefined();
+  });
+
+  it("books no more pieces than the shipment asks for by now", async () => {
+    const w = await createStockWorld();
+    const pallet = await w.pallet({ at: ["A01", 0, 0], pieces: 100 });
+    const wants = (quantity: number) => ({
+      acceptShort: true,
+      lines: [{ productId: w.products.film, unit: "PIECES", quantity }],
+    });
+    const { documentId: shipmentId } = await plan(w, wants(100));
+    const held = await holdOf(w, pallet, true);
+    await plan(w, { ...wants(30), shipmentId });
+    expect(await undoCode(w, held)).toBe("CHANGED_SINCE");
+    await plan(w, { ...wants(100), shipmentId });
+    expect(await undoCode(w, held)).toBe("UNDONE");
+  });
+
+  it("does not free a pallet that is on its way to the waiting area", async () => {
+    const w = await createStockWorld();
+    const pallet = await w.pallet({ at: ["A01", 0, 0] });
+    const planned = await plan(w, { byHand: [pallet] });
+    await done(w, shipments.bringOut, { shipmentId: planned.documentId });
+    expect(await undoCode(w, planned)).toBe("CHANGED_SINCE");
+    await done(w, moves.cancel, { ...inBuilding(w), palletIds: [pallet] });
+    expect(await undoCode(w, planned)).toBe("UNDONE");
+    expect((await w.get(pallet))!.shipmentId).toBeUndefined();
+  });
+
   it("does not book a pallet again that the shipment no longer asks for", async () => {
     const w = await createStockWorld();
     const one = await w.pallet({ at: ["A01", 0, 0] });
@@ -456,6 +542,24 @@ describe("undo, after somebody worked on", () => {
     expect(await totals()).toEqual({ in: 0, out: 1 });
   });
 });
+
+/** Sends a pallet to the other building, where it arrives. */
+async function toOther(w: StockWorld, palletId: PalletId) {
+  const buildingId = w.otherBuildingId;
+  await send(
+    w,
+    await plan(w, {
+      to: { kind: "BUILDING", buildingId, name: "" },
+      byHand: [palletId],
+    }),
+  );
+  const [transfer] = await w.rows("stockTransfers");
+  return done(w, transfers.arrive, {
+    transferId: transfer!._id,
+    palletIds: [palletId],
+    lost: false,
+  });
+}
 
 const holdOf = (w: StockWorld, palletId: PalletId, on: boolean) =>
   done(w, handling.hold, {

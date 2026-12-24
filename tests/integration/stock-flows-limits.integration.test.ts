@@ -49,6 +49,27 @@ const done = async (world: StockWorld, fn: unknown, args: object = {}) => {
 
 const MOST = 60;
 
+it("refuses more pieces than sixty pallets hold", async () => {
+  const world = await createStockWorld();
+  for (let i = 0; i < MOST + 5; i++)
+    await world.pallet({ at: ["SH1", i, 0], days: i });
+  const lines = [
+    { productId: world.products.film, unit: "PIECES", quantity: 500_000 },
+  ];
+  expect(
+    expectAllowed(
+      await ask(world, shipments.save, {
+        buildingId: world.buildingId,
+        to: { kind: "CUSTOMER", name: "Siam" },
+        leavesOn: isoDay(1),
+        lines,
+        byHand: [],
+        acceptShort: true,
+      }),
+    ),
+  ).toMatchObject({ error: { code: "SHIPMENT_TOO_BIG", field: "lines" } });
+});
+
 it("receives, books, sends, takes in and holds sixty pallets at once", async () => {
   const world = await createStockWorld();
   const productId = world.products.film;

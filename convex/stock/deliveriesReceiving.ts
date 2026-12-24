@@ -33,7 +33,6 @@ import { MAX_LINES } from "./shipmentsPlanning";
 
 type KeptApart = Doc<"stockKeptApart">;
 type Receipt = Doc<"stockReceipts">;
-type PalletIds = Id<"finishedGoodsPallets">[];
 
 export interface CameLine {
   readonly productId: Id<"finishedGoodsProducts">;
@@ -114,7 +113,7 @@ async function noteProblem(
 export async function receiveDelivery(
   ctx: TenantFunctionContext,
   input: ReceiveInput,
-): Promise<StockRefusal | { change: StockChange; palletIds: PalletIds }> {
+): Promise<StockRefusal | StockChange> {
   const { warehouseId } = input;
   const found = await openDelivery(ctx, warehouseId, input.deliveryId);
   if ("written" in found) return found;
@@ -237,29 +236,27 @@ export async function receiveDelivery(
     ...stamp(ctx),
   });
   return {
-    palletIds,
-    change: {
-      documentId: delivery._id,
-      event: {
-        buildingId,
-        kind: "RECEIVED",
-        key: "flows.received",
-        values: {
-          from: supplierName,
-          pallets: palletIds.length,
-          pieces: sum("good"),
-          apart: sum("extra"),
-          refused: sum("bad"),
-          unit: await unitOf(
-            ctx,
-            warehouseId,
-            lines.map(({ productId }) => productId),
-          ),
-          reference: note ?? delivery.reference ?? number,
-        },
-        party: supplierName,
+    documentId: delivery._id,
+    event: {
+      buildingId,
+      kind: "RECEIVED",
+      key: "flows.received",
+      values: {
+        from: supplierName,
+        pallets: palletIds.length,
+        pieces: sum("good"),
+        apart: sum("extra"),
+        refused: sum("bad"),
+        unit: await unitOf(
+          ctx,
+          warehouseId,
+          lines.map(({ productId }) => productId),
+        ),
+        reference: note ?? delivery.reference ?? number,
       },
+      party: supplierName,
     },
+    answer: { palletIds },
   };
 }
 
@@ -273,7 +270,7 @@ export async function decideKept(
     readonly piecesPerPallet?: number | undefined;
     readonly reference?: string | undefined;
   },
-): Promise<StockRefusal | { change: StockChange; palletIds: PalletIds }> {
+): Promise<StockRefusal | StockChange> {
   const { warehouseId } = args;
   const kept = await rowOf<KeptApart>(
     ctx,
@@ -296,22 +293,20 @@ export async function decideKept(
       ...stamp(ctx),
     });
     return {
-      palletIds: [],
-      change: {
-        documentId: kept._id,
-        event: {
-          buildingId: kept.buildingId,
-          kind: "SUPPLIER_RETURN",
-          key: "flows.sentBack",
-          values: {
-            pieces,
-            unit: await unitOf(ctx, warehouseId, [productId]),
-            from: supplierName,
-            reference: reference ?? number,
-          },
-          ...party,
+      documentId: kept._id,
+      event: {
+        buildingId: kept.buildingId,
+        kind: "SUPPLIER_RETURN",
+        key: "flows.sentBack",
+        values: {
+          pieces,
+          unit: await unitOf(ctx, warehouseId, [productId]),
+          from: supplierName,
+          reference: reference ?? number,
         },
+        ...party,
       },
+      answer: { palletIds: [] },
     };
   }
   const known = await productReader(ctx, warehouseId)(productId);
@@ -350,21 +345,19 @@ export async function decideKept(
     ...stamp(ctx),
   });
   return {
-    palletIds,
-    change: {
-      documentId: kept._id,
-      event: {
-        buildingId: kept.buildingId,
-        kind: "RECEIVED",
-        key: "flows.kept",
-        values: {
-          pieces,
-          unit: known?.unit ?? "",
-          pallets: palletIds.length,
-          from: supplierName,
-        },
-        ...party,
+    documentId: kept._id,
+    event: {
+      buildingId: kept.buildingId,
+      kind: "RECEIVED",
+      key: "flows.kept",
+      values: {
+        pieces,
+        unit: known?.unit ?? "",
+        pallets: palletIds.length,
+        from: supplierName,
       },
+      ...party,
     },
+    answer: { palletIds },
   };
 }

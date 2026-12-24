@@ -12,6 +12,7 @@ import type { StockCommand } from "../data/useStockCommand";
 import { useDesk, useMapLayer } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
 import { NumberBox } from "../parts/NumberBox";
+import type { ScanAnswer } from "../parts/ScanField";
 import { TaskFailure } from "../parts/TaskFoot";
 import type { useStockTask } from "../parts/useStockTask";
 import { useWords } from "../parts/useWords";
@@ -129,8 +130,9 @@ export function CountSpot({
       () => ({
         onCode(text: string) {
           if (!read.current.knows(text)) return false;
-          const answer = read.current.scan(text);
-          if (answer) tell({ text: answer.text });
+          const say = (answer: ScanAnswer) => tell({ text: answer.text });
+          const answer = read.current.scan(text, say);
+          if (answer) say(answer);
           return true;
         },
       }),

@@ -53,6 +53,8 @@ export interface ChangeAnswer {
   /** The delivery note of what left. */
   readonly dispatchId?: string;
   readonly deliveryIds?: string[];
+  /** The new pallets, waiting for a place. */
+  readonly palletIds?: string[];
 }
 
 export type StockOutcome =

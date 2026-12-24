@@ -113,8 +113,11 @@ export async function setupChecks(ctx: TenantFunctionContext, at: Building) {
   const free = [
     ...new Set(
       stock.pallets
-        .map(({ lot }) => lot)
-        .filter((code) => lots.lot(code)?.unitCost === undefined),
+        .filter(
+          ({ lot, productId }) =>
+            lots.lot(lot, productId)?.unitCost === undefined,
+        )
+        .map(({ lot }) => lot),
     ),
   ];
   const least = new Set(minimums.rows.map(({ productId }) => productId));

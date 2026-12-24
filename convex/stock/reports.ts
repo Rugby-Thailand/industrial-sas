@@ -53,7 +53,7 @@ export const value = queryWithOrg({
         since: dayOf(ctx, pallet.since),
       })),
       // As the history counts it: the lot's cost, else the product's.
-      (code, id) => lots.lot(code)?.unitCost ?? usual.get(id),
+      (code, id) => lots.lot(code, id)?.unitCost ?? usual.get(id),
       dayOf(ctx),
       oldDays,
     );
@@ -64,10 +64,10 @@ export const value = queryWithOrg({
       products: await Promise.all(report.products.map(named)),
       /** Every lot here, for the export; one without a cost says so. */
       lots: await Promise.all(
-        report.lots.map(async (line) => ({
-          ...(await named(line)),
-          ...(lots.lot(line.lot) ? { lotId: lots.lot(line.lot)!._id } : {}),
-        })),
+        report.lots.map(async (line) => {
+          const lot = lots.lot(line.lot, line.productId);
+          return { ...(await named(line)), ...(lot ? { lotId: lot._id } : {}) };
+        }),
       ),
       more: stock.more || lots.more,
     };

@@ -101,7 +101,7 @@ describe("searching the open building", () => {
   });
   it("finds a product by its SKU, a lot and a part of a pallet code", () => {
     expect([...find("fm-")!.codes]).toEqual(["Waiting"]);
-    expect([...find("l-77")!.lots.keys()]).toEqual(["L-77"]);
+    expect(find("l-77")!.lots.map(({ lot }) => lot)).toEqual(["L-77"]);
     expect(find("00004")!.pallets).toHaveLength(2);
   });
   it("finds nothing for a blank box", () => {

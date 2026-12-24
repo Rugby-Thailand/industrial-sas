@@ -113,7 +113,8 @@ export function wallLengths(
 
 /** Only in 2D: in 3D a metre is not the same everywhere. */
 export function scaleBar(ink: Ink, lens: Lens, labels: MapLabels) {
-  if (lens.depth > 0.5) return;
+  // A low map has no room for it beside the building.
+  if (lens.depth > 0.5 || ink.height < 170) return;
   const metres =
     [0.5, 1, 2, 5, 10, 20, 50].find((m) => m * lens.pixels > 40) ?? 50;
   const width = metres * lens.pixels;

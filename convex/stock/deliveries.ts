@@ -210,22 +210,14 @@ export const receive = mutationWithOrg({
   target: { table: "stockDeliveries", id: (args) => args.deliveryId },
   warehouseId: ofWarehouse,
   writer: inventoryWriter,
-  handler: async (ctx, args) => {
-    let palletIds: string[] | undefined;
-    const outcome = await stockCommand(
+  handler: (ctx, args) =>
+    stockCommand(
       ctx,
       args,
       "stock.deliveries.receive",
       "stockDeliveries",
-      async (inner) => {
-        const result = await receiveDelivery(inner, args);
-        if ("written" in result) return result;
-        palletIds = result.palletIds;
-        return result.change;
-      },
-    );
-    return palletIds ? { ...outcome, palletIds } : outcome;
-  },
+      (inner) => receiveDelivery(inner, args),
+    ),
 });
 
 export const keptApart = queryWithOrg({
@@ -253,22 +245,14 @@ export const decide = mutationWithOrg({
   target: { table: "stockKeptApart", id: (args) => args.keptId },
   warehouseId: ofWarehouse,
   writer: inventoryWriter,
-  handler: async (ctx, args) => {
-    let palletIds: string[] | undefined;
-    const outcome = await stockCommand(
+  handler: (ctx, args) =>
+    stockCommand(
       ctx,
       args,
       "stock.deliveries.decide",
       "stockKeptApart",
-      async (inner) => {
-        const result = await decideKept(inner, args);
-        if ("written" in result) return result;
-        palletIds = result.palletIds;
-        return result.change;
-      },
-    );
-    return palletIds ? { ...outcome, palletIds } : outcome;
-  },
+      (inner) => decideKept(inner, args),
+    ),
 });
 
 /** Purchase orders to link to. Null: this person may not see them. */

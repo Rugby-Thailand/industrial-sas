@@ -52,15 +52,15 @@ export function DeskSearchProvider({
 }) {
   const desk = useDesk();
   const layer = useMergedLayer();
-  const { stock, products } = desk.board;
+  const { stock, products, unplaced } = desk.board;
   const wanted = useDeferredValue(desk.query);
   const hits = useMemo(
-    () => searchBoard(stock, products, wanted),
-    [stock, products, wanted],
+    () => searchBoard(stock, products, wanted, unplaced.waiting),
+    [stock, products, wanted, unplaced.waiting],
   );
   const elsewhere = useElsewhere(
     desk.warehouseId,
-    hits && hits.codes.size === 0 ? wanted.trim() : "",
+    hits && hits.codes.size + hits.waiting.length === 0 ? wanted.trim() : "",
   );
   const codes = useCodes(desk, layer);
   const search = useMemo<DeskSearch>(
@@ -89,6 +89,10 @@ function useElsewhere(warehouseId: string, text: string) {
   if (text === "") return null;
   return current && answer ? (answer.ok ? answer.value : null) : undefined;
 }
+
+/** Something that is on no spot, but on the page with the results. */
+const listsAny = ({ products, waiting }: SearchHits) =>
+  products.length + waiting.length > 0;
 
 type Codes = Pick<DeskSearch, "type" | "enter" | "scan" | "goThere">;
 
@@ -171,8 +175,11 @@ function useCodes(desk: Desk, layer: MapLayer): Codes {
       },
       enter(text) {
         if (known(text)) return;
-        const lit = searchBoard(stock, products, text)?.codes;
+        const found = searchBoard(stock, products, text, unplaced.waiting);
+        const lit = found?.codes;
         if (!lit?.size) {
+          // The page lists it already: goods that have no spot.
+          if (onResults && found && listsAny(found)) return;
           void ask(text);
           return;
         }
@@ -192,10 +199,11 @@ function useCodes(desk: Desk, layer: MapLayer): Codes {
       },
       scan(text) {
         if (known(text)) return;
-        const found = searchBoard(stock, products, text);
+        const found = searchBoard(stock, products, text, unplaced.waiting);
         // The label of a product or a lot. A page being filled in stays.
         if (
-          (found?.codes.size || found?.products.length) &&
+          found &&
+          (found.codes.size || listsAny(found)) &&
           !layer.onCode &&
           !isForm(page)
         ) {

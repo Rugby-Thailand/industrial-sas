@@ -1,7 +1,7 @@
 "use client";
 
 import { Settings2 } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/IconButton";
 import { ListRow } from "@/components/ui/ListRow";
@@ -14,6 +14,7 @@ import type { BoardPallet } from "../../../../convex/model/stock/board";
 import { useDesk } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
 import { Group } from "../parts/Group";
+import { useList } from "../parts/useList";
 import { usePalletWords } from "../parts/usePalletWords";
 import { useWords } from "../parts/useWords";
 import { bringHere } from "../parts/address";
@@ -28,7 +29,7 @@ const LONG = 730;
 export function ProductPage({ page }: { readonly page: Product }) {
   const t = useTranslations("StockGoods.product");
   const words = useWords();
-  const format = useFormatter();
+  const list = useList();
   const { building, open } = useDesk();
   const mayPlan = useCan("stock", "planWork");
   const mayAdd = useCan("stock", "handleGoods");
@@ -124,7 +125,7 @@ export function ProductPage({ page }: { readonly page: Product }) {
       />
       <div className="space-y-1.5">
         <Minimum page={page} maySet={maySet} />
-        {kept.length ? <p className="text-sm">{format.list(kept)}</p> : null}
+        {kept.length ? <p className="text-sm">{list(kept)}</p> : null}
         <p className="text-xs leading-4 text-muted">
           {usePerDay < 0.5
             ? t("hardlyUsed")

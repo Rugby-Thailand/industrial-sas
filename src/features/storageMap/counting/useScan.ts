@@ -7,6 +7,7 @@ import { stockBoardRefs, type StockFound } from "@/lib/convex/stockApi";
 import type { PlaceState } from "../../../../convex/model/stock/board";
 import { useStockTexts } from "../data/useStockTexts";
 import { useDesk } from "../desk/DeskContext";
+import { isLabel } from "../desk/search";
 import type { ScanAnswer } from "../parts/ScanField";
 import { scanned, type Seen } from "./marks";
 
@@ -61,7 +62,7 @@ export function useScan(
       }),
     };
   };
-  async function lookUp(code: string) {
+  async function lookUp(code: string, say?: (answer: ScanAnswer) => void) {
     asked.current = code;
     let answer: ScanAnswer;
     try {
@@ -74,10 +75,16 @@ export function useScan(
     } catch {
       answer = { text: t("offline", { code }), refused: true };
     }
-    if (asked.current === code) setLate(answer);
+    if (asked.current !== code) return;
+    setLate(answer);
+    say?.(answer);
   }
 
-  function scan(text: string): ScanAnswer | void {
+  /** `say` gets an answer that takes a moment, for who does not look here. */
+  function scan(
+    text: string,
+    say?: (answer: ScanAnswer) => void,
+  ): ScanAnswer | void {
     setLate(null);
     asked.current = undefined;
     const result = scanned(board, here, text);
@@ -93,13 +100,14 @@ export function useScan(
         };
       case "unknown":
         setLate({ text: t("looking", { code: text.trim() }) });
-        void lookUp(text.trim());
+        void lookUp(text.trim(), say);
     }
   }
   return {
     scan,
-    /** True when the open building knows the code. */
-    knows: (text: string) => scanned(board, here, text).kind !== "unknown",
+    /** True for a label, and for what the open building knows. */
+    knows: (text: string) =>
+      isLabel(text) || scanned(board, here, text).kind !== "unknown",
     late,
   };
 }

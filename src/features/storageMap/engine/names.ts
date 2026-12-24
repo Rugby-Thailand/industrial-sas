@@ -388,6 +388,10 @@ export function rowNames(
     const spots: [number, number, number][] = group.rack
       ? [[x0 - 0.9, y, flat ? z0 : z1]]
       : [
+          // On the aisle that the row crosses: there the floor is free.
+          ...(group.sign
+            ? [[group.sign[0], y, z0] as [number, number, number]]
+            : []),
           [x, y, z0],
           [x, y0 - 0.7, z0],
           [x, y1 + 0.7, z0],

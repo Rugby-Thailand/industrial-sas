@@ -73,6 +73,8 @@ function OneSpot({ state }: { readonly state: PlaceState }) {
   /** Only what was touched: the rest follows what others set meanwhile. */
   const [typed, setTyped] = useState<Partial<SpotForm>>(UNTOUCHED);
   const [tried, setTried] = useState(false);
+  /** The box is empty or unclear; null in the form means "as planned". */
+  const [noStack, setNoStack] = useState(false);
   const form = useMemo(
     (): SpotForm => ({ ...formOf(state), ...typed }),
     [typed, state],
@@ -81,8 +83,11 @@ function OneSpot({ state }: { readonly state: PlaceState }) {
   const set = useMemo(() => changesOf(state, form), [state, form]);
   const changed = Object.keys(set).length > 0;
   const task = useStockTask(placeSettingsRefs.save, {
-    dirty: changed,
-    reset: () => setTyped(UNTOUCHED),
+    dirty: changed || noStack,
+    reset: () => {
+      setTyped(UNTOUCHED);
+      setNoStack(false);
+    },
   });
 
   const next = useMemo(() => withLimits(settings, set), [settings, set]);
@@ -121,7 +126,7 @@ function OneSpot({ state }: { readonly state: PlaceState }) {
 
   const save = () => {
     setTried(true);
-    if (!sizeIsRight(form) || noReason || clash) return;
+    if (!sizeIsRight(form) || noStack || noReason || clash) return;
     if (!changed) return back();
     task.send(
       {
@@ -155,9 +160,17 @@ function OneSpot({ state }: { readonly state: PlaceState }) {
           steps
           min={1}
           max={Math.max(1, fit.max)}
-          value={form.high ?? Math.min(planHigh, Math.max(1, fit.max))}
-          onChange={(high) => change({ high: high === planHigh ? null : high })}
-          error={task.errorOf("stackHigh")}
+          value={
+            noStack
+              ? null
+              : (form.high ?? Math.min(planHigh, Math.max(1, fit.max)))
+          }
+          onChange={(high) => {
+            setNoStack(high === null);
+            if (high !== null)
+              change({ high: high === planHigh ? null : high });
+          }}
+          error={tried && noStack ? t("enterStack") : task.errorOf("stackHigh")}
         />
       )}
       <SizeFields
@@ -184,13 +197,16 @@ function OneSpot({ state }: { readonly state: PlaceState }) {
           title={errorText(problem.code, problem.values)}
         />
       ) : null}
-      {isPlan ? null : (
+      {isPlan && !noStack ? null : (
         <Button
           type="button"
           variant="link"
           size="sm"
           className="px-0 dense:px-0"
-          onClick={() => change(plan)}
+          onClick={() => {
+            setNoStack(false);
+            change(plan);
+          }}
         >
           {t("asPlanned")}
         </Button>

@@ -79,6 +79,23 @@ describe("the settings of a spot", () => {
     });
   });
 
+  it("does not take the plan's number for an empty or unclear box", async () => {
+    openPage(start, { settings: [{ placeId: "id-A2", high: 1 }] });
+    const box = () => screen.getByRole("textbox", { name: /^Pallets on top/ });
+    expect(box()).toHaveValue("1");
+    for (const text of ["", "1o"]) {
+      fireEvent.change(box(), { target: { value: text } });
+      expect(box()).toHaveValue(text);
+      await press("Save");
+      expect(calls).toEqual([]);
+    }
+    expect(screen.getByText("Enter a number.")).toBeVisible();
+    await press("Back to the building plan's values");
+    expect(box()).toHaveValue("2");
+    await press("Save");
+    expect(calls[0]!.args.set).toEqual({ stackHigh: null });
+  });
+
   it("shows a refusal at its field", async () => {
     refuse("stock/placeSettings:save", "SIZE");
     openPage(start);
@@ -221,6 +238,24 @@ describe("the stock lists", () => {
     expect(row(/^Glue/)).toBeNull();
   });
 
+  it("finds pallets without a spot by their lot and their code", () => {
+    answer("stock/board:find", null);
+    const lot = (id: string) => pallet(id, { lot: "LOT-9" });
+    const seen = openPage(
+      { at: "stock", tab: "lots" },
+      {
+        stock: [{ id: "one", at: "A1", pallet: { lot: "LOT-9" } }],
+        waiting: [lot("w1"), pallet("w2")],
+      },
+    );
+    const row = () => screen.getByRole("button", { name: /^LOT-9/ });
+    act(() => seen.desk.setQuery("lot-9"));
+    expect(row()).toHaveTextContent("2 pallets");
+    act(() => seen.desk.setQuery("P-w1"));
+    expect(row()).toHaveTextContent("1 pallet");
+    expect(screen.queryByRole("button", { name: /^L1/ })).toBeNull();
+  });
+
   it("follows the pressed entry of the legend", async () => {
     const seen = openPage(
       { at: "stock", tab: "products" },
@@ -326,6 +361,26 @@ describe("search", () => {
     expect(row).toHaveTextContent("3 pallets");
     expect(row).toHaveTextContent("1 spot");
     expect(row).toHaveTextContent("2 pallets wait for a spot");
+  });
+
+  it("counts a lot of each product, also what has no spot", async () => {
+    answer("stock/board:find", null);
+    const seen = openPage(
+      { at: "results" },
+      {
+        stock: [{ id: "one", at: "A1", pallet: { lot: "LOT-9" } }],
+        waiting: [
+          pallet("w1", { lot: "LOT-9" }),
+          pallet("w2", { lot: "LOT-9", productId: "glue" }),
+        ],
+      },
+    );
+    act(() => seen.desk.setQuery("lot-9"));
+    const rows = await screen.findAllByRole("button", { name: /^LOT-9/ });
+    expect(rows.map((row) => row.textContent)).toEqual([
+      expect.stringMatching(/Film.*2 pallets/),
+      expect.stringMatching(/Glue.*1 pallet$/),
+    ]);
   });
 
   it("says when nothing matches", async () => {

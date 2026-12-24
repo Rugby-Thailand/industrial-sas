@@ -402,6 +402,7 @@
       },
       "metres": "ม.",
       "enterSize": "ใส่ขนาด",
+      "enterStack": "ใส่จำนวน",
       "room": "วางได้ {count, number} พาเลท: บนพื้น {floor, number} ซ้อน {high, number} ชั้น",
       "roomBoards": "วางได้ {count, number} พาเลท แผ่นชั้นละ {floor, number}",
       "roomLevel": "ชั้นนี้วางได้ {count, number} พาเลท",

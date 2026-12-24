@@ -138,6 +138,16 @@ describe("what the stock is worth", () => {
     });
   });
 
+  it("uses the cost of a lot for its own product only", async () => {
+    const world = await createStockWorld();
+    await lot(world, "L1", 50);
+    // An older page let people type any lot code.
+    await world.pallet({ product: "label", lot: "L1", pieces: 10 });
+    const report = await read(world, reports.value);
+    expect(report).toMatchObject({ value: 0, lots: [{ lot: "L1", value: 0 }] });
+    expect((report as { lots: object[] }).lots[0]).not.toHaveProperty("lotId");
+  });
+
   it("is only for those who may see costs", async () => {
     const world = await createStockWorld({ role: "SUPERVISOR" });
     expectDenied(await ask(world, reports.value));

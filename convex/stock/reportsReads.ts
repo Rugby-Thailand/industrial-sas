@@ -21,7 +21,11 @@ export async function lotsByCode(
     .upTo(MAX_LOTS);
   const lots = new Map(rows.map((row) => [row.codeKey, row]));
   return {
-    lot: (code: string) => lots.get(code.toUpperCase()),
+    /** An old pallet can carry the code of another product's lot. */
+    lot: (code: string, productId: string) => {
+      const lot = lots.get(code.toUpperCase());
+      return lot?.productId === productId ? lot : undefined;
+    },
     more: truncated,
   };
 }

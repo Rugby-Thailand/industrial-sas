@@ -4,11 +4,12 @@ import { grantedPermissionsAmong } from "../lib/navigationGrants";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
 import type { HistoryKind } from "./command";
-import { fieldsChanged, placesPallet } from "../model/stock/undo";
+import { isStaging } from "../model/stock/fit";
+import { fieldsBefore, fieldsChanged, placesPallet } from "../model/stock/undo";
 import { shortOf } from "../model/stock/shipping";
 import { palletsOfLot } from "./lotsReading";
-import { activeMove } from "./places";
-import { bookingsOf, countsAs } from "./shipmentsBooking";
+import { activeMove, openPlaces } from "./places";
+import { bookedNow, bookingsOf, countsAs } from "./shipmentsBooking";
 import {
   laterChange,
   recordsOf,
@@ -21,6 +22,8 @@ type History = Doc<"stockHistory">;
 type Pallet = Doc<"finishedGoodsPallets">;
 type Shipment = Doc<"stockShipments">;
 type Booking = Doc<"stockShipmentPallets">;
+type Placement = Doc<"finishedGoodsPlacements">;
+type Move = Doc<"finishedGoodsMoves">;
 
 const {
   movePallets,
@@ -101,7 +104,7 @@ export async function whyNotUndo(
   if (problem) return problem;
   const records = (await recordsOf(ctx, entry)) ?? [];
   const subject =
-    (await movedOn(ctx, records)) ??
+    (await movedOn(ctx, entry, records)) ??
     (await bookedOn(ctx, entry, records)) ??
     (await datedOn(ctx, records));
   if (subject === null) return null;
@@ -114,45 +117,97 @@ export async function whyNotUndo(
  * with the record that stands in the way, or null.
  */
 
+/** A pallet as it is once these records are back as they were. */
+async function palletAfter(
+  ctx: TenantFunctionContext,
+  records: readonly StoredRecord[],
+  id: string,
+) {
+  const pallet = await ctx.tenantDb.get<Pallet>("finishedGoodsPallets", id);
+  const own = records.find((one) => one.id === id && one.was === "CHANGED");
+  return pallet && own
+    ? ({ ...pallet, ...fieldsBefore(own) } as Pallet)
+    : pallet;
+}
+
 /**
  * A pallet got a move since: going back would leave it in two places. Or it
- * left: a place or a move would come back for a pallet that is gone.
+ * left, or stands somewhere else: a place or a move would come back for a
+ * pallet that is not there.
  */
 async function movedOn(
   ctx: TenantFunctionContext,
+  entry: History,
   records: readonly StoredRecord[],
 ) {
+  const db = ctx.tenantDb;
   const own = new Set(records.map(({ id }) => id));
   const pallets = new Set<string>();
+  /** Pallets that are not booked any more afterwards. */
+  const freed = new Set<string>();
   for (const record of records)
     if (record.table === "finishedGoodsPallets") {
       if (placesPallet(record)) pallets.add(record.id);
-    } else if (
-      record.table === "finishedGoodsPlacements" ||
-      record.table === "finishedGoodsMoves"
-    ) {
-      const row = await ctx.tenantDb.get<
-        Doc<"finishedGoodsPlacements" | "finishedGoodsMoves">
-      >(record.table, record.id);
+      else if (
+        fieldsChanged(record).includes("shipmentId") &&
+        fieldsBefore(record).shipmentId === undefined
+      )
+        freed.add(record.id);
+    } else if (record.table === "finishedGoodsPlacements") {
+      const row = await db.get<Placement>(record.table, record.id);
       if (row) pallets.add(row.palletId);
+    } else if (record.table === "finishedGoodsMoves") {
+      const row = await db.get<Move>(record.table, record.id);
+      if (!row) continue;
+      const { palletId, sourcePlacementId } = row;
+      pallets.add(palletId);
+      const { status } = { ...row, ...fieldsBefore(record) };
+      if (
+        record.was === "CHANGED" &&
+        (status === "RESERVED" || status === "IN_TRANSIT") &&
+        (await palletAfter(ctx, records, palletId))?.placementId !==
+          sourcePlacementId
+      )
+        return palletId;
     }
   for (const id of pallets) {
     const move = await activeMove(ctx, id);
     if (move && !own.has(move._id)) return id;
     // Of one that the change wrote itself, the record says enough.
     if (own.has(id)) continue;
-    const pallet = await ctx.tenantDb.get<Pallet>("finishedGoodsPallets", id);
+    const pallet = await db.get<Pallet>("finishedGoodsPallets", id);
     if (pallet?.retiredAt !== undefined || pallet?.transferId !== undefined)
+      return id;
+  }
+  for (const id of freed) {
+    const move = await activeMove(ctx, id);
+    if (move && !own.has(move._id) && (await goesOut(ctx, entry, move)))
       return id;
   }
   return null;
 }
 
+/** Only goods that leave may stand in the waiting area. */
+async function goesOut(
+  ctx: TenantFunctionContext,
+  { warehouseId }: History,
+  { targetPlacementId }: Move,
+) {
+  const target = await openPlaces(ctx, warehouseId).openFor(
+    await ctx.tenantDb.getX<Placement>(
+      "finishedGoodsPlacements",
+      targetPlacementId,
+    ),
+  );
+  return target !== null && isStaging(target.place);
+}
+
 /**
- * A pallet that was taken off a shipment goes back onto it only while the
- * shipment still waits for it: it has not left, still asks for that much, and
- * nobody booked another pallet instead. And what a shipment asks for only goes back while nothing
- * was booked for it since.
+ * A pallet that was taken off a shipment goes back onto it only while it
+ * stands in that building and the shipment still waits for it: it has not
+ * left, still asks for that much, and nobody booked another pallet instead.
+ * And what a shipment asks for only goes back while nothing was booked for it
+ * since.
  */
 async function bookedOn(
   ctx: TenantFunctionContext,
@@ -162,7 +217,7 @@ async function bookedOn(
   const db = ctx.tenantDb;
   const changed = new Set(records.map(({ id }) => id));
   const shipments = new Set<string>();
-  const back = new Map<string, Booking[]>();
+  const back = new Map<string, Coming[]>();
   for (const record of records)
     if (record.table === "stockShipments") {
       const fields = fieldsChanged(record);
@@ -178,9 +233,21 @@ async function bookedOn(
     ) {
       const booking = await db.get<Booking>("stockShipmentPallets", record.id);
       if (!booking || booking.active) continue;
-      const { shipmentId } = booking;
+      const { shipmentId, palletId, buildingId } = booking;
+      const pallet = await palletAfter(ctx, records, palletId);
+      const placement =
+        pallet?.status === "STORED" && pallet.placementId
+          ? await db.get<Placement>(
+              "finishedGoodsPlacements",
+              pallet.placementId,
+            )
+          : null;
+      if (!pallet || placement?.buildingId !== buildingId) return palletId;
       shipments.add(shipmentId);
-      back.set(shipmentId, [...(back.get(shipmentId) ?? []), booking]);
+      back.set(shipmentId, [
+        ...(back.get(shipmentId) ?? []),
+        { booking, pallet },
+      ]);
     }
   for (const id of shipments) {
     // Of one that the change wrote itself, the record says enough.
@@ -204,24 +271,27 @@ async function bookedOn(
   return null;
 }
 
+/** A booking that would come back, with its pallet as it is then. */
+interface Coming {
+  readonly booking: Booking;
+  readonly pallet: Pallet;
+}
+
 /** Would these fit in what the shipment still asks for? */
 async function stillMisses(
   ctx: TenantFunctionContext,
   { _id, lines }: Shipment,
-  bookings: readonly Booking[],
+  coming: readonly Coming[],
 ) {
   let short = shortOf(lines, (await bookingsOf(ctx, _id)).map(countsAs));
-  for (const { palletId, pieces, byHand } of bookings) {
+  for (const { booking, pallet } of coming) {
     // Somebody chose this one, whatever the lines ask for.
-    if (byHand) continue;
-    const { productId, quantity } = await ctx.tenantDb.getX<Pallet>(
-      "finishedGoodsPallets",
-      palletId,
-    );
-    if (!short.some((line) => line.productId === productId)) return false;
-    short = shortOf(short, [
-      { productId, pieces: pieces ?? quantity, byHand: false },
-    ]);
+    if (booking.byHand) continue;
+    const { productId, pieces } = countsAs(bookedNow(booking, pallet));
+    const line = short.find((one) => one.productId === productId);
+    if (!line || (line.unit === "PIECES" && pieces > line.quantity))
+      return false;
+    short = shortOf(short, [{ productId, pieces, byHand: false }]);
   }
   return true;
 }

@@ -58,8 +58,8 @@ export function ResultsPage() {
     [stock, wanted],
   );
   const waitingOf = useMemo(
-    () => groupBy(unplaced.waiting, ({ productId }) => productId),
-    [unplaced.waiting],
+    () => groupBy(hits?.waiting ?? [], ({ productId }) => productId),
+    [hits],
   );
   if (!hits)
     return (
@@ -68,12 +68,11 @@ export function ResultsPage() {
       </PanelPage>
     );
   const pallets = [...hits.pallets.map(({ pallet }) => pallet), ...loose];
-  const lots = [...hits.lots];
   const found =
     hits.products.length +
       hits.places.length +
       pallets.length +
-      lots.length +
+      hits.lots.length +
       papers.items.length >
     0;
   const building =
@@ -167,18 +166,19 @@ export function ResultsPage() {
           <ListRow title={name} facts={facts} onOpen={() => open(page)} />
         )}
       </Group>
-      <Group title={t("lots")} items={lots} keyOf={([lot]) => lot}>
-        {([lot, placed]) => {
-          const { productId } = placed[0]!.pallet;
-          return (
-            <ListRow
-              title={lot}
-              facts={words.product(productId)}
-              value={words.pallets(placed.length)}
-              onOpen={() => void go.lot(productId, lot)}
-            />
-          );
-        }}
+      <Group
+        title={t("lots")}
+        items={hits.lots}
+        keyOf={({ productId, lot }) => `${productId}|${lot}`}
+      >
+        {({ productId, lot, pallets: count }) => (
+          <ListRow
+            title={lot}
+            facts={words.product(productId)}
+            value={words.pallets(count)}
+            onOpen={() => void go.lot(productId, lot)}
+          />
+        )}
       </Group>
     </PanelPage>
   );

@@ -3,6 +3,7 @@
  * are matched on any part, so a few letters are enough.
  */
 import type {
+  BoardPallet,
   BoardProduct,
   PlaceState,
 } from "../../../../convex/model/stock/board";
@@ -12,6 +13,11 @@ import { fromThaiKeys } from "./thaiKeys";
 /** The printed labels hold the kind before the code. */
 const LABEL = /^ISAS:(?:LOCATION|PALLET):1:/i;
 export const clearCode = (text: string) => text.trim().replace(LABEL, "");
+/** Read from a label rather than looked for: "ISAS:PALLET:1:…", "P-000042". */
+export const isLabel = (text: string) =>
+  [text, fromThaiKeys(text)].some((one) =>
+    /^\s*(?:ISAS:(?:LOCATION|PALLET):1:.|P-\d+\s*$)/i.test(one),
+  );
 
 /** The place or pallet a typed code or a scanned label names exactly. */
 export type CodeHit =
@@ -71,14 +77,23 @@ export interface SearchHits {
   readonly places: readonly PlaceState[];
   readonly pallets: readonly PlacedPallet[];
   readonly products: readonly BoardProduct[];
-  /** Lots with their pallets in this building. */
-  readonly lots: ReadonlyMap<string, readonly PlacedPallet[]>;
+  /** Pallets without a spot that match, by code, lot or product. */
+  readonly waiting: readonly BoardPallet[];
+  /** Two products can have a lot of the same name. */
+  readonly lots: readonly LotHit[];
+}
+export interface LotHit {
+  readonly lot: string;
+  readonly productId: string;
+  /** In this building, also those without a spot. */
+  readonly pallets: number;
 }
 
 export function searchBoard(
   { places, pallets }: Pick<BoardStock, "places" | "pallets">,
   products: ReadonlyMap<string, BoardProduct>,
   query: string,
+  unplaced: readonly BoardPallet[] = [],
 ): SearchHits | null {
   const text = clearCode(query).toLowerCase();
   if (!text) return null;
@@ -92,26 +107,31 @@ export function searchBoard(
   const named = places.filter(({ place }) => has(place.code));
   for (const { place } of named) codes.add(place.code);
   const coded: PlacedPallet[] = [];
-  const lots = new Map<string, PlacedPallet[]>();
-  for (const placed of pallets.values()) {
-    const { pallet, at } = placed;
-    const byCode = has(pallet.code);
-    const byLot = has(pallet.lot);
-    if (byCode) coded.push(placed);
+  const lots = new Map<string, LotHit>();
+  const matches = ({ code, lot, productId }: BoardPallet) => {
+    const byLot = has(lot);
     if (byLot) {
-      const lot = lots.get(pallet.lot);
-      if (lot) lot.push(placed);
-      else lots.set(pallet.lot, [placed]);
+      const key = `${productId}|${lot}`;
+      const known = lots.get(key)?.pallets ?? 0;
+      lots.set(key, { lot, productId, pallets: known + 1 });
     }
-    if (byCode || byLot || wanted.has(pallet.productId))
-      codes.add(at.place.code);
+    return has(code) || byLot || wanted.has(productId);
+  };
+  for (const placed of pallets.values()) {
+    if (has(placed.pallet.code)) coded.push(placed);
+    if (matches(placed.pallet)) codes.add(placed.at.place.code);
   }
+  // One that just got its spot can still be in both lists.
+  const waiting = unplaced.filter(
+    (pallet) => !pallets.has(pallet.id) && matches(pallet),
+  );
   return {
     text,
     codes,
     places: named,
     pallets: coded,
     products: goods,
-    lots,
+    waiting,
+    lots: [...lots.values()],
   };
 }

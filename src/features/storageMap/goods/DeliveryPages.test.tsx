@@ -15,6 +15,7 @@ import {
   query,
   refusal,
   setUpGoods,
+  written,
 } from "../testing/goods";
 
 setUpGoods();
@@ -117,7 +118,11 @@ describe("one delivery", () => {
 
   it("goes back once it is cancelled, without another question", async () => {
     serve();
-    command(deliveryRefs.cancel);
+    // The live record often says it before the command answers.
+    command(deliveryRefs.cancel).mockImplementation(() => {
+      serve({ status: "CANCELLED" });
+      return written();
+    });
     openPage("delivery/d1");
     press("Cancel this delivery");
     fireEvent.click(

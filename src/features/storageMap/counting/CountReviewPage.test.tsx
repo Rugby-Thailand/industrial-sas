@@ -159,6 +159,19 @@ describe("what a count found", () => {
     ).toBeVisible();
   });
 
+  it("counts a part against the spots that differ, in both places", async () => {
+    const third = line("B1", { ...counted, missing: [marked("4")] });
+    show(waiting({ places: 200, lines: [...DIFFERS, third] }));
+    const answers = [written({ left: 1, skipped: 0, waiting: 0 })];
+    // The second part is still on its way.
+    command(countRefs.approve, () => answers.shift() ?? new Promise(() => {}));
+    openPage("countReview/c1");
+    await choose("The same reason for all", "Not known yet");
+    await press("Approve and correct");
+    const said = "2 of 3 spots corrected";
+    expect(await screen.findAllByText(said)).toHaveLength(2);
+  });
+
   it("goes on after a part was refused", async () => {
     show(waiting({ lines: [DIFFERS[0]!] }));
     const answers = [

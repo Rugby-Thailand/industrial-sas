@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { countRefs, stockBoardRefs } from "@/lib/convex/stockApi";
@@ -208,6 +208,31 @@ describe("counting spot by spot", () => {
     expect(await screen.findByText("No pallet has the code 88.")).toBeVisible();
     await press("Remove P-000077");
     expect(screen.queryByText("Also found here")).toBeNull();
+  });
+
+  it("stays when a hand scanner reads a pallet of another building", async () => {
+    const server = countServer({ lines: [line("A1"), line("A2")] });
+    serve(stockBoardRefs.find, () => ({
+      kind: "pallet",
+      id: "77",
+      code: "P-000077",
+      buildingId: "b2",
+    }));
+    openPage("count/c1/id-A2", { world: server.world });
+    const read = (code: string) => {
+      let taken: boolean | undefined;
+      act(() => void (taken = now.layer().onCode!(code)));
+      return taken;
+    };
+    expect(read("ISAS:PALLET:1:77")).toBe(true);
+    await waitFor(() =>
+      expect(now.message()).toBe(
+        "P-000077 is noted as found here. In the system it is in Hall 2.",
+      ),
+    );
+    expect(now.page()).toBe("b1/count/c1/id-A2");
+    // Words are looked for on the map.
+    expect(read("film")).toBe(false);
   });
 
   it("keeps the number of a blind count hidden, on the page and on the map", async () => {

@@ -149,22 +149,23 @@ export function DeliveryPage({
       ) : (
         <p className="text-sm text-muted">{t("nothingCame")}</p>
       )}
-      {isOpen && mayPlan ? (
-        came ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() =>
-              open({ at: "delivery", id: delivery.id, tab: "close" })
-            }
-          >
-            {t("closeRest")}
-          </Button>
-        ) : (
-          <CancelDelivery delivery={delivery} task={cancel} />
-        )
+      {isOpen && mayPlan && came ? (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={() =>
+            open({ at: "delivery", id: delivery.id, tab: "close" })
+          }
+        >
+          {t("closeRest")}
+        </Button>
       ) : null}
+      <CancelDelivery
+        delivery={delivery}
+        task={cancel}
+        offered={isOpen && mayPlan && !came}
+      />
     </PanelPage>
   );
 }
@@ -256,12 +257,15 @@ function Receipt({ receipt }: { readonly receipt: Delivery["came"][number] }) {
   );
 }
 
+/** The question outlives its button: it closes after the delivery has. */
 function CancelDelivery({
   delivery,
   task,
+  offered,
 }: {
   readonly delivery: Delivery;
   readonly task: ReturnType<typeof useStockTask<typeof deliveryRefs.cancel>>;
+  readonly offered: boolean;
 }) {
   const t = useTranslations("StockGoods.delivery.cancel");
   const { eventText } = useStockTexts();
@@ -271,14 +275,16 @@ function CancelDelivery({
   const kind = delivery.status === "REQUESTED" ? "request" : "delivery";
   return (
     <>
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        onClick={() => setAsks(true)}
-      >
-        {t(`${kind}.open`)}
-      </Button>
+      {offered ? (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={() => setAsks(true)}
+        >
+          {t(`${kind}.open`)}
+        </Button>
+      ) : null}
       <ConfirmDialog
         open={asks}
         onOpenChange={(next) => {
