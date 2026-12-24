@@ -78,7 +78,7 @@ export function seatOnMap(
  * Pallets in drawing order, lowest first. When the place shrank under them
  * they are drawn on the positions there are; the data stays as it is.
  */
-export function seated(look: MapPlaceLook, fit: Fit) {
+function seated(look: MapPlaceLook, fit: Fit) {
   if (look.hidden) return [];
   const positions = Math.max(1, positionsOf(fit));
   const list = look.pallets
@@ -93,7 +93,7 @@ export function seated(look: MapPlaceLook, fit: Fit) {
 }
 
 /** All levels of a rack bay together. */
-export function bayTotals(looks: readonly MapPlaceLook[]) {
+function bayTotals(looks: readonly MapPlaceLook[]) {
   const total = { capacity: 0, stored: 0, planned: 0, waiting: 0 };
   for (const look of looks) {
     total.capacity += look.capacity;

@@ -89,7 +89,7 @@ const THREE_FACES = 18;
 const ALL_FACES = 36;
 
 /** A plate as triangles. The box fields carry its corner and normal. */
-export function plateVertices(plate: Plate) {
+function plateVertices(plate: Plate) {
   const { ring, holes, bottom, top } = plate;
   const out: number[][] = triangles(ring, holes).map(([x, y]) => [
     x,

@@ -25,7 +25,7 @@ const lit = (colour: Rgb, share: number): Rgb => [
 const LAYER = { floor: 0, flat: 1, pad: 2, farWall: 2.5, standing: 3 } as const;
 
 /** Box numbers in the order to paint them. A plate is -1 minus its number. */
-export function paintOrder({ boxes, plates, view }: MapModel, lens: Lens) {
+function paintOrder({ boxes, plates, view }: MapModel, lens: Lens) {
   const { data, count } = boxes;
   const { eye, back } = lens;
   const apart = view.floor === null ? 1000 : 0;

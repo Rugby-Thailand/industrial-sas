@@ -260,5 +260,4 @@ export interface MapInspection {
   readonly view: MapViewState;
   /** Where the middle of a place is on the canvas. */
   at(code: string): MapPoint | null;
-  codeAt(x: number, y: number): string | null;
 }

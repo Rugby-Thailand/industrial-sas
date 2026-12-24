@@ -48,7 +48,7 @@ const boxOf = (a: MapPoint, b: MapPoint): ScreenBox => [
 ];
 
 /** Pinching on a trackpad sends small wheel steps with Ctrl held. */
-export function wheelFactor(
+function wheelFactor(
   event: Pick<WheelEvent, "deltaY" | "deltaMode" | "ctrlKey">,
 ) {
   const pixels = clamp(event.deltaY * (event.deltaMode ? 20 : 1), -120, 120);

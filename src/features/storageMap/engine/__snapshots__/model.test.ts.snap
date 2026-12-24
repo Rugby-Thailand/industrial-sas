@@ -1,0 +1,55 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the boxes of a building > draws fg1 1`] = `
+{
+  "building": 19,
+  "onePalletEach": 15,
+  "places": 15,
+  "spots": 15,
+}
+`;
+
+exports[`the boxes of a building > draws loadTest 1`] = `
+{
+  "building": 2272,
+  "onePalletEach": 10080,
+  "places": 10080,
+  "spots": 10080,
+}
+`;
+
+exports[`the boxes of a building > draws mainHall 1`] = `
+{
+  "building": 234,
+  "onePalletEach": 486,
+  "places": 672,
+  "spots": 486,
+}
+`;
+
+exports[`the boxes of a building > draws pd 1`] = `
+{
+  "building": 38,
+  "onePalletEach": 198,
+  "places": 198,
+  "spots": 198,
+}
+`;
+
+exports[`the boxes of a building > draws sampleOdd 1`] = `
+{
+  "building": 34,
+  "onePalletEach": 57,
+  "places": 57,
+  "spots": 57,
+}
+`;
+
+exports[`the boxes of a building > draws sampleRacks 1`] = `
+{
+  "building": 118,
+  "onePalletEach": 162,
+  "places": 162,
+  "spots": 162,
+}
+`;

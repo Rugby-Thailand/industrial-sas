@@ -1,0 +1,254 @@
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { axe } from "jest-axe";
+import { StrictMode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { compileLayout } from "../../../../convex/model/storageMap/language";
+import { fg1 } from "../../../../convex/model/storageMap/layouts/fg1";
+import {
+  StorageMapCanvas,
+  type StorageMapCanvasProps,
+} from "./StorageMapCanvas";
+import { lookWith, palletAtSeat, sceneOf } from "./testScene";
+import type { MapLabels, StorageMapHandle } from "./types";
+
+const layout = compileLayout(fg1);
+const LABELS: MapLabels = {
+  area: ({ kind }) => `area ${kind}`,
+  metres: (value, digits) => `${value.toFixed(digits)} metres`,
+  closed: (name) => `${name} shut`,
+  room: (count) => `${count} free`,
+  card: (codes) => [{ text: codes.join() }],
+  drag: () => ({ text: "drag", refused: false }),
+};
+
+/** Answers every call, so jsdom can stand in for a graphics card. */
+function fakeContext(answers: Record<string, unknown> = {}) {
+  const calls: Record<string, ReturnType<typeof vi.fn>> = {};
+  const context = new Proxy({} as Record<string, unknown>, {
+    get: (target, name: string) =>
+      name in answers
+        ? answers[name]
+        : name in target
+          ? target[name]
+          : /^[A-Z0-9_]+$/.test(name)
+            ? 1
+            : (calls[name] ??= vi.fn(() => ({}))),
+    set(target, name: string, value) {
+      target[name] = value;
+      return true;
+    },
+  });
+  return { context, calls };
+}
+const pixels = (_x: number, _y: number, width: number, height: number) => ({
+  data: new Uint8ClampedArray(width * height * 4).fill(90),
+});
+
+let gl: ReturnType<typeof fakeContext>;
+let words: string[];
+let hasWebgl: boolean;
+
+beforeEach(() => {
+  gl = fakeContext({ isContextLost: () => false });
+  words = [];
+  hasWebgl = true;
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(((
+    kind: string,
+  ) => {
+    if (kind === "webgl2") return hasWebgl ? gl.context : null;
+    return fakeContext({
+      measureText: (text: string) => ({ width: text.length * 7 }),
+      fillText: (text: string) => words.push(text),
+      getImageData: pixels,
+    }).context;
+  }) as never);
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(private readonly changed: ResizeObserverCallback) {}
+      observe() {
+        const contentRect = { width: 800, height: 600 };
+        this.changed([{ contentRect }] as never, this as never);
+      }
+      disconnect() {}
+      unobserve() {}
+    },
+  );
+  vi.stubGlobal(
+    "matchMedia",
+    // Nothing flies, so every picture is the last one.
+    () => ({ matches: true, addEventListener() {}, removeEventListener() {} }),
+  );
+  vi.stubGlobal("Path2D", class {});
+  HTMLElement.prototype.setPointerCapture ??= () => {};
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+const nextFrame = () =>
+  act(() => new Promise<void>((done) => requestAnimationFrame(() => done())));
+
+function setUp(more: Partial<StorageMapCanvasProps> = {}) {
+  let handle: StorageMapHandle | null = null;
+  const onPick = vi.fn();
+  const props: StorageMapCanvasProps = {
+    scene: sceneOf(layout),
+    view: "2d",
+    floor: "1",
+    mode: "stock",
+    show: { names: true, sizes: true, areas: true },
+    labels: LABELS,
+    name: "Map of FG1",
+    facts: [],
+    onPick,
+    onHandle: (next) => {
+      handle = next;
+    },
+    ...more,
+  };
+  const view = render(<StorageMapCanvas {...props} />, { wrapper: StrictMode });
+  return {
+    onPick,
+    map: () => screen.getByRole("application", { name: "Map of FG1" }),
+    handle: () => handle,
+    unmount: view.unmount,
+    update: (next: Partial<StorageMapCanvasProps>) =>
+      view.rerender(<StorageMapCanvas {...props} {...next} />),
+  };
+}
+
+describe("StorageMapCanvas", () => {
+  it("has a name, and the selection in words", async () => {
+    const { map } = setUp({ facts: ["R05: empty", "Room for 28"] });
+    expect(map()).toHaveAccessibleDescription("R05: empty Room for 28");
+    vi.useRealTimers();
+    expect(await axe(document.body)).toHaveNoViolations();
+  });
+
+  it("goes from spot to spot with the arrow keys", () => {
+    const { map, onPick, update } = setUp({ selected: ["FG1-R05"] });
+    fireEvent.keyDown(map(), { key: "ArrowRight" });
+    expect(onPick).toHaveBeenLastCalledWith("FG1-R06", {
+      additive: false,
+      codes: ["FG1-R06"],
+    });
+    update({ selected: ["FG1-R06"] });
+    fireEvent.keyDown(map(), { key: "ArrowLeft" });
+    expect(onPick.mock.lastCall![0]).toBe("FG1-R05");
+    // Other keys stay with the page.
+    expect(fireEvent.keyDown(map(), { key: "Tab" })).toBe(true);
+    expect(fireEvent.keyDown(map(), { key: "ArrowLeft", metaKey: true })).toBe(
+      true,
+    );
+  });
+
+  it("starts at the first spot when nothing is selected", () => {
+    const { map, onPick } = setUp();
+    fireEvent.keyDown(map(), { key: "ArrowDown" });
+    expect(onPick.mock.lastCall![0]).toBe(layout.places[0]!.code);
+  });
+
+  it("zooms with plus and minus and flies with Enter", () => {
+    const { map, handle } = setUp({ selected: ["FG1-R05"] });
+    const apart = () => {
+      const a = handle()!.inspect().at("FG1-R05")!;
+      const b = handle()!.inspect().at("FG1-R08")!;
+      return Math.hypot(a[0] - b[0], a[1] - b[1]);
+    };
+    const start = apart();
+    fireEvent.keyDown(map(), { key: "+" });
+    expect(apart()).toBeCloseTo(start / 0.8, 0);
+    fireEvent.keyDown(map(), { key: "-" });
+    expect(apart()).toBeCloseTo(start, 0);
+    fireEvent.keyDown(map(), { key: "Enter" });
+    expect(handle()!.inspect().at("FG1-R05")![0]).toBeCloseTo(400, 0);
+  });
+
+  it("picks the spot that was clicked, or none", () => {
+    const { map, handle, onPick } = setUp();
+    const click = (clientX: number, clientY: number, more = {}) => {
+      const at = { clientX, clientY, pointerId: 1, pointerType: "mouse" };
+      fireEvent.pointerDown(map(), { ...at, ...more });
+      fireEvent.pointerUp(map(), { ...at, ...more });
+    };
+    const [x, y] = handle()!.inspect().at("FG1-R05")!;
+    click(x, y, { metaKey: true });
+    expect(onPick).toHaveBeenLastCalledWith("FG1-R05", {
+      additive: true,
+      codes: ["FG1-R05"],
+    });
+    click(1, 1);
+    expect(onPick).toHaveBeenLastCalledWith(null, {
+      additive: false,
+      codes: [],
+    });
+  });
+
+  it("gets all its words from the labels", async () => {
+    const closed = lookWith([], { name: "FG1-R05", closed: true });
+    setUp({ scene: sceneOf(layout, [["FG1-R05", closed]]) });
+    await nextFrame();
+    expect(words).toContain("R05 shut");
+    expect(words).toContain("area closed");
+    expect(words.some((word) => /^\d+\.\d\d metres$/.test(word))).toBe(true);
+  });
+
+  it("sends only the spots that changed to the graphics card", async () => {
+    const { update } = setUp();
+    await nextFrame();
+    const { bufferData, bufferSubData } = gl.calls;
+    bufferData!.mockClear();
+    bufferSubData?.mockClear();
+    const look = lookWith([palletAtSeat("new")]);
+    update({ scene: sceneOf(layout, [["FG1-R05", look]]) });
+    await nextFrame();
+    expect(gl.calls.bufferSubData).toHaveBeenCalled();
+    // The boxes stay; only the short list of what is dimmed is new.
+    for (const [, data] of bufferData!.mock.calls)
+      expect(data).toBeInstanceOf(Uint8Array);
+  });
+
+  it("comes back when the graphics card does", () => {
+    const onLost = vi.fn();
+    const onReady = vi.fn();
+    const { map, handle } = setUp({ onLost, onReady });
+    const canvas = map();
+    onReady.mockClear();
+    const lost = new Event("webglcontextlost", { cancelable: true });
+    act(() => void canvas.dispatchEvent(lost));
+    expect(lost.defaultPrevented).toBe(true);
+    expect(onLost).toHaveBeenCalledOnce();
+    act(() => {
+      canvas.dispatchEvent(new Event("webglcontextrestored"));
+      handle()!.resize(800, 600);
+    });
+    expect(onReady).toHaveBeenCalledOnce();
+    act(() => void vi.advanceTimersByTime(5_000));
+    expect(map()).toBe(canvas);
+  });
+
+  it("paints without the graphics card when that stays away", () => {
+    const { map, handle, onPick } = setUp({ selected: ["FG1-R05"] });
+    const canvas = map();
+    expect(handle()!.inspect().software).toBe(false);
+    act(() => void canvas.dispatchEvent(new Event("webglcontextlost")));
+    act(() => void vi.advanceTimersByTime(3_100));
+    expect(map()).not.toBe(canvas);
+    expect(handle()!.inspect().software).toBe(true);
+    // It still knows what was selected.
+    fireEvent.keyDown(map(), { key: "ArrowRight" });
+    expect(onPick.mock.lastCall![0]).toBe("FG1-R06");
+  });
+
+  it("works without WebGL, and lets go of everything at the end", () => {
+    hasWebgl = false;
+    const { handle, unmount } = setUp({ view: "3d", floor: null });
+    expect(handle()!.inspect().software).toBe(true);
+    unmount();
+    expect(handle()).toBeNull();
+  });
+});
