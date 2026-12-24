@@ -153,6 +153,8 @@ export interface World {
   readonly waiting?: readonly object[];
   readonly missing?: readonly object[];
   readonly rules?: object;
+  /** The places are there, what stands on them is still on its way. */
+  readonly loading?: boolean;
 }
 export function boardOf({
   stock = STOCK,
@@ -161,6 +163,7 @@ export function boardOf({
   waiting = [],
   missing = [],
   rules = {},
+  loading = false,
 }: World = {}): Board {
   const layout = { places, floors: [{ n: 1 }, { n: 2 }] };
   const allMarks = { settings, counting: [], problems: [], ...marks };
@@ -178,11 +181,12 @@ export function boardOf({
     layout,
     stock: boardAssembler()(
       layout as never,
-      [part as never],
+      [loading ? undefined : (part as never)],
       allMarks as never,
     ),
     marks: allMarks,
     unplaced: { waiting, missing, truncated: false },
+    unplacedLoading: loading,
     rules: {
       ...DEFAULT_STOCK_SETTINGS,
       fullPercent: 95,
@@ -281,6 +285,7 @@ function Screen({
     open(page, options) {
       seen.opened.push(page);
       seen.options.push(options);
+      options?.first?.();
       setPages((all) => [...(options?.replace ? all.slice(0, -1) : all), page]);
     },
     back: (parent = { at: "todo" }) =>

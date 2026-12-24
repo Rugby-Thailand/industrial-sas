@@ -13,6 +13,7 @@ import { ReasonChoices } from "../parts/ReasonChoices";
 import { TaskFailure, TaskFoot } from "../parts/TaskFoot";
 import { useStockTask } from "../parts/useStockTask";
 import { useWords } from "../parts/useWords";
+import { StockLoading } from "./StockLoading";
 import { useMarked } from "./useMarked";
 
 /** Says what is wrong with a pallet or a spot, for a stock lead to settle. */
@@ -50,7 +51,11 @@ export function ProblemPage({
   if (about === "pallet" ? !pallet : !place)
     return (
       <PanelPage title={t("title")}>
-        <EmptyState title={t("notHere")} />
+        {stock.loading || board.unplacedLoading ? (
+          <StockLoading />
+        ) : (
+          <EmptyState title={t("notHere")} />
+        )}
       </PanelPage>
     );
   const send = () => {

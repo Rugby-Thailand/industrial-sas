@@ -35,6 +35,7 @@ import {
 import { useGo } from "./useGo";
 import { useRights } from "./useRights";
 import { useSay } from "./useSay";
+import { StockLoading } from "./StockLoading";
 
 const FIRST_ROWS = 100;
 
@@ -397,14 +398,10 @@ function Rows<Row>({
     );
     tell({ text: t("saved", { file }) });
   };
+  if (board.stock.loading) return <StockLoading />;
   if (rows.length === 0)
     return (
-      <EmptyState
-        title={
-          clear ? t("nothing") : board.stock.loading ? t("loading") : t("none")
-        }
-        action={clear}
-      />
+      <EmptyState title={clear ? t("nothing") : t("none")} action={clear} />
     );
   return (
     <>

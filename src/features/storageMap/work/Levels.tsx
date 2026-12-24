@@ -28,8 +28,10 @@ export function Levels({ state }: { readonly state: PlaceState }) {
           label: place.level,
         }))}
         onValueChange={(next) => {
-          setPicked(new Set());
-          open({ at: "spot", id: next }, { replace: true });
+          open(
+            { at: "spot", id: next },
+            { replace: true, first: () => setPicked(new Set()) },
+          );
         }}
       />
     </div>

@@ -16,6 +16,7 @@ import { spotFacts, totalsOf } from "./stockRows";
 import { useRights } from "./useRights";
 import { useSay } from "./useSay";
 import { groupBy } from "./waiting";
+import { StockLoading } from "./StockLoading";
 
 /** Several spots at once: what is in them, and one step for all of them. */
 export function SpotsPage() {
@@ -45,12 +46,13 @@ export function SpotsPage() {
     setChosen(next);
   };
   const count = rows.length;
+  const { loading } = board.stock;
   return (
     <PanelPage
       title={count ? t("count", { count }) : t("title")}
       parent={{ at: "stock", tab: "spots" }}
       facts={
-        count
+        count && !loading
           ? words.line(
               t("usedOf", { used: totals.used, room: totals.room }),
               t("inUse", { count: totals.inUse }),
@@ -102,9 +104,10 @@ export function SpotsPage() {
       }
     >
       {count ? null : <p className="text-sm text-muted">{t("how")}</p>}
+      {loading ? <StockLoading /> : null}
       <Group
         title={t("chosen")}
-        items={rows}
+        items={loading ? [] : rows}
         keyOf={({ state }) => state.place.id}
         first={30}
       >

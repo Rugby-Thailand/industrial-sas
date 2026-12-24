@@ -40,6 +40,21 @@ describe("to do", () => {
     expect(screen.getByText("Loading the rest…")).toBeVisible();
   });
 
+  it.each([
+    { at: "todo" },
+    { at: "stock", tab: "spots" },
+    { at: "spot", id: "id-A1" },
+  ] as const)(
+    "says nothing is empty before the stock is there: $at",
+    (page) => {
+      openPage(page, { loading: true });
+      expect(screen.getByText("Loading the stock…")).toBeVisible();
+      expect(
+        screen.queryByText(/Nothing is|empty|still fit|Room for/i),
+      ).toBeNull();
+    },
+  );
+
   it("opens a spot for the pallets of one product", async () => {
     const seen = openPage(
       { at: "todo" },

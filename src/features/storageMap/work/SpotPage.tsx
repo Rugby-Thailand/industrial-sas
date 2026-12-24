@@ -36,7 +36,9 @@ import { SpaceMeter } from "./Meter";
 import { PickedBar, PickedFoot } from "./PickedBar";
 import { pickAll, pickProblem, togglePicked } from "./picking";
 import { SpotNotes } from "./SpotNotes";
+import { StockLoading } from "./StockLoading";
 import { spotFacts } from "./stockRows";
+import { useMarked } from "./useMarked";
 import { useRights } from "./useRights";
 import { useStartCount } from "./useStartCount";
 import { useSteps } from "./useSteps";
@@ -47,10 +49,16 @@ export function SpotPage({ id }: { readonly id: string }) {
   const t = useTranslations("StockWork.spot");
   const { board } = useDesk();
   const state = board.stock.byId.get(id);
-  if (state) return <Spot state={state} />;
+  const { loading } = board.stock;
+  useMarked(loading ? state?.place.code : undefined);
+  if (state && !loading) return <Spot state={state} />;
   return (
-    <PanelPage title={t("title")}>
-      <EmptyState title={t("gone")} body={t("goneHint")} />
+    <PanelPage title={state?.place.code ?? t("title")}>
+      {state ? (
+        <StockLoading />
+      ) : (
+        <EmptyState title={t("gone")} body={t("goneHint")} />
+      )}
     </PanelPage>
   );
 }

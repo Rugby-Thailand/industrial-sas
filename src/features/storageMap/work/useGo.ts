@@ -16,17 +16,16 @@ export function useGo() {
     () => ({
       spot(id: string) {
         // What is ticked belongs to the spot that was open before.
-        setPicked(NONE);
-        open({ at: "spot", id });
+        open({ at: "spot", id }, { first: () => setPicked(NONE) });
       },
       pallet: (id: string) => open({ at: "pallet", id }),
       withPallets(page: DeskPage, ids: Iterable<string>) {
-        setPicked(new Set(ids));
-        open(page);
+        const picked = new Set(ids);
+        open(page, { first: () => setPicked(picked) });
       },
       withSpots(page: DeskPage, ids: Iterable<string>) {
-        setChosen(new Set(ids));
-        open(page);
+        const chosen = new Set(ids);
+        open(page, { first: () => setChosen(chosen) });
       },
       /** A pallet only knows the text of its lot; old ones have no page. */
       async lot(productId: string, code: string) {

@@ -95,7 +95,10 @@ export function ResultsPage() {
           }
         />
       ) : null}
-      {found || elsewhere ? null : elsewhere === undefined || papers.loading ? (
+      {found || elsewhere ? null : elsewhere === undefined ||
+        papers.loading ||
+        stock.loading ||
+        board.unplacedLoading ? (
         <p role="status" className="text-sm text-muted">
           {t("looking")}
         </p>

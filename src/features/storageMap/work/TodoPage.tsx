@@ -36,6 +36,7 @@ import { useRights } from "./useRights";
 import { useSteps } from "./useSteps";
 import { useWaiting } from "./useWaiting";
 import { useWork } from "./useWork";
+import { StockLoading } from "./StockLoading";
 
 const KINDS = ["all", "out", "in", "moves", "checks"] as const;
 type Kind = (typeof KINDS)[number];
@@ -195,9 +196,10 @@ export function TodoPage({ tab }: { readonly tab?: string | undefined }) {
   // A kind that is finished shows everything again.
   const kind = KINDS.find((one) => one === tab && jobsOf(one) > 0) ?? "all";
   const lists = Object.values(waiting);
-  const settled = lists.every(
-    ({ loading, denied }) => !loading && denied === undefined,
-  );
+  const settled =
+    !board.stock.loading &&
+    !board.unplacedLoading &&
+    lists.every(({ loading, denied }) => !loading && denied === undefined);
   const nothing = groups.every(([, count]) => count === 0);
 
   return (
@@ -226,22 +228,26 @@ export function TodoPage({ tab }: { readonly tab?: string | undefined }) {
         </>
       }
     >
-      <SpaceLine
-        totals={totals}
-        side={
-          rights.move ? (
-            <Button
-              type="button"
-              variant="link"
-              size="sm"
-              className="min-h-7 px-0 dense:px-0"
-              onClick={() => open({ at: "tidy" })}
-            >
-              {t("tidy")}
-            </Button>
-          ) : null
-        }
-      />
+      {board.stock.loading ? (
+        <StockLoading />
+      ) : (
+        <SpaceLine
+          totals={totals}
+          side={
+            rights.move ? (
+              <Button
+                type="button"
+                variant="link"
+                size="sm"
+                className="min-h-7 px-0 dense:px-0"
+                onClick={() => open({ at: "tidy" })}
+              >
+                {t("tidy")}
+              </Button>
+            ) : null
+          }
+        />
+      )}
       {nothing ? (
         settled ? (
           <EmptyState compact title={t("nothing")} />

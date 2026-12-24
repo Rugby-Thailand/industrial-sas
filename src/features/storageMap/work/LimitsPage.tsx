@@ -117,7 +117,7 @@ function OneSpot({ state }: { readonly state: PlaceState }) {
   const save = () => {
     setTried(true);
     if (!sizeIsRight(form) || noReason || clash) return;
-    if (!changed) return back({ at: "spot", id: place.id });
+    if (!changed) return back();
     task.send(
       {
         warehouseId,

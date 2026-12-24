@@ -149,7 +149,7 @@ export function LimitsManyPage() {
   const failed = clash && clashError(clash);
   const save = () => {
     setTried(true);
-    if (!changed) return back({ at: "spots" });
+    if (!changed) return back();
     if (!right || noReason || clash) return;
     const last = now.length === states.length;
     const content = {
