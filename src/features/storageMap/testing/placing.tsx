@@ -44,6 +44,17 @@ import { useDeskPage } from "../desk/useDeskPage";
 import { PlacingPages } from "../placing/PlacingPages";
 import { useDragToMove } from "../placing/useDragToMove";
 
+type Query = (args: Record<string, unknown>) => unknown;
+const queries = vi.hoisted(() => new Map<string, Query>());
+
+// The set-up of all tests answers `useQuery` from a short list of its own.
+vi.mock("@/lib/convex/useQuery", async () => {
+  const { getFunctionName: nameOf } = await import("convex/server");
+  return {
+    useQuery: (reference: never, args: Record<string, unknown>) =>
+      queries.get(nameOf(reference))?.(args),
+  };
+});
 vi.mock("@/i18n/navigation", () => ({
   Link: (props: ComponentProps<"a">) => <a {...props} />,
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -250,8 +261,6 @@ export function command(
   return heard;
 }
 
-type Query = (args: Record<string, unknown>) => unknown;
-const queries = new Map<string, Query>();
 export const query = (
   reference: Parameters<typeof getFunctionName>[0],
   answer: Query,

@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { chooseOption } from "@tests/fixtures/select-control";
 import { describe, expect, it } from "vitest";
-import { historyRefs, palletRefs } from "@/lib/convex/stockApi";
+import { historyRefs, lotRefs, palletRefs } from "@/lib/convex/stockApi";
 import {
   command,
   now,
@@ -295,6 +295,11 @@ describe("correcting a pallet", () => {
     expect(screen.getByLabelText("Pieces on it now")).toHaveValue("80");
   });
 
+  it("shows where the pallet stands", () => {
+    openPage("correct/1", world);
+    expect(now.layer().selected).toEqual(["A1"]);
+  });
+
   it("is for stock leads", () => {
     openPage("correct/1", world, { grants: ["stock.pallets.move"] });
     expect(screen.getByText("Ask a stock lead to do it.")).toBeVisible();
@@ -332,6 +337,91 @@ describe("pallets on hold", () => {
       reason: "Smells odd",
       on: true,
     });
+  });
+
+  it("takes the whole lot along, and lets go of it again", async () => {
+    const hold = command(palletRefs.hold);
+    const film = (id: string, lot: string) => pallet(id, { lot });
+    openPage(
+      "hold",
+      {
+        standing: [on("A1", film("1", "L1")), on("A2", film("2", "L1"))],
+        waiting: [film("3", "L1"), film("4", "L2")],
+      },
+      { picked: ["1"] },
+    );
+    const whole = screen.getByRole("checkbox", { name: /The whole lot L1/ });
+    expect(whole).not.toBeChecked();
+    fireEvent.click(whole);
+    expect(
+      screen.getByRole("heading", { name: "Put 3 pallets on hold" }),
+    ).toBeVisible();
+    fireEvent.click(whole);
+    expect([...now.desk().picked]).toEqual(["1"]);
+    fireEvent.click(whole);
+    choose("Quality check");
+    fireEvent.click(button("Put 3 on hold"));
+    await waitFor(() => expect(hold).toHaveBeenCalledTimes(1));
+    expect(hold.mock.calls[0]![0]).toMatchObject({
+      palletIds: ["1", "2", "3"],
+      reason: "QUALITY_CHECK",
+    });
+  });
+
+  it("holds a lot from its own page, sixty pallets at a time", async () => {
+    const hold = command(lotRefs.hold);
+    const one = (i: number, more = {}) => ({
+      id: `p${i}`,
+      building: { id: "b1", name: "Hall 1" },
+      hold: null,
+      shipmentId: null,
+      ...more,
+    });
+    const answer = {
+      ok: true,
+      value: {
+        id: "lot1",
+        code: "L1",
+        product: { productId: "film", name: "Stretch film", sku: "F" },
+        pallets: [
+          ...Array.from({ length: 70 }, (_, i) => one(i)),
+          one(70, { hold: "DAMAGED" }),
+          one(71, { building: { id: "b2", name: "Hall 2" } }),
+        ],
+      },
+    };
+    query(lotRefs.get, () => answer);
+    openPage("hold/lot1/lot", world);
+    expect(
+      screen.getByRole("heading", { name: "Put lot L1 on hold" }),
+    ).toBeVisible();
+    expect(
+      screen.getByText("1 is on hold already and keeps its reason."),
+    ).toBeVisible();
+    choose("Damaged");
+    fireEvent.click(button("Put 70 on hold"));
+    await waitFor(() => expect(now.page()).toBe("todo"));
+    expect(hold).toHaveBeenCalledTimes(2);
+    expect(hold).toHaveBeenLastCalledWith({
+      warehouseId: "w1",
+      buildingId: "b1",
+      lotId: "lot1",
+      reason: "DAMAGED",
+      on: true,
+    });
+    expect(now.message()).toBe("70 pallets of lot L1 put on hold");
+  });
+
+  it("says when nothing of the lot is left to hold", () => {
+    const answer = {
+      ok: true,
+      value: { id: "lot1", code: "L1", product: {}, pallets: [] },
+    };
+    query(lotRefs.get, () => answer);
+    openPage("hold/lot1/lot", world);
+    expect(
+      screen.getByText("Nothing of lot L1 is left to hold in this building."),
+    ).toBeVisible();
   });
 
   it("needs ticked pallets", () => {

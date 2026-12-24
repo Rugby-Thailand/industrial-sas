@@ -1,29 +1,52 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
+import { RowList } from "@/components/ui/ListRow";
 import { Notice } from "@/components/ui/Notice";
-import { palletRefs } from "@/lib/convex/stockApi";
+import { useQuery } from "@/lib/convex/react";
+import { lotRefs, palletRefs, type LotPage } from "@/lib/convex/stockApi";
+import type { BoardPallet } from "../../../../convex/model/stock/board";
 import { HOLD_REASONS } from "../../../../convex/model/stock/reasons";
+import type { Board } from "../data/useBoard";
 import { useStockTexts } from "../data/useStockTexts";
 import { useDesk } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
 import { HOME } from "../desk/pages";
 import { ReasonChoices } from "../parts/ReasonChoices";
 import { TaskFoot } from "../parts/TaskFoot";
+import { TickRow } from "../parts/TickRow";
+import { useWords } from "../parts/useWords";
+import { NothingHere } from "./NothingHere";
 import { inParts } from "./plan";
 import { NoneTicked, usePicked, usePickedFacts } from "./picked";
 import { TaskState, useSaid } from "./TaskParts";
-import { useHeldDesk, useParts } from "./useParts";
+import { useHeldDesk, useParts, type PartsTask } from "./useParts";
 
 /** Pallets stay where they are, and nobody can ship them for now. */
-export function HoldPage() {
+export function HoldPage({
+  id,
+  tab,
+}: {
+  readonly id?: string | undefined;
+  readonly tab?: string | undefined;
+}) {
+  return tab === "lot" && id !== undefined ? (
+    <HoldLot lotId={id} />
+  ) : (
+    <HoldPicked />
+  );
+}
+
+function HoldPicked() {
   const t = useTranslations("StockPlacing.hold");
   const said = useSaid();
-  const { errorText, eventText } = useStockTexts();
-  const { building, warehouseId } = useDesk();
+  const { eventText } = useStockTexts();
+  const { building, warehouseId, setPicked } = useDesk();
   const [reason, setReason] = useState<string | null>(null);
-  const [tried, setTried] = useState(false);
+  /** What was ticked before the whole lot was. */
+  const [before, setBefore] = useState<ReadonlySet<string> | null>(null);
   const task = useParts(palletRefs.hold, {
     dirty: reason !== null,
     reset: () => setReason(null),
@@ -33,51 +56,210 @@ export function HoldPage() {
   const factsOf = usePickedFacts();
   if (!pallets.length) return <NoneTicked title={t("titleNone")} />;
 
-  const booked = pallets.filter((pallet) => pallet.shipmentId).length;
+  const lot = lotOf(board, pallets);
   const already = pallets.filter((pallet) => pallet.hold !== undefined).length;
-  const save = () => {
-    setTried(true);
-    const why = reason?.trim();
-    if (!why) return;
-    task.run(
-      inParts(pallets.map((pallet) => pallet.id)).map((palletIds) => ({
-        ids: palletIds,
-        content: {
-          warehouseId,
-          buildingId: building.id,
-          palletIds,
-          reason: why,
-          on: true,
-        },
-      })),
-      eventText({ key: "pallets.held", values: said(pallets) }),
-    );
-  };
   return (
-    <PanelPage
+    <HoldForm
       title={t("title", { count: pallets.length })}
       facts={factsOf(pallets)}
-      parent={HOME}
-      onSubmit={save}
-      foot={
-        <TaskFoot task={task} label={t("save", { count: pallets.length })} />
+      count={pallets.length}
+      booked={pallets.filter((pallet) => pallet.shipmentId).length}
+      already={already ? t("already", { count: already }) : null}
+      task={task}
+      reason={reason}
+      onReasonChange={setReason}
+      onSave={(why) =>
+        task.run(
+          inParts(pallets.map((pallet) => pallet.id)).map((palletIds) => ({
+            ids: palletIds,
+            content: {
+              warehouseId,
+              buildingId: building.id,
+              palletIds,
+              reason: why,
+              on: true,
+            },
+          })),
+          eventText({ key: "pallets.held", values: said(pallets) }),
+        )
       }
     >
+      {lot && (before || lot.length > pallets.length) ? (
+        <RowList aria-label={t("lot")}>
+          <TickRow
+            title={t("wholeLot", { lot: pallets[0]!.lot })}
+            facts={t("lotHere", { count: lot.length })}
+            checked={before !== null}
+            disabled={task.held}
+            onCheckedChange={(whole) => {
+              setBefore(whole ? picked : null);
+              setPicked(
+                whole
+                  ? new Set(lot.map((pallet) => pallet.id))
+                  : (before ?? picked),
+              );
+            }}
+          />
+        </RowList>
+      ) : null}
+    </HoldForm>
+  );
+}
+
+/** Everything of the lot in this building, when the pallets are of one lot. */
+function lotOf(
+  { stock, unplaced }: Board,
+  [first, ...others]: readonly BoardPallet[],
+): readonly BoardPallet[] | null {
+  const same = (pallet: BoardPallet) =>
+    pallet.productId === first?.productId && pallet.lot === first.lot;
+  if (!first?.lot || !others.every(same)) return null;
+  return [
+    ...[...stock.pallets.values()].map(({ pallet }) => pallet),
+    ...unplaced.waiting.filter(({ id }) => !stock.pallets.has(id)),
+  ].filter(same);
+}
+
+/** The whole lot, from its own page. */
+function HoldLot({ lotId }: { readonly lotId: string }) {
+  const t = useTranslations("StockPlacing.hold");
+  const { warehouseId } = useDesk();
+  const answer = useQuery(lotRefs.get, { warehouseId, lotId });
+  const title = t("titleLotNone");
+  if (!answer?.ok)
+    return (
+      <PanelPage title={title} parent={{ at: "stock" }}>
+        <LedgerPanelStatus
+          state={
+            answer
+              ? { kind: "DENIED", requestId: answer.requestId }
+              : { kind: "LOADING" }
+          }
+        />
+      </PanelPage>
+    );
+  if (!answer.value)
+    return (
+      <PanelPage title={title} parent={{ at: "stock" }}>
+        <NothingHere title={t("lotGone")} way="toStock" />
+      </PanelPage>
+    );
+  return <HoldWhole live={answer.value} />;
+}
+
+function HoldWhole({ live }: { readonly live: LotPage }) {
+  const t = useTranslations("StockPlacing.hold");
+  const words = useWords();
+  const { errorText, eventText } = useStockTexts();
+  const { building, warehouseId } = useDesk();
+  const [reason, setReason] = useState<string | null>(null);
+  const task = useParts(lotRefs.hold, {
+    dirty: reason !== null,
+    reset: () => setReason(null),
+  });
+  // The first part leaves fewer pallets to hold while the next one is sent.
+  const [lot, setLot] = useState(live);
+  if (!task.held && lot !== live) setLot(live);
+  const here = lot.pallets.filter((one) => one.building?.id === building.id);
+  const free = here.filter((pallet) => pallet.hold === null);
+  const already = here.length - free.length;
+  if (!free.length)
+    return (
+      <PanelPage title={t("titleLot", { lot: lot.code })} parent={HOME}>
+        <NothingHere
+          title={errorText("NOTHING_TO_HOLD", { lot: lot.code })}
+          way="toStock"
+        />
+      </PanelPage>
+    );
+  return (
+    <HoldForm
+      title={t("titleLot", { lot: lot.code })}
+      facts={words.line(lot.product.name, t("lotHere", { count: here.length }))}
+      count={free.length}
+      booked={free.filter((pallet) => pallet.shipmentId !== null).length}
+      already={already ? t("lotAlready", { count: already }) : null}
+      task={task}
+      reason={reason}
+      onReasonChange={setReason}
+      onSave={(why) =>
+        task.run(
+          // The server takes the pallets of a part itself.
+          inParts(free.map((pallet) => pallet.id)).map((ids) => ({
+            ids,
+            content: {
+              warehouseId,
+              lotId: lot.id,
+              buildingId: building.id,
+              reason: why,
+              on: true,
+            },
+          })),
+          eventText({
+            key: "flows.lotHeld",
+            values: { pallets: free.length, lot: lot.code },
+          }),
+        )
+      }
+    />
+  );
+}
+
+function HoldForm({
+  title,
+  facts,
+  count,
+  booked,
+  already,
+  task,
+  reason,
+  onReasonChange,
+  onSave,
+  children,
+}: {
+  readonly title: string;
+  readonly facts: ReactNode;
+  readonly count: number;
+  /** Pallets that leave their shipment. */
+  readonly booked: number;
+  readonly already: string | null;
+  readonly task: PartsTask & {
+    readonly errorOf: (field: string) => string | undefined;
+  };
+  readonly reason: string | null;
+  readonly onReasonChange: (reason: string) => void;
+  readonly onSave: (reason: string) => void;
+  readonly children?: ReactNode;
+}) {
+  const t = useTranslations("StockPlacing.hold");
+  const { errorText } = useStockTexts();
+  const [tried, setTried] = useState(false);
+  const why = reason?.trim();
+  return (
+    <PanelPage
+      title={title}
+      facts={facts}
+      parent={HOME}
+      onSubmit={() => {
+        setTried(true);
+        if (why) onSave(why);
+      }}
+      foot={<TaskFoot task={task} label={t("save", { count })} />}
+    >
       <p className="text-sm text-muted">{t("hint")}</p>
+      {children}
       {booked ? (
         <Notice tone="warning" title={t("booked", { count: booked })} />
       ) : null}
-      {already ? <Notice title={t("already", { count: already })} /> : null}
+      {already ? <Notice title={already} /> : null}
       <ReasonChoices
         label={t("reason")}
         reasons={HOLD_REASONS}
         typed
         value={reason}
-        onValueChange={setReason}
+        onValueChange={onReasonChange}
         error={
-          tried && !reason?.trim()
-            ? errorText("REASON_NEEDED")
-            : task.errorOf("reason")
+          tried && !why ? errorText("REASON_NEEDED") : task.errorOf("reason")
         }
       />
       <TaskState task={task} />

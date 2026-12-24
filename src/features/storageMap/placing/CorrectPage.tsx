@@ -25,7 +25,7 @@ import {
 } from "./SizeFields";
 import { Hint, TaskState } from "./TaskParts";
 import { useParts } from "./useParts";
-import { palletOf } from "./usePallet";
+import { palletOf, useSpotOnMap } from "./usePallet";
 
 interface Input {
   readonly pieces: number | null;
@@ -59,6 +59,7 @@ function Correct({
   const words = useWords();
   const { errorText, eventText } = useStockTexts();
   const { board, building, warehouseId } = useDesk();
+  useSpotOnMap(placed);
   const [pallet, setPallet] = useState(live);
   const [input, setInput] = useState(() => inputOf(live));
   const [tried, setTried] = useState(false);

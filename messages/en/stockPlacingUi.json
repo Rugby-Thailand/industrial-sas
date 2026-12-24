@@ -205,6 +205,13 @@
     "hold": {
       "title": "Put {count, plural, one {# pallet} other {# pallets}} on hold",
       "titleNone": "Put on hold",
+      "titleLot": "Put lot {lot} on hold",
+      "titleLotNone": "Put a lot on hold",
+      "lotGone": "This lot is not here any more",
+      "lot": "Lot",
+      "wholeLot": "The whole lot {lot}",
+      "lotHere": "{count, plural, one {# pallet} other {# pallets}} in this building",
+      "lotAlready": "{count, plural, one {# is on hold already and keeps its reason.} other {# are on hold already and keep their reason.}}",
       "hint": "Pallets on hold stay where they are and cannot be shipped until the hold ends. They can still be moved.",
       "booked": "{count, plural, one {# is booked to go out and will be taken off the shipment.} other {# are booked to go out and will be taken off the shipment.}}",
       "already": "{count, plural, one {# is on hold already and gets this reason.} other {# are on hold already and get this reason.}}",

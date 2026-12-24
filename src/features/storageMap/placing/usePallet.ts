@@ -1,11 +1,12 @@
 "use client";
 
+import { useMemo } from "react";
 import { useConvex } from "@/lib/convex/react";
 import { historyRefs } from "@/lib/convex/stockApi";
 import type { BoardPallet } from "../../../../convex/model/stock/board";
 import type { PlacedPallet } from "../data/boardStock";
 import type { Board } from "../data/useBoard";
-import { useDesk } from "../desk/DeskContext";
+import { useDesk, useMapLayer } from "../desk/DeskContext";
 
 /** A pallet of this building, on a spot or waiting for one. */
 export function palletOf(
@@ -18,6 +19,14 @@ export function palletOf(
   if (placed) return { pallet: placed.pallet, placed };
   const pallet = board.unplaced.waiting.find((one) => one.id === id);
   return pallet && { pallet };
+}
+
+/** The map shows where the pallet of the page stands. */
+export function useSpotOnMap(placed: PlacedPallet | undefined) {
+  const code = placed?.at.place.code;
+  useMapLayer(
+    useMemo(() => (code === undefined ? null : { selected: [code] }), [code]),
+  );
 }
 
 /** The pallets a change was about, such as those it made. */

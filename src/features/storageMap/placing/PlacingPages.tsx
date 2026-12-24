@@ -50,7 +50,7 @@ function pageOf({ at, id, tab }: Page): ReactNode {
     case "correct":
       return <CorrectPage id={id} />;
     case "hold":
-      return <HoldPage />;
+      return <HoldPage id={id} tab={tab} />;
     case "takeOut":
       return <TakeOutPage />;
     case "found":
