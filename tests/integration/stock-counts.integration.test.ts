@@ -645,9 +645,21 @@ describe("approving a count", () => {
       slot: { c: 0, l: 1 },
     });
     expect(await standing(world, other)).toMatchObject({ place: "A02" });
-    // It waits for approval once more.
-    expect(await count.get(id)).toMatchObject({ status: "REVIEW" });
-    await count.written(count.approve(id, { A01: "NOT_KNOWN" }));
+    // It waits for approval once more, and still says the same about today.
+    expect(await count.get(id)).toMatchObject({
+      status: "REVIEW",
+      missing: 1,
+      found: 1,
+      lines: [{ missing: [{ code: "P-000001" }], found: [{ at: "A02" }] }],
+    });
+    expect((await count.get(id)).lines[0]!.missing[0]).not.toHaveProperty(
+      "changed",
+    );
+    expect(
+      await count.written(count.approve(id, { A01: "NOT_KNOWN" })),
+    ).toMatchObject({ left: 0, skipped: 0 });
+    expect(await world.get(lower)).toMatchObject({ retirementKind: "MISSING" });
+    expect(await standing(world, other)).toMatchObject({ place: "A01" });
   });
 
   it("needs a reason for every difference, from the list", async () => {

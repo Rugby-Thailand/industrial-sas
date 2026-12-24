@@ -119,6 +119,7 @@ export function seating(
       slot: { c: seat.c, l: seat.l },
       ...box,
       status,
+      ...(status === "STORED" ? { seatedAt: Date.now() } : {}),
       ...(options.verified
         ? {
             verifiedAt: Date.now(),
@@ -262,6 +263,7 @@ export function seating(
         );
         await db.patch("finishedGoodsPlacements", placement._id, {
           status: "STORED",
+          seatedAt: Date.now(),
           ...(options.verified
             ? {
                 verifiedAt: Date.now(),
@@ -357,6 +359,7 @@ export function seating(
         }
         await db.patch("finishedGoodsPlacements", move.targetPlacementId, {
           status: "STORED",
+          seatedAt: Date.now(),
           ...(options.verified
             ? {
                 verifiedAt: Date.now(),

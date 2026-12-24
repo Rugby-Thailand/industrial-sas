@@ -79,6 +79,8 @@ export const geometricPlacementFields = {
   mode: v.optional(v.literal("GEOMETRIC")),
   /** Set by the storage map. Older placements only have their corner. */
   slot: v.optional(placementSlot),
+  /** When the pallet was put here. Undoing something else does not renew it. */
+  seatedAt: v.optional(v.number()),
   supportPalletId: v.optional(v.id("finishedGoodsPallets")),
   xMm: v.number(),
   yMm: v.number(),

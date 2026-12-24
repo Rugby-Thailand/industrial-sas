@@ -616,7 +616,7 @@ export const seed = internalAction({
         "counts.start",
         {
           buildingId,
-          scope: { kind: "PLACE", name: places[0]!.place.code },
+          scope: { kind: "PICKED" },
           locationIds: places.map(({ id }) => id),
         },
       );

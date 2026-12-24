@@ -111,11 +111,23 @@ export function undoRecord(
     .filter((key) => canonical(before[key]) !== canonical(after[key]))
     .sort();
   if (!changed.length) return null;
+  const was = { ...before };
+  // Undoing renews `updatedAt`, the only time a row of older pages has.
+  if (
+    table === "finishedGoodsPlacements" &&
+    before.mode !== "LOCATION_ONLY" &&
+    before.status === "STORED" &&
+    before.seatedAt === undefined &&
+    after.seatedAt === undefined
+  ) {
+    was.seatedAt = before.updatedAt;
+    changed.push("seatedAt");
+  }
   return {
     table,
     id,
     was: "CHANGED",
-    before: JSON.stringify(pairs(before, changed)),
+    before: JSON.stringify(pairs(was, changed)),
     digest: digestFields(after, watched(table, changed)),
   };
 }
