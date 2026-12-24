@@ -1,10 +1,64 @@
 {
   "StockCounts": {
     "events": {
-      "changed": "Stock changed"
+      "changed": "Stock changed",
+      "asListed": "Count {count} finished: {places, plural, one {# spot} other {# spots}} counted, everything as listed",
+      "placeAsListed": "{place} counted, as listed ({count})",
+      "placeCorrected": "{place} counted and corrected: {missing, number} missing, {found, number} found ({count})",
+      "approved": "Count {count} approved: {places, plural, one {# spot} other {# spots}} corrected, {missing, number} missing, {found, number} found",
+      "approvedOwn": "Count {count} approved by the person who counted: {places, plural, one {# spot} other {# spots}} corrected, {missing, number} missing, {found, number} found",
+      "settings": "{changed, plural, one {# setting} other {# settings}} changed",
+      "imported": "{pallets, plural, one {# pallet} other {# pallets}} added from a file",
+      "importedMore": "{pallets, plural, one {# more pallet} other {# more pallets}} added from the same file"
     },
     "errors": {
-      "UNKNOWN": "This could not be saved. Try again."
+      "UNKNOWN": "This could not be saved. Try again.",
+      "NOTHING_TO_COUNT": "Choose at least one spot to count.",
+      "COUNT_NOT_FOUND": "This count is not in this building.",
+      "COUNT_NOT_OPEN": "Count {count} is not being counted any more.",
+      "COUNT_CLOSED": "Count {count} is closed.",
+      "COUNT_TOO_LARGE": "One count can have at most {most, number} spots. Start another count for the rest.",
+      "NUMBER_STAYS_HIDDEN": "Only someone who approves counts can start one that shows the number in the system.",
+      "IN_ANOTHER_COUNT": "{place} is already in count {count}.",
+      "PLACE_NOT_IN_COUNT": "This spot is not in count {count}.",
+      "NUMBER_INVALID": "Enter a whole number from 0 to {most, number}.",
+      "NUMBER_FIRST": "Enter how many pallets are on {place} first, or scan them.",
+      "MARK_THE_PALLETS": "The number for {place} is saved. Now mark which pallets are missing or extra.",
+      "COUNTED_ALREADY": "{place} is already counted. Somebody who approves can send it back to be counted again.",
+      "PLACE_CHANGED_MEANWHILE": "Something was moved on {place} just now. Look at it again.",
+      "FOUND_UNDER_ANOTHER": "In the system {pallet} is on {place}, under {top}. Correct {place} first.",
+      "REASON_UNKNOWN": "Choose a reason from the list.",
+      "REASONS_NEEDED": "{left, plural, one {# spot still needs} other {# spots still need}} a reason.",
+      "PLACES_LEFT": "{left, plural, one {# spot is} other {# spots are}} not counted yet.",
+      "NOT_COUNTED_YET": "Count {count} is not finished yet.",
+      "CORRECTED_ALREADY": "The stock on {place} was corrected already. Start a new count for it.",
+      "OWN_COUNT": "You counted some of these spots yourself. Somebody else has to approve them.",
+      "SETTINGS_CHANGED_MEANWHILE": "Somebody changed the settings just now. Look at them again before you save.",
+      "SETTING_OUT_OF_RANGE": "Enter a whole number from {least, number} to {most, number}.",
+      "TIME_INVALID": "Enter a time, such as 08:00.",
+      "NOTHING_TO_IMPORT": "There are no rows to add.",
+      "ROW_NO_PRODUCT": "There is no product in this row.",
+      "ROW_PIECES": "The pieces must be a whole number from 1 to {most, number}.",
+      "ROW_PALLETS": "The pallets must be a whole number from 1 to {most, number}.",
+      "ROW_DATE": "“{text}” is not a date. Write it like 2027-03-31 or 31/03/2027.",
+      "ROW_PRODUCT_TWICE": "More than one product is called “{product}”. Use its product code.",
+      "ROW_PRODUCT_UNKNOWN": "There is no product “{product}” in this warehouse.",
+      "ROW_PLACE_UNKNOWN": "There is no spot {place} in {building}.",
+      "ROW_WITHOUT_SIZE": "{product} has no pallet size yet. These pallets wait until they are measured.",
+      "ROW_NO_ROOM": "{place} is full. These pallets wait for a spot.",
+      "ROW_ONLY_FIT": "{place} has room for only {free, plural, one {# pallet} other {# pallets}}. All pallets of this row wait for a spot.",
+      "ROW_DOES_NOT_FIT": "{product} does not fit on {place}. These pallets wait for a spot."
+    },
+    "summary": {
+      "toLoad": "{count, plural, one {# shipment} other {# shipments}} to load today{late, plural, =0 {} other {, # of them late}}",
+      "short": "{count, plural, one {# planned shipment does} other {# planned shipments do}} not have enough stock",
+      "deliveries": "{count, plural, one {# delivery} other {# deliveries}} expected today, from {from}",
+      "transfers": "{count, plural, one {# transfer} other {# transfers}} from another building on the way",
+      "waiting": "{count, plural, one {# pallet has} other {# pallets have}} no spot yet",
+      "expired": "{count, plural, one {# lot has} other {# lots have}} expired, such as {lots}",
+      "expiring": "{count, plural, one {# lot expires} other {# lots expire}} within {days, plural, one {# day} other {# days}}",
+      "low": "{count, plural, one {# product is} other {# products are}} below the minimum: {products}",
+      "toApprove": "{count, plural, one {# count waits} other {# counts wait}} for approval"
     }
   }
 }
