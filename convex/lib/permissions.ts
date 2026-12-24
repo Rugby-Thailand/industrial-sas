@@ -82,6 +82,13 @@ export const PLANNER_PERMISSION_CODES: readonly string[] = Object.freeze([
 export const STOCK_PERMISSION_CODES: readonly string[] = Object.freeze(
   Object.values(CODE.stock),
 );
+/**
+ * A role's codes without the stock rights. The upgrades from before the
+ * storage map tell an untouched role by its codes, and the stock rights come
+ * on top of any of them.
+ */
+export const withoutStockRights = (codes: readonly string[]) =>
+  codes.filter((code) => !STOCK_PERMISSION_CODES.includes(code));
 /** Every HR code, with the Company holidays cells. */
 export const HR_ADMIN_PERMISSION_CODES: readonly string[] = Object.freeze([
   ...HR_PERMISSION_CODES,

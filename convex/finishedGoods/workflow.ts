@@ -1624,7 +1624,7 @@ async function wantedPosition(
     ...args,
     locationId: context.zone.locationId,
   });
-  if (refusal) return { error: refusal };
+  if (refusal) return { error: refusal } as const;
   if (context.unmeasuredPalletCount > 0)
     return { error: "LOCATION_GEOMETRY_UNKNOWN" } as const;
   const support = context.supports.find(
@@ -1634,7 +1634,7 @@ async function wantedPosition(
   );
   if (!support) return { error: "SUPPORT_REQUIRED" } as const;
   const stackError = await validateStack(ctx, pallet, args.supportPalletId);
-  if (stackError) return { error: stackError };
+  if (stackError) return { error: stackError } as const;
   if (conditionCheck(context, product) === "MISMATCH")
     return { error: "STORAGE_CONDITION_MISMATCH" } as const;
   const box = {

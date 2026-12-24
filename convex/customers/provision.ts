@@ -14,6 +14,8 @@ import {
   HR_ADMIN_PERMISSION_CODES,
   PERMISSIONS_BY_CODE,
   PLANNER_PERMISSION_CODES,
+  STOCK_PERMISSION_CODES,
+  withoutStockRights,
 } from "../lib/permissions";
 
 const BATCH_SIZE = 50;
@@ -79,10 +81,13 @@ async function readOrgAdminGrants(
     .withIndex("by_orgId_roleId_permissionCode", (q) =>
       q.eq("orgId", orgId).eq("roleId", roleId),
     )
-    .take(CUSTOMER_ORG_ADMIN_GRANT_COUNT + 1);
-  const codes = new Set(grants.map(({ permissionCode }) => permissionCode));
+    .take(CUSTOMER_ORG_ADMIN_GRANT_COUNT + STOCK_PERMISSION_CODES.length + 1);
+  const granted = withoutStockRights(
+    grants.map(({ permissionCode }) => permissionCode),
+  );
+  const codes = new Set(granted);
   if (
-    grants.length !== codes.size ||
+    granted.length !== codes.size ||
     !PRE_CUSTOMER_ORG_ADMIN_GRANTS.every((code) => codes.has(code))
   )
     return customized;

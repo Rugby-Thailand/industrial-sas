@@ -12,6 +12,7 @@ import { seedAuthorizationForOrganization } from "../../convex/lib/authorization
 import {
   CUSTOMER_LINE_PERMISSION_CODES,
   DEFAULT_ROLES,
+  STOCK_PERMISSION_CODES,
 } from "../../convex/lib/permissions";
 import {
   createConvexTenantWorld,
@@ -178,6 +179,15 @@ describe("built-in roles list their own cells (E2.1)", () => {
       "finishedGoods.dashboard.read",
       "finishedGoods.dashboard.configure",
     ];
+    const stock = [
+      "stock.pallets.move",
+      "stock.goods.handle",
+      "stock.count",
+      "stock.plan",
+      "stock.approve",
+      "stock.places",
+      "stock.costs",
+    ];
     const hrAdmin = [
       "hr.self.access",
       "hr.team.review",
@@ -192,6 +202,7 @@ describe("built-in roles list their own cells (E2.1)", () => {
     const expected: Record<string, string[]> = {
       ORG_ADMIN: [
         ...planner,
+        ...stock,
         ...hrAdmin,
         "aiUsage.read",
         "aiUsage.configure",
@@ -202,7 +213,7 @@ describe("built-in roles list their own cells (E2.1)", () => {
         "access.roles.read",
         "access.roles.manage",
       ],
-      WAREHOUSE_MANAGER: planner,
+      WAREHOUSE_MANAGER: [...planner, ...stock],
       HR_EMPLOYEE: ["hr.self.access"],
       HR_SUPERVISOR: ["hr.self.access", "hr.team.review"],
       HR_ADMIN: hrAdmin,
@@ -240,6 +251,38 @@ describe("built-in roles list their own cells (E2.1)", () => {
         },
       ),
     ).toEqual({ changed: true, replayed: false });
+  });
+
+  it("takes a role that still waits for its stock rights, but not one with a few of them", async () => {
+    const world = await createConvexTenantWorld(MODULES);
+    const { rolesA, identities } = await seedConvexAuthorization(world, {
+      roleA: "ORG_ADMIN",
+    });
+    const managers = rolesA.get("WAREHOUSE_MANAGER")!;
+    const drop = (codes: readonly string[]) =>
+      world.t.run(async (ctx) => {
+        for (const grant of await ctx.db.query("rolePermissions").collect())
+          if (grant.roleId === managers && codes.includes(grant.permissionCode))
+            await ctx.db.delete("rolePermissions", grant._id);
+      });
+    const assign = (requestId: string, granted: boolean) =>
+      world.t.mutation(
+        internal.onboarding.bootstrapOrganization.setMemberAccess,
+        {
+          orgId: world.orgA,
+          membershipId: identities.membershipA,
+          requestId,
+          change: { kind: "role", role: "WAREHOUSE_MANAGER", granted },
+        },
+      );
+    await drop(["stock.costs"]);
+    await expect(assign("some-stock-rights", true)).rejects.toThrow(
+      "ROLE_CUSTOMIZED",
+    );
+    await drop(STOCK_PERMISSION_CODES);
+    expect(await assign("no-stock-rights", true)).toMatchObject({
+      changed: true,
+    });
   });
 });
 
