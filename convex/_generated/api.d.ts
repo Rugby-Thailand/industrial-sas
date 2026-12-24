@@ -24,6 +24,7 @@ import type * as authorization_operationsSplit from "../authorization/operations
 import type * as authorization_roleChanges from "../authorization/roleChanges.js";
 import type * as authorization_roleRules from "../authorization/roleRules.js";
 import type * as authorization_roles from "../authorization/roles.js";
+import type * as authorization_stockRights from "../authorization/stockRights.js";
 import type * as chat_agentRun from "../chat/agentRun.js";
 import type * as chat_agents from "../chat/agents.js";
 import type * as chat_confirm from "../chat/confirm.js";
@@ -549,6 +550,7 @@ declare const fullApi: ApiFromModules<{
   "authorization/roleChanges": typeof authorization_roleChanges;
   "authorization/roleRules": typeof authorization_roleRules;
   "authorization/roles": typeof authorization_roles;
+  "authorization/stockRights": typeof authorization_stockRights;
   "chat/agentRun": typeof chat_agentRun;
   "chat/agents": typeof chat_agents;
   "chat/confirm": typeof chat_confirm;
