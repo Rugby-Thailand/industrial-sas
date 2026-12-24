@@ -56,7 +56,7 @@ export const barcodeScannerKeys = [
   "verificationFailed",
 ] as const satisfies readonly (keyof MessageCatalogue["JobScan"])[];
 
-const customerPickerKeys = [
+export const customerPickerKeys = [
   "clearSearch",
   "pickerEmptyPage",
 ] as const satisfies readonly (keyof MessageCatalogue["Customers"])[];
