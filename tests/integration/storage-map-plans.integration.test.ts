@@ -729,7 +729,20 @@ describe("sizes measured on site", () => {
           values: values(2.5),
         }),
       ),
-    ).toMatchObject({ drawn: true, canSave: true, changed: 2, problems: [] });
+    ).toMatchObject({
+      drawn: true,
+      canSave: true,
+      changed: 2,
+      problems: [],
+      // What the map draws while the size is typed.
+      layout: {
+        floors: [{ n: 1 }],
+        places: [
+          { code: "T-1", x: 0, w: 2500 },
+          { code: "T-2", x: 2500, w: 2500 },
+        ],
+      },
+    });
     expect(await save("less", 2.5)).toMatchObject({ written: true });
     expect(await save("less", 2.5)).toEqual({ written: true, replayed: true });
     const measured = await plan("fg1");

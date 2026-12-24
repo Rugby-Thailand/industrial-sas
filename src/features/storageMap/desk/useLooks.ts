@@ -17,8 +17,9 @@ const NONE: ReadonlySet<string> = new Set();
  * look, because the map compares looks by reference.
  */
 export function useLooks(
-  board: Board,
+  board: Pick<Board, "stock" | "marks">,
   view: {
+    readonly rules: StockRules;
     readonly mode: MapMode;
     readonly today: string;
     readonly now: number;
@@ -29,7 +30,7 @@ export function useLooks(
   },
 ): ReadonlyMap<string, MapPlaceLook> {
   const { mode, today, now, hidden = NONE, draft } = view;
-  const { fullPercent, oldDays, expirySoonDays }: StockRules = board.rules;
+  const { fullPercent, oldDays, expirySoonDays } = view.rules;
   const rules = useMemo<LookRules>(
     () => ({
       mode,

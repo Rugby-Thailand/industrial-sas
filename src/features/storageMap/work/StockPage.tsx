@@ -35,6 +35,7 @@ import {
 import { useGo } from "./useGo";
 import { useRights } from "./useRights";
 import { useSay } from "./useSay";
+import { useDayOf } from "./useWork";
 import { StockLoading } from "./StockLoading";
 
 const FIRST_ROWS = 100;
@@ -222,6 +223,7 @@ function Lots({ states, clear }: ListProps) {
   const { board, now } = useDesk();
   const words = useWords();
   const go = useGo();
+  const dayOf = useDayOf();
   const [sort, setSort] = useSort("lots");
   const placed = usePalletsAt(states);
   const rows = useMemo(
@@ -229,10 +231,10 @@ function Lots({ states, clear }: ListProps) {
       lotRows(
         placed.map(({ pallet }) => pallet),
         board.products,
-        now,
+        { now, dayOf },
         sort,
       ),
-    [placed, board.products, now, sort],
+    [placed, board.products, now, dayOf, sort],
   );
   const statusOf = ({ expires, held }: LotRow) => {
     const left = expires === undefined ? null : words.daysTo(expires);

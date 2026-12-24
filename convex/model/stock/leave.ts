@@ -1,10 +1,9 @@
 /**
- * What leaves first, and what has to leave before something else can. Goods
- * with a best-before date go by that date, the others by the day they came.
- * The server books and moves by these rules; the map shows them.
+ * What may leave, and what has to leave before something else can. The server
+ * moves by these rules; the map shows them. The order is in shipping.ts.
  */
 import type { BoardPallet, PlaceState, SeatedPallet } from "./board";
-import { allAbove, hasBoards } from "./fit";
+import { allAbove } from "./fit";
 
 const DAY_MS = 86_400_000;
 const dayNumber = (isoDay: string) =>
@@ -21,13 +20,6 @@ export const isExpired = (
   { expires }: Pick<BoardPallet, "expires">,
   today: string,
 ) => expires !== undefined && expires < today;
-
-/** The lowest leaves first. Only to compare pallets of one product. */
-export const leaveRank = ({
-  expires,
-  since,
-}: Pick<BoardPallet, "expires" | "since">) =>
-  expires === undefined ? Math.floor(since / DAY_MS) : dayNumber(expires);
 
 export type StayReason =
   | "ON_HOLD"
@@ -58,78 +50,6 @@ export function stayReason(
   if (pallet.hold !== undefined) return "ON_HOLD";
   if (pallet.shipmentId && pallet.shipmentId !== shipmentId) return "BOOKED";
   return isExpired(pallet, today) ? "EXPIRED" : null;
-}
-
-export interface LeavingPallet {
-  readonly pallet: BoardPallet;
-  readonly placeId: string;
-}
-
-/**
- * The pallets of a product that can leave, in the order they should. Only the
- * top of a stack can go; once it is taken the next one below counts. A stack
- * with something reserved in it is left alone. The same rank keeps the order
- * of the places.
- */
-export function leavingFirst(
-  states: Iterable<PlaceState>,
-  productId: string,
-  count: number,
-  options: LeaveOptions,
-): LeavingPallet[] {
-  interface Stack {
-    readonly state: PlaceState;
-    /** Bottom first. */
-    readonly seats: SeatedPallet[];
-    readonly order: number;
-  }
-  /** Stacks by the pallet on top, the first to leave last. */
-  const tops: Stack[] = [];
-  const rankOf = (stack: Stack) => leaveRank(stack.seats.at(-1)!.pallet);
-  const add = (stack: Stack) => {
-    const top = stack.seats.at(-1);
-    if (top?.pallet.productId !== productId) return;
-    if (stayReason(top, stack.state.counting, options)) return;
-    const rank = leaveRank(top.pallet);
-    let low = 0;
-    let high = tops.length;
-    while (low < high) {
-      const middle = (low + high) >> 1;
-      const other = tops[middle]!;
-      const later = rankOf(other) - rank || other.order - stack.order;
-      if (later > 0) low = middle + 1;
-      else high = middle;
-    }
-    tops.splice(low, 0, stack);
-  };
-
-  let order = 0;
-  for (const state of states) {
-    if (!state.seats.some((seat) => seat.pallet.productId === productId))
-      continue;
-    const boards = hasBoards(state.place);
-    const stacks = new Map<string, SeatedPallet[]>();
-    for (const seat of state.seats) {
-      const key = boards ? `${seat.c}|${seat.l}` : `${seat.c}`;
-      stacks.set(key, [...(stacks.get(key) ?? []), seat]);
-    }
-    for (const seats of stacks.values())
-      if (seats.every((seat) => seat.state === "stored"))
-        add({
-          state,
-          seats: seats.sort((a, b) => a.l - b.l),
-          order: order++,
-        });
-  }
-
-  const leaving: LeavingPallet[] = [];
-  while (leaving.length < count && tops.length) {
-    const stack = tops.pop()!;
-    const { pallet } = stack.seats.pop()!;
-    leaving.push({ pallet, placeId: stack.state.place.id });
-    add(stack);
-  }
-  return leaving;
 }
 
 export interface Blocked {

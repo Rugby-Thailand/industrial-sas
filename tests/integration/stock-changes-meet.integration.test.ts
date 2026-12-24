@@ -315,10 +315,11 @@ describe("an approved count", () => {
 
 describe("lots and pieces", () => {
   it.each([
-    [4.2, 0.6, Array(7).fill(0.6)],
-    [250, 100, [100, 100, 50]],
-  ])("splits %d pieces at %d each", async (all, each, expected) => {
+    [4.2, 0.6, "kg", Array(7).fill(0.6)],
+    [250, 100, "PCS", [100, 100, 50]],
+  ])("splits %d at %d each (%s)", async (all, each, unit, expected) => {
     const w = await createStockWorld();
+    await w.t.run((ctx) => ctx.db.patch(w.products.film, { unit }));
     await done(w, handling.addPallets, {
       ...inBuilding(w),
       productId: w.products.film,

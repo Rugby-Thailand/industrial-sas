@@ -2,6 +2,7 @@
 
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useMemo } from "react";
+import type { StockRules } from "../../../../convex/model/stock/settings";
 import { labelIn } from "../../../../convex/model/storageMap/rows";
 import type { MapControlLabels, MapLegendLabels } from "../engine";
 import { daysInStock, daysLeft } from "../engine";
@@ -27,12 +28,13 @@ export function useMapTexts(
   desk: Pick<Desk, "board" | "now" | "today">,
   looks: ReadonlyMap<string, MapPlaceLook>,
   dragText: MapLayer["dragText"],
+  rules: StockRules,
 ) {
   const t = useTranslations("StockMap");
   const locale = useLocale();
   const format = useFormatter();
   const { board, now, today } = desk;
-  const { stock, products, rules } = board;
+  const { stock, products } = board;
 
   const labels = useMemo<MapLabels>(() => {
     const card = (codes: readonly string[]): readonly MapCardLine[] =>

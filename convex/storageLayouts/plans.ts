@@ -230,8 +230,10 @@ export const tryMeasures = queryWithOrg({
     const { drawn, blocks } = assessment;
     if (!drawn) return { drawn: false as const, code: "CANNOT_DRAW" as const };
     const stock = blocks.filter(isStockBlock);
+    const { w, d, h, floors, places, areas, racks, signs } = drawn.layout;
     return {
       drawn: true as const,
+      layout: { w, d, h, floors, places, areas, racks, signs },
       canSave: stock.length === 0,
       ...countsOf(drawn),
       ...blocksOf(stock),
