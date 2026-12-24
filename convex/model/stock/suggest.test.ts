@@ -148,6 +148,21 @@ describe("the best places for pallets", () => {
     ]);
   });
 
+  it("asks nobody to look for goods that need an ordinary place", () => {
+    const list = [place("PLAIN"), place("USUAL", [], { condition: "AMBIENT" })];
+    const found = suggestPlaces(
+      list,
+      roomsFor(list, [pallet("p")], () => "AMBIENT"),
+      [pallet("p")],
+      () => "AMBIENT",
+      "SAME",
+    );
+    expect(found.map((s) => [s.state.place.code, s.conditionUnset])).toEqual([
+      ["PLAIN", false],
+      ["USUAL", false],
+    ]);
+  });
+
   it("keeps the order of the plan when places are as good", () => {
     expect(codes(best([place("B"), place("A")], [pallet("p")]))).toEqual([
       "B",
