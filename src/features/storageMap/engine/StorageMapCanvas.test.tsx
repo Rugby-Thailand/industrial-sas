@@ -4,6 +4,7 @@ import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { compileLayout } from "../../../../convex/model/storageMap/language";
 import { fg1 } from "../../../../convex/model/storageMap/layouts/fg1";
+import { mainHall } from "../../../../convex/model/storageMap/layouts/mainHall";
 import {
   StorageMapCanvas,
   type StorageMapCanvasProps,
@@ -215,6 +216,40 @@ describe("StorageMapCanvas", () => {
     const later = at();
     handle()!.rest();
     expect(at()).toEqual(later);
+  });
+
+  it("takes the floor above away while it hides a place", () => {
+    const onView = vi.fn();
+    const { handle } = setUp({
+      scene: sceneOf(compileLayout(mainHall)),
+      view: "3d",
+      floor: null,
+      onView,
+    });
+    const floor = () => handle()!.inspect().view.floor;
+    handle()!.flyTo(["F1-L5-11"]);
+    expect(floor()).toBe("1");
+    expect(onView).toHaveBeenLastCalledWith({ view: "3d", floor: "1" });
+    // On the upper floor nothing is in the way.
+    handle()!.flyTo(["F2-L5-1"]);
+    expect(floor()).toBeNull();
+    handle()!.flyTo(["F1-L5-11"]);
+    handle()!.rest();
+    expect(floor()).toBeNull();
+    // Away from the upper floor every floor stays.
+    handle()!.flyTo(["F1-L1-1"]);
+    expect(floor()).toBeNull();
+
+    // A floor that somebody chose comes back too, and one chosen since stays.
+    handle()!.setFloor("2");
+    handle()!.flyTo(["F1-L1-1"]);
+    expect(floor()).toBe("1");
+    handle()!.rest();
+    expect(floor()).toBe("2");
+    handle()!.flyTo(["F1-L1-1"]);
+    handle()!.setFloor(null);
+    handle()!.rest();
+    expect(floor()).toBeNull();
   });
 
   it("picks the spot that was clicked, or none", () => {

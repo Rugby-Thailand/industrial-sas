@@ -139,6 +139,8 @@ export function createStorageMap(
   let aim: (() => Partial<Camera>) | null = null;
   /** Where somebody had the map before a page turned it. */
   let own: Camera | null = null;
+  /** The floor somebody chose, while a page shows another one. */
+  let chosenFloor: { readonly n: number | null } | null = null;
   /** Asked for before the map had a size. */
   let early: readonly string[] = [];
   let flight: ((now: number) => boolean) | null = null;
@@ -699,13 +701,25 @@ export function createStorageMap(
     draw();
   }
 
-  /** Shows the floor of a place, if it is not on the map now. */
-  function showFloorOf(node: PlaceNode) {
-    if (node.visible) return;
-    floorChanged(node.place.floor);
-    camera = best(view);
-    moved = false;
-    aim = null;
+  /** The floor on which these can be seen, from the one somebody chose. */
+  function floorFor(nodes: readonly PlaceNode[]) {
+    const base = chosenFloor ? chosenFloor.n : floor;
+    const [first] = nodes;
+    if (!first) return floor;
+    const own = first.place.floor;
+    if (base !== null)
+      return nodes.some((node) => node.place.floor === base) ? base : own;
+    const { back } = lensNow();
+    // A floor above hides them, so it goes for a while.
+    return nodes.every((node) => node.place.floor === own) &&
+      nodes.some((node) => model!.coveredBy(node, back))
+      ? own
+      : null;
+  }
+  function turnToFloor(next: number | null) {
+    chosenFloor ??= { n: floor };
+    if (chosenFloor.n === next) chosenFloor = null;
+    floorChanged(next);
     tellView();
   }
 
@@ -714,16 +728,21 @@ export function createStorageMap(
       early = codes;
       return;
     }
-    const nodes = codes.flatMap((code) => {
-      const node = model!.nodeOf(code);
-      return node ? [node] : [];
+    const all = () =>
+      codes.flatMap((code) => {
+        const node = model!.nodeOf(code);
+        return node ? [node] : [];
+      });
+    const wanted = floorFor(all());
+    const other = wanted !== floor;
+    if (other) turnToFloor(wanted);
+    const seen = () => all().filter((node) => node.visible);
+    if (!seen().length) return;
+    if (!other && seen().every(easyToSee)) return draw();
+    aimAt(() => {
+      const nodes = seen();
+      return nodes.length === 1 ? viewOf(nodes[0]!) : viewOfAll(nodes);
     });
-    const [first] = nodes;
-    if (!first) return;
-    showFloorOf(first);
-    const seen = nodes.filter((node) => node.visible);
-    if (seen.every(easyToSee)) return draw();
-    aimAt(() => (seen.length === 1 ? viewOf(first) : viewOfAll(seen)));
   }
 
   function setTool(next: MapTool | null) {
@@ -759,6 +778,7 @@ export function createStorageMap(
       model = new MapModel(scene, { floor, plan: planNow(), mode, palette });
       stale = "all";
       if (other) {
+        chosenFloor = null;
         paintedCamera = null;
         refit();
       }
@@ -775,8 +795,10 @@ export function createStorageMap(
         camera = { ...camera, tilt: next === "3d" ? 1 : 0 };
         return;
       }
+      // A plan shows one floor, so there is no "all floors" to go back to.
+      if (next === "2d" && chosenFloor?.n === null) chosenFloor = null;
       if (next === "2d" && floor === null)
-        // A plan shows one floor: the one somebody is working on.
+        // The one somebody is working on.
         floorChanged(
           model.nodeOf(selected[0])?.place.floor ?? model.layout.floors[0]!.n,
         );
@@ -799,6 +821,7 @@ export function createStorageMap(
     setFloor(key) {
       const next = numberOf(key);
       if (next === floor || (next === null && view === "2d")) return;
+      chosenFloor = null;
       if (!model) {
         floor = next;
         return;
@@ -831,6 +854,7 @@ export function createStorageMap(
     },
     flyTo,
     rest() {
+      if (chosenFloor) turnToFloor(chosenFloor.n);
       if (!aim) return;
       if (!own) return refit();
       const { x, y, z, span } = own;

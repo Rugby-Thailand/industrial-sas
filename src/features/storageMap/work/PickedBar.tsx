@@ -1,7 +1,9 @@
 "use client";
 
+import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/IconButton";
 import { isExpired } from "../../../../convex/model/stock/leave";
 import type { PlacedPallet } from "../data/boardStock";
 import { useDesk } from "../desk/DeskContext";
@@ -66,14 +68,9 @@ export function PickedBar({
       >
         {t("labels")}
       </Button>
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        onClick={() => setPicked(new Set())}
-      >
-        {t("clear")}
-      </Button>
+      <IconButton label={t("clear")} onClick={() => setPicked(new Set())}>
+        <X aria-hidden="true" />
+      </IconButton>
     </section>
   );
 }

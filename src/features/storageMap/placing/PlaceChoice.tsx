@@ -5,7 +5,11 @@ import { useEffect, useMemo, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/Notice";
 import { Segmented } from "@/components/ui/Segmented";
-import type { BoardPallet } from "../../../../convex/model/stock/board";
+import {
+  conditionKey,
+  needsCare,
+  type BoardPallet,
+} from "../../../../convex/model/stock/board";
 import type { Board } from "../data/useBoard";
 import { useDesk } from "../desk/DeskContext";
 import { Choices } from "../parts/Choices";
@@ -28,8 +32,9 @@ export function useChoiceFacts() {
   return (pallets: readonly BoardPallet[]) => {
     const products = new Set(pallets.map((pallet) => pallet.productId));
     const needs = [...products].flatMap(
-      (id) => board.products.get(id)?.condition || [],
+      (id) => conditionKey(board.products.get(id)?.condition) || [],
     );
+    const special = needs.find(needsCare);
     const high = Math.max(0, ...pallets.map((pallet) => pallet.h ?? 0));
     const from = new Set(
       pallets.flatMap(({ id }) => {
@@ -45,7 +50,7 @@ export function useChoiceFacts() {
         ? words.product(product!)
         : t("products", { count: products.size }),
       high > 0 && t("height", { height: words.metres(high) }),
-      needs.length > 0 && t("needs", { code: needs[0]! }),
+      special !== undefined && t("needs", { code: special }),
       spot !== undefined &&
         (from.size === 1
           ? t("nowOn", { spot })

@@ -7,7 +7,7 @@ import type {
   LayoutFloor,
   LayoutPlace,
 } from "../../../../convex/model/storageMap/language";
-import { turned } from "../../../../convex/model/storageMap/shape";
+import { onFloorAt, turned } from "../../../../convex/model/storageMap/shape";
 import { fitLoad, loadOf, roomFor } from "../../../../convex/model/stock/fit";
 import { BoxList, type Plate } from "./boxes";
 import { drawArea, drawFloor, drawRack } from "./buildingBoxes";
@@ -26,6 +26,8 @@ import type {
 
 /** "All floors" draws them this far apart, in metres. */
 const FLOOR_GAP = 3;
+const liftOf = (floors: readonly LayoutFloor[], i: number) =>
+  floors[i]!.z / 1000 + i * FLOOR_GAP;
 /** With more changes than this, writing everything again is quicker. */
 const PATCH_LIMIT = 300;
 
@@ -138,6 +140,28 @@ export class MapModel {
   floorAt(floor: number): FloorAt {
     return this.floorsAt.get(floor)!;
   }
+  /**
+   * With every floor on the map: does one above lie between this place and
+   * the eye? `toEye` is the way back to the camera.
+   */
+  coveredBy(
+    { place, middle, box }: PlaceNode,
+    [ex, ey, ez]: readonly [number, number, number],
+  ) {
+    const { floors } = this.layout;
+    const own = floors.findIndex(({ n }) => n === place.floor);
+    const z = liftOf(floors, own) + box[2] - this.floorAt(place.floor).z;
+    return floors.some((floor, i) => {
+      if (i <= own) return false;
+      const up = (liftOf(floors, i) - z) / ez;
+      const at = (from: number, way: number) => (from + way * up) * 1000;
+      return onFloorAt(
+        floor,
+        at(middle[0], ex) - floor.x,
+        at(middle[1], ey) - floor.y,
+      );
+    });
+  }
   /** The codes a click on this place means. */
   codesOf(node: PlaceNode) {
     return this.view.plan
@@ -170,7 +194,7 @@ export class MapModel {
       this.floorsAt.set(floor.n, {
         x: floor.x / 1000,
         y: floor.y / 1000,
-        z: this.view.floor === null ? floor.z / 1000 + i * FLOOR_GAP : 0,
+        z: this.view.floor === null ? liftOf(layout.floors, i) : 0,
       }),
     );
     const to = { boxes, plates: this.plates, palette };
