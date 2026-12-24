@@ -11,7 +11,7 @@ import {
 } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
 import { palletRetirementPatch } from "../model/finishedGoods/palletLifecycle";
-import { LOST } from "../model/stock/receiving";
+import { OWN_REASONS } from "../model/stock/reasons";
 import { roundPieces } from "../model/stock/shipping";
 import { stockCommand, type StockEvent } from "./command";
 import {
@@ -254,7 +254,11 @@ export const arrive = mutationWithOrg({
             for (const pallet of missing)
               await inner.tenantDb.patch("finishedGoodsPallets", pallet._id, {
                 transferId: undefined,
-                ...palletRetirementPatch("WRITTEN_OFF", now, note ?? LOST),
+                ...palletRetirementPatch(
+                  "WRITTEN_OFF",
+                  now,
+                  note ?? OWN_REASONS.lostOnTheWay,
+                ),
                 ...stamp(inner),
               });
             await stillOnTheWay(inner, transfer, arrived);
@@ -266,7 +270,7 @@ export const arrive = mutationWithOrg({
                 kind: "WRITTEN_OFF",
                 key: note ? "flows.lostWithNote" : "flows.lost",
                 values: { ...event.values, ...(note ? { note } : {}) },
-                reason: LOST,
+                reason: OWN_REASONS.lostOnTheWay,
                 lines: lostLines(missing),
               },
             };

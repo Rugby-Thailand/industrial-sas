@@ -39,7 +39,7 @@ async function exported(world: StockWorld, args: Args, who?: string) {
   do {
     const page = await read(
       world,
-      reports.export,
+      reports.rows,
       { ...args, ...(cursor ? { cursor } : {}) },
       who,
     );
@@ -404,7 +404,7 @@ describe("every report", () => {
     [reports.losses, {}],
     [reports.flow, {}],
     [reports.age, {}],
-    [reports.export, { what: "PALLETS" }],
+    [reports.rows, { what: "PALLETS" }],
   ] as const;
 
   it("answers nothing for a building of another warehouse", async () => {

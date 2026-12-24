@@ -10,7 +10,6 @@ import {
   roomFor,
 } from "../model/stock/fit";
 import { unitCostOf } from "./command";
-import { bookingOf } from "./handlingBooking";
 import { lotByCode } from "./handlingLots";
 import { buildingWith, type Pallet } from "./handlingPallets";
 import { entryViews, mayRead, pageAbout, personReader } from "./historyEntries";
@@ -26,6 +25,7 @@ import {
 import { openProblems } from "./problemsView";
 import { boardProduct, stockProductRow } from "./rules";
 import { rowOf } from "./shared";
+import { bookingOf } from "./shipmentsBooking";
 
 type Placement = Doc<"finishedGoodsPlacements">;
 const LATEST = 5;

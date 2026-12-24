@@ -71,15 +71,18 @@ export function useStockTexts() {
     },
     [pallets, flows, counts],
   );
-  /** A reason from a list, such as `DAMAGED`, or what somebody typed. */
+  /**
+   * A reason from a list, such as `DAMAGED`, or what somebody typed. An
+   * approved count can have several: `THROWN_AWAY,USED_INSIDE`.
+   */
   const reasonText = useCallback(
     (reason: string) => {
-      const key = `reasons.${reason}` as never;
-      return /^[A-Z_]+$/.test(reason) && pallets.has(key)
-        ? pallets(key)
+      const keys = reason.split(",").map((code) => `reasons.${code}` as never);
+      return /^[A-Z_,]+$/.test(reason) && keys.every((key) => pallets.has(key))
+        ? format.list(keys.map((key) => pallets(key)))
         : reason;
     },
-    [pallets],
+    [pallets, format],
   );
   return { errorText, eventText, reasonText };
 }

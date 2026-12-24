@@ -240,7 +240,7 @@ describe("starting a count", () => {
     expect(expectAllowed(await count.start(["A02", "A01"]))).toMatchObject({
       error: {
         code: "IN_ANOTHER_COUNT",
-        values: { place: "A01", count: "C-000001" },
+        values: { place: "A01", number: "C-000001" },
       },
     });
     expectRefused(
@@ -355,7 +355,7 @@ describe("counting places", () => {
       kind: "COUNTED",
       text: {
         key: "counts.asListed",
-        values: { count: "C-000001", places: 2 },
+        values: { number: "C-000001", places: 2 },
       },
       lines: [],
     });
@@ -627,7 +627,7 @@ describe("approving a count", () => {
       reason: "THROWN_AWAY",
       text: {
         key: "counts.approved",
-        values: { count: "C-000001", places: 1, missing: 1, found: 1 },
+        values: { number: "C-000001", places: 1, missing: 1, found: 1 },
       },
       lines: [{ lot: "L1", pallets: -1, pieces: -100 }],
     });

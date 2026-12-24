@@ -176,7 +176,7 @@ export const age = queryWithOrg({
 });
 
 /** Rows for a spreadsheet, a page at a time; the browser makes the file. */
-const rows = queryWithOrg({
+export const rows = queryWithOrg({
   args: {
     ...buildingArgs,
     what: v.union(
@@ -199,4 +199,3 @@ const rows = queryWithOrg({
   handler: async (ctx, args) =>
     (await buildingOf(ctx, args)) ? exportPage(ctx, args) : null,
 });
-export { rows as export };

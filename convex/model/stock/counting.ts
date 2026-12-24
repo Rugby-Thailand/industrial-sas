@@ -6,16 +6,9 @@ import type { IsoDate } from "../hr/calendar";
 import { dayNumber } from "../hr/calendar";
 import type { BoardPallet, PlaceState, SeatedPallet } from "./board";
 import { freeSeats, hasBoards } from "./fit";
+import { COUNT_REASONS } from "./reasons";
 
 /** Why a count differs from the system, as codes. */
-export const COUNT_REASONS = [
-  "NOT_KNOWN",
-  "SHIPPED_NOT_BOOKED",
-  "PUT_ELSEWHERE",
-  "THROWN_AWAY",
-  "USED_INSIDE",
-  "NEVER_ARRIVED",
-] as const;
 export type CountReason = (typeof COUNT_REASONS)[number];
 export const isCountReason = (reason: string): reason is CountReason =>
   (COUNT_REASONS as readonly string[]).includes(reason);

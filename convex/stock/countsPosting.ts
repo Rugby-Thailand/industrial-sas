@@ -4,13 +4,13 @@ import { created, stamp } from "../finishedGoods";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import {
   palletRetirementPatch,
+  palletReturnPatch,
   palletStatusPatch,
   unplacedStatus,
 } from "../model/finishedGoods/palletLifecycle";
 import { joinReasons } from "../model/stock/counting";
 import { allAbove, freeSeats } from "../model/stock/fit";
 import type { StockEvent } from "./command";
-import { palletReturnPatch } from "./countsFound";
 import type { Count, CountLine } from "./countsReads";
 import {
   activeMove,
@@ -20,6 +20,7 @@ import {
   type Places,
 } from "./places";
 import { seating, type Seating } from "./seating";
+import { unbook } from "./shipmentsBooking";
 
 type Pallet = Doc<"finishedGoodsPallets">;
 type Placement = Doc<"finishedGoodsPlacements">;
@@ -53,37 +54,6 @@ export async function markCounted(
     });
   else if ((row.countedAt ?? 0) < countedAt)
     await ctx.tenantDb.patch("stockPlaceSettings", row._id, counted);
-}
-
-/**
- * Takes pallets off their shipments before the count writes them.
- * `shipmentsBooking.ts` has the full version, which also corrects what the
- * shipment asks for; use that one as soon as it is on this branch.
- */
-async function unbook(
-  ctx: TenantFunctionContext,
-  palletIds: readonly Id<"finishedGoodsPallets">[],
-) {
-  for (const palletId of palletIds) {
-    const row = await ctx.tenantDb
-      .byIndex<Doc<"stockShipmentPallets">>(
-        "stockShipmentPallets",
-        "by_orgId_palletId_active",
-        [
-          { field: "palletId", value: palletId },
-          { field: "active", value: true },
-        ],
-      )
-      .first();
-    if (!row) continue;
-    await ctx.tenantDb.patch("stockShipmentPallets", row._id, {
-      active: false,
-    });
-    await ctx.tenantDb.patch("finishedGoodsPallets", palletId, {
-      shipmentId: undefined,
-      ...stamp(ctx),
-    });
-  }
 }
 
 const standsIn = (open: OpenPlace, palletId: string) =>
@@ -160,6 +130,7 @@ async function goMissing(
   await unbook(
     ctx,
     pallets.map(({ _id }) => _id),
+    seats,
   );
   for (const pallet of pallets) {
     await seats.letGo(pallet);
@@ -277,7 +248,7 @@ export function countedEvent(
     kind: "COUNTED",
     key: `counts.${key}`,
     values: {
-      count: count.number,
+      number: count.number,
       place: count.scope.name ?? "",
       places: lines.length,
       missing: posted.missing,

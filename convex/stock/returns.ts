@@ -10,7 +10,7 @@ import {
 } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
 import { addDays } from "../model/hr/calendar";
-import { CAME_BACK, RETURN_REASONS } from "../model/stock/receiving";
+import { CAME_BACK_HOLD, RETURN_REASONS } from "../model/stock/reasons";
 import { roundPieces } from "../model/stock/shipping";
 import { stockCommand, type StockChange } from "./command";
 import { makePallets, type NewPallet } from "./lotsShared";
@@ -187,7 +187,7 @@ async function takeBack(
       lotId: known?._id,
       // The lot's date may have been corrected since.
       expiresOn: known ? known.expiresOn : old?.expiresOn,
-      ...(input.hold ? { holdReason: CAME_BACK } : {}),
+      ...(input.hold ? { holdReason: CAME_BACK_HOLD } : {}),
     });
   }
   const palletIds = await makePallets(ctx, dispatch, wanted);

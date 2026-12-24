@@ -11,7 +11,7 @@ import {
 } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
 import { isIsoDate } from "../model/hr/calendar";
-import { LOT_REASONS } from "../model/stock/receiving";
+import { LOT_REASONS } from "../model/stock/reasons";
 import { stockCommand, type StockChange } from "./command";
 import { listLots, palletsOfLot, readLot } from "./lotsReading";
 import { lotChecker } from "./lotsShared";

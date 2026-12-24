@@ -39,6 +39,15 @@ export const countsAs = ({ row, pallet, pieces }: Booked) => ({
   byHand: row.byHand,
 });
 
+/** What books this pallet now, if anything. */
+export const bookingOf = (ctx: TenantFunctionContext, palletId: string) =>
+  ctx.tenantDb
+    .byIndex<Booking>("stockShipmentPallets", "by_orgId_palletId_active", [
+      { field: "palletId", value: palletId },
+      { field: "active", value: true },
+    ])
+    .first();
+
 /** The pallets a shipment has booked now. */
 export async function bookingsOf(
   ctx: TenantFunctionContext,
@@ -134,12 +143,7 @@ export async function unbook(
   const db = ctx.tenantDb;
   const taken = new Map<Id<"stockShipments">, Booked[]>();
   for (const palletId of palletIds) {
-    const row = await db
-      .byIndex<Booking>("stockShipmentPallets", "by_orgId_palletId_active", [
-        { field: "palletId", value: palletId },
-        { field: "active", value: true },
-      ])
-      .first();
+    const row = await bookingOf(ctx, palletId);
     if (!row) continue;
     const pallet = await db.getX<Pallet>("finishedGoodsPallets", palletId);
     const list = taken.get(row.shipmentId) ?? [];

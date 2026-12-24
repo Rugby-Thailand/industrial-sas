@@ -5,13 +5,12 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import { created, stamp } from "../finishedGoods";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
+import { OWN_REASONS, REFUSED_REASONS } from "../model/stock/reasons";
 import {
   dueOf,
   lotKey,
-  MORE_THAN_ORDERED,
   noteKey,
   palletCount,
-  REFUSED_REASONS,
   splitOver,
   takesIn,
 } from "../model/stock/receiving";
@@ -189,7 +188,7 @@ export async function receiveDelivery(
         pieces: line.extra,
         lot: lot.code,
         ...supplier,
-        reason: MORE_THAN_ORDERED,
+        reason: OWN_REASONS.extra,
         deliveryId: delivery._id,
         ...created(ctx),
       });

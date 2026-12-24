@@ -5,31 +5,6 @@
 import { isIsoDate, type IsoDate } from "../hr/calendar";
 import { roundPieces } from "./shipping";
 
-export const REFUSED_REASONS = [
-  "DAMAGED",
-  "WRONG_PRODUCT",
-  "TOO_OLD",
-  "WET",
-] as const;
-export const RETURN_REASONS = [
-  "WRONG_PRODUCT",
-  "DAMAGED",
-  "TOO_MANY",
-  "REFUSED",
-] as const;
-export const LOT_REASONS = [
-  "TYPED_WRONG",
-  "SUPPLIER_CHANGED",
-  "PRICE_CAME_LATER",
-  "OTHER",
-] as const;
-/** Why goods are kept apart. */
-export const MORE_THAN_ORDERED = "MORE_THAN_ORDERED";
-/** Why returned goods are on hold. */
-export const CAME_BACK = "CAME_BACK";
-/** Why pallets of a transfer that never arrived are written off. */
-export const LOST = "LOST";
-
 export interface DeliveryAmounts {
   readonly quantity: number;
   readonly received: number;

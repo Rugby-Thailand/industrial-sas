@@ -88,7 +88,7 @@ export async function placesProblem(
     if (other)
       return refused("IN_ANOTHER_COUNT", {
         place: place.code,
-        count: other.number,
+        number: other.number,
       });
   }
   return null;

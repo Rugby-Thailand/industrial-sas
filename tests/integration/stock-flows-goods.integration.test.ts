@@ -214,7 +214,7 @@ describe("between buildings", () => {
     expect(await world.get(mixed.lossHistoryId)).toMatchObject({
       buildingId: world.otherBuildingId,
       kind: "WRITTEN_OFF",
-      reason: "LOST",
+      reason: "LOST_ON_THE_WAY",
       lines: [{ pallets: -1, pieces: -30, lot: "L1" }],
     });
     await refuse(
@@ -613,7 +613,7 @@ describe("returns", () => {
     const { palletIds, historyId } = await done(world, returns.comeBack, back);
     expect(await world.get(palletIds[0]!)).toMatchObject({
       quantity: 40,
-      holdReason: "CAME_BACK",
+      holdReason: "CAME_BACK_CHECK",
       expiresOn: isoDay(60),
     });
     expect(await last(world)).toMatchObject({
