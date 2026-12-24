@@ -5,7 +5,6 @@
  */
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
-import { TENANT_INDEX_MAX_PAGE_SIZE } from "../lib/tenantDb";
 import {
   queryWithOrg,
   type TenantFunctionContext,
@@ -30,7 +29,6 @@ import {
   liveArgs,
   refused,
   rowsOfAll,
-  rowsUpTo,
   type DashboardInput,
 } from "./shared";
 
@@ -208,10 +206,8 @@ export const customers = queryWithOrg({
       "by_orgId_warehouseId_customerId",
       [{ field: "warehouseId", value: args.warehouseId }],
     );
-    const allLinked = await rowsUpTo(linkedReader, CUSTOMERS_LINKED_READ);
-    // Too many to read them all: the first rows by ID, reported as capped.
-    const linked =
-      allLinked ?? (await linkedReader.take(TENANT_INDEX_MAX_PAGE_SIZE));
+    const { rows: linked, truncated: linkedTruncated } =
+      await linkedReader.upTo(CUSTOMERS_LINKED_READ);
     const needle = normalizeCustomerName(args.search ?? "").slice(0, 100);
     const matches = (
       await Promise.all(
@@ -245,7 +241,7 @@ export const customers = queryWithOrg({
       customers: checked
         .filter((_, index) => inStock[index])
         .map((customer) => ({ id: customer._id, name: customer.name })),
-      capped: allLinked === null || matches.length > CUSTOMER_CHOICES_CHECKED,
+      capped: linkedTruncated || matches.length > CUSTOMER_CHOICES_CHECKED,
       ...names,
     };
   },

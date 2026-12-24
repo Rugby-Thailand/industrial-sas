@@ -21,7 +21,13 @@ type DueOutcome =
   FunctionReturnType<typeof api.customers.due.listDueCustomers> | undefined;
 
 /** Customers with jobs due by the organisation's own date; no access, no list. */
-export function useDueCustomers() {
+export function useDueCustomers({
+  enabled = true,
+  summaryOnly = false,
+}: {
+  readonly enabled?: boolean;
+  readonly summaryOnly?: boolean;
+} = {}) {
   const { navigationPermissions, organization } = useWorkspace();
   const today = useBusinessDate(organization?.timezone);
   const available = navigationPermissions.includes(
@@ -29,7 +35,9 @@ export function useDueCustomers() {
   );
   const outcome = useQuery(
     api.customers.due.listDueCustomers,
-    available && today ? { today } : "skip",
+    enabled && available && today
+      ? { today, ...(summaryOnly ? { summaryOnly: true } : {}) }
+      : "skip",
   );
   return {
     /** Who may see it is known before the list is. */
@@ -42,7 +50,14 @@ export function useDueCustomers() {
 export function DueCount({ outcome }: { readonly outcome: DueOutcome }) {
   const list = outcome?.ok ? outcome.value : null;
   if (!list) return null;
-  return <CountBadge count={list.customers.length} more={!list.complete} />;
+  const count = list.dueCustomerCount ?? list.customers.length;
+  return <CountBadge count={count} more={!list.complete} />;
+}
+
+/** Leaf badge for the inactive Due tab so updates never re-render the list. */
+export function DueSummaryBadge() {
+  const { outcome } = useDueCustomers({ summaryOnly: true });
+  return <DueCount outcome={outcome} />;
 }
 
 /** Each customer once, under what is most urgent for them, earliest date first. */

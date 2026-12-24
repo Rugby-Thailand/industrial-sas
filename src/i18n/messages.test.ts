@@ -101,6 +101,31 @@ describe("message catalogues", () => {
     }
   });
 
+  it("scopes customer route namespaces without leaking detail or LINE catalogues onto the list", () => {
+    for (const locale of LOCALES) {
+      const list = pickMessages(
+        ALL_CATALOGUES[locale],
+        ROUTE_NAMESPACES["(desktop)/master-data/customers"],
+      );
+      expect(list).not.toHaveProperty("CustomerProfile");
+      expect(list).not.toHaveProperty("CustomerWork");
+      expect(list).not.toHaveProperty("CustomerLine");
+      const detail = pickMessages(
+        ALL_CATALOGUES[locale],
+        ROUTE_NAMESPACES["(desktop)/master-data/customers/[customerId]"],
+      );
+      expect(detail).toHaveProperty("CustomerProfile");
+      expect(detail).toHaveProperty("CustomerWork");
+      expect(detail).not.toHaveProperty("CustomerLine");
+      const line = pickMessages(
+        ALL_CATALOGUES[locale],
+        ROUTE_NAMESPACES["(desktop)/master-data/customers/line"],
+      );
+      expect(line).toHaveProperty("CustomerLine");
+      expect(line).not.toHaveProperty("CustomerProfile");
+    }
+  });
+
   it.each(LOCALES)(
     "shrinks every Finished Goods workflow and preserves its original copy in %s",
     (locale) => {

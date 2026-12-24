@@ -179,20 +179,28 @@ describe("TableScroller options", () => {
         scrollLeft: 0,
       });
 
-      act(() => {
-        callbacks.forEach((cb) => cb(0));
-      });
+      const flushFrames = () => {
+        act(() => {
+          while (callbacks.length > 0) callbacks.shift()!(0);
+        });
+      };
+
+      flushFrames();
       expect(root).not.toHaveAttribute("data-overflow-left");
       expect(root).toHaveAttribute("data-overflow-right", "true");
       const hintId = region.getAttribute("aria-describedby");
       expect(hintId).toBeTruthy();
       expect(document.getElementById(hintId!)).toHaveClass("sr-only");
 
-      // Mid-scroll: both edges fade.
+      // Mid-scroll: multiple scroll events coalesce into one animation frame.
       act(() => {
+        region.scrollLeft = 80;
+        fireEvent.scroll(region);
         region.scrollLeft = 160;
         fireEvent.scroll(region);
       });
+      expect(callbacks).toHaveLength(1);
+      flushFrames();
       expect(root).toHaveAttribute("data-overflow-left", "true");
       expect(root).toHaveAttribute("data-overflow-right", "true");
 
@@ -201,6 +209,7 @@ describe("TableScroller options", () => {
         region.scrollLeft = 320;
         fireEvent.scroll(region);
       });
+      flushFrames();
       expect(root).toHaveAttribute("data-overflow-left", "true");
       expect(root).not.toHaveAttribute("data-overflow-right");
     } finally {

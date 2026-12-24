@@ -175,8 +175,12 @@ async function writeShipment(
     });
     if (before.customerId) customers.add(before.customerId);
   }
-  for (const customerId of customers)
-    await refreshCustomerLatestJob(ctx.tenantDb, warehouseId, customerId);
+  if (customers.size > 0)
+    await Promise.all(
+      [...customers].map((customerId) =>
+        refreshCustomerLatestJob(ctx.tenantDb, warehouseId, customerId),
+      ),
+    );
   return { documentId: records[0]!._id, auditEntries };
 }
 

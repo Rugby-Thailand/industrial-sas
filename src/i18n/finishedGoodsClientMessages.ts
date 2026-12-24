@@ -56,6 +56,11 @@ export const barcodeScannerKeys = [
   "verificationFailed",
 ] as const satisfies readonly (keyof MessageCatalogue["JobScan"])[];
 
+const customerPickerKeys = [
+  "clearSearch",
+  "pickerEmptyPage",
+] as const satisfies readonly (keyof MessageCatalogue["Customers"])[];
+
 const base = [
   "App",
   "Workspace",
@@ -69,12 +74,12 @@ const jobScans = [...base, "AuthorizationRefusal", "JobScan"] as const;
 
 const WORKFLOWS = {
   catalogue: [...inventory, "JobScan", "Table"],
-  product: [...inventory, "Customers"],
+  product: inventory,
   packing: [...inventory, "CustomerWork"],
   pallet: inventory,
   stack: inventory,
   jobScan: jobScans,
-  jobScanRecords: [...jobScans, "Customers", "CustomerWork"],
+  jobScanRecords: [...jobScans, "CustomerWork"],
   packageScan: inventory,
   inventoryDashboard: [
     ...base,
@@ -119,6 +124,14 @@ export function pickFinishedGoodsRouteMessages(
       return {
         ...messages,
         FinishedGoods: { copy: pickGroup(FinishedGoods.copy, viewOnlyKeys) },
+      };
+    }
+    case "product":
+    case "jobScanRecords": {
+      const { Customers } = pickMessages(catalogue, ["Customers"]);
+      return {
+        ...messages,
+        Customers: pickGroup(Customers, customerPickerKeys),
       };
     }
     case "pallet":

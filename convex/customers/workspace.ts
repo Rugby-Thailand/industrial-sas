@@ -16,7 +16,10 @@ import { NAVIGATION_PERMISSION } from "../model/authorization/navigationPermissi
 import { normalizeCustomerName } from "../model/customers/customers";
 import { pageWarehouseActivity } from "./activityReads";
 import { customerProductRange, readPendingScansSummary } from "./linking";
-import { createReviewCandidateReader } from "./matching";
+import {
+  createReviewCandidateReader,
+  filterPlausibleCustomerReviewGroups,
+} from "./matching";
 import { customerLinkSource } from "./validators";
 import {
   allowedCustomerWarehouses,
@@ -345,7 +348,7 @@ const pendingReviewCount = v.object({
 
 async function readCustomerPendingReview(
   ctx: TenantFunctionContext,
-  customerId: Id<"customers">,
+  customer: Doc<"customers">,
   scope: Awaited<ReturnType<typeof allowedCustomerWarehouses>>,
 ) {
   const { scans, hasMore } = await readPendingScansSummary(
@@ -377,14 +380,20 @@ async function readCustomerPendingReview(
       complete = false;
     }
   }
+  const plausible = await filterPlausibleCustomerReviewGroups(
+    ctx.tenantDb,
+    customer,
+    groups,
+  );
+  if (plausible.length === 0) return { names: 0, scans: 0, complete };
   const candidatesForName = createReviewCandidateReader(ctx.tenantDb);
   const hits = await Promise.all(
-    [...groups.values()].map(async (group) => {
+    plausible.map(async (group) => {
       const { candidates, suggestionsIncomplete } = await candidatesForName(
         group.display,
       );
       if (suggestionsIncomplete) complete = false;
-      return candidates.some((candidate) => candidate._id === customerId)
+      return candidates.some((candidate) => candidate._id === customer._id)
         ? group.count
         : 0;
     }),
@@ -418,7 +427,7 @@ export const getCustomerPendingReview = queryWithOrg({
     const scope = await allowedCustomerWarehouses(ctx, undefined, warehouseId);
     if (!scope.hasWarehouseRead || !scope.hasWarehouseOperations) return null;
     if (warehouseId !== undefined && scope.warehouses.length === 0) return null;
-    return readCustomerPendingReview(ctx, customer._id, scope);
+    return readCustomerPendingReview(ctx, customer, scope);
   },
 });
 
@@ -433,6 +442,8 @@ export const getCustomerWorkspace = queryWithOrg({
     warehouseId: v.optional(v.string()),
     includeOverview: v.optional(v.boolean()),
     includePendingReview: v.optional(v.boolean()),
+    /** Lightweight job count without reading products, pallets or latest jobs. */
+    includeLinkedJobsCount: v.optional(v.boolean()),
   },
   returns: v.union(
     v.null(),
@@ -463,6 +474,7 @@ export const getCustomerWorkspace = queryWithOrg({
           pendingReview: v.optional(pendingReviewCount),
         }),
       ),
+      linkedJobsCount: v.optional(boundedCount),
       overviewCursor: v.optional(v.string()),
       latestJobs: v.array(workspaceJob),
     }),
@@ -474,6 +486,7 @@ export const getCustomerWorkspace = queryWithOrg({
       warehouseId,
       includeOverview = true,
       includePendingReview = true,
+      includeLinkedJobsCount = false,
     },
   ) => {
     const customer = await ctx.tenantDb.get<Doc<"customers">>(
@@ -559,29 +572,53 @@ export const getCustomerWorkspace = queryWithOrg({
       warehousesComplete: complete,
       scopeAvailable,
     };
-    if (!scopeAvailable || !includeOverview)
-      return { ...shell, latestJobs: [] };
-
     const scoped =
       warehouseId === undefined ? entries : selected ? [selected] : [];
     const scopeComplete = warehouseId !== undefined || complete;
+    if (!scopeAvailable) return { ...shell, latestJobs: [] };
+    if (!includeOverview) {
+      if (!includeLinkedJobsCount) return { ...shell, latestJobs: [] };
+      const linkedJobs = await countRanges(
+        scoped.map(
+          ({ warehouse }) =>
+            () =>
+              customerStockJobs(ctx.tenantDb, customer._id, warehouse._id),
+        ),
+        COUNT_CAP,
+      );
+      return {
+        ...shell,
+        linkedJobsCount: {
+          ...linkedJobs,
+          complete: scopeComplete && linkedJobs.complete,
+        },
+        latestJobs: [],
+      };
+    }
 
-    const linkedJobs = await countRanges(
-      scoped.map(
-        ({ warehouse }) =>
-          () =>
-            customerStockJobs(ctx.tenantDb, customer._id, warehouse._id),
+    const [linkedJobs, unmappedJobs] = await Promise.all([
+      countRanges(
+        scoped.map(
+          ({ warehouse }) =>
+            () =>
+              customerStockJobs(ctx.tenantDb, customer._id, warehouse._id),
+        ),
+        COUNT_CAP,
       ),
-      COUNT_CAP,
-    );
-    const unmappedJobs = await countRanges(
-      scoped.map(
-        ({ warehouse }) =>
-          () =>
-            customerStockJobs(ctx.tenantDb, customer._id, warehouse._id, false),
+      countRanges(
+        scoped.map(
+          ({ warehouse }) =>
+            () =>
+              customerStockJobs(
+                ctx.tenantDb,
+                customer._id,
+                warehouse._id,
+                false,
+              ),
+        ),
+        COUNT_CAP,
       ),
-      COUNT_CAP,
-    );
+    ]);
 
     let stored = 0;
     const linkedProductCount = scoped.reduce(
@@ -620,7 +657,7 @@ export const getCustomerWorkspace = queryWithOrg({
       includePendingReview && access.canReview
         ? await readCustomerPendingReview(
             ctx,
-            customer._id,
+            customer,
             selectedWarehouse
               ? { ...allowed, warehouses: [selectedWarehouse], complete: true }
               : allowed,
@@ -770,6 +807,33 @@ export const listCustomerWorkspaceProducts = queryWithOrg({
       Id<"warehouses">,
       Promise<Doc<"finishedGoodsSummaryReadiness"> | null>
     >();
+    // Read live IN_TRANSIT moves once per warehouse on the page instead of
+    // querying finishedGoodsMoves once per pallet (up to 420 index queries).
+    // If a warehouse exceeds the page cap, fall back to per-pallet checks.
+    const inTransitByWarehouse = new Map<
+      Id<"warehouses">,
+      Promise<ReadonlySet<Id<"finishedGoodsPallets">> | null>
+    >();
+    const warehouseInTransit = (whId: Id<"warehouses">) => {
+      let cached = inTransitByWarehouse.get(whId);
+      if (cached === undefined) {
+        cached = ctx.tenantDb
+          .byIndex<Doc<"finishedGoodsMoves">>(
+            "finishedGoodsMoves",
+            "by_orgId_warehouseId_status",
+            [
+              { field: "warehouseId", value: whId },
+              { field: "status", value: "IN_TRANSIT" },
+            ],
+          )
+          .upTo(TENANT_INDEX_MAX_PAGE_SIZE)
+          .then(({ rows, truncated }) =>
+            truncated ? null : new Set(rows.map((move) => move.palletId)),
+          );
+        inTransitByWarehouse.set(whId, cached);
+      }
+      return cached;
+    };
     const zones = new Map<Id<"storageZones">, Promise<string | undefined>>();
     const zoneLabel = (zoneId: Id<"storageZones">) => {
       let label = zones.get(zoneId);
@@ -789,46 +853,64 @@ export const listCustomerWorkspaceProducts = queryWithOrg({
           ready = summaryReadiness(ctx.tenantDb, product.warehouseId);
           readiness.set(product.warehouseId, ready);
         }
-        const [summary, palletRows] = await Promise.all([
+        const palletQuery = () =>
+          ctx.tenantDb.byIndex<Doc<"finishedGoodsPallets">>(
+            "finishedGoodsPallets",
+            "by_orgId_productId_status",
+            [
+              { field: "productId", value: product._id },
+              { field: "status", value: "STORED" },
+            ],
+          );
+        const [summary, initialPallets, movingSet] = await Promise.all([
           ready.then((state) =>
             state?.ready ? readProductSummary(ctx, product, state) : null,
           ),
-          includePallets
-            ? ctx.tenantDb
-                .byIndex<Doc<"finishedGoodsPallets">>(
-                  "finishedGoodsPallets",
-                  "by_orgId_productId_status",
-                  [
-                    { field: "productId", value: product._id },
-                    { field: "status", value: "STORED" },
-                  ],
-                )
-                .take(PALLETS_PER_PRODUCT * 2 + 1)
-            : [],
+          includePallets ? palletQuery().take(PALLETS_PER_PRODUCT + 1) : [],
+          includePallets ? warehouseInTransit(product.warehouseId) : null,
         ]);
-        const live = palletRows.filter(
-          (pallet) =>
-            pallet.retiredAt === undefined &&
-            pallet.warehouseId === product.warehouseId,
-        );
+        const filterLive = (rows: readonly Doc<"finishedGoodsPallets">[]) =>
+          rows.filter(
+            (pallet) =>
+              pallet.retiredAt === undefined &&
+              pallet.warehouseId === product.warehouseId,
+          );
+        const initialLive = filterLive(initialPallets);
+        const needMorePallets =
+          includePallets &&
+          initialPallets.length > PALLETS_PER_PRODUCT &&
+          (movingSet === null ||
+            initialLive.some((pallet) => movingSet.has(pallet._id)) ||
+            (movingSet.size > 0 && (summary === null || summary.moving > 0)) ||
+            initialLive.length <= PALLETS_PER_PRODUCT);
+        const palletRows = needMorePallets
+          ? await palletQuery().take(PALLETS_PER_PRODUCT * 2 + 1)
+          : initialPallets;
+        const live = needMorePallets ? filterLive(palletRows) : initialLive;
         // Align with finishedGoodsSummary: a pallet with an IN_TRANSIT move
         // holds its source placement for safe return, so it is moving rather
         // than stored stock.
-        const liveWithTransit = await Promise.all(
-          live.map(async (pallet) => {
-            const moving = await ctx.tenantDb
-              .byIndex<Doc<"finishedGoodsMoves">>(
-                "finishedGoodsMoves",
-                "by_orgId_palletId_status",
-                [
-                  { field: "palletId", value: pallet._id },
-                  { field: "status", value: "IN_TRANSIT" },
-                ],
-              )
-              .first();
-            return { pallet, inTransit: moving !== null };
-          }),
-        );
+        const liveWithTransit =
+          movingSet !== null
+            ? live.map((pallet) => ({
+                pallet,
+                inTransit: movingSet.has(pallet._id),
+              }))
+            : await Promise.all(
+                live.map(async (pallet) => {
+                  const moving = await ctx.tenantDb
+                    .byIndex<Doc<"finishedGoodsMoves">>(
+                      "finishedGoodsMoves",
+                      "by_orgId_palletId_status",
+                      [
+                        { field: "palletId", value: pallet._id },
+                        { field: "status", value: "IN_TRANSIT" },
+                      ],
+                    )
+                    .first();
+                  return { pallet, inTransit: moving !== null };
+                }),
+              );
         const storedLive = liveWithTransit
           .filter((entry) => !entry.inTransit)
           .map((entry) => entry.pallet);

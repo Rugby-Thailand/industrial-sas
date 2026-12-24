@@ -5,11 +5,14 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+
+import { clearSignedLinksCache } from "@/hooks/useSignedLinks";
 
 import { failureCodeOf, type LedgerPanelState } from "@/lib/convex/ledgerState";
 import {
@@ -221,6 +224,17 @@ export function WorkspaceProvider({
       warehouseId: value.selectedWarehouseId,
     });
   }
+
+  // Clear cached private signed URLs on sign-out or organization switch so a
+  // shared browser never retains the prior session's links.
+  const isSignedIn = value.authenticated;
+  const activeOrgId = value.organization?.id;
+  useEffect(() => {
+    if (!isSignedIn) clearSignedLinksCache();
+    return () => {
+      clearSignedLinksCache();
+    };
+  }, [isSignedIn, activeOrgId]);
 
   return (
     <WorkspaceContext.Provider value={value}>

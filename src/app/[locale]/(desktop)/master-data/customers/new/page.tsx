@@ -2,6 +2,7 @@ import { setRequestLocale } from "next-intl/server";
 
 import { NewCustomerForm } from "@/features/customers/CustomerForm";
 import { isReviewPrefillToken } from "@/features/customers/reviewPrefill";
+import { RouteMessages } from "@/i18n/RouteMessages";
 
 export default async function NewCustomerPage({
   params,
@@ -19,8 +20,10 @@ export default async function NewCustomerPage({
     ? rawPrefill
     : undefined;
   return (
-    <NewCustomerForm
-      {...(prefillToken === undefined ? {} : { prefillToken })}
-    />
+    <RouteMessages scope="(desktop)/master-data/customers" locale={locale}>
+      <NewCustomerForm
+        {...(prefillToken === undefined ? {} : { prefillToken })}
+      />
+    </RouteMessages>
   );
 }

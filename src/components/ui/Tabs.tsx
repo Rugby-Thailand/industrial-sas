@@ -29,6 +29,19 @@ export interface TabItem<Value extends string> {
   readonly badge?: ReactNode;
 }
 
+function revealSelectedTab(bar: HTMLElement) {
+  const tab = bar.querySelector<HTMLElement>(
+    '[aria-selected="true"], [aria-current="page"]',
+  );
+  if (!tab) return;
+  // A positioned strip is its tabs' own origin; else both share one.
+  const start =
+    tab.offsetParent === bar ? tab.offsetLeft : tab.offsetLeft - bar.offsetLeft;
+  if (start < bar.scrollLeft) bar.scrollLeft = start;
+  else if (start + tab.offsetWidth > bar.scrollLeft + bar.clientWidth)
+    bar.scrollLeft = start + tab.offsetWidth - bar.clientWidth;
+}
+
 /**
  * On a phone the open tab may start outside the strip: scroll it in, also
  * when tabs join the strip after it first showed or the strip is resized.
@@ -38,26 +51,15 @@ function useTabInView<Strip extends HTMLElement>(value: string, count: number) {
   useEffect(() => {
     const bar = strip.current;
     if (!bar) return;
-    const reveal = () => {
-      const tab = bar.querySelector<HTMLElement>(
-        '[aria-selected="true"], [aria-current="page"]',
-      );
-      if (!tab) return;
-      // A positioned strip is its tabs' own origin; else both share one.
-      const start =
-        tab.offsetParent === bar
-          ? tab.offsetLeft
-          : tab.offsetLeft - bar.offsetLeft;
-      if (start < bar.scrollLeft) bar.scrollLeft = start;
-      else if (start + tab.offsetWidth > bar.scrollLeft + bar.clientWidth)
-        bar.scrollLeft = start + tab.offsetWidth - bar.clientWidth;
-    };
-    reveal();
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(reveal);
+    revealSelectedTab(bar);
+  }, [value, count]);
+  useEffect(() => {
+    const bar = strip.current;
+    if (!bar || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => revealSelectedTab(bar));
     observer.observe(bar);
     return () => observer.disconnect();
-  }, [value, count]);
+  }, []);
   return strip;
 }
 

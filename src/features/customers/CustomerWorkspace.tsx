@@ -7,6 +7,7 @@ import { Images, List, PencilLine, Phone, Warehouse } from "lucide-react";
 import { NextIntlClientProvider, useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef } from "react";
 import { api } from "../../../convex/_generated/api";
+import { NAVIGATION_PERMISSION } from "../../../convex/model/authorization/navigationPermissions";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { Button } from "@/components/ui/button";
@@ -116,9 +117,41 @@ function CustomerWorkspaceQuery({
   readonly customerId: string;
 }) {
   const t = useTranslations("Customers");
+  const params = useQueryParams();
+  const query = params.toString();
+  const requested = readCustomerWorkspaceUrl(params, {
+    canViewWarehouseData: true,
+  });
+  const [selection] = useUrlBackedState(query, requested);
   const outcome = useQuery(api.customers.catalogue.getCustomer, { customerId });
+  const customerMissing =
+    outcome !== undefined && (!outcome.ok || !outcome.value);
+  const shellOutcome = useQuery(
+    api.customers.workspace.getCustomerWorkspace,
+    customerMissing
+      ? "skip"
+      : {
+          customerId,
+          includePendingReview: false,
+          ...(selection.warehouse === "all"
+            ? {}
+            : { warehouseId: selection.warehouse }),
+          // Documents only needs the linked-jobs count, not the full overview rollup.
+          ...(selection.section === "overview"
+            ? {}
+            : selection.section === "documents"
+              ? { includeOverview: false, includeLinkedJobsCount: true }
+              : { includeOverview: false }),
+        },
+  );
   if (outcome?.ok && outcome.value)
-    return <WorkspaceContent customer={outcome.value} />;
+    return (
+      <WorkspaceContent
+        customer={outcome.value}
+        selection={selection}
+        shellOutcome={shellOutcome}
+      />
+    );
   return (
     <>
       <PageHeader
@@ -148,8 +181,14 @@ function CustomerWorkspaceQuery({
 
 function WorkspaceContent({
   customer,
+  selection,
+  shellOutcome,
 }: {
   readonly customer: CustomerDetailRow;
+  readonly selection: CustomerWorkspaceUrlState;
+  readonly shellOutcome: ReturnType<
+    typeof useQuery<typeof api.customers.workspace.getCustomerWorkspace>
+  >;
 }) {
   const t = useTranslations("Customers");
   const profileText = useTranslations("CustomerProfile");
@@ -161,29 +200,18 @@ function WorkspaceContent({
   const params = useQueryParams();
   const query = params.toString();
   const customerId = customer.customerId;
-  // Defer access normalization until the customer workspace has answered.
-  const requested = readCustomerWorkspaceUrl(params, {
-    canViewWarehouseData: true,
-  });
-  const [selection] = useUrlBackedState(query, requested);
   // Keep the current view in place until Next commits its browser entry.
   // A control rendered ahead of a push could replace the still-current entry
   // or push a destination before the new section becomes a Back step.
   const [changingUrl, setChangingUrl] = useUrlBackedState(query, false);
-  const shellOutcome = useQuery(api.customers.workspace.getCustomerWorkspace, {
-    customerId,
-    includePendingReview: false,
-    ...(selection.warehouse === "all"
-      ? {}
-      : { warehouseId: selection.warehouse }),
-    // Documents links to the photos on job tickets, with how many jobs.
-    ...(selection.section === "overview" || selection.section === "documents"
-      ? {}
-      : { includeOverview: false }),
-  });
   const shell = shellOutcome?.ok ? shellOutcome.value : undefined;
   const access = shell?.access;
   const showWarehouse = access?.canViewWarehouseData === true;
+  const canViewWarehouseHint =
+    access?.canViewWarehouseData ??
+    workspace.navigationPermissions.includes(
+      NAVIGATION_PERMISSION.storageLayouts,
+    );
   const normalized = readCustomerWorkspaceUrl(params, {
     canViewWarehouseData: access?.canViewWarehouseData !== false,
   });
@@ -233,7 +261,7 @@ function WorkspaceContent({
   const work = answered(
     useQuery(
       api.customers.due.getCustomerWork,
-      section === "overview" && showWarehouse && today
+      section === "overview" && canViewWarehouseHint && today
         ? { ...scope, today }
         : "skip",
     ),
@@ -244,7 +272,7 @@ function WorkspaceContent({
       section === "overview" ? scope : "skip",
     ),
   );
-  const linkedJobs = shell?.rollup?.linkedJobs;
+  const linkedJobs = shell?.rollup?.linkedJobs ?? shell?.linkedJobsCount;
   const editor = useRequirementsEditor();
   const openComplaints = useOpenComplaints({
     customerId,

@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { useSignedLinks } from "./useSignedLinks";
+import { clearSignedLinksCache, useSignedLinks } from "./useSignedLinks";
 
 const signed = (ids: readonly string[], round = 1) => ({
   ok: true as const,
@@ -13,7 +13,10 @@ const later = (ms: number) =>
   act(async () => {
     await vi.advanceTimersByTimeAsync(ms);
   });
-beforeEach(() => void vi.useFakeTimers());
+beforeEach(() => {
+  clearSignedLinksCache();
+  vi.useFakeTimers();
+});
 afterEach(() => void vi.useRealTimers());
 
 it("signs each file once, new ones as they show, and renews before the link ends", async () => {
@@ -131,4 +134,78 @@ it("asks for a new link when one does not open, but never in a loop", async () =
   }
   expect(sign).toHaveBeenCalledTimes(4);
   expect(result.current.links.get("a")).toBe("https://files.test/a?4");
+});
+
+it("reuses still-valid links across remounts when given a cacheKey and evicts on invalidate", async () => {
+  let round = 0;
+  const sign = vi.fn(async (ids: readonly string[]) => signed(ids, ++round));
+  const first = renderHook(() => useSignedLinks(["a"], sign, "org-1:cust-1"));
+  await later(0);
+  expect(first.result.current.links.get("a")).toBe("https://files.test/a?1");
+  expect(sign).toHaveBeenCalledTimes(1);
+  first.unmount();
+
+  const second = renderHook(() => useSignedLinks(["a"], sign, "org-1:cust-1"));
+  await later(0);
+  expect(second.result.current.links.get("a")).toBe("https://files.test/a?1");
+  expect(sign).toHaveBeenCalledTimes(1);
+
+  await later(2 * 60_000);
+  act(() => second.result.current.invalidate("a"));
+  await later(0);
+  expect(second.result.current.links.get("a")).toBe("https://files.test/a?2");
+  expect(sign).toHaveBeenCalledTimes(2);
+});
+
+it("schedules no renewal timers when empty and stops retrying permanently failing IDs", async () => {
+  const sign = vi.fn(async () => ({ ok: false as const }));
+  const empty = renderHook(() => useSignedLinks([], sign));
+  expect(vi.getTimerCount()).toBe(0);
+  empty.unmount();
+
+  renderHook(() => useSignedLinks(["broken"], sign));
+  await later(0);
+  expect(sign).toHaveBeenCalledTimes(1);
+  for (let minute = 0; minute < 10; minute += 1) await later(61_000);
+  // 1 initial call + 4 retries = 5 attempts total (MAX_FAILED = 5), then quiet.
+  expect(sign).toHaveBeenCalledTimes(5);
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+it("never renders an expired cached link on remount and re-signs cleanly", async () => {
+  let round = 0;
+  const sign = vi.fn(async (ids: readonly string[]) => signed(ids, ++round));
+  const first = renderHook(() =>
+    useSignedLinks(["a"], sign, "org-1:u1:cust-1"),
+  );
+  await later(0);
+  expect(first.result.current.links.get("a")).toBe("https://files.test/a?1");
+  first.unmount();
+
+  // Advance past the 50m renewal window while unmounted.
+  vi.setSystemTime(Date.now() + 60 * 60_000);
+  const held = heldSigner();
+  const second = renderHook(() =>
+    useSignedLinks(["a"], held.sign, "org-1:u1:cust-1"),
+  );
+  // Before the new sign finishes, the expired URL must not be exposed.
+  expect(second.result.current.links.get("a")).toBeUndefined();
+  await held.calls[0]!.answer(signed(["a"], 2));
+  expect(second.result.current.links.get("a")).toBe("https://files.test/a?2");
+});
+
+it("drops in-flight answers when cacheKey changes mid-flight without poisoning the new scope", async () => {
+  const { sign, calls } = heldSigner();
+  const { result, rerender } = renderHook(
+    ({ key }: { key: string }) => useSignedLinks(["a"], sign, key),
+    { initialProps: { key: "org-1:u1:cust-1" } },
+  );
+  expect(calls).toHaveLength(1);
+  rerender({ key: "org-1:u1:cust-2" });
+  expect(calls).toHaveLength(2);
+  // Old scope resolves late: must not populate or poison the new scope.
+  await calls[0]!.answer(signed(["a"], 1));
+  expect(result.current.links.get("a")).toBeUndefined();
+  await calls[1]!.answer(signed(["a"], 2));
+  expect(result.current.links.get("a")).toBe("https://files.test/a?2");
 });

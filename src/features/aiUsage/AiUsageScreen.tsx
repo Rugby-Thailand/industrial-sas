@@ -235,6 +235,17 @@ function UsageReport({
       setExportError("exportError");
     }
   }
+  const rangeTimezone = data?.range.timezone;
+  const trackingDateFormatter = useMemo(
+    () =>
+      rangeTimezone
+        ? new Intl.DateTimeFormat(locale, {
+            dateStyle: "medium",
+            timeZone: rangeTimezone,
+          })
+        : null,
+    [locale, rangeTimezone],
+  );
   return (
     <div className="min-w-0 space-y-8">
       <UsageToolbar
@@ -266,13 +277,10 @@ function UsageReport({
         <Notice tone="danger" role="alert" title={t("queryError")} />
       ) : (
         <>
-          {data.trackingStartedAt ? (
+          {data.trackingStartedAt && trackingDateFormatter ? (
             <p className="-mt-3 text-xs text-muted">
               {t("started", {
-                date: new Intl.DateTimeFormat(locale, {
-                  dateStyle: "medium",
-                  timeZone: data.range.timezone,
-                }).format(data.trackingStartedAt),
+                date: trackingDateFormatter.format(data.trackingStartedAt),
               })}
             </p>
           ) : null}

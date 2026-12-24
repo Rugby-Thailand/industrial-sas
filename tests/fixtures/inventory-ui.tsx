@@ -8,6 +8,7 @@ import {
 import type * as ClerkModule from "@clerk/nextjs";
 import type * as WorkspaceModule from "@/components/providers/WorkspaceProvider";
 import { getFunctionName } from "convex/server";
+import { clearSignedLinksCache } from "@/hooks/useSignedLinks";
 import { getTestMutation } from "./convex-mutation";
 import {
   finishedGoodsWorkspace,
@@ -35,6 +36,7 @@ function queryState() {
 export const server = queryState();
 beforeEach(() => {
   Object.assign(server, queryState());
+  clearSignedLinksCache();
   router.push.mockClear();
   router.replace.mockClear();
 });

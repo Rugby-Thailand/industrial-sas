@@ -53,6 +53,26 @@ type RouteMessagesProps = {
       }
   );
 
+function pickRouteScopeMessages(
+  messages: Readonly<Record<string, unknown>>,
+  scope: RouteMessageScope,
+) {
+  const picked = pickMessages(messages, ROUTE_NAMESPACES[scope]);
+  // Customer list and detail pages render CustomerLineEntry's badge only;
+  // full CustomerLine copy is scoped to the LINE child layout.
+  if (
+    scope === "(desktop)/master-data/customers" ||
+    scope === "(desktop)/master-data/customers/[customerId]"
+  ) {
+    const { CustomerLine } = pickMessages(messages, ["CustomerLine"]);
+    return {
+      ...picked,
+      CustomerLine: { needsReplyCount: CustomerLine.needsReplyCount },
+    };
+  }
+  return picked;
+}
+
 export async function RouteMessages(props: RouteMessagesProps) {
   const { children } = props;
   const locale =
@@ -63,7 +83,7 @@ export async function RouteMessages(props: RouteMessagesProps) {
     ? pickHrRouteMessages(messages, props.hrWorkflow)
     : props.finishedGoodsWorkflow
       ? pickFinishedGoodsRouteMessages(messages, props.finishedGoodsWorkflow)
-      : pickMessages(messages, ROUTE_NAMESPACES[props.scope]);
+      : pickRouteScopeMessages(messages, props.scope);
 
   return (
     <NextIntlClientProvider messages={selected}>

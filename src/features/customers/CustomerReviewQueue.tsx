@@ -32,6 +32,7 @@ import { Panel } from "@/components/ui/Panel";
 import { ListRow, RowList } from "@/components/ui/ListRow";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
 import { useCursorStack } from "@/hooks/useCursorStack";
+import { useDebouncedSearch } from "@/hooks/useScanContinuation";
 import { useRouter } from "@/i18n/navigation";
 import { customerNewPath, ROUTES } from "@/lib/navigation";
 import { returnFromTask } from "@/lib/taskNavigation";
@@ -665,12 +666,15 @@ function CustomerPickerDialog({
 }) {
   const t = useTranslations("Customers");
   const [search, setSearch] = useState("");
-  const pages = useCursorStack();
+  const debouncedSearch = useDebouncedSearch(search);
+  const settledSearch = search === "" ? "" : debouncedSearch;
+  const debouncing = search !== settledSearch;
+  const pages = useCursorStack(settledSearch);
   const outcome = useQuery(
     api.customers.linking.searchCustomerOptions,
     group
       ? {
-          search,
+          search: settledSearch,
           ...(pages.cursor === undefined ? {} : { scanCursor: pages.cursor }),
         }
       : "skip",
@@ -678,7 +682,7 @@ function CustomerPickerDialog({
   const options = outcome?.ok ? outcome.value.items : [];
   const paging = pages.controls(
     outcome?.ok && outcome.value.hasMore ? outcome.value.scanCursor : undefined,
-    outcome === undefined,
+    outcome === undefined || debouncing,
   );
 
   function resetAndClose() {
@@ -710,7 +714,6 @@ function CustomerPickerDialog({
             value={search}
             onValueChange={(value) => {
               setSearch(value);
-              pages.reset();
             }}
           />
           {outcome === undefined ? (

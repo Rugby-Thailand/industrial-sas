@@ -26,7 +26,11 @@ import { inventoryWriter } from "../lib/inventoryWriter";
 import { normalizeCode } from "../model/identifiers/normalization";
 import { writeOutcomeValidator } from "../lib/writeEnvelope";
 import { command, created, failure, stamp } from "./commands";
-import { readJobScanSelection, reviewedVersions } from "./jobScanSelection";
+import {
+  readJobScanSelection,
+  reviewedVersions,
+  validateSaveJobAttachments,
+} from "./jobScanSelection";
 import { jobScanListFilter, shippedRecordRefusal } from "./jobShipments";
 import { ATTACHMENT_GRACE_MS } from "./attachments";
 import { deleteJobScanAiRaw, saveJobScanAiRaw } from "./jobScanAiRaw";
@@ -72,7 +76,7 @@ import { diffFields, removedFields } from "../lib/masterDataStore";
 import { normalizeCustomerName } from "../model/customers/customers";
 import {
   customerReviewState,
-  recordCustomerJobLink,
+  recordNewestCustomerJobLinks,
   refreshCustomerLatestJob,
 } from "../customers/activitySummary";
 import {
@@ -643,47 +647,13 @@ export const saveJobScans = mutationWithOrg({
         const detailError = jobTicketDetailError(item);
         if (detailError) return failure(detailError.code, detailError.field);
       }
-      // Validate the whole group before any insert or attachment transition.
-      const assets = new Set<Id<"jobTicketAssets">>();
-      for (const [index, item] of args.items.entries()) {
-        if (!item.imageAssetId) continue;
-        const asset = await ctx.tenantDb.get<Doc<"jobTicketAssets">>(
-          "jobTicketAssets",
-          item.imageAssetId,
-        );
-        if (
-          !asset ||
-          asset.warehouseId !== args.warehouseId ||
-          asset.createdByUserId !== ctx.tenant.actor._id ||
-          asset.state !== "READY" ||
-          asset.expiresAt <= Date.now() ||
-          assets.has(asset._id)
-        )
-          return failure("ATTACHMENT_INVALID", `items.${index}.imageAssetId`);
-        assets.add(asset._id);
-      }
-      const linked = new Map<string, Id<"aiUsageOperations">>();
-      for (const item of args.items) {
-        if (!item.aiUsageOperationId) continue;
-        const op = await ctx.tenantDb
-          .byIndex<Doc<"aiUsageOperations">>(
-            "aiUsageOperations",
-            "by_orgId_operationId",
-            [{ field: "operationId", value: item.aiUsageOperationId }],
-          )
-          .unique();
-        if (
-          item.source !== "AI" ||
-          !op ||
-          op.feature !== "JOB_TICKET_SCAN" ||
-          op.actorUserId !== ctx.tenant.actor._id ||
-          op.warehouseId !== args.warehouseId ||
-          op.jobScanId ||
-          linked.has(op.operationId)
-        )
-          return failure("AI_USAGE_LINK_INVALID");
-        linked.set(op.operationId, op._id);
-      }
+      const checked = await validateSaveJobAttachments(
+        ctx,
+        args.warehouseId,
+        args.items,
+      );
+      if ("written" in checked) return checked;
+      const { linked } = checked;
       const mapped = args.location
         ? await mapLocation(ctx, args.warehouseId, args.location)
         : null;
@@ -696,6 +666,13 @@ export const saveJobScans = mutationWithOrg({
       if (!locationText && !mapped) return failure("LOCATION_REQUIRED");
       let firstId = "";
       const customerMatches = new Map<string, ResolvedExactCustomerMatch>();
+      const newCustomerLinks: {
+        readonly warehouseId: Id<"warehouses">;
+        readonly customerId: Id<"customers">;
+        readonly jobScanId: Id<"finishedGoodsJobScans">;
+        readonly factoryOrder: string;
+        readonly createdAt: number;
+      }[] = [];
       for (const item of args.items) {
         const matchText = item.customer?.trim();
         let customerLink: {
@@ -741,16 +718,13 @@ export const saveJobScans = mutationWithOrg({
         })) as Id<"finishedGoodsJobScans">;
         if (aiRaw) await saveJobScanAiRaw(ctx.tenantDb, id, aiRaw);
         if (customerLink.customerId) {
-          await recordCustomerJobLink(
-            ctx.tenantDb,
-            args.warehouseId,
-            customerLink.customerId,
-            {
-              jobScanId: id,
-              factoryOrder,
-              createdAt: stamps.createdAt,
-            },
-          );
+          newCustomerLinks.push({
+            warehouseId: args.warehouseId,
+            customerId: customerLink.customerId,
+            jobScanId: id,
+            factoryOrder,
+            createdAt: stamps.createdAt,
+          });
         }
         if (item.imageAssetId)
           await ctx.tenantDb.patch("jobTicketAssets", item.imageAssetId, {
@@ -764,6 +738,7 @@ export const saveJobScans = mutationWithOrg({
           });
         firstId ||= id;
       }
+      await recordNewestCustomerJobLinks(ctx.tenantDb, newCustomerLinks);
       return { documentId: firstId };
     }),
 });
@@ -1171,11 +1146,15 @@ export const deleteJobScans = mutationWithOrg({
         await deleteJobScanAiRaw(ctx.tenantDb, id);
         await ctx.tenantDb.delete(TABLE, id);
       }
-      for (const customerId of affectedCustomers) {
-        await refreshCustomerLatestJob(
-          ctx.tenantDb,
-          args.warehouseId,
-          customerId,
+      if (affectedCustomers.size > 0) {
+        await Promise.all(
+          [...affectedCustomers].map((customerId) =>
+            refreshCustomerLatestJob(
+              ctx.tenantDb,
+              args.warehouseId,
+              customerId,
+            ),
+          ),
         );
       }
       return { documentId: args.ids[0]!, auditEntries };

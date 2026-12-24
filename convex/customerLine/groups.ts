@@ -219,22 +219,35 @@ export const listGroups = queryWithOrg({
     const open = await Promise.all(
       result.page.map((group) => openQuestions(ctx, group)),
     );
-    const names = new Map<string, string | undefined>();
-    const page = [];
+    const visibleEntries: {
+      readonly group: Group;
+      readonly openCount: (typeof open)[number];
+    }[] = [];
+    const customerIds = new Set<Id<"customers">>();
     for (const [index, group] of result.page.entries()) {
       // A customer filter shows only approved enrollments of that customer.
       if (customer !== null && group.state === "pending") continue;
       const openCount = open[index];
       // "Needs reply" filters within the page, so a page may come back short.
       if (filter === "needsReply" && openCount === undefined) continue;
-      const id = group.customerId;
-      if (id !== undefined && !names.has(id))
-        names.set(id, await customerName(ctx, id));
-      page.push({
-        ...projectGroup(group, id === undefined ? undefined : names.get(id)),
-        ...(openCount === undefined ? {} : { openQuestions: openCount }),
-      });
+      if (group.customerId !== undefined) customerIds.add(group.customerId);
+      visibleEntries.push({ group, openCount });
     }
+    const resolvedNames = await Promise.all(
+      [...customerIds].map(
+        async (id) => [id, await customerName(ctx, id)] as const,
+      ),
+    );
+    const names = new Map<string, string | undefined>(resolvedNames);
+    const page = visibleEntries.map(({ group, openCount }) => ({
+      ...projectGroup(
+        group,
+        group.customerId === undefined
+          ? undefined
+          : names.get(group.customerId),
+      ),
+      ...(openCount === undefined ? {} : { openQuestions: openCount }),
+    }));
     return {
       page,
       continueCursor: result.isDone ? null : result.continueCursor,
