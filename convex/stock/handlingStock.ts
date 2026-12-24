@@ -14,7 +14,6 @@ import {
   type OutReason,
 } from "../model/stock/reasons";
 import type { StockChange } from "./command";
-import { bookingOf, unbook } from "./handlingBooking";
 import { checkLot, lotRow, type LotInput, type LotToUse } from "./handlingLots";
 import {
   beingCounted,
@@ -36,7 +35,7 @@ import {
   type Pallet,
 } from "./handlingPallets";
 import { palletRowOf } from "./places";
-import { productReader, stockRules } from "./rules";
+import { productReader } from "./rules";
 import { seating } from "./seating";
 import {
   buildingOf,
@@ -47,6 +46,7 @@ import {
   rowOf,
   type StockRefusal,
 } from "./shared";
+import { bookingOf, unbook } from "./shipmentsBooking";
 
 type PalletIds = readonly Id<"finishedGoodsPallets">[];
 interface InWarehouse {
@@ -130,6 +130,9 @@ export async function addNewPallets(
   const lot = await checkLot(ctx, warehouseId, product, args.lot, products);
   if (lot && isRefusal(lot)) return lot;
 
+  // Without a size of their own they are as large as this product usually is.
+  const [widthMm, depthMm, heightMm] = product.size ?? [];
+  const usual = widthMm && depthMm && heightMm;
   const ids = await insertPallets(ctx, {
     warehouseId,
     buildingId,
@@ -140,7 +143,11 @@ export async function addNewPallets(
         : lessPieces(pieces, piecesPerPallet * (count - 1)),
     ),
     lot,
-    size: args.size && sizeFields(args.size),
+    size: args.size
+      ? sizeFields(args.size)
+      : usual
+        ? sizeFields({ widthMm, depthMm, heightMm })
+        : undefined,
   });
   return {
     documentId: ids[0]!,
@@ -207,8 +214,8 @@ export async function holdPallets(
     readonly on: boolean;
   },
 ): Change {
-  const { places } = seating(ctx, args.warehouseId);
-  const here = await palletsHere(ctx, args, args.palletIds, places);
+  const seats = seating(ctx, args.warehouseId);
+  const here = await palletsHere(ctx, args, args.palletIds, seats.places);
   if (isRefusal(here)) return here;
   const pallets = onlyPallets(here);
   const reason = typed(args.reason);
@@ -219,10 +226,14 @@ export async function holdPallets(
     return refused(args.on ? "ALREADY_ON_HOLD" : "NOT_ON_HOLD", {
       pallet: pallets[0]!.code,
     });
-  const { shortShipments } = await stockRules(ctx, args.warehouseId);
   // Nobody may load a pallet on hold, so its shipment has to know now.
-  const free = args.on ? await unbook(ctx, changing, shortShipments) : changing;
-  for (const pallet of free)
+  if (args.on)
+    await unbook(
+      ctx,
+      changing.map(({ _id }) => _id),
+      seats,
+    );
+  for (const pallet of changing)
     await ctx.tenantDb.patch("finishedGoodsPallets", pallet._id, {
       holdReason,
       ...stamp(ctx),
@@ -252,8 +263,12 @@ export async function takeOutPallets(
   const refusal = beingCounted(here) ?? underAnother(here);
   if (refusal) return refusal;
   const pallets = onlyPallets(here);
-  const { shortShipments } = await stockRules(ctx, args.warehouseId);
-  for (const pallet of await unbook(ctx, pallets, shortShipments)) {
+  await unbook(
+    ctx,
+    pallets.map(({ _id }) => _id),
+    seats,
+  );
+  for (const pallet of pallets) {
     await seats.letGo(pallet);
     await retirePallet(
       ctx,

@@ -1,10 +1,64 @@
 {
   "StockCounts": {
     "events": {
-      "changed": "สต็อกเปลี่ยนแปลง"
+      "changed": "สต็อกเปลี่ยน",
+      "asListed": "นับเสร็จแล้ว ({number}) {places, number} ช่อง ของตรงกับในระบบทั้งหมด",
+      "placeAsListed": "นับช่อง {place} แล้ว ของตรงกับในระบบ ({number})",
+      "placeCorrected": "นับช่อง {place} และแก้สต็อกแล้ว หาย {missing, number} พาเลท เจอเพิ่ม {found, number} พาเลท ({number})",
+      "approved": "อนุมัติการนับ {number} แล้ว แก้สต็อก {places, number} ช่อง หาย {missing, number} พาเลท เจอเพิ่ม {found, number} พาเลท",
+      "approvedOwn": "คนนับอนุมัติการนับ {number} เอง แก้สต็อก {places, number} ช่อง หาย {missing, number} พาเลท เจอเพิ่ม {found, number} พาเลท",
+      "settings": "แก้การตั้งค่า {changed, number} รายการ",
+      "imported": "เพิ่ม {pallets, number} พาเลทจากไฟล์",
+      "importedMore": "เพิ่มอีก {pallets, number} พาเลทจากไฟล์เดิม"
     },
     "errors": {
-      "UNKNOWN": "บันทึกไม่สำเร็จ โปรดลองอีกครั้ง"
+      "UNKNOWN": "บันทึกไม่ได้ ลองอีกครั้ง",
+      "NOTHING_TO_COUNT": "เลือกช่องที่จะนับอย่างน้อยหนึ่งช่อง",
+      "COUNT_NOT_FOUND": "ไม่พบการนับนี้ในอาคารนี้",
+      "COUNT_NOT_OPEN": "การนับ {number} ปิดการนับไปแล้ว",
+      "COUNT_CLOSED": "การนับ {number} จบไปแล้ว",
+      "COUNT_TOO_LARGE": "นับรอบหนึ่งได้ไม่เกิน {most, number} ช่อง ที่เหลือให้เริ่มนับรอบใหม่",
+      "NUMBER_STAYS_HIDDEN": "คนที่อนุมัติการนับได้เท่านั้นที่เริ่มนับแบบเห็นจำนวนในระบบได้",
+      "IN_ANOTHER_COUNT": "ช่อง {place} อยู่ในการนับ {number} แล้ว",
+      "PLACE_NOT_IN_COUNT": "ช่องนี้ไม่ได้อยู่ในการนับ {number}",
+      "NUMBER_INVALID": "ใส่เลขจำนวนเต็มตั้งแต่ 0 ถึง {most, number}",
+      "NUMBER_FIRST": "ใส่จำนวนพาเลทที่ช่อง {place} ก่อน หรือสแกนทีละพาเลท",
+      "MARK_THE_PALLETS": "บันทึกจำนวนของช่อง {place} แล้ว ต่อไปให้เลือกว่าพาเลทไหนหาย หรือพาเลทไหนเกินมา",
+      "COUNTED_ALREADY": "นับช่อง {place} ไปแล้ว ถ้าจะนับใหม่ ให้คนที่อนุมัติส่งกลับมานับอีกครั้ง",
+      "PLACE_CHANGED_MEANWHILE": "เพิ่งมีการย้ายของที่ช่อง {place} โปรดดูใหม่อีกครั้ง",
+      "FOUND_UNDER_ANOTHER": "ในระบบ {pallet} อยู่ที่ช่อง {place} ใต้ {top} ต้องแก้ข้อมูลช่อง {place} ให้ถูกก่อน",
+      "REASON_UNKNOWN": "เลือกเหตุผลจากรายการ",
+      "REASONS_NEEDED": "ยังไม่ได้เลือกเหตุผลอีก {left, number} ช่อง",
+      "PLACES_LEFT": "ยังไม่ได้นับอีก {left, number} ช่อง",
+      "NOT_COUNTED_YET": "การนับ {number} ยังนับไม่เสร็จ",
+      "CORRECTED_ALREADY": "แก้สต็อกของช่อง {place} ไปแล้ว ถ้าจะนับอีกให้เริ่มการนับใหม่",
+      "OWN_COUNT": "คุณเป็นคนนับบางช่องในรอบนี้เอง ต้องให้คนอื่นอนุมัติ",
+      "SETTINGS_CHANGED_MEANWHILE": "เพิ่งมีคนแก้การตั้งค่า โปรดดูใหม่ก่อนบันทึก",
+      "SETTING_OUT_OF_RANGE": "ใส่เลขจำนวนเต็มตั้งแต่ {least, number} ถึง {most, number}",
+      "TIME_INVALID": "ใส่เวลา เช่น 08:00",
+      "NOTHING_TO_IMPORT": "ไม่มีแถวที่จะเพิ่ม",
+      "ROW_NO_PRODUCT": "แถวนี้ไม่มีชื่อสินค้า",
+      "ROW_PIECES": "จำนวนชิ้นต้องเป็นเลขจำนวนเต็มตั้งแต่ 1 ถึง {most, number}",
+      "ROW_PALLETS": "จำนวนพาเลทต้องเป็นเลขจำนวนเต็มตั้งแต่ 1 ถึง {most, number}",
+      "ROW_DATE": "“{text}” ไม่ใช่วันที่ ให้เขียนแบบ 2027-03-31 หรือ 31/03/2027",
+      "ROW_PRODUCT_TWICE": "มีสินค้าชื่อ “{product}” มากกว่าหนึ่งรายการ ให้ใช้รหัสสินค้าแทน",
+      "ROW_PRODUCT_UNKNOWN": "ไม่มีสินค้า “{product}” ในคลังนี้",
+      "ROW_PLACE_UNKNOWN": "ไม่มีช่อง {place} ใน {building}",
+      "ROW_WITHOUT_SIZE": "{product} ยังไม่มีขนาดพาเลท พาเลทเหล่านี้จะรอจนกว่าจะวัดขนาด",
+      "ROW_NO_ROOM": "ช่อง {place} เต็มแล้ว พาเลทเหล่านี้จะรอหาช่อง",
+      "ROW_ONLY_FIT": "ช่อง {place} วางได้อีกแค่ {free, number} พาเลท พาเลททั้งแถวนี้จะรอหาช่อง",
+      "ROW_DOES_NOT_FIT": "{product} วางที่ช่อง {place} ไม่ได้ พาเลทเหล่านี้จะรอหาช่อง"
+    },
+    "summary": {
+      "toLoad": "มีของต้องส่งวันนี้ {count, number} รายการ{late, plural, =0 {} other { เลยกำหนดแล้ว # รายการ}}",
+      "short": "มีการส่งที่ของยังไม่พอ {count, number} รายการ",
+      "deliveries": "มีของจะเข้าวันนี้ {count, number} รายการ จาก {from}",
+      "transfers": "มีของกำลังมาจากอาคารอื่น {count, number} รายการ",
+      "waiting": "มีพาเลทที่ยังไม่มีช่อง {count, number} พาเลท",
+      "expired": "มีล็อตที่หมดอายุแล้ว {count, number} ล็อต เช่น {lots}",
+      "expiring": "มีล็อตที่จะหมดอายุภายใน {days, number} วัน {count, number} ล็อต",
+      "low": "สินค้าต่ำกว่าสต็อกขั้นต่ำ {count, number} รายการ: {products}",
+      "toApprove": "มีการนับรออนุมัติ {count, number} รายการ"
     }
   }
 }

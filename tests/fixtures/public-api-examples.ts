@@ -384,6 +384,54 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
     locationIds: [],
     set: { stackHigh: 2 },
   })),
+  example("stock/shipments:list", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    buildingId: w.buildingId,
+    today: "2026-12-10",
+  })),
+  example("stock/deliveries:list", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    buildingId: w.buildingId,
+    today: "2026-12-10",
+  })),
+  example("stock/transfers:coming", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    buildingId: w.buildingId,
+  })),
+  example("stock/returns:returnable", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    buildingId: w.buildingId,
+    today: "2026-12-10",
+  })),
+  example("stock/lots:list", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    buildingId: w.buildingId,
+  })),
+  example("stock/products:low", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    buildingId: w.buildingId,
+  })),
+  example("stock/counts:open", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    buildingId: w.buildingId,
+  })),
+  example("stock/settings:get", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+  })),
+  example("stock/reports:rows", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    buildingId: w.buildingId,
+    what: "PALLETS",
+  })),
+  example("stock/importing:check", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    buildingId: w.buildingId,
+    rows: [],
+  })),
+  example("stock/summary:mine", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    buildingId: w.buildingId,
+  })),
   example("dashboard/stats:range", "query", (w) => ({
     warehouseId: w.warehouses.alphaA,
     today: "2026-12-10",

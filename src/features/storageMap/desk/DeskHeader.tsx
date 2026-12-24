@@ -49,7 +49,7 @@ export function DeskHeader() {
           options={options}
           onValueChange={goTo}
           size="compact"
-          className="relative min-h-9 w-32 shrink-0 py-1 after:absolute after:inset-x-0 after:-inset-y-[5px] after:content-[''] sm:w-40"
+          className="relative min-h-9 w-32 shrink-0 py-1 after:absolute after:inset-x-0 after:-inset-y-[5px] after:content-[''] max-[340px]:w-26 sm:w-40"
         />
       ) : buildings.length > 1 ? (
         <Segmented

@@ -12,7 +12,7 @@
     "buildingGoneHint": "It may have been archived, or it belongs to another warehouse.",
     "settings": "Settings",
     "search": "Search or scan a spot, pallet or product",
-    "searchShort": "Search or scan",
+    "searchShort": "Find",
     "clearSearch": "Clear search",
     "lit": "{count, plural, =0 {No spots} one {# spot} other {# spots}}",
     "back": "Back",

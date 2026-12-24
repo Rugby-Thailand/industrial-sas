@@ -9,7 +9,6 @@ import {
 } from "../model/finishedGoods/palletLifecycle";
 import { OUT_REASONS } from "../model/stock/reasons";
 import type { StockChange, StockEvent } from "./command";
-import { unbook } from "./handlingBooking";
 import {
   beingCounted,
   buildingWith,
@@ -30,9 +29,10 @@ import {
   retirePallet,
   type OutInput,
 } from "./handlingStock";
-import { productReader, stockRules } from "./rules";
+import { productReader } from "./rules";
 import { seating } from "./seating";
 import { nextPalletCodes, refused, type StockRefusal } from "./shared";
+import { unbook } from "./shipmentsBooking";
 
 export type PiecesTo =
   | { readonly kind: "NEW"; readonly heightMm?: number | undefined }
@@ -94,17 +94,16 @@ export async function takePiecesOff(
       ...stamp(ctx),
     });
   else {
-    const { shortShipments } = await stockRules(ctx, args.warehouseId);
-    const [free] = await unbook(ctx, [pallet], shortShipments);
-    await seats.letGo(free!);
+    await unbook(ctx, [pallet._id], seats);
+    await seats.letGo(pallet);
     await (to.kind === "OUT"
       ? retirePallet(
           ctx,
-          free!,
+          pallet,
           retirementOf(to.details.reason),
           to.details.reason,
         )
-      : retirePallet(ctx, free!, "REPACKED"));
+      : retirePallet(ctx, pallet, "REPACKED"));
     await seats.settle();
   }
   const product = await productReader(ctx, args.warehouseId)(pallet.productId);

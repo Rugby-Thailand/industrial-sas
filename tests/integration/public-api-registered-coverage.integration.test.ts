@@ -97,7 +97,7 @@ describe("representative registered coverage of every shipping public module", (
       ...new Set(PUBLIC_API_EXAMPLES.map(({ name }) => name.split(":")[0])),
     ].sort();
     expect(coveredModules).toEqual(publicModules);
-    expect(coveredModules).toHaveLength(128);
+    expect(coveredModules).toHaveLength(139);
     expect(new Set(PUBLIC_API_EXAMPLES.map(({ kind }) => kind))).toEqual(
       new Set(["query", "mutation", "action"]),
     );
@@ -118,9 +118,9 @@ describe("representative registered coverage of every shipping public module", (
       "storageLayouts/fg1Import:preflight",
       "storageLayouts/pdImport:preflight",
     ]);
-    // The inventory covers 144 representative functions, not every public export
+    // The inventory covers 155 representative functions, not every public export
     // or every successful payload hidden behind nested v.any() validators.
-    expect(PUBLIC_API_EXAMPLES).toHaveLength(144);
+    expect(PUBLIC_API_EXAMPLES).toHaveLength(155);
     expect(publicEntries.length).toBeGreaterThan(PUBLIC_API_EXAMPLES.length);
   });
 
@@ -346,6 +346,17 @@ describe("representative registered payloads and safe HR capability gates", () =
       "stock/history:entries": { items: [], cursor: null },
       "stock/moves:list": { items: [], more: false },
       "stock/problems:list": { items: [], cursor: null },
+      "stock/shipments:list": { items: [], more: false },
+      "stock/deliveries:list": { items: [], cursor: null },
+      "stock/transfers:coming": { items: [], more: false },
+      "stock/returns:returnable": { items: [], cursor: null },
+      "stock/lots:list": { items: [], cursor: null },
+      "stock/products:low": { items: [], more: false },
+      "stock/counts:open": { items: [], more: false },
+      "stock/settings:get": { version: 0, rules: { scanLabels: false } },
+      "stock/reports:rows": { items: [] },
+      "stock/importing:check": { items: [] },
+      "stock/summary:mine": { time: "08:00", line: false },
       "stock/placeSettings:save": {
         written: false,
         error: { code: "NO_PLACES" },
