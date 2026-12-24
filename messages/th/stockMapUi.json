@@ -6,6 +6,8 @@
     "work": "สต็อก",
     "loading": "กำลังโหลดแผนผังคลัง…",
     "building": "อาคาร",
+    "coming": "มีของกำลังมา {count, number} รายการ",
+    "buildingComing": "{name} (กำลังมา {count, number})",
     "noBuildings": "ยังไม่มีอาคาร",
     "noBuildingsHint": "ทีมงานเพิ่มอาคารในโค้ด อาคารจะแสดงที่นี่เมื่อนำผังมาใช้แล้ว",
     "buildingGone": "ไม่พบอาคารนี้",

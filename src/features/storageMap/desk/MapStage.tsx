@@ -16,7 +16,6 @@ import {
   legendOf,
   MapControls,
   MapLegend,
-  type LegendKey,
   type MapEvents,
   type MapFilter,
   type MapScene,
@@ -87,17 +86,12 @@ export function MapStage({ hits }: { readonly hits: SearchHits | null }) {
   );
   const choices = useMapChoices();
   const mode = layer.mode ?? choices.mode;
-  const [only, setOnly] = useState<LegendKey | null>(null);
+  // Another colouring has other entries.
+  const only = desk.legend?.mode === mode ? desk.legend.key : null;
   const [tool, setTool] = useState<MapTool | null>(null);
   const [tape] = useState(createTape);
   const [map, setMap] = useState<StorageMapHandle | null>(null);
   useEscapeForTool(tool, () => setTool(null));
-  // Another colouring or building has other entries.
-  const [legendOwner, setLegendOwner] = useState(`${building.id}|${mode}`);
-  if (legendOwner !== `${building.id}|${mode}`) {
-    setLegendOwner(`${building.id}|${mode}`);
-    setOnly(null);
-  }
 
   const looks = useLooks(board, {
     rules,
@@ -235,10 +229,13 @@ export function MapStage({ hits }: { readonly hits: SearchHits | null }) {
       <MapLegend
         labels={texts.legend}
         mode={mode}
-        onModeChange={(next) => changeMapChoices({ mode: next })}
+        onModeChange={(next) => {
+          changeMapChoices({ mode: next });
+          desk.setLegend(null);
+        }}
         entries={entries}
         only={only}
-        onOnlyChange={setOnly}
+        onOnlyChange={(key) => desk.setLegend(key && { mode, key })}
         note={note}
         className={note === undefined ? styles.legend! : ""}
       />
