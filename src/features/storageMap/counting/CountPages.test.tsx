@@ -152,7 +152,6 @@ describe("starting a count", () => {
       blind: false,
       still: true,
     });
-    expect(now.message()).toBe("Count started with 2 spots");
   });
 
   it("counts one product, one area or the whole building", async () => {

@@ -11,13 +11,13 @@ import { useCan } from "@/hooks/useCan";
 import { useQuery } from "@/lib/convex/react";
 import { countRefs } from "@/lib/convex/stockApi";
 import { useStockTexts } from "../data/useStockTexts";
+import { useStockCommand } from "../data/useStockCommand";
 import { useDesk, useMapLayer } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
 import { Choices } from "../parts/Choices";
 import { ProductPicker } from "../parts/ProductPicker";
 import { TaskFailure } from "../parts/TaskFoot";
 import { TickRow } from "../parts/TickRow";
-import { useStockTask } from "../parts/useStockTask";
 import { useWords } from "../parts/useWords";
 import { COUNTS, MainButton } from "./CountParts";
 import { CountSheet } from "./CountSheet";
@@ -82,7 +82,7 @@ export function CountStartPage({
   const [begun, setBegun] = useState<{ id: string; places: number } | null>(
     null,
   );
-  const task = useStockTask(countRefs.start);
+  const command = useStockCommand(countRefs.start);
 
   const all = useMemo(
     () =>
@@ -119,7 +119,7 @@ export function CountStartPage({
     setPicked(next);
     setBegun(null);
     setTried(false);
-    task.clear();
+    command.clear();
   };
   const legend = t("legend");
   useMapLayer(
@@ -176,7 +176,7 @@ export function CountStartPage({
 
   function start() {
     setTried(true);
-    if (!codes.length || task.busy) return;
+    if (!codes.length || command.busy) return;
     const one = scope === "PICKED" && codes.length === 1 && !begun;
     const name = one
       ? codes[0]
@@ -200,23 +200,22 @@ export function CountStartPage({
         still,
         ...(running ? { countId: running.id } : {}),
       };
-      const said = t("started", {
-        count: (running?.places ?? 0) + content.locationIds.length,
-      });
-      if (from + COUNT_PART < ids.length)
-        task.act(content, said, ({ documentId }) => {
+      // The first spot says that it started. On a phone a message would take
+      // the room to count it.
+      command.run(content, ({ documentId }) => {
+        if (from + COUNT_PART < ids.length) {
           const now = {
             id: documentId,
             places: (running?.places ?? 0) + COUNT_PART,
           };
           setBegun(now);
           next(from + COUNT_PART, now);
-        });
-      else
-        task.send(content, said, ({ documentId }) => {
-          setChosen(NOBODY);
-          open({ at: "count", id: documentId }, { replace: true });
-        });
+        } else
+          command.complete(() => {
+            setChosen(NOBODY);
+            open({ at: "count", id: documentId }, { replace: true });
+          });
+      });
     };
     next(0, begun);
   }
@@ -231,12 +230,13 @@ export function CountStartPage({
           <Button
             type="button"
             variant="outline"
+            className="min-w-fit"
             disabled={!codes.length}
             onClick={() => setSheet(true)}
           >
             {t("print")}
           </Button>
-          <MainButton busy={task.busy}>
+          <MainButton busy={command.busy}>
             {t("go", { count: codes.length })}
           </MainButton>
         </>
@@ -320,7 +320,7 @@ export function CountStartPage({
       {tried && !codes.length ? (
         <ErrorNotice message={errorText("NOTHING_TO_COUNT")} />
       ) : null}
-      <TaskFailure task={task} />
+      <TaskFailure task={command} />
       {sheet ? (
         <CountSheet
           codes={codes}

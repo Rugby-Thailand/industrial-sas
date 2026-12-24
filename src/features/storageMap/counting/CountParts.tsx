@@ -14,6 +14,13 @@ import type { DeskPage } from "../desk/pages";
 
 export const COUNTS: DeskPage = { at: "counts" };
 
+/** Started for one spot, so it is finished with it, or cancelled at once. */
+export const isOneSpot = ({
+  scope,
+  places,
+}: Pick<CountPage, "scope" | "places">) =>
+  scope.kind === "PLACE" && places === 1;
+
 /** A filled line for a share; the text beside it says the figures. */
 export function Meter({
   value,
@@ -42,7 +49,10 @@ export function Meter({
   );
 }
 
-/** The button that finishes a page, where the other one is not "Cancel". */
+/**
+ * The button that finishes a page, where the other one is not "Cancel". On a
+ * narrow phone two long ones go below each other.
+ */
 export function MainButton({
   busy = false,
   onClick,
@@ -56,6 +66,7 @@ export function MainButton({
   return (
     <Button
       type={onClick ? "button" : "submit"}
+      className="min-w-fit"
       disabled={busy}
       {...(onClick ? { onClick } : {})}
       {...(busy ? { "data-pending": "" } : {})}

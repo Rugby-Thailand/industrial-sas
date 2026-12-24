@@ -15,7 +15,7 @@ import { NumberBox } from "../parts/NumberBox";
 import { TaskFailure } from "../parts/TaskFoot";
 import type { useStockTask } from "../parts/useStockTask";
 import { useWords } from "../parts/useWords";
-import { COUNTS, MainButton } from "./CountParts";
+import { COUNTS, isOneSpot, MainButton } from "./CountParts";
 import {
   compare,
   isMarks,
@@ -144,12 +144,14 @@ export function CountSpot({
     enter.run({ ...about, number: value }, forget);
   };
   function submit() {
-    setTried(true);
     if (way === "number") {
       const value = number ?? (secret ? null : listed);
-      if (value !== null && value >= 0 && value <= MOST) send(value);
+      const fine = value !== null && value >= 0 && value <= MOST;
+      setTried(!fine);
+      if (fine) send(value);
       return;
     }
+    setTried(true);
     if (!secret && now.open.length > 0) return;
     onSend();
     enter.clear();
@@ -179,7 +181,7 @@ export function CountSpot({
   }, []);
 
   const busy = enter.busy || mark.busy;
-  const single = count.scope.kind === "PLACE";
+  const single = isOneSpot(count);
   const room = Math.min(KEYS, roomFor(fitOf(place, state.settings)));
   const link = (label: string, onClick: () => void) => (
     <Button type="button" variant="ghost" size="sm" onClick={onClick}>
@@ -291,7 +293,7 @@ export function CountSpot({
         )}
         <TaskFailure task={mark.failure ? mark : enter} />
         <TaskFailure task={cancel} />
-        <div className="-mx-2 flex flex-wrap [--button-height:2.25rem]">
+        <div className="-mx-3 flex flex-wrap [--button-height:2.25rem] dense:-mx-2">
           {entered !== undefined
             ? null
             : way === "number"

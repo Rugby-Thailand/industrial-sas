@@ -23,7 +23,8 @@ interface Decision {
   readonly disabled: boolean;
   readonly error: string | undefined;
   readonly onReason: (reason: string) => void;
-  readonly onAgain: () => void;
+  /** Not when it is the only one: the page has a button for all of them. */
+  readonly onAgain?: (() => void) | undefined;
 }
 
 /** One spot where the count is not what the system has. */
@@ -50,7 +51,7 @@ export function Difference({
         type="button"
         variant="link"
         size="sm"
-        className="h-auto min-h-0 px-0 font-medium"
+        className="px-0 font-medium dense:px-0"
         onClick={() => open({ at: "pallet", id: one.id })}
       >
         {one.code}
@@ -78,13 +79,13 @@ export function Difference({
     </li>
   );
   return (
-    <li data-spot={locationId} className="space-y-2 px-3 py-2.5">
+    <li data-spot={locationId} className="space-y-1.5 px-3 pt-1 pb-2.5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
         <Button
           type="button"
           variant="link"
           size="sm"
-          className="h-auto min-h-0 px-0 text-sm font-semibold"
+          className="px-0 text-sm font-semibold dense:px-0"
           aria-label={t("showSpot", { spot: place })}
           onClick={() => show([place])}
         >
@@ -97,7 +98,7 @@ export function Difference({
           })}
         </span>
       </div>
-      <ul className="space-y-1">
+      <ul>
         {missing.map((one) => pallet(one, "missing"))}
         {found.map((one) => pallet(one, "found"))}
       </ul>
@@ -129,16 +130,18 @@ export function Difference({
               />
             )}
           </FormField>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={decide.disabled}
-            aria-label={t("againSpot", { spot: place })}
-            onClick={decide.onAgain}
-          >
-            {t("againOne")}
-          </Button>
+          {decide.onAgain ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={decide.disabled}
+              aria-label={t("againSpot", { spot: place })}
+              onClick={decide.onAgain}
+            >
+              {t("againOne")}
+            </Button>
+          ) : null}
         </div>
       ) : (
         <p className="text-xs text-muted">

@@ -137,6 +137,7 @@ describe("counting spot by spot", () => {
     await press("1");
     await press("Next");
     expect(screen.getByText("You counted 1, the system has 2.")).toBeVisible();
+    expect(screen.queryByRole("alert")).toBeNull();
 
     // It says what is still open in place of a button that does nothing.
     await press("Save and next");

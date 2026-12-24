@@ -1,7 +1,7 @@
 /* Labels are always black on white: a scanner reads them, on the screen too. */
 .labels {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
   gap: 0.5rem;
 }
 

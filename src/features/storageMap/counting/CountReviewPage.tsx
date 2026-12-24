@@ -85,7 +85,7 @@ function useFacts() {
   return ({ number, by, startedAt, endedAt, approvedBy, status }: CountPage) =>
     words.line(
       number,
-      status === "OPEN"
+      status === "OPEN" || status === "CANCELLED"
         ? t("startedBy", { name: by.name, when: words.moment(startedAt) })
         : t("countedBy", {
             name: by.name,
@@ -162,6 +162,7 @@ function Running({
             <Button
               type="button"
               variant="outline"
+              className="min-w-fit"
               onClick={() => {
                 cancel.clear();
                 setAsking(true);
@@ -196,7 +197,7 @@ function Running({
               })
             : left.join(", ")}
         </p>
-        <div className="-mx-2 flex flex-wrap [--button-height:2.25rem]">
+        <div className="-mx-3 flex flex-wrap [--button-height:2.25rem] dense:-mx-2">
           <Button
             type="button"
             variant="ghost"
@@ -372,6 +373,7 @@ function Review({
             <Button
               type="button"
               variant="outline"
+              className="min-w-fit"
               disabled={busy}
               onClick={() => recount(pending)}
             >
@@ -445,7 +447,8 @@ function Review({
                         tried && !reasonOf(line) ? t("chooseOne") : undefined,
                       onReason: (reason: string) =>
                         setReasons({ ...reasons, [line.locationId]: reason }),
-                      onAgain: () => recount([line]),
+                      onAgain:
+                        pending.length > 1 ? () => recount([line]) : undefined,
                     },
                   }
                 : {})}
@@ -457,7 +460,7 @@ function Review({
             {t("notShown", { count: hiddenOnes })}
           </p>
         ) : null}
-        <div className="-mx-2 flex [--button-height:2.25rem]">
+        <div className="-mx-3 flex [--button-height:2.25rem] dense:-mx-2">
           <DownloadButton count={count} />
         </div>
         {progress !== null && !approve.failure ? (
@@ -558,7 +561,7 @@ function Over({
         <p className="text-xs text-muted">{t("moreInFile")}</p>
       ) : null}
       {cancelled ? null : (
-        <div className="-mx-2 flex [--button-height:2.25rem]">
+        <div className="-mx-3 flex [--button-height:2.25rem] dense:-mx-2">
           <DownloadButton count={count} />
         </div>
       )}

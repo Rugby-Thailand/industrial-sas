@@ -93,7 +93,7 @@ describe("what a count found", () => {
     ).toBeVisible();
     expect(now.layer().filter?.places).toEqual(new Set(["A1", "A2"]));
 
-    await press("Approve and correct stock");
+    await press("Approve and correct");
     expect(approve).not.toHaveBeenCalled();
     expect(screen.getByText("2 spots still need a reason.")).toBeVisible();
     const row = (spot: string) =>
@@ -106,7 +106,7 @@ describe("what a count found", () => {
     await userEvent.click(
       await screen.findByRole("option", { name: "Put in the wrong spot" }),
     );
-    await press("Approve and correct stock");
+    await press("Approve and correct");
     expect(approve).toHaveBeenCalledWith({
       warehouseId: "w1",
       countId: "c1",
@@ -147,7 +147,7 @@ describe("what a count found", () => {
         await screen.findByRole("option", { name: "Not known yet" }),
       );
     }
-    await press("Approve and correct stock");
+    await press("Approve and correct");
     await waitFor(() => expect(approve).toHaveBeenCalledTimes(3));
     // Each part is a request of its own.
     expect(new Set(approve.requests).size).toBe(3);
@@ -169,9 +169,9 @@ describe("what a count found", () => {
     const approve = command(countRefs.approve, () => answers.shift());
     openPage("countReview/c1");
     await choose("Why?", "Not known yet");
-    await press("Approve and correct stock");
+    await press("Approve and correct");
     expect(await screen.findByRole("alert")).toBeVisible();
-    await press("Approve and correct stock");
+    await press("Approve and correct");
     await waitFor(() => expect(approve).toHaveBeenCalledTimes(3));
     show(waiting({ status: "DONE" }));
     expect(
@@ -191,7 +191,7 @@ describe("what a count found", () => {
     );
     openPage("countReview/c1");
     await choose("The same reason for all", "Used inside");
-    await press("Approve and correct stock");
+    await press("Approve and correct");
     expect(approve).toHaveBeenCalledWith(
       expect.objectContaining({
         reasons: ["A1", "A2", "B1"].map((code) => ({
@@ -203,7 +203,7 @@ describe("what a count found", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Count C-000007 is closed.",
     );
-    expect(button("Approve and correct stock")).toBeEnabled();
+    expect(button("Approve and correct")).toBeEnabled();
   });
 
   it("sends one spot back, and goes there", async () => {

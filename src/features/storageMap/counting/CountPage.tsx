@@ -14,7 +14,7 @@ import { PanelPage } from "../desk/PanelPage";
 import { TaskFailure } from "../parts/TaskFoot";
 import { useStockTask } from "../parts/useStockTask";
 import { useWords } from "../parts/useWords";
-import { COUNTS, MainButton, WithCount } from "./CountParts";
+import { COUNTS, isOneSpot, MainButton, WithCount } from "./CountParts";
 import { CountSpot } from "./CountSpot";
 import { floorName, NO_ROUND, nextStop, roundOf, startingWith } from "./walk";
 
@@ -215,19 +215,17 @@ function OneCount({
         if (historyId === undefined) {
           if (!mayApprove) tell({ text: t("waits") });
           // Whoever approves goes on with the differences.
-          if (mayApprove || scope.kind !== "PLACE")
-            open(review, { replace: true });
+          if (mayApprove || !isOneSpot(count)) open(review, { replace: true });
           else back(COUNTS);
           return;
         }
         tell({
-          text:
-            scope.kind === "PLACE"
-              ? t("spotCounted", { spot: scope.name ?? "" })
-              : eventText({
-                  key: "counts.asListed",
-                  values: { number, places },
-                }),
+          text: isOneSpot(count)
+            ? t("spotCounted", { spot: scope.name ?? "" })
+            : eventText({
+                key: "counts.asListed",
+                values: { number, places },
+              }),
           historyId,
         });
         back(COUNTS);

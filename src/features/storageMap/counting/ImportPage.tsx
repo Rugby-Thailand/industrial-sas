@@ -92,7 +92,7 @@ function Table({ run }: { readonly run: ImportRun }) {
             placeholder={`${COLUMNS.map((name) => t(`column.${name}`)).join(" ; ")}\n${t("sample")}`}
             spellCheck={false}
             autoComplete="off"
-            className="font-mono text-xs whitespace-pre"
+            className="min-h-28 font-mono text-xs whitespace-pre"
             onChange={(event) => {
               setText(event.target.value);
               setFileProblem(undefined);
@@ -228,7 +228,12 @@ function Progress({ run }: { readonly run: ImportRun }) {
       foot={
         finished ? (
           <>
-            <Button type="button" variant="outline" onClick={run.clear}>
+            <Button
+              type="button"
+              variant="outline"
+              className="min-w-fit"
+              onClick={run.clear}
+            >
               {t("another")}
             </Button>
             {waiting ? (
@@ -253,7 +258,12 @@ function Progress({ run }: { readonly run: ImportRun }) {
           </Button>
         ) : (
           <>
-            <Button type="button" variant="outline" onClick={run.clear}>
+            <Button
+              type="button"
+              variant="outline"
+              className="min-w-fit"
+              onClick={run.clear}
+            >
               {t("forget")}
             </Button>
             {line === undefined ? (

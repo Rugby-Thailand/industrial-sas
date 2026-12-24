@@ -58,6 +58,7 @@ export function CountsPage() {
             <Button
               type="button"
               variant="outline"
+              className="min-w-fit"
               onClick={print}
               disabled={due === undefined}
             >
