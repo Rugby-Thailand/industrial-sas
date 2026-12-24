@@ -604,7 +604,11 @@ function CatalogueContent() {
             tagOptions={tags}
             canEdit={canUpdate}
             onTagFilter={addTagFilter}
+            open={expandedRows}
             onOpenChange={setExpandedRows}
+            detailsLoading={
+              rowDetails === undefined && detailCustomerIds.length > 0
+            }
           />
         </UpdatingRegion>
       )}

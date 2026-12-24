@@ -881,6 +881,7 @@ export const listCustomerWorkspaceProducts = queryWithOrg({
           initialPallets.length > PALLETS_PER_PRODUCT &&
           (movingSet === null ||
             initialLive.some((pallet) => movingSet.has(pallet._id)) ||
+            (movingSet.size > 0 && (summary === null || summary.moving > 0)) ||
             initialLive.length <= PALLETS_PER_PRODUCT);
         const palletRows = needMorePallets
           ? await palletQuery().take(PALLETS_PER_PRODUCT * 2 + 1)

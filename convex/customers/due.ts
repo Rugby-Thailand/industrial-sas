@@ -416,7 +416,7 @@ export const listDueCustomers = queryWithOrg({
         customers: [],
         dueCustomerCount: Math.min(due.length, DUE_CUSTOMERS_LISTED),
         unlinked,
-        undated: { jobs: 0, complete: true },
+        undated: { jobs: 0, complete: false },
         complete: complete && due.length <= DUE_CUSTOMERS_LISTED,
       };
     }

@@ -1,6 +1,7 @@
 import { setRequestLocale } from "next-intl/server";
 
 import { CustomerReviewQueue } from "@/features/customers/CustomerReviewQueue";
+import { RouteMessages } from "@/i18n/RouteMessages";
 
 export default async function CustomerReviewPage({
   params,
@@ -9,5 +10,9 @@ export default async function CustomerReviewPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  return <CustomerReviewQueue />;
+  return (
+    <RouteMessages scope="(desktop)/master-data/customers" locale={locale}>
+      <CustomerReviewQueue />
+    </RouteMessages>
+  );
 }

@@ -1,6 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
 /** A signed link works for at least an hour; ask again before that. */
 const RENEW_MS = 50 * 60_000;
@@ -30,57 +38,165 @@ interface Asked {
   readonly failures: number;
 }
 
-interface CachedLink {
+interface StoredLink {
   readonly url: string;
   readonly at: number;
   readonly due: number;
 }
 
-const linkCache = new Map<string, Map<string, CachedLink>>();
+const EMPTY_LINKS: ReadonlyMap<string, string> = new Map();
+
+/**
+ * Shared signed-link registry backed by `useSyncExternalStore`.
+ * - Shared scopes (`cacheKey` provided) survive tab switches/remounts up to `RENEW_MS`.
+ * - Private scopes (no `cacheKey`) drop removed IDs immediately and clear on unmount.
+ * - Snapshot reads filter expired entries synchronously so expired URLs are never
+ *   committed to the DOM while a renewal is in flight.
+ */
+class SignedLinksRegistry {
+  private shared = new Map<string, Map<string, StoredLink>>();
+  private privateBuckets = new Map<string, Map<string, StoredLink>>();
+  private listeners = new Set<() => void>();
+  private version = 0;
+
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  };
+
+  private notify() {
+    this.version += 1;
+    for (const listener of this.listeners) listener();
+  }
+
+  private bucket(scope: string, shared: boolean) {
+    return (shared ? this.shared : this.privateBuckets).get(scope);
+  }
+
+  readValid(
+    scope: string,
+    shared: boolean,
+    ids: readonly string[],
+    now: number,
+  ) {
+    const result = new Map<string, StoredLink>();
+    const entries = this.bucket(scope, shared);
+    if (!entries) return result;
+    for (const id of ids) {
+      const entry = entries.get(id);
+      if (entry && entry.due > now) result.set(id, entry);
+      else if (entry) entries.delete(id);
+    }
+    return result;
+  }
+
+  write(
+    scope: string,
+    shared: boolean,
+    items: readonly (readonly [string, StoredLink])[],
+  ) {
+    if (items.length === 0) return;
+    const store = shared ? this.shared : this.privateBuckets;
+    let entries = store.get(scope);
+    if (!entries) {
+      if (shared && store.size >= MAX_CACHED_SCOPES) {
+        const oldest = store.keys().next().value;
+        if (oldest !== undefined) store.delete(oldest);
+      }
+      entries = new Map();
+      store.set(scope, entries);
+    }
+    for (const [id, entry] of items) entries.set(id, entry);
+    this.notify();
+  }
+
+  evict(scope: string, shared: boolean, id: string) {
+    const entries = this.bucket(scope, shared);
+    if (entries?.delete(id)) this.notify();
+  }
+
+  prunePrivate(scope: string, shown: ReadonlySet<string>) {
+    const entries = this.privateBuckets.get(scope);
+    if (!entries) return;
+    let removed = false;
+    for (const id of entries.keys()) {
+      if (!shown.has(id)) {
+        entries.delete(id);
+        removed = true;
+      }
+    }
+    if (removed) this.notify();
+  }
+
+  dropPrivate(scope: string) {
+    if (this.privateBuckets.delete(scope)) this.notify();
+  }
+
+  clearShared() {
+    if (this.shared.size > 0) {
+      this.shared.clear();
+      this.notify();
+    }
+  }
+
+  snapshot(
+    scope: string,
+    shared: boolean,
+    wanted: string,
+    cached: {
+      version: number;
+      scope: string;
+      shared: boolean;
+      wanted: string;
+      earliestDue: number;
+      map: ReadonlyMap<string, string>;
+    },
+  ): ReadonlyMap<string, string> {
+    const now = Date.now();
+    if (
+      cached.version === this.version &&
+      cached.scope === scope &&
+      cached.shared === shared &&
+      cached.wanted === wanted &&
+      now < cached.earliestDue
+    )
+      return cached.map;
+    const entries = this.bucket(scope, shared);
+    if (!wanted || !entries || entries.size === 0) {
+      cached.version = this.version;
+      cached.scope = scope;
+      cached.shared = shared;
+      cached.wanted = wanted;
+      cached.earliestDue = Number.POSITIVE_INFINITY;
+      cached.map = EMPTY_LINKS;
+      return EMPTY_LINKS;
+    }
+    const next = new Map<string, string>();
+    let earliestDue = Number.POSITIVE_INFINITY;
+    for (const id of wanted.split("\0")) {
+      const entry = entries.get(id);
+      if (entry && entry.due > now) {
+        next.set(id, entry.url);
+        if (entry.due < earliestDue) earliestDue = entry.due;
+      }
+    }
+    cached.version = this.version;
+    cached.scope = scope;
+    cached.shared = shared;
+    cached.wanted = wanted;
+    cached.earliestDue = earliestDue;
+    cached.map = next.size > 0 ? next : EMPTY_LINKS;
+    return cached.map;
+  }
+}
+
+const registry = new SignedLinksRegistry();
 
 /** Clear cached signed links (for test isolation or session sign-out). */
 export function clearSignedLinksCache() {
-  linkCache.clear();
-}
-
-function cachedUrl(scope: string | undefined, id: string): string | undefined {
-  return scope ? linkCache.get(scope)?.get(id)?.url : undefined;
-}
-
-function readCache(
-  scope: string | undefined,
-  ids: readonly string[],
-  now: number,
-) {
-  const result = new Map<string, CachedLink>();
-  if (!scope) return result;
-  const bucket = linkCache.get(scope);
-  if (!bucket) return result;
-  for (const id of ids) {
-    const entry = bucket.get(id);
-    if (entry && entry.due > now) result.set(id, entry);
-    else if (entry) bucket.delete(id);
-  }
-  return result;
-}
-
-function writeCache(scope: string | undefined, id: string, entry: CachedLink) {
-  if (!scope) return;
-  let bucket = linkCache.get(scope);
-  if (!bucket) {
-    if (linkCache.size >= MAX_CACHED_SCOPES) {
-      const oldest = linkCache.keys().next().value;
-      if (oldest !== undefined) linkCache.delete(oldest);
-    }
-    bucket = new Map();
-    linkCache.set(scope, bucket);
-  }
-  bucket.set(id, entry);
-}
-
-function evictCache(scope: string | undefined, id: string) {
-  if (!scope) return;
-  linkCache.get(scope)?.delete(id);
+  registry.clearShared();
 }
 
 /**
@@ -89,8 +205,8 @@ function evictCache(scope: string | undefined, id: string) {
  * Only the newest answer for a file counts, and a file that is no longer shown
  * is forgotten. `invalidate` asks for a new link when one does not open.
  *
- * Pass a tenant-scoped `cacheKey` (e.g. `${orgId}:${customerId}`) to reuse
- * still-valid links across tab switches and remounts without re-signing.
+ * Pass a user- and tenant-scoped `cacheKey` (e.g. `${orgId}:${userId}:${customerId}`)
+ * to reuse still-valid links across tab switches and remounts without re-signing.
  */
 export function useSignedLinks(
   ids: readonly string[],
@@ -100,15 +216,36 @@ export function useSignedLinks(
   readonly links: ReadonlyMap<string, string>;
   readonly invalidate: (id: string) => void;
 } {
+  const privateScope = useId();
+  const shared = cacheKey !== undefined;
+  const scope = cacheKey ?? privateScope;
   const uniqueIds = useMemo(() => [...new Set(ids)].sort(), [ids]);
   const wanted = uniqueIds.join("\0");
-  const [links, setLinks] = useState<ReadonlyMap<string, string>>(new Map());
+  const snapshotCache = useRef({
+    version: -1,
+    scope: "",
+    shared: false,
+    wanted: "",
+    earliestDue: 0,
+    map: EMPTY_LINKS,
+  });
+  const getSnapshot = useCallback(
+    () => registry.snapshot(scope, shared, wanted, snapshotCache.current),
+    [scope, shared, wanted],
+  );
+  const links = useSyncExternalStore(
+    registry.subscribe,
+    getSnapshot,
+    () => EMPTY_LINKS,
+  );
+
   const asked = useRef(new Map<string, Asked>());
   const replaced = useRef(new Map<string, number>());
+  const lastScope = useRef(scope);
   const lastToken = useRef(0);
   const live = useRef(false);
   const signLatest = useRef(sign);
-  const cacheKeyRef = useRef(cacheKey);
+  const scopeRef = useRef({ scope, shared });
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [round, setRound] = useState(0);
 
@@ -133,7 +270,7 @@ export function useSignedLinks(
 
   useEffect(() => {
     signLatest.current = sign;
-    cacheKeyRef.current = cacheKey;
+    scopeRef.current = { scope, shared };
   });
 
   useEffect(() => {
@@ -144,22 +281,19 @@ export function useSignedLinks(
         clearTimeout(timerRef.current);
         timerRef.current = null;
       }
+      registry.dropPrivate(privateScope);
     };
-  }, []);
-
-  // Derive visible links from state + cross-mount cache without effect setState.
-  const visibleLinks = useMemo(() => {
-    const shownList = wanted ? wanted.split("\0") : [];
-    if (shownList.length === 0) return new Map<string, string>();
-    const next = new Map<string, string>();
-    for (const id of shownList) {
-      const url = links.get(id) ?? cachedUrl(cacheKey, id);
-      if (url !== undefined) next.set(id, url);
-    }
-    return next;
-  }, [links, wanted, cacheKey]);
+  }, [privateScope]);
 
   useEffect(() => {
+    const activeScope = scope;
+    const activeShared = shared;
+    if (lastScope.current !== activeScope) {
+      asked.current.clear();
+      replaced.current.clear();
+      lastScope.current = activeScope;
+    }
+
     const now = Date.now();
     const shownList = wanted ? wanted.split("\0") : [];
     const shown = new Set(shownList);
@@ -170,15 +304,16 @@ export function useSignedLinks(
         replaced.current.delete(id);
       }
     }
+    if (!activeShared) registry.prunePrivate(activeScope, shown);
 
     if (shownList.length === 0) {
       scheduleNext();
       return;
     }
 
-    // Seed `asked` from cross-mount cache so valid cached entries aren't re-signed.
-    const cached = readCache(cacheKey, shownList, now);
-    for (const [id, entry] of cached) {
+    // Seed `asked` from valid cached entries so they are not re-signed.
+    const valid = registry.readValid(activeScope, activeShared, shownList, now);
+    for (const [id, entry] of valid) {
       if (!requests.has(id)) {
         const token = (lastToken.current += 1);
         requests.set(id, {
@@ -210,9 +345,13 @@ export function useSignedLinks(
       });
     }
     scheduleNext();
-    /** The files this answer is still the newest one for. */
+    /** The files this answer is still the newest one for in the same scope. */
     const current = () =>
-      live.current ? due.filter((id) => requests.get(id)?.token === token) : [];
+      live.current &&
+      scopeRef.current.scope === activeScope &&
+      scopeRef.current.shared === activeShared
+        ? due.filter((id) => requests.get(id)?.token === token)
+        : [];
     const again = (missing: readonly string[]) => {
       const retryAt = Date.now() + CHECK_MS;
       for (const id of missing) {
@@ -238,6 +377,7 @@ export function useSignedLinks(
         const signed = waiting.filter((id) => urls.has(id));
         if (signed.length) {
           const validUntil = now + RENEW_MS;
+          const entries: [string, StoredLink][] = [];
           for (const id of signed) {
             const url = urls.get(id)!;
             requests.set(id, {
@@ -246,43 +386,35 @@ export function useSignedLinks(
               due: validUntil,
               failures: 0,
             });
-            writeCache(cacheKeyRef.current, id, {
-              url,
-              at: now,
-              due: validUntil,
-            });
+            entries.push([id, { url, at: now, due: validUntil }]);
           }
-          setLinks((last) => {
-            const next = new Map<string, string>();
-            for (const [id, url] of last) {
-              if (requests.has(id)) next.set(id, url);
-            }
-            for (const id of signed) next.set(id, urls.get(id)!);
-            return next;
-          });
+          registry.write(activeScope, activeShared, entries);
           scheduleNext();
         }
       },
       () => again(current()),
     );
-  }, [wanted, round, cacheKey, scheduleNext]);
+  }, [wanted, round, scope, shared, scheduleNext]);
 
   const invalidate = useCallback(
     (id: string) => {
       const last = asked.current.get(id);
       const count = replaced.current.get(id) ?? 0;
       const now = Date.now();
-      evictCache(cacheKeyRef.current, id);
       // A file that can't be opened at all must not be asked for in a loop: a
       // link that is only just signed waits for the next check.
       if (!last || last.due <= now || count >= MAX_REPLACED) return;
       replaced.current.set(id, count + 1);
       const readyAt = Math.max(now, last.at + CHECK_MS);
       asked.current.set(id, { ...last, due: readyAt, failures: 0 });
-      if (now - last.at >= CHECK_MS) setRound((rounds) => rounds + 1);
-      else scheduleNext();
+      if (now - last.at >= CHECK_MS) {
+        registry.evict(scopeRef.current.scope, scopeRef.current.shared, id);
+        setRound((rounds) => rounds + 1);
+      } else {
+        scheduleNext();
+      }
     },
     [scheduleNext],
   );
-  return { links: visibleLinks, invalidate };
+  return { links, invalidate };
 }

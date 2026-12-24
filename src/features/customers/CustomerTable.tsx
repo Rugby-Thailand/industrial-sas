@@ -11,6 +11,7 @@ import { Fragment, useState, type MouseEvent, type ReactNode } from "react";
 import type { Doc, Id } from "../../../convex/_generated/dataModel";
 import { PhoneLink } from "@/components/ui/ContactLink";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TableScroller } from "@/components/ui/TableScroller";
 import {
@@ -150,6 +151,7 @@ function CustomerRowDetails({
   detailId,
   colSpan,
   entries,
+  loading,
   bookmarks,
   canEditCustomer,
   fieldLabel,
@@ -159,6 +161,7 @@ function CustomerRowDetails({
   readonly detailId: string;
   readonly colSpan: number;
   readonly entries: readonly (readonly [CustomerField, ReactNode])[];
+  readonly loading: boolean;
   readonly bookmarks: readonly CustomerField[];
   readonly canEditCustomer: boolean;
   readonly fieldLabel: (field: CustomerField) => string;
@@ -207,6 +210,8 @@ function CustomerRowDetails({
                 </div>
               ))}
             </dl>
+          ) : loading ? (
+            <Skeleton className="my-1 h-5 w-40" />
           ) : (
             <p className="py-1 text-sm text-muted">{t("row.allInRow")}</p>
           )}
@@ -243,7 +248,9 @@ export function CustomerTable({
   tagOptions,
   canEdit,
   onTagFilter,
+  open: controlledOpen,
   onOpenChange,
+  detailsLoading = false,
 }: {
   readonly customers: readonly CustomerRow[];
   /** Bookmarked fields this person may see, in bookmark order. */
@@ -257,27 +264,26 @@ export function CustomerTable({
   readonly tagOptions: readonly CustomerTag[];
   readonly canEdit: boolean;
   readonly onTagFilter: (tag: CustomerTag) => void;
+  readonly open?: ReadonlySet<string>;
   readonly onOpenChange?: (open: ReadonlySet<string>) => void;
+  readonly detailsLoading?: boolean;
 }) {
   const t = useTranslations("Customers");
   const format = useFormatter();
   const phone = useMediaQuery("(max-width: 639px)");
-  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
-  const updateOpen = (
-    updater: (current: ReadonlySet<string>) => ReadonlySet<string>,
-  ) => {
-    setOpen((current) => {
-      const next = updater(current);
-      onOpenChange?.(next);
-      return next;
-    });
+  const [uncontrolledOpen, setUncontrolledOpen] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+  const open = controlledOpen ?? uncontrolledOpen;
+  const setExpanded = (next: ReadonlySet<string>) => {
+    if (controlledOpen === undefined) setUncontrolledOpen(next);
+    onOpenChange?.(next);
   };
-  const toggle = (id: string) =>
-    updateOpen((current) => {
-      const next = new Set(current);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
+  const toggle = (id: string) => {
+    const next = new Set(open);
+    if (!next.delete(id)) next.add(id);
+    setExpanded(next);
+  };
   const anyOpen = customers.some((c) => open.has(c.customerId));
   /** On a phone the name takes any spare width, from this minimum. */
   const nameWidth = phone ? 188 : 300;
@@ -410,7 +416,7 @@ export function CustomerTable({
                       type="button"
                       aria-label={t("row.collapseAll")}
                       title={t("row.collapseAll")}
-                      onClick={() => updateOpen(() => new Set())}
+                      onClick={() => setExpanded(new Set())}
                       className="inline-grid size-7 place-items-center rounded-md text-muted focus-ring hover:bg-surface hover:text-text"
                     >
                       <ChevronsDownUp aria-hidden="true" className="size-3.5" />
@@ -556,6 +562,7 @@ export function CustomerTable({
                       detailId={detailId}
                       colSpan={columns.length + 2}
                       entries={entries}
+                      loading={detailsLoading}
                       bookmarks={bookmarks}
                       canEditCustomer={editable}
                       fieldLabel={fieldLabel}

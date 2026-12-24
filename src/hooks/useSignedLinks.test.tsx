@@ -171,3 +171,41 @@ it("schedules no renewal timers when empty and stops retrying permanently failin
   expect(sign).toHaveBeenCalledTimes(5);
   expect(vi.getTimerCount()).toBe(0);
 });
+
+it("never renders an expired cached link on remount and re-signs cleanly", async () => {
+  let round = 0;
+  const sign = vi.fn(async (ids: readonly string[]) => signed(ids, ++round));
+  const first = renderHook(() =>
+    useSignedLinks(["a"], sign, "org-1:u1:cust-1"),
+  );
+  await later(0);
+  expect(first.result.current.links.get("a")).toBe("https://files.test/a?1");
+  first.unmount();
+
+  // Advance past the 50m renewal window while unmounted.
+  vi.setSystemTime(Date.now() + 60 * 60_000);
+  const held = heldSigner();
+  const second = renderHook(() =>
+    useSignedLinks(["a"], held.sign, "org-1:u1:cust-1"),
+  );
+  // Before the new sign finishes, the expired URL must not be exposed.
+  expect(second.result.current.links.get("a")).toBeUndefined();
+  await held.calls[0]!.answer(signed(["a"], 2));
+  expect(second.result.current.links.get("a")).toBe("https://files.test/a?2");
+});
+
+it("drops in-flight answers when cacheKey changes mid-flight without poisoning the new scope", async () => {
+  const { sign, calls } = heldSigner();
+  const { result, rerender } = renderHook(
+    ({ key }: { key: string }) => useSignedLinks(["a"], sign, key),
+    { initialProps: { key: "org-1:u1:cust-1" } },
+  );
+  expect(calls).toHaveLength(1);
+  rerender({ key: "org-1:u1:cust-2" });
+  expect(calls).toHaveLength(2);
+  // Old scope resolves late: must not populate or poison the new scope.
+  await calls[0]!.answer(signed(["a"], 1));
+  expect(result.current.links.get("a")).toBeUndefined();
+  await calls[1]!.answer(signed(["a"], 2));
+  expect(result.current.links.get("a")).toBe("https://files.test/a?2");
+});

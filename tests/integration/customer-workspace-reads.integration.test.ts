@@ -1628,4 +1628,190 @@ describe("customer workspace reads", () => {
     });
     expect(afterDelivery.movingPallets ?? []).toEqual([]);
   });
+
+  it("includes an in-transit pallet even when more than 10 older stationary pallets exist", async () => {
+    const world = await setup();
+    const { t, orgA, userA, alpha, customerId } = world;
+    const seeded = await t.run(async (ctx) => {
+      const buildingId = await ctx.db.insert("storageBuildings", {
+        orgId: orgA,
+        warehouseId: alpha,
+        code: "B-TR2",
+        name: "Building TR2",
+        widthMm: 20_000,
+        depthMm: 20_000,
+        defaultFloorHeightMm: 4_000,
+        floorCount: 1,
+        totalHeightMm: 4_000,
+        grossAreaSqMm: 400_000_000,
+        reservedAreaSqMm: 0,
+        usableAreaSqMm: 400_000_000,
+        status: "ACTIVE",
+        version: 1,
+        ...world.stamps(1),
+      });
+      const floorId = await ctx.db.insert("storageFloors", {
+        orgId: orgA,
+        warehouseId: alpha,
+        buildingId,
+        floorNumber: 1,
+        widthMm: 20_000,
+        depthMm: 20_000,
+        heightMm: 4_000,
+        grossAreaSqMm: 400_000_000,
+        reservedAreaSqMm: 0,
+        usableAreaSqMm: 400_000_000,
+        version: 1,
+        updatedAt: 1,
+        updatedByUserId: userA,
+      });
+      const locId = await ctx.db.insert("locations", {
+        orgId: orgA,
+        warehouseId: alpha,
+        code: "B-TR2-F01-Z01",
+        locationType: "FLOOR_BLOCK",
+        status: "ACTIVE",
+      });
+      const zoneId = await ctx.db.insert("storageZones", {
+        orgId: orgA,
+        warehouseId: alpha,
+        buildingId,
+        floorId,
+        locationId: locId,
+        code: "Z-TR2",
+        label: "Zone TR2",
+        qrValue: `ISAS:LOCATION:1:${locId}`,
+        xMm: 0,
+        yMm: 0,
+        widthMm: 5_000,
+        depthMm: 5_000,
+        maxStackHeightMm: 4_000,
+        status: "ACTIVE",
+        ...world.stamps(2),
+      });
+      const productId = await ctx.db.insert("finishedGoodsProducts", {
+        orgId: orgA,
+        warehouseId: alpha,
+        sku: "SKU-TR-12",
+        name: "Many Pallets Product",
+        unit: "PCS",
+        storageFormat: "PALLET",
+        storageCondition: "AMBIENT",
+        status: "ACTIVE",
+        customerId,
+        customerLinkSource: "MANUAL",
+        ...world.stamps(3),
+      });
+      await ctx.db.insert("finishedGoodsProductSummaries", {
+        orgId: orgA,
+        warehouseId: alpha,
+        productId,
+        count: 12,
+        quantityMinor: 1200000,
+        formatCounts: { PALLET: 12, BOX: 0, OTHER: 0, INHERITED: 0 },
+        stored: 11,
+        awaitingMeasurement: 0,
+        awaitingStorage: 0,
+        moving: 1,
+        version: 1,
+      });
+      for (let i = 1; i <= 11; i += 1) {
+        await ctx.db.insert("finishedGoodsPallets", {
+          orgId: orgA,
+          warehouseId: alpha,
+          productId,
+          code: `PLT-ST-${String(i).padStart(2, "0")}`,
+          quantity: 100,
+          status: "STORED",
+          ...world.stamps(10 + i),
+        });
+      }
+      const movingPalletId = await ctx.db.insert("finishedGoodsPallets", {
+        orgId: orgA,
+        warehouseId: alpha,
+        productId,
+        code: "PLT-MOV-12",
+        quantity: 100,
+        status: "STORED",
+        ...world.stamps(30),
+      });
+      const src = await ctx.db.insert("finishedGoodsPlacements", {
+        orgId: orgA,
+        warehouseId: alpha,
+        buildingId,
+        floorId,
+        zoneId,
+        locationId: locId,
+        palletId: movingPalletId,
+        positionCode: "Z-TR2-01",
+        qrValue: "Z-TR2-01",
+        status: "STORED",
+        xMm: 0,
+        yMm: 0,
+        zMm: 0,
+        widthMm: 1000,
+        depthMm: 1000,
+        heightMm: 1000,
+        rotation: 0,
+        ...world.stamps(31),
+      });
+      const dst = await ctx.db.insert("finishedGoodsPlacements", {
+        orgId: orgA,
+        warehouseId: alpha,
+        buildingId,
+        floorId,
+        zoneId,
+        locationId: locId,
+        palletId: movingPalletId,
+        positionCode: "Z-TR2-02",
+        qrValue: "Z-TR2-02",
+        status: "RESERVED",
+        xMm: 1000,
+        yMm: 0,
+        zMm: 0,
+        widthMm: 1000,
+        depthMm: 1000,
+        heightMm: 1000,
+        rotation: 0,
+        ...world.stamps(32),
+      });
+      await ctx.db.patch(movingPalletId, { placementId: src });
+      await ctx.db.insert("finishedGoodsMoves", {
+        orgId: orgA,
+        warehouseId: alpha,
+        palletId: movingPalletId,
+        sourcePlacementId: src,
+        targetPlacementId: dst,
+        sourceUpdatedAt: 31,
+        palletUpdatedAt: 30,
+        targetUpdatedAt: 32,
+        ownerUserId: userA,
+        status: "IN_TRANSIT",
+        reason: "RELOCATE",
+        ...world.stamps(33),
+      });
+      return { productId, movingPalletId };
+    });
+
+    const page = allowed(
+      await world.actorA.query(workspace.listCustomerWorkspaceProducts, {
+        customerId,
+        warehouseId: alpha,
+        pageSize: 20,
+        includePallets: true,
+      }),
+    ) as ProductsPage;
+    const item = page.items.find(
+      (entry) => entry.productId === seeded.productId,
+    )!;
+    expect(item.pallets).toHaveLength(10);
+    expect(item.hasMorePallets).toBe(true);
+    expect(item.movingPallets).toEqual([
+      {
+        palletId: seeded.movingPalletId,
+        code: "PLT-MOV-12",
+        quantity: 100,
+      },
+    ]);
+  });
 });

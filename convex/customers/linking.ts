@@ -985,26 +985,28 @@ export const resolveUnresolvedScans = mutationWithOrg({
     if (!required.every((code) => grants.includes(code)))
       return failure("ACCESS_DENIED");
 
-    const seenIds = new Set(args.scans.map((item) => item.jobScanId));
-    if (seenIds.size !== args.scans.length)
+    if (new Set(args.scans.map((i) => i.jobScanId)).size !== args.scans.length)
       return failure("SCAN_GROUP_SIZE_INVALID");
     const fetchedScans = await Promise.all(
-      args.scans.map((item) =>
+      args.scans.map(({ jobScanId }) =>
         ctx.tenantDb.get<Doc<"finishedGoodsJobScans">>(
           "finishedGoodsJobScans",
-          item.jobScanId,
+          jobScanId,
         ),
       ),
     );
-    if (fetchedScans.some((scan) => !scan)) return failure("NOT_FOUND");
-    const loadedScans = fetchedScans as Doc<"finishedGoodsJobScans">[];
-    const warehouseGrants = await Promise.all(
-      [...new Set(loadedScans.map((scan) => scan.warehouseId))].map((id) =>
-        canAccessWarehouse(ctx, id),
+    const access = new Map(
+      await Promise.all(
+        [
+          ...new Set(fetchedScans.flatMap((s) => (s ? [s.warehouseId] : []))),
+        ].map(async (id) => [id, await canAccessWarehouse(ctx, id)] as const),
       ),
     );
-    if (warehouseGrants.some((allowed) => !allowed))
-      return failure("ACCESS_DENIED");
+    for (const scan of fetchedScans) {
+      if (!scan) return failure("NOT_FOUND");
+      if (!access.get(scan.warehouseId)) return failure("ACCESS_DENIED");
+    }
+    const loadedScans = fetchedScans as Doc<"finishedGoodsJobScans">[];
 
     const context = writeContextOf(ctx, {
       table: "finishedGoodsJobScans",
@@ -1134,13 +1136,13 @@ export const resolveUnresolvedScans = mutationWithOrg({
     if (targetCustomer)
       await recordNewestCustomerJobLinks(
         ctx.tenantDb,
-        loadedScans.map((scan) => ({
-          warehouseId: scan.warehouseId,
+        loadedScans.map((s) => ({
+          warehouseId: s.warehouseId,
           customerId: targetCustomer._id,
-          jobScanId: scan._id,
-          factoryOrder: scan.factoryOrder,
-          createdAt: scan.createdAt,
-          shippedAt: scan.shippedAt,
+          jobScanId: s._id,
+          factoryOrder: s.factoryOrder,
+          createdAt: s.createdAt,
+          shippedAt: s.shippedAt,
         })),
       );
 
@@ -1159,7 +1161,6 @@ export const resolveUnresolvedScans = mutationWithOrg({
       actorUserId: context.actorUserId,
       now: context.now,
     });
-
     return { ok: true as const, ...receipt, replayed: false };
   },
 });

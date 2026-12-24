@@ -49,8 +49,10 @@ export function CustomerPicker({
     NAVIGATION_PERMISSION.customers,
   );
   const [search, setSearch] = useState("");
-  const settledSearch = useDebouncedSearch(search);
-  const pages = useCursorStack();
+  const debouncedSearch = useDebouncedSearch(search);
+  const settledSearch = search === "" ? "" : debouncedSearch;
+  const debouncing = search !== settledSearch;
+  const pages = useCursorStack(settledSearch.trim());
   const outcome = useQuery(
     api.customers.linking.searchCustomerOptions,
     canReadCustomers && enabled
@@ -63,7 +65,7 @@ export function CustomerPicker({
   );
   if (!canReadCustomers) return null;
 
-  const loading = outcome === undefined;
+  const loading = outcome === undefined || debouncing;
   const rows = outcome?.ok ? outcome.value.items : [];
   const paging = pages.controls(
     outcome?.ok && outcome.value.hasMore ? outcome.value.scanCursor : undefined,
@@ -87,9 +89,8 @@ export function CustomerPicker({
           label={searchPlaceholder}
           clearLabel={t("clearSearch")}
           value={search}
-          onValueChange={(value) => {
-            setSearch(value);
-            pages.reset();
+          onValueChange={(nextValue) => {
+            setSearch(nextValue);
           }}
           disabled={disabled}
           data-testid={testId ? `${testId}-search` : undefined}

@@ -666,8 +666,10 @@ function CustomerPickerDialog({
 }) {
   const t = useTranslations("Customers");
   const [search, setSearch] = useState("");
-  const settledSearch = useDebouncedSearch(search);
-  const pages = useCursorStack();
+  const debouncedSearch = useDebouncedSearch(search);
+  const settledSearch = search === "" ? "" : debouncedSearch;
+  const debouncing = search !== settledSearch;
+  const pages = useCursorStack(settledSearch);
   const outcome = useQuery(
     api.customers.linking.searchCustomerOptions,
     group
@@ -680,7 +682,7 @@ function CustomerPickerDialog({
   const options = outcome?.ok ? outcome.value.items : [];
   const paging = pages.controls(
     outcome?.ok && outcome.value.hasMore ? outcome.value.scanCursor : undefined,
-    outcome === undefined,
+    outcome === undefined || debouncing,
   );
 
   function resetAndClose() {
@@ -712,7 +714,6 @@ function CustomerPickerDialog({
             value={search}
             onValueChange={(value) => {
               setSearch(value);
-              pages.reset();
             }}
           />
           {outcome === undefined ? (

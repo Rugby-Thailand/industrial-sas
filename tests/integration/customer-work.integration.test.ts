@@ -288,7 +288,7 @@ describe("customers with something due", () => {
     expect(summary).toMatchObject({
       customers: [],
       dueCustomerCount: 200,
-      undated: { jobs: 0, complete: true },
+      undated: { jobs: 0, complete: false },
       complete: false,
     });
   });

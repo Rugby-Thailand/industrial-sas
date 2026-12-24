@@ -2,6 +2,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { PageHeader } from "@/components/ui/PageHeader";
 import { CustomerCatalogue } from "@/features/customers/CustomerList";
+import { RouteMessages } from "@/i18n/RouteMessages";
 
 export default async function CustomersPage({
   params,
@@ -12,7 +13,7 @@ export default async function CustomersPage({
   setRequestLocale(locale);
   const t = await getTranslations("Customers");
   return (
-    <>
+    <RouteMessages scope="(desktop)/master-data/customers" locale={locale}>
       <PageHeader
         title={t("title")}
         helpText={t("summary")}
@@ -20,6 +21,6 @@ export default async function CustomersPage({
       />
       {/* New customer sits in the catalogue toolbar, after the status filter. */}
       <CustomerCatalogue />
-    </>
+    </RouteMessages>
   );
 }
