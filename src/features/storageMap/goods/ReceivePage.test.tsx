@@ -1,0 +1,239 @@
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { chooseOption } from "@tests/fixtures/select-control";
+import { beforeEach, describe, expect, it } from "vitest";
+import { deliveryRefs, lotRefs } from "@/lib/convex/stockApi";
+import {
+  answer,
+  command,
+  delivery,
+  LEAD,
+  now,
+  openPage,
+  pallet,
+  query,
+  refusal,
+  setUpGoods,
+  written,
+} from "../testing/goods";
+
+setUpGoods();
+const button = (name: string | RegExp) => screen.getByRole("button", { name });
+const press = (name: string | RegExp) => fireEvent.click(button(name));
+const product = (name: string | RegExp) => {
+  const heading = screen.getByRole("region", { name });
+  return within(heading);
+};
+const type = (
+  scope: ReturnType<typeof product>,
+  label: string,
+  value: string,
+) => fireEvent.change(scope.getByLabelText(label), { target: { value } });
+const serve = (over = {}) =>
+  query(deliveryRefs.get, () => answer(delivery(over)));
+
+describe("receiving a delivery", () => {
+  beforeEach(() => {
+    serve();
+    query(lotRefs.check, () => answer(null));
+  });
+
+  it("has what is due filled in, and goes on to the spots", async () => {
+    const receive = command(
+      deliveryRefs.receive,
+      written({ palletIds: ["n1", "n2"] }),
+    );
+    openPage("receive/d1");
+    const film = product("Stretch film");
+    expect(film.getByLabelText("Pieces")).toHaveValue("100");
+    expect(film.getByText("3 pallets, the last with 20 rolls.")).toBeVisible();
+    expect(film.queryByLabelText("Best before")).toBeNull();
+    press("Receive and find spots");
+    await waitFor(() => expect(now.page()).toBe("batch"));
+    expect(receive).toHaveBeenCalledWith({
+      warehouseId: "w1",
+      deliveryId: "d1",
+      lines: [
+        { productId: "film", pieces: 100, piecesPerPallet: 40, lot: "SF-1" },
+        {
+          productId: "tea",
+          pieces: 160,
+          piecesPerPallet: 80,
+          lot: "GT-1",
+          expiresOn: "2027-11-06",
+        },
+      ],
+    });
+    await waitFor(() =>
+      expect(now.message()).toBe(
+        "Received from Doi Tea: 5 pallets, 260 pcs, PO-9",
+      ),
+    );
+    now.change({ waiting: [pallet("n1"), pallet("n2")] });
+    expect([...now.desk().picked]).toEqual(["n1", "n2"]);
+  });
+
+  it("takes refused pieces off, and asks why", async () => {
+    const receive = command(deliveryRefs.receive);
+    openPage("receive/d1");
+    press("Some of Stretch film were refused");
+    const film = product("Stretch film");
+    type(film, "Refused", "30");
+    expect(film.getByLabelText("Pieces")).toHaveValue("70");
+    press("Receive");
+    expect(
+      await screen.findByText("Say why Stretch film was refused."),
+    ).toBeVisible();
+    expect(receive).not.toHaveBeenCalled();
+    chooseOption("Why", "Wet");
+    fireEvent.click(screen.getByRole("checkbox", { name: /Green tea/ }));
+    press("Receive");
+    await waitFor(() => expect(receive).toHaveBeenCalled());
+    expect(receive.mock.calls[0]![0].lines).toEqual([
+      {
+        productId: "film",
+        pieces: 70,
+        piecesPerPallet: 40,
+        lot: "SF-1",
+        refused: 30,
+        refusedReason: "WET",
+      },
+    ]);
+  });
+
+  it("says what is kept apart and what stays due", () => {
+    openPage("receive/d1", { rules: { overReceivePercent: 0 } });
+    const film = product("Stretch film");
+    type(film, "Pieces", "110");
+    expect(
+      film.getByText(
+        "10 rolls more than due: kept apart until somebody decides.",
+      ),
+    ).toBeVisible();
+    type(film, "Pieces", "60");
+    expect(film.getByText("40 rolls still due after this.")).toBeVisible();
+  });
+
+  it("checks the lot and its date while they are typed", async () => {
+    query(lotRefs.check, ({ code }) =>
+      answer(
+        code === "OLD"
+          ? {
+              code: "LOT_OTHER_DATE",
+              values: { lot: "OLD", date: "2027-05-01" },
+            }
+          : null,
+      ),
+    );
+    const receive = command(deliveryRefs.receive);
+    openPage("receive/d1");
+    const tea = product("Green tea");
+    type(tea, "Lot", "old");
+    expect(
+      await tea.findByText(
+        "Lot OLD is known with the best-before date May 1, 2027.",
+      ),
+    ).toBeVisible();
+    type(tea, "Lot", "NEW");
+    type(tea, "Best before", "2027-01-20");
+    expect(
+      tea.getByText("Only 10 days left on it. Check the label."),
+    ).toBeVisible();
+    type(tea, "Best before", "2027-01-01");
+    expect(tea.getByText("This has expired. Refuse it instead.")).toBeVisible();
+    press("Receive");
+    expect(receive).not.toHaveBeenCalled();
+  });
+
+  it("receives two lots of one product", async () => {
+    const receive = command(deliveryRefs.receive);
+    openPage("receive/d1");
+    type(product("Stretch film"), "Pieces", "40");
+    press("Another lot of Stretch film came too");
+    const more = product("Stretch film, another lot");
+    type(more, "Pieces", "60");
+    press("Receive");
+    expect(more.getByText("Enter the lot.")).toBeVisible();
+    type(more, "Lot", "sf-2");
+    press("Receive");
+    await waitFor(() => expect(receive).toHaveBeenCalled());
+    expect(receive.mock.calls[0]![0].lines).toMatchObject([
+      { productId: "film", pieces: 40, lot: "SF-1" },
+      { productId: "film", pieces: 60, lot: "SF-2" },
+      { productId: "tea" },
+    ]);
+  });
+
+  it("asks about a delivery note it knows", async () => {
+    const receive = command(
+      deliveryRefs.receive,
+      refusal("NOTE_USED", { note: "DN-1", from: "Doi Tea" }, "deliveryNote"),
+    );
+    openPage("receive/d1");
+    fireEvent.change(screen.getByLabelText("Delivery note number (optional)"), {
+      target: { value: "DN-1" },
+    });
+    press("Receive");
+    const separate = await screen.findByRole("checkbox", {
+      name: /This is a separate delivery/,
+    });
+    expect(
+      screen.getByText(
+        "DN-1 was already used for Doi Tea. Is this a separate delivery?",
+      ),
+    ).toBeVisible();
+    fireEvent.click(separate);
+    press("Receive");
+    await waitFor(() => expect(receive).toHaveBeenCalledTimes(2));
+    expect(receive.mock.calls[0]![0]).not.toHaveProperty("separate");
+    expect(receive.mock.calls[1]![0]).toMatchObject({
+      deliveryNote: "DN-1",
+      separate: true,
+    });
+  });
+
+  it("says how to split more than 60 pallets", () => {
+    const receive = command(deliveryRefs.receive);
+    openPage("receive/d1");
+    type(product("Stretch film"), "On each pallet", "1");
+    expect(
+      screen.getByText("This makes 102 pallets. One go takes at most 60."),
+    ).toBeVisible();
+    press("Receive");
+    expect(receive).not.toHaveBeenCalled();
+  });
+
+  it("does not receive what nobody ordered", () => {
+    serve({ status: "REQUESTED" });
+    openPage("receive/d1");
+    press("Mark as ordered");
+    expect(now.page()).toBe("expect/d1");
+  });
+
+  it("offers no spots to somebody who may not move pallets", () => {
+    openPage("receive/d1", {}, { grants: ["stock.goods.handle"] });
+    expect(button("Receive")).toBeVisible();
+    expect(screen.queryByRole("button", { name: /find spots/ })).toBeNull();
+  });
+
+  it("asks before what was typed is lost", async () => {
+    openPage("receive/d1");
+    type(product("Stretch film"), "Pieces", "1");
+    press("Back");
+    expect(await screen.findByRole("dialog")).toBeVisible();
+    expect(now.page()).toBe("receive/d1");
+  });
+
+  it("speaks Thai, and needs the right to handle goods", () => {
+    const { unmount } = openPage("receive/d1", {}, { locale: "th" });
+    expect(button("รับของและหาช่อง")).toBeVisible();
+    unmount();
+    openPage(
+      "receive/d1",
+      {},
+      { grants: LEAD.filter((code) => code !== "stock.goods.handle") },
+    );
+    expect(
+      screen.getByText("You do not have permission to do this"),
+    ).toBeVisible();
+  });
+});
