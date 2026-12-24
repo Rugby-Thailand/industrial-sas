@@ -327,6 +327,17 @@ for (const [mode, palette] of Object.entries(themes)) {
       }
     });
 
+    it("keeps the storage map readable", () => {
+      for (const surface of ["panel", "background", "floor"])
+        for (const ink of ["text", "muted", "link"])
+          verify(`--plan-${ink}`, `--plan-${surface}`, 4.5);
+      for (const fill of ["empty", "occupied"])
+        verify("--plan-text", `--plan-${fill}`, 4.5);
+      for (const edge of ["wall", "link", "occupied-border"])
+        for (const fill of ["empty", "occupied", "floor"])
+          verify(`--plan-${edge}`, `--plan-${fill}`, 3);
+    });
+
     it("keeps the shadcn chart slots on the system tokens", () => {
       const same = (alias: string, token: string) =>
         expect(color(alias, palette), `${alias} follows ${token}`).toEqual(

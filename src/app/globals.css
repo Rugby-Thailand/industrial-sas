@@ -258,6 +258,20 @@
   --scene-aisle: #ffb68e;
   --scene-shade: #000000;
   --scene-unavailable: #46566a;
+  /* The storage map: its background, floor, walls, free and used spots, and
+     the words on it. engine/palette.ts mixes every other colour from these. */
+  --plan-background: #f6f7f9;
+  --plan-floor: #edf1f5;
+  --plan-wall: #64748b;
+  --plan-grid: #cbd5e1;
+  --plan-empty: #f8fafc;
+  --plan-occupied: #e3f3ea;
+  --plan-occupied-border: #166534;
+  --plan-text: #17212f;
+  --plan-muted: #475569;
+  --plan-panel: #ffffff;
+  --plan-border: #cbd5e1;
+  --plan-link: #1d4ed8;
 
   --background: #ffffff;
   --foreground: #090f1a;
@@ -439,6 +453,18 @@ body {
   --scene-grid: #617482;
   --scene-boundary: #829aa8;
   --scene-dimension: #a7bfd6;
+  --plan-background: #111820;
+  --plan-floor: #192330;
+  --plan-wall: #94a3b8;
+  --plan-grid: #3e4e61;
+  --plan-empty: #243243;
+  --plan-occupied: #164e46;
+  --plan-occupied-border: #5eead4;
+  --plan-text: #f1f5f9;
+  --plan-muted: #c0ccda;
+  --plan-panel: #18212c;
+  --plan-border: #3e4e61;
+  --plan-link: #a9baff;
   --background: #06090f;
   --foreground: #ffffff;
   --card: #0d131d;
