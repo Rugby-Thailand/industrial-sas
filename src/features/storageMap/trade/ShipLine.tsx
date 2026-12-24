@@ -1,0 +1,171 @@
+"use client";
+
+import { Trash2 } from "lucide-react";
+import { useFormatter, useTranslations } from "next-intl";
+import { useMemo } from "react";
+import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/IconButton";
+import { Segmented } from "@/components/ui/Segmented";
+import { useDesk } from "../desk/DeskContext";
+import { NumberBox } from "../parts/NumberBox";
+import { ProductPicker } from "../parts/ProductPicker";
+import { useWords } from "../parts/useWords";
+import { whatCanLeave, type DraftLine } from "./shipDraft";
+import { useHeld } from "./useHeld";
+
+const UNITS = ["PALLETS", "PIECES"] as const;
+/** A shipment holds no more pallets than one change can. */
+const MOST = { PALLETS: 60, PIECES: 999_999 } as const;
+
+/** What is in this building of each product: pallets on a spot. */
+export function useStoredHere() {
+  const { places } = useDesk().board.stock;
+  return useMemo(() => {
+    const here = new Map<string, number>();
+    for (const { seats } of places)
+      for (const { pallet, state } of seats)
+        if (state === "stored")
+          here.set(pallet.productId, (here.get(pallet.productId) ?? 0) + 1);
+    return here;
+  }, [places]);
+}
+
+/** One product of a shipment and how much of it, with what can leave now. */
+export function ShipLine({
+  line,
+  onChange,
+  onRemove,
+  stored,
+  used,
+  taken,
+  shipmentId,
+  booked,
+  hold,
+  productError,
+  error,
+}: {
+  readonly line: DraftLine;
+  readonly onChange: (line: DraftLine) => void;
+  /** Left out for the only thing on the page. */
+  readonly onRemove?: (() => void) | undefined;
+  readonly stored: ReadonlyMap<string, number>;
+  /** Products of the other lines. */
+  readonly used: ReadonlySet<string>;
+  /** Pallets that were picked by hand. */
+  readonly taken: ReadonlySet<string>;
+  readonly shipmentId: string | undefined;
+  /** What the system picked for this line, to start the other unit with. */
+  readonly booked: { readonly pallets: number; readonly pieces: number };
+  /** It is being saved: what can leave stays as it was. */
+  readonly hold: boolean;
+  readonly productError?: string | undefined;
+  /** What is wrong with the amount. */
+  readonly error?: string | undefined;
+}) {
+  const t = useTranslations("StockTrade.ship");
+  const words = useWords();
+  const format = useFormatter();
+  const { board, today } = useDesk();
+  const { productId, unit, quantity } = line;
+  const product =
+    productId === null ? undefined : board.products.get(productId);
+  const { places } = board.stock;
+  const now = useMemo(
+    () =>
+      productId === null
+        ? null
+        : whatCanLeave(places, { productId, shipmentId, today, taken }),
+    [places, productId, shipmentId, today, taken],
+  );
+  const can = useHeld(now, hold);
+  const block = board.rules.shortShipments === "BLOCK";
+  const most =
+    block && can ? can[unit === "PALLETS" ? "pallets" : "pieces"] : 0;
+  const staying = can ? [...can.stay] : [];
+  const none = can !== null && can.pallets === 0;
+  return (
+    <div className="space-y-2">
+      <ProductPicker
+        label={t("product")}
+        value={productId}
+        only={(one) =>
+          one.id === productId || (stored.has(one.id) && !used.has(one.id))
+        }
+        factsOf={(one) =>
+          words.line(one.sku, words.pallets(stored.get(one.id) ?? 0))
+        }
+        onValueChange={(next) => onChange({ ...line, productId: next })}
+        error={productError}
+      />
+      {can ? (
+        <>
+          <div className="flex items-end gap-2">
+            <Segmented
+              label={t("unit")}
+              className="shrink-0 [--button-height:2.25rem]"
+              value={unit}
+              options={UNITS.map((value) => ({
+                value,
+                label: t(`units.${value}`),
+              }))}
+              onValueChange={(next) =>
+                onChange({
+                  ...line,
+                  unit: next,
+                  quantity:
+                    next === "PIECES"
+                      ? booked.pieces || product?.perPallet || 1
+                      : booked.pallets || 1,
+                })
+              }
+            />
+            <NumberBox
+              key={unit}
+              className="min-w-0 flex-1"
+              label={t(`units.${unit}`)}
+              value={quantity}
+              min={1}
+              max={block && most > 0 ? most : MOST[unit]}
+              steps={unit === "PALLETS"}
+              error={error}
+              onChange={(next) => onChange({ ...line, quantity: next })}
+            />
+            {onRemove ? (
+              <IconButton
+                variant="ghost"
+                label={t("remove", { product: product?.name ?? "" })}
+                className="shrink-0 text-muted [--button-height:2.25rem]"
+                onClick={onRemove}
+              >
+                <Trash2 aria-hidden="true" />
+              </IconButton>
+            ) : null}
+          </div>
+          <p className="text-xs leading-4 text-muted">
+            {none
+              ? t("noneCanLeave")
+              : t(product?.shelfLifeDays ? "canLeaveExpiry" : "canLeaveAge", {
+                  count: can.pallets,
+                  pieces: words.pieces(can.pieces, productId ?? undefined),
+                })}
+            {staying.length ? (
+              <>
+                {" "}
+                {t("cannotLeave", {
+                  count: staying.reduce((sum, [, count]) => sum + count, 0),
+                  why: format.list(
+                    staying.map(([why, count]) => t(`stay.${why}`, { count })),
+                  ),
+                })}
+              </>
+            ) : null}
+          </p>
+        </>
+      ) : onRemove ? (
+        <Button type="button" variant="ghost" size="sm" onClick={onRemove}>
+          {t("removeLine")}
+        </Button>
+      ) : null}
+    </div>
+  );
+}
