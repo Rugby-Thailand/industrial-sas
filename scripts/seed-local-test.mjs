@@ -84,6 +84,13 @@ const hr = hrProfile
     })
   : null;
 
+// The layouts in code, through the same steps the settings page runs.
+const layouts = run("storageLayouts/plans:applyAllAs", {
+  warehouseId: bootstrap.warehouseId,
+  clerkUserId,
+  clerkOrganizationId,
+});
+
 // Derived zone occupancy (convex/lib/zoneOccupancy.ts): rebuild after raw seeds.
 let occupancy = run("storageLayouts/zoneOccupancyBackfill:run", {
   warehouseId: bootstrap.warehouseId,
@@ -127,7 +134,7 @@ const fixture = {
   buildingId: bootstrap.buildingId,
   buildingCode: "DEMO-ANNEX",
   hrProfile: hr,
-  seedResults: { bootstrap },
+  seedResults: { bootstrap, layouts },
 };
 const outputPath = resolve(root, "output/local-test-data.json");
 mkdirSync(dirname(outputPath), { recursive: true });
