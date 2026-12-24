@@ -6,6 +6,7 @@ import { created } from "../finishedGoods";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { isIsoDate } from "../model/hr/calendar";
 import type { BoardProduct } from "../model/stock/board";
+import { MAX_LOT } from "../model/stock/receiving";
 import { typed } from "./handlingPallets";
 import { stockProductRow } from "./rules";
 import { dayOf, refused, type StockRefusal } from "./shared";
@@ -35,7 +36,6 @@ export interface LotToUse {
   readonly supplierName?: string | undefined;
 }
 
-const MAX_LOT_CODE = 24;
 const MAX_SUPPLIER = 80;
 
 export async function lotByCode(
@@ -62,8 +62,8 @@ export async function checkLot(
   const dated = product.shelfLifeDays !== undefined;
   if (!input?.code.trim())
     return dated ? refused("LOT_NEEDED", undefined, "lot") : null;
-  const code = typed(input.code, MAX_LOT_CODE);
-  if (!code) return refused("LOT_TOO_LONG", { most: MAX_LOT_CODE }, "lot");
+  const code = typed(input.code, MAX_LOT);
+  if (!code) return refused("LOT_TOO_LONG", { most: MAX_LOT }, "lot");
   const { expiresOn, unitCost } = input;
   if (expiresOn !== undefined && !isIsoDate(expiresOn))
     return refused("DATE_INVALID", undefined, "expiresOn");

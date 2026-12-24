@@ -63,15 +63,16 @@ async function contextDenied(operation: Promise<unknown>, code: string) {
   expect(JSON.stringify(data)).not.toMatch(/org_fixture|Tenant [AB]/);
 }
 
-const building = (warehouseId: Id<"warehouses">, code = "B-1") => ({
+const product = (warehouseId: Id<"warehouses">, sku = "SKU-1") => ({
   warehouseId,
-  requestId: `req-${code}`,
-  code,
-  name: `Building ${code}`,
-  widthMm: 10_000,
-  depthMm: 20_000,
-  defaultFloorHeightMm: 3_000,
-  floorCount: 1,
+  requestId: `req-${sku}`,
+  sku,
+  name: `Product ${sku}`,
+  unit: "PCS",
+  storageFormat: "PALLET" as const,
+  defaultQuantity: 50,
+  storageCondition: "ANY",
+  draft: false,
 });
 
 describe("registered public functions", () => {
@@ -118,21 +119,17 @@ describe("registered public functions", () => {
   it("validates mutation argument types and IDs at the registered boundary", async () => {
     const t = await world();
     const wrongType = await thrown(
-      t.t
-        .withIdentity(A)
-        .mutation(api.storageLayouts.writes.createStorageBuilding, {
-          ...building(t.warehouses.alphaA),
-          floorCount: "1" as unknown as number,
-        }),
+      t.t.withIdentity(A).mutation(api.finishedGoods.workflow.saveProduct, {
+        ...product(t.warehouses.alphaA),
+        defaultQuantity: "50" as unknown as number,
+      }),
     );
     expect(String(wrongType)).toMatch(/Validator error/i);
 
     const wrongTable = await thrown(
-      t.t
-        .withIdentity(A)
-        .mutation(api.storageLayouts.writes.createStorageBuilding, {
-          ...building(t.orgA as unknown as Id<"warehouses">),
-        } as never),
+      t.t.withIdentity(A).mutation(api.finishedGoods.workflow.saveProduct, {
+        ...product(t.orgA as unknown as Id<"warehouses">),
+      } as never),
     );
     expect(String(wrongTable)).toMatch(/Validator error|warehouses/i);
   });
@@ -144,8 +141,8 @@ describe("registered public functions", () => {
       t.t
         .withIdentity(A)
         .mutation(
-          api.storageLayouts.writes.createStorageBuilding,
-          building(t.warehouses.alphaB),
+          api.finishedGoods.workflow.saveProduct,
+          product(t.warehouses.alphaB),
         ),
       "WAREHOUSE_UNKNOWN",
     );
@@ -154,13 +151,13 @@ describe("registered public functions", () => {
       t.t
         .withIdentity(A)
         .mutation(
-          api.storageLayouts.writes.createStorageBuilding,
-          building(t.warehouses.bravoA, "B-2"),
+          api.finishedGoods.workflow.saveProduct,
+          product(t.warehouses.bravoA, "SKU-2"),
         ),
       "WAREHOUSE_OUT_OF_SCOPE",
     );
     const rows = await t.t.run(
-      async (ctx) => await ctx.db.query("storageBuildings").collect(),
+      async (ctx) => await ctx.db.query("finishedGoodsProducts").collect(),
     );
     expect(rows).toEqual([]);
   });
@@ -171,8 +168,8 @@ describe("registered public functions", () => {
       await supervisor.t
         .withIdentity(A)
         .mutation(
-          api.storageLayouts.writes.createStorageBuilding,
-          building(supervisor.warehouses.alphaA),
+          api.finishedGoods.workflow.saveProduct,
+          product(supervisor.warehouses.alphaA),
         ),
     );
 
@@ -180,28 +177,26 @@ describe("registered public functions", () => {
     const created = (await admin.t
       .withIdentity(A)
       .mutation(
-        api.storageLayouts.writes.createStorageBuilding,
-        building(admin.warehouses.alphaA),
+        api.finishedGoods.workflow.saveProduct,
+        product(admin.warehouses.alphaA),
       )) as { ok: boolean; value: { written: boolean; documentId: string } };
     expect(created).toMatchObject({ ok: true, value: { written: true } });
 
     // Read back through a registered query in the same tenant ...
     const read = (await admin.t
       .withIdentity(A)
-      .query(api.storageLayouts.catalogue.getStorageBuilding, {
+      .query(api.finishedGoods.workflow.getProduct, {
         warehouseId: admin.warehouses.alphaA,
-        buildingId: created.value.documentId,
-      } as never)) as { ok: boolean; value: { found: boolean } };
-    expect(read).toMatchObject({ ok: true, value: { found: true } });
+        productId: created.value.documentId,
+      } as never)) as { ok: boolean; value: { sku: string } };
+    expect(read).toMatchObject({ ok: true, value: { sku: "SKU-1" } });
 
     // ... and prove the other tenant's identity cannot see it.
     await contextDenied(
-      admin.t
-        .withIdentity(B)
-        .query(api.storageLayouts.catalogue.getStorageBuilding, {
-          warehouseId: admin.warehouses.alphaA,
-          buildingId: created.value.documentId,
-        } as never),
+      admin.t.withIdentity(B).query(api.finishedGoods.workflow.getProduct, {
+        warehouseId: admin.warehouses.alphaA,
+        productId: created.value.documentId,
+      } as never),
       "WAREHOUSE_UNKNOWN",
     );
   });

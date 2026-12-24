@@ -155,7 +155,7 @@ async function splitArrival(
   const long = tooLong({ reason: args.reason }, MAX_NOTE);
   if (long) return long;
   if (args.palletIds.length > MAX_PALLETS)
-    return refused("TOO_MANY_PALLETS", { max: MAX_PALLETS });
+    return refused("TOO_MANY_PALLETS", { most: MAX_PALLETS });
   const ticked = new Set(args.palletIds);
   for (const id of ticked)
     if (!transfer.palletIds.includes(id)) {
@@ -169,6 +169,8 @@ async function splitArrival(
       ctx.tenantDb.getX<Pallet>("finishedGoodsPallets", id),
     ),
   );
+  const stray = pallets.find(({ transferId }) => transferId !== transfer._id);
+  if (stray) return refused("PALLET_NOT_IN_TRANSFER", { pallet: stray.code });
   const arrived = pallets.filter(({ _id }) => ticked.has(_id));
   const missing = pallets.filter(({ _id }) => !ticked.has(_id));
   return arrived.length || (args.lost && missing.length)

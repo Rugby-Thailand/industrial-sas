@@ -39,16 +39,30 @@ export interface StockChange {
   readonly documentId: string;
   /** Left out for a step nobody looks up later, such as ticking a pallet. */
   readonly event?: StockEvent;
+  readonly answer?: ChangeAnswer;
+}
+
+/** What some changes answer besides the record they are about. */
+export interface ChangeAnswer {
+  /** So many could not be done in this change. */
+  readonly left?: number;
+  /** Pallets left as they are, as they changed since they were counted. */
+  readonly skipped?: number;
+  /** Found on a place without room: they wait for another one. */
+  readonly waiting?: number;
+  /** The delivery note of what left. */
+  readonly dispatchId?: string;
+  readonly deliveryIds?: string[];
 }
 
 export type StockOutcome =
-  | {
+  | (ChangeAnswer & {
       readonly written: true;
       readonly documentId: string;
       readonly replayed: boolean;
-      /** For "Undo". Not known when the answer is a replay. */
+      /** For "Undo". Left out when the change is in no book. */
       readonly historyId?: string;
-    }
+    })
   | StockRefusal;
 
 /** An undo row stays far below Convex's 1 MiB per document. */
@@ -62,7 +76,6 @@ export async function stockCommand(
   table: TenantTableName,
   run: (ctx: TenantFunctionContext) => Promise<StockRefusal | StockChange>,
 ): Promise<StockOutcome> {
-  let historyId: string | undefined;
   const outcome = await command(ctx, args, operation, table, async () => {
     const recorder = recordWrites(ctx.tenantDb);
     const result = await run({ ...ctx, tenantDb: recorder.db });
@@ -71,18 +84,18 @@ export async function stockCommand(
     const places = await placesOf(ctx, changes);
     await refuseCountedPlaces(ctx, places);
     await followBatches(ctx, changes);
-    if (result.event)
-      historyId = await writeHistory(
-        ctx,
-        args.warehouseId,
-        result.documentId,
-        result.event,
-        changes,
-        [...places.keys()],
-      );
-    return { documentId: result.documentId };
+    const { documentId, event } = result;
+    const historyId =
+      event &&
+      (await writeHistory(ctx, args.warehouseId, documentId, event, changes, [
+        ...places.keys(),
+      ]));
+    const answer = { ...result.answer, ...(historyId ? { historyId } : {}) };
+    return { documentId, answer };
   });
-  return outcome.written && historyId ? { ...outcome, historyId } : outcome;
+  if (!outcome.written) return outcome;
+  const { documentId, replayed, answer } = outcome;
+  return { written: true, documentId, replayed, ...answer };
 }
 
 /** Every place a change touched, and whether pallets came or left there. */

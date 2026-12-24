@@ -21,7 +21,7 @@ const MAX_ROWS = 5_000;
 const MAX_PLACES_NAMED = 400;
 const MAX_NAMES = 10;
 
-export type CheckKey =
+type CheckKey =
   | "CONDITIONS"
   | "FITS"
   | "MEASURED"
@@ -30,7 +30,7 @@ export type CheckKey =
   | "MINIMUMS"
   | "FIRST_COUNT"
   | "APPROVERS";
-export interface SetupCheck {
+interface SetupCheck {
   readonly key: CheckKey;
   readonly ok: boolean;
   /** How many are missing; for `APPROVERS` how many people there are. */

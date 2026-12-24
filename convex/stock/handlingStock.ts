@@ -13,13 +13,13 @@ import {
   OUT_REASONS,
   type OutReason,
 } from "../model/stock/reasons";
+import { palletCount, splitOver } from "../model/stock/receiving";
 import type { StockChange } from "./command";
 import { checkLot, lotRow, type LotInput, type LotToUse } from "./handlingLots";
 import {
   beingCounted,
   buildingWith,
   isRefusal,
-  lessPieces,
   mayAlso,
   namesOf,
   onlyPallets,
@@ -46,7 +46,7 @@ import {
   rowOf,
   type StockRefusal,
 } from "./shared";
-import { bookingOf, unbook } from "./shipmentsBooking";
+import { bookingOf, keepBooked, unbook } from "./shipmentsBooking";
 
 type PalletIds = readonly Id<"finishedGoodsPallets">[];
 interface InWarehouse {
@@ -114,8 +114,7 @@ export async function addNewPallets(
   if (!piecesOk(pieces)) return refused("PIECES_INVALID", undefined, "pieces");
   if (!piecesOk(piecesPerPallet))
     return refused("PIECES_INVALID", undefined, "piecesPerPallet");
-  const count = Math.ceil(lessPieces(pieces, 0) / piecesPerPallet);
-  if (count > MAX_PALLETS)
+  if (palletCount(pieces, piecesPerPallet) > MAX_PALLETS)
     return refused("TOO_MANY_PALLETS", { most: MAX_PALLETS }, "pieces");
   if (args.size && !sizeOk(args.size))
     return refused("SIZE_INVALID", undefined, "size");
@@ -130,17 +129,20 @@ export async function addNewPallets(
   const lot = await checkLot(ctx, warehouseId, product, args.lot, products);
   if (lot && isRefusal(lot)) return lot;
 
+  // Without a size of their own they are as large as this product usually is.
+  const [widthMm, depthMm, heightMm] = product.size ?? [];
+  const usual = widthMm && depthMm && heightMm;
   const ids = await insertPallets(ctx, {
     warehouseId,
     buildingId,
     productId,
-    quantities: Array.from({ length: count }, (_, i) =>
-      i < count - 1
-        ? piecesPerPallet
-        : lessPieces(pieces, piecesPerPallet * (count - 1)),
-    ),
+    quantities: splitOver(pieces, piecesPerPallet),
     lot,
-    size: args.size && sizeFields(args.size),
+    size: args.size
+      ? sizeFields(args.size)
+      : usual
+        ? sizeFields({ widthMm, depthMm, heightMm })
+        : undefined,
   });
   return {
     documentId: ids[0]!,
@@ -149,7 +151,7 @@ export async function addNewPallets(
       kind: "RECEIVED",
       key: "pallets.added",
       values: {
-        pallets: count,
+        pallets: ids.length,
         products: 1,
         product: product.name,
         lot: lot?.code ?? "",
@@ -385,6 +387,7 @@ export async function correctPallet(
       ? tooBigFor(open, palletRowOf({ ...pallet, ...size }))
       : null);
   if (refusal) return refusal;
+  if (pieces > pallet.quantity) await keepBooked(ctx, pallet);
   await ctx.tenantDb.patch("finishedGoodsPallets", pallet._id, {
     quantity: pieces,
     ...(size

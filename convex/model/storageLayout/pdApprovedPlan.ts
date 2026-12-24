@@ -1,5 +1,8 @@
-/** Approved PD revision. Coordinates are integer millimetres from top left. */
-export const PD_REVISION = "PD-61500-11960-2026-09-27-r1";
+/**
+ * The PD plan the user approved, in whole millimetres from the top left. The
+ * layout in code (`convex/model/storageMap/layouts/pd.ts`) is tested against
+ * it.
+ */
 export interface PdRectangle {
   xMm: number;
   yMm: number;
@@ -142,7 +145,6 @@ export function pdApprovedPlan() {
     0,
   );
   return {
-    revision: PD_REVISION,
     widthMm: 61500,
     depthMm: 11960,
     cells,

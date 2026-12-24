@@ -34,7 +34,7 @@ export interface ReadyRow {
   /** Why they wait for a place instead of going where the row says. */
   readonly waits?: RowProblem;
 }
-export type CheckedRow =
+type CheckedRow =
   ReadyRow | { readonly line: number; readonly problem: RowProblem };
 
 /** Finds products by their code, else by their name. */

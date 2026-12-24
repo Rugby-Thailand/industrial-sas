@@ -6,7 +6,7 @@ import {
 } from "./useLocationCatalogueState";
 
 import { NamedLocationCatalogue } from "./NamedLocationCatalogue";
-import { useId, useSyncExternalStore, useState, type ReactNode } from "react";
+import { useId, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useAuth } from "@clerk/nextjs";
 import { QueryGate } from "@/components/system/QueryGate";
 import { CursorPagination } from "@/components/system/CursorPagination";
@@ -19,24 +19,11 @@ import {
 } from "@/hooks/useScanContinuation";
 import { useQuery } from "@/lib/convex/react";
 import { useLocale, useTranslations } from "next-intl";
-import {
-  LayoutGrid,
-  Table2,
-  Pencil,
-  QrCode,
-  ExternalLink,
-  Plus,
-} from "lucide-react";
+import { Map as MapIcon, QrCode } from "lucide-react";
 import { api } from "../../../convex/_generated/api";
 import { clientRef, type RefValue } from "@/lib/convex/clientRef";
-import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { Link } from "@/i18n/navigation";
-import {
-  ROUTES,
-  storageBuildingPath,
-  storageFloorPath,
-} from "@/lib/navigation";
-import { useCan } from "@/hooks/useCan";
+import { mapSpotPath } from "@/lib/storageMapPaths";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { scopeKey } from "@/lib/browser/scope";
 import { useCatalogueSync } from "@/hooks/useCatalogueSync";
@@ -57,7 +44,6 @@ import {
   StorageCatalogueSearch,
   StorageCatalogueStatuses,
 } from "./StorageCatalogueFilterControls";
-import type { StorageLayoutStatus } from "@/lib/convex/storageLayoutApi";
 import { QrDialog } from "@/features/storageKit/QrDialog";
 import { WarehouseLocationLookup } from "@/features/finishedGoods/jobScan/WarehouseLocationLookup";
 import { LocationScannedTickets } from "./LocationScannedTickets";
@@ -70,35 +56,6 @@ const locationOptionsRef = clientRef(
   api.storageLayouts.locationCatalogue.options,
 );
 type Row = RefValue<typeof locationPageRef>["page"][number];
-export type CatalogueFilters = {
-  search: string;
-  status: StorageLayoutStatus | "ALL";
-  onSearchChange: (value: string) => void;
-  onStatusChange: (value: StorageLayoutStatus | "ALL") => void;
-};
-/**
- * The catalogue's one create action. It sits to the right of, and outside,
- * the active view's search field; the visible label is short while the
- * accessible name keeps the full "New building" wording.
- */
-export function NewBuildingAction() {
-  const t = useTranslations("StorageLayouts");
-  // Only members with Buildings Create are offered a create form; the server also refuses (E3.2).
-  if (!useCan("buildings", "create")) return null;
-  return (
-    <Button asChild className="shrink-0">
-      <Link
-        href={`${ROUTES.storageLayouts}/new`}
-        aria-label={t("newBuilding")}
-        data-testid="new-building-action"
-      >
-        <Plus aria-hidden="true" className="size-4" />
-        {t("newBuildingShort")}
-      </Link>
-    </Button>
-  );
-}
-
 export function StorageLocationsCatalogue() {
   const t = useTranslations("StorageLayouts");
   return (
@@ -110,12 +67,8 @@ export function StorageLocationsCatalogue() {
 
 export function StorageLocationCatalogue({
   warehouseId,
-  children,
-  buildingsEntry = false,
 }: {
   warehouseId: string;
-  buildingsEntry?: boolean;
-  children?: ((filters: CatalogueFilters) => ReactNode) | undefined;
 }) {
   const { userId, orgId } = useAuth();
   const ready = useSyncExternalStore(
@@ -128,42 +81,23 @@ export function StorageLocationCatalogue({
     <LocationCatalogueContent
       key={`${warehouseId}:${actorKey}`}
       warehouseId={warehouseId}
-      buildingsEntry={buildingsEntry}
-    >
-      {children}
-    </LocationCatalogueContent>
+    />
   ) : null;
 }
-function LocationCatalogueContent({
-  warehouseId,
-  children,
-  buildingsEntry,
-}: {
-  warehouseId: string;
-  buildingsEntry: boolean;
-  children?: ((filters: CatalogueFilters) => ReactNode) | undefined;
-}) {
+function LocationCatalogueContent({ warehouseId }: { warehouseId: string }) {
   const th = useLocale() === "th";
   const tr = (en: string, thai: string) => (th ? thai : en);
   const t = useTranslations("StorageLayouts");
-  const { navigationPermissions, permissionsReady } = useWorkspace();
-  const canEdit =
-    permissionsReady &&
-    navigationPermissions.includes("masterData.storageLayout.manage");
   const { userId, orgId } = useAuth();
   const persistenceOrganization = orgId ?? "null";
   const persistenceUser = userId ?? "anonymous";
   const key = scopeKey({
-    feature: children ? "storage-location-view" : "storage-location-list",
+    feature: "storage-location-list",
     organizationId: persistenceOrganization,
     userId: persistenceUser,
     warehouseId,
   });
-  const { state: prefs, update: change } = useLocationCatalogueState(
-    key,
-    !children ? "locations" : buildingsEntry ? "buildings" : "legacy",
-  );
-  const showLocations = !children || prefs.view === "table";
+  const { state: prefs, update: change } = useLocationCatalogueState(key);
   const occupancy = prefs.occupancy ?? "ALL";
   const [qr, setQr] = useState<Row | null>(null);
   const settled = useDebouncedSearch(prefs.search);
@@ -189,7 +123,7 @@ function LocationCatalogueContent({
   );
   const outcome = useQuery(
     locationPageRef,
-    showLocations && prefs.search === settled
+    prefs.search === settled
       ? {
           warehouseId,
           search: settled,
@@ -215,12 +149,10 @@ function LocationCatalogueContent({
   const [previousOptions, setPreviousOptions] = useState<
     RefValue<typeof locationOptionsRef>["page"]
   >([]);
-  const choices = useQuery(
-    locationOptionsRef,
-    showLocations
-      ? { warehouseId, ...(optionCursor ? { cursor: optionCursor } : {}) }
-      : "skip",
-  );
+  const choices = useQuery(locationOptionsRef, {
+    warehouseId,
+    ...(optionCursor ? { cursor: optionCursor } : {}),
+  });
   const allOptions = [
     ...new Map(
       [...previousOptions, ...(choices?.ok ? choices.value.page : [])].map(
@@ -241,7 +173,7 @@ function LocationCatalogueContent({
   // While a search, filter or page loads, the last page stays dimmed.
   const kept = useKeptResult(
     live,
-    !showLocations || outcome?.ok === false ? null : listScope,
+    outcome?.ok === false ? null : listScope,
     JSON.stringify([
       { ...criteria, search: prefs.search },
       paging.cursor ?? null,
@@ -324,454 +256,382 @@ function LocationCatalogueContent({
   );
   return (
     <div className="space-y-4">
-      {children && (
-        <Segmented
-          label={tr("Catalogue view", "มุมมองรายการ")}
-          value={prefs.view}
-          onValueChange={(view) => change({ view })}
-          options={[
-            {
-              value: "cards",
-              label: (
-                <>
-                  <LayoutGrid aria-hidden="true" />
-                  {tr("Buildings", "อาคาร")}
-                </>
-              ),
-            },
-            {
-              value: "table",
-              label: (
-                <>
-                  <Table2 aria-hidden="true" />
-                  {tr("All locations", "จุดจัดเก็บทั้งหมด")}
-                </>
-              ),
-            },
-          ]}
+      <div className="space-y-3" data-testid="location-filters">
+        <StorageCatalogueSearch
+          label={tr("Search locations", "ค้นหาจุดจัดเก็บ")}
+          placeholder={tr(
+            "Search location, code or building…",
+            "ค้นหาชื่อจุด รหัส หรืออาคาร…",
+          )}
+          searchId={searchId}
+          value={prefs.search}
+          onChange={(search) =>
+            change({
+              search,
+              ...(prefs.selection ? { selection: undefined } : {}),
+            })
+          }
+          action={lookup}
         />
-      )}
-      {!showLocations && children ? (
-        children({
-          search: prefs.search,
-          status: prefs.status,
-          onSearchChange: (search) => change({ search }),
-          onStatusChange: (status) => change({ status }),
-        })
-      ) : (
-        <>
-          <div className="space-y-3" data-testid="location-filters">
-            <StorageCatalogueSearch
-              label={tr("Search locations", "ค้นหาจุดจัดเก็บ")}
-              placeholder={tr(
-                "Search location, code or building…",
-                "ค้นหาชื่อจุด รหัส หรืออาคาร…",
-              )}
-              searchId={searchId}
-              value={prefs.search}
-              onChange={(search) =>
-                change({
-                  search,
-                  ...(prefs.selection ? { selection: undefined } : {}),
-                })
-              }
-              action={children ? <NewBuildingAction /> : lookup}
-            />
-            {children && lookup}
-            <div className="space-y-1">
-              <p className="text-xs font-medium text-muted">
-                {t("occupancyFilter")}
-              </p>
-              <Segmented
-                id={occupancyId}
-                label={t("occupancyFilter")}
-                value={occupancy}
-                options={OCCUPANCY_FILTERS.map((value, index) => ({
-                  value,
-                  label: occupancyLabels[index]!,
-                }))}
-                onValueChange={(value) => change({ occupancy: value })}
-              />
-            </div>
-            {prefs.selection && (
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="flex min-w-0 items-center gap-1 rounded-md border border-border bg-surface px-2 text-sm">
-                  <span className="wrap-anywhere">
-                    {t("selectedLocation", { code: prefs.selection.code })}
-                  </span>
-                  <ClearFilterButton
-                    label={t("clearLocation")}
-                    onClick={() => {
-                      change({
-                        search: "",
-                        building: "ALL",
-                        floor: "ALL",
-                        selection: undefined,
-                      });
-                      // The chip leaves; return to the control that set it.
-                      document.getElementById(lookupId)?.focus();
-                    }}
-                  />
-                </div>
-              </div>
-            )}
-            {prefs.selection && (
-              <LocationScannedTickets
-                warehouseId={warehouseId}
-                locationId={prefs.selection.locationId}
-                code={prefs.selection.code}
-                supportPositionId={prefs.selection.supportPositionId}
-              />
-            )}
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <StorageCatalogueStatuses
-                id={statusId}
-                value={prefs.status}
-                onChange={(status) => change({ status })}
-              />
-              {filterCount > 1 ? (
-                <ClearFilterButton
-                  label={tr("Clear filters", "ล้างตัวกรอง")}
-                  onClick={() => {
-                    clearFilters();
-                    document.getElementById(statusId)?.focus();
-                  }}
-                />
-              ) : null}
-            </div>
-            <div className="grid grid-cols-2 gap-2 sm:gap-3">
-              <StorageCatalogueDimension
-                label={tr("Building", "อาคาร")}
-                more={
-                  choices?.ok &&
-                  !choices.value.isDone && (
-                    <Button
-                      variant="ghost"
-                      onClick={() => {
-                        setPreviousOptions(allOptions);
-                        setOptionCursor(choices.value.continueCursor);
-                      }}
-                    >
-                      {tr(
-                        "Load more building choices",
-                        "โหลดตัวเลือกอาคารเพิ่มเติม",
-                      )}
-                    </Button>
-                  )
-                }
-                value={prefs.building}
-                onChange={(building) => change({ building, floor: "ALL" })}
-                onClear={() => change({ building: "ALL" })}
-                options={[
-                  { value: "ALL", label: tr("All buildings", "ทุกอาคาร") },
-                  ...buildings,
-                ]}
-              />
-              <StorageCatalogueDimension
-                label={tr("Floor", "ชั้น")}
-                value={prefs.floor}
-                onChange={(floor) => change({ floor })}
-                onClear={() => change({ floor: "ALL" })}
-                options={[
-                  { value: "ALL", label: tr("All floors", "ทุกชั้น") },
-                  ...floors.map((n) => ({
-                    value: String(n),
-                    label: String(n),
-                  })),
-                ]}
+        <div className="space-y-1">
+          <p className="text-xs font-medium text-muted">
+            {t("occupancyFilter")}
+          </p>
+          <Segmented
+            id={occupancyId}
+            label={t("occupancyFilter")}
+            value={occupancy}
+            options={OCCUPANCY_FILTERS.map((value, index) => ({
+              value,
+              label: occupancyLabels[index]!,
+            }))}
+            onValueChange={(value) => change({ occupancy: value })}
+          />
+        </div>
+        {prefs.selection && (
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex min-w-0 items-center gap-1 rounded-md border border-border bg-surface px-2 text-sm">
+              <span className="wrap-anywhere">
+                {t("selectedLocation", { code: prefs.selection.code })}
+              </span>
+              <ClearFilterButton
+                label={t("clearLocation")}
+                onClick={() => {
+                  change({
+                    search: "",
+                    building: "ALL",
+                    floor: "ALL",
+                    selection: undefined,
+                  });
+                  // The chip leaves; return to the control that set it.
+                  document.getElementById(lookupId)?.focus();
+                }}
               />
             </div>
           </div>
-          {outcome && (!outcome.ok || outcome.value.status === "reset") ? (
-            <p role="alert">
-              {tr(
-                "Locations could not be loaded. Check your access and connection, then refresh.",
-                "โหลดจุดจัดเก็บไม่ได้ กรุณาตรวจสอบสิทธิ์และการเชื่อมต่อ แล้วรีเฟรช",
-              )}
-            </p>
-          ) : kept.data === undefined ||
-            // A kept empty answer is no help: show the loading state instead.
-            (kept.stale && shown.length === 0) ? (
-            <p role="status">
-              {tr("Loading locations…", "กำลังโหลดจุดจัดเก็บ…")}
-            </p>
-          ) : (
-            <UpdatingRegion
-              updating={kept.stale}
-              testId="location-catalogue-rows"
-              className="space-y-4"
-            >
-              <p className="text-sm text-muted">
-                {shown.length}{" "}
-                {tr("locations on this page", "จุดจัดเก็บในหน้านี้")}
-              </p>
-              {shown.length === 0 ? (
-                <div className="py-10 text-center">
-                  <p>
-                    {prefs.search ||
-                    prefs.status !== "ALL" ||
-                    prefs.building !== "ALL" ||
-                    prefs.floor !== "ALL" ||
-                    occupancy !== "ALL"
-                      ? tr("No matching locations", "ไม่พบจุดจัดเก็บที่ตรงกัน")
-                      : tr(
-                          "No locations yet. Add a storage spot from a building’s floor planner.",
-                          "ยังไม่มีจุดจัดเก็บ เพิ่มจุดจัดเก็บในหน้าวางผังชั้นของอาคาร",
-                        )}
-                  </p>
-                  {filterCount > 0 || prefs.selection ? (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="mt-3"
-                      onClick={() => {
-                        clearFilters();
-                        document.getElementById(searchId)?.focus();
-                      }}
-                    >
-                      {t("clearFilters")}
-                    </Button>
-                  ) : null}
-                </div>
-              ) : (
-                <div
-                  className="@container min-w-0 rounded-lg border border-border bg-surface"
-                  role="region"
-                  aria-label={tr("Location results", "ผลการค้นหาจุดจัดเก็บ")}
+        )}
+        {prefs.selection && (
+          <LocationScannedTickets
+            warehouseId={warehouseId}
+            locationId={prefs.selection.locationId}
+            code={prefs.selection.code}
+            supportPositionId={prefs.selection.supportPositionId}
+          />
+        )}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <StorageCatalogueStatuses
+            id={statusId}
+            value={prefs.status}
+            onChange={(status) => change({ status })}
+          />
+          {filterCount > 1 ? (
+            <ClearFilterButton
+              label={tr("Clear filters", "ล้างตัวกรอง")}
+              onClick={() => {
+                clearFilters();
+                document.getElementById(statusId)?.focus();
+              }}
+            />
+          ) : null}
+        </div>
+        <div className="grid grid-cols-2 gap-2 sm:gap-3">
+          <StorageCatalogueDimension
+            label={tr("Building", "อาคาร")}
+            more={
+              choices?.ok &&
+              !choices.value.isDone && (
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    setPreviousOptions(allOptions);
+                    setOptionCursor(choices.value.continueCursor);
+                  }}
                 >
-                  {/* Explicit roles preserve table semantics when CSS stacks each row. */}
-                  <Table
-                    role="table"
-                    scroll={false}
-                    className="block text-left @3xl:table"
-                  >
-                    <caption className="sr-only">
-                      {tr("All storage locations", "จุดจัดเก็บทั้งหมด")}
-                    </caption>
-                    <TableHeader
-                      role="rowgroup"
-                      className="sr-only @3xl:not-sr-only @3xl:table-header-group"
-                    >
-                      <TableRow role="row" className="hover:bg-transparent">
-                        {[
-                          tr("Location / code", "จุดจัดเก็บ / รหัส"),
-                          tr("Building / floor", "อาคาร / ชั้น"),
-                          tr("Dimensions", "ขนาด"),
-                          t("layoutActions.buildingStatusColumn"),
-                          tr("Actions", "จัดการ"),
-                        ].map((label) => (
-                          <TableHead
-                            key={label}
-                            role="columnheader"
-                            scope="col"
-                            className="h-auto p-3 text-sm font-medium"
-                          >
-                            {label}
-                          </TableHead>
-                        ))}
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody
-                      role="rowgroup"
-                      className="block @3xl:table-row-group"
-                    >
-                      {shown.map((row) => {
-                        // Open inspects the floor; only Edit carries edit intent (F07).
-                        const viewPath = `${storageBuildingPath(row.buildingId)}?floor=${row.floorNumber}#storage-zone-${row.zoneId}`;
-                        const path = storageFloorPath(
-                          row.buildingId,
-                          row.floorNumber,
-                        );
-                        return (
-                          <TableRow
-                            key={row.zoneId}
-                            role="row"
-                            className="grid grid-cols-2 gap-x-4 gap-y-3 p-4 align-top hover:bg-transparent @3xl:table-row @3xl:p-0 @3xl:hover:bg-raised/50"
-                          >
-                            <TableCell
-                              role="cell"
-                              className={`${STACKED_CELL} col-span-2 block min-w-0 wrap-anywhere @3xl:table-cell @3xl:min-w-44 @3xl:p-3`}
+                  {tr(
+                    "Load more building choices",
+                    "โหลดตัวเลือกอาคารเพิ่มเติม",
+                  )}
+                </Button>
+              )
+            }
+            value={prefs.building}
+            onChange={(building) => change({ building, floor: "ALL" })}
+            onClear={() => change({ building: "ALL" })}
+            options={[
+              { value: "ALL", label: tr("All buildings", "ทุกอาคาร") },
+              ...buildings,
+            ]}
+          />
+          <StorageCatalogueDimension
+            label={tr("Floor", "ชั้น")}
+            value={prefs.floor}
+            onChange={(floor) => change({ floor })}
+            onClear={() => change({ floor: "ALL" })}
+            options={[
+              { value: "ALL", label: tr("All floors", "ทุกชั้น") },
+              ...floors.map((n) => ({
+                value: String(n),
+                label: String(n),
+              })),
+            ]}
+          />
+        </div>
+      </div>
+      {outcome && (!outcome.ok || outcome.value.status === "reset") ? (
+        <p role="alert">
+          {tr(
+            "Locations could not be loaded. Check your access and connection, then refresh.",
+            "โหลดจุดจัดเก็บไม่ได้ กรุณาตรวจสอบสิทธิ์และการเชื่อมต่อ แล้วรีเฟรช",
+          )}
+        </p>
+      ) : kept.data === undefined ||
+        // A kept empty answer is no help: show the loading state instead.
+        (kept.stale && shown.length === 0) ? (
+        <p role="status">{tr("Loading locations…", "กำลังโหลดจุดจัดเก็บ…")}</p>
+      ) : (
+        <UpdatingRegion
+          updating={kept.stale}
+          testId="location-catalogue-rows"
+          className="space-y-4"
+        >
+          <p className="text-sm text-muted">
+            {shown.length} {tr("locations on this page", "จุดจัดเก็บในหน้านี้")}
+          </p>
+          {shown.length === 0 ? (
+            <div className="py-10 text-center">
+              <p>
+                {prefs.search ||
+                prefs.status !== "ALL" ||
+                prefs.building !== "ALL" ||
+                prefs.floor !== "ALL" ||
+                occupancy !== "ALL"
+                  ? tr("No matching locations", "ไม่พบจุดจัดเก็บที่ตรงกัน")
+                  : tr("No locations yet", "ยังไม่มีจุดจัดเก็บ")}
+              </p>
+              {filterCount > 0 || prefs.selection ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="mt-3"
+                  onClick={() => {
+                    clearFilters();
+                    document.getElementById(searchId)?.focus();
+                  }}
+                >
+                  {t("clearFilters")}
+                </Button>
+              ) : null}
+            </div>
+          ) : (
+            <div
+              className="@container min-w-0 rounded-lg border border-border bg-surface"
+              role="region"
+              aria-label={tr("Location results", "ผลการค้นหาจุดจัดเก็บ")}
+            >
+              {/* Explicit roles preserve table semantics when CSS stacks each row. */}
+              <Table
+                role="table"
+                scroll={false}
+                className="block text-left @3xl:table"
+              >
+                <caption className="sr-only">
+                  {tr("All storage locations", "จุดจัดเก็บทั้งหมด")}
+                </caption>
+                <TableHeader
+                  role="rowgroup"
+                  className="sr-only @3xl:not-sr-only @3xl:table-header-group"
+                >
+                  <TableRow role="row" className="hover:bg-transparent">
+                    {[
+                      tr("Location / code", "จุดจัดเก็บ / รหัส"),
+                      tr("Building / floor", "อาคาร / ชั้น"),
+                      tr("Dimensions", "ขนาด"),
+                      t("layoutActions.buildingStatusColumn"),
+                      tr("Actions", "จัดการ"),
+                    ].map((label) => (
+                      <TableHead
+                        key={label}
+                        role="columnheader"
+                        scope="col"
+                        className="h-auto p-3 text-sm font-medium"
+                      >
+                        {label}
+                      </TableHead>
+                    ))}
+                  </TableRow>
+                </TableHeader>
+                <TableBody
+                  role="rowgroup"
+                  className="block @3xl:table-row-group"
+                >
+                  {shown.map((row) => {
+                    // The map draws active buildings and spots only.
+                    const mapHref =
+                      row.status === "ACTIVE"
+                        ? mapSpotPath(row.buildingId, row.locationId)
+                        : undefined;
+                    return (
+                      <TableRow
+                        key={row.zoneId}
+                        role="row"
+                        className="grid grid-cols-2 gap-x-4 gap-y-3 p-4 align-top hover:bg-transparent @3xl:table-row @3xl:p-0 @3xl:hover:bg-raised/50"
+                      >
+                        <TableCell
+                          role="cell"
+                          className={`${STACKED_CELL} col-span-2 block min-w-0 wrap-anywhere @3xl:table-cell @3xl:min-w-44 @3xl:p-3`}
+                        >
+                          {mapHref ? (
+                            <Link
+                              className="text-base font-semibold text-link underline-offset-4 hover:underline @3xl:text-sm @3xl:font-medium"
+                              href={mapHref}
                             >
-                              <Link
-                                className="text-base font-semibold text-link underline-offset-4 hover:underline @3xl:text-sm @3xl:font-medium"
-                                href={viewPath}
+                              {row.label}
+                            </Link>
+                          ) : (
+                            <p className="text-base font-semibold @3xl:text-sm @3xl:font-medium">
+                              {row.label}
+                            </p>
+                          )}
+                          {/* An equal code would repeat the link text. */}
+                          {row.label === row.code ? null : (
+                            <p className="mt-1 text-xs break-all text-muted">
+                              {row.code}
+                            </p>
+                          )}
+                          {typeof row.storedUnits === "number" && (
+                            <p className="mt-1 text-xs font-medium text-text tabular-nums">
+                              {t(
+                                row.storedUnitsLimited
+                                  ? "storedUnitsLowerBound"
+                                  : "storedUnitCount",
+                                {
+                                  count: row.storedUnits,
+                                },
+                              )}{" "}
+                              ·{" "}
+                              {t(
+                                row.reservedUnitsLimited
+                                  ? "reservedUnitsLowerBound"
+                                  : "reservedUnitCount",
+                                {
+                                  count: row.reservedUnits,
+                                },
+                              )}
+                            </p>
+                          )}
+                          <LocationDetails
+                            source={row}
+                            selection={
+                              prefs.selection?.zoneId === row.zoneId
+                                ? prefs.selection
+                                : undefined
+                            }
+                          />
+                        </TableCell>
+                        <TableCell
+                          role="cell"
+                          className={`${STACKED_CELL} block min-w-0 wrap-anywhere @3xl:table-cell @3xl:p-3`}
+                        >
+                          <LocationFieldLabel>
+                            {tr("Building / floor", "อาคาร / ชั้น")}
+                          </LocationFieldLabel>
+                          {row.buildingName}
+                          <p className="mt-1 text-xs text-muted">
+                            {row.buildingCode} · {tr("Floor", "ชั้น")}{" "}
+                            {row.floorNumber}
+                          </p>
+                        </TableCell>
+                        <TableCell
+                          role="cell"
+                          className={`${STACKED_CELL} block min-w-0 tabular-nums @3xl:table-cell @3xl:p-3 @3xl:whitespace-nowrap`}
+                        >
+                          <LocationFieldLabel>
+                            {tr("Dimensions", "ขนาด")}
+                          </LocationFieldLabel>
+                          {row.widthMm / 1000} × {row.depthMm / 1000} ×{" "}
+                          {row.heightMm / 1000} m
+                        </TableCell>
+                        <TableCell
+                          role="cell"
+                          className={`${STACKED_CELL} col-span-2 block min-w-0 @3xl:table-cell @3xl:p-3 [&>span]:max-w-full [&>span]:wrap-anywhere [&>span]:whitespace-normal`}
+                        >
+                          <LocationFieldLabel>
+                            {t("layoutActions.buildingStatusColumn")}
+                          </LocationFieldLabel>
+                          <StatusBadge
+                            tone={
+                              row.status === "ACTIVE"
+                                ? "success"
+                                : row.status === "DRAFT"
+                                  ? "pending"
+                                  : "muted"
+                            }
+                            label={`${statusName(row.status)} · ${row.buildingCode}`}
+                          />
+                          <p className="mt-1 text-xs text-muted">
+                            {t("layoutActions.buildingStatusRowHint")}
+                          </p>
+                        </TableCell>
+                        <TableCell
+                          role="cell"
+                          className={`${STACKED_CELL} col-span-2 block @3xl:table-cell @3xl:p-3`}
+                        >
+                          <div className="flex flex-wrap gap-1 border-t border-border pt-2 @3xl:flex-nowrap @3xl:border-0 @3xl:pt-0">
+                            {mapHref ? (
+                              <Button
+                                asChild
+                                variant="ghost"
+                                size="icon"
+                                className="gap-1.5 px-2 @3xl:px-0 dense:min-h-touch @3xl:dense:min-h-control"
+                                title={t("showOnMap", { label: row.label })}
                               >
-                                {row.label}
-                              </Link>
-                              {/* An equal code would repeat the link text. */}
-                              {row.label === row.code ? null : (
-                                <p className="mt-1 text-xs break-all text-muted">
-                                  {row.code}
-                                </p>
-                              )}
-                              {typeof row.storedUnits === "number" && (
-                                <p className="mt-1 text-xs font-medium text-text tabular-nums">
-                                  {t(
-                                    row.storedUnitsLimited
-                                      ? "storedUnitsLowerBound"
-                                      : "storedUnitCount",
-                                    {
-                                      count: row.storedUnits,
-                                    },
-                                  )}{" "}
-                                  ·{" "}
-                                  {t(
-                                    row.reservedUnitsLimited
-                                      ? "reservedUnitsLowerBound"
-                                      : "reservedUnitCount",
-                                    {
-                                      count: row.reservedUnits,
-                                    },
-                                  )}
-                                </p>
-                              )}
-                              <LocationDetails
-                                source={row}
-                                selection={
-                                  prefs.selection?.zoneId === row.zoneId
-                                    ? prefs.selection
-                                    : undefined
-                                }
-                              />
-                            </TableCell>
-                            <TableCell
-                              role="cell"
-                              className={`${STACKED_CELL} block min-w-0 wrap-anywhere @3xl:table-cell @3xl:p-3`}
-                            >
-                              <LocationFieldLabel>
-                                {tr("Building / floor", "อาคาร / ชั้น")}
-                              </LocationFieldLabel>
-                              {row.buildingName}
-                              <p className="mt-1 text-xs text-muted">
-                                {row.buildingCode} · {tr("Floor", "ชั้น")}{" "}
-                                {row.floorNumber}
-                              </p>
-                            </TableCell>
-                            <TableCell
-                              role="cell"
-                              className={`${STACKED_CELL} block min-w-0 tabular-nums @3xl:table-cell @3xl:p-3 @3xl:whitespace-nowrap`}
-                            >
-                              <LocationFieldLabel>
-                                {tr("Dimensions", "ขนาด")}
-                              </LocationFieldLabel>
-                              {row.widthMm / 1000} × {row.depthMm / 1000} ×{" "}
-                              {row.heightMm / 1000} m
-                            </TableCell>
-                            <TableCell
-                              role="cell"
-                              className={`${STACKED_CELL} col-span-2 block min-w-0 @3xl:table-cell @3xl:p-3 [&>span]:max-w-full [&>span]:wrap-anywhere [&>span]:whitespace-normal`}
-                            >
-                              {/* Status belongs to the whole building; it is
-                                  changed from the building, never per row (F14). */}
-                              <LocationFieldLabel>
-                                {t("layoutActions.buildingStatusColumn")}
-                              </LocationFieldLabel>
-                              <StatusBadge
-                                tone={
-                                  row.status === "ACTIVE"
-                                    ? "success"
-                                    : row.status === "DRAFT"
-                                      ? "pending"
-                                      : "muted"
-                                }
-                                label={`${statusName(row.status)} · ${row.buildingCode}`}
-                              />
-                              <p className="mt-1 text-xs text-muted">
-                                {t("layoutActions.buildingStatusRowHint")}
-                              </p>
-                            </TableCell>
-                            <TableCell
-                              role="cell"
-                              className={`${STACKED_CELL} col-span-2 block @3xl:table-cell @3xl:p-3`}
-                            >
-                              <div className="flex flex-wrap gap-1 border-t border-border pt-2 @3xl:flex-nowrap @3xl:border-0 @3xl:pt-0">
-                                <Button
-                                  asChild
-                                  variant="ghost"
-                                  size="icon"
-                                  className="gap-1.5 px-2 @3xl:px-0 dense:min-h-touch @3xl:dense:min-h-control"
-                                  title={t("layoutActions.openLocation", {
+                                <Link
+                                  aria-label={t("showOnMap", {
                                     label: row.label,
                                   })}
+                                  href={mapHref}
                                 >
-                                  <Link
-                                    aria-label={t(
-                                      "layoutActions.openLocation",
-                                      {
-                                        label: row.label,
-                                      },
-                                    )}
-                                    href={viewPath}
-                                  >
-                                    <ExternalLink className="size-4" />
-                                    <span className="@3xl:hidden">
-                                      {tr("View", "ดู")}
-                                    </span>
-                                  </Link>
-                                </Button>
-                                {canEdit && row.status !== "ARCHIVED" && (
-                                  <Button
-                                    asChild
-                                    variant="ghost"
-                                    size="icon"
-                                    className="gap-1.5 px-2 @3xl:px-0 dense:min-h-touch @3xl:dense:min-h-control"
-                                    title={tr(
-                                      "Edit location",
-                                      "แก้ไขจุดจัดเก็บ",
-                                    )}
-                                  >
-                                    <Link
-                                      aria-label={t(
-                                        "layoutActions.editLocation",
-                                        {
-                                          label: row.label,
-                                        },
-                                      )}
-                                      href={`${path}&editZone=${encodeURIComponent(row.zoneId)}#storage-zone-${row.zoneId}`}
-                                    >
-                                      <Pencil className="size-4" />
-                                      <span className="@3xl:hidden">
-                                        {tr("Edit", "แก้ไข")}
-                                      </span>
-                                    </Link>
-                                  </Button>
-                                )}
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  className="gap-1.5 px-2 @3xl:px-0 dense:min-h-touch @3xl:dense:min-h-control"
-                                  title="QR"
-                                  aria-label={`QR ${row.label}`}
-                                  onClick={() => setQr(row)}
-                                >
-                                  <QrCode className="size-4" />
-                                  <span className="@3xl:hidden">QR</span>
-                                </Button>
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })}
-                    </TableBody>
-                  </Table>
-                </div>
-              )}
-            </UpdatingRegion>
+                                  <MapIcon className="size-4" />
+                                  <span className="@3xl:hidden">
+                                    {tr("Map", "แผนผัง")}
+                                  </span>
+                                </Link>
+                              </Button>
+                            ) : null}
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="gap-1.5 px-2 @3xl:px-0 dense:min-h-touch @3xl:dense:min-h-control"
+                              title="QR"
+                              aria-label={`QR ${row.label}`}
+                              onClick={() => setQr(row)}
+                            >
+                              <QrCode className="size-4" />
+                              <span className="@3xl:hidden">QR</span>
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
           )}
-          <CursorPagination
-            page={paging.page}
-            pageSize={paging.pageSize}
-            onPageSizeChange={paging.setPageSize}
-            onPrevious={paging.previous}
-            onNext={() => {
-              if (live) paging.next(live.continueCursor);
-            }}
-            canPrevious={paging.canPrevious}
-            canNext={Boolean(live && !live.isDone)}
-            loading={live === undefined}
-          />
-        </>
+        </UpdatingRegion>
       )}
+      <CursorPagination
+        page={paging.page}
+        pageSize={paging.pageSize}
+        onPageSizeChange={paging.setPageSize}
+        onPrevious={paging.previous}
+        onNext={() => {
+          if (live) paging.next(live.continueCursor);
+        }}
+        canPrevious={paging.canPrevious}
+        canNext={Boolean(live && !live.isDone)}
+        loading={live === undefined}
+      />
       {occupancy !== "OCCUPIED" &&
         occupancy !== "RESERVED" &&
         !(outcome && !outcome.ok) && (
@@ -779,8 +639,8 @@ function LocationCatalogueContent({
             warehouseId={warehouseId}
             search={settled}
             status={prefs.status}
-            building={showLocations ? prefs.building : "ALL"}
-            floor={showLocations ? prefs.floor : "ALL"}
+            building={prefs.building}
+            floor={prefs.floor}
           />
         )}
       {qr && (

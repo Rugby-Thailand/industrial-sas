@@ -337,7 +337,7 @@ describe("loading and sending", () => {
     const args = { shipmentId, palletId, on: true };
     const all = { shipmentId, palletIds: [], rest: "KEEP" };
     expectRefused(await ask(world, shipments.tick, args), "SCAN_THE_PALLET");
-    expectRefused(await ask(world, shipments.send, all), "SCAN_FIRST");
+    expectRefused(await ask(world, shipments.send, all), "SCAN_THE_PALLETS");
     await done(world, shipments.tick, { ...args, scanned: "SCAN" });
     await done(world, shipments.send, all);
   });

@@ -4,8 +4,14 @@
  * they fit where they should go. Registers no functions.
  */
 import type { Doc, Id } from "../_generated/dataModel";
+import { stamp } from "../finishedGoods";
 import { grantedPermissionsAmong } from "../lib/navigationGrants";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
+import {
+  palletReturnPatch,
+  palletStatusPatch,
+  unplacedStatus,
+} from "../model/finishedGoods/palletLifecycle";
 import type { HeldSeat, PalletRow } from "../model/stock/assemble";
 import type { BoardProduct, Seat } from "../model/stock/board";
 import { freeSeats, hasBoards, roomIn, type Refusal } from "../model/stock/fit";
@@ -68,6 +74,32 @@ export async function palletRows(
   return pallets.length === wanted.length
     ? pallets
     : refused("PALLET_NOT_FOUND");
+}
+
+/** Somebody found a missing pallet: it is in stock again, without a place. */
+export async function backInStock(
+  ctx: TenantFunctionContext,
+  pallet: Pallet,
+): Promise<Pallet> {
+  await ctx.tenantDb.patch("finishedGoodsPallets", pallet._id, {
+    missingFromLocationId: undefined,
+    expiresOn: await lotDate(ctx, pallet),
+    ...palletStatusPatch(unplacedStatus(pallet), Date.now(), pallet),
+    ...palletReturnPatch(),
+    ...stamp(ctx),
+  });
+  return ctx.tenantDb.getX<Pallet>("finishedGoodsPallets", pallet._id);
+}
+
+/** The date of its lot now: it may have been corrected without this pallet. */
+export async function lotDate(
+  ctx: TenantFunctionContext,
+  pallet: Pick<Pallet, "lotId" | "expiresOn">,
+): Promise<Pallet["expiresOn"]> {
+  const lot = pallet.lotId
+    ? await ctx.tenantDb.get<Doc<"stockLots">>("stockLots", pallet.lotId)
+    : null;
+  return lot ? lot.expiresOn : pallet.expiresOn;
 }
 
 /** The building a pallet stands or waits in. */

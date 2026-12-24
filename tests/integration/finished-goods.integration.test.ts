@@ -1,5 +1,4 @@
 import { measured } from "../fixtures/query-read-stats";
-import { currentStorageRevision } from "../fixtures/storage-record-revision";
 import type { Id } from "../../convex/_generated/dataModel";
 import { readCurrent } from "../../convex/workspace/current";
 import { v } from "convex/values";
@@ -9,8 +8,6 @@ import { describe, expect, it, vi } from "vitest";
 import * as catalogue from "../../convex/finishedGoods/catalogue";
 import * as workflow from "../../convex/finishedGoods/workflow";
 import type { DataModel } from "../../convex/schema";
-import { archiveStorageBuilding } from "../../convex/storageLayouts/writes";
-import { updateStorageZone } from "../../convex/storageLayouts/zones";
 import {
   createConvexTenantWorld,
   seedConvexAuthorization,
@@ -263,80 +260,6 @@ describe("finished goods workflow", () => {
     ).toMatchObject({ status: "STORED" });
   });
 
-  it("serializes a planner geometry change racing a reservation without moving an existing hold", async () => {
-    const world = await setup();
-    const { palletId } = await measuredPallet(world);
-    const result = await Promise.all([
-      reserve(world, palletId, "race-layout-reserve"),
-      call(world, updateStorageZone, {
-        expectedRevision: await currentStorageRevision(
-          world,
-          "storageZones",
-          world.zoneId as string,
-        ),
-        warehouseId: world.warehouseId,
-        zoneId: world.zoneId,
-        requestId: "race-layout-edit",
-        label: "FG-1",
-        xMm: 2_000,
-        yMm: 2_000,
-        widthMm: 2_000,
-        depthMm: 2_000,
-        maxStackHeightMm: 3_000,
-      }),
-    ]);
-    expect(value(result[0]!)).toMatchObject({ written: true });
-    const changed = value(result[1]!);
-    const state = value(
-      await call(world, workflow.getPallet, {
-        warehouseId: world.warehouseId,
-        palletId,
-      }),
-    );
-    expect(state["pallet"]).toMatchObject({ status: "RESERVED" });
-    expect(state["placement"]).toMatchObject({
-      xMm: 0,
-      yMm: 0,
-      status: "RESERVED",
-    });
-    const location = await world.t.run((ctx) => ctx.db.get(world.zoneId));
-    if (changed["written"] === true)
-      expect(location).toMatchObject({ xMm: 2_000 });
-    else {
-      expect(changed).toMatchObject({
-        written: false,
-        error: { code: "LOCATION_OCCUPIED" },
-      });
-      expect(location).toMatchObject({ xMm: 1_000 });
-    }
-  });
-
-  it("never commits an archived building together with a new reservation when they race", async () => {
-    const world = await setup();
-    const { palletId } = await measuredPallet(world);
-    const result = await Promise.all([
-      reserve(world, palletId, "race-archive-reserve"),
-      call(world, archiveStorageBuilding, {
-        warehouseId: world.warehouseId,
-        buildingId: world.buildingId,
-        requestId: "race-archive",
-        expectedVersion: 1,
-      }),
-    ]);
-    expect(
-      result.map(value).filter((outcome) => outcome["written"] === true),
-    ).toHaveLength(1);
-    const state = await world.t.run(async (ctx) => ({
-      building: await ctx.db.get(world.buildingId),
-      placements: await ctx.db.query("finishedGoodsPlacements").collect(),
-    }));
-    if (state.building?.status === "ARCHIVED")
-      expect(state.placements).toEqual([]);
-    else
-      expect(state.placements).toEqual([
-        expect.objectContaining({ status: "RESERVED" }),
-      ]);
-  });
   it("changes requirements with more than 10000 unrelated warehouse pallets", async () => {
     const world = await setup("ORG_ADMIN", true);
     const { productId, palletId } = await measuredPallet(world);

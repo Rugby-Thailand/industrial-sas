@@ -27,13 +27,13 @@ interface PageArgs extends Building {
   readonly cursor?: string | undefined;
   readonly limit?: number | undefined;
 }
-export interface ExportArgs extends PageArgs {
+interface ExportArgs extends PageArgs {
   readonly what: "PALLETS" | "PRODUCTS" | "LOTS" | "HISTORY";
   readonly kinds?: readonly HistoryKind[] | undefined;
   readonly from?: string | undefined;
   readonly to?: string | undefined;
 }
-export interface ExportPage {
+interface ExportPage {
   readonly items: readonly object[];
   readonly cursor: string | null;
   /** Amounts may be too low: the building has more than one read can take. */

@@ -60,7 +60,6 @@ export const ROUTES = Object.freeze({
   myLine: "/my-line",
   lineLink: "/line/link",
   storageMap: "/storage-map",
-  storageLayouts: "/master-data/storage-layouts",
   storageLocations: "/master-data/storage-layouts/locations",
   customers: "/master-data/customers",
   customerReview: "/master-data/customers/review",
@@ -137,7 +136,7 @@ export function isOrganizationScopedPath(pathname: string): boolean {
  */
 export const PLANNER_PATHS: readonly string[] = Object.freeze([
   ROUTES.storageMap,
-  ROUTES.storageLayouts,
+  ROUTES.storageLocations,
   ROUTES.finishedGoods,
 ]);
 
@@ -161,7 +160,6 @@ export type StaticDestinationKey =
   | "admin.aiUsage"
   | "admin.staffLine"
   | "planner.inventoryDashboard"
-  | "planner.storageMap"
   | PageKey
   | `hr.settings.${SettingsSection}`
   | "hr.task.clock"
@@ -189,7 +187,6 @@ export interface StaticDestination {
 }
 
 const STORAGE_READ = [NAVIGATION_PERMISSION.storageLayouts];
-const STORAGE_MANAGE = [NAVIGATION_PERMISSION.storageLayoutManage];
 const CUSTOMER_READ = [NAVIGATION_PERMISSION.customers];
 // The create form also reads customers (code suggestion, duplicate check).
 const CUSTOMER_MANAGE = [
@@ -207,12 +204,19 @@ export const STATIC_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
     aliases: [
       "แผนผังคลัง",
       "แผนที่คลัง",
+      "ผังคลัง",
+      "อาคาร",
+      "ชั้น",
       "ย้ายพาเลท",
       "ตรวจนับ",
       "ส่งสินค้า",
       "รับสินค้าเข้า",
       "storage map",
       "3d map",
+      "warehouse map",
+      "building",
+      "floor",
+      "layout",
       "stock",
       "move pallets",
       "shipments",
@@ -317,27 +321,6 @@ export const STATIC_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
     menu: true,
   },
   {
-    key: "planner.storageLayouts",
-    kind: "PAGE",
-    module: "planner",
-    href: ROUTES.storageLayouts,
-    labelKey: "storageLayouts",
-    aliases: [
-      "อาคาร",
-      "ชั้น",
-      "ตำแหน่งจัดเก็บ",
-      "ผังคลัง",
-      "คลังสินค้า",
-      "building",
-      "floor",
-      "storage",
-      "layout",
-      "warehouse map",
-    ],
-    permissionCodes: STORAGE_READ,
-    menu: true,
-  },
-  {
     key: "planner.storageLocations",
     kind: "PAGE",
     module: "planner",
@@ -346,22 +329,6 @@ export const STATIC_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
     aliases: ["จุดจัดเก็บ", "locations", "location list", "storage spots"],
     permissionCodes: STORAGE_READ,
     menu: true,
-  },
-  {
-    key: "planner.newBuilding",
-    kind: "TASK",
-    module: "planner",
-    href: `${ROUTES.storageLayouts}/new`,
-    labelKey: "newBuilding",
-    parent: "planner.storageLayouts",
-    aliases: [
-      "เพิ่มอาคาร",
-      "สร้างอาคาร",
-      "อาคารใหม่",
-      "new building",
-      "add building",
-    ],
-    permissionCodes: STORAGE_MANAGE,
   },
   {
     key: "planner.customers",
@@ -1167,9 +1134,6 @@ export const hrDayPath = (businessDate: string) =>
 export const hrPeriodPath = (periodId: string) =>
   `${ROUTES.hrPeriods}/${encodeURIComponent(periodId)}`;
 
-export const storageBuildingPath = (buildingId: string): string =>
-  `${ROUTES.storageLayouts}/${encodeURIComponent(buildingId)}`;
-
 export const customerPath = (customerId: string): string =>
   `${ROUTES.customers}/${encodeURIComponent(customerId)}`;
 
@@ -1317,15 +1281,6 @@ export const customerNewPath = (options?: {
     ? `${ROUTES.customers}/new?prefill=${encodeURIComponent(token)}`
     : `${ROUTES.customers}/new`;
 };
-
-export const storageFloorPath = (
-  buildingId: string,
-  floorNumber: number,
-): string =>
-  `${storageBuildingPath(buildingId)}?floor=${floorNumber}&editing=1`;
-
-export const storageReviewPath = (buildingId: string): string =>
-  `${storageBuildingPath(buildingId)}/review`;
 
 export function isActivePath(pathname: string, href: string): boolean {
   if (pathname === href) return true;

@@ -171,8 +171,17 @@ export const stock = queryWithOrg({
     args,
   ): Promise<{ holds: HoldRow[]; pallets: PalletRow[] } | null> => {
     if (args.zoneIds.length > MAX_PART) return null;
-    const read = zoneStockReader(ctx, args.warehouseId);
-    const parts = await Promise.all(args.zoneIds.map(read));
+    const { warehouseId } = args;
+    const read = zoneStockReader(ctx, warehouseId);
+    // The ids come from the caller, so they may be of another warehouse.
+    const zones = await Promise.all(
+      args.zoneIds.map((id) =>
+        rowOf<Doc<"storageZones">>(ctx, "storageZones", warehouseId, id),
+      ),
+    );
+    const parts = await Promise.all(
+      zones.flatMap((zone) => (zone ? [read(zone._id)] : [])),
+    );
     // A pallet that moves holds two places, maybe in two areas.
     const pallets = new Map(parts.flatMap((part) => [...part.pallets]));
     return {
@@ -286,35 +295,43 @@ export const unplaced = queryWithOrg({
   },
 });
 
-/** Older pallets do not say where they wait, so every building shows them. */
+/**
+ * What waits for a place in one building, longest first. Older pallets do not
+ * say where they wait, so every building shows them.
+ */
 export async function waitingPallets(
   ctx: TenantFunctionContext,
   warehouseId: Id<"warehouses">,
   buildingId: Id<"storageBuildings">,
 ) {
+  const statuses = ["AWAITING_MEASUREMENT", "AWAITING_PLACEMENT"] as const;
   const groups = await Promise.all(
-    (["AWAITING_MEASUREMENT", "AWAITING_PLACEMENT"] as const).map((status) =>
-      ctx.tenantDb
-        .byIndex<Doc<"finishedGoodsPallets">>(
-          "finishedGoodsPallets",
-          "by_orgId_warehouseId_retiredAt_status_statusChangedAt",
-          [
-            { field: "warehouseId", value: warehouseId },
-            { field: "retiredAt", value: undefined, missing: true },
-            { field: "status", value: status },
-          ],
-        )
-        .upTo(MAX_WAITING),
+    statuses.flatMap((status) =>
+      [{ value: buildingId }, { value: undefined, missing: true as const }].map(
+        (where) =>
+          ctx.tenantDb
+            .byIndex<Doc<"finishedGoodsPallets">>(
+              "finishedGoodsPallets",
+              "by_orgId_warehouseId_waiting",
+              [
+                { field: "warehouseId", value: warehouseId },
+                { field: "retiredAt", value: undefined, missing: true },
+                { field: "status", value: status },
+                // Not the ones that are on their way to another building.
+                { field: "transferId", value: undefined, missing: true },
+                { field: "waitingBuildingId", ...where },
+              ],
+            )
+            .upTo(MAX_WAITING),
+      ),
     ),
   );
+  const since = (pallet: Doc<"finishedGoodsPallets">) =>
+    pallet.statusChangedAt ?? pallet.updatedAt;
   return {
     waiting: groups
       .flatMap((group) => group.rows)
-      .filter(
-        (pallet) =>
-          pallet.transferId === undefined &&
-          (pallet.waitingBuildingId ?? buildingId) === buildingId,
-      ),
+      .sort((a, b) => since(a) - since(b)),
     truncated: groups.some((group) => group.truncated),
   };
 }

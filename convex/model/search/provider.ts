@@ -19,13 +19,13 @@ import {
 } from "./intent";
 
 const PAGE_HELP: Readonly<Record<(typeof PAGE_KEYS)[number], string>> = {
+  "planner.storageMap":
+    "warehouse map: buildings, floors, spots, moving pallets, shipments, deliveries and stock counts",
   "planner.finishedGoods": "finished-goods products, batches and pallets",
   "planner.newProduct": "create a finished-goods product",
   "planner.jobScan": "scan job ticket photos",
   "planner.jobScanRecords": "list of scanned job tickets",
-  "planner.storageLayouts": "buildings and floor plans",
   "planner.storageLocations": "storage locations and spot occupancy",
-  "planner.newBuilding": "create a storage building",
   "planner.customers": "customer list: names, tax IDs and delivery addresses",
   "planner.newCustomer": "create a customer",
   "planner.setup": "system setup checklist",

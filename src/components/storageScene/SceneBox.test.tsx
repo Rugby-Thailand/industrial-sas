@@ -2,17 +2,16 @@ import { fireEvent, render } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { sceneColors } from "./sceneColors";
 import { SceneBox, sceneStyle } from "./SceneBox";
-import { storagePlacementCorners } from "@/lib/storageLayouts/storagePlacementGeometry";
 import { projectIsometricPoint } from "@/lib/storageLayouts/isometricGeometry";
-const box = {
-  xMm: 100,
-  yMm: 200,
-  zMm: 300,
-  widthMm: 1000,
-  depthMm: 2000,
-  heightMm: 1500,
-};
-const points = storagePlacementCorners(box).map(projectIsometricPoint);
+// The eight corners of a 1 × 2 × 1.5 m box, the bottom four first.
+const points = [300, 1800]
+  .flatMap((z) => [
+    { x: 100, y: 200, z },
+    { x: 1100, y: 200, z },
+    { x: 1100, y: 2200, z },
+    { x: 100, y: 2200, z },
+  ])
+  .map(projectIsometricPoint);
 describe("shared storage box", () => {
   it("renders twelve unique world-space edges and transparent selectable faces", () => {
     const click = vi.fn();

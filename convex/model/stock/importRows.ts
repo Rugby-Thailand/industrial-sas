@@ -4,6 +4,7 @@
  * the same about a row.
  */
 import { isIsoDate, type IsoDate } from "../hr/calendar";
+import { MAX_LOT } from "./receiving";
 
 /** Rows one check takes. */
 export const MAX_IMPORT_ROWS = 200;
@@ -13,7 +14,6 @@ export const MAX_IMPORT_PALLETS = 20;
 export const MAX_IMPORT_BYTES = 2_000_000;
 const MAX_PIECES = 99_999;
 const MAX_PALLETS = 60;
-const MAX_LOT = 24;
 
 /** One row, with what could be read from it. */
 export interface ImportRow {
@@ -35,7 +35,7 @@ export interface RowProblem {
   readonly code: string;
   readonly values?: Readonly<Record<string, string | number>>;
 }
-export type ReadRow =
+type ReadRow =
   | { readonly row: ImportRow; readonly problem?: undefined }
   | { readonly line: number; readonly problem: RowProblem };
 

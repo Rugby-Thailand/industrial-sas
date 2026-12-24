@@ -30,9 +30,9 @@ import {
   QUICK_MENU_REQUEST_ID,
   availableQuickMenuKeys,
   defaultPinnedKeys,
-  isQuickMenuKey,
   isPurchasingQuickMenuKey,
   pinnedKeysProblem,
+  readPinnedKeys,
   type QuickMenuCurrent,
   type QuickMenuKey,
   type QuickMenuReceiptStatus,
@@ -244,10 +244,7 @@ export const current = queryWithOrg({
       pinnedKeys:
         stored === null
           ? defaultPinnedKeys(available)
-          : stored.pinnedKeys.filter(
-              (key): key is QuickMenuKey =>
-                isQuickMenuKey(key) && allowed.has(key),
-            ),
+          : readPinnedKeys(stored.pinnedKeys).filter((key) => allowed.has(key)),
       customized: stored !== null,
       version: stored?.version ?? 0,
       maxVersion: MAX_QUICK_MENU_VERSION,
@@ -306,7 +303,7 @@ export const save = mutationWithOrg({
     const savedPins =
       args.includePurchasing === true || stored === null
         ? pinnedKeys
-        : mergeLegacyPins(stored.pinnedKeys, pinnedKeys);
+        : mergeLegacyPins(readPinnedKeys(stored.pinnedKeys), pinnedKeys);
     let documentId: string;
     if (stored === null) {
       documentId = await ctx.tenantDb.insert(TABLE, {

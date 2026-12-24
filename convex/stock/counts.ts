@@ -15,7 +15,7 @@ import {
   toApprove,
   totalsOf,
 } from "../model/stock/counting";
-import { stockCommand, type StockOutcome } from "./command";
+import { stockCommand } from "./command";
 import {
   foundProblem,
   lineToCount,
@@ -573,14 +573,8 @@ export const approve = mutationWithOrg({
   target: { table: "stockCounts", id: (args) => args.countId },
   warehouseId: ofWarehouse,
   writer: inventoryWriter,
-  handler: async (
-    ctx,
-    args,
-  ): Promise<
-    StockOutcome & { readonly left?: number; readonly skipped?: number }
-  > => {
-    let more: { left: number; skipped: number } | undefined;
-    const outcome = await stockCommand(
+  handler: async (ctx, args) =>
+    stockCommand(
       ctx,
       args,
       "stock.counts.approve",
@@ -619,10 +613,11 @@ export const approve = mutationWithOrg({
           endedAt: Date.now(),
           ...stamp(ctx),
         });
-        const posted = await postLines(ctx, count, part, reasonOf);
-        more = { left, skipped: posted.skipped };
+        const posted = await postLines(ctx, count, part, reasonOf, pending);
+        const { skipped, waiting } = posted;
         return {
           documentId: count._id,
+          answer: { left, skipped, waiting },
           event: countedEvent(
             count,
             own ? "approvedOwn" : "approved",
@@ -631,7 +626,5 @@ export const approve = mutationWithOrg({
           ),
         };
       },
-    );
-    return outcome.written ? { ...outcome, ...more } : outcome;
-  },
+    ),
 });

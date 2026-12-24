@@ -1,4 +1,4 @@
-import { Boxes, Building2, CalendarDays } from "lucide-react";
+import { Boxes, CalendarDays, Map as MapIcon } from "lucide-react";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -48,8 +48,8 @@ describe("sidebar entries", () => {
   });
 
   it("never invents a submenu without a permitted member", () => {
-    expect(groupSidebarItems([item(ROUTES.storageLayouts)])).toEqual([
-      { kind: "link", item: item(ROUTES.storageLayouts), Icon: Building2 },
+    expect(groupSidebarItems([item(ROUTES.storageMap)])).toEqual([
+      { kind: "link", item: item(ROUTES.storageMap), Icon: MapIcon },
     ]);
     expect(groupSidebarItems([])).toEqual([]);
   });

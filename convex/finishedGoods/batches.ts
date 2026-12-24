@@ -16,6 +16,7 @@ import {
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
 import { inventoryWriter } from "../lib/inventoryWriter";
+import { shippingRefusal } from "../lib/stockGuards";
 import {
   quantityToMinor,
   validatePacking,
@@ -32,7 +33,13 @@ import {
   projectProductCustomerFields,
 } from "../customers/warehouseScope";
 import { command, compact, created, failure, stamp } from "./commands";
-import { firstActiveMove, nextCode, palletOf, productOf } from "./records";
+import {
+  firstActiveMove,
+  isHere,
+  nextCode,
+  palletOf,
+  productOf,
+} from "./records";
 const READ = "masterData.storageLayout.read";
 const OPERATE = CODE.finishedGoodsOperations.update;
 const format = v.union(
@@ -143,6 +150,7 @@ async function editableUnit(
   unit: Doc<"finishedGoodsPallets">,
   activeMove?: Doc<"finishedGoodsMoves"> | null,
 ) {
+  if (!isHere(unit) || shippingRefusal(unit)) return false;
   if (unit.status === "RESERVED" || unit.status === "STORED") return false;
   for (const status of ["RESERVED", "STORED"] as const) {
     for (const field of ["supportPalletId", "palletId"] as const) {

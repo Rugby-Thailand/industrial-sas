@@ -16,7 +16,7 @@ export interface Building {
   readonly buildingId: Id<"storageBuildings">;
 }
 
-export interface PalletInBuilding extends PalletRow {
+interface PalletInBuilding extends PalletRow {
   /** Where it stands. Without one it waits, maybe for a place kept for it. */
   readonly placeId?: Id<"locations">;
 }

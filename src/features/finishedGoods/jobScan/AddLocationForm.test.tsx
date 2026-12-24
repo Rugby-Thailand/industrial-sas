@@ -245,12 +245,13 @@ it("keeps a retired refusal's field off a newer submission's transport error", a
     screen.getByRole("textbox", { name: "Location code" }),
   ).not.toHaveAttribute("aria-invalid", "true");
 });
-it("keeps the draft available while offering building setup in another tab", () => {
+it("keeps the draft available and says who to ask when there is no building yet", () => {
   mocks.noBuildings = true;
   renderForm();
   expect(
-    screen.getByRole("link", { name: /Set up a building/ }),
-  ).toHaveAttribute("target", "_blank");
+    screen.getByText(/Ask the team that looks after this app/),
+  ).toBeVisible();
+  expect(screen.queryByRole("link")).toBeNull();
   expect(screen.getByRole("textbox", { name: "Location code" })).toHaveValue(
     "DOCK-NEW",
   );

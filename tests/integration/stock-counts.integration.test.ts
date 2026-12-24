@@ -709,6 +709,7 @@ describe("approving a count", () => {
       const pallet = (await ctx.db.get(a))!;
       await ctx.db.patch(pallet.placementId!, {
         createdAt: Date.now() + 1_000,
+        updatedAt: Date.now() + 1_000,
       });
       const other = (await ctx.db.get(c))!;
       await ctx.db.patch(other.placementId!, { status: "RELEASED" });

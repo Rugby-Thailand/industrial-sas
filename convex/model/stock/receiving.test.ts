@@ -48,7 +48,10 @@ describe("lots", () => {
   it("have to be typed, and belong to one product", () => {
     expect(check()).toBeNull();
     expect(check({ code: "  " })).toEqual({ code: "LOT_MISSING" });
-    expect(check({ code: "X".repeat(25) })).toEqual({ code: "LOT_TOO_LONG" });
+    expect(check({ code: "X".repeat(25) })).toEqual({
+      code: "LOT_TOO_LONG",
+      values: { most: 24 },
+    });
     expect(check({ known: known(undefined, "label") })).toEqual({
       code: "LOT_OTHER_PRODUCT",
       values: { lot: "FR-2612B", product: "Film roll" },
@@ -69,7 +72,7 @@ describe("lots", () => {
     expect(check({ ...late, known: known("2027-02-01") })).toBeNull();
     expect(check({ ...late, known: known("2027-01-01") })).toEqual({
       code: "LOT_OTHER_DATE",
-      values: { lot: "FR-2612B", day: "2027-01-01" },
+      values: { lot: "FR-2612B", date: "2027-01-01" },
     });
     expect(check({ ...late, known: known() })).toMatchObject({
       code: "LOT_WITHOUT_DATE",

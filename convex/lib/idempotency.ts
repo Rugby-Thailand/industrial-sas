@@ -19,9 +19,14 @@ export interface IdempotencyRecord {
   readonly requestHash: string;
   readonly resultRef?: string;
   readonly resultHash?: string;
+  /** What the command answered besides the record it is about. */
+  readonly answer?: CommandAnswer;
   /** The actor who wrote the record, when the operation is actor-owned. */
   readonly actorUserId?: string;
 }
+export type CommandAnswer = Readonly<
+  Record<string, string | number | string[]>
+>;
 
 export type IdempotencyError =
   | { readonly code: "REQUEST_ARGUMENT_CONFLICT"; readonly requestId: string }
@@ -131,6 +136,7 @@ interface IdempotencyWriteInput {
   readonly resultRef: string;
   /** Integrity digest of the original answer, so a replay is verifiable. */
   readonly resultHash: string;
+  readonly answer?: CommandAnswer | undefined;
   readonly actorUserId: string;
   readonly deviceId?: string;
 
@@ -162,6 +168,7 @@ export async function writeIdempotencyRecord(
     requestHash: input.requestHash,
     resultRef: input.resultRef,
     resultHash: input.resultHash,
+    ...(input.answer ? { answer: { ...input.answer } } : {}),
     actorUserId: input.actorUserId,
     ...(input.deviceId === undefined ? {} : { deviceId: input.deviceId }),
     firstSeenAt: input.now,

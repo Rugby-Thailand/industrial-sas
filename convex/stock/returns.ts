@@ -167,7 +167,7 @@ async function takeBack(
   }
   if (!back.size) return refused("NOTHING_CHOSEN", undefined, "lines");
   if (back.size > MAX_PALLETS)
-    return refused("TOO_MANY_PALLETS", { max: MAX_PALLETS }, "lines");
+    return refused("TOO_MANY_PALLETS", { most: MAX_PALLETS }, "lines");
 
   const wanted: NewPallet[] = [];
   for (const { palletId, productId, lot } of dispatch.pallets) {

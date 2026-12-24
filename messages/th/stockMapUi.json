@@ -12,7 +12,7 @@
     "buildingGoneHint": "อาคารอาจถูกเก็บเข้าคลังข้อมูล หรือเป็นของคลังสินค้าอื่น",
     "settings": "ตั้งค่า",
     "search": "ค้นหาหรือสแกนช่อง พาเลท หรือสินค้า",
-    "searchShort": "ค้นหาหรือสแกน",
+    "searchShort": "ค้นหา",
     "clearSearch": "ล้างคำค้นหา",
     "lit": "{count, plural, =0 {ไม่พบช่อง} other {# ช่อง}}",
     "back": "ย้อนกลับ",
@@ -83,7 +83,7 @@
     "closedSpot": "{spot} ปิดใช้งาน",
     "fact": "{spot}: {stored} จาก {room} พาเลท",
     "tabs": {
-      "todo": "งานที่ต้องทำ",
+      "todo": "ต้องทำ",
       "stock": "สต็อก",
       "io": "รับและส่ง",
       "counts": "ตรวจนับ",
@@ -114,7 +114,7 @@
     "controls": {
       "view": "มุมมอง",
       "floor": "ชั้น",
-      "allFloors": "ทั้งหมด",
+      "allFloors": "รวม",
       "camera": "กล้อง",
       "zoomIn": "ซูมเข้า",
       "zoomOut": "ซูมออก",

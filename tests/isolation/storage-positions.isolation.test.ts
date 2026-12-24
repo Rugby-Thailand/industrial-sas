@@ -1,19 +1,21 @@
 import type { GenericMutationCtx } from "convex/server";
 import { describe, expect, it } from "vitest";
 
+import type { Id } from "../../convex/_generated/dataModel";
 import type { DataModel } from "../../convex/schema";
-import { createStorageBuilding } from "../../convex/storageLayouts/writes";
-import {
-  createStoragePosition,
-  createStorageZone,
-  resolveStorageAddress,
-  updateStoragePosition,
-} from "../../convex/storageLayouts/zones";
+import { resolveLocationCode } from "../../convex/finishedGoods/scanning";
+import { detail } from "../../convex/storageLayouts/locationCatalogue";
+import { apply } from "../../convex/storageLayouts/plans";
 import {
   createConvexTenantWorld,
   seedConvexAuthorization,
   type ConvexTenantWorld,
 } from "../fixtures/convex-tenant-world";
+import {
+  createStorageBuilding,
+  createStoragePosition,
+  createStorageZone,
+} from "../fixtures/layout-writer";
 async function createPlannerWorld() {
   const world = await createConvexTenantWorld();
   await seedConvexAuthorization(world, { roleA: "ORG_ADMIN" });
@@ -54,7 +56,7 @@ function value(outcome: Record<string, unknown>): Record<string, unknown> {
 }
 
 describe("storage positions are tenant and warehouse confined", () => {
-  it("does not resolve or mutate another tenant's leaf identity", async () => {
+  it("does not find another tenant's spot by its code or by its area", async () => {
     const world = await createPlannerWorld();
     const building = value(
       await callAs(world, "a", createStorageBuilding, {
@@ -83,7 +85,7 @@ describe("storage positions are tenant and warehouse confined", () => {
         maxStackHeightMm: 4_000,
       }),
     );
-    const position = value(
+    value(
       await callAs(world, "a", createStoragePosition, {
         warehouseId: world.warehouses.alphaA,
         zoneId: area["documentId"],
@@ -97,44 +99,46 @@ describe("storage positions are tenant and warehouse confined", () => {
       }),
     );
 
-    const foreignRead = value(
-      await callAs(world, "b", resolveStorageAddress, {
-        warehouseId: world.warehouses.alphaB,
-        scan: "ISOLATED-F01-Z01-P-12",
+    await world.t.run((ctx) =>
+      ctx.db.patch(building["documentId"] as Id<"storageBuildings">, {
+        status: "ACTIVE",
       }),
     );
-    expect(foreignRead).toEqual({ found: false });
-
-    const foreignWrite = value(
-      await callAs(world, "b", updateStoragePosition, {
-        warehouseId: world.warehouses.alphaB,
-        positionId: position["documentId"],
-        requestId: "isolation-position-b",
-        label: "stolen",
-        xMm: 2_000,
-        yMm: 2_000,
-        widthMm: 2_000,
-        depthMm: 2_000,
-      }),
-    );
-    expect(foreignWrite).toMatchObject({
-      written: false,
-      error: { code: "NOT_FOUND" },
+    await world.t.run(async (ctx) => {
+      for (const row of await ctx.db.query("locations").collect())
+        if (row.buildingId === building["documentId"])
+          await ctx.db.patch(row._id, { status: "ACTIVE" });
     });
+
+    const code = "ISOLATED-F01-Z01-P-12";
+    const lookup = (org: "a" | "b", warehouseId: string, asked = code) =>
+      callAs(world, org, resolveLocationCode, { warehouseId, code: asked });
+    expect(value(await lookup("a", world.warehouses.alphaA))).toMatchObject({
+      ok: true,
+    });
+    // The same answer as for a code nobody has.
+    const foreign = value(await lookup("b", world.warehouses.alphaB));
+    expect(foreign["ok"]).toBe(false);
+    expect(foreign).toEqual(
+      value(await lookup("b", world.warehouses.alphaB, "NO-SUCH-SPOT")),
+    );
+    await expect(
+      callAs(world, "b", detail, {
+        warehouseId: world.warehouses.alphaB,
+        zoneId: area["documentId"],
+      }).then((outcome) => {
+        if (JSON.stringify(outcome).includes("BULK-A")) return "leaked";
+        throw new Error("refused");
+      }),
+    ).rejects.toThrow();
   });
   it("refuses unauthenticated planner writes", async () => {
     const world = await createPlannerWorld();
     await expect(
       world.t.run(async (ctx) =>
-        (createStorageBuilding as unknown as RuntimeFunction)._handler(ctx, {
+        (apply as unknown as RuntimeFunction)._handler(ctx, {
           warehouseId: world.warehouses.alphaA,
-          requestId: "anonymous-create",
-          code: "NO-AUTH",
-          name: "Unauthorized",
-          widthMm: 12000,
-          depthMm: 10000,
-          defaultFloorHeightMm: 4000,
-          floorCount: 1,
+          key: "FG1",
         }),
       ),
     ).rejects.toMatchObject({ data: { code: "ANONYMOUS" } });

@@ -277,7 +277,7 @@ export async function planPicks(
   const { lines, was } = scope;
   const byHand = [...new Set(scope.byHand)];
   if (byHand.length > MAX_PALLETS)
-    return refused("SHIPMENT_TOO_BIG", { max: MAX_PALLETS }, "byHand");
+    return refused("SHIPMENT_TOO_BIG", { most: MAX_PALLETS }, "byHand");
   if (was) {
     const booked = await bookingsOf(ctx, was._id);
     const hand = booked.filter(({ row }) => row.byHand);
@@ -324,7 +324,7 @@ function tooBig(lines: readonly ShipmentLine[], picks: readonly Pick[]) {
     0,
   );
   return picks.length + missing > MAX_PALLETS
-    ? refused("SHIPMENT_TOO_BIG", { max: MAX_PALLETS }, "lines")
+    ? refused("SHIPMENT_TOO_BIG", { most: MAX_PALLETS }, "lines")
     : null;
 }
 
@@ -365,7 +365,7 @@ export async function planFill(
   const picks = await pickLines(reader, short, taken);
   if (!picks.length && !more.length) return refused("NOTHING_TO_ADD");
   if (booked.length + picks.length > MAX_PALLETS)
-    return refused("SHIPMENT_TOO_BIG", { max: MAX_PALLETS });
+    return refused("SHIPMENT_TOO_BIG", { most: MAX_PALLETS });
   return { more, picks };
 }
 

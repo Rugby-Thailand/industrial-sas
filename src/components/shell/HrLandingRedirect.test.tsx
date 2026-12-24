@@ -5,7 +5,7 @@ const state = vi.hoisted(() => ({
   workspace: { denied: true } as Record<string, unknown>,
   hr: { status: "NONE", permissions: [] as string[] },
   usage: { status: "READY", permissions: ["aiUsage.read"] as string[] },
-  pathname: "/master-data/storage-layouts",
+  pathname: "/storage-map",
   replace: vi.fn(),
 }));
 
@@ -29,7 +29,7 @@ beforeEach(() => {
   state.workspace = { denied: true };
   state.hr = { status: "NONE", permissions: [] };
   state.usage = { status: "READY", permissions: ["aiUsage.read"] };
-  state.pathname = "/master-data/storage-layouts";
+  state.pathname = "/storage-map";
   state.replace.mockReset();
 });
 
