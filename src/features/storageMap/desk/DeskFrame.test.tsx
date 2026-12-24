@@ -29,10 +29,11 @@ import { NumberBox } from "../parts/NumberBox";
 import { ProductPicker } from "../parts/ProductPicker";
 import { TaskFoot } from "../parts/TaskFoot";
 import { useStockTask } from "../parts/useStockTask";
-import { useDesk } from "./DeskContext";
+import { useDesk, useMapLayer } from "./DeskContext";
 import { DeskLayout } from "./DeskLayout";
 import { DeskMessage } from "./DeskMessage";
 import { DeskSearchProvider } from "./DeskSearch";
+import type { MapLayer } from "./mapLayers";
 import { PanelPage } from "./PanelPage";
 
 let map: StorageMapCanvasProps;
@@ -64,6 +65,7 @@ function Panel() {
 function Page() {
   const { page } = useDesk();
   if (page.at === "limits") return <Form />;
+  if (page.at === "settings") return <Trying />;
   return (
     <PanelPage
       title={`Page ${page.at}`}
@@ -72,6 +74,27 @@ function Page() {
       <button type="button">Row {page.at}</button>
       <button type="button">Second {page.at}</button>
     </PanelPage>
+  );
+}
+/** Rules and sizes that are typed but not saved. */
+const typed: MapLayer = {
+  rules: { fullPercent: 40 },
+  layout: {
+    ...({ w: 9_000, d: 5_000, h: 3_000 } as const),
+    floors: [{ n: 1 }] as never,
+    places: [place("FG1-A1", { w: 5_200 })],
+    areas: [],
+    racks: [],
+    signs: [],
+  },
+};
+function Trying() {
+  const [on, setOn] = useState(false);
+  useMapLayer(on ? typed : null);
+  return (
+    <button type="button" onClick={() => setOn(!on)}>
+      Try
+    </button>
   );
 }
 function Form() {
@@ -437,5 +460,25 @@ describe("the focus of a keyboard", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("sizes and rules that are not saved yet", () => {
+  it("shows them on the map, and the real ones again afterwards", () => {
+    show("?at=settings");
+    const { layout, places, fullPercent } = map.scene;
+    expect(places.get("FG1-A1")).toMatchObject({ stored: 1, capacity: 4 });
+
+    fireEvent.click(button("Try"));
+    expect(map.scene.key).toBe("b1");
+    expect(map.scene.fullPercent).toBe(40);
+    expect(map.scene.layout).toMatchObject({ w: 9_000 });
+    expect(map.scene.layout.places).toMatchObject([
+      { code: "FG1-A1", w: 5_200 },
+    ]);
+
+    fireEvent.click(button("Try"));
+    expect(map.scene).toMatchObject({ fullPercent });
+    expect(map.scene.layout.places).toEqual(layout.places);
   });
 });
