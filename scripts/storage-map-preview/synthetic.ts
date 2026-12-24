@@ -22,11 +22,11 @@ import {
   type LayoutPlace,
 } from "../../convex/model/storageMap/language";
 import { fg1 } from "../../convex/model/storageMap/layouts/fg1";
-import { loadTest } from "../../convex/model/storageMap/layouts/load-test";
-import { mainHall } from "../../convex/model/storageMap/layouts/main-hall";
+import { loadTest } from "../../convex/model/storageMap/layouts/loadTest";
+import { mainHall } from "../../convex/model/storageMap/layouts/mainHall";
 import { pd } from "../../convex/model/storageMap/layouts/pd";
-import { sampleOdd } from "../../convex/model/storageMap/layouts/sample-odd";
-import { sampleRacks } from "../../convex/model/storageMap/layouts/sample-racks";
+import { sampleOdd } from "../../convex/model/storageMap/layouts/sampleOdd";
+import { sampleRacks } from "../../convex/model/storageMap/layouts/sampleRacks";
 
 const DAY_MS = 86_400_000;
 /** A fixed day keeps the ages the same. */

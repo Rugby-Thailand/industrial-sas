@@ -1,0 +1,84 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
+import { CountBadge } from "@/components/ui/CountBadge";
+import { TabList, tabPanelProps } from "@/components/ui/Tabs";
+import { useDesk } from "./DeskContext";
+import { DeskMessage } from "./DeskMessage";
+import styles from "./DeskLayout.module.css";
+import {
+  DESK_PAGES,
+  DESK_TABS,
+  isTab,
+  type DeskPage,
+  type DeskTab,
+} from "./pages";
+import { useTabCounts } from "./useTabCounts";
+
+const TABS_ID = "stock-desk";
+
+const Work = dynamic(() =>
+  import("../work/WorkPages").then((m) => m.WorkPages),
+);
+const Trade = dynamic(() =>
+  import("../trade/TradePages").then((m) => m.TradePages),
+);
+const Office = dynamic(() =>
+  import("../office/OfficePages").then((m) => m.OfficePages),
+);
+
+const includes = <T extends string>(
+  names: readonly T[],
+  name: string,
+): name is T => (names as readonly string[]).includes(name);
+
+function OpenPage({ page }: { readonly page: DeskPage }): ReactNode {
+  const { at } = page;
+  // Another record starts its page anew.
+  const key = `${at}/${page.id ?? ""}`;
+  if (includes(DESK_PAGES.trade, at))
+    return <Trade key={key} page={{ ...page, at }} />;
+  if (includes(DESK_PAGES.office, at))
+    return <Office key={key} page={{ ...page, at }} />;
+  return <Work key={key} page={{ ...page, at }} />;
+}
+
+/** The work beside the map: five tabs, or the page somebody opened. */
+export function DeskPanel() {
+  const t = useTranslations("StockMap");
+  const { page, open } = useDesk();
+  const counts = useTabCounts();
+  const tab = isTab(page) ? (page.at as DeskTab) : null;
+  return (
+    <section aria-label={t("work")} data-desk-panel="" className={styles.panel}>
+      {tab ? (
+        <TabList
+          id={TABS_ID}
+          label={t("work")}
+          low
+          onePanel
+          value={tab}
+          onValueChange={(at) => open({ at })}
+          tabs={DESK_TABS.map((value) => {
+            const count = counts[value];
+            return {
+              value,
+              label: t(`tabs.${value}`),
+              ...(count ? { badge: <CountBadge count={count} /> } : {}),
+            };
+          })}
+          className="shrink-0 px-1"
+        />
+      ) : null}
+      <div
+        className="flex min-h-0 flex-1 flex-col"
+        {...(tab ? tabPanelProps(TABS_ID, tab, { shared: true }) : {})}
+      >
+        <OpenPage page={page} />
+      </div>
+      <DeskMessage />
+    </section>
+  );
+}

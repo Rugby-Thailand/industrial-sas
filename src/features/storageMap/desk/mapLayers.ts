@@ -3,10 +3,13 @@
  * it. Pages set a layer while they are open; the newest one wins, part by
  * part, so a question on top of a task leaves the task's arrows alone.
  */
+import type { PlaceSettings } from "../../../../convex/model/stock/board";
 import type {
   MapArrow,
+  MapCanDrag,
   MapFilter,
   MapGhosts,
+  MapLabels,
   MapMode,
   MapPick,
   MapRoute,
@@ -27,12 +30,18 @@ export interface MapLayer {
   readonly legend?: string | undefined;
   /** Blind count: hide the pallets of these places. */
   readonly hidden?: ReadonlySet<string> | undefined;
-  /** Draw places as if this was set for them, while limits are edited. */
-  readonly draft?: ReadonlyMap<string, object> | undefined;
+  /** Draw places, by code, as if this was set, while limits are edited. */
+  readonly draft?: ReadonlyMap<string, PlaceSettings> | undefined;
   /** True: the page used the click. Otherwise the map opens the spot. */
   readonly onPick?:
     ((code: string | null, pick: MapPick) => boolean) | undefined;
   readonly onSelectArea?: ((codes: readonly string[]) => boolean) | undefined;
+  /** May this pallet be dragged away from this place? */
+  readonly canDrag?: MapCanDrag | undefined;
+  /** Next to the pointer while a pallet is dragged. */
+  readonly dragText?: MapLabels["drag"] | undefined;
+  readonly onDropPallet?:
+    ((palletId: string, fromCode: string, toCode: string) => void) | undefined;
   /** A scan or a code typed in the search box while the page is open. */
   readonly onCode?: ((code: string) => boolean) | undefined;
 }

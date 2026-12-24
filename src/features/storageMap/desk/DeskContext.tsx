@@ -49,10 +49,40 @@ export interface Desk {
   readonly dismissMessage: () => void;
   /** Turns the map to these places, by code. */
   readonly show: (codes: readonly string[]) => void;
+  /** What is typed in the search box. */
+  readonly query: string;
+  readonly setQuery: (query: string) => void;
+  /** The floor on the map, or null for all of them. Lists follow it. */
+  readonly floor: string | null;
+  readonly setFloor: (floor: string | null) => void;
+  /** Today at the warehouse, and the time for days in stock. */
+  readonly today: string;
+  readonly now: number;
 }
 
 const DeskContext = createContext<Desk | null>(null);
 const LayersContext = createContext<MapLayers | null>(null);
+
+/** The map's camera, once the map is there. */
+interface Camera {
+  readonly show: (codes: readonly string[]) => void;
+  readonly attach: (fly: ((codes: readonly string[]) => void) | null) => void;
+}
+const CameraContext = createContext<Camera | null>(null);
+function createCamera(): Camera {
+  let fly: ((codes: readonly string[]) => void) | null = null;
+  return {
+    show: (codes) => fly?.(codes),
+    attach: (next) => {
+      fly = next;
+    },
+  };
+}
+export function useCamera(): Camera {
+  const camera = useContext(CameraContext);
+  if (!camera) throw new Error("useCamera needs a DeskProvider");
+  return camera;
+}
 
 export function useDesk(): Desk {
   const desk = useContext(DeskContext);
@@ -66,16 +96,23 @@ export function DeskProvider({
   buildings,
   board,
   navigation,
-  show,
+  today,
+  now,
   children,
-}: Pick<Desk, "warehouseId" | "building" | "buildings" | "board" | "show"> & {
+}: Pick<
+  Desk,
+  "warehouseId" | "building" | "buildings" | "board" | "today" | "now"
+> & {
   readonly navigation: DeskNavigation;
   readonly children: ReactNode;
 }) {
   const [layers] = useState(createMapLayers);
   const [picked, setPicked] = useState(NONE);
   const [chosen, setChosen] = useState(NONE);
+  const [query, setQuery] = useState("");
+  const [floor, setFloor] = useState<string | null>(null);
   const [message, setMessage] = useState<ShownMessage | null>(null);
+  const [camera] = useState(createCamera);
   const tell = useCallback(
     (next: DeskMessage) =>
       setMessage((before) => ({ ...next, key: (before?.key ?? 0) + 1 })),
@@ -88,6 +125,8 @@ export function DeskProvider({
     setOwner(building.id);
     setPicked(NONE);
     setChosen(NONE);
+    setQuery("");
+    setFloor(null);
   }
   const here = usePresentPallets(picked, board);
   const { page, open, back } = navigation;
@@ -107,7 +146,13 @@ export function DeskProvider({
       tell,
       message,
       dismissMessage,
-      show,
+      show: camera.show,
+      query,
+      setQuery,
+      floor,
+      setFloor,
+      today,
+      now,
     }),
     [
       warehouseId,
@@ -122,12 +167,18 @@ export function DeskProvider({
       tell,
       message,
       dismissMessage,
-      show,
+      camera,
+      query,
+      floor,
+      today,
+      now,
     ],
   );
   return (
     <LayersContext.Provider value={layers}>
-      <DeskContext.Provider value={desk}>{children}</DeskContext.Provider>
+      <CameraContext.Provider value={camera}>
+        <DeskContext.Provider value={desk}>{children}</DeskContext.Provider>
+      </CameraContext.Provider>
     </LayersContext.Provider>
   );
 }

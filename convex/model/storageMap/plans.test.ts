@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LayoutApi } from "./language";
-import { loadTest } from "./layouts/load-test";
+import { loadTest } from "./layouts/loadTest";
 import {
   compilePlan,
   FACTORY_SITE,

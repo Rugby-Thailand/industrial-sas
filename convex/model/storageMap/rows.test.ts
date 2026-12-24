@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import { compileLayout } from "./language";
 import { fg1 } from "./layouts/fg1";
-import { mainHall } from "./layouts/main-hall";
+import { mainHall } from "./layouts/mainHall";
 import { pd } from "./layouts/pd";
-import { sampleOdd } from "./layouts/sample-odd";
-import { sampleRacks } from "./layouts/sample-racks";
+import { sampleOdd } from "./layouts/sampleOdd";
+import { sampleRacks } from "./layouts/sampleRacks";
 import {
   drawingOfRow,
   drawingRow,

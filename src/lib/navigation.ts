@@ -59,6 +59,7 @@ export const ROUTES = Object.freeze({
   staffLine: "/staff-line",
   myLine: "/my-line",
   lineLink: "/line/link",
+  storageMap: "/storage-map",
   storageLayouts: "/master-data/storage-layouts",
   storageLocations: "/master-data/storage-layouts/locations",
   customers: "/master-data/customers",
@@ -135,6 +136,7 @@ export function isOrganizationScopedPath(pathname: string): boolean {
  * records gated by their own grants, so they are deliberately not listed.
  */
 export const PLANNER_PATHS: readonly string[] = Object.freeze([
+  ROUTES.storageMap,
   ROUTES.storageLayouts,
   ROUTES.finishedGoods,
 ]);
@@ -159,6 +161,7 @@ export type StaticDestinationKey =
   | "admin.aiUsage"
   | "admin.staffLine"
   | "planner.inventoryDashboard"
+  | "planner.storageMap"
   | PageKey
   | `hr.settings.${SettingsSection}`
   | "hr.task.clock"
@@ -195,6 +198,30 @@ const CUSTOMER_MANAGE = [
 ];
 
 export const STATIC_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
+  {
+    key: "planner.storageMap",
+    kind: "PAGE",
+    module: "planner",
+    href: ROUTES.storageMap,
+    labelKey: "storageMap",
+    aliases: [
+      "แผนผังคลัง",
+      "แผนที่คลัง",
+      "ย้ายพาเลท",
+      "ตรวจนับ",
+      "ส่งสินค้า",
+      "รับสินค้าเข้า",
+      "storage map",
+      "3d map",
+      "stock",
+      "move pallets",
+      "shipments",
+      "deliveries",
+      "stock count",
+    ],
+    permissionCodes: STORAGE_READ,
+    menu: true,
+  },
   {
     key: "planner.finishedGoods",
     kind: "PAGE",

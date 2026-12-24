@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { compileLayout } from "../../../../convex/model/storageMap/language";
 import { fg1 } from "../../../../convex/model/storageMap/layouts/fg1";
-import { sampleOdd } from "../../../../convex/model/storageMap/layouts/sample-odd";
-import { sampleRacks } from "../../../../convex/model/storageMap/layouts/sample-racks";
+import { sampleOdd } from "../../../../convex/model/storageMap/layouts/sampleOdd";
+import { sampleRacks } from "../../../../convex/model/storageMap/layouts/sampleRacks";
 import { project } from "./camera";
 import type { MapModel } from "./model";
 import { floorPoint, palletAt, placeAt } from "./picking";

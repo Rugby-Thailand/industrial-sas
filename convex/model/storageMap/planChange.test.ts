@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { compileLayout, type LayoutApi } from "./language";
-import { loadTest } from "./layouts/load-test";
-import { mainHall } from "./layouts/main-hall";
+import { loadTest } from "./layouts/loadTest";
+import { mainHall } from "./layouts/mainHall";
 import {
   mayNotFit,
   movedOrResized,

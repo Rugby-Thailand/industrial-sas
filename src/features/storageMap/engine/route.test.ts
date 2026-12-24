@@ -1,12 +1,12 @@
 /** Stops and lengths come from the approved preview of the map. */
 import { describe, expect, it } from "vitest";
 import { compileLayout } from "../../../../convex/model/storageMap/language";
-import { mainHall } from "../../../../convex/model/storageMap/layouts/main-hall";
+import { mainHall } from "../../../../convex/model/storageMap/layouts/mainHall";
 import { fg1 } from "../../../../convex/model/storageMap/layouts/fg1";
 import { pd } from "../../../../convex/model/storageMap/layouts/pd";
-import { sampleRacks } from "../../../../convex/model/storageMap/layouts/sample-racks";
-import { sampleOdd } from "../../../../convex/model/storageMap/layouts/sample-odd";
-import { loadTest } from "../../../../convex/model/storageMap/layouts/load-test";
+import { sampleRacks } from "../../../../convex/model/storageMap/layouts/sampleRacks";
+import { sampleOdd } from "../../../../convex/model/storageMap/layouts/sampleOdd";
+import { loadTest } from "../../../../convex/model/storageMap/layouts/loadTest";
 import { inRing, cornersOf } from "../../../../convex/model/storageMap/shape";
 import { MOST_STOPS, planRoute } from "./route";
 

@@ -84,6 +84,32 @@ export interface DeskPage {
 }
 export const HOME: DeskPage = { at: "todo" };
 
+/** Forms: on a phone they get more room than the map does. */
+const FORMS: ReadonlySet<DeskPageName> = new Set<DeskPageName>([
+  "addPallets",
+  "size",
+  "pieces",
+  "correct",
+  "hold",
+  "takeOut",
+  "problem",
+  "settle",
+  "ship",
+  "dispatch",
+  "comeBack",
+  "expect",
+  "receive",
+  "productSettings",
+  "lotEdit",
+  "countStart",
+  "countReview",
+  "settings",
+  "measures",
+  "import",
+  "labels",
+]);
+export const isForm = (page: DeskPage) => FORMS.has(page.at);
+
 const NAMES: ReadonlySet<string> = new Set(Object.values(DESK_PAGES).flat());
 export const isTab = (page: DeskPage) =>
   (DESK_TABS as readonly string[]).includes(page.at);

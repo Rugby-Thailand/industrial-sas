@@ -8,6 +8,7 @@ import {
   Contact,
   Gauge,
   KeyRound,
+  Map as MapIcon,
   MessageCircle,
   ShoppingCart,
   MapPin,
@@ -40,6 +41,7 @@ import {
  * rows share one.
  */
 const NAVIGATION_ICONS: Readonly<Record<string, LucideIcon>> = Object.freeze({
+  [ROUTES.storageMap]: MapIcon,
   [ROUTES.finishedGoods]: Boxes,
   [ROUTES.jobScan]: ScanIcon,
   [ROUTES.jobScanRecords]: ClipboardList,

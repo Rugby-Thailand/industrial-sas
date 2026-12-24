@@ -646,6 +646,9 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
     }),
     true,
   ),
+  example("storageLayouts/plans:list", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+  })),
   example("storageLayouts/writes:createStorageBuilding", "mutation", (w) => ({
     warehouseId: w.warehouses.alphaA,
     requestId: "public-second-building",

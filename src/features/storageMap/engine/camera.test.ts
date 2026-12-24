@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { compileLayout } from "../../../../convex/model/storageMap/language";
 import { fg1 } from "../../../../convex/model/storageMap/layouts/fg1";
 import { pd } from "../../../../convex/model/storageMap/layouts/pd";
-import { sampleOdd } from "../../../../convex/model/storageMap/layouts/sample-odd";
-import { sampleRacks } from "../../../../convex/model/storageMap/layouts/sample-racks";
+import { sampleOdd } from "../../../../convex/model/storageMap/layouts/sampleOdd";
+import { sampleRacks } from "../../../../convex/model/storageMap/layouts/sampleRacks";
 import {
   between,
   groundAt,

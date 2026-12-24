@@ -22,3 +22,12 @@ export type StockUnplaced = NonNullable<
   RefValue<typeof stockBoardRefs.unplaced>
 >;
 export type StockFound = NonNullable<RefValue<typeof stockBoardRefs.find>>;
+
+/** The layouts the team keeps in code, and the sizes measured on site. */
+export const layoutPlanRefs = {
+  list: typedClientRef(api.storageLayouts.plans.list),
+  apply: typedClientRef(api.storageLayouts.plans.apply),
+  tryMeasures: typedClientRef(api.storageLayouts.plans.tryMeasures),
+  setMeasures: typedClientRef(api.storageLayouts.plans.setMeasures),
+};
+export type LayoutPlan = RefValue<typeof layoutPlanRefs.list>[number];

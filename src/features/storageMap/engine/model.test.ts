@@ -4,11 +4,11 @@ import {
   type CompiledLayout,
 } from "../../../../convex/model/storageMap/language";
 import { fg1 } from "../../../../convex/model/storageMap/layouts/fg1";
-import { loadTest } from "../../../../convex/model/storageMap/layouts/load-test";
-import { mainHall } from "../../../../convex/model/storageMap/layouts/main-hall";
+import { loadTest } from "../../../../convex/model/storageMap/layouts/loadTest";
+import { mainHall } from "../../../../convex/model/storageMap/layouts/mainHall";
 import { pd } from "../../../../convex/model/storageMap/layouts/pd";
-import { sampleOdd } from "../../../../convex/model/storageMap/layouts/sample-odd";
-import { sampleRacks } from "../../../../convex/model/storageMap/layouts/sample-racks";
+import { sampleOdd } from "../../../../convex/model/storageMap/layouts/sampleOdd";
+import { sampleRacks } from "../../../../convex/model/storageMap/layouts/sampleRacks";
 import { FIELDS, type BoxList } from "./boxes";
 import { DIM, type MapModel } from "./model";
 import { lookWith, modelOf, palletAtSeat, sceneOf } from "./testScene";

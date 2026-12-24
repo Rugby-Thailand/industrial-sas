@@ -334,7 +334,7 @@ describe("sidebar hierarchy", () => {
       );
       await waitFor(() =>
         expect(
-          within(nav).getByRole("link", { name: "Finished goods" }),
+          within(nav).getByRole("link", { name: "Storage map" }),
         ).toHaveFocus(),
       );
     },

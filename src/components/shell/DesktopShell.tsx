@@ -81,6 +81,8 @@ export function DesktopShell({
   const pathname = usePathname();
   const usageReport = pathname === ROUTES.aiUsage;
   const home = pathname === ROUTES.dashboard;
+  // The map takes what is left of the window and scrolls inside itself.
+  const fills = pathname === ROUTES.storageMap;
   const menuOpener = useRef<HTMLButtonElement>(null);
   return (
     <TooltipProvider>
@@ -127,9 +129,11 @@ export function DesktopShell({
                       tabIndex={0}
                       className={cn(
                         "min-w-0 flex-1 overflow-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring [@media(max-height:30rem)]:flex-none [@media(max-height:30rem)]:overflow-visible",
-                        usageReport
-                          ? "bg-surface px-3.5 py-5 sm:px-6 sm:py-6 lg:px-9 lg:py-7"
-                          : "p-3 sm:p-4 lg:px-6 lg:py-4",
+                        fills
+                          ? "flex flex-col overflow-hidden p-1.5 *:min-h-0 *:flex-1 sm:p-2 lg:p-3 [@media(max-height:30rem)]:h-dvh"
+                          : usageReport
+                            ? "bg-surface px-3.5 py-5 sm:px-6 sm:py-6 lg:px-9 lg:py-7"
+                            : "p-3 sm:p-4 lg:px-6 lg:py-4",
                         home && "bg-surface",
                       )}
                     >
