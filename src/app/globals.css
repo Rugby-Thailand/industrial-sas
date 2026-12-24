@@ -266,6 +266,8 @@
   --plan-grid: #cbd5e1;
   --plan-empty: #f8fafc;
   --plan-occupied: #e3f3ea;
+  --plan-stored: #58b08f;
+  --plan-wood: #c49a6c;
   --plan-occupied-border: #166534;
   --plan-text: #17212f;
   --plan-muted: #475569;
@@ -459,6 +461,8 @@ body {
   --plan-grid: #3e4e61;
   --plan-empty: #243243;
   --plan-occupied: #164e46;
+  --plan-stored: #34a385;
+  --plan-wood: #8d6f4e;
   --plan-occupied-border: #5eead4;
   --plan-text: #f1f5f9;
   --plan-muted: #c0ccda;

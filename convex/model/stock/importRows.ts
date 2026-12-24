@@ -4,6 +4,7 @@
  * the same about a row.
  */
 import { isIsoDate, type IsoDate } from "../hr/calendar";
+import { amountOk } from "./amounts";
 import { MAX_LOT } from "./receiving";
 
 /** Rows one check takes. */
@@ -12,7 +13,7 @@ export const MAX_IMPORT_ROWS = 200;
 export const MAX_IMPORT_PALLETS = 20;
 /** The largest file the browser reads. */
 export const MAX_IMPORT_BYTES = 2_000_000;
-const MAX_PIECES = 99_999;
+export const MAX_PIECES = 99_999;
 const MAX_PALLETS = 60;
 
 /** One row, with what could be read from it. */
@@ -105,7 +106,8 @@ export function rowProblem(row: ImportRow): RowProblem | null {
   const whole = (value: number, most: number) =>
     Number.isInteger(value) && value >= 1 && value <= most;
   if (!row.product) return { code: "ROW_NO_PRODUCT" };
-  if (!whole(row.pieces, MAX_PIECES))
+  // The unit of the product is not known yet, so decimals may be right.
+  if (!amountOk(row.pieces, "", MAX_PIECES))
     return { code: "ROW_PIECES", values: { most: MAX_PIECES } };
   if (!whole(row.pallets, MAX_PALLETS))
     return { code: "ROW_PALLETS", values: { most: MAX_PALLETS } };

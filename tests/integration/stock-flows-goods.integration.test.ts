@@ -407,6 +407,44 @@ describe("deliveries", () => {
     expect(await live(world)).toHaveLength(1);
   });
 
+  it("takes parts of a unit for goods that are weighed", async () => {
+    const world = await createStockWorld();
+    const { film } = world.products;
+    const order = (quantity: number) => ({
+      buildingId: world.buildingId,
+      supplierName: "Siam Film",
+      expectedOn: isoDay(),
+      lines: [{ productId: film, quantity }],
+    });
+    await refuse(world, deliveries.save, order(12.5), "QUANTITY_INVALID");
+    await world.t.run((ctx) => ctx.db.patch(film, { unit: "kg" }));
+    await refuse(world, deliveries.save, order(0.0001), "QUANTITY_INVALID");
+    const { documentId } = await done(world, deliveries.save, order(12.5));
+    await done(world, deliveries.receive, {
+      deliveryId: documentId,
+      lines: [came(world, { pieces: 12.5, piecesPerPallet: 7.25 })],
+    });
+    expect((await live(world)).map(({ quantity }) => quantity).sort()).toEqual([
+      5.25, 7.25,
+    ]);
+    const least = { buildingId: world.buildingId, productId: film };
+    await done(world, products.setMinimum, { ...least, least: 0.5 });
+    const ship = (unit: string, quantity: number) => ({
+      buildingId: world.buildingId,
+      leavesOn: isoDay(),
+      lines: [{ productId: film, unit, quantity }],
+      byHand: [],
+      acceptShort: true,
+    });
+    await done(world, shipments.save, ship("PIECES", 0.5));
+    await refuse(
+      world,
+      shipments.save,
+      ship("PALLETS", 0.5),
+      "QUANTITY_INVALID",
+    );
+  });
+
   it("checks lots, dates and numbers before anything comes in", async () => {
     const world = await createStockWorld();
     await setUp(world, { shelfLifeDays: 180 });

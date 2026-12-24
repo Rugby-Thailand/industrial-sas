@@ -123,3 +123,9 @@ export function conditionKey(value: string | undefined) {
   const key = value?.trim().toUpperCase() ?? "";
   return key === "ANY" ? "" : key;
 }
+/**
+ * Goods for an ordinary area may stand where nobody set a condition. Dry or
+ * cool goods may too, but somebody has to look at the place first.
+ */
+export const needsCare = (condition: string) =>
+  !["", "AMBIENT", "NORMAL"].includes(condition);

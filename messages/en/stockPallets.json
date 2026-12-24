@@ -75,7 +75,7 @@
       "SCAN_FIRST": "Scan the label of {place} first.",
       "SIZE_INVALID": "Check the size. Width and depth go from 0.3 to 3 m, height from 0.1 to 3 m.",
       "LEVELS_INVALID": "Enter a whole number from 1 to {most, number}.",
-      "PIECES_INVALID": "Enter a number of pieces above 0.",
+      "PIECES_INVALID": "Enter an amount above 0. What is counted in pieces needs a whole number.",
       "NOT_ENOUGH_PIECES": "{pallet} only has {pieces, number}.",
       "NOTHING_TO_SPLIT": "That is everything on {pallet}. Take less than {pieces, number}.",
       "SAME_PALLET": "Choose another pallet than {pallet}.",

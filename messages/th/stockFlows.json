@@ -39,7 +39,7 @@
       "UNKNOWN": "บันทึกไม่ได้ ลองอีกครั้ง",
       "PRODUCT_TWICE": "มี {product} ในรายการซ้ำกัน",
       "TOO_MANY_PRODUCTS": "เลือกได้ครั้งละไม่เกิน {most, number} สินค้า",
-      "QUANTITY_INVALID": "ใส่จำนวนเต็มของ {product}",
+      "QUANTITY_INVALID": "ใส่จำนวนของ {product} ให้มากกว่า 0 สินค้าที่นับเป็นชิ้นต้องเป็นจำนวนเต็ม",
       "PER_PALLET_INVALID": "ใส่จำนวนชิ้นต่อพาเลทของ {product}",
       "DATE_IN_THE_PAST": "วันนี้ผ่านไปแล้ว เลือกวันนี้หรือหลังจากนี้",
       "SHIPMENT_NOT_FOUND": "ไม่พบการส่งนี้แล้ว",

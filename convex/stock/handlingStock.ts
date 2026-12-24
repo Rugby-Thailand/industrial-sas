@@ -111,8 +111,9 @@ export async function addNewPallets(
   ]);
   if (!product || row?.status !== "ACTIVE")
     return refused("PRODUCT_NOT_FOUND", undefined, "productId");
-  if (!piecesOk(pieces)) return refused("PIECES_INVALID", undefined, "pieces");
-  if (!piecesOk(piecesPerPallet))
+  if (!piecesOk(pieces, product.unit))
+    return refused("PIECES_INVALID", undefined, "pieces");
+  if (!piecesOk(piecesPerPallet, product.unit))
     return refused("PIECES_INVALID", undefined, "piecesPerPallet");
   if (palletCount(pieces, piecesPerPallet) > MAX_PALLETS)
     return refused("TOO_MANY_PALLETS", { most: MAX_PALLETS }, "pieces");
@@ -370,7 +371,10 @@ export async function correctPallet(
   const reason = typed(args.reason);
   if (!reason) return refused("REASON_NEEDED", undefined, "reason");
   const pieces = args.pieces ?? pallet.quantity;
-  if (!piecesOk(pieces)) return refused("PIECES_INVALID", undefined, "pieces");
+  const product = await productReader(ctx, args.warehouseId)(pallet.productId);
+  // What stands there already stays right, whatever its unit became.
+  if (args.pieces !== undefined && !piecesOk(pieces, product?.unit))
+    return refused("PIECES_INVALID", undefined, "pieces");
   if (args.size && !sizeOk(args.size))
     return refused("SIZE_INVALID", undefined, "size");
   const size = args.size && sizeFields(args.size);

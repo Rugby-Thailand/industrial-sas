@@ -6,6 +6,7 @@
 import { DEFAULT_LOAD } from "../storageMap/language";
 import {
   conditionAt,
+  needsCare,
   type BoardPallet,
   type BoardProduct,
   type PlaceState,
@@ -23,8 +24,8 @@ export interface Suggestion {
   readonly free: number;
   readonly why: "STAGING" | "SAME_PRODUCT" | "EMPTY" | "PART_FULL";
   /**
-   * The pallets need a condition and nobody set one for this place, so a
-   * person has to look.
+   * The pallets need a dry or cool place and nobody said what this one is, so
+   * a person has to look.
    */
   readonly conditionUnset: boolean;
   readonly score: number;
@@ -47,7 +48,7 @@ export function suggestPlaces(
 ): Suggestion[] {
   if (!pallets.length) return [];
   const products = new Set(pallets.map((pallet) => pallet.productId));
-  const picky = [...products].some((id) => conditionOf(id));
+  const picky = [...products].some((id) => needsCare(conditionOf(id)));
   const leaves = pallets.every((pallet) => pallet.shipmentId);
   return states
     .flatMap((state, i): Suggestion[] => {
@@ -63,7 +64,7 @@ export function suggestPlaces(
         (leaves && staging ? 5000 : 0) +
         (conditionUnset ? 0 : 600) -
         // Dry and cool places are kept for goods that need them.
-        (!picky && condition ? 250 : 0) +
+        (!picky && needsCare(condition) ? 250 : 0) +
         (free >= pallets.length ? 400 : 0) +
         (rule === "SAME" && same ? 300 : 0) +
         (rule === "FILL" && !empty ? 200 : 0) +
