@@ -130,6 +130,9 @@ export async function addNewPallets(
   const lot = await checkLot(ctx, warehouseId, product, args.lot, products);
   if (lot && isRefusal(lot)) return lot;
 
+  // Without a size of their own they are as large as this product usually is.
+  const [widthMm, depthMm, heightMm] = product.size ?? [];
+  const usual = widthMm && depthMm && heightMm;
   const ids = await insertPallets(ctx, {
     warehouseId,
     buildingId,
@@ -140,7 +143,11 @@ export async function addNewPallets(
         : lessPieces(pieces, piecesPerPallet * (count - 1)),
     ),
     lot,
-    size: args.size && sizeFields(args.size),
+    size: args.size
+      ? sizeFields(args.size)
+      : usual
+        ? sizeFields({ widthMm, depthMm, heightMm })
+        : undefined,
   });
   return {
     documentId: ids[0]!,

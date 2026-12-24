@@ -221,7 +221,7 @@ async function loadProblem(
 ) {
   const { scanLabels } = await stockRules(ctx, warehouseId);
   if (scanLabels && leaving.some(({ row }) => !row.loadedAt))
-    return refused("SCAN_FIRST");
+    return refused("SCAN_THE_PALLETS");
   const today = dayOf(ctx);
   const ids = new Set<string>(leaving.map(({ pallet }) => pallet._id));
   for (const { pallet } of leaving) {

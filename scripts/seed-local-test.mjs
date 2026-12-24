@@ -91,6 +91,16 @@ const layouts = run("storageLayouts/plans:applyAllAs", {
   clerkOrganizationId,
 });
 
+// Stock on those layouts, through the functions the storage map calls.
+const stock = process.argv.includes("--no-stock")
+  ? null
+  : run("staging/stockDemo:seed", {
+      warehouseId: bootstrap.warehouseId,
+      clerkUserId,
+      clerkOrganizationId,
+      confirmation: "LOCAL_STOCK_FIXTURES_V1",
+    });
+
 // Derived zone occupancy (convex/lib/zoneOccupancy.ts): rebuild after raw seeds.
 let occupancy = run("storageLayouts/zoneOccupancyBackfill:run", {
   warehouseId: bootstrap.warehouseId,
@@ -134,7 +144,7 @@ const fixture = {
   buildingId: bootstrap.buildingId,
   buildingCode: "DEMO-ANNEX",
   hrProfile: hr,
-  seedResults: { bootstrap, layouts },
+  seedResults: { bootstrap, layouts, stock },
 };
 const outputPath = resolve(root, "output/local-test-data.json");
 mkdirSync(dirname(outputPath), { recursive: true });

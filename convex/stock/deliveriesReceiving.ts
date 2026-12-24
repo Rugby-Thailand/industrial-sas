@@ -62,7 +62,7 @@ async function cameProblem(
 ): Promise<StockRefusal | null> {
   const { warehouseId, lines } = input;
   if (lines.length > MAX_LINES)
-    return refused("TOO_MANY_PRODUCTS", { max: MAX_LINES }, "lines");
+    return refused("TOO_MANY_PRODUCTS", { most: MAX_LINES }, "lines");
   const product = productReader(ctx, warehouseId);
   const lotProblem = lotChecker(ctx, warehouseId, dayOf(ctx));
   let some = false;
@@ -153,7 +153,7 @@ export async function receiveDelivery(
     0,
   );
   if (count > MAX_PALLETS)
-    return refused("TOO_MANY_PALLETS", { max: MAX_PALLETS }, "lines");
+    return refused("TOO_MANY_PALLETS", { most: MAX_PALLETS }, "lines");
 
   const supplier = { supplierName, ...(supplierId ? { supplierId } : {}) };
   const pallets: NewPallet[] = [];
@@ -316,7 +316,11 @@ export async function decideKept(
       "piecesPerPallet",
     );
   if (palletCount(pieces, perPallet) > MAX_PALLETS)
-    return refused("TOO_MANY_PALLETS", { max: MAX_PALLETS }, "piecesPerPallet");
+    return refused(
+      "TOO_MANY_PALLETS",
+      { most: MAX_PALLETS },
+      "piecesPerPallet",
+    );
   const lot = await lotFor(
     ctx,
     warehouseId,

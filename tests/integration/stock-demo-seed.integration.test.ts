@@ -1,0 +1,72 @@
+/** The local stock seed runs every part of the stock against real layouts. */
+import { afterEach, expect, it, vi } from "vitest";
+
+import { internal } from "../../convex/_generated/api";
+import type { TableNames } from "../../convex/_generated/dataModel";
+import { LOCAL_WAREHOUSE_CODE } from "../../convex/model/storageMap/plans";
+import { STOCK_DEMO_CONFIRMATION } from "../../convex/staging/stockDemo";
+import {
+  createConvexTenantWorld,
+  seedConvexAuthorization,
+} from "../fixtures/convex-tenant-world";
+
+const MODULES = Object.fromEntries(
+  Object.entries(
+    import.meta.glob([
+      "../../convex/_generated/**",
+      "../../convex/staging/*.ts",
+      "../../convex/storageLayouts/plans*.ts",
+    ]),
+  ).map(([path, load]) => [path.replace("../../convex/", "../convex/"), load]),
+);
+
+afterEach(() => vi.unstubAllEnvs());
+
+it("fills the layouts with stock and work in every state", async () => {
+  const world = await createConvexTenantWorld(MODULES, {
+    transactionLimits: true,
+  });
+  await seedConvexAuthorization(world, { roleA: "ORG_ADMIN" });
+  const warehouseId = world.warehouses.alphaA;
+  await world.t.run((ctx) =>
+    ctx.db.patch(warehouseId, { code: LOCAL_WAREHOUSE_CODE }),
+  );
+  const member = {
+    warehouseId,
+    clerkUserId: "user_fixture_a",
+    clerkOrganizationId: "org_fixture_a",
+  };
+  const seed = (confirmation = STOCK_DEMO_CONFIRMATION) =>
+    world.t.action(internal.staging.stockDemo.seed, {
+      ...member,
+      confirmation,
+    });
+  await expect(seed()).rejects.toThrow("disabled");
+  vi.stubEnv("ALLOW_LOCAL_TEST_SEED", "true");
+  await expect(seed("yes")).rejects.toThrow("disabled");
+  vi.stubEnv("CONVEX_CLOUD_URL", "https://shared.convex.cloud");
+  await expect(seed()).rejects.toThrow("non-loopback");
+  vi.stubEnv("CONVEX_CLOUD_URL", "http://127.0.0.1:3320");
+
+  await world.t.action(internal.storageLayouts.plans.applyAllAs, member);
+  const { created, pallets } = await seed();
+  expect(created).toBe(true);
+  expect(pallets).toBeGreaterThan(300);
+  expect(await seed()).toEqual({ created: false, pallets: 0 });
+
+  const states = (table: TableNames) =>
+    world.t.run(async (ctx) => {
+      const rows = (await ctx.db.query(table).collect()) as {
+        status?: string;
+      }[];
+      const sums: Record<string, number> = {};
+      for (const { status = "-" } of rows)
+        sums[status] = (sums[status] ?? 0) + 1;
+      return sums;
+    });
+  expect(await states("stockShipments")).toMatchObject({ PLANNED: 4 });
+  expect(await states("stockTransfers")).toEqual({ ON_THE_WAY: 1 });
+  expect(await states("stockCounts")).toEqual({ OPEN: 1, REVIEW: 1, DONE: 1 });
+  expect(await states("stockProblems")).toEqual({ OPEN: 2 });
+  expect(await states("stockKeptApart")).toEqual({ WAITING: 1 });
+}, 180_000);

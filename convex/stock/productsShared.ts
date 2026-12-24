@@ -108,7 +108,7 @@ export function tooLong(
 ): StockRefusal | null {
   for (const [field, text] of Object.entries(texts))
     if ((text?.trim().length ?? 0) > max)
-      return refused("TEXT_TOO_LONG", { max }, field);
+      return refused("TEXT_TOO_LONG", undefined, field);
   return null;
 }
 

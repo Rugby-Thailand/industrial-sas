@@ -462,7 +462,7 @@ describe("deliveries", () => {
     expect(await check({ expiresOn: isoDay(90) })).toBeNull();
     expect(await check({ expiresOn: isoDay(70) })).toMatchObject({
       code: "LOT_OTHER_DATE",
-      values: { day: isoDay(90) },
+      values: { date: isoDay(90) },
     });
     expect(await check({ productId: label })).toMatchObject({
       code: "LOT_OTHER_PRODUCT",

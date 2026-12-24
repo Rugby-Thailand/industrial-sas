@@ -15,6 +15,7 @@ import { isLow, lastsDays, wantedOf } from "../model/stock/ordering";
 import { isExpired, roundPieces } from "../model/stock/shipping";
 import { stockCommand, type StockChange } from "./command";
 import { minimumOf, supplierOf } from "./deliveriesPlanning";
+import { sizeOk } from "./handlingPallets";
 import {
   comingTo,
   dailyUse,
@@ -43,7 +44,6 @@ import {
   type StockRefusal,
 } from "./shared";
 
-const MAX_SIZE_MM = 6_000;
 const MAX_SHELF_LIFE = 3_650;
 const MAX_COST = 10_000_000;
 const MAX_MINIMUMS = 500;
@@ -336,11 +336,7 @@ async function saveSettings(
       { product: known.name },
       "piecesPerPallet",
     );
-  if (
-    size &&
-    Object.values(size).some((mm) => !isCount(mm, MAX_SIZE_MM) || mm < 100)
-  )
-    return refused("SIZE_INVALID", { max: MAX_SIZE_MM }, "size");
+  if (size && !sizeOk(size)) return refused("SIZE_INVALID", undefined, "size");
   if (
     shelfLifeDays !== undefined &&
     shelfLifeDays !== null &&
@@ -348,7 +344,7 @@ async function saveSettings(
   )
     return refused(
       "SHELF_LIFE_INVALID",
-      { max: MAX_SHELF_LIFE },
+      { most: MAX_SHELF_LIFE },
       "shelfLifeDays",
     );
   const cost = await costProblem(ctx, unitCost);

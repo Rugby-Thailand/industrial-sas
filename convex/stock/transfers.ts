@@ -155,7 +155,7 @@ async function splitArrival(
   const long = tooLong({ reason: args.reason }, MAX_NOTE);
   if (long) return long;
   if (args.palletIds.length > MAX_PALLETS)
-    return refused("TOO_MANY_PALLETS", { max: MAX_PALLETS });
+    return refused("TOO_MANY_PALLETS", { most: MAX_PALLETS });
   const ticked = new Set(args.palletIds);
   for (const id of ticked)
     if (!transfer.palletIds.includes(id)) {

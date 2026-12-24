@@ -68,7 +68,7 @@ export async function lineProblem(
   lines: readonly ShipmentLine[],
 ) {
   if (lines.length > MAX_LINES)
-    return refused("TOO_MANY_PRODUCTS", { max: MAX_LINES }, "lines");
+    return refused("TOO_MANY_PRODUCTS", { most: MAX_LINES }, "lines");
   const product = productReader(ctx, warehouseId);
   const seen = new Set<string>();
   for (const { productId, quantity } of lines) {

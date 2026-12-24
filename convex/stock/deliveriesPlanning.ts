@@ -373,7 +373,7 @@ export async function askForAll(
   if (!(await buildingOf(ctx, args))) return refused("BUILDING_NOT_FOUND");
   const productIds = [...new Set(args.productIds)];
   if (productIds.length > MAX_PALLETS)
-    return refused("TOO_MANY_PRODUCTS", { max: MAX_PALLETS });
+    return refused("TOO_MANY_PRODUCTS", { most: MAX_PALLETS });
   const product = productReader(ctx, warehouseId);
   const [here, coming] = await Promise.all([
     stockIn(ctx, args),

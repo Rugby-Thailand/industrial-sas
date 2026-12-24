@@ -480,6 +480,7 @@ import type * as staffLine_webhook from "../staffLine/webhook.js";
 import type * as staffLine_worker from "../staffLine/worker.js";
 import type * as staging_hrDemo from "../staging/hrDemo.js";
 import type * as staging_localBootstrap from "../staging/localBootstrap.js";
+import type * as staging_stockDemo from "../staging/stockDemo.js";
 import type * as stock_board from "../stock/board.js";
 import type * as stock_command from "../stock/command.js";
 import type * as stock_counts from "../stock/counts.js";
@@ -1033,6 +1034,7 @@ declare const fullApi: ApiFromModules<{
   "staffLine/worker": typeof staffLine_worker;
   "staging/hrDemo": typeof staging_hrDemo;
   "staging/localBootstrap": typeof staging_localBootstrap;
+  "staging/stockDemo": typeof staging_stockDemo;
   "stock/board": typeof stock_board;
   "stock/command": typeof stock_command;
   "stock/counts": typeof stock_counts;

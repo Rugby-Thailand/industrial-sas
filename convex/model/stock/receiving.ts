@@ -64,7 +64,11 @@ export interface KnownLot {
   readonly expiresOn?: string | undefined;
 }
 export type LotProblem =
-  | { readonly code: "LOT_MISSING" | "LOT_TOO_LONG" }
+  | { readonly code: "LOT_MISSING" }
+  | {
+      readonly code: "LOT_TOO_LONG";
+      readonly values: { readonly most: number };
+    }
   | {
       readonly code: "LOT_OTHER_PRODUCT";
       readonly values: { readonly lot: string; readonly product: string };
@@ -72,7 +76,7 @@ export type LotProblem =
   | { readonly code: "DATE_MISSING" | "DATE_INVALID" | "DATE_PASSED" }
   | {
       readonly code: "LOT_OTHER_DATE";
-      readonly values: { readonly lot: string; readonly day: string };
+      readonly values: { readonly lot: string; readonly date: string };
     }
   /** It came in before its product had a date: correct the lot first. */
   | {
@@ -93,7 +97,8 @@ export function lotProblem(input: {
   const { productId, expiresOn, dated, known, today } = input;
   const lot = lotKey(input.code);
   if (!lot) return { code: "LOT_MISSING" };
-  if (lot.length > MAX_LOT) return { code: "LOT_TOO_LONG" };
+  if (lot.length > MAX_LOT)
+    return { code: "LOT_TOO_LONG", values: { most: MAX_LOT } };
   if (known && known.productId !== productId)
     return {
       code: "LOT_OTHER_PRODUCT",
@@ -105,7 +110,7 @@ export function lotProblem(input: {
   if (!known || known.expiresOn === expiresOn) return null;
   return known.expiresOn === undefined
     ? { code: "LOT_WITHOUT_DATE", values: { lot } }
-    : { code: "LOT_OTHER_DATE", values: { lot, day: known.expiresOn } };
+    : { code: "LOT_OTHER_DATE", values: { lot, date: known.expiresOn } };
 }
 
 /**
