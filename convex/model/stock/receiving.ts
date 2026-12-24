@@ -97,7 +97,7 @@ export type LotProblem =
   | { readonly code: "DATE_MISSING" | "DATE_INVALID" | "DATE_PASSED" }
   | {
       readonly code: "LOT_OTHER_DATE";
-      readonly values: { readonly lot: string; readonly date: string };
+      readonly values: { readonly lot: string; readonly day: string };
     }
   /** It came in before its product had a date: correct the lot first. */
   | {
@@ -130,7 +130,7 @@ export function lotProblem(input: {
   if (!known || known.expiresOn === expiresOn) return null;
   return known.expiresOn === undefined
     ? { code: "LOT_WITHOUT_DATE", values: { lot } }
-    : { code: "LOT_OTHER_DATE", values: { lot, date: known.expiresOn } };
+    : { code: "LOT_OTHER_DATE", values: { lot, day: known.expiresOn } };
 }
 
 /**

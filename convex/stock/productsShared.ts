@@ -4,7 +4,7 @@
  */
 import { v } from "convex/values";
 
-import type { Doc } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
 import { grantedPermissionsAmong } from "../lib/navigationGrants";
 import type { TenantIndexPage, TenantOwnedDocument } from "../lib/tenantDb";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
@@ -12,7 +12,7 @@ import { CODE } from "../model/authorization/featureRegistry";
 import { businessDayStart } from "../model/finishedGoods/dailyHistory";
 import { addDays, isIsoDate, type IsoDate } from "../model/hr/calendar";
 import { productReader } from "./rules";
-import { dayOf, refused, type StockRefusal } from "./shared";
+import { buildingOf, dayOf, refused, type StockRefusal } from "./shared";
 
 /**
  * The person's day, for reads that depend on it. A page that stays open over
@@ -116,3 +116,27 @@ export const MAX_PIECES = 9_999_999;
 /** Goods are counted in whole pieces here. */
 export const isCount = (value: number, max = MAX_PIECES) =>
   Number.isInteger(value) && value >= 1 && value <= max;
+
+/**
+ * The book is kept per building, but a product or a lot is the same in all of
+ * them: its changes go into the building somebody had open, else the first.
+ */
+export async function bookOf(
+  ctx: TenantFunctionContext,
+  warehouseId: Id<"warehouses">,
+  buildingId?: Id<"storageBuildings">,
+): Promise<Id<"storageBuildings"> | null> {
+  if (buildingId)
+    return (await buildingOf(ctx, { warehouseId, buildingId }))?._id ?? null;
+  const first = await ctx.tenantDb
+    .byIndex<Doc<"storageBuildings">>(
+      "storageBuildings",
+      "by_orgId_warehouseId_status_code",
+      [
+        { field: "warehouseId", value: warehouseId },
+        { field: "status", value: "ACTIVE" },
+      ],
+    )
+    .first();
+  return first?._id ?? null;
+}

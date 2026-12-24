@@ -13,7 +13,7 @@ export const USE_KINDS: ReadonlySet<string> = new Set([
 ]);
 
 /** Pieces a day, from the day rows of the last `USE_DAYS` days. */
-export function useADay(
+export function usedADay(
   days: Iterable<{ readonly kind: string; readonly pieces: number }>,
 ) {
   let used = 0;
