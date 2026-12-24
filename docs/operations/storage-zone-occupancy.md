@@ -7,11 +7,11 @@ its pallet, and every zone's layout documents on every execution and re-run:
 | Table                           | Row                                                                                                                                       | Read by                                                                                                                                              |
 | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `storageZoneOccupancy`          | Per zone: held/unmeasured counts, stored/held footprint areas                                                                             | `buildingOccupancy`, `listStorageBuildings`; recommendations, for zones whose storage condition mismatches (only the unmeasured count matters there) |
-| `storageZoneOccupancyEntries`   | Per zone: held placements (index order) as the fields readers use, plus pallet facts with stack facts (version 2)                         | `recommend`, `recommendMove`, `recommendationZone`, `getStorageBuildingInventory`                                                                    |
+| `storageZoneOccupancyEntries`   | Per zone: held placements (index order) as the fields readers use, plus pallet facts with stack facts (version 3)                         | `recommend`, `recommendMove`, `recommendationZone`, `getStorageBuildingInventory`                                                                    |
 | `storageZoneSurfaces`           | Per zone: the zone's fields, whether it and its location are usable, its ACTIVE positions with whether each position's location is usable | `recommend`, `recommendMove`, `recommendationZone`                                                                                                   |
 | `storageZoneOccupancyReadiness` | Per warehouse: `ready`, `version`, `runId`, the legacy writer and layout generations the rows are in step with                            | all of the above                                                                                                                                     |
 
-### Entries rows (version 2)
+### Entries rows (version 3)
 
 - **Placements** are stored as the fields readers use (`HeldPlacement`: identity,
   status, position code, geometry, support ids, `updatedAt`, location-only
@@ -27,6 +27,11 @@ its pallet, and every zone's layout documents on every execution and re-run:
   maintained with the facts. `stackUnknown` marks facts not computed (a mutation
   rebuilding a zone of more than 50 new pallets); readers query those. Mutations
   (`reserve`, `confirmStored`, moves) never use them.
+- **What the storage map shows** (version 3, `convex/stock/places.ts`) is with the
+  facts too: lot, best-before date, hold reason, shipment, size, arrival date, the
+  pallet's `updatedAt` as `rev`, and whether its move is planned or already picked
+  up (`moveState`). Placements carry `slot`, the position and level of a seat in a
+  place. The map reads one row per zone and no pallet, placement or move document.
 - Readers use only current-version rows. Older rows send that zone to its
   placements, and the next write or the rebuild replaces them.
 
@@ -98,8 +103,7 @@ its pallet, and every zone's layout documents on every execution and re-run:
 ## Rollout
 
 1. Deploy. New tables start empty; readers keep the original path. A deploy that
-   changes `ZONE_OCCUPANCY_VERSION` (2: projected entries, stack facts, zone
-   surfaces) makes every warehouse not ready until the sweep's backfill rebuilds
+   changes `ZONE_OCCUPANCY_VERSION` (3: the fields of the storage map) makes every warehouse not ready until the sweep's backfill rebuilds
    it; readers use the original path meanwhile.
 2. The hourly `storageLayouts/zoneOccupancyBackfill:sweep` cron starts a chained,
    resumable backfill for every warehouse that is not ready (new, invalidated, or

@@ -77,6 +77,8 @@ export const historyLine = v.object({
   /** Change in the number of pallets and pieces. */
   pallets: v.number(),
   pieces: v.number(),
+  /** Baht at the lot's cost that day. Only for people who may see costs. */
+  value: v.optional(v.number()),
 });
 export const historyKind = v.union(
   v.literal("RECEIVED"),
@@ -96,7 +98,19 @@ export const historyKind = v.union(
   v.literal("PLANNED"),
   v.literal("SETTINGS"),
 );
-/** The message `stockHistory.events.<key>`, filled in with `values`. */
+/** One record as it was, and a check that nothing changed it since. */
+export const undoRecordFields = v.object({
+  table: v.string(),
+  id: v.string(),
+  was: v.union(v.literal("CREATED"), v.literal("CHANGED")),
+  /** The changed fields as they were, as JSON. */
+  before: v.string(),
+  digest: v.string(),
+});
+/**
+ * A message and what to fill in. `pallets.placed` is `events.placed` of the
+ * namespace `StockPallets`; `flows` and `counts` work the same way.
+ */
 export const historyText = v.object({
   key: v.string(),
   values: v.record(v.string(), v.union(v.string(), v.number())),
@@ -228,7 +242,7 @@ export const stockTables = {
       byOrg("buildingId", "status", "leavesOn"),
     )
     .index("by_orgId_warehouseId_number", byOrg("warehouseId", "number")),
-  /** A pallet booked for a planned shipment. The row goes when it leaves. */
+  /** A pallet booked for a planned shipment, until it leaves or is let go. */
   stockShipmentPallets: defineTable(
     tenantFields({
       ...building,
@@ -238,15 +252,16 @@ export const stockTables = {
       pieces: v.optional(v.number()),
       /** Picked by a person, so it does not count for a line. */
       byHand: v.boolean(),
+      active: v.boolean(),
       loadedAt: v.optional(v.number()),
       loadedByUserId: v.optional(v.id("users")),
       createdAt: v.number(),
       createdByUserId: v.id("users"),
     }),
   )
-    .index("by_orgId_shipmentId", byOrg("shipmentId"))
-    .index("by_orgId_palletId", byOrg("palletId"))
-    .index("by_orgId_buildingId", byOrg("buildingId")),
+    .index("by_orgId_shipmentId_active", byOrg("shipmentId", "active"))
+    .index("by_orgId_palletId_active", byOrg("palletId", "active"))
+    .index("by_orgId_buildingId_active", byOrg("buildingId", "active")),
   /** What really left, once per loading. */
   stockDispatches: defineTable(
     tenantFields({
@@ -482,20 +497,9 @@ export const stockTables = {
       "by_orgId_buildingId_byUserId_at",
       byOrg("buildingId", "byUserId", "at"),
     ),
-  /** The records a change touched, before and after. */
+  /** The records a change touched (`model/stock/undo.ts`). */
   stockHistoryUndo: defineTable(
-    tenantFields({
-      ...warehouse,
-      records: v.array(
-        v.object({
-          table: v.string(),
-          id: v.string(),
-          /** Null: the change created the record. */
-          before: v.union(v.null(), v.record(v.string(), v.any())),
-          after: v.record(v.string(), v.any()),
-        }),
-      ),
-    }),
+    tenantFields({ ...warehouse, records: v.array(undoRecordFields) }),
   ).index("by_orgId_warehouseId", byOrg("warehouseId")),
   /** What each change touched: a place, a pallet, a lot or a product. */
   stockHistorySubjects: defineTable(

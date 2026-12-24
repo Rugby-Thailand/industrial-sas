@@ -1,0 +1,228 @@
+/**
+ * Takes one change back, as long as nothing touched the same records since.
+ * Records the change made are ended rather than removed, so their numbers and
+ * labels stay known.
+ */
+import type { Doc, Id } from "../_generated/dataModel";
+import { stamp } from "../finishedGoods";
+import type { TenantFunctionContext } from "../lib/tenantFunctions";
+import {
+  TENANT_TABLE_NAMES,
+  type TenantOwnedDocument,
+  type TenantTableName,
+} from "../lib/tenantDb";
+import {
+  palletRetirementPatch,
+  palletStatusPatch,
+  unplacedStatus,
+} from "../model/finishedGoods/palletLifecycle";
+import { seatProblem } from "../model/stock/assemble";
+import { fieldsBefore, untouchedSince, type Fields } from "../model/stock/undo";
+import { addToDays, followBatches } from "./command";
+import { activeCountLines, keptStill, openPlaces, placeIdOf } from "./places";
+import { recordWrites, changesOf } from "./recorder";
+import { rollBack } from "./shared";
+
+type History = Doc<"stockHistory">;
+type Pallet = Doc<"finishedGoodsPallets">;
+type Placement = Doc<"finishedGoodsPlacements">;
+
+export interface UndoProblem {
+  readonly code:
+    | "UNDONE_ALREADY"
+    | "TOO_LONG_AGO"
+    /** Something later touched the same thing. */
+    | "CHANGED_SINCE";
+  /** The later change, when it is in the book. */
+  readonly later?: Pick<History, "_id" | "text" | "at" | "buildingId">;
+}
+
+interface StoredRecord {
+  readonly table: TenantTableName;
+  readonly id: string;
+  readonly was: "CREATED" | "CHANGED";
+  readonly before: string;
+  readonly digest: string;
+}
+
+async function recordsOf(
+  ctx: TenantFunctionContext,
+  entry: History,
+): Promise<readonly StoredRecord[] | null> {
+  const row =
+    entry.undoId &&
+    (await ctx.tenantDb.get<Doc<"stockHistoryUndo">>(
+      "stockHistoryUndo",
+      entry.undoId,
+    ));
+  if (!row) return null;
+  return row.records.filter((record): record is typeof record & StoredRecord =>
+    TENANT_TABLE_NAMES.has(record.table as TenantTableName),
+  );
+}
+
+/** The next change in the book about one of these things. */
+async function laterChange(
+  ctx: TenantFunctionContext,
+  entry: History,
+  subjects: readonly string[],
+) {
+  for (const subject of subjects) {
+    const rows = await ctx.tenantDb
+      .byIndex<Doc<"stockHistorySubjects">>(
+        "stockHistorySubjects",
+        "by_orgId_subject_at",
+        [{ field: "subject", value: subject }],
+        { field: "at", lower: { value: entry.at, inclusive: true } },
+      )
+      .take(10);
+    for (const { historyId } of rows) {
+      if (historyId === entry._id) continue;
+      const other = await ctx.tenantDb.get<History>("stockHistory", historyId);
+      if (!other || other.undoneAt !== undefined) continue;
+      if (other._creationTime < entry._creationTime) continue;
+      const { _id, text, at, buildingId } = other;
+      return { _id, text, at, buildingId };
+    }
+  }
+  return undefined;
+}
+
+/** Why a change cannot be undone any more, or null when it can. */
+export async function undoProblem(
+  ctx: TenantFunctionContext,
+  entry: History,
+): Promise<UndoProblem | null> {
+  if (entry.undoneAt !== undefined) return { code: "UNDONE_ALREADY" };
+  const records = await recordsOf(ctx, entry);
+  if (!records) return { code: "TOO_LONG_AGO" };
+  for (const record of records) {
+    const now = await ctx.tenantDb.get<TenantOwnedDocument>(
+      record.table,
+      record.id,
+    );
+    if (untouchedSince(record, now as unknown as Fields | null)) continue;
+    // A placement or a move belongs to a pallet, a pallet to a product.
+    const palletId = (now as Partial<Placement> | null)?.palletId;
+    const later = await laterChange(ctx, entry, [
+      record.id,
+      ...(palletId ? [palletId] : []),
+    ]);
+    return { code: "CHANGED_SINCE", ...(later ? { later } : {}) };
+  }
+  return null;
+}
+
+/** What ends a record that the change made. Null: it may stay. */
+async function endCreated(ctx: TenantFunctionContext, record: StoredRecord) {
+  const { tenantDb: db } = ctx;
+  const { table, id } = record;
+  switch (table) {
+    case "finishedGoodsPallets": {
+      const pallet = await db.getX<Pallet>("finishedGoodsPallets", id);
+      const now = Date.now();
+      return db.patch("finishedGoodsPallets", id, {
+        placementId: undefined,
+        waitingBuildingId: undefined,
+        transferId: undefined,
+        ...palletStatusPatch(unplacedStatus(pallet), now, pallet),
+        ...palletRetirementPatch("CANCELLED", now),
+        ...stamp(ctx),
+      });
+    }
+    case "finishedGoodsPlacements":
+      return db.patch(table, id, { status: "RELEASED", ...stamp(ctx) });
+    case "finishedGoodsMoves":
+    case "stockShipments":
+    case "stockTransfers":
+    case "stockDeliveries":
+    case "stockKeptApart":
+    case "stockCounts":
+    case "stockProblems":
+      return db.patch(table, id, { status: "CANCELLED", ...stamp(ctx) });
+    case "stockShipmentPallets":
+    case "stockCountLines":
+      return db.patch(table, id, { active: false });
+    case "stockDispatches":
+    case "stockReceipts":
+      return db.patch(table, id, { undoneAt: Date.now() });
+    case "stockSettings":
+    case "stockPlaceSettings":
+    case "stockProducts":
+    case "stockMinimums":
+    case "dashboardSettings":
+      // Without a row the defaults or the plan apply again.
+      return ctx.tenantDb.delete(table, id);
+    // A lot is a fact about goods; it does no harm without any.
+    case "stockLots":
+      return undefined;
+    default:
+      throw new Error(`No way to undo a new record in ${table}`);
+  }
+}
+
+/**
+ * Writes the records back. Call it only when `undoProblem` found nothing. It
+ * throws, and so rolls back, when a pallet would end up without its position.
+ */
+export async function undoChange(ctx: TenantFunctionContext, entry: History) {
+  const records = (await recordsOf(ctx, entry)) ?? [];
+  const recorder = recordWrites(ctx.tenantDb);
+  const recorded = { ...ctx, tenantDb: recorder.db };
+  for (const record of [...records].reverse()) {
+    if (record.was === "CREATED") {
+      // Settings rows really go, which only the plain database allows.
+      const removes = record.table.endsWith("Settings");
+      await endCreated(
+        removes ||
+          record.table === "stockProducts" ||
+          record.table === "stockMinimums"
+          ? ctx
+          : recorded,
+        record,
+      );
+      continue;
+    }
+    const now = await ctx.tenantDb.getX(record.table, record.id);
+    const fields = fieldsBefore(record);
+    await recorder.db.patch(record.table, record.id, {
+      ...fields,
+      ...("status" in fields && "statusChangedAt" in now
+        ? { statusChangedAt: Date.now() }
+        : {}),
+      ...("updatedAt" in now ? stamp(ctx) : {}),
+    });
+  }
+  const changes = recorder.changes();
+  await followBatches(ctx, changes);
+  await checkPlaces(
+    ctx,
+    entry.warehouseId,
+    changesOf<Placement>(changes, "finishedGoodsPlacements").map(
+      ({ after }) => after,
+    ),
+  );
+  await addToDays(ctx, entry, -1);
+  await ctx.tenantDb.patch("stockHistory", entry._id, {
+    undoneAt: Date.now(),
+    undoneByUserId: ctx.tenant.actor._id,
+  });
+}
+
+async function checkPlaces(
+  ctx: TenantFunctionContext,
+  warehouseId: Id<"warehouses">,
+  placements: readonly Placement[],
+) {
+  const places = openPlaces(ctx, warehouseId, { direct: true });
+  const ids = new Set<Id<"locations">>();
+  for (const placement of placements) ids.add(await placeIdOf(ctx, placement));
+  for (const id of ids) {
+    const open = await places.open(id);
+    if (!open) continue;
+    if ((await activeCountLines(ctx, id)).some(keptStill))
+      rollBack("PLACE_BEING_COUNTED", { place: open.place.code });
+    const problem = seatProblem(open);
+    if (problem) rollBack(`UNDO_${problem.code}`, { place: problem.place });
+  }
+}

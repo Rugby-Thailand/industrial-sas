@@ -358,6 +358,9 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
     today: "2026-12-10",
     zoneId: "not-a-zone",
   })),
+  example("stock/board:buildings", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+  })),
   example("dashboard/stats:range", "query", (w) => ({
     warehouseId: w.warehouses.alphaA,
     today: "2026-12-10",
