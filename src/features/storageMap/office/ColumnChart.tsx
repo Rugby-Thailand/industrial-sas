@@ -43,6 +43,7 @@ export function ColumnChart({
   columns,
   series,
   say,
+  cell = say,
 }: {
   readonly title: string;
   /** What the columns are, such as "Month", for the table. */
@@ -51,6 +52,8 @@ export function ColumnChart({
   readonly series: readonly [Series] | readonly [Series, Series];
   /** A figure in words. */
   readonly say: (value: number) => string;
+  /** In the table, where the title already names the unit. */
+  readonly cell?: (value: number) => string;
 }) {
   const t = useTranslations("StockOffice.chart");
   const id = useId();
@@ -96,7 +99,7 @@ export function ColumnChart({
                   <TableCell>{column.name}</TableCell>
                   {series.map(({ name, values }) => (
                     <TableCell key={name} numeric>
-                      {say(values[i] ?? 0)}
+                      {cell(values[i] ?? 0)}
                     </TableCell>
                   ))}
                 </TableRow>

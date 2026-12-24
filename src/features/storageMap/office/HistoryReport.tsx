@@ -54,6 +54,9 @@ const ALL: Filter = {
 };
 /** The filter of each building, for the way back from one change. */
 const kept = new Map<string, Filter>();
+/** As low as the buttons beside the map; a finger may land just outside. */
+const LOW =
+  "relative min-h-9 py-1 after:absolute after:inset-x-0 after:-inset-y-1 after:content-['']";
 
 export function HistoryReport() {
   const t = useTranslations("StockOffice.history");
@@ -116,6 +119,7 @@ export function HistoryReport() {
         <div className="grid grid-cols-2 gap-2">
           <SelectControl
             size="compact"
+            className={LOW}
             label={t("type")}
             placeholder={t("allChanges")}
             emptyLabel={t("allChanges")}
@@ -131,6 +135,7 @@ export function HistoryReport() {
           />
           <SelectControl
             size="compact"
+            className={LOW}
             label={t("person")}
             placeholder={t("everyone")}
             emptyLabel={t("everyone")}
@@ -141,19 +146,21 @@ export function HistoryReport() {
             ]}
             onValueChange={(value) => change({ person: value, people })}
           />
+          <SelectControl
+            size="compact"
+            className={LOW}
+            label={t("period")}
+            placeholder={t("periods.any")}
+            emptyLabel={t("periods.any")}
+            value={period}
+            options={PERIODS.map((value) => ({
+              value,
+              label: t(`periods.${value}`),
+            }))}
+            onValueChange={(value) => change({ period: value as Period })}
+          />
+          <HistoryExport filter={filter} days={days} disabled={backwards} />
         </div>
-        <SelectControl
-          size="compact"
-          label={t("period")}
-          placeholder={t("periods.any")}
-          emptyLabel={t("periods.any")}
-          value={period}
-          options={PERIODS.map((value) => ({
-            value,
-            label: t(`periods.${value}`),
-          }))}
-          onValueChange={(value) => change({ period: value as Period })}
-        />
         {period === "days" ? (
           <DayRange
             days={filter.days}
@@ -163,9 +170,6 @@ export function HistoryReport() {
           />
         ) : null}
       </div>
-      {items.length || filtered ? (
-        <HistoryExport filter={filter} days={days} disabled={backwards} />
-      ) : null}
       {byDay.map(([day, entries]) => (
         <DayGroup key={day} title={words.day(day)}>
           {entries.map((entry) => (
@@ -275,12 +279,14 @@ function HistoryExport({
 }) {
   const t = useTranslations("StockOffice.history");
   const convex = useConvex();
-  const { warehouseId, building, today } = useDesk();
+  const { warehouseId, building, today, tell } = useDesk();
   const { eventText, reasonText } = useStockTexts();
   const dayOf = useDayOf();
   const format = useFormatter();
   const seesCosts = useCan("stock", "seeCosts");
-  const { rows, failed, start } = useExport();
+  const { rows, failed, start } = useExport(() =>
+    tell({ text: t("exported") }),
+  );
   const clock = (at: number) =>
     format.dateTime(new Date(at), {
       hour: "2-digit",
@@ -334,25 +340,29 @@ function HistoryExport({
       },
     );
   return (
-    <div className="space-y-2">
-      <div className="flex min-h-9 items-center justify-between gap-3">
-        <p role="status" className="min-w-0 text-xs leading-4 text-muted">
-          {rows === null ? t("exportHint") : t("exporting", { count: rows })}
+    <>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="min-h-9"
+        disabled={rows !== null || disabled}
+        onClick={() => void run()}
+      >
+        <Download aria-hidden="true" />
+        {t("export")}
+      </Button>
+      {rows === null ? null : (
+        <p role="status" className="col-span-2 text-xs leading-4 text-muted">
+          {t("exporting", { count: rows })}
         </p>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="shrink-0"
-          disabled={rows !== null || disabled}
-          onClick={() => void run()}
-        >
-          <Download aria-hidden="true" />
-          {t("export")}
-        </Button>
-      </div>
-      <ErrorNotice message={failed ? t("exportFailed") : null} />
-    </div>
+      )}
+      {failed ? (
+        <div className="col-span-2">
+          <ErrorNotice message={t("exportFailed")} />
+        </div>
+      ) : null}
+    </>
   );
 }
 

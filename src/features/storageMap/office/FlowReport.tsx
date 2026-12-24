@@ -1,6 +1,6 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useCallback, useMemo, useState } from "react";
 import { DataGate } from "@/components/system/DataGate";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,7 @@ import { ListRow, RowList } from "@/components/ui/ListRow";
 import type { RefValue } from "@/lib/convex/clientRef";
 import { useQuery } from "@/lib/convex/react";
 import { stockReportRefs } from "@/lib/convex/stockApi";
+import { intlLocale } from "@/lib/dateFormat";
 import type { BoardProduct } from "../../../../convex/model/stock/board";
 import { useDesk } from "../desk/DeskContext";
 import { Group } from "../parts/Group";
@@ -130,14 +131,16 @@ function FlowOf({
 }) {
   const t = useTranslations("StockOffice.flow");
   const format = useFormatter();
+  const locale = useLocale();
   const { open } = useDesk();
   const words = useWords();
+  // Day first in English too, as everywhere beside the map.
   const dayOf = (iso: string, month: "short" | "long") =>
-    format.dateTime(new Date(`${iso}T00:00:00Z`), {
+    new Intl.DateTimeFormat(intlLocale(locale), {
       timeZone: "UTC",
       day: "numeric",
       month,
-    });
+    }).format(new Date(`${iso}T00:00:00Z`));
   const quiet = weeks.every((week) => week.in === 0 && week.out === 0);
   return (
     <>
@@ -160,6 +163,7 @@ function FlowOf({
             { name: t("wentOut"), values: weeks.map(({ out }) => out) },
           ]}
           say={(value) => words.pieces(value, productId ?? undefined)}
+          cell={words.number}
         />
       )}
       <Group

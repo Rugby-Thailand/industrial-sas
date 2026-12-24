@@ -28,7 +28,8 @@ export function AreaLimits() {
     () => [...groupBy(places, ({ place }) => `${place.floor}|${place.group}`)],
     [places],
   );
-  const floors = board.layout.floors.length > 1;
+  /** Areas of the same name on several floors say which one they are. */
+  const names = groupBy(areas, ([, states]) => states[0]!.place.group);
   const factsOf = (states: readonly PlaceState[]) => {
     const [first] = states;
     if (!first) return "";
@@ -80,7 +81,11 @@ export function AreaLimits() {
         const name = group || t("other");
         return (
           <ListRow
-            title={floors ? t("onFloor", { name, floor }) : name}
+            title={
+              (names.get(group)?.length ?? 0) > 1
+                ? t("onFloor", { name, floor })
+                : name
+            }
             facts={factsOf(states)}
             {...(rights.places
               ? {

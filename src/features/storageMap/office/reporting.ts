@@ -1,11 +1,13 @@
 import { addDays } from "../../../../convex/model/hr/calendar";
 import type { HistoryLine } from "@/lib/convex/stockApi";
 
-/** The round number above the highest column: 1, 2 or 5, and zeros. */
+/** The round number above the highest column: 1, 2, 2.5 or 5, and zeros. */
 export function niceTop(most: number): number {
   if (most <= 0) return 1;
   const power = 10 ** Math.floor(Math.log10(most));
-  return [1, 2, 5, 10].map((step) => step * power).find((top) => top >= most)!;
+  return [1, 2, 2.5, 5, 10]
+    .map((step) => step * power)
+    .find((top) => top >= most)!;
 }
 
 /** The kinds of the history, in the order of the day: in, inside, out. */

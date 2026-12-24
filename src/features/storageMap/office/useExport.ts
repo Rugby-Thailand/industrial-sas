@@ -18,7 +18,7 @@ interface Page {
  * page stops it. Half a file would look like all of it, so there is none
  * when a page cannot be read.
  */
-export function useExport() {
+export function useExport(onSaved: () => void) {
   /** Rows so far, while it runs. */
   const [rows, setRows] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
@@ -50,6 +50,7 @@ export function useExport() {
         cursor = page.cursor ?? undefined;
       } while (cursor !== undefined);
       downloadCsv(file, toCsv(head, all));
+      onSaved();
     } catch {
       if (mine === run.current) setFailed(true);
     }

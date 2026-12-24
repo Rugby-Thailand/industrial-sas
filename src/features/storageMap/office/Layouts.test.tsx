@@ -242,7 +242,7 @@ describe("building measurements", () => {
     );
     const apply = steps({ written: true, done: true, left: 0 });
     openOffice("at=measures");
-    fireEvent.click(button("Back to the plan’s size"));
+    fireEvent.click(button("Use the plan’s size for Wall b"));
     await waitFor(() => expect(button("Save 1 size")).toBeEnabled());
     fireEvent.click(button("Save 1 size"));
     await waitFor(() =>

@@ -78,7 +78,7 @@ function Measures({ plan }: { readonly plan: LayoutPlan }) {
   const t = useTranslations("StockOffice.measures");
   const locale = useLocale();
   const format = useFormatter();
-  const { warehouseId, building, open, back, tell } = useDesk();
+  const { warehouseId, building, open, tell } = useDesk();
   const { key, measures } = plan;
   const [edits, setEdits] = useState<SizeEdits>({});
   const [printing, setPrinting] = useState(false);
@@ -86,7 +86,8 @@ function Measures({ plan }: { readonly plan: LayoutPlan }) {
     () => changedSizes(measures, edits),
     [measures, edits],
   );
-  const dirty = Object.keys(edits).length > 0;
+  /** A size typed back to what it was is no work to lose. */
+  const dirty = values.length > 0 || unclear;
   const task = useStockTask(layoutPlanRefs.setMeasures, {
     dirty,
     reset: () => setEdits({}),
@@ -105,8 +106,7 @@ function Measures({ plan }: { readonly plan: LayoutPlan }) {
       tell({ text: t("saved") });
     });
   const save = () => {
-    if (unclear || stops || busy) return;
-    if (!values.length) return dirty ? setEdits({}) : back();
+    if (!values.length || unclear || stops || busy) return;
     // A newer layout may wait as well. Only who looked at it puts it to use.
     const follows = plan.upToDate && !trial.hasProblems;
     task.act(
@@ -143,13 +143,13 @@ function Measures({ plan }: { readonly plan: LayoutPlan }) {
         </Button>
       }
       foot={
-        <TaskFoot
-          task={{ ...task, busy }}
-          label={
-            values.length ? t("save", { count: values.length }) : t("done")
-          }
-          disabled={stops || trial.asking}
-        />
+        dirty ? (
+          <TaskFoot
+            task={{ ...task, busy }}
+            label={t("save", { count: values.length })}
+            disabled={!values.length || stops || trial.asking}
+          />
+        ) : undefined
       }
     >
       <p role="status" className="text-sm font-medium">
@@ -178,63 +178,54 @@ function Measures({ plan }: { readonly plan: LayoutPlan }) {
           const edit = edits[measure.id];
           const own = edit ? !edit.plan : measure.measured !== undefined;
           return (
-            <div key={measure.id} className="space-y-1">
-              <NumberBox
-                label={
-                  measure.no === undefined
-                    ? label
-                    : t("numbered", { no: measure.no, label })
-                }
-                unit={t("metres")}
-                whole={false}
-                min={SIZE.min}
-                max={SIZE.max}
-                value={sizeNow(measure, edit)}
-                disabled={busy}
-                onChange={(value) => set(measure.id, { value, plan: false })}
-                hint={
-                  own
-                    ? t("planSaid", { size: format.number(measure.value) })
-                    : t("from", { source: labelIn(measure.from, locale) })
-                }
-                error={
-                  task.failure?.field === measure.id
-                    ? t("errors.SIZE_INVALID")
-                    : undefined
-                }
-              />
-              <div className="flex flex-wrap gap-x-2">
-                {own ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    disabled={busy}
-                    onClick={() =>
-                      set(
-                        measure.id,
-                        measure.measured === undefined
-                          ? undefined
-                          : { value: measure.value, plan: true },
-                      )
-                    }
-                  >
-                    {t("backToPlan")}
-                  </Button>
-                ) : (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    disabled={busy}
-                    onClick={() =>
-                      set(measure.id, { value: measure.value, plan: false })
-                    }
-                  >
-                    {t("isRight")}
-                  </Button>
-                )}
+            <div key={measure.id} className="flex items-start gap-2">
+              <div className="min-w-0 flex-1">
+                <NumberBox
+                  label={
+                    measure.no === undefined
+                      ? label
+                      : t("numbered", { no: measure.no, label })
+                  }
+                  unit={t("metres")}
+                  whole={false}
+                  min={SIZE.min}
+                  max={SIZE.max}
+                  value={sizeNow(measure, edit)}
+                  disabled={busy}
+                  onChange={(value) => set(measure.id, { value, plan: false })}
+                  hint={
+                    own
+                      ? t("planSaid", { size: format.number(measure.value) })
+                      : t("from", { source: labelIn(measure.from, locale) })
+                  }
+                  error={
+                    task.failure?.field === measure.id
+                      ? t("errors.SIZE_INVALID")
+                      : undefined
+                  }
+                />
               </div>
+              {/* As low as the label above the box, so it stands beside it. */}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="mt-5 min-h-9 w-24 shrink-0 dense:mt-6"
+                aria-label={t(own ? "planLabel" : "rightLabel", { label })}
+                disabled={busy}
+                onClick={() =>
+                  set(
+                    measure.id,
+                    !own
+                      ? { value: measure.value, plan: false }
+                      : measure.measured === undefined
+                        ? undefined
+                        : { value: measure.value, plan: true },
+                  )
+                }
+              >
+                {t(own ? "plan" : "right")}
+              </Button>
             </div>
           );
         })}

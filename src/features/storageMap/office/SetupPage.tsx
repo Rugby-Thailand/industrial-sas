@@ -81,7 +81,12 @@ function CheckRow({ check }: { readonly check: Check }) {
           : words.line(
               t(`missing.${key}`, { count }),
               shown &&
-                (count > NAMES_SHOWN ? t("such", { names: shown }) : shown),
+                // Its names are products, not the spots that are counted.
+                (key === "CONDITIONS"
+                  ? t("neededFor", { names: shown })
+                  : count > NAMES_SHOWN
+                    ? t("such", { names: shown })
+                    : shown),
             )
       }
       actions={ok ? undefined : <Repair check={check} />}

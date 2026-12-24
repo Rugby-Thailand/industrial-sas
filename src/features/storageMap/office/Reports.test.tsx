@@ -367,7 +367,7 @@ describe("in and out", () => {
 describe("figures", () => {
   it("ends the axis on a round number", () => {
     expect([0, 1, 12, 20, 21, 999].map(niceTop)).toEqual([
-      1, 1, 20, 20, 50, 1_000,
+      1, 1, 20, 20, 25, 1_000,
     ]);
   });
   it("counts today as one of the days", () => {
