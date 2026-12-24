@@ -38,6 +38,7 @@ describe("to do", () => {
     );
     expect(screen.queryByText(/Nothing is waiting/)).toBeNull();
     expect(screen.getByText("Loading the rest…")).toBeVisible();
+    expect(screen.getByTestId("to-do")).toBeEmptyDOMElement();
   });
 
   it.each([
@@ -276,6 +277,14 @@ describe("to do", () => {
       more: false,
     });
     const seen = openPage({ at: "todo" });
+    // One shipment, one delivery that was ordered, one product that runs low
+    // and one round of counting. The tab says the same number as the page.
+    expect(
+      screen
+        .getAllByRole<HTMLInputElement>("radio")
+        .map(({ labels }) => labels![0]!.textContent),
+    ).toEqual(["All", "Out1", "In1", "Moves", "Checks2"]);
+    expect(screen.getByTestId("to-do")).toHaveTextContent(/^4$/);
     const shipments = section("Shipments");
     expect(shipments).toHaveTextContent("Short: 2 pallets of Film");
     expect(shipments).toHaveTextContent("2 days late");

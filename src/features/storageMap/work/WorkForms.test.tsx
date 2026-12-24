@@ -190,6 +190,32 @@ describe("the stock lists", () => {
     expect(seen.opened).toEqual([{ at: "product", id: "film" }]);
   });
 
+  it("follows the pressed entry of the legend", async () => {
+    const seen = openPage(
+      { at: "stock", tab: "products" },
+      {
+        stock: [
+          { id: "fine", at: "A1" },
+          { id: "torn", at: "A1", c: 1, pallet: { hold: "DAMAGED" } },
+          { id: "glue", at: "A2", pallet: { productId: "glue" } },
+        ],
+      },
+    );
+    const row = (name: RegExp) => screen.queryByRole("button", { name });
+    expect(row(/^Film/)).toHaveTextContent("200 pcs");
+    // Only the pallet on hold, not the one that stands beside it.
+    act(() => seen.desk.setLegend({ mode: "stock", key: "hold" }));
+    expect(row(/^Film/)).toHaveTextContent("100 pcs");
+    expect(row(/^Glue/)).toBeNull();
+    // Of another colouring: the map shows everything, and so does the list.
+    act(() => seen.desk.setLegend({ mode: "age", key: "age-3" }));
+    expect(row(/^Glue/)).toBeVisible();
+    act(() => seen.desk.setLegend({ mode: "stock", key: "hold" }));
+    await press("Clear filter");
+    expect(row(/^Glue/)).toBeVisible();
+    expect(seen.desk.legend).toBeNull();
+  });
+
   it("opens a lot by its page, or its product without one", async () => {
     answer("stock/lots:get", { id: "lot-1", code: "L1" });
     const seen = openPage({ at: "stock", tab: "lots" });

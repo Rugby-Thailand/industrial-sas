@@ -17,9 +17,8 @@ import type { Rights } from "../useRights";
 import { useSay } from "../useSay";
 import type { Steps } from "../useSteps";
 import type { WaitingItem } from "../useWaiting";
-import type { BoardWork, PalletGroup } from "../waiting";
+import { palletsOf, type BoardWork, type PalletGroup } from "../waiting";
 import type { StockUnplaced } from "@/lib/convex/stockApi";
-import { palletsIn } from "./In";
 
 /** Counts that run, and counts somebody has to approve. */
 export function Counts({
@@ -108,7 +107,7 @@ export function Expired({
   return (
     <Group
       title={t("expired")}
-      meta={words.pallets(palletsIn(groups))}
+      meta={words.pallets(palletsOf(groups))}
       items={groups.length ? [groups] : []}
       keyOf={() => "expired"}
       actions={

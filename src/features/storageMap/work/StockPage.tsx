@@ -16,6 +16,7 @@ import { conditionAt } from "../../../../convex/model/stock/board";
 import { useDesk } from "../desk/DeskContext";
 import { useDeskSearch } from "../desk/DeskSearch";
 import { PanelPage } from "../desk/PanelPage";
+import { useLegendFilter } from "../desk/useLegendFilter";
 import { Group } from "../parts/Group";
 import { useWords } from "../parts/useWords";
 import { SpaceMeter } from "./Meter";
@@ -62,8 +63,9 @@ function useSort<View extends StockView>(view: View) {
 
 export function StockPage({ tab }: { readonly tab?: string | undefined }) {
   const t = useTranslations("StockWork.stock");
-  const { board, floor, setFloor, setQuery, open } = useDesk();
+  const { board, floor, setFloor, setQuery, setLegend, open } = useDesk();
   const { hits } = useDeskSearch();
+  const lit = useLegendFilter();
   const go = useGo();
   const rights = useRights();
   const view = STOCK_VIEWS.find((one) => one === tab) ?? "products";
@@ -74,12 +76,13 @@ export function StockPage({ tab }: { readonly tab?: string | undefined }) {
       places.filter(
         ({ place }) =>
           (floor === null || String(place.floor) === floor) &&
-          (!codes || codes.has(place.code)),
+          (!codes || codes.has(place.code)) &&
+          (!lit || lit.codes.has(place.code)),
       ),
-    [places, floor, codes],
+    [places, floor, codes, lit],
   );
   const clear =
-    floor !== null || codes ? (
+    floor !== null || codes || lit ? (
       <Button
         type="button"
         variant="ghost"
@@ -87,6 +90,7 @@ export function StockPage({ tab }: { readonly tab?: string | undefined }) {
         onClick={() => {
           setFloor(null);
           setQuery("");
+          setLegend(null);
         }}
       >
         {t("clearFilter")}
@@ -131,14 +135,16 @@ export function StockPage({ tab }: { readonly tab?: string | undefined }) {
           open({ at: "stock", tab: next }, { replace: true })
         }
       />
-      <List key={view} states={states} clear={clear} />
+      <List key={view} states={states} only={lit?.pallets} clear={clear} />
     </PanelPage>
   );
 }
 
 interface ListProps {
   readonly states: SpotFacts["state"][];
-  /** Shown while a floor or a search narrows the list. */
+  /** Of the legend entry that is pressed, such as "On hold". */
+  readonly only: ReadonlySet<string> | undefined;
+  /** Shown while a floor, a search or the legend narrows the list. */
   readonly clear: ReactNode;
 }
 const LISTS = {
@@ -148,26 +154,28 @@ const LISTS = {
 } as const satisfies Record<StockView, (props: ListProps) => ReactNode>;
 
 /** Pallets that stand on these spots, or have one of them kept. */
-function usePalletsAt(states: ListProps["states"]) {
+function usePalletsAt({ states, only }: Pick<ListProps, "states" | "only">) {
   const { board } = useDesk();
   const { pallets } = board.stock;
   return useMemo(
     () =>
       states.flatMap(({ seats }) =>
         seats.flatMap(({ state, pallet }) =>
-          state === "target" ? [] : (pallets.get(pallet.id) ?? []),
+          state === "target" || only?.has(pallet.id) === false
+            ? []
+            : (pallets.get(pallet.id) ?? []),
         ),
       ),
-    [states, pallets],
+    [states, pallets, only],
   );
 }
 
-function Products({ states, clear }: ListProps) {
+function Products({ clear, ...shown }: ListProps) {
   const t = useTranslations("StockWork.stock");
   const { board, now, open, warehouseId, building } = useDesk();
   const words = useWords();
   const [sort, setSort] = useSort("products");
-  const placed = usePalletsAt(states);
+  const placed = usePalletsAt(shown);
   const rows = useMemo(
     () => productRows(placed, board.products, now, sort),
     [placed, board.products, now, sort],
@@ -218,14 +226,14 @@ function Products({ states, clear }: ListProps) {
   );
 }
 
-function Lots({ states, clear }: ListProps) {
+function Lots({ clear, ...shown }: ListProps) {
   const t = useTranslations("StockWork.stock");
   const { board, now } = useDesk();
   const words = useWords();
   const go = useGo();
   const dayOf = useDayOf();
   const [sort, setSort] = useSort("lots");
-  const placed = usePalletsAt(states);
+  const placed = usePalletsAt(shown);
   const rows = useMemo(
     () =>
       lotRows(

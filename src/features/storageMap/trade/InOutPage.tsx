@@ -1,0 +1,61 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { Button } from "@/components/ui/button";
+import { Segmented } from "@/components/ui/Segmented";
+import { useCan } from "@/hooks/useCan";
+import { useDesk } from "../desk/DeskContext";
+import { PanelPage } from "../desk/PanelPage";
+import { ComingIn } from "./ComingIn";
+import { GoingOut } from "./GoingOut";
+
+const SIDES = ["in", "out"] as const;
+
+/** The tab "In and out": what is expected, planned, on the way and finished. */
+export function InOutPage({ tab }: { readonly tab: string | undefined }) {
+  const t = useTranslations("StockTrade");
+  const { open } = useDesk();
+  const mayPlan = useCan("stock", "planWork");
+  const mayHandle = useCan("stock", "handleGoods");
+  const side = tab === "out" ? "out" : "in";
+  return (
+    <PanelPage
+      title={t("io.title")}
+      foot={
+        side === "in" ? (
+          <>
+            {mayHandle ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => open({ at: "addPallets" })}
+              >
+                {t("in.addPallets")}
+              </Button>
+            ) : null}
+            {mayPlan ? (
+              <Button type="button" onClick={() => open({ at: "expect" })}>
+                {t("in.expect")}
+              </Button>
+            ) : null}
+          </>
+        ) : mayPlan ? (
+          <Button type="button" onClick={() => open({ at: "ship" })}>
+            {t("ship.title")}
+          </Button>
+        ) : null
+      }
+    >
+      <Segmented
+        fill
+        label={t("io.side")}
+        value={side}
+        options={SIDES.map((value) => ({ value, label: t(`io.${value}`) }))}
+        onValueChange={(next) =>
+          open({ at: "io", tab: next }, { replace: true })
+        }
+      />
+      {side === "in" ? <ComingIn /> : <GoingOut />}
+    </PanelPage>
+  );
+}
