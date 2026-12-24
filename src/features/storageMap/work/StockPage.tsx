@@ -1,0 +1,460 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { useMemo, useState, type ReactNode } from "react";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { ListRow } from "@/components/ui/ListRow";
+import { Segmented } from "@/components/ui/Segmented";
+import { SelectControl } from "@/components/ui/SelectControl";
+import { StatusBadge } from "@/components/ui/StatusBadge";
+import { preferences } from "@/lib/browser/storage";
+import { useQuery } from "@/lib/convex/react";
+import { stockProductRefs } from "@/lib/convex/stockApi";
+import { downloadCsv, toCsv } from "@/lib/csv";
+import { conditionAt } from "../../../../convex/model/stock/board";
+import { useDesk } from "../desk/DeskContext";
+import { useDeskSearch } from "../desk/DeskSearch";
+import { PanelPage } from "../desk/PanelPage";
+import { Group } from "../parts/Group";
+import { useWords } from "../parts/useWords";
+import { SpaceMeter } from "./Meter";
+import {
+  freeOf,
+  lotRows,
+  productRows,
+  SORTS,
+  spotRows,
+  STOCK_VIEWS,
+  type LotRow,
+  type ProductRow,
+  type SortOf,
+  type SpotFacts,
+  type StockView,
+} from "./stockRows";
+import { useGo } from "./useGo";
+import { useRights } from "./useRights";
+import { useSay } from "./useSay";
+
+const FIRST_ROWS = 100;
+
+/** The way a person sorted a list stays theirs. */
+function useSort<View extends StockView>(view: View) {
+  const key = `storage-map:sort:${view}`;
+  const known: readonly string[] = SORTS[view];
+  const [sort, setSort] = useState(() =>
+    preferences.read(
+      key,
+      (value) => (known.includes(String(value)) ? String(value) : known[0]!),
+      known[0]!,
+    ),
+  );
+  return [
+    sort as SortOf<View>,
+    (next: string) => {
+      setSort(next);
+      preferences.write(key, next);
+    },
+  ] as const;
+}
+
+export function StockPage({ tab }: { readonly tab?: string | undefined }) {
+  const t = useTranslations("StockWork.stock");
+  const { board, floor, setFloor, setQuery, open } = useDesk();
+  const { hits } = useDeskSearch();
+  const go = useGo();
+  const rights = useRights();
+  const view = STOCK_VIEWS.find((one) => one === tab) ?? "products";
+  const { places } = board.stock;
+  const codes = hits?.codes;
+  const states = useMemo(
+    () =>
+      places.filter(
+        ({ place }) =>
+          (floor === null || String(place.floor) === floor) &&
+          (!codes || codes.has(place.code)),
+      ),
+    [places, floor, codes],
+  );
+  const clear =
+    floor !== null || codes ? (
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        onClick={() => {
+          setFloor(null);
+          setQuery("");
+        }}
+      >
+        {t("clearFilter")}
+      </Button>
+    ) : null;
+  const List = LISTS[view];
+  return (
+    <PanelPage
+      title={t(`views.${view}`)}
+      foot={
+        <>
+          {rights.goods ? (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => open({ at: "addPallets" })}
+            >
+              {t("addPallets")}
+            </Button>
+          ) : null}
+          {rights.plan ? (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => go.withPallets({ at: "ship" }, [])}
+            >
+              {t("shipOut")}
+            </Button>
+          ) : null}
+        </>
+      }
+    >
+      <Segmented
+        fill
+        label={t("show")}
+        value={view}
+        options={STOCK_VIEWS.map((value) => ({
+          value,
+          label: t(`views.${value}`),
+        }))}
+        onValueChange={(next) =>
+          open({ at: "stock", tab: next }, { replace: true })
+        }
+      />
+      <List key={view} states={states} clear={clear} />
+    </PanelPage>
+  );
+}
+
+interface ListProps {
+  readonly states: SpotFacts["state"][];
+  /** Shown while a floor or a search narrows the list. */
+  readonly clear: ReactNode;
+}
+const LISTS = {
+  products: Products,
+  lots: Lots,
+  spots: Spots,
+} as const satisfies Record<StockView, (props: ListProps) => ReactNode>;
+
+/** Pallets that stand on these spots, or have one of them kept. */
+function usePalletsAt(states: ListProps["states"]) {
+  const { board } = useDesk();
+  const { pallets } = board.stock;
+  return useMemo(
+    () =>
+      states.flatMap(({ seats }) =>
+        seats.flatMap(({ state, pallet }) =>
+          state === "target" ? [] : (pallets.get(pallet.id) ?? []),
+        ),
+      ),
+    [states, pallets],
+  );
+}
+
+function Products({ states, clear }: ListProps) {
+  const t = useTranslations("StockWork.stock");
+  const { board, now, open, warehouseId, building } = useDesk();
+  const words = useWords();
+  const [sort, setSort] = useSort("products");
+  const placed = usePalletsAt(states);
+  const rows = useMemo(
+    () => productRows(placed, board.products, now, sort),
+    [placed, board.products, now, sort],
+  );
+  const answer = useQuery(stockProductRefs.low, {
+    warehouseId,
+    buildingId: building.id,
+  });
+  const low = new Set<string>(
+    answer?.ok
+      ? answer.value?.items.map(({ product }) => product.productId)
+      : [],
+  );
+  return (
+    <Rows
+      view="products"
+      rows={rows}
+      keyOf={(row: ProductRow) => row.productId}
+      sort={sort}
+      onSort={setSort}
+      clear={clear}
+      csv={(row) => [
+        words.product(row.productId),
+        row.pallets,
+        row.pieces,
+        row.spots,
+        row.oldest,
+      ]}
+    >
+      {({ productId, pallets, pieces, spots, oldest }) => (
+        <ListRow
+          title={words.product(productId)}
+          facts={words.line(
+            words.pieces(pieces, productId),
+            words.spots(spots),
+            t("oldest", { days: oldest }),
+          )}
+          value={words.pallets(pallets)}
+          status={
+            low.has(productId) ? (
+              <StatusBadge compact tone="warning" label={t("belowLeast")} />
+            ) : null
+          }
+          onOpen={() => open({ at: "product", id: productId })}
+        />
+      )}
+    </Rows>
+  );
+}
+
+function Lots({ states, clear }: ListProps) {
+  const t = useTranslations("StockWork.stock");
+  const { board, now } = useDesk();
+  const words = useWords();
+  const go = useGo();
+  const [sort, setSort] = useSort("lots");
+  const placed = usePalletsAt(states);
+  const rows = useMemo(
+    () =>
+      lotRows(
+        placed.map(({ pallet }) => pallet),
+        board.products,
+        now,
+        sort,
+      ),
+    [placed, board.products, now, sort],
+  );
+  const statusOf = ({ expires, held }: LotRow) => {
+    const left = expires === undefined ? null : words.daysTo(expires);
+    if (left !== null && left < 0)
+      return <StatusBadge compact tone="danger" label={t("expired")} />;
+    if (held) return <StatusBadge compact tone="warning" label={t("onHold")} />;
+    return left !== null && left <= board.rules.expirySoonDays ? (
+      <StatusBadge
+        compact
+        tone="warning"
+        label={t("expiresIn", { days: left })}
+      />
+    ) : null;
+  };
+  return (
+    <Rows
+      view="lots"
+      rows={rows}
+      keyOf={(row: LotRow) => `${row.productId}|${row.lot}`}
+      sort={sort}
+      onSort={setSort}
+      clear={clear}
+      csv={(row) => [
+        row.lot,
+        words.product(row.productId),
+        row.pallets,
+        row.pieces,
+        row.expires ?? "",
+        row.oldest,
+      ]}
+    >
+      {(row) => (
+        <ListRow
+          title={row.lot}
+          facts={words.line(
+            words.product(row.productId),
+            row.expires === undefined
+              ? t("oldest", { days: row.oldest })
+              : t("bestBefore", { day: words.day(row.expires) }),
+          )}
+          value={words.pallets(row.pallets)}
+          status={statusOf(row)}
+          onOpen={() => void go.lot(row.productId, row.lot)}
+        />
+      )}
+    </Rows>
+  );
+}
+
+function Spots({ states, clear }: ListProps) {
+  const t = useTranslations("StockWork.stock");
+  const { board, now } = useDesk();
+  const words = useWords();
+  const say = useSay();
+  const go = useGo();
+  const [sort, setSort] = useSort("spots");
+  const rows = useMemo(() => spotRows(states, now, sort), [states, now, sort]);
+  const namesIn = ({ state }: SpotFacts) =>
+    [...new Set(state.seats.map(({ pallet }) => pallet.productId))].map(
+      words.product,
+    );
+  return (
+    <Rows
+      view="spots"
+      rows={rows}
+      keyOf={({ state }: SpotFacts) => state.place.id}
+      sort={sort}
+      onSort={setSort}
+      clear={clear}
+      actions={
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={() =>
+            go.withSpots(
+              { at: "spots" },
+              rows.map(({ state }) => state.place.id),
+            )
+          }
+        >
+          {t("selectAll", { count: rows.length })}
+        </Button>
+      }
+      csv={(row) => {
+        const { place, settings, seats } = row.state;
+        const condition = conditionAt(row.state);
+        return [
+          place.code,
+          row.used,
+          freeOf(row),
+          namesIn(row).join(", "),
+          seats.reduce((sum, { pallet }) => sum + pallet.pieces, 0),
+          row.oldest < 0 ? "" : row.oldest,
+          condition ? words.condition(condition) : "",
+          settings.closed ?? "",
+        ];
+      }}
+    >
+      {(row) => {
+        const { place, settings } = row.state;
+        const names = namesIn(row);
+        return (
+          <ListRow
+            title={place.code}
+            facts={
+              settings.closed === undefined
+                ? names.length
+                  ? say.names(names)
+                  : t("empty")
+                : t("closed", { reason: settings.closed })
+            }
+            value={t("usedOf", { used: row.used, room: row.room })}
+            status={
+              <SpaceMeter
+                used={row.used}
+                room={row.room}
+                fullPercent={board.rules.fullPercent}
+                className="w-16"
+              />
+            }
+            onOpen={() => go.spot(place.id)}
+          />
+        );
+      }}
+    </Rows>
+  );
+}
+
+/** One of the lists, with its order and its file for Excel. */
+function Rows<Row>({
+  view,
+  rows,
+  keyOf,
+  sort,
+  onSort,
+  clear,
+  actions,
+  csv,
+  children,
+}: {
+  readonly view: StockView;
+  readonly rows: readonly Row[];
+  readonly keyOf: (row: Row) => string;
+  readonly sort: string;
+  readonly onSort: (sort: string) => void;
+  readonly clear: ReactNode;
+  readonly actions?: ReactNode;
+  readonly csv: (row: Row) => readonly (string | number)[];
+  readonly children: (row: Row) => ReactNode;
+}) {
+  const t = useTranslations("StockWork.stock");
+  const { building, today, tell, board } = useDesk();
+  const words = useWords();
+  const save = () => {
+    const file = `${t(`views.${view}`)} ${building.code} ${today}.csv`;
+    downloadCsv(
+      file,
+      toCsv(
+        HEADS[view].map((head) => t(`heads.${head}`)),
+        rows.map(csv),
+      ),
+    );
+    tell({ text: t("saved", { file }) });
+  };
+  if (rows.length === 0)
+    return (
+      <EmptyState
+        title={
+          clear ? t("nothing") : board.stock.loading ? t("loading") : t("none")
+        }
+        action={clear}
+      />
+    );
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <SelectControl
+          size="compact"
+          label={t("sort")}
+          placeholder={t("sort")}
+          emptyLabel={t("sort")}
+          value={sort}
+          options={SORTS[view].map((value) => ({
+            value,
+            label: t(`sorts.${value}`),
+          }))}
+          onValueChange={onSort}
+          className="w-auto min-w-40"
+        />
+        <div className="flex flex-wrap items-center gap-1">
+          {clear}
+          {actions}
+        </div>
+      </div>
+      <Group
+        title={t(`views.${view}`)}
+        meta={words.number(rows.length)}
+        items={rows}
+        keyOf={keyOf}
+        first={FIRST_ROWS}
+        actions={
+          <Button type="button" variant="ghost" size="sm" onClick={save}>
+            {t("export")}
+          </Button>
+        }
+      >
+        {children}
+      </Group>
+    </>
+  );
+}
+const HEADS = {
+  products: ["product", "pallets", "pieces", "spots", "oldest"],
+  lots: ["lot", "product", "pallets", "pieces", "bestBefore", "oldest"],
+  spots: [
+    "spot",
+    "pallets",
+    "room",
+    "products",
+    "pieces",
+    "oldest",
+    "condition",
+    "closed",
+  ],
+} as const satisfies Record<StockView, readonly string[]>;
