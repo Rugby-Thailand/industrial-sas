@@ -11,7 +11,7 @@ import { useId, type ReactNode } from "react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import type { Crumb } from "@/components/ui/PageBreadcrumbs";
 import { PageBackLink } from "@/components/ui/PageBackLink";
-import { QrCode } from "@/features/storageKit/QrCode";
+import { QrCode } from "@/features/storageKit";
 import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/ui/FormField";
 import { Notice } from "@/components/ui/Notice";

@@ -119,13 +119,13 @@ export function MapStage({ hits }: { readonly hits: SearchHits | null }) {
   }, [map, selected]);
   const facts = selected.map((code) => {
     const look = looks.get(code);
-    return look
-      ? t("fact", {
-          spot: look.name,
-          stored: look.stored,
-          room: look.capacity,
-        })
-      : code;
+    if (!look) return code;
+    if (look.hidden) return t("card.levelHidden", { spot: look.name });
+    return t("fact", {
+      spot: look.name,
+      stored: look.stored,
+      room: look.capacity,
+    });
   });
 
   const onHandle = useCallback(

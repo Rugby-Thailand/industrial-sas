@@ -101,6 +101,7 @@
     },
     "card": {
       "level": "{spot}: {stored} of {room}",
+      "levelHidden": "{spot}: hidden until it is counted",
       "pallets": "{stored} of {room, plural, one {# pallet} other {# pallets}}",
       "closed": "Closed: {why}",
       "notCounted": "Hidden until it is counted",
