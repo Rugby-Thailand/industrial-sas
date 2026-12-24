@@ -10,15 +10,9 @@
 }
 
 .frame {
-  --map-share: 34;
   display: grid;
   height: 100%;
   grid-template: auto auto auto minmax(0, 1fr) / minmax(0, 1fr);
-}
-
-/* A form needs the room more than the map does. */
-.frame[data-form] {
-  --map-share: 20;
 }
 
 .head {
@@ -34,12 +28,17 @@
 }
 
 .canvas {
-  height: calc(var(--map-size, var(--map-share)) * 1cqh);
+  height: calc(var(--map-size) * 1cqh);
   min-height: 0;
   overflow: hidden;
   border: 1px solid var(--color-border);
   border-radius: 0.5rem;
   background: var(--color-canvas);
+}
+
+/* Until every pallet is there, the empty spots are not empty. */
+.canvas[data-loading] canvas {
+  opacity: 0.45;
 }
 
 .frame[data-form] .legend {

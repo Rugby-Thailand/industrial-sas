@@ -71,7 +71,10 @@ export function PlacingPages({ page }: { readonly page: Page }) {
   // all there, a page keeps what somebody typed on it.
   const [seen, setSeen] = useState<string | null>(null);
   const ready =
-    grants?.ready === true && !board.stock.loading && !board.productsLoading;
+    grants?.ready === true &&
+    !board.stock.loading &&
+    !board.unplacedLoading &&
+    !board.productsLoading;
   if (ready && seen !== building.id) setSeen(building.id);
   if (!ready && seen !== building.id)
     return (

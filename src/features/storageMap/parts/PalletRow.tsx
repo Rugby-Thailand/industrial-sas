@@ -69,6 +69,7 @@ export function PalletRow({
       facts={facts}
       status={status}
       onOpen={show}
+      onPoint={(on) => point(on ? pallet.id : null)}
       footer={footer}
     />
   );

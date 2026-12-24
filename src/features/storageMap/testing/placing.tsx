@@ -6,7 +6,12 @@ import { act, cleanup, screen } from "@testing-library/react";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { registerTestMutation } from "@tests/fixtures/convex-mutation";
 import { getFunctionName } from "convex/server";
-import { useLayoutEffect, useState, type ComponentProps } from "react";
+import {
+  useLayoutEffect,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 import { afterEach, beforeEach, vi } from "vitest";
 import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { EffectiveGrantsProvider } from "@/components/providers/EffectiveGrantsContext";
@@ -138,6 +143,8 @@ export interface World {
   /** Codes of closed spots, with the reason. */
   readonly closed?: Readonly<Record<string, string>>;
   readonly counting?: readonly string[];
+  /** The pallets are still coming in. */
+  readonly loading?: boolean;
 }
 
 const PRODUCTS: readonly BoardProduct[] = [
@@ -207,7 +214,7 @@ function boardOf(world: World): Board {
   } as unknown as StockMarks;
   return {
     layout,
-    stock: boards(layout, [part], marks),
+    stock: boards(layout, [world.loading ? undefined : part], marks),
     marks,
     unplaced: {
       waiting: world.waiting ?? [],
@@ -280,7 +287,8 @@ let layer: MapLayer;
 let drag: ReturnType<typeof useDragToMove>;
 let change: (world: World) => void;
 
-function Probe() {
+/** Lets the tests see and use the desk. */
+export function DeskProbe() {
   const current = useDesk();
   const merged = useMergedLayer();
   const dragging = useDragToMove();
@@ -297,6 +305,15 @@ function Probe() {
       <p data-testid="page">
         {[page.at, page.id, page.tab].filter(Boolean).join("/")}
       </p>
+    </>
+  );
+}
+
+function PlacingPanel() {
+  const { page } = useDesk();
+  return (
+    <>
+      <DeskProbe />
       {(DESK_PAGES.placing as readonly string[]).includes(page.at) ? (
         <PlacingPages
           key={`${page.at}/${page.id ?? ""}`}
@@ -307,10 +324,22 @@ function Probe() {
   );
 }
 
-function Building({ first }: { readonly first: World }) {
+const BUILDINGS = [
+  { id: "b1", name: "Hall 1" },
+  { id: "b2", name: "Hall 2" },
+] as unknown as readonly StockBuilding[];
+
+function Building({
+  first,
+  children,
+}: {
+  readonly first: World;
+  readonly children: ReactNode;
+}) {
   const [board, setBoard] = useState(() => boardOf(first));
   const navigation = useDeskPage();
-  const building = { id: "b1", name: "Hall 1" } as unknown as StockBuilding;
+  const building =
+    BUILDINGS.find(({ id }) => id === navigation.buildingId) ?? BUILDINGS[0]!;
   useLayoutEffect(() => {
     change = (world) => setBoard(boardOf(world));
   }, []);
@@ -318,14 +347,43 @@ function Building({ first }: { readonly first: World }) {
     <DeskProvider
       warehouseId="w1"
       building={building}
-      buildings={[building]}
+      buildings={BUILDINGS}
       board={board}
       navigation={navigation}
       today={TODAY}
       now={NOW}
     >
-      <Probe />
+      {children}
     </DeskProvider>
+  );
+}
+
+interface OpenOptions {
+  readonly picked?: readonly string[];
+  readonly locale?: AppLocale;
+  readonly grants?: readonly string[];
+}
+
+/** The desk with something of a test in it, at an address of its own. */
+export function openDesk(
+  children: ReactNode,
+  world: World,
+  {
+    locale = "en",
+    grants = LEAD,
+    search = "",
+  }: Omit<OpenOptions, "picked"> & { readonly search?: string } = {},
+) {
+  window.history.pushState({}, "", `/${locale}/storage-map${search}`);
+  return renderWithIntl(
+    <ConvexProvider client={client}>
+      <EffectiveGrantsProvider value={{ ready: true, grantedCodes: grants }}>
+        <NavigationGuardProvider>
+          <Building first={world}>{children}</Building>
+        </NavigationGuardProvider>
+      </EffectiveGrantsProvider>
+    </ConvexProvider>,
+    { locale },
   );
 }
 
@@ -336,27 +394,9 @@ function Building({ first }: { readonly first: World }) {
 export function openPage(
   page: string,
   world: World,
-  {
-    picked = [],
-    locale = "en",
-    grants = LEAD,
-  }: {
-    readonly picked?: readonly string[];
-    readonly locale?: AppLocale;
-    readonly grants?: readonly string[];
-  } = {},
+  { picked = [], ...options }: OpenOptions = {},
 ) {
-  window.history.pushState({}, "", `/${locale}/storage-map`);
-  const view = renderWithIntl(
-    <ConvexProvider client={client}>
-      <EffectiveGrantsProvider value={{ ready: true, grantedCodes: grants }}>
-        <NavigationGuardProvider>
-          <Building first={world} />
-        </NavigationGuardProvider>
-      </EffectiveGrantsProvider>
-    </ConvexProvider>,
-    { locale },
-  );
+  const view = openDesk(<PlacingPanel />, world, options);
   const [at, id, tab] = page.split("/") as [PlacingPage, string?, string?];
   act(() => {
     desk.setPicked(new Set(picked));

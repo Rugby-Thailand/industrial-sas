@@ -12,7 +12,7 @@ import { Choices } from "../parts/Choices";
 import { NumberBox } from "../parts/NumberBox";
 import { ScanField } from "../parts/ScanField";
 import { useWords } from "../parts/useWords";
-import { showProblem } from "./showProblem";
+import { showProblem } from "../desk/showProblem";
 import {
   conditionReader,
   useChoiceLayer,
@@ -135,9 +135,8 @@ export function PlaceChoice({
     return pallets.map((one) => conditionOf(one.productId)).find(Boolean);
   }, [board.products, pallets]);
 
-  // A click on the map is refused at the top, a typed code at its field.
+  // A click on the map is refused at the top of the page.
   const top = useRef<HTMLDivElement>(null);
-  const other = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (problem) showProblem(top.current);
   }, [problem]);
@@ -218,14 +217,11 @@ export function PlaceChoice({
         }}
       />
       <LevelChoice chosen={chosen} board={board} choice={choice} />
-      <div ref={other} className="space-y-1.5">
+      <div className="space-y-1.5">
         <ScanField
           label={t("other")}
           hint={t("otherHint")}
-          onCode={(code) => {
-            showProblem(other.current);
-            return choice.read(code);
-          }}
+          onCode={choice.read}
         />
         <p className="text-xs leading-4 text-muted">
           {t("open", { count: choice.open })}

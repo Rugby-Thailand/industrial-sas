@@ -5,7 +5,9 @@
  * never shift their weekday or date.
  */
 
-const intlLocale = (locale: string) => (locale === "th" ? "th-TH" : "en-GB");
+/** Day first and 24 hours, also in English. */
+export const intlLocale = (locale: string) =>
+  locale === "th" ? "th-TH" : "en-GB";
 
 export function formatTime(
   instant: number | undefined,

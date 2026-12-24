@@ -17,6 +17,7 @@ import type {
   MapTool,
   MapView,
   StorageMapHandle,
+  StorageMapOptions,
 } from "./types";
 
 /** After this the graphics card is not coming back by itself. */
@@ -95,7 +96,7 @@ export function StorageMapCanvas(props: StorageMapCanvasProps) {
   useEffect(() => {
     let waiting: ReturnType<typeof setTimeout> | undefined;
     const now = latest.current;
-    const handle = createStorageMap(canvas.current!, {
+    const options: StorageMapOptions = {
       ink: ink.current!,
       labels: now.labels,
       view: now.view,
@@ -124,7 +125,16 @@ export function StorageMapCanvas(props: StorageMapCanvasProps) {
           latest.current.onLost?.();
         },
       },
-    });
+    };
+    let handle: StorageMapHandle;
+    try {
+      handle = createStorageMap(canvas.current!, options);
+    } catch (error) {
+      if (painter === "software") throw error;
+      // This graphics card cannot draw it. The next canvas does without.
+      waiting = setTimeout(() => setGaveUp(true));
+      return () => clearTimeout(waiting);
+    }
     map.current = handle;
     now.onHandle?.(handle);
     const size = new ResizeObserver(([entry]) => {

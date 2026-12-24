@@ -7,6 +7,7 @@ import type {
 } from "../../../../convex/model/stock/board";
 import type { PlacedPallet } from "../data/boardStock";
 import { clearCode, hitOf, searchBoard } from "./search";
+import { fromThaiKeys } from "./thaiKeys";
 
 const pallet = (id: string, code: string, productId: string, lot = "") =>
   ({ id, code, productId, lot }) as BoardPallet;
@@ -64,6 +65,30 @@ describe("a typed code or a scanned label", () => {
     expect(hitOf(stock, "A-0")).toBeNull();
     expect(hitOf(stock, "  ")).toBeNull();
     expect(clearCode("isas:pallet:1:abc")).toBe("abc");
+  });
+
+  const spots = (...codes: string[]) => ({
+    ...stock,
+    byCode: new Map(codes.map((code) => [code, place(`id-${code}`, code)])),
+  });
+  it("knows the short name on the map while only one spot has it", () => {
+    const hit = hitOf(spots("FG1-L04", "FG1-L14"), "l04");
+    expect(hit).toMatchObject({ state: { place: { code: "FG1-L04" } } });
+    expect(hitOf(spots("FG1-L04", "PD-L04"), "L04")).toBeNull();
+    // Digits are the end of a pallet code.
+    expect(hitOf(spots("FG1-04"), "04")).toBeNull();
+  });
+  it("knows pallets that wait for a spot, by code and by label", () => {
+    const loose = [{ id: "nine", code: "P-000009" }];
+    const found = { kind: "pallet", id: "nine" };
+    expect(hitOf(stock, "9", loose)).toEqual(found);
+    expect(hitOf(stock, "ISAS:PALLET:1:nine", loose)).toEqual(found);
+    expect(hitOf(stock, "9")).toBeNull();
+  });
+  it("reads a scanner that types with the Thai keyboard on", () => {
+    expect(fromThaiKeys("ญขจจจจภ/")).toBe("P-000042");
+    expect(hitOf(stock, "ญขจจจจภ/")).toEqual({ kind: "pallet", id: "one" });
+    expect(fromThaiKeys("P-000042")).toBe("P-000042");
   });
 });
 

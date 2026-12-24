@@ -28,6 +28,7 @@ import { seating, type Seating } from "./seating";
 import {
   buildingOf,
   dayOf,
+  MAX_AREAS,
   MAX_PLACES,
   nextNumbers,
   nextPalletCodes,
@@ -51,8 +52,6 @@ interface ShipmentArgs {
   readonly shipmentId: Id<"stockShipments">;
 }
 
-const MAX_ZONES = 5_000;
-
 /** The areas of a building where goods wait for the truck, as planned. */
 export async function waitingAreas(
   ctx: TenantFunctionContext,
@@ -62,7 +61,7 @@ export async function waitingAreas(
     .byIndex<Zone>("storageZones", "by_orgId_buildingId_code", [
       { field: "buildingId", value: buildingId },
     ])
-    .all(MAX_ZONES);
+    .all(MAX_AREAS);
   return zones
     .filter((zone) => zone.use === "STAGING" && zone.status === "ACTIVE")
     .sort((a, b) => (a.planOrder ?? 0) - (b.planOrder ?? 0));

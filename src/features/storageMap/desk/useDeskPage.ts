@@ -22,6 +22,11 @@ export interface OpenOptions {
   readonly replace?: boolean;
   /** Another building, with this page open. */
   readonly buildingId?: string;
+  /**
+   * What changes along with the page, such as the ticked pallets. It runs
+   * once the way is free, so staying on a form leaves everything as it was.
+   */
+  readonly first?: () => void;
 }
 
 export function useDeskPage(): DeskNavigation {
@@ -33,9 +38,13 @@ export function useDeskPage(): DeskNavigation {
 
   const open = useCallback<DeskNavigation["open"]>(
     (next, options = {}) => {
-      const { replace = false, buildingId } = options;
-      if (samePage(next, page) && buildingId === undefined) return;
-      const write = () =>
+      const { replace = false, buildingId, first } = options;
+      if (samePage(next, page) && buildingId === undefined) {
+        first?.();
+        return;
+      }
+      const write = () => {
+        first?.();
         updateBrowserQuery(
           (fields) => {
             if (buildingId !== undefined) fields.set("building", buildingId);
@@ -46,6 +55,7 @@ export function useDeskPage(): DeskNavigation {
             metadata: { [DEPTH]: replace ? depth : depth + 1 },
           },
         );
+      };
       if (replace) write();
       else guardedNavigate(write);
     },
