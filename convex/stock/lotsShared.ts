@@ -88,7 +88,10 @@ export async function lotFor(
   ctx: TenantFunctionContext,
   warehouseId: Id<"warehouses">,
   input: LotInput,
-  supplier: Pick<Lot, "supplierName" | "supplierId">,
+  supplier: {
+    readonly supplierName: string;
+    readonly supplierId?: Id<"procurementSuppliers"> | undefined;
+  },
 ): Promise<Pick<Lot, "_id" | "code" | "expiresOn">> {
   const known = await lotByCode(ctx, warehouseId, input.code);
   if (known) return known;

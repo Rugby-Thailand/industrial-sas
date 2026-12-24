@@ -15,8 +15,11 @@ import {
   type StockWorld,
 } from "../fixtures/stock-world";
 
+/** The organisation's day, which is not UTC's for a part of the night. */
 const isoDay = (days = 0) =>
-  new Date(Date.now() + days * DAY).toISOString().slice(0, 10);
+  new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(
+    Date.now() + days * DAY,
+  );
 
 let requests = 0;
 const ask = (world: StockWorld, fn: unknown, args: object = {}) =>
@@ -432,17 +435,167 @@ describe("loading and sending", () => {
     );
   });
 
-  it("sends the most pallets one shipment may have", async () => {
+  it("says why nothing can go to the waiting area", async () => {
     const world = await createStockWorld();
-    // More than fits: the rules for places are not what this is about.
-    for (let i = 0; i < 60; i++) await world.pallet({ at: ["SH1", i, 0] });
-    const shipmentId = await planned(world, { lines: [pallets(world, 60)] });
-    await done(world, shipments.send, {
-      shipmentId,
-      palletIds: [],
-      rest: "KEEP",
+    const spots = [
+      ["A01", 0, 0],
+      ["A01", 1, 0],
+      ["A02", 0, 0],
+      ["SH1", 0, 0],
+    ] as const;
+    const four = [];
+    for (const at of spots) four.push(await world.pallet({ at }));
+    const shipmentId = await planned(world, { lines: [], byHand: four });
+    const bring = () => ask(world, shipments.bringOut, { shipmentId });
+    // Three positions on the floor, so one pallet is left.
+    expect(expectAllowed(await bring())).toMatchObject({
+      written: true,
+      left: 1,
     });
-    const left = await world.rows("finishedGoodsPallets");
-    expect(left.every(({ retiredAt }) => retiredAt)).toBe(true);
+    expectRefused(await bring(), "WAITING_AREA_FULL");
+
+    const other = await createStockWorld();
+    const waiting = await other.pallet({ at: ["OUT", 0, 0] });
+    const second = await planned(other, { lines: [], byHand: [waiting] });
+    const again = { shipmentId: second };
+    expectRefused(
+      await ask(other, shipments.bringOut, again),
+      "NOTHING_TO_BRING",
+    );
+    await done(
+      other,
+      shipments.save,
+      plan(other, {
+        shipmentId: second,
+        lines: [],
+        byHand: [await other.pallet({ at: ["A01", 0, 0] })],
+      }),
+    );
+    await other.t.run((ctx) =>
+      ctx.db.patch(other.places.OUT.zoneId, { status: "INACTIVE" }),
+    );
+    expectRefused(
+      await ask(other, shipments.bringOut, again),
+      "NO_WAITING_AREA",
+    );
+  });
+
+  it("does not load or send what somebody is moving or counting", async () => {
+    const world = await createStockWorld();
+    const palletId = await world.pallet({ at: ["A01", 0, 0] });
+    const shipmentId = await planned(world);
+    const send = { shipmentId, palletIds: [], rest: "KEEP" };
+    await done(world, shipments.bringOut, { shipmentId });
+    const [move] = await world.rows("finishedGoodsMoves");
+    const moveTo = (status: "IN_TRANSIT" | "CANCELLED") =>
+      world.t.run((ctx) => ctx.db.patch(move!._id, { status }));
+    await moveTo("IN_TRANSIT");
+    expectRefused(
+      await ask(world, shipments.tick, { shipmentId, palletId, on: true }),
+      "PALLET_IN_HAND",
+    );
+    expectRefused(await ask(world, shipments.send, send), "PALLET_IN_HAND");
+    await moveTo("CANCELLED");
+
+    const countLine = await world.t.run(async (ctx) => {
+      const at = {
+        orgId: world.orgA,
+        warehouseId: world.warehouseId,
+        buildingId: world.buildingId,
+      };
+      const stamps = {
+        createdAt: 0,
+        createdByUserId: world.userA,
+        updatedAt: 0,
+        updatedByUserId: world.userA,
+      };
+      const countId = await ctx.db.insert("stockCounts", {
+        ...at,
+        number: "C-1",
+        status: "OPEN",
+        scope: { kind: "PLACE" },
+        blind: false,
+        still: true,
+        places: 1,
+        counted: 0,
+        ...stamps,
+      });
+      return ctx.db.insert("stockCountLines", {
+        ...at,
+        countId,
+        locationId: world.places.A01.id,
+        order: 1,
+        status: "WAITING",
+        active: true,
+        still: true,
+        expected: [],
+        missing: [],
+        found: [],
+      });
+    });
+    expectRefused(
+      await ask(world, shipments.send, send),
+      "PLACE_BEING_COUNTED",
+    );
+    await world.t.run((ctx) => ctx.db.patch(countLine, { active: false }));
+
+    const set = (fields: {
+      holdReason?: string | undefined;
+      expiresOn?: string | undefined;
+    }) =>
+      world.t.run((ctx) =>
+        ctx.db.patch(palletId, fields as Partial<Doc<"finishedGoodsPallets">>),
+      );
+    await set({ expiresOn: isoDay(-1) });
+    expectRefused(await ask(world, shipments.send, send), "PALLET_EXPIRED");
+    await set({ expiresOn: undefined, holdReason: "WET" });
+    expectRefused(await ask(world, shipments.send, send), "PALLET_ON_HOLD");
+    await set({ holdReason: undefined });
+    await done(world, shipments.send, send);
+  });
+
+  it("cannot send nothing, or book what is gone or about to move", async () => {
+    const world = await createStockWorld();
+    const palletId = await world.pallet({ at: ["A01", 0, 0] });
+    await settings(world, { shortShipments: "KEEP" });
+    const empty = await planned(world, {
+      lines: [{ ...pallets(world, 1), productId: world.products.label }],
+      acceptShort: true,
+    });
+    expectRefused(
+      await ask(world, shipments.send, {
+        shipmentId: empty,
+        palletIds: [],
+        rest: "KEEP",
+      }),
+      "NOTHING_TO_SEND",
+    );
+    const byHand = { lines: [], byHand: [palletId] };
+    const first = await planned(world, byHand);
+    await done(world, shipments.bringOut, { shipmentId: first });
+    await world.t.run(async (ctx) => {
+      await ctx.db.patch(palletId, { shipmentId: undefined });
+    });
+    expectRefused(
+      await ask(world, shipments.save, plan(world, byHand)),
+      "PALLET_BEING_MOVED",
+    );
+    await world.t.run(async (ctx) => {
+      await ctx.db.patch(palletId, { retiredAt: 1 });
+    });
+    expectRefused(
+      await ask(world, shipments.save, plan(world, byHand)),
+      "PALLET_GONE",
+    );
+    expectRefused(
+      await ask(
+        world,
+        shipments.save,
+        plan(world, {
+          lines: Array.from({ length: 21 }, () => pallets(world, 1)),
+        }),
+      ),
+      "TOO_MANY_PRODUCTS",
+    );
   });
 });
