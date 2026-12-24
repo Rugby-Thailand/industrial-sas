@@ -332,6 +332,7 @@ deploys Convex and Next.js together in one Vercel production build. See
 | Summaries, catalogue paging and occupancy                        | [Inventory reads](docs/operations/inventory-reads.md), [Zone occupancy](docs/operations/storage-zone-occupancy.md) |
 | HR                                                               | [HR foundation](docs/operations/hr-foundation.md)                                                                  |
 | Photo storage                                                    | [File storage](docs/operations/file-storage-operations.md)                                                         |
+| Thai how-to videos for staff                                     | [How-to videos](docs/operations/how-to-videos.md)                                                                  |
 | Contributor and agent rules                                      | [AGENTS.md](AGENTS.md)                                                                                             |
 
 The demo clips above use fictional data and are recorded with

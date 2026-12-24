@@ -3,7 +3,7 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const OVERLAY = () => {
+const OVERLAY = (touch) => {
   if (document.getElementById("__rc")) return;
   const css = document.createElement("style");
   css.textContent = `
@@ -17,8 +17,10 @@ html.__rz{transition:transform var(--rz-ms,800ms) cubic-bezier(.65,0,.35,1)}
   document.head.append(css);
   const cursor = document.createElement("div");
   cursor.id = "__rc";
-  cursor.innerHTML =
-    '<svg viewBox="0 0 24 24" width="26" height="26"><path d="M4 2.5v17l4.6-4.3 3 6.6 3.1-1.4-3-6.4H18z" fill="#0f172a" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+  // A finger tip on phones, an arrow on desktops; both point at their (4, 2).
+  cursor.innerHTML = touch
+    ? '<i style="position:absolute;left:-14px;top:-16px;width:36px;height:36px;border-radius:50%;background:rgb(15 23 42/.28);border:2px solid rgb(255 255 255/.9);box-sizing:border-box"></i>'
+    : '<svg viewBox="0 0 24 24" width="26" height="26"><path d="M4 2.5v17l4.6-4.3 3 6.6 3.1-1.4-3-6.4H18z" fill="#0f172a" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>';
   document.body.append(cursor);
   document.documentElement.classList.add("__rz");
 };
@@ -26,13 +28,14 @@ html.__rz{transition:transform var(--rz-ms,800ms) cubic-bezier(.65,0,.35,1)}
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export class Director {
-  constructor(page) {
+  constructor(page, { touch = false } = {}) {
     this.page = page;
+    this.touch = touch;
     this.at = { x: 0, y: 0 };
   }
 
   async ready() {
-    await this.page.evaluate(OVERLAY);
+    await this.page.evaluate(OVERLAY, this.touch);
     await this.place(this.at.x, this.at.y, 0);
   }
 
@@ -156,8 +159,41 @@ export class Director {
   }
 }
 
+/** Shows other names on screen for the `[from, to]` pairs, and hides Next.js dev tools. */
+export async function swapText(page, pairs) {
+  await page.addInitScript((pairs) => {
+    const swap = (node) => {
+      for (const [from, to] of pairs)
+        if (node.nodeValue.includes(from))
+          node.nodeValue = node.nodeValue.replaceAll(from, to);
+    };
+    const walk = (root) => {
+      const it = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      while (it.nextNode()) swap(it.currentNode);
+    };
+    new MutationObserver((records) => {
+      for (const r of records) {
+        if (r.type === "characterData") swap(r.target);
+        r.addedNodes.forEach((n) =>
+          n.nodeType === 3 ? swap(n) : n.nodeType === 1 && walk(n),
+        );
+      }
+    }).observe(document, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+    });
+    document.addEventListener("DOMContentLoaded", () => {
+      walk(document.body);
+      const hide = document.createElement("style");
+      hide.textContent = "nextjs-portal{display:none!important}";
+      document.head.append(hide);
+    });
+  }, pairs);
+}
+
 /**
- * Start a screencast. Returns { stop, pause, resume }; stop() resolves to
+ * Start a screencast. Returns { now, stop, pause, resume }; stop() resolves to
  * { frames, end } with paused time removed, so a cut hides slow loads.
  */
 export async function record(page, dir, { width, height }) {
@@ -182,6 +218,8 @@ export async function record(page, dir, { width, height }) {
     maxHeight: height,
   });
   return {
+    /** Seconds on the clip's own clock, which stops during cuts. */
+    now: () => (paused ? pausedAt : Date.now() / 1000) - offset,
     pause() {
       paused = true;
       pausedAt = Date.now() / 1000;

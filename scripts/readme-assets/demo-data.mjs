@@ -13,6 +13,7 @@ import { chromium } from "@playwright/test";
 import { ConvexHttpClient } from "convex/browser";
 import { makeFunctionReference } from "convex/server";
 
+import { toThai } from "../how-to/thai-data.mjs";
 import { assertWorktreeConvex } from "../lib/worktree-convex.mjs";
 import { readWorktree, worktreeEnvironment } from "../lib/worktree.mjs";
 
@@ -23,7 +24,8 @@ const LOOPBACK = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/?$/u;
 
 // ---------------------------------------------------------------- data ----
 // Tables stay one row per line (prettier-ignore) so the story reads at a glance.
-const ambient = "Ambient";
+let ambient = "Ambient";
+let clockInToday = true;
 const chilled = "Chilled";
 const rack = (fixture, bays, levelHeightMm) => ({
   fixture,
@@ -298,6 +300,9 @@ export async function localEnvironment() {
   if (!worktree)
     throw new Error("Run this from a worktree set up with pnpm worktree:setup");
   Object.assign(env, worktreeEnvironment(worktree));
+  // A production build of this worktree on another port records without compile stalls.
+  if (process.env.DEMO_APP_URL)
+    env.NEXT_PUBLIC_APP_URL = process.env.DEMO_APP_URL;
   if (!/^anonymous:[^:]+$/u.test(env.CONVEX_DEPLOYMENT ?? ""))
     throw new Error(
       "Refusing: CONVEX_DEPLOYMENT is not an anonymous local deployment",
@@ -335,18 +340,26 @@ export async function signedInContext(
     ...contextOptions,
   });
   const page = await context.newPage();
-  const url = new URL(`${app}/${locale}/sign-in`);
-  url.searchParams.set("__clerk_ticket", token);
-  url.searchParams.set("__clerk_status", "sign_in");
-  url.searchParams.set("redirect_url", `${app}/${locale}${path}`);
-  await page.goto(url.toString());
+  await page.goto(`${app}/${locale}/sign-in`);
+  await page.waitForFunction(() => window.Clerk?.loaded, null, {
+    timeout: 60_000,
+  });
+  // Redeem the ticket through the API: the sign-in form needs Clerk's UI bundle,
+  // which does not always load in headless Chrome.
+  await page.evaluate(
+    async ([ticket, organization]) => {
+      const { createdSessionId } = await window.Clerk.client.signIn.create({
+        strategy: "ticket",
+        ticket,
+      });
+      await window.Clerk.setActive({ session: createdSessionId, organization });
+    },
+    [token, ORG_ID],
+  );
+  await page.goto(`${app}/${locale}${path}`);
   await page.waitForFunction(() => window.Clerk?.session?.id, null, {
     timeout: 60_000,
   });
-  await page.evaluate(async (organization) => {
-    if (window.Clerk.organization?.id !== organization)
-      await window.Clerk.setActive({ organization });
-  }, ORG_ID);
 
   const client = new ConvexHttpClient(env.NEXT_PUBLIC_CONVEX_URL, {
     logger: false,
@@ -399,10 +412,14 @@ export async function signedInContext(
 
 /** Stable request IDs; HR accepts only ^[A-Za-z0-9_-]{8,64}$. */
 function rid(...parts) {
-  const id = `readme-v1-${parts.join("-")}`.replace(/[^A-Za-z0-9_-]/gu, "_");
-  return id.length <= 64
-    ? id
-    : `${id.slice(0, 40)}-${createHash("sha256").update(id).digest("hex").slice(0, 23)}`;
+  const raw = `readme-v1-${parts.join("-")}`;
+  const id = raw.replace(/[^A-Za-z0-9_-]/gu, "_");
+  // Long names, and Thai ones (which all turn into underscores), need a hash.
+  if (id.length <= 64 && !/[^ -~]/u.test(raw)) return id;
+  return `${id.slice(0, 40)}-${createHash("sha256")
+    .update(/[^ -~]/u.test(raw) ? raw : id)
+    .digest("hex")
+    .slice(0, 23)}`;
 }
 
 /** Unwraps the tenant wrapper's `{ ok, value }` and throws on any refusal. */
@@ -1216,12 +1233,14 @@ async function seedHr({ convex, warehouseId }) {
     leave += 1;
   }
   // The test user's own clock-in today, so the Today screen shows a live shift.
-  const clocked = await convex.mutation("hr/self:clockIn", {
-    requestId: rid("clock-in", isoDate(today)),
-    expectedBusinessDate: isoDate(today),
-  });
-  if (clocked?.value?.written === false)
-    console.warn(`  Clock-in skipped: ${clocked.value.error?.code}`);
+  if (clockInToday) {
+    const clocked = await convex.mutation("hr/self:clockIn", {
+      requestId: rid("clock-in", isoDate(today)),
+      expectedBusinessDate: isoDate(today),
+    });
+    if (clocked?.value?.written === false)
+      console.warn(`  Clock-in skipped: ${clocked.value.error?.code}`);
+  }
 
   return {
     employees: existing.size + created,
@@ -1231,7 +1250,24 @@ async function seedHr({ convex, warehouseId }) {
   };
 }
 
+// `--thai`: box-factory names in Thai, on a third of the pallets, for the how-to videos.
+function switchToThai() {
+  toThai(
+    ...[BUILDINGS, ANNEX, ANNEX_ZONES, PRODUCTS, PLAN, CUSTOMERS],
+    ...[JOB_TICKETS, DEPARTMENTS, POSITIONS, EMPLOYEES, SEED_EMPLOYEES],
+    ...[HOLIDAYS, LEAVE],
+  );
+  for (const row of PLAN) {
+    row[1] = Math.ceil(row[1] / 3);
+    delete row[3];
+  }
+  MOVES.length = 0;
+  ambient = PRODUCTS[0][3];
+  clockInToday = false; // the how-to video records the clock-in itself
+}
+
 async function main() {
+  if (process.argv.includes("--thai")) switchToThai();
   const env = await localEnvironment();
   const browser = await chromium.launch();
   let session;

@@ -6,18 +6,15 @@
 // Raw frames go to output/readme/<scene>/, finished clips to output/readme/final/,
 // and a sheet to check before publishing to output/readme/review.png.
 // Needs ffmpeg and img2webp (`brew install ffmpeg webp`).
-import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import { QRCodeSVG } from "qrcode.react";
 import { chromium } from "@playwright/test";
 
 import { localEnvironment, signedInContext } from "./demo-data.mjs";
-import { Director, record } from "./director.mjs";
+import { Director, record, swapText } from "./director.mjs";
 import { encode } from "./encode.mjs";
+import { ticketCamera } from "./ticket.mjs";
 import { reviewSheet } from "./review.mjs";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
@@ -34,38 +31,6 @@ const RENAME = [
   ["Local Tester", "Natthapong S."],
 ];
 
-async function rename(page) {
-  await page.addInitScript((pairs) => {
-    const swap = (node) => {
-      for (const [from, to] of pairs)
-        if (node.nodeValue.includes(from))
-          node.nodeValue = node.nodeValue.replaceAll(from, to);
-    };
-    const walk = (root) => {
-      const it = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-      while (it.nextNode()) swap(it.currentNode);
-    };
-    new MutationObserver((records) => {
-      for (const r of records) {
-        if (r.type === "characterData") swap(r.target);
-        r.addedNodes.forEach((n) =>
-          n.nodeType === 3 ? swap(n) : n.nodeType === 1 && walk(n),
-        );
-      }
-    }).observe(document, {
-      subtree: true,
-      childList: true,
-      characterData: true,
-    });
-    document.addEventListener("DOMContentLoaded", () => {
-      walk(document.body);
-      const hide = document.createElement("style");
-      hide.textContent = "nextjs-portal{display:none!important}";
-      document.head.append(hide);
-    });
-  }, RENAME);
-}
-
 const settle = (page, ms = 600) =>
   page
     .waitForLoadState("networkidle")
@@ -77,6 +42,20 @@ async function collapseSidebar(page) {
   if (await button.isVisible().catch(() => false)) await button.click();
   await page.waitForTimeout(500);
 }
+
+const README_TICKET = {
+  heading: "JOB TICKET",
+  maker: "Line 3 · Acme Foods",
+  order: "FO264131",
+  product: "8850999400024",
+  codeLabels: ["Job No.", "Product"],
+  rows: [
+    ["Job No.", "FO264131"],
+    ["Part", "Coconut Milk 400 ml × 24"],
+    ["Customer", "Bluebay Supermarkets"],
+    ["Qty / pallet", "120"],
+  ],
+};
 
 /** Each scene: viewport, frame kind, window title and the directed steps. */
 const SCENES = {
@@ -311,50 +290,6 @@ const SCENES = {
   },
 };
 
-/** A job ticket on a desk, as a looping camera feed with a slight hand-held drift. */
-async function ticketCamera(browser) {
-  const qr = (value) =>
-    renderToStaticMarkup(
-      createElement(QRCodeSVG, { value, size: 170, marginSize: 2 }),
-    );
-  const page = await browser.newPage({
-    viewport: { width: 1280, height: 720 },
-  });
-  const code = (label, value) =>
-    `<div style="text-align:center;font-size:15px;font-weight:600;color:#333">${qr(value)}<div>${label}</div></div>`;
-  await page.setContent(`<body style="margin:0;height:720px;display:grid;place-items:center;
-background:radial-gradient(circle at 30% 20%,#8a7560,#4b3d30);font-family:Helvetica,Arial,sans-serif">
-<div style="transform:rotate(-2deg);background:#fdfcf8;width:980px;padding:30px 40px;border-radius:8px;box-shadow:0 30px 60px rgb(0 0 0/.45)">
-<div style="display:flex;justify-content:space-between;font-weight:700;font-size:32px">JOB TICKET<span style="font-size:22px;color:#555">Line 3 · Acme Foods</span></div>
-<div style="display:flex;gap:34px;margin-top:22px;align-items:center">${code("Job No.", "FO264131")}
-<div style="flex:1;font-size:24px;line-height:1.65"><b>Job No.</b> FO264131<br><b>Part</b> Coconut Milk 400 ml × 24<br><b>Customer</b> Bluebay Supermarkets<br><b>Qty / pallet</b> 120</div>
-${code("Product", "8850999400024")}</div>
-</div></body>`);
-  const png = resolve(OUT, "ticket.png");
-  await page.screenshot({ path: png });
-  await page.close();
-  const feed = resolve(OUT, "ticket.y4m");
-  // Pan across the ticket like a phone: Job No. first, then the product code.
-  const pan = "740*(0.5-0.5*cos(PI*min(max(t-1.2\\,0)/2.2\\,1)))+10*sin(t*1.7)";
-  execFileSync("ffmpeg", [
-    "-v",
-    "error",
-    "-y",
-    "-loop",
-    "1",
-    "-i",
-    png,
-    "-t",
-    "14",
-    "-r",
-    "15",
-    "-vf",
-    `scale=1700:-1,crop=960:540:${pan}:205+8*cos(t*1.3),format=yuv420p`,
-    feed,
-  ]);
-  return feed;
-}
-
 async function encodeScene(browser, name, { frames, end }) {
   const scene = SCENES[name];
   mkdirSync(resolve(OUT, "final"), { recursive: true });
@@ -377,7 +312,9 @@ async function capture(name, env) {
   let args = [];
   if (scene.camera) {
     const helper = await chromium.launch();
-    const feed = await ticketCamera(helper).finally(() => helper.close());
+    const feed = await ticketCamera(helper, OUT, README_TICKET).finally(() =>
+      helper.close(),
+    );
     args = [
       "--use-fake-ui-for-media-stream",
       "--use-fake-device-for-media-stream",
@@ -407,7 +344,7 @@ async function capture(name, env) {
   }
   const { page, app } = session;
   try {
-    await rename(page);
+    await swapText(page, RENAME);
     // Compile each route once so the clip never waits on the dev server.
     for (const path of scene.warm ?? []) {
       await page.goto(`${app}/en${path}`);
