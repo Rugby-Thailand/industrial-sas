@@ -49,7 +49,6 @@
     "readme:capture": "node scripts/readme-assets/capture.mjs",
     "readme:publish": "node scripts/readme-assets/publish.mjs",
     "readme:modules": "node scripts/readme-assets/modules/build.mjs",
-    "preview:storage-workspace": "vite --config scripts/storage-workspace-preview/vite.config.mjs",
     "check:graph": "node scripts/ci/check-graph.mjs",
     "check:cycles": "depcruise --config dependency-cruiser.cycles.mjs src convex shared",
     "arch:score": "node scripts/ci/arch-score.mjs",

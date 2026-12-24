@@ -7,7 +7,6 @@ vi.mock("@/lib/navigationGuard", () => ({
   isGuardTraversal: () => guard.traversing,
 }));
 const defaults = {
-  view: "cards",
   search: "",
   status: "ALL",
   building: "ALL",
@@ -34,11 +33,11 @@ async function traverse(direction: "back" | "forward") {
 it("merges consecutive updates against the actual current URL snapshot", () => {
   const hook = renderHook(() => useLocationCatalogueState("locations:a"));
   act(() => {
-    hook.result.current.update({ view: "table" });
+    hook.result.current.update({ building: "building-b" });
     hook.result.current.update({ status: "ACTIVE" });
   });
   expect(hook.result.current.state).toMatchObject({
-    view: "table",
+    building: "building-b",
     status: "ACTIVE",
   });
   expect(new URLSearchParams(location.search).get("other")).toBe("keep");
@@ -52,7 +51,7 @@ it("reloads scoped preferences without carrying another scope's fallback", () =>
   );
   localStorage.setItem(
     "locations:b",
-    JSON.stringify({ ...defaults, view: "table", search: "beta" }),
+    JSON.stringify({ ...defaults, building: "building-b", search: "beta" }),
   );
   const hook = renderHook(({ scope }) => useLocationCatalogueState(scope), {
     initialProps: { scope: "locations:a" },
@@ -61,7 +60,7 @@ it("reloads scoped preferences without carrying another scope's fallback", () =>
   act(() => hook.result.current.update({ status: "ACTIVE" }));
   hook.rerender({ scope: "locations:b" });
   expect(hook.result.current.state).toMatchObject({
-    view: "table",
+    building: "building-b",
     search: "beta",
     status: "ALL",
   });
@@ -76,7 +75,7 @@ it("reloads scoped preferences without carrying another scope's fallback", () =>
 it("pins the starting preference and restores filters and grouped typing on Back", async () => {
   localStorage.setItem(
     "locations:a",
-    JSON.stringify({ ...defaults, view: "table" }),
+    JSON.stringify({ ...defaults, building: "building-b" }),
   );
   const hook = renderHook(() => useLocationCatalogueState("locations:a"));
   act(() => hook.result.current.update({ status: "ACTIVE" }));
@@ -85,13 +84,13 @@ it("pins the starting preference and restores filters and grouped typing on Back
   expect(history.state.appNavigationIndex).toBe(2);
   await traverse("back");
   expect(hook.result.current.state).toMatchObject({
-    view: "table",
+    building: "building-b",
     status: "ACTIVE",
     search: "",
   });
   await traverse("back");
   expect(hook.result.current.state).toMatchObject({
-    view: "table",
+    building: "building-b",
     status: "ALL",
     search: "",
   });

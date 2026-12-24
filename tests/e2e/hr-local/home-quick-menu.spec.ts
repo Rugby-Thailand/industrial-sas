@@ -79,9 +79,9 @@ const UNREADABLE = [
     label: "Customers",
   },
   {
-    key: "planner.storageLayouts",
-    path: "/master-data/storage-layouts",
-    label: "Buildings",
+    key: "planner.storageMap",
+    path: "/storage-map",
+    label: "Storage map",
   },
   {
     key: "planner.jobScanRecords",

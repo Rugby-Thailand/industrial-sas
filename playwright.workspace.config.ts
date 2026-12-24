@@ -7,16 +7,13 @@ import {
 import { runPolicy } from "./tests/e2e/support/policy";
 
 /**
- * Deterministic storage-workspace harness (T5/T14). Serves the real FloorMap,
- * table and floor selector with isolated fixtures through the Vite preview in
- * scripts/storage-workspace-preview (no Convex, no auth, no inventory writes).
+ * Barcode, camera and photo checks against the Vite previews in
+ * scripts/barcode-preview and scripts/barcode-scanning-preview, with isolated
+ * fixtures (no Convex, no auth, no inventory writes).
  *
- * PRs run Thai/English on desktop and mobile in the dark theme. The scheduled
- * workflow sets WORKSPACE_FULL_MATRIX=1 for the 20-combination width × locale
- * × theme matrix, including the former manual 390px coverage.
+ * The scheduled workflow sets WORKSPACE_FULL_MATRIX=1 to run them at five
+ * screen widths.
  */
-const port = Number(process.env.WORKSPACE_PORT ?? 3190);
-const baseURL = `http://127.0.0.1:${port}`;
 const barcodePort = Number(process.env.BARCODE_PORT ?? 3199);
 const reportName = process.env.WORKSPACE_REPORT_NAME ?? "workspace";
 if (!/^workspace(?:-[1-3])?$/.test(reportName))
@@ -25,21 +22,14 @@ if (!/^workspace(?:-[1-3])?$/.test(reportName))
   );
 const policy = runPolicy({ sensitive: false, outputName: reportName });
 const fullMatrix = process.env.WORKSPACE_FULL_MATRIX === "1";
-if (!Number.isInteger(port) || port < 1 || port > 65535)
-  throw new Error("WORKSPACE_PORT must be a valid port");
-if (
-  !Number.isInteger(barcodePort) ||
-  barcodePort < 1 ||
-  barcodePort > 65535 ||
-  barcodePort === port
-)
-  throw new Error("BARCODE_PORT must be a different valid port");
+if (!Number.isInteger(barcodePort) || barcodePort < 1 || barcodePort > 65535)
+  throw new Error("BARCODE_PORT must be a valid port");
 
 if (
   !Number.isInteger(barcodePreviewPort) ||
   barcodePreviewPort < 1 ||
   barcodePreviewPort > 65535 ||
-  [port, barcodePort].includes(barcodePreviewPort)
+  barcodePort === barcodePreviewPort
 )
   throw new Error("BARCODE_PREVIEW_PORT must be a different valid port");
 
@@ -52,7 +42,7 @@ export default defineConfig({
   timeout: 60_000,
   expect: { timeout: 10_000 },
   globalTimeout: 15 * 60_000,
-  use: { ...policy.use, baseURL },
+  use: policy.use,
   projects: fullMatrix
     ? [320, 390, 768, 1024, 1440].map((width) => ({
         name: `workspace-${width}`,
@@ -75,13 +65,6 @@ export default defineConfig({
         },
       ],
   webServer: [
-    {
-      // Override the Vite config's default port together with readiness/baseURL.
-      command: `pnpm exec vite --config scripts/storage-workspace-preview/vite.config.mjs --host 127.0.0.1 --port ${port} --strictPort`,
-      url: baseURL,
-      reuseExistingServer: false,
-      timeout: 120_000,
-    },
     {
       command: `pnpm exec vite --config scripts/barcode-preview/vite.config.mjs --host 127.0.0.1 --port ${barcodePreviewPort} --strictPort`,
       url: barcodePreviewUrl,

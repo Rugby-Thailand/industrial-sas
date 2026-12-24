@@ -193,7 +193,7 @@ beforeEach(() => {
 });
 
 describe("contextual location corrections", () => {
-  it("places the move and layout links next to the stored destination", () => {
+  it("places the move and map links next to the stored destination", () => {
     currentDetail = {
       ...reservedPalletDetail,
       pallet: { ...reservedPalletDetail.pallet, status: "STORED" },
@@ -206,19 +206,13 @@ describe("contextual location corrections", () => {
       within(destination).getByRole("link", { name: "Move pallet" }),
     ).toHaveAttribute("href", "/finished-goods/pallets/pallet-a/move");
     expect(
-      within(destination).getByRole("link", { name: "View storage layout" }),
+      within(destination).getByRole("link", { name: "Show on the map" }),
     ).toHaveAttribute(
       "href",
-      "/master-data/storage-layouts/building-a/floors/4#storage-zone-zone-a",
+      "/storage-map?building=building-a&at=spot&id=location-a",
     );
     expect(screen.getAllByRole("link", { name: "Move pallet" })).toHaveLength(
       1,
-    );
-    expect(
-      within(destination).getByRole("link", { name: "Edit location details" }),
-    ).toHaveAttribute(
-      "href",
-      "/master-data/storage-layouts/building-a/floors/4?editZone=zone-a#storage-zone-zone-a",
     );
   });
 
@@ -244,14 +238,9 @@ describe("contextual location corrections", () => {
     };
     renderPallet();
     expect(
-      screen.queryByRole("link", { name: "Edit location details" }),
-    ).not.toBeInTheDocument();
-    expect(
       screen.queryByRole("link", { name: "Move pallet" }),
     ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "View storage layout" }),
-    ).toBeVisible();
+    expect(screen.getByRole("link", { name: "Show on the map" })).toBeVisible();
   });
 });
 
@@ -1569,10 +1558,10 @@ describe("reserved destination and physical storage confirmation", () => {
       screen.getByRole("heading", { name: "Stored successfully" }),
     ).toBeVisible();
     expect(
-      screen.getByRole("link", { name: "View storage layout" }),
+      screen.getByRole("link", { name: "Show on the map" }),
     ).toHaveAttribute(
       "href",
-      "/master-data/storage-layouts/building-a/floors/4#storage-zone-zone-a",
+      "/storage-map?building=building-a&at=spot&id=location-a",
     );
     expect(
       screen.getByRole("link", { name: "Product and batches" }),
@@ -1622,9 +1611,7 @@ describe("read-only pallet access", () => {
       pallet: { ...reservedPalletDetail.pallet, status: "STORED" },
     };
     renderPallet();
-    expect(
-      screen.getByRole("link", { name: "View storage layout" }),
-    ).toBeVisible();
+    expect(screen.getByRole("link", { name: "Show on the map" })).toBeVisible();
     expect(
       screen.queryByRole("link", { name: "Product and batches" }),
     ).not.toBeInTheDocument();

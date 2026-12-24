@@ -17,6 +17,7 @@ import {
   pinnedKeysProblem,
   quickMenuPermissions,
   quickMenuReadArgs,
+  readPinnedKeys,
   unreadBadgeText,
 } from "./quickMenu";
 
@@ -117,9 +118,7 @@ describe("home quick-menu catalog", () => {
       expect(keys([WAREHOUSE, BUILDINGS_READ])).not.toContain(
         "planner.jobScanRecords",
       );
-      expect(keys([WAREHOUSE, BUILDINGS_READ])).toContain(
-        "planner.storageLayouts",
-      );
+      expect(keys([WAREHOUSE, BUILDINGS_READ])).toContain("planner.storageMap");
       expect(QUICK_MENU_PERMISSION_CODES).toContain(SCAN_READ);
     });
   });
@@ -135,6 +134,18 @@ describe("home quick-menu catalog", () => {
       "planner.inventoryDashboard",
     );
     expect(QUICK_MENU_PERMISSION_CODES).toContain(DASHBOARD_READ);
+  });
+
+  it("reads pins saved before the storage map in their old place, once each", () => {
+    expect(
+      readPinnedKeys([
+        "planner.jobScan",
+        "planner.storageLayouts",
+        "planner.newBuilding",
+        "planner.storageMap",
+        "planner.customers",
+      ]),
+    ).toEqual(["planner.jobScan", "planner.storageMap", "planner.customers"]);
   });
 
   it("bounds pins and badge text", () => {

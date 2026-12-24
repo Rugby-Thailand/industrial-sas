@@ -642,7 +642,7 @@ function testShardProblems(job) {
 
 // Browser suite (T4/T5): smoke, required. It owns the credential-free build,
 // retains the Next.js cache with a stable key and must leave a clean tree. The
-// full storage-workspace matrix runs in workspace-matrix.yml.
+// full barcode and camera matrix runs in workspace-matrix.yml.
 const SMOKE_LEG = "${{ matrix.suite == 'smoke' }}";
 const legAfter = (suite, step) =>
   `\${{ !cancelled() && matrix.suite == '${suite}' && steps.${step}.outcome == 'success' }}`;

@@ -159,7 +159,11 @@ function ProductLoader({
         headingStatus={<Status value={result.value.status} />}
         renderConflict={(props) => <ProductDetailConflict {...props} />}
       />
-      <ProductBatches warehouseId={warehouseId} product={result.value} />
+      <ProductBatches
+        warehouseId={warehouseId}
+        {...(crossWarehouseId ? { crossWarehouseId } : {})}
+        product={result.value}
+      />
     </Fragment>
   );
 }

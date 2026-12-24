@@ -101,11 +101,6 @@ describe("destination registry", () => {
       "hrSettings",
       "settingsHolidays",
     ]);
-    expect(destinationTrail("planner.newBuilding")).toEqual([
-      "sectionPlanner",
-      "storageLayouts",
-      "newBuilding",
-    ]);
     expect(staticDestination("hr.review").href).toBe("/hr/review");
   });
 
@@ -211,13 +206,11 @@ describe("menu matching", () => {
       (match) => match.destination.key,
     );
 
-  it("#353: offers New product to Finished Goods operations and New building to layout editing, each without the other", () => {
+  it("#353: offers New product to Finished Goods operations and not to layout staff", () => {
     const read = ["masterData.warehouse.read", "masterData.storageLayout.read"];
     const floorStaff = [...read, "finishedGoods.operations.manage"];
     const layoutEditor = [...read, "masterData.storageLayout.manage"];
     expect(keys("new product", floorStaff)).toContain("planner.newProduct");
-    expect(keys("เพิ่มอาคาร", floorStaff)).not.toContain("planner.newBuilding");
-    expect(keys("new building", layoutEditor)).toContain("planner.newBuilding");
     expect(keys("เพิ่มสินค้า", layoutEditor)).not.toContain(
       "planner.newProduct",
     );
@@ -282,7 +275,7 @@ describe("menu matching", () => {
         "masterData.warehouse.read",
         "masterData.storageLayout.read",
       ]),
-    ).toEqual(["planner.storageLayouts"]);
+    ).toEqual(["planner.storageMap"]);
   });
 
   it("offers New customer only to members who may read and manage customers", () => {

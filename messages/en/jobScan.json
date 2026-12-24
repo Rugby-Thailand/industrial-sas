@@ -196,7 +196,7 @@
     "floorOptional": "Floor (optional)",
     "chooseBuilding": "Choose a building",
     "noActiveBuildings": "No active buildings in this warehouse.",
-    "setupBuilding": "Set up a building (opens a new tab)",
+    "askForBuilding": "Ask the team that looks after this app to add one.",
     "noFloor": "Set floor later",
     "floorNumber": "Floor {number}",
     "creatingLocation": "Creating location…",
