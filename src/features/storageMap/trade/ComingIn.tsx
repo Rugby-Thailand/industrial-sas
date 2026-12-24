@@ -76,9 +76,9 @@ export function ComingIn() {
         }}
       </DataGate>
       {waiting || mayHandle ? (
-        <div className="flex flex-wrap items-center gap-x-2 text-sm text-muted">
+        <div className="text-sm text-muted">
           {waiting ? (
-            <>
+            <div className="flex flex-wrap items-center">
               <span>{t("waiting", { count: waiting })}</span>
               <Button
                 type="button"
@@ -88,13 +88,14 @@ export function ComingIn() {
               >
                 {t("openTodo")}
               </Button>
-            </>
+            </div>
           ) : null}
           {mayHandle ? (
             <Button
               type="button"
               variant="ghost"
               size="sm"
+              className="-ml-2.5"
               onClick={() => open({ at: "comeBack" })}
             >
               {t("cameBack")}

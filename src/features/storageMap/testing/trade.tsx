@@ -7,6 +7,7 @@ import { registerTestMutation } from "@tests/fixtures/convex-mutation";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import type * as ConvexReact from "@/lib/convex/react";
 import { getFunctionName } from "convex/server";
+import { NextIntlClientProvider } from "next-intl";
 import {
   useLayoutEffect,
   useSyncExternalStore,
@@ -16,7 +17,9 @@ import { afterEach, beforeEach, vi } from "vitest";
 import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { EffectiveGrantsProvider } from "@/components/providers/EffectiveGrantsContext";
 import type * as Workspace from "@/components/providers/WorkspaceProvider";
-import type { AppLocale } from "@/i18n/routing";
+import { messagesFor } from "@/i18n/messages";
+import { pickRouteScopeMessages } from "@/i18n/RouteMessages";
+import { DEFAULT_TIME_ZONE, type AppLocale } from "@/i18n/routing";
 import { trackAppHistory } from "@/lib/browser/appHistory";
 import type {
   DeliveryNote,
@@ -107,13 +110,17 @@ vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   usePathname: () => "/storage-map",
 }));
-vi.mock("@/components/providers/WorkspaceProvider", async (original) => ({
-  ...(await original<typeof Workspace>()),
-  useWorkspace: () => ({
-    organization: { id: "o1", name: "Siam Industrial" },
-    navigationPermissions: ["masterData.customers.read"],
-  }),
-}));
+vi.mock("@/components/providers/WorkspaceProvider", async (original) => {
+  const { NAVIGATION_PERMISSION } =
+    await import("../../../../convex/model/authorization/navigationPermissions");
+  return {
+    ...(await original<typeof Workspace>()),
+    useWorkspace: () => ({
+      organization: { id: "o1", name: "Siam Industrial" },
+      navigationPermissions: [NAVIGATION_PERMISSION.customers],
+    }),
+  };
+});
 
 export const TODAY = "2027-01-10";
 const NOW = Date.parse(`${TODAY}T03:00:00Z`);
@@ -461,11 +468,23 @@ export function openPage(
   const query = new URLSearchParams({ at: "todo" });
   window.history.pushState({}, "", `/${locale}/storage-map?${query}`);
   const view = renderWithIntl(
-    <EffectiveGrantsProvider value={{ ready: true, grantedCodes: rights }}>
-      <NavigationGuardProvider>
-        <Building board={boardOf(world)} />
-      </NavigationGuardProvider>
-    </EffectiveGrantsProvider>,
+    <NextIntlClientProvider
+      locale={locale}
+      timeZone={DEFAULT_TIME_ZONE}
+      messages={pickRouteScopeMessages(
+        messagesFor(locale),
+        "(desktop)/storage-map",
+      )}
+      onError={(error) => {
+        throw error;
+      }}
+    >
+      <EffectiveGrantsProvider value={{ ready: true, grantedCodes: rights }}>
+        <NavigationGuardProvider>
+          <Building board={boardOf(world)} />
+        </NavigationGuardProvider>
+      </EffectiveGrantsProvider>
+    </NextIntlClientProvider>,
     { locale },
   );
   act(() => desk.setPicked(new Set(picked)));

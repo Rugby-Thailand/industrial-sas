@@ -92,7 +92,7 @@ describe("loading", () => {
     });
     act(() => void now.layer().onCode!("ISAS:PALLET:1:2"));
     await waitFor(() => expect(heard).toHaveBeenCalledTimes(2));
-    expect(now.message()).toBe("P-000002 is loaded.");
+    await waitFor(() => expect(now.message()).toBe("P-000002 is loaded."));
   });
 
   it("ships what is loaded, keeps the rest, and opens the delivery note", async () => {

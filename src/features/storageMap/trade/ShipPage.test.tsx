@@ -20,6 +20,7 @@ import {
   shipment,
   STANDING,
   TODAY,
+  written,
 } from "../testing/trade";
 
 setUpTrade();
@@ -219,6 +220,21 @@ describe("changing a shipment", () => {
     expect(note().value).toBe("DN-7");
     fireEvent.click(newest);
     expect(note().value).toBe("DN-6");
+  });
+
+  it("keeps the field of a typed customer while it is empty", async () => {
+    await open();
+    const name = () => screen.getByRole("textbox", { name: "Name" });
+    expect(name()).toHaveValue("Baan Coffee");
+    fireEvent.change(name(), { target: { value: "" } });
+    fireEvent.change(name(), { target: { value: "Baan Tea" } });
+    const save = command(shipmentRefs.save, written());
+    fireEvent.click(button("Save"));
+    await waitFor(() =>
+      expect(save.mock.calls[0]?.[0]).toMatchObject({
+        to: { kind: "CUSTOMER", name: "Baan Tea" },
+      }),
+    );
   });
 
   it("marks the input that the server refused", async () => {

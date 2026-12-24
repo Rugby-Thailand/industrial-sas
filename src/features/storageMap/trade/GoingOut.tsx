@@ -116,15 +116,17 @@ function PlannedRow({ shipment }: { readonly shipment: Planned }) {
         loaded > 0 && t("loaded", { count: loaded }),
         waiting > 0 && t("inWaitingArea", { count: waiting }),
       )}
-      value={words.pallets(pallets)}
-      status={
-        shipment.late ? (
-          <StatusBadge
-            compact
-            tone="warning"
-            label={trade.late(shipment.leavesOn)}
-          />
-        ) : null
+      value={
+        <span className="flex flex-col items-end gap-0.5">
+          {words.pallets(pallets)}
+          {shipment.late ? (
+            <StatusBadge
+              compact
+              tone="warning"
+              label={trade.late(shipment.leavesOn)}
+            />
+          ) : null}
+        </span>
       }
       onOpen={() => open({ at: "shipment", id: shipment.id })}
       actions={

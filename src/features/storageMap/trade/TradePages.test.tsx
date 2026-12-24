@@ -171,7 +171,9 @@ describe("in and out", () => {
         shipmentId: "s1",
       }),
     );
-    expect(now.message()).toBe("Added what came in for Baan Coffee");
+    await waitFor(() =>
+      expect(now.message()).toBe("Added what came in for Baan Coffee"),
+    );
   });
 
   it("only shows it to somebody without rights", () => {

@@ -270,7 +270,13 @@ export function ShipForm({
       />
       {form.lines.length < MOST_PRODUCTS &&
       form.lines.every(({ productId }) => productId !== null) ? (
-        <Button type="button" variant="ghost" size="sm" onClick={addLine}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="-ml-2.5"
+          onClick={addLine}
+        >
           <Plus aria-hidden="true" />
           {t(form.lines.length ? "addAnother" : "addProduct")}
         </Button>

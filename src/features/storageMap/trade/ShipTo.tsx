@@ -34,6 +34,8 @@ export function ShipTo({
   );
   const others = buildings.filter((one) => one.id !== building.id);
   const customer = value?.kind === "CUSTOMER" ? value : null;
+  // Somebody who may not read the customers types the name.
+  const typed = customer !== null && !customer.customerId;
   const toBuilding = (buildingId: string) => {
     const other = others.find((one) => one.id === buildingId);
     if (other)
@@ -80,7 +82,7 @@ export function ShipTo({
             <CustomerPicker
               label={t("customer")}
               value={customer?.customerId ?? ""}
-              unlinkedLabel={t("notDecided")}
+              unlinkedLabel={t(typed ? "notListed" : "notDecided")}
               searchPlaceholder={t("findCustomer")}
               onChange={(customerId) => {
                 if (customerId === (customer?.customerId ?? "")) return;
@@ -99,9 +101,12 @@ export function ShipTo({
               }}
             />
           ) : null}
-          {/* Somebody who may not read the customers types the name. */}
-          {!mayChoose || (customer && !customer.customerId) ? (
-            <FormField id={id} label={t("customerName")} error={error}>
+          {!mayChoose || typed ? (
+            <FormField
+              id={id}
+              label={t(mayChoose ? "name" : "customer")}
+              error={error}
+            >
               {(control) => (
                 <Input
                   {...control}
@@ -110,11 +115,11 @@ export function ShipTo({
                   autoComplete="off"
                   className="min-h-9 py-1"
                   onChange={(event) =>
-                    onValueChange(
-                      event.target.value
-                        ? { kind: "CUSTOMER", name: event.target.value }
-                        : null,
-                    )
+                    // An empty name stays a name, or the field would go away.
+                    onValueChange({
+                      kind: "CUSTOMER",
+                      name: event.target.value,
+                    })
                   }
                 />
               )}
