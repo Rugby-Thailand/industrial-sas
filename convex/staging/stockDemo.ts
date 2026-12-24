@@ -74,7 +74,7 @@ const PRODUCTS: readonly DemoProduct[] = [
 ].map(([sku, name, per, cost, from, height]) => ({
   sku: String(sku),
   name: String(name),
-  condition: "NORMAL",
+  condition: "AMBIENT",
   per: Number(per),
   cost: Number(cost),
   from: String(from),
@@ -84,7 +84,7 @@ const DATED: readonly DemoProduct[] = [
   {
     sku: "FR-500",
     name: "Film roll 500 mm",
-    condition: "NORMAL",
+    condition: "AMBIENT",
     per: 120,
     life: 365,
     cost: 268,
@@ -94,7 +94,7 @@ const DATED: readonly DemoProduct[] = [
   {
     sku: "LR-100",
     name: "Label roll",
-    condition: "NORMAL",
+    condition: "AMBIENT",
     per: 400,
     life: 120,
     cost: 57,
@@ -105,7 +105,7 @@ const DATED: readonly DemoProduct[] = [
 const UNMEASURED: DemoProduct = {
   sku: "SB-22",
   name: "Sample box, new size",
-  condition: "NORMAL",
+  condition: "AMBIENT",
   per: 60,
   cost: 48,
   from: "Production",

@@ -8,14 +8,8 @@ import type { LegendKey, MapTone } from "./types";
 export type Rgb = readonly [red: number, green: number, blue: number];
 
 const token = (name: string) => `var(--${name})`;
-const mixed = (colour: string, percent: number, other: string) =>
-  `color-mix(in srgb, ${colour} ${percent}%, ${token(other)})`;
 const blend = (name: string, percent: number, other: string) =>
-  mixed(token(name), percent, other);
-
-/** Goods: the green of an occupied place, fresh enough for a shaded box. */
-const GOODS = blend("token-data-2", 50, "token-success");
-const STORED = mixed(GOODS, 58, "plan-occupied");
+  `color-mix(in srgb, ${token(name)} ${percent}%, ${token(other)})`;
 
 /** Surfaces, lines and words. */
 const SURFACES = {
@@ -31,9 +25,8 @@ const SURFACES = {
   waitingPad: token("plan-occupied"),
   shelfPad: blend("plan-grid", 75, "plan-empty"),
   steel: blend("plan-wall", 75, "plan-border"),
-  // The app has no token for wood; this is a quiet mix of the nearest ones.
-  wood: blend("scene-aisle", 45, "plan-wall"),
-  desk: blend("scene-aisle", 25, "plan-border"),
+  wood: token("plan-wood"),
+  desk: blend("plan-wood", 60, "plan-empty"),
   platform: blend("plan-border", 85, "plan-floor"),
   door: blend("token-data-2", 55, "plan-border"),
   lift: blend("token-data-2", 18, "plan-border"),
@@ -50,11 +43,11 @@ const SURFACES = {
 } as const;
 
 const TONES: Readonly<Record<Exclude<MapTone, "none">, string>> = {
-  stored: STORED,
+  stored: token("plan-stored"),
   reserved: blend("token-pending", 20, "token-pending-surface"),
   out: blend("token-data-2", 50, "plan-occupied-border"),
   // Stored goods with warning stripes over them.
-  hold: STORED,
+  hold: token("plan-stored"),
   "full-0": token("token-occupancy-0"),
   "full-1": token("token-occupancy-1"),
   "full-2": token("token-occupancy-2"),
