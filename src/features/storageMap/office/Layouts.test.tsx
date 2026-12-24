@@ -190,7 +190,8 @@ describe("building measurements", () => {
     expect(
       await screen.findByText("4 spots move or change size"),
     ).toBeVisible();
-    expect(now.layer().layout).toBe(layout);
+    // The page tells the map just after it is drawn itself.
+    await waitFor(() => expect(now.layer().layout).toBe(layout));
     fireEvent.click(button("Save 1 size"));
     await waitFor(() =>
       expect(now.message()).toBe("The map has the new sizes"),
