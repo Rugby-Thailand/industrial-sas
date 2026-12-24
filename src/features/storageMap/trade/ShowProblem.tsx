@@ -18,14 +18,19 @@ export function ShowProblem({
   const here = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     if (!tries && !failure) return;
-    const problems = here.current
-      ?.closest("[data-desk-panel]")
-      ?.querySelectorAll('[role="alert"]');
+    const page = here.current?.parentElement;
+    const problems = page?.querySelectorAll('[role="alert"]');
     // A refusal without a field of its own is said at the end of the page.
     const last = failure && !failure.field;
-    problems?.[last ? problems.length - 1 : 0]?.scrollIntoView?.({
-      block: "nearest",
-    });
+    const problem = problems?.[last ? problems.length - 1 : 0];
+    if (!problem) return;
+    let whole = problem;
+    while (whole.parentElement && whole.parentElement !== page)
+      whole = whole.parentElement;
+    // First all of it, with its field or its button. That can be taller than
+    // the page, so then the words. "nearest" leaves the rest of the app still.
+    for (const one of [whole, problem])
+      one.scrollIntoView?.({ block: "nearest" });
   }, [tries, failure]);
   return <span ref={here} hidden />;
 }

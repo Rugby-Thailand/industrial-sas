@@ -107,8 +107,9 @@ describe("planning a shipment", () => {
       openPage("ship");
       fireEvent.click(button("Save for later"));
       expect(last()).toBe("Choose a product, or click pallets on the map.");
+      shown.mockClear();
       fireEvent.click(button("Save for later"));
-      expect(shown).toHaveBeenCalledTimes(2);
+      expect(shown).toHaveBeenCalled();
     });
 
     it("is brought into view when the server refuses", async () => {
@@ -118,8 +119,8 @@ describe("planning a shipment", () => {
       openPage("ship", { picked: ["3"] });
       await ready();
       fireEvent.click(button("Save for later"));
-      await waitFor(() => expect(shown).toHaveBeenCalledTimes(1));
-      expect(last()).not.toBe("");
+      await waitFor(() => expect(shown).toHaveBeenCalled());
+      expect(last()).toBe("This building is not in this warehouse.");
     });
   });
 
