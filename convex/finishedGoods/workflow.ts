@@ -58,6 +58,7 @@ import {
   customerPartPatch,
   productInUseRefusal,
 } from "./productRules";
+import { keepsLot, measurementRefusal } from "./measurement";
 import { nextCode, palletOf, productOf, rows } from "./records";
 import {
   dimensions,
@@ -67,7 +68,6 @@ import {
   palletTopSurface,
   placementError,
   stackRootPlacement,
-  validDimension,
   overlaps,
   type MeasuredSize,
   type Surface,
@@ -421,44 +421,24 @@ export const saveMeasurement = mutationWithOrg({
           return failure("BATCH_MEASUREMENT_LOCKED");
         if (pallet.status === "RESERVED" || pallet.status === "STORED")
           return failure("RELEASE_RESERVATION_FIRST");
-        if (
-          (pallet.packingBatchId || pallet.preparationBatchId) &&
-          args.quantity !== pallet.quantity
-        )
-          return failure("BATCH_QUANTITY_LOCKED", "quantity");
-        if (pallet.shipmentId && args.quantity !== pallet.quantity)
-          return failure("PALLET_BOOKED", "quantity");
         const product = await productOf(ctx, {
           warehouseId: args.warehouseId,
           productId: pallet.productId,
         });
         if (!product) return failure("NOT_FOUND");
-        if (quantityToMinor(args.quantity, product.unit) === null)
-          return failure("FIELD_INVALID", "quantity");
-        for (const field of ["lengthMm", "widthMm", "heightMm"] as const)
-          if (args[field] !== undefined && !validDimension(args[field]))
-            return failure("FIELD_INVALID", field);
-        if (
-          args.weightKg !== undefined &&
-          (!Number.isFinite(args.weightKg) ||
-            args.weightKg <= 0 ||
-            args.weightKg > 1_000_000)
-        )
-          return failure("FIELD_INVALID", "weightKg");
-        if ((args.lot?.length ?? 0) > 100)
-          return failure("FIELD_INVALID", "lot");
+        const refusal = measurementRefusal(pallet, args, product.unit);
+        if (refusal) return refusal;
         if (
           args.quantity !== pallet.quantity &&
           measured(args) &&
           !args.dimensionsChecked
         )
           return failure("DIMENSIONS_UNCHECKED");
-        const lot = args.lot?.trim();
         await ctx.tenantDb.patch("finishedGoodsPallets", pallet._id, {
           quantity: args.quantity,
-          lot,
+          lot: args.lot?.trim(),
           // The date and the cost belong to the lot it had before.
-          ...((lot || undefined) === (pallet.lot || undefined)
+          ...(keepsLot(pallet, args.lot)
             ? {}
             : { lotId: undefined, expiresOn: undefined }),
           lengthMm: args.lengthMm,
