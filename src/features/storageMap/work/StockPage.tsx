@@ -420,7 +420,7 @@ function Rows<Row>({
             label: t(`sorts.${value}`),
           }))}
           onValueChange={onSort}
-          className="w-auto min-w-40"
+          className="relative min-h-9 w-auto min-w-40 py-1 after:absolute after:inset-x-0 after:-inset-y-[5px] after:content-['']"
         />
         <div className="flex flex-wrap items-center gap-1">
           {clear}

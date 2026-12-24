@@ -96,7 +96,7 @@ export function PickedFoot({
   return (
     <>
       {rights.plan && stays ? (
-        <p className="basis-full text-xs text-muted">{t(`stays.${stays}`)}</p>
+        <p className="min-w-full text-xs text-muted">{t(`stays.${stays}`)}</p>
       ) : null}
       {rights.plan ? (
         <Button

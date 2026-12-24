@@ -68,7 +68,10 @@ function Settle({
     reset: () => setNote(""),
   });
   const { reason, text, pallet, place, by, at, number } = problem;
-  const code = place && board.stock.byId.has(place.id) ? place.code : undefined;
+  // A pallet may stand somewhere else since it was reported.
+  const { pallets, byId } = board.stock;
+  const now = pallet && pallets.get(pallet.id)?.at.place;
+  const code = (now ?? (place && byId.get(place.id)?.place))?.code;
   useMarked(code);
   const settle = () => {
     setTried(true);

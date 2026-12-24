@@ -420,7 +420,7 @@ function Foot({
       return (
         <>
           {rights.plan && !shipment && stays ? (
-            <p className="basis-full text-xs text-muted">
+            <p className="min-w-full text-xs text-muted">
               {t(`stays.${stays}`)}
             </p>
           ) : null}

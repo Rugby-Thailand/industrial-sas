@@ -184,7 +184,7 @@ function OneSpot({ state }: { readonly state: PlaceState }) {
           type="button"
           variant="link"
           size="sm"
-          className="px-0"
+          className="px-0 dense:px-0"
           onClick={() => setTyped(reset)}
         >
           {t("asPlanned")}

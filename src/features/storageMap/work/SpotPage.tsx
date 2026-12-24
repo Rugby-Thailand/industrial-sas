@@ -122,7 +122,7 @@ function Spot({ state }: { readonly state: PlaceState }) {
         ) : (
           <>
             {rights.move && full ? (
-              <p className="basis-full text-xs text-muted">
+              <p className="min-w-full text-xs text-muted">
                 {t(`noMore.${full}`)}
               </p>
             ) : null}
@@ -414,7 +414,7 @@ function Fits({
             type="button"
             variant="link"
             size="sm"
-            className="px-0"
+            className="px-0 dense:px-0"
             onClick={() => open({ at: "limits", id: place.id })}
           >
             {t("changeLimits")}
@@ -425,7 +425,7 @@ function Fits({
             type="button"
             variant="link"
             size="sm"
-            className="px-0"
+            className="px-0 dense:px-0"
             onClick={() => open({ at: "problem", id: place.id, tab: "spot" })}
           >
             {t("report")}

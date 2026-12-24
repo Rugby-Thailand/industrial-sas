@@ -234,7 +234,7 @@ export function TodoPage({ tab }: { readonly tab?: string | undefined }) {
               type="button"
               variant="link"
               size="sm"
-              className="px-0"
+              className="min-h-7 px-0 dense:px-0"
               onClick={() => open({ at: "tidy" })}
             >
               {t("tidy")}
@@ -273,7 +273,8 @@ export function TodoPage({ tab }: { readonly tab?: string | undefined }) {
               replace: true,
             })
           }
-          className="[&_label]:px-1"
+          // Five words and their numbers have to fit on 320 px.
+          className="[&_label]:flex-auto [&_label]:gap-1 [&_label]:px-1 [&_label]:text-[0.8125rem]"
         />
       )}
       {groups.map(([of, , list]) =>

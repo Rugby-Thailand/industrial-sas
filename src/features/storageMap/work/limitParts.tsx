@@ -49,7 +49,8 @@ export function SizeFields({
       <legend className="text-xs leading-[1.125rem] font-medium">
         {t("size")}
       </legend>
-      <div className="grid grid-cols-3 gap-2">
+      {/* The unit is one letter: the figure needs the room on a small phone. */}
+      <div className="grid grid-cols-3 gap-2 [&_input]:pr-7">
         {(["w", "d", "h"] as const).map((key) => {
           const [field, { min, max }] = FIELDS[key];
           const value = size[key];
@@ -138,6 +139,7 @@ export function ConditionField({
             ? {}
             : { describedBy: control["aria-describedby"] })}
           invalid={control["aria-invalid"] === true}
+          className="min-h-10 py-1"
           value={value}
           placeholder={first}
           emptyLabel={first}

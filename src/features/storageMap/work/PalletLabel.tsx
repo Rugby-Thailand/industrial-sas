@@ -49,7 +49,7 @@ export function PalletLabel({
             type="button"
             variant="link"
             size="sm"
-            className="px-0"
+            className="px-0 dense:px-0"
             onClick={() =>
               go.withPallets({ at: "labels", tab: "pallets" }, [pallet.id])
             }
