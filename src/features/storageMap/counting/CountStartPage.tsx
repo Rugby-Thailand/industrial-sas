@@ -10,6 +10,10 @@ import { SelectControl } from "@/components/ui/SelectControl";
 import { useCan } from "@/hooks/useCan";
 import { useQuery } from "@/lib/convex/react";
 import { countRefs } from "@/lib/convex/stockApi";
+import {
+  COUNT_PART,
+  MAX_COUNT_PLACES,
+} from "../../../../convex/model/stock/counting";
 import { useStockTexts } from "../data/useStockTexts";
 import { useStockCommand } from "../data/useStockCommand";
 import { useDesk, useMapLayer } from "../desk/DeskContext";
@@ -23,9 +27,7 @@ import { COUNTS, MainButton } from "./CountParts";
 import { CountSheet } from "./CountSheet";
 import {
   areasOf,
-  COUNT_PART,
   hasStock,
-  MOST_IN_COUNT,
   placesIn,
   SCOPES,
   stockedProducts,
@@ -105,7 +107,7 @@ export function CountStartPage({
     () =>
       inWalkingOrder(board.layout, free).slice(
         0,
-        MOST_IN_COUNT - (begun?.places ?? 0),
+        MAX_COUNT_PLACES - (begun?.places ?? 0),
       ),
     [board.layout, free, begun],
   );
@@ -313,7 +315,7 @@ export function CountStartPage({
       {free.length > codes.length ? (
         <Notice
           tone="accent"
-          title={t("most", { most: MOST_IN_COUNT })}
+          title={t("most", { most: MAX_COUNT_PLACES })}
           body={t("mostHelp")}
         />
       ) : null}

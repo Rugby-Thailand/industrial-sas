@@ -13,6 +13,7 @@ import { useCan } from "@/hooks/useCan";
 import { useQuery } from "@/lib/convex/react";
 import { downloadCsv, toCsv } from "@/lib/csv";
 import { countRefs, type CountPage } from "@/lib/convex/stockApi";
+import { COUNT_PART } from "../../../../convex/model/stock/counting";
 import { COUNT_REASONS } from "../../../../convex/model/stock/reasons";
 import { useStockTexts } from "../data/useStockTexts";
 import { useDesk, useMapLayer } from "../desk/DeskContext";
@@ -31,8 +32,6 @@ import { inWalkingOrder } from "./walk";
 
 type Line = CountPage["lines"][number];
 const NAMED = 12;
-/** Differences one change sends back to be counted again. */
-const MOST_AGAIN = 300;
 
 /** How far a count is, what differs, and the decision about it. */
 export function CountReviewPage({ id }: { readonly id?: string | undefined }) {
@@ -349,9 +348,9 @@ function Review({
       {
         warehouseId,
         countId: id,
-        locationIds: some.slice(0, MOST_AGAIN).map((line) => line.locationId),
+        locationIds: some.slice(0, COUNT_PART).map((line) => line.locationId),
       },
-      t("sentBack", { count: Math.min(some.length, MOST_AGAIN) }),
+      t("sentBack", { count: Math.min(some.length, COUNT_PART) }),
       () => {
         // Whoever only approves stays, and sees how far the count is.
         if (mayCount) open({ at: "count", id, tab: some[0]!.locationId });

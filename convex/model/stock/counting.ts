@@ -8,6 +8,14 @@ import type { BoardPallet, PlaceState, SeatedPallet } from "./board";
 import { freeSeats, hasBoards } from "./fit";
 import { COUNT_REASONS } from "./reasons";
 
+/** Places one change adds to a count, or sends back to be counted again. */
+export const COUNT_PART = 300;
+/**
+ * Most places of one count. Closing it writes each of its lines, and undoing
+ * that writes them again, which has to fit in one change.
+ */
+export const MAX_COUNT_PLACES = 600;
+
 /** Why a count differs from the system, as codes. */
 type CountReason = (typeof COUNT_REASONS)[number];
 export const isCountReason = (reason: string): reason is CountReason =>

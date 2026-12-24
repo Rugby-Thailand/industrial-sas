@@ -2,10 +2,6 @@
 import type { PlaceState } from "../../../../convex/model/stock/board";
 import { expectedIn } from "../../../../convex/model/stock/counting";
 
-/** Spots one change adds to a count, and the most one count can have. */
-export const COUNT_PART = 300;
-export const MOST_IN_COUNT = 600;
-
 export const SCOPES = ["PICKED", "DUE", "AREA", "PRODUCT", "BUILDING"] as const;
 export type Scope = (typeof SCOPES)[number];
 
