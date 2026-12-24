@@ -139,27 +139,3 @@ export function LocationScannedTickets({
     </>
   );
 }
-
-export function PositionScanRecordsLink({
-  warehouseId,
-  position,
-}: {
-  readonly warehouseId: string;
-  readonly position: { readonly locationId: string; readonly code: string };
-}) {
-  const t = useTranslations("StorageLayouts");
-  if (!useCan("scanRecords", "read")) return null;
-  return (
-    <TextLink
-      className="text-xs"
-      href={jobScanRecordsPath({
-        warehouseId,
-        locationId: position.locationId,
-        search: position.code,
-      })}
-      prefetch={false}
-    >
-      {t("viewScansForLocation", { code: position.code })}
-    </TextLink>
-  );
-}

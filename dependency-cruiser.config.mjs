@@ -16,7 +16,6 @@
 export const graphEntryPoints = [
   "src/features/purchasing",
   "src/components/shell",
-  "src/app/[locale]/(desktop)/master-data/storage-layouts/new/page.tsx",
   "src/app/[locale]/(desktop)/finished-goods/new/page.tsx",
   "src/app/[locale]/(desktop)/hr/employees/page.tsx",
 ];
@@ -76,19 +75,6 @@ const config = {
       severity: "error",
       from: { path: "^src/features/purchasing/" },
       to: { circular: true },
-    },
-    {
-      name: "no-new-building-floor-editor",
-      comment:
-        "The new storage-building route must stay decoupled from synchronous floor-editor imports.",
-      severity: "error",
-      from: {
-        path: "^src/app/\\[locale\\]/\\(desktop\\)/master-data/storage-layouts/new/page\\.tsx$",
-      },
-      to: {
-        path: "^src/features/storageLayouts/StorageFloorEditor\\.tsx$",
-        reachable: true,
-      },
     },
     {
       name: "no-new-product-detail-imports",

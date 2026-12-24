@@ -14,7 +14,7 @@ vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
 }));
 
-import { useFloorWorkspaceView } from "@/components/storageLayouts/useFloorWorkspaceView";
+import { useBrowserQuery } from "@/hooks/useBrowserQuery";
 import { GUARD_HISTORY_KEY, trackAppHistory } from "@/lib/browser/appHistory";
 import { updateBrowserQuery } from "@/lib/browser/history";
 import { isGuardTraversal } from "@/lib/navigationGuard";
@@ -52,7 +52,12 @@ function FloorWorkspace({
     pending,
     discard: () => setDraft(""),
   });
-  const { view, setView } = useFloorWorkspaceView();
+  const view = new URLSearchParams(useBrowserQuery().search).get("panel");
+  const setView = (next: "map" | "list") =>
+    updateBrowserQuery((query) => {
+      if (next === "map") query.delete("panel");
+      else query.set("panel", next);
+    });
   return (
     <>
       <input
@@ -60,7 +65,7 @@ function FloorWorkspace({
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
       />
-      <output aria-label="Floor view">{view}</output>
+      <output aria-label="Floor view">{view ?? "map"}</output>
       <button onClick={() => setView("list")}>Show list</button>
       <button onClick={() => setView("map")}>Show map</button>
     </>

@@ -142,7 +142,7 @@ describe("scoped dependency-cruiser pilot", () => {
           'import { CustomerPicker } from "@/features/customers/CustomerPicker"; export const picker = CustomerPicker;',
         "src/features/customerLine/CustomerLineGroup.tsx":
           'import type { PickerProps } from "../customers/CustomerPicker"; export type Props = PickerProps; export const load = () => import("@/features/storageKit/QrCode");',
-        "src/components/storageLayouts/FloorMap.tsx":
+        "src/components/storageScene/PalletScene.tsx":
           'export { QrCode } from "@/features/storageKit";',
         "src/lib/gate.ts":
           'import { CustomerPicker } from "@/features/customers"; export const gate = CustomerPicker;',
@@ -154,7 +154,7 @@ describe("scoped dependency-cruiser pilot", () => {
       async (dir) => {
         const edges = await scanFrontendSeams(dir);
         expect(edges).toEqual([
-          "src/components/storageLayouts/FloorMap.tsx → src/features/storageKit/index.tsx",
+          "src/components/storageScene/PalletScene.tsx → src/features/storageKit/index.tsx",
           "src/features/customerLine/CustomerLineGroup.tsx → src/features/customers/CustomerPicker.tsx",
           "src/features/customerLine/CustomerLineGroup.tsx → src/features/storageKit/QrCode.tsx",
           "src/features/finishedGoods/ProductForm.tsx → src/features/customers/CustomerPicker.tsx",
@@ -282,41 +282,6 @@ describe("scoped dependency-cruiser pilot", () => {
         expect(
           output.summary.violations.map((violation) => violation.rule.name),
         ).toContain("no-purchasing-circular");
-      },
-    );
-  });
-
-  it("flags synchronous floor-editor imports from the new storage-building route but ignores erased type-only and dynamic imports", async () => {
-    const newPage =
-      "src/app/[locale]/(desktop)/master-data/storage-layouts/new/page.tsx";
-    const editor = "src/features/storageLayouts/StorageFloorEditor.tsx";
-
-    await withFixtureWorkspace(
-      {
-        [newPage]:
-          'import { NewStorageBuildingForm } from "@/features/storageLayouts/NewStorageBuildingForm"; export default NewStorageBuildingForm;',
-        "src/features/storageLayouts/NewStorageBuildingForm.tsx":
-          'import { StorageFloorEditor } from "./StorageFloorEditor"; export function NewStorageBuildingForm() { return StorageFloorEditor(); }',
-        [editor]: "export function StorageFloorEditor() { return null; }",
-      },
-      async (dir) => {
-        const output = await cruiseWithPilotConfig(dir, [newPage]);
-        expect(
-          output.summary.violations.map((violation) => violation.rule.name),
-        ).toContain("no-new-building-floor-editor");
-      },
-    );
-
-    await withFixtureWorkspace(
-      {
-        [newPage]:
-          'import type { FloorEditorProps } from "@/features/storageLayouts/StorageFloorEditor"; export const loadEditor = () => import("@/features/storageLayouts/StorageFloorEditor"); export type Props = FloorEditorProps;',
-        [editor]:
-          "export interface FloorEditorProps { readonly id: string } export function StorageFloorEditor() { return null; }",
-      },
-      async (dir) => {
-        const output = await cruiseWithPilotConfig(dir, [newPage]);
-        expect(output.summary.violations).toEqual([]);
       },
     );
   });

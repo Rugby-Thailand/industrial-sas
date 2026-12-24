@@ -17,8 +17,14 @@ import {
   unplacedStatus,
 } from "../model/finishedGoods/palletLifecycle";
 import { seatProblem } from "../model/stock/assemble";
-import { fieldsBefore, untouchedSince, type Fields } from "../model/stock/undo";
+import {
+  fieldsBefore,
+  fieldsChanged,
+  untouchedSince,
+  type Fields,
+} from "../model/stock/undo";
 import { addToDays, followBatches } from "./command";
+import { buildingWith, lotDate } from "./handlingPallets";
 import { activeCountLines, keptStill, openPlaces, placeIdOf } from "./places";
 import { recordWrites, changesOf } from "./recorder";
 import { rollBack } from "./shared";
@@ -88,6 +94,33 @@ async function laterChange(
   return undefined;
 }
 
+/**
+ * Pieces only go back in the building they were taken from: its numbers say
+ * so, and somebody else received the rest by now.
+ */
+async function wentElsewhere(
+  ctx: TenantFunctionContext,
+  entry: History,
+  record: StoredRecord,
+  now: TenantOwnedDocument,
+) {
+  if (
+    record.table !== "finishedGoodsPallets" ||
+    record.was !== "CHANGED" ||
+    !fieldsChanged(record).includes("quantity")
+  )
+    return false;
+  const pallet = now as Pallet;
+  const placement = pallet.placementId
+    ? await ctx.tenantDb.get<Placement>(
+        "finishedGoodsPlacements",
+        pallet.placementId,
+      )
+    : null;
+  const buildingId = buildingWith({ pallet, placement });
+  return buildingId !== undefined && buildingId !== entry.buildingId;
+}
+
 /** Why a change cannot be undone any more, or null when it can. */
 export async function undoProblem(
   ctx: TenantFunctionContext,
@@ -101,7 +134,12 @@ export async function undoProblem(
       record.table,
       record.id,
     );
-    if (untouchedSince(record, now as unknown as Fields | null)) continue;
+    if (
+      now &&
+      untouchedSince(record, now as unknown as Fields) &&
+      !(await wentElsewhere(ctx, entry, record, now))
+    )
+      continue;
     // A placement or a move belongs to a pallet, a pallet to a product.
     const palletId = (now as Partial<Placement> | null)?.palletId;
     const later = await laterChange(ctx, entry, [
@@ -169,7 +207,16 @@ export async function undoChange(ctx: TenantFunctionContext, entry: History) {
   const records = (await recordsOf(ctx, entry)) ?? [];
   const recorder = recordWrites(ctx.tenantDb);
   const recorded = { ...ctx, tenantDb: recorder.db };
+  // The limits of a place are its own again, so its stacks have to fit them.
+  const limited: Id<"locations">[] = [];
   for (const record of [...records].reverse()) {
+    if (record.table === "stockPlaceSettings") {
+      const row = await ctx.tenantDb.getX<Doc<"stockPlaceSettings">>(
+        "stockPlaceSettings",
+        record.id,
+      );
+      limited.push(row.locationId);
+    }
     if (record.was === "CREATED") {
       // Settings rows really go, which only the plain database allows.
       const removes = record.table.endsWith("Settings");
@@ -193,15 +240,32 @@ export async function undoChange(ctx: TenantFunctionContext, entry: History) {
       ...("updatedAt" in now ? stamp(ctx) : {}),
     });
   }
+  const pallets = changesOf<Pallet>(recorder.changes(), "finishedGoodsPallets");
+  for (const { before, after } of pallets)
+    if (before?.retiredAt !== undefined && after.retiredAt === undefined)
+      await recorder.db.patch("finishedGoodsPallets", after._id, {
+        expiresOn: await lotDate(ctx, after),
+      });
   const changes = recorder.changes();
   await followBatches(ctx, changes);
-  await checkPlaces(
-    ctx,
-    entry.warehouseId,
-    changesOf<Placement>(changes, "finishedGoodsPlacements").map(
+  const resized: Placement[] = [];
+  for (const { before, after } of pallets)
+    if (
+      after.placementId &&
+      SIDES.some((side) => before?.[side] !== after[side])
+    )
+      resized.push(
+        await ctx.tenantDb.getX<Placement>(
+          "finishedGoodsPlacements",
+          after.placementId,
+        ),
+      );
+  await checkPlaces(ctx, entry.warehouseId, limited, [
+    ...changesOf<Placement>(changes, "finishedGoodsPlacements").map(
       ({ after }) => after,
     ),
-  );
+    ...resized,
+  ]);
   await addToDays(ctx, entry, -1);
   await ctx.tenantDb.patch("stockHistory", entry._id, {
     undoneAt: Date.now(),
@@ -209,17 +273,28 @@ export async function undoChange(ctx: TenantFunctionContext, entry: History) {
   });
 }
 
+const SIDES = ["widthMm", "lengthMm", "heightMm"] as const;
+
 async function checkPlaces(
   ctx: TenantFunctionContext,
   warehouseId: Id<"warehouses">,
+  limited: readonly Id<"locations">[],
   placements: readonly Placement[],
 ) {
   const places = openPlaces(ctx, warehouseId, { direct: true });
-  const ids = new Set<Id<"locations">>();
-  for (const placement of placements) ids.add(await placeIdOf(ctx, placement));
+  const ids = new Set(limited);
+  const held = new Set<Id<"locations">>();
+  for (const placement of placements) {
+    const id = await placeIdOf(ctx, placement);
+    ids.add(id);
+    if (placement.status !== "RELEASED") held.add(id);
+  }
   for (const id of ids) {
     const open = await places.open(id);
     if (!open) continue;
+    // Its place was taken out of the layout since.
+    if (held.has(id) && !open.active)
+      rollBack("PLACE_NOT_IN_USE", { place: open.place.code });
     if ((await activeCountLines(ctx, id)).some(keptStill))
       rollBack("PLACE_BEING_COUNTED", { place: open.place.code });
     const problem = seatProblem(open);

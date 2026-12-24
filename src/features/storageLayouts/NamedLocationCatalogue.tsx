@@ -1,6 +1,5 @@
 "use client";
 
-import { TextLink } from "@/components/ui/TextLink";
 import { useQuery } from "@/lib/convex/react";
 import { useTranslations } from "next-intl";
 import { api } from "../../../convex/_generated/api";
@@ -12,18 +11,9 @@ import { CursorPagination } from "@/components/system/CursorPagination";
 import { DataGate } from "@/components/system/DataGate";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Link } from "@/i18n/navigation";
-import { storageBuildingPath } from "@/lib/navigation";
-import { useRef, useState } from "react";
-import { MapPinned } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { mapSpotPath } from "@/lib/storageMapPaths";
 import { SectionHeader } from "@/components/ui/SectionHeader";
-import { Notice } from "@/components/ui/Notice";
 import { ListRow, RowList } from "@/components/ui/ListRow";
-import { useCan } from "@/hooks/useCan";
-import {
-  CompleteNamedLayoutDialog,
-  type NamedLocationTarget,
-} from "./CompleteNamedLayoutDialog";
 
 const reference = clientRef(api.finishedGoods.jobScanLocations.page);
 export function NamedLocationCatalogue({
@@ -40,17 +30,6 @@ export function NamedLocationCatalogue({
   floor: string;
 }) {
   const t = useTranslations("JobScan");
-  const tl = useTranslations("StorageLayouts.layoutActions.named");
-  const canManage = useCan("buildingLayouts", "update");
-  // Held above the rows: a completed location leaves this list reactively.
-  const [completing, setCompleting] = useState<NamedLocationTarget>();
-  // Forward may reopen a closed, unfinished registration; never a completed one.
-  const lastCompleting = useRef<NamedLocationTarget | undefined>(undefined);
-  const [completed, setCompleted] = useState<{
-    code: string;
-    floorNumber: number;
-    buildingId: string;
-  }>();
   const criteria = {
     warehouseId,
     search,
@@ -83,35 +62,6 @@ export function NamedLocationCatalogue({
         title={t("registeredLocations")}
         helpText={t("registeredLocationsHint")}
       />
-      {completed ? (
-        <Notice
-          tone="success"
-          role="status"
-          title={tl("done", {
-            code: completed.code,
-            floor: completed.floorNumber,
-          })}
-          action={
-            <TextLink
-              href={`${storageBuildingPath(completed.buildingId)}?floor=${completed.floorNumber}`}
-            >
-              {tl("openFloor", { floor: completed.floorNumber })}
-            </TextLink>
-          }
-        />
-      ) : null}
-      <CompleteNamedLayoutDialog
-        warehouseId={warehouseId}
-        location={completing}
-        onClose={() => setCompleting(undefined)}
-        onReopen={() => setCompleting(lastCompleting.current)}
-        onCompleted={(result) => {
-          if (completing)
-            setCompleted({ ...result, buildingId: completing.buildingId });
-          lastCompleting.current = undefined;
-          setCompleting(undefined);
-        }}
-      />
       <DataGate outcome={outcome}>
         {(result) =>
           result.status === "ready" ? (
@@ -136,8 +86,9 @@ export function NamedLocationCatalogue({
                           <>
                             <Link
                               className="text-link hover:underline"
-                              href={storageBuildingPath(
+                              href={mapSpotPath(
                                 row.location.buildingId,
+                                row.location.locationId,
                               )}
                             >
                               {row.location.buildingName}
@@ -153,34 +104,6 @@ export function NamedLocationCatalogue({
                             tone="warning"
                             label={t("layoutPending")}
                           />
-                        }
-                        actions={
-                          canManage ? (
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="outline"
-                              onClick={() => {
-                                const location = row.location!;
-                                setCompleted(undefined);
-                                lastCompleting.current = {
-                                  locationId: location.locationId,
-                                  code: location.code,
-                                  name: location.name,
-                                  buildingId: location.buildingId,
-                                  floorNumber: location.floorNumber,
-                                };
-                                setCompleting(lastCompleting.current);
-                              }}
-                              aria-label={`${tl("complete")} · ${row.location.code}`}
-                            >
-                              <MapPinned
-                                aria-hidden="true"
-                                className="size-4"
-                              />
-                              {tl("complete")}
-                            </Button>
-                          ) : undefined
                         }
                       />
                     ) : null,

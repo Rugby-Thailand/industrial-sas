@@ -258,20 +258,52 @@ describe("workspace/quickMenus:current", () => {
     expect(await current()).toMatchObject({ pinnedKeys: [], customized: true });
   });
 
+  it("reads pins of the removed layout pages as the map, and leaves the row alone", async () => {
+    const world = await fixture("WAREHOUSE_AND_HR");
+    await save(world, {
+      requestId: "old-layout-pins",
+      expectedVersion: 0,
+      pinnedKeys: ["hr.today"],
+    });
+    const old = [
+      "planner.newBuilding",
+      "planner.storageLayouts",
+      "planner.jobScan",
+    ];
+    const [row] = await preferences(world);
+    await world.t.run((ctx) => ctx.db.patch(row!._id, { pinnedKeys: old }));
+    const current = value<QuickMenuCurrent>(
+      await world.t.withIdentity(ACTOR).query(currentRef, {}),
+    );
+    expect(current.pinnedKeys).toEqual([
+      "planner.storageMap",
+      "planner.jobScan",
+    ]);
+    expect((await preferences(world))[0]!.pinnedKeys).toEqual(old);
+  });
+
   it("opens Home through any module entry permission and filters per key", async () => {
     const world = await fixture("SUPERVISOR");
     const current = value<QuickMenuCurrent>(
       await world.t.withIdentity(ACTOR).query(currentRef, {}),
     );
     expect(current.availableKeys).toEqual([
+      "planner.storageMap",
       "planner.finishedGoods",
       "planner.jobScan",
       "planner.jobScanRecords",
       "planner.inventoryDashboard",
-      "planner.storageLayouts",
       "planner.storageLocations",
     ]);
-    expect(current.pinnedKeys).toEqual(current.availableKeys);
+    // Default pins put the daily finished-goods pages before the map.
+    expect(current.pinnedKeys).toEqual([
+      "planner.finishedGoods",
+      "planner.jobScan",
+      "planner.storageMap",
+      "planner.jobScanRecords",
+      "planner.inventoryDashboard",
+      "planner.storageLocations",
+    ]);
   });
 
   it("gates the Scanned records tile on its own Read (E1.2, E3.1)", async () => {
@@ -317,7 +349,7 @@ describe("workspace/quickMenus:current", () => {
     const world = await fixture("WAREHOUSE_AND_HR");
     const query = (identity: typeof ACTOR) =>
       world.t.withIdentity(identity).query(currentRef, {});
-    const tile = "planner.storageLayouts";
+    const tile = "planner.storageMap";
     expect(value<QuickMenuCurrent>(await query(ACTOR)).availableKeys).toContain(
       tile,
     );

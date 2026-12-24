@@ -280,6 +280,13 @@ export const coreTables = {
       resultRef: v.optional(v.string()),
 
       resultHash: v.optional(v.string()),
+      /** What a command answered besides the record it is about. */
+      answer: v.optional(
+        v.record(
+          v.string(),
+          v.union(v.string(), v.number(), v.array(v.string())),
+        ),
+      ),
       actorUserId: v.optional(v.id("users")),
       deviceId: v.optional(v.id("devices")),
       firstSeenAt: v.number(),

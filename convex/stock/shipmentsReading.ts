@@ -50,6 +50,8 @@ const linesFor = (lines: readonly ShipmentLine[], label: LabelReader) =>
 
 const headOf = (shipment: Shipment, today: IsoDate) => ({
   id: shipment._id,
+  /** Saving gives it back, so nobody overwrites another person's change. */
+  rev: shipment.updatedAt,
   buildingId: shipment.buildingId,
   number: shipment.number,
   status: shipment.status,

@@ -2,6 +2,7 @@
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { SectionCard } from "@/components/ui/SectionCard";
 import { packageScanPath } from "@/lib/navigation";
+import { mapPalletPath, mapSpotPath } from "@/lib/storageMapPaths";
 import { drafts } from "@/lib/browser/storage";
 import {
   openingZonesOf,
@@ -13,7 +14,6 @@ import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import {
   MapPin,
-  Pencil,
   MoveRight,
   Layers3,
   LockKeyhole,
@@ -870,8 +870,8 @@ function Recommendations({
               </Link>
             </Button>
             <Button variant="outline" asChild>
-              <Link href="/master-data/storage-layouts">
-                {tr("Check storage layout", "ตรวจสอบผังจัดเก็บ")}
+              <Link href={mapPalletPath(detail.pallet._id)}>
+                {tr("Find a spot on the map", "หาช่องบนแผนผัง")}
               </Link>
             </Button>
             <Button variant="ghost" asChild>
@@ -1233,26 +1233,20 @@ function PalletDetailScreen({
                 destination={destination}
                 placement={coords}
               />
-              <div className="mt-3 flex flex-wrap gap-2">
-                {canManage ? (
-                  <Button variant="outline" asChild>
-                    <Link
-                      href={`/master-data/storage-layouts/${destination.buildingId}/floors/${destination.floorNumber}?editZone=${encodeURIComponent(destination.zoneId)}#storage-zone-${destination.zoneId}`}
-                    >
-                      <Pencil className="size-4" aria-hidden="true" />
-                      {tr("Edit location details", "แก้ไขข้อมูลจุดจัดเก็บ")}
-                    </Link>
-                  </Button>
-                ) : null}
-                <Button variant="ghost" asChild>
+              {/* The map opens the warehouse in use, never another one. */}
+              {crossWarehouseId ? null : (
+                <Button variant="ghost" asChild className="mt-3">
                   <Link
-                    href={`/master-data/storage-layouts/${destination.buildingId}/floors/${destination.floorNumber}#storage-zone-${destination.zoneId}`}
+                    href={mapSpotPath(
+                      destination.buildingId,
+                      destination.locationId,
+                    )}
                   >
                     <MapPin className="size-4" aria-hidden="true" />
-                    {tr("View storage layout", "ดูผังจัดเก็บ")}
+                    {tr("Show on the map", "ดูบนแผนผัง")}
                   </Link>
                 </Button>
-              </div>
+              )}
               {placement ? (
                 <div className="mt-5 border-t border-border pt-4">
                   <QR

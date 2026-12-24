@@ -1,8 +1,8 @@
 /**
  * Write cost of the derived search indexes under their per-transaction write
  * budget, through the real mutations: sustained job-scan ingestion, a
- * correction burst, a 300-ticket remap, a 100-ticket delete, and layout
- * imports (the FG1 importer and its rollback, a 100-slot rack). Counts are
+ * correction burst, a 300-ticket remap, a 100-ticket delete, and the layout
+ * writes of a 100-slot rack. Counts are
  * convex-test measurements (documents through `ctx.db`), not hosted billing.
  * "derived" is every search table plus the readiness rows; "base" is
  * everything else the mutation writes (scans, audit, idempotency, …).
@@ -20,19 +20,10 @@ import {
 } from "../../convex/lib/jobScanSearch";
 import { RECONCILE_MARGIN_MS } from "../../convex/lib/searchReadiness";
 import {
-  apply as applyFg1,
-  preflight as preflightFg1,
-  rollback as rollbackFg1,
-} from "../../convex/storageLayouts/fg1Import";
-import { createStorageBuilding } from "../../convex/storageLayouts/writes";
-import {
+  createStorageBuilding,
   createStorageZone,
   generateRackStoragePositions,
-} from "../../convex/storageLayouts/zones";
-import {
-  fg1ApprovedPlan,
-  FG1_REVISION,
-} from "../../convex/model/storageLayout/fg1ApprovedPlan";
+} from "../fixtures/layout-writer";
 import {
   createConvexTenantWorld,
   seedConvexAuthorization,
@@ -602,138 +593,17 @@ describe("search index write costs", () => {
     );
   });
 
-  it("layout imports: FG1 apply and rollback, and a 100-slot rack", async () => {
+  it("layout writes: a 100-slot rack", async () => {
     const world = await createConvexTenantWorld({
       "../convex/finishedGoods/searchIndexBackfill.ts": () =>
         import("../../convex/finishedGoods/searchIndexBackfill"),
     });
     await seedConvexAuthorization(world, { roleA: "ORG_ADMIN" });
-    const identity = {
-      subject: "user_fixture_a",
-      org_id: "org_3Je6JpUXsjAZcHyLD5lodjFdLmQ",
-    };
-    // The FG1 fixture of tests/integration/fg1-import.integration.test.ts.
-    const target = await world.t.run(async (ctx) => {
-      await ctx.db.patch("organizations", world.orgA, {
-        clerkOrganizationId: identity.org_id,
-      });
-      await ctx.db.patch("warehouses", world.warehouses.alphaA, {
-        code: "TG-OPT",
-      });
-      const warehouseId = world.warehouses.alphaA;
-      const stamps = {
-        createdAt: 1,
-        updatedAt: 1,
-        createdByUserId: world.userA,
-        updatedByUserId: world.userA,
-      };
-      const buildingId = await ctx.db.insert("storageBuildings", {
-        orgId: world.orgA,
-        warehouseId,
-        code: "FG1",
-        name: "FG1",
-        widthMm: 60000,
-        depthMm: 12000,
-        defaultFloorHeightMm: 5000,
-        floorCount: 1,
-        totalHeightMm: 5000,
-        grossAreaSqMm: 720000000,
-        usableAreaSqMm: 720000000,
-        reservedAreaSqMm: 0,
-        version: 4,
-        status: "DRAFT",
-        ...stamps,
-      });
-      const floorId = await ctx.db.insert("storageFloors", {
-        orgId: world.orgA,
-        warehouseId,
-        buildingId,
-        floorNumber: 1,
-        version: 2,
-        grossAreaSqMm: 720000000,
-        usableAreaSqMm: 720000000,
-        reservedAreaSqMm: 0,
-        updatedAt: 1,
-        updatedByUserId: world.userA,
-      });
-      for (const cell of fg1ApprovedPlan().cells) {
-        const locationId = await ctx.db.insert("locations", {
-          orgId: world.orgA,
-          warehouseId,
-          code: cell.code,
-          locationType: "FLOOR_BLOCK",
-          status: "ACTIVE",
-        });
-        const zoneId = await ctx.db.insert("storageZones", {
-          ...cell,
-          orgId: world.orgA,
-          warehouseId,
-          buildingId,
-          floorId,
-          locationId,
-          label: cell.code,
-          qrValue: `qr:${locationId}`,
-          maxStackHeightMm: 650,
-          status: "ACTIVE",
-          ...stamps,
-        });
-        await ctx.db.insert("storagePositions", {
-          orgId: world.orgA,
-          warehouseId,
-          buildingId,
-          floorId,
-          locationId,
-          zoneId,
-          code: cell.code,
-          label: cell.code,
-          qrValue: `qr:${locationId}`,
-          kind: "DEFAULT",
-          isDefault: true,
-          status: "ACTIVE",
-          ...stamps,
-        });
-      }
-      return { warehouseId, buildingId };
-    });
-    const { warehouseId } = target;
+    const identity = { subject: "user_fixture_a", org_id: "org_fixture_a" };
+    const warehouseId = world.warehouses.alphaA;
     advance();
     await build(world, warehouseId, "jobScans");
     await build(world, warehouseId, "locations");
-    const cells = fg1ApprovedPlan().cells.length;
-    const read = async () =>
-      (
-        (await world.t
-          .withIdentity(identity)
-          .run((ctx) =>
-            (preflightFg1 as unknown as Runtime)._handler(
-              ctx as GenericMutationCtx<DataModel>,
-              target,
-            ),
-          )) as { value: { digest: string; backup: unknown } }
-      ).value;
-    const before = await read();
-    const applied = await costOf<{ afterDigest: string }>(
-      world,
-      identity,
-      applyFg1,
-      { ...target, revision: FG1_REVISION, expectedDigest: before.digest },
-    );
-    // Geometry only: no posting changes, the layout markers follow along.
-    expect(applied.cost.writesByTable["locationSearchGrams"] ?? 0).toBe(0);
-    expect(applied.cost.writes.derived).toBeLessThanOrEqual(2);
-    for (const kind of ["jobScans", "locations"] as const) {
-      const state = await readiness(world, warehouseId, kind);
-      expect(state.row.layoutGeneration, kind).toBe(state.generation);
-    }
-    const rolledBack = await costOf(world, identity, rollbackFg1, {
-      ...target,
-      expectedAfterDigest: applied.value.afterDigest,
-      backup: before.backup,
-    });
-    // A rollback replaces every area and position: each location is
-    // compared with its postings (reads), none of which change.
-    expect(rolledBack.cost.writesByTable["locationSearchGrams"] ?? 0).toBe(0);
-    expect(rolledBack.cost.writes.derived).toBeLessThanOrEqual(2);
 
     // A real 100-slot rack: 100 new locations and positions in one write.
     const building = (
@@ -773,7 +643,7 @@ describe("search index write costs", () => {
         },
       )
     ).value;
-    const rack = await costOf<{ createdCount: number }>(
+    const rack = await costOf<{ positionIds: string[] }>(
       world,
       identity,
       generateRackStoragePositions,
@@ -790,7 +660,7 @@ describe("search index write costs", () => {
         levelHeightMm: 900,
       },
     );
-    expect(rack.value.createdCount).toBe(100);
+    expect(rack.value.positionIds).toHaveLength(100);
     expect(rack.cost.writes.derived).toBeLessThanOrEqual(
       SEARCH_WRITE_BUDGET + 100 + 2,
     );
@@ -805,9 +675,6 @@ describe("search index write costs", () => {
       "LAYOUT",
       JSON.stringify(
         {
-          fg1Cells: cells,
-          fg1Apply: applied.cost,
-          fg1Rollback: rolledBack.cost,
           rack100: rack.cost,
           rackReconcile: rackReconcile.first,
           locationGrams: rackReconcile.derivedAfter.locationGrams,

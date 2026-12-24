@@ -45,6 +45,7 @@
       "SHIPMENT_NOT_FOUND": "This shipment is not here any more.",
       "SHIPMENT_SENT": "Shipment {number} has left already.",
       "SHIPMENT_CANCELLED": "Shipment {number} was cancelled.",
+      "PLAN_CHANGED_MEANWHILE": "Somebody changed {number} just now. Look at it again before you save.",
       "SHIPMENT_TOO_BIG": "A shipment can have at most {most, number} pallets. Split it into two.",
       "DESTINATION_NOT_FOUND": "Choose where it goes.",
       "SHORT": "There is not enough of {products, plural, one {# product} other {# products}}.",

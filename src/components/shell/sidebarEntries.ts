@@ -1,6 +1,5 @@
 import {
   Boxes,
-  Building2,
   CalendarDays,
   ChartNoAxesCombined,
   ClipboardList,
@@ -46,7 +45,6 @@ const NAVIGATION_ICONS: Readonly<Record<string, LucideIcon>> = Object.freeze({
   [ROUTES.jobScan]: ScanIcon,
   [ROUTES.jobScanRecords]: ClipboardList,
   [ROUTES.inventoryDashboard]: Gauge,
-  [ROUTES.storageLayouts]: Building2,
   [ROUTES.storageLocations]: MapPin,
   [ROUTES.customers]: Contact,
   [ROUTES.hrRequests]: Send,

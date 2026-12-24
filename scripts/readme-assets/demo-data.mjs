@@ -25,115 +25,32 @@ const LOOPBACK = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/?$/u;
 // Tables stay one row per line (prettier-ignore) so the story reads at a glance.
 const ambient = "Ambient";
 const chilled = "Chilled";
-const rack = (fixture, bays, levelHeightMm) => ({
-  fixture,
-  bays,
-  levels: 3,
-  slots: 2,
-  bayWidthMm: 2700,
-  rackDepthMm: 1100,
-  levelHeightMm,
-});
-// Ambient pallet racking: 10 bays × 3 levels × 2 slots = 60 positions.
-const rackRow = (key, label, yMm) => ({
-  key,
-  label,
-  mode: "RACK",
-  xMm: 4500,
-  yMm,
-  widthMm: 27000,
-  depthMm: 1100,
-  heightMm: 5400,
-  condition: ambient,
-  rack: rack(key, 10, 1800),
-});
-const area = (
-  key,
-  label,
-  mode,
-  xMm,
-  yMm,
-  widthMm,
-  depthMm,
-  heightMm,
-  condition,
-  extra = {},
-) => ({
-  key,
-  label,
-  mode,
-  xMm,
-  yMm,
-  widthMm,
-  depthMm,
-  heightMm,
-  condition,
-  ...extra,
-});
-
-// Aisles are plain floor between areas: unavailable blocks paint the scenes
-// orange. Blocks, if any: [label, areaKind, xMm, yMm, widthMm, depthMm]
+// Where the demo stock stands: spots of the two sample buildings, whose layouts
+// are code (convex/model/storageMap/layouts) and which `pnpm dev:seed` applies.
+// [building, the spot codes of the group]
 // prettier-ignore
-const BUILDINGS = [
-  {
-    code: "WH-A", name: "Main Warehouse A", widthMm: 36000, depthMm: 24000, floorHeightMm: 8000,
-    floors: [
-      {
-        floorNumber: 1,
-        blocks: [],
-        zones: [
-          area("RECV", "Receiving Dock", "SIMPLE", 0, 0, 9000, 5000, 3000, ambient),
-          area("QA", "QA Hold", "SIMPLE", 9000, 0, 6000, 5000, 3000, ambient),
-          area("DISP", "Dispatch Staging", "SIMPLE", 27000, 0, 9000, 5000, 3000, ambient),
-          rackRow("R01", "Rack R01 · Rice & Grains", 8000),
-          rackRow("R02", "Rack R02 · Sauces", 12100),
-          rackRow("R03", "Rack R03 · Pastes & Condiments", 13200),
-          rackRow("R04", "Rack R04 · Noodles", 17300),
-          rackRow("R05", "Rack R05 · Beverages", 18400),
-          rackRow("R06", "Rack R06 · Snacks & Canned", 22500),
-        ],
-      },
-      {
-        floorNumber: 2, widthMm: 20000, depthMm: 12500, // a mezzanine over the west half
-        blocks: [],
-        zones: [
-          area("OVF", "Overflow Bay", "SIMPLE", 4000, 1000, 6000, 4000, 3000, ambient),
-          area("PFN", "Pick Face North", "FLOOR_POSITIONS", 4000, 6900, 15600, 1100, 2000, ambient, { slots: 12 }),
-          area("PFS", "Pick Face South", "FLOOR_POSITIONS", 4000, 11000, 15600, 1100, 2000, ambient, { slots: 12 }),
-        ],
-      },
-    ],
-  },
-  {
-    code: "CS-B", name: "Cold Store B", widthMm: 18000, depthMm: 12000, floorHeightMm: 6000,
-    floors: [
-      {
-        floorNumber: 1,
-        blocks: [],
-        zones: [
-          area("C01", "Chilled Rack C01", "RACK", 900, 3000, 16200, 1100, 4500, chilled, { rack: rack("C01", 6, 1500) }),
-          area("C02", "Chilled Rack C02", "RACK", 900, 7100, 16200, 1100, 4500, chilled, { rack: rack("C02", 6, 1500) }),
-          area("CSTG", "Chilled Staging", "SIMPLE", 0, 9500, 8000, 2500, 3000, chilled),
-        ],
-      },
-    ],
-  },
-];
-// The base seed's Thai-labelled annex (scripts/seed-local-test.mjs), renamed and
-// shrunk to its areas.
-// prettier-ignore
-const ANNEX = {
-  code: "DEMO-ANNEX", name: "Annex Building", widthMm: 10000, depthMm: 12000,
-  floors: [
-    { floorNumber: 1, widthMm: 10000, depthMm: 12000, blocks: [] },
-    { floorNumber: 2, widthMm: 10000, depthMm: 8000, blocks: [] },
-  ],
+const SPOTS = {
+  R01: ["SAMPLE-RACKS", /^A-0[1-4]-/],
+  R02: ["SAMPLE-RACKS", /^A-0[5-8]-/],
+  R03: ["SAMPLE-RACKS", /^D-0[1-4]-/],
+  R04: ["SAMPLE-RACKS", /^D-0[5-8]-/],
+  R05: ["SAMPLE-RACKS", /^B-0[1-4]-/],
+  R06: ["SAMPLE-RACKS", /^C-0[1-4]-/],
+  C01: ["SAMPLE-RACKS", /^B-0[5-8]-/],
+  C02: ["SAMPLE-RACKS", /^C-0[5-8]-/],
+  RECV: ["SAMPLE-RACKS", /^(DOCK-0[12]|M-0[1-4])$/],
+  DISP: ["SAMPLE-RACKS", /^(DOCK-0[34]|M-0[5-8])$/],
+  QA: ["SAMPLE-RACKS", /^(DOCK-05|M-09)$/],
+  CSTG: ["SAMPLE-RACKS", /^DOCK-06$/],
+  OVF: ["SAMPLE-ODD", /^ODD-A-0[1-4]$/],
+  PFN: ["SAMPLE-ODD", /^ODD-A-0[5-8]$/],
+  PFS: ["SAMPLE-ODD", /^ODD-A-(09|1[0-2])$/],
+  AX1: ["SAMPLE-ODD", /^ODD-B-0[1-6]$/],
+  AX2: ["SAMPLE-ODD", /^ODD-A-1[3-6]$/],
+  AX3: ["SAMPLE-ODD", /^(ODD-B-(0[7-9]|1[0-2])|ODD-[CE]-\d+)$/],
 };
-const ANNEX_ZONES = {
-  "DEMO-ANNEX-F01-Z01": { key: "AX1", label: "Annex Bulk Store" },
-  "DEMO-ANNEX-F01-Z03": { key: "AX2", label: "Annex Returns Lane" },
-  "DEMO-ANNEX-F02-Z01": { key: "AX3", label: "Annex Upper Reserve" },
-};
+// The pallets of these racks are 800 mm deep, so are the bays.
+const NARROW_RACKS = ["R05", "R06", "C01", "C02"];
 
 // [sku, name, unit, condition, quantity per pallet, pallet height mm, kg]
 // prettier-ignore
@@ -143,9 +60,9 @@ const PRODUCTS = [
   ["RICE-STK-2KG", "Sticky Rice 2 kg × 10", "cases", ambient, 50, 1300, 1010],
   ["CCM-400-24", "Coconut Milk 400 ml × 24", "cases", ambient, 80, 1200, 860],
   ["CCM-1L-12", "Coconut Milk 1 L × 12", "cases", ambient, 60, 1300, 790],
-  ["FSS-700-12", "Fish Sauce 700 ml × 12", "cases", ambient, 70, 1350, 820],
-  ["OYS-600-12", "Oyster Sauce 600 ml × 12", "cases", ambient, 70, 1350, 780],
-  ["SOY-1L-12", "Light Soy Sauce 1 L × 12", "cases", ambient, 60, 1400, 800],
+  ["FSS-700-12", "Fish Sauce 700 ml × 12", "cases", ambient, 70, 1300, 820],
+  ["OYS-600-12", "Oyster Sauce 600 ml × 12", "cases", ambient, 70, 1300, 780],
+  ["SOY-1L-12", "Light Soy Sauce 1 L × 12", "cases", ambient, 60, 1300, 800],
   ["SCS-300-12", "Sweet Chili Sauce 300 ml × 12", "cases", ambient, 120, 1300, 560],
   ["SRI-450-12", "Sriracha Sauce 450 ml × 12", "cases", ambient, 100, 1300, 640],
   ["CRP-GRN-400", "Green Curry Paste 400 g × 24", "cases", ambient, 90, 1150, 900],
@@ -153,20 +70,20 @@ const PRODUCTS = [
   ["CRP-MAS-400", "Massaman Curry Paste 400 g × 24", "cases", ambient, 90, 1150, 900],
   ["TMR-454-24", "Tamarind Paste 454 g × 24", "cases", ambient, 80, 1150, 900],
   ["PLS-1KG-10", "Palm Sugar 1 kg × 10", "cases", ambient, 90, 1200, 930],
-  ["NDL-TY-30", "Tom Yum Instant Noodles × 30", "cases", ambient, 120, 1450, 330],
-  ["NDL-GC-30", "Green Curry Instant Noodles × 30", "cases", ambient, 120, 1450, 330],
-  ["RVM-200-30", "Rice Vermicelli 200 g × 30", "cases", ambient, 80, 1400, 500],
-  ["RST-375-20", "Rice Stick Noodles 375 g × 20", "cases", ambient, 80, 1400, 620],
+  ["NDL-TY-30", "Tom Yum Instant Noodles × 30", "cases", ambient, 120, 1300, 330],
+  ["NDL-GC-30", "Green Curry Instant Noodles × 30", "cases", ambient, 120, 1300, 330],
+  ["RVM-200-30", "Rice Vermicelli 200 g × 30", "cases", ambient, 80, 1300, 500],
+  ["RST-375-20", "Rice Stick Noodles 375 g × 20", "cases", ambient, 80, 1300, 620],
   ["MJU-1L-12", "Mango Juice 1 L × 12", "cases", ambient, 70, 1300, 900],
   ["GJU-1L-12", "Guava Juice 1 L × 12", "cases", ambient, 70, 1300, 900],
   ["CWT-330-24", "Coconut Water 330 ml × 24", "cases", ambient, 75, 1250, 650],
-  ["TTM-400-24", "Thai Tea Mix 400 g × 24", "cases", ambient, 60, 1350, 600],
-  ["CFM-30-24", "Instant Coffee Mix 30 sachets × 24", "cases", ambient, 50, 1400, 520],
+  ["TTM-400-24", "Thai Tea Mix 400 g × 24", "cases", ambient, 60, 1300, 600],
+  ["CFM-30-24", "Instant Coffee Mix 30 sachets × 24", "cases", ambient, 50, 1300, 520],
   ["SDW-325-24", "Soda Water 325 ml × 24", "cases", ambient, 84, 1250, 720],
   ["DWT-600-24", "Drinking Water 600 ml × 24", "cases", ambient, 84, 1300, 1050],
   ["RBO-1L-12", "Rice Bran Oil 1 L × 12", "cases", ambient, 60, 1250, 700],
-  ["RCK-100-40", "Rice Crackers 100 g × 40", "cases", ambient, 60, 1450, 260],
-  ["CSV-150-24", "Cassava Chips 150 g × 24", "cases", ambient, 64, 1450, 240],
+  ["RCK-100-40", "Rice Crackers 100 g × 40", "cases", ambient, 60, 1300, 260],
+  ["CSV-150-24", "Cassava Chips 150 g × 24", "cases", ambient, 64, 1300, 240],
   ["DMG-100-50", "Dried Mango 100 g × 50", "cases", ambient, 60, 1200, 330],
   ["BMB-540-24", "Bamboo Shoots 540 g × 24", "cases", ambient, 70, 1150, 950],
   ["SWC-425-24", "Sweet Corn 425 g × 24", "cases", ambient, 70, 1150, 760],
@@ -176,8 +93,8 @@ const PRODUCTS = [
   ["CCJ-1L-12", "Chilled Coconut Juice 1 L × 12", "cases", chilled, 60, 1250, 780],
 ];
 
-// Zone → pallets to place, cycling through the listed SKUs. `stack`: how many
-// of them go on top of an earlier pallet in the same zone; `extra`: later
+// Group of spots → pallets to place, cycling through the listed SKUs. `stack`: how many
+// of them go on top of an earlier pallet in the same group; `extra`: later
 // top-up pallets from their own lots.
 // prettier-ignore
 const PLAN = [
@@ -200,7 +117,7 @@ const PLAN = [
   ["AX2", 5, ["MJU-1L-12", "GJU-1L-12"]],
   ["AX3", 20, ["RBO-1L-12", "CCM-1L-12", "BMB-540-24", "SWC-425-24"], { extra: 14 }],
 ];
-// Put-away moves after receiving: [from zone, to zone].
+// Put-away moves after receiving: [from group, to group].
 // prettier-ignore
 const MOVES = [["RECV", "R06"], ["RECV", "R04"], ["DISP", "OVF"]];
 
@@ -212,7 +129,7 @@ const CUSTOMERS = [
   ["CU-005", "Sunrise Mini Marts", "Leo Martins"],
   ["CU-006", "Riverside Hotel Group", "Nida Chaiyaporn"],
 ];
-// Job tickets: [factory order, SKU, customer, quantity, zone or null (unmapped), days ago]
+// Job tickets: [factory order, SKU, customer, quantity, group of spots or null (unmapped), days ago]
 // The first SHIPPED_TICKETS are then shipped on one delivery note.
 const SHIPPED_TICKETS = 2;
 const JOB_TICKETS = [
@@ -442,237 +359,34 @@ function addWorkingDays(date, days) {
 }
 
 // --------------------------------------------------------------- seed ----
-async function seedLayout({ convex, warehouseId }) {
-  const { read, call } = client(convex);
-  const list = async () =>
-    read("storageLayouts/catalogue:listStorageBuildings", { warehouseId });
-  const detail = async (buildingId) =>
-    read("storageLayouts/catalogue:getStorageBuilding", {
-      warehouseId,
-      buildingId,
-    });
-
-  // Layout geometry is frozen once a building holds stock; keep going without it.
-  const unlessStocked = (what) => (error) => {
-    if (!/LOCATION_OCCUPIED/u.test(error.message)) throw error;
-    console.warn(
-      `  ${what} kept: the building already holds pallets (reseed from scratch to apply)`,
+/** Group of spots → its spots, from the buildings the base seed drew. */
+async function readSpots({ convex, warehouseId }) {
+  const { read } = client(convex);
+  const places = new Map();
+  for (const { id, code } of await read("stock/board:buildings", {
+    warehouseId,
+  }))
+    places.set(
+      code,
+      (await read("stock/board:layout", { warehouseId, buildingId: id }))
+        .places,
     );
-  };
-  // Saves a floor's reserved blocks unless the same labels are already there.
-  async function saveBlocks(code, buildingId, floorSpec) {
-    const current = await detail(buildingId);
-    const floor = current.floors.find(
-      (f) => f.floorNumber === floorSpec.floorNumber,
-    );
-    const labels = floorSpec.blocks.map(([label]) => label).join("|");
-    const sized =
-      !floorSpec.widthMm ||
-      (floor.widthMm === floorSpec.widthMm &&
-        floor.depthMm === floorSpec.depthMm);
-    if (sized && floor.reservedBlocks.map((b) => b.label).join("|") === labels)
-      return;
-    await call("storageLayouts/writes:saveStorageFloor", {
-      warehouseId,
-      buildingId,
-      expectedBuildingVersion: current.building.version,
-      requestId: rid(
-        "floor",
-        code,
-        floorSpec.floorNumber,
-        createHash("sha256")
-          .update(`${labels}:${floorSpec.widthMm}x${floorSpec.depthMm}`)
-          .digest("hex")
-          .slice(0, 8),
-      ),
-      expectedFloorVersion: floor.version,
-      floor: {
-        floorNumber: floorSpec.floorNumber,
-        ...(floorSpec.widthMm
-          ? {
-              widthMm: floorSpec.widthMm,
-              depthMm: floorSpec.depthMm,
-              offsetXMm: 0,
-              offsetYMm: 0,
-            }
-          : {}),
-        reservedBlocks: floorSpec.blocks.map(
-          ([label, areaKind, xMm, yMm, widthMm, depthMm], index) => ({
-            id: `block-${index + 1}`,
-            label,
-            areaKind,
-            xMm,
-            yMm,
-            widthMm,
-            depthMm,
-          }),
-        ),
-      },
-    }).catch(unlessStocked(`${code} floor ${floorSpec.floorNumber} blocks`));
-  }
-
-  for (const spec of BUILDINGS) {
-    let row = (await list()).find((building) => building.code === spec.code);
-    const buildingId =
-      row?.buildingId ??
-      (
-        await call("storageLayouts/writes:createStorageBuilding", {
-          warehouseId,
-          requestId: rid("building", spec.code),
-          code: spec.code,
-          name: spec.name,
-          widthMm: spec.widthMm,
-          depthMm: spec.depthMm,
-          defaultFloorHeightMm: spec.floorHeightMm,
-          floorCount: spec.floors.length,
-        })
-      ).documentId;
-    for (const floorSpec of spec.floors) {
-      await saveBlocks(spec.code, buildingId, floorSpec);
-      let current;
-      for (const zone of floorSpec.zones) {
-        current = await detail(buildingId);
-        const zones = current.floors.find(
-          (f) => f.floorNumber === floorSpec.floorNumber,
-        ).storageZones;
-        let existing = zones.find((z) => z.label === zone.label);
-        if (!existing) {
-          await call("storageLayouts/zones:createStorageZone", {
-            warehouseId,
-            buildingId,
-            floorNumber: floorSpec.floorNumber,
-            requestId: rid("zone", spec.code, zone.key),
-            label: zone.label,
-            storageCondition: zone.condition,
-            mode: zone.mode,
-            xMm: zone.xMm,
-            yMm: zone.yMm,
-            widthMm: zone.widthMm,
-            depthMm: zone.depthMm,
-            maxStackHeightMm: zone.heightMm,
-          });
-          current = await detail(buildingId);
-          existing = current.floors
-            .find((f) => f.floorNumber === floorSpec.floorNumber)
-            .storageZones.find((z) => z.label === zone.label);
-        }
-        const leaves = existing.positions.filter((p) => !p.isDefault);
-        if (zone.rack && leaves.length === 0) {
-          const r = zone.rack;
-          await call("storageLayouts/zones:generateRackStoragePositions", {
-            warehouseId,
-            zoneId: existing.zoneId,
-            requestId: rid("rack", spec.code, zone.key),
-            fixtureCode: r.fixture,
-            bayCount: r.bays,
-            levelCount: r.levels,
-            slotsPerBay: r.slots,
-            bayWidthMm: r.bayWidthMm,
-            rackDepthMm: r.rackDepthMm,
-            levelHeightMm: r.levelHeightMm,
-          });
-        }
-        for (let slot = 1; slot <= (zone.slots ?? 0); slot += 1) {
-          const code = `${existing.code}-P${String(slot).padStart(2, "0")}`;
-          if (leaves.some((p) => p.code === code)) continue;
-          const widthMm = Math.floor(zone.widthMm / zone.slots);
-          await call("storageLayouts/zones:createStoragePosition", {
-            warehouseId,
-            zoneId: existing.zoneId,
-            requestId: rid("slot", code),
-            code,
-            label: `${zone.label} / P${String(slot).padStart(2, "0")}`,
-            xMm: zone.xMm + (slot - 1) * widthMm,
-            yMm: zone.yMm,
-            widthMm,
-            depthMm: zone.depthMm,
-          });
-        }
-      }
-    }
-    row = (await list()).find((building) => building.code === spec.code);
-    if (row.status === "DRAFT")
-      await call("storageLayouts/writes:activateStorageBuilding", {
-        warehouseId,
-        buildingId,
-        requestId: rid("activate", spec.code),
-        expectedVersion: row.version,
-      });
-  }
-
-  // English names for the base seed's annex; SIMPLE areas so pallets fit anywhere.
-  const annex = (await list()).find((building) => building.code === ANNEX.code);
-  // Floors shrink top-down before the building: each must fit inside the one below.
-  const resize = annex && annex.widthMm !== ANNEX.widthMm;
-  const stocked =
-    annex && annex.storedFootprintAreaSqMm + annex.heldFootprintAreaSqMm > 0;
-  if (resize && stocked)
-    console.warn(
-      "  Annex size kept: the building already holds pallets (reseed from scratch to apply)",
-    );
-  else if (resize)
-    for (const floorSpec of [...ANNEX.floors].reverse())
-      await saveBlocks(ANNEX.code, annex.buildingId, floorSpec);
-  if (annex && (annex.name !== ANNEX.name || (resize && !stocked)))
-    await call("storageLayouts/writes:updateStorageBuilding", {
-      warehouseId,
-      buildingId: annex.buildingId,
-      requestId: rid("annex-building"),
-      expectedVersion: (await list()).find((b) => b.code === ANNEX.code)
-        .version,
-      name: ANNEX.name,
-      ...(stocked
-        ? { widthMm: annex.widthMm, depthMm: annex.depthMm }
-        : { widthMm: ANNEX.widthMm, depthMm: ANNEX.depthMm }),
-      defaultFloorHeightMm: annex.defaultFloorHeightMm,
-    });
-  if (annex) {
-    for (const floor of (await detail(annex.buildingId)).floors)
-      for (const zone of floor.storageZones) {
-        const rename = ANNEX_ZONES[zone.code];
-        if (!rename || (zone.label === rename.label && zone.mode === "SIMPLE"))
-          continue;
-        await call("storageLayouts/zones:updateStorageZone", {
-          warehouseId,
-          zoneId: zone.zoneId,
-          requestId: rid("annex-zone", zone.code),
-          label: rename.label,
-          storageCondition: ambient,
-          mode: "SIMPLE",
-          xMm: zone.xMm,
-          yMm: zone.yMm,
-          widthMm: zone.widthMm,
-          depthMm: zone.depthMm,
-          maxStackHeightMm: zone.maxStackHeightMm,
-          expectedRevision: zone.revision,
-        });
-      }
-  }
-
-  // Zone key → { zoneId, qrValue, code, label } for the placement plan.
-  const zoneKeys = new Map(
-    BUILDINGS.flatMap((b) =>
-      b.floors.flatMap((f) => f.zones.map((z) => [z.label, z.key])),
-    ),
+  return new Map(
+    Object.entries(SPOTS).map(([key, [building, codes]]) => {
+      const found = (places.get(building) ?? []).filter(({ code }) =>
+        codes.test(code),
+      );
+      if (!found.length)
+        throw new Error(
+          `${building} has no spots for ${key}: run \`pnpm dev:seed --hr\` first`,
+        );
+      return [key, found];
+    }),
   );
-  for (const [code, { key }] of Object.entries(ANNEX_ZONES))
-    zoneKeys.set(code, key);
-  const zones = new Map();
-  for (const building of await list())
-    for (const floor of (await detail(building.buildingId)).floors)
-      for (const zone of floor.storageZones) {
-        const key = zoneKeys.get(zone.label) ?? zoneKeys.get(zone.code);
-        if (key)
-          zones.set(key, {
-            ...zone,
-            buildingCode: building.code,
-            floorNumber: floor.floorNumber,
-          });
-      }
-  return zones;
 }
+const zoneIdsOf = (spots) => new Set(spots.map(({ zoneId }) => zoneId));
 
-async function seedInventory({ convex, warehouseId }, zones) {
+async function seedInventory({ convex, warehouseId }, spots) {
   const { read, call } = client(convex);
   const today = bangkokToday();
 
@@ -705,6 +419,9 @@ async function seedInventory({ convex, warehouseId }, zones) {
   // One received lot per SKU for the plan's pallets, plus one per zone and SKU
   // for `extra` top-ups (appended, so earlier placements never shift).
   const spec = new Map(PRODUCTS.map((row, index) => [row[0], { row, index }]));
+  const narrow = new Set(
+    PLAN.flatMap(([key, , skus]) => (NARROW_RACKS.includes(key) ? skus : [])),
+  );
   async function receive(sku, count, suffix = "") {
     const {
       row: [, , , , perPallet, heightMm, weightKg],
@@ -731,7 +448,7 @@ async function seedInventory({ convex, warehouseId }, zones) {
     const packages = Array.from({ length: count }, (_, i) => ({
       quantity: part(i) ? Math.round(perPallet * 0.6) : perPallet,
       lengthMm: 1200,
-      widthMm: 1000,
+      widthMm: narrow.has(sku) ? 800 : 1000,
       heightMm: part(i) ? heightMm - 400 : heightMm,
       weightKg: part(i) ? Math.round(weightKg * 0.6) : weightKg,
       dimensionsChecked: true,
@@ -774,8 +491,7 @@ async function seedInventory({ convex, warehouseId }, zones) {
   // Reserve → verify → confirm stored, at the server's own recommended spot.
   const stats = { stored: 0, stacked: 0, skipped: 0 };
   for (const [key, count, , options] of PLAN) {
-    const zone = zones.get(key);
-    if (!zone) throw new Error(`Zone ${key} is missing`);
+    const zoneIds = zoneIdsOf(spots.get(key));
     const pallets = queue.get(key) ?? [];
     const stackFrom = count - (options?.stack ?? 0);
     for (const [i, palletId] of pallets.entries()) {
@@ -810,7 +526,7 @@ async function seedInventory({ convex, warehouseId }, zones) {
           palletId,
           view: "list",
         });
-        const inZone = candidates.filter((c) => c.zoneId === zone.zoneId);
+        const inZone = candidates.filter((c) => zoneIds.has(c.zoneId));
         const spot =
           (base && inZone.find((c) => c.supportPalletId === base)) ??
           inZone
@@ -825,7 +541,7 @@ async function seedInventory({ convex, warehouseId }, zones) {
           warehouseId,
           palletId,
           requestId: rid("reserve", palletId),
-          zoneId: zone.zoneId,
+          zoneId: spot.zoneId,
           ...(spot.supportPositionId
             ? { supportPositionId: spot.supportPositionId }
             : {}),
@@ -871,14 +587,14 @@ async function seedInventory({ convex, warehouseId }, zones) {
   let moved = 0;
   for (const [index, [from, to]] of MOVES.entries()) {
     const palletId = queue.get(from)?.[10 + index]; // not a stack base
-    const target = zones.get(to);
+    const target = zoneIdsOf(spots.get(to));
     const detail = await read("finishedGoods/workflow:getPallet", {
       warehouseId,
       palletId,
     });
     if (
       detail.moveHistory?.length ||
-      detail.placement?.zoneId !== zones.get(from).zoneId
+      !zoneIdsOf(spots.get(from)).has(detail.placement?.zoneId)
     )
       continue;
     const { candidates } = await read("finishedGoods/workflow:recommendMove", {
@@ -887,14 +603,14 @@ async function seedInventory({ convex, warehouseId }, zones) {
       view: "list",
     });
     const spot = candidates
-      .filter((c) => c.zoneId === target.zoneId && !c.supportPalletId)
+      .filter((c) => target.has(c.zoneId) && !c.supportPalletId)
       .sort((a, b) => a.zMm - b.zMm)[0];
     if (!spot) continue;
     const move = await call("finishedGoods/workflow:reserveMove", {
       warehouseId,
       palletId,
       requestId: rid("move", palletId),
-      zoneId: target.zoneId,
+      zoneId: spot.zoneId,
       ...(spot.supportPositionId
         ? { supportPositionId: spot.supportPositionId }
         : {}),
@@ -932,7 +648,7 @@ async function seedInventory({ convex, warehouseId }, zones) {
   return { products: products.size, ...stats, moved };
 }
 
-async function seedCustomersAndTickets({ convex, warehouseId }, zones) {
+async function seedCustomersAndTickets({ convex, warehouseId }, spots) {
   let customers = 0;
   for (const [code, name, contactName] of CUSTOMERS) {
     const result = await convex.mutation("customers/writes:createCustomer", {
@@ -968,15 +684,8 @@ async function seedCustomersAndTickets({ convex, warehouseId }, zones) {
     return null;
   };
   const tickets = [];
-  for (const [
-    order,
-    sku,
-    customer,
-    quantity,
-    zoneKey,
-    daysAgo,
-  ] of JOB_TICKETS) {
-    const zone = zoneKey ? zones.get(zoneKey) : null;
+  for (const [order, sku, customer, quantity, group, daysAgo] of JOB_TICKETS) {
+    const spot = group ? spots.get(group)[0] : null;
     const found = await findTicket(order);
     if (found) {
       tickets.push(found);
@@ -985,8 +694,8 @@ async function seedCustomersAndTickets({ convex, warehouseId }, zones) {
     await call("finishedGoods/jobScans:saveJobScans", {
       warehouseId,
       requestId: rid("ticket", order),
-      locationText: zone ? zone.code : "Dock 2 · awaiting put-away",
-      ...(zone ? { location: { zoneId: zone.zoneId } } : {}),
+      locationText: spot ? spot.code : "Dock 2 · awaiting put-away",
+      ...(spot ? { location: { zoneId: spot.zoneId } } : {}),
       items: [
         {
           factoryOrder: order,
@@ -1241,17 +950,13 @@ async function main() {
       throw new Error("No warehouse: run `pnpm dev:seed --hr` first");
     const only = process.argv.slice(2).filter((arg) => !arg.startsWith("-"));
     const run = (name) => only.length === 0 || only.includes(name);
-    console.log("Storage layout…");
-    const zones = await seedLayout(session);
-    console.log(
-      `  ${zones.size} zones, ${[...zones.values()].reduce((n, z) => n + z.positions.filter((p) => !p.isDefault).length, 0)} positions`,
-    );
+    const spots = await readSpots(session);
     if (run("inventory"))
-      console.log("Inventory…", await seedInventory(session, zones));
+      console.log("Inventory…", await seedInventory(session, spots));
     if (run("tickets"))
       console.log(
         "Customers and job tickets…",
-        await seedCustomersAndTickets(session, zones),
+        await seedCustomersAndTickets(session, spots),
       );
     if (run("hr")) console.log("HR…", await seedHr(session));
   } finally {

@@ -4,12 +4,12 @@
 tables so occupancy and recommendation readers stop reading every held placement,
 its pallet, and every zone's layout documents on every execution and re-run:
 
-| Table                           | Row                                                                                                                                       | Read by                                                                                                                                              |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `storageZoneOccupancy`          | Per zone: held/unmeasured counts, stored/held footprint areas                                                                             | `buildingOccupancy`, `listStorageBuildings`; recommendations, for zones whose storage condition mismatches (only the unmeasured count matters there) |
-| `storageZoneOccupancyEntries`   | Per zone: held placements (index order) as the fields readers use, plus pallet facts with stack facts (version 3)                         | `recommend`, `recommendMove`, `recommendationZone`, `getStorageBuildingInventory`                                                                    |
-| `storageZoneSurfaces`           | Per zone: the zone's fields, whether it and its location are usable, its ACTIVE positions with whether each position's location is usable | `recommend`, `recommendMove`, `recommendationZone`                                                                                                   |
-| `storageZoneOccupancyReadiness` | Per warehouse: `ready`, `version`, `runId`, the legacy writer and layout generations the rows are in step with                            | all of the above                                                                                                                                     |
+| Table                           | Row                                                                                                                                       | Read by                                                                                                                |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `storageZoneOccupancy`          | Per zone: held/unmeasured counts, stored/held footprint areas                                                                             | The dashboard; recommendations, for zones whose storage condition mismatches (only the unmeasured count matters there) |
+| `storageZoneOccupancyEntries`   | Per zone: held placements (index order) as the fields readers use, plus pallet facts with stack facts (version 3)                         | `recommend`, `recommendMove`, `recommendationZone`, the storage map, the locations page                                |
+| `storageZoneSurfaces`           | Per zone: the zone's fields, whether it and its location are usable, its ACTIVE positions with whether each position's location is usable | `recommend`, `recommendMove`, `recommendationZone`                                                                     |
+| `storageZoneOccupancyReadiness` | Per warehouse: `ready`, `version`, `runId`, the legacy writer and layout generations the rows are in step with                            | all of the above                                                                                                       |
 
 ### Entries rows (version 3)
 
@@ -75,17 +75,14 @@ its pallet, and every zone's layout documents on every execution and re-run:
   write when nothing changed.
 - **Overflowed zones** (more than `MAX_ZONE_OCCUPANCY_ENTRIES` held placements) keep a
   marker row only (`complete: false`): writes do no per-write work for them,
-  recommendations read them directly, and building-scoped readers fall back for the
-  warehouse. Each hourly sweep walks every overflowed zone of a ready warehouse
+  and readers read them directly. Each hourly sweep walks every overflowed zone of a ready warehouse
   (`recheckOverflow`, ten per page) and re-checks each in its own transaction
-  (`recheckZone`), so a zone that drops back under the cap serves building readers
-  again after the next sweep.
-- **Two readiness scopes.** Zone-scoped readers (recommendations) need `ready`, not
-  `stale`, the current `version`, and an unchanged legacy writer generation.
-  Building-scoped readers (`buildingOccupancy`, building inventory) additionally need
-  no zone row that is overflowed or holds a placement of another building
-  (`buildingMismatch`), because they select by the placement's own building. They check
-  the zone rows through two indexes, so they recover as soon as the cause is gone. The
+  (`recheckZone`), so a zone that drops back under the cap has its rows again after
+  the next sweep.
+- **Readiness.** Every reader works zone by zone and needs `ready`, not `stale`, the
+  current `version`, and an unchanged legacy writer generation. The backfill also
+  reports `buildingReady`: no zone row is overflowed or holds a placement of another
+  building (`buildingMismatch`). It informs the operator; no reader needs it. The
   sticky `blocked`/`overflow` readiness flags are still written for older code only.
 - **Rollback guard.** Code that predates these rows still bumps
   `finishedGoodsSummaryReadiness.generation` on every write; current code never does.
@@ -123,8 +120,7 @@ its pallet, and every zone's layout documents on every execution and re-run:
    same page. Measure dense-zone headroom before relying on production limits.
 
    `ready: true, buildingReady: false` means a cross-building placement or an
-   overflowed zone keeps building readers on the original path; recommendations
-   still use the rows. The backfill rebuilds each zone's surface row too. It captures
+   overflowed zone is left to look at; readers still use the rows. The backfill rebuilds each zone's surface row too. It captures
    summary and layout generations at the start. Maintained writes can advance the
    recorded generation after refreshing affected data; finish checks it against
    current generations. Explicit invalidation or unmaintained generation drift
@@ -133,7 +129,7 @@ its pallet, and every zone's layout documents on every execution and re-run:
 
 3. To stop using the rows without a deploy: `storageLayouts/zoneOccupancyBackfill:invalidate`
    (the next sweep rebuilds them).
-4. To see why building readers fall back:
+4. To find overflowed zones and placements of another building:
 
    ```sh
    npx convex run storageLayouts/zoneOccupancyBackfill:health '{"warehouseId":"<id>"}'

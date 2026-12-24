@@ -639,9 +639,10 @@ describe("AI Search", () => {
       "Storage mapWarehouse",
       "Finished goodsWarehouse",
       "Scanned recordsWarehouse",
-      "BuildingsWarehouse",
+
       "LocationsWarehouse",
       "TodayPeople",
+      "Attendance historyPeople",
     ]);
     fireEvent.change(input(), { target: { value: "s" } });
     expect(screen.queryByRole("group", { name: "Go to" })).toBeNull();

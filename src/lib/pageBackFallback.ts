@@ -30,14 +30,9 @@ function internalUrl(href: string): URL | null {
 
 function moduleFor(pathname: string): string | null {
   return (
-    [
-      ROUTES.storageLayouts,
-      ROUTES.customers,
-      ROUTES.finishedGoods,
-      ROUTES.purchasing,
-      "/hr",
-    ].find((root) => pathname === root || pathname.startsWith(`${root}/`)) ??
-    null
+    [ROUTES.customers, ROUTES.finishedGoods, ROUTES.purchasing, "/hr"].find(
+      (root) => pathname === root || pathname.startsWith(`${root}/`),
+    ) ?? null
   );
 }
 
@@ -91,12 +86,6 @@ export function moduleBackFallback(currentHref: string): string | null {
   if (/^\/hr\/requests\/[^/]+$/.test(path)) return ROUTES.hrRequests;
   if (/^\/hr\/periods\/[^/]+$/.test(path)) return ROUTES.hrPeriods;
   if (/^\/hr\/time\/[^/]+$/.test(path)) return ROUTES.hrTime;
-  if (path.startsWith(`${ROUTES.storageLayouts}/`)) {
-    const suffix = path.slice(ROUTES.storageLayouts.length + 1).split("/");
-    if (suffix.length === 1) return ROUTES.storageLayouts;
-    if (suffix[1] === "review" || suffix[1] === "floors")
-      return `${ROUTES.storageLayouts}/${suffix[0]}`;
-  }
   if (path.startsWith(`${ROUTES.customers}/`)) {
     const suffix = path.slice(ROUTES.customers.length + 1).split("/");
     if (suffix.length === 2 && suffix[0] === "line") return ROUTES.customerLine;

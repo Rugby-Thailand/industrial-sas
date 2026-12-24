@@ -36,7 +36,7 @@ import SignInScreen from "@/app/[locale]/(auth)/sign-in/SignInScreen";
 
 it.each([
   "/th/dashboard",
-  "/th/master-data/storage-layouts?floor=2",
+  "/th/storage-map?building=a",
   "/th/hr/leave",
   "/th/ai-usage?period=today&feature=search",
 ])(

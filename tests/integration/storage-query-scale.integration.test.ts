@@ -14,10 +14,6 @@ import {
   type ReadSet,
 } from "../fixtures/query-read-stats";
 import {
-  buildingOccupancy,
-  getStorageBuildingInventory,
-} from "../../convex/storageLayouts/catalogue";
-import {
   health as zoneOccupancyHealth,
   invalidate as invalidateZoneOccupancyMutation,
   recheckOverflow,
@@ -42,9 +38,8 @@ import {
 import { ZONE_PREVIEW_FIELDS } from "../../convex/model/finishedGoods/recommendationView";
 import {
   createStorageBuilding,
-  activateStorageBuilding,
-} from "../../convex/storageLayouts/writes";
-import { createStorageZone } from "../../convex/storageLayouts/zones";
+  createStorageZone,
+} from "../fixtures/layout-writer";
 import {
   cancelMove,
   cancelReservation,
@@ -210,9 +205,11 @@ async function scaleWorld(limits = true) {
     defaultFloorHeightMm: 4000,
     floorCount: 1,
   });
-  const building = await world.t.run(
-    async (ctx) => (await ctx.db.query("storageBuildings").collect())[0]!,
-  );
+  const building = await world.t.run(async (ctx) => {
+    const row = (await ctx.db.query("storageBuildings").collect())[0]!;
+    await ctx.db.patch(row._id, { status: "ACTIVE" });
+    return (await ctx.db.get(row._id))!;
+  });
   await call(world, createStorageZone, {
     warehouseId,
     buildingId: building._id,
@@ -226,12 +223,6 @@ async function scaleWorld(limits = true) {
     widthMm: 6000,
     depthMm: 6000,
     maxStackHeightMm: 4000,
-  });
-  await call(world, activateStorageBuilding, {
-    warehouseId,
-    buildingId: building._id,
-    requestId: "activate",
-    expectedVersion: 1,
   });
   const data = await world.t.run(async (ctx) => {
     const zone = (await ctx.db.query("storageZones").collect())[0]!;
@@ -342,29 +333,6 @@ async function addZones(
     });
 }
 describe("storage query scale envelope", () => {
-  it.each([false, true])(
-    "returns all 1500 held pallets within transaction limits (distinct products=%s)",
-    async (distinctProducts) => {
-      const seed = await scaleWorld();
-      await addPallets(seed, 1500, distinctProducts);
-      const result = await measured<{
-        found: boolean;
-        zones: { placements: unknown[] }[];
-      }>(seed.world, getStorageBuildingInventory, {
-        warehouseId: seed.warehouseId,
-        buildingId: seed.building._id,
-      });
-      expect(result.value.found).toBe(true);
-      expect(
-        result.value.zones.flatMap((zone) => zone.placements),
-      ).toHaveLength(1500);
-      expect(result.stats.ranges["finishedGoodsMoves"]).toBe(6);
-      expect(result.stats.gets["finishedGoodsProducts"]).toBe(
-        distinctProducts ? 1500 : 1,
-      );
-    },
-    30000,
-  );
   it("ranks every compatible candidate among 1200 zones within transaction limits", async () => {
     const seed = await scaleWorld();
     await addZones(seed, 1200);
@@ -379,27 +347,6 @@ describe("storage query scale envelope", () => {
     expect(split.list.value.candidates).toHaveLength(101);
   }, 60000);
 });
-
-type Inventory = {
-  found: boolean;
-  zones: {
-    placements: {
-      placementId: string;
-      moveRole?: string;
-      moveState?: string;
-    }[];
-    locationOnlyPlacements: unknown[];
-    palletCount: number;
-  }[];
-};
-const inventory = (
-  seed: Awaited<ReturnType<typeof scaleWorld>>,
-  buildingId = seed.building._id,
-) =>
-  measured<Inventory>(seed.world, getStorageBuildingInventory, {
-    warehouseId: seed.warehouseId,
-    buildingId,
-  });
 
 async function addLocationOnly(
   seed: Awaited<ReturnType<typeof scaleWorld>>,
@@ -481,11 +428,6 @@ describe("recommendation reason and ranking parity", () => {
         expect(result.stats.ranges["storageZoneOccupancy"]).toBe(2);
       }
       await expectSplitParity(seed, seed.palletId);
-      const contents = await inventory(seed);
-      expect(
-        contents.value.zones.flatMap((z) => z.locationOnlyPlacements),
-      ).toHaveLength(1);
-      expect(contents.value.zones[0]!.placements).toEqual([]);
     },
   );
   it("ranks exact matches before ANY and unknown conditions and ignores inactive parents", async () => {
@@ -666,35 +608,21 @@ const documents = (stats: ReadStats) =>
     .flatMap((counts) => Object.values(counts))
     .reduce((sum, count) => sum + count, 0);
 async function occupancyReaders(seed: ScaleSeed, palletId: string) {
-  const building = {
-    warehouseId: seed.warehouseId,
-    buildingId: seed.building._id,
-  };
   const recommendation = await measured(seed.world, recommend, {
     warehouseId: seed.warehouseId,
     palletId,
   });
-  const inventory = await measured(
-    seed.world,
-    getStorageBuildingInventory,
-    building,
-  );
-  const occupancy = await measured(seed.world, buildingOccupancy, building);
   const split = await expectSplitParity(seed, palletId);
   return {
     values: {
       recommendation: recommendation.value,
       recommendationList: split.values.list,
       recommendationZones: split.values.zones,
-      inventory: inventory.value,
-      occupancy: occupancy.value,
     },
     docs: {
       recommendationList: split.docs.list,
       recommendationZoneMax: split.docs.zoneMax,
       recommendation: documents(recommendation.stats),
-      inventory: documents(inventory.stats),
-      occupancy: documents(occupancy.stats),
     },
   };
 }
@@ -810,8 +738,6 @@ describe("derived zone occupancy", () => {
     expect(first.derived.docs.recommendation).toBeLessThan(
       first.raw.docs.recommendation,
     );
-    expect(first.derived.docs.inventory).toBeLessThan(first.raw.docs.inventory);
-    expect(first.derived.docs.occupancy).toBeLessThan(first.raw.docs.occupancy);
 
     // Each tracked write keeps the derived rows exact (incremental path).
     await reserveFirst(seed, upper, "reserve-upper");
@@ -942,13 +868,8 @@ describe("derived zone occupancy", () => {
         physicalConfirmed: true,
       }),
     );
-    const done = await expectOccupancyParity(seed, probe);
+    await expectOccupancyParity(seed, probe);
     await expectSplitParity(seed, moving._id, recommendMove);
-    expect(
-      (
-        done.derived.values.inventory as { zones: { zoneId: string }[] }
-      ).zones.map((zone) => zone.zoneId),
-    ).toContain(target._id);
   }, 60000);
 
   it("keeps a full entries row far below the 1 MiB document limit", async () => {
@@ -982,10 +903,7 @@ describe("derived zone occupancy", () => {
       async (ctx) => (await ctx.db.query("storageZoneOccupancy").collect())[0]!,
     );
     expect(summary).toMatchObject({ complete: false });
-    const { raw, derived } = await expectOccupancyParity(seed, upper);
-    // An overflowed zone sends building readers to the authoritative path
-    // (plus the one zone row that shows why).
-    expect(derived.docs.occupancy).toBe(raw.docs.occupancy + 1);
+    await expectOccupancyParity(seed, upper);
     const readiness = await seed.world.t.run(
       async (ctx) =>
         (await ctx.db.query("storageZoneOccupancyReadiness").collect())[0]!,
@@ -1117,7 +1035,7 @@ describe("derived zone occupancy", () => {
     expect(result).toMatchObject({ superseded: false, ready: true });
   });
 
-  it("keeps building readers on placements while a placement names another building", async () => {
+  it("stays exact while a placement names another building", async () => {
     const seed = await scaleWorld();
     await addPallets(seed, 3);
     await linkPlacements(seed);
@@ -1132,7 +1050,7 @@ describe("derived zone occupancy", () => {
       )[0]!;
       await ctx.db.patch(placement._id, { buildingId: otherBuilding });
     });
-    // Zone-scoped rows are still exact; building-scoped readers fall back.
+    // Zone-scoped rows are still exact; the run reports the odd placement.
     expect(await backfillOccupancy(seed)).toMatchObject({
       ready: true,
       buildingReady: false,
@@ -1144,9 +1062,6 @@ describe("derived zone occupancy", () => {
     expect(readiness).toMatchObject({ ready: true, blocked: true });
     const { raw, derived } = await expectOccupancyParity(seed, upper);
     expect(derived.docs.recommendation).toBeLessThan(raw.docs.recommendation);
-    // Building readers take the authoritative path in both modes (plus the
-    // one zone row that shows why).
-    expect(derived.docs.occupancy).toBe(raw.docs.occupancy + 1);
   });
 
   it("distrusts rows after writes by code that does not maintain them", async () => {
@@ -1186,50 +1101,7 @@ describe("derived zone occupancy", () => {
     );
   });
 
-  it("serves building readers again once a cross-building placement is gone, without a restart", async () => {
-    const seed = await scaleWorld();
-    await addPallets(seed, 3);
-    await linkPlacements(seed);
-    const upper = await measuredPallet(seed, "PAL-UPPER");
-    const placement = await seed.world.t.run(async (ctx) => {
-      const otherBuilding = await ctx.db.insert("storageBuildings", {
-        ...fields(seed.building),
-        code: "OTHER",
-      });
-      const placement = (
-        await ctx.db.query("finishedGoodsPlacements").collect()
-      )[0]!;
-      await ctx.db.patch(placement._id, { buildingId: otherBuilding });
-      return placement;
-    });
-    expect(await backfillOccupancy(seed)).toMatchObject({
-      buildingReady: false,
-    });
-    const blocked = await expectOccupancyParity(seed, upper);
-    expect(blocked.derived.docs.occupancy).toBe(blocked.raw.docs.occupancy + 1);
-    // A tracked write puts the placement back in its zone's building.
-    await seed.world.t.run(async (ctx) => {
-      const writes = trackFinishedGoodsWrites(
-        createTenantDocumentAccess(
-          { orgId: seed.world.orgA, requestId: "repair" },
-          createMutationTenantStorage(ctx, "repair"),
-        ),
-      );
-      await writes.db.patch("finishedGoodsPlacements", placement._id, {
-        buildingId: placement.buildingId,
-      });
-      await writes.flush();
-    });
-    const healed = await expectOccupancyParity(seed, upper);
-    expect(healed.derived.docs.occupancy).toBeLessThan(
-      healed.raw.docs.occupancy,
-    );
-    expect(healed.derived.docs.inventory).toBeLessThan(
-      healed.raw.docs.inventory,
-    );
-  });
-
-  it("re-checks overflowed zones hourly and serves building readers once under the cap", async () => {
+  it("re-checks overflowed zones hourly and trusts them again once under the cap", async () => {
     const seed = await scaleWorld();
     await addPallets(seed, MAX_ZONE_OCCUPANCY_ENTRIES + 1);
     await linkPlacements(seed);
@@ -1291,7 +1163,7 @@ describe("derived zone occupancy", () => {
       }),
     ).toMatchObject({ ready: true, overflowedZoneIds: [] });
     const { raw, derived } = await expectOccupancyParity(seed, upper);
-    expect(derived.docs.occupancy).toBeLessThan(raw.docs.occupancy);
+    expect(derived.docs.recommendation).toBeLessThan(raw.docs.recommendation);
   }, 60000);
 
   it("re-checks every overflowed zone each sweep, not only the first page", async () => {
@@ -2596,8 +2468,8 @@ describe("zone surfaces", () => {
     });
     const old = await expectOccupancyParity(seed, upper);
     expect(old.derived.values).toEqual(current.derived.values);
-    expect(old.derived.docs.inventory).toBeGreaterThan(
-      current.derived.docs.inventory,
+    expect(old.derived.docs.recommendation).toBeGreaterThan(
+      current.derived.docs.recommendation,
     );
     await reserveFirst(seed, upper, "reserve-after-old-row");
     expect(
@@ -2606,18 +2478,9 @@ describe("zone surfaces", () => {
     await expectOccupancyParity(seed, upper);
   }, 120000);
 
-  it("cut the bytes of entries rows, the inventory and a reservation's writes", async () => {
+  it("cut the bytes of entries rows and of a reservation's writes", async () => {
     const seed = await warehouseWorld();
     expect((await backfillOccupancy(seed)).ready).toBe(true);
-    const building = {
-      warehouseId: seed.warehouseId,
-      buildingId: seed.building._id,
-    };
-    const derived = await measured(
-      seed.world,
-      getStorageBuildingInventory,
-      building,
-    );
     // The same rows as version 1 stored them: whole placement copies and
     // full pallet facts.
     type EntriesLike = Record<string, unknown> & {
@@ -2654,20 +2517,8 @@ describe("zone surfaces", () => {
       }
       return { projected, copies };
     });
-    await setOccupancyReady(seed, false);
-    const raw = await measured(
-      seed.world,
-      getStorageBuildingInventory,
-      building,
-    );
-    await setOccupancyReady(seed, true);
-    expect(derived.value).toEqual(raw.value);
     console.info(
-      [
-        `entries rows: ${(projected / 1024).toFixed(1)} KB (version 1: ${(copies / 1024).toFixed(1)} KB)`,
-        summary("inventory, placements", raw.stats, raw.value),
-        summary("inventory, entries rows", derived.stats, derived.value),
-      ].join("\n"),
+      `entries rows: ${(projected / 1024).toFixed(1)} KB (version 1: ${(copies / 1024).toFixed(1)} KB)`,
     );
     expect(projected * 10).toBeLessThan(copies * 6);
     // A reservation rewrites its zone's rows: the entries row is the bulk.

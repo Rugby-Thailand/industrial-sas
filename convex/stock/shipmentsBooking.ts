@@ -48,6 +48,24 @@ export const bookingOf = (ctx: TenantFunctionContext, palletId: string) =>
     ])
     .first();
 
+/**
+ * More turns out to be on a pallet that leaves whole. A shipment that asks
+ * for pieces still gets what was booked; the rest of the pallet stays.
+ */
+export async function keepBooked(ctx: TenantFunctionContext, pallet: Pallet) {
+  const row = await bookingOf(ctx, pallet._id);
+  if (!row || row.byHand || row.pieces !== undefined) return;
+  const { lines } = await ctx.tenantDb.getX<Shipment>(
+    "stockShipments",
+    row.shipmentId,
+  );
+  const line = lines.find(({ productId }) => productId === pallet.productId);
+  if (line?.unit === "PIECES")
+    await ctx.tenantDb.patch("stockShipmentPallets", row._id, {
+      pieces: pallet.quantity,
+    });
+}
+
 /** The pallets a shipment has booked now. */
 export async function bookingsOf(
   ctx: TenantFunctionContext,

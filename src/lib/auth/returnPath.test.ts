@@ -1,8 +1,8 @@
 import { expect, it } from "vitest";
 import { plannerReturnPath } from "./returnPath";
 
-it("retains task IDs, filters and floor selection for sign-in", () => {
-  const path = "/th/master-data/storage-layouts/building-a?floor=2&editing=1";
+it("retains task IDs, filters and the open spot for sign-in", () => {
+  const path = "/th/storage-map?building=a&at=spot&id=b";
   expect(plannerReturnPath(path, "th")).toBe(path);
   expect(plannerReturnPath("/en/finished-goods/pallets/demo/move", "en")).toBe(
     "/en/finished-goods/pallets/demo/move",

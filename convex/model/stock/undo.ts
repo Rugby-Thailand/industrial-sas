@@ -68,6 +68,30 @@ const counted = (fields: Fields) =>
     .filter((key) => !STAMPS.has(key) && fields[key] !== undefined)
     .sort();
 
+/** Only where a pallet stands, or how large it is. */
+const SEAT = new Set([
+  "placementId",
+  "status",
+  "storedAt",
+  "waitingBuildingId",
+  "widthMm",
+  "lengthMm",
+  "heightMm",
+]);
+const LEFT = ["retiredAt", "retirementKind", "transferId"];
+const GOODS = [...LEFT, "shipmentId", "holdReason", "quantity"];
+
+/**
+ * The fields that must still be as the change left them. A pallet that left
+ * since cannot be changed back at all. Its goods, booking and hold depend on
+ * each other, so none of them goes back alone when another one changed.
+ */
+function watched(table: string, changed: readonly string[]) {
+  if (table !== "finishedGoodsPallets") return changed;
+  const also = changed.every((key) => SEAT.has(key)) ? LEFT : GOODS;
+  return [...new Set([...changed, ...also])].sort();
+}
+
 /** Null: the record is as it was before. */
 export function undoRecord(
   table: string,
@@ -92,9 +116,13 @@ export function undoRecord(
     id,
     was: "CHANGED",
     before: JSON.stringify(pairs(before, changed)),
-    digest: digestFields(after, changed),
+    digest: digestFields(after, watched(table, changed)),
   };
 }
+
+/** The names of the fields the change wrote. */
+export const fieldsChanged = (record: Pick<UndoRecord, "before">) =>
+  (JSON.parse(record.before) as [string][]).map(([key]) => key);
 
 /** The fields to write back; `undefined` clears one. */
 export function fieldsBefore(record: UndoRecord): Record<string, unknown> {
@@ -107,6 +135,6 @@ export function untouchedSince(record: UndoRecord, now: Fields | null) {
   if (!now) return false;
   if (record.was === "CREATED")
     return digestFields(now, counted(now)) === record.digest;
-  const keys = (JSON.parse(record.before) as [string][]).map(([key]) => key);
+  const keys = watched(record.table, fieldsChanged(record));
   return digestFields(now, keys) === record.digest;
 }

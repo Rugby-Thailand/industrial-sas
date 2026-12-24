@@ -229,15 +229,6 @@ describe("five bundled pages get their own codes (E1.2)", () => {
       deleteHoliday: ["delete"],
     });
   });
-
-  it("keeps Buildings edits off the Building layouts row (Q9)", () => {
-    const actions = new Set(
-      [
-        ...actionsOf("convex/storageLayouts/writes.ts", "buildings").values(),
-      ].flat(),
-    );
-    expect(actions).toEqual(new Set(["create", "update", "delete"]));
-  });
 });
 
 describe("Finished Goods operations stand apart from Building layouts (#353)", () => {
@@ -270,15 +261,9 @@ describe("Finished Goods operations stand apart from Building layouts (#353)", (
     }
   });
 
-  it("keeps zones, importers and named layouts on Building layouts alone", () => {
+  it("keeps applying a layout on Building layouts alone", () => {
     const modules = FEATURE_REGISTRY.buildingLayouts.alsoGates.update;
-    expect(modules).toEqual([
-      "convex/storageLayouts/zones.ts",
-      "convex/storageLayouts/fg1Import.ts",
-      "convex/storageLayouts/pdImport.ts",
-      "convex/storageLayouts/namedLayout.ts",
-      "convex/storageLayouts/plans.ts",
-    ]);
+    expect(modules).toEqual(["convex/storageLayouts/plans.ts"]);
     for (const { modulePath, gated } of gatesIn(modules)) {
       expect([modulePath, gated.has(EDIT_LAYOUT), gated.has(OPERATE)]).toEqual([
         modulePath,

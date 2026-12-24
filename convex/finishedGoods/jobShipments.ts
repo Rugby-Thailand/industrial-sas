@@ -20,6 +20,7 @@ import {
   MAX_SHIPMENT_REF_LENGTH,
 } from "../model/finishedGoods/jobShipments";
 import { command, failure } from "./commands";
+import { ticketMoveRefusal } from "./jobScanLocations";
 import { readJobScanSelection, reviewedVersions } from "./jobScanSelection";
 
 const TABLE = "finishedGoodsJobScans";
@@ -206,6 +207,8 @@ export const shipJobScans = mutationWithOrg({
       if ("written" in selection) return selection;
       if (selection.records.some((scan) => scan.shippedAt !== undefined))
         return failure("ALREADY_SHIPPED", "ids");
+      const refusal = await ticketMoveRefusal(ctx, selection.records);
+      if (refusal) return failure(refusal, "ids");
       const sent = args.shipments
         ? await shipmentsByCustomer(ctx, selection.records, args.shipments)
         : null;
@@ -244,6 +247,13 @@ export const returnJobScansToStock = mutationWithOrg({
         if (!canReturnToStock(scan.shippedAt, now))
           return failure("RETURN_WINDOW_CLOSED", "ids");
       }
+      // A closed spot takes them back: they are put where they were, and after
+      // a day they could not come back at all.
+      const refusal = await ticketMoveRefusal(
+        ctx,
+        selection.records.map((scan) => ({ ...scan, shippedAt: undefined })),
+      );
+      if (refusal) return failure(refusal, "ids");
       return writeShipment(ctx, args.warehouseId, selection.records, () => ({
         shippedAt: undefined,
         shippedByUserId: undefined,

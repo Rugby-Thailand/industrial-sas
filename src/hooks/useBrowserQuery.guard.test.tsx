@@ -9,10 +9,10 @@ import { useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
-import { useWorkspaceQuery } from "@/features/storageLayouts/useWorkspaceQuery";
-import { useFloorWorkspaceView } from "@/components/storageLayouts/useFloorWorkspaceView";
 import { GUARD_HISTORY_KEY, trackAppHistory } from "@/lib/browser/appHistory";
+import { updateBrowserQuery } from "@/lib/browser/history";
 import { isGuardTraversal } from "@/lib/navigationGuard";
+import { useBrowserQuery } from "./useBrowserQuery";
 
 vi.mock("next-intl", () => ({ useLocale: () => "en" }));
 vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
@@ -29,6 +29,11 @@ beforeEach(() => {
 });
 afterEach(() => stopTracking?.());
 
+// A second reader on an event of its own, as a page's panel switch has.
+const panelEvent = "test-panel";
+const usePanel = () =>
+  new URLSearchParams(useBrowserQuery(panelEvent).search).get("panel");
+
 function Workspace() {
   const [draft, setDraft] = useState("unsaved");
   const control = useNavigationDraft({
@@ -36,13 +41,21 @@ function Workspace() {
     pending: false,
     discard: () => setDraft(""),
   });
-  const query = useWorkspaceQuery();
-  const { view, setView } = useFloorWorkspaceView();
+  const query = useBrowserQuery().search;
+  const panel = usePanel();
   return (
     <>
       <output aria-label="Query">{query}</output>
-      <output aria-label="Panel">{view}</output>
-      <button onClick={() => setView("map")}>Show map</button>
+      <output aria-label="Panel">{panel}</output>
+      <button
+        onClick={() =>
+          updateBrowserQuery((next) => next.delete("panel"), {
+            event: panelEvent,
+          })
+        }
+      >
+        Show map
+      </button>
       <input
         aria-label="Draft"
         value={draft}
@@ -188,12 +201,12 @@ it("returns to the previous committed query after Back, Keep and Discard across 
 
 /** Readers only: a reload dropped the unsaved state, so nothing registers. */
 function CleanWorkspace() {
-  const query = useWorkspaceQuery();
-  const { view } = useFloorWorkspaceView();
+  const query = useBrowserQuery().search;
+  const panel = usePanel();
   return (
     <>
       <output aria-label="Query">{query}</output>
-      <output aria-label="Panel">{view}</output>
+      <output aria-label="Panel">{panel}</output>
     </>
   );
 }

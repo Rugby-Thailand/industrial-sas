@@ -17,9 +17,12 @@ export const dueOf = (line: DeliveryAmounts) =>
 export const takesIn = (due: number, overPercent: number) =>
   due + Math.floor((due * overPercent) / 100);
 
-/** How many pallets these pieces need. */
-export const palletCount = (pieces: number, perPallet: number) =>
-  pieces > 0 && perPallet > 0 ? Math.ceil(pieces / perPallet) : 0;
+const thousandths = (pieces: number) => Math.round(pieces * 1000);
+/** How many pallets these pieces need. 4.2 at 0.6 each are 7, not 8. */
+export const palletCount = (pieces: number, perPallet: number) => {
+  const [all, each] = [thousandths(pieces), thousandths(perPallet)];
+  return all > 0 && each > 0 ? Math.ceil(all / each) : 0;
+};
 
 /** The pieces on each pallet: full ones, and the rest on the last. */
 export function splitOver(pieces: number, perPallet: number): number[] {

@@ -106,10 +106,10 @@
         "alsoGates": "Customer linking, catalogue and workspace"
       },
       "buildings": {
-        "delete": "Archive only; Reactivate and Return to Draft stay on Activate"
+        "delete": "Not used now: building layouts are kept in code"
       },
       "buildingLayouts": {
-        "alsoGates": "Zones and storage spots, layout imports and named locations"
+        "alsoGates": "Applying layouts to buildings on the storage map"
       },
       "finishedGoodsOperations": {
         "alsoGates": "Packing and batches, products, pallet measuring, storing, moving, stacking and shipping, location-label photos and customer linking from scans"

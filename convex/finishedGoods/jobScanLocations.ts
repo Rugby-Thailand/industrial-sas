@@ -31,6 +31,7 @@ import {
 } from "../lib/masterDataStore";
 import { refusal, writeContextOf, written } from "../lib/writeEnvelope";
 import { createQueryDocumentReader } from "../lib/queryDocumentReader";
+import { arrivingRefusal, leavingRefusal, type Spot } from "../lib/stockGuards";
 import {
   locationQrRows,
   resolveTarget,
@@ -207,6 +208,41 @@ export function jobLocationReader(
     floor: floorOf,
     location: parents.location,
   };
+}
+
+type Ticket = Pick<
+  Doc<"finishedGoodsJobScans">,
+  "locationId" | "supportPositionId"
+> & { readonly shippedAt?: number | undefined };
+/**
+ * Why the storage map does not let the goods of these tickets go to a spot,
+ * or, without one, leave the spots they are on. Goods that were shipped or
+ * that stay where they are do not move.
+ */
+export async function ticketMoveRefusal(
+  ctx: TenantFunctionContext,
+  tickets: readonly Ticket[],
+  to?: Spot,
+) {
+  const moving = tickets.filter(
+    (ticket) =>
+      ticket.shippedAt === undefined &&
+      (!to || ticket.locationId !== to.locationId),
+  );
+  const refusal = to && moving.length ? await arrivingRefusal(ctx, to) : null;
+  if (refusal) return refusal;
+  const from = new Map<string, Spot>();
+  for (const { locationId, supportPositionId } of moving)
+    if (locationId)
+      from.set(locationId, {
+        locationId,
+        ...(supportPositionId ? { supportPositionId } : {}),
+      });
+  for (const spot of from.values()) {
+    const counted = await leavingRefusal(ctx, spot);
+    if (counted) return counted;
+  }
+  return null;
 }
 
 async function lookupJobLocation(
