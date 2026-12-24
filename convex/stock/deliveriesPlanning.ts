@@ -10,10 +10,11 @@ import {
 import { addDays, isIsoDate } from "../model/hr/calendar";
 import { wantedOf } from "../model/stock/ordering";
 import { dueOf } from "../model/stock/receiving";
+import { roundPieces } from "../model/stock/shipping";
 import type { StockChange } from "./command";
 import { comingTo, NOTHING, stockIn } from "./productsLevels";
 import { tooLong, typed } from "./productsShared";
-import { productReader, stockProductRow } from "./rules";
+import { productReader, stockProductRow, unitOf } from "./rules";
 import {
   buildingOf,
   dayOf,
@@ -150,9 +151,14 @@ async function linesOf(
   for (const { productId, received, refused: bad } of was) {
     const left = wanted.get(productId);
     if (left ? left.quantity >= received : !received && !bad) continue;
+    const known = await product(productId);
     return refused(
       "BELOW_RECEIVED",
-      { product: (await product(productId))?.name ?? "—", pieces: received },
+      {
+        product: known?.name ?? "—",
+        pieces: received,
+        unit: known?.unit ?? "",
+      },
       "lines",
     );
   }
@@ -258,7 +264,14 @@ export async function saveDelivery(
       ? {
           ...values,
           products: lines.length,
-          pieces: lines.reduce((sum, { quantity }) => sum + quantity, 0),
+          pieces: roundPieces(
+            lines.reduce((sum, { quantity }) => sum + quantity, 0),
+          ),
+          unit: await unitOf(
+            ctx,
+            warehouseId,
+            lines.map(({ productId }) => productId),
+          ),
         }
       : { ...values, from: supplier.supplierName },
   );
@@ -445,7 +458,14 @@ export async function askForAll(
       values: {
         requests: groups.length,
         products: lines.length,
-        pieces: lines.reduce((sum, { quantity }) => sum + quantity, 0),
+        pieces: roundPieces(
+          lines.reduce((sum, { quantity }) => sum + quantity, 0),
+        ),
+        unit: await unitOf(
+          ctx,
+          warehouseId,
+          lines.map(({ productId }) => productId),
+        ),
       },
     },
   };

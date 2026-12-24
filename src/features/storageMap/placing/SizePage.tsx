@@ -50,7 +50,7 @@ export function SizePage() {
     dirty: typed !== null,
     reset: () => setTyped(null),
   });
-  const { board, picked } = useHeldDesk(task.held);
+  const { board, picked } = useHeldDesk(task.busy);
   const pallets = useMemo(
     () =>
       board.unplaced.waiting.filter(

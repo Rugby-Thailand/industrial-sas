@@ -537,7 +537,7 @@ describe("stock that comes, changes and goes by hand", () => {
     expect(await world.rows("stockLots")).toHaveLength(1);
     await undone(world, entry);
     expect(await world.get(pallets[0]!._id)).toMatchObject({
-      retirementKind: "CANCELLED",
+      retirementKind: "UNDONE",
     });
   });
 
@@ -851,7 +851,7 @@ describe("taking pieces off a pallet", () => {
     await undone(world, entry);
     expect((await world.get(id))!.quantity).toBe(100);
     expect(await world.get(made._id)).toMatchObject({
-      retirementKind: "CANCELLED",
+      retirementKind: "UNDONE",
     });
   });
 

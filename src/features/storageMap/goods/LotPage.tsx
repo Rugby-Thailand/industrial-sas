@@ -39,7 +39,7 @@ export function LotPage({ live }: { readonly live: Lot }) {
   const { warehouseId, building, buildings, board, open } = useDesk();
   const mayApprove = useCan("stock", "approveStock");
   const task = useParts(lotRefs.hold);
-  const lot = useHeld(live, task.held);
+  const lot = useHeld(live, task.busy);
   const { product, expiresOn, code, expired } = lot;
   const spots = useSpots(product.productId, code);
   // The type of the items gets lost in `usePaged` for answers with a refusal.
@@ -110,7 +110,7 @@ export function LotPage({ live }: { readonly live: Lot }) {
               <Button
                 type="button"
                 variant="outline"
-                pending={task.held}
+                pending={task.busy}
                 onClick={() =>
                   task.run(
                     // The server takes the pallets of a part itself.
@@ -139,7 +139,7 @@ export function LotPage({ live }: { readonly live: Lot }) {
               <Button
                 type="button"
                 variant="outline"
-                disabled={task.held}
+                disabled={task.busy}
                 onClick={() => open({ at: "hold", id: lot.id, tab: "lot" })}
               >
                 {t("hold")}
@@ -147,7 +147,7 @@ export function LotPage({ live }: { readonly live: Lot }) {
             ) : null}
             <Button
               type="button"
-              disabled={task.held}
+              disabled={task.busy}
               onClick={() => open({ at: "lotEdit", id: lot.id })}
             >
               {t("correct")}
@@ -182,6 +182,7 @@ export function LotPage({ live }: { readonly live: Lot }) {
         layout="dense"
         items={facts.filter((fact) => fact !== false)}
       />
+      {lot.more ? <Notice title={t("more")} /> : null}
       <SpotList
         title={t("spots")}
         empty={t(lot.pallets.length ? "noSpots" : "nothingLeft")}

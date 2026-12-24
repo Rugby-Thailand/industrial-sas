@@ -23,7 +23,7 @@ import {
 import type { HistoryKind, StockChange } from "./command";
 import { activeMove, type OpenPlace, type Places } from "./places";
 import { tooLong, typed } from "./productsShared";
-import { productReader, stockRules } from "./rules";
+import { productReader, stockRules, unitOf } from "./rules";
 import { seating, type Seating } from "./seating";
 import {
   buildingOf,
@@ -336,6 +336,11 @@ export async function sendShipment(
       values: {
         pallets: gone.length,
         pieces: roundPieces(gone.reduce((sum, p) => sum + p.pieces, 0)),
+        unit: await unitOf(
+          ctx,
+          warehouseId,
+          gone.map(({ productId }) => productId),
+        ),
         ...(to ? { to: to.name } : {}),
         reference: reference ?? number,
       },

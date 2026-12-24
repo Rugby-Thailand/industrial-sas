@@ -168,7 +168,7 @@ describe("to do", () => {
     await userEvent.type(moves.getByRole("textbox"), "Blocked{Enter}");
     expect(calls[1]).toEqual({
       name: "stock/moves:note",
-      args: { warehouseId: "warehouse", palletId: "top", text: "Blocked" },
+      args: { warehouseId: "warehouse", palletIds: ["top"], text: "Blocked" },
     });
     await waitFor(() => expect(moves.queryByRole("textbox")).toBeNull());
   });

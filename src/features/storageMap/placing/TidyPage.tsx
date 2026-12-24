@@ -31,7 +31,7 @@ export function TidyPage() {
   const { eventText } = useStockTexts();
   const { building, warehouseId } = useDesk();
   const task = useParts(moveRefs.plan);
-  const { board } = useHeldDesk(task.held);
+  const { board } = useHeldDesk(task.busy);
   // Every half empty spot is held against every other one: not while typing.
   const places = useDeferredValue(board.stock.places);
   const { products, rules } = board;

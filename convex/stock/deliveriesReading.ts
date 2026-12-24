@@ -17,6 +17,8 @@ type Delivery = Doc<"stockDeliveries">;
 type LabelReader = ReturnType<typeof labelReader>;
 
 const MAX_LISTED = 200;
+/** Enough to pass over a few that were undone. */
+const LAST_RECEIPTS = 10;
 
 async function deliveryView(
   row: Delivery,
@@ -41,6 +43,8 @@ async function deliveryView(
     purchaseOrderId: row.purchaseOrderId ?? null,
     note: row.note ?? null,
     closedReason: row.closedReason ?? null,
+    /** When its last goods came. Only the list of finished ones says it. */
+    cameAt: null as number | null,
     lines: await Promise.all(
       row.lines.map(async (line) => ({
         product: await label(line.productId),
@@ -78,6 +82,17 @@ export async function listOpen(
   };
 }
 
+async function lastCame(ctx: TenantFunctionContext, deliveryId: string) {
+  const receipts = await ctx.tenantDb
+    .byIndex<Doc<"stockReceipts">>("stockReceipts", "by_orgId_deliveryId", [
+      { field: "deliveryId", value: deliveryId },
+    ])
+    .take(LAST_RECEIPTS, "desc");
+  return (
+    receipts.find(({ undoneAt }) => undoneAt === undefined)?.receivedAt ?? null
+  );
+}
+
 /** Finished deliveries, the last expected first. */
 export async function listClosed(
   ctx: TenantFunctionContext,
@@ -102,7 +117,10 @@ export async function listClosed(
   const [label, person] = readers(ctx, args.warehouseId);
   return {
     items: await Promise.all(
-      page.page.map((row) => deliveryView(row, label, person, today)),
+      page.page.map(async (row) => ({
+        ...(await deliveryView(row, label, person, today)),
+        cameAt: await lastCame(ctx, row._id),
+      })),
     ),
     cursor: nextOf(page),
     more: !page.isDone,

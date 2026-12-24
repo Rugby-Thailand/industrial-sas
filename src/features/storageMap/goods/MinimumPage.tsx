@@ -61,7 +61,11 @@ export function MinimumPage({ live }: { readonly live: ProductPage }) {
           { ...at, least, orderUpTo },
           eventText({
             key: "flows.minimumSet",
-            values: { product: product.name, pieces: least },
+            values: {
+              product: product.name,
+              pieces: least,
+              unit: product.unit,
+            },
           }),
         );
       }}
@@ -112,7 +116,10 @@ export function MinimumPage({ live }: { readonly live: ProductPage }) {
         onChange={(next) => change({ orderUpTo: next })}
         error={
           tooLow
-            ? errorText("ORDER_LEVEL_TOO_LOW", { pieces: least })
+            ? errorText("ORDER_LEVEL_TOO_LOW", {
+                pieces: least,
+                unit: product.unit,
+              })
             : task.errorOf("orderUpTo")
         }
         disabled={task.busy}

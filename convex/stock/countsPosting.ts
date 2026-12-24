@@ -11,7 +11,7 @@ import { joinReasons } from "../model/stock/counting";
 import { allAbove, freeSeats } from "../model/stock/fit";
 import type { StockEvent } from "./command";
 import type { Count, CountLine } from "./countsReads";
-import { backInStock } from "./handlingPallets";
+import { backInStock, buildingWith } from "./handlingPallets";
 import {
   activeMove,
   placeIdOf,
@@ -104,7 +104,10 @@ export async function differencesNow(
       pallet.retiredAt === undefined && pallet.placementId
         ? await db.get<Placement>("finishedGoodsPlacements", pallet.placementId)
         : null;
-    if (gone || placedLater(placement)) {
+    const building =
+      pallet.retiredAt === undefined && buildingWith({ pallet, placement });
+    const elsewhere = building && open && building !== open.zone.buildingId;
+    if (gone || elsewhere || placedLater(placement)) {
       changed.push(id);
       continue;
     }
@@ -206,15 +209,12 @@ export async function postLines(
       line,
       ...(await differencesNow(ctx, seats.places, line)),
     });
-  const now = new Set(lines.map(({ _id }) => _id));
-  const seen = new Set([
-    ...plans.flatMap(({ found }) => found.map(({ _id }) => _id)),
-    ...all.flatMap((line) => (now.has(line._id) ? [] : line.found)),
-  ]);
+  // Somebody saw it, also when it cannot be put on that place by itself.
+  const seen = new Set(all.flatMap((line) => line.found));
   let missing = 0;
   let found = 0;
   let waiting = 0;
-  let skipped = plans.reduce((sum, { changed }) => sum + changed.length, 0);
+  let skipped = 0;
 
   for (const plan of plans) {
     const gone = plan.missing.filter(({ _id }) => !seen.has(_id));
@@ -228,9 +228,17 @@ export async function postLines(
   await seats.settle();
   for (const plan of plans)
     for (const { _id } of plan.found)
-      if (plan.open && (await standHere(ctx, seats, plan.open, _id))) found++;
+      if (
+        // A layout that came since may have taken the place away.
+        plan.open?.active &&
+        (await standHere(ctx, seats, plan.open, _id))
+      )
+        found++;
       else if (await waits(ctx, _id)) waiting++;
       else skipped++;
+  for (const id of plans.flatMap(({ changed }) => changed))
+    if (seen.has(id) && (await waits(ctx, id))) waiting++;
+    else skipped++;
 
   for (const { line } of plans) {
     await ctx.tenantDb.patch("stockCountLines", line._id, {

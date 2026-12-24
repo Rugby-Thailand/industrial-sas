@@ -57,6 +57,10 @@ export function ResultsPage() {
       ),
     [stock, wanted],
   );
+  const waitingOf = useMemo(
+    () => groupBy(unplaced.waiting, ({ productId }) => productId),
+    [unplaced.waiting],
+  );
   if (!hits)
     return (
       <PanelPage title={t("title")}>
@@ -111,16 +115,20 @@ export function ResultsPage() {
       <Group title={t("products")} items={hits.products} keyOf={({ id }) => id}>
         {({ id, name, sku }) => {
           const placed = spotsOf.get(id) ?? [];
+          const waiting = waitingOf.get(id)?.length ?? 0;
+          const count = placed.length + waiting;
+          const unknown = stock.loading || board.unplacedLoading;
           return (
             <ListRow
               title={name}
               facts={words.line(
                 sku,
-                placed.length
-                  ? words.spots(new Set(placed.map(({ at }) => at)).size)
-                  : t("noStock"),
+                placed.length > 0 &&
+                  words.spots(new Set(placed.map(({ at }) => at)).size),
+                waiting > 0 && t("waiting", { count: waiting }),
+                count === 0 && !unknown && t("noStock"),
               )}
-              value={placed.length ? words.pallets(placed.length) : null}
+              value={count ? words.pallets(count) : null}
               onOpen={() => open({ at: "product", id })}
             />
           );

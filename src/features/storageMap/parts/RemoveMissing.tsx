@@ -2,14 +2,18 @@
 
 import { useTranslations } from "next-intl";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { palletRefs } from "@/lib/convex/stockApi";
 import type { BoardPallet } from "../../../../convex/model/stock/board";
-import { useWords } from "../parts/useWords";
-import type { Steps } from "./useSteps";
+import { OWN_REASONS } from "../../../../convex/model/stock/reasons";
+import { useStockTexts } from "../data/useStockTexts";
+import { useDesk } from "../desk/DeskContext";
+import { useSaid } from "./TaskParts";
+import { useStockTask } from "./useStockTask";
+import { useWords } from "./useWords";
 
 /** Asks before a pallet nobody finds is written off. */
 export function RemoveMissing({
   pallet,
-  steps,
   onClose,
   onRemoved = onClose,
 }: {
@@ -17,19 +21,21 @@ export function RemoveMissing({
     BoardPallet,
     "id" | "code" | "productId" | "pieces"
   > | null;
-  readonly steps: Steps;
   readonly onClose: () => void;
   readonly onRemoved?: () => void;
 }) {
   const t = useTranslations("StockWork.remove");
   const words = useWords();
-  const { remove } = steps;
+  const said = useSaid();
+  const { eventText } = useStockTexts();
+  const { warehouseId } = useDesk();
+  const task = useStockTask(palletRefs.writeOffMissing);
   return (
     <ConfirmDialog
       open={pallet !== null}
       onOpenChange={(open) => {
         if (open) return;
-        remove.clear();
+        task.clear();
         onClose();
       }}
       title={t("title", { pallet: pallet?.code ?? "" })}
@@ -41,16 +47,21 @@ export function RemoveMissing({
             })
           : ""
       }
-      error={remove.failure?.message}
+      error={task.failure?.message}
       cancelLabel={t("keep")}
       confirmLabel={t("remove")}
       pendingLabel={t("remove")}
       tone="destructive"
-      pending={remove.busy}
+      pending={task.busy}
       onConfirm={() => {
         if (!pallet) return;
-        steps.removeMissing(
-          { id: pallet.id, product: words.product(pallet.productId) },
+        task.act(
+          {
+            warehouseId,
+            palletIds: [pallet.id],
+            reason: OWN_REASONS.missing,
+          },
+          eventText({ key: "pallets.givenUp", values: said([pallet]) }),
           onRemoved,
         );
       }}

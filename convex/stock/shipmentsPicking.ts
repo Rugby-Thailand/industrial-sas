@@ -32,8 +32,9 @@ import {
 type Pallet = Doc<"finishedGoodsPallets">;
 type Placement = Doc<"finishedGoodsPlacements">;
 
-/** Pallets of a product looked at, best first, before a page or command stops. */
-const MAX_READ = 1_500;
+/** Pallets one page or command looks at, of one product and of all. */
+const MAX_OF_PRODUCT = 1_500;
+const MAX_READ = 8_000;
 const MAX_OPENED = 300;
 const BATCH = 40;
 
@@ -87,8 +88,11 @@ interface Scope {
 export function leavingReader(ctx: TenantFunctionContext, scope: Scope) {
   const { buildingId, shipmentId, today, places, warehouseId } = scope;
   const maxOpened = scope.maxOpened ?? MAX_OPENED;
+  /** What the products that come first may have read. */
   let read = 0;
   let cut = false;
+  /** No more places are opened. */
+  let full = false;
   const opened = new Map<Id<"locations">, OpenPlace>();
   const day = (at: number) => dayOf(ctx, at);
 
@@ -104,7 +108,7 @@ export function leavingReader(ctx: TenantFunctionContext, scope: Scope) {
         { field: "productId", value: productId },
         { field: "status", value: "STORED" },
       ])
-      .upTo(Math.max(0, MAX_READ - read));
+      .upTo(Math.max(0, Math.min(MAX_OF_PRODUCT, MAX_READ - read)));
     read += rows.length;
     cut ||= truncated;
     return rows
@@ -145,7 +149,7 @@ export function leavingReader(ctx: TenantFunctionContext, scope: Scope) {
     for (const id of new Set(found)) {
       if (!id || opened.has(id)) continue;
       if (opened.size >= maxOpened) {
-        cut = true;
+        cut = full = true;
         return;
       }
       const place = await places.open(id);
@@ -170,7 +174,7 @@ export function leavingReader(ctx: TenantFunctionContext, scope: Scope) {
           taken,
         });
         const next = list[from + BATCH];
-        if (!next || cut) return order;
+        if (!next || full) return order;
         // Something not looked at yet could leave before the rest of these.
         const later = order.findIndex(({ rank }) => rank > next.rank);
         const sure = later < 0 ? order : order.slice(0, later);

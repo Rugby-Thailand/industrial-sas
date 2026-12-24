@@ -48,6 +48,19 @@ describe("the settings of a spot", () => {
     ]);
   });
 
+  it("leaves alone what somebody else changed meanwhile", async () => {
+    const seen = openPage(start);
+    type("Height", "1");
+    seen.change({ settings: [{ placeId: "id-A2", high: 1, w: 1_000 }] });
+    expect(screen.getByLabelText("Height", { exact: false })).toHaveValue("1");
+    await press("Save");
+    expect(calls).toEqual([
+      expect.objectContaining({
+        args: expect.objectContaining({ set: { palletHeightMm: 1_000 } }),
+      }),
+    ]);
+  });
+
   it("stops when the pallets would not fit", async () => {
     openPage({ at: "limits", id: "id-A1" });
     await press(/one less/);
@@ -279,6 +292,22 @@ describe("search", () => {
     expect(await screen.findByText("Z9 is in Other house")).toBeVisible();
     await press("Go there");
     expect(seen.options[0]).toMatchObject({ buildingId: "other" });
+  });
+
+  it("counts the pallets that still wait for a spot", async () => {
+    answer("stock/board:find", null);
+    const seen = openPage(
+      { at: "results" },
+      {
+        stock: [{ id: "one", at: "A1" }],
+        waiting: [pallet("w1"), pallet("w2")],
+      },
+    );
+    act(() => seen.desk.setQuery("Film"));
+    const row = await screen.findByRole("button", { name: /^Film/ });
+    expect(row).toHaveTextContent("3 pallets");
+    expect(row).toHaveTextContent("1 spot");
+    expect(row).toHaveTextContent("2 pallets wait for a spot");
   });
 
   it("says when nothing matches", async () => {

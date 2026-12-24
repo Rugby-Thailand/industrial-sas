@@ -26,6 +26,7 @@ import {
   settingsOf,
   zoneStockReader,
 } from "./places";
+import { bookOf } from "./productsShared";
 import { boardProduct, stockProductRow, stockRules } from "./rules";
 import {
   buildingArgs,
@@ -363,6 +364,28 @@ export async function waitingPallets(
       .flatMap((group) => group.rows)
       .sort((a, b) => since(a) - since(b)),
     truncated: groups.some((group) => group.truncated),
+  };
+}
+
+/**
+ * The same for totals. Pallets that do not say where they wait count in the
+ * first building, or every building would have them once more.
+ */
+export async function waitingInTotals(
+  ctx: TenantFunctionContext,
+  warehouseId: Id<"warehouses">,
+  buildingId: Id<"storageBuildings">,
+) {
+  const [{ waiting, truncated }, first] = await Promise.all([
+    waitingPallets(ctx, warehouseId, buildingId),
+    bookOf(ctx, warehouseId),
+  ]);
+  return {
+    waiting:
+      first === buildingId
+        ? waiting
+        : waiting.filter((pallet) => pallet.waitingBuildingId !== undefined),
+    truncated,
   };
 }
 

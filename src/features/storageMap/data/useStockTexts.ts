@@ -28,13 +28,18 @@ export function useStockTexts() {
   const countTexts = useTranslations("StockCounts") as unknown as Sentences;
   const format = useFormatter();
   const [pallets, flows, counts] = useMemo(() => {
+    /** For goods counted in several units, or in one without a name. */
+    const pieces = palletTexts("unit" as never);
     const readable = (texts: Sentences): Sentences =>
       Object.assign(
         (key: never, values: Values = {}) =>
           texts(
             key,
             Object.fromEntries(
-              Object.entries(values).map(([name, value]) => [
+              Object.entries({
+                ...values,
+                unit: values.unit || pieces,
+              }).map(([name, value]) => [
                 name,
                 typeof value === "string" && ISO_DAY.test(value)
                   ? format.dateTime(new Date(`${value}T00:00:00Z`), DAY)

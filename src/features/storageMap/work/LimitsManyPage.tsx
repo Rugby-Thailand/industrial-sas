@@ -236,7 +236,7 @@ export function LimitsManyPage() {
       {form.sized ? (
         <SizeFields
           size={form.size}
-          onChange={(size) => change({ size })}
+          onChange={(part) => change({ size: { ...form.size, ...part } })}
           tried={tried}
           errorOf={task.errorOf}
         />

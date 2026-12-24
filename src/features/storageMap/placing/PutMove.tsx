@@ -56,7 +56,7 @@ export function PutPage({ start }: { readonly start?: string | undefined }) {
   const { eventText } = useStockTexts();
   const { building, warehouseId, open } = useDesk();
   const task = useParts(palletRefs.putAway);
-  const { board, picked } = useHeldDesk(task.held);
+  const { board, picked } = useHeldDesk(task.busy);
   const { stored, waiting, measured } = usePicks(board, picked);
   const said = useSaid();
   const factsOf = useChoiceFacts();
@@ -185,9 +185,9 @@ export function MovePage({ start }: { readonly start?: string | undefined }) {
   const mayCorrect = useCan("stock", "approveStock");
   const now = useParts(moveRefs.moveNow);
   const later = useParts(moveRefs.plan);
-  const task = later.busy || later.failure || later.held ? later : now;
+  const task = later.busy || later.failure ? later : now;
   const busy = now.busy || later.busy;
-  const { board, picked } = useHeldDesk(now.held || later.held);
+  const { board, picked } = useHeldDesk(busy);
   const { stored, waiting, measured } = usePicks(board, picked);
   const said = useSaid();
   const factsOf = useChoiceFacts();

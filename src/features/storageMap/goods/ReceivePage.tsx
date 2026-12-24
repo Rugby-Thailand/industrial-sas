@@ -151,6 +151,7 @@ export function ReceivePage({ live }: { readonly live: DeliveryPage }) {
           pieces: sum(({ key }) => sums.get(key)?.pieces ?? 0) - apart,
           apart,
           refused: sum(refusedOf),
+          unit: words.unitOf(coming.map(({ productId }) => productId)),
           reference: note || delivery.reference || delivery.number,
         },
       }),

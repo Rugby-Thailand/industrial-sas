@@ -101,7 +101,7 @@ export function TodoPage({ tab }: { readonly tab?: string | undefined }) {
     onHold: (
       <OnHold groups={work.onHold} rights={rights} steps={steps} lit={lit} />
     ),
-    missing: <Missing pallets={missing} rights={rights} steps={steps} />,
+    missing: <Missing pallets={missing} rights={rights} />,
     old: <OldStock groups={work.old} lit={lit} />,
   };
   // A kind that is finished shows everything again.

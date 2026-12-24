@@ -22,6 +22,7 @@ import { TaskFailure } from "../parts/TaskFoot";
 import { useStockTask } from "../parts/useStockTask";
 import { useWords } from "../parts/useWords";
 import { COUNTS, Meter, WithCount } from "./CountParts";
+import { inParts } from "../parts/inParts";
 import { MainButton } from "../parts/TaskParts";
 import { CountSheet } from "./CountSheet";
 import { Difference } from "./Difference";
@@ -344,19 +345,23 @@ function Review({
       });
     next(result ?? { skipped: 0, waiting: 0 });
   }
-  const recount = (some: readonly Line[]) =>
-    again.send(
-      {
-        warehouseId,
-        countId: id,
-        locationIds: some.slice(0, COUNT_PART).map((line) => line.locationId),
-      },
-      t("sentBack", { count: Math.min(some.length, COUNT_PART) }),
-      () => {
-        // Whoever only approves stays, and sees how far the count is.
-        if (mayCount) open({ at: "count", id, tab: some[0]!.locationId });
-      },
+  const recount = (some: readonly Line[]) => {
+    const parts = inParts(
+      some.map((line) => line.locationId),
+      COUNT_PART,
     );
+    const said = t("sentBack", { count: some.length });
+    const next = (i: number) => {
+      const content = { warehouseId, countId: id, locationIds: parts[i]! };
+      if (i < parts.length - 1) again.act(content, said, () => next(i + 1));
+      else
+        again.send(content, said, () => {
+          // Whoever only approves stays, and sees how far the count is.
+          if (mayCount) open({ at: "count", id, tab: some[0]!.locationId });
+        });
+    };
+    next(0);
+  };
   const options = COUNT_REASONS.map((value) => ({
     value,
     label: reasonText(value),

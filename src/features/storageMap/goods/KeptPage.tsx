@@ -66,6 +66,7 @@ function Decide({
   const { warehouseId, board } = useDesk();
   const { product, pieces, supplierName: from } = kept;
   const usual = board.products.get(product.productId)?.perPallet ?? pieces;
+  const unit = words.unitOf([product.productId]);
   const [decision, setDecision] = useState<Decision | null>(null);
   const [each, setEach] = useState<number | null | undefined>(undefined);
   const [reference, setReference] = useState("");
@@ -101,7 +102,10 @@ function Decide({
           keep: true,
           piecesPerPallet: perPallet,
         },
-        eventText({ key: "flows.kept", values: { pieces, from, pallets } }),
+        eventText({
+          key: "flows.kept",
+          values: { pieces, unit, from, pallets },
+        }),
       );
     } else if (decision === "sendBack") {
       const typed = reference.trim();
@@ -114,7 +118,7 @@ function Decide({
         },
         eventText({
           key: "flows.sentBack",
-          values: { pieces, from, reference: typed || kept.number },
+          values: { pieces, unit, from, reference: typed || kept.number },
         }),
       );
     }

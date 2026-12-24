@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { chooseOption } from "@tests/fixtures/select-control";
 import { describe, expect, it, vi } from "vitest";
 import { historyRefs, lotRefs, palletRefs } from "@/lib/convex/stockApi";
@@ -269,7 +269,7 @@ describe("correcting a pallet", () => {
       reason: "COUNTED_AGAIN",
       rev: 1,
     });
-    expect(now.message()).toBe("P-1 corrected from 100 to 96 pieces");
+    expect(now.message()).toBe("P-1 corrected from 100 to 96 rolls");
   });
 
   it("does not accept a size that does not fit where it stands", () => {
@@ -543,6 +543,9 @@ describe("a missing pallet", () => {
     view.unmount();
     openPage("found/1", world);
     fireEvent.click(button("Remove from stock"));
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(remove).not.toHaveBeenCalled();
+    fireEvent.click(dialog.getByRole("button", { name: "Remove from stock" }));
     await waitFor(() => expect(remove).toHaveBeenCalledOnce());
     expect(remove).toHaveBeenCalledWith({
       warehouseId: "w1",

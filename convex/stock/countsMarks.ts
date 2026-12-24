@@ -6,6 +6,7 @@ import { measured } from "../model/finishedGoods/placement";
 import { differs, roomForFound } from "../model/stock/counting";
 import { above } from "../model/stock/fit";
 import { markCounted } from "./countsPosting";
+import { buildingWith } from "./handlingPallets";
 import { countOf, type Count, type CountLine } from "./countsReads";
 import {
   activeCountLines,
@@ -45,6 +46,16 @@ export async function foundProblem(
           row.placementId,
         )
       : null;
+  const building =
+    row.retiredAt === undefined && buildingWith({ pallet: row, placement });
+  // Its pieces are in the numbers of that building until they are sent.
+  if (building && building !== open.zone.buildingId) {
+    const other = await ctx.tenantDb.getX<Doc<"storageBuildings">>(
+      "storageBuildings",
+      building,
+    );
+    return refused("FOUND_IN_OTHER_BUILDING", { pallet, building: other.name });
+  }
   if (placement?.status !== "STORED") return null;
   const from = await places.openFor(placement);
   const seat = from?.seats.find(

@@ -1743,10 +1743,8 @@ export const cancelReservation = mutationWithOrg({
       async () => {
         const pallet = await palletOf(ctx, args);
         if (!pallet) return failure("NOT_FOUND");
-        if (
-          args.expectedPlacementId !== undefined &&
-          args.expectedPlacementId !== pallet.placementId
-        )
+        const { expectedPlacementId = pallet.placementId } = args;
+        if (expectedPlacementId !== pallet.placementId)
           return failure("RESERVATION_CHANGED");
         if (pallet.status === "STORED") return failure("ALREADY_STORED");
         const placement = await currentPlacement(ctx, pallet);
@@ -1757,6 +1755,7 @@ export const cancelReservation = mutationWithOrg({
           });
         await ctx.tenantDb.patch("finishedGoodsPallets", pallet._id, {
           placementId: undefined,
+          ...(placement ? { waitingBuildingId: placement.buildingId } : {}),
           ...palletStatusPatch(unplacedStatus(pallet), Date.now(), pallet),
           ...stamp(ctx),
         });

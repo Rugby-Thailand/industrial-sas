@@ -1,5 +1,6 @@
 {
   "StockPallets": {
+    "unit": "pcs",
     "events": {
       "changed": "Stock changed",
       "placed": "{products, plural, =1 {{pallets, number} × {product}} other {{pallets, plural, one {# pallet} other {# pallets}}}} put on {places, plural, =1 {{place}} other {# spots}}",
@@ -10,7 +11,7 @@
       "split": "{pieces, number} {unit} taken off {pallet} onto the new pallet {to}",
       "merged": "{pieces, number} {unit} moved from {pallet} onto {to}",
       "piecesOut": "{pieces, number} {unit} of {product} taken out of stock from {pallet}",
-      "corrected": "{pallet} corrected from {from, number} to {to, number} pieces",
+      "corrected": "{pallet} corrected from {from, number} to {to, number} {unit}",
       "resized": "Size of {pallet} corrected from {sizeFrom} to {sizeTo} m",
       "held": "{products, plural, =1 {{pallets, number} × {product}} other {{pallets, plural, one {# pallet} other {# pallets}}}} put on hold",
       "unheld": "Hold ended for {products, plural, =1 {{pallets, number} × {product}} other {{pallets, plural, one {# pallet} other {# pallets}}}}",
@@ -22,7 +23,7 @@
       "moved": "{products, plural, =1 {{pallets, number} × {product}} other {{pallets, plural, one {# pallet} other {# pallets}}}} moved from {froms, plural, =1 {{from}} other {# spots}} to {places, plural, =1 {{place}} other {# spots}}",
       "putBack": "{products, plural, =1 {{pallets, number} × {product}} other {{pallets, plural, one {# pallet} other {# pallets}}}} put back on {places, plural, =1 {{place}} other {# spots}}",
       "moveCancelled": "Move cancelled for {products, plural, =1 {{pallets, number} × {product}} other {{pallets, plural, one {# pallet} other {# pallets}}}}. {pallets, plural, one {It stays} other {They stay}} on {places, plural, =1 {{place}} other {# spots}}",
-      "moveNote": "Problem with the move of {pallet}: {note}",
+      "moveNote": "Problem with the move of {pallets, plural, one {{pallet}} other {# pallets}}: {note}",
       "closed": "{places, plural, =1 {{place} closed} other {# spots closed}}",
       "opened": "{places, plural, =1 {{place} opened again} other {# spots opened again}}",
       "limits": "Settings of {places, plural, =1 {{place}} other {# spots}} changed",

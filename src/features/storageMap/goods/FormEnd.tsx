@@ -49,7 +49,6 @@ export function FormEnd({
       <TaskState
         task={{
           busy: task.busy,
-          held: task.busy,
           progress: null,
           failure: changed ? undefined : failure,
         }}

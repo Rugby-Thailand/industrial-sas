@@ -314,12 +314,12 @@ export async function noteOnMove(
   ctx: TenantFunctionContext,
   args: {
     readonly warehouseId: Id<"warehouses">;
-    readonly palletId: Id<"finishedGoodsPallets">;
+    readonly palletIds: readonly Id<"finishedGoodsPallets">[];
     readonly text: string;
   },
 ): Change {
   const { places } = seating(ctx, args.warehouseId);
-  const here = await palletsHere(ctx, args, [args.palletId], places);
+  const here = await palletsHere(ctx, args, args.palletIds, places);
   if (isRefusal(here)) return here;
   const pallets = onlyPallets(here);
   const moves = await movesOf(ctx, pallets);
@@ -331,10 +331,11 @@ export async function noteOnMove(
       undefined,
       "text",
     );
-  await ctx.tenantDb.patch("finishedGoodsMoves", moves[0]!._id, {
-    issue: text,
-    ...stamp(ctx),
-  });
+  for (const move of moves)
+    await ctx.tenantDb.patch("finishedGoodsMoves", move._id, {
+      issue: text,
+      ...stamp(ctx),
+    });
   const pallet = pallets[0]!;
   return {
     documentId: pallet._id,
@@ -343,7 +344,7 @@ export async function noteOnMove(
       buildingId: buildingWith(here[0]!)!,
       kind: "PLANNED",
       key: "pallets.moveNote",
-      values: { pallet: pallet.code, note: text },
+      values: { pallets: pallets.length, pallet: pallet.code, note: text },
     },
   };
 }

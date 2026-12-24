@@ -10,9 +10,9 @@ import {
   placeSettingsRefs,
   shipmentRefs,
 } from "@/lib/convex/stockApi";
-import { OWN_REASONS } from "../../../../convex/model/stock/reasons";
 import { useStockTexts } from "../data/useStockTexts";
 import { useDesk } from "../desk/DeskContext";
+import { useGo } from "../parts/useGo";
 import { useStockTask } from "../parts/useStockTask";
 import { useWords } from "../parts/useWords";
 
@@ -37,7 +37,8 @@ export interface StepPallet {
  */
 export function useSteps() {
   const t = useTranslations("StockWork.said");
-  const { warehouseId, building, board, open } = useDesk();
+  const { warehouseId, building, board } = useDesk();
+  const go = useGo();
   const { eventText } = useStockTexts();
   const words = useWords();
   const pickUp = useStep(moveRefs.pickUp);
@@ -50,7 +51,6 @@ export function useSteps() {
   const places = useStep(placeSettingsRefs.save);
   const fill = useStep(shipmentRefs.fill);
   const ask = useStep(deliveryRefs.askAll);
-  const remove = useStockTask(palletRefs.writeOffMissing);
   const at = { warehouseId, buildingId: building.id };
 
   const some = (pallets: readonly StepPallet[]) =>
@@ -81,7 +81,8 @@ export function useSteps() {
   const scans = (pallets: readonly StepPallet[]) => {
     const toId = pallets[0]?.toId;
     if (!board.rules.scanLabels || toId === undefined) return false;
-    open({ at: "place", id: toId });
+    // Only these: others may be on their way to the same spot.
+    go.withPallets({ at: "place", id: toId }, idsOf(pallets));
     return true;
   };
 
@@ -173,15 +174,6 @@ export function useSteps() {
       ask.act(
         { ...at, productIds: [...productIds] },
         t("asked", { count: productIds.length }),
-      );
-    },
-    /** Asked first, so a refusal stays with the question. */
-    remove,
-    removeMissing(pallet: StepPallet, then: () => void) {
-      remove.act(
-        { warehouseId, palletIds: [pallet.id], reason: OWN_REASONS.missing },
-        said("givenUp", [pallet]),
-        then,
       );
     },
   };

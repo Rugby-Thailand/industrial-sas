@@ -19,16 +19,13 @@ import { useGo } from "../parts/useGo";
 import { useRights } from "../parts/useRights";
 import { useMarked } from "./useMarked";
 
-/** As many as "To do" shows, so the answer is there already. */
-const MOST_PROBLEMS = 100;
-
 export function SettlePage({ id }: { readonly id: string }) {
   const t = useTranslations("StockWork.problem");
   const { warehouseId, building } = useDesk();
   const answer = useQuery(problemRefs.list, {
     warehouseId,
     buildingId: building.id,
-    limit: MOST_PROBLEMS,
+    problemId: id as Problem["id"],
   });
   // It leaves the list when it is settled; the page closes a moment later.
   const found = answer?.ok

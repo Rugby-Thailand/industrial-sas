@@ -1,5 +1,6 @@
 {
   "StockPallets": {
+    "unit": "ชิ้น",
     "events": {
       "changed": "สต็อกเปลี่ยนแปลง",
       "placed": "วาง {products, plural, =1 {{product} {pallets, number} พาเลท} other {{pallets, number} พาเลท}} ที่{places, plural, =1 {ช่อง {place}} other {# ช่อง}}",
@@ -10,7 +11,7 @@
       "split": "แบ่ง {pieces, number} {unit} จาก {pallet} ไปพาเลทใหม่ {to}",
       "merged": "ย้าย {pieces, number} {unit} จาก {pallet} ไปรวมกับ {to}",
       "piecesOut": "ตัด {product} {pieces, number} {unit} จาก {pallet} ออกจากสต็อก",
-      "corrected": "แก้จำนวนของ {pallet} จาก {from, number} เป็น {to, number} ชิ้น",
+      "corrected": "แก้จำนวนของ {pallet} จาก {from, number} เป็น {to, number} {unit}",
       "resized": "แก้ขนาดของ {pallet} จาก {sizeFrom} เป็น {sizeTo} ม.",
       "held": "พักการใช้ {products, plural, =1 {{product} {pallets, number} พาเลท} other {{pallets, number} พาเลท}}",
       "unheld": "เลิกพักการใช้ {products, plural, =1 {{product} {pallets, number} พาเลท} other {{pallets, number} พาเลท}}",
@@ -22,7 +23,7 @@
       "moved": "ย้าย {products, plural, =1 {{product} {pallets, number} พาเลท} other {{pallets, number} พาเลท}} จาก{froms, plural, =1 {ช่อง {from}} other {# ช่อง}} ไป{places, plural, =1 {ช่อง {place}} other {# ช่อง}}",
       "putBack": "วาง {products, plural, =1 {{product} {pallets, number} พาเลท} other {{pallets, number} พาเลท}} กลับที่{places, plural, =1 {ช่อง {place}} other {# ช่อง}}",
       "moveCancelled": "ยกเลิกการย้าย {products, plural, =1 {{product} {pallets, number} พาเลท} other {{pallets, number} พาเลท}} ยังอยู่ที่{places, plural, =1 {ช่อง {place}} other {# ช่อง}}",
-      "moveNote": "การย้าย {pallet} มีปัญหา: {note}",
+      "moveNote": "การย้าย {pallets, plural, =1 {{pallet}} other {# พาเลท}} มีปัญหา: {note}",
       "closed": "ปิด{places, plural, =1 {ช่อง {place}} other {# ช่อง}}",
       "opened": "เปิด{places, plural, =1 {ช่อง {place}} other {# ช่อง}} อีกครั้ง",
       "limits": "เปลี่ยนการตั้งค่าของ{places, plural, =1 {ช่อง {place}} other {# ช่อง}}",

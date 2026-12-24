@@ -6,15 +6,15 @@ import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/Notice";
 import { useCan } from "@/hooks/useCan";
 import { palletRefs, type StockUnplaced } from "@/lib/convex/stockApi";
-import { OWN_REASONS } from "../../../../convex/model/stock/reasons";
 import { useStockTexts } from "../data/useStockTexts";
 import { useDesk } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
 import { HOME } from "../desk/pages";
+import { RemoveMissing } from "../parts/RemoveMissing";
 import { useWords } from "../parts/useWords";
 import { GonePallet } from "./GonePallet";
 import { PlaceChoice } from "./PlaceChoice";
-import { MainButton, TaskState, useSaid } from "../parts/TaskParts";
+import { MainButton, TaskState } from "../parts/TaskParts";
 import { useHeldDesk, useParts } from "../parts/useParts";
 import { usePlaceChoice } from "./usePlaceChoice";
 
@@ -40,29 +40,27 @@ function Found({
 }) {
   const t = useTranslations("StockPlacing.found");
   const words = useWords();
-  const said = useSaid();
   const { eventText } = useStockTexts();
-  const { warehouseId } = useDesk();
+  const { warehouseId, back } = useDesk();
   const mayRemove = useCan("stock", "approveStock");
   const found = useParts(palletRefs.found);
-  const removed = useParts(palletRefs.writeOffMissing);
-  const { board } = useHeldDesk(found.held || removed.held);
+  /** Asks whether to give it up. */
+  const [asks, setAsks] = useState(false);
+  const { board } = useHeldDesk(found.busy || asks);
   const pallets = useMemo(() => [pallet], [pallet]);
   const choice = usePlaceChoice({
     board,
     pallets,
     start: pallet.lastPlaceId,
   });
-  if (!here && !found.held && !removed.held) return <GonePallet />;
+  if (!here && !found.busy && !asks) return <GonePallet />;
 
   const { chosen, scanned } = choice;
   const scan = board.rules.scanLabels;
-  const busy = found.busy || removed.busy;
   const measured = pallet.h !== null;
   const put = () => {
     if (!chosen || (scan && !scanned)) return;
     const { id, code } = chosen.state.place;
-    removed.clear();
     found.run(
       [
         {
@@ -79,22 +77,6 @@ function Found({
         key: "pallets.found",
         values: { pallet: pallet.code, place: code },
       }),
-    );
-  };
-  const remove = () => {
-    found.clear();
-    removed.run(
-      [
-        {
-          ids: [pallet.id],
-          content: {
-            warehouseId,
-            palletIds: [pallet.id],
-            reason: OWN_REASONS.missing,
-          },
-        },
-      ],
-      eventText({ key: "pallets.givenUp", values: said(pallets) }),
     );
   };
   const last =
@@ -117,14 +99,14 @@ function Found({
             <Button
               type="button"
               variant="outline"
-              disabled={busy}
-              onClick={remove}
+              disabled={found.busy}
+              onClick={() => setAsks(true)}
             >
               {t("remove")}
             </Button>
           ) : null}
           {measured && chosen ? (
-            <MainButton busy={busy} disabled={scan && !scanned}>
+            <MainButton busy={found.busy} disabled={scan && !scanned}>
               {t("put", { spot: chosen.state.place.code })}
             </MainButton>
           ) : null}
@@ -142,7 +124,12 @@ function Found({
       ) : (
         <Notice tone="warning" title={t("noSize")} />
       )}
-      <TaskState task={removed.busy || removed.failure ? removed : found} />
+      <TaskState task={found} />
+      <RemoveMissing
+        pallet={asks ? pallet : null}
+        onClose={() => setAsks(false)}
+        onRemoved={() => back()}
+      />
     </PanelPage>
   );
 }

@@ -27,7 +27,7 @@ describe("the limits of a spot", () => {
     expect(changesOf(state, formOf(state))).toEqual({});
   });
   it("sends null for the value of the plan", () => {
-    const form = planForm(state.place, formOf(state));
+    const form = { ...formOf(state), ...planForm(state.place) };
     expect(changesOf(state, { ...form, open: true })).toEqual({
       stackHigh: null,
       closedReason: null,

@@ -19,6 +19,7 @@ import { GonePallet } from "./GonePallet";
 import { refusalError } from "./plan";
 import {
   metresOf,
+  sizeInMetres,
   SizeFields,
   sizeMm,
   sizeRefusal,
@@ -38,9 +39,6 @@ const inputOf = (pallet: BoardPallet): Input => ({
   size: metresOf(pallet),
   reason: null,
 });
-const said = ({ w, d, h }: SizeInput) =>
-  [w, d, h].map((side) => (side === null ? "?" : side.toFixed(2))).join(" × ");
-
 /** The number of pieces or the size was wrong in the system. */
 export function CorrectPage({ id }: { readonly id?: string | undefined }) {
   const { board } = useDesk();
@@ -71,10 +69,10 @@ function Correct({
     setTried(false);
   };
   const recount = input.pieces !== start.pieces;
-  const resized = said(input.size) !== said(start.size);
+  const resized = sizeInMetres(input.size) !== sizeInMetres(start.size);
   const dirty = recount || resized || input.reason !== null;
   const task = useParts(palletRefs.correct, { dirty, reset: startOver });
-  const changed = live.rev !== pallet.rev && !task.held;
+  const changed = live.rev !== pallet.rev && !task.busy;
   if (changed && !dirty) startOver();
 
   const size = sizeMm(input.size);
@@ -115,14 +113,15 @@ function Correct({
                 pallet: pallet.code,
                 from: pallet.pieces,
                 to: input.pieces!,
+                unit: words.unitOf([pallet.productId]),
               },
             }
           : {
               key: "pallets.resized",
               values: {
                 pallet: pallet.code,
-                sizeFrom: said(start.size),
-                sizeTo: said(input.size),
+                sizeFrom: sizeInMetres(start.size),
+                sizeTo: sizeInMetres(input.size),
               },
             },
       ),

@@ -211,7 +211,7 @@ export function palletFacts(
   if (
     before?.storedAt !== undefined &&
     after.storedAt === undefined &&
-    after.retiredAt === undefined
+    (after.retiredAt === undefined || after.retirementKind === "UNDONE")
   )
     fact(before.storedAt, "palletsIn", -1);
   if (
@@ -224,6 +224,7 @@ export function palletFacts(
     before &&
     before.retiredAt === undefined &&
     after.retiredAt !== undefined &&
+    after.retirementKind !== "UNDONE" &&
     (after.retirementKind === "SHIPPED" ||
       before.storedAt !== undefined ||
       before.status === "STORED")

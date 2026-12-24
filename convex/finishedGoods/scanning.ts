@@ -504,6 +504,7 @@ export const confirmScanAssignment = mutationWithOrg({
           placementIds.push(placementId);
           await ctx.tenantDb.patch("finishedGoodsPallets", pallet._id, {
             placementId,
+            waitingBuildingId: undefined,
             ...palletStatusPatch("STORED", Date.now(), pallet),
             sameSize: args.sameSize,
             fillPercent: args.units[index]!.fillPercent,
@@ -585,6 +586,7 @@ export const releaseLocationOnly = mutationWithOrg({
         });
         await ctx.tenantDb.patch("finishedGoodsPallets", pallet._id, {
           placementId: undefined,
+          waitingBuildingId: placement.buildingId,
           ...palletStatusPatch(status, Date.now(), pallet),
           ...stamp(ctx),
         });

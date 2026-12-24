@@ -25,7 +25,7 @@ import {
   todayArg,
   todayOf,
 } from "./productsShared";
-import { productReader } from "./rules";
+import { productReader, unitOf } from "./rules";
 import {
   buildingArgs,
   buildingOf,
@@ -163,8 +163,8 @@ async function takeBack(
     const left = dispatch.pallets.find((p) => p.palletId === palletId);
     if (!left)
       return refused("PALLET_NOT_IN_SHIPMENT", { pallet: "" }, "lines");
-    const values = { pallet: left.code, pieces: outOf(left) };
     const unit = (await product(left.productId))?.unit ?? "";
+    const values = { pallet: left.code, pieces: outOf(left), unit };
     if (!amountOk(pieces, unit, MAX_PIECES) || back.has(palletId))
       return refused("QUANTITY_INVALID", { product: left.code }, "lines");
     if (pieces > outOf(left)) return refused("MORE_THAN_SENT", values, "lines");
@@ -213,6 +213,11 @@ async function takeBack(
         key: from ? "flows.cameBack" : "flows.cameBackOpen",
         values: {
           pieces: roundPieces(wanted.reduce((sum, p) => sum + p.pieces, 0)),
+          unit: await unitOf(
+            ctx,
+            warehouseId,
+            wanted.map(({ productId }) => productId),
+          ),
           pallets: palletIds.length,
           ...(from ? { from } : {}),
           reference: dispatch.reference ?? dispatch.number,

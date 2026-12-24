@@ -576,7 +576,7 @@ export const seed = internalAction({
       if (!lift) continue;
       await write("moves.pickUp", { buildingId, palletIds });
       await write("moves.note", {
-        palletId: palletIds[0],
+        palletIds,
         text: "The aisle is blocked, I will try again after lunch",
       });
     }

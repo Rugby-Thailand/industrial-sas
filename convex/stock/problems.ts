@@ -169,6 +169,8 @@ export const list = queryWithOrg({
   args: {
     ...buildingArgs,
     closed: v.optional(v.boolean()),
+    /** Only this one, while it is open. */
+    problemId: v.optional(v.id(TABLE)),
     cursor: v.optional(v.string()),
     limit: v.optional(v.number()),
   },
@@ -178,6 +180,15 @@ export const list = queryWithOrg({
   warehouseId: ofWarehouse,
   handler: async (ctx, args) => {
     if (!(await buildingOf(ctx, args))) return { items: [], cursor: null };
+    if (args.problemId) {
+      const { warehouseId, problemId, buildingId } = args;
+      const one = await rowOf<Problem>(ctx, TABLE, warehouseId, problemId);
+      const isOpen = one?.status === "OPEN" && one.buildingId === buildingId;
+      return {
+        items: isOpen ? await problemViews(ctx, [one]) : [],
+        cursor: null,
+      };
+    }
     const page = await ctx.tenantDb
       .byIndex<Problem>(TABLE, "by_orgId_buildingId_status", [
         { field: "buildingId", value: args.buildingId },

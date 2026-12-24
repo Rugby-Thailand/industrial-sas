@@ -79,7 +79,7 @@ export function TakeOutPage() {
     dirty: typed !== null,
     reset: () => setTyped(null),
   });
-  const { board, picked } = useHeldDesk(task.held);
+  const { board, picked } = useHeldDesk(task.busy);
   const pallets = usePicked(board, picked);
   useSpotsOnMap(pallets);
   const factsOf = usePickedFacts();

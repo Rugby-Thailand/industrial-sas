@@ -38,10 +38,17 @@ function useGroups(
   pins: readonly Pin[],
 ) {
   const { stock, unplaced, products, rules } = board;
-  const waiting = useMemo(() => {
-    const some = unplaced.waiting.filter((pallet) => picked.has(pallet.id));
-    return some.length ? some : unplaced.waiting;
-  }, [unplaced.waiting, picked]);
+  /** Only the ticked ones, also when somebody else puts the last one away. */
+  const [some] = useState(() =>
+    unplaced.waiting.some((pallet) => picked.has(pallet.id)),
+  );
+  const waiting = useMemo(
+    () =>
+      some
+        ? unplaced.waiting.filter((pallet) => picked.has(pallet.id))
+        : unplaced.waiting,
+    [unplaced.waiting, picked, some],
+  );
   const measured = waiting.filter((pallet) => pallet.h !== null);
   const conditionOf = conditionReader(products);
   const key = measured.map(({ id, rev }) => `${id}:${rev}`).join();
@@ -69,8 +76,7 @@ function useGroups(
   return {
     groups: plan.groups,
     unmeasured: waiting.length - measured.length,
-    /** Only those that were ticked. */
-    some: waiting !== unplaced.waiting,
+    some,
   };
 }
 
@@ -81,7 +87,7 @@ export function BatchPage({
   readonly change?: string | undefined;
 }) {
   const task = useParts(palletRefs.putAwayMany);
-  const { board, picked } = useHeldDesk(task.held);
+  const { board, picked } = useHeldDesk(task.busy);
   const [pins, setPins] = useState<readonly Pin[]>([]);
   const found = useGroups(board, picked, pins);
   const { groups } = found;

@@ -492,7 +492,11 @@ async function saveMinimum(
     orderUpTo !== undefined &&
     (!isAmount(orderUpTo) || orderUpTo < least)
   )
-    return refused("ORDER_LEVEL_TOO_LOW", { pieces: least }, "orderUpTo");
+    return refused(
+      "ORDER_LEVEL_TOO_LOW",
+      { pieces: least, unit: product.unit },
+      "orderUpTo",
+    );
   const row = await ctx.tenantDb
     .byIndex<Doc<"stockMinimums">>(
       "stockMinimums",
@@ -531,7 +535,10 @@ async function saveMinimum(
       buildingId,
       kind: "SETTINGS",
       key: least ? "flows.minimumSet" : "flows.minimumRemoved",
-      values: { product: product.name, ...(least ? { pieces: least } : {}) },
+      values: {
+        product: product.name,
+        ...(least ? { pieces: least, unit: product.unit } : {}),
+      },
     },
   };
 }

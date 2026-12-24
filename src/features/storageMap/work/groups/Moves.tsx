@@ -10,6 +10,7 @@ import { moveRefs } from "@/lib/convex/stockApi";
 import { useStockTexts } from "../../data/useStockTexts";
 import { useDesk } from "../../desk/DeskContext";
 import { Group } from "../../parts/Group";
+import { MOST_AT_ONCE } from "../../parts/inParts";
 import { useStockTask } from "../../parts/useStockTask";
 import { useWords } from "../../parts/useWords";
 import { SpotLink, TextLink } from "../../parts/SpotLink";
@@ -139,7 +140,8 @@ export function Moves({
                 ) : null}
                 {asking === job.key ? (
                   <MoveNote
-                    pallet={first.pallet}
+                    pallets={pallets.slice(0, MOST_AT_ONCE)}
+                    code={first.pallet.code}
                     onDone={() => setAsking(null)}
                   />
                 ) : null}
@@ -154,10 +156,13 @@ export function Moves({
 
 /** One line about what is wrong. It stays with the move until it is done. */
 function MoveNote({
-  pallet,
+  pallets,
+  code,
   onDone,
 }: {
-  readonly pallet: Move["pallet"];
+  readonly pallets: readonly StepPallet[];
+  /** Of the first one, when there is only one to name. */
+  readonly code: string;
   readonly onDone: () => void;
 }) {
   const t = useTranslations("StockWork.moves");
@@ -175,10 +180,10 @@ function MoveNote({
     const note = text.trim();
     if (!note) return setEmpty(true);
     task.send(
-      { warehouseId, palletId: pallet.id, text: note },
+      { warehouseId, palletIds: pallets.map(({ id: one }) => one), text: note },
       eventText({
         key: "pallets.moveNote",
-        values: { pallet: pallet.code, note },
+        values: { pallets: pallets.length, pallet: code, note },
       }),
       onDone,
     );

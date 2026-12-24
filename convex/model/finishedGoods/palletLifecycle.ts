@@ -18,6 +18,7 @@ export const RETIREMENT_KINDS = [
   "WRITTEN_OFF",
   "USED",
   "SENT_BACK",
+  "UNDONE",
 ] as const;
 type RetirementKind = (typeof RETIREMENT_KINDS)[number];
 

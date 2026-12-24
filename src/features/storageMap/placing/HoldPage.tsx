@@ -52,7 +52,7 @@ function HoldPicked() {
     dirty: reason !== null,
     reset: () => setReason(null),
   });
-  const { board, picked } = useHeldDesk(task.held);
+  const { board, picked } = useHeldDesk(task.busy);
   const pallets = usePicked(board, picked);
   useSpotsOnMap(pallets);
   const factsOf = usePickedFacts();
@@ -92,7 +92,7 @@ function HoldPicked() {
             title={t("wholeLot", { lot: pallets[0]!.lot })}
             facts={t("lotHere", { count: lot.length })}
             checked={before !== null}
-            disabled={task.held}
+            disabled={task.busy}
             onCheckedChange={(whole) => {
               setBefore(whole ? picked : null);
               setPicked(
@@ -161,7 +161,7 @@ function HoldWhole({ live }: { readonly live: LotPage }) {
   });
   // The first part leaves fewer pallets to hold while the next one is sent.
   const [lot, setLot] = useState(live);
-  if (!task.held && lot !== live) setLot(live);
+  if (!task.busy && lot !== live) setLot(live);
   const here = lot.pallets.filter((one) => one.building?.id === building.id);
   const free = here.filter((pallet) => pallet.hold === null);
   const already = here.length - free.length;

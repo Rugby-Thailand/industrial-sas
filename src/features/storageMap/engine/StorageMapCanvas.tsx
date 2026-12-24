@@ -95,6 +95,19 @@ export function StorageMapCanvas(props: StorageMapCanvasProps) {
 
   useEffect(() => {
     let waiting: ReturnType<typeof setTimeout> | undefined;
+    const wait = () => {
+      clearTimeout(waiting);
+      waiting = setTimeout(() => {
+        // Nothing is drawn while the tab is hidden, so that does not count.
+        if (document.hidden)
+          document.addEventListener("visibilitychange", wait, { once: true });
+        else setGaveUp(true);
+      }, LOST_MS);
+    };
+    const stopWaiting = () => {
+      clearTimeout(waiting);
+      document.removeEventListener("visibilitychange", wait);
+    };
     const now = latest.current;
     const options: StorageMapOptions = {
       ink: ink.current!,
@@ -116,12 +129,12 @@ export function StorageMapCanvas(props: StorageMapCanvasProps) {
         onView: (...args) => latest.current.onView?.(...args),
         onMeasure: (...args) => latest.current.onMeasure?.(...args),
         onReady: () => {
-          clearTimeout(waiting);
+          stopWaiting();
           latest.current.onReady?.();
         },
         onLost: () => {
-          clearTimeout(waiting);
-          waiting = setTimeout(() => setGaveUp(true), LOST_MS);
+          stopWaiting();
+          wait();
           latest.current.onLost?.();
         },
       },
@@ -143,7 +156,7 @@ export function StorageMapCanvas(props: StorageMapCanvasProps) {
     });
     size.observe(host.current!);
     return () => {
-      clearTimeout(waiting);
+      stopWaiting();
       size.disconnect();
       latest.current.onHandle?.(null);
       map.current = null;

@@ -2,6 +2,7 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import { dashboardSettingsRow, settingsValues } from "../dashboard";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
+import { sharedUnit } from "../model/stock/amounts";
 import { conditionKey, type BoardProduct } from "../model/stock/board";
 import {
   DEFAULT_STOCK_SETTINGS,
@@ -95,4 +96,16 @@ export function productReader(ctx: TenantFunctionContext, warehouseId: string) {
     known.set(productId, read);
     return read;
   };
+}
+
+/** The unit of all these products, for a sentence about their amount. */
+export async function unitOf(
+  ctx: TenantFunctionContext,
+  warehouseId: string,
+  productIds: Iterable<string>,
+) {
+  const products = await Promise.all(
+    [...new Set(productIds)].map(productReader(ctx, warehouseId)),
+  );
+  return sharedUnit(products.map((product) => product?.unit ?? ""));
 }

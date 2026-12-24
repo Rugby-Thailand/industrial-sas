@@ -43,7 +43,7 @@ export interface UndoProblem {
   readonly later?: Pick<History, "_id" | "text" | "at" | "buildingId">;
 }
 
-interface StoredRecord {
+export interface StoredRecord {
   readonly table: TenantTableName;
   readonly id: string;
   readonly was: "CREATED" | "CHANGED";
@@ -51,7 +51,7 @@ interface StoredRecord {
   readonly digest: string;
 }
 
-async function recordsOf(
+export async function recordsOf(
   ctx: TenantFunctionContext,
   entry: History,
 ): Promise<readonly StoredRecord[] | null> {
@@ -68,7 +68,7 @@ async function recordsOf(
 }
 
 /** The next change in the book about one of these things. */
-async function laterChange(
+export async function laterChange(
   ctx: TenantFunctionContext,
   entry: History,
   subjects: readonly string[],
@@ -164,7 +164,7 @@ async function endCreated(ctx: TenantFunctionContext, record: StoredRecord) {
         waitingBuildingId: undefined,
         transferId: undefined,
         ...palletStatusPatch(unplacedStatus(pallet), now, pallet),
-        ...palletRetirementPatch("CANCELLED", now),
+        ...palletRetirementPatch("UNDONE", now),
         ...stamp(ctx),
       });
     }

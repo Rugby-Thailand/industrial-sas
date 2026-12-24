@@ -18,7 +18,12 @@ import {
 } from "../model/stock/reporting";
 import { splitReasons } from "../model/stock/counting";
 import { exportHistory } from "./reportsExport";
-import { daysSince, lotsByCode, productNamer } from "./reportsReads";
+import {
+  daysSince,
+  lotsByCode,
+  productNamer,
+  usualCosts,
+} from "./reportsReads";
 import { buildingStock } from "./reportsStock";
 import { stockRules } from "./rules";
 import { historyKind } from "./schema";
@@ -38,12 +43,17 @@ export const value = queryWithOrg({
       lotsByCode(ctx, args.warehouseId),
       stockRules(ctx, args.warehouseId),
     ]);
+    const usual = await usualCosts(
+      ctx,
+      stock.pallets.map(({ productId }) => productId),
+    );
     const report = valueOf(
       stock.pallets.map((pallet) => ({
         ...pallet,
         since: dayOf(ctx, pallet.since),
       })),
-      (code) => lots.lot(code)?.unitCost,
+      // As the history counts it: the lot's cost, else the product's.
+      (code, id) => lots.lot(code)?.unitCost ?? usual.get(id),
       dayOf(ctx),
       oldDays,
     );

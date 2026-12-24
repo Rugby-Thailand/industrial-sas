@@ -1,11 +1,12 @@
 "use client";
 
-import { Warehouse } from "lucide-react";
+import { Warehouse as WarehouseIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { QueryGate } from "@/components/system/QueryGate";
+import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBusinessDate } from "@/hooks/useBusinessClock";
@@ -16,6 +17,7 @@ import { useBoard } from "./data/useBoard";
 import { DeskProvider } from "./desk/DeskContext";
 import { DeskLayout } from "./desk/DeskLayout";
 import { DeskSearchProvider } from "./desk/DeskSearch";
+import { HOME } from "./desk/pages";
 import { useDeskPage } from "./desk/useDeskPage";
 
 const HOUR_MS = 3_600_000;
@@ -29,9 +31,7 @@ export function StorageMapScreen() {
     <>
       <h1 className="sr-only">{t("title")}</h1>
       <QueryGate scope="WAREHOUSE" loadingLabel={t("loading")}>
-        {(warehouseId) => (
-          <Buildings key={warehouseId} warehouseId={warehouseId} />
-        )}
+        {(warehouseId) => <Warehouse warehouseId={warehouseId} />}
       </QueryGate>
     </>
   );
@@ -47,7 +47,25 @@ function Loading() {
   );
 }
 
-function Buildings({ warehouseId }: { readonly warehouseId: string }) {
+function Warehouse({ warehouseId }: { readonly warehouseId: string }) {
+  // The building in the address is one of the warehouse the page began with.
+  const [first] = useState(warehouseId);
+  return (
+    <Buildings
+      key={warehouseId}
+      warehouseId={warehouseId}
+      linked={warehouseId === first}
+    />
+  );
+}
+
+function Buildings({
+  warehouseId,
+  linked,
+}: {
+  readonly warehouseId: string;
+  readonly linked: boolean;
+}) {
   const t = useTranslations("StockMap");
   const navigation = useDeskPage();
   const answer = useQuery(stockBoardRefs.buildings, { warehouseId });
@@ -65,16 +83,34 @@ function Buildings({ warehouseId }: { readonly warehouseId: string }) {
   const buildings = [...answer.value].sort(
     (a, b) => Number(b.planned) - Number(a.planned),
   );
+  const asked = buildings.find(({ id }) => id === navigation.buildingId);
   const building =
-    buildings.find(({ id }) => id === navigation.buildingId) ??
-    buildings.find(({ id }) => id === last) ??
-    buildings[0];
+    asked ?? buildings.find(({ id }) => id === last) ?? buildings[0];
   if (!building)
     return (
       <EmptyState
-        icon={<Warehouse />}
+        icon={<WarehouseIcon />}
         title={t("noBuildings")}
         body={t("noBuildingsHint")}
+      />
+    );
+  // Another building in its place would answer for spots of the same name.
+  if (linked && !asked && navigation.buildingId !== null)
+    return (
+      <EmptyState
+        icon={<WarehouseIcon />}
+        title={t("buildingGone")}
+        body={t("buildingGoneHint")}
+        action={
+          <Button
+            type="button"
+            onClick={() =>
+              navigation.open(HOME, { replace: true, buildingId: building.id })
+            }
+          >
+            {t("openBuilding", { building: building.name })}
+          </Button>
+        }
       />
     );
   return (
@@ -115,7 +151,7 @@ function Building({
   if (state.kind === "missing")
     return (
       <EmptyState
-        icon={<Warehouse />}
+        icon={<WarehouseIcon />}
         title={t("buildingGone")}
         body={t("buildingGoneHint")}
       />

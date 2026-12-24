@@ -85,6 +85,20 @@ describe("pallets that arrived on their spot", () => {
     ).toBeVisible();
   });
 
+  it("says why nothing happens when its label is read during a count", () => {
+    const confirm = command(palletRefs.confirm);
+    openPage("place/id-A1", {
+      ...world,
+      rules: { scanLabels: true },
+      counting: ["A1"],
+    });
+    scan(FIELD, "ISAS:LOCATION:1:id-A1");
+    expect(screen.getAllByText(/A1 is being counted/).length).toBeGreaterThan(
+      1,
+    );
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
   it("confirms kept pallets and moved ones, one after the other", async () => {
     const confirm = command(palletRefs.confirm);
     const arrive = command(moveRefs.arrive);
@@ -223,6 +237,15 @@ describe("a spot for every pallet", () => {
   it("takes only ticked pallets when there are some", () => {
     openPage("batch", world, { picked: ["3"] });
     expect(button("Reserve for 1 pallet")).toBeEnabled();
+  });
+
+  it("does not go on with other pallets when the ticked ones are placed", () => {
+    openPage("batch", world, { picked: ["3"] });
+    now.change({
+      ...world,
+      waiting: world.waiting.filter(({ id }) => id !== "3"),
+    });
+    expect(screen.queryByRole("button", { name: /^Reserve for/ })).toBeNull();
   });
 
   it("finds new spots when one is taken meanwhile", () => {

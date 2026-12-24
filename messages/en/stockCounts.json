@@ -26,6 +26,7 @@
       "MARK_THE_PALLETS": "The number for {place} is saved. Now mark which pallets are missing or extra.",
       "COUNTED_ALREADY": "{place} is already counted. Somebody who approves can send it back to be counted again.",
       "PLACE_CHANGED_MEANWHILE": "Something was moved on {place} just now. Look at it again.",
+      "FOUND_IN_OTHER_BUILDING": "In the system {pallet} is in {building}. Send it to this building first, then count it.",
       "FOUND_UNDER_ANOTHER": "In the system {pallet} is on {place}, under {top}. Correct {place} first.",
       "REASON_UNKNOWN": "Choose a reason from the list.",
       "REASONS_NEEDED": "{left, plural, one {# spot still needs} other {# spots still need}} a reason.",

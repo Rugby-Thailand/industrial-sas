@@ -67,7 +67,7 @@ function Pieces({
       setOut(null);
     },
   });
-  const { board } = useHeldDesk(task.held);
+  const { board } = useHeldDesk(task.busy);
   const product = board.products.get(pallet.productId);
   const others = useMemo(
     () =>
@@ -91,7 +91,7 @@ function Pieces({
         .slice(0, MOST_OTHERS),
     [board.stock.pallets, pallet, placed],
   );
-  if (!here && !task.held) return <GonePallet />;
+  if (!here && !task.busy) return <GonePallet />;
 
   const { code } = pallet;
   const outInput = out ?? noOutInput(null, product?.supplier);

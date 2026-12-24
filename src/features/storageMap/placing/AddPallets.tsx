@@ -86,7 +86,7 @@ export function AddPallets({
   const [input, setInput] = useState(() => emptyInput(start ?? null));
   const [tried, setTried] = useState(false);
   const change = (part: Partial<Input>) => setInput({ ...input, ...part });
-  const { lot, expires, pallets, last } = input;
+  const { lot, expires, pallets } = input;
   const product: BoardProduct | undefined =
     input.productId === null ? undefined : board.products.get(input.productId);
   const spot =
@@ -105,6 +105,8 @@ export function AddPallets({
     pallets !== null && pallets >= 1 && pallets <= MOST_AT_ONCE
       ? pallets
       : null;
+  // Its field is only there with more than one pallet.
+  const last = count !== null && count > 1 ? input.last : null;
   const lastOk = last === null || (each !== null && last > 0 && last <= each);
   const measured = size.h === null ? undefined : (sizeMm(size) ?? null);
   const errors = {

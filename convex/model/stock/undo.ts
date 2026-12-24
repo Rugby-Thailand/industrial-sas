@@ -81,14 +81,22 @@ const SEAT = new Set([
 const LEFT = ["retiredAt", "retirementKind", "transferId"];
 const GOODS = [...LEFT, "shipmentId", "holdReason", "quantity"];
 
+/** Finished or closed since, they do not wait for goods any more. */
+const PAPERS = new Set(["stockShipments", "stockDeliveries"]);
+
 /**
  * The fields that must still be as the change left them. A pallet that left
  * since cannot be changed back at all. Its goods, booking and hold depend on
  * each other, so none of them goes back alone when another one changed.
  */
 function watched(table: string, changed: readonly string[]) {
-  if (table !== "finishedGoodsPallets") return changed;
-  const also = changed.every((key) => SEAT.has(key)) ? LEFT : GOODS;
+  const also = PAPERS.has(table)
+    ? ["status"]
+    : table !== "finishedGoodsPallets"
+      ? []
+      : changed.every((key) => SEAT.has(key))
+        ? LEFT
+        : GOODS;
   return [...new Set([...changed, ...also])].sort();
 }
 
@@ -135,6 +143,11 @@ export function undoRecord(
 /** The names of the fields the change wrote. */
 export const fieldsChanged = (record: Pick<UndoRecord, "before">) =>
   (JSON.parse(record.before) as [string][]).map(([key]) => key);
+
+/** Did the change decide where a pallet is, or whether it is here at all? */
+export const placesPallet = (record: UndoRecord) =>
+  record.was === "CREATED" ||
+  fieldsChanged(record).some((key) => SEAT.has(key) || LEFT.includes(key));
 
 /** The fields to write back; `undefined` clears one. */
 export function fieldsBefore(record: UndoRecord): Record<string, unknown> {

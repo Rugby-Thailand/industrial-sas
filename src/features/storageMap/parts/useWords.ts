@@ -9,6 +9,7 @@ import {
 import { useMemo } from "react";
 import { DEFAULT_TIME_ZONE } from "@/i18n/routing";
 import { businessDateIn, intlLocale } from "@/lib/dateFormat";
+import { sharedUnit } from "../../../../convex/model/stock/amounts";
 import { useDesk } from "../desk/DeskContext";
 
 const DAY_MS = 86_400_000;
@@ -63,6 +64,9 @@ export function useWords() {
       /** Days until an ISO day; less than nothing is past. */
       daysTo: (iso: string) => daysBetween(today, iso),
       number: (value: number) => format.number(value),
+      /** The unit of all these products, for a sentence about their amount. */
+      unitOf: (productIds: Iterable<string>) =>
+        sharedUnit([...productIds].map((id) => products.get(id)?.unit ?? "")),
       days: (count: number) => t("days", { count }),
       pallets: (count: number) => t("pallets", { count }),
       spots: (count: number) => t("spots", { count }),

@@ -342,11 +342,14 @@ export function seating(
     /** Pallets arrived at the place their move goes to. */
     async arrive(moves: readonly Move[], options: StoreOptions = {}) {
       for (const move of moves) {
-        const [pallet, source] = await Promise.all([
-          db.getX<Pallet>("finishedGoodsPallets", move.palletId),
-          db.getX<Placement>("finishedGoodsPlacements", move.sourcePlacementId),
-        ]);
-        await release(source);
+        const pallet = await db.getX<Pallet>(
+          "finishedGoodsPallets",
+          move.palletId,
+        );
+        // Whatever else it still holds, it stands in one place only.
+        for (const placement of await heldPlacements(pallet._id))
+          if (placement._id !== move.targetPlacementId)
+            await release(placement);
         const arrived = await places.openFor(await target(move));
         if (arrived) {
           arrived.seats = arrived.seats.map((seat) =>
@@ -371,6 +374,8 @@ export function seating(
         });
         await db.patch("finishedGoodsPallets", pallet._id, {
           placementId: move.targetPlacementId,
+          waitingBuildingId: undefined,
+          ...palletStatusPatch("STORED", Date.now(), pallet),
           ...stamp(ctx),
         });
         await db.patch("finishedGoodsMoves", move._id, {

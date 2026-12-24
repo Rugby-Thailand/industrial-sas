@@ -171,6 +171,24 @@ describe("palletFacts", () => {
     ).toEqual([]);
     expect(palletFacts(stored, null, TZ)).toEqual([]);
   });
+
+  it("takes the arrival of an undone pallet off its own day", () => {
+    const stored = {
+      ...base,
+      status: "STORED",
+      storedAt: at("2026-12-09", 9),
+    };
+    const undone = { ...base, retiredAt: now, retirementKind: "UNDONE" };
+    expect(palletFacts(stored, undone, TZ)).toEqual([
+      {
+        warehouseId: "w1",
+        businessDate: "2026-12-09",
+        at: at("2026-12-09", 9),
+        counts: { palletsIn: -1 },
+      },
+    ]);
+    expect(palletFacts(base, undone, TZ)).toEqual([]);
+  });
 });
 
 describe("zone days", () => {

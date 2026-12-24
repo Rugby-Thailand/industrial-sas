@@ -8,7 +8,7 @@ import { addDays, type IsoDate } from "../model/hr/calendar";
 import { usedADay, USE_DAYS } from "../model/stock/ordering";
 import { dueOf } from "../model/stock/receiving";
 import { roundPieces } from "../model/stock/shipping";
-import { waitingPallets } from "./board";
+import { waitingInTotals } from "./board";
 import { zoneStockReader } from "./places";
 import { MAX_AREAS } from "./shared";
 
@@ -58,7 +58,7 @@ export async function stockIn(
       if (pallet && pallet.holdId === hold.id)
         sums.add(pallet.productId, pallet.pieces);
     }
-  const { waiting } = await waitingPallets(ctx, warehouseId, buildingId);
+  const { waiting } = await waitingInTotals(ctx, warehouseId, buildingId);
   for (const { productId, quantity } of waiting) sums.add(productId, quantity);
   return sums;
 }
@@ -155,13 +155,20 @@ export interface LivePallet {
   readonly placement: Doc<"finishedGoodsPlacements"> | null;
 }
 const MAX_OF_PRODUCT = 1_500;
-const MAX_WAITING = 1_000;
 
-/** Every pallet of a product that we still have, in any building. */
+/** Pallets of a product that we still have, in any building. */
 export async function livePallets(
   ctx: TenantFunctionContext,
   warehouseId: Id<"warehouses">,
   productId: string,
+  {
+    only = () => true,
+    most = MAX_OF_PRODUCT,
+  }: {
+    readonly only?: (pallet: Doc<"finishedGoodsPallets">) => boolean;
+    /** Of the product, and of everything that waits in the warehouse. */
+    readonly most?: number;
+  } = {},
 ): Promise<{ readonly items: LivePallet[]; readonly more: boolean }> {
   const db = ctx.tenantDb;
   type Pallet = Doc<"finishedGoodsPallets">;
@@ -172,7 +179,7 @@ export async function livePallets(
           { field: "productId", value: productId },
           { field: "status", value: status },
         ])
-        .upTo(MAX_OF_PRODUCT),
+        .upTo(most),
     ),
     // Pallets that left keep this status, so ask only for those still here.
     ...(["AWAITING_PLACEMENT", "AWAITING_MEASUREMENT"] as const).map((status) =>
@@ -186,7 +193,7 @@ export async function livePallets(
             { field: "status", value: status },
           ],
         )
-        .upTo(MAX_WAITING),
+        .upTo(most),
     ),
   ]);
   const pallets = lists
@@ -195,12 +202,12 @@ export async function livePallets(
       (pallet) =>
         pallet.productId === productId &&
         pallet.warehouseId === warehouseId &&
-        pallet.retiredAt === undefined,
-    )
-    .slice(0, MAX_OF_PRODUCT);
+        pallet.retiredAt === undefined &&
+        only(pallet),
+    );
   return {
     items: await Promise.all(
-      pallets.map(async (pallet) => {
+      pallets.slice(0, most).map(async (pallet) => {
         const placement = pallet.placementId
           ? await db.get<Doc<"finishedGoodsPlacements">>(
               "finishedGoodsPlacements",
@@ -216,6 +223,6 @@ export async function livePallets(
         };
       }),
     ),
-    more: lists.some(({ truncated }) => truncated),
+    more: pallets.length > most || lists.some(({ truncated }) => truncated),
   };
 }

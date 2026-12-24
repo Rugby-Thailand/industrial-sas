@@ -282,6 +282,8 @@ export const finishedGoodsTables = {
           v.literal("WRITTEN_OFF"),
           v.literal("USED"),
           v.literal("SENT_BACK"),
+          /** The change that made it was taken back: it never was here. */
+          v.literal("UNDONE"),
         ),
       ),
       /** When `status` last changed; absent when unknown (older pallets). */

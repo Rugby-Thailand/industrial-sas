@@ -129,11 +129,11 @@ export function formOf({ place, settings }: PlaceState): SpotForm {
       settings.condition === undefined ? "" : settings.condition || "ANY",
   };
 }
-export const planForm = (place: BoardPlace, form: SpotForm): SpotForm => ({
-  ...form,
-  w: place.load.w,
-  d: place.load.d,
-  h: place.load.h,
+/** The size and height the building plan has for a place. */
+export const planForm = ({ load }: BoardPlace) => ({
+  w: load.w,
+  d: load.d,
+  h: load.h,
   high: null,
 });
 

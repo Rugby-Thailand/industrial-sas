@@ -15,6 +15,7 @@ import {
   now,
   on,
   openPage,
+  place,
   pallet,
   product,
   query,
@@ -129,7 +130,7 @@ describe("the minimum of a product", () => {
     openPage("minimum/film");
     type("Order up to (optional)", "100");
     expect(
-      screen.getByText("This is below the minimum of 200 pcs."),
+      screen.getByText("This is below the minimum of 200 rolls."),
     ).toBeVisible();
     press("Save minimum");
     expect(save).not.toHaveBeenCalled();
@@ -344,6 +345,38 @@ describe("expired lots", () => {
         palletIds: ["e1"],
         reason: "EXPIRED",
       }),
+    );
+  });
+
+  it("takes stacks down from the top, also in several parts", async () => {
+    lots();
+    const out = command(palletRefs.takeOut);
+    const spots = Array.from({ length: 35 }, (_, i) => `S${i + 1}`);
+    openPage("expired", {
+      places: spots.map((code) => place(code)),
+      standing: spots.flatMap((code) =>
+        ["low", "top"].map((level, l) =>
+          on(code, teaPallet(`${level}-${code}`, { expires: "2027-01-01" }), {
+            seat: { c: 0, l },
+          }),
+        ),
+      ),
+    });
+    fireEvent.click(screen.getByRole("checkbox", { name: /Green tea/ }));
+    press("Write off 70 pallets");
+    fireEvent.click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: "Write off",
+      }),
+    );
+    await waitFor(() => expect(out).toHaveBeenCalledTimes(2));
+    const [first] = out.mock.calls[0]! as unknown as [
+      { palletIds: readonly string[] },
+    ];
+    expect(first.palletIds).toHaveLength(60);
+    // Every upper pallet leaves before any that carried one.
+    expect(first.palletIds.slice(0, 35).every((id) => /^top/.test(id))).toBe(
+      true,
     );
   });
 

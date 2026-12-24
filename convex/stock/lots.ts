@@ -165,7 +165,9 @@ async function correctLot(
   const same = Object.entries(fields).every(
     ([field, value]) => lot[field as keyof Lot] === value,
   );
-  const behind = (await palletsOfLot(ctx, lot)).filter(
+  const all = await palletsOfLot(ctx, lot);
+  if (all.more) return refused("LOT_TOO_LARGE", { lot: lot.code });
+  const behind = all.items.filter(
     ({ pallet }) => pallet.expiresOn !== expiresOn,
   );
   if (same && !behind.length) return refused("NOTHING_CHANGED");
@@ -232,7 +234,9 @@ async function holdLot(
   if (args.on && !reason) return refused("REASON_NEEDED", undefined, "reason");
   const long = tooLong({ reason }, MAX_NOTE);
   if (long) return long;
-  const all = (await palletsOfLot(ctx, lot)).filter(
+  const { items, more } = await palletsOfLot(ctx, lot);
+  if (more) return refused("LOT_TOO_LARGE", { lot: lot.code });
+  const all = items.filter(
     ({ pallet, buildingId }) =>
       buildingId === args.buildingId &&
       (pallet.holdReason === undefined) === args.on,

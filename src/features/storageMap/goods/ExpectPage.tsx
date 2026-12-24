@@ -138,6 +138,7 @@ export function ExpectPage({
     return came !== null && quantity < came
       ? errorText("BELOW_RECEIVED", {
           pieces: came,
+          unit: words.unitOf([id]),
           product: words.product(id),
         })
       : null;

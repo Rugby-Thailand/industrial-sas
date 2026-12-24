@@ -12,6 +12,7 @@
     "noBuildingsHint": "The team adds a building in the code. It shows here once its layout is applied.",
     "buildingGone": "This building is not here",
     "buildingGoneHint": "It may have been archived, or it belongs to another warehouse.",
+    "openBuilding": "Open {building}",
     "settings": "Settings",
     "search": "Search or scan a spot, pallet or product",
     "searchShort": "Find",

@@ -10,8 +10,6 @@ import { useCatalogueSync } from "@/hooks/useCatalogueSync";
 import { CursorPagination } from "@/components/system/CursorPagination";
 import { DataGate } from "@/components/system/DataGate";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { Link } from "@/i18n/navigation";
-import { mapSpotPath } from "@/lib/storageMapPaths";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { ListRow, RowList } from "@/components/ui/ListRow";
 
@@ -84,15 +82,7 @@ export function NamedLocationCatalogue({
                         }
                         facts={
                           <>
-                            <Link
-                              className="text-link hover:underline"
-                              href={mapSpotPath(
-                                row.location.buildingId,
-                                row.location.locationId,
-                              )}
-                            >
-                              {row.location.buildingName}
-                            </Link>
+                            {row.location.buildingName}
                             {row.location.floorNumber === undefined
                               ? ""
                               : ` · ${t("floorNumber", { number: row.location.floorNumber })}`}

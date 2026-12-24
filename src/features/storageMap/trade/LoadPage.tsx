@@ -44,11 +44,21 @@ export function LoadPage({ id }: { readonly id: string | undefined }) {
 const NOTHING_ASKED: ReadonlyMap<string, boolean> = new Map();
 
 function Loading({ shipment: live }: { readonly shipment: ShipmentPage }) {
-  const task = useStockTask(shipmentRefs.send);
+  /** Null: as it was planned. */
+  const [reference, setReference] = useState<string | null>(null);
+  const task = useStockTask(shipmentRefs.send, {
+    dirty: reference !== null && reference.trim() !== (live.reference ?? ""),
+    reset: () => setReference(null),
+  });
   // Once it has left it is closed; until the page is, it stays as it was.
   const shipment = useHeld(live, task.busy);
   return shipment.status === "PLANNED" ? (
-    <LoadForm shipment={shipment} task={task} />
+    <LoadForm
+      shipment={shipment}
+      task={task}
+      reference={reference ?? shipment.reference ?? ""}
+      onReference={setReference}
+    />
   ) : (
     <ShipmentClosed shipment={shipment} />
   );
@@ -57,9 +67,13 @@ function Loading({ shipment: live }: { readonly shipment: ShipmentPage }) {
 function LoadForm({
   shipment,
   task,
+  reference,
+  onReference,
 }: {
   readonly shipment: ShipmentPage;
   readonly task: ReturnType<typeof useStockTask<typeof shipmentRefs.send>>;
+  readonly reference: string;
+  readonly onReference: (typed: string) => void;
 }) {
   const t = useTranslations("StockTrade.load");
   const words = useWords();
@@ -71,7 +85,6 @@ function LoadForm({
   const { stock } = board;
   const { pallets, short } = shipment;
   const [keep, setKeep] = useState(true);
-  const [reference, setReference] = useState<string | null>(null);
   const [scanFirst, setScanFirst] = useState(false);
   const [ticks] = useState<Ticks>(() => new Map());
   const [asked, setAsked] = useState(NOTHING_ASKED);
@@ -187,7 +200,7 @@ function LoadForm({
       setScanFirst(true);
       return;
     }
-    const note = (reference ?? shipment.reference ?? "").trim();
+    const note = reference.trim();
     task.send(
       {
         warehouseId,
@@ -285,8 +298,8 @@ function LoadForm({
       ) : null}
       <TextLine
         label={t("reference")}
-        value={reference ?? shipment.reference ?? ""}
-        onValueChange={setReference}
+        value={reference}
+        onValueChange={onReference}
         error={task.errorOf("reference")}
       />
       {staying.length ? (

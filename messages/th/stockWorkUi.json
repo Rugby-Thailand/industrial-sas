@@ -205,6 +205,7 @@
       "open": "เปิดดู",
       "products": "สินค้า",
       "noStock": "ไม่มีสต็อกที่นี่",
+      "waiting": "{count, number} พาเลทรอช่องเก็บ",
       "spots": "ช่อง",
       "empty": "ว่าง",
       "usedOf": "{used, number} จาก {room, number}",

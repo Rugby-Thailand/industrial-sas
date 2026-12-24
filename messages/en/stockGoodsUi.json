@@ -281,6 +281,7 @@
       "save": "Save settings"
     },
     "lot": {
+      "more": "There are more pallets than this page could look through.",
       "title": "Lot {lot}",
       "expired": "This lot has expired. It cannot be shipped.",
       "checkExpired": "Check expired lots",

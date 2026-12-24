@@ -124,10 +124,10 @@ export const arrive = mutationWithOrg({
 });
 
 export const note = mutationWithOrg({
-  args: { ...writeArgs, palletId, text: v.string() },
+  args: { ...writeArgs, palletIds: v.array(palletId), text: v.string() },
   returns: v.any(),
   permissionCode: CODE.stock.movePallets,
-  target: { table: TABLE, id: (args) => args.palletId },
+  target: { table: TABLE },
   warehouseId: ofWarehouse,
   writer: inventoryWriter,
   handler: async (ctx, args) =>
@@ -136,7 +136,7 @@ export const note = mutationWithOrg({
       await stockCommand(ctx, args, "stock.moves.note", TABLE, (inner) =>
         noteOnMove(inner, args),
       ),
-      { pallets: [args.palletId] },
+      { pallets: args.palletIds },
     ),
 });
 

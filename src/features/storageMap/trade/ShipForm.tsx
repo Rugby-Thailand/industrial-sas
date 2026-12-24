@@ -168,7 +168,8 @@ export function ShipForm({
         lines: wanted,
         byHand,
         // The page says what is missing, so saving means that is all right.
-        acceptShort: short.length > 0,
+        // While it still looks, the server answers with what is missing.
+        acceptShort: short.length > 0 && !pick.waits,
         ...(form.rev === undefined ? {} : { rev: form.rev }),
       },
       t(shipment ? "changed" : "planned", {

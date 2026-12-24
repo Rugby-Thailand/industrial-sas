@@ -5,7 +5,7 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import type { PalletRow } from "../model/stock/assemble";
-import { waitingPallets } from "./board";
+import { waitingInTotals } from "./board";
 import { palletRowOf, placeIdOf, zoneStockReader } from "./places";
 import { MAX_AREAS } from "./shared";
 
@@ -39,7 +39,7 @@ export async function buildingStock(
         [{ field: "buildingId", value: buildingId }],
       )
       .upTo(MAX_AREAS),
-    waitingPallets(ctx, warehouseId, buildingId),
+    waitingInTotals(ctx, warehouseId, buildingId),
   ]);
   const read = zoneStockReader(ctx, warehouseId);
   const pallets: PalletInBuilding[] = waiting.map((row) => palletRowOf(row));

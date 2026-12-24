@@ -2,6 +2,7 @@
  * A small building with the pages of the part "work" beside it, and a server
  * that answers what a test tells it. Import this file before anything else.
  */
+import { act } from "@testing-library/react";
 import { getFunctionName, type FunctionReference } from "convex/server";
 import { useEffect, useState } from "react";
 import { vi } from "vitest";
@@ -240,6 +241,8 @@ export interface Seen {
   readonly options: (OpenOptions | undefined)[];
   desk: ReturnType<typeof useDesk>;
   layer: MapLayer;
+  /** Somebody else changed something: the board comes in again. */
+  change: (world: World) => void;
 }
 
 type Look = (desk: Seen["desk"], layer: MapLayer) => void;
@@ -270,18 +273,22 @@ function Panel({ look }: { readonly look: Look }) {
 
 function Screen({
   start,
-  board,
+  board: first,
   seen,
   look,
+  ready,
   rights,
 }: {
   readonly start: DeskPage;
   readonly board: Board;
   readonly seen: Seen;
   readonly look: Look;
+  readonly ready: (setBoard: (board: Board) => void) => void;
   readonly rights: readonly string[];
 }) {
   const [pages, setPages] = useState<readonly DeskPage[]>([start]);
+  const [board, setBoard] = useState(first);
+  useEffect(() => ready(setBoard), [ready]);
   const navigation: DeskNavigation = {
     page: pages.at(-1)!,
     buildingId: "house",
@@ -330,12 +337,16 @@ export function openPage(
 ): Seen {
   const seen = { opened: [], options: [] } as unknown as Seen;
   const look: Look = (desk, layer) => Object.assign(seen, { desk, layer });
+  const ready = (setBoard: (board: Board) => void) => {
+    seen.change = (world) => act(() => setBoard(boardOf(world)));
+  };
   renderWithIntl(
     <Screen
       start={start}
       board={boardOf(world)}
       seen={seen}
       look={look}
+      ready={ready}
       rights={rights}
     />,
     { locale },

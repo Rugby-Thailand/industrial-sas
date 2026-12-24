@@ -3,7 +3,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { addDays, type IsoDate } from "../model/hr/calendar";
 import { isExpired, roundPieces } from "../model/stock/shipping";
-import { waitingPallets } from "./board";
+import { waitingInTotals } from "./board";
 import { lotByCode } from "./lotsShared";
 import { placeIdOf, zoneStockReader } from "./places";
 import { livePallets, type LivePallet } from "./productsLevels";
@@ -98,7 +98,7 @@ async function lotsHere(
       const pallet = pallets.get(hold.palletId);
       if (pallet?.holdId === hold.id) count(pallet);
     }
-  const { waiting } = await waitingPallets(ctx, warehouseId, buildingId);
+  const { waiting } = await waitingInTotals(ctx, warehouseId, buildingId);
   for (const pallet of waiting)
     count({
       productId: pallet.productId,
@@ -192,15 +192,19 @@ export async function listLots(
   };
 }
 
+/** A change of a whole lot has to see all of it. */
+const MAX_TO_SEARCH = 4_000;
+
 /** The live pallets of a lot, also the ones on the way. */
 export async function palletsOfLot(
   ctx: TenantFunctionContext,
   lot: Pick<Lot, "_id" | "warehouseId" | "productId" | "code">,
-): Promise<LivePallet[]> {
-  const { items } = await livePallets(ctx, lot.warehouseId, lot.productId);
-  return items.filter(({ pallet }) =>
-    pallet.lotId ? pallet.lotId === lot._id : pallet.lot === lot.code,
-  );
+): Promise<{ readonly items: LivePallet[]; readonly more: boolean }> {
+  return livePallets(ctx, lot.warehouseId, lot.productId, {
+    only: (pallet) =>
+      pallet.lotId ? pallet.lotId === lot._id : pallet.lot === lot.code,
+    most: MAX_TO_SEARCH,
+  });
 }
 
 export async function readLot(
@@ -219,7 +223,7 @@ export async function readLot(
   if (!lot) return null;
   const building = buildingReader(ctx);
   const costs = await maySeeCosts(ctx);
-  const items = await palletsOfLot(ctx, lot);
+  const { items, more } = await palletsOfLot(ctx, lot);
   const pallets = await Promise.all(
     items.map(async ({ pallet, placement, buildingId }) => {
       const locationId = placement && (await placeIdOf(ctx, placement));
@@ -247,6 +251,8 @@ export async function readLot(
     expired: isExpired({ expires: lot.expiresOn }, today),
     pallets,
     left,
+    /** There are more pallets than one answer can look through. */
+    more,
     ...(costs
       ? {
           value:

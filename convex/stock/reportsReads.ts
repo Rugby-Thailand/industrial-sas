@@ -3,7 +3,7 @@ import type { Doc } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import type { IsoDate } from "../model/hr/calendar";
 import type { DayRow } from "../model/stock/reporting";
-import { productReader } from "./rules";
+import { productReader, stockProductRow } from "./rules";
 
 const MAX_LOTS = 5_000;
 /** Products, days, kinds and reasons one report reads. */
@@ -66,4 +66,18 @@ export function productNamer(ctx: TenantFunctionContext, warehouseId: string) {
       unit: product?.unit ?? "",
     };
   };
+}
+
+/** What a piece of these products usually costs, where that is known. */
+export async function usualCosts(
+  ctx: TenantFunctionContext,
+  productIds: Iterable<string>,
+): Promise<ReadonlyMap<string, number>> {
+  const rows = await Promise.all(
+    [...new Set(productIds)].map((id) => stockProductRow(ctx, id)),
+  );
+  const costs = new Map<string, number>();
+  for (const row of rows)
+    if (row?.unitCost !== undefined) costs.set(row.productId, row.unitCost);
+  return costs;
 }

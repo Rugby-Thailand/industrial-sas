@@ -224,7 +224,10 @@ function ReceivedRow({ delivery }: { readonly delivery: Delivery }) {
     <ListRow
       title={delivery.supplierName ?? delivery.number}
       facts={words.line(
-        words.day(delivery.expectedOn),
+        // Closed without anything, it only has the day it was expected.
+        delivery.cameAt === null
+          ? words.day(delivery.expectedOn)
+          : words.moment(delivery.cameAt),
         delivery.reference,
         delivery.closedReason,
       )}

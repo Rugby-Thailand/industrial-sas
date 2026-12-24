@@ -64,8 +64,8 @@ function Confirm({ state: live }: { readonly state: PlaceState }) {
   const { building, warehouseId, open, back, setPicked } = useDesk();
   const kept = useParts(palletRefs.confirm);
   const moves = useParts(moveRefs.arrive);
-  const held = kept.held || moves.held;
-  const { board, picked } = useHeldDesk(held);
+  const busy = kept.busy || moves.busy;
+  const { board, picked } = useHeldDesk(busy);
   const state = board.stock.byId.get(live.place.id) ?? live;
   const { place } = state;
   const said = useSaid();
@@ -103,8 +103,12 @@ function Confirm({ state: live }: { readonly state: PlaceState }) {
     new Set(ticked.map(({ pallet }) => pallet.id)),
   );
   const counted = [state, ...sources].find((one) => one.counting)?.place.code;
-  const busy = kept.busy || moves.busy;
-  const stopped = onTop !== null || counted !== undefined || !ticked.length;
+  const obstacle = onTop
+    ? errorText("ON_TOP", { pallet: onTop.pallet.code, top: onTop.top.code })
+    : counted === undefined
+      ? null
+      : errorText("PLACE_BEING_COUNTED", { place: counted });
+  const stopped = obstacle !== null || !ticked.length;
 
   function finish(scanned: Scanned | undefined) {
     if (busy || stopped || (scan && !scanned)) return;
@@ -163,6 +167,8 @@ function Confirm({ state: live }: { readonly state: PlaceState }) {
           }),
           refused: true,
         };
+      // It says so, or whoever scanned walks off with the job still open.
+      if (stopped) return { text: obstacle ?? t("tick"), refused: true };
       finish(how);
       return { text: t("scanned", { spot: place.code }) };
     }
@@ -250,17 +256,7 @@ function Confirm({ state: live }: { readonly state: PlaceState }) {
         </p>
       ) : null}
       {heard ? <Hint text={heard} /> : null}
-      {onTop ? (
-        <Hint
-          text={errorText("ON_TOP", {
-            pallet: onTop.pallet.code,
-            top: onTop.top.code,
-          })}
-        />
-      ) : null}
-      {counted === undefined ? null : (
-        <Hint text={errorText("PLACE_BEING_COUNTED", { place: counted })} />
-      )}
+      {obstacle ? <Hint text={obstacle} /> : null}
       <Group
         title={t("pallets")}
         items={seats}

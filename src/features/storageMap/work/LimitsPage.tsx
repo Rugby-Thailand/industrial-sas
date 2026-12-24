@@ -46,6 +46,8 @@ import { LimitsManyPage } from "./LimitsManyPage";
 import { useGo } from "../parts/useGo";
 import { useRights } from "../parts/useRights";
 
+const UNTOUCHED: Partial<SpotForm> = {};
+
 /** The settings of one spot, or of the chosen ones. */
 export function LimitsPage({ id }: { readonly id?: string | undefined }) {
   const t = useTranslations("StockWork.limits");
@@ -68,16 +70,19 @@ function OneSpot({ state }: { readonly state: PlaceState }) {
   const words = useWords();
   const go = useGo();
   const { place, settings } = state;
-  const [typed, setTyped] = useState<SpotForm | null>(null);
+  /** Only what was touched: the rest follows what others set meanwhile. */
+  const [typed, setTyped] = useState<Partial<SpotForm>>(UNTOUCHED);
   const [tried, setTried] = useState(false);
-  // Until somebody types, it follows what others set meanwhile.
-  const form = useMemo(() => typed ?? formOf(state), [typed, state]);
-  const change = (part: Partial<SpotForm>) => setTyped({ ...form, ...part });
+  const form = useMemo(
+    (): SpotForm => ({ ...formOf(state), ...typed }),
+    [typed, state],
+  );
+  const change = (part: Partial<SpotForm>) => setTyped({ ...typed, ...part });
   const set = useMemo(() => changesOf(state, form), [state, form]);
   const changed = Object.keys(set).length > 0;
   const task = useStockTask(placeSettingsRefs.save, {
     dirty: changed,
-    reset: () => setTyped(null),
+    reset: () => setTyped(UNTOUCHED),
   });
 
   const next = useMemo(() => withLimits(settings, set), [settings, set]);
@@ -89,9 +94,9 @@ function OneSpot({ state }: { readonly state: PlaceState }) {
   const planHigh = fitLoad(place, place.load).up;
   const stored = state.seats.filter((seat) => seat.state === "stored").length;
   const noReason = !form.open && form.reason.trim() === "";
-  const reset = planForm(place, form);
+  const plan = planForm(place);
   const isPlan = (["w", "d", "h", "high"] as const).every(
-    (key) => form[key] === reset[key],
+    (key) => form[key] === plan[key],
   );
   useMapLayer(
     useMemo((): MapLayer => {
@@ -185,7 +190,7 @@ function OneSpot({ state }: { readonly state: PlaceState }) {
           variant="link"
           size="sm"
           className="px-0 dense:px-0"
-          onClick={() => setTyped(reset)}
+          onClick={() => change(plan)}
         >
           {t("asPlanned")}
         </Button>

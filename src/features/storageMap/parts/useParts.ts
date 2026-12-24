@@ -33,6 +33,7 @@ export function useParts<Mutation extends FunctionReference<"mutation">>(
   const [progress, setProgress] = useState<
     (Progress & { readonly several: boolean }) | null
   >(null);
+  const busy = task.busy || (progress !== null && !task.failure);
   type Content = Parameters<typeof task.send>[0];
 
   function run(
@@ -51,6 +52,7 @@ export function useParts<Mutation extends FunctionReference<"mutation">>(
       readonly then?: (done: StockDone) => void;
     } = {},
   ) {
+    if (busy) return;
     const several = parts.length > 1;
     const total = parts.reduce((sum, part) => sum + part.ids.length, 0);
     const finished = new Set<string>();
@@ -92,15 +94,18 @@ export function useParts<Mutation extends FunctionReference<"mutation">>(
       task.clear();
       setProgress(null);
     },
-    /** What is on the page stays as it was sent until the change is over. */
-    held: task.busy || (progress !== null && !task.failure),
+    /**
+     * Until the change is over, also while the page looks up where to go
+     * next: what is on it stays as it was sent, and cannot be sent again.
+     */
+    busy,
     /** How far a change in several parts is. */
     progress: progress?.several ? progress : null,
   };
 }
 export type PartsTask = Pick<
   ReturnType<typeof useParts>,
-  "busy" | "failure" | "held" | "progress"
+  "busy" | "failure" | "progress"
 >;
 
 /**

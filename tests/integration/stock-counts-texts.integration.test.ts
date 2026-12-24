@@ -34,6 +34,7 @@ const ERRORS = {
   MARK_THE_PALLETS: { place },
   COUNTED_ALREADY: { place },
   PLACE_CHANGED_MEANWHILE: { place },
+  FOUND_IN_OTHER_BUILDING: { pallet: "P-000001", building: "PD" },
   FOUND_UNDER_ANOTHER: { pallet: "P-000001", top: "P-000002", place },
   REASON_UNKNOWN: {},
   REASONS_NEEDED: { left: 1 },

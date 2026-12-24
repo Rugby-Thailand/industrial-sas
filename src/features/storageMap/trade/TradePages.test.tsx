@@ -36,6 +36,7 @@ const delivery = (over: object = {}) => ({
   late: true,
   note: null,
   closedReason: null,
+  cameAt: null,
   by: { id: "u1", name: "Somchai" },
   lines: [{ product: FILM, quantity: 80, received: 40, due: 40 }],
   ...over,
@@ -66,7 +67,14 @@ function serveAll() {
   serve(returnRefs.returnable, { items: [dispatch()], cursor: null });
   serve(deliveryRefs.list, ({ closed }) => ({
     items: closed
-      ? [delivery({ id: "v3", status: "DONE", late: false })]
+      ? [
+          delivery({
+            id: "v3",
+            status: "DONE",
+            late: false,
+            cameAt: Date.parse("2027-01-08T03:00:00Z"),
+          }),
+        ]
       : [delivery(), delivery({ id: "v2", status: "REQUESTED", late: false })],
     more: false,
     cursor: null,

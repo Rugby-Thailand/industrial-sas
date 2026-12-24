@@ -7,13 +7,17 @@ import { describe, expect, it } from "vitest";
 import type { Id } from "../../convex/_generated/dataModel";
 import * as board from "../../convex/stock/board";
 import * as counts from "../../convex/stock/counts";
+import * as deliveries from "../../convex/stock/deliveries";
 import * as handling from "../../convex/stock/handling";
 import * as history from "../../convex/stock/history";
+import * as importing from "../../convex/stock/importing";
 import * as lots from "../../convex/stock/lots";
 import * as moves from "../../convex/stock/moves";
 import * as placeSettings from "../../convex/stock/placeSettings";
+import * as reports from "../../convex/stock/reports";
 import * as shipments from "../../convex/stock/shipments";
 import * as transfers from "../../convex/stock/transfers";
+import { readRows } from "../../convex/model/stock/importRows";
 import type { StockOutcome } from "../../convex/stock/command";
 import {
   call,
@@ -259,6 +263,151 @@ describe("undo, after somebody worked on", () => {
     const { placementId } = (await w.get(pallet))!;
     expect((await w.get(placementId!))!.locationId).toBe(at(w, "A01"));
   });
+
+  it.each(["planned", "picked up"])(
+    "does not take a pallet off its place while it has a move that is %s",
+    async (state) => {
+      const w = await createStockWorld();
+      const pallet = await w.pallet();
+      const placed = await done(w, handling.putAway, {
+        ...inBuilding(w),
+        locationId: at(w, "A01"),
+        palletIds: [pallet],
+        how: "PLACE",
+      });
+      await done(w, moves.plan, {
+        ...inBuilding(w),
+        moves: [{ palletId: pallet, locationId: at(w, "A02") }],
+      });
+      if (state === "picked up")
+        await done(w, moves.pickUp, { ...inBuilding(w), palletIds: [pallet] });
+      expect(await undoCode(w, placed)).toBe("CHANGED_SINCE");
+      await done(w, moves.arrive, { ...inBuilding(w), palletIds: [pallet] });
+      const held = (await w.rows("finishedGoodsPlacements")).filter(
+        ({ status }) => status !== "RELEASED",
+      );
+      expect(held.map(({ locationId }) => locationId)).toEqual([at(w, "A02")]);
+      expect(await w.get(pallet)).toMatchObject({
+        status: "STORED",
+        placementId: held[0]!._id,
+      });
+    },
+  );
+
+  it("does not change what a shipment asks for once it left", async () => {
+    const w = await createStockWorld();
+    await w.pallet({ at: ["A01", 0, 0] });
+    const wants = (quantity: number) => ({
+      lines: [{ productId: w.products.film, unit: "PALLETS", quantity }],
+    });
+    const { documentId: shipmentId } = await plan(w, {
+      ...wants(2),
+      acceptShort: true,
+    });
+    const fewer = await plan(w, {
+      ...wants(1),
+      shipmentId,
+    });
+    await send(w, fewer);
+    expect(await undoCode(w, fewer)).toBe("CHANGED_SINCE");
+    const [after] = await w.rows("stockShipments");
+    expect(after!.lines).toMatchObject([{ quantity: 1 }]);
+  });
+
+  it("does not change what a delivery brings once all of it came", async () => {
+    const w = await createStockWorld();
+    const wants = (quantity: number) => ({
+      ...inBuilding(w),
+      asked: false,
+      supplierName: "Thai Film",
+      expectedOn: day(1),
+      lines: [{ productId: w.products.film, quantity }],
+    });
+    const { documentId: deliveryId } = await done(
+      w,
+      deliveries.save,
+      wants(200),
+    );
+    const fewer = await done(w, deliveries.save, {
+      ...wants(100),
+      deliveryId,
+    });
+    await done(w, deliveries.receive, {
+      ...inBuilding(w),
+      deliveryId,
+      lines: [
+        {
+          productId: w.products.film,
+          pieces: 100,
+          piecesPerPallet: 100,
+          lot: "L1",
+        },
+      ],
+    });
+    expect((await w.rows("stockDeliveries"))[0]!.status).toBe("DONE");
+    expect(await undoCode(w, fewer)).toBe("CHANGED_SINCE");
+  });
+
+  it("does not take a plan back that somebody booked pallets for", async () => {
+    const w = await createStockWorld();
+    const made = await plan(w, {
+      lines: [{ productId: w.products.film, unit: "PALLETS", quantity: 1 }],
+      acceptShort: true,
+    });
+    await later();
+    const pallet = await w.pallet({ at: ["A01", 0, 0] });
+    await done(w, shipments.fill, { shipmentId: made.documentId });
+    expect(await undoCode(w, made)).toBe("CHANGED_SINCE");
+    expect((await w.get(pallet))!.shipmentId).toBe(made.documentId);
+  });
+
+  it("takes an arrival off its day instead of counting pallets out", async () => {
+    const w = await createStockWorld();
+    await w.t.run((ctx) =>
+      ctx.db.insert("stockProducts", {
+        orgId: w.orgA,
+        warehouseId: w.warehouseId,
+        productId: w.products.film,
+        palletWidthMm: 1_100,
+        palletDepthMm: 1_000,
+        palletHeightMm: 1_000,
+        createdAt: Date.now(),
+        createdByUserId: w.userA,
+        updatedAt: Date.now(),
+        updatedByUserId: w.userA,
+      }),
+    );
+    const totals = async () => {
+      const sums = { in: 0, out: 0 };
+      for (const row of await w.rows("finishedGoodsDailyStats"))
+        if (row.customerId === undefined) {
+          sums.in += row.palletsIn ?? 0;
+          sums.out += row.palletsOut ?? 0;
+        }
+      return sums;
+    };
+    const rows = readRows(
+      "product,pieces,pallets,lot,best before,spot\nFilm roll,100,2,NEW,,A01",
+    ).flatMap((read) => ("row" in read ? [read.row] : []));
+    const stock = await done(w, importing.run, {
+      ...inBuilding(w),
+      rows,
+      first: true,
+    });
+    expect(await totals()).toEqual({ in: 2, out: 0 });
+    expect(await undoCode(w, stock)).toBe("UNDONE");
+    expect(await totals()).toEqual({ in: 0, out: 0 });
+    const held = (await w.rows("finishedGoodsPlacements")).filter(
+      ({ status }) => status !== "RELEASED",
+    );
+    expect(held).toEqual([]);
+    for (const pallet of await w.rows("finishedGoodsPallets")) {
+      expect(pallet).toMatchObject({ retirementKind: "UNDONE" });
+      expect(pallet.placementId).toBeUndefined();
+    }
+    await takeOut(w, await w.pallet({ at: ["A01", 0, 0] }));
+    expect(await totals()).toEqual({ in: 0, out: 1 });
+  });
 });
 
 const holdOf = (w: StockWorld, palletId: PalletId, on: boolean) =>
@@ -309,6 +458,52 @@ describe("an approved count", () => {
     expect(await w.get(pallet)).toMatchObject({
       status: "AWAITING_PLACEMENT",
       waitingBuildingId: w.buildingId,
+    });
+  });
+
+  it("does not write off a pallet that somebody saw on a place no longer in use", async () => {
+    const w = await createStockWorld();
+    const pallet = await w.pallet({ at: ["A01", 0, 0] });
+    const approve = await count(w, {
+      A01: { missing: [pallet] },
+      A02: { found: [pallet] },
+    });
+    await w.t.run(async (ctx) => {
+      await ctx.db.patch(at(w, "A02"), { status: "INACTIVE" });
+      await ctx.db.patch(w.places.A02.zoneId, { status: "INACTIVE" });
+    });
+    expect(await approve()).toMatchObject({ waiting: 1 });
+    const row = (await w.get(pallet))!;
+    expect(row.retiredAt).toBeUndefined();
+    expect(row).toMatchObject({
+      status: "AWAITING_PLACEMENT",
+      waitingBuildingId: w.buildingId,
+    });
+  });
+
+  it("does not take in a pallet that another building still has", async () => {
+    const w = await createStockWorld();
+    const pallet = await w.pallet({ at: ["B01", 0, 0] });
+    const { documentId: countId } = await done(w, counts.start, {
+      ...inBuilding(w),
+      scope: { kind: "PICKED" },
+      locationIds: [at(w, "A01")],
+      blind: false,
+      still: false,
+    });
+    expect(
+      await ask(w, counts.mark, {
+        countId,
+        locationId: at(w, "A01"),
+        missing: [],
+        found: [pallet],
+      }),
+    ).toMatchObject({
+      written: false,
+      error: {
+        code: "FOUND_IN_OTHER_BUILDING",
+        values: { building: "Building B" },
+      },
     });
   });
 });
@@ -435,6 +630,25 @@ describe("shipments", () => {
 });
 
 describe("what the map reads", () => {
+  it("counts a pallet that does not say where it waits in one building only", async () => {
+    const w = await createStockWorld();
+    const pallet = await w.pallet({ pieces: 40 });
+    await w.t.run((ctx) =>
+      ctx.db.patch(pallet, { waitingBuildingId: undefined }),
+    );
+    const worth = async (buildingId: string) =>
+      expectAllowed(
+        await call(w, reports.value, {
+          warehouseId: w.warehouseId,
+          buildingId,
+        }),
+      ) as { products: { pieces: number }[] };
+    expect((await worth(w.buildingId)).products).toMatchObject([
+      { pieces: 40 },
+    ]);
+    expect((await worth(w.otherBuildingId)).products).toEqual([]);
+  });
+
   it("shows no stock of a warehouse the person may not open", async () => {
     const w = await createStockWorld({ role: "WAREHOUSE_MANAGER" });
     await w.pallet({ at: ["A01", 0, 0] });

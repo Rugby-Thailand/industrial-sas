@@ -20,7 +20,7 @@ import type { StockChange } from "./command";
 import { openDelivery } from "./deliveriesPlanning";
 import { lotChecker, makePallets, lotFor, type NewPallet } from "./lotsShared";
 import { MAX_PIECES, tooLong, typed } from "./productsShared";
-import { productReader, stockRules } from "./rules";
+import { productReader, stockRules, unitOf } from "./rules";
 import {
   dayOf,
   MAX_PALLETS,
@@ -250,6 +250,11 @@ export async function receiveDelivery(
           pieces: sum("good"),
           apart: sum("extra"),
           refused: sum("bad"),
+          unit: await unitOf(
+            ctx,
+            warehouseId,
+            lines.map(({ productId }) => productId),
+          ),
           reference: note ?? delivery.reference ?? number,
         },
         party: supplierName,
@@ -300,6 +305,7 @@ export async function decideKept(
           key: "flows.sentBack",
           values: {
             pieces,
+            unit: await unitOf(ctx, warehouseId, [productId]),
             from: supplierName,
             reference: reference ?? number,
           },
@@ -351,7 +357,12 @@ export async function decideKept(
         buildingId: kept.buildingId,
         kind: "RECEIVED",
         key: "flows.kept",
-        values: { pieces, pallets: palletIds.length, from: supplierName },
+        values: {
+          pieces,
+          unit: known?.unit ?? "",
+          pallets: palletIds.length,
+          from: supplierName,
+        },
         ...party,
       },
     },

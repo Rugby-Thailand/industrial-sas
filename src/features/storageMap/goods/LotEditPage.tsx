@@ -53,7 +53,7 @@ export function LotEditPage({ live }: { readonly live: LotPage }) {
       setReason(null);
     },
   });
-  const lot = useHeld(live, task.held);
+  const lot = useHeld(live, task.busy);
   const { code, product } = lot;
   const was = fieldsOf(lot);
   const form = { ...was, ...draft };
@@ -190,7 +190,7 @@ export function LotEditPage({ live }: { readonly live: LotPage }) {
             unit={t("baht")}
             onChange={(unitCost) => change({ unitCost })}
             error={task.errorOf("unitCost")}
-            disabled={task.held}
+            disabled={task.busy}
           />
         ) : null}
       </div>

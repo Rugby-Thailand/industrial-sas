@@ -28,7 +28,7 @@ import { useWords } from "../parts/useWords";
 import { HistoryRow } from "./HistoryRow";
 import { PalletLabel } from "./PalletLabel";
 import { ProblemNotes } from "./ProblemNotes";
-import { RemoveMissing } from "./RemoveMissing";
+import { RemoveMissing } from "../parts/RemoveMissing";
 import { SpotLink, TextLink } from "../parts/SpotLink";
 import { useGo } from "../parts/useGo";
 import { useRights } from "../parts/useRights";
@@ -308,7 +308,6 @@ function Pallet({ page }: { readonly page: PalletAnswer }) {
       </PagedGroup>
       <RemoveMissing
         pallet={removing ? pallet : null}
-        steps={steps}
         onClose={() => setRemoving(false)}
       />
     </PanelPage>

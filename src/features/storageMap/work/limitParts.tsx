@@ -38,7 +38,8 @@ export function SizeFields({
   errorOf,
 }: {
   readonly size: Size;
-  readonly onChange: (size: Size) => void;
+  /** Only the side that was typed. */
+  readonly onChange: (part: Partial<Size>) => void;
   /** Somebody pressed the button: an empty field is wrong now. */
   readonly tried: boolean;
   readonly errorOf: (field: string) => string | undefined;
@@ -65,7 +66,6 @@ export function SizeFields({
               value={value === null ? null : value / 1000}
               onChange={(metres) =>
                 onChange({
-                  ...size,
                   [key]: metres === null ? null : Math.round(metres * 1000),
                 })
               }

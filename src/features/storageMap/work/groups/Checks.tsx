@@ -9,13 +9,12 @@ import { useStockTexts } from "../../data/useStockTexts";
 import { useDesk } from "../../desk/DeskContext";
 import { Group } from "../../parts/Group";
 import { useWords } from "../../parts/useWords";
-import { RemoveMissing } from "../RemoveMissing";
+import { RemoveMissing } from "../../parts/RemoveMissing";
 import { ShowOnMap, type Lit } from "../ShowOnMap";
 import { SpotLink, TextLink } from "../../parts/SpotLink";
 import { useGo } from "../../parts/useGo";
 import type { Rights } from "../../parts/useRights";
 import { useSay } from "../useSay";
-import type { Steps } from "../useSteps";
 import type { WaitingItem } from "../useWaiting";
 import { palletsOf, type BoardWork, type PalletGroup } from "../waiting";
 import type { StockUnplaced } from "@/lib/convex/stockApi";
@@ -257,11 +256,9 @@ type Lost = StockUnplaced["missing"][number];
 export function Missing({
   pallets,
   rights,
-  steps,
 }: {
   readonly pallets: readonly Lost[];
   readonly rights: Rights;
-  readonly steps: Steps;
 }) {
   const t = useTranslations("StockWork.todo");
   const { open } = useDesk();
@@ -314,11 +311,7 @@ export function Missing({
           />
         )}
       </Group>
-      <RemoveMissing
-        pallet={removing}
-        steps={steps}
-        onClose={() => setRemoving(null)}
-      />
+      <RemoveMissing pallet={removing} onClose={() => setRemoving(null)} />
     </>
   );
 }

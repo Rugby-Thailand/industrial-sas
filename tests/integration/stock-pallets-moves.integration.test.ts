@@ -204,10 +204,13 @@ describe("moving pallets", () => {
     await refuses(
       world,
       moves.note,
-      { palletId: high, text: " " },
+      { palletIds: [high], text: " " },
       "TEXT_NEEDED",
     );
-    await done(world, moves.note, { palletId: high, text: "Lift is broken" });
+    await done(world, moves.note, {
+      palletIds: [high],
+      text: "Lift is broken",
+    });
     expect(
       await read(world, handling.pallet, { palletId: high }),
     ).toMatchObject({
@@ -284,7 +287,7 @@ describe("moving pallets", () => {
     await refuses(
       world,
       moves.note,
-      { palletId: ids[2], text: "x" },
+      { palletIds: [ids[2]], text: "x" },
       "NOT_PLANNED",
     );
     await done(world, moves.plan, planTo(world, "A02", [ids[2]]));
@@ -328,7 +331,7 @@ describe("moving pallets", () => {
       [moves.putBack, some],
       [moves.cancel, some],
       [moves.arrive, some],
-      [moves.note, { palletId: id, text: "x" }],
+      [moves.note, { palletIds: [id], text: "x" }],
     ] as const)
       expectDenied(await run(world, fn, args));
     await grant(world, "stock.pallets.move");

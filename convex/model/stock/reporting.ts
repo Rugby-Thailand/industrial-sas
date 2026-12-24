@@ -184,10 +184,10 @@ export function piecesHere(
   return here;
 }
 
-/** Stock at the cost of its lots. A lot without a cost adds nothing. */
+/** Stock at what it cost. Goods without a known cost add nothing. */
 export function valueOf(
   pallets: readonly Here[],
-  costOf: (lot: string) => number | undefined,
+  costOf: (lot: string, productId: string) => number | undefined,
   today: IsoDate,
   oldDays: number,
 ) {
@@ -200,7 +200,7 @@ export function valueOf(
   let old = 0;
   let expired = 0;
   for (const { productId, lot, pieces, since, expires } of pallets) {
-    const unitCost = costOf(lot);
+    const unitCost = costOf(lot, productId);
     const value = pieces * (unitCost ?? 0);
     const product = products.get(productId) ?? { pieces: 0, value: 0 };
     products.set(productId, {

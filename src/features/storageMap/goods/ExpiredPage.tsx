@@ -76,7 +76,7 @@ export function ExpiredPage() {
   const [ticked, setTicked] = useState(NOTHING);
   const [asks, setAsks] = useState(false);
   const task = useParts(palletRefs.takeOut);
-  const { board } = useHeldDesk(task.held);
+  const { board } = useHeldDesk(task.busy);
   const lots = useMemo(() => expiredLots(board, today), [board, today]);
   // Pallets only have the code of their lot; its page needs the record.
   const answer = useQuery(lotRefs.list, {
@@ -113,7 +113,12 @@ export function ExpiredPage() {
   );
 
   const chosen = lots.filter(({ key }) => ticked.has(key));
-  const pallets = chosen.flatMap((lot) => lot.pallets);
+  const levelOf = ({ id }: BoardPallet) =>
+    board.stock.pallets.get(id)?.seat.l ?? 0;
+  // Taken from the top of the stacks, so no part leaves one without its foot.
+  const pallets = chosen
+    .flatMap((lot) => lot.pallets)
+    .sort((a, b) => levelOf(b) - levelOf(a));
   /** Booked, kept a place for, or on their way to another spot. */
   const stuck = pallets.filter((pallet) => {
     const seat = board.stock.pallets.get(pallet.id)?.seat;
@@ -170,7 +175,7 @@ export function ExpiredPage() {
           <Button
             type="button"
             variant="destructive"
-            pending={task.held}
+            pending={task.busy}
             disabled={!pallets.length || stuck.length > 0 || under !== null}
             onClick={() => setAsks(true)}
           >
@@ -208,7 +213,7 @@ export function ExpiredPage() {
                     ),
                   )}
                   checked={ticked.has(lot.key)}
-                  disabled={!mayApprove || task.held}
+                  disabled={!mayApprove || task.busy}
                   onCheckedChange={(on) => {
                     const next = new Set(ticked);
                     if (on) next.add(lot.key);
@@ -229,7 +234,7 @@ export function ExpiredPage() {
                         variant="ghost"
                         size="sm"
                         aria-label={t("correctOf", { lot: name })}
-                        disabled={task.held}
+                        disabled={task.busy}
                         onClick={() => open({ at: "lotEdit", id })}
                       >
                         {t("correct")}

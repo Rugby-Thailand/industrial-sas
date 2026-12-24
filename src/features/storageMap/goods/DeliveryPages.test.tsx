@@ -222,7 +222,7 @@ describe("expecting a delivery", () => {
     fireEvent.change(filmPieces!, { target: { value: "30" } });
     expect(
       screen.getByText(
-        "40 pcs of Stretch film came already. It cannot be less.",
+        "40 rolls of Stretch film came already. It cannot be less.",
       ),
     ).toBeVisible();
     expect(
@@ -328,7 +328,7 @@ describe("goods kept apart", () => {
       }),
     );
     await waitFor(() =>
-      expect(now.message()).toBe("100 pcs sent back to Siam Film, R-5"),
+      expect(now.message()).toBe("100 rolls sent back to Siam Film, R-5"),
     );
   });
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { sizeText } from "../../../../convex/model/stock/amounts";
 import type {
   BoardPallet,
   PlaceState,
@@ -48,6 +49,10 @@ export const metresOf = (size: {
     mm === null || mm === undefined ? null : mm / 1000;
   return { w: metres(size.w), d: metres(size.d), h: metres(size.h) };
 };
+
+/** "1.20 × 1.005 × 1.50", with "?" for a side that is not known. */
+export const sizeInMetres = ({ w, d, h }: SizeInput) =>
+  sizeText([w, d, h].map((side) => side && toMm(side)));
 
 /** The height of one level on a spot, in whole mm. */
 export const levelOf = ({ place, settings }: PlaceState) =>

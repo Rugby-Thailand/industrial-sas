@@ -8,6 +8,7 @@ import {
   palletStatusPatch,
   unplacedStatus,
 } from "../model/finishedGoods/palletLifecycle";
+import { sizeText } from "../model/stock/amounts";
 import {
   isOutReason,
   OUT_REASONS,
@@ -411,9 +412,7 @@ export async function correctPallet(
     ...stamp(ctx),
   });
   const measuresOf = (row: Pick<Pallet, "widthMm" | "lengthMm" | "heightMm">) =>
-    [row.widthMm, row.lengthMm, row.heightMm]
-      .map((mm) => (mm === undefined ? "?" : (mm / 1000).toFixed(2)))
-      .join(" × ");
+    sizeText([row.widthMm, row.lengthMm, row.heightMm]);
   const counted = pieces !== pallet.quantity;
   return {
     documentId: pallet._id,
@@ -423,7 +422,9 @@ export async function correctPallet(
       key: `pallets.${counted ? "corrected" : "resized"}`,
       values: {
         pallet: code,
-        ...(counted ? { from: pallet.quantity, to: pieces } : {}),
+        ...(counted
+          ? { from: pallet.quantity, to: pieces, unit: product?.unit ?? "" }
+          : {}),
         ...(sized && size
           ? { sizeFrom: measuresOf(pallet), sizeTo: measuresOf(size) }
           : {}),
