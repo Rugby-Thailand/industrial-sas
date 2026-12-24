@@ -9,6 +9,7 @@ import {
   type KeyboardEvent,
   type PointerEvent,
 } from "react";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useDesk } from "./DeskContext";
 import { DeskHeader } from "./DeskHeader";
 import styles from "./DeskLayout.module.css";
@@ -32,6 +33,12 @@ export function DeskLayout() {
   const [size, setSize] = useState<number | null>(null);
   const frame = useRef<HTMLDivElement>(null);
   useEscapeForBack();
+  // There the header scrolls away with the page, and the desk alone fills the
+  // screen. So it opens with the header above, not with the buttons below.
+  const low = useMediaQuery("(max-height: 30rem)");
+  useEffect(() => {
+    if (low) frame.current?.scrollIntoView({ block: "end" });
+  }, [low]);
   return (
     <div className={styles.desk}>
       <div

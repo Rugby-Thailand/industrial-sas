@@ -31,8 +31,15 @@ export function PickedBar({
   return (
     <section
       aria-label={t("title")}
-      className="flex flex-wrap items-center gap-x-1 gap-y-1 rounded-lg border border-border bg-selected py-1 pr-1 pl-3"
+      className="flex flex-wrap items-center gap-x-1 gap-y-1 rounded-lg border border-border bg-selected p-1"
     >
+      <IconButton
+        label={t("clear")}
+        variant="ghost"
+        onClick={() => setPicked(new Set())}
+      >
+        <X aria-hidden="true" />
+      </IconButton>
       <p role="status" className="mr-auto text-sm font-semibold">
         {t("count", { count: picked.length })}
       </p>
@@ -68,9 +75,6 @@ export function PickedBar({
       >
         {t("labels")}
       </Button>
-      <IconButton label={t("clear")} onClick={() => setPicked(new Set())}>
-        <X aria-hidden="true" />
-      </IconButton>
     </section>
   );
 }

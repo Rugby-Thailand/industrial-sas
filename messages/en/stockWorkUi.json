@@ -275,7 +275,7 @@
     },
     "picked": {
       "title": "Picked pallets",
-      "count": "{count, plural, one {# pallet picked} other {# pallets picked}}",
+      "count": "{count, plural, other {# picked}}",
       "hold": "Put on hold",
       "endHold": "End hold",
       "labels": "Print labels",

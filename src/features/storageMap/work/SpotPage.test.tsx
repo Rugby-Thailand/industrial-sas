@@ -26,7 +26,7 @@ describe("one spot", () => {
     expect(screen.getByText("Under P-top")).toBeVisible();
     await userEvent.click(tick("P-top"));
     await userEvent.click(tick("P-low"));
-    expect(screen.getByText("2 pallets picked")).toBeVisible();
+    expect(screen.getByText("2 picked")).toBeVisible();
     await press("Move 2 pallets");
     expect(seen.opened).toEqual([{ at: "move" }]);
     expect([...seen.desk.picked]).toEqual(["top", "low"]);
