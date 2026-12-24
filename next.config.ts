@@ -11,6 +11,7 @@ import {
   securityHeaders,
 } from "./src/lib/securityHeaders";
 import { staticAssetCacheHeaders } from "./src/lib/staticAssetCaching";
+import { storageLayoutRedirects } from "./src/lib/storageLayoutRedirects";
 
 // Messages compile to ICU-free data at build time, so pages ship the small
 // formatter instead of the ICU parser. `t.raw` cannot read compiled messages.
@@ -103,12 +104,7 @@ const nextConfig: NextConfig = {
         destination: BARCODE_WASM_PATH,
         permanent: false,
       },
-      {
-        source: "/th/master-data/storage-layouts/n575kryc3hp4e788hyc7pab4",
-        destination:
-          "/th/master-data/storage-layouts/n575kryc3hp4e788hyc7pab4hh8f1vgv",
-        permanent: true,
-      },
+      ...storageLayoutRedirects(),
     ];
   },
 };

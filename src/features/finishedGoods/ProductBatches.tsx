@@ -2,6 +2,7 @@
 import { ChangeList } from "@/components/ui/ChangeList";
 import { completeTask } from "@/lib/taskNavigation";
 import { packageScanPath } from "@/lib/navigation";
+import { mapProductPath } from "@/lib/storageMapPaths";
 import { updateBrowserQuery } from "@/lib/browser/history";
 
 import { useEffect, useRef, useState } from "react";
@@ -19,6 +20,7 @@ const BatchManager = lazy(() =>
 );
 import { useMutation, useQuery } from "@/lib/convex/react";
 import { SectionHeader } from "@/components/ui/SectionHeader";
+import { TextLink } from "@/components/ui/TextLink";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -56,9 +58,11 @@ import { shippedText } from "./batchShippedText";
 
 export function ProductBatches({
   warehouseId,
+  crossWarehouseId,
   product,
 }: {
   warehouseId: string;
+  crossWarehouseId?: string;
   product: Product;
 }) {
   const { t, tr } = useFGText();
@@ -362,7 +366,17 @@ export function ProductBatches({
         </div>
       )}
       <div>
-        <SectionHeader title={t("copy.preparation-batches")} />
+        <SectionHeader
+          title={t("copy.preparation-batches")}
+          actions={
+            // The map opens the warehouse in use, never another one.
+            crossWarehouseId ? null : (
+              <TextLink href={mapProductPath(product._id)}>
+                {tr("Show on the map", "ดูบนแผนผัง")}
+              </TextLink>
+            )
+          }
+        />
         <p className="mt-1 text-sm text-muted">
           {t("copy.total-in-storage-units")}: {summary.quantity} {product.unit}{" "}
           · {summaryFormatText(summary, tr)}

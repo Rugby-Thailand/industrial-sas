@@ -11,7 +11,6 @@ import * as locations from "../../convex/finishedGoods/jobScanLocations";
 import * as scanning from "../../convex/finishedGoods/scanning";
 import * as jobScans from "../../convex/finishedGoods/jobScans";
 import { detail as storageLocationDetail } from "../../convex/storageLayouts/locationCatalogue";
-import { createStorageZone } from "../../convex/storageLayouts/zones";
 import {
   createConvexTenantWorld,
   seedConvexAuthorization,
@@ -1073,34 +1072,6 @@ describe("register a location during job scanning", () => {
     code: "  dock-new  ",
     buildingId: world.buildingId,
     ...overrides,
-  });
-
-  it("skips a registered code when allocating the next floor-plan zone", async () => {
-    const world = await setup();
-    id(
-      await call(
-        world,
-        locations.create,
-        registration(world, { code: "BLDG-A-F01-Z02" }),
-      ),
-    );
-    const zoneId = id(
-      await call(world, createStorageZone, {
-        warehouseId: world.warehouseId,
-        buildingId: world.buildingId,
-        floorNumber: 1,
-        requestId: "next-zone",
-        label: "Next floor block",
-        xMm: 5000,
-        yMm: 5000,
-        widthMm: 2000,
-        depthMm: 2000,
-        maxStackHeightMm: 3000,
-      }),
-    );
-    expect(
-      await world.t.run((ctx) => ctx.db.get(zoneId as Id<"storageZones">)),
-    ).toMatchObject({ code: "BLDG-A-F01-Z03" });
   });
 
   it("finds canonical QR identities entered as search text without duplicate destinations", async () => {

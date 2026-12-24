@@ -684,7 +684,7 @@ describe("members without HR access", () => {
       expect(outcome).toMatchObject({ kind: "CLARIFY", need: "TASK" });
       expect(pageKeys(outcome)).toEqual([
         "planner.finishedGoods",
-        "planner.storageLocations",
+        "planner.storageMap",
       ]);
     }
   });
@@ -714,7 +714,7 @@ describe("members without HR access", () => {
     });
     expect(pageKeys(outcome)).toEqual([
       "planner.finishedGoods",
-      "planner.storageLocations",
+      "planner.storageMap",
     ]);
   });
 
@@ -727,7 +727,7 @@ describe("members without HR access", () => {
     expect(pageKeys(outcome)).toEqual(["planner.customers"]);
     expect(
       (
-        await resolveFor("open buildings", { page: "planner.storageLayouts" }, [
+        await resolveFor("open buildings", { page: "planner.storageMap" }, [
           "masterData.customer.read",
         ])
       ).outcome,

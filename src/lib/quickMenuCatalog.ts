@@ -18,6 +18,7 @@ import {
   FileUp,
   History,
   KeyRound,
+  Map as MapIcon,
   MapPin,
   MessageCircle,
   Megaphone,
@@ -29,7 +30,6 @@ import {
   ShoppingCart,
   UserRound,
   Users,
-  Warehouse,
   type LucideIcon,
 } from "lucide-react";
 
@@ -44,11 +44,11 @@ import {
 } from "../../convex/model/home/quickMenu";
 
 const icons: Record<QuickMenuKey, LucideIcon> = {
+  "planner.storageMap": MapIcon,
   "planner.finishedGoods": Box,
   "planner.jobScan": ScanLine,
   "planner.jobScanRecords": ClipboardList,
   "planner.inventoryDashboard": Gauge,
-  "planner.storageLayouts": Warehouse,
   "planner.storageLocations": MapPin,
   "planner.customers": Contact,
   "hr.today": Clock3,

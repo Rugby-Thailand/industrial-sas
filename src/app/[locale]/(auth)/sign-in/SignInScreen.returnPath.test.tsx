@@ -48,8 +48,8 @@ beforeEach(() => {
 });
 
 describe("sign-in return path for every signed-in desktop route", () => {
-  it("control: storage layout deep link survives sign-in", async () => {
-    const path = "/th/master-data/storage-layouts/b1?floor=2";
+  it("control: storage map deep link survives sign-in", async () => {
+    const path = "/th/storage-map?building=b1";
     expect(await signInRedirect(path)).toBe(
       `/th/sign-in?returnTo=${encodeURIComponent(path)}`,
     );

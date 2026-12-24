@@ -11,8 +11,8 @@
 </p>
 
 **Yongkit** (โยงกิจ, said "yong-kit") is an industrial ERP. It brings
-warehouse operations, purchasing, customers and HR into one workspace. You plan
-buildings, floors and storage locations, then track finished goods from packing
+warehouse operations, purchasing, customers and HR into one workspace. You see
+buildings, floors and storage spots on a map, and track finished goods from packing
 to pallet placement, stacking, moves and job-ticket scanning. Purchase requests
 go through approval to emailed orders and receiving, and each customer's LINE
 group is linked to their record. Attendance, leave and payslips sit in the same
@@ -28,10 +28,10 @@ workspace.
   <tr>
     <td width="50%" valign="top">
       <img src="https://github.com/Rugby-Thailand/industrial-sas/raw/readme-media/storage.webp" width="100%" alt="A warehouse floor plan showing pallet footprints, then the same floor in 3D, zoomed and rotated" />
-      <h3>Plan storage in 2D and 3D</h3>
-      Draw buildings, floors, zones and racks to scale. Every storage spot gets
-      its own code and QR label. The 2D plan and the 3D scene share one model,
-      so pallets show up in the same place in both.
+      <h3>See the stock on a map</h3>
+      Buildings, floors and racks to scale, with every pallet on its spot. Each
+      spot has its own code and QR label. The layouts are kept in code, so the
+      map always matches one reviewed plan.
     </td>
     <td width="50%" valign="top">
       <img src="https://github.com/Rugby-Thailand/industrial-sas/raw/readme-media/goods.webp" width="100%" alt="Searching the finished goods catalogue, then opening a pallet to see its exact rack position in 3D" />
@@ -68,20 +68,18 @@ Each card below loops through one workflow with fictional data. Anything tagged
 
 <p align="center"><img src="docs/readme/modules/storage.svg" width="100%" alt="A warehouse floor is drawn to scale, racks and floor spots appear in a 2D plan and a 3D view, spot A-03-12 gets a code and QR label, a pallet is placed there in both views, and zone occupancy rises from 64% to 67%. An aisle count check is marked as coming next" /></p>
 
-Storage layouts turn each warehouse building into a measured map. You draw
-floors, zones, racks and unavailable areas to scale, and every storage spot gets
-a code and a printable QR label. The 2D plan and the 3D view come from one
-model, so a pallet appears in the same place in both. Staff find any spot by
-code or QR, and managers see how full each zone is without walking the floor.
+Storage layouts turn each warehouse building into a measured map. The floors,
+racks, spots and unavailable areas are described in code
+(`convex/model/storageMap/layouts`), and every storage spot gets a code and a
+printable QR label. Staff find any spot by code or QR, and managers see how full
+each area is without walking the floor.
 
-- Draw buildings, floors, zones, racks (bay, level and slot) and unavailable
-  areas to scale, then review and activate the layout.
+- A layout is changed in code, reviewed like any other change, and then applied
+  to the building; stock already standing there keeps its place.
 - Every storage spot and exact rack position has a stable code and a printable
   QR label.
-- Switch between the 2D plan and the 3D view of the same floor, with pallet
-  footprints in both.
 - Zone occupancy updates live as pallets are reserved, stored and moved.
-- Access is set per warehouse: managers edit layouts, other staff view them.
+- Access is set per warehouse: managers apply layouts, other staff view them.
 
 **Coming next:** an aisle count check, where you scan each spot along an aisle
 and see any mismatches.

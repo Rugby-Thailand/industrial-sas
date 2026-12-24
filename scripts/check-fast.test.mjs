@@ -109,7 +109,6 @@ describe("check:fast guard selection", () => {
       "src/features/hr/HrShared.tsx",
       "src/components/shell/search/SearchDialog.tsx",
       "src/lib/navigation.ts",
-      "src/app/[locale]/(desktop)/master-data/storage-layouts/new/page.tsx",
       "src/app/[locale]/(desktop)/finished-goods/new/page.tsx",
       "src/app/[locale]/(desktop)/hr/employees/page.tsx",
       "dependency-cruiser.config.mjs",

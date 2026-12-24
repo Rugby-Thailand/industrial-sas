@@ -16,7 +16,8 @@ describe("audited module parent destinations", () => {
     "/hr/periods",
     "/hr/requests",
     "/finished-goods",
-    "/master-data/storage-layouts",
+    "/storage-map",
+    "/master-data/storage-layouts/locations",
   ])("has no synthetic parent for hub %s", (href) => {
     expect(moduleBackFallback(href)).toBeNull();
   });
@@ -33,11 +34,6 @@ describe("audited module parent destinations", () => {
       "/th/finished-goods/pallets/pallet-a/move",
       "/finished-goods/pallets/pallet-a",
     ],
-    [
-      "/en/master-data/storage-layouts/building-a/review",
-      "/master-data/storage-layouts/building-a",
-    ],
-    ["/th/master-data/storage-layouts/new", "/master-data/storage-layouts"],
     ["/th/master-data/customers/line", "/master-data/customers"],
     [
       "/en/master-data/customers/line/group-a?q=active",

@@ -9,8 +9,6 @@ import { Input } from "@/components/ui/input";
 import { SelectControl } from "@/components/ui/SelectControl";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { Button } from "@/components/ui/button";
-import { Link } from "@/i18n/navigation";
-import { ROUTES } from "@/lib/navigation";
 import { fgRefs } from "@/lib/convex/finishedGoodsApi";
 import { writeFailure } from "@/lib/convex/mutationOutcome";
 import { resolveWriteError } from "@/lib/resolveWriteError";
@@ -249,15 +247,7 @@ export function AddLocationForm({
       )}
       {buildings?.length === 0 && (
         <p className="text-sm text-muted">
-          {t("noActiveBuildings")}{" "}
-          <Link
-            href={`${ROUTES.storageLayouts}/new`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-semibold text-link underline"
-          >
-            {t("setupBuilding")}
-          </Link>
+          {t("noActiveBuildings")} {t("askForBuilding")}
         </p>
       )}
       {operation.error && !errorField && (

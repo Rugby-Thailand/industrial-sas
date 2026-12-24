@@ -99,8 +99,6 @@ const frontendImports = ({
 // Each list names today's exact offenders. Migrate a file, then delete its
 // entry; ui-reuse-lint.integration.test.ts fails while an entry is stale.
 export const legacyRawTables = [
-  // Styled by its CSS module for the storage workspace preview, not Tailwind.
-  "src/components/storageLayouts/FloorWorkspaceLocationList.tsx",
   // Roster matrix: separated borders, a sticky first column and roving cell focus.
   "src/features/hr/ShiftsRoster.tsx",
 ];
@@ -112,8 +110,8 @@ export const rawColourExceptions = [
   "src/app/global-error.tsx",
   // Overlay controls draw on live camera video in every theme.
   "src/features/finishedGoods/CameraFrame.tsx",
-  // Area colour presets are user data, saved as hex; the default and aisle
-  // colours copy --scene-unavailable and --scene-aisle (tested).
+  // Area colours are data, saved as hex; the default copies
+  // --scene-unavailable (tested).
   "src/lib/storageLayouts/areaColors.ts",
 ];
 const nativeSelect = {
@@ -170,11 +168,8 @@ export const rawListExceptions = [
   "src/features/customers/CustomerTable.tsx",
   "src/features/inventoryDashboard/widgets/stats.tsx",
   "src/features/purchasing/PurchaseOrderDetail.tsx",
-  "src/features/storageLayouts/BuildingAreaDetails.tsx",
-  "src/features/storageLayouts/StorageZonesPanel.tsx",
 ];
 export const rawDetailsExceptions = [
-  "src/components/storageLayouts/FloorMap.tsx",
   "src/features/storageLayouts/StorageCatalogueFilterControls.tsx",
   "src/features/storageLayouts/StorageLocationCatalogue.tsx",
 ];

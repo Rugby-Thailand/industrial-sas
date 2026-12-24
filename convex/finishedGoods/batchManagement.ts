@@ -8,6 +8,7 @@ import {
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
 import { inventoryWriter } from "../lib/inventoryWriter";
+import { shippingRefusal } from "../lib/stockGuards";
 import {
   quantityToMinor,
   validatePacking,
@@ -25,6 +26,7 @@ import { command, compact, created, failure, stamp } from "./commands";
 import {
   firstActiveMove,
   hasHeldPlacement,
+  isHere,
   nextCode,
   productOf,
 } from "./records";
@@ -47,13 +49,15 @@ async function unitState(
   ]);
   const reason = children
     ? "SUPPORTING"
-    : move
+    : move || !isHere(unit)
       ? "MOVING"
       : unit.status === "STORED"
         ? "STORED"
         : unit.status === "RESERVED" || placements
           ? "RESERVED"
-          : null;
+          : shippingRefusal(unit)
+            ? "UNAVAILABLE"
+            : null;
   return {
     ...unit,
     editable: reason === null,

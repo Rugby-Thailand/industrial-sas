@@ -9,6 +9,7 @@ import { v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import { inventoryWriter } from "../lib/inventoryWriter";
 import type { AuditChange } from "../lib/masterDataStore";
+import { leavingRefusal, shippingRefusal } from "../lib/stockGuards";
 import { mutationWithOrg } from "../lib/tenantFunctions";
 import {
   palletRetirementPatch,
@@ -69,6 +70,10 @@ export const shipPallet = mutationWithOrg({
           })
         )
           return failure("PALLET_SUPPORTING_STACK");
+        const refusal =
+          shippingRefusal(pallet) ??
+          (stored ? await leavingRefusal(ctx, stored) : null);
+        if (refusal) return failure(refusal);
         const now = Date.now();
         const status = unplacedStatus(pallet);
         if (stored)

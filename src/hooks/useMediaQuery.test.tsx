@@ -4,8 +4,6 @@ import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useStorageLayoutMobile } from "@/components/storageLayouts/useStorageLayoutMobile";
-
 import { useIsMobile } from "./use-mobile";
 import { useMediaQuery } from "./useMediaQuery";
 
@@ -134,14 +132,5 @@ describe("media-query wrappers keep their breakpoints", () => {
   ])("useIsMobile at %ipx is %s", (width, expected) => {
     viewport = width;
     expect(renderHook(useIsMobile).result.current).toBe(expected);
-  });
-
-  it.each([
-    [579, true],
-    [580, true],
-    [581, false],
-  ])("useStorageLayoutMobile at %ipx is %s", (width, expected) => {
-    viewport = width;
-    expect(renderHook(useStorageLayoutMobile).result.current).toBe(expected);
   });
 });

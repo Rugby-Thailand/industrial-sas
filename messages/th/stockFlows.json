@@ -45,6 +45,7 @@
       "SHIPMENT_NOT_FOUND": "ไม่พบการส่งนี้แล้ว",
       "SHIPMENT_SENT": "การส่ง {number} ออกไปแล้ว",
       "SHIPMENT_CANCELLED": "การส่ง {number} ถูกยกเลิกแล้ว",
+      "PLAN_CHANGED_MEANWHILE": "เพิ่งมีคนแก้ {number} โปรดดูใหม่ก่อนบันทึก",
       "SHIPMENT_TOO_BIG": "ส่งได้ครั้งละไม่เกิน {most, number} พาเลท แบ่งเป็นสองครั้ง",
       "DESTINATION_NOT_FOUND": "เลือกปลายทาง",
       "SHORT": "ของไม่พอ {products, number} สินค้า",

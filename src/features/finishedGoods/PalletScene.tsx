@@ -1,7 +1,7 @@
 "use client";
 import { sceneColors, sceneFaces } from "@/components/storageScene/sceneColors";
 import { SceneToolbar } from "@/components/storageScene/SceneToolbar";
-import { StorageViewModeToggle } from "@/components/storageLayouts/StorageZoneVisualizer";
+import { StorageViewModeToggle } from "@/components/storageScene/StorageViewModeToggle";
 import { SceneBox, SceneLegendMark } from "@/components/storageScene/SceneBox";
 
 import { usePreviewState } from "./usePreviewState";

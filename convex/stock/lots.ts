@@ -39,7 +39,7 @@ import {
 import { unbook } from "./shipmentsBooking";
 
 type Lot = Doc<"stockLots">;
-type Changed = StockRefusal | { change: StockChange; left: number };
+type Changed = StockRefusal | StockChange;
 
 export const list = queryWithOrg({
   args: {
@@ -177,16 +177,14 @@ async function correctLot(
     });
   const dated = expiresOn !== undefined && expiresOn !== lot.expiresOn;
   return {
-    left: Math.max(0, behind.length - MAX_PALLETS),
-    change: {
-      documentId: lot._id,
-      event: {
-        buildingId,
-        kind: "CORRECTED",
-        key: dated ? "flows.lotDated" : "flows.lotCorrected",
-        values: { lot: lot.code, ...(dated ? { day: expiresOn } : {}) },
-        ...(input.reason ? { reason: input.reason } : {}),
-      },
+    documentId: lot._id,
+    answer: { left: Math.max(0, behind.length - MAX_PALLETS) },
+    event: {
+      buildingId,
+      kind: "CORRECTED",
+      key: dated ? "flows.lotDated" : "flows.lotCorrected",
+      values: { lot: lot.code, ...(dated ? { day: expiresOn } : {}) },
+      ...(input.reason ? { reason: input.reason } : {}),
     },
   };
 }
@@ -211,22 +209,10 @@ export const save = mutationWithOrg({
   target: { table: "stockLots", id: (args) => args.lotId },
   warehouseId: ofWarehouse,
   writer: inventoryWriter,
-  handler: async (ctx, args) => {
-    let left: number | undefined;
-    const outcome = await stockCommand(
-      ctx,
-      args,
-      "stock.lots.save",
-      "stockLots",
-      async (inner) => {
-        const result = await correctLot(inner, args);
-        if ("written" in result) return result;
-        left = result.left;
-        return result.change;
-      },
-    );
-    return left === undefined ? outcome : { ...outcome, left };
-  },
+  handler: async (ctx, args) =>
+    stockCommand(ctx, args, "stock.lots.save", "stockLots", (inner) =>
+      correctLot(inner, args),
+    ),
 });
 
 async function holdLot(
@@ -268,16 +254,14 @@ async function holdLot(
       ...stamp(ctx),
     });
   return {
-    left: all.length - pallets.length,
-    change: {
-      documentId: lot._id,
-      event: {
-        buildingId: args.buildingId,
-        kind: "HOLD",
-        key: args.on ? "flows.lotHeld" : "flows.lotReleased",
-        values: { lot: lot.code, pallets: pallets.length },
-        ...(reason ? { reason } : {}),
-      },
+    documentId: lot._id,
+    answer: { left: all.length - pallets.length },
+    event: {
+      buildingId: args.buildingId,
+      kind: "HOLD",
+      key: args.on ? "flows.lotHeld" : "flows.lotReleased",
+      values: { lot: lot.code, pallets: pallets.length },
+      ...(reason ? { reason } : {}),
     },
   };
 }
@@ -299,20 +283,8 @@ export const hold = mutationWithOrg({
   target: { table: "stockLots", id: (args) => args.lotId },
   warehouseId: ofWarehouse,
   writer: inventoryWriter,
-  handler: async (ctx, args) => {
-    let left: number | undefined;
-    const outcome = await stockCommand(
-      ctx,
-      args,
-      "stock.lots.hold",
-      "stockLots",
-      async (inner) => {
-        const result = await holdLot(inner, args);
-        if ("written" in result) return result;
-        left = result.left;
-        return result.change;
-      },
-    );
-    return left === undefined ? outcome : { ...outcome, left };
-  },
+  handler: async (ctx, args) =>
+    stockCommand(ctx, args, "stock.lots.hold", "stockLots", (inner) =>
+      holdLot(inner, args),
+    ),
 });

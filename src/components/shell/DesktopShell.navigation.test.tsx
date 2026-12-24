@@ -97,9 +97,9 @@ it("mobile Purchasing links select the new queue and Back and Forward restore th
 
 it.each([
   ["/finished-goods/scan/records", "en"],
-  ["/master-data/storage-layouts", "en"],
+  ["/storage-map", "en"],
   ["/finished-goods/scan/records", "th"],
-  ["/master-data/storage-layouts", "th"],
+  ["/storage-map", "th"],
 ] as const)(
   "mobile sidebar reaches %s in %s and Back/Forward preserve the source query and hash",
   async (destination, locale) => {

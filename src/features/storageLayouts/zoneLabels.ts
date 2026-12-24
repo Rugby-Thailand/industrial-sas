@@ -60,7 +60,7 @@ export function textWidth(text: string, px: number) {
   return em * px;
 }
 
-export interface Point {
+interface Point {
   readonly x: number;
   readonly y: number;
 }

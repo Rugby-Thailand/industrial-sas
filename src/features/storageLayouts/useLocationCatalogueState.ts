@@ -9,7 +9,6 @@ export const OCCUPANCY_FILTERS = [
   "EMPTY",
 ] as const;
 export type LocationCatalogueState = {
-  view: "cards" | "table";
   search: string;
   status: "ALL" | "DRAFT" | "ACTIVE" | "ARCHIVED";
   building: string;
@@ -25,7 +24,6 @@ export type LocationCatalogueState = {
     | undefined;
 };
 const initial: LocationCatalogueState = {
-  view: "cards",
   search: "",
   status: "ALL",
   building: "ALL",
@@ -62,7 +60,6 @@ function read(value: unknown): LocationCatalogueState {
     return initial;
   const p = value as Record<string, unknown>;
   if (
-    (p.view === "cards" || p.view === "table") &&
     (p.status === "ALL" ||
       p.status === "DRAFT" ||
       p.status === "ACTIVE" ||
@@ -74,7 +71,6 @@ function read(value: unknown): LocationCatalogueState {
   ) {
     const selection = readSelection(p.selection);
     return {
-      view: p.view,
       status: p.status,
       search: p.search,
       building: p.building,
@@ -98,7 +94,17 @@ const codec = {
       return initial;
     }
   },
-  encode: (state: LocationCatalogueState) => JSON.stringify(state),
+  encode(state: LocationCatalogueState) {
+    const { search, status, building, floor, occupancy, selection } = state;
+    return !search &&
+      status === "ALL" &&
+      building === "ALL" &&
+      floor === "ALL" &&
+      (!occupancy || occupancy === "ALL") &&
+      !selection
+      ? null
+      : JSON.stringify(state);
+  },
   readPreference: read,
   writePreference: ({
     selection: _selection,
@@ -111,41 +117,5 @@ const options = {
   event: "location-catalogue-state",
   codec,
 };
-const buildingsOptions = {
-  ...options,
-  codec: {
-    ...codec,
-    readPreference(value: unknown) {
-      const state = read(value);
-      return state.view === "cards" ? state : initial;
-    },
-  },
-};
-const locationsOptions = {
-  ...options,
-  codec: {
-    ...codec,
-    encode(state: LocationCatalogueState) {
-      const { search, status, building, floor, occupancy, selection } = state;
-      return !search &&
-        status === "ALL" &&
-        building === "ALL" &&
-        floor === "ALL" &&
-        (!occupancy || occupancy === "ALL") &&
-        !selection
-        ? null
-        : codec.encode(state);
-    },
-  },
-};
-const viewOptions = {
-  legacy: options,
-  buildings: buildingsOptions,
-  locations: locationsOptions,
-};
-export function useLocationCatalogueState(
-  key: string,
-  entry: keyof typeof viewOptions = "legacy",
-) {
-  return useCatalogueUrlState(key, viewOptions[entry]);
-}
+export const useLocationCatalogueState = (key: string) =>
+  useCatalogueUrlState(key, options);

@@ -61,6 +61,8 @@ function createLocationReader(
       _id: zone._id,
       warehouseId: zone.warehouseId,
       zoneId: zone._id,
+      /** What the printed label and the storage map call the spot. */
+      locationId: zone.locationId,
       label: zone.label,
       code: zone.code,
       qrValue: zone.qrValue,
