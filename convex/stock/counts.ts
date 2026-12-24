@@ -7,10 +7,12 @@ import { inventoryWriter } from "../lib/inventoryWriter";
 import { mutationWithOrg, queryWithOrg } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
 import {
+  COUNT_PART,
   differs,
   expectedIn,
   isCountReason,
   marksOf,
+  MAX_COUNT_PLACES,
   nextPart,
   toApprove,
   totalsOf,
@@ -29,7 +31,6 @@ import {
   countPage,
   duePlaces,
   linesOf,
-  MAX_COUNT_PLACES,
   mayApprove,
   numberHidden,
   ownCount,
@@ -56,8 +57,6 @@ import {
   writeArgs,
 } from "./shared";
 
-/** Places one change can add to a count. */
-const MAX_ADDED = 300;
 const MAX_OPEN = 50;
 const MAX_NUMBER = 999;
 const MAX_NAME = 200;
@@ -113,8 +112,8 @@ export const start = mutationWithOrg({
           return refused("BUILDING_NOT_FOUND");
         const locationIds = [...new Set(args.locationIds)];
         if (!locationIds.length) return refused("NOTHING_TO_COUNT");
-        if (locationIds.length > MAX_ADDED)
-          return refused("TOO_MANY_PLACES", { most: MAX_ADDED });
+        if (locationIds.length > COUNT_PART)
+          return refused("TOO_MANY_PLACES", { most: COUNT_PART });
         const running = args.countId
           ? await countOf(ctx, {
               warehouseId: args.warehouseId,
@@ -395,8 +394,8 @@ export const again = mutationWithOrg({
           return refused("COUNT_CLOSED", { number: count.number });
         const wanted = new Set(args.locationIds);
         if (!wanted.size) return refused("NOTHING_TO_COUNT");
-        if (wanted.size > MAX_ADDED)
-          return refused("TOO_MANY_PLACES", { most: MAX_ADDED });
+        if (wanted.size > COUNT_PART)
+          return refused("TOO_MANY_PLACES", { most: COUNT_PART });
         const lines = (await linesOf(ctx, count._id)).filter(
           (line) => wanted.has(line.locationId) && line.status === "COUNTED",
         );

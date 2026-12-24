@@ -1,0 +1,105 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { useEffect, useRef, useState } from "react";
+import { useConvex } from "@/lib/convex/react";
+import { stockBoardRefs, type StockFound } from "@/lib/convex/stockApi";
+import type { PlaceState } from "../../../../convex/model/stock/board";
+import { useStockTexts } from "../data/useStockTexts";
+import { useDesk } from "../desk/DeskContext";
+import type { ScanAnswer } from "../parts/ScanField";
+import { scanned, type Seen } from "./marks";
+
+/**
+ * Reads labels in front of a spot. `add` notes a pallet and says what it is;
+ * `onPlace` gets the label of a spot. A pallet the open building does not
+ * know is looked up on the server, and `late` says what came of it.
+ */
+export function useScan(
+  here: PlaceState,
+  {
+    add,
+    onPlace,
+  }: {
+    readonly add: (pallet: Seen) => string;
+    readonly onPlace: (state: PlaceState) => ScanAnswer;
+  },
+) {
+  const t = useTranslations("StockCounting.scan");
+  const convex = useConvex();
+  const { errorText } = useStockTexts();
+  const { board, buildings, warehouseId } = useDesk();
+  const [late, setLate] = useState<ScanAnswer | null>(null);
+  /** The last code that was looked up, while the page is open. */
+  const asked = useRef<string>(undefined);
+  const latest = useRef(add);
+  useEffect(() => {
+    latest.current = add;
+  });
+  useEffect(() => () => void (asked.current = undefined), []);
+
+  const read = (found: StockFound | null, code: string): ScanAnswer => {
+    if (found?.kind !== "pallet")
+      return {
+        text: t(found ? "placeElsewhere" : "unknown", { code }),
+        refused: true,
+      };
+    const { id, code: pallet, left, transferId, buildingId } = found;
+    if (left !== undefined && left !== "MISSING")
+      return { text: errorText("PALLET_GONE", { pallet }), refused: true };
+    if (transferId)
+      return {
+        text: errorText("PALLET_ON_THE_WAY", { pallet }),
+        refused: true,
+      };
+    const building = buildings.find((one) => one.id === buildingId)?.name;
+    return {
+      text: latest.current({
+        id,
+        code: pallet,
+        ...(building ? { building } : {}),
+      }),
+    };
+  };
+  async function lookUp(code: string) {
+    asked.current = code;
+    let answer: ScanAnswer;
+    try {
+      const outcome = await convex.query(stockBoardRefs.find, {
+        warehouseId,
+        code,
+      });
+      if (asked.current !== code) return;
+      answer = read(outcome.ok ? outcome.value : null, code);
+    } catch {
+      answer = { text: t("offline", { code }), refused: true };
+    }
+    if (asked.current === code) setLate(answer);
+  }
+
+  function scan(text: string): ScanAnswer | void {
+    setLate(null);
+    asked.current = undefined;
+    const result = scanned(board, here, text);
+    switch (result.kind) {
+      case "place":
+        return onPlace(result.state);
+      case "pallet":
+        return { text: add(result.pallet) };
+      case "refused":
+        return {
+          text: errorText(result.refused.code, result.refused.values),
+          refused: true,
+        };
+      case "unknown":
+        setLate({ text: t("looking", { code: text.trim() }) });
+        void lookUp(text.trim());
+    }
+  }
+  return {
+    scan,
+    /** True when the open building knows the code. */
+    knows: (text: string) => scanned(board, here, text).kind !== "unknown",
+    late,
+  };
+}

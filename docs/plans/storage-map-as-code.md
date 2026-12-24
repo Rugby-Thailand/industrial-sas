@@ -208,18 +208,18 @@ States: todo, backend, screen, tested, seen (checked by eye in the local app).
 | F160 | Product foot                                      | products             | goods    | todo                                               |
 | F161 | Lot page lot {lot}                                | lots                 | goods    | todo                                               |
 | F162 | Correct lot flow lot                              | lots                 | goods    | todo                                               |
-| F163 | Counts tab counts                                 | counts               | counting | todo                                               |
-| F164 | Print a count sheet                               | counts               | counting | todo                                               |
-| F165 | Start a count flow round                          | counts               | counting | todo                                               |
-| F166 | Count one spot                                    | counts               | counting | todo                                               |
-| F167 | Count blind flow count                            | counts               | counting | todo                                               |
-| F168 | Mark each pallet                                  | counts               | counting | todo                                               |
-| F169 | Scan while counting                               | counts               | counting | todo                                               |
-| F170 | Stop and go on                                    | counts               | counting | todo                                               |
-| F171 | Result                                            | counts               | counting | todo                                               |
-| F172 | Review count {id}                                 | counts               | counting | todo                                               |
-| F173 | Approve                                           | counts               | counting | todo                                               |
-| F174 | Cancel a count                                    | counts               | counting | todo                                               |
+| F163 | Counts tab counts                                 | counts               | counting | tested                                             |
+| F164 | Print a count sheet                               | counts               | counting | tested                                             |
+| F165 | Start a count flow round                          | counts               | counting | tested                                             |
+| F166 | Count one spot                                    | counts               | counting | tested                                             |
+| F167 | Count blind flow count                            | counts               | counting | tested                                             |
+| F168 | Mark each pallet                                  | counts               | counting | tested                                             |
+| F169 | Scan while counting                               | counts               | counting | tested                                             |
+| F170 | Stop and go on                                    | counts               | counting | tested                                             |
+| F171 | Result                                            | counts               | counting | tested                                             |
+| F172 | Review count {id}                                 | counts               | counting | tested                                             |
+| F173 | Approve                                           | counts               | counting | tested                                             |
+| F174 | Cancel a count                                    | counts               | counting | tested                                             |
 | F175 | History rep history                               | history              | office   | backend                                            |
 | F176 | Export history                                    | history              | office   | backend                                            |
 | F177 | One change entry {id}                             | history              | office   | backend                                            |
@@ -233,7 +233,7 @@ States: todo, backend, screen, tested, seen (checked by eye in the local app).
 | F185 | Set-up check flow ready                           | settings             | office   | todo                                               |
 | F186 | People and roles flow roles                       | Access page          | Counts   | The app's Access page, with the seven stock rights |
 | F187 | Morning summary flow mail                         | summary              | office   | todo                                               |
-| F188 | Import from Excel flow import                     | importing            | counting | todo                                               |
+| F188 | Import from Excel flow import                     | importing            | counting | tested                                             |
 | F189 | Building measurements flow site                   | storageLayouts/plans | office   | todo                                               |
 | F190 | What fits in each place                           | placeSettings        | office   | todo                                               |
 | F191 | Suggested spot                                    | settings             | office   | todo                                               |
@@ -244,10 +244,10 @@ States: todo, backend, screen, tested, seen (checked by eye in the local app).
 | F196 | Warnings                                          | settings             | office   | todo                                               |
 | F197 | Your view                                         | none                 | office   | seen                                               |
 | F198 | Start over                                        | none                 | Counts   | Preview only: not built                            |
-| F199 | QR label of a spot                                | board.*              | counting | todo                                               |
-| F200 | Floor strip                                       | board.*              | counting | todo                                               |
-| F201 | QR label of a pallet                              | board.*              | counting | todo                                               |
-| F202 | Label preview and print                           | board.*              | counting | todo                                               |
+| F199 | QR label of a spot                                | board.*              | counting | tested                                             |
+| F200 | Floor strip                                       | board.*              | counting | tested                                             |
+| F201 | QR label of a pallet                              | board.*              | counting | tested                                             |
+| F202 | Label preview and print                           | board.*              | counting | tested                                             |
 | F203 | Paper: pick list                                  | shipments            | trade    | tested                                             |
 | F204 | Paper: delivery note                              | shipments            | trade    | tested                                             |
 | F205 | Paper: measurements                               | storageLayouts/plans | office   | todo                                               |

@@ -1,0 +1,295 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import { countRefs } from "@/lib/convex/stockApi";
+import {
+  command,
+  count,
+  COUNTER,
+  now,
+  openPage,
+  place,
+  refusal,
+  serve,
+  setUpCounting,
+  written,
+} from "../testing/counting";
+
+setUpCounting();
+
+const button = (name: string | RegExp) => screen.getByRole("button", { name });
+const press = (name: string | RegExp) => userEvent.click(button(name));
+const choose = (name: string | RegExp) =>
+  userEvent.click(screen.getByRole("radio", { name }));
+const isAt = (page: string) => waitFor(() => expect(now.page()).toBe(page));
+
+const due = (codes: readonly string[], over: object = {}) => ({
+  due: codes.map((code) => ({ placeId: `id-${code}`, days: null })),
+  longest: codes.slice(0, 12).map((code) => ({
+    placeId: `id-${code}`,
+    days: null,
+  })),
+  inUse: 3,
+  never: [],
+  more: false,
+  ...over,
+});
+
+describe("the list of counts", () => {
+  const lists = (over: { open?: unknown[]; closed?: unknown[] } = {}) => {
+    serve(countRefs.due, due(["A1", "B1"]));
+    serve(countRefs.open, { items: over.open ?? [], more: false });
+    serve(countRefs.closed, { items: over.closed ?? [], cursor: null });
+  };
+
+  it("says how fresh the stock is, and shows what is due", async () => {
+    lists();
+    openPage("counts", { world: { rules: { countEveryDays: 60 } } });
+    expect(
+      screen.getByRole("meter", {
+        name: "1 of 3 spots with stock counted in the last 60 days",
+      }),
+    ).toHaveAttribute("aria-valuenow", "1");
+    expect(screen.getByText("2 spots are due, first A1, B1.")).toBeVisible();
+    expect(screen.getByText("No count is finished yet.")).toBeVisible();
+    await press("Show on map");
+    expect(now.layer().filter?.places).toEqual(new Set(["A1", "B1"]));
+    expect(now.layer().legend).toBe("The 2 lit spots are due for a count.");
+    await press("Show all spots");
+    expect(now.layer().filter).toBeUndefined();
+    await press("Start a count");
+    expect(now.page()).toBe("b1/countStart");
+  });
+
+  it("goes on with a count, and opens what waits or is done", async () => {
+    lists({
+      open: [
+        count({ counted: 1 }),
+        count({
+          id: "c2" as never,
+          number: "C-000008",
+          status: "REVIEW",
+          scope: { kind: "BUILDING" },
+          missing: 2,
+          found: 1,
+        }),
+      ],
+      closed: [
+        count({
+          id: "c3" as never,
+          status: "DONE",
+          scope: { kind: "PRODUCT", name: "Green tea" },
+          approvedBy: { id: "u1", name: "Nok" },
+          missing: 0,
+          found: 0,
+        }),
+      ],
+    });
+    openPage("counts");
+    expect(
+      screen.getByText(
+        "C-000007 · 1 of 2 spots counted · started by Nok · nothing moves in or out",
+      ),
+    ).toBeVisible();
+    expect(screen.getByText("To approve")).toBeVisible();
+    expect(
+      screen.getByText(
+        "C-000008 · 2 pallets missing · 1 pallet found · Counted by Nok",
+      ),
+    ).toBeVisible();
+    expect(screen.getByText("Counted and approved by Nok")).toBeVisible();
+    await press(/^Spots with Green tea/);
+    expect(now.page()).toBe("b1/countReview/c3");
+    now.desk().open({ at: "counts" });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Continue counting: Area A" }),
+    );
+    expect(now.page()).toBe("b1/count/c1");
+  });
+
+  it("prints a sheet of what is due, without the numbers when they are hidden", async () => {
+    const print = vi.spyOn(window, "print").mockImplementation(() => {});
+    lists();
+    openPage("counts", { world: { rules: { blindCounts: true } } });
+    await press("Print a count sheet");
+    await waitFor(() => expect(print).toHaveBeenCalled());
+    const sheet = document.querySelector<HTMLElement>("[data-print-root]")!;
+    expect(sheet).toHaveTextContent("Count sheet");
+    expect(sheet).toHaveTextContent("A1");
+    expect(sheet).not.toHaveTextContent("In the system");
+    window.dispatchEvent(new Event("afterprint"));
+    await waitFor(() =>
+      expect(document.querySelector("[data-print-root]")).toBeNull(),
+    );
+    print.mockRestore();
+  });
+
+  it("only looks without the right to count, also in Thai", () => {
+    lists({ open: [count()] });
+    openPage("counts", { rights: [], locale: "th" });
+    expect(screen.queryByRole("button", { name: "เริ่มนับ" })).toBeNull();
+    expect(screen.getByText("ถึงรอบนับ 2 ช่อง เริ่มที่ A1, B1")).toBeVisible();
+    expect(button(/พื้นที่ A/)).toBeVisible();
+  });
+});
+
+describe("starting a count", () => {
+  it("starts with what is due, and shows it on the map", async () => {
+    serve(countRefs.due, due(["B1", "A1"]));
+    const start = command(countRefs.start);
+    openPage("countStart");
+    expect(
+      screen.getByRole("radio", { name: /Spots that are due/ }),
+    ).toBeChecked();
+    expect(now.layer().filter?.places).toEqual(new Set(["A1", "B1"]));
+    await press("Count 2 spots");
+    await isAt("b1/count/c1");
+    expect(start).toHaveBeenCalledWith({
+      warehouseId: "w1",
+      buildingId: "b1",
+      scope: { kind: "DUE" },
+      locationIds: ["id-A1", "id-B1"],
+      blind: false,
+      still: true,
+    });
+  });
+
+  it("counts one product, one area or the whole building", async () => {
+    serve(countRefs.due, due([]));
+    const start = command(countRefs.start, refusal("NOTHING_TO_COUNT"));
+    openPage("countStart/tea");
+    expect(button("Count 1 spot")).toBeVisible();
+    await press("Count 1 spot");
+    expect(start).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        scope: { kind: "PRODUCT", name: "Green tea" },
+        locationIds: ["id-B1"],
+      }),
+    );
+    await choose("An area");
+    await press("Count 2 spots");
+    expect(start).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        scope: { kind: "AREA", name: "A" },
+        locationIds: ["id-A1", "id-A2"],
+      }),
+    );
+    await choose(/The whole building/);
+    await userEvent.click(
+      screen.getByRole("checkbox", { name: /Keep these spots/ }),
+    );
+    await press("Count 3 spots");
+    expect(start).toHaveBeenLastCalledWith(
+      expect.objectContaining({ scope: { kind: "BUILDING" }, still: false }),
+    );
+  });
+
+  it("takes spots from the map, also empty ones", async () => {
+    serve(countRefs.due, due([]));
+    const start = command(countRefs.start);
+    openPage("countStart", { chosen: ["A1"] });
+    const pick = (code: string) =>
+      now.layer().onPick?.(code, { additive: false, codes: [code] });
+    expect(button("Count 1 spot")).toBeVisible();
+    pick("A3");
+    await waitFor(() => expect(button("Count 2 spots")).toBeVisible());
+    pick("A1");
+    await waitFor(() => expect(button("Count 1 spot")).toBeVisible());
+    pick("A3");
+    await waitFor(() => expect(button("Count")).toBeVisible());
+    await press("Count");
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Choose at least one spot to count.",
+    );
+    pick("A3");
+    await waitFor(() => expect(button("Count 1 spot")).toBeVisible());
+    await press("Count 1 spot");
+    // One spot is a count of that spot, which can be corrected at once.
+    expect(start).toHaveBeenCalledWith(
+      expect.objectContaining({
+        scope: { kind: "PLACE", name: "A3" },
+        locationIds: ["id-A3"],
+      }),
+    );
+    await isAt("b1/count/c1");
+    expect(now.desk().chosen.size).toBe(0);
+  });
+
+  it("leaves out spots of another count", async () => {
+    serve(countRefs.due, due(["A1", "A2"]));
+    openPage("countStart", { world: { counting: { A1: "WAITING" } } });
+    expect(
+      screen.getByText(
+        "1 of these spots is in another count already. It is left out.",
+      ),
+    ).toBeVisible();
+    expect(button("Count 1 spot")).toBeVisible();
+  });
+
+  it("keeps the number hidden when the setting says so", () => {
+    serve(countRefs.due, due(["A1"]));
+    openPage("countStart", {
+      rights: COUNTER,
+      world: { rules: { blindCounts: true } },
+    });
+    const box = screen.getByRole("checkbox", { name: /Hide the number/ });
+    expect(box).toBeChecked();
+    expect(box).toBeDisabled();
+    expect(
+      screen.getByText("Only someone who approves counts can show it"),
+    ).toBeVisible();
+  });
+
+  it("starts a large count in parts, and goes on after a refusal", async () => {
+    const places = Array.from({ length: 650 }, (_, i) =>
+      place(`C${String(i + 1).padStart(3, "0")}`, i * 2_000),
+    );
+    const standing = places.map(({ code }, i) => ({ id: `${i}`, on: code }));
+    serve(countRefs.due, due([]));
+    let answer: unknown = refusal("IN_ANOTHER_COUNT", {
+      place: "C301",
+      number: "C-000009",
+    });
+    const start = command(
+      countRefs.start,
+      ({ countId }: { countId?: string }) => (countId ? answer : written()),
+    );
+    openPage("countStart", { world: { places, standing } });
+    await choose(/The whole building/);
+    expect(screen.getByText("One count holds 600 spots.")).toBeVisible();
+    await press("Count 600 spots");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "C301 is already in count C-000009.",
+    );
+    expect(start).toHaveBeenCalledTimes(2);
+    expect(start.mock.calls[0]![0].locationIds).toHaveLength(300);
+    expect(start.mock.calls[1]![0]).toMatchObject({ countId: "c1" });
+
+    // The first part is in the count now, so the rest goes to the same one.
+    answer = written();
+    now.change({
+      places,
+      standing,
+      counting: Object.fromEntries(
+        places.slice(0, 301).map(({ code }) => [code, "WAITING" as const]),
+      ),
+    });
+    await press("Count 300 spots");
+    await isAt("b1/count/c1/id-C001");
+    expect(start.mock.calls[2]![0]).toMatchObject({ countId: "c1" });
+    expect((start.mock.calls[2]![0].locationIds as readonly string[])[0]).toBe(
+      "id-C302",
+    );
+  });
+
+  it("reads well in Thai", () => {
+    serve(countRefs.due, due(["A1", "B1"]));
+    openPage("countStart", { locale: "th" });
+    expect(button("นับ 2 ช่อง")).toBeVisible();
+    expect(
+      within(screen.getByRole("group", { name: "จะนับอะไร" })).getAllByRole(
+        "radio",
+      ),
+    ).toHaveLength(5);
+  });
+});

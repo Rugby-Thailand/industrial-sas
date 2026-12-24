@@ -77,9 +77,11 @@ export async function differencesNow(
   const found: Pallet[] = [];
   const open = await places.open(line.locationId);
   // Not `createdAt`: a place that is kept free keeps its row when the pallet
-  // is put there.
+  // is put there. Older rows only know their last write, which an undo renews.
   const placedLater = (placement: Placement | null) =>
-    placement !== null && placement.updatedAt > countedAt;
+    placement !== null &&
+    (("seatedAt" in placement ? placement.seatedAt : undefined) ??
+      placement.updatedAt) > countedAt;
 
   for (const id of line.missing) {
     const seat = open && standsIn(open, id);

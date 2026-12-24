@@ -6,7 +6,12 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { grantedPermissionsAmong } from "../lib/navigationGrants";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
-import { dueOf, expectedIn, toApprove } from "../model/stock/counting";
+import {
+  dueOf,
+  expectedIn,
+  MAX_COUNT_PLACES,
+  toApprove,
+} from "../model/stock/counting";
 import { differencesNow } from "./countsPosting";
 import { openPlaces, placeIdOf } from "./places";
 import {
@@ -22,11 +27,6 @@ export type Count = Doc<"stockCounts">;
 export type CountLine = Doc<"stockCountLines">;
 type Pallet = Doc<"finishedGoodsPallets">;
 
-/**
- * Most places of one count. Closing it writes each of its lines, and undoing
- * that writes them again, which has to fit in one change.
- */
-export const MAX_COUNT_PLACES = 600;
 /** Places whose pallets come with one answer. */
 const MAX_WITH_PALLETS = 60;
 /** Places whose differences come with one answer. */
