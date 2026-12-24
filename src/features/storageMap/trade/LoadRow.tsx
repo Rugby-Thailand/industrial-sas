@@ -76,7 +76,7 @@ export function LoadRow({
   }, [id, busy, wanted, onAsked]);
 
   const failed = refused ?? command.failure?.message;
-  const note = failed ?? (loaded ? null : stays);
+  const note = failed ?? stays;
   return (
     <TickRow
       title={code}

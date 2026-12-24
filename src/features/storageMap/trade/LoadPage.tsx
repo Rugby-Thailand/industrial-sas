@@ -230,10 +230,11 @@ function LoadForm({
         ) : null
       }
       parent={{ at: "shipment", id: shipment.id }}
-      onSubmit={ship}
+      // Not a form: a scanner ends with Enter, and that must not send the truck.
       foot={
         <Button
-          type="submit"
+          type="button"
+          onClick={ship}
           pending={task.busy}
           disabled={asked.size > 0 || leaving.length === 0}
         >
