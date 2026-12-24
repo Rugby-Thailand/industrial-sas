@@ -6,10 +6,8 @@ import type { ReactNode } from "react";
 import { StatusIcon, type StatusIconTone } from "@/components/ui/StatusIcon";
 import { useCan } from "@/hooks/useCan";
 import { Link } from "@/i18n/navigation";
-import {
-  finishedGoodsAtLocationPath,
-  storageBuildingPath,
-} from "@/lib/navigation";
+import { finishedGoodsAtLocationPath } from "@/lib/navigation";
+import { mapBuildingPath } from "@/lib/storageMapPaths";
 import {
   SPACE_INSIGHT_RULES as RULES,
   showsForecast,
@@ -158,7 +156,7 @@ function useInsights(
         }
       : null;
   const layout = (buildingId: string, label: string) =>
-    canSeeLayout ? { href: storageBuildingPath(buildingId), label } : null;
+    canSeeLayout ? { href: mapBuildingPath(buildingId), label } : null;
   const listed = (items: readonly ReactNode[]) => [
     ...joinDots(items.slice(0, LISTED), ", "),
     items.length > LISTED ? ` +${numbers.number(items.length - LISTED)}` : null,

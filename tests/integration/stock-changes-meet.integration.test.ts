@@ -40,7 +40,7 @@ const ask = async (w: StockWorld, fn: Fn, args: object = {}) =>
       requestId: `meet-${++requests}`,
       ...args,
     }),
-  ) as StockOutcome;
+  ) as unknown as StockOutcome;
 const done = async (w: StockWorld, fn: Fn, args: object = {}) => {
   const answer = await ask(w, fn, args);
   expect(answer, JSON.stringify(answer)).toMatchObject({ written: true });

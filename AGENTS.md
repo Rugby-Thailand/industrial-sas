@@ -10,16 +10,16 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Start here
 
-| Task                  | Read first                                                                                   | Production caller                                                                | Test                                                                                        |
-| --------------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Screen or UI          | [Component lookup](docs/design/component-lookup.md)                                          | [NewProductScreen](src/features/finishedGoods/NewProductScreen.tsx)              | [ProductScreens](src/features/finishedGoods/ProductScreens.test.tsx)                        |
-| Convex tenant command | [Command mechanics](docs/architecture/module-map.md#command-mechanics)                       | [ProductForm → saveProduct](src/features/finishedGoods/ProductForm.tsx)          | [Finished Goods integration](tests/integration/finished-goods.integration.test.ts)          |
-| Schema change         | [Module map](docs/architecture/module-map.md)                                                | [Schema composition](convex/schema.ts)                                           | [Tenant schema boundary](tests/isolation/tenant-schema-boundary.isolation.test.ts)          |
-| Copy / i18n           | [Message composition](src/i18n/messages.ts) (`messages/{th,en}/*.json`)                      | [RouteMessages](src/i18n/RouteMessages.tsx)                                      | [Message parity](src/i18n/messages.test.ts)                                                 |
-| Back navigation       | [Back and navigation changes](#back-and-navigation-changes)                                  | [NewStorageBuildingForm](src/features/storageLayouts/NewStorageBuildingForm.tsx) | [StorageBuildingCompletion](src/features/storageLayouts/StorageBuildingCompletion.test.tsx) |
-| HR                    | [HR foundation](docs/operations/hr-foundation.md)                                            | [EmployeesScreen](src/features/hr/EmployeesScreen.tsx)                           | [EmployeesNavigation](src/features/hr/EmployeesNavigation.test.tsx)                         |
-| Finished Goods        | [Inventory projections](docs/architecture/module-map.md#projections-inside-tenant-mutations) | [FinishedGoodsCatalogue](src/features/finishedGoods/FinishedGoodsCatalogue.tsx)  | [Catalogue filters](src/features/finishedGoods/FinishedGoodsCatalogue.filters.test.tsx)     |
-| Purchasing            | [Module map](docs/architecture/module-map.md)                                                | [PurchaseRequestForm](src/features/purchasing/PurchaseRequestForm.tsx)           | [PurchasingScreens](src/features/purchasing/PurchasingScreens.test.tsx)                     |
+| Task                  | Read first                                                                                   | Production caller                                                               | Test                                                                                    |
+| --------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Screen or UI          | [Component lookup](docs/design/component-lookup.md)                                          | [NewProductScreen](src/features/finishedGoods/NewProductScreen.tsx)             | [ProductScreens](src/features/finishedGoods/ProductScreens.test.tsx)                    |
+| Convex tenant command | [Command mechanics](docs/architecture/module-map.md#command-mechanics)                       | [ProductForm → saveProduct](src/features/finishedGoods/ProductForm.tsx)         | [Finished Goods integration](tests/integration/finished-goods.integration.test.ts)      |
+| Schema change         | [Module map](docs/architecture/module-map.md)                                                | [Schema composition](convex/schema.ts)                                          | [Tenant schema boundary](tests/isolation/tenant-schema-boundary.isolation.test.ts)      |
+| Copy / i18n           | [Message composition](src/i18n/messages.ts) (`messages/{th,en}/*.json`)                      | [RouteMessages](src/i18n/RouteMessages.tsx)                                     | [Message parity](src/i18n/messages.test.ts)                                             |
+| Back navigation       | [Back and navigation changes](#back-and-navigation-changes)                                  | [ProductForm](src/features/finishedGoods/ProductForm.tsx)                       | [FinishedGoodsTaskBack](src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx)      |
+| HR                    | [HR foundation](docs/operations/hr-foundation.md)                                            | [EmployeesScreen](src/features/hr/EmployeesScreen.tsx)                          | [EmployeesNavigation](src/features/hr/EmployeesNavigation.test.tsx)                     |
+| Finished Goods        | [Inventory projections](docs/architecture/module-map.md#projections-inside-tenant-mutations) | [FinishedGoodsCatalogue](src/features/finishedGoods/FinishedGoodsCatalogue.tsx) | [Catalogue filters](src/features/finishedGoods/FinishedGoodsCatalogue.filters.test.tsx) |
+| Purchasing            | [Module map](docs/architecture/module-map.md)                                                | [PurchaseRequestForm](src/features/purchasing/PurchaseRequestForm.tsx)          | [PurchasingScreens](src/features/purchasing/PurchasingScreens.test.tsx)                 |
 
 ## Domain layout
 
@@ -59,10 +59,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Which preview proves what
 
-| Preview                                                                                                                           | Data                | Sign-in                | Use for                              |
-| --------------------------------------------------------------------------------------------------------------------------------- | ------------------- | ---------------------- | ------------------------------------ |
-| Storage workspace (`pnpm preview:storage-workspace`), barcode (`pnpm exec vite --config scripts/barcode-preview/vite.config.mjs`) | Synthetic fixtures  | None                   | Layout and component behaviour       |
-| Local app in this worktree (`pnpm dev`, `pnpm dev:seed`, `pnpm dev:login`)                                                        | Seeded local Convex | Shared Clerk test user | Full workflows and permission checks |
+| Preview                                                                     | Data                | Sign-in                | Use for                              |
+| --------------------------------------------------------------------------- | ------------------- | ---------------------- | ------------------------------------ |
+| Barcode (`pnpm exec vite --config scripts/barcode-preview/vite.config.mjs`) | Synthetic fixtures  | None                   | Layout and component behaviour       |
+| Local app in this worktree (`pnpm dev`, `pnpm dev:seed`, `pnpm dev:login`)  | Seeded local Convex | Shared Clerk test user | Full workflows and permission checks |
 
 ## Agent tools
 

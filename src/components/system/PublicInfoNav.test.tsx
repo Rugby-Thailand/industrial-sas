@@ -50,7 +50,7 @@ function internalLinks(container: HTMLElement) {
 
 it.each([
   ["th", "/th/hr/leave?view=requests&team=A%2BB#pending", true],
-  ["en", "/en/master-data/storage-layouts/a?floor=2#plan", false],
+  ["en", "/en/storage-map?building=a#plan", false],
 ] as const)(
   "keeps the %s task through public articles and both About sign-in links",
   async (locale, returnTo, configured) => {

@@ -10,7 +10,7 @@ lint, the architecture scorecard and the unused-code report; contracts runs
 workflow lint and pins, formatting, the Bun typecheck, the Convex deployment
 compiler, the production dependency audit, test discovery and codegen freshness.
 They run alongside five Vitest shards and the production-mode browser smoke.
-The full storage-workspace suite runs in the scheduled or manual
+The full barcode and camera suite runs in the scheduled or manual
 `Workspace matrix` workflow. The shared setup action installs the pinned
 Bun from its checksum-verified release archive (no third-party action) right
 after the frozen install, so `pnpm typecheck`, the Bun-run production build and

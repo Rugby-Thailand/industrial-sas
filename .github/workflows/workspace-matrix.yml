@@ -1,6 +1,6 @@
 name: Workspace matrix
-# Scheduled full storage-workspace matrix (T5/T14): widths 320/390/768/1024/1440
-# × Thai/English × light/dark against the deterministic Vite harness, plus
+# Scheduled barcode and camera matrix (T5/T14): widths 320/390/768/1024/1440
+# against the deterministic Vite previews, plus
 # informational full-suite Vitest coverage (T12) in a parallel job. No
 # backend, no authentication, no secrets; fixtures are synthetic. It never
 # deploys anything and is not part of the merge gate (PRs run smoke and

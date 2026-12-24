@@ -1,15 +1,20 @@
 import { afterEach, expect, it, vi } from "vitest";
 import type { MutationCtx } from "../../convex/_generated/server";
 import type { Id } from "../../convex/_generated/dataModel";
+import { createStorageBuilding } from "../fixtures/layout-writer";
 import { measured } from "../fixtures/query-read-stats";
 import { reconcile } from "../../convex/finishedGoods/searchIndexBackfill";
-import { api, internal } from "../../convex/_generated/api";
+import { internal } from "../../convex/_generated/api";
 import {
   createConvexTenantWorld,
   seedConvexAuthorization,
 } from "../fixtures/convex-tenant-world";
 
 afterEach(() => vi.useRealTimers());
+
+type Runtime = {
+  _handler(ctx: MutationCtx, args: unknown): Promise<unknown>;
+};
 
 it.each([
   { mode: "maintained", expected: "done", added: 1 },
@@ -25,8 +30,6 @@ it.each([
     const world = await createConvexTenantWorld({
       "../convex/finishedGoods/searchIndexBackfill.ts": () =>
         import("../../convex/finishedGoods/searchIndexBackfill"),
-      "../convex/storageLayouts/writes.ts": () =>
-        import("../../convex/storageLayouts/writes"),
     });
     await seedConvexAuthorization(world, { roleA: "ORG_ADMIN" });
     const warehouseId = world.warehouses.alphaA;
@@ -75,16 +78,18 @@ it.each([
     if (mode === "maintained") {
       const created = await world.t
         .withIdentity({ subject: "user_fixture_a", org_id: "org_fixture_a" })
-        .mutation(api.storageLayouts.writes.createStorageBuilding, {
-          warehouseId,
-          requestId: "reconcile-maintained-building",
-          code: "NEW",
-          name: "New building window",
-          widthMm: 10_000,
-          depthMm: 10_000,
-          defaultFloorHeightMm: 3_000,
-          floorCount: 1,
-        });
+        .run((ctx) =>
+          (createStorageBuilding as unknown as Runtime)._handler(ctx, {
+            warehouseId,
+            requestId: "reconcile-maintained-building",
+            code: "NEW",
+            name: "New building window",
+            widthMm: 10_000,
+            depthMm: 10_000,
+            defaultFloorHeightMm: 3_000,
+            floorCount: 1,
+          }),
+        );
       expect(created).toMatchObject({ ok: true, value: { written: true } });
     } else {
       await world.t.run(async (ctx) => {

@@ -113,8 +113,7 @@ one universal return type or a guarantee that every output is deeply immutable.
    claim. The timezone registry is a frozen null-prototype lookup, so inherited
    names cannot masquerade as supported zones. `ok` and
    `fail` freeze only the `Result` wrapper: neither freezes the value or error
-   carried inside it. `validateStorageZone` explicitly freezes its returned
-   candidate, while `validateSchedule` freezes the schedule record but leaves its
+   carried inside it. `validateSchedule` freezes the schedule record but leaves its
    copied `workDays` array mutable. Other modules return plain arrays or objects.
    `Object.freeze` is shallow; immutability extends only as far as the builder
    actually freezes, and a type annotation cannot extend that guarantee.

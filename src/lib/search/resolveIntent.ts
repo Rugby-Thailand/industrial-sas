@@ -183,7 +183,7 @@ const HR_ONLY_KINDS: ReadonlySet<GroundedIntent["kind"]> = new Set([
 /** Where a member without HR access is pointed when the AI asks or refuses. */
 const NON_HR_SUGGESTIONS: readonly StaticDestinationKey[] = [
   "planner.finishedGoods",
-  "planner.storageLocations",
+  "planner.storageMap",
   "planner.customers",
 ];
 

@@ -1,6 +1,7 @@
 import { resolveExplicitCustomerLink } from "../customers/matching";
 import { customerLinkArg } from "../customers/validators";
 import { createQueryDocumentReader } from "../lib/queryDocumentReader";
+import { arrivingRefusal, leavingRefusal } from "../lib/stockGuards";
 import {
   heldPlacement,
   type HeldPlacement,
@@ -425,6 +426,8 @@ export const saveMeasurement = mutationWithOrg({
           args.quantity !== pallet.quantity
         )
           return failure("BATCH_QUANTITY_LOCKED", "quantity");
+        if (pallet.shipmentId && args.quantity !== pallet.quantity)
+          return failure("PALLET_BOOKED", "quantity");
         const product = await productOf(ctx, {
           warehouseId: args.warehouseId,
           productId: pallet.productId,
@@ -450,9 +453,14 @@ export const saveMeasurement = mutationWithOrg({
           !args.dimensionsChecked
         )
           return failure("DIMENSIONS_UNCHECKED");
+        const lot = args.lot?.trim();
         await ctx.tenantDb.patch("finishedGoodsPallets", pallet._id, {
           quantity: args.quantity,
-          lot: args.lot?.trim(),
+          lot,
+          // The date and the cost belong to the lot it had before.
+          ...((lot || undefined) === (pallet.lot || undefined)
+            ? {}
+            : { lotId: undefined, expiresOn: undefined }),
           lengthMm: args.lengthMm,
           widthMm: args.widthMm,
           heightMm: args.heightMm,
@@ -1611,6 +1619,52 @@ export const getProduct = queryWithOrg({
     return projectProductCustomerFields(product, await canReadCustomers(ctx));
   },
 });
+/** The place somebody chose for a pallet, or why the pallet cannot go there. */
+async function wantedPosition(
+  ctx: TenantFunctionContext,
+  args: {
+    warehouseId: Id<"warehouses">;
+    zoneId: Id<"storageZones">;
+    supportPositionId?: Id<"storagePositions">;
+    supportPalletId?: Id<"finishedGoodsPallets">;
+    xMm: number;
+    yMm: number;
+    rotation: Rotation;
+  },
+  pallet: Doc<"finishedGoodsPallets"> & MeasuredSize,
+) {
+  const product = await productOf(ctx, {
+    warehouseId: args.warehouseId,
+    productId: pallet.productId,
+  });
+  if (!product) return { error: "NOT_FOUND" } as const;
+  const context = await locationContext(ctx, args.warehouseId, args.zoneId);
+  if (!context) return { error: "LOCATION_UNAVAILABLE" } as const;
+  const refusal = await arrivingRefusal(ctx, {
+    ...args,
+    locationId: context.zone.locationId,
+  });
+  if (refusal) return { error: refusal };
+  if (context.unmeasuredPalletCount > 0)
+    return { error: "LOCATION_GEOMETRY_UNKNOWN" } as const;
+  const support = context.supports.find(
+    (s) =>
+      s.supportPositionId === args.supportPositionId &&
+      s.supportPalletId === args.supportPalletId,
+  );
+  if (!support) return { error: "SUPPORT_REQUIRED" } as const;
+  const stackError = await validateStack(ctx, pallet, args.supportPalletId);
+  if (stackError) return { error: stackError };
+  if (conditionCheck(context, product) === "MISMATCH")
+    return { error: "STORAGE_CONDITION_MISMATCH" } as const;
+  const box = {
+    xMm: args.xMm,
+    yMm: args.yMm,
+    zMm: support.surface.zMm,
+    ...dimensions(pallet, args.rotation),
+  };
+  return { context, support, box };
+}
 export const reserve = mutationWithOrg({
   writer: inventoryWriter,
   args: {
@@ -1643,39 +1697,9 @@ export const reserve = mutationWithOrg({
           args.expectedMeasurementUpdatedAt !== pallet.updatedAt
         )
           return failure("MEASUREMENT_CHANGED");
-        const product = await productOf(ctx, {
-          warehouseId: args.warehouseId,
-          productId: pallet.productId,
-        });
-        if (!product) return failure("NOT_FOUND");
-        const context = await locationContext(
-          ctx,
-          args.warehouseId,
-          args.zoneId,
-        );
-        if (!context) return failure("LOCATION_UNAVAILABLE");
-        if (context.unmeasuredPalletCount > 0)
-          return failure("LOCATION_GEOMETRY_UNKNOWN");
-        const support = context.supports.find(
-          (s) =>
-            s.supportPositionId === args.supportPositionId &&
-            s.supportPalletId === args.supportPalletId,
-        );
-        if (!support) return failure("SUPPORT_REQUIRED");
-        const stackError = await validateStack(
-          ctx,
-          pallet,
-          args.supportPalletId,
-        );
-        if (stackError) return failure(stackError);
-        if (conditionCheck(context, product) === "MISMATCH")
-          return failure("STORAGE_CONDITION_MISMATCH");
-        const box = {
-          xMm: args.xMm,
-          yMm: args.yMm,
-          zMm: support.surface.zMm,
-          ...dimensions(pallet, args.rotation),
-        };
+        const wanted = await wantedPosition(ctx, args, pallet);
+        if ("error" in wanted) return failure(wanted.error);
+        const { context, support, box } = wanted;
         const invalid = placementError(
           box,
           support.surface,
@@ -1773,6 +1797,8 @@ async function validReserved(
     placement.zoneId,
   );
   if (!context) return { error: "LOCATION_UNAVAILABLE" } as const;
+  const refusal = await arrivingRefusal(ctx, placement);
+  if (refusal) return { error: refusal };
   if (context.unmeasuredPalletCount > 0)
     return { error: "LOCATION_GEOMETRY_UNKNOWN" } as const;
   const support = context.supports.find(
@@ -2105,11 +2131,15 @@ async function moveContext(
 }
 async function validMovePlacement(
   ctx: TenantFunctionContext,
-  pallet: Doc<"finishedGoodsPallets">,
-  placement: Doc<"finishedGoodsPlacements">,
-  sourceId: Id<"finishedGoodsPlacements">,
-  targetId: Id<"finishedGoodsPlacements">,
+  state: {
+    pallet: Doc<"finishedGoodsPallets">;
+    source: Doc<"finishedGoodsPlacements">;
+    target: Doc<"finishedGoodsPlacements">;
+  },
+  end: "source" | "target",
 ) {
+  const { pallet, source, target } = state;
+  const placement = state[end];
   if (!isGeometricPlacement(placement))
     return { error: "LOCATION_ONLY_ACTION_UNAVAILABLE" } as const;
   const context = await locationContext(
@@ -2123,8 +2153,16 @@ async function validMovePlacement(
       s.supportPalletId === placement.supportPalletId,
   );
   if (!context) return { error: "LOCATION_UNAVAILABLE" } as const;
-  if (placement._id === targetId && context.unmeasuredPalletCount > 0)
-    return { error: "LOCATION_GEOMETRY_UNKNOWN" } as const;
+  if (end === "target") {
+    // Going back is never refused: until it arrives, the pallet counts as
+    // standing where it came from.
+    const refusal =
+      (await leavingRefusal(ctx, source)) ??
+      (await arrivingRefusal(ctx, target));
+    if (refusal) return { error: refusal };
+    if (context.unmeasuredPalletCount > 0)
+      return { error: "LOCATION_GEOMETRY_UNKNOWN" } as const;
+  }
   if (!support) return { error: "SUPPORT_REQUIRED" } as const;
   const stackError = await validateStack(
     ctx,
@@ -2151,7 +2189,9 @@ async function validMovePlacement(
   const error = placementError(
     placement,
     support.surface,
-    context.occupancy.filter((p) => p._id !== sourceId && p._id !== targetId),
+    context.occupancy.filter(
+      (p) => p._id !== source._id && p._id !== target._id,
+    ),
     context.unavailable,
   );
   return error ? { error } : { context };
@@ -2248,39 +2288,9 @@ export const reserveMove = mutationWithOrg({
         if (replacing && "error" in replacing) return failure(replacing.error!);
         if (replacing && replacing.move.status !== "RESERVED")
           return failure("MOVE_RETURN_REQUIRED");
-        const product = await productOf(ctx, {
-          warehouseId: args.warehouseId,
-          productId: pallet.productId,
-        });
-        const context = await locationContext(
-          ctx,
-          args.warehouseId,
-          args.zoneId,
-        );
-        if (!product) return failure("NOT_FOUND");
-        if (!context) return failure("LOCATION_UNAVAILABLE");
-        if (context.unmeasuredPalletCount > 0)
-          return failure("LOCATION_GEOMETRY_UNKNOWN");
-        const support = context.supports.find(
-          (s) =>
-            s.supportPositionId === args.supportPositionId &&
-            s.supportPalletId === args.supportPalletId,
-        );
-        if (!support) return failure("SUPPORT_REQUIRED");
-        const stackError = await validateStack(
-          ctx,
-          pallet,
-          args.supportPalletId,
-        );
-        if (stackError) return failure(stackError);
-        if (conditionCheck(context, product) === "MISMATCH")
-          return failure("STORAGE_CONDITION_MISMATCH");
-        const box = {
-          xMm: args.xMm,
-          yMm: args.yMm,
-          zMm: support.surface.zMm,
-          ...dimensions(pallet, args.rotation),
-        };
+        const wanted = await wantedPosition(ctx, args, pallet);
+        if ("error" in wanted) return failure(wanted.error);
+        const { context, support, box } = wanted;
         if (
           source.zoneId === args.zoneId &&
           source.supportPositionId === args.supportPositionId &&
@@ -2388,13 +2398,7 @@ export const startMove = mutationWithOrg({
           return failure("PALLET_MISMATCH", "code");
         if (state.target.updatedAt !== state.move.targetUpdatedAt)
           return failure("MOVE_TARGET_CHANGED");
-        const valid = await validMovePlacement(
-          ctx,
-          state.pallet,
-          state.target,
-          state.source._id,
-          state.target._id,
-        );
+        const valid = await validMovePlacement(ctx, state, "target");
         if ("error" in valid) return failure(valid.error!);
         await ctx.tenantDb.patch("finishedGoodsMoves", state.move._id, {
           status: "IN_TRANSIT",
@@ -2426,13 +2430,7 @@ export const verifyMoveDestination = mutationWithOrg({
           return failure("MOVE_PICKUP_REQUIRED");
         if (state.target.updatedAt !== state.move.targetUpdatedAt)
           return failure("MOVE_TARGET_CHANGED");
-        const valid = await validMovePlacement(
-          ctx,
-          state.pallet,
-          state.target,
-          state.source._id,
-          state.target._id,
-        );
+        const valid = await validMovePlacement(ctx, state, "target");
         if ("error" in valid) return failure(valid.error!);
         if (
           !matchesLocation(args.code, args.method, state.target, valid.context)
@@ -2490,13 +2488,7 @@ export const completeMove = mutationWithOrg({
           return failure("DESTINATION_NOT_VERIFIED");
         if (state.target.updatedAt !== state.move.targetUpdatedAt)
           return failure("MOVE_TARGET_CHANGED");
-        const valid = await validMovePlacement(
-          ctx,
-          state.pallet,
-          state.target,
-          state.source._id,
-          state.target._id,
-        );
+        const valid = await validMovePlacement(ctx, state, "target");
         if ("error" in valid) return failure(valid.error!);
         await ctx.tenantDb.patch("finishedGoodsPlacements", state.target._id, {
           status: "STORED",
@@ -2667,13 +2659,7 @@ export const returnMove = mutationWithOrg({
         if (!args.physicalConfirmed)
           return failure("PHYSICAL_CONFIRMATION_REQUIRED");
         // A failed destination must never prevent the operator from returning to the held source.
-        const valid = await validMovePlacement(
-          ctx,
-          state.pallet,
-          state.source,
-          state.source._id,
-          state.target._id,
-        );
+        const valid = await validMovePlacement(ctx, state, "source");
         if ("error" in valid) return failure(valid.error!);
         if (
           args.confirmationMethod !== "ACKNOWLEDGEMENT" &&

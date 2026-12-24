@@ -102,7 +102,7 @@ export const run = internalMutation({
     isDone: v.boolean(),
     /** Zone-scoped readers (recommendations) may use the rows. */
     ready: v.boolean(),
-    /** Building-scoped readers may too: no cross-building or overflowed zone. */
+    /** For the operator: no cross-building placement or overflowed zone left. */
     buildingReady: v.boolean(),
     continueCursor: v.string(),
   }),

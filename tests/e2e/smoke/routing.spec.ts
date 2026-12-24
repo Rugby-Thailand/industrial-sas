@@ -7,8 +7,8 @@ import { expect, expectNoAxeViolations, test } from "../support/fixtures";
 
 const PRIVATE_ROUTES = [
   "/dashboard",
-  "/master-data/storage-layouts",
-  "/master-data/storage-layouts/new",
+  "/storage-map",
+  "/master-data/storage-layouts/locations",
   "/finished-goods",
   "/finished-goods/scan",
   "/setup",
@@ -70,9 +70,7 @@ test.describe("locale routing", () => {
     page,
     baseURL,
   }) => {
-    await page.goto(
-      "/th/master-data/storage-layouts?next=https://evil.example",
-    );
+    await page.goto("/th/storage-map?next=https://evil.example");
     const url = new URL(page.url());
     expect(url.origin).toBe(new URL(baseURL!).origin);
     expect(url.searchParams.get("returnTo") ?? "").toMatch(/^\/th\//);

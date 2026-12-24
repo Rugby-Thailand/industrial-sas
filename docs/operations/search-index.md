@@ -84,8 +84,8 @@ carried in the cursor so a traversal never changes lanes.
   writer of scans, buildings, locations, positions and areas under `convex/`
   is one of these; the `LOCAL-DRAFT` building of `staging/annexDemo:ensure`
   was the only one outside an invalidated branch and now invalidates too.
-  The importers (`storageLayouts/fg1Import`, `pdImport`) write through the
-  tracked tenant writer.
+  Applying a layout (`storageLayouts/plans`) writes through the tracked tenant
+  writer.
 
 ## Writers that do not maintain the indexes
 

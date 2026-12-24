@@ -20,7 +20,7 @@ const ENV_PATH = new URL(".env.local", ROOT);
 const EXPECTED_EMAIL = "local.tester@example.com";
 const EXPECTED_ORGANIZATION_ID = "org_3JXrDUraQjTRO3hcIzMGC9CvIXV";
 const EXPECTED_USER_ID = "user_3JXrAsAOLBWzV5TTHPQjOX5WaQd";
-const DESTINATION_PATH = "/th/master-data/storage-layouts";
+const DESTINATION_PATH = "/th/storage-map";
 
 function requireValue(env, name) {
   const value = env[name]?.trim();

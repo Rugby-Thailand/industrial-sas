@@ -3,8 +3,10 @@ import { describe, expect, it } from "vitest";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { DataModel } from "../../convex/schema";
 import { page } from "../../convex/storageLayouts/locationCatalogue";
-import { createStorageBuilding } from "../../convex/storageLayouts/writes";
-import { createStorageZone } from "../../convex/storageLayouts/zones";
+import {
+  createStorageBuilding,
+  createStorageZone,
+} from "../fixtures/layout-writer";
 import {
   createConvexTenantWorld,
   seedConvexAuthorization,

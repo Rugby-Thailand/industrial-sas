@@ -196,7 +196,7 @@
     "floorOptional": "ชั้น (ไม่บังคับ)",
     "chooseBuilding": "เลือกอาคาร",
     "noActiveBuildings": "ยังไม่มีอาคารที่ใช้งานอยู่ในคลังนี้",
-    "setupBuilding": "ตั้งค่าอาคาร (เปิดแท็บใหม่)",
+    "askForBuilding": "กรุณาแจ้งทีมที่ดูแลแอปนี้ให้เพิ่มอาคาร",
     "noFloor": "ระบุชั้นภายหลัง",
     "floorNumber": "ชั้น {number}",
     "creatingLocation": "กำลังสร้างจุดจัดเก็บ…",

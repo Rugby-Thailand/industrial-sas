@@ -169,6 +169,8 @@ async function splitArrival(
       ctx.tenantDb.getX<Pallet>("finishedGoodsPallets", id),
     ),
   );
+  const stray = pallets.find(({ transferId }) => transferId !== transfer._id);
+  if (stray) return refused("PALLET_NOT_IN_TRANSFER", { pallet: stray.code });
   const arrived = pallets.filter(({ _id }) => ticked.has(_id));
   const missing = pallets.filter(({ _id }) => !ticked.has(_id));
   return arrived.length || (args.lost && missing.length)
