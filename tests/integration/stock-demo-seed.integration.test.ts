@@ -13,7 +13,7 @@ import {
 const MODULES = Object.fromEntries(
   Object.entries(
     import.meta.glob([
-      "../../convex/_generated/**",
+      "../../convex/_generated/*.{js,ts}",
       "../../convex/staging/*.ts",
       "../../convex/storageLayouts/plans*.ts",
     ]),
