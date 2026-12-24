@@ -24,6 +24,8 @@ export interface PalletGroup {
   readonly key: string;
   readonly pallets: readonly BoardPallet[];
 }
+export const palletsOf = (groups: readonly PalletGroup[]) =>
+  groups.reduce((sum, { pallets }) => sum + pallets.length, 0);
 export interface ReservedGroup extends PalletGroup {
   readonly place: PlaceState;
 }
@@ -152,18 +154,4 @@ export function boardWork(
     due,
     longest,
   };
-}
-
-/** For the numbers on the tabs, from what the map has already. */
-export function openWork({
-  stock,
-  unplaced,
-  marks,
-}: Pick<Board, "stock" | "unplaced" | "marks">) {
-  let pallets = unplaced.waiting.length + unplaced.missing.length;
-  for (const { seat } of stock.pallets.values())
-    if (seat.state === "reserved" || seat.move) pallets++;
-  const counts = new Set<string>(marks.counting.map(({ countId }) => countId))
-    .size;
-  return { todo: pallets + marks.problems.length + counts, counts };
 }

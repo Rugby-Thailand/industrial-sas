@@ -60,36 +60,43 @@ function OpenPage({ page }: { readonly page: DeskPage }): ReactNode {
   return <Work key={key} page={{ ...page, at }} />;
 }
 
-/** The work beside the map: five tabs, or the page somebody opened. */
+/** The five tabs. On their own, so a number that changes draws only them. */
+function DeskTabs({ tab }: { readonly tab: DeskTab }) {
+  const t = useTranslations("StockMap");
+  const { open } = useDesk();
+  const counts = useTabCounts();
+  return (
+    <div className="@container shrink-0">
+      <TabList
+        id={TABS_ID}
+        label={t("work")}
+        low
+        onePanel
+        value={tab}
+        onValueChange={(at) => open({ at })}
+        tabs={DESK_TABS.map((value) => {
+          const count = counts[value];
+          return {
+            value,
+            label: t(`tabs.${value}`),
+            ...(count ? { badge: <CountBadge count={count} /> } : {}),
+          };
+        })}
+        // Five tabs have to fit beside each other on a small phone too.
+        className="px-1 @max-[24rem]:justify-between @max-[24rem]:gap-0 @max-[24rem]:[&>[role=tab]]:gap-1 @max-[24rem]:[&>[role=tab]]:px-1.5 @max-[24rem]:[&>[role=tab]]:text-[0.8125rem]"
+      />
+    </div>
+  );
+}
+
+/** The work beside the map: a tab, or the page somebody opened. */
 export function DeskPanel() {
   const t = useTranslations("StockMap");
-  const { page, open } = useDesk();
-  const counts = useTabCounts();
+  const { page } = useDesk();
   const tab = isTab(page) ? (page.at as DeskTab) : null;
   return (
     <section aria-label={t("work")} data-desk-panel="" className={styles.panel}>
-      {tab ? (
-        <div className="@container shrink-0">
-          <TabList
-            id={TABS_ID}
-            label={t("work")}
-            low
-            onePanel
-            value={tab}
-            onValueChange={(at) => open({ at })}
-            tabs={DESK_TABS.map((value) => {
-              const count = counts[value];
-              return {
-                value,
-                label: t(`tabs.${value}`),
-                ...(count ? { badge: <CountBadge count={count} /> } : {}),
-              };
-            })}
-            // Five tabs have to fit beside each other on a small phone too.
-            className="px-1 @max-[24rem]:justify-between @max-[24rem]:gap-0 @max-[24rem]:[&>[role=tab]]:gap-1 @max-[24rem]:[&>[role=tab]]:px-1.5 @max-[24rem]:[&>[role=tab]]:text-[0.8125rem]"
-          />
-        </div>
-      ) : null}
+      {tab ? <DeskTabs tab={tab} /> : null}
       <div
         className="flex min-h-0 flex-1 flex-col"
         {...(tab ? tabPanelProps(TABS_ID, tab, { shared: true }) : {})}

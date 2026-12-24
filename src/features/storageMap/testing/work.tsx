@@ -18,6 +18,7 @@ import { DeskMessage } from "../desk/DeskMessage";
 import { DeskSearchProvider } from "../desk/DeskSearch";
 import type { MapLayer } from "../desk/mapLayers";
 import { DESK_PAGES, type DeskPage, type WorkPage } from "../desk/pages";
+import { useTabCounts } from "../desk/useTabCounts";
 import type { DeskNavigation, OpenOptions } from "../desk/useDeskPage";
 import { WorkPages } from "../work/WorkPages";
 
@@ -250,8 +251,10 @@ function Panel({ look }: { readonly look: Look }) {
     look(desk, layer);
   });
   const { page } = desk;
+  const { todo } = useTabCounts();
   return (
     <>
+      <p data-testid="to-do">{todo}</p>
       {(DESK_PAGES.work as readonly string[]).includes(page.at) ? (
         <WorkPages
           key={`${page.at}/${page.id}`}

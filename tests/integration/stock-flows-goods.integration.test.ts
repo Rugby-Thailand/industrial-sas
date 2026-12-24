@@ -9,6 +9,7 @@ import * as lots from "../../convex/stock/lots";
 import * as products from "../../convex/stock/products";
 import * as returns from "../../convex/stock/returns";
 import * as shipments from "../../convex/stock/shipments";
+import * as board from "../../convex/stock/board";
 import * as transfers from "../../convex/stock/transfers";
 import { undoChange, undoProblem } from "../../convex/stock/undoing";
 import { expectRefused } from "../fixtures/domain-results";
@@ -162,6 +163,10 @@ describe("between buildings", () => {
     );
     expect(pieces).toBe(-130);
     const inB = { buildingId: world.otherBuildingId };
+    expect(await read(world, board.buildings, {})).toMatchObject([
+      { id: world.buildingId, coming: 0 },
+      { id: inB.buildingId, coming: 1 },
+    ]);
     expect(await read(world, transfers.coming, inB)).toMatchObject({
       items: [{ pieces: 130, from: { name: "Building A" } }],
     });

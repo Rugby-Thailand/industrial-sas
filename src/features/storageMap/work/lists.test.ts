@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { BoardPallet } from "../../../../convex/model/stock/board";
 import type { Board } from "../data/useBoard";
 import { freeOf, lotRows, spotRows, totalsOf } from "./stockRows";
-import { boardWork, openWork } from "./waiting";
+import { boardWork } from "./waiting";
 
 const DAY = 86_400_000;
 const now = 1_000 * DAY;
@@ -90,19 +90,6 @@ describe("work the map knows", () => {
       { placeId: "never", days: null },
       { placeId: "old", days: 95 },
     ]);
-  });
-  it("counts one job for a count, however many spots it has", () => {
-    expect(
-      openWork(
-        boardOf([], {
-          waiting: [pallet("a")],
-          counting: [
-            { placeId: "1", countId: "x" },
-            { placeId: "2", countId: "x" },
-          ],
-        }),
-      ),
-    ).toEqual({ todo: 2, counts: 1 });
   });
 });
 

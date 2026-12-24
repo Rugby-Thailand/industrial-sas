@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useMemo, type ReactNode } from "react";
+import { Fragment, useMemo, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Segmented } from "@/components/ui/Segmented";
@@ -21,36 +21,39 @@ import {
   NeedSize,
   NeedSpot,
   OnTheWay,
-  palletsIn,
   Reserved,
 } from "./groups/In";
 import { Moves, movesTogether } from "./groups/Moves";
 import { Shipments } from "./groups/Out";
 import { ServerNote } from "./groups/ServerNote";
 import { ExpiringSoon, OldStock, OnHold, RunningLow } from "./groups/Stock";
+import {
+  JOB_KINDS,
+  JOB_LISTS,
+  jobsOf,
+  kindOf,
+  useJobs,
+  type JobList,
+} from "./jobs";
 import { useLit } from "./ShowOnMap";
 import { SpaceLine } from "./SpaceLine";
 import { spotFacts, totalsOf } from "./stockRows";
 import { useGo } from "./useGo";
 import { useRights } from "./useRights";
 import { useSteps } from "./useSteps";
-import { useWaiting } from "./useWaiting";
-import { useWork } from "./useWork";
 import { StockLoading } from "./StockLoading";
 
-const KINDS = ["all", "out", "in", "moves", "checks"] as const;
-type Kind = (typeof KINDS)[number];
+const KINDS = ["all", ...JOB_KINDS] as const;
 
 /** What waits for somebody, in the order it is usually done. */
 export function TodoPage({ tab }: { readonly tab?: string | undefined }) {
   const t = useTranslations("StockWork.todo");
-  const { board, floor, open, today, now } = useDesk();
+  const { board, floor, open, now } = useDesk();
   const go = useGo();
   const rights = useRights();
   const steps = useSteps();
   const lit = useLit();
-  const work = useWork();
-  const waiting = useWaiting();
+  const { work, waiting, due, missing, counts, lists, ready } = useJobs();
   const { places } = board.stock;
   const totals = useMemo(
     () =>
@@ -67,140 +70,44 @@ export function TodoPage({ tab }: { readonly tab?: string | undefined }) {
   const jobs = useMemo(() => movesTogether(moves), [moves]);
   useMoveArrows(jobs);
 
-  // Only asked for: somebody still has to order it. That is not due.
-  const due = waiting.deliveries.items.filter(
-    ({ status, expectedOn }) => status === "EXPECTED" && expectedOn <= today,
-  );
-  const { missing } = board.unplaced;
-  /** How many jobs, their kind, and the list that shows them. */
-  const groups: readonly (readonly [
-    Exclude<Kind, "all">,
-    number,
-    ReactNode,
-  ])[] = [
-    [
-      "out",
-      waiting.shipments.items.length,
+  const shown: Readonly<Record<JobList, ReactNode>> = {
+    shipments: (
       <Shipments
-        key="shipments"
         items={waiting.shipments.items}
         rights={rights}
         steps={steps}
-      />,
-    ],
-    [
-      "in",
-      due.length,
-      <DeliveriesDue key="deliveries" items={due} rights={rights} />,
-    ],
-    [
-      "in",
-      waiting.coming.items.length,
-      <OnTheWay key="coming" items={waiting.coming.items} rights={rights} />,
-    ],
-    [
-      "in",
-      palletsIn(work.unplaced),
-      <NeedSpot key="spot" groups={work.unplaced} rights={rights} />,
-    ],
-    [
-      "in",
-      palletsIn(work.unmeasured),
-      <NeedSize key="size" groups={work.unmeasured} rights={rights} />,
-    ],
-    [
-      "in",
-      palletsIn(work.reserved),
+      />
+    ),
+    deliveries: <DeliveriesDue items={due} rights={rights} />,
+    coming: <OnTheWay items={waiting.coming.items} rights={rights} />,
+    unplaced: <NeedSpot groups={work.unplaced} rights={rights} />,
+    unmeasured: <NeedSize groups={work.unmeasured} rights={rights} />,
+    reserved: (
       <Reserved
-        key="reserved"
         groups={work.reserved}
         rights={rights}
         steps={steps}
         lit={lit}
-      />,
-    ],
-    [
-      "in",
-      waiting.keptApart.items.length,
-      <KeptApart key="kept" items={waiting.keptApart.items} rights={rights} />,
-    ],
-    [
-      "moves",
-      moves.length,
-      <Moves key="moves" jobs={jobs} rights={rights} steps={steps} />,
-    ],
-    [
-      "checks",
-      waiting.counts.items.length,
-      <Counts key="counts" items={waiting.counts.items} rights={rights} />,
-    ],
-    [
-      "checks",
-      work.expired.length,
-      <Expired key="expired" groups={work.expired} lit={lit} />,
-    ],
-    [
-      "checks",
-      waiting.problems.items.length,
-      <Reported
-        key="reported"
-        items={waiting.problems.items}
-        rights={rights}
-      />,
-    ],
-    [
-      "checks",
-      waiting.low.items.length,
-      <RunningLow
-        key="low"
-        items={waiting.low.items}
-        rights={rights}
-        steps={steps}
-      />,
-    ],
-    [
-      "checks",
-      // One round, however many spots it has.
-      work.due.length ? 1 : 0,
-      <DueForCount key="due" work={work} rights={rights} lit={lit} />,
-    ],
-    [
-      "checks",
-      work.expiring.length,
-      <ExpiringSoon key="expiring" groups={work.expiring} lit={lit} />,
-    ],
-    [
-      "checks",
-      work.onHold.length,
-      <OnHold
-        key="hold"
-        groups={work.onHold}
-        rights={rights}
-        steps={steps}
-        lit={lit}
-      />,
-    ],
-    [
-      "checks",
-      missing.length,
-      <Missing key="missing" pallets={missing} rights={rights} steps={steps} />,
-    ],
-    [
-      "checks",
-      work.old.length,
-      <OldStock key="old" groups={work.old} lit={lit} />,
-    ],
-  ];
-  const jobsOf = (kind: Kind) =>
-    groups.reduce((sum, [of, count]) => sum + (of === kind ? count : 0), 0);
+      />
+    ),
+    keptApart: <KeptApart items={waiting.keptApart.items} rights={rights} />,
+    moves: <Moves jobs={jobs} rights={rights} steps={steps} />,
+    counts: <Counts items={waiting.counts.items} rights={rights} />,
+    expired: <Expired groups={work.expired} lit={lit} />,
+    problems: <Reported items={waiting.problems.items} rights={rights} />,
+    low: <RunningLow items={waiting.low.items} rights={rights} steps={steps} />,
+    due: <DueForCount work={work} rights={rights} lit={lit} />,
+    expiring: <ExpiringSoon groups={work.expiring} lit={lit} />,
+    onHold: (
+      <OnHold groups={work.onHold} rights={rights} steps={steps} lit={lit} />
+    ),
+    missing: <Missing pallets={missing} rights={rights} steps={steps} />,
+    old: <OldStock groups={work.old} lit={lit} />,
+  };
   // A kind that is finished shows everything again.
-  const kind = KINDS.find((one) => one === tab && jobsOf(one) > 0) ?? "all";
-  const lists = Object.values(waiting);
-  const settled =
-    !board.stock.loading &&
-    !board.unplacedLoading &&
-    lists.every(({ loading, denied }) => !loading && denied === undefined);
-  const nothing = groups.every(([, count]) => count === 0);
+  const kind = JOB_KINDS.find((one) => one === tab && jobsOf(counts, one) > 0);
+  const settled = ready && lists.every(({ denied }) => denied === undefined);
+  const nothing = jobsOf(counts) === 0;
 
   return (
     <PanelPage
@@ -256,9 +163,9 @@ export function TodoPage({ tab }: { readonly tab?: string | undefined }) {
         <Segmented
           fill
           label={t("show")}
-          value={kind}
+          value={kind ?? "all"}
           options={KINDS.map((value) => {
-            const count = jobsOf(value);
+            const count = value === "all" ? 0 : jobsOf(counts, value);
             return {
               value,
               disabled: value !== "all" && count === 0,
@@ -283,8 +190,10 @@ export function TodoPage({ tab }: { readonly tab?: string | undefined }) {
           className="[&_label]:flex-auto [&_label]:gap-1 [&_label]:px-1 [&_label]:text-[0.8125rem]"
         />
       )}
-      {groups.map(([of, , list]) =>
-        kind === "all" || of === kind ? list : null,
+      {JOB_LISTS.map((list) =>
+        kind === undefined || kindOf(list) === kind ? (
+          <Fragment key={list}>{shown[list]}</Fragment>
+        ) : null,
       )}
       <ServerNote lists={lists} />
     </PanelPage>
