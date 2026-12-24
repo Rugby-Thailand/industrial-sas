@@ -3,6 +3,7 @@
 import { Settings } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
+import { CountBadge } from "@/components/ui/CountBadge";
 import { IconButton } from "@/components/ui/IconButton";
 import { SearchField } from "@/components/ui/SearchField";
 import { Segmented } from "@/components/ui/Segmented";
@@ -43,7 +44,6 @@ export function DeskHeader() {
   }, []);
 
   const goTo = (buildingId: string) => open(HOME, { buildingId });
-  const options = buildings.map(({ id, name }) => ({ value: id, label: name }));
   return (
     <div className="@container">
       <div className="flex min-w-0 items-center gap-1.5 [--button-height:2.25rem] sm:gap-2">
@@ -53,7 +53,14 @@ export function DeskHeader() {
             placeholder={t("building")}
             emptyLabel={t("noBuildings")}
             value={building.id}
-            options={options}
+            options={buildings.map(({ id, name, coming }) => ({
+              value: id,
+              // What comes to the open building stands in its "To do".
+              label:
+                coming && id !== building.id
+                  ? t("buildingComing", { name, count: coming })
+                  : name,
+            }))}
             onValueChange={goTo}
             size="compact"
             className={cn(
@@ -65,7 +72,20 @@ export function DeskHeader() {
           <Segmented
             label={t("building")}
             value={building.id}
-            options={options}
+            options={buildings.map(({ id, name, coming }) => ({
+              value: id,
+              label: coming ? (
+                <>
+                  {name}
+                  <CountBadge
+                    count={coming}
+                    label={t("coming", { count: coming })}
+                  />
+                </>
+              ) : (
+                name
+              ),
+            }))}
             onValueChange={goTo}
             className={cn("shrink-0", aside)}
           />

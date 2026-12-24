@@ -6,6 +6,7 @@ import {
   type Fit,
 } from "../../../../convex/model/stock/fit";
 import { project, type Lens } from "./camera";
+import { clamp } from "./geometry";
 import type { Ink } from "./ink";
 import type { MapModel } from "./model";
 import type { GlassBox } from "./painter";
@@ -94,35 +95,19 @@ export function drawRoute(
       g.lineCap = "butt";
     });
   }
-  // Stops that stand close together share one mark, such as 1–4.
   const radius = ink.phone ? 10 : 12;
   const size = radius + 1;
-  const marks: {
-    x: number;
-    y: number;
-    done: boolean;
-    first: number;
-    last: number;
-  }[] = [];
-  route.stops.forEach((code, i) => {
+  const stops = route.stops.flatMap((code, i) => {
     const node = model.nodeOf(code);
-    if (!node?.visible) return;
+    if (!node?.visible) return [];
     const [x, top] = topOf(lens, node);
     const y = top - (lens.depth < 0.5 ? 0 : 20);
-    const done = route.done?.has(code) === true;
-    const before = marks.at(-1);
-    if (
-      before &&
-      before.last === i &&
-      before.done === done &&
-      Math.hypot(before.x - x, before.y - y) < radius * 1.5
-    )
-      before.last = i + 1;
-    else marks.push({ x, y, done, first: i + 1, last: i + 1 });
+    return [{ x, y, n: i + 1, done: route.done?.has(code) === true }];
   });
-  for (const { x, y, done, first, last } of marks) {
-    const text = first === last ? String(first) : `${first}–${last}`;
-    const width = Math.max(radius * 2, ink.measure(text, size, true) + 10);
+  const marks = stopMarks(stops, radius * 2, ink, (text) =>
+    Math.max(radius * 2, ink.measure(text, size, true) + 10),
+  );
+  for (const { text, x, y, width, done } of marks) {
     ink.plate(x, y, width, radius * 2, radius, done ? css.quiet : css.pick);
     ink.g.lineWidth = 2;
     ink.g.strokeStyle = css.halo;
@@ -130,6 +115,89 @@ export function drawRoute(
     ink.text(text, x, y + 0.5, { size, colour: css.halo, bold: true });
     ink.take(x, y, width + 4, radius * 2 + 4);
   }
+}
+
+interface Stop {
+  readonly x: number;
+  readonly y: number;
+  readonly n: number;
+  readonly done: boolean;
+}
+/** Between two marks, and between a mark and the edge of the picture. */
+const APART = 3;
+
+/**
+ * Where the numbers of the stops go. Stops that follow each other and stand
+ * close share one mark, such as 1–4. A mark that would cover another one makes
+ * room for it, and one at the edge stays whole.
+ */
+export function stopMarks(
+  stops: readonly Stop[],
+  height: number,
+  picture: { readonly width: number; readonly height: number },
+  widthOf: (text: string) => number,
+) {
+  const runs: { from: Stop; last: number }[] = [];
+  for (const stop of stops) {
+    const run = runs.at(-1);
+    if (
+      run?.last === stop.n - 1 &&
+      run.from.done === stop.done &&
+      Math.hypot(run.from.x - stop.x, run.from.y - stop.y) < height + APART
+    )
+      run.last = stop.n;
+    else runs.push({ from: stop, last: stop.n });
+  }
+  const step = height + APART;
+  const marks: {
+    readonly text: string;
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly done: boolean;
+  }[] = [];
+  for (const { from, last } of runs) {
+    const text = last === from.n ? String(from.n) : `${from.n}–${last}`;
+    const width = widthOf(text);
+    // A stop outside the picture is not drawn at its edge: it is not there.
+    const near = (at: number, size: number, most: number) =>
+      at < -size || at > most + size
+        ? at
+        : clamp(at, size / 2 + APART, most - size / 2 - APART);
+    const covers = (x: number, y: number) =>
+      marks.some(
+        (mark) =>
+          Math.abs(mark.x - x) < (mark.width + width) / 2 + APART - 1 &&
+          Math.abs(mark.y - y) < height + APART - 1,
+      );
+    const spots = [0, 1, 2].flatMap((far): [number, number][] =>
+      far
+        ? [
+            [0, -step * far],
+            [0, step * far],
+            [(width + APART) * far, 0],
+            [-(width + APART) * far, 0],
+          ]
+        : [[0, 0]],
+    );
+    const at = spots
+      .map(
+        ([dx, dy]) =>
+          [
+            near(from.x + dx, width, picture.width),
+            near(from.y + dy, height, picture.height),
+          ] as const,
+      )
+      .find(([x, y]) => !covers(x, y));
+    marks.push({
+      text,
+      x: at?.[0] ?? near(from.x, width, picture.width),
+      y: at?.[1] ?? near(from.y, height, picture.height),
+      width,
+      done: from.done,
+    });
+  }
+  return marks;
 }
 
 /** Where the chosen pallets will stand. */

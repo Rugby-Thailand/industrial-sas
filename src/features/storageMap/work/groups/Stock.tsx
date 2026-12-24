@@ -14,8 +14,7 @@ import type { Rights } from "../useRights";
 import { useSay } from "../useSay";
 import type { Steps } from "../useSteps";
 import type { WaitingItem } from "../useWaiting";
-import { daysHere, oldest, type PalletGroup } from "../waiting";
-import { palletsIn } from "./In";
+import { daysHere, oldest, palletsOf, type PalletGroup } from "../waiting";
 
 /** Products with less than their least stock. */
 export function RunningLow({
@@ -90,7 +89,7 @@ export function ExpiringSoon({
   return (
     <Group
       title={t("expiring", { days: board.rules.expirySoonDays })}
-      meta={words.pallets(palletsIn(groups))}
+      meta={words.pallets(palletsOf(groups))}
       items={groups}
       keyOf={({ key }) => key}
       first={3}
@@ -137,7 +136,7 @@ export function OnHold({
   return (
     <Group
       title={t("onHold")}
-      meta={words.number(palletsIn(groups))}
+      meta={words.number(palletsOf(groups))}
       items={groups}
       keyOf={({ key }) => key}
       actions={
@@ -198,7 +197,7 @@ export function OldStock({
   return (
     <Group
       title={t("old", { days: board.rules.oldDays })}
-      meta={words.pallets(palletsIn(groups))}
+      meta={words.pallets(palletsOf(groups))}
       items={groups}
       keyOf={({ key }) => key}
       first={3}

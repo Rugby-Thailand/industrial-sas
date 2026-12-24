@@ -1,0 +1,19 @@
+/** What can still come back of something that left for a customer. */
+import type { DeliveryNote } from "@/lib/convex/stockApi";
+import { roundPieces } from "../../../../convex/model/stock/shipping";
+
+export const leftOf = ({
+  pieces,
+  returned,
+}: Pick<DeliveryNote["pallets"][number], "pieces" | "returned">) =>
+  roundPieces(pieces - returned);
+
+/** Goods for one of our own buildings are confirmed there instead. */
+export const canComeBack = ({
+  to,
+  undone,
+  pallets,
+}: Pick<DeliveryNote, "to" | "undone" | "pallets">) =>
+  !undone &&
+  to?.kind !== "BUILDING" &&
+  pallets.some((pallet) => leftOf(pallet) > 0);

@@ -15,11 +15,9 @@ import type { Rights } from "../useRights";
 import { useSay } from "../useSay";
 import type { Steps } from "../useSteps";
 import type { WaitingItem } from "../useWaiting";
-import type { PalletGroup, ReservedGroup } from "../waiting";
+import { palletsOf, type PalletGroup, type ReservedGroup } from "../waiting";
 
 const idsOf = ({ pallets }: PalletGroup) => pallets.map(({ id }) => id);
-export const palletsIn = (groups: readonly PalletGroup[]) =>
-  groups.reduce((sum, { pallets }) => sum + pallets.length, 0);
 
 /** Ordered goods that should come today, or should have come. */
 export function DeliveriesDue({
@@ -138,7 +136,7 @@ export function NeedSpot({
   return (
     <Group
       title={t("needSpot")}
-      meta={words.number(palletsIn(groups))}
+      meta={words.number(palletsOf(groups))}
       items={groups}
       keyOf={({ key }) => key}
       actions={
@@ -202,7 +200,7 @@ export function NeedSize({
   return (
     <Group
       title={t("needSize")}
-      meta={words.number(palletsIn(groups))}
+      meta={words.number(palletsOf(groups))}
       items={groups}
       keyOf={({ key }) => key}
     >
@@ -255,7 +253,7 @@ export function Reserved({
   return (
     <Group
       title={t("reserved")}
-      meta={words.number(palletsIn(groups))}
+      meta={words.number(palletsOf(groups))}
       items={groups}
       keyOf={({ key }) => key}
       actions={

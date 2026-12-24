@@ -15,6 +15,7 @@ import {
 
 import {
   barcodeScannerKeys,
+  customerPickerKeys,
   pickFinishedGoodsRouteMessages,
   type FinishedGoodsMessageWorkflow,
 } from "./finishedGoodsClientMessages";
@@ -54,7 +55,8 @@ type RouteMessagesProps = {
       }
   );
 
-function pickRouteScopeMessages(
+/** The texts that a route sends to the browser. */
+export function pickRouteScopeMessages(
   messages: Readonly<Record<string, unknown>>,
   scope: RouteMessageScope,
 ) {
@@ -71,13 +73,20 @@ function pickRouteScopeMessages(
       CustomerLine: { needsReplyCount: CustomerLine.needsReplyCount },
     };
   }
-  // The camera of the search box brings its own words, not all of JobScan.
+  // The camera of the search box and the customer field bring their own words,
+  // not all of JobScan and Customers.
   if (scope === "(desktop)/storage-map") {
-    const { JobScan } = pickMessages(messages, ["JobScan"]);
+    const { JobScan, Customers } = pickMessages(messages, [
+      "JobScan",
+      "Customers",
+    ]);
     return {
       ...picked,
       JobScan: Object.fromEntries(
         barcodeScannerKeys.map((key) => [key, JobScan[key]]),
+      ),
+      Customers: Object.fromEntries(
+        customerPickerKeys.map((key) => [key, Customers[key]]),
       ),
     };
   }

@@ -37,6 +37,8 @@ import {
 } from "./shared";
 
 const MAX_BUILDINGS = 50;
+/** Its number reads "99+" from here. */
+const MAX_COMING = 100;
 const MAX_POSITIONS = 5_000;
 /** Areas in one part of the stock. */
 const MAX_PART = 100;
@@ -60,13 +62,29 @@ export const buildings = queryWithOrg({
         ],
       )
       .upTo(MAX_BUILDINGS);
-    return rows.map((row) => ({
-      id: row._id,
-      code: row.code,
-      name: row.name,
-      /** Drawn from a layout in code. */
-      planned: row.layoutPlan !== undefined,
-    }));
+    return Promise.all(
+      rows.map(async (row) => {
+        const { rows: sent } = await ctx.tenantDb
+          .byIndex<Doc<"stockTransfers">>(
+            "stockTransfers",
+            "by_orgId_toBuildingId_status_sentAt",
+            [
+              { field: "toBuildingId", value: row._id },
+              { field: "status", value: "ON_THE_WAY" },
+            ],
+          )
+          .upTo(MAX_COMING);
+        return {
+          id: row._id,
+          code: row.code,
+          name: row.name,
+          /** Drawn from a layout in code. */
+          planned: row.layoutPlan !== undefined,
+          /** Transfers on their way to it. */
+          coming: sent.length,
+        };
+      }),
+    );
   },
 });
 

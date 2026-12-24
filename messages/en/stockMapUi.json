@@ -6,6 +6,8 @@
     "work": "Stock",
     "loading": "Loading the storage map…",
     "building": "Building",
+    "coming": "{count, plural, one {# transfer on the way} other {# transfers on the way}}",
+    "buildingComing": "{name} ({count, plural, other {# on the way}})",
     "noBuildings": "No buildings yet",
     "noBuildingsHint": "The team adds a building in the code. It shows here once its layout is applied.",
     "buildingGone": "This building is not here",
