@@ -10,6 +10,7 @@ import { dueOf } from "../model/stock/receiving";
 import { roundPieces } from "../model/stock/shipping";
 import { waitingInTotals } from "./board";
 import { zoneStockReader } from "./places";
+import { bookOf } from "./productsShared";
 import { MAX_AREAS } from "./shared";
 
 const MAX_OPEN = 300;
@@ -205,6 +206,13 @@ export async function livePallets(
         pallet.retiredAt === undefined &&
         only(pallet),
     );
+  // Pallets of older screens do not say where they wait. They count as in the
+  // totals (`waitingInTotals`): in the first building.
+  const unsaid = pallets.some(
+    ({ placementId, waitingBuildingId, transferId }) =>
+      !placementId && !waitingBuildingId && !transferId,
+  );
+  const first = unsaid ? await bookOf(ctx, warehouseId) : null;
   return {
     items: await Promise.all(
       pallets.slice(0, most).map(async (pallet) => {
@@ -219,7 +227,7 @@ export async function livePallets(
           placement,
           buildingId: pallet.transferId
             ? null
-            : (placement?.buildingId ?? pallet.waitingBuildingId ?? null),
+            : (placement?.buildingId ?? pallet.waitingBuildingId ?? first),
         };
       }),
     ),

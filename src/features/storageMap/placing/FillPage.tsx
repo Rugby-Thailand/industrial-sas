@@ -66,10 +66,7 @@ function Fill({ state }: { readonly state: PlaceState }) {
   );
   useMapLayer(layer);
 
-  const addSize = () => {
-    setPicked(new Set(unmeasured.map((pallet) => pallet.id)));
-    open({ at: "size" });
-  };
+  const addSize = () => open({ at: "size", tab: "all" });
   return (
     <PanelPage
       title={t("title", { spot: place.code })}

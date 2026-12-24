@@ -175,6 +175,7 @@
         "pallets": "Pallets",
         "pieces": "Pieces",
         "spots": "Spots",
+        "waiting": "Without a spot",
         "spot": "Spot",
         "lot": "Lot",
         "oldest": "Oldest (days)",
@@ -184,6 +185,7 @@
         "closed": "Closed"
       },
       "oldest": "{days, plural, =0 {in stock since today} one {oldest # day} other {oldest # days}}",
+      "waiting": "{count, plural, one {# waits for a spot} other {# wait for a spot}}",
       "belowLeast": "Below minimum",
       "bestBefore": "best before {day}",
       "expired": "Expired",

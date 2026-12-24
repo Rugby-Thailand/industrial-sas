@@ -128,7 +128,10 @@ function Found({
       <RemoveMissing
         pallet={asks ? pallet : null}
         onClose={() => setAsks(false)}
-        onRemoved={() => back()}
+        onRemoved={() => {
+          setAsks(false);
+          back();
+        }}
       />
     </PanelPage>
   );

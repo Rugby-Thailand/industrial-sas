@@ -1,7 +1,9 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { useRef } from "react";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import type { DialogCompletionHandle } from "@/components/ui/dialog";
 import { palletRefs } from "@/lib/convex/stockApi";
 import type { BoardPallet } from "../../../../convex/model/stock/board";
 import { OWN_REASONS } from "../../../../convex/model/stock/reasons";
@@ -22,6 +24,7 @@ export function RemoveMissing({
     "id" | "code" | "productId" | "pieces"
   > | null;
   readonly onClose: () => void;
+  /** In place of only closing the question. */
   readonly onRemoved?: () => void;
 }) {
   const t = useTranslations("StockWork.remove");
@@ -30,6 +33,7 @@ export function RemoveMissing({
   const { eventText } = useStockTexts();
   const { warehouseId } = useDesk();
   const task = useStockTask(palletRefs.writeOffMissing);
+  const dialog = useRef<DialogCompletionHandle>(null);
   return (
     <ConfirmDialog
       open={pallet !== null}
@@ -38,6 +42,7 @@ export function RemoveMissing({
         task.clear();
         onClose();
       }}
+      completionRef={dialog}
       title={t("title", { pallet: pallet?.code ?? "" })}
       description={
         pallet
@@ -55,14 +60,15 @@ export function RemoveMissing({
       pending={task.busy}
       onConfirm={() => {
         if (!pallet) return;
-        task.act(
+        // The question closes first: it is a Back step of its own.
+        task.send(
           {
             warehouseId,
             palletIds: [pallet.id],
             reason: OWN_REASONS.missing,
           },
           eventText({ key: "pallets.givenUp", values: said([pallet]) }),
-          onRemoved,
+          () => dialog.current?.complete(onRemoved),
         );
       }}
     />

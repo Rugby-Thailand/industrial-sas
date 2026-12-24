@@ -115,6 +115,21 @@ describe("one delivery", () => {
     });
   });
 
+  it("goes back once it is cancelled, without another question", async () => {
+    serve();
+    command(deliveryRefs.cancel);
+    openPage("delivery/d1");
+    press("Cancel this delivery");
+    fireEvent.click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: "Cancel delivery",
+      }),
+    );
+    await waitFor(() => expect(now.page()).not.toMatch(/^delivery/));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(now.message()).toMatch(/cancelled/);
+  });
+
   it("opens the building it goes to", () => {
     serve({ buildingId: "b2", building: { id: "b2", name: "Hall 2" } });
     openPage("delivery/d1");

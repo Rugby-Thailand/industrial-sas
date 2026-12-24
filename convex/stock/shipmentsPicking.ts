@@ -36,6 +36,8 @@ type Placement = Doc<"finishedGoodsPlacements">;
 const MAX_OF_PRODUCT = 1_500;
 const MAX_READ = 8_000;
 const MAX_OPENED = 300;
+/** Pallets whose place is looked up: each is a read of its own. */
+const MAX_PLACED = 2_000;
 const BATCH = 40;
 
 export interface Pick {
@@ -94,6 +96,17 @@ export function leavingReader(ctx: TenantFunctionContext, scope: Scope) {
   /** No more places are opened. */
   let full = false;
   const opened = new Map<Id<"locations">, OpenPlace>();
+  /** The place of a pallet in this building; null: it is in another one. */
+  const placeOf = new Map<string, Promise<Id<"locations"> | null>>();
+  const lookUp = async (placementId: Id<"finishedGoodsPlacements">) => {
+    const placement = await ctx.tenantDb.get<Placement>(
+      "finishedGoodsPlacements",
+      placementId,
+    );
+    return placement?.buildingId === buildingId
+      ? placeIdOf(ctx, placement)
+      : null;
+  };
   const day = (at: number) => dayOf(ctx, at);
 
   const known = new Map<string, ReturnType<typeof readCandidates>>();
@@ -135,16 +148,16 @@ export function leavingReader(ctx: TenantFunctionContext, scope: Scope) {
   };
 
   const open = async (pallets: readonly Pallet[]) => {
+    for (const { placementId } of pallets) {
+      if (!placementId || placeOf.has(placementId)) continue;
+      if (placeOf.size >= MAX_PLACED) {
+        cut = full = true;
+        break;
+      }
+      placeOf.set(placementId, lookUp(placementId));
+    }
     const found = await Promise.all(
-      pallets.map(async ({ placementId }) => {
-        const placement = await ctx.tenantDb.get<Placement>(
-          "finishedGoodsPlacements",
-          placementId!,
-        );
-        return placement?.buildingId === buildingId
-          ? placeIdOf(ctx, placement)
-          : null;
-      }),
+      pallets.map(({ placementId }) => placeOf.get(placementId ?? "")),
     );
     for (const id of new Set(found)) {
       if (!id || opened.has(id)) continue;

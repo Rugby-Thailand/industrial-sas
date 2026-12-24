@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { ChangeList, type Change } from "@/components/ui/ChangeList";
+import { Notice } from "@/components/ui/Notice";
 import { lotRefs, type LotPage } from "@/lib/convex/stockApi";
 import { LOT_REASONS } from "../../../../convex/model/stock/reasons";
 import { useStockTexts } from "../data/useStockTexts";
@@ -17,6 +18,7 @@ import { TaskState } from "../parts/TaskParts";
 import { useParts } from "../parts/useParts";
 import { useHeld } from "../parts/useHeld";
 import { DayField, PAIR, TextLine } from "../parts/fields";
+import { palletsBehind } from "./lotDates";
 
 const MOST_COST = 10_000_000;
 
@@ -61,6 +63,8 @@ export function LotEditPage({ live }: { readonly live: LotPage }) {
     setDraft({ ...draft, ...part });
     task.clear();
   };
+  /** A change of the date in several parts stopped before the last one. */
+  const behind = palletsBehind(lot);
   const seesCost = lot.unitCost !== undefined;
   const dated =
     lot.expiresOn !== null ||
@@ -97,7 +101,7 @@ export function LotEditPage({ live }: { readonly live: LotPage }) {
   function save() {
     setTried(true);
     if (
-      !changes.length ||
+      (!changes.length && !behind.length) ||
       early ||
       noDate ||
       !form.receivedOn ||
@@ -119,13 +123,15 @@ export function LotEditPage({ live }: { readonly live: LotPage }) {
       reason,
     };
     // The date is on every pallet too: a large lot takes the same change again.
-    const parts = differs.expiresOn
-      ? inParts(lot.pallets.map(({ id }) => id))
-      : [];
+    const parts = inParts(
+      lot.pallets
+        .filter(({ expiresOn }) => (expiresOn ?? "") !== form.expiresOn)
+        .map(({ id }) => id),
+    );
     task.run(
       (parts.length ? parts : [[]]).map((ids) => ({ ids, content })),
       eventText(
-        differs.expiresOn
+        differs.expiresOn || behind.length
           ? {
               key: "flows.lotDated",
               values: { lot: code, day: form.expiresOn },
@@ -207,6 +213,15 @@ export function LotEditPage({ live }: { readonly live: LotPage }) {
       />
       <section className="space-y-1.5">
         <h3 className="text-sm font-semibold">{t("changes")}</h3>
+        {behind.length && !differs.expiresOn ? (
+          <Notice
+            tone="warning"
+            title={t("behind", {
+              count: behind.length,
+              day: day(was.expiresOn),
+            })}
+          />
+        ) : null}
         {changes.length ? (
           <ChangeList
             label={t("changes")}
@@ -214,7 +229,7 @@ export function LotEditPage({ live }: { readonly live: LotPage }) {
             afterLabel={t("after")}
             changes={changes}
           />
-        ) : (
+        ) : behind.length ? null : (
           <p
             className={tried ? "text-sm text-danger" : "text-sm text-muted"}
             role={tried ? "alert" : undefined}

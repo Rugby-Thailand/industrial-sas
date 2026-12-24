@@ -133,7 +133,7 @@ function List({
   const words = useWords();
   const said = useSaid();
   const { eventText } = useStockTexts();
-  const { board, building, warehouseId, open, setPicked } = useDesk();
+  const { board, building, warehouseId, open } = useDesk();
   const placed = groups.filter((group) => group.to !== null);
   const pallets = placed.flatMap((group) => group.pallets);
   const layer = useMemo((): MapLayer => {
@@ -156,17 +156,8 @@ function List({
   }, [groups, t, open]);
   useMapLayer(layer);
 
-  const addSize = () => {
-    if (!some)
-      setPicked(
-        new Set(
-          board.unplaced.waiting
-            .filter((pallet) => pallet.h === null)
-            .map((pallet) => pallet.id),
-        ),
-      );
-    open({ at: "size" });
-  };
+  // What is ticked stays, or this list would be shorter after Back.
+  const addSize = () => open({ at: "size", ...(some ? {} : { tab: "all" }) });
   const missing = unmeasured ? (
     <Hint
       text={t("unmeasured", { count: unmeasured })}

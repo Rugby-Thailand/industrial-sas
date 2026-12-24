@@ -203,6 +203,24 @@ describe("the stock lists", () => {
     expect(seen.opened).toEqual([{ at: "product", id: "film" }]);
   });
 
+  it("counts pallets without a spot, but on no floor", async () => {
+    const seen = openPage(
+      { at: "stock" },
+      {
+        stock: [{ id: "one", at: "A1" }],
+        waiting: [pallet("w1"), pallet("w2", { productId: "glue" })],
+      },
+    );
+    const row = (name: RegExp) => screen.queryByRole("button", { name });
+    expect(row(/^Film/)).toHaveTextContent("200 pcs");
+    expect(row(/^Film/)).toHaveTextContent("1 waits for a spot");
+    expect(row(/^Film/)).toHaveTextContent("2 pallets");
+    expect(row(/^Glue/)).toHaveTextContent("1 pallet");
+    act(() => seen.desk.setFloor("1"));
+    expect(row(/^Film/)).toHaveTextContent("100 pcs");
+    expect(row(/^Glue/)).toBeNull();
+  });
+
   it("follows the pressed entry of the legend", async () => {
     const seen = openPage(
       { at: "stock", tab: "products" },

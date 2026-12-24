@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { CheckboxField } from "@/components/ui/CheckboxControl";
 import { Notice } from "@/components/ui/Notice";
@@ -13,6 +13,7 @@ import { useDesk } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
 import { useStockTask } from "../parts/useStockTask";
 import { useWords } from "../parts/useWords";
+import { useSecondSave } from "../parts/useSecondSave";
 import { useHeld } from "../parts/useHeld";
 import { TextLine } from "../parts/fields";
 import { FormEnd } from "./FormEnd";
@@ -49,8 +50,7 @@ export function ReceivePage({ live }: { readonly live: DeliveryPage }) {
   const mayMove = useCan("stock", "movePallets");
   const mayPlan = useCan("stock", "planWork");
   const [draft, setDraft] = useState<Draft | null>(null);
-  /** The button that was pressed goes on to the spots. */
-  const finds = useRef(true);
+  const only = useSecondSave();
   const [tried, setTried] = useState(false);
   const task = useStockTask(deliveryRefs.receive, {
     dirty: draft !== null,
@@ -89,11 +89,12 @@ export function ReceivePage({ live }: { readonly live: DeliveryPage }) {
         checked(line.key))
       : null;
 
+  // Only what the server knows: two lines here may disagree about a date.
   const found = form.lines.flatMap((line) => {
-    const problem = line.dateTyped ? null : problemOf(line);
-    return problem?.code === "LOT_OTHER_DATE"
-      ? [[lotKey(line.lot), problem.values.date] as const]
-      : [];
+    const problem = line.dateTyped ? null : checked(line.key);
+    if (problem?.code !== "LOT_OTHER_DATE") return [];
+    const { date } = problem.values;
+    return date === line.expiresOn ? [] : [[lotKey(line.lot), date] as const];
   });
   if (found.length)
     setSavedDates({ ...savedDates, ...Object.fromEntries(found) });
@@ -206,7 +207,7 @@ export function ReceivePage({ live }: { readonly live: DeliveryPage }) {
         words.day(delivery.expectedOn),
       )}
       parent={parent}
-      onSubmit={() => receive(mayMove && finds.current)}
+      onSubmit={() => receive(mayMove && !only.isSecond())}
       foot={
         <>
           {mayMove ? (
@@ -214,19 +215,12 @@ export function ReceivePage({ live }: { readonly live: DeliveryPage }) {
               type="button"
               variant="outline"
               disabled={task.busy}
-              onClick={({ currentTarget }) => {
-                finds.current = false;
-                currentTarget.form?.requestSubmit();
-              }}
+              onClick={only.press}
             >
               {t("receive")}
             </Button>
           ) : null}
-          <Button
-            type="submit"
-            pending={task.busy}
-            onClick={() => (finds.current = true)}
-          >
+          <Button type="submit" pending={task.busy}>
             {t(mayMove ? "receiveAndPlace" : "receive")}
           </Button>
         </>

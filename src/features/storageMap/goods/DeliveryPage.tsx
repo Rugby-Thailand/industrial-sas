@@ -1,9 +1,10 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import type { DialogCompletionHandle } from "@/components/ui/dialog";
 import {
   DescriptionList,
   type DescriptionItem,
@@ -32,7 +33,7 @@ const MAX_REASON = 200;
 
 /** What was ordered, what came of it, and what to do next. */
 export function DeliveryPage({
-  delivery,
+  delivery: live,
   closes,
 }: {
   readonly delivery: Delivery;
@@ -44,6 +45,8 @@ export function DeliveryPage({
   const { open } = useDesk();
   const mayPlan = useCan("stock", "planWork");
   const mayReceive = useCan("stock", "handleGoods");
+  const cancel = useStockTask(deliveryRefs.cancel);
+  const delivery = useHeld(live, cancel.busy);
   const { status } = delivery;
   const isOpen = status === "EXPECTED" || status === "REQUESTED";
   const came = delivery.came.length > 0;
@@ -159,7 +162,7 @@ export function DeliveryPage({
             {t("closeRest")}
           </Button>
         ) : (
-          <CancelDelivery delivery={delivery} />
+          <CancelDelivery delivery={delivery} task={cancel} />
         )
       ) : null}
     </PanelPage>
@@ -253,12 +256,18 @@ function Receipt({ receipt }: { readonly receipt: Delivery["came"][number] }) {
   );
 }
 
-function CancelDelivery({ delivery }: { readonly delivery: Delivery }) {
+function CancelDelivery({
+  delivery,
+  task,
+}: {
+  readonly delivery: Delivery;
+  readonly task: ReturnType<typeof useStockTask<typeof deliveryRefs.cancel>>;
+}) {
   const t = useTranslations("StockGoods.delivery.cancel");
   const { eventText } = useStockTexts();
   const { warehouseId, back } = useDesk();
   const [asks, setAsks] = useState(false);
-  const task = useStockTask(deliveryRefs.cancel);
+  const dialog = useRef<DialogCompletionHandle>(null);
   const kind = delivery.status === "REQUESTED" ? "request" : "delivery";
   return (
     <>
@@ -276,6 +285,7 @@ function CancelDelivery({ delivery }: { readonly delivery: Delivery }) {
           setAsks(next);
           task.clear();
         }}
+        completionRef={dialog}
         title={t(`${kind}.title`)}
         description={t(`${kind}.help`)}
         cancelLabel={t("keep")}
@@ -285,6 +295,7 @@ function CancelDelivery({ delivery }: { readonly delivery: Delivery }) {
         pending={task.busy}
         error={task.failure?.message}
         onConfirm={() =>
+          // The question closes first: it is a Back step of its own.
           task.send(
             { warehouseId, deliveryId: delivery.id },
             eventText({
@@ -294,10 +305,11 @@ function CancelDelivery({ delivery }: { readonly delivery: Delivery }) {
                   : "flows.deliveryCancelled",
               values: { number: delivery.number },
             }),
-            () => {
-              setAsks(false);
-              back(COMING_IN);
-            },
+            () =>
+              dialog.current?.complete(() => {
+                setAsks(false);
+                back(COMING_IN);
+              }),
           )
         }
       />

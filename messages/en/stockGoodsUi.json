@@ -281,6 +281,7 @@
       "save": "Save settings"
     },
     "lot": {
+      "behind": "{count, plural, one {# pallet has} other {# pallets have}} another date than the lot. Correct the lot to change that.",
       "more": "There are more pallets than this page could look through.",
       "title": "Lot {lot}",
       "expired": "This lot has expired. It cannot be shipped.",
@@ -309,6 +310,7 @@
       "endHold": "End hold"
     },
     "lotEdit": {
+      "behind": "{count, plural, one {# pallet does} other {# pallets do}} not have the date {day} yet. Saving gives it to them.",
       "title": "Correct lot {lot}",
       "everywhere": "A lot is the same everywhere, so this counts for all buildings.",
       "fields": {

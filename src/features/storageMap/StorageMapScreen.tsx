@@ -49,7 +49,8 @@ function Loading() {
 
 function Warehouse({ warehouseId }: { readonly warehouseId: string }) {
   // The building in the address is one of the warehouse the page began with.
-  const [first] = useState(warehouseId);
+  const [first, setFirst] = useState<string | null>(warehouseId);
+  if (first !== null && first !== warehouseId) setFirst(null);
   return (
     <Buildings
       key={warehouseId}

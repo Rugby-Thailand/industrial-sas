@@ -24,6 +24,8 @@ import {
 } from "../parts/SizeFields";
 import { MainButton, TaskState, useSaid } from "../parts/TaskParts";
 import { useHeldDesk, useParts } from "../parts/useParts";
+import { useFirst } from "../parts/useHeld";
+import { useSecondSave } from "../parts/useSecondSave";
 
 const same = (a: SizeInput, b: SizeInput) =>
   a.w === b.w && a.d === b.d && a.h === b.h;
@@ -38,12 +40,18 @@ export function usualSize(
 }
 
 /** Pallets that wait without a size get one, all of them the same. */
-export function SizePage() {
+export function SizePage({
+  all,
+}: {
+  /** All that wait without a size, whatever is ticked. */
+  readonly all: boolean;
+}) {
   const t = useTranslations("StockPlacing.size");
   const words = useWords();
   const said = useSaid();
   const { eventText } = useStockTexts();
-  const { building, warehouseId, open } = useDesk();
+  const { building, warehouseId, open, setPicked } = useDesk();
+  const only = useSecondSave();
   const [typed, setTyped] = useState<SizeInput | null>(null);
   const [tried, setTried] = useState(false);
   const task = useParts(palletRefs.setSize, {
@@ -51,12 +59,16 @@ export function SizePage() {
     reset: () => setTyped(null),
   });
   const { board, picked } = useHeldDesk(task.busy);
+  const { waiting } = board.unplaced;
+  // Not one that comes in later: nobody measured that one.
+  const everyone = useFirst(
+    all && waiting.length ? new Set<string>(waiting.map(({ id }) => id)) : null,
+  );
+  const wanted = all ? everyone : picked;
   const pallets = useMemo(
     () =>
-      board.unplaced.waiting.filter(
-        (pallet) => picked.has(pallet.id) && pallet.h === null,
-      ),
-    [board.unplaced.waiting, picked],
+      waiting.filter((pallet) => wanted?.has(pallet.id) && pallet.h === null),
+    [waiting, wanted],
   );
   const [first] = pallets;
   if (!first)
@@ -97,7 +109,12 @@ export function SizePage() {
       {
         keep,
         ...(then === "put"
-          ? { then: () => open({ at: "put" }, { replace: true }) }
+          ? {
+              then: () => {
+                if (all) setPicked(new Set(pallets.map((pallet) => pallet.id)));
+                open({ at: "put" }, { replace: true });
+              },
+            }
           : {}),
       },
     );
@@ -112,14 +129,14 @@ export function SizePage() {
           : t("products", { count: products.size }),
       )}
       parent={HOME}
-      onSubmit={() => save("put")}
+      onSubmit={() => save(only.isSecond() ? "back" : "put")}
       foot={
         <>
           <Button
             type="button"
             variant="outline"
             disabled={task.busy}
-            onClick={() => save("back")}
+            onClick={only.press}
           >
             {t("save")}
           </Button>

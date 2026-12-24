@@ -85,15 +85,28 @@ export function alignLines(
 /** By lot: the dates of lots that are in the stock already. */
 export type SavedDates = Readonly<Record<string, string>>;
 
-/** The date a lot has is better than a guess, until somebody types one. */
-export const withSavedDates = (
+/**
+ * Until somebody types a date on a line it has the one its lot is known with,
+ * else the one of another line with the same lot.
+ */
+export function withSavedDates(
   lines: readonly CameLine[],
   saved: SavedDates,
-): readonly CameLine[] =>
-  lines.map((line) => {
-    const expiresOn = line.dateTyped ? undefined : saved[lotKey(line.lot)];
+): readonly CameLine[] {
+  const typed = new Map<string, string>();
+  const guessed = new Map<string, string>();
+  for (const { on, lot, expiresOn, dateTyped } of lines) {
+    const dates = dateTyped ? typed : guessed;
+    const key = lotKey(lot);
+    if (on && key && expiresOn && !dates.has(key)) dates.set(key, expiresOn);
+  }
+  return lines.map((line) => {
+    if (line.dateTyped) return line;
+    const key = lotKey(line.lot);
+    const expiresOn = saved[key] ?? typed.get(key) ?? guessed.get(key);
     return expiresOn === undefined ? line : { ...line, expiresOn };
   });
+}
 
 /** The same product with another lot, below the lines it has. */
 export function withAnotherLot(

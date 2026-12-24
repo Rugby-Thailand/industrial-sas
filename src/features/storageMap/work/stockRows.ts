@@ -7,7 +7,6 @@ import type {
 } from "../../../../convex/model/stock/board";
 import { fitOf, roomFor } from "../../../../convex/model/stock/fit";
 import { leavesAt, roundPieces } from "../../../../convex/model/stock/shipping";
-import type { PlacedPallet } from "../data/boardStock";
 import { daysHere } from "./waiting";
 import { groupBy } from "../parts/groupBy";
 
@@ -26,22 +25,30 @@ const byText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const oldestOf = (pallets: readonly BoardPallet[], now: number) =>
   pallets.reduce((most, pallet) => Math.max(most, daysHere(pallet, now)), 0);
 
+/** A pallet in this building; one without a spot yet waits for it. */
+export interface StockPallet {
+  readonly pallet: BoardPallet;
+  readonly at?: PlaceState;
+}
+
 export interface ProductRow {
   readonly productId: string;
   readonly name: string;
   readonly pallets: number;
   readonly pieces: number;
   readonly spots: number;
+  /** Pallets without a spot. */
+  readonly waiting: number;
   /** Days in stock. */
   readonly oldest: number;
 }
 export function productRows(
-  placed: readonly PlacedPallet[],
+  stock: readonly StockPallet[],
   products: ReadonlyMap<string, BoardProduct>,
   now: number,
   sort: SortOf<"products">,
 ): ProductRow[] {
-  const rows = [...groupBy(placed, ({ pallet }) => pallet.productId)].map(
+  const rows = [...groupBy(stock, ({ pallet }) => pallet.productId)].map(
     ([productId, group]): ProductRow => {
       const pallets = group.map(({ pallet }) => pallet);
       return {
@@ -49,7 +56,8 @@ export function productRows(
         name: products.get(productId)?.name ?? "",
         pallets: pallets.length,
         pieces: piecesOf(pallets),
-        spots: new Set(group.map(({ at }) => at.place.id)).size,
+        spots: new Set(group.flatMap(({ at }) => at?.place.id ?? [])).size,
+        waiting: group.filter(({ at }) => !at).length,
         oldest: oldestOf(pallets, now),
       };
     },

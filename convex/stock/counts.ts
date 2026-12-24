@@ -511,7 +511,7 @@ export const finish = mutationWithOrg({
             count,
             "placeCorrected",
             pending.map((line) => ({ reason: reasonOf(line) })),
-            await postLines(ctx, count, pending, reasonOf),
+            await postLines(ctx, count, pending, reasonOf, lines),
           ),
         };
       },
@@ -589,7 +589,8 @@ export const approve = mutationWithOrg({
               number: count.number,
             },
           );
-        const pending = toApprove(await linesOf(ctx, count._id));
+        const all = await linesOf(ctx, count._id);
+        const pending = toApprove(all);
         const { own, allowed } = await ownCount(ctx, count, pending);
         if (!allowed) return refused("OWN_COUNT");
         const reasons = new Map<string, string>(
@@ -613,7 +614,7 @@ export const approve = mutationWithOrg({
           endedAt: Date.now(),
           ...stamp(ctx),
         });
-        const posted = await postLines(ctx, count, part, reasonOf, pending);
+        const posted = await postLines(ctx, count, part, reasonOf, all);
         const { skipped, waiting } = posted;
         return {
           documentId: count._id,

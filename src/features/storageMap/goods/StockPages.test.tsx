@@ -1,4 +1,10 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import {
   historyRefs,
@@ -307,6 +313,28 @@ describe("one lot", () => {
     press("Correct lot");
     await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
     expect(save.mock.calls[1]).toEqual(save.mock.calls[0]);
+  });
+
+  it("goes on with pallets that did not get the date yet", async () => {
+    serveLot({
+      pallets: [
+        lotPallet("t1"),
+        lotPallet("t2", { expiresOn: "2027-05-01" }),
+        lotPallet("t3", { expiresOn: null }),
+      ],
+    });
+    const save = command(lotRefs.save);
+    openPage("lot/l1");
+    expect(
+      screen.getByText(/^2 pallets have another date than the lot/),
+    ).toBeVisible();
+    act(() => now.desk().open({ at: "lotEdit", id: "l1" }));
+    expect(screen.getByText(/^2 pallets do not have the date/)).toBeVisible();
+    fireEvent.click(screen.getByRole("radio", { name: "Typed wrong" }));
+    press("Correct lot");
+    await waitFor(() => expect(now.page()).toBe("lot/l1"));
+    expect(save).toHaveBeenCalledOnce();
+    expect(save.mock.calls[0]![0]).not.toHaveProperty("expiresOn");
   });
 });
 

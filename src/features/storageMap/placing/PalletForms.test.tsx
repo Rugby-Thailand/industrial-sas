@@ -58,6 +58,21 @@ describe("adding pallets", () => {
     expect(now.desk().picked.size).toBe(2);
   });
 
+  it("stops at a number nobody can read, whichever button is pressed", async () => {
+    const add = command(palletRefs.addPallets);
+    openPage("addPallets/film/id-A1", world);
+    type("Pallets *", "2");
+    type("Height (m)", "1.35");
+    type("On the last one", "3o");
+    fireEvent.click(button("Add 2 to waiting list"));
+    fireEvent.click(button("Add and put on A1"));
+    expect(add).not.toHaveBeenCalled();
+    type("On the last one", "30");
+    fireEvent.click(button("Add 2 to waiting list"));
+    await waitFor(() => expect(now.page()).toBe("todo"));
+    expect(add.mock.calls[0]![0]).toMatchObject({ pieces: 70 });
+  });
+
   it("marks what is missing and keeps what was typed", () => {
     openPage("addPallets", world);
     fireEvent.click(button("Add to waiting list"));
@@ -160,6 +175,34 @@ describe("adding a size", () => {
     view.unmount();
     openPage("size", world, { locale: "th" });
     expect(screen.getByText("ไม่มีพาเลทที่เลือกซึ่งต้องใส่ขนาด")).toBeVisible();
+  });
+});
+
+describe("adding a size to all that wait without one", () => {
+  const unmeasured = (id: string) => pallet(id, { w: null, d: null, h: null });
+  const world = {
+    places: [place("A1"), place("A2")],
+    waiting: [unmeasured("1"), pallet("2"), pallet("3", { productId: "tea" })],
+  };
+
+  it("leaves the list of spots as it was", async () => {
+    openPage("batch", world);
+    fireEvent.click(button("Add size"));
+    expect(screen.getByRole("heading", { name: /size/ })).toBeVisible();
+    fireEvent.click(button("Back"));
+    await waitFor(() => expect(now.page()).toBe("batch"));
+    expect(button("Reserve for 2 pallets")).toBeEnabled();
+  });
+
+  it("goes on with them, without one that came in meanwhile", async () => {
+    const measure = command(palletRefs.setSize);
+    openPage("size//all", world);
+    now.change({ ...world, waiting: [...world.waiting, unmeasured("4")] });
+    type("Height (m)", "1.4");
+    fireEvent.click(button("Save and choose spot"));
+    await waitFor(() => expect(now.page()).toBe("put"));
+    expect(measure.mock.calls[0]![0].palletIds).toEqual(["1"]);
+    expect([...now.desk().picked]).toEqual(["1"]);
   });
 });
 
@@ -546,7 +589,9 @@ describe("a missing pallet", () => {
     const dialog = within(await screen.findByRole("dialog"));
     expect(remove).not.toHaveBeenCalled();
     fireEvent.click(dialog.getByRole("button", { name: "Remove from stock" }));
-    await waitFor(() => expect(remove).toHaveBeenCalledOnce());
+    await waitFor(() => expect(now.page()).toBe("todo"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(remove).toHaveBeenCalledOnce();
     expect(remove).toHaveBeenCalledWith({
       warehouseId: "w1",
       palletIds: ["1"],

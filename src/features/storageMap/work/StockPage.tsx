@@ -31,6 +31,7 @@ import {
   type ProductRow,
   type SortOf,
   type SpotFacts,
+  type StockPallet,
   type StockView,
 } from "./stockRows";
 import { useGo } from "../parts/useGo";
@@ -69,7 +70,8 @@ export function StockPage({ tab }: { readonly tab?: string | undefined }) {
   const go = useGo();
   const rights = useRights();
   const view = STOCK_VIEWS.find((one) => one === tab) ?? "products";
-  const { places } = board.stock;
+  const { unplaced } = board;
+  const { places, pallets } = board.stock;
   const codes = hits?.codes;
   const states = useMemo(
     () =>
@@ -81,6 +83,16 @@ export function StockPage({ tab }: { readonly tab?: string | undefined }) {
       ),
     [places, floor, codes, lit],
   );
+  // On no spot, so on no floor and of no colour: a search may still mean them.
+  const waiting = useMemo((): readonly StockPallet[] => {
+    if (floor !== null || lit) return [];
+    const wanted = hits && new Set(hits.products.map(({ id }) => id));
+    return unplaced.waiting.flatMap((pallet) =>
+      pallets.has(pallet.id) || wanted?.has(pallet.productId) === false
+        ? []
+        : { pallet },
+    );
+  }, [unplaced.waiting, pallets, floor, lit, hits]);
   const clear =
     floor !== null || codes || lit ? (
       <Button
@@ -135,13 +147,21 @@ export function StockPage({ tab }: { readonly tab?: string | undefined }) {
           open({ at: "stock", tab: next }, { replace: true })
         }
       />
-      <List key={view} states={states} only={lit?.pallets} clear={clear} />
+      <List
+        key={view}
+        states={states}
+        waiting={waiting}
+        only={lit?.pallets}
+        clear={clear}
+      />
     </PanelPage>
   );
 }
 
 interface ListProps {
   readonly states: SpotFacts["state"][];
+  /** Pallets here that have no spot yet. */
+  readonly waiting: readonly StockPallet[];
   /** Of the legend entry that is pressed, such as "On hold". */
   readonly only: ReadonlySet<string> | undefined;
   /** Shown while a floor, a search or the legend narrows the list. */
@@ -153,20 +173,22 @@ const LISTS = {
   spots: Spots,
 } as const satisfies Record<StockView, (props: ListProps) => ReactNode>;
 
-/** Pallets that stand on these spots, or have one of them kept. */
-function usePalletsAt({ states, only }: Pick<ListProps, "states" | "only">) {
+/** Pallets that stand on these spots, have one of them kept, or wait. */
+function usePallets({ states, waiting, only }: Omit<ListProps, "clear">) {
   const { board } = useDesk();
   const { pallets } = board.stock;
   return useMemo(
-    () =>
-      states.flatMap(({ seats }) =>
+    (): readonly StockPallet[] => [
+      ...states.flatMap(({ seats }) =>
         seats.flatMap(({ state, pallet }) =>
           state === "target" || only?.has(pallet.id) === false
             ? []
             : (pallets.get(pallet.id) ?? []),
         ),
       ),
-    [states, pallets, only],
+      ...waiting,
+    ],
+    [states, waiting, pallets, only],
   );
 }
 
@@ -175,10 +197,10 @@ function Products({ clear, ...shown }: ListProps) {
   const { board, now, open, warehouseId, building } = useDesk();
   const words = useWords();
   const [sort, setSort] = useSort("products");
-  const placed = usePalletsAt(shown);
+  const pallets = usePallets(shown);
   const rows = useMemo(
-    () => productRows(placed, board.products, now, sort),
-    [placed, board.products, now, sort],
+    () => productRows(pallets, board.products, now, sort),
+    [pallets, board.products, now, sort],
   );
   const answer = useQuery(stockProductRefs.low, {
     warehouseId,
@@ -202,15 +224,17 @@ function Products({ clear, ...shown }: ListProps) {
         row.pallets,
         row.pieces,
         row.spots,
+        row.waiting,
         row.oldest,
       ]}
     >
-      {({ productId, pallets, pieces, spots, oldest }) => (
+      {({ productId, pallets, pieces, spots, waiting, oldest }) => (
         <ListRow
           title={words.product(productId)}
           facts={words.line(
             words.pieces(pieces, productId),
-            words.spots(spots),
+            spots > 0 && words.spots(spots),
+            waiting > 0 && t("waiting", { count: waiting }),
             t("oldest", { days: oldest }),
           )}
           value={words.pallets(pallets)}
@@ -233,16 +257,16 @@ function Lots({ clear, ...shown }: ListProps) {
   const go = useGo();
   const dayOf = useDayOf();
   const [sort, setSort] = useSort("lots");
-  const placed = usePalletsAt(shown);
+  const pallets = usePallets(shown);
   const rows = useMemo(
     () =>
       lotRows(
-        placed.map(({ pallet }) => pallet),
+        pallets.map(({ pallet }) => pallet),
         board.products,
         { now, dayOf },
         sort,
       ),
-    [placed, board.products, now, dayOf, sort],
+    [pallets, board.products, now, dayOf, sort],
   );
   const statusOf = ({ expires, held }: LotRow) => {
     const left = expires === undefined ? null : words.daysTo(expires);
@@ -403,7 +427,7 @@ function Rows<Row>({
     );
     tell({ text: t("saved", { file }) });
   };
-  if (board.stock.loading) return <StockLoading />;
+  if (board.stock.loading || board.unplacedLoading) return <StockLoading />;
   if (rows.length === 0)
     return (
       <EmptyState title={clear ? t("nothing") : t("none")} action={clear} />
@@ -447,7 +471,7 @@ function Rows<Row>({
   );
 }
 const HEADS = {
-  products: ["product", "pallets", "pieces", "spots", "oldest"],
+  products: ["product", "pallets", "pieces", "spots", "waiting", "oldest"],
   lots: ["lot", "product", "pallets", "pieces", "bestBefore", "oldest"],
   spots: [
     "spot",

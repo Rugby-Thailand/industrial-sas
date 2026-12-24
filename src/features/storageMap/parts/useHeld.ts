@@ -11,3 +11,10 @@ export function useHeld<Value>(value: Value, hold: boolean): Value {
   if (!hold && kept !== value) setKept(value);
   return hold ? kept : value;
 }
+
+/** What it was when it first was there; what comes later does not change it. */
+export function useFirst<Value>(value: Value | null): Value | null {
+  const [first, setFirst] = useState(value);
+  if (first === null && value !== null) setFirst(() => value);
+  return first ?? value;
+}

@@ -521,6 +521,7 @@ export const lotPallet = (
   id,
   code: `P-${id}`,
   pieces: 80,
+  expiresOn: "2027-06-01",
   building: { id: "b1", name: "Hall 1" },
   onTheWay: false,
   stored: true,

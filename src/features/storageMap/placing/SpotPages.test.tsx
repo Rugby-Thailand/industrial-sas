@@ -85,6 +85,22 @@ describe("pallets that arrived on their spot", () => {
     ).toBeVisible();
   });
 
+  it("does not tick others when somebody else confirms the one it was for", () => {
+    const confirm = command(palletRefs.confirm);
+    openPage("place/id-A1", world, { picked: ["1"] });
+    expect(button("Mark 1 as placed")).toBeEnabled();
+    now.change({
+      ...world,
+      standing: [on("A1", pallet("1")), world.standing[1]!],
+    });
+    expect(screen.getByRole("checkbox", { name: /P-2/ })).not.toBeChecked();
+    scan(FIELD, "ISAS:LOCATION:1:id-A1");
+    expect(
+      screen.getAllByText("Tick the pallets that stand there."),
+    ).toHaveLength(2);
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
   it("says why nothing happens when its label is read during a count", () => {
     const confirm = command(palletRefs.confirm);
     openPage("place/id-A1", {

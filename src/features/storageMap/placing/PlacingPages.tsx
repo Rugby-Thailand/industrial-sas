@@ -44,7 +44,7 @@ function pageOf({ at, id, tab }: Page): ReactNode {
     case "addPallets":
       return <AddPallets start={id} placeId={tab} />;
     case "size":
-      return <SizePage />;
+      return <SizePage all={tab === "all"} />;
     case "pieces":
       return <PiecesPage id={id} />;
     case "correct":

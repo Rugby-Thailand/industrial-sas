@@ -193,14 +193,15 @@ export interface Posted {
 /**
  * Corrects the stock of these counted places. A pallet that is missing in one
  * of them and was found in another one moves there and keeps its shipment. If
- * that other place is only corrected in a later part of `all`, it waits.
+ * that other place comes in another part of the count, it waits.
  */
 export async function postLines(
   ctx: TenantFunctionContext,
   count: Count,
   lines: readonly CountLine[],
   reasonOf: (line: CountLine) => string,
-  all: readonly CountLine[] = lines,
+  /** Of the whole count, also what is corrected already. */
+  all: readonly CountLine[],
 ): Promise<Posted> {
   const seats = seating(ctx, count.warehouseId);
   const plans = [];
@@ -209,8 +210,14 @@ export async function postLines(
       line,
       ...(await differencesNow(ctx, seats.places, line)),
     });
-  // Somebody saw it, also when it cannot be put on that place by itself.
+  // Somebody saw it, also when it could not be put on that place by itself.
   const seen = new Set(all.flatMap((line) => line.found));
+  const handled = new Set(
+    plans.flatMap((plan) => [
+      ...plan.found.map(({ _id }) => _id),
+      ...plan.changed,
+    ]),
+  );
   let missing = 0;
   let found = 0;
   let waiting = 0;
@@ -218,12 +225,11 @@ export async function postLines(
 
   for (const plan of plans) {
     const gone = plan.missing.filter(({ _id }) => !seen.has(_id));
+    const here = plan.missing.filter(({ _id }) => seen.has(_id));
     await goMissing(ctx, seats, plan.line, gone);
-    await seats.unplace(
-      plan.missing.filter(({ _id }) => seen.has(_id)),
-      count.buildingId,
-    );
+    await seats.unplace(here, count.buildingId);
     missing += gone.length;
+    waiting += here.filter(({ _id }) => !handled.has(_id)).length;
   }
   await seats.settle();
   for (const plan of plans)

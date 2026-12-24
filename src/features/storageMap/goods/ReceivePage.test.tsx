@@ -188,6 +188,31 @@ describe("receiving a delivery", () => {
     ]);
   });
 
+  it("does not mind one lot on two lines with another date than it had", async () => {
+    query(lotRefs.check, ({ expiresOn }) =>
+      answer(
+        expiresOn === "2027-08-08"
+          ? null
+          : {
+              code: "LOT_OTHER_DATE",
+              values: { lot: "GT-1", date: "2027-08-08" },
+            },
+      ),
+    );
+    openPage("receive/d1");
+    type(product("Green tea"), "Best before", "2027-09-09");
+    press("Another lot of Green tea came too");
+    const more = product("Green tea, another lot");
+    type(more, "Pieces", "20");
+    type(more, "Lot", "GT-1");
+    await waitFor(() =>
+      expect(more.getByLabelText("Best before")).toHaveValue("2027-08-08"),
+    );
+    expect(product("Green tea").getByLabelText("Best before")).toHaveValue(
+      "2027-09-09",
+    );
+  });
+
   it("asks about a delivery note it knows", async () => {
     const receive = command(
       deliveryRefs.receive,

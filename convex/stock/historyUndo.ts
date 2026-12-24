@@ -5,8 +5,10 @@ import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
 import type { HistoryKind } from "./command";
 import { fieldsChanged, placesPallet } from "../model/stock/undo";
+import { shortOf } from "../model/stock/shipping";
 import { palletsOfLot } from "./lotsReading";
 import { activeMove } from "./places";
+import { bookingsOf, countsAs } from "./shipmentsBooking";
 import {
   laterChange,
   recordsOf,
@@ -16,6 +18,7 @@ import {
 } from "./undoing";
 
 type History = Doc<"stockHistory">;
+type Pallet = Doc<"finishedGoodsPallets">;
 type Shipment = Doc<"stockShipments">;
 type Booking = Doc<"stockShipmentPallets">;
 
@@ -111,7 +114,10 @@ export async function whyNotUndo(
  * with the record that stands in the way, or null.
  */
 
-/** A pallet got a move since: going back would leave it in two places. */
+/**
+ * A pallet got a move since: going back would leave it in two places. Or it
+ * left: a place or a move would come back for a pallet that is gone.
+ */
 async function movedOn(
   ctx: TenantFunctionContext,
   records: readonly StoredRecord[],
@@ -133,14 +139,19 @@ async function movedOn(
   for (const id of pallets) {
     const move = await activeMove(ctx, id);
     if (move && !own.has(move._id)) return id;
+    // Of one that the change wrote itself, the record says enough.
+    if (own.has(id)) continue;
+    const pallet = await ctx.tenantDb.get<Pallet>("finishedGoodsPallets", id);
+    if (pallet?.retiredAt !== undefined || pallet?.transferId !== undefined)
+      return id;
   }
   return null;
 }
 
 /**
  * A pallet that was taken off a shipment goes back onto it only while the
- * shipment still waits for it: it has not left, and nobody booked another
- * pallet instead. And what a shipment asks for only goes back while nothing
+ * shipment still waits for it: it has not left, still asks for that much, and
+ * nobody booked another pallet instead. And what a shipment asks for only goes back while nothing
  * was booked for it since.
  */
 async function bookedOn(
@@ -151,6 +162,7 @@ async function bookedOn(
   const db = ctx.tenantDb;
   const changed = new Set(records.map(({ id }) => id));
   const shipments = new Set<string>();
+  const back = new Map<string, Booking[]>();
   for (const record of records)
     if (record.table === "stockShipments") {
       const fields = fieldsChanged(record);
@@ -165,13 +177,20 @@ async function bookedOn(
       record.was === "CHANGED"
     ) {
       const booking = await db.get<Booking>("stockShipmentPallets", record.id);
-      if (booking && !booking.active) shipments.add(booking.shipmentId);
+      if (!booking || booking.active) continue;
+      const { shipmentId } = booking;
+      shipments.add(shipmentId);
+      back.set(shipmentId, [...(back.get(shipmentId) ?? []), booking]);
     }
   for (const id of shipments) {
     // Of one that the change wrote itself, the record says enough.
     if (!changed.has(id)) {
       const shipment = await db.get<Shipment>("stockShipments", id);
-      if (shipment?.status !== "PLANNED") return id;
+      if (
+        shipment?.status !== "PLANNED" ||
+        !(await stillMisses(ctx, shipment, back.get(id) ?? []))
+      )
+        return id;
     }
     const { rows, truncated } = await db
       .byIndex<Booking>("stockShipmentPallets", "by_orgId_shipmentId_active", [
@@ -183,6 +202,28 @@ async function bookedOn(
       return id;
   }
   return null;
+}
+
+/** Would these fit in what the shipment still asks for? */
+async function stillMisses(
+  ctx: TenantFunctionContext,
+  { _id, lines }: Shipment,
+  bookings: readonly Booking[],
+) {
+  let short = shortOf(lines, (await bookingsOf(ctx, _id)).map(countsAs));
+  for (const { palletId, pieces, byHand } of bookings) {
+    // Somebody chose this one, whatever the lines ask for.
+    if (byHand) continue;
+    const { productId, quantity } = await ctx.tenantDb.getX<Pallet>(
+      "finishedGoodsPallets",
+      palletId,
+    );
+    if (!short.some((line) => line.productId === productId)) return false;
+    short = shortOf(short, [
+      { productId, pieces: pieces ?? quantity, byHand: false },
+    ]);
+  }
+  return true;
 }
 
 /**

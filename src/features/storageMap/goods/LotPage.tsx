@@ -25,6 +25,7 @@ import { useWords } from "../parts/useWords";
 import { inParts } from "../parts/inParts";
 import { TaskState } from "../parts/TaskParts";
 import { useParts } from "../parts/useParts";
+import { palletsBehind } from "./lotDates";
 import { useHeld } from "../parts/useHeld";
 import { SpotList } from "./SpotList";
 import { useSpots } from "./useSpots";
@@ -51,6 +52,7 @@ export function LotPage({ live }: { readonly live: Lot }) {
   const amount = (pieces: number) => words.pieces(pieces, product.productId);
   const here = lot.pallets.filter((one) => one.building?.id === building.id);
   const held = here.filter(({ hold }) => hold !== null);
+  const behind = palletsBehind(lot).length;
   const left = expiresOn === null ? null : words.daysTo(expiresOn);
   const soon =
     left !== null &&
@@ -183,6 +185,9 @@ export function LotPage({ live }: { readonly live: Lot }) {
         items={facts.filter((fact) => fact !== false)}
       />
       {lot.more ? <Notice title={t("more")} /> : null}
+      {behind ? (
+        <Notice tone="warning" title={t("behind", { count: behind })} />
+      ) : null}
       <SpotList
         title={t("spots")}
         empty={t(lot.pallets.length ? "noSpots" : "nothingLeft")}

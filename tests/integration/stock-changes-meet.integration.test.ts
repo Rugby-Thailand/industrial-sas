@@ -294,6 +294,53 @@ describe("undo, after somebody worked on", () => {
     },
   );
 
+  it.each(["cancelled", "put back"])(
+    "keeps no place for a pallet that left after its move was %s",
+    async (how) => {
+      const w = await createStockWorld();
+      const pallet = await w.pallet({ at: ["A01", 0, 0] });
+      const some = { ...inBuilding(w), palletIds: [pallet] };
+      await done(w, moves.plan, {
+        ...inBuilding(w),
+        moves: [{ palletId: pallet, locationId: at(w, "A02") }],
+      });
+      if (how === "put back") await done(w, moves.pickUp, some);
+      const ended = await done(
+        w,
+        how === "put back" ? moves.putBack : moves.cancel,
+        some,
+      );
+      await takeOut(w, pallet);
+      expect(await undoCode(w, ended)).toBe("CHANGED_SINCE");
+      const held = (await w.rows("finishedGoodsPlacements")).filter(
+        ({ status }) => status !== "RELEASED",
+      );
+      expect(held).toEqual([]);
+    },
+  );
+
+  it("does not book a pallet again that the shipment no longer asks for", async () => {
+    const w = await createStockWorld();
+    const one = await w.pallet({ at: ["A01", 0, 0] });
+    await w.pallet({ at: ["A01", 1, 0] });
+    const wants = (quantity: number) => ({
+      lines: [{ productId: w.products.film, unit: "PALLETS", quantity }],
+    });
+    const { documentId: shipmentId } = await plan(w, wants(2));
+    const held = await holdOf(w, one, true);
+    await plan(w, { ...wants(1), shipmentId });
+    expect(await undoCode(w, held)).toBe("CHANGED_SINCE");
+    // Asked for again, it does fit.
+    const { documentId: other } = await plan(w, {
+      ...wants(2),
+      shipmentId,
+      acceptShort: true,
+    });
+    expect(other).toBe(shipmentId);
+    expect(await undoCode(w, held)).toBe("UNDONE");
+    expect((await w.get(one))!.shipmentId).toBe(shipmentId);
+  });
+
   it("does not change what a shipment asks for once it left", async () => {
     const w = await createStockWorld();
     await w.pallet({ at: ["A01", 0, 0] });
@@ -481,6 +528,30 @@ describe("an approved count", () => {
     });
   });
 
+  it("keeps a pallet that was seen in a part that is corrected already", async () => {
+    const w = await createStockWorld();
+    const seen = await w.pallet({ at: ["A02", 0, 0] });
+    const approve = await count(w, {
+      A01: { found: [seen] },
+      A02: { missing: [seen] },
+    });
+    const lines = await w.rows("stockCountLines");
+    // As if the first part had been approved while A01 was full.
+    await w.t.run((ctx) =>
+      ctx.db.patch(
+        lines.find(({ locationId }) => locationId === at(w, "A01"))!._id,
+        { active: false },
+      ),
+    );
+    expect(await approve()).toMatchObject({ skipped: 0, waiting: 1 });
+    const row = (await w.get(seen))!;
+    expect(row.retiredAt).toBeUndefined();
+    expect(row).toMatchObject({
+      status: "AWAITING_PLACEMENT",
+      waitingBuildingId: w.buildingId,
+    });
+  });
+
   it("does not take in a pallet that another building still has", async () => {
     const w = await createStockWorld();
     const pallet = await w.pallet({ at: ["B01", 0, 0] });
@@ -509,6 +580,34 @@ describe("an approved count", () => {
 });
 
 describe("lots and pieces", () => {
+  it("holds pallets of a lot that do not say where they wait", async () => {
+    const w = await createStockWorld();
+    await done(w, handling.addPallets, {
+      ...inBuilding(w),
+      productId: w.products.film,
+      pieces: 200,
+      piecesPerPallet: 100,
+      lot: { code: "L1" },
+      size: { widthMm: 1_100, depthMm: 1_000, heightMm: 1_000 },
+    });
+    const [first] = await w.rows("finishedGoodsPallets");
+    const [lot] = await w.rows("stockLots");
+    await w.t.run((ctx) =>
+      ctx.db.patch(first!._id, { waitingBuildingId: undefined }),
+    );
+    await done(w, lots.hold, {
+      ...inBuilding(w),
+      lotId: lot!._id,
+      on: true,
+      reason: "DAMAGED",
+    });
+    const rows = await w.rows("finishedGoodsPallets");
+    expect(rows.map(({ holdReason }) => holdReason)).toEqual([
+      "DAMAGED",
+      "DAMAGED",
+    ]);
+  });
+
   it.each([
     [4.2, 0.6, "kg", Array(7).fill(0.6)],
     [250, 100, "PCS", [100, 100, 50]],

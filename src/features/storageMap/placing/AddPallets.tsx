@@ -33,6 +33,7 @@ import {
 } from "../parts/SizeFields";
 import { MainButton, TaskState } from "../parts/TaskParts";
 import { useParts } from "../parts/useParts";
+import { useSecondSave } from "../parts/useSecondSave";
 import { usePalletsOf } from "./usePallet";
 import { conditionReader } from "./usePlaceChoice";
 
@@ -197,6 +198,7 @@ export function AddPallets({
     );
   }
 
+  const only = useSecondSave();
   const canPut = heightMm(size.h) !== null && !refusal;
   const wait = t("wait", { count: count ?? 1 });
   return (
@@ -204,7 +206,7 @@ export function AddPallets({
       title={t("title")}
       facts={spot ? t("for", { spot: spot.place.code }) : undefined}
       parent={spot ? { at: "fill", id: spot.place.id } : HOME}
-      onSubmit={() => save(canPut ? "put" : "wait")}
+      onSubmit={() => save(canPut && !only.isSecond() ? "put" : "wait")}
       foot={
         canPut ? (
           <>
@@ -212,7 +214,7 @@ export function AddPallets({
               type="button"
               variant="outline"
               disabled={task.busy}
-              onClick={() => save("wait")}
+              onClick={only.press}
             >
               {wait}
             </Button>

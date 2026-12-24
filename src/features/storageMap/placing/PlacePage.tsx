@@ -18,6 +18,7 @@ import { ScanField, type ScanAnswer } from "../parts/ScanField";
 import { NothingHere } from "./NothingHere";
 import { inParts } from "../parts/inParts";
 import { Hint, MainButton, TaskState, useSaid } from "../parts/TaskParts";
+import { useFirst } from "../parts/useHeld";
 import { useHeldDesk, useParts } from "../parts/useParts";
 import type { Scanned } from "./usePlaceChoice";
 
@@ -78,9 +79,16 @@ function Confirm({ state: live }: { readonly state: PlaceState }) {
   const [read, setRead] = useState<ReadonlyMap<string, Scanned>>(new Map());
   /** A label read outside the field that does not belong here. */
   const [heard, setHeard] = useState<string | null>(null);
+  // Ticked when the page opens. A pallet that is planned to come here later,
+  // or one that was not asked about, waits for somebody to tick it.
   const some = seats.filter(({ pallet }) => picked.has(pallet.id));
+  const first = useFirst(
+    seats.length
+      ? new Set<string>((some.length ? some : seats).map((s) => s.pallet.id))
+      : null,
+  );
   const ticked = seats.filter(({ pallet }) =>
-    chosen ? chosen.has(pallet.id) : !some.length || picked.has(pallet.id),
+    (chosen ?? first)?.has(pallet.id),
   );
   const scan = board.rules.scanLabels;
   const verified: Scanned | undefined =

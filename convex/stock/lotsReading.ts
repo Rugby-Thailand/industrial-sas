@@ -234,6 +234,7 @@ export async function readLot(
         id: pallet._id,
         code: pallet.code,
         pieces: pallet.quantity,
+        expiresOn: pallet.expiresOn ?? null,
         building: buildingId && (await building(buildingId)),
         onTheWay: pallet.transferId !== undefined,
         /** Reserved places have the pallet on the way to them. */

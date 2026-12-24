@@ -175,6 +175,7 @@
         "pallets": "พาเลท",
         "pieces": "ชิ้น",
         "spots": "ช่อง",
+        "waiting": "ยังไม่มีช่อง",
         "spot": "ช่อง",
         "lot": "ล็อต",
         "oldest": "เก่าที่สุด (วัน)",
@@ -184,6 +185,7 @@
         "closed": "ปิดใช้งาน"
       },
       "oldest": "{days, plural, =0 {เข้าสต็อกวันนี้} other {เก่าที่สุด # วัน}}",
+      "waiting": "{count, plural, other {# พาเลทยังไม่มีช่อง}}",
       "belowLeast": "ต่ำกว่าขั้นต่ำ",
       "bestBefore": "หมดอายุ {day}",
       "expired": "หมดอายุแล้ว",
