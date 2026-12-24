@@ -25,10 +25,14 @@ export const PRODUCTS: DeskPage = { at: "stock", tab: "products" };
 export const LOTS: DeskPage = { at: "stock", tab: "lots" };
 
 /** An address without an id. */
-export const NO_RECORD = { ok: true, requestId: "", value: null } as const;
+const NO_RECORD = { ok: true, requestId: "", value: null } as const;
 
-/** A page about one record: it waits for it, or says that it is not there. */
-export function OneRecord<Value>({
+/**
+ * A page about one record: it waits for it, or says that it is not there. A
+ * record that is read again, such as at midnight, stays on the page, and with
+ * it what somebody typed.
+ */
+function OneRecord<Value>({
   outcome,
   title,
   gone,
@@ -42,7 +46,11 @@ export function OneRecord<Value>({
   readonly parent: DeskPage;
   readonly children: (value: Value) => ReactNode;
 }) {
-  if (outcome?.ok && outcome.value !== null) return children(outcome.value);
+  const live = outcome?.ok ? outcome.value : null;
+  const [last, setLast] = useState(live);
+  if (outcome && last !== live) setLast(live);
+  const value = outcome ? live : last;
+  if (value !== null) return children(value);
   return (
     <PanelPage title={title} parent={parent}>
       <DataGate outcome={outcome}>{() => <EmptyState title={gone} />}</DataGate>
@@ -119,6 +127,8 @@ export function WithProduct({ id, title, children }: RecordProps<ProductPage>) {
   );
   return (
     <OneRecord
+      // Another building has other figures, and another minimum.
+      key={building.id}
       outcome={id === undefined ? NO_RECORD : outcome}
       title={title}
       gone={t("productGone")}

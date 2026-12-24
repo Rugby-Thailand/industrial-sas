@@ -13,7 +13,7 @@ import { PanelPage } from "../desk/PanelPage";
 import { useStockTask } from "../parts/useStockTask";
 import { useWords } from "../parts/useWords";
 import { TextLine } from "./fields";
-import { FormEnd } from "./FormEnd";
+import { FormEnd, InView } from "./FormEnd";
 import { COMING_IN, useHeld } from "./OneRecord";
 import { ReceiveLine } from "./ReceiveLine";
 import {
@@ -145,6 +145,18 @@ export function ReceivePage({ live }: { readonly live: DeliveryPage }) {
     );
   }
 
+  const separate = (
+    <CheckboxField
+      label={t("separate")}
+      checked={form.separate}
+      disabled={task.busy}
+      // The refusal stays on the page: it is the question to answer.
+      onChange={(event) =>
+        setDraft({ ...form, separate: event.target.checked })
+      }
+    />
+  );
+
   const title = t("title", { from: delivery.supplierName });
   const parent = { at: "delivery", id: delivery.id } as const;
   if (delivery.status !== "EXPECTED")
@@ -235,17 +247,14 @@ export function ReceivePage({ live }: { readonly live: DeliveryPage }) {
         onValueChange={(note) => change({ note, separate: false })}
         error={noteUsed ? undefined : task.errorOf("deliveryNote")}
       />
-      {noteUsed || form.separate ? (
-        <CheckboxField
-          label={t("separate")}
-          description={noteUsed ? task.failure?.message : undefined}
-          checked={form.separate}
-          disabled={task.busy}
-          // The refusal stays on the page: it is the question to answer.
-          onChange={(event) =>
-            setDraft({ ...form, separate: event.target.checked })
-          }
-        />
+      {noteUsed ? (
+        <InView>
+          <Notice tone="warning" role="alert" title={task.failure!.message}>
+            {separate}
+          </Notice>
+        </InView>
+      ) : form.separate ? (
+        separate
       ) : null}
       {tooMany ? (
         <Notice

@@ -215,6 +215,14 @@ describe("receiving a delivery", () => {
     expect(screen.queryByRole("button", { name: /find spots/ })).toBeNull();
   });
 
+  it("keeps what was typed while the delivery is read again", () => {
+    openPage("receive/d1");
+    type(product("Stretch film"), "Pieces", "12");
+    query(deliveryRefs.get, () => undefined);
+    now.change({});
+    expect(product("Stretch film").getByLabelText("Pieces")).toHaveValue("12");
+  });
+
   it("asks before what was typed is lost", async () => {
     openPage("receive/d1");
     type(product("Stretch film"), "Pieces", "1");
