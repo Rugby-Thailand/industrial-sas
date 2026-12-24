@@ -6,17 +6,15 @@ import { TenantDbError, type TenantDocumentAccess } from "./tenantDb";
 /**
  * Derived per-zone occupancy.
  *
- * Readers (recommendations, building occupancy, building inventory) otherwise
+ * Readers (recommendations, the storage map, the dashboard) otherwise
  * read every held placement and its pallet for every zone on every execution
  * and re-run. Tracked finished-goods mutations keep these rows exact inside
  * their own transaction; a resumable backfill fills existing zones; readers
  * use them only when the warehouse is ready.
  *
  * Zones above the entry cap ("overflowed") keep a marker row only. Writes do
- * no per-write work for them (and never read their whole range), zone-scoped
- * readers read them directly, and building-scoped readers fall back for the
- * whole warehouse, because the building of every placement in such a zone
- * cannot be checked cheaply.
+ * no per-write work for them (and never read their whole range), and readers
+ * read them directly.
  */
 export const ZONE_OCCUPANCY_VERSION = 3;
 /** Keeps an entries row below Convex's 1 MiB document limit (~1.2 KB each). */
@@ -666,8 +664,8 @@ async function readinessRow(
 
 /**
  * A cross-building placement (blocked) or an overflowed zone was written.
- * Current readers check the zone rows themselves (buildingScopeClear); the
- * sticky flag remains for code that predates that check.
+ * The backfill's report checks the zone rows themselves (buildingScopeClear);
+ * the sticky flag remains for code that predates that check.
  */
 async function flagReadiness(
   db: TenantDocumentAccess,
@@ -703,24 +701,16 @@ export async function legacyWriterGeneration(
   return row?.generation ?? 0;
 }
 
-/**
- * `zone`: zone-scoped readers (recommendations). `building`: readers that
- * select by a placement's building; they also need no cross-building
- * placement and no overflowed zone in the warehouse.
- */
+/** Readers of one zone at a time may use the rows. */
 export async function zoneOccupancyReady(
   db: Pick<TenantDocumentAccess, "byIndex">,
   warehouseId: string,
-  scope: "zone" | "building" = "zone",
 ) {
   const [row, generation] = await Promise.all([
     readinessRow(db, warehouseId),
     legacyWriterGeneration(db, warehouseId),
   ]);
-  return (
-    zoneRowsTrusted(row, generation) &&
-    (scope === "zone" || (await buildingScopeClear(db, warehouseId)))
-  );
+  return zoneRowsTrusted(row, generation);
 }
 
 /** The readiness row says zone-scoped readers may use the rows. */

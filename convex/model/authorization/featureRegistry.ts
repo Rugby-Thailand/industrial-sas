@@ -81,15 +81,6 @@ const STOCK_MODULES = [
   stock("summary"),
 ];
 
-/** Editing a building's layout: zones and spots, the importers, named layouts. */
-const BUILDING_LAYOUT_GATES = [
-  layouts("zones"),
-  layouts("fg1Import"),
-  layouts("pdImport"),
-  layouts("namedLayout"),
-  layouts("plans"),
-];
-
 export const FEATURE_REGISTRY = {
   warehouses: {
     route: "/dashboard",
@@ -134,26 +125,22 @@ export const FEATURE_REGISTRY = {
     },
   },
   buildings: {
-    route: "/master-data/storage-layouts",
+    route: "/storage-map",
     section: "planner",
     scope: "WAREHOUSE",
-    modules: [
-      layouts("writes"),
-      layouts("catalogue"),
-      layouts("locationCatalogue"),
-    ],
+    modules: [layouts("locationCatalogue")],
     cells: {
       read: "masterData.storageLayout.read",
+      // Layouts come from code now, so no handler checks Create, Update or
+      // Delete. The codes stay: roles in use hold them, and a role is saved
+      // with every code it holds.
       create: "masterData.storageLayout.create",
       update: "masterData.storageLayout.update",
-      // Archive only: Reactivate and Return to Draft stay on Activate (Q2).
       delete: { code: "masterData.storageLayout.archive", mode: "archive" },
       activate: "masterData.storageLayout.activate",
     },
     alsoGates: {
       read: [
-        layouts("zones"),
-        layouts("namedLayout"),
         layouts("plans"),
         ...STOCK_MODULES,
         fg("batches"),
@@ -171,13 +158,14 @@ export const FEATURE_REGISTRY = {
       activate: [fg("scanning"), fg("workflow")],
     },
   },
+  /** Applying a layout from code to the database. */
   buildingLayouts: {
-    route: "/master-data/storage-layouts",
+    route: "/storage-map",
     section: "planner",
     scope: "WAREHOUSE",
     borrowedRead: "masterData.storageLayout.read",
     cells: { update: "masterData.storageLayout.manage" },
-    alsoGates: { update: BUILDING_LAYOUT_GATES },
+    alsoGates: { update: [layouts("plans")] },
   },
   finishedGoodsOperations: {
     route: "/finished-goods",

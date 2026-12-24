@@ -1,12 +1,9 @@
-/** User-approved layout envelope; not a surveyed outer building boundary. */
-export const FG1_PREVIOUS_REVISION = "FG1-2026-09-28-bottom-aligned-r1";
-export const FG1_REAR_REVISION = "FG1-2026-10-05-no-rear-aisle-r2";
-export const FG1_REVISION = "FG1-2026-10-05-r04-r08-7_84-r3";
-export const fg1PreviousPlan = () => buildFg1Plan("original");
-export const fg1RearPlan = () => buildFg1Plan("rear-reserved");
-export const fg1ApprovedPlan = () => buildFg1Plan("expanded");
-
-function buildFg1Plan(variant: "original" | "rear-reserved" | "expanded") {
+/**
+ * The FG1 plan the user approved, as an envelope; not a surveyed outer
+ * boundary. The layout in code (`convex/model/storageMap/layouts/fg1.ts`) is
+ * tested against it.
+ */
+export function fg1ApprovedPlan() {
   const cells: {
     code: string;
     xMm: number;
@@ -68,7 +65,7 @@ function buildFg1Plan(variant: "original" | "rear-reserved" | "expanded") {
         code: `FG1-R${String(i + 1).padStart(2, "0")}`,
         xMm: 4420,
         yMm: y,
-        widthMm: i < 3 ? 7260 : i < 8 && variant !== "expanded" ? 7350 : 7840,
+        widthMm: i < 3 ? 7260 : 7840,
         depthMm: d,
       });
       y += d + (i < 9 ? 300 : 0);
@@ -94,51 +91,11 @@ function buildFg1Plan(variant: "original" | "rear-reserved" | "expanded") {
         "AISLE",
         4420,
         z.yMm + z.depthMm,
-        Math.max(z.widthMm, right[i + 1]!.widthMm) +
-          (variant === "original" && i >= 3 && i < 7 ? 300 : 0),
+        Math.max(z.widthMm, right[i + 1]!.widthMm),
         300,
         "#eda576",
       ),
     );
-  if (variant === "original") {
-    right
-      .slice(3, 8)
-      .forEach((z) =>
-        block(
-          `ทางเดินริมขวา ${z.code} · ขนาดประมาณ`,
-          "AISLE",
-          z.xMm + z.widthMm,
-          z.yMm,
-          300,
-          z.depthMm,
-          "#eda576",
-        ),
-      );
-  } else if (variant === "rear-reserved") {
-    // The rear strip behind R04–R08 is confirmed not to be a passage.
-    // Keep its former footprint unavailable until the outer edge is measured.
-    right.slice(3, 8).forEach((z, i) => {
-      block(
-        `ขอบหลัง ${z.code} · ไม่มีทางเดินและห้ามจัดเก็บ`,
-        "NO_STORAGE",
-        z.xMm + z.widthMm,
-        z.yMm,
-        300,
-        z.depthMm,
-        "#8b9292",
-      );
-      if (i < 4)
-        block(
-          `ขอบหลังระหว่าง ${z.code}–${right[i + 4]!.code} · ห้ามจัดเก็บ`,
-          "NO_STORAGE",
-          z.xMm + z.widthMm,
-          z.yMm + z.depthMm,
-          300,
-          300,
-          "#8b9292",
-        );
-    });
-  }
   block(
     "ห้ามจัดเก็บระหว่าง L01–L02",
     "NO_STORAGE",
@@ -174,12 +131,6 @@ function buildFg1Plan(variant: "original" | "rear-reserved" | "expanded") {
     0,
   );
   return {
-    revision:
-      variant === "original"
-        ? FG1_PREVIOUS_REVISION
-        : variant === "rear-reserved"
-          ? FG1_REAR_REVISION
-          : FG1_REVISION,
     widthMm: 12260,
     depthMm: 29930,
     cells,

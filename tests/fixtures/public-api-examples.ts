@@ -4,6 +4,7 @@ import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { PAYROLL_PERMISSION_CODES } from "../../convex/lib/permissions";
 import { enableProcurement } from "../../convex/procurement/provision";
+import { createStorageBuilding, writeLayout } from "./layout-writer";
 import {
   createConvexTenantWorld,
   seedConvexAuthorization,
@@ -29,7 +30,6 @@ export type PublicApiWorld = ConvexTenantWorld & {
   readonly batchId: Id<"finishedGoodsBatches">;
   readonly palletId: Id<"finishedGoodsPallets">;
   readonly buildingId: Id<"storageBuildings">;
-  readonly historicalLocationId: Id<"locations">;
   readonly periodId: Id<"hrPeriods">;
 };
 
@@ -64,8 +64,8 @@ function writtenId(outcome: unknown): string {
 /**
  * Use the real role catalogue and registered mutations, without handler stubs.
  * Payroll grants are the one addition: no default role carries them, so an
- * administrator grants them on the Access page. The inactive historical address has no public
- * creation path and is seeded directly. Every ID belongs to a schema-validated
+ * administrator grants them on the Access page. The building comes from the
+ * layout fixture, because the app has no command that draws one. Every ID belongs to a schema-validated
  * in-memory document rather than a hand-written string that only looks like one.
  */
 export async function createPublicApiWorld(
@@ -135,7 +135,7 @@ export async function createPublicApiWorld(
   if (palletId === null)
     throw new Error("Registered pallet write returned the wrong table ID.");
   const building = writtenId(
-    await actor.mutation(api.storageLayouts.writes.createStorageBuilding, {
+    await writeLayout(actor, createStorageBuilding, {
       warehouseId,
       requestId: "public-fixture-building",
       code: "PUBLIC-B",
@@ -167,17 +167,6 @@ export async function createPublicApiWorld(
       updatedByUserId: world.userA,
     }),
   );
-  const historicalLocationId = await world.t.run((ctx) =>
-    ctx.db.insert("locations", {
-      orgId: world.orgA,
-      warehouseId,
-      buildingId,
-      code: "PUBLIC-OLD-LOCATION",
-      label: "Historical address",
-      locationType: "NAMED_STORAGE",
-      status: "INACTIVE",
-    }),
-  );
   if (role !== "ORG_ADMIN") {
     const roleId = authorization.rolesA.get(role);
     if (roleId === undefined)
@@ -205,7 +194,6 @@ export async function createPublicApiWorld(
     batchId,
     palletId,
     buildingId,
-    historicalLocationId,
     periodId,
   };
 }
@@ -221,8 +209,6 @@ type ExampleFor<K extends Kind> = {
     unknown
   >;
   readonly args: (world: PublicApiWorld) => Record<string, unknown>;
-  /** Explicit gaps: import-specific approved geometry is covered only by guards. */
-  readonly domainGuardOnly?: boolean;
 };
 export type PublicApiExample =
   ExampleFor<"query"> | ExampleFor<"mutation"> | ExampleFor<"action">;
@@ -231,14 +217,12 @@ function example<K extends Kind>(
   name: string,
   kind: K,
   args: ExampleFor<K>["args"],
-  domainGuardOnly = false,
 ): ExampleFor<K> {
   return {
     name,
     kind,
     reference: makeFunctionReference<K, Record<string, unknown>, unknown>(name),
     args,
-    ...(domainGuardOnly ? { domainGuardOnly: true } : {}),
   };
 }
 
@@ -612,56 +596,16 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
     warehouseId: w.warehouses.alphaA,
     palletId: w.palletId,
   })),
-  example("storageLayouts/catalogue:getStorageBuilding", "query", (w) => ({
-    warehouseId: w.warehouses.alphaA,
-    buildingId: w.buildingId,
-  })),
-  example(
-    "storageLayouts/fg1Import:preflight",
-    "query",
-    (w) => ({
-      warehouseId: w.warehouses.alphaA,
-      buildingId: w.buildingId,
-    }),
-    true,
-  ),
   example("storageLayouts/locationCatalogue:page", "query", (w) => ({
     warehouseId: w.warehouses.alphaA,
     pageSize: 20,
   })),
-  example(
-    "storageLayouts/namedLayout:namedLocationLayoutTarget",
-    "query",
-    (w) => ({
-      warehouseId: w.warehouses.alphaA,
-      locationId: w.historicalLocationId,
-    }),
-  ),
-  example(
-    "storageLayouts/pdImport:preflight",
-    "query",
-    (w) => ({
-      warehouseId: w.warehouses.alphaA,
-      buildingId: w.buildingId,
-    }),
-    true,
-  ),
+  example("storageLayouts/plans:apply", "mutation", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    key: "FG1",
+  })),
   example("storageLayouts/plans:list", "query", (w) => ({
     warehouseId: w.warehouses.alphaA,
-  })),
-  example("storageLayouts/writes:createStorageBuilding", "mutation", (w) => ({
-    warehouseId: w.warehouses.alphaA,
-    requestId: "public-second-building",
-    code: "PUBLIC-C",
-    name: "Second contract building",
-    widthMm: 10_000,
-    depthMm: 20_000,
-    defaultFloorHeightMm: 3_000,
-    floorCount: 1,
-  })),
-  example("storageLayouts/zones:resolveStorageAddress", "query", (w) => ({
-    warehouseId: w.warehouses.alphaA,
-    scan: "PUBLIC-UNKNOWN-LOCATION",
   })),
   example("workspace/current:readCurrent", "query", () => ({})),
   example("workspace/quickMenus:current", "query", () => ({})),

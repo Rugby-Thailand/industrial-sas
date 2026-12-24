@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { fg1ApprovedPlan, fg1RearPlan } from "./fg1ApprovedPlan";
+import { fg1ApprovedPlan } from "./fg1ApprovedPlan";
 import { occupiedFootprintAreaSqMm } from "./occupancy";
 describe("approved FG1 geometry", () => {
   it("keeps 15 cells and aligns the R04–R08 fronts while extending only those cells to the wall", () => {
@@ -27,7 +27,7 @@ describe("approved FG1 geometry", () => {
     expect(p.widthMm).toBe(12260);
     expect(p.depthMm).toBe(29930);
   });
-  it("removes the nine rear-edge reserved blocks without overlapping cells or aisles", () => {
+  it("has no rear-edge reserved blocks and keeps blocks off the cells", () => {
     const p = fg1ApprovedPlan(),
       rear = p.blocks.filter((b) => b.label.startsWith("ขอบหลัง"));
     expect(p.blocks.some((b) => b.label.startsWith("ทางเดินริมขวา"))).toBe(
@@ -62,7 +62,6 @@ describe("approved FG1 geometry", () => {
     expect(occupiedFootprintAreaSqMm(p.blocks)).toBe(p.reservedAreaSqMm);
     expect(p.reservedAreaSqMm).toBe(74_305_500);
     expect(p.usableAreaSqMm).toBe(292_636_300);
-    expect(fg1RearPlan().reservedAreaSqMm - p.reservedAreaSqMm).toBe(3_615_000);
     expect(p.grossAreaSqMm - p.reservedAreaSqMm).toBe(p.usableAreaSqMm);
     expect(
       p.blocks.every(
