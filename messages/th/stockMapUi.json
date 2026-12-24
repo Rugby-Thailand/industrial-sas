@@ -101,6 +101,7 @@
     },
     "card": {
       "level": "{spot}: {stored} จาก {room}",
+      "levelHidden": "{spot}: ซ่อนไว้จนกว่าจะตรวจนับ",
       "pallets": "{stored} จาก {room} พาเลท",
       "closed": "ปิดใช้งาน: {why}",
       "notCounted": "ซ่อนไว้จนกว่าจะตรวจนับ",

@@ -44,7 +44,7 @@ import {
   StorageCatalogueSearch,
   StorageCatalogueStatuses,
 } from "./StorageCatalogueFilterControls";
-import { QrDialog } from "@/features/storageKit/QrDialog";
+import { QrDialog } from "@/features/storageKit";
 import { WarehouseLocationLookup } from "@/features/finishedGoods/jobScan/WarehouseLocationLookup";
 import { LocationScannedTickets } from "./LocationScannedTickets";
 

@@ -31,14 +31,15 @@ export function useStockTask<Mutation extends FunctionReference<"mutation">>(
     /** In place of going back, such as opening what was made. */
     then: (done: StockDone) => void = () => back(),
   ) =>
-    command.run(content, (done) =>
-      command.complete(() =>
-        draft.settle(() => {
-          tell({ text: said, historyId: done.historyId });
-          then(done);
-        }),
-      ),
-    );
+    command.run(content, (done) => {
+      // What was typed is saved now. Only then may the page close, or it
+      // would ask whether to throw it away.
+      draft.settle();
+      command.complete(() => {
+        tell({ text: said, historyId: done.historyId });
+        then(done);
+      });
+    });
   const act = (
     content: Content,
     said: string,

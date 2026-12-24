@@ -19,11 +19,7 @@ interface Refusal {
 }
 /** The answer of every stock command, see `stockCommand` on the server. */
 type Answer =
-  | {
-      readonly written: true;
-      readonly documentId: string;
-      readonly historyId?: string | undefined;
-    }
+  | ({ readonly written: true } & StockDone)
   | { readonly written: false; readonly error: Refusal };
 
 export interface StockFailure {
@@ -36,6 +32,16 @@ export interface StockDone {
   readonly documentId: string;
   /** For Undo. Missing when nothing of the stock changed. */
   readonly historyId?: string | undefined;
+  /** What left, for its delivery note. Only a shipment that was sent has it. */
+  readonly dispatchId?: string | undefined;
+  /** New pallets that wait for a place, after goods came in. */
+  readonly palletIds?: readonly string[] | undefined;
+  /** More than one change can do was asked for: this many are still to do. */
+  readonly left?: number | undefined;
+  /** A count left these pallets alone, as they changed since. */
+  readonly skipped?: number | undefined;
+  /** Pallets that a count found, and that now need a place. */
+  readonly waiting?: number | undefined;
 }
 
 type StockMutation = FunctionReference<"mutation">;
@@ -102,11 +108,7 @@ export function useStockCommand<Mutation extends StockMutation>(
           return;
         }
         const answer = (outcome as { readonly value?: Answer }).value;
-        if (answer?.written)
-          onDone({
-            documentId: answer.documentId,
-            historyId: answer.historyId,
-          });
+        if (answer?.written) onDone(answer);
         else refuse(answer?.error ?? { code: "UNKNOWN" });
       },
     );

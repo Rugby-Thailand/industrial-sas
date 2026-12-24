@@ -42,9 +42,19 @@ const HR = [
   "hr.holidays.update",
   "hr.holidays.delete",
 ];
+const STOCK = [
+  "stock.pallets.move",
+  "stock.goods.handle",
+  "stock.count",
+  "stock.plan",
+  "stock.approve",
+  "stock.places",
+  "stock.costs",
+];
 const SHIPPING_ROLES: Record<string, readonly string[]> = {
   ORG_ADMIN: [
     ...PLANNER,
+    ...STOCK,
     ...HR,
     "aiUsage.read",
     "aiUsage.configure",
@@ -55,7 +65,7 @@ const SHIPPING_ROLES: Record<string, readonly string[]> = {
     "access.roles.read",
     "access.roles.manage",
   ],
-  WAREHOUSE_MANAGER: PLANNER,
+  WAREHOUSE_MANAGER: [...PLANNER, ...STOCK],
   HR_EMPLOYEE: ["hr.self.access"],
   HR_SUPERVISOR: ["hr.self.access", "hr.team.review"],
   HR_ADMIN: HR,
@@ -100,6 +110,13 @@ describe("code-owned permission policy", () => {
         "masterData.storageLayout.activate WAREHOUSE",
         "masterData.storageLayout.manage WAREHOUSE",
         "finishedGoods.operations.manage WAREHOUSE",
+        "stock.pallets.move WAREHOUSE",
+        "stock.goods.handle WAREHOUSE",
+        "stock.count WAREHOUSE",
+        "stock.plan WAREHOUSE",
+        "stock.approve WAREHOUSE",
+        "stock.places WAREHOUSE",
+        "stock.costs WAREHOUSE",
         "finishedGoods.scanRecords.read WAREHOUSE",
         "finishedGoods.scanRecords.create WAREHOUSE",
         "finishedGoods.scanRecords.update WAREHOUSE",

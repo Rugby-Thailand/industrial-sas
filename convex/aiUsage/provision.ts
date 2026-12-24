@@ -6,6 +6,7 @@ import {
   CUSTOMER_PERMISSION_CODES,
   HR_ADMIN_PERMISSION_CODES,
   PLANNER_PERMISSION_CODES,
+  withoutStockRights,
 } from "../lib/permissions";
 
 /** Explicit, idempotent upgrade. A customized administrator role needs a deliberate grant. */
@@ -28,7 +29,9 @@ export const organization = internalMutation({
         q.eq("orgId", args.orgId).eq("roleId", role._id),
       )
       .take(201);
-    const codes = new Set(grants.map((g) => g.permissionCode));
+    const codes = new Set(
+      withoutStockRights(grants.map((g) => g.permissionCode)),
+    );
     const legacy = [
       ...PLANNER_PERMISSION_CODES,
       ...HR_ADMIN_PERMISSION_CODES,
