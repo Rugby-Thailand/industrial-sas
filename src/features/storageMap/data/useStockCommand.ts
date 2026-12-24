@@ -23,6 +23,7 @@ type Answer =
       readonly written: true;
       readonly documentId: string;
       readonly historyId?: string | undefined;
+      readonly dispatchId?: string | undefined;
     }
   | { readonly written: false; readonly error: Refusal };
 
@@ -36,6 +37,8 @@ export interface StockDone {
   readonly documentId: string;
   /** For Undo. Missing when nothing of the stock changed. */
   readonly historyId?: string | undefined;
+  /** What left, for its delivery note. Only a shipment that was sent has it. */
+  readonly dispatchId?: string | undefined;
 }
 
 type StockMutation = FunctionReference<"mutation">;
@@ -106,6 +109,7 @@ export function useStockCommand<Mutation extends StockMutation>(
           onDone({
             documentId: answer.documentId,
             historyId: answer.historyId,
+            dispatchId: answer.dispatchId,
           });
         else refuse(answer?.error ?? { code: "UNKNOWN" });
       },

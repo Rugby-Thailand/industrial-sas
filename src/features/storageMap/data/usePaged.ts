@@ -2,6 +2,7 @@
 
 import type { FunctionReference } from "convex/server";
 import { useMemo, useState } from "react";
+import type { RefValue } from "@/lib/convex/clientRef";
 import { useQueries } from "@/lib/convex/react";
 
 interface Page<Item> {
@@ -9,13 +10,8 @@ interface Page<Item> {
   readonly cursor: string | null;
 }
 type PagedQuery = FunctionReference<"query">;
-type ItemOf<Query extends PagedQuery> = Query["_returnType"] extends {
-  readonly value: infer Value;
-}
-  ? Value extends Page<infer Item>
-    ? Item
-    : never
-  : never;
+type ItemOf<Query extends PagedQuery> =
+  NonNullable<RefValue<Query>> extends Page<infer Item> ? Item : never;
 type Answer =
   | { readonly ok: true; readonly value: Page<unknown> | null }
   | { readonly ok: false; readonly requestId?: string }
