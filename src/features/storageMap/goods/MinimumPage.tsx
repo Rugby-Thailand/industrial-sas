@@ -10,8 +10,8 @@ import { useDesk } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
 import { NumberBox } from "../parts/NumberBox";
 import { useStockTask } from "../parts/useStockTask";
+import { useHeld } from "../trade/useHeld";
 import { FormEnd } from "./FormEnd";
-import { useHeld } from "./OneRecord";
 
 const MOST = 9_999_999;
 

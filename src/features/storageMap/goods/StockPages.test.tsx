@@ -77,7 +77,7 @@ describe("one product", () => {
     expect(screen.queryByText("None on a spot in this building.")).toBeNull();
   });
 
-  it("goes on with what waits, and brings some from another building", () => {
+  it("goes on with what waits", () => {
     serveProduct();
     openPage("product/film", world);
     press("Choose spot");
@@ -90,6 +90,22 @@ describe("one product", () => {
     openPage("product/film", world);
     press("Bring some here from Hall 2");
     expect(now.page()).toBe("ship/film~b1");
+    expect(new URLSearchParams(window.location.search).get("building")).toBe(
+      "b2",
+    );
+  });
+
+  it("offers to bring some only to who plans, from where some is free", () => {
+    serveProduct();
+    const { unmount } = openPage("product/film", world, {
+      grants: LEAD.filter((code) => code !== "stock.plan"),
+    });
+    expect(screen.getByText("Hall 2")).toBeVisible();
+    expect(screen.queryByRole("button", { name: /^Bring some/ })).toBeNull();
+    unmount();
+    serveProduct({ buildings: [] });
+    openPage("product/film", world);
+    expect(screen.queryByRole("button", { name: /^Bring some/ })).toBeNull();
   });
 
   it("shows nothing somebody may not do", () => {

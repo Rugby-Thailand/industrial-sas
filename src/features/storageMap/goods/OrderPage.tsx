@@ -13,9 +13,9 @@ import { NumberBox } from "../parts/NumberBox";
 import { TaskFoot } from "../parts/TaskFoot";
 import { useStockTask } from "../parts/useStockTask";
 import { useWords } from "../parts/useWords";
+import { useHeld } from "../trade/useHeld";
 import { DayField, PAIR, TextLine } from "./fields";
 import { FormEnd } from "./FormEnd";
-import { useHeld } from "./OneRecord";
 import {
   SupplierField,
   supplierFrom,

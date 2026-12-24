@@ -16,6 +16,7 @@ import { PanelPage } from "../desk/PanelPage";
 import { Group } from "../parts/Group";
 import { usePalletWords } from "../parts/usePalletWords";
 import { useWords } from "../parts/useWords";
+import { bringHere } from "../trade/address";
 import { Meter } from "./Meter";
 import { PRODUCTS } from "./OneRecord";
 import { SpotList } from "./SpotList";
@@ -23,9 +24,6 @@ import { useSpots } from "./useSpots";
 
 /** Longer than this nobody plans; the figure would only look exact. */
 const LONG = 730;
-/** Where the page "ship" expects the building goods go to, after the product. */
-const TO = "~";
-
 /** A product in this building: what can leave, what comes, how long it lasts. */
 export function ProductPage({ page }: { readonly page: Product }) {
   const t = useTranslations("StockGoods.product");
@@ -164,10 +162,7 @@ export function ProductPage({ page }: { readonly page: Product }) {
                   size="sm"
                   aria-label={t("bringFrom", { building: other.name })}
                   onClick={() =>
-                    open(
-                      { at: "ship", tab: [id, building.id].join(TO) },
-                      { buildingId: other.id },
-                    )
+                    open(bringHere(id, building.id), { buildingId: other.id })
                   }
                 >
                   {t("bring")}

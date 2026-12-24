@@ -15,8 +15,8 @@ import { useWords } from "../parts/useWords";
 import { inParts } from "../placing/plan";
 import { TaskState } from "../placing/TaskParts";
 import { useParts } from "../placing/useParts";
+import { useHeld } from "../trade/useHeld";
 import { DayField, PAIR, TextLine } from "./fields";
-import { useHeld } from "./OneRecord";
 
 const MOST_COST = 10_000_000;
 

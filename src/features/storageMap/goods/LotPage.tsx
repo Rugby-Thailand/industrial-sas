@@ -25,7 +25,7 @@ import { useWords } from "../parts/useWords";
 import { inParts } from "../placing/plan";
 import { TaskState } from "../placing/TaskParts";
 import { useParts } from "../placing/useParts";
-import { useHeld } from "./OneRecord";
+import { useHeld } from "../trade/useHeld";
 import { SpotList } from "./SpotList";
 import { useSpots } from "./useSpots";
 

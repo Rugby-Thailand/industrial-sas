@@ -22,10 +22,11 @@ import { PanelPage } from "../desk/PanelPage";
 import { Group } from "../parts/Group";
 import { useStockTask } from "../parts/useStockTask";
 import { useWords } from "../parts/useWords";
+import { useHeld } from "../trade/useHeld";
 import { TextLine } from "./fields";
 import { FormEnd } from "./FormEnd";
 import { Meter } from "./Meter";
-import { COMING_IN, useHeld } from "./OneRecord";
+import { COMING_IN } from "./OneRecord";
 
 const MAX_REASON = 200;
 
