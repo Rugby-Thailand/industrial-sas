@@ -13,7 +13,7 @@ import { PanelPage } from "../desk/PanelPage";
 import { useStockTask } from "../parts/useStockTask";
 import { useWords } from "../parts/useWords";
 import { TextLine } from "./fields";
-import { FormEnd, InView } from "./FormEnd";
+import { FormEnd } from "./FormEnd";
 import { COMING_IN, useHeld } from "./OneRecord";
 import { ReceiveLine } from "./ReceiveLine";
 import {
@@ -248,11 +248,9 @@ export function ReceivePage({ live }: { readonly live: DeliveryPage }) {
         error={noteUsed ? undefined : task.errorOf("deliveryNote")}
       />
       {noteUsed ? (
-        <InView>
-          <Notice tone="warning" role="alert" title={task.failure!.message}>
-            {separate}
-          </Notice>
-        </InView>
+        <Notice tone="warning" role="alert" title={task.failure!.message}>
+          {separate}
+        </Notice>
       ) : form.separate ? (
         separate
       ) : null}
