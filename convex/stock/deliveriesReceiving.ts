@@ -5,6 +5,7 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import { created, stamp } from "../finishedGoods";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
+import { amountOk } from "../model/stock/amounts";
 import { OWN_REASONS, REFUSED_REASONS } from "../model/stock/reasons";
 import {
   dueOf,
@@ -18,7 +19,7 @@ import { roundPieces } from "../model/stock/shipping";
 import type { StockChange } from "./command";
 import { openDelivery } from "./deliveriesPlanning";
 import { lotChecker, makePallets, lotFor, type NewPallet } from "./lotsShared";
-import { isCount, MAX_PIECES, tooLong, typed } from "./productsShared";
+import { MAX_PIECES, tooLong, typed } from "./productsShared";
 import { productReader, stockRules } from "./rules";
 import {
   dayOf,
@@ -52,8 +53,6 @@ interface ReceiveInput {
   readonly lines: readonly CameLine[];
 }
 
-const isAmount = (value: number) => value === 0 || isCount(value);
-
 /** Wrong numbers, lots, dates or reasons, before anything is written. */
 async function cameProblem(
   ctx: TenantFunctionContext,
@@ -67,18 +66,20 @@ async function cameProblem(
   const lotProblem = lotChecker(ctx, warehouseId, dayOf(ctx));
   let some = false;
   for (const line of lines) {
-    const name = (await product(line.productId))?.name ?? "—";
-    const values = { product: name };
+    const known = await product(line.productId);
+    const values = { product: known?.name ?? "—" };
+    const isAmount = (value: number) =>
+      amountOk(value, known?.unit ?? "", MAX_PIECES);
     if (!delivery.lines.some(({ productId }) => productId === line.productId))
       return refused("PRODUCT_NOT_IN_DELIVERY", values, "lines");
     const bad = line.refused ?? 0;
-    if (!isAmount(line.pieces) || !isAmount(bad))
+    if ([line.pieces, bad].some((value) => value !== 0 && !isAmount(value)))
       return refused("QUANTITY_INVALID", values, "lines");
     if (bad && !REFUSED_REASONS.some((code) => code === line.refusedReason))
       return refused("REFUSED_REASON_NEEDED", values, "lines");
     some ||= line.pieces > 0 || bad > 0;
     if (!line.pieces) continue;
-    if (!isCount(line.piecesPerPallet, MAX_PIECES))
+    if (!isAmount(line.piecesPerPallet))
       return refused("PER_PALLET_INVALID", values, "lines");
     const problem = await lotProblem({ ...line, code: line.lot });
     if (problem)
@@ -309,7 +310,7 @@ export async function decideKept(
   }
   const known = await productReader(ctx, warehouseId)(productId);
   const perPallet = args.piecesPerPallet ?? known?.perPallet ?? pieces;
-  if (!isCount(perPallet))
+  if (!amountOk(perPallet, known?.unit ?? "", MAX_PIECES))
     return refused(
       "PER_PALLET_INVALID",
       { product: known?.name ?? "—" },

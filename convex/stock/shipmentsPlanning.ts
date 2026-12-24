@@ -4,8 +4,9 @@ import { readWorkCustomers } from "../customers";
 import { created, stamp } from "../finishedGoods";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { isIsoDate } from "../model/hr/calendar";
+import { amountOk } from "../model/stock/amounts";
 import type { StockChange } from "./command";
-import { isCount, tooLong, typed } from "./productsShared";
+import { isCount, MAX_PIECES, tooLong, typed } from "./productsShared";
 import { productReader, stockRules } from "./rules";
 import { seating } from "./seating";
 import {
@@ -62,7 +63,7 @@ export async function plannedShipment(
       );
 }
 
-/** Each product once, in whole numbers. */
+/** Each product once: whole pallets, or an amount its unit allows. */
 export async function lineProblem(
   ctx: TenantFunctionContext,
   warehouseId: string,
@@ -72,13 +73,17 @@ export async function lineProblem(
     return refused("TOO_MANY_PRODUCTS", { most: MAX_LINES }, "lines");
   const product = productReader(ctx, warehouseId);
   const seen = new Set<string>();
-  for (const { productId, quantity } of lines) {
+  for (const { productId, unit, quantity } of lines) {
     const known = await product(productId);
     if (!known) return refused("PRODUCT_NOT_FOUND", undefined, "lines");
     if (seen.has(productId))
       return refused("PRODUCT_TWICE", { product: known.name }, "lines");
     seen.add(productId);
-    if (!isCount(quantity))
+    const fine =
+      unit === "PALLETS"
+        ? isCount(quantity)
+        : amountOk(quantity, known.unit, MAX_PIECES);
+    if (!fine)
       return refused("QUANTITY_INVALID", { product: known.name }, "lines");
   }
   return null;

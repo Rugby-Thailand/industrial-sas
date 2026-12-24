@@ -3,10 +3,12 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { compact, created } from "../finishedGoods";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { palletStatusPatch } from "../model/finishedGoods/palletLifecycle";
+import { amountOk } from "../model/stock/amounts";
 import type { BoardProduct } from "../model/stock/board";
 import { roomIn, type Refusal } from "../model/stock/fit";
 import {
   lotFor,
+  MAX_PIECES,
   rowProblem,
   type ImportRow,
   type RowProblem,
@@ -218,6 +220,11 @@ export function rowChecker(
     if (problem) return { line, problem };
     const product = await productOf(row.product);
     if (!("sku" in product)) return { line, problem: product };
+    if (!amountOk(row.pieces, product.unit, MAX_PIECES))
+      return {
+        line,
+        problem: { code: "ROW_PIECES", values: { most: MAX_PIECES } },
+      };
     const code = row.lot || lotFor(product.name, today);
     const lot = await checkLot(product, code, row.expiresOn);
     if ("code" in lot) return { line, problem: lot };

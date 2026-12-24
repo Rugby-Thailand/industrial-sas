@@ -1,0 +1,181 @@
+/** The rows of the stock lists: by product, by lot and by spot. */
+import type {
+  BoardPallet,
+  BoardProduct,
+  PlaceState,
+} from "../../../../convex/model/stock/board";
+import { fitOf, roomFor } from "../../../../convex/model/stock/fit";
+import { leaveRank } from "../../../../convex/model/stock/leave";
+import type { PlacedPallet } from "../data/boardStock";
+import { daysHere, groupBy } from "./waiting";
+
+export const STOCK_VIEWS = ["products", "lots", "spots"] as const;
+export type StockView = (typeof STOCK_VIEWS)[number];
+export const SORTS = {
+  products: ["most", "oldest", "name"],
+  lots: ["first", "oldest", "product"],
+  spots: ["plan", "room", "fullest", "oldest"],
+} as const satisfies Record<StockView, readonly string[]>;
+export type SortOf<View extends StockView> = (typeof SORTS)[View][number];
+
+const piecesOf = (pallets: readonly BoardPallet[]) =>
+  pallets.reduce((sum, { pieces }) => sum + pieces, 0);
+const oldestOf = (pallets: readonly BoardPallet[], now: number) =>
+  pallets.reduce((most, pallet) => Math.max(most, daysHere(pallet, now)), 0);
+
+export interface ProductRow {
+  readonly productId: string;
+  readonly name: string;
+  readonly pallets: number;
+  readonly pieces: number;
+  readonly spots: number;
+  /** Days in stock. */
+  readonly oldest: number;
+}
+export function productRows(
+  placed: readonly PlacedPallet[],
+  products: ReadonlyMap<string, BoardProduct>,
+  now: number,
+  sort: SortOf<"products">,
+): ProductRow[] {
+  const rows = [...groupBy(placed, ({ pallet }) => pallet.productId)].map(
+    ([productId, group]): ProductRow => {
+      const pallets = group.map(({ pallet }) => pallet);
+      return {
+        productId,
+        name: products.get(productId)?.name ?? "",
+        pallets: pallets.length,
+        pieces: piecesOf(pallets),
+        spots: new Set(group.map(({ at }) => at.place.id)).size,
+        oldest: oldestOf(pallets, now),
+      };
+    },
+  );
+  return rows.sort(
+    (a, b) =>
+      (sort === "most"
+        ? b.pallets - a.pallets
+        : sort === "oldest"
+          ? b.oldest - a.oldest
+          : 0) || a.name.localeCompare(b.name),
+  );
+}
+
+export interface LotRow {
+  readonly lot: string;
+  readonly productId: string;
+  readonly name: string;
+  readonly pallets: number;
+  readonly pieces: number;
+  readonly expires: string | undefined;
+  readonly oldest: number;
+  readonly held: boolean;
+  readonly rank: number;
+}
+export function lotRows(
+  pallets: readonly BoardPallet[],
+  products: ReadonlyMap<string, BoardProduct>,
+  now: number,
+  sort: SortOf<"lots">,
+): LotRow[] {
+  const rows = [
+    ...groupBy(
+      pallets.filter(({ lot }) => lot !== ""),
+      ({ productId, lot }) => `${productId}|${lot}`,
+    ).values(),
+  ].map((group): LotRow => {
+    const { lot, productId, expires } = group[0]!;
+    return {
+      lot,
+      productId,
+      name: products.get(productId)?.name ?? "",
+      pallets: group.length,
+      pieces: piecesOf(group),
+      expires,
+      oldest: oldestOf(group, now),
+      held: group.some(({ hold }) => hold !== undefined),
+      rank: Math.min(...group.map(leaveRank)),
+    };
+  });
+  return rows.sort(
+    (a, b) =>
+      (sort === "first"
+        ? // Lots without a date come after the ones that expire.
+          Number(a.expires === undefined) - Number(b.expires === undefined) ||
+          a.rank - b.rank
+        : sort === "oldest"
+          ? b.oldest - a.oldest
+          : 0) ||
+      a.name.localeCompare(b.name) ||
+      a.rank - b.rank,
+  );
+}
+
+export interface SpotFacts {
+  readonly state: PlaceState;
+  /** Taken positions: also those kept for a pallet that is not there yet. */
+  readonly used: number;
+  readonly room: number;
+  /** Days; -1 when it is empty. */
+  readonly oldest: number;
+}
+export const spotFacts = (state: PlaceState, now: number): SpotFacts => ({
+  state,
+  used: state.seats.length,
+  room: roomFor(fitOf(state.place, state.settings)),
+  oldest: state.seats.reduce(
+    (most, { pallet }) => Math.max(most, daysHere(pallet, now)),
+    -1,
+  ),
+});
+/** Positions somebody could still use. */
+export const freeOf = ({ state, used, room }: SpotFacts) =>
+  state.settings.closed === undefined ? Math.max(0, room - used) : 0;
+const share = ({ used, room }: SpotFacts) => (room ? used / room : 0);
+
+export function spotRows(
+  states: readonly PlaceState[],
+  now: number,
+  sort: SortOf<"spots">,
+): SpotFacts[] {
+  const rows = states.map((state) => spotFacts(state, now));
+  // The order of the plan stays where two are the same.
+  switch (sort) {
+    case "plan":
+      return rows;
+    case "room":
+      return rows.sort((a, b) => freeOf(b) - freeOf(a));
+    case "fullest":
+      return rows.sort((a, b) => share(b) - share(a));
+    case "oldest":
+      return rows.sort((a, b) => b.oldest - a.oldest);
+  }
+}
+
+/** Spots, pallets and room of some places, as one line. */
+export function totalsOf(rows: Iterable<SpotFacts>) {
+  let spots = 0;
+  let used = 0;
+  let pallets = 0;
+  let room = 0;
+  let free = 0;
+  let inUse = 0;
+  for (const row of rows) {
+    spots++;
+    used += row.used;
+    room += row.room;
+    free += freeOf(row);
+    if (row.used) inUse++;
+    // A pallet that will move here still stands, and counts, somewhere else.
+    for (const { state } of row.state.seats) if (state !== "target") pallets++;
+  }
+  return {
+    spots,
+    pallets,
+    used,
+    room,
+    free,
+    inUse,
+    percent: room ? Math.round((used / room) * 100) : 0,
+  };
+}

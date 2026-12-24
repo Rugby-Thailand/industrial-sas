@@ -75,7 +75,7 @@
       "SCAN_FIRST": "สแกนป้ายของช่อง {place} ก่อน",
       "SIZE_INVALID": "ตรวจขนาดอีกครั้ง กว้างและลึกต้องอยู่ระหว่าง 0.3 ถึง 3 ม. สูงต้องอยู่ระหว่าง 0.1 ถึง 3 ม.",
       "LEVELS_INVALID": "ใส่จำนวนเต็มตั้งแต่ 1 ถึง {most, number}",
-      "PIECES_INVALID": "ใส่จำนวนชิ้นที่มากกว่า 0",
+      "PIECES_INVALID": "ใส่จำนวนที่มากกว่า 0 สินค้าที่นับเป็นชิ้นต้องเป็นจำนวนเต็ม",
       "NOT_ENOUGH_PIECES": "{pallet} มีแค่ {pieces, number}",
       "NOTHING_TO_SPLIT": "นั่นคือทั้งหมดบน {pallet} ใส่ให้น้อยกว่า {pieces, number}",
       "SAME_PALLET": "เลือกพาเลทอื่นที่ไม่ใช่ {pallet}",
