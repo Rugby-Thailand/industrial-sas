@@ -36,6 +36,11 @@ const SCROLL_ROW =
 /** Icon buttons joined into one, 32 px wide on a phone so the row fits. */
 const JOINED =
   "flex shrink-0 -space-x-px *:rounded-none *:first:rounded-l-md *:last:rounded-r-md *:focus-visible:z-10 max-sm:*:min-w-8";
+/**
+ * On the narrowest phones the choices move closer together, and turning is
+ * left to two fingers, so the row never hides a tool.
+ */
+const CLOSE = "@max-[23.5rem]:[&_label]:px-2";
 const TOOL =
   "aria-pressed:bg-selected aria-pressed:text-link aria-pressed:hover:bg-selected";
 
@@ -88,82 +93,90 @@ export function MapControls({
   const toggle = (next: MapTool) => () =>
     onToolChange(tool === next ? null : next);
   return (
-    <div className={cn(LOW, SCROLL_ROW, "gap-1.5 sm:gap-2", className)}>
-      <Segmented
-        label={labels.view}
-        value={view}
-        options={[
-          { value: "2d", label: labels.flat },
-          { value: "3d", label: labels.solid },
-        ]}
-        onValueChange={onViewChange}
-        className="shrink-0"
-      />
-      {floors.length > 1 ? (
+    <div className="@container">
+      <div
+        className={cn(LOW, SCROLL_ROW, CLOSE, "gap-1.5 sm:gap-2", className)}
+      >
         <Segmented
-          label={labels.floor}
-          value={floor ?? ALL_FLOORS}
+          label={labels.view}
+          value={view}
           options={[
-            ...floors.map(({ key, label }) => ({ value: key, label })),
-            // A plan can only show one floor.
-            ...(view === "3d"
-              ? [{ value: ALL_FLOORS, label: labels.allFloors }]
-              : []),
+            { value: "2d", label: labels.flat },
+            { value: "3d", label: labels.solid },
           ]}
-          onValueChange={(key) =>
-            onFloorChange(key === ALL_FLOORS ? null : key)
-          }
+          onValueChange={onViewChange}
           className="shrink-0"
         />
-      ) : null}
-      <div
-        role="group"
-        aria-label={labels.camera}
-        className={cn(JOINED, "ml-auto")}
-      >
-        {/* Two fingers zoom better than a button. */}
-        <IconButton
-          label={labels.zoomIn}
-          onClick={() => map?.zoomBy(1.5)}
-          className="pointer-coarse:hidden"
+        {floors.length > 1 ? (
+          <Segmented
+            label={labels.floor}
+            value={floor ?? ALL_FLOORS}
+            options={[
+              ...floors.map(({ key, label }) => ({ value: key, label })),
+              // A plan can only show one floor.
+              ...(view === "3d"
+                ? [{ value: ALL_FLOORS, label: labels.allFloors }]
+                : []),
+            ]}
+            onValueChange={(key) =>
+              onFloorChange(key === ALL_FLOORS ? null : key)
+            }
+            className="shrink-0"
+          />
+        ) : null}
+        <div
+          role="group"
+          aria-label={labels.camera}
+          className={cn(JOINED, "ml-auto")}
         >
-          <Plus aria-hidden="true" />
-        </IconButton>
-        <IconButton
-          label={labels.zoomOut}
-          onClick={() => map?.zoomBy(1 / 1.5)}
-          className="pointer-coarse:hidden"
-        >
-          <Minus aria-hidden="true" />
-        </IconButton>
-        <IconButton
-          label={labels.rotate}
-          onClick={() => map?.rotateBy()}
-          className="pointer-coarse:rounded-l-md"
-        >
-          <RotateCw aria-hidden="true" />
-        </IconButton>
-        <IconButton label={labels.fit} onClick={() => map?.fit()}>
-          <Maximize aria-hidden="true" />
-        </IconButton>
-      </div>
-      <div role="group" aria-label={labels.tools} className={JOINED}>
-        <IconButton
-          label={labels.select}
-          aria-pressed={tool === "select"}
-          className={TOOL}
-          onClick={toggle("select")}
-        >
-          <SquareDashed aria-hidden="true" />
-        </IconButton>
-        <IconButton
-          label={labels.measure}
-          aria-pressed={tool === "measure"}
-          className={TOOL}
-          onClick={toggle("measure")}
-        >
-          <Ruler aria-hidden="true" />
-        </IconButton>
+          {/* Two fingers zoom better than a button. */}
+          <IconButton
+            label={labels.zoomIn}
+            onClick={() => map?.zoomBy(1.5)}
+            className="pointer-coarse:hidden"
+          >
+            <Plus aria-hidden="true" />
+          </IconButton>
+          <IconButton
+            label={labels.zoomOut}
+            onClick={() => map?.zoomBy(1 / 1.5)}
+            className="pointer-coarse:hidden"
+          >
+            <Minus aria-hidden="true" />
+          </IconButton>
+          <IconButton
+            label={labels.rotate}
+            onClick={() => map?.rotateBy()}
+            className="pointer-coarse:rounded-l-md pointer-coarse:@max-[20.5rem]:hidden"
+          >
+            <RotateCw aria-hidden="true" />
+          </IconButton>
+          <IconButton
+            label={labels.fit}
+            onClick={() => map?.fit()}
+            className="pointer-coarse:@max-[20.5rem]:rounded-l-md"
+          >
+            <Maximize aria-hidden="true" />
+          </IconButton>
+        </div>
+        <div role="group" aria-label={labels.tools} className={JOINED}>
+          <IconButton
+            label={labels.select}
+            aria-pressed={tool === "select"}
+            className={TOOL}
+            onClick={toggle("select")}
+          >
+            <SquareDashed aria-hidden="true" />
+          </IconButton>
+          <IconButton
+            label={labels.measure}
+            aria-pressed={tool === "measure"}
+            className={TOOL}
+            onClick={toggle("measure")}
+          >
+            <Ruler aria-hidden="true" />
+          </IconButton>
+        </div>
       </div>
     </div>
   );

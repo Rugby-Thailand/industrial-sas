@@ -675,6 +675,8 @@ describe("module import boundaries", () => {
       "convex/operations/duplicateAudit.ts": "reads only",
       "convex/staging/localBootstrap.ts":
         "local bootstrap seed; scripts/seed-local-test.mjs rebuilds derived projections after it",
+      "convex/staging/stockDemo.ts":
+        "local stock seed; only sets days back, which feed no projection",
       "convex/storageLayouts/zoneOccupancyBackfill.ts":
         "reads sources and rebuilds zone occupancy",
     };

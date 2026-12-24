@@ -1,0 +1,24 @@
+import * as board from "./board";
+import * as counts from "./counts";
+import * as deliveries from "./deliveries";
+import * as handling from "./handling";
+import * as importing from "./importing";
+import * as moves from "./moves";
+import * as placeSettings from "./placeSettings";
+import * as problems from "./problems";
+import * as products from "./products";
+import * as shipments from "./shipments";
+
+/** The local seed fills the map through the functions people use. */
+export const stockFunctions = {
+  board,
+  counts,
+  deliveries,
+  handling,
+  importing,
+  moves,
+  placeSettings,
+  problems,
+  products,
+  shipments,
+};

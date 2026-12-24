@@ -35,16 +35,7 @@ import type {
 } from "../model/stock/board";
 import { roomIn } from "../model/stock/fit";
 import { importParts } from "../model/stock/importRows";
-import * as board from "../stock/board";
-import * as counts from "../stock/counts";
-import * as deliveries from "../stock/deliveries";
-import * as handling from "../stock/handling";
-import * as importing from "../stock/importing";
-import * as moves from "../stock/moves";
-import * as placeSettings from "../stock/placeSettings";
-import * as problems from "../stock/problems";
-import * as products from "../stock/products";
-import * as shipments from "../stock/shipments";
+import { stockFunctions } from "../stock";
 
 export const STOCK_DEMO_CONFIRMATION = "LOCAL_STOCK_FIXTURES_V1";
 const DAY_MS = 86_400_000;
@@ -143,19 +134,7 @@ interface Answer {
 }
 
 /** The parts of the app the seed uses, by the name of their file. */
-const PARTS = {
-  board,
-  counts,
-  deliveries,
-  handling,
-  importing,
-  moves,
-  placeSettings,
-  problems,
-  products,
-  shipments,
-  workflow,
-};
+const PARTS = { ...stockFunctions, workflow };
 type FunctionName = {
   [
     Part in keyof typeof PARTS

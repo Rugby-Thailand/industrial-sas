@@ -505,6 +505,7 @@ import type * as stock_historyLinks from "../stock/historyLinks.js";
 import type * as stock_historyUndo from "../stock/historyUndo.js";
 import type * as stock_importing from "../stock/importing.js";
 import type * as stock_importingRows from "../stock/importingRows.js";
+import type * as stock_index from "../stock/index.js";
 import type * as stock_lots from "../stock/lots.js";
 import type * as stock_lotsReading from "../stock/lotsReading.js";
 import type * as stock_lotsShared from "../stock/lotsShared.js";
@@ -1059,6 +1060,7 @@ declare const fullApi: ApiFromModules<{
   "stock/historyUndo": typeof stock_historyUndo;
   "stock/importing": typeof stock_importing;
   "stock/importingRows": typeof stock_importingRows;
+  "stock/index": typeof stock_index;
   "stock/lots": typeof stock_lots;
   "stock/lotsReading": typeof stock_lotsReading;
   "stock/lotsShared": typeof stock_lotsShared;
