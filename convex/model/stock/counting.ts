@@ -153,3 +153,15 @@ export function nextPart<T extends Marks>(
   }
   return part;
 }
+
+/** How many pallets these places miss, and how many others stand there. */
+export function totalsOf(
+  lines: readonly {
+    readonly missing: readonly string[];
+    readonly found: readonly string[];
+  }[],
+) {
+  const total = (key: "missing" | "found") =>
+    lines.reduce((sum, line) => sum + line[key].length, 0);
+  return { missing: total("missing"), found: total("found") };
+}

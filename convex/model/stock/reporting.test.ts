@@ -10,7 +10,7 @@ import {
   lossMonths,
   morningOf,
   piecesHere,
-  useOf,
+  dailyUse,
   valueOf,
   weeksOf,
   withoutPlace,
@@ -116,7 +116,7 @@ describe("in and out", () => {
   });
 
   it("works out how long the stock lasts from eight weeks", () => {
-    const use = useOf(
+    const use = dailyUse(
       [
         row({ pieces: -560 }),
         row({ day: "2026-10-30", pieces: -1_000 }),

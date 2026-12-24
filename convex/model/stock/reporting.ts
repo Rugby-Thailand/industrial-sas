@@ -123,7 +123,7 @@ export function weeksOf(rows: readonly DayRow[], today: IsoDate) {
 }
 
 /** Pieces a day that leave, by product. */
-export function useOf(rows: readonly DayRow[], today: IsoDate) {
+export function dailyUse(rows: readonly DayRow[], today: IsoDate) {
   const since = addDays(today, 1 - USE_DAYS);
   const used = rows.filter(
     ({ day, kind, pieces }) =>
