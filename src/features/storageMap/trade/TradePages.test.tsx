@@ -271,7 +271,7 @@ describe("what left", () => {
     expect(screen.getByText("A number from 1 to 10")).toBeVisible();
     fireEvent.change(amount, { target: { value: "4" } });
     fireEvent.click(screen.getByRole("radio", { name: "Damaged" }));
-    fireEvent.click(button("Take back 4 pieces"));
+    fireEvent.click(button("Take back 4 rolls"));
     await waitFor(() => expect(now.page()).toBe("b1/todo"));
     expect(back).toHaveBeenCalledWith({
       warehouseId: "w1",
@@ -280,7 +280,7 @@ describe("what left", () => {
       reason: "DAMAGED",
       hold: true,
     });
-    expect(now.message()).toBe("4 pieces came back from Baan Coffee");
+    expect(now.message()).toBe("4 rolls came back from Baan Coffee");
   });
 
   it("finds the shipment that something came back from", async () => {

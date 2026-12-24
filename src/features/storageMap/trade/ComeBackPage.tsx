@@ -23,6 +23,7 @@ import { useWords } from "../parts/useWords";
 import { COMING_IN } from "./address";
 import { canComeBack, leftOf } from "./comeBack";
 import { MayDo, WithDispatch } from "./OnePage";
+import { ShowProblem } from "./ShowProblem";
 import { useHeld } from "./useHeld";
 import { useTradeWords } from "./useTradeWords";
 
@@ -109,7 +110,8 @@ function TakeBack({ dispatch: live }: { readonly dispatch: DeliveryNote }) {
   const [amounts, setAmounts] = useState(NOTHING);
   const [reason, setReason] = useState<string | null>(null);
   const [hold, setHold] = useState(true);
-  const [tried, setTried] = useState(false);
+  const [tries, setTries] = useState(0);
+  const tried = tries > 0;
   const task = useStockTask(returnRefs.comeBack, {
     dirty: amounts.size > 0 || reason !== null || !hold,
     reset: () => {
@@ -140,16 +142,26 @@ function TakeBack({ dispatch: live }: { readonly dispatch: DeliveryNote }) {
     pieces ? [{ palletId, pieces }] : [],
   );
   const total = roundPieces(lines.reduce((sum, { pieces }) => sum + pieces, 0));
+  // In the unit of the product, unless different ones came back.
+  const products = new Set(
+    dispatch.pallets.flatMap(({ id, product }) =>
+      amounts.has(id) ? [product.productId] : [],
+    ),
+  );
+  const amount = words.pieces(
+    total,
+    products.size === 1 ? [...products][0] : undefined,
+  );
   const wrong = dispatch.pallets.some((pallet) => {
     const pieces = amounts.get(pallet.id);
     return pieces !== undefined && (!pieces || pieces > leftOf(pallet));
   });
   function takeBack() {
-    setTried(true);
+    setTries(tries + 1);
     if (!lines.length || wrong || reason === null) return;
     task.send(
       { warehouseId, dispatchId: dispatch.id, lines, reason, hold },
-      t("done", { pieces: words.pieces(total), name }),
+      t("done", { pieces: amount, name }),
       () => back(parent),
     );
   }
@@ -162,12 +174,11 @@ function TakeBack({ dispatch: live }: { readonly dispatch: DeliveryNote }) {
       foot={
         <TaskFoot
           task={task}
-          label={
-            total ? t("takeAmount", { pieces: words.pieces(total) }) : t("take")
-          }
+          label={total ? t("takeAmount", { pieces: amount }) : t("take")}
         />
       }
     >
+      <ShowProblem tries={tries} failure={task.failure} />
       <Group
         title={t("what")}
         meta={null}

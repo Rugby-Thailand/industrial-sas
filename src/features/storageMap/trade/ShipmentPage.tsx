@@ -159,8 +159,8 @@ function Planned({
       <StopList walk={walk} />
       <SentParts shipment={shipment} />
       <ShipmentPapers shipment={shipment} walk={walk} />
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="min-w-0 text-xs leading-4 text-muted">
+      <div className="space-y-1">
+        <p className="text-xs leading-4 text-muted">
           {t("plannedBy", {
             name: shipment.by.name,
             when: words.moment(shipment.createdAt),
@@ -171,7 +171,7 @@ function Planned({
             type="button"
             variant="ghost"
             size="sm"
-            className="-mr-2 text-danger"
+            className="-ml-3 text-danger dense:-ml-2"
             onClick={onCancel}
           >
             {t("cancel")}

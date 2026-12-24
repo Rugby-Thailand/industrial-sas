@@ -416,10 +416,12 @@ function Probe() {
         {[building.id, page.at, page.id, page.tab].filter(Boolean).join("/")}
       </p>
       {(DESK_PAGES.trade as readonly string[]).includes(page.at) ? (
-        <TradePages
-          key={`${page.at}/${page.id ?? ""}`}
-          page={{ ...page, at: page.at as TradePage }}
-        />
+        <section data-desk-panel="">
+          <TradePages
+            key={`${page.at}/${page.id ?? ""}`}
+            page={{ ...page, at: page.at as TradePage }}
+          />
+        </section>
       ) : null}
     </>
   );

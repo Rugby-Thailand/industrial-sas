@@ -34,6 +34,7 @@ import { ShipLine, useStoredHere } from "./ShipLine";
 import { ShipTo } from "./ShipTo";
 import { StopList } from "./StopList";
 import { useByHandPick } from "./useByHandPick";
+import { ShowProblem } from "./ShowProblem";
 import { useHeld } from "./useHeld";
 import { useByHand, useShipPick } from "./useShipPick";
 import { useTradeWords } from "./useTradeWords";
@@ -64,7 +65,8 @@ export function ShipForm({
     useDesk();
   const mayLoad = useCan("stock", "handleGoods");
   const [draft, setDraft] = useState<ShipDraft | null>(null);
-  const [tried, setTried] = useState(false);
+  const [tries, setTries] = useState(0);
+  const tried = tries > 0;
   const startAgain = () => setDraft(null);
   const task = useStockTask(shipmentRefs.save, {
     dirty: draft !== null,
@@ -157,7 +159,7 @@ export function ShipForm({
   );
   const ready = !nothing && !emptyAmount && form.leavesOn !== "";
   function save(then?: (done: StockDone) => void) {
-    setTried(true);
+    setTries(tries + 1);
     if (!ready || task.busy) return;
     const to = partyOf(form.to);
     const reference = form.reference.trim();
@@ -231,6 +233,7 @@ export function ShipForm({
         </>
       }
     >
+      <ShowProblem tries={tries} failure={task.failure} />
       {form.lines.map((line) => (
         <ShipLine
           key={line.key}
@@ -274,7 +277,7 @@ export function ShipForm({
           type="button"
           variant="ghost"
           size="sm"
-          className="-ml-2.5"
+          className="-ml-3 dense:-ml-2"
           onClick={addLine}
         >
           <Plus aria-hidden="true" />

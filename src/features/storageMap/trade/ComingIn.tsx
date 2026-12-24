@@ -95,7 +95,7 @@ export function ComingIn() {
               type="button"
               variant="ghost"
               size="sm"
-              className="-ml-2.5"
+              className="-ml-3 dense:-ml-2"
               onClick={() => open({ at: "comeBack" })}
             >
               {t("cameBack")}

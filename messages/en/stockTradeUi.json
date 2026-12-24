@@ -165,7 +165,7 @@
       "cannotLeave": "{count, plural, one {# pallet cannot leave now. The list says why.} other {# pallets cannot leave now. The list says why.}}",
       "stillShort": "Still short: {what}.",
       "keepOthers": "Keep the other {count, plural, one {pallet} other {# pallets}} for this shipment",
-      "othersFree": "Otherwise they go back to free stock.",
+      "othersFree": "Otherwise what stays is free stock again.",
       "keepOpen": "Keep the shipment open for what is short",
       "closedAfter": "Otherwise it is closed after this.",
       "reference": "Delivery note or job",

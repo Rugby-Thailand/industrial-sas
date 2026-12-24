@@ -1,7 +1,7 @@
 "use client";
 
 import { Trash2 } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/IconButton";
@@ -12,6 +12,7 @@ import { ProductPicker } from "../parts/ProductPicker";
 import { useWords } from "../parts/useWords";
 import { whatCanLeave, type DraftLine } from "./shipDraft";
 import { useHeld } from "./useHeld";
+import { useTradeWords } from "./useTradeWords";
 
 const UNITS = ["PALLETS", "PIECES"] as const;
 /** A shipment holds no more pallets than one change can. */
@@ -64,7 +65,7 @@ export function ShipLine({
 }) {
   const t = useTranslations("StockTrade.ship");
   const words = useWords();
-  const format = useFormatter();
+  const trade = useTradeWords();
   const { board, today } = useDesk();
   const { productId, unit, quantity } = line;
   const product =
@@ -153,7 +154,7 @@ export function ShipLine({
                 {" "}
                 {t("cannotLeave", {
                   count: staying.reduce((sum, [, count]) => sum + count, 0),
-                  why: format.list(
+                  why: trade.list(
                     staying.map(([why, count]) => t(`stay.${why}`, { count })),
                   ),
                 })}

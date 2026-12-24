@@ -1,6 +1,6 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useMemo } from "react";
 import type { ShipmentPage } from "@/lib/convex/stockApi";
 import { useWords } from "../parts/useWords";
@@ -14,11 +14,21 @@ type AskedFor = Pick<
 export function useTradeWords() {
   const t = useTranslations("StockTrade.words");
   const words = useWords();
-  const format = useFormatter();
+  const locale = useLocale();
   return useMemo(() => {
     const amountOf = (amount: string, product: string) =>
       t("amountOf", { amount, product });
-    const list = (texts: readonly string[]) => format.list([...texts]);
+    const joined = new Intl.ListFormat(locale);
+    // Thai joins without a space, which glues the "and" to Latin names.
+    const list = (texts: readonly string[]) =>
+      joined
+        .formatToParts(texts)
+        .map(({ type, value }) =>
+          type === "literal"
+            ? value.replace(/^\s*([\p{L}\p{M}]+)\s*$/u, " $1 ")
+            : value,
+        )
+        .join("");
     return {
       list,
       /** "40 pieces of Film A". */
@@ -45,5 +55,5 @@ export function useTradeWords() {
       }) => shipment.to?.name ?? t("shipment", { number: shipment.number }),
       late: (leavesOn: string) => t("late", { days: -words.daysTo(leavesOn) }),
     };
-  }, [t, words, format]);
+  }, [t, words, locale]);
 }

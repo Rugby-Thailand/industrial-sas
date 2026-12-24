@@ -19,6 +19,7 @@ import { COMING_IN } from "./address";
 import { TextLine } from "./fields";
 import { MayDo, OnePage } from "./OnePage";
 import { palletIn } from "./scanned";
+import { ShowProblem } from "./ShowProblem";
 import { useHeld } from "./useHeld";
 
 type Transfer = NonNullable<
@@ -113,7 +114,8 @@ function ArriveForm({
   const words = useWords();
   const { errorText } = useStockTexts();
   const { warehouseId, back } = useDesk();
-  const [tried, setTried] = useState(false);
+  const [tries, setTries] = useState(0);
+  const tried = tries > 0;
   const { pallets } = transfer;
   const isHere = (palletId: string) => here?.has(palletId) ?? true;
   const arrived = pallets.filter((pallet) => isHere(pallet.id));
@@ -141,7 +143,7 @@ function ArriveForm({
     };
   };
   function confirm() {
-    setTried(true);
+    setTries(tries + 1);
     if (nothing) return;
     const note = reason.trim();
     task.send(
@@ -185,6 +187,7 @@ function ArriveForm({
         />
       }
     >
+      <ShowProblem tries={tries} failure={task.failure} />
       <ScanField
         label={t("scan")}
         hint={t("scanHint")}
