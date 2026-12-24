@@ -2,7 +2,7 @@
 
 import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type FocusEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/IconButton";
 import { historyRefs } from "@/lib/convex/stockApi";
@@ -19,14 +19,29 @@ export function DeskMessage() {
   const t = useTranslations("StockMap");
   const { message, dismissMessage, tell, warehouseId } = useDesk();
   const undo = useStockCommand(historyRefs.undo);
-  const [held, setHeld] = useState(false);
+  const bar = useRef<HTMLDivElement>(null);
+  /** The message somebody points at. The next one starts anew. */
+  const [held, setHeld] = useState<number | null>(null);
   const key = message?.key;
-  const waits = held || undo.busy;
+  const waits = (held !== null && held === key) || undo.busy;
+  function dismiss() {
+    // The focus must not disappear with the button that has it.
+    if (bar.current?.contains(document.activeElement))
+      bar.current
+        .closest("[data-desk-panel]")
+        ?.querySelector<HTMLElement>("h2[tabindex]")
+        ?.focus({ preventScroll: true });
+    dismissMessage();
+  }
+  const close = useRef(dismiss);
+  useEffect(() => {
+    close.current = dismiss;
+  });
   useEffect(() => {
     if (key === undefined || waits) return;
-    const timer = setTimeout(dismissMessage, SHOWN_MS);
+    const timer = setTimeout(() => close.current(), SHOWN_MS);
     return () => clearTimeout(timer);
-  }, [key, waits, dismissMessage]);
+  }, [key, waits]);
   // Why it could not be undone takes the place of the message.
   const failed = undo.failure?.message;
   const clear = undo.clear;
@@ -40,33 +55,36 @@ export function DeskMessage() {
     <div role="status" className="shrink-0">
       {message ? (
         <div
-          key={message.key}
-          className="flex min-h-11 items-center gap-2 border-t border-border bg-raised py-1 pr-1 pl-3 text-sm [--button-height:2.25rem]"
-          onPointerEnter={() => setHeld(true)}
-          onPointerLeave={() => setHeld(false)}
-          onFocus={() => setHeld(true)}
-          onBlur={() => setHeld(false)}
+          ref={bar}
+          tabIndex={-1}
+          className="flex min-h-11 items-center gap-2 border-t border-border bg-raised py-1 pr-1 pl-3 text-sm outline-none [--button-height:2.25rem]"
+          onPointerEnter={() => setHeld(message.key)}
+          onPointerLeave={() => setHeld(null)}
+          onFocus={({ target, currentTarget }: FocusEvent) =>
+            setHeld(target === currentTarget ? null : message.key)
+          }
+          onBlur={() => setHeld(null)}
         >
-          <p className="min-w-0 flex-1 wrap-anywhere">{message.text}</p>
+          <p key={message.key} className="min-w-0 flex-1 wrap-anywhere">
+            {message.text}
+          </p>
           {historyId === undefined ? null : (
             <Button
               variant="ghost"
               size="sm"
               disabled={undo.busy}
-              onClick={() =>
+              onClick={() => {
+                // This button goes away; what comes next is said here.
+                bar.current?.focus();
                 undo.run({ warehouseId, historyId }, () =>
                   tell({ text: t("undone", { text: message.text }) }),
-                )
-              }
+                );
+              }}
             >
               {t("undo")}
             </Button>
           )}
-          <IconButton
-            variant="ghost"
-            label={t("close")}
-            onClick={dismissMessage}
-          >
+          <IconButton variant="ghost" label={t("close")} onClick={dismiss}>
             <X aria-hidden="true" />
           </IconButton>
         </div>

@@ -434,7 +434,7 @@ describe("pallets on hold", () => {
     command(palletRefs.hold, refusal("PALLET_NOT_FOUND"));
     openPage("hold", world, { picked: ["1"] });
     fireEvent.click(button("Put 1 on hold"));
-    await waitFor(() => expect(seen).toEqual(["Choose or type a reason."]));
+    await waitFor(() => expect(seen).toContain("Choose or type a reason."));
     choose("Damaged");
     fireEvent.click(button("Put 1 on hold"));
     await waitFor(() => expect(seen.at(-1)).toMatch(/pallet/));

@@ -30,13 +30,13 @@ import { boardProduct, stockProductRow, stockRules } from "./rules";
 import {
   buildingArgs,
   buildingOf,
+  MAX_AREAS,
   ofWarehouse,
   rowOf,
   warehouseArgs,
 } from "./shared";
 
 const MAX_BUILDINGS = 50;
-const MAX_ZONES = 5_000;
 const MAX_POSITIONS = 5_000;
 /** Areas in one part of the stock. */
 const MAX_PART = 100;
@@ -93,21 +93,33 @@ export const layout = queryWithOrg({
     if (!building) return null;
     const db = ctx.tenantDb;
     const at = [{ field: "buildingId", value: building._id }];
-    const [floors, zones, drawing] = await Promise.all([
-      db
+    const readFloors = async () => {
+      const floors = await db
         .byIndex<Doc<"storageFloors">>(
           "storageFloors",
           "by_orgId_buildingId_floorNumber",
           at,
         )
-        .all(100),
-      db
-        .byIndex<Doc<"storageZones">>(
-          "storageZones",
-          "by_orgId_buildingId_code",
-          at,
-        )
-        .all(MAX_ZONES),
+        .all(100);
+      // Areas that got another code stay archived, so only the active count.
+      const zones = await Promise.all(
+        floors.map((floor) =>
+          db
+            .byIndex<Doc<"storageZones">>(
+              "storageZones",
+              "by_orgId_floorId_status_code",
+              [
+                { field: "floorId", value: floor._id },
+                { field: "status", value: "ACTIVE" },
+              ],
+            )
+            .all(MAX_AREAS),
+        ),
+      );
+      return { floors, zones: zones.flat() };
+    };
+    const [{ floors, zones }, drawing] = await Promise.all([
+      readFloors(),
       db
         .byIndex<Doc<"storageLayoutDrawings">>(
           "storageLayoutDrawings",
@@ -117,9 +129,9 @@ export const layout = queryWithOrg({
         .unique(),
     ]);
     const number = new Map(floors.map((f) => [f._id, f.floorNumber]));
-    const active = zones
-      .filter((zone) => zone.status === "ACTIVE" && number.has(zone.floorId))
-      .sort((a, b) => (a.planOrder ?? 0) - (b.planOrder ?? 0));
+    const active = zones.sort(
+      (a, b) => (a.planOrder ?? 0) - (b.planOrder ?? 0),
+    );
     const places = await Promise.all(
       active.map(async (zone) => {
         const floor = number.get(zone.floorId)!;
@@ -209,14 +221,14 @@ export const marks = queryWithOrg({
           "by_orgId_buildingId",
           [building],
         )
-        .all(MAX_ZONES),
+        .all(MAX_AREAS),
       db
         .byIndex<Doc<"stockCountLines">>(
           "stockCountLines",
           "by_orgId_buildingId_active",
           [building, { field: "active", value: true }],
         )
-        .all(MAX_ZONES),
+        .all(MAX_AREAS),
       db
         .byIndex<Doc<"stockProblems">>(
           "stockProblems",

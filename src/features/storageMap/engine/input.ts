@@ -29,10 +29,12 @@ export interface Pinch {
   readonly angle: number;
 }
 
-/** Less than this is a tap, in pixels. */
-const TAP_TRAVEL = 5;
+/** Less than this is a tap, in pixels. A finger slips, most of all in a glove. */
+const TAP_SLIP = { mouse: 5, touch: 10 } as const;
 const DOUBLE_MS = 320;
-const DOUBLE_TRAVEL = 7;
+const DOUBLE_TRAVEL = { mouse: 7, touch: 22 } as const;
+const handOf = (event: Pick<PointerEvent, "pointerType">) =>
+  event.pointerType === "mouse" ? "mouse" : "touch";
 
 const away = (a: MapPoint, b: MapPoint) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const pinchOf = (a: MapPoint, b: MapPoint): Pinch => ({
@@ -59,7 +61,8 @@ function wheelFactor(
 export function listen(canvas: HTMLCanvasElement, actions: InputActions) {
   const down = new Map<number, MapPoint>();
   let start: MapPoint = [0, 0];
-  let travel = 0;
+  /** It went too far from where it started to be a tap. */
+  let moved = false;
   let turning = false;
   let grabbed: "pallet" | "box" | null = null;
   let pinch: Pinch | null = null;
@@ -70,7 +73,7 @@ export function listen(canvas: HTMLCanvasElement, actions: InputActions) {
     return [event.clientX - box.left, event.clientY - box.top];
   };
   const stopGrab = () => {
-    if (grabbed === "pallet" && travel >= TAP_TRAVEL) actions.dropPallet(null);
+    if (grabbed === "pallet" && moved) actions.dropPallet(null);
     if (grabbed === "box") actions.endBox(null);
     grabbed = null;
   };
@@ -83,9 +86,9 @@ export function listen(canvas: HTMLCanvasElement, actions: InputActions) {
     if (down.size) {
       // A second finger: it was not a tap and not a box.
       stopGrab();
-      travel = Infinity;
+      moved = true;
     } else {
-      travel = 0;
+      moved = false;
       turning = event.button === 2 || event.shiftKey;
       grabbed = turning
         ? null
@@ -96,13 +99,12 @@ export function listen(canvas: HTMLCanvasElement, actions: InputActions) {
 
   function pointerMove(event: PointerEvent) {
     const point = pointOf(event);
-    const before = down.get(event.pointerId);
+    let before = down.get(event.pointerId);
     if (!before) {
       if (event.pointerType !== "touch") actions.hover(point);
       return;
     }
     down.set(event.pointerId, point);
-    travel += away(point, before);
     if (down.size > 1) {
       const [a, b] = [...down.values()] as [MapPoint, MapPoint];
       const now = pinchOf(a, b);
@@ -110,7 +112,12 @@ export function listen(canvas: HTMLCanvasElement, actions: InputActions) {
       pinch = now;
       return;
     }
-    if (travel < TAP_TRAVEL) return;
+    if (!moved) {
+      if (away(point, start) < TAP_SLIP[handOf(event)]) return;
+      moved = true;
+      // The map starts where the finger did, not a slip further on.
+      before = start;
+    }
     if (grabbed === "pallet") actions.dragPallet(point);
     else if (grabbed === "box") actions.drawBox(boxOf(start, point));
     else if (turning)
@@ -122,7 +129,6 @@ export function listen(canvas: HTMLCanvasElement, actions: InputActions) {
     if (!down.delete(event.pointerId)) return;
     const point = pointOf(event);
     const finished = event.type === "pointerup";
-    const moved = travel >= TAP_TRAVEL;
     pinch = null;
     if (moved && grabbed === "pallet")
       actions.dropPallet(finished ? point : null);
@@ -133,7 +139,7 @@ export function listen(canvas: HTMLCanvasElement, actions: InputActions) {
       const double =
         lastTap !== null &&
         now - lastTap.time < DOUBLE_MS &&
-        away(point, lastTap.point) < DOUBLE_TRAVEL;
+        away(point, lastTap.point) < DOUBLE_TRAVEL[handOf(event)];
       lastTap = double ? null : { point, time: now };
       actions.tap(point, event.ctrlKey || event.metaKey, double);
     }
@@ -146,7 +152,7 @@ export function listen(canvas: HTMLCanvasElement, actions: InputActions) {
   }
   /** Escape stops a drag, wherever the focus is, and nothing else. */
   function escape(event: KeyboardEvent) {
-    if (event.key !== "Escape" || !grabbed || travel < TAP_TRAVEL) return;
+    if (event.key !== "Escape" || !grabbed || !moved) return;
     event.preventDefault();
     event.stopPropagation();
     stopGrab();

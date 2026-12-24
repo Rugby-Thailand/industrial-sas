@@ -1,19 +1,23 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   createContext,
   useContext,
   useDeferredValue,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
-import { useQuery } from "@/lib/convex/react";
+import { useConvex, useQuery } from "@/lib/convex/react";
 import { stockBoardRefs, type StockFound } from "@/lib/convex/stockApi";
-import { useDesk, useMergedLayer } from "./DeskContext";
+import { useDesk, useMergedLayer, type Desk } from "./DeskContext";
+import type { MapLayer } from "./mapLayers";
 import { isForm } from "./pages";
-import { hitOf, searchBoard, type SearchHits } from "./search";
+import { clearCode, hitOf, searchBoard, type SearchHits } from "./search";
+import { fromThaiKeys } from "./thaiKeys";
 
 const PAUSE_MS = 250;
 
@@ -26,8 +30,10 @@ interface DeskSearch {
   readonly elsewhere: StockFound | null | undefined;
   /** What was typed, letter by letter. */
   readonly type: (text: string) => void;
-  /** Enter, a hand scanner or the camera. False: nothing has this code. */
-  readonly enter: (text: string) => boolean;
+  /** Enter in the search box: opens it, or goes on to the next spot. */
+  readonly enter: (text: string) => void;
+  /** A hand scanner or the camera. Something is always done or said. */
+  readonly scan: (text: string) => void;
   /** Opens what `elsewhere` found. */
   readonly goThere: (found: StockFound) => void;
 }
@@ -46,42 +52,117 @@ export function DeskSearchProvider({
 }) {
   const desk = useDesk();
   const layer = useMergedLayer();
-  const { board, page, open, back, warehouseId, query, setQuery } = desk;
-  const { stock, products } = board;
-  const wanted = useDeferredValue(query);
+  const { stock, products } = desk.board;
+  const wanted = useDeferredValue(desk.query);
   const hits = useMemo(
     () => searchBoard(stock, products, wanted),
     [stock, products, wanted],
   );
-  const asked = useLater(hits && hits.codes.size === 0 ? hits.text : "");
+  const elsewhere = useElsewhere(
+    desk.warehouseId,
+    hits && hits.codes.size === 0 ? wanted.trim() : "",
+  );
+  const codes = useCodes(desk, layer);
+  const search = useMemo<DeskSearch>(
+    () => ({ hits, elsewhere, ...codes }),
+    [hits, elsewhere, codes],
+  );
+  return (
+    <SearchContext.Provider value={search}>{children}</SearchContext.Provider>
+  );
+}
+
+/** Asks for a text nothing here has, once nobody typed for a moment. */
+function useElsewhere(warehouseId: string, text: string) {
+  const [asked, setAsked] = useState("");
+  useEffect(() => {
+    if (text === asked) return;
+    const timer = setTimeout(() => setAsked(text), PAUSE_MS);
+    return () => clearTimeout(timer);
+  }, [text, asked]);
+  // The answer to an earlier text is no answer to this one.
+  const current = text !== "" && text === asked;
   const answer = useQuery(
     stockBoardRefs.find,
-    asked === "" ? "skip" : { warehouseId, code: asked },
+    current ? { warehouseId, code: text } : "skip",
   );
-  const elsewhere =
-    asked === "" ? null : answer && (answer.ok ? answer.value : null);
+  if (text === "") return null;
+  return current && answer ? (answer.ok ? answer.value : null) : undefined;
+}
 
-  const search = useMemo<DeskSearch>(() => {
+type Codes = Pick<DeskSearch, "type" | "enter" | "scan" | "goThere">;
+
+/** What a typed or scanned code does. */
+function useCodes(desk: Desk, layer: MapLayer): Codes {
+  const t = useTranslations("StockMap");
+  const convex = useConvex();
+  /** Only the answer to the last code counts. */
+  const asking = useRef(0);
+  const latest = useRef<Codes>(null);
+  const { board, page, open, back, warehouseId, show, tell, setQuery } = desk;
+  const codes = useMemo<Codes>(() => {
+    const { stock, products, unplaced } = board;
     const onResults = page.at === "results";
-    const goThere = (found: StockFound) => {
-      setQuery("");
+    const loose = [...unplaced.waiting, ...unplaced.missing];
+
+    const goThere = (found: StockFound) =>
       open(
         found.kind === "pallet"
           ? { at: "pallet", id: found.id }
           : { at: "spot", id: found.id },
         {
           replace: onResults,
+          first: () => setQuery(""),
           ...(found.buildingId === undefined
             ? {}
             : { buildingId: found.buildingId }),
         },
       );
+    /** True when the open page or a page of its own took the code. */
+    const known = (text: string) => {
+      if (layer.onCode?.(text)) {
+        setQuery("");
+        return true;
+      }
+      const hit = hitOf(stock, text, loose);
+      if (!hit) return false;
+      if (layer.onCode) {
+        tell({ text: t("codeNotHere", { code: clearCode(text) }) });
+        return true;
+      }
+      open(
+        hit.kind === "place"
+          ? { at: "spot", id: hit.state.place.id }
+          : { at: "pallet", id: hit.id },
+        { replace: onResults, first: () => setQuery("") },
+      );
+      return true;
+    };
+    const ask = async (text: string) => {
+      const mine = ++asking.current;
+      const code = text.trim();
+      const answers = [];
+      for (const one of new Set([code, fromThaiKeys(code)])) {
+        const answer = await convex
+          .query(stockBoardRefs.find, { warehouseId, code: one })
+          .catch(() => null);
+        if (mine !== asking.current) return;
+        if (answer?.ok && answer.value) {
+          latest.current?.goThere(answer.value);
+          return;
+        }
+        answers.push(answer);
+      }
+      tell({
+        text: answers.every((answer) => answer?.ok)
+          ? t("codeUnknown", { code: clearCode(text) })
+          : t("codeNotAsked"),
+      });
     };
     return {
-      hits,
-      elsewhere,
       goThere,
       type(text) {
+        asking.current += 1;
         setQuery(text);
         // While a page is being filled in, typing only lights the map.
         if (layer.onCode || isForm(page)) return;
@@ -89,44 +170,55 @@ export function DeskSearchProvider({
         else if (onResults) back();
       },
       enter(text) {
-        if (layer.onCode) {
-          const used = layer.onCode(text);
-          if (used) setQuery("");
-          return used;
+        if (known(text)) return;
+        const lit = searchBoard(stock, products, text)?.codes;
+        if (!lit?.size) {
+          void ask(text);
+          return;
         }
-        const hit = hitOf(stock, text);
-        if (hit) {
-          setQuery("");
-          open(
-            hit.kind === "place"
-              ? { at: "spot", id: hit.state.place.id }
-              : { at: "pallet", id: hit.id },
-            { replace: onResults },
-          );
-          return true;
+        if (layer.onCode || isForm(page)) {
+          show([...lit]);
+          return;
         }
-        if (elsewhere) goThere(elsewhere);
-        else if (!onResults && !isForm(page)) {
+        const ids = stock.places.flatMap(({ place }) =>
+          lit.has(place.code) ? [place.id] : [],
+        );
+        const onSpot = page.at === "spot";
+        const now = onSpot && page.id ? ids.indexOf(page.id) : -1;
+        open(
+          { at: "spot", id: ids[(now + 1) % ids.length]! },
+          { replace: onResults || onSpot },
+        );
+      },
+      scan(text) {
+        if (known(text)) return;
+        const found = searchBoard(stock, products, text);
+        // The label of a product or a lot. A page being filled in stays.
+        if (
+          (found?.codes.size || found?.products.length) &&
+          !layer.onCode &&
+          !isForm(page)
+        ) {
           setQuery(text);
-          open({ at: "results" });
-        }
-        return Boolean(elsewhere);
+          open({ at: "results" }, { replace: onResults });
+        } else void ask(text);
       },
     };
-  }, [hits, elsewhere, page, open, back, setQuery, layer, stock]);
-  return (
-    <SearchContext.Provider value={search}>{children}</SearchContext.Provider>
-  );
-}
-
-/** The text once nobody typed for a moment. */
-function useLater(text: string) {
-  const [later, setLater] = useState(text);
+  }, [
+    board,
+    page,
+    open,
+    back,
+    warehouseId,
+    show,
+    tell,
+    setQuery,
+    layer,
+    convex,
+    t,
+  ]);
   useEffect(() => {
-    if (text === later) return;
-    const timer = setTimeout(() => setLater(text), PAUSE_MS);
-    return () => clearTimeout(timer);
-  }, [text, later]);
-  // Nothing to look for needs no waiting.
-  return text === "" ? "" : later;
+    latest.current = codes;
+  });
+  return codes;
 }

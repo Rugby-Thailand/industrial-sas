@@ -421,12 +421,22 @@ export function createStorageMap(
     });
   }
 
-  /** The nearest place that way: straight ahead counts more than aside. */
+  /**
+   * The nearest place that way: straight ahead counts more than aside. While
+   * several are selected, the last one is where it goes on, and what is
+   * selected already is skipped.
+   */
   function step([dx, dy]: MapPoint) {
     const { nodes } = model!;
     const lens = lensNow();
+    const known = new Set(
+      tool === "select"
+        ? selected.map((code) => drawnNode(model!.nodeOf(code)))
+        : [],
+    );
     const usable = (node: PlaceNode) =>
       node.visible &&
+      !known.has(node) &&
       (view === "3d" || node.place.level < 2) &&
       (!filter?.room ||
         model!
@@ -434,7 +444,7 @@ export function createStorageMap(
           .some((code) => (filter!.room!.get(code) ?? 0) > 0));
     const middle = ({ middle: [x, y], box }: PlaceNode) =>
       project(lens, x, y, box[2]);
-    const from = drawnNode(model!.nodeOf(selected[0]));
+    const from = drawnNode(model!.nodeOf(selected.at(-1)));
     if (!from?.visible) return pickNode(nodes.find(usable), false);
     const [x, y] = middle(from);
     let found: PlaceNode | undefined;
@@ -632,8 +642,14 @@ export function createStorageMap(
     events.onLost?.();
   }
   function contextBack() {
+    try {
+      painter = makePainter();
+    } catch {
+      // It came back unable to draw: whoever waits for it gives up.
+      events.onLost?.();
+      return;
+    }
     lost = false;
-    painter = makePainter();
     stale = "all";
     draw();
   }

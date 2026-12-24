@@ -2,33 +2,39 @@
 
 import { Settings } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { IconButton } from "@/components/ui/IconButton";
 import { SearchField } from "@/components/ui/SearchField";
 import { Segmented } from "@/components/ui/Segmented";
 import { SelectControl } from "@/components/ui/SelectControl";
 import { CodeCameraButton } from "@/features/finishedGoods";
+import { cn } from "@/lib/utils";
 import { useDesk } from "./DeskContext";
 import { useDeskSearch } from "./DeskSearch";
 import { HOME } from "./pages";
-import { useScannerKeys } from "./useScannerKeys";
+import { fieldOf, useScannerKeys } from "./useScannerKeys";
 
 /** More buildings than this are chosen from a list. */
 const MOST_BUTTONS = 3;
-const FIELD = "input, textarea, select, [contenteditable=true]";
 
-/** The building, the search box and the settings, in one low row. */
+/**
+ * The building, the search box and the settings, in one low row. On a phone
+ * there is no room for all of it: whoever searches gets the whole row.
+ */
 export function DeskHeader() {
   const t = useTranslations("StockMap");
   const { building, buildings, open, page, query } = useDesk();
-  const { hits, type, enter } = useDeskSearch();
+  const { hits, type, enter, scan } = useDeskSearch();
   const input = useRef<HTMLInputElement>(null);
-  useScannerKeys(enter);
+  const [focused, setFocused] = useState(false);
+  const searching = focused || query !== "";
+  const aside = searching && "@max-[27rem]:hidden";
+  useScannerKeys(scan);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "/" || event.ctrlKey || event.metaKey) return;
-      if ((event.target as Element | null)?.closest?.(FIELD)) return;
+      if (fieldOf(event.target)) return;
       event.preventDefault();
       input.current?.focus();
     };
@@ -39,68 +45,78 @@ export function DeskHeader() {
   const goTo = (buildingId: string) => open(HOME, { buildingId });
   const options = buildings.map(({ id, name }) => ({ value: id, label: name }));
   return (
-    <div className="flex min-w-0 items-center gap-1.5 [--button-height:2.25rem] sm:gap-2">
-      {buildings.length > MOST_BUTTONS ? (
-        <SelectControl
-          label={t("building")}
-          placeholder={t("building")}
-          emptyLabel={t("noBuildings")}
-          value={building.id}
-          options={options}
-          onValueChange={goTo}
-          size="compact"
-          className="relative min-h-9 w-32 shrink-0 py-1 after:absolute after:inset-x-0 after:-inset-y-[5px] after:content-[''] max-[340px]:w-26 sm:w-40"
+    <div className="@container">
+      <div className="flex min-w-0 items-center gap-1.5 [--button-height:2.25rem] sm:gap-2">
+        {buildings.length > MOST_BUTTONS ? (
+          <SelectControl
+            label={t("building")}
+            placeholder={t("building")}
+            emptyLabel={t("noBuildings")}
+            value={building.id}
+            options={options}
+            onValueChange={goTo}
+            size="compact"
+            className={cn(
+              "relative min-h-9 w-32 shrink-0 py-1 after:absolute after:inset-x-0 after:-inset-y-[5px] after:content-[''] sm:w-40 @max-[21rem]:w-26",
+              aside,
+            )}
+          />
+        ) : buildings.length > 1 ? (
+          <Segmented
+            label={t("building")}
+            value={building.id}
+            options={options}
+            onValueChange={goTo}
+            className={cn("shrink-0", aside)}
+          />
+        ) : null}
+        <search className="ml-auto min-w-0 flex-1 md:max-w-96">
+          <SearchField
+            inputRef={input}
+            label={t("search")}
+            placeholder={t("searchShort")}
+            clearLabel={t("clearSearch")}
+            value={query}
+            onValueChange={type}
+            autoCapitalize="off"
+            spellCheck={false}
+            enterKeyHint="search"
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && query.trim()) {
+                enter(query);
+                // The next scan replaces what is there.
+                event.currentTarget.select();
+              } else if (event.key === "Escape" && query) {
+                event.preventDefault();
+                event.stopPropagation();
+                type("");
+              }
+            }}
+          />
+          <p role="status" className="sr-only">
+            {hits ? t("lit", { count: hits.codes.size }) : ""}
+          </p>
+        </search>
+        <CodeCameraButton
+          label={t("scanWithCamera")}
+          hint={t("scanHint")}
+          onCode={scan}
+          className="-mx-1 shrink-0"
         />
-      ) : buildings.length > 1 ? (
-        <Segmented
-          label={t("building")}
-          value={building.id}
-          options={options}
-          onValueChange={goTo}
-          className="shrink-0"
-        />
-      ) : null}
-      <search className="ml-auto min-w-0 flex-1 md:max-w-96">
-        <SearchField
-          inputRef={input}
-          label={t("search")}
-          placeholder={t("searchShort")}
-          clearLabel={t("clearSearch")}
-          value={query}
-          onValueChange={type}
-          autoCapitalize="off"
-          spellCheck={false}
-          enterKeyHint="search"
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && query.trim()) {
-              enter(query);
-              // The next scan replaces what is there.
-              event.currentTarget.select();
-            } else if (event.key === "Escape" && query) {
-              event.preventDefault();
-              event.stopPropagation();
-              type("");
-            }
-          }}
-        />
-        <p role="status" className="sr-only">
-          {hits ? t("lit", { count: hits.codes.size }) : ""}
-        </p>
-      </search>
-      <CodeCameraButton
-        label={t("scanWithCamera")}
-        hint={t("scanHint")}
-        onCode={(code) => void enter(code)}
-        className="-mx-1 shrink-0"
-      />
-      <IconButton
-        label={t("settings")}
-        aria-pressed={page.at === "settings"}
-        className="shrink-0 aria-pressed:bg-selected aria-pressed:text-link"
-        onClick={() => open({ at: "settings" })}
-      >
-        <Settings aria-hidden="true" />
-      </IconButton>
+        <IconButton
+          label={t("settings")}
+          aria-pressed={page.at === "settings"}
+          className={cn(
+            "shrink-0 aria-pressed:bg-selected aria-pressed:text-link",
+            aside,
+          )}
+          onClick={() => open({ at: "settings" })}
+        >
+          <Settings aria-hidden="true" />
+        </IconButton>
+      </div>
     </div>
   );
 }

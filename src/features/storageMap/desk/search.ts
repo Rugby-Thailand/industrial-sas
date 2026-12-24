@@ -7,6 +7,7 @@ import type {
   PlaceState,
 } from "../../../../convex/model/stock/board";
 import type { BoardStock, PlacedPallet } from "../data/boardStock";
+import { fromThaiKeys } from "./thaiKeys";
 
 /** The printed labels hold the kind before the code. */
 const LABEL = /^ISAS:(?:LOCATION|PALLET):1:/i;
@@ -18,16 +19,21 @@ export type CodeHit =
   | { readonly kind: "pallet"; readonly id: string }
   | null;
 
-export function hitOf(
-  stock: Pick<BoardStock, "byCode" | "byId" | "pallets">,
-  text: string,
-): CodeHit {
-  const plain = clearCode(text);
+type Codes = Pick<BoardStock, "byCode" | "byId" | "pallets">;
+/** Pallets without a spot are not on the map, but their labels are read. */
+type Loose = readonly { readonly id: string; readonly code: string }[];
+
+export const hitOf = (stock: Codes, text: string, loose: Loose = []): CodeHit =>
+  named(stock, clearCode(text), loose) ??
+  named(stock, clearCode(fromThaiKeys(text)), loose);
+
+function named(stock: Codes, plain: string, loose: Loose): CodeHit {
   if (!plain) return null;
   // The label of a place or a pallet holds its id.
   const labelled = stock.byId.get(plain);
   if (labelled) return { kind: "place", state: labelled };
-  if (stock.pallets.has(plain)) return { kind: "pallet", id: plain };
+  if (stock.pallets.has(plain) || loose.some(({ id }) => id === plain))
+    return { kind: "pallet", id: plain };
   const code = plain.toUpperCase();
   const state =
     stock.byCode.get(code) ??
@@ -38,10 +44,22 @@ export function hitOf(
   // People leave out the "P-" and the zeros of the printed code.
   const digits = /^(?:P-?)?0*(\d{1,6})$/.exec(code)?.[1];
   const full = digits ? `P-${digits.padStart(6, "0")}` : code;
+  const isIt = (pallet: Loose[number]) =>
+    pallet.code === full || pallet.code.toUpperCase() === code;
   for (const { pallet } of stock.pallets.values())
-    if (pallet.code === full || pallet.code.toUpperCase() === code)
-      return { kind: "pallet", id: pallet.id };
-  return null;
+    if (isIt(pallet)) return { kind: "pallet", id: pallet.id };
+  const waiting = loose.find(isIt);
+  if (waiting) return { kind: "pallet", id: waiting.id };
+  return shortHit(stock, code);
+}
+
+/** The map draws "FG1-L04" as "L04". It counts when only one spot ends so. */
+function shortHit(stock: Codes, code: string): CodeHit {
+  if (!/^[A-Z]/.test(code)) return null;
+  const ends = [...stock.byCode.values()].filter(({ place }) =>
+    place.code.toUpperCase().endsWith(`-${code}`),
+  );
+  return ends.length === 1 ? { kind: "place", state: ends[0]! } : null;
 }
 
 export interface SearchHits {

@@ -2,7 +2,13 @@
 
 import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { labelIn } from "../../../../convex/model/storageMap/rows";
 import {
@@ -17,10 +23,18 @@ import {
   type MapTool,
   type StorageMapHandle,
 } from "../engine";
-import { useCamera, useDesk, useMergedLayer, type Desk } from "./DeskContext";
+import { useDragToMove } from "../placing/useDragToMove";
+import {
+  useCamera,
+  useDesk,
+  useMapLayer,
+  useMergedLayer,
+  type Desk,
+} from "./DeskContext";
 import styles from "./DeskLayout.module.css";
 import { changeMapChoices, useMapChoices } from "./mapChoices";
 import type { MapLayer } from "./mapLayers";
+import { createTape, MeasureNote } from "./MeasureNote";
 import type { SearchHits } from "./search";
 import { useLooks } from "./useLooks";
 import { useMapTexts } from "./useMapTexts";
@@ -56,6 +70,9 @@ export function MapStage({ hits }: { readonly hits: SearchHits | null }) {
   const t = useTranslations("StockMap");
   const locale = useLocale();
   const desk = useDesk();
+  const drag = useDragToMove();
+  const { at } = desk.page;
+  useMapLayer(at === "spot" || at === "pallet" ? drag : null);
   const layer = useMergedLayer();
   const camera = useCamera();
   const { board, building, floor, setFloor, today, now } = desk;
@@ -64,7 +81,9 @@ export function MapStage({ hits }: { readonly hits: SearchHits | null }) {
   const mode = layer.mode ?? choices.mode;
   const [only, setOnly] = useState<LegendKey | null>(null);
   const [tool, setTool] = useState<MapTool | null>(null);
+  const [tape] = useState(createTape);
   const [map, setMap] = useState<StorageMapHandle | null>(null);
+  useEscapeForTool(tool, () => setTool(null));
   // Another colouring or building has other entries.
   const [legendOwner, setLegendOwner] = useState(`${building.id}|${mode}`);
   if (legendOwner !== `${building.id}|${mode}`) {
@@ -80,14 +99,19 @@ export function MapStage({ hits }: { readonly hits: SearchHits | null }) {
     draft: layer.draft,
   });
   const texts = useMapTexts(desk, looks, layer.dragText);
+  // The engine compares the layout, so stock that changes must not make it new.
+  const drawing = useMemo(
+    () => ({ ...layout, measures: [], limits: [] }),
+    [layout],
+  );
   const scene = useMemo<MapScene>(
     () => ({
       key: building.id,
-      layout: { ...layout, measures: [], limits: [] },
+      layout: drawing,
       places: looks,
       fullPercent: board.rules.fullPercent,
     }),
-    [building.id, layout, looks, board.rules.fullPercent],
+    [building.id, drawing, looks, board.rules.fullPercent],
   );
   const entries = useMemo(
     () =>
@@ -117,7 +141,8 @@ export function MapStage({ hits }: { readonly hits: SearchHits | null }) {
   useEffect(() => {
     if (map && selected.length > 0) map.flyTo(selected);
   }, [map, selected]);
-  const facts = selected.map((code) => {
+  const { loading } = board.stock;
+  const facts = (loading ? NO_CODES : selected).map((code) => {
     const look = looks.get(code);
     if (!look) return code;
     if (look.hidden) return t("card.levelHidden", { spot: look.name });
@@ -135,7 +160,15 @@ export function MapStage({ hits }: { readonly hits: SearchHits | null }) {
     },
     [camera],
   );
-  const events = mapEvents(desk, layer, tool, (state) => {
+  const note: ReactNode =
+    tool === "measure" ? (
+      <MeasureNote tape={tape} />
+    ) : tool === "select" ? (
+      t("selectHint")
+    ) : (
+      (layer.legend ?? (loading ? t("stockLoading") : undefined))
+    );
+  const events = mapEvents(desk, layer, selected, tool, (state) => {
     if (state.view !== choices.view) changeMapChoices({ view: state.view });
     setFloor(state.floor);
   });
@@ -157,11 +190,19 @@ export function MapStage({ hits }: { readonly hits: SearchHits | null }) {
         floor={floor}
         onFloorChange={setFloor}
         tool={tool}
-        onToolChange={setTool}
+        onToolChange={(next) => {
+          tape.set(null);
+          setTool(next);
+        }}
       />
-      <div className={styles.canvas}>
+      <div
+        className={styles.canvas}
+        aria-busy={loading}
+        {...(loading ? { "data-loading": "" } : {})}
+      >
         <StorageMapCanvas
           {...events}
+          onMeasure={tape.set}
           scene={scene}
           view={choices.view}
           floor={floor}
@@ -189,59 +230,80 @@ export function MapStage({ hits }: { readonly hits: SearchHits | null }) {
         entries={entries}
         only={only}
         onOnlyChange={setOnly}
-        note={layer.legend}
-        className={layer.legend === undefined ? styles.legend! : ""}
+        note={note}
+        className={note === undefined ? styles.legend! : ""}
       />
     </section>
   );
+}
+
+/** Escape puts the tool away before it closes the page. */
+function useEscapeForTool(tool: MapTool | null, stop: () => void) {
+  useEffect(() => {
+    if (tool === null) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      if (document.querySelector("[role=dialog], [role=listbox]")) return;
+      event.preventDefault();
+      event.stopPropagation();
+      stop();
+    };
+    document.addEventListener("keydown", onKey, true);
+    return () => document.removeEventListener("keydown", onKey, true);
+  });
 }
 
 /** What a click means when the open page has no use for it itself. */
 function mapEvents(
   desk: Desk,
   layer: MapLayer,
+  selected: readonly string[],
   tool: MapTool | null,
   onView: NonNullable<MapEvents["onView"]>,
 ): MapEvents {
-  const { board, page, open, back, chosen, setChosen, picked, setPicked } =
-    desk;
+  const { board, page, open, back, setChosen, setPicked } = desk;
   const idOf = (code: string) => board.stock.byCode.get(code)?.place.id;
-  const choose = (codes: readonly string[], add: boolean) => {
+  /** On top of what is selected now, whichever page selected it. */
+  const choose = (codes: readonly string[], again: "remove" | "keep") => {
     const ids = codes.flatMap((code) => idOf(code) ?? []);
-    const next = new Set(add ? chosen : []);
-    const known = ids.every((id) => next.has(id));
+    if (ids.length === 0) return;
+    const next = new Set(selected.flatMap((code) => idOf(code) ?? []));
+    const known = again === "remove" && ids.every((id) => next.has(id));
     for (const id of ids)
-      if (add && known) next.delete(id);
+      if (known) next.delete(id);
       else next.add(id);
-    setChosen(next);
-    if (next.size === 0) {
-      if (page.at === "spots") back();
-    } else open({ at: "spots" }, { replace: page.at === "spots" });
+    const several = page.at === "spots";
+    if (next.size)
+      open({ at: "spots" }, { replace: several, first: () => setChosen(next) });
+    else if (several) {
+      setChosen(next);
+      back();
+    }
   };
   return {
     onView,
     onPick(code, pick) {
       if (layer.onPick?.(code, pick)) return;
       if (code === null) {
+        // A tap beside the spots must not lose what was selected so far.
+        if (tool === "select") return;
         if (page.at === "spot" || page.at === "spots") back();
         return;
       }
-      if (tool === "select" || pick.additive) return choose(pick.codes, true);
+      if (tool === "select" || pick.additive)
+        return choose(pick.codes, "remove");
       const id = idOf(code);
       if (id === undefined) return;
-      if (page.at === "spot" && page.id === id) {
-        // A second click ticks the pallet under the pointer.
-        if (pick.palletId === undefined) return;
-        const next = new Set(picked);
-        if (!next.delete(pick.palletId)) next.add(pick.palletId);
-        setPicked(next);
-        return;
-      }
-      setPicked(new Set());
-      open({ at: "spot", id }, { replace: page.at === "spot" });
+      const onSpot = page.at === "spot";
+      // A second click is for the pallets: the page of the spot ticks them.
+      if (onSpot && page.id === id) return;
+      open(
+        { at: "spot", id },
+        { replace: onSpot, first: () => setPicked(new Set()) },
+      );
     },
     onSelectArea(codes) {
-      if (!layer.onSelectArea?.(codes)) choose(codes, false);
+      if (!layer.onSelectArea?.(codes)) choose(codes, "keep");
     },
     onDragPallet(palletId, from, to) {
       if (to !== null) layer.onDropPallet?.(palletId, from, to);

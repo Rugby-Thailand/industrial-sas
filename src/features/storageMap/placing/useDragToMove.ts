@@ -82,8 +82,10 @@ export function useDragToMove(): Dragging {
           tell({ text: over.refused });
           return;
         }
-        setPicked(new Set(over.ids));
-        open({ at: "move", id: over.to.place.id });
+        open(
+          { at: "move", id: over.to.place.id },
+          { first: () => setPicked(new Set(over.ids)) },
+        );
       },
     };
   }, [board, picked, setPicked, open, tell, mayMove, t, errorText]);

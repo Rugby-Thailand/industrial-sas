@@ -10,8 +10,8 @@ import { dueOf } from "../model/stock/receiving";
 import { roundPieces } from "../model/stock/shipping";
 import { waitingPallets } from "./board";
 import { zoneStockReader } from "./places";
+import { MAX_AREAS } from "./shared";
 
-const MAX_ZONES = 3_000;
 const MAX_OPEN = 300;
 const MAX_ON_THE_WAY = 600;
 const MAX_DAY_ROWS = 2_000;
@@ -46,7 +46,7 @@ export async function stockIn(
     .byIndex<Doc<"storageZones">>("storageZones", "by_orgId_buildingId_code", [
       { field: "buildingId", value: buildingId },
     ])
-    .all(MAX_ZONES);
+    .all(MAX_AREAS);
   const read = zoneStockReader(ctx, warehouseId);
   const sums = new Sums();
   for (const { holds, pallets } of await Promise.all(
