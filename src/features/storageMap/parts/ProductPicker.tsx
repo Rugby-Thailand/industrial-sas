@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ListRow, RowList } from "@/components/ui/ListRow";
 import { SearchField } from "@/components/ui/SearchField";
@@ -34,6 +34,18 @@ export function ProductPicker({
   const { board } = useDesk();
   const { products, productsLoading } = board;
   const [text, setText] = useState("");
+  const area = useRef<HTMLDivElement>(null);
+  /** The button that was pressed is gone: the focus goes to what replaced it. */
+  const pressed = useRef(false);
+  useEffect(() => {
+    if (!pressed.current) return;
+    pressed.current = false;
+    area.current?.querySelector<HTMLElement>("input, button")?.focus();
+  }, [value]);
+  const choose = (productId: string | null) => {
+    pressed.current = true;
+    onValueChange(productId);
+  };
   const all = useMemo(
     () =>
       [...products.values()]
@@ -45,7 +57,7 @@ export function ProductPicker({
   const line = (product: BoardProduct) => factsOf?.(product) ?? product.sku;
   if (chosen)
     return (
-      <div className="space-y-1">
+      <div ref={area} className="space-y-1">
         <p className="text-xs leading-[1.125rem] font-medium">{label}</p>
         <RowList>
           <ListRow
@@ -59,7 +71,7 @@ export function ProductPicker({
                 disabled={disabled}
                 onClick={() => {
                   setText("");
-                  onValueChange(null);
+                  choose(null);
                 }}
               >
                 {t("change")}
@@ -78,7 +90,7 @@ export function ProductPicker({
       )
     : all;
   return (
-    <div className="space-y-1">
+    <div ref={area} className="space-y-1">
       <p className="text-xs leading-[1.125rem] font-medium">{label}</p>
       <SearchField
         label={label}
@@ -101,7 +113,7 @@ export function ProductPicker({
               title={product.name}
               facts={line(product)}
               disabled={disabled}
-              onOpen={() => onValueChange(product.id)}
+              onOpen={() => choose(product.id)}
             />
           ))}
         </RowList>

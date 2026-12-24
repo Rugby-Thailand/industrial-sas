@@ -35,6 +35,7 @@ export function ListRow({
   children,
   href,
   onOpen,
+  onPoint,
   actions,
   footer,
   selected = false,
@@ -56,6 +57,8 @@ export function ListRow({
   readonly children?: ReactNode;
   readonly href?: string;
   readonly onOpen?: () => void;
+  /** Somebody points at the row, for a picture that shows the same record. */
+  readonly onPoint?: (on: boolean) => void;
   readonly actions?: ReactNode;
   /** Full width under the row, such as a failed change with its retry. */
   readonly footer?: ReactNode;
@@ -119,7 +122,15 @@ export function ListRow({
     ...(testId === undefined ? {} : { "data-testid": testId }),
   };
   return (
-    <li className={cn("group/row min-w-0", selected && "bg-selected")}>
+    <li
+      className={cn("group/row min-w-0", selected && "bg-selected")}
+      {...(onPoint && {
+        onPointerEnter: () => onPoint(true),
+        onPointerLeave: () => onPoint(false),
+        onFocus: () => onPoint(true),
+        onBlur: () => onPoint(false),
+      })}
+    >
       <div className="flex min-w-0 items-center">
         {href !== undefined ? (
           <Link

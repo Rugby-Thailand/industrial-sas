@@ -69,23 +69,26 @@ export function DeskPanel() {
   return (
     <section aria-label={t("work")} data-desk-panel="" className={styles.panel}>
       {tab ? (
-        <TabList
-          id={TABS_ID}
-          label={t("work")}
-          low
-          onePanel
-          value={tab}
-          onValueChange={(at) => open({ at })}
-          tabs={DESK_TABS.map((value) => {
-            const count = counts[value];
-            return {
-              value,
-              label: t(`tabs.${value}`),
-              ...(count ? { badge: <CountBadge count={count} /> } : {}),
-            };
-          })}
-          className="shrink-0 px-1"
-        />
+        <div className="@container shrink-0">
+          <TabList
+            id={TABS_ID}
+            label={t("work")}
+            low
+            onePanel
+            value={tab}
+            onValueChange={(at) => open({ at })}
+            tabs={DESK_TABS.map((value) => {
+              const count = counts[value];
+              return {
+                value,
+                label: t(`tabs.${value}`),
+                ...(count ? { badge: <CountBadge count={count} /> } : {}),
+              };
+            })}
+            // Five tabs have to fit beside each other on a small phone too.
+            className="px-1 @max-[24rem]:justify-between @max-[24rem]:gap-0 @max-[24rem]:[&>[role=tab]]:gap-1 @max-[24rem]:[&>[role=tab]]:px-1.5 @max-[24rem]:[&>[role=tab]]:text-[0.8125rem]"
+          />
+        </div>
       ) : null}
       <div
         className="flex min-h-0 flex-1 flex-col"

@@ -7,9 +7,7 @@ import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import type { PalletRow } from "../model/stock/assemble";
 import { waitingPallets } from "./board";
 import { palletRowOf, placeIdOf, zoneStockReader } from "./places";
-
-/** Areas of one building that are read at once; the rest is cut off. */
-const MAX_ZONES = 3_000;
+import { MAX_AREAS } from "./shared";
 
 export interface Building {
   readonly warehouseId: Id<"warehouses">;
@@ -40,7 +38,7 @@ export async function buildingStock(
         "by_orgId_buildingId_code",
         [{ field: "buildingId", value: buildingId }],
       )
-      .upTo(MAX_ZONES),
+      .upTo(MAX_AREAS),
     waitingPallets(ctx, warehouseId, buildingId),
   ]);
   const read = zoneStockReader(ctx, warehouseId);

@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useState,
   useSyncExternalStore,
@@ -14,6 +15,7 @@ import {
 import type { StockBuilding } from "@/lib/convex/stockApi";
 import type { Board } from "../data/useBoard";
 import { createMapLayers, type MapLayer, type MapLayers } from "./mapLayers";
+import type { DeskPage } from "./pages";
 import type { DeskNavigation } from "./useDeskPage";
 
 export interface DeskMessage {
@@ -36,6 +38,7 @@ export interface Desk {
   readonly board: Board;
   readonly page: DeskNavigation["page"];
   readonly open: DeskNavigation["open"];
+  /** Back, or after a direct link to the page above the open one. */
   readonly back: DeskNavigation["back"];
   /** Ticked pallets, by id. They go with the person from page to page. */
   readonly picked: ReadonlySet<string>;
@@ -61,6 +64,28 @@ export interface Desk {
 }
 
 const DeskContext = createContext<Desk | null>(null);
+/** The page above the open one, told by the open page. */
+const ParentContext = createContext<ReturnType<typeof createParent> | null>(
+  null,
+);
+function createParent() {
+  let parent: DeskPage | undefined;
+  return {
+    get: () => parent,
+    set: (next: DeskPage | undefined) => {
+      parent = next;
+    },
+  };
+}
+/** Where every way back leads when this page was opened by a link. */
+export function useParentPage(parent: DeskPage | undefined) {
+  const above = useContext(ParentContext);
+  const { at, id, tab } = parent ?? {};
+  useLayoutEffect(() => {
+    above?.set(at && { at, id, tab });
+    return () => above?.set(undefined);
+  }, [above, at, id, tab]);
+}
 const LayersContext = createContext<MapLayers | null>(null);
 
 /** The map's camera, once the map is there. */
@@ -129,7 +154,12 @@ export function DeskProvider({
     setFloor(null);
   }
   const here = usePresentPallets(picked, board);
-  const { page, open, back } = navigation;
+  const { page, open, back: leave } = navigation;
+  const [above] = useState(createParent);
+  const back = useCallback<Desk["back"]>(
+    (parent) => leave(parent ?? above.get()),
+    [leave, above],
+  );
   const desk = useMemo<Desk>(
     () => ({
       warehouseId,
@@ -177,7 +207,9 @@ export function DeskProvider({
   return (
     <LayersContext.Provider value={layers}>
       <CameraContext.Provider value={camera}>
-        <DeskContext.Provider value={desk}>{children}</DeskContext.Provider>
+        <ParentContext.Provider value={above}>
+          <DeskContext.Provider value={desk}>{children}</DeskContext.Provider>
+        </ParentContext.Provider>
       </CameraContext.Provider>
     </LayersContext.Provider>
   );

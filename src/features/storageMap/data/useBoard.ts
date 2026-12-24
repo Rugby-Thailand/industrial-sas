@@ -34,6 +34,8 @@ export interface Board {
   readonly stock: BoardStock;
   readonly marks: StockMarks;
   readonly unplaced: StockUnplaced;
+  /** What waits for a spot is still coming in: do not call it nothing. */
+  readonly unplacedLoading?: boolean;
   readonly rules: StockRules;
   readonly products: ReadonlyMap<string, BoardProduct>;
   /** The product list is still coming in. */
@@ -84,6 +86,7 @@ export function useBoard(warehouseId: string, buildingId: string): BoardState {
             stock,
             marks: marks ?? NO_MARKS,
             unplaced: unplaced ?? NO_UNPLACED,
+            unplacedLoading: unplaced === undefined,
             rules: rules ?? FALLBACK_RULES,
             products,
             productsLoading,
