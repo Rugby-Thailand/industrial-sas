@@ -6,8 +6,9 @@
  * A place is matched by its code inside its own building only. The same code
  * in another building is another place.
  */
-import type { BoardPlace, PlaceSettings, SeatedPallet } from "../stock/board";
-import { clashOf, fitOf, seatsFor, type ClashReason } from "../stock/fit";
+import { seatsOf, type HoldRow, type PalletRow } from "../stock/assemble";
+import type { BoardPlace, PlaceSettings } from "../stock/board";
+import { clashOf, fitOf, type ClashReason } from "../stock/fit";
 import type { LayoutProblem } from "./checks";
 import {
   stableText,
@@ -243,38 +244,22 @@ export const mayNotFit = (change: PlanChange): readonly ChangedPlace[] =>
       (fields.includes("load") && stored.row.load !== undefined),
   );
 
-export interface HeldPallet {
-  readonly pallet: SeatedPallet["pallet"];
-  readonly state: "stored" | "reserved";
-  readonly slot?: { readonly c: number; readonly l: number } | undefined;
-  readonly x?: number | undefined;
-  readonly y?: number | undefined;
-  readonly z?: number | undefined;
-  /** The pallet it stands on. */
-  readonly on?: string | undefined;
+/** The pallets that stand on a place or have it reserved. */
+export interface PlaceStock {
+  readonly holds: readonly HoldRow[];
+  readonly pallets: ReadonlyMap<string, PalletRow>;
 }
 
-function clashIn(
+const clashIn = (
   place: BoardPlace,
   settings: PlaceSettings,
-  held: readonly HeldPallet[],
-) {
-  const fit = fitOf(place, settings);
-  const seats = seatsFor(
+  { holds, pallets }: PlaceStock,
+) =>
+  clashOf(
     place,
-    fit,
-    held.map(({ pallet, ...row }) => ({ ...row, key: pallet.id })),
+    seatsOf(place, settings, holds, pallets),
+    fitOf(place, settings),
   );
-  return clashOf(
-    place,
-    held.map(({ pallet, state }) => ({
-      pallet,
-      state,
-      ...seats.get(pallet.id)!,
-    })),
-    fit,
-  );
-}
 
 /**
  * Why the pallets of a changed place would not fit any more. Stock that did
@@ -283,7 +268,7 @@ function clashIn(
 export function newClash(
   { plan, stored }: ChangedPlace,
   settings: PlaceSettings,
-  held: readonly HeldPallet[],
+  stock: PlaceStock,
 ): ClashReason | null {
   const as = (row: StoredPlace["row"]) => {
     const { baseElevationMm, use, turn, load, rackBay, rackLevel, rowName } =
@@ -311,8 +296,8 @@ export function newClash(
       plan.floor,
     );
   };
-  const now = clashIn(as(plan.row), settings, held);
-  return now && !clashIn(as(stored.row), settings, held) ? now : null;
+  const now = clashIn(as(plan.row), settings, stock);
+  return now && !clashIn(as(stored.row), settings, stock) ? now : null;
 }
 
 /**

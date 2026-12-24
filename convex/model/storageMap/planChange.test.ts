@@ -12,7 +12,7 @@ import {
   oldCode,
   planChange,
   stoppingProblems,
-  type HeldPallet,
+  type PlaceStock,
   type StoredBuilding,
   type StoredPlace,
 } from "./planChange";
@@ -255,24 +255,49 @@ describe("what must not happen to stock", () => {
     expect(smaller(spots(2, 2.6, 2), spots(2, 2.6, 1))).toBe(2);
   });
 
-  const settings = {} as Parameters<typeof newClash>[1];
-  const held = (id: string, c: number, l: number): HeldPallet => ({
-    pallet: { id, w: 1200, d: 1000, h: 1400 } as HeldPallet["pallet"],
-    state: "stored",
-    slot: { c, l },
+  /** Pallets by their position, in the order they are named. */
+  const stockAt = (...seats: { c: number; l: number }[]): PlaceStock => ({
+    holds: seats.map((slot, i) => ({
+      id: `hold ${i}`,
+      palletId: `pallet ${i}`,
+      zoneId: "zone T-1",
+      stored: true,
+      slot,
+    })),
+    pallets: new Map(
+      seats.map((_, i) => [
+        `pallet ${i}`,
+        {
+          id: `pallet ${i}`,
+          code: `P-${i}`,
+          productId: "product",
+          lot: "",
+          pieces: 1,
+          w: 1200,
+          d: 1000,
+          h: 1400,
+          since: 0,
+          rev: 0,
+        },
+      ]),
+    ),
   });
 
   it("finds pallets that would not fit, but not those that never did", () => {
     const change = (from: PlanRows, to: PlanRows) =>
       mayNotFit(planChange(to, applied(from)))[0]!;
-    const stack = [held("a", 0, 0), held("b", 0, 1)];
+    const [low, second, third] = [
+      { c: 0, l: 0 },
+      { c: 0, l: 1 },
+      { c: 0, l: 2 },
+    ];
     const lower = change(spots(1, 2.6, 2), spots(1, 2.6, 1));
-    expect(newClash(lower, settings, stack)).toMatchObject({
+    expect(newClash(lower, {}, stockAt(low, second))).toEqual({
       code: "STACKS_TOO_HIGH",
+      high: 2,
     });
-    expect(newClash(lower, settings, stack.slice(0, 1))).toBeNull();
-    const already = [...stack, held("c", 0, 2)];
-    expect(newClash(lower, settings, already)).toBeNull();
+    expect(newClash(lower, {}, stockAt(low))).toBeNull();
+    expect(newClash(lower, {}, stockAt(low, second, third))).toBeNull();
   });
 });
 

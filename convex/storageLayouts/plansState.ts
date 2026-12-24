@@ -6,6 +6,8 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { TenantDocumentAccess } from "../lib/tenantDb";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
+import { palletFacts } from "../lib/zoneOccupancy";
+import type { HoldRow } from "../model/stock/assemble";
 import type { PlaceSettings } from "../model/stock/board";
 import type { ClashReason } from "../model/stock/fit";
 import { layoutProblems, type LayoutProblem } from "../model/storageMap/checks";
@@ -17,7 +19,7 @@ import {
   oldCode,
   planChange,
   stoppingProblems,
-  type HeldPallet,
+  type PlaceStock,
   type PlanChange,
   type StoredPlace,
 } from "../model/storageMap/planChange";
@@ -321,38 +323,55 @@ async function placeSettings(db: Db, buildingId: string) {
   );
 }
 
-async function heldPallet(
+const holdOf = (row: Placement): HoldRow => ({
+  id: row._id,
+  palletId: row.palletId,
+  zoneId: row.zoneId,
+  stored: row.status === "STORED",
+  ...(row.mode === "LOCATION_ONLY"
+    ? {}
+    : {
+        slot: row.slot,
+        x: row.xMm,
+        y: row.yMm,
+        z: row.zMm,
+        onPalletId: row.supportPalletId,
+      }),
+});
+
+async function placeStock(
   db: Db,
-  placement: Placement,
-): Promise<HeldPallet | null> {
-  const pallet = await db.get<Doc<"finishedGoodsPallets">>(
-    "finishedGoodsPallets",
-    placement.palletId,
+  placements: readonly Placement[],
+): Promise<PlaceStock> {
+  const pallets = await Promise.all(
+    [...new Set(placements.map(({ palletId }) => palletId))].map((id) =>
+      db.get<Doc<"finishedGoodsPallets">>("finishedGoodsPallets", id),
+    ),
   );
-  if (!pallet) return null;
   return {
-    pallet: {
-      id: pallet._id,
-      code: pallet.code,
-      productId: pallet.productId,
-      lot: pallet.lot ?? "",
-      pieces: pallet.quantity,
-      w: pallet.widthMm ?? null,
-      d: pallet.lengthMm ?? null,
-      h: pallet.heightMm ?? null,
-      since: pallet.storedAt ?? pallet._creationTime,
-      rev: pallet.updatedAt,
-    },
-    state: placement.status === "STORED" ? "stored" : "reserved",
-    ...(placement.mode === "LOCATION_ONLY"
-      ? {}
-      : {
-          slot: placement.slot,
-          x: placement.xMm,
-          y: placement.yMm,
-          z: placement.zMm,
-          on: placement.supportPalletId,
+    holds: placements.map(holdOf),
+    pallets: new Map(
+      pallets
+        .filter((pallet) => pallet !== null)
+        .map((pallet) => {
+          const { sizeMm, since, rev } = palletFacts(pallet);
+          return [
+            pallet._id,
+            {
+              id: pallet._id,
+              code: pallet.code,
+              productId: pallet.productId,
+              lot: pallet.lot ?? "",
+              pieces: pallet.quantity,
+              w: sizeMm?.w ?? null,
+              d: sizeMm?.d ?? null,
+              h: sizeMm?.h ?? null,
+              since: since ?? 0,
+              rev: rev ?? 0,
+            },
+          ];
         }),
+    ),
   };
 }
 
@@ -388,13 +407,10 @@ async function stockBlocks(
       tight.map(async (place): Promise<PlanBlock | null> => {
         const placements = await heldPlacements(db, place.stored.zoneId);
         if (!placements.length) return null;
-        const held = (
-          await Promise.all(placements.map((p) => heldPallet(db, p)))
-        ).filter((p) => p !== null);
         const reason = newClash(
           place,
           settings.get(place.stored.locationId) ?? {},
-          held,
+          await placeStock(db, placements),
         );
         return reason
           ? {
