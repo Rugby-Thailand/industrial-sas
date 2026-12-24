@@ -7,6 +7,7 @@ import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/Notice";
 import { palletRefs } from "@/lib/convex/stockApi";
+import { countsWhole } from "../../../../convex/model/stock/amounts";
 import type {
   BoardPallet,
   BoardProduct,
@@ -294,7 +295,7 @@ export function AddPallets({
             <NumberBox
               label={t("each", { unit: product.unit })}
               value={each}
-              whole={false}
+              whole={countsWhole(product.unit)}
               required
               onChange={(next) => change({ each: next })}
               error={
@@ -308,7 +309,7 @@ export function AddPallets({
                 label={t("last")}
                 hint={t("lastHint")}
                 value={last}
-                whole={false}
+                whole={countsWhole(product.unit)}
                 onChange={(next) => change({ last: next })}
                 error={lastOk ? undefined : t("lastTooMany")}
               />

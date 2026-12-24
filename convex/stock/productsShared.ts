@@ -112,8 +112,9 @@ export function tooLong(
   return null;
 }
 
+/** Pieces of one product in one line, whatever its unit (`amountOk`). */
 export const MAX_PIECES = 9_999_999;
-/** Goods are counted in whole pieces here. */
+/** Pallets and days are whole numbers. */
 export const isCount = (value: number, max = MAX_PIECES) =>
   Number.isInteger(value) && value >= 1 && value <= max;
 

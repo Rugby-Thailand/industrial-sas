@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Notice } from "@/components/ui/Notice";
 import { palletRefs } from "@/lib/convex/stockApi";
+import { countsWhole } from "../../../../convex/model/stock/amounts";
 import type { BoardPallet } from "../../../../convex/model/stock/board";
 import { CORRECT_REASONS } from "../../../../convex/model/stock/reasons";
 import type { PlacedPallet } from "../data/boardStock";
@@ -146,7 +147,7 @@ function Correct({
       <NumberBox
         label={t("pieces")}
         value={input.pieces}
-        whole={false}
+        whole={countsWhole(unit ?? "")}
         {...(unit ? { unit } : {})}
         onChange={(pieces) => setInput({ ...input, pieces })}
         error={

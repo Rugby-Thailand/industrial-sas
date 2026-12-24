@@ -69,7 +69,9 @@ export async function takePiecesOff(
   if (!buildingId) return refused("PALLET_NOT_PLACED", { pallet: code });
   if (args.rev !== undefined && args.rev !== pallet.updatedAt)
     return refused("CHANGED_MEANWHILE", { pallet: code });
-  if (!piecesOk(pieces)) return refused("PIECES_INVALID", undefined, "pieces");
+  const product = await productReader(ctx, args.warehouseId)(pallet.productId);
+  if (!piecesOk(pieces, product?.unit))
+    return refused("PIECES_INVALID", undefined, "pieces");
   const left = lessPieces(pallet.quantity, pieces);
   if (left < 0)
     return refused(
@@ -106,7 +108,6 @@ export async function takePiecesOff(
       : retirePallet(ctx, pallet, "REPACKED"));
     await seats.settle();
   }
-  const product = await productReader(ctx, args.warehouseId)(pallet.productId);
   return {
     documentId: pallet._id,
     event: {

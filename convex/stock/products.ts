@@ -11,6 +11,7 @@ import {
 } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
 import type { IsoDate } from "../model/hr/calendar";
+import { amountOk } from "../model/stock/amounts";
 import { isLow, lastsDays, wantedOf } from "../model/stock/ordering";
 import { isExpired, roundPieces } from "../model/stock/shipping";
 import { stockCommand, type StockChange } from "./command";
@@ -28,6 +29,7 @@ import {
   bookOf,
   buildingReader,
   isCount,
+  MAX_PIECES,
   labelReader,
   maySeeCosts,
   todayArg,
@@ -330,7 +332,10 @@ async function saveSettings(
   const { warehouseId, size, shelfLifeDays, piecesPerPallet, unitCost } = input;
   const known = await productReader(ctx, warehouseId)(input.productId);
   if (!known) return refused("PRODUCT_NOT_FOUND");
-  if (piecesPerPallet !== undefined && !isCount(piecesPerPallet))
+  if (
+    piecesPerPallet !== undefined &&
+    !amountOk(piecesPerPallet, known.unit, MAX_PIECES)
+  )
     return refused(
       "PER_PALLET_INVALID",
       { product: known.name },
@@ -479,12 +484,13 @@ async function saveMinimum(
   if (!product) return refused("PRODUCT_NOT_FOUND");
   const { least } = args;
   const orderUpTo = args.orderUpTo ?? undefined;
-  if (least !== null && !isCount(least))
+  const isAmount = (value: number) => amountOk(value, product.unit, MAX_PIECES);
+  if (least !== null && !isAmount(least))
     return refused("QUANTITY_INVALID", { product: product.name }, "least");
   if (
     least !== null &&
     orderUpTo !== undefined &&
-    (!isCount(orderUpTo) || orderUpTo < least)
+    (!isAmount(orderUpTo) || orderUpTo < least)
   )
     return refused("ORDER_LEVEL_TOO_LOW", { pieces: least }, "orderUpTo");
   const row = await ctx.tenantDb
