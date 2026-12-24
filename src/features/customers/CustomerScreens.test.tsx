@@ -2877,7 +2877,9 @@ describe("customer v2 linking, detail activity and review queue", () => {
       }),
       { target: { value: "C-0012" } },
     );
-    expect(mocks.queryArgs.get(OPTIONS)).toEqual({ search: "C-0012" });
+    await waitFor(() =>
+      expect(mocks.queryArgs.get(OPTIONS)).toEqual({ search: "C-0012" }),
+    );
     fireEvent.click(
       within(reopened).getByRole("button", { name: "Next page" }),
     );
@@ -3129,7 +3131,7 @@ describe("customer v2 linking, detail activity and review queue", () => {
     });
   });
 
-  it("searchable CustomerPicker filters options and loads more customers past the first page", () => {
+  it("searchable CustomerPicker filters options and loads more customers past the first page", async () => {
     mocks.queries.set(OPTIONS, {
       ok: true,
       value: {
@@ -3159,7 +3161,9 @@ describe("customer v2 linking, detail activity and review queue", () => {
     fireEvent.change(screen.getByTestId("standalone-customer-picker-search"), {
       target: { value: "C-0105" },
     });
-    expect(mocks.queryArgs.get(OPTIONS)).toEqual({ search: "C-0105" });
+    await waitFor(() =>
+      expect(mocks.queryArgs.get(OPTIONS)).toEqual({ search: "C-0105" }),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Next page" }));
     expect(mocks.queryArgs.get(OPTIONS)).toEqual({
       search: "C-0105",
@@ -3558,7 +3562,9 @@ describe("customer v2 linking, detail activity and review queue", () => {
     fireEvent.change(screen.getByTestId("paged-picker-search"), {
       target: { value: "Page" },
     });
-    expect(mocks.queryArgs.get(OPTIONS)).toEqual({ search: "Page" });
+    await waitFor(() =>
+      expect(mocks.queryArgs.get(OPTIONS)).toEqual({ search: "Page" }),
+    );
     expect(screen.queryByTestId("paged-picker-previous")).toBeNull();
     standalone.unmount();
 

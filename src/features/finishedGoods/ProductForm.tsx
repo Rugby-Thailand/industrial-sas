@@ -242,6 +242,7 @@ export function ProductForm({
       storageConditions.push({ value, label: value });
     }
   }
+  const [referencesOpen, setReferencesOpen] = useState(false);
   const [cancel, setCancel] = useState(false);
   const duplicateCatalogue = useQuery(
     fgRefs.productBySku,
@@ -527,7 +528,12 @@ export function ProductForm({
                   </productForm.Field>
                 </div>
               </section>
-              <Disclosure keepMounted label={t("copy.references-optional")}>
+              <Disclosure
+                keepMounted
+                open={referencesOpen}
+                onToggle={setReferencesOpen}
+                label={t("copy.references-optional")}
+              >
                 <div className="mt-4 grid gap-4 sm:grid-cols-2">
                   <productForm.Field name="customerId">
                     {(field) => (
@@ -548,6 +554,7 @@ export function ProductForm({
                           unlinkedLabel={t("copy.no-linked-customer")}
                           searchPlaceholder={t("copy.search-customer")}
                           disabled={!canManage || busy}
+                          enabled={referencesOpen || Boolean(field.state.value)}
                           testId="product-customer-picker"
                         />
                       </div>

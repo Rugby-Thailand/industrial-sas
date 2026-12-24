@@ -48,7 +48,9 @@ export function TableScroller({
     const scroller = scrollerRef.current;
     if (!scroller) return;
 
-    const sync = () => {
+    let frame: number | null = null;
+    const measure = () => {
+      frame = null;
       const next = measureEdges(scroller);
       setEdges((current) =>
         current.left === next.left && current.right === next.right
@@ -56,8 +58,12 @@ export function TableScroller({
           : next,
       );
     };
+    const sync = () => {
+      if (frame !== null) return;
+      frame = requestAnimationFrame(measure);
+    };
 
-    const frame = requestAnimationFrame(sync);
+    sync();
     scroller.addEventListener("scroll", sync, { passive: true });
     window.addEventListener("resize", sync);
 
@@ -86,7 +92,7 @@ export function TableScroller({
     }
 
     return () => {
-      cancelAnimationFrame(frame);
+      if (frame !== null) cancelAnimationFrame(frame);
       scroller.removeEventListener("scroll", sync);
       window.removeEventListener("resize", sync);
       resizeObserver?.disconnect();

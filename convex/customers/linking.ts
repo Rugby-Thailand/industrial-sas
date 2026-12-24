@@ -26,7 +26,7 @@ import {
 } from "../model/customers/customers";
 import {
   isReviewPendingScan,
-  recordCustomerJobLink,
+  recordNewestCustomerJobLinks,
   removeCustomerAliasFromSearchText,
 } from "./activitySummary";
 import {
@@ -902,8 +902,11 @@ export const listUnresolvedNames = queryWithOrg({
     const partMatches = createPartMatchReader(ctx.tenantDb);
     const groups = await Promise.all(
       [...grouped.entries()].map(async ([normalizedName, bucket]) => {
-        const { matchKind, candidates, suggestionsIncomplete } =
-          await candidatesForName(bucket.displayName);
+        const [{ matchKind, candidates, suggestionsIncomplete }, matchedParts] =
+          await Promise.all([
+            candidatesForName(bucket.displayName),
+            partMatches(bucket.scans),
+          ]);
         return {
           normalizedName,
           displayName: bucket.displayName,
@@ -928,9 +931,10 @@ export const listUnresolvedNames = queryWithOrg({
           matchKind,
           ...(suggestionsIncomplete ? { suggestionsIncomplete: true } : {}),
           candidates: candidates.map(toSummary),
-          partMatches: (await partMatches(bucket.scans)).map(
-            ({ customer, ...match }) => ({ ...toSummary(customer), ...match }),
-          ),
+          partMatches: matchedParts.map(({ customer, ...match }) => ({
+            ...toSummary(customer),
+            ...match,
+          })),
         };
       }),
     );
@@ -981,26 +985,26 @@ export const resolveUnresolvedScans = mutationWithOrg({
     if (!required.every((code) => grants.includes(code)))
       return failure("ACCESS_DENIED");
 
-    const seenIds = new Set<string>();
-    const loadedScans: Doc<"finishedGoodsJobScans">[] = [];
-    const warehouseAccessCache = new Map<Id<"warehouses">, boolean>();
-    for (const item of args.scans) {
-      if (seenIds.has(item.jobScanId))
-        return failure("SCAN_GROUP_SIZE_INVALID");
-      seenIds.add(item.jobScanId);
-      const scan = await ctx.tenantDb.get<Doc<"finishedGoodsJobScans">>(
-        "finishedGoodsJobScans",
-        item.jobScanId,
-      );
-      if (!scan) return failure("NOT_FOUND");
-      let allowedWarehouse = warehouseAccessCache.get(scan.warehouseId);
-      if (allowedWarehouse === undefined) {
-        allowedWarehouse = await canAccessWarehouse(ctx, scan.warehouseId);
-        warehouseAccessCache.set(scan.warehouseId, allowedWarehouse);
-      }
-      if (!allowedWarehouse) return failure("ACCESS_DENIED");
-      loadedScans.push(scan);
-    }
+    const seenIds = new Set(args.scans.map((item) => item.jobScanId));
+    if (seenIds.size !== args.scans.length)
+      return failure("SCAN_GROUP_SIZE_INVALID");
+    const fetchedScans = await Promise.all(
+      args.scans.map((item) =>
+        ctx.tenantDb.get<Doc<"finishedGoodsJobScans">>(
+          "finishedGoodsJobScans",
+          item.jobScanId,
+        ),
+      ),
+    );
+    if (fetchedScans.some((scan) => !scan)) return failure("NOT_FOUND");
+    const loadedScans = fetchedScans as Doc<"finishedGoodsJobScans">[];
+    const warehouseGrants = await Promise.all(
+      [...new Set(loadedScans.map((scan) => scan.warehouseId))].map((id) =>
+        canAccessWarehouse(ctx, id),
+      ),
+    );
+    if (warehouseGrants.some((allowed) => !allowed))
+      return failure("ACCESS_DENIED");
 
     const context = writeContextOf(ctx, {
       table: "finishedGoodsJobScans",
@@ -1093,55 +1097,52 @@ export const resolveUnresolvedScans = mutationWithOrg({
       aliasId = approval.aliasId;
     }
 
+    const linkSource = args.action === "LINK" ? "MANUAL" : "UNLINKED";
+    const auditAction =
+      args.action === "LINK" ? "customer.review.link" : "customer.review.skip";
+    const auditChanges = [
+      { field: "customerLinkSource", to: linkSource },
+      ...(targetCustomer
+        ? [{ field: "customerId", to: targetCustomer._id }]
+        : []),
+      ...(aliasId ? [{ field: "aliasId", to: aliasId }] : []),
+    ];
     for (const scan of loadedScans) {
       const now = Math.max(context.now, scan.updatedAt + 1);
       await ctx.tenantDb.patch("finishedGoodsJobScans", scan._id, {
         customerId: targetCustomer?._id,
-        customerLinkSource: args.action === "LINK" ? "MANUAL" : "UNLINKED",
+        customerLinkSource: linkSource,
         customerReviewPending: undefined,
         version: (scan.version ?? 1) + 1,
         updatedAt: now,
         updatedByUserId: context.actorUserId,
       });
-      if (targetCustomer) {
-        await recordCustomerJobLink(
-          ctx.tenantDb,
-          scan.warehouseId,
-          targetCustomer._id,
-          {
-            jobScanId: scan._id,
-            factoryOrder: scan.factoryOrder,
-            createdAt: scan.createdAt,
-            shippedAt: scan.shippedAt,
-          },
-        );
-      }
       await ctx.tenantDb.insert("auditEvents", {
         occurredAt: now,
         actorKind: "USER",
         actorUserId: context.actorUserId,
-        action:
-          args.action === "LINK"
-            ? "customer.review.link"
-            : "customer.review.skip",
+        action: auditAction,
         permissionCode: context.permissionCode,
         entityTable: "finishedGoodsJobScans",
         entityId: scan._id,
         warehouseId: scan.warehouseId,
         outcome: "ALLOWED",
         requestId: context.requestId,
-        changes: [
-          {
-            field: "customerLinkSource",
-            to: args.action === "LINK" ? "MANUAL" : "UNLINKED",
-          },
-          ...(targetCustomer
-            ? [{ field: "customerId", to: targetCustomer._id }]
-            : []),
-          ...(aliasId ? [{ field: "aliasId", to: aliasId }] : []),
-        ],
+        changes: auditChanges,
       });
     }
+    if (targetCustomer)
+      await recordNewestCustomerJobLinks(
+        ctx.tenantDb,
+        loadedScans.map((scan) => ({
+          warehouseId: scan.warehouseId,
+          customerId: targetCustomer._id,
+          jobScanId: scan._id,
+          factoryOrder: scan.factoryOrder,
+          createdAt: scan.createdAt,
+          shippedAt: scan.shippedAt,
+        })),
+      );
 
     const receipt = {
       updatedCount: loadedScans.length,
@@ -1159,10 +1160,6 @@ export const resolveUnresolvedScans = mutationWithOrg({
       now: context.now,
     });
 
-    return {
-      ok: true as const,
-      ...receipt,
-      replayed: false,
-    };
+    return { ok: true as const, ...receipt, replayed: false };
   },
 });

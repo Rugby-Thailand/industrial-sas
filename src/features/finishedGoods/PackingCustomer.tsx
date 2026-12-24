@@ -4,6 +4,7 @@ import { ImageOff } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
 import { RequirementLines } from "@/components/customers/RequirementLines";
+import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -17,6 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useSignedLinks } from "@/hooks/useSignedLinks";
 import { fgRefs, type Product } from "@/lib/convex/finishedGoodsApi";
 import { useMutation, useQuery } from "@/lib/convex/react";
+import { NAVIGATION_PERMISSION } from "../../../convex/model/authorization/navigationPermissions";
 import { packQuantityDiffers } from "../../../convex/model/customers/partNumbers";
 import { requirementLinesFor } from "../../../convex/model/customers/requirements";
 import type { Draft } from "./packingDraft";
@@ -36,14 +38,22 @@ export function PackingCustomer({
   readonly product: Product;
 }) {
   const t = useTranslations("CustomerWork");
+  const { organization, navigationPermissions } = useWorkspace();
+  const canReadCustomers = navigationPermissions.includes(
+    NAVIGATION_PERMISSION.customers,
+  );
+  const skip = canReadCustomers && !product.customerId;
   const args = { warehouseId, productId: product._id };
-  const outcome = useQuery(fgRefs.productRequirements, args);
+  const outcome = useQuery(fgRefs.productRequirements, skip ? "skip" : args);
   const sign = useMutation(fgRefs.signProductPhotos);
   const work = outcome?.ok ? outcome.value : null;
   const photos = work?.photos ?? [];
   const { links, invalidate } = useSignedLinks(
     photos.map(({ documentId }) => documentId),
     () => sign(args),
+    organization?.id
+      ? `packing-photos:${organization.id}:${warehouseId}:${product._id}`
+      : undefined,
   );
   if (!work) return null;
   const { customerPartNo, customerPartName, standardPackQty, unit } = product;

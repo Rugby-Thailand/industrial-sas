@@ -17,6 +17,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
+import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { ActionMenu, type MenuAction } from "@/components/ui/ActionMenu";
 import { Button } from "@/components/ui/button";
@@ -59,6 +60,7 @@ export function CustomerDocuments({
   readonly ticketPhotos: ReactNode;
 }) {
   const t = useTranslations("CustomerProfile.documents");
+  const orgId = useWorkspace().organization?.id;
   const outcome = useQuery(api.customers.documents.listCustomerDocuments, {
     customerId,
   });
@@ -92,22 +94,22 @@ export function CustomerDocuments({
   const page = current.slice(0, shown);
   const { links, invalidate } = useSignedLinks(
     [...page, ...(earlier ? replaced : [])].map(({ documentId }) => documentId),
-    // At most 50 links in one call: a page and the earlier versions apart.
+    // At most 50 links in one call: sign chunks in parallel.
     async (ids) => {
+      const chunks: Id<"customerDocuments">[][] = [];
+      for (let start = 0; start < ids.length; start += 50)
+        chunks.push(ids.slice(start, start + 50) as Id<"customerDocuments">[]);
+      const results = await Promise.all(
+        chunks.map((documentIds) => sign({ customerId, documentIds })),
+      );
       const value: { documentId: string; url: string }[] = [];
-      for (let start = 0; start < ids.length; start += 50) {
-        const signed = await sign({
-          customerId,
-          documentIds: ids.slice(
-            start,
-            start + 50,
-          ) as Id<"customerDocuments">[],
-        });
+      for (const signed of results) {
         if (!signed.ok) return signed;
         value.push(...signed.value);
       }
       return { ok: true, value };
     },
+    orgId ? `cust-docs:${orgId}:${customerId}` : undefined,
   );
 
   if (outcome === undefined)

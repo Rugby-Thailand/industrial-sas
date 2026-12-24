@@ -198,6 +198,55 @@ function TagPicker({
   readonly wide: boolean;
 }) {
   const t = useTranslations("Customers.tags");
+  const [open, setOpen] = useState(false);
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          aria-label={t("edit", { name: customer.name })}
+          title={t("editShort")}
+          className={cn(
+            "inline-flex min-h-6 shrink-0 items-center justify-center gap-1 rounded-full border border-dashed border-border-strong text-xs text-muted focus-ring hover:text-text",
+            wide
+              ? "px-2"
+              : // In a row: shown on hover or focus with a mouse, always on touch.
+                "w-6 pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100 pointer-fine:focus-visible:opacity-100 pointer-fine:data-[state=open]:opacity-100",
+          )}
+        >
+          <Plus aria-hidden="true" className="size-3" />
+          {wide ? t("editShort") : null}
+        </button>
+      </PopoverTrigger>
+      {open ? (
+        <TagPickerPanel
+          customer={customer}
+          tagIds={tagIds}
+          version={version}
+          options={options}
+        />
+      ) : null}
+    </Popover>
+  );
+}
+
+/** Mounted only while open so closed rows skip tag normalization and mutations. */
+function TagPickerPanel({
+  customer,
+  tagIds,
+  version,
+  options,
+}: {
+  readonly customer: {
+    readonly customerId: Id<"customers">;
+    readonly name: string;
+  };
+  readonly tagIds: readonly Id<"customerTags">[];
+  readonly version: number;
+  readonly options: readonly CustomerTag[];
+}) {
+  const t = useTranslations("Customers.tags");
   const setTags = useMutation(api.customers.writes.setCustomerTags);
   const createTag = useMutation(api.customers.tags.createCustomerTag);
   const [query, setQuery] = useState("");
@@ -264,87 +313,61 @@ function TagPicker({
     });
 
   return (
-    <Popover
-      onOpenChange={(open) => {
-        if (!open) {
-          setQuery("");
-          setError(null);
-        }
-      }}
+    <PopoverContent
+      aria-label={t("edit", { name: customer.name })}
+      align="start"
+      onClick={(event) => event.stopPropagation()}
     >
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          aria-label={t("edit", { name: customer.name })}
-          title={t("editShort")}
-          className={cn(
-            "inline-flex min-h-6 shrink-0 items-center justify-center gap-1 rounded-full border border-dashed border-border-strong text-xs text-muted focus-ring hover:text-text",
-            wide
-              ? "px-2"
-              : // In a row: shown on hover or focus with a mouse, always on touch.
-                "w-6 pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100 pointer-fine:focus-visible:opacity-100 pointer-fine:data-[state=open]:opacity-100",
-          )}
-        >
-          <Plus aria-hidden="true" className="size-3" />
-          {wide ? t("editShort") : null}
-        </button>
-      </PopoverTrigger>
-      <PopoverContent
-        aria-label={t("edit", { name: customer.name })}
-        align="start"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <Input
-          value={query}
-          maxLength={MAX_CUSTOMER_TAG_NAME_LENGTH}
-          aria-label={t("findOrCreate")}
-          placeholder={t("findOrCreate")}
-          onChange={(event) => setQuery(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && normalized.ok && !exact) {
-              event.preventDefault();
-              void create();
+      <Input
+        value={query}
+        maxLength={MAX_CUSTOMER_TAG_NAME_LENGTH}
+        aria-label={t("findOrCreate")}
+        placeholder={t("findOrCreate")}
+        onChange={(event) => setQuery(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && normalized.ok && !exact) {
+            event.preventDefault();
+            void create();
+          }
+        }}
+      />
+      <div className="mt-1 max-h-64 overflow-y-auto" aria-busy={busy}>
+        {matching.map((tag) => (
+          <CheckboxField
+            key={tag.tagId}
+            label={
+              <span className="flex min-w-0 items-center gap-2">
+                <TagDot colour={tag.colour} />
+                <span className="truncate">{tag.name}</span>
+              </span>
             }
-          }}
-        />
-        <div className="mt-1 max-h-64 overflow-y-auto" aria-busy={busy}>
-          {matching.map((tag) => (
-            <CheckboxField
-              key={tag.tagId}
-              label={
-                <span className="flex min-w-0 items-center gap-2">
-                  <TagDot colour={tag.colour} />
-                  <span className="truncate">{tag.name}</span>
-                </span>
-              }
-              checked={tagIds.includes(tag.tagId)}
-              disabled={busy}
-              onChange={() => void toggle(tag.tagId)}
-            />
-          ))}
-          {options.length === 0 && !needle ? (
-            <p className="px-2 py-1.5 text-sm text-muted">{t("none")}</p>
-          ) : null}
-        </div>
-        {normalized.ok && !exact ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="w-full justify-start"
+            checked={tagIds.includes(tag.tagId)}
             disabled={busy}
-            onClick={() => void create()}
-          >
-            <Plus aria-hidden="true" />
-            {t("create", { name: normalized.name })}
-          </Button>
+            onChange={() => void toggle(tag.tagId)}
+          />
+        ))}
+        {options.length === 0 && !needle ? (
+          <p className="px-2 py-1.5 text-sm text-muted">{t("none")}</p>
         ) : null}
-        {error ? (
-          <p role="alert" className="px-2 pt-1 text-sm text-destructive">
-            {t(`errors.${error}`)}
-          </p>
-        ) : null}
-      </PopoverContent>
-    </Popover>
+      </div>
+      {normalized.ok && !exact ? (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="w-full justify-start"
+          disabled={busy}
+          onClick={() => void create()}
+        >
+          <Plus aria-hidden="true" />
+          {t("create", { name: normalized.name })}
+        </Button>
+      ) : null}
+      {error ? (
+        <p role="alert" className="px-2 pt-1 text-sm text-destructive">
+          {t(`errors.${error}`)}
+        </p>
+      ) : null}
+    </PopoverContent>
   );
 }

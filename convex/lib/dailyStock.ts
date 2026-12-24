@@ -142,8 +142,10 @@ export async function writeStock(
   ]) {
     const customerId = key === "" ? undefined : (key as Id<"customers">);
     const row = await stockRow(db, warehouseId, date, customerId);
-    if (row) await db.patch(STOCK, row._id, { stockJobs, oldStockJobs });
-    else
+    if (row) {
+      if (row.stockJobs !== stockJobs || row.oldStockJobs !== oldStockJobs)
+        await db.patch(STOCK, row._id, { stockJobs, oldStockJobs });
+    } else
       await db.insert(STOCK, {
         warehouseId,
         businessDate: date,

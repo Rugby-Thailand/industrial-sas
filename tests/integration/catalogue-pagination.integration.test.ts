@@ -693,7 +693,7 @@ describe("bounded finished goods catalogue pages", () => {
     const unit = await world.t.run((ctx) =>
       ctx.db
         .query("finishedGoodsPallets")
-        .withIndex("by_orgId_productId", (q) =>
+        .withIndex("by_orgId_productId_status", (q) =>
           q.eq("orgId", world.orgA).eq("productId", ids[0] as never),
         )
         .first(),

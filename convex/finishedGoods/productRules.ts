@@ -28,7 +28,7 @@ export async function productInUseRefusal(
     const existingPallet = await ctx.tenantDb
       .byIndex<Doc<"finishedGoodsPallets">>(
         "finishedGoodsPallets",
-        "by_orgId_productId",
+        "by_orgId_productId_status",
         [{ field: "productId", value: before._id }],
       )
       .first();

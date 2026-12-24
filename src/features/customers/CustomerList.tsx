@@ -11,7 +11,13 @@ import {
   Plus,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useId, useState, type ComponentProps, type ReactNode } from "react";
+import {
+  useId,
+  useMemo,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 import { api } from "../../../convex/_generated/api";
 import { CollectionToolbar } from "@/components/system/CollectionToolbar";
 import { CursorPagination } from "@/components/system/CursorPagination";
@@ -37,7 +43,12 @@ import {
 import { Link } from "@/i18n/navigation";
 import { ROUTES } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
-import { CustomerDueList, DueCount, useDueCustomers } from "./CustomerDueList";
+import {
+  CustomerDueList,
+  DueCount,
+  DueSummaryBadge,
+  useDueCustomers,
+} from "./CustomerDueList";
 import { CustomerLineEntry } from "./CustomerLineEntry";
 import { AppliedCustomerFilters, CustomerFilterSheet } from "./CustomerFilters";
 import { CustomerTable } from "./CustomerTable";
@@ -58,6 +69,8 @@ import { useCustomerCatalogueState } from "./useCustomerCatalogueState";
 import { CustomerGate } from "./customerAccess";
 import { useCan } from "@/hooks/useCan";
 
+const EMPTY_CUSTOMERS: readonly never[] = [];
+
 export function CustomerCatalogue() {
   const t = useTranslations("Customers");
   return (
@@ -76,7 +89,8 @@ const useCatalogueScope = () => {
 function CustomerModes() {
   const t = useTranslations("Customers");
   const { state, update } = useCustomerCatalogueState(useCatalogueScope());
-  const due = useDueCustomers();
+  const inDueMode = state.mode === "DUE";
+  const due = useDueCustomers({ enabled: inDueMode });
   if (!due.available) return <CatalogueContent />;
   return (
     <div className="space-y-3">
@@ -91,13 +105,17 @@ function CustomerModes() {
             label: (
               <>
                 {t("due.title")}
-                <DueCount outcome={due.outcome} />
+                {inDueMode ? (
+                  <DueCount outcome={due.outcome} />
+                ) : (
+                  <DueSummaryBadge />
+                )}
               </>
             ),
           },
         ]}
       />
-      {state.mode === "DUE" ? (
+      {inDueMode ? (
         <CustomerDueList outcome={due.outcome} />
       ) : (
         <CatalogueContent />
@@ -325,7 +343,7 @@ function CatalogueContent() {
   );
   const ready = live !== undefined;
   const failed = outcome?.ok === true && outcome.value.status === "reset";
-  const customers = kept.data?.page ?? [];
+  const customers = kept.data?.page ?? EMPTY_CUSTOMERS;
   const emptyRead =
     outcome?.ok && live?.page.length === 0
       ? JSON.stringify([scope, outcome.requestId])
@@ -351,31 +369,6 @@ function CatalogueContent() {
   const canViewWarehouseData = Boolean(
     review?.ok && review.value.canViewWarehouseData,
   );
-  const activitySummaries = useQuery(
-    api.customers.linking.listCustomerActivitySummaries,
-    canViewWarehouseData && customers.length > 0
-      ? { customerIds: customers.map((customer) => customer.customerId) }
-      : "skip",
-  );
-  const activityByCustomerId = new Map(
-    activitySummaries?.ok
-      ? activitySummaries.value.summaries.map((item) => [item.customerId, item])
-      : [],
-  );
-  const tagsOutcome = useQuery(api.customers.tags.listCustomerTags, {});
-  const tags: readonly CustomerTag[] = tagsOutcome?.ok ? tagsOutcome.value : [];
-  const tagById = new Map(tags.map((tag) => [tag.tagId as string, tag]));
-  const rowDetails = useQuery(
-    api.customers.catalogue.listCustomerRowDetails,
-    customers.length > 0
-      ? { customerIds: customers.map((customer) => customer.customerId) }
-      : "skip",
-  );
-  const detailById = new Map(
-    rowDetails?.ok
-      ? rowDetails.value.rows.map((row) => [row.customerId as string, row])
-      : [],
-  );
   const available = visibleCustomerFields(canViewWarehouseData, canUpdate);
   const {
     bookmarks,
@@ -383,6 +376,72 @@ function CatalogueContent() {
     reset,
   } = useCustomerBookmarks(scope);
   const columns = bookmarks.filter((field) => available.includes(field));
+  const [expandedRows, setExpandedRows] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+  const visibleCustomerIds = useMemo(
+    () => customers.map((customer) => customer.customerId),
+    [customers],
+  );
+  const expandedVisibleIds = useMemo(
+    () =>
+      customers
+        .filter((customer) => expandedRows.has(customer.customerId))
+        .map((customer) => customer.customerId),
+    [customers, expandedRows],
+  );
+  const needsActivityColumns =
+    columns.includes("products") || columns.includes("latestJob");
+  const activityCustomerIds = needsActivityColumns
+    ? visibleCustomerIds
+    : expandedVisibleIds;
+  const activitySummaries = useQuery(
+    api.customers.linking.listCustomerActivitySummaries,
+    canViewWarehouseData && activityCustomerIds.length > 0
+      ? { customerIds: activityCustomerIds }
+      : "skip",
+  );
+  const activityByCustomerId = useMemo(
+    () =>
+      new Map(
+        activitySummaries?.ok
+          ? activitySummaries.value.summaries.map((item) => [
+              item.customerId,
+              item,
+            ])
+          : [],
+      ),
+    [activitySummaries],
+  );
+  const tagsOutcome = useQuery(api.customers.tags.listCustomerTags, {});
+  const tags: readonly CustomerTag[] = useMemo(
+    () => (tagsOutcome?.ok ? tagsOutcome.value : []),
+    [tagsOutcome],
+  );
+  const tagById = useMemo(
+    () => new Map(tags.map((tag) => [tag.tagId as string, tag])),
+    [tags],
+  );
+  const needsDetailColumns = columns.some(
+    (field) =>
+      field !== "province" && field !== "products" && field !== "latestJob",
+  );
+  const detailCustomerIds = needsDetailColumns
+    ? visibleCustomerIds
+    : expandedVisibleIds;
+  const rowDetails = useQuery(
+    api.customers.catalogue.listCustomerRowDetails,
+    detailCustomerIds.length > 0 ? { customerIds: detailCustomerIds } : "skip",
+  );
+  const detailById = useMemo(
+    () =>
+      new Map(
+        rowDetails?.ok
+          ? rowDetails.value.rows.map((row) => [row.customerId as string, row])
+          : [],
+      ),
+    [rowDetails],
+  );
   const filterFields = visibleFilterFields(canUpdate);
   const [sheetOpen, setSheetOpen] = useState(false);
   const setFilters = (next: CustomerFilterState) => update({ filters: next });
@@ -545,6 +604,7 @@ function CatalogueContent() {
             tagOptions={tags}
             canEdit={canUpdate}
             onTagFilter={addTagFilter}
+            onOpenChange={setExpandedRows}
           />
         </UpdatingRegion>
       )}

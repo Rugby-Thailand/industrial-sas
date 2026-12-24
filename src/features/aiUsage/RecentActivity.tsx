@@ -4,7 +4,7 @@ import { useConvex } from "convex/react";
 import type { FunctionArgs } from "convex/server";
 import { useLocale, useTranslations } from "next-intl";
 import { ArrowDown, ChevronDown } from "lucide-react";
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 
 import { api } from "../../../convex/_generated/api";
 import type { Feature } from "../../../convex/model/aiUsage/usage";
@@ -145,12 +145,17 @@ export function RecentActivity({
     }
   }
 
-  const when = new Intl.DateTimeFormat(locale, {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: timezone,
-  });
-  const num = (value: number) => new Intl.NumberFormat(locale).format(value);
+  const when = useMemo(
+    () =>
+      new Intl.DateTimeFormat(locale, {
+        dateStyle: "medium",
+        timeStyle: "short",
+        timeZone: timezone,
+      }),
+    [locale, timezone],
+  );
+  const numberFormat = useMemo(() => new Intl.NumberFormat(locale), [locale]);
+  const num = (value: number) => numberFormat.format(value);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const toggle = (id: string) =>
     setExpanded((current) => {

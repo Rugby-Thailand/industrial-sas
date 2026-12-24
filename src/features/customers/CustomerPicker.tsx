@@ -11,6 +11,7 @@ import { CursorPagination } from "@/components/system/CursorPagination";
 import { SelectControl } from "@/components/ui/SelectControl";
 import { SearchField } from "@/components/ui/SearchField";
 import { useCursorStack } from "@/hooks/useCursorStack";
+import { useDebouncedSearch } from "@/hooks/useScanContinuation";
 
 export interface CustomerPickerProps {
   readonly label: string;
@@ -19,6 +20,8 @@ export interface CustomerPickerProps {
   readonly unlinkedLabel: string;
   readonly searchPlaceholder?: string;
   readonly disabled?: boolean;
+  /** Skip querying customer options while hidden (e.g. inside a collapsed disclosure). */
+  readonly enabled?: boolean;
   readonly testId?: string;
 }
 
@@ -37,6 +40,7 @@ export function CustomerPicker({
   unlinkedLabel,
   searchPlaceholder,
   disabled = false,
+  enabled = true,
   testId,
 }: CustomerPickerProps) {
   const t = useTranslations("Customers");
@@ -45,12 +49,13 @@ export function CustomerPicker({
     NAVIGATION_PERMISSION.customers,
   );
   const [search, setSearch] = useState("");
+  const settledSearch = useDebouncedSearch(search);
   const pages = useCursorStack();
   const outcome = useQuery(
     api.customers.linking.searchCustomerOptions,
-    canReadCustomers
+    canReadCustomers && enabled
       ? {
-          ...(search.trim() ? { search: search.trim() } : {}),
+          ...(settledSearch.trim() ? { search: settledSearch.trim() } : {}),
           ...(value ? { includeCustomerId: value } : {}),
           ...(pages.cursor === undefined ? {} : { scanCursor: pages.cursor }),
         }

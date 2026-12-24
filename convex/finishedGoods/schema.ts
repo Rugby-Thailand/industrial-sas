@@ -168,12 +168,10 @@ export const finishedGoodsTables = {
   )
     .index("by_orgId_productId", byOrg("productId"))
     .index("by_orgId_warehouseId", byOrg("warehouseId")),
-  finishedGoodsBatches: defineTable(tenantFields(batchFields))
-    .index("by_orgId_productId", byOrg("productId"))
-    .index(
-      "by_orgId_warehouseId_productId_updatedAt",
-      byOrg("warehouseId", "productId", "updatedAt"),
-    ),
+  finishedGoodsBatches: defineTable(tenantFields(batchFields)).index(
+    "by_orgId_warehouseId_productId_updatedAt",
+    byOrg("warehouseId", "productId", "updatedAt"),
+  ),
   finishedGoodsBatchRevisions: defineTable(
     tenantFields({
       ...batchFields,
@@ -301,7 +299,6 @@ export const finishedGoodsTables = {
     }),
   )
     .index("by_orgId_warehouseId_code", byOrg("warehouseId", "code"))
-    .index("by_orgId_productId", byOrg("productId"))
     .index("by_orgId_productId_status", byOrg("productId", "status"))
     .index("by_orgId_packingBatchId", byOrg("packingBatchId"))
     .index(

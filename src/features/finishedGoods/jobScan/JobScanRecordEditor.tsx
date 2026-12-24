@@ -290,7 +290,7 @@ export function JobScanRecordEditor({
           </fieldset>
           <ErrorNotice message={op.error} />
           {history?.ok && history.value && history.value.items.length > 0 && (
-            <Disclosure plain keepMounted label={t("correctionHistory")}>
+            <Disclosure plain label={t("correctionHistory")}>
               <ul className="mt-2 max-h-48 space-y-3 overflow-auto">
                 {history.value.items.map((item) => (
                   <li key={item.id}>

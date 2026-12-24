@@ -913,14 +913,14 @@ export const summary = queryWithOrg({
       moving: 0,
       units: [] as string[],
     };
-    if (!ready?.ready || !ready.continuationKey)
-      return {
-        status: "not_ready" as const,
-        totals: empty,
-        isDone: false,
-        continueCursor: "",
-        scanned: 0,
-      };
+    const notReady = {
+      status: "not_ready" as const,
+      totals: empty,
+      isDone: false,
+      continueCursor: "",
+      scanned: 0,
+    };
+    if (!ready?.ready || !ready.continuationKey) return notReady;
     const scope = catalogueScope(ctx, [
       args.allowSampled ? "summary-sampled-v1" : "summary-v2",
       args.warehouseId,
@@ -1006,16 +1006,12 @@ export const summary = queryWithOrg({
           ready.continuationKey,
         ),
       };
-    for (const product of chunk.page) {
-      const value = await readSummary(ctx, product, ready);
-      if (!value)
-        return {
-          status: "not_ready" as const,
-          totals: empty,
-          isDone: false,
-          continueCursor: "",
-          scanned: 0,
-        };
+    const summaries = await Promise.all(
+      chunk.page.map((product) => readSummary(ctx, product, ready)),
+    );
+    for (const [index, product] of chunk.page.entries()) {
+      const value = summaries[index];
+      if (!value) return notReady;
       totals.products++;
       totals.awaitingMeasurement += value.awaitingMeasurement;
       totals.awaitingStorage += value.awaitingStorage;

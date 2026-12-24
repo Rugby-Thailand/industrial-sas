@@ -226,27 +226,26 @@ export const getCustomerWork = queryWithOrg({
     if (!customer || !scope) return null;
     const { timezone } = ctx.tenant.organization.settings;
     const ids = scope.warehouses.map(({ warehouse }) => warehouse._id);
-    const { shipped, complete } = await shippedOnTime(
-      ctx,
-      customer._id,
-      ids,
-      today,
-    );
-
-    // One range per warehouse serves both cards. Read one after another, so
-    // the limit holds across all of them.
-    const read: { rows: readonly Scan[]; index: number }[] = [];
-    let remaining = MAX_JOB_ROWS;
-    for (const [index, { warehouse }] of scope.warehouses.entries()) {
-      const rows = await rowsUpTo(
-        customerStockJobs(ctx.tenantDb, customerId, warehouse._id),
-        Math.max(1, remaining),
-      );
-      if (rows === null || rows.length > remaining)
-        return { complete: false, stock: null, shipped };
-      remaining -= rows.length;
-      read.push({ rows, index });
-    }
+    // Run shipment history and in-stock scans in parallel across warehouses.
+    const readStock = async () => {
+      const read: { rows: readonly Scan[]; index: number }[] = [];
+      let remaining = MAX_JOB_ROWS;
+      for (const [index, { warehouse }] of scope.warehouses.entries()) {
+        const rows = await rowsUpTo(
+          customerStockJobs(ctx.tenantDb, customerId, warehouse._id),
+          Math.max(1, remaining),
+        );
+        if (rows === null || rows.length > remaining) return null;
+        remaining -= rows.length;
+        read.push({ rows, index });
+      }
+      return read;
+    };
+    const [{ shipped, complete }, read] = await Promise.all([
+      shippedOnTime(ctx, customer._id, ids, today),
+      readStock(),
+    ]);
+    if (read === null) return { complete: false, stock: null, shipped };
     const byWarehouse = read.map(({ rows, index }) => {
       const { warehouse, soonDays } = scope.warehouses[index]!;
       const due = rows.reduce(
@@ -307,7 +306,11 @@ export const getCustomerWork = queryWithOrg({
 /** Each customer once, under its most urgent group, the earliest date first. */
 export const listDueCustomers = queryWithOrg({
   ...readCustomerRecords,
-  args: scopeArgs,
+  args: {
+    ...scopeArgs,
+    /** Count due customers without reading undated scans or hydrating customer rows. */
+    summaryOnly: v.optional(v.boolean()),
+  },
   returns: v.union(
     v.null(),
     v.object({
@@ -325,6 +328,8 @@ export const listDueCustomers = queryWithOrg({
           earliestOn: v.string(),
         }),
       ),
+      /** Due customer count (capped at list size) when `summaryOnly` skips row hydration. */
+      dueCustomerCount: v.optional(v.number()),
       /** Due jobs whose ticket is not linked to a customer yet. */
       unlinked: v.number(),
       /** Jobs in stock left out because no usable date was read. */
@@ -336,7 +341,7 @@ export const listDueCustomers = queryWithOrg({
   handler: async (ctx, args) => {
     const scope = await dueScope(ctx, args);
     if (!scope) return null;
-    const { today } = args;
+    const { today, summaryOnly = false } = args;
     const groups = new Map<
       Id<"customers">,
       { counts: DueCounts; earliestOn: string }
@@ -346,42 +351,75 @@ export const listDueCustomers = queryWithOrg({
     let remaining = MAX_DUE_ROWS;
     const undated = { jobs: 0, complete: scope.complete };
     for (const { warehouse, soonDays } of scope.warehouses) {
-      const range = jobsByDeliveryDate(ctx.tenantDb, warehouse._id, {
-        lower: LATE(today).lower,
-        upper: DUE_SOON(today, soonDays).upper,
-      });
-      // The earliest dates come first, so what is shown is the most urgent.
-      const { rows, truncated } = await range.upTo(remaining);
-      if (truncated) complete = false;
-      remaining -= rows.length;
-      for (const scan of rows) {
-        if (!scan.customerId) {
-          unlinked += 1;
-          continue;
+      const readDue = remaining > 0 || complete;
+      const readUndated =
+        !summaryOnly && (undated.jobs < MAX_UNDATED_ROWS || undated.complete);
+      if (!readDue && !readUndated) break;
+      const range = readDue
+        ? jobsByDeliveryDate(ctx.tenantDb, warehouse._id, {
+            lower: LATE(today).lower,
+            upper: DUE_SOON(today, soonDays).upper,
+          })
+        : null;
+      const [dueResult, undatedResult] = await Promise.all([
+        range
+          ? remaining > 0
+            ? range.upTo(remaining)
+            : range
+                .first()
+                .then((row) => ({ rows: [], truncated: row !== null }))
+          : null,
+        readUndated
+          ? undated.jobs < MAX_UNDATED_ROWS
+            ? undatedJobs(ctx.tenantDb, warehouse._id).upTo(
+                MAX_UNDATED_ROWS - undated.jobs,
+              )
+            : undatedJobs(ctx.tenantDb, warehouse._id)
+                .first()
+                .then((row) => ({ rows: [], truncated: row !== null }))
+          : null,
+      ]);
+      if (dueResult) {
+        if (dueResult.truncated) complete = false;
+        remaining -= dueResult.rows.length;
+        for (const scan of dueResult.rows) {
+          if (!scan.customerId) {
+            unlinked += 1;
+            continue;
+          }
+          const group = groups.get(scan.customerId);
+          const deliveryOn = scan.deliveryOn ?? today;
+          groups.set(scan.customerId, {
+            counts: addDue(
+              group?.counts ?? NOTHING_DUE,
+              dueKeyOf(scan.deliveryOn, today, soonDays),
+            ),
+            earliestOn:
+              group && group.earliestOn < deliveryOn
+                ? group.earliestOn
+                : deliveryOn,
+          });
         }
-        const group = groups.get(scan.customerId);
-        const deliveryOn = scan.deliveryOn ?? today;
-        groups.set(scan.customerId, {
-          counts: addDue(
-            group?.counts ?? NOTHING_DUE,
-            dueKeyOf(scan.deliveryOn, today, soonDays),
-          ),
-          earliestOn:
-            group && group.earliestOn < deliveryOn
-              ? group.earliestOn
-              : deliveryOn,
-        });
       }
-      const without = await undatedJobs(ctx.tenantDb, warehouse._id).upTo(
-        MAX_UNDATED_ROWS - undated.jobs,
-      );
-      undated.jobs += without.rows.length;
-      if (without.truncated) undated.complete = false;
+      if (undatedResult) {
+        undated.jobs += undatedResult.rows.length;
+        if (undatedResult.truncated) undated.complete = false;
+      }
     }
     const due = [...groups].flatMap(([customerId, { counts, earliestOn }]) => {
       const group = dueGroupOf(counts);
       return group ? [{ customerId, counts, group, earliestOn }] : [];
     });
+    if (summaryOnly) {
+      return {
+        soonDays: scope.soonDays,
+        customers: [],
+        dueCustomerCount: Math.min(due.length, DUE_CUSTOMERS_LISTED),
+        unlinked,
+        undated: { jobs: 0, complete: true },
+        complete: complete && due.length <= DUE_CUSTOMERS_LISTED,
+      };
+    }
     // Only the customers that can be shown are read.
     const urgent = mostUrgent(due, DUE_CUSTOMERS_LISTED + DUE_CUSTOMERS_SPARE);
     const rows = await Promise.all(

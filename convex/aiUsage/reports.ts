@@ -88,20 +88,32 @@ async function dimensionLabels(
   actorIds: Iterable<string>,
   warehouseIds: Iterable<string>,
 ) {
-  const users: { id: string; name: string }[] = [];
-  for (const id of [...new Set(actorIds)].slice(0, MAX_ACTOR_LABELS)) {
-    const member = await ctx.members.get(id);
-    if (member) users.push({ id, name: member.displayName });
-  }
-  const warehouses: { id: string; name: string }[] = [];
-  for (const id of [...new Set(warehouseIds)].slice(0, MAX_WAREHOUSE_LABELS)) {
-    const warehouse = await ctx.tenantDb.get<Doc<"warehouses">>(
-      "warehouses",
-      id,
-    );
-    if (warehouse) warehouses.push({ id, name: warehouse.name });
-  }
-  return { users, warehouses };
+  const uniqueActors = [...new Set(actorIds)].slice(0, MAX_ACTOR_LABELS);
+  const uniqueWarehouses = [...new Set(warehouseIds)].slice(
+    0,
+    MAX_WAREHOUSE_LABELS,
+  );
+  const [userRows, warehouseRows] = await Promise.all([
+    Promise.all(
+      uniqueActors.map(async (id) => {
+        const name = await ctx.members.displayName(id);
+        return name !== null ? { id, name } : null;
+      }),
+    ),
+    Promise.all(
+      uniqueWarehouses.map(async (id) => {
+        const warehouse = await ctx.tenantDb.get<Doc<"warehouses">>(
+          "warehouses",
+          id,
+        );
+        return warehouse ? { id, name: warehouse.name } : null;
+      }),
+    ),
+  ]);
+  return {
+    users: userRows.filter((entry) => entry !== null),
+    warehouses: warehouseRows.filter((entry) => entry !== null),
+  };
 }
 
 /**

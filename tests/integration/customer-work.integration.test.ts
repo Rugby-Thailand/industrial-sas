@@ -281,6 +281,16 @@ describe("customers with something due", () => {
     const cut = await list();
     expect(cut.complete).toBe(false);
     expect(cut.customers).toEqual(full.customers);
+    const summary = await run(due.listDueCustomers, {
+      today: TODAY,
+      summaryOnly: true,
+    });
+    expect(summary).toMatchObject({
+      customers: [],
+      dueCustomerCount: 200,
+      undated: { jobs: 0, complete: true },
+      complete: false,
+    });
   });
 
   it("adds nothing from a warehouse the member cannot see", async () => {

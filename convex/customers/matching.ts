@@ -214,6 +214,45 @@ function customerStems(customer: Doc<"customers">): string[] {
 }
 
 /**
+ * Narrow grouped pending names to those that can possibly match `customer`
+ * (by exact name, exact customer alias, or shared compact stem), avoiding
+ * org-wide customer index fan-out for unrelated names.
+ */
+export async function filterPlausibleCustomerReviewGroups<
+  T extends { readonly display: string },
+>(
+  db: TenantDocumentAccess,
+  customer: Doc<"customers">,
+  groups: ReadonlyMap<string, T>,
+): Promise<readonly T[]> {
+  if (groups.size === 0) return [];
+  const targetAliases = await db
+    .byIndex<Doc<"customerAliases">>(
+      "customerAliases",
+      "by_orgId_customerId_normalizedAlias",
+      [{ field: "customerId", value: customer._id }],
+    )
+    .upTo(200);
+  const aliasSet = new Set(targetAliases.rows.map((a) => a.normalizedAlias));
+  const targetStems =
+    customer.status === "ACTIVE" ? customerStems(customer) : [];
+  return [...groups.entries()].flatMap(([normalized, group]) => {
+    if (
+      targetAliases.truncated ||
+      normalized === customer.normalizedName ||
+      aliasSet.has(normalized)
+    )
+      return [group];
+    if (targetStems.length === 0) return [];
+    const stem = compactCustomerStem(group.display);
+    return stem.length >= 2 &&
+      targetStems.some((other) => other.includes(stem) || stem.includes(other))
+      ? [group]
+      : [];
+  });
+}
+
+/**
  * Indexed stem lookup plus a bounded fallback sample for infix/legacy matches,
  * with one doc cache per query shared across unresolved names.
  */

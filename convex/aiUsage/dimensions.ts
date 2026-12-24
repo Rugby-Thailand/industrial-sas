@@ -28,11 +28,7 @@ const pageSizeOf = (size: number | undefined) =>
 function memberNames(ctx: TenantFunctionContext) {
   const names = new Map<string, Promise<string | null>>();
   return (userId: string) => {
-    if (!names.has(userId))
-      names.set(
-        userId,
-        ctx.members.get(userId).then((member) => member?.displayName ?? null),
-      );
+    if (!names.has(userId)) names.set(userId, ctx.members.displayName(userId));
     return names.get(userId)!;
   };
 }

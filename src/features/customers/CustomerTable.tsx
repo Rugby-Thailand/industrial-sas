@@ -243,6 +243,7 @@ export function CustomerTable({
   tagOptions,
   canEdit,
   onTagFilter,
+  onOpenChange,
 }: {
   readonly customers: readonly CustomerRow[];
   /** Bookmarked fields this person may see, in bookmark order. */
@@ -256,13 +257,23 @@ export function CustomerTable({
   readonly tagOptions: readonly CustomerTag[];
   readonly canEdit: boolean;
   readonly onTagFilter: (tag: CustomerTag) => void;
+  readonly onOpenChange?: (open: ReadonlySet<string>) => void;
 }) {
   const t = useTranslations("Customers");
   const format = useFormatter();
   const phone = useMediaQuery("(max-width: 639px)");
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
-  const toggle = (id: string) =>
+  const updateOpen = (
+    updater: (current: ReadonlySet<string>) => ReadonlySet<string>,
+  ) => {
     setOpen((current) => {
+      const next = updater(current);
+      onOpenChange?.(next);
+      return next;
+    });
+  };
+  const toggle = (id: string) =>
+    updateOpen((current) => {
       const next = new Set(current);
       if (!next.delete(id)) next.add(id);
       return next;
@@ -399,7 +410,7 @@ export function CustomerTable({
                       type="button"
                       aria-label={t("row.collapseAll")}
                       title={t("row.collapseAll")}
-                      onClick={() => setOpen(new Set())}
+                      onClick={() => updateOpen(() => new Set())}
                       className="inline-grid size-7 place-items-center rounded-md text-muted focus-ring hover:bg-surface hover:text-text"
                     >
                       <ChevronsDownUp aria-hidden="true" className="size-3.5" />

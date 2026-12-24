@@ -61,8 +61,10 @@ export async function removeCustomerAliasFromSearchText(
     .split("\n")
     .filter((line) => line !== removedNormalizedAlias)
     .join("\n");
+  const nextValue = next || undefined;
+  if (nextValue === customer.aliasSearchText) return;
   await tenantDb.patch("customers", customerId, {
-    aliasSearchText: next || undefined,
+    aliasSearchText: nextValue,
   });
 }
 
@@ -140,12 +142,45 @@ export async function recordCustomerJobLink(
     existing.latestJobCreatedAt === undefined ||
     scan.createdAt >= existing.latestJobCreatedAt
   ) {
+    if (
+      existing.latestJobScanId === scan.jobScanId &&
+      existing.latestJobFactoryOrder === scan.factoryOrder &&
+      existing.latestJobCreatedAt === scan.createdAt
+    )
+      return;
     await tenantDb.patch("customerWarehouseActivity", existing._id, {
       latestJobScanId: scan.jobScanId,
       latestJobFactoryOrder: scan.factoryOrder,
       latestJobCreatedAt: scan.createdAt,
     });
   }
+}
+
+/** Update each (warehouse, customer) activity row once with its newest in-stock scan. */
+export async function recordNewestCustomerJobLinks(
+  tenantDb: TenantDocumentAccess,
+  links: readonly {
+    readonly warehouseId: Id<"warehouses">;
+    readonly customerId: Id<"customers">;
+    readonly jobScanId: Id<"finishedGoodsJobScans">;
+    readonly factoryOrder: string;
+    readonly createdAt: number;
+    readonly shippedAt?: number | undefined;
+  }[],
+): Promise<void> {
+  const newest = new Map<string, (typeof links)[number]>();
+  for (const link of links) {
+    if (link.shippedAt !== undefined) continue;
+    const key = `${link.warehouseId}:${link.customerId}`;
+    const prior = newest.get(key);
+    if (!prior || link.createdAt >= prior.createdAt) newest.set(key, link);
+  }
+  if (newest.size === 0) return;
+  await Promise.all(
+    [...newest.values()].map((link) =>
+      recordCustomerJobLink(tenantDb, link.warehouseId, link.customerId, link),
+    ),
+  );
 }
 
 /**
@@ -171,7 +206,11 @@ export async function refreshCustomerLatestJob(
     if (!existing) return;
     if (existing.linkedProductCount === 0) {
       await tenantDb.delete("customerWarehouseActivity", existing._id);
-    } else {
+    } else if (
+      existing.latestJobScanId !== undefined ||
+      existing.latestJobFactoryOrder !== undefined ||
+      existing.latestJobCreatedAt !== undefined
+    ) {
       await tenantDb.patch("customerWarehouseActivity", existing._id, {
         latestJobScanId: undefined,
         latestJobFactoryOrder: undefined,
@@ -192,6 +231,12 @@ export async function refreshCustomerLatestJob(
     });
     return;
   }
+  if (
+    existing.latestJobScanId === latest._id &&
+    existing.latestJobFactoryOrder === latest.factoryOrder &&
+    existing.latestJobCreatedAt === latest.createdAt
+  )
+    return;
   await tenantDb.patch("customerWarehouseActivity", existing._id, {
     latestJobScanId: latest._id,
     latestJobFactoryOrder: latest.factoryOrder,

@@ -27,14 +27,32 @@ export const ROUTE_NAMESPACES = {
     "Table",
     "WriteError",
   ],
-  // Customer pages only: storage pages under master-data do not carry it.
+  // Customer list, new and review: detail and LINE child layouts add their own.
   "(desktop)/master-data/customers": [
+    "App",
+    "AuthorizationRefusal",
+    "Workspace",
+    "Customers",
+    "Pagination",
+    "Panel",
+    "Table",
+  ],
+  "(desktop)/master-data/customers/[customerId]": [
     "App",
     "AuthorizationRefusal",
     "Workspace",
     "Customers",
     "CustomerProfile",
     "CustomerWork",
+    "Pagination",
+    "Panel",
+    "Table",
+  ],
+  "(desktop)/master-data/customers/line": [
+    "App",
+    "AuthorizationRefusal",
+    "Workspace",
+    "Customers",
     "CustomerLine",
     "Pagination",
     "Panel",

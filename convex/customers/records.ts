@@ -258,12 +258,13 @@ export const saveCustomerComplaint = mutationWithOrg({
         if (productIds.length > RECORD_LIMITS.complaintProducts)
           return invalid("productIds");
         const productOf = readableProducts(ctx);
-        for (const productId of productIds) {
+        const toCheck = productIds.filter(
           // One already on the complaint stays, whoever edits it now.
-          if (before?.productIds.includes(productId)) continue;
-          if ((await productOf(productId))?.customerId !== args.customerId)
-            return invalid("productIds");
-        }
+          (productId) => !before?.productIds.includes(productId),
+        );
+        const checked = await Promise.all(toCheck.map(productOf));
+        if (checked.some((product) => product?.customerId !== args.customerId))
+          return invalid("productIds");
         return ok({
           ...Object.fromEntries(
             Object.keys(complaintFields).map((field) => [field, undefined]),

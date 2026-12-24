@@ -32,6 +32,7 @@ import { Panel } from "@/components/ui/Panel";
 import { ListRow, RowList } from "@/components/ui/ListRow";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
 import { useCursorStack } from "@/hooks/useCursorStack";
+import { useDebouncedSearch } from "@/hooks/useScanContinuation";
 import { useRouter } from "@/i18n/navigation";
 import { customerNewPath, ROUTES } from "@/lib/navigation";
 import { returnFromTask } from "@/lib/taskNavigation";
@@ -665,12 +666,13 @@ function CustomerPickerDialog({
 }) {
   const t = useTranslations("Customers");
   const [search, setSearch] = useState("");
+  const settledSearch = useDebouncedSearch(search);
   const pages = useCursorStack();
   const outcome = useQuery(
     api.customers.linking.searchCustomerOptions,
     group
       ? {
-          search,
+          search: settledSearch,
           ...(pages.cursor === undefined ? {} : { scanCursor: pages.cursor }),
         }
       : "skip",
