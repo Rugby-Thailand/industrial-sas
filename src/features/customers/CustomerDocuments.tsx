@@ -1,6 +1,5 @@
 "use client";
 
-import { useAuth } from "@clerk/nextjs";
 import { useMutation, useQuery } from "@/lib/convex/react";
 import {
   FileText,
@@ -61,7 +60,6 @@ export function CustomerDocuments({
   readonly ticketPhotos: ReactNode;
 }) {
   const t = useTranslations("CustomerProfile.documents");
-  const { userId } = useAuth();
   const orgId = useWorkspace().organization?.id;
   const outcome = useQuery(api.customers.documents.listCustomerDocuments, {
     customerId,
@@ -111,7 +109,7 @@ export function CustomerDocuments({
       }
       return { ok: true, value };
     },
-    orgId && userId ? `cust-docs:${orgId}:${userId}:${customerId}` : undefined,
+    orgId ? `cust-docs:${orgId}:${customerId}` : undefined,
   );
 
   if (outcome === undefined)

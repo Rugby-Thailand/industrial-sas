@@ -1,6 +1,5 @@
 "use client";
 
-import { useAuth } from "@clerk/nextjs";
 import { ImageOff } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
@@ -39,7 +38,6 @@ export function PackingCustomer({
   readonly product: Product;
 }) {
   const t = useTranslations("CustomerWork");
-  const { userId } = useAuth();
   const { organization, navigationPermissions } = useWorkspace();
   const canReadCustomers = navigationPermissions.includes(
     NAVIGATION_PERMISSION.customers,
@@ -53,8 +51,8 @@ export function PackingCustomer({
   const { links, invalidate } = useSignedLinks(
     photos.map(({ documentId }) => documentId),
     () => sign(args),
-    organization?.id && userId
-      ? `packing-photos:${organization.id}:${userId}:${warehouseId}:${product._id}`
+    organization?.id
+      ? `packing-photos:${organization.id}:${warehouseId}:${product._id}`
       : undefined,
   );
   if (!work) return null;

@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { getTestMutation } from "@tests/fixtures/convex-mutation";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
@@ -9,6 +9,9 @@ const router = vi.hoisted(() => ({ back: vi.fn(), replace: vi.fn() }));
 vi.mock("next-intl/server", () => ({
   setRequestLocale: vi.fn(),
   getTranslations: async () => () => "Customers",
+}));
+vi.mock("@/i18n/RouteMessages", () => ({
+  RouteMessages: ({ children }: { readonly children: ReactNode }) => children,
 }));
 vi.mock("convex/react", () => ({
   useQuery: () => undefined,
