@@ -21,11 +21,16 @@ export function palletOf(
   return pallet && { pallet };
 }
 
-/** The map shows where the pallet of the page stands. */
-export function useSpotOnMap(placed: PlacedPallet | undefined) {
-  const code = placed?.at.place.code;
+/** The map shows where the pallets of the page stand. */
+export function useSpotsOnMap(pallets: readonly BoardPallet[]) {
+  const { stock } = useDesk().board;
+  const spots = pallets.flatMap(
+    ({ id }) => stock.pallets.get(id)?.at.place.code ?? [],
+  );
+  // The camera only moves when the spots are others.
+  const key = [...new Set(spots)].join("\n");
   useMapLayer(
-    useMemo(() => (code === undefined ? null : { selected: [code] }), [code]),
+    useMemo(() => (key ? { selected: key.split("\n") } : null), [key]),
   );
 }
 

@@ -232,7 +232,7 @@ export function AddPallets({
       />
       {product ? (
         <>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-[1fr_minmax(9.5rem,1fr)] gap-2">
             <FormField
               id={`${id}-lot`}
               label={dated ? t("lot") : t("lotOptional")}

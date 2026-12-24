@@ -25,7 +25,7 @@ import {
 } from "./SizeFields";
 import { Hint, TaskState } from "./TaskParts";
 import { useParts } from "./useParts";
-import { palletOf, useSpotOnMap } from "./usePallet";
+import { palletOf, useSpotsOnMap } from "./usePallet";
 
 interface Input {
   readonly pieces: number | null;
@@ -59,7 +59,7 @@ function Correct({
   const words = useWords();
   const { errorText, eventText } = useStockTexts();
   const { board, building, warehouseId } = useDesk();
-  useSpotOnMap(placed);
+  useSpotsOnMap([live]);
   const [pallet, setPallet] = useState(live);
   const [input, setInput] = useState(() => inputOf(live));
   const [tried, setTried] = useState(false);
@@ -178,7 +178,11 @@ function Correct({
         }
       />
       {tried && nothing ? (
-        <Notice tone="warning" title={errorText("NOTHING_CHANGED")} />
+        <Notice
+          tone="warning"
+          title={errorText("NOTHING_CHANGED")}
+          role="alert"
+        />
       ) : null}
       <TaskState task={task} />
     </PanelPage>

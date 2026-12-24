@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { chooseOption } from "@tests/fixtures/select-control";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { historyRefs, lotRefs, palletRefs } from "@/lib/convex/stockApi";
 import {
   command,
@@ -422,6 +422,23 @@ describe("pallets on hold", () => {
     expect(
       screen.getByText("Nothing of lot L1 is left to hold in this building."),
     ).toBeVisible();
+  });
+
+  it("brings what is wrong into view", async () => {
+    const seen: (string | null)[] = [];
+    const scroll = vi
+      .spyOn(Element.prototype, "scrollIntoView")
+      .mockImplementation(function (this: Element) {
+        seen.push(this.textContent);
+      });
+    command(palletRefs.hold, refusal("PALLET_NOT_FOUND"));
+    openPage("hold", world, { picked: ["1"] });
+    fireEvent.click(button("Put 1 on hold"));
+    await waitFor(() => expect(seen).toEqual(["Choose or type a reason."]));
+    choose("Damaged");
+    fireEvent.click(button("Put 1 on hold"));
+    await waitFor(() => expect(seen.at(-1)).toMatch(/pallet/));
+    scroll.mockRestore();
   });
 
   it("needs ticked pallets", () => {

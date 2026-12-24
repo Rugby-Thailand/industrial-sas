@@ -47,6 +47,7 @@ export function TidyPage() {
     ]);
     return {
       filter: { places: new Set(codes) },
+      selected: codes,
       legend: t("legend"),
       arrows: moves.map(({ from, to }) => ({
         from: from.place.code,
@@ -114,10 +115,13 @@ export function TidyPage() {
         {(move: TidyMove) => {
           const { from, to, pallets, frees } = move;
           const products = new Set(pallets.map((pallet) => pallet.productId));
-          const spots = { from: from.place.code, to: to.place.code };
+          const title = t("move", {
+            from: from.place.code,
+            to: to.place.code,
+          });
           return (
             <ListRow
-              title={t("move", spots)}
+              title={title}
               facts={words.line(
                 products.size === 1
                   ? t("pallets", {
@@ -133,7 +137,7 @@ export function TidyPage() {
                   variant="outline"
                   size="sm"
                   disabled={task.busy}
-                  aria-label={t("planOne", spots)}
+                  aria-label={`${t("plan")}: ${title}`}
                   onClick={() => plan([move], true)}
                 >
                   {t("plan")}

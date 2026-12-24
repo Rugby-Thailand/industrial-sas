@@ -138,6 +138,7 @@ function List({
     );
     return {
       filter: { places: new Set(byCode.keys()) },
+      selected: [...byCode.keys()],
       legend: t("legend"),
       onPick(code) {
         const first = code === null ? undefined : byCode.get(code);
@@ -214,39 +215,42 @@ function List({
         first={30}
         keyOf={(group) => group.pallets[0]!.id}
       >
-        {(group: BatchGroup) => (
-          <ListRow
-            title={t("group", {
-              count: group.pallets.length,
-              product: words.product(group.productId),
-            })}
-            facts={
-              group.to
-                ? words.line(
-                    t("to", { spot: group.to.place.code }),
-                    group.byHand
-                      ? choice("yours")
-                      : group.why && choice(`why.${group.why}`),
-                  )
-                : t("noSpot")
-            }
-            actions={
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                disabled={task.busy}
-                aria-label={t("changeGroup", {
-                  count: group.pallets.length,
-                  product: words.product(group.productId),
-                })}
-                onClick={() => open({ at: "batch", tab: group.pallets[0]!.id })}
-              >
-                {t(group.to ? "change" : "seeWhy")}
-              </Button>
-            }
-          />
-        )}
+        {(group: BatchGroup) => {
+          const title = t("group", {
+            count: group.pallets.length,
+            product: words.product(group.productId),
+          });
+          const change = t(group.to ? "change" : "seeWhy");
+          return (
+            <ListRow
+              title={title}
+              facts={
+                group.to
+                  ? words.line(
+                      t("to", { spot: group.to.place.code }),
+                      group.byHand
+                        ? choice("yours")
+                        : group.why && choice(`why.${group.why}`),
+                    )
+                  : t("noSpot")
+              }
+              actions={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={task.busy}
+                  aria-label={`${change}: ${title}`}
+                  onClick={() =>
+                    open({ at: "batch", tab: group.pallets[0]!.id })
+                  }
+                >
+                  {change}
+                </Button>
+              }
+            />
+          );
+        }}
       </Group>
       {board.unplaced.truncated && !some ? (
         <p className="text-xs leading-4 text-muted">

@@ -18,6 +18,7 @@ import { noOutInput, outContent, OutFields, type OutInput } from "./OutFields";
 import { NoneTicked, usePicked, usePickedFacts } from "./picked";
 import { inParts } from "./plan";
 import { Hint, TaskState, useSaid } from "./TaskParts";
+import { useSpotsOnMap } from "./usePallet";
 import { useHeldDesk, useParts } from "./useParts";
 
 /** Each kind of goods is asked for on its own; for more, no money is shown. */
@@ -80,6 +81,7 @@ export function TakeOutPage() {
   });
   const { board, picked } = useHeldDesk(task.held);
   const pallets = usePicked(board, picked);
+  useSpotsOnMap(pallets);
   const factsOf = usePickedFacts();
   const worth = useWorth(pallets);
   if (!pallets.length) return <NoneTicked title={t("titleNone")} />;

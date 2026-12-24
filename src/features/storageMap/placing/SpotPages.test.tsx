@@ -107,7 +107,7 @@ describe("pallets that arrived on their spot", () => {
 
   it("lets somebody say that they stand elsewhere", () => {
     openPage("place/id-A1", world);
-    fireEvent.click(button("They went elsewhere"));
+    fireEvent.click(button("Other spot"));
     expect(now.page()).toBe("put");
     expect([...now.desk().picked]).toEqual(["1", "2"]);
   });
@@ -141,7 +141,7 @@ describe("what could be put on a spot", () => {
     ).getAllByRole("listitem");
     expect(rows[0]).toHaveTextContent("Stretch film2 pallets, 2 fit");
     expect(rows[1]).toHaveTextContent("Green teaP-3 is 2.5 m high.");
-    fireEvent.click(button("Put Stretch film on A1"));
+    fireEvent.click(button("Put here: Stretch film"));
     expect(now.page()).toBe("put/id-A1");
     expect([...now.desk().picked]).toEqual(["1", "2"]);
   });
@@ -197,7 +197,7 @@ describe("a spot for every pallet", () => {
   it("lets somebody change one group", async () => {
     const reserve = command(palletRefs.putAwayMany);
     openPage("batch", world);
-    fireEvent.click(button("Another spot for 2 × Stretch film"));
+    fireEvent.click(button("Change: 2 × Stretch film"));
     expect(now.page()).toBe("batch/1");
     expect(
       screen.getByRole("heading", { name: "Another spot for 2 pallets" }),
@@ -257,7 +257,7 @@ describe("free up space", () => {
     expect(now.layer().arrows).toEqual([
       { from: "A1", to: "A2", kind: "planning" },
     ]);
-    fireEvent.click(button("Plan the move from A1 to A2"));
+    fireEvent.click(button("Plan move: A1 to A2"));
     await waitFor(() =>
       expect(now.message()).toBe(
         "Move planned for 1 × Stretch film from A1 to A2",

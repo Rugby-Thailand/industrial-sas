@@ -20,7 +20,7 @@ import { noOutInput, outContent, OutFields, type OutInput } from "./OutFields";
 import { heightMm } from "./SizeFields";
 import { TaskState } from "./TaskParts";
 import { useHeldDesk, useParts } from "./useParts";
-import { palletOf, usePalletsOf, useSpotOnMap } from "./usePallet";
+import { palletOf, usePalletsOf, useSpotsOnMap } from "./usePallet";
 
 type To = "NEW" | "PALLET" | "OUT";
 /** A lot can have thousands of pallets; the near and small ones are enough. */
@@ -52,7 +52,7 @@ function Pieces({
   const { building, warehouseId, open } = useDesk();
   const mayTakeOut = useCan("stock", "approveStock");
   const palletsOf = usePalletsOf();
-  useSpotOnMap(placed);
+  useSpotsOnMap([pallet]);
   const [pieces, setPieces] = useState<number | null>(null);
   const [to, setTo] = useState<To>("NEW");
   const [target, setTarget] = useState("");

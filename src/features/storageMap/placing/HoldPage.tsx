@@ -22,6 +22,7 @@ import { NothingHere } from "./NothingHere";
 import { inParts } from "./plan";
 import { NoneTicked, usePicked, usePickedFacts } from "./picked";
 import { TaskState, useSaid } from "./TaskParts";
+import { useSpotsOnMap } from "./usePallet";
 import { useHeldDesk, useParts, type PartsTask } from "./useParts";
 
 /** Pallets stay where they are, and nobody can ship them for now. */
@@ -53,6 +54,7 @@ function HoldPicked() {
   });
   const { board, picked } = useHeldDesk(task.held);
   const pallets = usePicked(board, picked);
+  useSpotsOnMap(pallets);
   const factsOf = usePickedFacts();
   if (!pallets.length) return <NoneTicked title={t("titleNone")} />;
 

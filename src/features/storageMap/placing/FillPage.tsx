@@ -106,10 +106,7 @@ function Fill({ state }: { readonly state: PlaceState }) {
                       type="button"
                       variant="outline"
                       size="sm"
-                      aria-label={t("putProduct", {
-                        product: words.product(productId),
-                        spot: place.code,
-                      })}
+                      aria-label={`${t("put")}: ${words.product(productId)}`}
                       onClick={() => {
                         setPicked(new Set(pallets.map((pallet) => pallet.id)));
                         open({ at: "put", id: place.id });
