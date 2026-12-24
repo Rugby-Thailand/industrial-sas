@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ListRow } from "@/components/ui/ListRow";
 import { Notice } from "@/components/ui/Notice";
+import { useDebouncedSearch } from "@/hooks/useScanContinuation";
 import { useQuery } from "@/lib/convex/react";
 import { deliveryRefs, returnRefs, shipmentRefs } from "@/lib/convex/stockApi";
 import { useDesk } from "../desk/DeskContext";
@@ -18,7 +19,6 @@ import { PalletRow } from "../parts/PalletRow";
 import { useWords } from "../parts/useWords";
 import { spotFacts } from "./stockRows";
 import { useGo } from "./useGo";
-import { useHeld } from "./useHeld";
 import { useSay } from "./useSay";
 import { groupBy } from "./waiting";
 
@@ -188,7 +188,7 @@ function usePapers(text: string) {
   const { warehouseId, building, today } = useDesk();
   const words = useWords();
   const at = { warehouseId, buildingId: building.id, today };
-  const asked = useHeld(text);
+  const asked = useDebouncedSearch(text);
   const skip = text === "";
   const shipments = useQuery(shipmentRefs.list, skip ? "skip" : at);
   const deliveries = useQuery(deliveryRefs.list, skip ? "skip" : at);

@@ -116,7 +116,7 @@ describe("the stock lists", () => {
         pallet("d", { lot: "" }),
       ],
       new Map(),
-      now,
+      { now, dayOf },
       "first",
     );
     expect(rows.map(({ lot }) => lot)).toEqual(["early", "late", "none"]);
