@@ -123,6 +123,15 @@ describe("every permission has exactly one cell (E1.1)", () => {
           "read": "staffLine.read",
           "update": "staffLine.manage",
         },
+        "stock": {
+          "approveStock": "stock.approve",
+          "changePlaces": "stock.places",
+          "countStock": "stock.count",
+          "handleGoods": "stock.goods.handle",
+          "movePallets": "stock.pallets.move",
+          "planWork": "stock.plan",
+          "seeCosts": "stock.costs",
+        },
         "warehouses": {
           "read": "masterData.warehouse.read",
         },
@@ -268,6 +277,7 @@ describe("Finished Goods operations stand apart from Building layouts (#353)", (
       "convex/storageLayouts/fg1Import.ts",
       "convex/storageLayouts/pdImport.ts",
       "convex/storageLayouts/namedLayout.ts",
+      "convex/storageLayouts/plans.ts",
     ]);
     for (const { modulePath, gated } of gatesIn(modules)) {
       expect([modulePath, gated.has(EDIT_LAYOUT), gated.has(OPERATE)]).toEqual([

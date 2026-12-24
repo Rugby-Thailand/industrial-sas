@@ -615,4 +615,64 @@ export const UNIQUENESS_CONTRACTS: readonly UniquenessContract[] = [
     key: ["orgId", "periodId", "version"],
     condition: ALWAYS,
   },
+  {
+    table: "stockCounters",
+    key: ["orgId", "warehouseId", "kind"],
+    condition: ALWAYS,
+  },
+  {
+    table: "stockSettings",
+    key: ["orgId", "warehouseId"],
+    condition: ALWAYS,
+  },
+  {
+    table: "stockPlaceSettings",
+    key: ["orgId", "locationId"],
+    condition: ALWAYS,
+  },
+  {
+    table: "stockProducts",
+    key: ["orgId", "productId"],
+    condition: ALWAYS,
+  },
+  {
+    table: "stockMinimums",
+    key: ["orgId", "buildingId", "productId"],
+    condition: ALWAYS,
+  },
+  {
+    table: "stockLots",
+    key: ["orgId", "warehouseId", "codeKey"],
+    condition: ALWAYS,
+  },
+  {
+    table: "stockShipments",
+    key: ["orgId", "warehouseId", "number"],
+    condition: ALWAYS,
+  },
+  {
+    table: "stockShipmentPallets",
+    key: ["orgId", "palletId"],
+    condition: ALWAYS,
+  },
+  {
+    table: "stockDailyFlow",
+    key: ["orgId", "buildingId", "productId", "day", "kind", "reason"],
+    condition: ALWAYS,
+  },
+  {
+    table: "stockSummarySubscriptions",
+    key: ["orgId", "buildingId", "userId"],
+    condition: ALWAYS,
+  },
+  {
+    table: "storageLayoutDrawings",
+    key: ["orgId", "buildingId"],
+    condition: ALWAYS,
+  },
+  {
+    table: "storageMeasurements",
+    key: ["orgId", "buildingId", "measureId"],
+    condition: ALWAYS,
+  },
 ] as const;

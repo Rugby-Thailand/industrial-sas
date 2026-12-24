@@ -14,6 +14,10 @@ export const RETIREMENT_KINDS = [
   "REPACKED",
   "CANCELLED",
   "OTHER",
+  "MISSING",
+  "WRITTEN_OFF",
+  "USED",
+  "SENT_BACK",
 ] as const;
 type RetirementKind = (typeof RETIREMENT_KINDS)[number];
 

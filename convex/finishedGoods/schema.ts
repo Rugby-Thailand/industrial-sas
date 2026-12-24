@@ -277,6 +277,11 @@ export const finishedGoodsTables = {
           v.literal("REPACKED"),
           v.literal("CANCELLED"),
           v.literal("OTHER"),
+          /** Not found at an approved count. It comes back when found. */
+          v.literal("MISSING"),
+          v.literal("WRITTEN_OFF"),
+          v.literal("USED"),
+          v.literal("SENT_BACK"),
         ),
       ),
       /** When `status` last changed; absent when unknown (older pallets). */
@@ -284,6 +289,20 @@ export const finishedGoodsTables = {
       /** First time the pallet became STORED; cleared on retire. */
       storedAt: v.optional(v.number()),
       lot: v.optional(v.string()),
+      /** Its row in `stockLots`; pallets made before lots had one only have `lot`. */
+      lotId: v.optional(v.id("stockLots")),
+      /** The lot's best-before day (ISO), kept here for picking and the map. */
+      expiresOn: v.optional(v.string()),
+      /** On hold: it cannot be booked or shipped. It can still be moved. */
+      holdReason: v.optional(v.string()),
+      /** The planned shipment it is booked for (`stockShipmentPallets`). */
+      shipmentId: v.optional(v.id("stockShipments")),
+      /** On the way between two of our buildings. */
+      transferId: v.optional(v.id("stockTransfers")),
+      /** The building it waits in while it has no place. */
+      waitingBuildingId: v.optional(v.id("storageBuildings")),
+      /** Where it stood when a count did not find it. */
+      missingFromLocationId: v.optional(v.id("locations")),
       lengthMm: v.optional(v.number()),
       widthMm: v.optional(v.number()),
       heightMm: v.optional(v.number()),

@@ -38,6 +38,7 @@ const customers = (name: string) => `convex/customers/${name}.ts`;
 const hr = (name: string) => `convex/hr/${name}.ts`;
 const procurement = (name: string) => `convex/procurement/${name}.ts`;
 const dashboard = (name: string) => `convex/dashboard/${name}.ts`;
+const stock = (name: string) => `convex/stock/${name}.ts`;
 const purchasing = { section: "purchasing", scope: "ORG" } as const;
 
 /**
@@ -59,12 +60,34 @@ const FINISHED_GOODS_OPERATIONS_GATES = [
   customers("workspace"),
 ];
 
+/** The storage map and the stock work on it. Its pages need Buildings Read. */
+const STOCK_MODULES = [
+  stock("board"),
+  stock("handling"),
+  stock("moves"),
+  stock("placeSettings"),
+  stock("problems"),
+  stock("history"),
+  stock("shipments"),
+  stock("transfers"),
+  stock("deliveries"),
+  stock("returns"),
+  stock("products"),
+  stock("lots"),
+  stock("counts"),
+  stock("settings"),
+  stock("reports"),
+  stock("importing"),
+  stock("summary"),
+];
+
 /** Editing a building's layout: zones and spots, the importers, named layouts. */
 const BUILDING_LAYOUT_GATES = [
   layouts("zones"),
   layouts("fg1Import"),
   layouts("pdImport"),
   layouts("namedLayout"),
+  layouts("plans"),
 ];
 
 export const FEATURE_REGISTRY = {
@@ -131,6 +154,8 @@ export const FEATURE_REGISTRY = {
       read: [
         layouts("zones"),
         layouts("namedLayout"),
+        layouts("plans"),
+        ...STOCK_MODULES,
         fg("batches"),
         fg("batchManagement"),
         fg("catalogue"),
@@ -161,6 +186,27 @@ export const FEATURE_REGISTRY = {
     borrowedRead: "masterData.storageLayout.read",
     cells: { update: "finishedGoods.operations.manage" },
     alsoGates: { update: FINISHED_GOODS_OPERATIONS_GATES },
+  },
+  stock: {
+    route: "/storage-map",
+    section: "planner",
+    scope: "WAREHOUSE",
+    borrowedRead: "masterData.storageLayout.read",
+    modules: STOCK_MODULES,
+    cells: {
+      /** Put pallets on a place, move them, measure them. */
+      movePallets: "stock.pallets.move",
+      /** Take goods in and load what leaves. */
+      handleGoods: "stock.goods.handle",
+      countStock: "stock.count",
+      /** Shipments, deliveries, minimum stock. */
+      planWork: "stock.plan",
+      /** Approve counts, hold, correct and write off. */
+      approveStock: "stock.approve",
+      /** Settings of places and of the warehouse. */
+      changePlaces: "stock.places",
+      seeCosts: "stock.costs",
+    },
   },
   scanRecords: {
     route: "/finished-goods/scan/records",

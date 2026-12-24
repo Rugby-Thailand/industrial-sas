@@ -78,6 +78,10 @@ export const PLANNER_PERMISSION_CODES: readonly string[] = Object.freeze([
   ...Object.values(CODE.scanRecords),
   ...Object.values(CODE.inventoryDashboard),
 ]);
+/** The storage map's stock work. Existing roles get it by an upgrade. */
+export const STOCK_PERMISSION_CODES: readonly string[] = Object.freeze(
+  Object.values(CODE.stock),
+);
 /** Every HR code, with the Company holidays cells. */
 export const HR_ADMIN_PERMISSION_CODES: readonly string[] = Object.freeze([
   ...HR_PERMISSION_CODES,
@@ -102,6 +106,7 @@ export const DEFAULT_ROLES: readonly DefaultRoleDefinition[] = Object.freeze([
     description: "Manages building and storage plans and HR attendance.",
     permissionCodes: [
       ...PLANNER_PERMISSION_CODES,
+      ...STOCK_PERMISSION_CODES,
       ...HR_ADMIN_PERMISSION_CODES,
       ...AI_USAGE_PERMISSION_CODES,
       ...CUSTOMER_PERMISSION_CODES,
@@ -112,7 +117,7 @@ export const DEFAULT_ROLES: readonly DefaultRoleDefinition[] = Object.freeze([
     key: "WAREHOUSE_MANAGER",
     name: "Warehouse manager",
     description: "Manages plans in assigned warehouses.",
-    permissionCodes: PLANNER_PERMISSION_CODES,
+    permissionCodes: [...PLANNER_PERMISSION_CODES, ...STOCK_PERMISSION_CODES],
   },
   {
     key: "HR_EMPLOYEE",

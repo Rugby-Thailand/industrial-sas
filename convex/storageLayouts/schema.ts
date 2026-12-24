@@ -12,6 +12,19 @@ import {
 import { byOrg, tenantFields } from "../lib/tenantTable";
 import { masterDataStatus, storageLayoutStatus } from "../lib/validators";
 
+/** A row that stands at an angle, turned about this corner of its floor. */
+const turnFields = v.object({
+  degrees: v.number(),
+  xMm: v.number(),
+  yMm: v.number(),
+});
+/** Corners in millimetres. Convex has no tuples, so each one is an object. */
+const ring = v.array(v.object({ x: v.number(), y: v.number() }));
+const mapLabel = v.union(
+  v.string(),
+  v.object({ th: v.string(), en: v.string() }),
+);
+
 export const storageLayoutTables = {
   storageCatalogueSignals: defineTable(
     tenantFields({ warehouseId: v.id("warehouses"), generation: v.number() }),
@@ -89,6 +102,23 @@ export const storageLayoutTables = {
           activeMove: v.optional(v.literal(true)),
           stackedPalletIds: v.optional(v.array(v.id("finishedGoodsPallets"))),
           stackUnknown: v.optional(v.literal(true)),
+          /**
+           * Version 3+: what the storage map shows of a pallet, so it reads
+           * one row per zone instead of every pallet.
+           */
+          lot: v.optional(v.string()),
+          expiresOn: v.optional(v.string()),
+          holdReason: v.optional(v.string()),
+          shipmentId: v.optional(v.id("stockShipments")),
+          since: v.optional(v.number()),
+          rev: v.optional(v.number()),
+          sizeMm: v.optional(
+            v.object({ w: v.number(), d: v.number(), h: v.number() }),
+          ),
+          /** The active move, and whether somebody already picked it up. */
+          moveState: v.optional(
+            v.union(v.literal("PLANNED"), v.literal("MOVING")),
+          ),
         }),
       ),
     }),
@@ -198,6 +228,98 @@ export const storageLayoutTables = {
       "by_orgId_warehouseId_buildingActive_eligible_conditionKey",
       byOrg("warehouseId", "buildingActive", "eligible", "conditionKey"),
     ),
+  /**
+   * What the map draws besides places: areas, racks, signs, and the sizes that
+   * still have to be checked on site. One row per building, written when a
+   * layout in code is applied.
+   */
+  storageLayoutDrawings: defineTable(
+    tenantFields({
+      warehouseId: v.id("warehouses"),
+      buildingId: v.id("storageBuildings"),
+      revision: v.string(),
+      areas: v.array(
+        v.object({
+          kind: v.union(
+            v.literal("aisle"),
+            v.literal("closed"),
+            v.literal("platform"),
+            v.literal("stairs"),
+            v.literal("lift"),
+            v.literal("shelf"),
+            v.literal("desk"),
+            v.literal("water"),
+            v.literal("board"),
+            v.literal("door"),
+            v.literal("post"),
+          ),
+          label: v.optional(mapLabel),
+          floor: v.number(),
+          x: v.number(),
+          y: v.number(),
+          w: v.number(),
+          d: v.number(),
+          h: v.number(),
+          outline: v.optional(ring),
+          turn: v.optional(turnFields),
+          up: v.optional(
+            v.union(
+              v.literal("x"),
+              v.literal("-x"),
+              v.literal("y"),
+              v.literal("-y"),
+            ),
+          ),
+          landing: v.optional(v.number()),
+        }),
+      ),
+      racks: v.array(
+        v.object({
+          name: v.string(),
+          floor: v.number(),
+          x: v.number(),
+          y: v.number(),
+          bay: v.number(),
+          d: v.number(),
+          lv: v.number(),
+          bays: v.number(),
+          levels: v.number(),
+          down: v.boolean(),
+          turn: v.optional(turnFields),
+        }),
+      ),
+      signs: v.array(
+        v.object({
+          floor: v.number(),
+          group: v.string(),
+          x: v.number(),
+          y: v.number(),
+        }),
+      ),
+      /** Metres. */
+      measures: v.array(
+        v.object({
+          id: v.string(),
+          label: mapLabel,
+          value: v.number(),
+          from: mapLabel,
+          no: v.optional(v.number()),
+        }),
+      ),
+      updatedAt: v.number(),
+    }),
+  ).index("by_orgId_buildingId", byOrg("buildingId")),
+  /** A size of a layout that somebody measured on site. Metres. */
+  storageMeasurements: defineTable(
+    tenantFields({
+      warehouseId: v.id("warehouses"),
+      buildingId: v.id("storageBuildings"),
+      measureId: v.string(),
+      value: v.number(),
+      updatedAt: v.number(),
+      updatedByUserId: v.id("users"),
+    }),
+  ).index("by_orgId_buildingId_measureId", byOrg("buildingId", "measureId")),
   storageBuildings: defineTable(
     tenantFields({
       envelopeHeightMm: v.optional(v.number()),
@@ -219,6 +341,18 @@ export const storageLayoutTables = {
           revision: v.string(),
           beforeDigest: v.string(),
           importedAt: v.number(),
+        }),
+      ),
+      /**
+       * The layout in code (`model/storageMap/layouts`) this building follows,
+       * and which version of it the rows were written from.
+       */
+      layoutPlan: v.optional(
+        v.object({
+          key: v.string(),
+          revision: v.string(),
+          appliedAt: v.number(),
+          appliedByUserId: v.id("users"),
         }),
       ),
       warehouseId: v.id("warehouses"),
@@ -262,6 +396,12 @@ export const storageLayoutTables = {
   storageFloors: defineTable(
     tenantFields({
       baseElevationMm: v.optional(v.number()),
+      /** The name on the wall, such as F1. Absent: its number. */
+      name: v.optional(v.string()),
+      /** The edge of the floor when it is not the plain rectangle. */
+      outline: v.optional(ring),
+      /** Openings in the floor. */
+      holes: v.optional(v.array(ring)),
       maxHandlingUnitHeightMm: v.optional(v.number()),
       mezzanineClearanceMm: v.optional(v.number()),
       buildingId: v.id("storageBuildings"),
@@ -344,6 +484,29 @@ export const storageLayoutTables = {
       depthMm: v.number(),
       maxStackHeightMm: v.number(),
       storageCondition: v.optional(v.string()),
+      /**
+       * From the layout in code. `rowName` is its row or rack, `use` what it is
+       * for (absent: normal storage) and `load` the pallet the plan expects.
+       */
+      rowName: v.optional(v.string()),
+      use: v.optional(v.union(v.literal("SHELF"), v.literal("STAGING"))),
+      turn: v.optional(turnFields),
+      load: v.optional(
+        v.object({
+          widthMm: v.number(),
+          depthMm: v.number(),
+          heightMm: v.number(),
+          /** Pallets on top of each other. 0: as many as fit. */
+          high: v.number(),
+          columns: v.optional(v.number()),
+          rows: v.optional(v.number()),
+        }),
+      ),
+      /** A place in a rack: its upright, and its level from 1. */
+      rackBay: v.optional(v.string()),
+      rackLevel: v.optional(v.number()),
+      /** Its turn in the plan, so a walk or a list follows the building. */
+      planOrder: v.optional(v.number()),
       status: masterDataStatus,
       createdAt: v.number(),
       createdByUserId: v.id("users"),

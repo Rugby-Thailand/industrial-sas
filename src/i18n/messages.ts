@@ -10,6 +10,13 @@ import enInventoryDashboard from "../../messages/en/inventoryDashboard.json";
 import enJobScan from "../../messages/en/jobScan.json";
 import enPurchasing from "../../messages/en/purchasing.json";
 import enStaffLine from "../../messages/en/staffLine.json";
+import enStockCounts from "../../messages/en/stockCounts.json";
+import enStockFlows from "../../messages/en/stockFlows.json";
+import enStockMapUi from "../../messages/en/stockMapUi.json";
+import enStockOfficeUi from "../../messages/en/stockOfficeUi.json";
+import enStockPallets from "../../messages/en/stockPallets.json";
+import enStockTradeUi from "../../messages/en/stockTradeUi.json";
+import enStockWorkUi from "../../messages/en/stockWorkUi.json";
 import enStorageLayouts from "../../messages/en/storageLayouts.json";
 import thAccess from "../../messages/th/access.json";
 import thAiUsage from "../../messages/th/aiUsage.json";
@@ -23,6 +30,13 @@ import thInventoryDashboard from "../../messages/th/inventoryDashboard.json";
 import thJobScan from "../../messages/th/jobScan.json";
 import thPurchasing from "../../messages/th/purchasing.json";
 import thStaffLine from "../../messages/th/staffLine.json";
+import thStockCounts from "../../messages/th/stockCounts.json";
+import thStockFlows from "../../messages/th/stockFlows.json";
+import thStockMapUi from "../../messages/th/stockMapUi.json";
+import thStockOfficeUi from "../../messages/th/stockOfficeUi.json";
+import thStockPallets from "../../messages/th/stockPallets.json";
+import thStockTradeUi from "../../messages/th/stockTradeUi.json";
+import thStockWorkUi from "../../messages/th/stockWorkUi.json";
 import thStorageLayouts from "../../messages/th/storageLayouts.json";
 
 import { DEFAULT_LOCALE, type AppLocale } from "./routing";
@@ -41,6 +55,13 @@ const th = {
   ...thAccess,
   ...thPurchasing,
   ...thStaffLine,
+  ...thStockPallets,
+  ...thStockFlows,
+  ...thStockCounts,
+  ...thStockMapUi,
+  ...thStockWorkUi,
+  ...thStockTradeUi,
+  ...thStockOfficeUi,
 };
 
 const en = {
@@ -57,6 +78,13 @@ const en = {
   ...enAccess,
   ...enPurchasing,
   ...enStaffLine,
+  ...enStockPallets,
+  ...enStockFlows,
+  ...enStockCounts,
+  ...enStockMapUi,
+  ...enStockWorkUi,
+  ...enStockTradeUi,
+  ...enStockOfficeUi,
 };
 
 export type MessageCatalogue = typeof th;

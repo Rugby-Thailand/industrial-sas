@@ -63,7 +63,14 @@
       "reviewTeam": "ตรวจสอบทีม",
       "releaseOrder": "ปล่อยคำสั่งซื้อ",
       "recordReceipt": "บันทึกรับสินค้า",
-      "recordPayment": "บันทึกการจ่ายเงิน"
+      "recordPayment": "บันทึกการจ่ายเงิน",
+      "movePallets": "จัดเก็บและย้าย",
+      "handleGoods": "รับเข้าและโหลด",
+      "countStock": "นับสต็อก",
+      "planWork": "วางแผนส่งและรับ",
+      "approveStock": "อนุมัติและตัดสต็อก",
+      "changePlaces": "ตั้งค่าตำแหน่ง",
+      "seeCosts": "ดูต้นทุน"
     },
     "features": {
       "warehouses": "คลังสินค้า",
@@ -90,7 +97,8 @@
       "staffLine": "LINE พนักงาน",
       "accessAdministration": "การจัดการสิทธิ์เข้าถึง",
       "buildingLayouts": "แผนผังอาคาร",
-      "finishedGoodsOperations": "การปฏิบัติงานสินค้าสำเร็จรูป"
+      "finishedGoodsOperations": "การปฏิบัติงานสินค้าสำเร็จรูป",
+      "stock": "แผนผังคลังและสต็อก"
     },
     "notes": {
       "customers": {

@@ -1,0 +1,10 @@
+{
+  "StockPallets": {
+    "events": {
+      "changed": "Stock changed"
+    },
+    "errors": {
+      "UNKNOWN": "This could not be saved. Try again."
+    }
+  }
+}

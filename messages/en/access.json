@@ -63,7 +63,14 @@
       "reviewTeam": "Review team",
       "releaseOrder": "Release order",
       "recordReceipt": "Record receipt",
-      "recordPayment": "Record payment"
+      "recordPayment": "Record payment",
+      "movePallets": "Put away and move",
+      "handleGoods": "Receive and load",
+      "countStock": "Count",
+      "planWork": "Plan shipments",
+      "approveStock": "Approve and write off",
+      "changePlaces": "Change settings",
+      "seeCosts": "See costs"
     },
     "features": {
       "warehouses": "Warehouses",
@@ -90,7 +97,8 @@
       "staffLine": "Staff LINE",
       "accessAdministration": "Access administration",
       "buildingLayouts": "Building layouts",
-      "finishedGoodsOperations": "Finished Goods operations"
+      "finishedGoodsOperations": "Finished Goods operations",
+      "stock": "Storage map and stock"
     },
     "notes": {
       "customers": {
