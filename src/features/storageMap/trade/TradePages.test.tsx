@@ -328,6 +328,25 @@ describe("what left", () => {
     );
   });
 
+  it("comes back in whole pieces when it is counted", () => {
+    const [first] = dispatch().pallets;
+    const cups = { ...first!.product, name: "Paper cups", unit: "PCS" };
+    serve(
+      shipmentRefs.dispatch,
+      dispatch({ pallets: [{ ...first!, product: cups }] }),
+    );
+    const back = command(returnRefs.comeBack);
+    openPage("comeBack/d1");
+    fireEvent.click(screen.getByRole("checkbox", { name: /^P-000008/ }));
+    fireEvent.click(screen.getByRole("radio", { name: "Damaged" }));
+    const amount = screen.getByRole("textbox", { name: "How many came back" });
+    fireEvent.change(amount, { target: { value: "0.5" } });
+    fireEvent.blur(amount);
+    expect(amount).toBeInvalid();
+    fireEvent.click(button("Take back"));
+    expect(back).not.toHaveBeenCalled();
+  });
+
   it("finds the shipment that something came back from", async () => {
     serveAll();
     const asked = vi.fn();

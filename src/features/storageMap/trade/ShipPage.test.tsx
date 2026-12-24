@@ -22,6 +22,7 @@ import {
   STANDING,
   TODAY,
   written,
+  type World,
 } from "../testing/trade";
 
 setUpTrade();
@@ -265,27 +266,63 @@ describe("while the stock is still coming in", () => {
   });
 });
 
-describe("goods by weight or length", () => {
-  it("leave in parts of a unit, but pallets stay whole", async () => {
+describe("how much of it", () => {
+  const amount = (name: string) => screen.getByRole("textbox", { name });
+  const type = (name: string, value: string) =>
+    fireEvent.change(amount(name), { target: { value } });
+  const inPieces = () =>
+    fireEvent.click(screen.getByRole("radio", { name: "Pieces" }));
+  const cups: World = {
+    standing: [...STANDING, { id: "20", on: "A3", productId: "cup" }],
+  };
+
+  it("is parts of a unit for goods by weight or length", async () => {
     servePick();
     const save = command(shipmentRefs.save);
     openPage("ship//film");
     await ready();
-    const amount = (name: string) => screen.getByRole("textbox", { name });
-    fireEvent.change(amount("Pallets"), { target: { value: "0.5" } });
+    inPieces();
+    type("Pieces", "0");
     fireEvent.click(button("Save for later"));
-    expect(save).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("radio", { name: "Pieces" }));
-    fireEvent.change(amount("Pieces"), { target: { value: "0" } });
     expect(screen.getByText("Enter how many.")).toBeVisible();
-    fireEvent.change(amount("Pieces"), { target: { value: "0.5" } });
-    expect(screen.queryByRole("alert")).toBeNull();
+    expect(save).not.toHaveBeenCalled();
+    type("Pieces", "0.5");
+    expect(screen.queryByText("Enter how many.")).toBeNull();
     fireEvent.click(button("Save for later"));
     await waitFor(() =>
       expect(save.mock.calls[0]?.[0]).toMatchObject({
         lines: [{ productId: "film", unit: "PIECES", quantity: 0.5 }],
       }),
     );
+  });
+
+  it("is whole for pallets, and for goods that are counted", async () => {
+    servePick();
+    const save = command(shipmentRefs.save);
+    openPage("ship//cup", { world: cups });
+    await ready();
+    for (const [name, choose] of [
+      ["Pallets", () => undefined],
+      ["Pieces", inPieces],
+    ] as const) {
+      choose();
+      type(name, "0.5");
+      fireEvent.blur(amount(name));
+      expect(amount(name)).toBeInvalid();
+      fireEvent.click(button("Save for later"));
+    }
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("does not keep half a unit for goods that are counted", async () => {
+    servePick();
+    openPage("ship//film", { world: cups });
+    await ready();
+    inPieces();
+    type("Pieces", "2.5");
+    fireEvent.click(screen.getByRole("button", { name: "Change" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Paper cups/ }));
+    expect(amount("Pieces")).toHaveValue("3");
   });
 });
 

@@ -7,6 +7,7 @@ import { ListRow } from "@/components/ui/ListRow";
 import { SearchField } from "@/components/ui/SearchField";
 import { useDebouncedSearch } from "@/hooks/useScanContinuation";
 import { returnRefs, type DeliveryNote } from "@/lib/convex/stockApi";
+import { countsWhole } from "../../../../convex/model/stock/amounts";
 import { RETURN_REASONS } from "../../../../convex/model/stock/reasons";
 import { roundPieces } from "../../../../convex/model/stock/shipping";
 import { usePaged } from "../data/usePaged";
@@ -136,7 +137,6 @@ function TakeBack({ dispatch: live }: { readonly dispatch: DeliveryNote }) {
         <p className="text-sm text-muted">{t("nothingLeft")}</p>
       </PanelPage>
     );
-  // Goods by weight or length come back in parts of a unit, to three decimals.
   const lines = [...amounts].flatMap(([palletId, typed]) => {
     const pieces = roundPieces(typed ?? 0);
     return pieces > 0 ? [{ palletId, pieces }] : [];
@@ -211,7 +211,7 @@ function TakeBack({ dispatch: live }: { readonly dispatch: DeliveryNote }) {
                   <NumberBox
                     label={t("howMany")}
                     value={pieces}
-                    whole={false}
+                    whole={countsWhole(pallet.product.unit)}
                     unit={pallet.product.unit}
                     // Nothing yet is only wrong once somebody pressed.
                     error={

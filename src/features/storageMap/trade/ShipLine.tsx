@@ -6,6 +6,7 @@ import { useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/IconButton";
 import { Segmented } from "@/components/ui/Segmented";
+import { countsWhole } from "../../../../convex/model/stock/amounts";
 import { useDesk } from "../desk/DeskContext";
 import { NumberBox } from "../parts/NumberBox";
 import { ProductPicker } from "../parts/ProductPicker";
@@ -16,7 +17,7 @@ import { useTradeWords } from "./useTradeWords";
 
 const UNITS = ["PALLETS", "PIECES"] as const;
 /** A shipment holds no more pallets than one change can. */
-const MOST = { PALLETS: 60, PIECES: 999_999 } as const;
+const MOST = { PALLETS: 60, PIECES: 9_999_999 } as const;
 
 /**
  * What is in this building of each product: pallets on a spot. Null until all
@@ -75,6 +76,8 @@ export function ShipLine({
   const { productId, unit, quantity } = line;
   const product =
     productId === null ? undefined : board.products.get(productId);
+  const isWhole = (id: string | null) =>
+    id !== null && countsWhole(board.products.get(id)?.unit ?? "");
   const { places, loading } = board.stock;
   const now = useMemo(
     () =>
@@ -101,7 +104,17 @@ export function ShipLine({
         factsOf={(one) =>
           words.line(one.sku, stored && words.pallets(stored.get(one.id) ?? 0))
         }
-        onValueChange={(next) => onChange({ ...line, productId: next })}
+        onValueChange={(next) =>
+          onChange({
+            ...line,
+            productId: next,
+            // Half a kilo of the last one is no amount of what is counted.
+            quantity:
+              quantity !== null && isWhole(next)
+                ? Math.ceil(quantity)
+                : quantity,
+          })
+        }
         error={productError}
       />
       {productId !== null ? (
@@ -131,8 +144,7 @@ export function ShipLine({
               className="min-w-0 flex-1"
               label={t(`units.${unit}`)}
               value={quantity}
-              // Goods by weight or length leave in parts of a unit.
-              whole={unit === "PALLETS"}
+              whole={unit === "PALLETS" || isWhole(productId)}
               min={unit === "PALLETS" ? 1 : 0}
               max={block && most > 0 ? most : MOST[unit]}
               steps={unit === "PALLETS"}

@@ -175,6 +175,15 @@ const PRODUCTS: readonly BoardProduct[] = [
     shelfLifeDays: 300,
     perPallet: 80,
   },
+  // Counted one by one. The others can be split.
+  {
+    id: "cup",
+    sku: "C-1",
+    name: "Paper cups",
+    unit: "PCS",
+    condition: "",
+    perPallet: 500,
+  },
 ];
 
 export interface Standing extends Partial<BoardPallet> {
