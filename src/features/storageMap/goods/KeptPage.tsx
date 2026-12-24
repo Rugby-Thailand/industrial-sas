@@ -9,6 +9,7 @@ import { Notice } from "@/components/ui/Notice";
 import { useQuery } from "@/lib/convex/react";
 import type { RefValue } from "@/lib/convex/clientRef";
 import { deliveryRefs } from "@/lib/convex/stockApi";
+import { countsWhole } from "../../../../convex/model/stock/amounts";
 import { palletCount } from "../../../../convex/model/stock/receiving";
 import { useStockTexts } from "../data/useStockTexts";
 import { useDesk } from "../desk/DeskContext";
@@ -161,7 +162,7 @@ function Decide({
         <NumberBox
           label={t("perPallet")}
           value={perPallet}
-          min={1}
+          whole={countsWhole(product.unit)}
           max={9_999_999}
           unit={product.unit}
           {...(pallets > 0 && pallets <= MOST_PALLETS

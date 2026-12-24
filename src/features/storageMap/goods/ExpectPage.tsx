@@ -2,13 +2,14 @@
 
 import { Plus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { FormSelect } from "@/components/ui/FormSelect";
 import { IconButton } from "@/components/ui/IconButton";
 import { Notice } from "@/components/ui/Notice";
 import { useQuery } from "@/lib/convex/react";
 import { deliveryRefs, type DeliveryPage } from "@/lib/convex/stockApi";
+import { countsWhole } from "../../../../convex/model/stock/amounts";
 import { addDays } from "../../../../convex/model/hr/calendar";
 import { palletCount } from "../../../../convex/model/stock/receiving";
 import { useStockTexts } from "../data/useStockTexts";
@@ -18,7 +19,7 @@ import { NumberBox } from "../parts/NumberBox";
 import { ProductPicker } from "../parts/ProductPicker";
 import { useStockTask } from "../parts/useStockTask";
 import { useWords } from "../parts/useWords";
-import { DayField, TextLine } from "./fields";
+import { DayField, PAIR, TextLine } from "./fields";
 import { FormEnd } from "./FormEnd";
 import { COMING_IN, useHeld } from "./OneRecord";
 import {
@@ -81,6 +82,8 @@ export function ExpectPage({
   const { warehouseId, building, board, today, back } = useDesk();
   const { products } = board;
   const [draft, setDraft] = useState<Draft | null>(null);
+  /** What the button that was pressed saves. */
+  const as = useRef<"asked" | "expected">("expected");
   const [tried, setTried] = useState(false);
   const task = useStockTask(deliveryRefs.save, {
     dirty: draft !== null,
@@ -213,18 +216,26 @@ export function ExpectPage({
       title={title}
       facts={delivery?.number}
       parent={parent}
-      onSubmit={() => save("expected")}
+      onSubmit={() => save(as.current)}
       foot={
         <>
           <Button
             type="button"
             variant="outline"
             disabled={task.busy}
-            onClick={() => (asked ? save("asked") : back(parent))}
+            onClick={({ currentTarget }) => {
+              if (!asked) return back(parent);
+              as.current = "asked";
+              currentTarget.form?.requestSubmit();
+            }}
           >
             {t(asked ? "saveRequest" : "cancel")}
           </Button>
-          <Button type="submit" pending={task.busy}>
+          <Button
+            type="submit"
+            pending={task.busy}
+            onClick={() => (as.current = "expected")}
+          >
             {t(asked ? "saveOrdered" : delivery ? "saveChange" : "save")}
           </Button>
         </>
@@ -242,7 +253,7 @@ export function ExpectPage({
             : (task.errorOf("supplierName") ?? task.errorOf("supplierId"))
         }
       />
-      <div className="grid grid-cols-2 items-start gap-3">
+      <div className={PAIR}>
         <DayField
           label={t("arrives")}
           value={form.expectedOn}
@@ -309,6 +320,7 @@ export function ExpectPage({
                   <NumberBox
                     label={t("pieces")}
                     value={line.quantity}
+                    whole={countsWhole(product?.unit ?? "")}
                     max={MOST}
                     {...(product ? { unit: product.unit } : {})}
                     hint={words.line(

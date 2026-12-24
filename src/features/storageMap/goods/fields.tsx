@@ -12,6 +12,10 @@ interface FieldProps {
   readonly error?: string | undefined;
 }
 
+/** Two fields beside each other, unless a date would be cut off (320 px). */
+export const PAIR =
+  "grid grid-cols-[repeat(auto-fill,minmax(max(9.5rem,40%),1fr))] items-start gap-3";
+
 /** An ISO day, or "" while it is empty. */
 export function DayField({
   label,

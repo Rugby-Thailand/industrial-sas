@@ -145,6 +145,21 @@ describe("the minimum of a product", () => {
 });
 
 describe("the stock settings of a product", () => {
+  it("take part of a unit on a pallet, but not zero", async () => {
+    serveProduct();
+    const save = command(stockProductRefs.save);
+    openPage("productSettings/film");
+    type("Pieces on a full pallet", "0");
+    press("Save settings");
+    expect(screen.getByText("Enter a number")).toBeVisible();
+    expect(save).not.toHaveBeenCalled();
+    type("Pieces on a full pallet", "0.5");
+    press("Save settings");
+    await waitFor(() =>
+      expect(save.mock.calls[0]![0]).toMatchObject({ piecesPerPallet: 0.5 }),
+    );
+  });
+
   it("sends only what changed", async () => {
     serveProduct();
     const save = command(stockProductRefs.save);

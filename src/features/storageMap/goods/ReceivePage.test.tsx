@@ -215,6 +215,40 @@ describe("receiving a delivery", () => {
     expect(screen.queryByRole("button", { name: /find spots/ })).toBeNull();
   });
 
+  it("takes parts of a unit, but only whole pieces", async () => {
+    const receive = command(deliveryRefs.receive);
+    const { unmount } = openPage("receive/d1");
+    const film = product("Stretch film");
+    type(film, "Pieces", "2.5");
+    type(film, "On each pallet", "0.5");
+    expect(film.getByText(/^5 pallets\./)).toBeVisible();
+    fireEvent.click(screen.getByRole("checkbox", { name: /Green tea/ }));
+    press("Receive");
+    await waitFor(() => expect(receive).toHaveBeenCalled());
+    expect(receive.mock.calls[0]![0].lines).toEqual([
+      { productId: "film", pieces: 2.5, piecesPerPallet: 0.5, lot: "SF-1" },
+    ]);
+    unmount();
+    openPage("receive/d1", {
+      products: [
+        {
+          id: "film",
+          sku: "F-1",
+          name: "Stretch film",
+          unit: "PCS",
+          condition: "",
+        },
+      ],
+    });
+    product("Stretch film").getByLabelText("Pieces").focus();
+    type(product("Stretch film"), "Pieces", "2.5");
+    press("Receive");
+    expect(
+      product("Stretch film").getByText("Type a whole number, such as 12."),
+    ).toBeVisible();
+    expect(receive).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps what was typed while the delivery is read again", () => {
     openPage("receive/d1");
     type(product("Stretch film"), "Pieces", "12");

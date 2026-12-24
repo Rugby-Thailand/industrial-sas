@@ -15,7 +15,7 @@ import { useWords } from "../parts/useWords";
 import { inParts } from "../placing/plan";
 import { TaskState } from "../placing/TaskParts";
 import { useParts } from "../placing/useParts";
-import { DayField, TextLine } from "./fields";
+import { DayField, PAIR, TextLine } from "./fields";
 import { useHeld } from "./OneRecord";
 
 const MOST_COST = 10_000_000;
@@ -143,7 +143,7 @@ export function LotEditPage({ live }: { readonly live: LotPage }) {
       foot={<TaskFoot task={task} label={t("save")} />}
     >
       <p className="text-sm text-muted">{t("everywhere")}</p>
-      <div className="grid grid-cols-2 items-start gap-3">
+      <div className={PAIR}>
         {dated ? (
           <DayField
             label={t("fields.expiresOn")}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { CheckboxField } from "@/components/ui/CheckboxControl";
 import { Notice } from "@/components/ui/Notice";
@@ -45,6 +45,8 @@ export function ReceivePage({ live }: { readonly live: DeliveryPage }) {
   const mayMove = useCan("stock", "movePallets");
   const mayPlan = useCan("stock", "planWork");
   const [draft, setDraft] = useState<Draft | null>(null);
+  /** The button that was pressed goes on to the spots. */
+  const finds = useRef(true);
   const [tried, setTried] = useState(false);
   const task = useStockTask(deliveryRefs.receive, {
     dirty: draft !== null,
@@ -188,7 +190,7 @@ export function ReceivePage({ live }: { readonly live: DeliveryPage }) {
         words.day(delivery.expectedOn),
       )}
       parent={parent}
-      onSubmit={() => receive(mayMove)}
+      onSubmit={() => receive(mayMove && finds.current)}
       foot={
         <>
           {mayMove ? (
@@ -196,12 +198,19 @@ export function ReceivePage({ live }: { readonly live: DeliveryPage }) {
               type="button"
               variant="outline"
               disabled={task.busy}
-              onClick={() => receive(false)}
+              onClick={({ currentTarget }) => {
+                finds.current = false;
+                currentTarget.form?.requestSubmit();
+              }}
             >
               {t("receive")}
             </Button>
           ) : null}
-          <Button type="submit" pending={task.busy}>
+          <Button
+            type="submit"
+            pending={task.busy}
+            onClick={() => (finds.current = true)}
+          >
             {t(mayMove ? "receiveAndPlace" : "receive")}
           </Button>
         </>

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { CheckboxField } from "@/components/ui/CheckboxControl";
 import { TextLink } from "@/components/ui/TextLink";
 import { stockProductRefs, type ProductPage } from "@/lib/convex/stockApi";
+import { countsWhole } from "../../../../convex/model/stock/amounts";
 import { useStockTexts } from "../data/useStockTexts";
 import { useDesk } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
@@ -136,12 +137,14 @@ export function ProductSettings({ live }: { readonly live: ProductPage }) {
       <NumberBox
         label={t("each")}
         value={form.each}
-        min={1}
+        whole={countsWhole(product.unit)}
         max={MOST}
         unit={product.unit}
         onChange={(each) => change({ each })}
         error={
-          tried && form.each === null && was.piecesPerPallet !== null
+          tried &&
+          (form.each === 0 ||
+            (form.each === null && was.piecesPerPallet !== null))
             ? t("enterNumber")
             : task.errorOf("piecesPerPallet")
         }

@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { DescriptionList } from "@/components/ui/DescriptionList";
 import { deliveryRefs, type ProductPage } from "@/lib/convex/stockApi";
+import { countsWhole } from "../../../../convex/model/stock/amounts";
 import { addDays } from "../../../../convex/model/hr/calendar";
 import { palletCount } from "../../../../convex/model/stock/receiving";
 import { useDesk } from "../desk/DeskContext";
@@ -12,7 +13,7 @@ import { NumberBox } from "../parts/NumberBox";
 import { TaskFoot } from "../parts/TaskFoot";
 import { useStockTask } from "../parts/useStockTask";
 import { useWords } from "../parts/useWords";
-import { DayField, TextLine } from "./fields";
+import { DayField, PAIR, TextLine } from "./fields";
 import { FormEnd } from "./FormEnd";
 import { useHeld } from "./OneRecord";
 import {
@@ -108,10 +109,11 @@ export function OrderPage({ live }: { readonly live: ProductPage }) {
           },
         ]}
       />
-      <div className="grid grid-cols-2 items-start gap-3">
+      <div className={PAIR}>
         <NumberBox
           label={t("pieces")}
           value={quantity}
+          whole={countsWhole(product.unit)}
           max={MOST}
           unit={product.unit}
           {...(pallets ? { hint: t("isPallets", { count: pallets }) } : {})}

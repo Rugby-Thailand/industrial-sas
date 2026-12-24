@@ -7,12 +7,13 @@ import { Button } from "@/components/ui/button";
 import { CheckboxField } from "@/components/ui/CheckboxControl";
 import { FormSelect } from "@/components/ui/FormSelect";
 import { IconButton } from "@/components/ui/IconButton";
+import { countsWhole } from "../../../../convex/model/stock/amounts";
 import { REFUSED_REASONS } from "../../../../convex/model/stock/reasons";
 import { useStockTexts } from "../data/useStockTexts";
 import { useDesk } from "../desk/DeskContext";
 import { NumberBox } from "../parts/NumberBox";
 import { useWords } from "../parts/useWords";
-import { DayField, TextLine } from "./fields";
+import { DayField, PAIR, TextLine } from "./fields";
 import {
   piecesOf,
   refusedOf,
@@ -110,6 +111,7 @@ export function ReceiveLine({
             <NumberBox
               label={t("pieces")}
               value={pieces}
+              whole={countsWhole(unit ?? "")}
               max={MOST}
               {...(unit ? { unit } : {})}
               {...(line.refuse ? { hint: t("withoutRefused") } : {})}
@@ -120,7 +122,7 @@ export function ReceiveLine({
             <NumberBox
               label={t("perPallet")}
               value={line.perPallet}
-              min={1}
+              whole={countsWhole(unit ?? "")}
               max={MOST}
               {...(unit ? { unit } : {})}
               onChange={(perPallet) => set({ perPallet })}
@@ -131,6 +133,8 @@ export function ReceiveLine({
               }
               disabled={busy}
             />
+          </div>
+          <div className={PAIR}>
             <TextLine
               label={t("lot")}
               value={line.lot}
@@ -164,6 +168,7 @@ export function ReceiveLine({
               <NumberBox
                 label={t("refused")}
                 value={line.refused}
+                whole={countsWhole(unit ?? "")}
                 max={MOST}
                 {...(unit ? { unit } : {})}
                 onChange={(refused) => set({ refused })}

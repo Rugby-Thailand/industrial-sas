@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { stockProductRefs, type ProductPage } from "@/lib/convex/stockApi";
+import { countsWhole } from "../../../../convex/model/stock/amounts";
 import { useStockTexts } from "../data/useStockTexts";
 import { useDesk } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
@@ -93,6 +94,7 @@ export function MinimumPage({ live }: { readonly live: ProductPage }) {
       <NumberBox
         label={t("least")}
         value={least}
+        whole={countsWhole(product.unit)}
         max={MOST}
         unit={product.unit}
         hint={t("leastHelp")}
@@ -103,6 +105,7 @@ export function MinimumPage({ live }: { readonly live: ProductPage }) {
       <NumberBox
         label={t("orderUpTo")}
         value={orderUpTo}
+        whole={countsWhole(product.unit)}
         max={MOST}
         unit={product.unit}
         hint={t("orderUpToHelp")}
