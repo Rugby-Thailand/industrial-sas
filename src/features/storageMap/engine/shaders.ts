@@ -1,7 +1,9 @@
 /**
- * One program draws every box, its shadow and the odd-shaped floors. Numbers
- * for `paint` are those of PAINT in boxes.ts; a test keeps the two equal.
+ * One program draws every box, its shadow and the odd-shaped floors.
  */
+import { PAINT } from "./boxes";
+import { SHADE, WOOD } from "./painter";
+
 export const VERTEX = `#version 300 es
 layout(location=0) in vec3 corner;
 layout(location=1) in vec3 normal;
@@ -47,7 +49,7 @@ void main() {
     // Laid flat on the floor, away from the light. Pads and floors cast none.
     at.xy += LIGHT * max(0., at.z - boxMeta.w);
     at.z = boxMeta.w + .07;
-    if (paint < 4.5 || paint > 8.5) at = vec3(0.);
+    if (paint < ${PAINT.fixture}. - .5 || paint > ${PAINT.striped}. + .5) at = vec3(0.);
   }
   gl_Position = matrix * vec4(at.xy, at.z * rise, 1.);
 }`;
@@ -79,37 +81,37 @@ void main() {
   float line = a.z > .5 ? max(edge(local.x, size.x), edge(local.y, size.y))
              : a.x > .5 ? max(edge(local.y, size.y), edge(local.z, size.z))
              : max(edge(local.x, size.x), edge(local.z, size.z));
-  if (paint == 9.) {
+  if (paint == ${PAINT.glass}.) {
     float alpha = max(line * .95, .13);
     result = vec4(pickColour * alpha, alpha);
     return;
   }
-  if (paint == 1. && face.z > .5) {
+  if (paint == ${PAINT.floor}. && face.z > .5) {
     // A line every metre.
     vec2 f = fwidth(world);
     vec2 q = abs(fract(world - .5) - .5) / f;
     float grid = 1. - smoothstep(.4, 1.3, min(q.x, q.y));
     c = mix(c, gridColour, grid * smoothstep(8., 26., 1. / max(f.x, f.y)));
   }
-  if (paint == 3.) {
+  if (paint == ${PAINT.hatched}.) {
     float s = (local.x + local.y + local.z) * 2.4, f = fwidth(s);
     float stripe = smoothstep(.5 - f, .5, abs(fract(s) - .5) * 2.);
     c = mix(c, hatchColour, stripe * .42 * (1. - smoothstep(.25, .6, f)));
   }
-  bool goods = paint > 5.5 && paint < 8.5;
-  if (paint == 8.) {
+  bool goods = paint > ${PAINT.goods}. - .5 && paint < ${PAINT.striped}. + .5;
+  if (paint == ${PAINT.striped}.) {
     float s = (local.x + local.y + local.z) * 2.6, f = fwidth(s);
     c = mix(c, holdColour, smoothstep(.5 - f, .5 + f, abs(fract(s) - .5) * 2.) * (1. - smoothstep(.35, .8, f) * .4));
   }
-  if (goods || paint == 10.) c = mix(mix(padColour, c, tint), c, depth);
-  if ((paint == 7. || paint == 8.) && a.z < .5) {
+  if (goods || paint == ${PAINT.tintedPad}.) c = mix(mix(padColour, c, tint), c, depth);
+  if ((paint == ${PAINT.pallet}. || paint == ${PAINT.striped}.) && a.z < .5) {
     float f = fwidth(local.z) + 1e-6;
-    c = mix(woodColour, c, smoothstep(.13 - f, .13 + f, local.z));
-    line = max(line, (1. - smoothstep(.4, 1.4, abs(local.z - .13) / f)) * .7 * smoothstep(3., 9., size.z / f));
+    c = mix(woodColour, c, smoothstep(${WOOD} - f, ${WOOD} + f, local.z));
+    line = max(line, (1. - smoothstep(.4, 1.4, abs(local.z - ${WOOD}) / f)) * .7 * smoothstep(3., 9., size.z / f));
   }
   float light = face.z > .5 ? 1.
-    : facing.x * facing.x * (facing.x > 0. ? .74 : .88) + facing.y * facing.y * (facing.y > 0. ? .82 : .70);
-  c *= mix(1., light, paint == 1. ? 1. : .92);
+    : facing.x * facing.x * (facing.x > 0. ? ${SHADE.east} : ${SHADE.west}) + facing.y * facing.y * (facing.y > 0. ? ${SHADE.south} : ${SHADE.north});
+  c *= mix(1., light, paint == ${PAINT.floor}. ? 1. : .92);
   c = mix(c, goods ? c * .42 : inkColour, line * colour.a * (goods ? mix(.45, 1.5, depth) : 1.));
   bool dimmed = dim > .75, picked = dim > .25 && dim <= .75;
   if (dimmed) c = mix(c, floorColour, .86);

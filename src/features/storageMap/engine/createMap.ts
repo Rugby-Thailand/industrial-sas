@@ -872,7 +872,6 @@ export function createStorageMap(
           ? project(lensNow(), ...node.middle, node.box[5])
           : null;
       },
-      codeAt: (x, y) => (model && nodeAt([x, y])?.place.code) ?? null,
     }),
     dispose() {
       disposed = true;

@@ -202,7 +202,12 @@ export function MapLegend({
 }) {
   if (note !== undefined && note !== null)
     return (
-      <p className={cn("min-h-9 content-center text-sm text-muted", className)}>
+      <p
+        className={cn(
+          "min-h-9 content-center text-sm text-muted dense:min-h-8",
+          className,
+        )}
+      >
         {note}
       </p>
     );
@@ -238,7 +243,7 @@ export function MapLegend({
                 className="size-3 rounded-[3px] border"
                 style={{ background: fill, borderColor: edge }}
               />
-              {labels.entry(key)}
+              {`${labels.entry(key)} `}
               <span
                 className={cn(
                   "font-normal tabular-nums",
