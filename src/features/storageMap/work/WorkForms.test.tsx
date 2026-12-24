@@ -1,0 +1,264 @@
+import {
+  answer,
+  calls,
+  openPage,
+  pallet,
+  refuse,
+  resetServer,
+} from "../testing/work";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it } from "vitest";
+import { CODE } from "../../../../convex/model/authorization/featureRegistry";
+
+beforeEach(resetServer);
+const press = (name: RegExp | string) =>
+  userEvent.click(screen.getByRole("button", { name }));
+const type = (label: RegExp | string, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
+describe("the settings of a spot", () => {
+  const start = { at: "limits", id: "id-A2" } as const;
+
+  it("sends only what changed", async () => {
+    const seen = openPage(start);
+    expect(
+      screen.getByText("Room for 4 pallets: 2 on the floor, 2 high."),
+    ).toBeVisible();
+    type("Height", "1");
+    expect(seen.layer.draft?.get("A2")).toMatchObject({ ph: 1_000 });
+    await userEvent.click(
+      screen.getByRole("radio", { name: "Closed for now" }),
+    );
+    await press("Save");
+    expect(calls).toEqual([]);
+    expect(screen.getByText("Say why it is closed.")).toBeVisible();
+    type(/Reason/, " Wet floor ");
+    await press("Save");
+    expect(calls).toEqual([
+      {
+        name: "stock/placeSettings:save",
+        args: {
+          warehouseId: "warehouse",
+          buildingId: "house",
+          locationIds: ["id-A2"],
+          set: { palletHeightMm: 1_000, closedReason: "Wet floor" },
+        },
+      },
+    ]);
+  });
+
+  it("stops when the pallets would not fit", async () => {
+    openPage({ at: "limits", id: "id-A1" });
+    await press(/one less/);
+    expect(screen.getByRole("alert")).toHaveTextContent(/A1/);
+    await press("Save");
+    expect(calls).toEqual([]);
+  });
+
+  it("goes back to the plan", async () => {
+    openPage(start, { settings: [{ placeId: "id-A2", high: 1, ph: 900 }] });
+    await press(/Back to the building plan/);
+    await press("Save");
+    expect(calls[0]!.args.set).toEqual({
+      palletHeightMm: null,
+      stackHigh: null,
+    });
+  });
+
+  it("shows a refusal at its field", async () => {
+    refuse("stock/placeSettings:save", "SIZE");
+    openPage(start);
+    type("Width", "1");
+    await press("Save");
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(await screen.findByRole("alert")).toBeVisible();
+  });
+
+  it("is not for everybody", () => {
+    openPage(start, { rights: [CODE.stock.movePallets] });
+    expect(screen.getByText("You may not change spots")).toBeVisible();
+  });
+});
+
+describe("several spots", () => {
+  it("takes whole areas and opens their settings", async () => {
+    const seen = openPage({ at: "spots" });
+    expect(screen.getByText(/Drag a box/)).toBeVisible();
+    await userEvent.click(screen.getByRole("checkbox", { name: /^A/ }));
+    expect(
+      screen.getByRole("heading", { name: "3 spots selected" }),
+    ).toBeVisible();
+    await press("Take out A2");
+    expect([...seen.desk.chosen]).toEqual(["id-A1", "id-A3"]);
+    await press("Settings");
+    expect(
+      screen.getByRole("heading", { name: "Settings for 2 spots" }),
+    ).toBeVisible();
+    await userEvent.click(
+      screen.getByRole("radio", { name: "Closed for now" }),
+    );
+    type(/Reason/, "Cleaning");
+    await press("Change 2 spots");
+    expect(calls).toEqual([
+      {
+        name: "stock/placeSettings:save",
+        args: {
+          warehouseId: "warehouse",
+          buildingId: "house",
+          locationIds: ["id-A1", "id-A3"],
+          set: { closedReason: "Cleaning" },
+        },
+      },
+    ]);
+  });
+
+  it("asks to choose spots first", () => {
+    openPage({ at: "limits" });
+    expect(screen.getByText("No spots are selected")).toBeVisible();
+  });
+});
+
+describe("problems", () => {
+  it("reports one about a pallet and its spot", async () => {
+    openPage({ at: "problem", id: "top", tab: "pallet" });
+    await press("Report");
+    expect(screen.getByText("Choose what is wrong.")).toBeVisible();
+    await userEvent.click(screen.getByRole("radio", { name: "Wrong label" }));
+    type(/More about it/, "No code on it");
+    await press("Report");
+    expect(calls).toEqual([
+      {
+        name: "stock/problems:report",
+        args: {
+          warehouseId: "warehouse",
+          buildingId: "house",
+          reason: "WRONG_LABEL",
+          palletId: "top",
+          locationId: "id-A1",
+          text: "No code on it",
+        },
+      },
+    ]);
+    expect(await screen.findByText("Problem reported")).toBeVisible();
+  });
+
+  it("settles one with what was done", async () => {
+    answer("stock/problems:list", {
+      items: [
+        {
+          id: "p1",
+          number: "R-1",
+          reason: "DAMAGED",
+          at: 0,
+          by: { id: "u", name: "Nok" },
+          pallet: { id: "top", code: "P-top" },
+          place: { id: "id-A1", code: "A1" },
+        },
+      ],
+      cursor: null,
+    });
+    const seen = openPage({ at: "settle", id: "p1" });
+    await press("Settled");
+    expect(screen.getByText(/what was done\.$/)).toBeVisible();
+    type(/What was done/, "Wrapped again");
+    await press("Settled");
+    expect(calls).toEqual([
+      {
+        name: "stock/problems:settle",
+        args: {
+          warehouseId: "warehouse",
+          problemId: "p1",
+          note: "Wrapped again",
+        },
+      },
+    ]);
+    expect(await screen.findByText("Problem R-1 settled")).toBeVisible();
+    expect(seen.layer.selected).toBeUndefined();
+  });
+});
+
+describe("the stock lists", () => {
+  it("lists products, and follows the floor", async () => {
+    const seen = openPage({ at: "stock" });
+    const film = () => screen.queryByRole("button", { name: /^Film/ });
+    expect(film()).toHaveTextContent("200 pcs");
+    act(() => seen.desk.setFloor("2"));
+    expect(film()).toBeNull();
+    await press("Clear filter");
+    await userEvent.click(film()!);
+    expect(seen.opened).toEqual([{ at: "product", id: "film" }]);
+  });
+
+  it("opens a lot by its page, or its product without one", async () => {
+    answer("stock/lots:get", { id: "lot-1", code: "L1" });
+    const seen = openPage({ at: "stock", tab: "lots" });
+    await press(/^L1/);
+    await waitFor(() =>
+      expect(seen.opened).toEqual([{ at: "lot", id: "lot-1" }]),
+    );
+  });
+
+  it("selects every spot of the list", async () => {
+    const seen = openPage({ at: "stock", tab: "spots" });
+    await press("Select all 5");
+    expect(seen.opened).toEqual([{ at: "spots" }]);
+    expect(seen.desk.chosen.size).toBe(5);
+  });
+
+  it("speaks Thai", () => {
+    openPage({ at: "stock", tab: "spots" }, { locale: "th" });
+    expect(screen.getByRole("radio", { name: "ช่อง" })).toBeChecked();
+    expect(screen.getByRole("button", { name: /^A1/ })).toHaveTextContent(
+      "3 จาก 4",
+    );
+  });
+});
+
+describe("search", () => {
+  it("finds pallets that have no spot, and shipments", async () => {
+    answer("stock/shipments:list", {
+      items: [
+        {
+          id: "s1",
+          number: "S-9",
+          reference: "note-w9",
+          to: { name: "Blue Shop" },
+          leavesOn: "2026-12-26",
+        },
+      ],
+      more: false,
+    });
+    const seen = openPage(
+      { at: "results" },
+      { waiting: [pallet("w9", { code: "P-W9" })] },
+    );
+    expect(screen.getByText("What are you looking for?")).toBeVisible();
+    act(() => seen.desk.setQuery("w9"));
+    expect(await screen.findByRole("button", { name: /P-W9/ })).toBeVisible();
+    await press(/Blue Shop/);
+    expect(seen.opened).toEqual([{ at: "shipment", id: "s1" }]);
+  });
+
+  it("offers the building the code is in", async () => {
+    answer("stock/board:find", {
+      kind: "place",
+      id: "far",
+      code: "Z9",
+      buildingId: "other",
+      active: true,
+    });
+    const seen = openPage({ at: "results" });
+    act(() => seen.desk.setQuery("Z9"));
+    expect(await screen.findByText("Z9 is in Other house")).toBeVisible();
+    await press("Go there");
+    expect(seen.options[0]).toMatchObject({ buildingId: "other" });
+  });
+
+  it("says when nothing matches", async () => {
+    answer("stock/board:find", null);
+    const seen = openPage({ at: "results" });
+    act(() => seen.desk.setQuery("zzz"));
+    expect(await screen.findByText("Nothing matches “zzz”")).toBeVisible();
+  });
+});
