@@ -24,6 +24,7 @@ import {
   PERMISSION_CATALOGUE,
   PLANNER_PERMISSION_CODES,
   type PermissionDefinition,
+  withoutStockRights,
 } from "./permissions";
 
 interface AuthorizationSeedResult {
@@ -220,7 +221,9 @@ export async function provisionHrForOrganization(
       query.eq("orgId", orgId).eq("roleId", role._id),
     )
     .take(200);
-  const codes = new Set(grants.map((grant) => grant.permissionCode));
+  const codes = new Set(
+    withoutStockRights(grants.map((grant) => grant.permissionCode)),
+  );
   const planner = [...PLANNER_PERMISSION_CODES, ...ACCESS_PERMISSION_CODES];
   const target = [...planner, ...HR_ADMIN_PERMISSION_CODES];
   // The customer cells affect CURRENT recognition only.
@@ -310,7 +313,7 @@ export async function grantModuleToOrgAdmin(
     .take(allowedCodes.size + 1);
   const current = new Set(grants.map((row) => row.permissionCode));
   if (
-    !defaultCodes.every((code) => current.has(code)) ||
+    !withoutStockRights(defaultCodes).every((code) => current.has(code)) ||
     grants.some((row) => !allowedCodes.has(row.permissionCode))
   )
     return { orgAdmin: "customized" as const, added: 0 };

@@ -24,7 +24,6 @@ import { MayDo, WithShipment } from "./OnePage";
 import { palletIn } from "./scanned";
 import { ShipmentClosed } from "./ShipmentPage";
 import { StopRows } from "./StopList";
-import { ShowProblem } from "./ShowProblem";
 import { useHeld } from "./useHeld";
 import { useTradeWords } from "./useTradeWords";
 import { useShowOnce, useWalk } from "./useWalk";
@@ -243,7 +242,6 @@ function LoadForm({
         </Button>
       }
     >
-      <ShowProblem failure={task.failure} />
       <p role="status" className="text-sm font-semibold tabular-nums">
         {count === pallets.length && count > 0
           ? t("allLoaded")

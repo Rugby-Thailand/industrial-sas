@@ -54,8 +54,6 @@
     "src/features/customerLine/CustomerLineInbox.tsx → src/features/customers/customerAccess.tsx",
     "src/features/customerLine/CustomerLineSettings.tsx → src/features/customers/customerAccess.tsx",
     "src/features/dashboard/DashboardWorkQueue.tsx → src/features/finishedGoods/catalogueFilters.ts",
-    "src/features/finishedGoods/shared.tsx → src/features/storageKit/QrCode.tsx",
-    "src/features/storageLayouts/StorageLocationCatalogue.tsx → src/features/finishedGoods/jobScan/WarehouseLocationLookup.tsx",
-    "src/features/storageLayouts/StorageLocationCatalogue.tsx → src/features/storageKit/QrDialog.tsx"
+    "src/features/storageLayouts/StorageLocationCatalogue.tsx → src/features/finishedGoods/jobScan/WarehouseLocationLookup.tsx"
   ]
 }

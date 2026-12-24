@@ -40,29 +40,29 @@ export function useMapTexts(
         ? placeCard(codes[0]!)
         : codes.map((code) => {
             const look = looks.get(code);
+            if (!look) return { text: code };
             return {
-              text: look
-                ? t("card.level", {
+              text: look.hidden
+                ? t("card.levelHidden", { spot: look.name })
+                : t("card.level", {
                     spot: look.name,
                     stored: look.stored,
                     room: look.capacity,
-                  })
-                : code,
+                  }),
             };
           });
     const placeCard = (code: string): readonly MapCardLine[] => {
       const state = stock.byCode.get(code);
       const look = looks.get(code);
       if (!state || !look) return [{ text: code, strong: true }];
-      const lines: MapCardLine[] = [
-        { text: look.name, strong: true },
-        {
+      const lines: MapCardLine[] = [{ text: look.name, strong: true }];
+      if (!look.hidden)
+        lines.push({
           text: t("card.pallets", {
             stored: look.stored,
             room: look.capacity,
           }),
-        },
-      ];
+        });
       if (state.settings.closed !== undefined)
         lines.push({ text: t("card.closed", { why: state.settings.closed }) });
       if (look.hidden) {

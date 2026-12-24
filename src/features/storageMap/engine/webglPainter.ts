@@ -138,12 +138,17 @@ function compile(gl: WebGL2RenderingContext) {
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS) && !gl.isContextLost()) {
     const why = gl.getProgramInfoLog(program);
+    // Its memory is needed for painting without it.
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
     throw new Error(`The map could not be drawn: ${why}`);
   }
   return program;
 }
 
-/** Null when this browser or computer has no WebGL 2. */
+/**
+ * Null when this browser or computer has no WebGL 2. Throws when it has it but
+ * cannot build the shader: then the canvas is spent and needs a new one.
+ */
 export function createWebglPainter(canvas: HTMLCanvasElement): Painter | null {
   const context = canvas.getContext("webgl2", {
     // On a sharp screen the edges are fine without it.

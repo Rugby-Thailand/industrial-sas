@@ -23,7 +23,6 @@ import { useWords } from "../parts/useWords";
 import { COMING_IN } from "./address";
 import { canComeBack, leftOf } from "./comeBack";
 import { MayDo, WithDispatch } from "./OnePage";
-import { ShowProblem } from "./ShowProblem";
 import { useHeld } from "./useHeld";
 import { useTradeWords } from "./useTradeWords";
 
@@ -110,8 +109,7 @@ function TakeBack({ dispatch: live }: { readonly dispatch: DeliveryNote }) {
   const [amounts, setAmounts] = useState(NOTHING);
   const [reason, setReason] = useState<string | null>(null);
   const [hold, setHold] = useState(true);
-  const [tries, setTries] = useState(0);
-  const tried = tries > 0;
+  const [tried, setTried] = useState(false);
   const task = useStockTask(returnRefs.comeBack, {
     dirty: amounts.size > 0 || reason !== null || !hold,
     reset: () => {
@@ -157,7 +155,7 @@ function TakeBack({ dispatch: live }: { readonly dispatch: DeliveryNote }) {
     return pieces !== undefined && (!pieces || pieces > leftOf(pallet));
   });
   function takeBack() {
-    setTries(tries + 1);
+    setTried(true);
     if (!lines.length || wrong || reason === null) return;
     task.send(
       { warehouseId, dispatchId: dispatch.id, lines, reason, hold },
@@ -178,7 +176,6 @@ function TakeBack({ dispatch: live }: { readonly dispatch: DeliveryNote }) {
         />
       }
     >
-      <ShowProblem tries={tries} failure={task.failure} />
       <Group
         title={t("what")}
         meta={null}

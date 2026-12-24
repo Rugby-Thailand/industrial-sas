@@ -5,7 +5,7 @@ import { v } from "convex/values";
 
 import { createMemberDirectory } from "../lib/memberDirectory";
 import { MEMBERSHIP_ROLE_LIMIT } from "../lib/authorization";
-import { DEFAULT_ROLES } from "../lib/permissions";
+import { DEFAULT_ROLES, withoutStockRights } from "../lib/permissions";
 import { membershipScopeMode } from "../lib/validators";
 import {
   seedAuthorizationForOrganization,
@@ -315,7 +315,7 @@ export const setMemberAccess = internalMutation({
         // A familiar role name must not silently grant customized privileges.
         // A seeded role saved before #353 first gets its operations code.
         await splitOperationsGrants(ctx, orgId);
-        const expected = DEFAULT_ROLES.find(
+        const seeded = DEFAULT_ROLES.find(
           ({ key }) => key === change.role,
         )!.permissionCodes;
         const permissions = await ctx.db
@@ -323,8 +323,15 @@ export const setMemberAccess = internalMutation({
           .withIndex("by_orgId_roleId_permissionCode", (q) =>
             q.eq("orgId", orgId).eq("roleId", role._id),
           )
-          .take(expected.length + 1);
-        const codes = new Set(permissions.map((row) => row.permissionCode));
+          .take(seeded.length + 1);
+        const held = permissions.map((row) => row.permissionCode);
+        const codes = new Set(held);
+        // One saved before the storage map may still wait for its stock
+        // rights (authorization/stockRights:grant). It then holds none.
+        const expected =
+          withoutStockRights(held).length === held.length
+            ? withoutStockRights(seeded)
+            : seeded;
         if (
           permissions.length !== expected.length ||
           !expected.every((code) => codes.has(code))

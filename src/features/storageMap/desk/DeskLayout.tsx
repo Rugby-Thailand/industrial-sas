@@ -18,7 +18,7 @@ import { MapStage } from "./MapStage";
 import { isForm, isTab } from "./pages";
 
 /** Height of the map on a phone held upright, in hundredths of the page. */
-const SHARE = { least: 10, most: 60, step: 5, usual: 34 } as const;
+const SHARE = { least: 10, most: 60, step: 5, usual: 34, form: 20 } as const;
 const within = (share: number) =>
   Math.round(Math.min(SHARE.most, Math.max(SHARE.least, share)));
 
@@ -27,6 +27,7 @@ const IN_FRONT = '[role="dialog"], [role="menu"], [role="listbox"]';
 
 export function DeskLayout() {
   const { page } = useDesk();
+  const form = isForm(page);
   const { hits } = useDeskSearch();
   const [size, setSize] = useState<number | null>(null);
   const frame = useRef<HTMLDivElement>(null);
@@ -36,16 +37,22 @@ export function DeskLayout() {
       <div
         ref={frame}
         className={styles.frame}
-        {...(isForm(page) ? { "data-form": "" } : {})}
+        {...(form ? { "data-form": "" } : {})}
         style={
-          size === null ? undefined : ({ "--map-size": size } as CSSProperties)
+          {
+            "--map-size": size ?? (form ? SHARE.form : SHARE.usual),
+          } as CSSProperties
         }
       >
         <div className={styles.head}>
           <DeskHeader />
         </div>
         <MapStage hits={hits} />
-        <Grip size={size} onSize={setSize} frame={frame} />
+        <Grip
+          now={size ?? (form ? SHARE.form : SHARE.usual)}
+          onSize={setSize}
+          frame={frame}
+        />
         <DeskPanel />
       </div>
     </div>
@@ -70,17 +77,16 @@ function useEscapeForBack() {
 
 /** Between the map and the work on a phone: drag it, or use the arrow keys. */
 function Grip({
-  size,
+  now,
   onSize,
   frame,
 }: {
-  readonly size: number | null;
+  readonly now: number;
   readonly onSize: (size: number | null) => void;
   readonly frame: { readonly current: HTMLDivElement | null };
 }) {
   const t = useTranslations("StockMap");
   const from = useRef<{ readonly y: number; readonly size: number }>(null);
-  const now = size ?? SHARE.usual;
   function onKeyDown(event: KeyboardEvent) {
     const step = { ArrowUp: -SHARE.step, ArrowDown: SHARE.step }[event.key];
     if (step === undefined) return;

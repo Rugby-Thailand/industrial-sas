@@ -188,6 +188,40 @@ describe("StorageMapCanvas", () => {
     });
   });
 
+  it.each([
+    ["touch", 8, "a tap"],
+    ["mouse", 4, "a tap"],
+    // The map follows the whole way, also the part that could be a slip.
+    ["mouse", 8, "moves the map"],
+    ["touch", 14, "moves the map"],
+  ])("a %s that goes %i pixels is %s", (pointerType, far, result) => {
+    const { map, handle, onPick } = setUp();
+    const [x, y] = handle()!.inspect().at("FG1-R05")!;
+    const at = { pointerId: 1, pointerType, clientX: x };
+    fireEvent.pointerDown(map(), { ...at, clientY: y });
+    // In small steps, as a real finger does it.
+    for (let step = 1; step <= far; step += 1)
+      fireEvent.pointerMove(map(), { ...at, clientY: y - step });
+    fireEvent.pointerUp(map(), { ...at, clientY: y - far });
+    const tap = result === "a tap";
+    expect(onPick).toHaveBeenCalledTimes(tap ? 1 : 0);
+    const now = handle()!.inspect().at("FG1-R05")![1];
+    expect(y - now).toBeCloseTo(tap ? 0 : far, 0);
+  });
+
+  it("adds spots with the arrow keys while selecting", () => {
+    const { map, onPick, update } = setUp({
+      tool: "select",
+      selected: ["FG1-R05"],
+    });
+    fireEvent.keyDown(map(), { key: "ArrowRight" });
+    expect(onPick.mock.lastCall![0]).toBe("FG1-R06");
+    // From the spot that came last, and never one that is in already.
+    update({ tool: "select", selected: ["FG1-R05", "FG1-R06"] });
+    fireEvent.keyDown(map(), { key: "ArrowRight" });
+    expect(onPick.mock.lastCall![0]).toBe("FG1-R07");
+  });
+
   it("gets all its words from the labels", async () => {
     const closed = lookWith([], { name: "FG1-R05", closed: true });
     setUp({ scene: sceneOf(layout, [["FG1-R05", closed]]) });
@@ -240,6 +274,24 @@ describe("StorageMapCanvas", () => {
     expect(map()).not.toBe(canvas);
     expect(handle()!.inspect().software).toBe(true);
     // It still knows what was selected.
+    fireEvent.keyDown(map(), { key: "ArrowRight" });
+    expect(onPick.mock.lastCall![0]).toBe("FG1-R06");
+  });
+
+  it("paints without the graphics card when that cannot draw the map", () => {
+    const letGo = vi.fn();
+    gl = fakeContext({
+      isContextLost: () => false,
+      getShaderParameter: () => false,
+      getProgramParameter: () => false,
+      getShaderInfoLog: () => "no",
+      getProgramInfoLog: () => "no",
+      getExtension: () => ({ loseContext: letGo }),
+    });
+    const { map, handle, onPick } = setUp({ selected: ["FG1-R05"] });
+    act(() => void vi.runOnlyPendingTimers());
+    expect(handle()!.inspect().software).toBe(true);
+    expect(letGo).toHaveBeenCalled();
     fireEvent.keyDown(map(), { key: "ArrowRight" });
     expect(onPick.mock.lastCall![0]).toBe("FG1-R06");
   });

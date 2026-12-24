@@ -5,7 +5,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { shipmentRefs } from "@/lib/convex/stockApi";
 import {
   booked,
@@ -90,38 +90,6 @@ describe("planning a shipment", () => {
     fireEvent.click(button("Start loading"));
     await waitFor(() => expect(now.page()).toBe("b1/load/s1"));
     expect(save.mock.calls[0]![0]).toMatchObject({ acceptShort: true });
-  });
-
-  describe("a problem out of view", () => {
-    const shown = vi.fn(function (this: Element) {
-      return this.textContent;
-    });
-    afterEach(() => {
-      Reflect.deleteProperty(Element.prototype, "scrollIntoView");
-      shown.mockClear();
-    });
-    const last = () => shown.mock.results.at(-1)?.value as unknown;
-
-    it("is brought into view, at every press", async () => {
-      Element.prototype.scrollIntoView = shown;
-      openPage("ship");
-      fireEvent.click(button("Save for later"));
-      expect(last()).toBe("Choose a product, or click pallets on the map.");
-      shown.mockClear();
-      fireEvent.click(button("Save for later"));
-      expect(shown).toHaveBeenCalled();
-    });
-
-    it("is brought into view when the server refuses", async () => {
-      servePick();
-      command(shipmentRefs.save, refusal("BUILDING_NOT_FOUND"));
-      Element.prototype.scrollIntoView = shown;
-      openPage("ship", { picked: ["3"] });
-      await ready();
-      fireEvent.click(button("Save for later"));
-      await waitFor(() => expect(shown).toHaveBeenCalled());
-      expect(last()).toBe("This building is not in this warehouse.");
-    });
   });
 
   it("asks for a product before it saves", () => {

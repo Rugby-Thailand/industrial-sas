@@ -42,7 +42,9 @@
       "less": "{label}: one less",
       "more": "{label}: one more",
       "atLeast": "At least {min, number}",
-      "between": "A number from {min, number} to {max, number}"
+      "between": "A number from {min, number} to {max, number}",
+      "unclear": "Type a number, such as 1.25.",
+      "unclearWhole": "Type a whole number, such as 12."
     },
     "picker": {
       "search": "Name or SKU",
@@ -85,7 +87,7 @@
     "tabs": {
       "todo": "To do",
       "stock": "Stock",
-      "io": "In and out",
+      "io": "In/out",
       "counts": "Counts",
       "reports": "Reports"
     },
@@ -101,6 +103,7 @@
     },
     "card": {
       "level": "{spot}: {stored} of {room}",
+      "levelHidden": "{spot}: hidden until it is counted",
       "pallets": "{stored} of {room, plural, one {# pallet} other {# pallets}}",
       "closed": "Closed: {why}",
       "notCounted": "Hidden until it is counted",
@@ -149,6 +152,17 @@
       "expiry-1": "Later",
       "expiry-2": "Within {days} days",
       "expiry-3": "Expired"
+    },
+    "selectHint": "Tap spots or draw a box around them. Tap one again to take it out.",
+    "stockLoading": "Loading the stock…",
+    "codeUnknown": "No spot or pallet has the code {code}.",
+    "codeNotHere": "{code} is not used on this page.",
+    "codeNotAsked": "The code could not be looked up. Check the connection and scan again.",
+    "measure": {
+      "first": "Tap two points to measure between them.",
+      "second": "Tap the second point.",
+      "length": "{metres} m. Tap again to start a new line.",
+      "at": "x {x} m, y {y} m"
     }
   }
 }
