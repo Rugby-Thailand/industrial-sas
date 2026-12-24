@@ -7,6 +7,7 @@ import { IconButton } from "@/components/ui/IconButton";
 import { SearchField } from "@/components/ui/SearchField";
 import { Segmented } from "@/components/ui/Segmented";
 import { SelectControl } from "@/components/ui/SelectControl";
+import { CodeCameraButton } from "@/features/finishedGoods";
 import { useDesk } from "./DeskContext";
 import { useDeskSearch } from "./DeskSearch";
 import { HOME } from "./pages";
@@ -86,6 +87,12 @@ export function DeskHeader() {
           {hits ? t("lit", { count: hits.codes.size }) : ""}
         </p>
       </search>
+      <CodeCameraButton
+        label={t("scanWithCamera")}
+        hint={t("scanHint")}
+        onCode={(code) => void enter(code)}
+        className="-mx-1 shrink-0"
+      />
       <IconButton
         label={t("settings")}
         aria-pressed={page.at === "settings"}

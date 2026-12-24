@@ -208,6 +208,20 @@ export function useMapLayer(layer: MapLayer | null) {
   useEffect(() => () => layers?.set(id, null), [layers, id]);
 }
 
+/**
+ * Outlines a pallet on the map while somebody points at its row. Give the
+ * answer to the row, and call it with null when the pointer leaves.
+ */
+export function usePoint(): (palletId: string | null) => void {
+  const layers = useContext(LayersContext);
+  const id = useId();
+  useEffect(() => () => layers?.set(id, null), [layers, id]);
+  return useCallback(
+    (palletId) => layers?.set(id, palletId ? { highlight: palletId } : null),
+    [layers, id],
+  );
+}
+
 /** For the map itself: the layers of the open pages, put together. */
 export function useMergedLayer(): MapLayer {
   const layers = useContext(LayersContext);

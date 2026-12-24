@@ -14,6 +14,7 @@ import {
 } from "./hrClientMessages";
 
 import {
+  barcodeScannerKeys,
   pickFinishedGoodsRouteMessages,
   type FinishedGoodsMessageWorkflow,
 } from "./finishedGoodsClientMessages";
@@ -68,6 +69,16 @@ function pickRouteScopeMessages(
     return {
       ...picked,
       CustomerLine: { needsReplyCount: CustomerLine.needsReplyCount },
+    };
+  }
+  // The camera of the search box brings its own words, not all of JobScan.
+  if (scope === "(desktop)/storage-map") {
+    const { JobScan } = pickMessages(messages, ["JobScan"]);
+    return {
+      ...picked,
+      JobScan: Object.fromEntries(
+        barcodeScannerKeys.map((key) => [key, JobScan[key]]),
+      ),
     };
   }
   return picked;
