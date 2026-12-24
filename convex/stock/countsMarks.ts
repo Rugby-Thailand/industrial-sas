@@ -87,13 +87,13 @@ export async function lineToCount(
   const count = await countOf(ctx, args);
   if (!count) return refused("COUNT_NOT_FOUND");
   if (count.status !== "OPEN")
-    return refused("COUNT_NOT_OPEN", { count: count.number });
+    return refused("COUNT_NOT_OPEN", { number: count.number });
   const line = (await activeCountLines(ctx, args.locationId)).find(
     ({ countId }) => countId === count._id,
   );
   const places = openPlaces(ctx, args.warehouseId);
   const place = line && (await places.open(args.locationId));
-  if (!place) return refused("PLACE_NOT_IN_COUNT", { count: count.number });
+  if (!place) return refused("PLACE_NOT_IN_COUNT", { number: count.number });
   if (line.status === "COUNTED")
     return refused("COUNTED_ALREADY", { place: place.place.code });
   return { count, line, places, place, code: place.place.code };

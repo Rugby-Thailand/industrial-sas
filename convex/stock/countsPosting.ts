@@ -277,7 +277,7 @@ export function countedEvent(
     kind: "COUNTED",
     key: `counts.${key}`,
     values: {
-      count: count.number,
+      number: count.number,
       place: count.scope.name ?? "",
       places: lines.length,
       missing: posted.missing,

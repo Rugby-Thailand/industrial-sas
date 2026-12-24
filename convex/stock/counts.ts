@@ -392,7 +392,7 @@ export const again = mutationWithOrg({
         const count = await countOf(ctx, args);
         if (!count) return refused("COUNT_NOT_FOUND");
         if (count.status !== "OPEN" && count.status !== "REVIEW")
-          return refused("COUNT_CLOSED", { count: count.number });
+          return refused("COUNT_CLOSED", { number: count.number });
         const wanted = new Set(args.locationIds);
         if (!wanted.size) return refused("NOTHING_TO_COUNT");
         if (wanted.size > MAX_ADDED)
@@ -401,7 +401,7 @@ export const again = mutationWithOrg({
           (line) => wanted.has(line.locationId) && line.status === "COUNTED",
         );
         if (lines.length !== wanted.size)
-          return refused("PLACE_NOT_IN_COUNT", { count: count.number });
+          return refused("PLACE_NOT_IN_COUNT", { number: count.number });
         for (const line of lines) {
           const place = await ctx.tenantDb.getX<Doc<"locations">>(
             "locations",
@@ -414,7 +414,7 @@ export const again = mutationWithOrg({
           if (other)
             return refused("IN_ANOTHER_COUNT", {
               place: place.code,
-              count: other.number,
+              number: other.number,
             });
         }
         for (const line of lines)
@@ -464,7 +464,7 @@ export const finish = mutationWithOrg({
         const count = await countOf(ctx, args);
         if (!count) return refused("COUNT_NOT_FOUND");
         if (count.status !== "OPEN")
-          return refused("COUNT_NOT_OPEN", { count: count.number });
+          return refused("COUNT_NOT_OPEN", { number: count.number });
         const lines = await linesOf(ctx, count._id);
         const left = lines.filter(({ status }) => status !== "COUNTED").length;
         if (left) return refused("PLACES_LEFT", { left });
@@ -498,7 +498,7 @@ export const finish = mutationWithOrg({
                   ? "counts.placeAsListed"
                   : "counts.asListed",
               values: {
-                count: count.number,
+                number: count.number,
                 place: count.scope.name ?? "",
                 places: lines.length,
               },
@@ -536,7 +536,7 @@ export const cancel = mutationWithOrg({
         const count = await countOf(ctx, args);
         if (!count) return refused("COUNT_NOT_FOUND");
         if (count.status !== "OPEN")
-          return refused("COUNT_NOT_OPEN", { count: count.number });
+          return refused("COUNT_NOT_OPEN", { number: count.number });
         const lines = await linesOf(ctx, count._id);
         for (const line of lines)
           if (line.active)
@@ -592,7 +592,7 @@ export const approve = mutationWithOrg({
           return refused(
             count.status === "OPEN" ? "NOT_COUNTED_YET" : "COUNT_CLOSED",
             {
-              count: count.number,
+              number: count.number,
             },
           );
         const pending = toApprove(await linesOf(ctx, count._id));

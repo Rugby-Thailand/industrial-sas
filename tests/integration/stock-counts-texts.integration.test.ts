@@ -7,12 +7,12 @@ import en from "../../messages/en/stockCounts.json";
 import th from "../../messages/th/stockCounts.json";
 
 const place = "A01";
-const count = "C-000001";
-const corrected = { count, place, places: 2, missing: 1, found: 0 };
+const number = "C-000001";
+const corrected = { number, place, places: 2, missing: 1, found: 0 };
 
 const EVENTS = {
-  asListed: { count, place: "", places: 1 },
-  placeAsListed: { count, place, places: 1 },
+  asListed: { number, place: "", places: 1 },
+  placeAsListed: { number, place, places: 1 },
   placeCorrected: corrected,
   approved: corrected,
   approvedOwn: corrected,
@@ -23,12 +23,12 @@ const EVENTS = {
 const ERRORS = {
   NOTHING_TO_COUNT: {},
   COUNT_NOT_FOUND: {},
-  COUNT_NOT_OPEN: { count },
-  COUNT_CLOSED: { count },
+  COUNT_NOT_OPEN: { number },
+  COUNT_CLOSED: { number },
   COUNT_TOO_LARGE: { most: 600 },
   NUMBER_STAYS_HIDDEN: {},
-  IN_ANOTHER_COUNT: { place, count },
-  PLACE_NOT_IN_COUNT: { count },
+  IN_ANOTHER_COUNT: { place, number },
+  PLACE_NOT_IN_COUNT: { number },
   NUMBER_INVALID: { most: 999 },
   NUMBER_FIRST: { place },
   MARK_THE_PALLETS: { place },
@@ -38,7 +38,7 @@ const ERRORS = {
   REASON_UNKNOWN: {},
   REASONS_NEEDED: { left: 1 },
   PLACES_LEFT: { left: 2 },
-  NOT_COUNTED_YET: { count },
+  NOT_COUNTED_YET: { number },
   CORRECTED_ALREADY: { place },
   OWN_COUNT: {},
   SETTINGS_CHANGED_MEANWHILE: {},
