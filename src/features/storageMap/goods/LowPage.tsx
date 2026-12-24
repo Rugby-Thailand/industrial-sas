@@ -17,7 +17,7 @@ import { Group } from "../parts/Group";
 import { TaskFailure } from "../parts/TaskFoot";
 import { useStockTask } from "../parts/useStockTask";
 import { useWords } from "../parts/useWords";
-import { Meter } from "./Meter";
+import { Meter } from "../parts/Meter";
 
 type Low = NonNullable<RefValue<typeof stockProductRefs.low>>["items"][number];
 

@@ -5,6 +5,7 @@
  */
 import type {
   CompiledLayout,
+  Label,
   LayoutArea,
   LayoutFloor,
   LayoutPlace,
@@ -22,7 +23,7 @@ import {
 export type LayoutProblem =
   | {
       readonly kind: "LIMIT";
-      readonly label: string;
+      readonly label: Label;
       readonly need: number;
       readonly have: number;
     }

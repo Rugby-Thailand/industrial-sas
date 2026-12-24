@@ -14,10 +14,11 @@ import { useDesk } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
 import { HOME } from "../desk/pages";
 import { NothingHere } from "./NothingHere";
-import { inParts, topFirst, withAllAbove } from "./plan";
+import { topFirst, withAllAbove } from "./plan";
+import { inParts } from "../parts/inParts";
 import { PlaceChoice, useChoiceFacts } from "./PlaceChoice";
-import { Hint, MainButton, TaskState, useSaid } from "./TaskParts";
-import { useHeldDesk, useParts } from "./useParts";
+import { Hint, MainButton, TaskState, useSaid } from "../parts/TaskParts";
+import { useHeldDesk, useParts } from "../parts/useParts";
 import { usePlaceChoice } from "./usePlaceChoice";
 
 /** The ticked pallets, by what can happen to them. */

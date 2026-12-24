@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { CheckboxField } from "@/components/ui/CheckboxControl";
 import { Notice } from "@/components/ui/Notice";
 import { SectionHeader } from "@/components/ui/SectionHeader";
-import { Spinner } from "@/components/ui/spinner";
 import type { RefValue } from "@/lib/convex/clientRef";
 import { useQuery } from "@/lib/convex/react";
 import { stockSettingsRefs } from "@/lib/convex/stockApi";
@@ -17,7 +16,7 @@ import { changeMapChoices, useMapChoices } from "../desk/mapChoices";
 import { PanelPage } from "../desk/PanelPage";
 import { TaskFailure } from "../parts/TaskFoot";
 import { useStockTask } from "../parts/useStockTask";
-import { useRights } from "../work/useRights";
+import { useRights } from "../parts/useRights";
 import { AreaLimits } from "./AreaLimits";
 import { RuleFields } from "./RuleFields";
 import { editRules, isInRange, shownRules, type RuleEdit } from "./rules";
@@ -104,12 +103,7 @@ function Settings({ saved }: { readonly saved: Saved }) {
             >
               {t("discard")}
             </Button>
-            <Button
-              type="submit"
-              disabled={task.busy}
-              {...(task.busy ? { "data-pending": "" } : {})}
-            >
-              {task.busy ? <Spinner aria-hidden="true" /> : null}
+            <Button type="submit" pending={task.busy}>
               {t("save")}
             </Button>
           </>

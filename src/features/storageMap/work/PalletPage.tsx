@@ -29,9 +29,9 @@ import { HistoryRow } from "./HistoryRow";
 import { PalletLabel } from "./PalletLabel";
 import { ProblemNotes } from "./ProblemNotes";
 import { RemoveMissing } from "./RemoveMissing";
-import { SpotLink, TextLink } from "./SpotLink";
-import { useGo } from "./useGo";
-import { useRights } from "./useRights";
+import { SpotLink, TextLink } from "../parts/SpotLink";
+import { useGo } from "../parts/useGo";
+import { useRights } from "../parts/useRights";
 import { useSteps } from "./useSteps";
 
 const LATEST = 20;

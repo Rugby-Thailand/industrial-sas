@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import type { StockDone } from "../data/useStockCommand";
 import { useDesk } from "../desk/DeskContext";
-import { useStockTask } from "../parts/useStockTask";
+import { useStockTask } from "./useStockTask";
 
 export interface Part<Content> {
   readonly content: Content;

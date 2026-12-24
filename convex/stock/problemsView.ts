@@ -1,7 +1,7 @@
 /** Reported problems as the lists and pages show them. */
 import type { Doc, Id } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
-import { personReader } from "./historyEntries";
+import { peopleReader } from "./people";
 
 type Problem = Doc<"stockProblems">;
 /** A building with more open problems than this shows the newest ones. */
@@ -12,7 +12,7 @@ export async function problemViews(
   problems: readonly Problem[],
 ) {
   const db = ctx.tenantDb;
-  const person = personReader(ctx);
+  const person = peopleReader(ctx);
   return Promise.all(
     problems.map(async (problem) => {
       const [by, pallet, place, settledBy] = await Promise.all([

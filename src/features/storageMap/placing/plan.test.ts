@@ -9,11 +9,11 @@ import {
   batchGroups,
   countNoRoom,
   groupParts,
-  inParts,
   pinsOf,
   stillFits,
   withAllAbove,
 } from "./plan";
+import { inParts } from "../parts/inParts";
 
 const pallet = (id: string, over: Partial<BoardPallet> = {}): BoardPallet => ({
   id,

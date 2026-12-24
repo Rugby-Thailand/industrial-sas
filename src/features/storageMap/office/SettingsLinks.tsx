@@ -8,7 +8,7 @@ import { layoutPlanRefs } from "@/lib/convex/stockApi";
 import { ROUTES } from "@/lib/navigation";
 import { useDesk } from "../desk/DeskContext";
 import type { DeskPage } from "../desk/pages";
-import { useRights } from "../work/useRights";
+import { useRights } from "../parts/useRights";
 
 /** The pages behind the settings, without those somebody may not use. */
 export function SettingsLinks() {

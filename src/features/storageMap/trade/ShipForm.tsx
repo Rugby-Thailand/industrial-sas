@@ -21,8 +21,8 @@ import { TaskFailure } from "../parts/TaskFoot";
 import { usePalletWords } from "../parts/usePalletWords";
 import { useStockTask } from "../parts/useStockTask";
 import { useWords } from "../parts/useWords";
-import { GOING_OUT } from "./address";
-import { DayField, TextLine } from "./fields";
+import { GOING_OUT } from "../parts/address";
+import { DayField, TextLine } from "../parts/fields";
 import {
   lacksAmount,
   newLine,
@@ -35,7 +35,7 @@ import { ShipLine, useStoredHere } from "./ShipLine";
 import { ShipTo } from "./ShipTo";
 import { StopList } from "./StopList";
 import { useByHandPick } from "./useByHandPick";
-import { useHeld } from "./useHeld";
+import { useHeld } from "../parts/useHeld";
 import { useByHand, useShipPick } from "./useShipPick";
 import { useTradeWords } from "./useTradeWords";
 import { useShowOnce, useWalk } from "./useWalk";

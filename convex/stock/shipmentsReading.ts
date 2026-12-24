@@ -11,13 +11,7 @@ import {
   shortOf,
 } from "../model/stock/shipping";
 import { activeMove, openPlaces } from "./places";
-import {
-  instantsOf,
-  labelReader,
-  nextOf,
-  pageOf,
-  peopleReader,
-} from "./productsShared";
+import { instantsOf, labelReader, nextOf, pageOf } from "./productsShared";
 import { rowOf } from "./shared";
 import {
   bookingsOf,
@@ -27,6 +21,7 @@ import {
 } from "./shipmentsBooking";
 import { standing, waitingAreas } from "./shipmentsLoading";
 import { canFill, leavingReader } from "./shipmentsPicking";
+import { peopleReader } from "./people";
 
 type Shipment = Doc<"stockShipments">;
 type Dispatch = Doc<"stockDispatches">;

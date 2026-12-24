@@ -11,7 +11,7 @@ import { ListRow, RowList } from "@/components/ui/ListRow";
 import { ErrorNotice } from "@/components/ui/Notice";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { SelectControl } from "@/components/ui/SelectControl";
-import { useConvex } from "@/lib/convex/react";
+import { useConvex, useQuery } from "@/lib/convex/react";
 import {
   historyRefs,
   stockReportRefs,
@@ -22,8 +22,8 @@ import { usePaged } from "../data/usePaged";
 import { useStockTexts } from "../data/useStockTexts";
 import { useDesk } from "../desk/DeskContext";
 import { useWords } from "../parts/useWords";
-import { useDayOf } from "../work/useWork";
-import { groupBy } from "../work/waiting";
+import { useDayOf } from "../parts/useDayOf";
+import { groupBy } from "../parts/groupBy";
 import {
   daysOf,
   HISTORY_KINDS,
@@ -33,22 +33,15 @@ import {
 } from "./reporting";
 import { useExport } from "./useExport";
 
-interface Person {
-  readonly id: string;
-  readonly name: string;
-}
 interface Filter {
   readonly kind: HistoryLine["kind"] | "";
   readonly person: string;
-  /** Who can be chosen: while one is, the list only has their changes. */
-  readonly people: readonly Person[];
   readonly period: Period;
   readonly days: Days;
 }
 const ALL: Filter = {
   kind: "",
   person: "",
-  people: [],
   period: "any",
   days: {},
 };
@@ -86,19 +79,12 @@ export function HistoryReport() {
           ...days,
         },
   );
-  const people = useMemo(
-    () =>
-      [
-        ...new Map(
-          [...filter.people, ...items.map(({ by }) => by)].map((one) => [
-            one.id as string,
-            one.name,
-          ]),
-        ),
-      ]
-        .map(([id, name]): Person => ({ id, name }))
-        .sort((a, b) => a.name.localeCompare(b.name)),
-    [filter.people, items],
+  const answer = useQuery(historyRefs.people, {
+    warehouseId,
+    buildingId: building.id,
+  });
+  const people = (answer?.ok ? [...answer.value] : []).sort((a, b) =>
+    a.name.localeCompare(b.name),
   );
   const byDay = useMemo(
     () => [...groupBy(items, ({ at }) => dayOf(at))],
@@ -144,7 +130,7 @@ export function HistoryReport() {
               { value: "", label: t("everyone") },
               ...people.map(({ id, name }) => ({ value: id, label: name })),
             ]}
-            onValueChange={(value) => change({ person: value, people })}
+            onValueChange={(value) => change({ person: value })}
           />
           <SelectControl
             size="compact"
@@ -307,35 +293,32 @@ function HistoryExport({
         ],
       },
       async (cursor) => {
-        const answer = await convex.query(stockReportRefs.rows, {
+        const answer = await convex.query(stockReportRefs.historyRows, {
           warehouseId,
           buildingId: building.id,
-          what: "HISTORY",
           ...(kind ? { kinds: [kind] } : {}),
+          ...(person ? { byUserId: person } : {}),
           ...days,
           ...(cursor === undefined ? {} : { cursor }),
         });
         if (!answer.ok || !answer.value) return null;
-        const items = answer.value.items as readonly ExportedChange[];
         return {
           cursor: answer.value.cursor,
-          rows: items
-            .filter(({ by }) => !person || by.id === person)
-            .flatMap((entry) =>
-              // A change without goods, such as a setting, is one row too.
-              (entry.lines.length ? entry.lines : [undefined]).map((line) => [
-                dayOf(entry.at),
-                clock(entry.at),
-                t(`kinds.${entry.kind}`),
-                entry.by.name,
-                eventText(entry.text),
-                line?.product,
-                line?.lot,
-                line?.pieces,
-                entry.reason && reasonText(entry.reason),
-                ...(seesCosts ? [line?.value] : []),
-              ]),
-            ),
+          rows: answer.value.items.flatMap((entry) =>
+            // A change without goods, such as a setting, is one row too.
+            (entry.lines.length ? entry.lines : [undefined]).map((line) => [
+              dayOf(entry.at),
+              clock(entry.at),
+              t(`kinds.${entry.kind}`),
+              entry.by.name,
+              eventText(entry.text),
+              line?.product,
+              line?.lot,
+              line?.pieces,
+              entry.reason && reasonText(entry.reason),
+              ...(seesCosts ? [line?.value] : []),
+            ]),
+          ),
         };
       },
     );
@@ -364,17 +347,4 @@ function HistoryExport({
       ) : null}
     </>
   );
-}
-
-/** One history row of `reports.rows`, which has a shape for every list. */
-interface ExportedChange extends Pick<
-  HistoryLine,
-  "at" | "kind" | "by" | "text" | "reason"
-> {
-  readonly lines: readonly {
-    readonly product: string;
-    readonly lot: string;
-    readonly pieces: number;
-    readonly value?: number;
-  }[];
 }

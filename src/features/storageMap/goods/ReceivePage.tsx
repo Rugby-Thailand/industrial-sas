@@ -7,15 +7,16 @@ import { CheckboxField } from "@/components/ui/CheckboxControl";
 import { Notice } from "@/components/ui/Notice";
 import { useCan } from "@/hooks/useCan";
 import { deliveryRefs, type DeliveryPage } from "@/lib/convex/stockApi";
+import { lotKey } from "../../../../convex/model/stock/receiving";
 import { useStockTexts } from "../data/useStockTexts";
 import { useDesk } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
 import { useStockTask } from "../parts/useStockTask";
 import { useWords } from "../parts/useWords";
-import { useHeld } from "../trade/useHeld";
-import { TextLine } from "./fields";
+import { useHeld } from "../parts/useHeld";
+import { TextLine } from "../parts/fields";
 import { FormEnd } from "./FormEnd";
-import { COMING_IN } from "./OneRecord";
+import { COMING_IN } from "../parts/address";
 import { ReceiveLine } from "./ReceiveLine";
 import {
   alignLines,
@@ -26,7 +27,9 @@ import {
   startLines,
   sumsOf,
   withAnotherLot,
+  withSavedDates,
   type CameLine,
+  type SavedDates,
 } from "./receiveDraft";
 import { useLotChecks } from "./useLotChecks";
 
@@ -58,11 +61,13 @@ export function ReceivePage({ live }: { readonly live: DeliveryPage }) {
     () => ({ lines: startLines(delivery.lines), note: "", separate: false }),
     [delivery],
   );
-  const form = draft
+  const typed = draft
     ? { ...draft, lines: alignLines(draft.lines, delivery.lines) }
     : initial;
+  const [savedDates, setSavedDates] = useState<SavedDates>({});
+  const form = { ...typed, lines: withSavedDates(typed.lines, savedDates) };
   const change = (part: Partial<Draft>) => {
-    setDraft({ ...form, ...part });
+    setDraft({ ...typed, ...part });
     task.clear();
   };
   const dueOf = (productId: string) =>
@@ -83,6 +88,15 @@ export function ReceivePage({ live }: { readonly live: DeliveryPage }) {
       ? (ownLotProblem(line, form.lines, delivery.lines, today) ??
         checked(line.key))
       : null;
+
+  const found = form.lines.flatMap((line) => {
+    const problem = line.dateTyped ? null : problemOf(line);
+    return problem?.code === "LOT_OTHER_DATE"
+      ? [[lotKey(line.lot), problem.values.date] as const]
+      : [];
+  });
+  if (found.length)
+    setSavedDates({ ...savedDates, ...Object.fromEntries(found) });
 
   const total = [...sums.values()].reduce(
     (sum, { pallets }) => sum + pallets,
@@ -155,7 +169,7 @@ export function ReceivePage({ live }: { readonly live: DeliveryPage }) {
       disabled={task.busy}
       // The refusal stays on the page: it is the question to answer.
       onChange={(event) =>
-        setDraft({ ...form, separate: event.target.checked })
+        setDraft({ ...typed, separate: event.target.checked })
       }
     />
   );
@@ -228,10 +242,18 @@ export function ReceivePage({ live }: { readonly live: DeliveryPage }) {
             problem={problemOf(line)}
             tried={tried}
             busy={task.busy}
+            isSavedDate={
+              line.expiresOn !== "" &&
+              savedDates[lotKey(line.lot)] === line.expiresOn
+            }
             onChange={(next) =>
               change({
-                lines: form.lines.map((one) =>
-                  one.key === next.key ? next : one,
+                lines: typed.lines.map((one) =>
+                  one.key !== next.key
+                    ? one
+                    : next.dateTyped
+                      ? next
+                      : { ...next, expiresOn: one.expiresOn },
                 ),
               })
             }
@@ -240,12 +262,12 @@ export function ReceivePage({ live }: { readonly live: DeliveryPage }) {
                 ? undefined
                 : () =>
                     change({
-                      lines: withAnotherLot(form.lines, dueOf(line.productId)),
+                      lines: withAnotherLot(typed.lines, dueOf(line.productId)),
                     })
             }
             onRemove={() =>
               change({
-                lines: form.lines.filter(({ key }) => key !== line.key),
+                lines: typed.lines.filter(({ key }) => key !== line.key),
               })
             }
           />

@@ -19,10 +19,10 @@ import { NumberBox } from "../parts/NumberBox";
 import { ProductPicker } from "../parts/ProductPicker";
 import { useStockTask } from "../parts/useStockTask";
 import { useWords } from "../parts/useWords";
-import { useHeld } from "../trade/useHeld";
-import { DayField, PAIR, TextLine } from "./fields";
+import { useHeld } from "../parts/useHeld";
+import { DayField, PAIR, TextLine } from "../parts/fields";
 import { FormEnd } from "./FormEnd";
-import { COMING_IN } from "./OneRecord";
+import { COMING_IN } from "../parts/address";
 import {
   SupplierField,
   supplierFrom,

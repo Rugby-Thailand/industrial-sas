@@ -11,9 +11,10 @@ import { withoutPlace } from "../model/stock/reporting";
 import { placeOfRows } from "../model/storageMap/rows";
 import { duePlaces } from "./countsReads";
 import { settingsOf } from "./places";
-import { lotsByCode, maySeeCosts } from "./reportsReads";
+import { lotsByCode } from "./reportsReads";
 import { buildingStock, type Building } from "./reportsStock";
 import { productReader } from "./rules";
+import { maySeeCosts } from "./people";
 
 /** Areas and settings of one building. */
 const MAX_ROWS = 5_000;

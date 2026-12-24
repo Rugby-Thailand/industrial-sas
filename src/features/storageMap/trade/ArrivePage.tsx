@@ -15,11 +15,12 @@ import { TaskFailure, TaskFoot } from "../parts/TaskFoot";
 import { TickRow } from "../parts/TickRow";
 import { useStockTask } from "../parts/useStockTask";
 import { useWords } from "../parts/useWords";
-import { COMING_IN } from "./address";
-import { TextLine } from "./fields";
-import { MayDo, OnePage } from "./OnePage";
+import { COMING_IN } from "../parts/address";
+import { TextLine } from "../parts/fields";
+import { OneRecord } from "../parts/OneRecord";
+import { MayDo } from "./records";
 import { palletIn } from "./scanned";
-import { useHeld } from "./useHeld";
+import { useHeld } from "../parts/useHeld";
 
 type Transfer = NonNullable<
   RefValue<typeof transferRefs.coming>
@@ -57,7 +58,7 @@ function Arriving({ id }: { readonly id: string | undefined }) {
     task.busy,
   );
   return (
-    <OnePage
+    <OneRecord
       outcome={
         coming?.ok
           ? {
@@ -86,7 +87,7 @@ function Arriving({ id }: { readonly id: string | undefined }) {
           setReason={setReason}
         />
       )}
-    </OnePage>
+    </OneRecord>
   );
 }
 

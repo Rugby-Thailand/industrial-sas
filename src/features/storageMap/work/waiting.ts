@@ -11,6 +11,7 @@ import type { IsoDate } from "../../../../convex/model/hr/calendar";
 import { dueOf } from "../../../../convex/model/stock/counting";
 import { daysLeft } from "../../../../convex/model/stock/leave";
 import type { Board } from "../data/useBoard";
+import { groupBy } from "../parts/groupBy";
 
 const DAY_MS = 86_400_000;
 export const daysHere = (pallet: Pick<BoardPallet, "since">, now: number) =>
@@ -48,19 +49,6 @@ export interface BoardWork {
   readonly longest: DueList;
 }
 
-export function groupBy<Item>(
-  items: Iterable<Item>,
-  keyOf: (item: Item) => string,
-): Map<string, Item[]> {
-  const groups = new Map<string, Item[]>();
-  for (const item of items) {
-    const key = keyOf(item);
-    const group = groups.get(key);
-    if (group) group.push(item);
-    else groups.set(key, [item]);
-  }
-  return groups;
-}
 const groupsOf = (
   pallets: Iterable<BoardPallet>,
   keyOf: (pallet: BoardPallet) => string,

@@ -22,15 +22,7 @@ import {
   type Suggestion,
 } from "../../../../convex/model/stock/suggest";
 import type { PlacedPallet } from "../data/boardStock";
-
-/** Most pallets, and most places, one command takes: see `stock/shared.ts`. */
-export const MOST_AT_ONCE = 60;
-
-export function inParts<T>(items: readonly T[], most = MOST_AT_ONCE): T[][] {
-  return Array.from({ length: Math.ceil(items.length / most) }, (_, i) =>
-    items.slice(i * most, (i + 1) * most),
-  );
-}
+import { MOST_AT_ONCE } from "../parts/inParts";
 
 export interface PalletsTo {
   readonly locationId: string;

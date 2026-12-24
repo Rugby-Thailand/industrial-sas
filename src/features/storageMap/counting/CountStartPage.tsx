@@ -23,7 +23,8 @@ import { ProductPicker } from "../parts/ProductPicker";
 import { TaskFailure } from "../parts/TaskFoot";
 import { TickRow } from "../parts/TickRow";
 import { useWords } from "../parts/useWords";
-import { COUNTS, MainButton } from "./CountParts";
+import { COUNTS } from "./CountParts";
+import { MainButton } from "../parts/TaskParts";
 import { CountSheet } from "./CountSheet";
 import {
   areasOf,

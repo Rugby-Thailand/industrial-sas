@@ -1,14 +1,12 @@
 /**
  * What the shipment, delivery, return, product and lot modules share: today,
- * pages, names of people and products, and typed text. Registers no functions.
+ * pages, names of products, and typed text. Registers no functions.
  */
 import { v } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
-import { grantedPermissionsAmong } from "../lib/navigationGrants";
 import type { TenantIndexPage, TenantOwnedDocument } from "../lib/tenantDb";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
-import { CODE } from "../model/authorization/featureRegistry";
 import { businessDayStart } from "../model/finishedGoods/dailyHistory";
 import { addDays, isIsoDate, type IsoDate } from "../model/hr/calendar";
 import { productReader } from "./rules";
@@ -51,21 +49,6 @@ export const pageOf = (args: {
 export const nextOf = (page: TenantIndexPage<TenantOwnedDocument>) =>
   page.isDone ? null : page.continueCursor;
 
-export interface Person {
-  readonly id: string;
-  readonly name: string;
-}
-export function peopleReader(ctx: TenantFunctionContext) {
-  const known = new Map<string, Promise<Person>>();
-  return (id: string) => {
-    const read =
-      known.get(id) ??
-      ctx.members.displayName(id).then((name) => ({ id, name: name ?? "—" }));
-    known.set(id, read);
-    return read;
-  };
-}
-
 /** What a list shows of a product. */
 export function labelReader(ctx: TenantFunctionContext, warehouseId: string) {
   const read = productReader(ctx, warehouseId);
@@ -93,9 +76,6 @@ export function buildingReader(ctx: TenantFunctionContext) {
     return read;
   };
 }
-
-export const maySeeCosts = async (ctx: TenantFunctionContext) =>
-  (await grantedPermissionsAmong(ctx, [CODE.stock.seeCosts])).length > 0;
 
 /** Typed text without the spaces around it; blank is the same as nothing. */
 export const typed = (text: string | undefined) => text?.trim() || undefined;

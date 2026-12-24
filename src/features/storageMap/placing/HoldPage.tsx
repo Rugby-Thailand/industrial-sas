@@ -19,11 +19,11 @@ import { TaskFoot } from "../parts/TaskFoot";
 import { TickRow } from "../parts/TickRow";
 import { useWords } from "../parts/useWords";
 import { NothingHere } from "./NothingHere";
-import { inParts } from "./plan";
+import { inParts } from "../parts/inParts";
 import { NoneTicked, usePicked, usePickedFacts } from "./picked";
-import { TaskState, useSaid } from "./TaskParts";
+import { TaskState, useSaid } from "../parts/TaskParts";
 import { useSpotsOnMap } from "./usePallet";
-import { useHeldDesk, useParts, type PartsTask } from "./useParts";
+import { useHeldDesk, useParts, type PartsTask } from "../parts/useParts";
 
 /** Pallets stay where they are, and nobody can ship them for now. */
 export function HoldPage({

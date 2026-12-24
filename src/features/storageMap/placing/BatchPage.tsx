@@ -24,8 +24,8 @@ import {
   type Pin,
 } from "./plan";
 import { PlaceChoice, useChoiceFacts } from "./PlaceChoice";
-import { Hint, MainButton, TaskState, useSaid } from "./TaskParts";
-import { useHeldDesk, useParts } from "./useParts";
+import { Hint, MainButton, TaskState, useSaid } from "../parts/TaskParts";
+import { useHeldDesk, useParts } from "../parts/useParts";
 import { conditionReader, usePlaceChoice } from "./usePlaceChoice";
 
 /**

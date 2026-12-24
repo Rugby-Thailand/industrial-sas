@@ -166,6 +166,7 @@
       "second": "Tap the second point.",
       "length": "{metres} m. Tap again to start a new line.",
       "at": "x {x} m, y {y} m"
-    }
+    },
+    "openThere": "Open it there"
   }
 }

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { QrCode } from "@/features/storageKit";
 import type { BoardPallet } from "../../../../convex/model/stock/board";
 import { useWords } from "../parts/useWords";
-import { useGo } from "./useGo";
+import { useGo } from "../parts/useGo";
 
 /** The label as it is printed, so it can be scanned from the screen too. */
 export function PalletLabel({

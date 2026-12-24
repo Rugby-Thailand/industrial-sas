@@ -24,9 +24,9 @@ import { HOME } from "../desk/pages";
 import { Group } from "../parts/Group";
 import { TickRow } from "../parts/TickRow";
 import { useWords } from "../parts/useWords";
-import { inParts } from "../placing/plan";
-import { TaskState, useSaid } from "../placing/TaskParts";
-import { useHeldDesk, useParts } from "../placing/useParts";
+import { inParts } from "../parts/inParts";
+import { TaskState, useSaid } from "../parts/TaskParts";
+import { useHeldDesk, useParts } from "../parts/useParts";
 
 interface ExpiredLot {
   /** The product and the lot. */

@@ -17,8 +17,8 @@ import {
   sizeMm,
   SizeFields,
   type SizeInput,
-} from "../placing/SizeFields";
-import { useHeld } from "../trade/useHeld";
+} from "../parts/SizeFields";
+import { useHeld } from "../parts/useHeld";
 import { FormEnd } from "./FormEnd";
 import {
   sameSupplier,

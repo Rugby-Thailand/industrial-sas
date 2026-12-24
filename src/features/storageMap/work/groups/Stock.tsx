@@ -7,10 +7,10 @@ import { useStockTexts } from "../../data/useStockTexts";
 import { useDesk } from "../../desk/DeskContext";
 import { Group } from "../../parts/Group";
 import { useWords } from "../../parts/useWords";
-import { StockMeter } from "../Meter";
+import { Meter } from "../../parts/Meter";
 import { ShowOnMap, type Lit } from "../ShowOnMap";
-import { useGo } from "../useGo";
-import type { Rights } from "../useRights";
+import { useGo } from "../../parts/useGo";
+import type { Rights } from "../../parts/useRights";
 import { useSay } from "../useSay";
 import type { Steps } from "../useSteps";
 import type { WaitingItem } from "../useWaiting";
@@ -67,7 +67,7 @@ export function RunningLow({
               {t("tooFew", { amount: words.number(least - here) })}
             </span>
           }
-          status={<StockMeter share={least ? here / least : 1} />}
+          status={<Meter share={least ? here / least : 1} className="w-20" />}
           onOpen={() => open({ at: "product", id: product.productId })}
         />
       )}

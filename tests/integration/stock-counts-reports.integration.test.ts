@@ -1,10 +1,10 @@
-/** Value, losses, in and out, age, and the rows for a spreadsheet. */
+/** Value, losses, in and out, and the history for a spreadsheet. */
 import { describe, expect, it } from "vitest";
 
 import type { Id } from "../../convex/_generated/dataModel";
 import { CODE } from "../../convex/model/authorization/featureRegistry";
 import { addDays } from "../../convex/model/hr/calendar";
-import * as counts from "../../convex/stock/counts";
+import * as history from "../../convex/stock/history";
 import * as reports from "../../convex/stock/reports";
 import { seedSecondActorForOrgA } from "../fixtures/convex-tenant-world";
 import { expectDenied } from "../fixtures/domain-results";
@@ -12,7 +12,6 @@ import {
   call,
   createStockWorld,
   expectAllowed,
-  expectWritten,
   type StockWorld,
 } from "../fixtures/stock-world";
 
@@ -32,14 +31,14 @@ const read = async (
   args: Args = {},
   who?: string,
 ) => expectAllowed(await ask(world, fn, args, who));
-/** Every page of an export. */
+/** Every page of the exported history. */
 async function exported(world: StockWorld, args: Args, who?: string) {
   const items: Row[] = [];
   let cursor: string | null | undefined;
   do {
     const page = await read(
       world,
-      reports.rows,
+      reports.historyRows,
       { ...args, ...(cursor ? { cursor } : {}) },
       who,
     );
@@ -220,117 +219,45 @@ describe("in and out", () => {
   });
 });
 
-describe("how long pallets are here", () => {
-  it("groups them by days, and lists the products that are old", async () => {
-    const world = await createStockWorld();
-    await world.pallet({ at: ["A01", 0, 0], days: 3 });
-    await world.pallet({ at: ["A01", 1, 0], days: 200 });
-    await world.pallet({ days: 100 });
-    const report = await read(world, reports.age);
-    const groups = report.groups as {
-      pallets: number;
-      maxDays: number | null;
-    }[];
-    expect(groups.reduce((sum, { pallets }) => sum + pallets, 0)).toBe(3);
-    expect(groups.at(-1)!.maxDays).toBeNull();
-    expect(report).toMatchObject({
-      old: 2,
-      oldDays: 90,
-      products: [
-        { product: "Film roll", pallets: 2, pieces: 200, oldest: 200 },
-      ],
-    });
-  });
-});
-
-describe("rows for a spreadsheet", () => {
-  it("gives every pallet once, page by page", async () => {
-    const world = await createStockWorld();
-    await lot(world, "L1", 2);
-    await world.pallet({ at: ["A01", 0, 0], lot: "L1" });
-    await world.pallet({ at: ["A01", 0, 1], holdReason: "Wet" });
-    await world.pallet({ at: ["A02", 0, 0] });
-    await world.pallet({});
-    await world.pallet({ size: null });
-    await world.pallet({ at: ["B01", 0, 0] });
-    await world.t.run(async (ctx) => {
-      const [first] = await ctx.db.query("finishedGoodsPallets").collect();
-      const [known] = await ctx.db.query("stockLots").collect();
-      await ctx.db.patch(first!._id, { lotId: known!._id });
-    });
-    const rows = await exported(world, { what: "PALLETS", limit: 2 });
-    expect(rows.map(({ code, place, state }) => [code, place, state])).toEqual([
-      ["P-000001", "A01", "STORED"],
-      ["P-000002", "A01", "STORED"],
-      ["P-000003", "A02", "STORED"],
-      ["P-000004", undefined, "AWAITING_PLACEMENT"],
-      ["P-000005", undefined, "AWAITING_MEASUREMENT"],
-    ]);
-    expect(rows[0]).toMatchObject({
-      product: "Film roll",
-      lot: "L1",
-      pieces: 100,
-      unitCost: 2,
-      value: 200,
-      since: today,
-    });
-    expect(rows[1]).toMatchObject({ holdReason: "Wet" });
-  });
-
-  it("gives products and lots with what is here", async () => {
-    const world = await createStockWorld();
-    await lot(world, "L1", 2, { supplierName: "Mill" });
-    await lot(world, "L2");
-    await world.pallet({ at: ["A01", 0, 0], lot: "L1" });
-    await world.t.run((ctx) =>
-      ctx.db.insert("stockMinimums", {
-        orgId: world.orgA,
-        warehouseId: world.warehouseId,
-        buildingId: world.buildingId,
-        productId: world.products.film,
-        least: 500,
-        orderUpTo: 900,
-        ...stampsOf(world),
-      }),
-    );
-    expect(await exported(world, { what: "PRODUCTS", limit: 1 })).toMatchObject(
-      [
-        { sku: "FILM", pallets: 1, pieces: 100, perPallet: 100, least: 500 },
-        { sku: "LABEL", pallets: 0, pieces: 0 },
-      ],
-    );
-    expect(await exported(world, { what: "LOTS", limit: 1 })).toMatchObject([
-      { lot: "L1", pieces: 100, unitCost: 2, value: 200, supplier: "Mill" },
-      { lot: "L2", pieces: 0 },
-    ]);
-  });
-
-  it("gives the history of some days and kinds, without what was undone", async () => {
-    const world = await createStockWorld();
-    const DAY = 24 * 60 * 60 * 1000;
-    await world.t.run(async (ctx) => {
-      const entry = (ago: number, kind: Kind, undoneAt?: number) =>
-        ctx.db.insert("stockHistory", {
+describe("the history for a spreadsheet", () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  const changed = (
+    world: StockWorld,
+    rows: readonly {
+      readonly ago: number;
+      readonly kind: Kind;
+      readonly byUserId?: Id<"users">;
+      readonly undoneAt?: number;
+    }[],
+  ) =>
+    world.t.run(async (ctx) => {
+      for (const { ago, kind, byUserId = world.userA, ...more } of rows)
+        await ctx.db.insert("stockHistory", {
           orgId: world.orgA,
           warehouseId: world.warehouseId,
           buildingId: world.buildingId,
           kind,
           text: { key: `test.${kind}`, values: {} },
           at: Date.now() - ago * DAY,
-          byUserId: world.userA,
+          byUserId,
           lines: [
             { productId: world.products.film, pallets: 1, pieces: 5, value: 9 },
           ],
           palletIds: [],
           locationIds: [],
-          ...(undoneAt ? { undoneAt } : {}),
+          ...more,
         });
-      await entry(9, "RECEIVED");
-      await entry(2, "RECEIVED");
-      await entry(1, "SHIPPED");
-      await entry(1, "RECEIVED", Date.now());
     });
-    const all = await exported(world, { what: "HISTORY", limit: 1 });
+
+  it("gives some days and kinds, without what was undone", async () => {
+    const world = await createStockWorld();
+    await changed(world, [
+      { ago: 9, kind: "RECEIVED" },
+      { ago: 2, kind: "RECEIVED" },
+      { ago: 1, kind: "SHIPPED" },
+      { ago: 1, kind: "RECEIVED", undoneAt: Date.now() },
+    ]);
+    const all = await exported(world, { limit: 1 });
     expect(all.map(({ kind }) => kind)).toEqual([
       "SHIPPED",
       "RECEIVED",
@@ -341,7 +268,6 @@ describe("rows for a spreadsheet", () => {
       lines: [{ product: "Film roll", pieces: 5, value: 9 }],
     });
     const some = await exported(world, {
-      what: "HISTORY",
       kinds: ["RECEIVED"],
       from: addDays(today, -3),
       to: addDays(today, -1),
@@ -349,52 +275,27 @@ describe("rows for a spreadsheet", () => {
     expect(some).toHaveLength(1);
   });
 
-  it("leaves costs out for somebody who may not see them", async () => {
-    const world = await createStockWorld({ role: "SUPERVISOR" });
-    const lotId = await lot(world, "L1", 2);
-    const id = await world.pallet({ at: ["A01", 0, 0], lot: "L1" });
-    await world.t.run((ctx) => ctx.db.patch(id, { lotId }));
-    for (const what of ["PALLETS", "LOTS"]) {
-      const [row] = await exported(world, { what });
-      expect(row).toMatchObject({ lot: "L1" });
-      expect(row).not.toHaveProperty("unitCost");
-      expect(row).not.toHaveProperty("value");
-    }
+  it("gives the changes of one person, and says who there are", async () => {
+    const world = await createStockWorld();
+    const { userId } = await seedSecondActorForOrgA(world, "SUPERVISOR");
+    await changed(world, [
+      { ago: 3, kind: "RECEIVED" },
+      { ago: 2, kind: "SHIPPED", byUserId: userId },
+      { ago: 1, kind: "SHIPPED" },
+      { ago: 0, kind: "FOUND", byUserId: userId },
+    ]);
+    const theirs = await exported(world, { byUserId: userId, limit: 1 });
+    expect(theirs.map(({ kind }) => kind)).toEqual(["FOUND", "SHIPPED"]);
+    const people: unknown = await read(world, history.people);
+    expect(people).toHaveLength(2);
+    expect(people).toContainEqual(theirs[0]!.by);
   });
 
-  it("does not tell a counter what should stand in a place", async () => {
-    const world = await createStockWorld();
-    await world.t.run(async (ctx) => {
-      const roleId = await ctx.db.insert("roles", {
-        orgId: world.orgA,
-        key: "COUNTER",
-        name: "Counter",
-        seeded: false,
-        status: "ACTIVE",
-      });
-      for (const permissionCode of [CODE.buildings.read, CODE.stock.countStock])
-        await ctx.db.insert("rolePermissions", {
-          orgId: world.orgA,
-          roleId,
-          permissionCode,
-        });
-    });
-    const { clerkUserId } = await seedSecondActorForOrgA(world, "COUNTER");
-    await world.pallet({ at: ["A01", 0, 0] });
-    await world.pallet({ at: ["A02", 0, 0] });
-    expectWritten(
-      await ask(world, counts.start, {
-        requestId: "count-for-export",
-        scope: { kind: "PICKED" },
-        locationIds: [world.places.A01.id],
-      }),
-    );
-    const args = { what: "PALLETS" };
-    const [first, second] = await exported(world, args, clerkUserId);
-    expect(first).toMatchObject({ hidden: true });
-    expect(first).not.toHaveProperty("place");
-    expect(second).toMatchObject({ place: "A02" });
-    expect((await exported(world, args))[0]).toMatchObject({ place: "A01" });
+  it("leaves costs out for somebody who may not see them", async () => {
+    const world = await createStockWorld({ role: "SUPERVISOR" });
+    await changed(world, [{ ago: 1, kind: "RECEIVED" }]);
+    const [row] = await exported(world, {});
+    expect(row!.lines).toEqual([expect.not.objectContaining({ value: 9 })]);
   });
 });
 
@@ -403,8 +304,7 @@ describe("every report", () => {
     [reports.value, {}],
     [reports.losses, {}],
     [reports.flow, {}],
-    [reports.age, {}],
-    [reports.rows, { what: "PALLETS" }],
+    [reports.historyRows, {}],
   ] as const;
 
   it("answers nothing for a building of another warehouse", async () => {

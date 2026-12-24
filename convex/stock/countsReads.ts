@@ -15,13 +15,13 @@ import {
 import { differencesNow } from "./countsPosting";
 import { openPlaces, placeIdOf } from "./places";
 import {
-  peopleReader,
   placeCodeReader,
   type Building,
   type BuildingStock,
 } from "./reportsStock";
 import { stockRules } from "./rules";
 import { dayOf, rowOf } from "./shared";
+import { peopleReader } from "./people";
 
 export type Count = Doc<"stockCounts">;
 export type CountLine = Doc<"stockCountLines">;

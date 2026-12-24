@@ -8,7 +8,8 @@ import type {
 import { fitOf, roomFor } from "../../../../convex/model/stock/fit";
 import { leavesAt, roundPieces } from "../../../../convex/model/stock/shipping";
 import type { PlacedPallet } from "../data/boardStock";
-import { daysHere, groupBy } from "./waiting";
+import { daysHere } from "./waiting";
+import { groupBy } from "../parts/groupBy";
 
 export const STOCK_VIEWS = ["products", "lots", "spots"] as const;
 export type StockView = (typeof STOCK_VIEWS)[number];

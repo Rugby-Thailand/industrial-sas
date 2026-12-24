@@ -14,8 +14,8 @@ import { ROUTES } from "@/lib/navigation";
 import { useDesk } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
 import { useWords } from "../parts/useWords";
-import { useGo } from "../work/useGo";
-import { useRights } from "../work/useRights";
+import { useGo } from "../parts/useGo";
+import { useRights } from "../parts/useRights";
 import { CutOff } from "./CutOff";
 
 type Setup = NonNullable<RefValue<typeof stockSettingsRefs.setup>>;

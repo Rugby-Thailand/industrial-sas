@@ -6,10 +6,14 @@ import { command } from "../finishedGoods";
 import { inventoryWriter } from "../lib/inventoryWriter";
 import { mutationWithOrg, queryWithOrg } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
-import { businessDayStart } from "../model/finishedGoods/dailyHistory";
-import { addDays, isIsoDate } from "../model/hr/calendar";
 import type { StockOutcome } from "./command";
-import { entryViews, historyPage, pageAbout } from "./historyEntries";
+import {
+  entryViews,
+  historyPage,
+  historyPeople,
+  pageAbout,
+  periodOf,
+} from "./historyEntries";
 import { whyNotUndo } from "./historyUndo";
 import { historyKind } from "./schema";
 import {
@@ -45,28 +49,30 @@ export const entries = queryWithOrg({
   target: { table: TABLE },
   warehouseId: ofWarehouse,
   handler: async (ctx, args) => {
-    const { from, to } = args;
     if (!(await buildingOf(ctx, args))) return NONE;
-    const { timezone } = ctx.tenant.organization.settings;
     const { items, cursor } = await historyPage(
       ctx,
       {
         buildingId: args.buildingId,
         kinds: args.kinds,
         byUserId: args.byUserId,
-        from:
-          from !== undefined && isIsoDate(from)
-            ? businessDayStart(timezone, from)
-            : undefined,
-        until:
-          to !== undefined && isIsoDate(to)
-            ? businessDayStart(timezone, addDays(to, 1))
-            : undefined,
+        ...periodOf(ctx, args),
       },
       args,
     );
     return { items: await entryViews(ctx, args.warehouseId, items), cursor };
   },
+});
+
+/** Everybody whose changes can be asked for. */
+export const people = queryWithOrg({
+  args: buildingArgs,
+  returns: v.any(),
+  permissionCode: CODE.buildings.read,
+  target: { table: TABLE },
+  warehouseId: ofWarehouse,
+  handler: async (ctx, args) =>
+    (await buildingOf(ctx, args)) ? historyPeople(ctx, args.buildingId) : [],
 });
 
 export const about = queryWithOrg({

@@ -26,7 +26,7 @@ const area = v.union(...areaKinds.map((kind) => v.literal(kind)));
 const problem = v.union(
   v.object({
     kind: v.literal("LIMIT"),
-    label: v.string(),
+    label,
     /** Millimetres. */
     need: v.number(),
     have: v.number(),

@@ -12,11 +12,11 @@ import { NumberBox } from "../parts/NumberBox";
 import { ReasonChoices } from "../parts/ReasonChoices";
 import { TaskFoot } from "../parts/TaskFoot";
 import { useWords } from "../parts/useWords";
-import { inParts } from "../placing/plan";
-import { TaskState } from "../placing/TaskParts";
-import { useParts } from "../placing/useParts";
-import { useHeld } from "../trade/useHeld";
-import { DayField, PAIR, TextLine } from "./fields";
+import { inParts } from "../parts/inParts";
+import { TaskState } from "../parts/TaskParts";
+import { useParts } from "../parts/useParts";
+import { useHeld } from "../parts/useHeld";
+import { DayField, PAIR, TextLine } from "../parts/fields";
 
 const MOST_COST = 10_000_000;
 

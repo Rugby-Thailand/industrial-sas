@@ -346,7 +346,7 @@ describe("representative registered payloads and safe HR capability gates", () =
       "stock/products:low": { items: [], more: false },
       "stock/counts:open": { items: [], more: false },
       "stock/settings:get": { version: 0, rules: { scanLabels: false } },
-      "stock/reports:rows": { items: [] },
+      "stock/reports:historyRows": { items: [] },
       "stock/importing:check": { items: [] },
       "stock/summary:mine": { time: "08:00", line: false },
       "stock/placeSettings:save": {

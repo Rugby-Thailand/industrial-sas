@@ -4,7 +4,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useMemo } from "react";
 import type { BoardPallet } from "../../../../convex/model/stock/board";
 import { useWords } from "../parts/useWords";
-import { groupBy } from "./waiting";
+import { groupBy } from "../parts/groupBy";
 
 /** Lists in a sentence: some names, and how many more there are. */
 export function useSay() {

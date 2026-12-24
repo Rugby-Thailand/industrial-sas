@@ -2,15 +2,11 @@
 
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
-import { DataGate } from "@/components/system/DataGate";
-import { Button } from "@/components/ui/button";
-import { Notice } from "@/components/ui/Notice";
-import { Spinner } from "@/components/ui/spinner";
 import type { TenantOutcome } from "@/lib/convex/ledgerState";
 import type { CountPage } from "@/lib/convex/stockApi";
 import { useDesk } from "../desk/DeskContext";
-import { PanelPage } from "../desk/PanelPage";
 import type { DeskPage } from "../desk/pages";
+import { Elsewhere, NO_RECORD, OneRecord } from "../parts/OneRecord";
 
 export const COUNTS: DeskPage = { at: "counts" };
 
@@ -50,34 +46,6 @@ export function Meter({
 }
 
 /**
- * The button that finishes a page, where the other one is not "Cancel". On a
- * narrow phone two long ones go below each other.
- */
-export function MainButton({
-  busy = false,
-  onClick,
-  children,
-}: {
-  readonly busy?: boolean;
-  /** Without it, the button sends the form around it. */
-  readonly onClick?: () => void;
-  readonly children: ReactNode;
-}) {
-  return (
-    <Button
-      type={onClick ? "button" : "submit"}
-      className="min-w-fit"
-      disabled={busy}
-      {...(onClick ? { onClick } : {})}
-      {...(busy ? { "data-pending": "" } : {})}
-    >
-      {busy ? <Spinner aria-hidden="true" /> : null}
-      {children}
-    </Button>
-  );
-}
-
-/**
  * One count of the open building. It waits for it, says when it is not there,
  * and shows the way to the building it belongs to.
  */
@@ -91,44 +59,31 @@ export function WithCount({
   readonly children: (count: CountPage) => ReactNode;
 }) {
   const t = useTranslations("StockCounting");
-  const { building, buildings, open, page } = useDesk();
-  const count = outcome?.ok ? outcome.value : null;
-  if (count && id !== undefined) {
-    const other =
-      count.buildingId === building.id
-        ? undefined
-        : buildings.find((one) => one.id === count.buildingId);
-    if (!other) return children(count);
-    // The map beside this page is the one of another building.
-    return (
-      <PanelPage title={t("page.count")} parent={COUNTS}>
-        <Notice
-          tone="accent"
-          title={t("elsewhere", { building: other.name })}
-          action={
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() =>
-                open(page, { replace: true, buildingId: other.id })
-              }
-            >
-              {t("openThere")}
-            </Button>
-          }
-        />
-      </PanelPage>
-    );
-  }
-  const gone = <p className="text-sm text-muted">{t("countGone")}</p>;
+  const { building, buildings } = useDesk();
+  const title = t("page.count");
   return (
-    <PanelPage title={t("page.count")} parent={COUNTS}>
-      {id === undefined ? (
-        gone
-      ) : (
-        <DataGate outcome={outcome}>{() => gone}</DataGate>
-      )}
-    </PanelPage>
+    <OneRecord
+      outcome={id === undefined ? NO_RECORD : outcome}
+      title={title}
+      gone={t("countGone")}
+      parent={COUNTS}
+    >
+      {(count) => {
+        const other =
+          count.buildingId === building.id
+            ? undefined
+            : buildings.find((one) => one.id === count.buildingId);
+        return other ? (
+          <Elsewhere
+            title={title}
+            parent={COUNTS}
+            text={t("elsewhere", { building: other.name })}
+            buildingId={other.id}
+          />
+        ) : (
+          children(count)
+        );
+      }}
+    </OneRecord>
   );
 }

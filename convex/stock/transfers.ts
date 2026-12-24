@@ -14,13 +14,7 @@ import { palletRetirementPatch } from "../model/finishedGoods/palletLifecycle";
 import { OWN_REASONS } from "../model/stock/reasons";
 import { roundPieces } from "../model/stock/shipping";
 import { stockCommand, type StockEvent } from "./command";
-import {
-  buildingReader,
-  labelReader,
-  peopleReader,
-  tooLong,
-  typed,
-} from "./productsShared";
+import { buildingReader, labelReader, tooLong, typed } from "./productsShared";
 import {
   buildingArgs,
   buildingOf,
@@ -33,6 +27,7 @@ import {
   writeArgs,
   type StockRefusal,
 } from "./shared";
+import { peopleReader } from "./people";
 
 type Pallet = Doc<"finishedGoodsPallets">;
 type Transfer = Doc<"stockTransfers">;

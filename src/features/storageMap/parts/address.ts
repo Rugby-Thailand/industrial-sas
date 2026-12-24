@@ -1,9 +1,13 @@
+/** Addresses that several groups of pages open. */
+import type { DeskPage } from "../desk/pages";
+
+export const GOING_OUT: DeskPage = { at: "io", tab: "out" };
+export const COMING_IN: DeskPage = { at: "io", tab: "in" };
+
 /**
  * What the page "ship" starts with. It is kept in the `tab` of the address,
  * so that a link and a reload find it again.
  */
-import type { DeskPage } from "../desk/pages";
-
 export type ShipStart =
   | {
       readonly kind: "product";
@@ -46,6 +50,3 @@ export const shipAgain = (dispatchId: string): DeskPage => ({
   at: "ship",
   tab: [AGAIN, dispatchId].join(BETWEEN),
 });
-
-export const GOING_OUT: DeskPage = { at: "io", tab: "out" };
-export const COMING_IN: DeskPage = { at: "io", tab: "in" };

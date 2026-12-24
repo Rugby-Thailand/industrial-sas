@@ -8,7 +8,6 @@ import { CheckboxField } from "@/components/ui/CheckboxControl";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorNotice } from "@/components/ui/Notice";
 import { SectionHeader } from "@/components/ui/SectionHeader";
-import { Spinner } from "@/components/ui/spinner";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useCan } from "@/hooks/useCan";
 import { useQuery } from "@/lib/convex/react";
@@ -150,14 +149,13 @@ function Plan({
             <Button
               type="button"
               disabled={apply.busy}
-              {...(running ? { "data-pending": "" } : {})}
+              pending={running}
               onClick={() =>
                 apply.start({ key, revision: plan.revision, renameOld }, () =>
                   tell({ text: t("done", { name }) }),
                 )
               }
             >
-              {running ? <Spinner aria-hidden="true" /> : null}
               {t(mine && !running ? "continue" : "use")}
             </Button>
           ) : null}

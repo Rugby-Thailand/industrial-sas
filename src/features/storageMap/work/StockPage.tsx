@@ -19,7 +19,7 @@ import { PanelPage } from "../desk/PanelPage";
 import { useLegendFilter } from "../desk/useLegendFilter";
 import { Group } from "../parts/Group";
 import { useWords } from "../parts/useWords";
-import { SpaceMeter } from "./Meter";
+import { SpaceMeter } from "../parts/Meter";
 import {
   freeOf,
   lotRows,
@@ -33,10 +33,10 @@ import {
   type SpotFacts,
   type StockView,
 } from "./stockRows";
-import { useGo } from "./useGo";
-import { useRights } from "./useRights";
+import { useGo } from "../parts/useGo";
+import { useRights } from "../parts/useRights";
 import { useSay } from "./useSay";
-import { useDayOf } from "./useWork";
+import { useDayOf } from "../parts/useDayOf";
 import { StockLoading } from "./StockLoading";
 
 const FIRST_ROWS = 100;

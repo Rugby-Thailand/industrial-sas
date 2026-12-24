@@ -16,7 +16,7 @@ import { useDesk, useMapLayer } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
 import { PrintSheet } from "../parts/PrintSheet";
 import { useWords } from "../parts/useWords";
-import { MainButton } from "./CountParts";
+import { MainButton } from "../parts/TaskParts";
 import { FloorStrip } from "./FloorStrip";
 import styles from "./labels.module.css";
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PlaceState } from "../../../../convex/model/stock/board";
-import { bringHere, readShipTab, shipAgain } from "./address";
+import { bringHere, readShipTab, shipAgain } from "../parts/address";
 import { palletIn } from "./scanned";
 import {
   handProblem,

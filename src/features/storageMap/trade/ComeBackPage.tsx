@@ -21,10 +21,10 @@ import { TaskFailure, TaskFoot } from "../parts/TaskFoot";
 import { TickRow } from "../parts/TickRow";
 import { useStockTask } from "../parts/useStockTask";
 import { useWords } from "../parts/useWords";
-import { COMING_IN } from "./address";
+import { COMING_IN } from "../parts/address";
 import { canComeBack, leftOf } from "./comeBack";
-import { MayDo, WithDispatch } from "./OnePage";
-import { useHeld } from "./useHeld";
+import { MayDo, WithDispatch } from "./records";
+import { useHeld } from "../parts/useHeld";
 import { useTradeWords } from "./useTradeWords";
 
 /** Goods a customer sends back: first which shipment, then what of it. */

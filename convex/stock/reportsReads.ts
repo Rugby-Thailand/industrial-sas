@@ -1,8 +1,6 @@
 /** What several reports read: lots, days and the products they are about. */
 import type { Doc } from "../_generated/dataModel";
-import { grantedPermissionsAmong } from "../lib/navigationGrants";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
-import { CODE } from "../model/authorization/featureRegistry";
 import type { IsoDate } from "../model/hr/calendar";
 import type { DayRow } from "../model/stock/reporting";
 import { productReader } from "./rules";
@@ -10,11 +8,6 @@ import { productReader } from "./rules";
 const MAX_LOTS = 5_000;
 /** Products, days, kinds and reasons one report reads. */
 const MAX_DAY_ROWS = 9_000;
-
-export async function maySeeCosts(ctx: TenantFunctionContext) {
-  const held = await grantedPermissionsAmong(ctx, [CODE.stock.seeCosts]);
-  return held.length > 0;
-}
 
 /** Every lot of the warehouse by its code; pallets carry only the code. */
 export async function lotsByCode(

@@ -23,9 +23,9 @@ import {
   sizeMm,
   sizeRefusal,
   type SizeInput,
-} from "./SizeFields";
-import { Hint, TaskState } from "./TaskParts";
-import { useParts } from "./useParts";
+} from "../parts/SizeFields";
+import { Hint, TaskState } from "../parts/TaskParts";
+import { useParts } from "../parts/useParts";
 import { palletOf, useSpotsOnMap } from "./usePallet";
 
 interface Input {

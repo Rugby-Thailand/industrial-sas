@@ -1,11 +1,12 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { ListRow } from "@/components/ui/ListRow";
 import type { LayoutPlan } from "@/lib/convex/stockApi";
+import { labelIn } from "../../../../convex/model/storageMap/rows";
 import { useDesk } from "../desk/DeskContext";
 import { Group } from "../parts/Group";
-import { useGo } from "../work/useGo";
+import { useGo } from "../parts/useGo";
 
 export type PlanBlock = LayoutPlan["blocks"][number];
 export type PlanProblem = Extract<
@@ -99,12 +100,13 @@ function useBlockText() {
 export function useProblemText() {
   const t = useTranslations("StockOffice.layouts.problems");
   const areas = useTranslations("StockOffice.layouts.areas");
+  const locale = useLocale();
   const format = useFormatter();
   return (problem: PlanProblem): string => {
     switch (problem.kind) {
       case "LIMIT":
         return t(problem.kind, {
-          what: problem.label,
+          what: labelIn(problem.label, locale),
           need: format.number(problem.need / 1000),
           have: format.number(problem.have / 1000),
         });

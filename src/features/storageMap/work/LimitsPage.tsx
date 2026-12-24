@@ -43,8 +43,8 @@ import {
   type SpotForm,
 } from "./limits";
 import { LimitsManyPage } from "./LimitsManyPage";
-import { useGo } from "./useGo";
-import { useRights } from "./useRights";
+import { useGo } from "../parts/useGo";
+import { useRights } from "../parts/useRights";
 
 /** The settings of one spot, or of the chosen ones. */
 export function LimitsPage({ id }: { readonly id?: string | undefined }) {

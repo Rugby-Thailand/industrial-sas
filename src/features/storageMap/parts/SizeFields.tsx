@@ -11,8 +11,8 @@ import {
   roomIn,
   type Refusal,
 } from "../../../../convex/model/stock/fit";
-import { NumberBox } from "../parts/NumberBox";
-import { useWords } from "../parts/useWords";
+import { NumberBox } from "./NumberBox";
+import { useWords } from "./useWords";
 
 /** Metres, as people measure. Null while a field is empty. */
 export interface SizeInput {

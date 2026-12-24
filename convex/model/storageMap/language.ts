@@ -130,7 +130,7 @@ export interface LayoutMeasure {
 }
 
 export interface LayoutLimit {
-  readonly label: string;
+  readonly label: Label;
   readonly need: number;
   readonly have: number;
 }
@@ -257,7 +257,7 @@ export interface LayoutApi {
     o?: { readonly no?: number; readonly from?: Label },
   ): number;
   /** What must fit in what, so a wrong size is explained in one line. */
-  limit(label: string, need: number, have: number): void;
+  limit(label: Label, need: number, have: number): void;
   /** Places one after another down the floor. `#` in the code is the number. */
   column(
     code: string,

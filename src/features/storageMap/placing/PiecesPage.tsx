@@ -18,9 +18,9 @@ import { TaskFoot } from "../parts/TaskFoot";
 import { useWords } from "../parts/useWords";
 import { GonePallet } from "./GonePallet";
 import { noOutInput, outContent, OutFields, type OutInput } from "./OutFields";
-import { heightMm } from "./SizeFields";
-import { TaskState } from "./TaskParts";
-import { useHeldDesk, useParts } from "./useParts";
+import { heightMm } from "../parts/SizeFields";
+import { TaskState } from "../parts/TaskParts";
+import { useHeldDesk, useParts } from "../parts/useParts";
 import { palletOf, usePalletsOf, useSpotsOnMap } from "./usePallet";
 
 type To = "NEW" | "PALLET" | "OUT";

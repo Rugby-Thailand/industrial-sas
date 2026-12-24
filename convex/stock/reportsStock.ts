@@ -76,18 +76,6 @@ export async function buildingStock(
   return { pallets, places, more: zones.truncated || truncated };
 }
 
-/** People's names, each read once per answer. */
-export function peopleReader(ctx: TenantFunctionContext) {
-  const known = new Map<string, Promise<{ id: string; name: string }>>();
-  return (id: Id<"users">) => {
-    const person =
-      known.get(id) ??
-      ctx.members.displayName(id).then((name) => ({ id, name: name ?? "" }));
-    known.set(id, person);
-    return person;
-  };
-}
-
 /** A place's printed code, each read once per answer. */
 export function placeCodeReader(ctx: TenantFunctionContext) {
   const known = new Map<string, Promise<string>>();

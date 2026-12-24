@@ -13,7 +13,7 @@ import { useStockTexts } from "../data/useStockTexts";
 import { useDesk } from "../desk/DeskContext";
 import { NumberBox } from "../parts/NumberBox";
 import { useWords } from "../parts/useWords";
-import { DayField, PAIR, TextLine } from "./fields";
+import { DayField, PAIR, TextLine } from "../parts/fields";
 import {
   piecesOf,
   refusedOf,
@@ -33,6 +33,7 @@ export function ReceiveLine({
   problem,
   tried,
   busy,
+  isSavedDate,
   onChange,
   onAnotherLot,
   onRemove,
@@ -49,6 +50,8 @@ export function ReceiveLine({
   /** Somebody tried to save: what is missing is marked. */
   readonly tried: boolean;
   readonly busy: boolean;
+  /** Its lot is in the stock already, with this date. */
+  readonly isSavedDate: boolean;
   readonly onChange: (line: CameLine) => void;
   readonly onAnotherLot: (() => void) | undefined;
   readonly onRemove: () => void;
@@ -150,9 +153,11 @@ export function ReceiveLine({
                   set({ expiresOn, dateTyped: true })
                 }
                 hint={
-                  dated && line.expiresOn && !line.dateTyped && !problem
-                    ? t("usualDate")
-                    : undefined
+                  isSavedDate
+                    ? t("savedDate")
+                    : dated && line.expiresOn && !line.dateTyped && !problem
+                      ? t("usualDate")
+                      : undefined
                 }
                 error={shown && ofDate ? shown : undefined}
               />

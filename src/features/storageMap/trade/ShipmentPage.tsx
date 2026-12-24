@@ -18,12 +18,12 @@ import { PanelPage } from "../desk/PanelPage";
 import { Group } from "../parts/Group";
 import { useStockTask } from "../parts/useStockTask";
 import { useWords } from "../parts/useWords";
-import { GOING_OUT } from "./address";
-import { WithShipment } from "./OnePage";
+import { GOING_OUT } from "../parts/address";
+import { WithShipment } from "./records";
 import { ShipmentPapers } from "./Papers";
 import { whatCanLeave } from "./shipDraft";
 import { StopList } from "./StopList";
-import { useHeld } from "./useHeld";
+import { useHeld } from "../parts/useHeld";
 import { useTradeWords } from "./useTradeWords";
 import { useShowOnce, useWalk } from "./useWalk";
 

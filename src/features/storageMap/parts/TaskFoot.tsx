@@ -3,7 +3,6 @@
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { ErrorNotice } from "@/components/ui/Notice";
-import { Spinner } from "@/components/ui/spinner";
 import { useDesk } from "../desk/DeskContext";
 import type { StockTask } from "./useStockTask";
 
@@ -36,10 +35,9 @@ export function TaskFoot({
       <Button
         type="submit"
         variant={danger ? "destructive" : "default"}
-        disabled={disabled || task.busy}
-        {...(task.busy ? { "data-pending": "" } : {})}
+        pending={task.busy}
+        disabled={disabled}
       >
-        {task.busy ? <Spinner aria-hidden="true" /> : null}
         {label}
       </Button>
     </>

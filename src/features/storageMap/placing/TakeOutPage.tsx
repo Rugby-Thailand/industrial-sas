@@ -16,10 +16,10 @@ import { TaskFoot } from "../parts/TaskFoot";
 import { useWords } from "../parts/useWords";
 import { noOutInput, outContent, OutFields, type OutInput } from "./OutFields";
 import { NoneTicked, usePicked, usePickedFacts } from "./picked";
-import { inParts } from "./plan";
-import { Hint, TaskState, useSaid } from "./TaskParts";
+import { inParts } from "../parts/inParts";
+import { Hint, TaskState, useSaid } from "../parts/TaskParts";
 import { useSpotsOnMap } from "./usePallet";
-import { useHeldDesk, useParts } from "./useParts";
+import { useHeldDesk, useParts } from "../parts/useParts";
 
 /** Each kind of goods is asked for on its own; for more, no money is shown. */
 const MOST_KINDS = 12;

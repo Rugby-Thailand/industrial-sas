@@ -31,7 +31,6 @@ import {
   isCount,
   MAX_PIECES,
   labelReader,
-  maySeeCosts,
   todayArg,
   todayOf,
 } from "./productsShared";
@@ -45,6 +44,7 @@ import {
   writeArgs,
   type StockRefusal,
 } from "./shared";
+import { maySeeCosts } from "./people";
 
 const MAX_SHELF_LIFE = 3_650;
 const MAX_COST = 10_000_000;

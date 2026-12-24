@@ -16,9 +16,9 @@ import { Group } from "../parts/Group";
 import { PalletRow } from "../parts/PalletRow";
 import { ScanField, type ScanAnswer } from "../parts/ScanField";
 import { NothingHere } from "./NothingHere";
-import { inParts } from "./plan";
-import { Hint, MainButton, TaskState, useSaid } from "./TaskParts";
-import { useHeldDesk, useParts } from "./useParts";
+import { inParts } from "../parts/inParts";
+import { Hint, MainButton, TaskState, useSaid } from "../parts/TaskParts";
+import { useHeldDesk, useParts } from "../parts/useParts";
 import type { Scanned } from "./usePlaceChoice";
 
 const PRINTED = /^ISAS:/i;

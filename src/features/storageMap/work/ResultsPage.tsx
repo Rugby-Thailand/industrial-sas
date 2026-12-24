@@ -18,9 +18,9 @@ import { Group } from "../parts/Group";
 import { PalletRow } from "../parts/PalletRow";
 import { useWords } from "../parts/useWords";
 import { spotFacts } from "./stockRows";
-import { useGo } from "./useGo";
+import { useGo } from "../parts/useGo";
 import { useSay } from "./useSay";
-import { groupBy } from "./waiting";
+import { groupBy } from "../parts/groupBy";
 
 /** Everything the search box finds, in this building first. */
 export function ResultsPage() {

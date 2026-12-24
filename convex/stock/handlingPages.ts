@@ -12,7 +12,7 @@ import {
 import { unitCostOf } from "./command";
 import { lotByCode } from "./handlingLots";
 import { buildingWith, type Pallet } from "./handlingPallets";
-import { entryViews, mayRead, pageAbout, personReader } from "./historyEntries";
+import { entryViews, pageAbout } from "./historyEntries";
 import {
   activeCountLines,
   activeMove,
@@ -26,6 +26,7 @@ import { openProblems } from "./problemsView";
 import { boardProduct, stockProductRow } from "./rules";
 import { rowOf } from "./shared";
 import { bookingOf } from "./shipmentsBooking";
+import { mayRead, peopleReader } from "./people";
 
 type Placement = Doc<"finishedGoodsPlacements">;
 const LATEST = 5;
@@ -80,7 +81,7 @@ export async function palletPage(
       : null;
   const open = placement && (await places.openFor(placement));
   const buildingId = buildingWith({ pallet, placement });
-  const person = personReader(ctx);
+  const person = peopleReader(ctx);
   const seat = open?.seats.find(({ holdId }) => holdId === placement?._id);
   const [
     product,
@@ -234,7 +235,7 @@ export async function moveView(
     placeOf(ctx, move.sourcePlacementId),
     placeOf(ctx, move.targetPlacementId),
     /** Who planned it, or who has it now. */
-    personReader(ctx)(moving ? move.updatedByUserId : move.ownerUserId),
+    peopleReader(ctx)(moving ? move.updatedByUserId : move.ownerUserId),
   ]);
   return {
     id: move._id,
@@ -259,7 +260,7 @@ export async function placePage(
   const open = await openPlaces(ctx, warehouseId).open(locationId);
   if (!open) return null;
   const { place, settings, zone } = open;
-  const person = personReader(ctx);
+  const person = peopleReader(ctx);
   const [row, lines, problems, latest, tickets] = await Promise.all([
     placeSettingsRow(ctx, locationId),
     activeCountLines(ctx, locationId),

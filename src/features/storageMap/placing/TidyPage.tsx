@@ -18,9 +18,9 @@ import { HOME } from "../desk/pages";
 import { Group } from "../parts/Group";
 import { TaskFoot } from "../parts/TaskFoot";
 import { useWords } from "../parts/useWords";
-import { inParts } from "./plan";
-import { TaskState, useSaid } from "./TaskParts";
-import { useHeldDesk, useParts } from "./useParts";
+import { inParts } from "../parts/inParts";
+import { TaskState, useSaid } from "../parts/TaskParts";
+import { useHeldDesk, useParts } from "../parts/useParts";
 import { conditionReader } from "./usePlaceChoice";
 
 /** Moves that empty a spot, because another one takes what is left on it. */

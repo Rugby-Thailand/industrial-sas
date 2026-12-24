@@ -22,7 +22,6 @@ import {
   nextOf,
   pageArgs,
   pageOf,
-  peopleReader,
   todayArg,
   todayOf,
 } from "./productsShared";
@@ -37,6 +36,7 @@ import {
   writeArgs,
   type StockRefusal,
 } from "./shared";
+import { peopleReader } from "./people";
 
 type Dispatch = Doc<"stockDispatches">;
 type Left = Dispatch["pallets"][number];

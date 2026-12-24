@@ -10,7 +10,7 @@ import { useDesk } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
 import { NumberBox } from "../parts/NumberBox";
 import { useStockTask } from "../parts/useStockTask";
-import { useHeld } from "../trade/useHeld";
+import { useHeld } from "../parts/useHeld";
 import { FormEnd } from "./FormEnd";
 
 const MOST = 9_999_999;

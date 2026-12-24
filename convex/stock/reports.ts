@@ -1,11 +1,12 @@
-/** What the stock is worth, what was lost, what comes and goes, and exports. */
+/**
+ * What the stock is worth, what was lost, what comes and goes, and the
+ * history for a spreadsheet.
+ */
 import { v } from "convex/values";
 
-import { AGE_BUCKET_EDGES } from "../dashboard";
 import { queryWithOrg } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
 import {
-  agesOf,
   flowSince,
   lastingOf,
   lossesOf,
@@ -16,17 +17,13 @@ import {
   weeksOf,
 } from "../model/stock/reporting";
 import { splitReasons } from "../model/stock/counting";
-import { exportPage } from "./reportsExport";
-import {
-  daysSince,
-  lotsByCode,
-  maySeeCosts,
-  productNamer,
-} from "./reportsReads";
+import { exportHistory } from "./reportsExport";
+import { daysSince, lotsByCode, productNamer } from "./reportsReads";
 import { buildingStock } from "./reportsStock";
 import { stockRules } from "./rules";
 import { historyKind } from "./schema";
 import { buildingArgs, buildingOf, dayOf, ofWarehouse } from "./shared";
+import { maySeeCosts } from "./people";
 
 export const value = queryWithOrg({
   args: buildingArgs,
@@ -142,51 +139,13 @@ export const flow = queryWithOrg({
   },
 });
 
-export const age = queryWithOrg({
-  args: buildingArgs,
-  returns: v.any(),
-  permissionCode: CODE.buildings.read,
-  target: { table: "storageZones" },
-  warehouseId: ofWarehouse,
-  handler: async (ctx, args) => {
-    if (!(await buildingOf(ctx, args))) return null;
-    const [stock, { oldDays }] = await Promise.all([
-      buildingStock(ctx, args),
-      stockRules(ctx, args.warehouseId),
-    ]);
-    const report = agesOf(
-      stock.pallets.map(({ productId, pieces, since }) => ({
-        productId,
-        pieces,
-        since: dayOf(ctx, since),
-      })),
-      dayOf(ctx),
-      oldDays,
-      AGE_BUCKET_EDGES,
-    );
-    return {
-      ...report,
-      oldDays,
-      products: await Promise.all(
-        report.products.map(productNamer(ctx, args.warehouseId)),
-      ),
-      more: stock.more,
-    };
-  },
-});
-
-/** Rows for a spreadsheet, a page at a time; the browser makes the file. */
-export const rows = queryWithOrg({
+/** The history for a spreadsheet, a page at a time; the browser makes the file. */
+export const historyRows = queryWithOrg({
   args: {
     ...buildingArgs,
-    what: v.union(
-      v.literal("PALLETS"),
-      v.literal("PRODUCTS"),
-      v.literal("LOTS"),
-      v.literal("HISTORY"),
-    ),
-    /** History only: these kinds, and from and to these days. */
     kinds: v.optional(v.array(historyKind)),
+    byUserId: v.optional(v.id("users")),
+    /** ISO days, both included. */
     from: v.optional(v.string()),
     to: v.optional(v.string()),
     cursor: v.optional(v.string()),
@@ -194,8 +153,8 @@ export const rows = queryWithOrg({
   },
   returns: v.any(),
   permissionCode: CODE.buildings.read,
-  target: { table: "finishedGoodsPallets" },
+  target: { table: "stockHistory" },
   warehouseId: ofWarehouse,
   handler: async (ctx, args) =>
-    (await buildingOf(ctx, args)) ? exportPage(ctx, args) : null,
+    (await buildingOf(ctx, args)) ? exportHistory(ctx, args) : null,
 });

@@ -1,8 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
-import { useWorkspace } from "@/components/providers/WorkspaceProvider";
-import { businessDate } from "../../../../convex/model/finishedGoods/dailyHistory";
 import type { BoardPallet } from "../../../../convex/model/stock/board";
 import {
   leaveOrder,
@@ -10,6 +8,7 @@ import {
   roundPieces,
 } from "../../../../convex/model/stock/shipping";
 import { useDesk, useMapLayer } from "../desk/DeskContext";
+import { useDayOf } from "../parts/useDayOf";
 
 export interface Spot {
   readonly id: string;
@@ -18,12 +17,6 @@ export interface Spot {
   readonly pieces: number;
   /** Something on it can leave now. */
   readonly leaves: boolean;
-}
-
-/** The day at the warehouse of a moment. */
-export function useDayOf() {
-  const timezone = useWorkspace().organization?.timezone;
-  return useMemo(() => (at: number) => businessDate(timezone, at), [timezone]);
 }
 
 /**

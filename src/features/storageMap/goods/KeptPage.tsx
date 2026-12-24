@@ -19,9 +19,9 @@ import { NumberBox } from "../parts/NumberBox";
 import { TaskFoot } from "../parts/TaskFoot";
 import { useStockTask } from "../parts/useStockTask";
 import { useWords } from "../parts/useWords";
-import { TextLine } from "./fields";
+import { TextLine } from "../parts/fields";
 import { FormEnd } from "./FormEnd";
-import { COMING_IN } from "./OneRecord";
+import { COMING_IN } from "../parts/address";
 import { MOST_PALLETS } from "./receiveDraft";
 
 type Kept = NonNullable<

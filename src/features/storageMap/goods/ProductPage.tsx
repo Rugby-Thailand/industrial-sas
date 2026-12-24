@@ -16,9 +16,9 @@ import { PanelPage } from "../desk/PanelPage";
 import { Group } from "../parts/Group";
 import { usePalletWords } from "../parts/usePalletWords";
 import { useWords } from "../parts/useWords";
-import { bringHere } from "../trade/address";
-import { Meter } from "./Meter";
-import { PRODUCTS } from "./OneRecord";
+import { bringHere } from "../parts/address";
+import { Meter } from "../parts/Meter";
+import { PRODUCTS } from "./records";
 import { SpotList } from "./SpotList";
 import { useSpots } from "./useSpots";
 

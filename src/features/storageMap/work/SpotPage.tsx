@@ -32,18 +32,19 @@ import { usePalletWords } from "../parts/usePalletWords";
 import { useWords } from "../parts/useWords";
 import { HistoryRow } from "./HistoryRow";
 import { Levels } from "./Levels";
-import { SpaceMeter } from "./Meter";
+import { SpaceMeter } from "../parts/Meter";
 import { PickedBar, PickedFoot } from "./PickedBar";
 import { pickAll, pickProblem, togglePicked } from "./picking";
 import { SpotNotes } from "./SpotNotes";
 import { StockLoading } from "./StockLoading";
 import { spotFacts } from "./stockRows";
 import { useMarked } from "./useMarked";
-import { useRights } from "./useRights";
+import { useRights } from "../parts/useRights";
 import { useStartCount } from "./useStartCount";
 import { useSteps } from "./useSteps";
-import { useDayOf } from "./useWork";
-import { daysHere, groupBy } from "./waiting";
+import { useDayOf } from "../parts/useDayOf";
+import { daysHere } from "./waiting";
+import { groupBy } from "../parts/groupBy";
 
 export function SpotPage({ id }: { readonly id: string }) {
   const t = useTranslations("StockWork.spot");

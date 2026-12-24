@@ -7,15 +7,9 @@ import { waitingPallets } from "./board";
 import { lotByCode } from "./lotsShared";
 import { placeIdOf, zoneStockReader } from "./places";
 import { livePallets, type LivePallet } from "./productsLevels";
-import {
-  buildingReader,
-  labelReader,
-  maySeeCosts,
-  nextOf,
-  pageOf,
-  peopleReader,
-} from "./productsShared";
+import { buildingReader, labelReader, nextOf, pageOf } from "./productsShared";
 import { MAX_AREAS, rowOf } from "./shared";
+import { maySeeCosts, peopleReader } from "./people";
 
 type Lot = Doc<"stockLots">;
 

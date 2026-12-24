@@ -15,8 +15,8 @@ import { downloadCsv, toCsv } from "@/lib/csv";
 import { useDesk } from "../desk/DeskContext";
 import { Group } from "../parts/Group";
 import { useWords } from "../parts/useWords";
-import { StockMeter } from "../work/Meter";
-import { useRights } from "../work/useRights";
+import { Meter } from "../parts/Meter";
+import { useRights } from "../parts/useRights";
 import { CutOff } from "./CutOff";
 
 type Value = NonNullable<RefValue<typeof stockReportRefs.value>>;
@@ -133,7 +133,7 @@ function ValueOf({ value: report }: { readonly value: Value }) {
             value={
               <span className="flex flex-col items-end gap-1">
                 {words.money(line.value)}
-                <StockMeter share={line.share} />
+                <Meter share={line.share} className="w-20" />
               </span>
             }
             onOpen={() => open({ at: "product", id: line.productId })}

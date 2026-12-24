@@ -40,7 +40,10 @@ const change = (id: string, over: object = {}) => ({
 
 beforeEach(() => vi.mocked(downloadCsv).mockClear());
 
+const PEOPLE = [LEK, NOI];
+
 describe("history", () => {
+  beforeEach(() => query(historyRefs.people, () => answered(PEOPLE)));
   const entries = [
     change("h3"),
     // Half past midnight in Bangkok, though still the 8th in London.
@@ -140,12 +143,20 @@ describe("history", () => {
       second: { items: [change("h1", { lines: [line] })], cursor: "third" },
       third: { items: [change("h0")], cursor: null },
     };
-    query(stockReportRefs.rows, ({ cursor }) =>
+    const asked = vi.fn(({ cursor }: Record<string, unknown>) =>
       answered(pages[(cursor as string | undefined) ?? "first"]),
     );
+    query(stockReportRefs.historyRows, asked);
     openOffice("at=reports");
+    chooseOption("Who did it", "Noi");
     fireEvent.click(button("Export"));
     await waitFor(() => expect(downloadCsv).toHaveBeenCalledTimes(1));
+    expect(asked).toHaveBeenLastCalledWith({
+      warehouseId: "w1",
+      buildingId: "b1",
+      byUserId: "u1",
+      cursor: "third",
+    });
     const [file, content] = vi.mocked(downloadCsv).mock.calls[0]!;
     expect(file).toMatch(/^history-.*-2027-01-10\.csv$/);
     const rows = content.split("\r\n");
@@ -158,7 +169,7 @@ describe("history", () => {
     query(historyRefs.entries, () =>
       answered({ items: entries, cursor: null }),
     );
-    query(stockReportRefs.rows, ({ cursor }) =>
+    query(stockReportRefs.historyRows, ({ cursor }) =>
       cursor
         ? { ok: false, requestId: "r9" }
         : answered({ items: [change("h1")], cursor: "next" }),
@@ -245,6 +256,7 @@ describe("value", () => {
   });
 
   it("is only there for who may see costs", () => {
+    query(historyRefs.people, () => answered(PEOPLE));
     query(historyRefs.entries, () => answered({ items: [], cursor: null }));
     openOffice("at=reports&tab=value", {
       grants: OFFICE_RIGHTS.filter((code) => code !== CODE.stock.seeCosts),

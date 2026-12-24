@@ -14,7 +14,8 @@ import { PanelPage } from "../desk/PanelPage";
 import { TaskFailure } from "../parts/TaskFoot";
 import { useStockTask } from "../parts/useStockTask";
 import { useWords } from "../parts/useWords";
-import { COUNTS, isOneSpot, MainButton, WithCount } from "./CountParts";
+import { COUNTS, isOneSpot, WithCount } from "./CountParts";
+import { MainButton } from "../parts/TaskParts";
 import { CountSpot } from "./CountSpot";
 import { floorName, NO_ROUND, nextStop, roundOf, startingWith } from "./walk";
 

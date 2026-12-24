@@ -7,7 +7,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useDesk } from "../../desk/DeskContext";
 import { Group } from "../../parts/Group";
 import { useWords } from "../../parts/useWords";
-import type { Rights } from "../useRights";
+import type { Rights } from "../../parts/useRights";
 import { useSay } from "../useSay";
 import type { Steps } from "../useSteps";
 import type { WaitingItem } from "../useWaiting";

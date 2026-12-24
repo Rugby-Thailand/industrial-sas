@@ -172,7 +172,7 @@ States: todo, backend, screen, tested, seen (checked by eye in the local app).
 | F124 | Take out of stock flow gone                       | handling             | placing  | tested                                             |
 | F125 | Report a problem flow prob                        | problems             | work     | tested                                             |
 | F126 | Settle a problem flow settle                      | problems             | work     | tested                                             |
-| F127 | Expired lots flow dead                            | lots                 | goods    | todo                                               |
+| F127 | Expired lots flow dead                            | lots                 | goods    | tested                                             |
 | F128 | Missing pallet                                    | handling             | placing  | tested                                             |
 | F129 | Ship out flow ship                                | shipments            | trade    | tested                                             |
 | F130 | Customer, day, reference                          | shipments            | trade    | tested                                             |
@@ -185,29 +185,29 @@ States: todo, backend, screen, tested, seen (checked by eye in the local app).
 | F137 | Ship                                              | shipments            | trade    | tested                                             |
 | F138 | Papers for a shipment                             | shipments            | trade    | tested                                             |
 | F139 | Send to our own building                          | shipments, transfers | trade    | tested                                             |
-| F140 | Bring some here                                   | shipments, transfers | trade    | tested, link from the product page todo            |
+| F140 | Bring some here                                   | shipments, transfers | trade    | tested                                             |
 | F141 | Coming in                                         | deliveries           | trade    | tested                                             |
 | F142 | Requests                                          | deliveries           | trade    | tested                                             |
 | F143 | Going out                                         | deliveries           | trade    | tested                                             |
-| F144 | Expect a delivery flow expect                     | deliveries           | goods    | todo                                               |
-| F145 | One delivery del {id}                             | deliveries           | goods    | todo                                               |
-| F146 | Receive flow get                                  | deliveries           | goods    | todo                                               |
-| F147 | Lot and date checks                               | deliveries           | goods    | todo                                               |
-| F148 | Same delivery note twice                          | deliveries           | goods    | todo                                               |
-| F149 | Close the rest flow shut                          | deliveries           | goods    | todo                                               |
-| F150 | Kept apart: keep or send back flow giveback       | deliveries           | goods    | todo                                               |
-| F151 | Order more flow ask                               | deliveries           | goods    | todo                                               |
-| F152 | Ask for all                                       | deliveries           | goods    | todo                                               |
+| F144 | Expect a delivery flow expect                     | deliveries           | goods    | tested                                             |
+| F145 | One delivery del {id}                             | deliveries           | goods    | tested                                             |
+| F146 | Receive flow get                                  | deliveries           | goods    | tested                                             |
+| F147 | Lot and date checks                               | deliveries           | goods    | tested                                             |
+| F148 | Same delivery note twice                          | deliveries           | goods    | tested                                             |
+| F149 | Close the rest flow shut                          | deliveries           | goods    | tested                                             |
+| F150 | Kept apart: keep or send back flow giveback       | deliveries           | goods    | tested                                             |
+| F151 | Order more flow ask                               | deliveries           | goods    | tested                                             |
+| F152 | Ask for all                                       | deliveries           | goods    | tested                                             |
 | F153 | Transfer arrives flow arrive                      | transfers            | trade    | tested                                             |
 | F154 | One old shipment sent {id}                        | shipments            | trade    | tested                                             |
 | F155 | Ship the same again                               | shipments            | trade    | tested                                             |
 | F156 | Goods come back flow back                         | returns              | trade    | tested                                             |
-| F157 | Product page product {name}                       | products             | goods    | todo                                               |
-| F158 | Minimum stock flow least                          | products             | goods    | todo                                               |
-| F159 | Stock settings flow prod                          | products             | goods    | todo                                               |
-| F160 | Product foot                                      | products             | goods    | todo                                               |
-| F161 | Lot page lot {lot}                                | lots                 | goods    | todo                                               |
-| F162 | Correct lot flow lot                              | lots                 | goods    | todo                                               |
+| F157 | Product page product {name}                       | products             | goods    | tested                                             |
+| F158 | Minimum stock flow least                          | products             | goods    | tested                                             |
+| F159 | Stock settings flow prod                          | products             | goods    | tested                                             |
+| F160 | Product foot                                      | products             | goods    | tested                                             |
+| F161 | Lot page lot {lot}                                | lots                 | goods    | tested                                             |
+| F162 | Correct lot flow lot                              | lots                 | goods    | tested                                             |
 | F163 | Counts tab counts                                 | counts               | counting | tested                                             |
 | F164 | Print a count sheet                               | counts               | counting | tested                                             |
 | F165 | Start a count flow round                          | counts               | counting | tested                                             |
@@ -220,28 +220,28 @@ States: todo, backend, screen, tested, seen (checked by eye in the local app).
 | F172 | Review count {id}                                 | counts               | counting | tested                                             |
 | F173 | Approve                                           | counts               | counting | tested                                             |
 | F174 | Cancel a count                                    | counts               | counting | tested                                             |
-| F175 | History rep history                               | history              | office   | backend                                            |
-| F176 | Export history                                    | history              | office   | backend                                            |
-| F177 | One change entry {id}                             | history              | office   | backend                                            |
-| F178 | Undo this change                                  | history              | office   | backend                                            |
-| F179 | Value rep value                                   | reports              | office   | todo                                               |
-| F180 | Export value                                      | reports              | office   | todo                                               |
-| F181 | Losses rep loss                                   | reports              | office   | todo                                               |
-| F182 | In and out rep flow                               | reports              | office   | todo                                               |
-| F183 | Chart or table                                    | reports              | office   | todo                                               |
-| F184 | Settings settings                                 | settings             | office   | todo                                               |
-| F185 | Set-up check flow ready                           | settings             | office   | todo                                               |
+| F175 | History rep history                               | history              | office   | tested                                             |
+| F176 | Export history                                    | history              | office   | tested                                             |
+| F177 | One change entry {id}                             | history              | office   | tested                                             |
+| F178 | Undo this change                                  | history              | office   | tested                                             |
+| F179 | Value rep value                                   | reports              | office   | tested                                             |
+| F180 | Export value                                      | reports              | office   | tested                                             |
+| F181 | Losses rep loss                                   | reports              | office   | tested                                             |
+| F182 | In and out rep flow                               | reports              | office   | tested                                             |
+| F183 | Chart or table                                    | reports              | office   | tested                                             |
+| F184 | Settings settings                                 | settings             | office   | tested                                             |
+| F185 | Set-up check flow ready                           | settings             | office   | tested                                             |
 | F186 | People and roles flow roles                       | Access page          | Counts   | The app's Access page, with the seven stock rights |
-| F187 | Morning summary flow mail                         | summary              | office   | todo                                               |
+| F187 | Morning summary flow mail                         | summary              | office   | tested                                             |
 | F188 | Import from Excel flow import                     | importing            | counting | tested                                             |
-| F189 | Building measurements flow site                   | storageLayouts/plans | office   | todo                                               |
-| F190 | What fits in each place                           | placeSettings        | office   | todo                                               |
-| F191 | Suggested spot                                    | settings             | office   | todo                                               |
-| F192 | Scan labels before finishing                      | settings             | office   | todo                                               |
-| F193 | Not enough to ship                                | settings             | office   | todo                                               |
-| F194 | Coming in                                         | settings             | office   | todo                                               |
-| F195 | Counting rules                                    | settings             | office   | todo                                               |
-| F196 | Warnings                                          | settings             | office   | todo                                               |
+| F189 | Building measurements flow site                   | storageLayouts/plans | office   | tested                                             |
+| F190 | What fits in each place                           | placeSettings        | office   | tested                                             |
+| F191 | Suggested spot                                    | settings             | office   | tested                                             |
+| F192 | Scan labels before finishing                      | settings             | office   | tested                                             |
+| F193 | Not enough to ship                                | settings             | office   | tested                                             |
+| F194 | Coming in                                         | settings             | office   | tested                                             |
+| F195 | Counting rules                                    | settings             | office   | tested                                             |
+| F196 | Warnings                                          | settings             | office   | tested                                             |
 | F197 | Your view                                         | none                 | office   | seen                                               |
 | F198 | Start over                                        | none                 | Counts   | Preview only: not built                            |
 | F199 | QR label of a spot                                | board.*              | counting | tested                                             |
@@ -250,7 +250,7 @@ States: todo, backend, screen, tested, seen (checked by eye in the local app).
 | F202 | Label preview and print                           | board.*              | counting | tested                                             |
 | F203 | Paper: pick list                                  | shipments            | trade    | tested                                             |
 | F204 | Paper: delivery note                              | shipments            | trade    | tested                                             |
-| F205 | Paper: measurements                               | storageLayouts/plans | office   | todo                                               |
+| F205 | Paper: measurements                               | storageLayouts/plans | office   | tested                                             |
 | F206 | Map on top, panel below                           | none                 | Frame    | seen                                               |
 | F207 | Move the line                                     | none                 | Frame    | seen                                               |
 | F208 | Forms get more room                               | none                 | Frame    | screen                                             |

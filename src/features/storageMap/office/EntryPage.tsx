@@ -8,7 +8,6 @@ import { DescriptionList } from "@/components/ui/DescriptionList";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ListRow } from "@/components/ui/ListRow";
 import { Notice } from "@/components/ui/Notice";
-import { Spinner } from "@/components/ui/spinner";
 import { useQuery } from "@/lib/convex/react";
 import { historyRefs, type HistoryEntry } from "@/lib/convex/stockApi";
 import { roundPieces } from "../../../../convex/model/stock/shipping";
@@ -20,8 +19,8 @@ import { Group } from "../parts/Group";
 import { TaskFailure } from "../parts/TaskFoot";
 import { useStockTask } from "../parts/useStockTask";
 import { useWords } from "../parts/useWords";
-import { SpotLink, TextLink } from "../work/SpotLink";
-import { useGo } from "../work/useGo";
+import { SpotLink, TextLink } from "../parts/SpotLink";
+import { useGo } from "../parts/useGo";
 
 const HISTORY: DeskPage = { at: "reports", tab: "history" };
 /** Goods of these came from the other side; of the rest they went there. */
@@ -90,14 +89,12 @@ function Entry({ entry }: { readonly entry: HistoryEntry }) {
           <Button
             type="button"
             variant="outline"
-            disabled={task.busy}
-            {...(task.busy ? { "data-pending": "" } : {})}
+            pending={task.busy}
             onClick={() =>
               // It stays open and says who undid it.
               task.act({ warehouseId, historyId: entry.id }, t("done"))
             }
           >
-            {task.busy ? <Spinner aria-hidden="true" /> : null}
             {t("undo")}
           </Button>
         ) : undefined

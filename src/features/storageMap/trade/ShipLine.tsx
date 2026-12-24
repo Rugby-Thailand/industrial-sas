@@ -12,7 +12,7 @@ import { NumberBox } from "../parts/NumberBox";
 import { ProductPicker } from "../parts/ProductPicker";
 import { useWords } from "../parts/useWords";
 import { whatCanLeave, type DraftLine } from "./shipDraft";
-import { useHeld } from "./useHeld";
+import { useHeld } from "../parts/useHeld";
 import { useTradeWords } from "./useTradeWords";
 
 const UNITS = ["PALLETS", "PIECES"] as const;

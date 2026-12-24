@@ -2,7 +2,6 @@
   "StockTrade": {
     "shipmentGone": "This shipment is not here any more.",
     "elsewhere": "This shipment leaves from {building}.",
-    "openThere": "Open it there",
     "noRight": {
       "planWork": "You cannot plan shipments. Ask whoever manages access.",
       "handleGoods": "You cannot receive or ship goods. Ask whoever manages access."

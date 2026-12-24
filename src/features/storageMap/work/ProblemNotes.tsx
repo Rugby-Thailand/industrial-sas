@@ -6,7 +6,7 @@ import { Notice } from "@/components/ui/Notice";
 import type { Problem } from "@/lib/convex/stockApi";
 import { useStockTexts } from "../data/useStockTexts";
 import { useDesk } from "../desk/DeskContext";
-import type { Rights } from "./useRights";
+import type { Rights } from "../parts/useRights";
 
 /** Open problems about the spot or the pallet of this page. */
 export function ProblemNotes({

@@ -21,7 +21,7 @@ import { Group } from "../parts/Group";
 import { useWords } from "../parts/useWords";
 import { NothingHere } from "./NothingHere";
 import { fittingHere, refusalError } from "./plan";
-import { Hint } from "./TaskParts";
+import { Hint } from "../parts/TaskParts";
 import { conditionReader } from "./usePlaceChoice";
 
 /** What could be put on one spot: pallets that wait, or new ones. */

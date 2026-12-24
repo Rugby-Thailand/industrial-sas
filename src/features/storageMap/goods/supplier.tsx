@@ -9,7 +9,7 @@ import { useQuery } from "@/lib/convex/react";
 import { api } from "../../../../convex/_generated/api";
 import { PROCUREMENT_ENTRY_PERMISSION_CODES } from "../../../../convex/model/authorization/navigationPermissions";
 import { useDesk } from "../desk/DeskContext";
-import { TextLine } from "./fields";
+import { TextLine } from "../parts/fields";
 
 export interface Supplier {
   readonly name: string;

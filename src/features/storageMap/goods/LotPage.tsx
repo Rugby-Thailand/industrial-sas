@@ -22,10 +22,10 @@ import { PanelPage } from "../desk/PanelPage";
 import { Group } from "../parts/Group";
 import { PagedGroup } from "../parts/PagedGroup";
 import { useWords } from "../parts/useWords";
-import { inParts } from "../placing/plan";
-import { TaskState } from "../placing/TaskParts";
-import { useParts } from "../placing/useParts";
-import { useHeld } from "../trade/useHeld";
+import { inParts } from "../parts/inParts";
+import { TaskState } from "../parts/TaskParts";
+import { useParts } from "../parts/useParts";
+import { useHeld } from "../parts/useHeld";
 import { SpotList } from "./SpotList";
 import { useSpots } from "./useSpots";
 

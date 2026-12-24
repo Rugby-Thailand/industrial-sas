@@ -43,7 +43,7 @@ import {
   openCount,
   placesProblem,
 } from "./countsStarting";
-import { buildingStock, peopleReader } from "./reportsStock";
+import { buildingStock } from "./reportsStock";
 import { stockRules } from "./rules";
 import { stockTables } from "./schema";
 import {
@@ -56,6 +56,7 @@ import {
   rowOf,
   writeArgs,
 } from "./shared";
+import { peopleReader } from "./people";
 
 const MAX_OPEN = 50;
 const MAX_NUMBER = 999;

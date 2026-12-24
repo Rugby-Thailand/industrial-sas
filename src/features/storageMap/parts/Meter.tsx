@@ -1,12 +1,28 @@
 import { cn } from "@/lib/utils";
 
+/**
+ * How full a spot is; the figure stands beside it. In one calm colour: most
+ * spots hold one pallet, so a full one is nothing to warn about.
+ */
+export function SpaceMeter({
+  used,
+  room,
+  className,
+}: {
+  readonly used: number;
+  readonly room: number;
+  readonly className?: string;
+}) {
+  return <Meter share={room ? used / room : 0} className={className} />;
+}
+
 /** How much of something is there. The figures stand beside it. */
 export function Meter({
   share,
   className,
 }: {
   readonly share: number;
-  readonly className?: string;
+  readonly className?: string | undefined;
 }) {
   return (
     <span

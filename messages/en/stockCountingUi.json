@@ -62,7 +62,6 @@
     },
     "countGone": "This count is not here. It may belong to another warehouse.",
     "elsewhere": "This count is in {building}.",
-    "openThere": "Open it there",
     "mayNotCount": "You cannot count here",
     "mayNotCountHint": "Ask an administrator for the right to count the stock.",
     "mayNotImport": "You cannot add stock from a file",

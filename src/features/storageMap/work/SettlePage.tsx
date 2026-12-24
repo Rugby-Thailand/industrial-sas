@@ -15,8 +15,8 @@ import { PanelPage } from "../desk/PanelPage";
 import { TaskFailure, TaskFoot } from "../parts/TaskFoot";
 import { useStockTask } from "../parts/useStockTask";
 import { useWords } from "../parts/useWords";
-import { useGo } from "./useGo";
-import { useRights } from "./useRights";
+import { useGo } from "../parts/useGo";
+import { useRights } from "../parts/useRights";
 import { useMarked } from "./useMarked";
 
 /** As many as "To do" shows, so the answer is there already. */

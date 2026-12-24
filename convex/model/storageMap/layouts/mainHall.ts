@@ -238,8 +238,22 @@ export function mainHall({
     ]);
   }
 
-  limit("The rows, strips and walkway along the hall", hall - topOf(32), hall);
-  limit("The spots and aisles across the hall", right + eight, wide);
+  limit(
+    {
+      en: "The rows, strips and walkway along the hall",
+      th: "แถว แนววางพาเลท และทางเดินตามความยาวอาคาร",
+    },
+    hall - topOf(32),
+    hall,
+  );
+  limit(
+    {
+      en: "The spots and aisles across the hall",
+      th: "ช่องและทางเดินตามความกว้างอาคาร",
+    },
+    right + eight,
+    wide,
+  );
 
   // Between L4 and L5: goods waiting to ship, the lift, two shelves without codes
   place("F1-OUT", {
@@ -435,7 +449,11 @@ export function mainHall({
   aisle({ x: w2 - 0.3, y: y0, width: 0.3, depth: len });
 
   const widths = [1.5, 2.8, 2.8, 2.8, 2.8, ...Array(9).fill(2.9), 1.5]; // L16 to L2
-  limit("The rows on F2", widths.reduce((a, b) => a + b, 0) + 14 * 0.3, len);
+  limit(
+    { en: "The rows on F2", th: "แถวบนชั้น F2" },
+    widths.reduce((a, b) => a + b, 0) + 14 * 0.3,
+    len,
+  );
   let at = y0 + (len - 44.5) / 2,
     l15 = 0;
   widths.forEach((d, i) => {

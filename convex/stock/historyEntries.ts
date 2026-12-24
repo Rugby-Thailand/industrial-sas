@@ -2,32 +2,15 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { TenantIndexEquality } from "../lib/tenantDb";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
+import { businessDayStart } from "../model/finishedGoods/dailyHistory";
+import { addDays, isIsoDate } from "../model/hr/calendar";
 import { CODE } from "../model/authorization/featureRegistry";
 import type { HistoryKind } from "./command";
 import { productReader } from "./rules";
+import { mayRead, peopleReader, type Person } from "./people";
 
 type History = Doc<"stockHistory">;
 type Subject = Doc<"stockHistorySubjects">;
-
-export interface Person {
-  readonly id: Id<"users">;
-  readonly name: string;
-}
-/** Names of people, each looked up once. "" for somebody without a name. */
-export function personReader(ctx: TenantFunctionContext) {
-  const known = new Map<string, Promise<Person>>();
-  return (id: Id<"users">) => {
-    const person =
-      known.get(id) ??
-      ctx.members.displayName(id).then((name) => ({ id, name: name ?? "" }));
-    known.set(id, person);
-    return person;
-  };
-}
-
-/** May this person read these? Only for queries. */
-export const mayRead = async (ctx: TenantFunctionContext, code: string) =>
-  ((await ctx.permissionGrants?.([code])) ?? []).includes(code);
 
 const MAX_PAGE = 100;
 export const pageSize = (limit: number | undefined) =>
@@ -142,6 +125,50 @@ async function pageOf<T extends History | Subject>(
   return { items, cursor: after && cursorOf(after) };
 }
 
+/** ISO days, both included, as moments at the warehouse. */
+export function periodOf(
+  ctx: TenantFunctionContext,
+  {
+    from,
+    to,
+  }: { readonly from?: string | undefined; readonly to?: string | undefined },
+): Period {
+  const { timezone } = ctx.tenant.organization.settings;
+  const start = (day: string) => businessDayStart(timezone, day);
+  return {
+    from: from !== undefined && isIsoDate(from) ? start(from) : undefined,
+    until:
+      to !== undefined && isIsoDate(to) ? start(addDays(to, 1)) : undefined,
+  };
+}
+
+const MAX_PEOPLE = 60;
+/** Everybody who changed something in this building: one read for each. */
+export async function historyPeople(
+  ctx: TenantFunctionContext,
+  buildingId: Id<"storageBuildings">,
+) {
+  const person = peopleReader(ctx);
+  const people: Promise<Person>[] = [];
+  let last: Id<"users"> | undefined;
+  while (people.length < MAX_PEOPLE) {
+    const [row]: readonly History[] = await ctx.tenantDb
+      .byIndex<History>(
+        "stockHistory",
+        "by_orgId_buildingId_byUserId_at",
+        [{ field: "buildingId", value: buildingId }],
+        last === undefined
+          ? undefined
+          : { field: "byUserId", lower: { value: last, inclusive: false } },
+      )
+      .take(1);
+    if (!row) break;
+    last = row.byUserId;
+    people.push(person(last));
+  }
+  return (await Promise.all(people)).filter(({ name }) => name);
+}
+
 export interface EntryFilters extends Period {
   readonly buildingId: Id<"storageBuildings">;
   readonly kinds?: readonly HistoryKind[] | undefined;
@@ -216,7 +243,7 @@ export async function entryViews(
   entries: readonly History[],
 ) {
   const costs = await mayRead(ctx, CODE.stock.seeCosts);
-  const person = personReader(ctx);
+  const person = peopleReader(ctx);
   const products = productReader(ctx, warehouseId);
   return Promise.all(
     entries.map(async (entry) => ({

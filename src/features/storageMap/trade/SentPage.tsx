@@ -11,9 +11,9 @@ import { PanelPage } from "../desk/PanelPage";
 import type { DeskPage } from "../desk/pages";
 import { Group } from "../parts/Group";
 import { useWords } from "../parts/useWords";
-import { GOING_OUT, shipAgain } from "./address";
+import { GOING_OUT, shipAgain } from "../parts/address";
 import { canComeBack } from "./comeBack";
-import { WithDispatch } from "./OnePage";
+import { WithDispatch } from "./records";
 import { SentPapers } from "./Papers";
 import { useTradeWords } from "./useTradeWords";
 

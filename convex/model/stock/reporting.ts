@@ -242,52 +242,6 @@ export function valueOf(
   };
 }
 
-/** Pallets by days in stock; `edges` are the last days of all but one group. */
-export function agesOf(
-  pallets: readonly Pick<Here, "productId" | "pieces" | "since">[],
-  today: IsoDate,
-  oldDays: number,
-  edges: readonly number[],
-) {
-  const now = dayNumber(today)!;
-  const aged = pallets.map((pallet) => ({
-    ...pallet,
-    days: Math.max(0, now - dayNumber(pallet.since)!),
-  }));
-  const old = aged.filter(({ days }) => days >= oldDays);
-  const products = new Map<
-    string,
-    { pallets: number; pieces: number; oldest: number }
-  >();
-  for (const { productId, pieces, days } of old) {
-    const sum = products.get(productId) ?? { pallets: 0, pieces: 0, oldest: 0 };
-    products.set(productId, {
-      pallets: sum.pallets + 1,
-      pieces: roundPieces(sum.pieces + pieces),
-      oldest: Math.max(sum.oldest, days),
-    });
-  }
-  return {
-    groups: [...edges, null].map((maxDays, i) => {
-      const minDays = i ? edges[i - 1]! + 1 : 0;
-      const group = aged.filter(
-        ({ days }) => days >= minDays && (maxDays === null || days <= maxDays),
-      );
-      return {
-        minDays,
-        maxDays,
-        pallets: group.length,
-        pieces: roundPieces(group.reduce((sum, p) => sum + p.pieces, 0)),
-      };
-    }),
-    /** Pallets that are "old" by the warehouse's settings. */
-    old: old.length,
-    products: [...products]
-      .map(([productId, sum]) => ({ productId, ...sum }))
-      .sort((a, b) => b.oldest - a.oldest),
-  };
-}
-
 /* Set-up check */
 
 /** Products whose usual pallet fits on no place, whatever it stands on now. */

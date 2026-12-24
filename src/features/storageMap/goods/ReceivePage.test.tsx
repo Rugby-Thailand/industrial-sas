@@ -113,10 +113,30 @@ describe("receiving a delivery", () => {
     expect(film.getByText("40 rolls still due after this.")).toBeVisible();
   });
 
-  it("checks the lot and its date while they are typed", async () => {
-    query(lotRefs.check, ({ code }) =>
+  it("goes back to the usual date for a lot that is new", async () => {
+    query(lotRefs.check, ({ code, expiresOn }) =>
       answer(
-        code === "OLD"
+        code === "OLD" && expiresOn !== "2027-05-01"
+          ? {
+              code: "LOT_OTHER_DATE",
+              values: { lot: "OLD", date: "2027-05-01" },
+            }
+          : null,
+      ),
+    );
+    openPage("receive/d1");
+    const tea = product("Green tea");
+    const date = () => tea.getByLabelText("Best before");
+    type(tea, "Lot", "old");
+    await waitFor(() => expect(date()).toHaveValue("2027-05-01"));
+    type(tea, "Lot", "NEW");
+    expect(date()).toHaveValue("2027-11-06");
+  });
+
+  it("checks the lot and its date while they are typed", async () => {
+    query(lotRefs.check, ({ code, expiresOn }) =>
+      answer(
+        code === "OLD" && expiresOn !== "2027-05-01"
           ? {
               code: "LOT_OTHER_DATE",
               values: { lot: "OLD", date: "2027-05-01" },
@@ -127,7 +147,12 @@ describe("receiving a delivery", () => {
     const receive = command(deliveryRefs.receive);
     openPage("receive/d1");
     const tea = product("Green tea");
+    const date = () => tea.getByLabelText("Best before");
+    // The date it has already is better than the guess, but not than a label.
     type(tea, "Lot", "old");
+    await waitFor(() => expect(date()).toHaveValue("2027-05-01"));
+    expect(tea.getByText("The date this lot has already.")).toBeVisible();
+    type(tea, "Best before", "2027-06-01");
     expect(
       await tea.findByText(
         "Lot OLD is known with the best-before date May 1, 2027.",

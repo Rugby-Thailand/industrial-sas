@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import type { BoardPlace } from "./board";
 import {
-  agesOf,
   flowSince,
   isShort,
   lastingOf,
@@ -172,19 +171,6 @@ describe("what the stock is worth and how old it is", () => {
     });
     const without = report.lots.filter((lot) => lot.unitCost === undefined);
     expect(without).toMatchObject([{ lot: "C", pieces: 5, value: 0 }]);
-  });
-
-  it("groups pallets by age", () => {
-    const report = agesOf(pallets, TODAY, 90, [7, 30]);
-    expect(report.groups).toEqual([
-      { minDays: 0, maxDays: 7, pallets: 2, pieces: 55 },
-      { minDays: 8, maxDays: 30, pallets: 1, pieces: 10 },
-      { minDays: 31, maxDays: null, pallets: 1, pieces: 100 },
-    ]);
-    expect(report.old).toBe(1);
-    expect(report.products).toEqual([
-      { productId: "film", pallets: 1, pieces: 100, oldest: 90 },
-    ]);
   });
 });
 

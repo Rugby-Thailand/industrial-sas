@@ -13,7 +13,6 @@
     "productGone": "This product is not in use in this warehouse",
     "lotGone": "This lot is not here any more",
     "elsewhere": "This delivery goes to {building}.",
-    "openThere": "Open it there",
     "loadNewest": "Load the newest",
     "supplier": {
       "linked": "Linked to the supplier in Purchasing."
@@ -44,6 +43,7 @@
       "lot": "Lot",
       "bestBefore": "Best before",
       "usualDate": "Worked out from how long it usually keeps. Check the label.",
+      "savedDate": "The date this lot has already.",
       "soon": "{days, plural, =0 {It expires today.} one {Only # day left on it.} other {Only # days left on it.}} Check the label.",
       "refused": "Refused",
       "why": "Why",

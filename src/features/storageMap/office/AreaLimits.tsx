@@ -9,9 +9,9 @@ import { fitOf, hasBoards, loadOf } from "../../../../convex/model/stock/fit";
 import { useDesk } from "../desk/DeskContext";
 import { Group } from "../parts/Group";
 import { useWords } from "../parts/useWords";
-import { useGo } from "../work/useGo";
-import { useRights } from "../work/useRights";
-import { groupBy } from "../work/waiting";
+import { useGo } from "../parts/useGo";
+import { useRights } from "../parts/useRights";
+import { groupBy } from "../parts/groupBy";
 
 /**
  * Every place has its own pallet size and stacking. An area opens the

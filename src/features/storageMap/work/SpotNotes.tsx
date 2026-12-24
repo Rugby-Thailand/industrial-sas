@@ -9,10 +9,10 @@ import type { PlaceState } from "../../../../convex/model/stock/board";
 import type { PlacedPallet } from "../data/boardStock";
 import { useDesk } from "../desk/DeskContext";
 import { ProblemNotes } from "./ProblemNotes";
-import type { Rights } from "./useRights";
+import type { Rights } from "../parts/useRights";
 import { useSay } from "./useSay";
 import type { Steps } from "./useSteps";
-import { groupBy } from "./waiting";
+import { groupBy } from "../parts/groupBy";
 
 /** What somebody has to know about a spot, each with the button for it. */
 export function SpotNotes({

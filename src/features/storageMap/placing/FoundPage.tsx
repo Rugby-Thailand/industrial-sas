@@ -14,8 +14,8 @@ import { HOME } from "../desk/pages";
 import { useWords } from "../parts/useWords";
 import { GonePallet } from "./GonePallet";
 import { PlaceChoice } from "./PlaceChoice";
-import { MainButton, TaskState, useSaid } from "./TaskParts";
-import { useHeldDesk, useParts } from "./useParts";
+import { MainButton, TaskState, useSaid } from "../parts/TaskParts";
+import { useHeldDesk, useParts } from "../parts/useParts";
 import { usePlaceChoice } from "./usePlaceChoice";
 
 type Missing = StockUnplaced["missing"][number];

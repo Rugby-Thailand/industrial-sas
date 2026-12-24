@@ -17,14 +17,8 @@ import { LotEditPage } from "./LotEditPage";
 import { LotPage } from "./LotPage";
 import { LowPage } from "./LowPage";
 import { MinimumPage } from "./MinimumPage";
-import {
-  COMING_IN,
-  LOTS,
-  PRODUCTS,
-  WithDelivery,
-  WithLot,
-  WithProduct,
-} from "./OneRecord";
+import { COMING_IN } from "../parts/address";
+import { LOTS, PRODUCTS, WithDelivery, WithLot, WithProduct } from "./records";
 import { OrderPage } from "./OrderPage";
 import { ProductPage } from "./ProductPage";
 import { ProductSettings } from "./ProductSettings";

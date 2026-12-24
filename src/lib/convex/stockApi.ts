@@ -77,6 +77,7 @@ export type Problem = RefValue<typeof problemRefs.list>["items"][number];
 
 export const historyRefs = {
   entries: typedClientRef(api.stock.history.entries),
+  people: typedClientRef(api.stock.history.people),
   entry: typedClientRef(api.stock.history.entry),
   about: typedClientRef(api.stock.history.about),
   undo: typedClientRef(api.stock.history.undo),
@@ -172,8 +173,7 @@ export const stockReportRefs = {
   value: typedClientRef(api.stock.reports.value),
   losses: typedClientRef(api.stock.reports.losses),
   flow: typedClientRef(api.stock.reports.flow),
-  age: typedClientRef(api.stock.reports.age),
-  rows: typedClientRef(api.stock.reports.rows),
+  historyRows: typedClientRef(api.stock.reports.historyRows),
 };
 
 export const stockImportRefs = {

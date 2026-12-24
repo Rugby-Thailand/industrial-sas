@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/Notice";
 import type { useStockTask } from "../parts/useStockTask";
-import { TaskState } from "../placing/TaskParts";
+import { TaskState } from "../parts/TaskParts";
 
 /**
  * The end of a form: why it was refused, brought into view. When somebody

@@ -15,7 +15,8 @@ import { NumberBox } from "../parts/NumberBox";
 import { TaskFailure } from "../parts/TaskFoot";
 import type { useStockTask } from "../parts/useStockTask";
 import { useWords } from "../parts/useWords";
-import { COUNTS, isOneSpot, MainButton } from "./CountParts";
+import { COUNTS, isOneSpot } from "./CountParts";
+import { MainButton } from "../parts/TaskParts";
 import {
   compare,
   isMarks,

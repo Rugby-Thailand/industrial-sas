@@ -38,8 +38,8 @@ import {
 import { useLit } from "./ShowOnMap";
 import { SpaceLine } from "./SpaceLine";
 import { spotFacts, totalsOf } from "./stockRows";
-import { useGo } from "./useGo";
-import { useRights } from "./useRights";
+import { useGo } from "../parts/useGo";
+import { useRights } from "../parts/useRights";
 import { useSteps } from "./useSteps";
 import { StockLoading } from "./StockLoading";
 

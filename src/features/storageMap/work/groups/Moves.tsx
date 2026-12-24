@@ -12,13 +12,13 @@ import { useDesk } from "../../desk/DeskContext";
 import { Group } from "../../parts/Group";
 import { useStockTask } from "../../parts/useStockTask";
 import { useWords } from "../../parts/useWords";
-import { SpotLink, TextLink } from "../SpotLink";
-import { useGo } from "../useGo";
-import type { Rights } from "../useRights";
+import { SpotLink, TextLink } from "../../parts/SpotLink";
+import { useGo } from "../../parts/useGo";
+import type { Rights } from "../../parts/useRights";
 import { useSay } from "../useSay";
 import type { StepPallet, Steps } from "../useSteps";
 import type { WaitingItem } from "../useWaiting";
-import { groupBy } from "../waiting";
+import { groupBy } from "../../parts/groupBy";
 
 type Move = WaitingItem<"moves">;
 

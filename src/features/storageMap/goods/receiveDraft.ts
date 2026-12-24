@@ -82,6 +82,19 @@ export function alignLines(
   ];
 }
 
+/** By lot: the dates of lots that are in the stock already. */
+export type SavedDates = Readonly<Record<string, string>>;
+
+/** The date a lot has is better than a guess, until somebody types one. */
+export const withSavedDates = (
+  lines: readonly CameLine[],
+  saved: SavedDates,
+): readonly CameLine[] =>
+  lines.map((line) => {
+    const expiresOn = line.dateTyped ? undefined : saved[lotKey(line.lot)];
+    return expiresOn === undefined ? line : { ...line, expiresOn };
+  });
+
 /** The same product with another lot, below the lines it has. */
 export function withAnotherLot(
   lines: readonly CameLine[],

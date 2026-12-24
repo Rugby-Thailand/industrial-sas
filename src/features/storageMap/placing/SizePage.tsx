@@ -15,10 +15,15 @@ import { Group } from "../parts/Group";
 import { PalletRow } from "../parts/PalletRow";
 import { useWords } from "../parts/useWords";
 import { NothingHere } from "./NothingHere";
-import { inParts } from "./plan";
-import { metresOf, SizeFields, sizeMm, type SizeInput } from "./SizeFields";
-import { MainButton, TaskState, useSaid } from "./TaskParts";
-import { useHeldDesk, useParts } from "./useParts";
+import { inParts } from "../parts/inParts";
+import {
+  metresOf,
+  SizeFields,
+  sizeMm,
+  type SizeInput,
+} from "../parts/SizeFields";
+import { MainButton, TaskState, useSaid } from "../parts/TaskParts";
+import { useHeldDesk, useParts } from "../parts/useParts";
 
 const same = (a: SizeInput, b: SizeInput) =>
   a.w === b.w && a.d === b.d && a.h === b.h;

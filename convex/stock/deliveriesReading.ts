@@ -8,16 +8,10 @@ import {
 import { addDays, type IsoDate } from "../model/hr/calendar";
 import { dueOf, usualLot } from "../model/stock/receiving";
 import { openDeliveries } from "./productsLevels";
-import {
-  buildingReader,
-  labelReader,
-  nextOf,
-  pageOf,
-  peopleReader,
-  type Person,
-} from "./productsShared";
+import { buildingReader, labelReader, nextOf, pageOf } from "./productsShared";
 import { productReader } from "./rules";
 import { rowOf } from "./shared";
+import { type Person, peopleReader } from "./people";
 
 type Delivery = Doc<"stockDeliveries">;
 type LabelReader = ReturnType<typeof labelReader>;
@@ -27,7 +21,7 @@ const MAX_LISTED = 200;
 async function deliveryView(
   row: Delivery,
   label: LabelReader,
-  person: (id: string) => Promise<Person>,
+  person: (id: Id<"users">) => Promise<Person>,
   today: IsoDate,
 ) {
   return {

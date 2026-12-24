@@ -11,11 +11,11 @@ import { PanelPage } from "../desk/PanelPage";
 import { Group } from "../parts/Group";
 import { TickRow } from "../parts/TickRow";
 import { useWords } from "../parts/useWords";
-import { SpaceMeter } from "./Meter";
+import { SpaceMeter } from "../parts/Meter";
 import { spotFacts, totalsOf } from "./stockRows";
-import { useRights } from "./useRights";
+import { useRights } from "../parts/useRights";
 import { useSay } from "./useSay";
-import { groupBy } from "./waiting";
+import { groupBy } from "../parts/groupBy";
 import { StockLoading } from "./StockLoading";
 
 /** Several spots at once: what is in them, and one step for all of them. */

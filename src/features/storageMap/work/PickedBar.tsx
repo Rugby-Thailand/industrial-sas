@@ -7,8 +7,8 @@ import { IconButton } from "@/components/ui/IconButton";
 import { isExpired } from "../../../../convex/model/stock/leave";
 import type { PlacedPallet } from "../data/boardStock";
 import { useDesk } from "../desk/DeskContext";
-import { useGo } from "./useGo";
-import type { Rights } from "./useRights";
+import { useGo } from "../parts/useGo";
+import type { Rights } from "../parts/useRights";
 import type { Steps } from "./useSteps";
 
 /** What can be done with the ticked pallets, above their list. */

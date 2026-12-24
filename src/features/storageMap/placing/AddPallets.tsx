@@ -22,16 +22,17 @@ import { HOME } from "../desk/pages";
 import { NumberBox } from "../parts/NumberBox";
 import { ProductPicker } from "../parts/ProductPicker";
 import { useWords } from "../parts/useWords";
-import { MOST_AT_ONCE, refusalError } from "./plan";
+import { refusalError } from "./plan";
+import { MOST_AT_ONCE } from "../parts/inParts";
 import {
   heightMm,
   metresOf,
   SizeFields,
   sizeMm,
   type SizeInput,
-} from "./SizeFields";
-import { MainButton, TaskState } from "./TaskParts";
-import { useParts } from "./useParts";
+} from "../parts/SizeFields";
+import { MainButton, TaskState } from "../parts/TaskParts";
+import { useParts } from "../parts/useParts";
 import { usePalletsOf } from "./usePallet";
 import { conditionReader } from "./usePlaceChoice";
 

@@ -4,29 +4,35 @@ import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/Notice";
-import { Spinner } from "@/components/ui/spinner";
 import type { BoardPallet } from "../../../../convex/model/stock/board";
 import { useDesk } from "../desk/DeskContext";
-import { TaskFailure } from "../parts/TaskFoot";
+import { TaskFailure } from "./TaskFoot";
 import type { PartsTask } from "./useParts";
 
-/** The button that finishes a page, where the other one is not "Cancel". */
+/**
+ * The button that finishes a page, where the other one is not "Cancel". On a
+ * narrow phone two long ones go below each other.
+ */
 export function MainButton({
-  busy,
+  busy = false,
   disabled = false,
+  onClick,
   children,
 }: {
-  readonly busy: boolean;
+  readonly busy?: boolean;
   readonly disabled?: boolean;
+  /** Without it, the button sends the form around it. */
+  readonly onClick?: () => void;
   readonly children: ReactNode;
 }) {
   return (
     <Button
-      type="submit"
-      disabled={disabled || busy}
-      {...(busy ? { "data-pending": "" } : {})}
+      type={onClick ? "button" : "submit"}
+      className="min-w-fit"
+      pending={busy}
+      disabled={disabled}
+      {...(onClick ? { onClick } : {})}
     >
-      {busy ? <Spinner aria-hidden="true" /> : null}
       {children}
     </Button>
   );
