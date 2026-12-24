@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { moveRefs, palletRefs } from "@/lib/convex/stockApi";
 import type { PlaceState } from "../../../../convex/model/stock/board";
@@ -193,14 +193,22 @@ function Confirm({ state: live }: { readonly state: PlaceState }) {
     [place.code, sources],
   );
   useMapLayer(drawn);
-  // Apart from what is drawn: it hears with the ticks of the moment.
-  useMapLayer({
-    onCode(raw) {
-      const answer = readCode(raw);
-      setHeard(answer.refused ? answer.text : null);
-      return true;
-    },
+  // Reads with the ticks of the moment, without drawing the map again.
+  const listen = useRef(readCode);
+  useEffect(() => {
+    listen.current = readCode;
   });
+  const heardLayer = useMemo(
+    (): MapLayer => ({
+      onCode(raw) {
+        const answer = listen.current(raw);
+        setHeard(answer.refused ? answer.text : null);
+        return true;
+      },
+    }),
+    [],
+  );
+  useMapLayer(heardLayer);
 
   if (!seats.length) return <Nothing state={state} />;
   const toOther = () => {

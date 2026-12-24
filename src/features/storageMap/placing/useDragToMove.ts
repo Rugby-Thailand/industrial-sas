@@ -11,14 +11,19 @@ import type { MapLayer } from "../desk/mapLayers";
 import { refusalError, withAllAbove } from "./plan";
 import { conditionReader } from "./usePlaceChoice";
 
+/** The part of a map layer that drags pallets. */
+type Dragging = {
+  readonly [Part in "canDrag" | "dragText" | "onDropPallet"]: NonNullable<
+    MapLayer[Part]
+  >;
+};
+
 /**
  * Dragging a pallet of the selected spot to another one opens the page Move
  * with that spot. What stands on it goes along, and so do ticked pallets when
  * the dragged one is among them. For the layer of the map's frame.
  */
-export function useDragToMove(): Required<
-  Pick<MapLayer, "canDrag" | "dragText" | "onDropPallet">
-> {
+export function useDragToMove(): Dragging {
   const t = useTranslations("StockPlacing.drag");
   const { errorText } = useStockTexts();
   const { board, picked, setPicked, open, tell } = useDesk();

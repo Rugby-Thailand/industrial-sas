@@ -18,6 +18,7 @@ import { useWords } from "../parts/useWords";
 import {
   batchGroups,
   groupParts,
+  pinsOf,
   stillFits,
   type BatchGroup,
   type Pin,
@@ -44,7 +45,7 @@ function useGroups(
   const measured = waiting.filter((pallet) => pallet.h !== null);
   const conditionOf = conditionReader(products);
   const key = measured.map(({ id, rev }) => `${id}:${rev}`).join();
-  const make = () => ({
+  const make = (kept: readonly BatchGroup[]) => ({
     key,
     pins,
     places: stock.places,
@@ -53,17 +54,18 @@ function useGroups(
       measured,
       conditionOf,
       rules.suggest,
-      pins,
+      // One change must not send the other groups somewhere else.
+      [...pins, ...pinsOf(kept)],
     ),
   });
-  const [plan, setPlan] = useState(make);
+  const [plan, setPlan] = useState(() => make([]));
   const outdated =
     plan.key !== key ||
     plan.pins !== pins ||
     (plan.places !== stock.places &&
       (plan.groups.some((group) => !group.to) ||
         !stillFits(plan.groups, stock.byId, conditionOf)));
-  if (outdated) setPlan(make());
+  if (outdated) setPlan(make(plan.groups));
   return {
     groups: plan.groups,
     unmeasured: waiting.length - measured.length,

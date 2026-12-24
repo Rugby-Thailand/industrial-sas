@@ -41,12 +41,13 @@ export function useParts<Mutation extends FunctionReference<"mutation">>(
     {
       stay = false,
       keep = false,
-      then = () => back(),
+      then,
     }: {
       /** There is more to do on this page. */
       readonly stay?: boolean;
       /** The pallets stay picked, for the page that comes next. */
       readonly keep?: boolean;
+      /** In place of going back. */
       readonly then?: (done: StockDone) => void;
     } = {},
   ) {
@@ -77,7 +78,8 @@ export function useParts<Mutation extends FunctionReference<"mutation">>(
           // Undo would only take back the last part.
           if (several) tell({ text: said });
           if (stay) setProgress(null);
-          then(done);
+          if (then) then(done);
+          else if (!stay) back();
         });
     };
     next(0);

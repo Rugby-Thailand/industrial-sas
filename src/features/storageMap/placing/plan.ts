@@ -168,10 +168,12 @@ export function countNoRoom(rooms: Iterable<Room>) {
   });
 }
 
-/** Pallets a person sent to a spot of their choice. */
+/** Pallets that have their spot already. */
 export interface Pin {
   readonly palletIds: ReadonlySet<string>;
   readonly placeId: string;
+  /** Why it was suggested; missing when a person chose it. */
+  readonly why?: Suggestion["why"] | undefined;
 }
 export interface BatchGroup {
   readonly productId: string;
@@ -182,8 +184,8 @@ export interface BatchGroup {
 }
 
 /**
- * A spot for every pallet. Pinned pallets go where somebody sent them as long
- * as that spot has room; the others share the spots that are left.
+ * A spot for every pallet. Pinned pallets keep their spot as long as it has
+ * room, the first pin wins; the others share the spots that are left.
  */
 export function batchGroups(
   states: readonly PlaceState[],
@@ -196,9 +198,11 @@ export function batchGroups(
   const pinned: BatchGroup[] = [];
   const done = new Set<string>();
   const used = new Set<PlaceState>();
-  for (const { palletIds, placeId } of pins) {
+  for (const { palletIds, placeId, why } of pins) {
     const to = byId.get(placeId);
-    const group = pallets.filter(({ id }) => palletIds.has(id));
+    const group = pallets.filter(
+      ({ id }) => palletIds.has(id) && !done.has(id),
+    );
     if (!to || !group.length || used.has(to)) continue;
     const { free } = roomIn(to, group, conditionOf);
     if (!free) continue;
@@ -209,7 +213,8 @@ export function batchGroups(
       productId: going[0]!.productId,
       pallets: going,
       to,
-      byHand: true,
+      why,
+      byHand: why === undefined,
     });
   }
   const others = placeEveryPallet(
@@ -229,6 +234,20 @@ export function batchGroups(
   const lineOf = (group: BatchGroup) => order.get(group.pallets[0]!.id) ?? 0;
   return [...pinned, ...others].sort((a, b) => lineOf(a) - lineOf(b));
 }
+
+/** Pins for the groups as they are, so that they stay where they are. */
+export const pinsOf = (groups: readonly BatchGroup[]): Pin[] =>
+  groups.flatMap(({ pallets, to, why, byHand }) =>
+    to && !byHand
+      ? [
+          {
+            palletIds: new Set(pallets.map((pallet) => pallet.id)),
+            placeId: to.place.id,
+            why,
+          },
+        ]
+      : [],
+  );
 
 /** Whether the groups can still go where they were sent. */
 export const stillFits = (
