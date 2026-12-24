@@ -424,21 +424,29 @@ describe("pallets on hold", () => {
     ).toBeVisible();
   });
 
-  it("brings what is wrong into view", async () => {
-    const seen: (string | null)[] = [];
-    const scroll = vi
-      .spyOn(Element.prototype, "scrollIntoView")
+  it("brings what is wrong into view, and moves nothing but the page", async () => {
+    // Every message is far below the 400 pixels that are seen of the page.
+    const box = vi
+      .spyOn(Element.prototype, "getBoundingClientRect")
       .mockImplementation(function (this: Element) {
-        seen.push(this.textContent);
+        const [top, height] = this.matches("[role=alert]")
+          ? [900 - this.closest("[data-panel-body]")!.scrollTop, 20]
+          : [0, 400];
+        return new DOMRect(0, top, 300, height);
       });
     command(palletRefs.hold, refusal("PALLET_NOT_FOUND"));
     openPage("hold", world, { picked: ["1"] });
+    const page = document.querySelector("[data-panel-body]")!;
     fireEvent.click(button("Put 1 on hold"));
-    await waitFor(() => expect(seen).toEqual(["Choose or type a reason."]));
+    await waitFor(() => expect(page.scrollTop).toBe(710));
+    page.scrollTop = 0;
     choose("Damaged");
     fireEvent.click(button("Put 1 on hold"));
-    await waitFor(() => expect(seen.at(-1)).toMatch(/pallet/));
-    scroll.mockRestore();
+    await waitFor(() => expect(page.scrollTop).toBe(710));
+    // Whatever is around it would push the search box off the screen.
+    for (let up = page.parentElement; up; up = up.parentElement)
+      expect(up.scrollTop).toBe(0);
+    box.mockRestore();
   });
 
   it("needs ticked pallets", () => {

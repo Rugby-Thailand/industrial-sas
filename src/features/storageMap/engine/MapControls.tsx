@@ -95,7 +95,13 @@ export function MapControls({
   return (
     <div className="@container">
       <div
-        className={cn(LOW, SCROLL_ROW, CLOSE, "gap-1.5 sm:gap-2", className)}
+        className={cn(
+          LOW,
+          CLOSE,
+          // A tool must never be out of sight, also at 200% zoom.
+          "flex flex-wrap items-center gap-1.5 sm:gap-2",
+          className,
+        )}
       >
         <Segmented
           label={labels.view}

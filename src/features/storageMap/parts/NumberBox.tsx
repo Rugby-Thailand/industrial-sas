@@ -8,21 +8,35 @@ import { IconButton } from "@/components/ui/IconButton";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
-/** Digits as people type them: Thai digits, "1,200" and a decimal comma. */
+/** "1,200" and "1 200 000", with a decimal point or without. */
+const THOUSANDS = /^[1-9]\d{0,2}(?:([ ,])\d{3})(?:\1\d{3})*(?:\.\d*)?$/;
+/** "12", "1.25", ".5" and "1.". */
+const PLAIN = /^(?:\d+\.?\d*|\.\d+)$/;
+/** "0,125" and "1,5": here the comma can only be the decimal mark. */
+const DECIMAL_COMMA = /^(?:0,\d*|\d+,\d{0,2})$/;
+
+/**
+ * Digits as people type them, also Thai ones. Null for anything that can be
+ * read in two ways, such as "1,2000": a wrong number is worse than a question.
+ */
 export function readNumber(text: string, whole: boolean): number | null {
   const plain = text
-    .replace(/[๐-๙]/g, (digit) => String(digit.charCodeAt(0) - 0x0e50))
-    .replace(/[\s,](?=\d{3}(?:\D|$))/g, "")
-    .replace(",", ".")
-    .trim();
-  if (!/^\d*\.?\d*$/.test(plain) || !/\d/.test(plain)) return null;
-  const value = Number(plain);
-  return whole ? Math.round(value) : value;
+    .trim()
+    .replace(/[๐-๙]/g, (digit) => String(digit.charCodeAt(0) - 0x0e50));
+  const digits = THOUSANDS.test(plain)
+    ? plain.replace(/[ ,]/g, "")
+    : !whole && DECIMAL_COMMA.test(plain)
+      ? plain.replace(",", ".")
+      : plain;
+  if (!PLAIN.test(digits)) return null;
+  const value = Number(digits);
+  return whole && !Number.isInteger(value) ? null : value;
 }
 
 /**
  * A number with its unit. It keeps what is typed until the field is left, so
- * "1." does not jump. `null` means the field is empty or not a number.
+ * "1." does not jump. `null` means the field is empty or cannot be read. In
+ * that case the text stays with a message, and `PanelPage` does not send it.
  */
 export function NumberBox({
   label,
@@ -59,7 +73,14 @@ export function NumberBox({
 }) {
   const t = useTranslations("StockMap.number");
   const id = useId();
-  const [typed, setTyped] = useState<string | null>(null);
+  const [typed, setTyped] = useState<{
+    readonly text: string;
+    /** What it was read as. Another value came from somewhere else. */
+    readonly value: number | null;
+  } | null>(null);
+  const [left, setLeft] = useState(false);
+  const text = typed?.value === value ? typed.text : null;
+  const unclear = text !== null && text.trim() !== "" && value === null;
   const clamp = (next: number) => Math.min(max, Math.max(min, next));
   const outside = value !== null && (value < min || value > max);
   const step = (by: number) => {
@@ -74,11 +95,15 @@ export function NumberBox({
       required={required}
       error={
         error ??
-        (outside
-          ? max === Number.MAX_SAFE_INTEGER
-            ? t("atLeast", { min })
-            : t("between", { min, max })
-          : undefined)
+        (unclear
+          ? left
+            ? t(whole ? "unclearWhole" : "unclear")
+            : undefined
+          : outside
+            ? max === Number.MAX_SAFE_INTEGER
+              ? t("atLeast", { min })
+              : t("between", { min, max })
+            : undefined)
       }
       {...(className === undefined ? {} : { className })}
     >
@@ -105,12 +130,26 @@ export function NumberBox({
                 steps && "text-center",
                 unit && "pr-16",
               )}
-              value={typed ?? (value === null ? "" : String(value))}
+              value={text ?? (value === null ? "" : String(value))}
+              {...(unclear ? { "data-unclear": "" } : {})}
               onChange={(event) => {
-                setTyped(event.target.value);
-                onChange(readNumber(event.target.value, whole));
+                const next = readNumber(event.target.value, whole);
+                setTyped({ text: event.target.value, value: next });
+                onChange(next);
               }}
-              onBlur={() => setTyped(null)}
+              onKeyDown={(event) => {
+                const by = { ArrowUp: 1, ArrowDown: -1 }[event.key];
+                if (by === undefined || !whole) return;
+                event.preventDefault();
+                step(by);
+              }}
+              onFocus={() => {
+                if (!unclear) setLeft(false);
+              }}
+              onBlur={() => {
+                setLeft(true);
+                if (!unclear) setTyped(null);
+              }}
             />
             {unit ? (
               <span

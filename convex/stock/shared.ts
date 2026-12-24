@@ -6,7 +6,11 @@ import { v } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
 import { SafeTenantFunctionFailure } from "../lib/preflightFailure";
-import type { TenantOwnedDocument, TenantTableName } from "../lib/tenantDb";
+import {
+  TENANT_INDEX_MAX_BATCH_SIZE,
+  type TenantOwnedDocument,
+  type TenantTableName,
+} from "../lib/tenantDb";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { businessDate } from "../model/finishedGoods/dailyHistory";
 
@@ -26,6 +30,8 @@ export const ofWarehouse = (args: { warehouseId: Id<"warehouses"> }) =>
 export const MAX_PALLETS = 60;
 /** Most places one change may touch. */
 export const MAX_PLACES = 60;
+/** Most areas of one building: what one read may bring, less the one it looks ahead. */
+export const MAX_AREAS = TENANT_INDEX_MAX_BATCH_SIZE - 1;
 export const MAX_NOTE = 500;
 
 export type RefusalValues = Readonly<Record<string, string | number>>;

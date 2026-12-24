@@ -15,12 +15,11 @@ import {
   pageOf,
   peopleReader,
 } from "./productsShared";
-import { rowOf } from "./shared";
+import { MAX_AREAS, rowOf } from "./shared";
 
 type Lot = Doc<"stockLots">;
 
 const MAX_LISTED = 200;
-const MAX_ZONES = 3_000;
 /** Products whose stock one page of lots looks up. */
 const MAX_COUNTED = 20;
 const MAX_ENTRIES = 100;
@@ -78,7 +77,7 @@ async function lotsHere(
     .byIndex<Doc<"storageZones">>("storageZones", "by_orgId_buildingId_code", [
       { field: "buildingId", value: buildingId },
     ])
-    .all(MAX_ZONES);
+    .all(MAX_AREAS);
   const read = zoneStockReader(ctx, warehouseId);
   const sums = new Map<string, Sum>();
   const seen = new Map<
