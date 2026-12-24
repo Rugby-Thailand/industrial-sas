@@ -1678,7 +1678,7 @@ export const reserve = mutationWithOrg({
         )
           return failure("MEASUREMENT_CHANGED");
         const wanted = await wantedPosition(ctx, args, pallet);
-        if ("error" in wanted) return failure(wanted.error);
+        if (wanted.error !== undefined) return failure(wanted.error);
         const { context, support, box } = wanted;
         const invalid = placementError(
           box,
@@ -2269,7 +2269,7 @@ export const reserveMove = mutationWithOrg({
         if (replacing && replacing.move.status !== "RESERVED")
           return failure("MOVE_RETURN_REQUIRED");
         const wanted = await wantedPosition(ctx, args, pallet);
-        if ("error" in wanted) return failure(wanted.error);
+        if (wanted.error !== undefined) return failure(wanted.error);
         const { context, support, box } = wanted;
         if (
           source.zoneId === args.zoneId &&
