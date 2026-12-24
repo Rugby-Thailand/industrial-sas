@@ -28,14 +28,13 @@ type TypedClientInput<Value> =
       : Value extends object
         ? { readonly [Key in keyof Value]: TypedClientInput<Value[Key]> }
         : Value;
+// Mapping an array keeps it an array, and a pair or triple keeps its length.
 type TypedClientResult<Value> =
   Value extends GenericId<string>
     ? Value
-    : Value extends readonly (infer Item)[]
-      ? readonly TypedClientResult<Item>[]
-      : Value extends object
-        ? { readonly [Key in keyof Value]: TypedClientResult<Value[Key]> }
-        : Value;
+    : Value extends object
+      ? { readonly [Key in keyof Value]: TypedClientResult<Value[Key]> }
+      : Value;
 
 type ClientReference<Reference, TypedIds extends boolean = false> =
   Reference extends FunctionReference<

@@ -1,0 +1,133 @@
+"use client";
+
+import type { FunctionReference } from "convex/server";
+import { ConvexError } from "convex/values";
+import { useTranslations } from "next-intl";
+import { useState } from "react";
+import { useAsyncOperation } from "@/hooks/useAsyncOperation";
+import { useRefusalFormatter } from "@/hooks/useRefusalFormatter";
+import { useUnansweredCommand } from "@/hooks/useUnansweredCommand";
+import { readAuthorizationRefusal } from "@/lib/authorization/refusalMessage";
+import { useMutation } from "@/lib/convex/react";
+import { useStockTexts } from "./useStockTexts";
+
+type Values = Readonly<Record<string, string | number>>;
+interface Refusal {
+  readonly code: string;
+  readonly field?: string | undefined;
+  readonly values?: Values | undefined;
+}
+/** The answer of every stock command, see `stockCommand` on the server. */
+type Answer =
+  | {
+      readonly written: true;
+      readonly documentId: string;
+      readonly historyId?: string | undefined;
+    }
+  | { readonly written: false; readonly error: Refusal };
+
+export interface StockFailure {
+  readonly code: string;
+  /** The input to mark. */
+  readonly field?: string | undefined;
+  readonly message: string;
+}
+export interface StockDone {
+  readonly documentId: string;
+  /** For Undo. Missing when nothing of the stock changed. */
+  readonly historyId?: string | undefined;
+}
+
+type StockMutation = FunctionReference<"mutation">;
+type Content<Mutation extends StockMutation> = Omit<
+  Mutation["_args"],
+  "requestId"
+>;
+
+/** What the server said when it rolled everything back. */
+function thrownRefusal(error: unknown): Refusal | null {
+  const data: unknown = error instanceof ConvexError ? error.data : null;
+  return data && typeof data === "object" && "code" in data
+    ? (data as Refusal)
+    : null;
+}
+
+/**
+ * One change of the stock. Sending the same content again after no answer
+ * uses the same request, so nothing is ever done twice. Leaving the page
+ * waits for the answer.
+ */
+export function useStockCommand<Mutation extends StockMutation>(
+  mutation: Mutation,
+) {
+  const t = useTranslations("StockMap");
+  const { errorText } = useStockTexts();
+  const formatRefusal = useRefusalFormatter();
+  const mutate = useMutation(mutation);
+  const send = useUnansweredCommand<string>();
+  const [failure, setFailure] = useState<StockFailure>();
+  const operation = useAsyncOperation({
+    describeError: () => "UNKNOWN",
+    navigation: "write",
+  });
+  const refuse = ({ code, field, values }: Refusal) =>
+    setFailure({ code, field, message: errorText(code, values) });
+
+  function run(content: Content<Mutation>, onDone: (done: StockDone) => void) {
+    if (operation.busy) return;
+    setFailure(undefined);
+    void operation.run(
+      () =>
+        send(
+          JSON.stringify(content),
+          () => crypto.randomUUID(),
+          async (requestId): Promise<unknown> => {
+            try {
+              return await mutate({ ...content, requestId } as never);
+            } catch (error) {
+              // An answer, not a lost connection: a retry is a new request.
+              const refusal = thrownRefusal(error);
+              if (!refusal) throw error;
+              return { ok: true, value: { written: false, error: refusal } };
+            }
+          },
+        ),
+      (outcome) => {
+        const denied = readAuthorizationRefusal(outcome);
+        if (denied) {
+          setFailure({
+            code: denied.reason,
+            message: formatRefusal({ ...denied, featureLabel: t("title") }),
+          });
+          return;
+        }
+        const answer = (outcome as { readonly value?: Answer }).value;
+        if (answer?.written)
+          onDone({
+            documentId: answer.documentId,
+            historyId: answer.historyId,
+          });
+        else refuse(answer?.error ?? { code: "UNKNOWN" });
+      },
+    );
+  }
+
+  return {
+    busy: operation.busy,
+    failure:
+      failure ??
+      (operation.error
+        ? { code: "UNKNOWN", message: errorText("UNKNOWN") }
+        : undefined),
+    run,
+    /** Leaves the page once the finished write no longer holds it. */
+    complete: operation.complete,
+    clear: () => {
+      setFailure(undefined);
+      operation.setError("");
+    },
+  };
+}
+export type StockCommand<Mutation extends StockMutation> = ReturnType<
+  typeof useStockCommand<Mutation>
+>;
