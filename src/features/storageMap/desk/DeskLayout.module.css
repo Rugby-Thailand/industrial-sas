@@ -41,7 +41,8 @@
   opacity: 0.45;
 }
 
-.frame[data-form] .legend {
+/* Without the ways to colour the map: the work needs the room. */
+.frame[data-plain] .legend {
   display: none;
 }
 
@@ -96,7 +97,7 @@
     flex: 1;
   }
 
-  .frame[data-form] .legend {
+  .frame[data-plain] .legend {
     display: flex;
   }
 

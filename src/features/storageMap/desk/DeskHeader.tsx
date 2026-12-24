@@ -104,14 +104,16 @@ export function DeskHeader() {
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
             onKeyDown={(event) => {
-              if (event.key === "Enter" && query.trim()) {
-                enter(query);
+              // What stands in the box: a scanner types faster than it is drawn.
+              const typed = event.currentTarget.value;
+              if (event.key === "Enter" && typed.trim()) {
+                enter(typed);
                 // The keyboard of a phone would cover what was found.
                 if (matchMedia("(pointer: coarse)").matches)
                   event.currentTarget.blur();
                 // The next scan replaces what is there.
                 else event.currentTarget.select();
-              } else if (event.key === "Escape" && query) {
+              } else if (event.key === "Escape" && typed) {
                 event.preventDefault();
                 event.stopPropagation();
                 type("");

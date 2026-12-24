@@ -5,7 +5,7 @@
  */
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 // First, so that its stand-ins are there before the desk is loaded.
 import {
   command,
@@ -340,6 +340,11 @@ describe("Enter in the search box", () => {
     expect(now.page()).toBe("spot/id-FG1-B7");
     expect(search()).toHaveValue("");
   });
+  it("takes what stands in the box before it is drawn", () => {
+    show();
+    act(() => enter("b7"));
+    expect(now.page()).toBe("spot/id-FG1-B7");
+  });
 });
 
 describe("selecting several spots", () => {
@@ -430,6 +435,23 @@ describe("finding the way back", () => {
     expect(grip()).toHaveAttribute("aria-valuenow", "20");
     fireEvent.keyDown(grip(), { key: "ArrowDown" });
     expect(grip()).toHaveAttribute("aria-valuenow", "25");
+  });
+
+  it("leaves more room for the work on a short phone", () => {
+    const real = window.matchMedia;
+    const spy = vi.spyOn(window, "matchMedia").mockImplementation((asked) => ({
+      ...real(asked),
+      matches: asked === "(max-height: 40rem)",
+    }));
+    onTestFinished(() => spy.mockRestore());
+    show("?at=stock");
+    const grip = screen.getByRole("separator");
+    expect(grip).toHaveAttribute("aria-valuenow", "28");
+    // The ways to colour the map stay with the tabs only.
+    const frame = grip.parentElement!;
+    expect(frame).not.toHaveAttribute("data-plain");
+    act(() => now.desk().open({ at: "spot", id: "id-FG1-A1" }));
+    expect(frame).toHaveAttribute("data-plain");
   });
 });
 

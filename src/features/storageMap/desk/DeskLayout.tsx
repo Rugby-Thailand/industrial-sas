@@ -19,7 +19,15 @@ import { MapStage } from "./MapStage";
 import { isForm, isTab } from "./pages";
 
 /** Height of the map on a phone held upright, in hundredths of the page. */
-const SHARE = { least: 10, most: 60, step: 5, usual: 34, form: 20 } as const;
+const SHARE = {
+  least: 10,
+  most: 60,
+  step: 5,
+  usual: 34,
+  /** On a short phone, where the work would get too little. */
+  short: 28,
+  form: 20,
+} as const;
 const within = (share: number) =>
   Math.round(Math.min(SHARE.most, Math.max(SHARE.least, share)));
 
@@ -36,6 +44,8 @@ export function DeskLayout() {
   // There the header scrolls away with the page, and the desk alone fills the
   // screen. So it opens with the header above, not with the buttons below.
   const low = useMediaQuery("(max-height: 30rem)");
+  const short = useMediaQuery("(max-height: 40rem)");
+  const share = size ?? (form ? SHARE.form : short ? SHARE.short : SHARE.usual);
   useEffect(() => {
     if (low) frame.current?.scrollIntoView({ block: "end" });
   }, [low]);
@@ -44,22 +54,14 @@ export function DeskLayout() {
       <div
         ref={frame}
         className={styles.frame}
-        {...(form ? { "data-form": "" } : {})}
-        style={
-          {
-            "--map-size": size ?? (form ? SHARE.form : SHARE.usual),
-          } as CSSProperties
-        }
+        {...(form || (short && !isTab(page)) ? { "data-plain": "" } : {})}
+        style={{ "--map-size": share } as CSSProperties}
       >
         <div className={styles.head}>
           <DeskHeader />
         </div>
         <MapStage hits={hits} />
-        <Grip
-          now={size ?? (form ? SHARE.form : SHARE.usual)}
-          onSize={setSize}
-          frame={frame}
-        />
+        <Grip now={share} onSize={setSize} frame={frame} />
         <DeskPanel />
       </div>
     </div>
