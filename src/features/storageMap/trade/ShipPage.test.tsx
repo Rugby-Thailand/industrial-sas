@@ -199,7 +199,7 @@ describe("changing a shipment", () => {
   });
 
   it("keeps what was typed when somebody else changed it, and offers the newest", async () => {
-    await open({ rev: 4 } as object);
+    await open({ rev: 4 });
     const save = command(
       shipmentRefs.save,
       refusal("PLAN_CHANGED_MEANWHILE", { number: "S-000101" }),
@@ -209,7 +209,7 @@ describe("changing a shipment", () => {
         name: "Delivery note or job",
       });
     fireEvent.change(note(), { target: { value: "DN-7" } });
-    serve(shipmentRefs.get, shipment({ rev: 5, reference: "DN-6" } as object));
+    serve(shipmentRefs.get, shipment({ rev: 5, reference: "DN-6" }));
     fireEvent.click(button("Save"));
     const newest = await screen.findByRole("button", {
       name: "Load the newest version",

@@ -302,6 +302,7 @@ export const shipment = (over: Partial<ShipmentPage> = {}): ShipmentPage =>
     sent: [],
     by: SOMCHAI,
     createdAt: NOW - DAY,
+    rev: 1,
     ...over,
   }) as ShipmentPage;
 export const dispatch = (over: Partial<DeliveryNote> = {}): DeliveryNote =>

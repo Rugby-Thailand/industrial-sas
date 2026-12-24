@@ -107,8 +107,7 @@ function ChangeShipment({ shipment }: { readonly shipment: ShipmentPage }) {
       to: shipment.to,
       leavesOn: shipment.leavesOn,
       reference: shipment.reference ?? "",
-      // TODO(merge): `rev: shipment.rev`, once `shipments.get` answers it.
-      ...("rev" in shipment ? { rev: shipment.rev as number } : {}),
+      rev: shipment.rev,
     }),
     [shipment],
   );
