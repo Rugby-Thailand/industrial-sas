@@ -1,9 +1,9 @@
 {
   "longFiles": {
-    "convex/customers/linking.ts": 1168,
-    "convex/finishedGoods/catalogue.ts": 1052,
-    "convex/finishedGoods/jobScans.ts": 1634,
-    "convex/finishedGoods/workflow.ts": 3205,
+    "convex/customers/linking.ts": 1166,
+    "convex/finishedGoods/catalogue.ts": 1048,
+    "convex/finishedGoods/jobScans.ts": 1622,
+    "convex/finishedGoods/workflow.ts": 3184,
     "convex/hr/leave.ts": 1231,
     "convex/hr/periods.ts": 1176,
     "convex/hr/review.ts": 1079,
@@ -20,7 +20,7 @@
     "src/features/finishedGoods/MoveScreen.tsx": 1099,
     "src/features/finishedGoods/PackingScreen.tsx": 1409,
     "src/features/finishedGoods/PalletScene.tsx": 1183,
-    "src/features/finishedGoods/PalletScreens.tsx": 1624,
+    "src/features/finishedGoods/PalletScreens.tsx": 1618,
     "src/features/finishedGoods/jobScan/JobScanRecords.tsx": 1066,
     "src/features/finishedGoods/jobScan/JobScanScreen.tsx": 1117,
     "src/features/finishedGoods/jobScan/LocationPicker.tsx": 1276,
@@ -31,7 +31,7 @@
     "src/features/hr/ShiftsRoster.tsx": 1133,
     "src/features/purchasing/PurchaseOrderDetail.tsx": 1217,
     "src/features/purchasing/PurchasingSettings.tsx": 1841,
-    "src/lib/navigation.ts": 1365
+    "src/lib/navigation.ts": 1347
   },
   "backendImports": [
     "convex/finishedGoods/batchManagement.ts → convex/customers/warehouseScope.ts",
