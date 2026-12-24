@@ -18,17 +18,21 @@ const UNITS = ["PALLETS", "PIECES"] as const;
 /** A shipment holds no more pallets than one change can. */
 const MOST = { PALLETS: 60, PIECES: 999_999 } as const;
 
-/** What is in this building of each product: pallets on a spot. */
+/**
+ * What is in this building of each product: pallets on a spot. Null until all
+ * of the stock is here, as half of it would name too few.
+ */
 export function useStoredHere() {
-  const { places } = useDesk().board.stock;
+  const { places, loading } = useDesk().board.stock;
   return useMemo(() => {
+    if (loading) return null;
     const here = new Map<string, number>();
     for (const { seats } of places)
       for (const { pallet, state } of seats)
         if (state === "stored")
           here.set(pallet.productId, (here.get(pallet.productId) ?? 0) + 1);
     return here;
-  }, [places]);
+  }, [places, loading]);
 }
 
 /** One product of a shipment and how much of it, with what can leave now. */
@@ -49,7 +53,7 @@ export function ShipLine({
   readonly onChange: (line: DraftLine) => void;
   /** Left out for the only thing on the page. */
   readonly onRemove?: (() => void) | undefined;
-  readonly stored: ReadonlyMap<string, number>;
+  readonly stored: ReadonlyMap<string, number> | null;
   /** Products of the other lines. */
   readonly used: ReadonlySet<string>;
   /** Pallets that were picked by hand. */
@@ -64,19 +68,20 @@ export function ShipLine({
   readonly error?: string | undefined;
 }) {
   const t = useTranslations("StockTrade.ship");
+  const map = useTranslations("StockMap");
   const words = useWords();
   const trade = useTradeWords();
   const { board, today } = useDesk();
   const { productId, unit, quantity } = line;
   const product =
     productId === null ? undefined : board.products.get(productId);
-  const { places } = board.stock;
+  const { places, loading } = board.stock;
   const now = useMemo(
     () =>
-      productId === null
+      productId === null || loading
         ? null
         : whatCanLeave(places, { productId, shipmentId, today, taken }),
-    [places, productId, shipmentId, today, taken],
+    [places, loading, productId, shipmentId, today, taken],
   );
   const can = useHeld(now, hold);
   const block = board.rules.shortShipments === "BLOCK";
@@ -90,15 +95,16 @@ export function ShipLine({
         label={t("product")}
         value={productId}
         only={(one) =>
-          one.id === productId || (stored.has(one.id) && !used.has(one.id))
+          one.id === productId ||
+          ((stored?.has(one.id) ?? true) && !used.has(one.id))
         }
         factsOf={(one) =>
-          words.line(one.sku, words.pallets(stored.get(one.id) ?? 0))
+          words.line(one.sku, stored && words.pallets(stored.get(one.id) ?? 0))
         }
         onValueChange={(next) => onChange({ ...line, productId: next })}
         error={productError}
       />
-      {can ? (
+      {productId !== null ? (
         <>
           <div className="flex items-end gap-2">
             <Segmented
@@ -125,7 +131,9 @@ export function ShipLine({
               className="min-w-0 flex-1"
               label={t(`units.${unit}`)}
               value={quantity}
-              min={1}
+              // Goods by weight or length leave in parts of a unit.
+              whole={unit === "PALLETS"}
+              min={unit === "PALLETS" ? 1 : 0}
               max={block && most > 0 ? most : MOST[unit]}
               steps={unit === "PALLETS"}
               error={error}
@@ -143,12 +151,14 @@ export function ShipLine({
             ) : null}
           </div>
           <p className="text-xs leading-4 text-muted">
-            {none
-              ? t("noneCanLeave")
-              : t(product?.shelfLifeDays ? "canLeaveExpiry" : "canLeaveAge", {
-                  count: can.pallets,
-                  pieces: words.pieces(can.pieces, productId ?? undefined),
-                })}
+            {can === null
+              ? map("stockLoading")
+              : none
+                ? t("noneCanLeave")
+                : t(product?.shelfLifeDays ? "canLeaveExpiry" : "canLeaveAge", {
+                    count: can.pallets,
+                    pieces: words.pieces(can.pieces, productId ?? undefined),
+                  })}
             {staying.length ? (
               <>
                 {" "}

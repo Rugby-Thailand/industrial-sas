@@ -24,6 +24,7 @@ import { useWords } from "../parts/useWords";
 import { GOING_OUT } from "./address";
 import { DayField, TextLine } from "./fields";
 import {
+  lacksAmount,
   newLine,
   partyOf,
   wantedLines,
@@ -84,10 +85,7 @@ export function ShipForm({
 
   const wanted = useMemo(() => wantedLines(form.lines), [form.lines]);
   const hand = useHeld(useByHand(form.byHand, shipmentId), task.busy);
-  const byHand = useMemo(
-    () => hand.leaving.map(({ pallet }) => pallet.id),
-    [hand],
-  );
+  const byHand = hand.asked;
   const live = useShipPick({ lines: wanted, byHand, shipmentId });
   const pick = useHeld(live, task.busy);
   const { pallets, short } = pick;
@@ -152,9 +150,7 @@ export function ShipForm({
   };
 
   const nothing = wanted.length === 0 && byHand.length === 0;
-  const emptyAmount = form.lines.some(
-    ({ productId, quantity }) => productId !== null && !quantity,
-  );
+  const emptyAmount = form.lines.some(lacksAmount);
   const ready = !nothing && !emptyAmount && form.leavesOn !== "";
   function save(then?: (done: StockDone) => void) {
     setTried(true);
@@ -175,7 +171,9 @@ export function ShipForm({
         acceptShort: short.length > 0,
         ...(form.rev === undefined ? {} : { rev: form.rev }),
       },
-      t(shipment ? "changed" : "planned", { count: pallets.length }),
+      t(shipment ? "changed" : "planned", {
+        count: pick.waits ? 0 : pallets.length,
+      }),
       (done) => {
         setPicked(NOBODY);
         if (then) then(done);
@@ -255,11 +253,7 @@ export function ShipForm({
               ? t("chooseProduct")
               : undefined
           }
-          error={
-            tried && line.productId !== null && !line.quantity
-              ? t("howMany")
-              : undefined
-          }
+          error={tried && lacksAmount(line) ? t("howMany") : undefined}
         />
       ))}
       <ByHand
@@ -321,7 +315,7 @@ export function ShipForm({
           }
         />
       ) : null}
-      {pick.refusal ? (
+      {pick.refusal && !hand.coming ? (
         <Notice
           tone="danger"
           title={errorText(pick.refusal.code, pick.refusal.values)}
@@ -371,9 +365,14 @@ function ByHand({
 }) {
   const t = useTranslations("StockTrade.ship");
   const { factsOf } = usePalletWords();
-  const { leaving, leftOut } = hand;
+  const { leaving, leftOut, coming } = hand;
   return (
     <>
+      {coming ? (
+        <p role="status" className="text-xs leading-4 text-muted">
+          {t("byHandComing", { count: coming })}
+        </p>
+      ) : null}
       <Group
         title={t("byHand")}
         items={leaving}

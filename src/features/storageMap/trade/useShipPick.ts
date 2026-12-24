@@ -61,7 +61,7 @@ export function useShipPick({
     asked,
   );
   const answer = something ? data : undefined;
-  const { pallets } = board.stock;
+  const { pallets, loading } = board.stock;
   const plan = useMemo(() => {
     const found = answer?.pallets ? answer : undefined;
     return {
@@ -77,7 +77,10 @@ export function useShipPick({
       refusal: answer?.error,
     };
   }, [answer, pallets]);
-  const waits = something && (stale || asked !== wanted || data === undefined);
+  // The stock comes in parts: a pallet may be booked before its spot is here.
+  const placeless = loading && plan.pallets.some(({ place }) => place === "");
+  const waits =
+    something && (stale || asked !== wanted || data === undefined || placeless);
   const denied = outcome?.ok === false ? outcome.requestId : undefined;
   return useMemo(
     () => ({ ...plan, waits: waits && denied === undefined, denied }),
@@ -85,16 +88,22 @@ export function useShipPick({
   );
 }
 
-/** The picked pallets that may leave, and why the others are left out. */
+/**
+ * The picked pallets that may leave, and why the others are left out. The
+ * stock comes in parts, so a pallet that is not here yet is no reason: it
+ * stays in what is asked for, and the server knows whether it may leave.
+ */
 export function useByHand(
   byHand: readonly string[],
   shipmentId: string | undefined,
 ) {
   const { board, today } = useDesk();
   const { errorText } = useStockTexts();
-  const { stock, unplaced } = board;
+  const { stock, unplaced, unplacedLoading = false } = board;
+  const loading = stock.loading || unplacedLoading;
   return useMemo(() => {
     const leaving: PlacedPallet[] = [];
+    const asked: string[] = [];
     const leftOut: { readonly id: string; readonly why: string }[] = [];
     for (const id of byHand) {
       const placed = stock.pallets.get(id);
@@ -105,16 +114,27 @@ export function useByHand(
             id,
             why: errorText("PALLET_NOT_IN_A_SPOT", { pallet: waiting.code }),
           });
+        else if (loading) asked.push(id);
+        else leftOut.push({ id, why: errorText("PALLET_NOT_FOUND") });
         continue;
       }
       const problem = handProblem(placed, { today, shipmentId });
-      if (problem === null) leaving.push(placed);
-      else
+      if (problem === null) {
+        leaving.push(placed);
+        asked.push(id);
+      } else
         leftOut.push({
           id,
           why: errorText(problem, { pallet: placed.pallet.code }),
         });
     }
-    return { leaving, leftOut };
-  }, [byHand, stock, unplaced, today, shipmentId, errorText]);
+    return {
+      leaving,
+      leftOut,
+      /** What to ask the server for: those that may leave or are to come. */
+      asked,
+      /** How many are not here yet. */
+      coming: asked.length - leaving.length,
+    };
+  }, [byHand, stock, unplaced, loading, today, shipmentId, errorText]);
 }

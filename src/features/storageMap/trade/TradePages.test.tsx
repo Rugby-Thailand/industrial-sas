@@ -8,6 +8,7 @@ import {
 } from "@/lib/convex/stockApi";
 import {
   booked,
+  changeWorld,
   command,
   dispatch,
   EVERYTHING,
@@ -186,6 +187,15 @@ describe("in and out", () => {
 });
 
 describe("one shipment", () => {
+  it("does not say that a pallet stands nowhere before the stock is here", () => {
+    serve(shipmentRefs.get, shipment({ pallets: [booked("3", "")] }));
+    openPage("shipment/s1", { world: { coming: ["3"] } });
+    expect(screen.getByText("Loading the stock…")).toBeVisible();
+    expect(screen.queryByText("Not on a spot")).toBeNull();
+    changeWorld({});
+    expect(screen.getByText("Not on a spot")).toBeVisible();
+  });
+
   it("is cancelled after a question, and goes back to the list", async () => {
     serveAll();
     const cancel = command(shipmentRefs.cancel, () => {
@@ -268,7 +278,11 @@ describe("what left", () => {
     const amount = screen.getByRole("textbox", { name: "How many came back" });
     expect(amount).toHaveValue("10");
     fireEvent.change(amount, { target: { value: "11" } });
-    expect(screen.getByText("A number from 1 to 10")).toBeVisible();
+    expect(
+      screen.getByText("At most 10 rolls can still come back."),
+    ).toBeVisible();
+    fireEvent.change(amount, { target: { value: "0" } });
+    expect(screen.getByText("Enter how many.")).toBeVisible();
     fireEvent.change(amount, { target: { value: "4" } });
     fireEvent.click(screen.getByRole("radio", { name: "Damaged" }));
     fireEvent.click(button("Take back 4 rolls"));
@@ -281,6 +295,37 @@ describe("what left", () => {
       hold: true,
     });
     expect(now.message()).toBe("4 rolls came back from Baan Coffee");
+  });
+
+  it("comes back in parts of a unit, down to the last half", async () => {
+    serve(
+      shipmentRefs.dispatch,
+      dispatch({
+        pallets: [
+          { ...dispatch().pallets[0]!, pieces: 2.5 },
+          { ...dispatch().pallets[1]!, pieces: 40, returned: 39.5 },
+        ],
+      }),
+    );
+    const back = command(returnRefs.comeBack);
+    openPage("comeBack/d1");
+    const amounts = () =>
+      screen.getAllByRole("textbox", { name: "How many came back" });
+    fireEvent.click(screen.getByRole("checkbox", { name: /^P-000008/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /^P-000009/ }));
+    expect(amounts()[1]).toHaveValue("0.5");
+    fireEvent.change(amounts()[0]!, { target: { value: "0.125" } });
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: "Damaged" }));
+    fireEvent.click(button("Take back 0.625 rolls"));
+    await waitFor(() =>
+      expect(back.mock.calls[0]?.[0]).toMatchObject({
+        lines: [
+          { palletId: "8", pieces: 0.125 },
+          { palletId: "9", pieces: 0.5 },
+        ],
+      }),
+    );
   });
 
   it("finds the shipment that something came back from", async () => {

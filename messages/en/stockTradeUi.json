@@ -112,8 +112,9 @@
       "save": "Save",
       "startLoading": "Start loading",
       "loadNewest": "Load the newest version",
-      "planned": "Shipment planned: {count, plural, one {# pallet} other {# pallets}}",
-      "changed": "Shipment changed, now {count, plural, one {# pallet} other {# pallets}}",
+      "planned": "{count, plural, =0 {Shipment planned} one {Shipment planned: # pallet} other {Shipment planned: # pallets}}",
+      "changed": "{count, plural, =0 {Shipment changed} one {Shipment changed, now # pallet} other {Shipment changed, now # pallets}}",
+      "byHandComing": "{count, plural, one {# pallet you picked is still loading.} other {# pallets you picked are still loading.}}",
       "toKind": {
         "CUSTOMER": "Customer",
         "BUILDING": "Our building"
@@ -204,6 +205,7 @@
       "what": "What came back?",
       "howMany": "How many came back",
       "enterPieces": "Enter how many.",
+      "tooMany": "At most {left} can still come back.",
       "tickSomething": "Tick what came back.",
       "why": "Why",
       "chooseWhy": "Choose why.",

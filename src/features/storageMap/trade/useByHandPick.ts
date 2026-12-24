@@ -25,6 +25,7 @@ export function useByHandPick({
   readonly shipmentId: string | undefined;
 }): Required<Pick<MapLayer, "onPick" | "onCode">> {
   const t = useTranslations("StockTrade.ship");
+  const map = useTranslations("StockMap");
   const { errorText } = useStockTexts();
   const { board, today, tell } = useDesk();
   const { stock } = board;
@@ -62,11 +63,15 @@ export function useByHandPick({
   const onCode = useCallback(
     (text: string) => {
       const hit = hitOf(stock, text);
+      if (!hit && stock.loading) {
+        tell({ text: map("stockLoading") });
+        return true;
+      }
       if (hit?.kind !== "pallet") return false;
       pick(hit.id, "keep");
       return true;
     },
-    [stock, pick],
+    [stock, pick, tell, map],
   );
   return { onPick, onCode };
 }

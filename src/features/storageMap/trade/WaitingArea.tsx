@@ -23,7 +23,7 @@ export function WaitingArea({ shipment }: { readonly shipment: ShipmentPage }) {
   const { warehouseId, board } = useDesk();
   const mayMove = useCan("stock", "movePallets");
   const task = useStockTask(shipmentRefs.bringOut);
-  const { places, pallets: placed } = board.stock;
+  const { places, pallets: placed, loading } = board.stock;
   const exists = useMemo(
     () => places.some(({ place }) => isStaging(place)),
     [places],
@@ -36,6 +36,10 @@ export function WaitingArea({ shipment }: { readonly shipment: ShipmentPage }) {
     return !pallet.inWaitingArea && target && isStaging(target.place);
   }).length;
   const rest = pallets.length - there - coming;
+  // One that is not here yet may be on its way already.
+  const unknown =
+    loading &&
+    pallets.some(({ id, inWaitingArea }) => !inWaitingArea && !placed.has(id));
   return (
     <section aria-labelledby={id} className="space-y-1">
       <SectionHeader id={id} level={3} title={t("title")} />
@@ -46,7 +50,7 @@ export function WaitingArea({ shipment }: { readonly shipment: ShipmentPage }) {
             coming > 0 && t("coming", { count: coming }),
           )}
         </p>
-        {mayMove && rest > 0 ? (
+        {mayMove && rest > 0 && !unknown ? (
           <Button
             type="button"
             variant="outline"

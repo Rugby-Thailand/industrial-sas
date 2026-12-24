@@ -136,9 +136,11 @@ function TakeBack({ dispatch: live }: { readonly dispatch: DeliveryNote }) {
         <p className="text-sm text-muted">{t("nothingLeft")}</p>
       </PanelPage>
     );
-  const lines = [...amounts].flatMap(([palletId, pieces]) =>
-    pieces ? [{ palletId, pieces }] : [],
-  );
+  // Goods by weight or length come back in parts of a unit, to three decimals.
+  const lines = [...amounts].flatMap(([palletId, typed]) => {
+    const pieces = roundPieces(typed ?? 0);
+    return pieces > 0 ? [{ palletId, pieces }] : [];
+  });
   const total = roundPieces(lines.reduce((sum, { pieces }) => sum + pieces, 0));
   // In the unit of the product, unless different ones came back.
   const products = new Set(
@@ -150,10 +152,19 @@ function TakeBack({ dispatch: live }: { readonly dispatch: DeliveryNote }) {
     total,
     products.size === 1 ? [...products][0] : undefined,
   );
-  const wrong = dispatch.pallets.some((pallet) => {
-    const pieces = amounts.get(pallet.id);
-    return pieces !== undefined && (!pieces || pieces > leftOf(pallet));
-  });
+  const wrongFor = (
+    pallet: DeliveryNote["pallets"][number],
+  ): string | undefined => {
+    const typed = amounts.get(pallet.id);
+    if (typed === undefined) return undefined;
+    const pieces = roundPieces(typed ?? 0);
+    const left = leftOf(pallet);
+    if (pieces <= 0) return t("enterPieces");
+    return pieces > left
+      ? t("tooMany", { left: words.pieces(left, pallet.product.productId) })
+      : undefined;
+  };
+  const wrong = dispatch.pallets.some((pallet) => wrongFor(pallet));
   function takeBack() {
     setTried(true);
     if (!lines.length || wrong || reason === null) return;
@@ -200,11 +211,13 @@ function TakeBack({ dispatch: live }: { readonly dispatch: DeliveryNote }) {
                   <NumberBox
                     label={t("howMany")}
                     value={pieces}
-                    min={1}
-                    max={left}
+                    whole={false}
                     unit={pallet.product.unit}
+                    // Nothing yet is only wrong once somebody pressed.
                     error={
-                      tried && pieces === null ? t("enterPieces") : undefined
+                      tried || (pieces ?? 0) > left
+                        ? wrongFor(pallet)
+                        : undefined
                     }
                     onChange={(next) => setAmount(pallet.id, next)}
                   />

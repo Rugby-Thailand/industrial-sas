@@ -46,11 +46,15 @@ function ShowButton({ code }: { readonly code: string }) {
 
 const useStopName = (walk: Walk<unknown>) => {
   const t = useTranslations("StockTrade.walk");
+  const map = useTranslations("StockMap");
   const words = useWords();
+  const { loading } = useDesk().board.stock;
   const several = walk.stops.length > 1;
   return ({ code, floor }: Stop<unknown>, i: number) =>
     code === ""
-      ? t("nowhere")
+      ? loading
+        ? map("stockLoading")
+        : t("nowhere")
       : words.line(several ? `${i + 1}. ${code}` : code, floor);
 };
 

@@ -4,6 +4,7 @@ import { bringHere, readShipTab, shipAgain } from "./address";
 import { palletIn } from "./scanned";
 import {
   handProblem,
+  lacksAmount,
   newLine,
   partyOf,
   wantedLines,
@@ -72,6 +73,20 @@ describe("a shipment that is filled in", () => {
       { productId: "film", unit: "PALLETS", quantity: 1 },
       { productId: "salt", unit: "PIECES", quantity: 120 },
     ]);
+  });
+
+  it.each([
+    [0.5, 0.5],
+    [12.3456, 12.346],
+    [0.0001, null],
+    [0, null],
+    [null, null],
+  ])("asks for %s pieces as %s", (quantity, asked) => {
+    const line = { ...newLine(0, "film"), unit: "PIECES" as const, quantity };
+    expect(wantedLines([line]).map((one) => one.quantity)).toEqual(
+      asked === null ? [] : [asked],
+    );
+    expect(lacksAmount(line)).toBe(asked === null);
   });
 
   it("leaves out a customer without a name", () => {

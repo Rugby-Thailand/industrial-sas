@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { shipmentRefs } from "@/lib/convex/stockApi";
 import {
   booked,
+  changeWorld,
   command,
   dispatch,
   FILM,
@@ -192,6 +193,19 @@ describe("loading", () => {
         shipmentId: "s1",
       }),
     );
+  });
+
+  it("offers to bring the others only once it knows where all of them go", () => {
+    const standing = STANDING.map((one) =>
+      one.id === "2" || one.id === "1" ? { ...one, to: "OUT" } : one,
+    );
+    open(
+      { pallets: [booked("3", "OUT"), ...THREE.slice(1)] },
+      { standing, coming: ["1", "2"] },
+    );
+    expect(screen.queryByRole("button", { name: "Bring the rest" })).toBeNull();
+    changeWorld({ standing: STANDING });
+    expect(button("Bring the rest")).toBeVisible();
   });
 
   it("names what is still short", () => {

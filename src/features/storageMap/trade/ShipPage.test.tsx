@@ -5,10 +5,11 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { shipmentRefs } from "@/lib/convex/stockApi";
 import {
   booked,
+  changeWorld,
   command,
   dispatch,
   FILM,
@@ -27,8 +28,9 @@ setUpTrade();
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
 
 /** Two pallets can leave; whoever asks for more is short. */
-function servePick() {
+function servePick(asked?: (byHand: unknown) => void) {
   serve(shipmentRefs.pick, ({ lines, byHand }) => {
+    asked?.(byHand);
     const [line] = lines as { quantity: number; productId: string }[];
     const wanted = line?.quantity ?? 0;
     return {
@@ -176,6 +178,114 @@ describe("planning a shipment", () => {
         "You cannot plan shipments. Ask whoever manages access.",
       ),
     ).toBeVisible();
+  });
+});
+
+describe("while the stock is still coming in", () => {
+  const byHand = () =>
+    serve(
+      shipmentRefs.get,
+      shipment({
+        lines: [],
+        pallets: [
+          booked("2", "A1", { byHand: true }),
+          booked("3", "A2", { byHand: true }),
+        ],
+      }),
+    );
+
+  it("keeps the picked pallets that are not here yet, also when it is saved at once", async () => {
+    byHand();
+    const save = command(shipmentRefs.save);
+    openPage("ship/s1", { world: { coming: ["3"] } });
+    expect(
+      screen.getByText("1 pallet you picked is still loading."),
+    ).toBeVisible();
+    expect(screen.queryByText(/left out/)).toBeNull();
+    fireEvent.click(button("Save"));
+    await waitFor(() =>
+      expect(save.mock.calls[0]?.[0]).toMatchObject({ byHand: ["2", "3"] }),
+    );
+    // Nothing answered yet how many leave, so it names no number.
+    await waitFor(() => expect(now.message()).toBe("Shipment changed"));
+  });
+
+  it("asks the server once, and lists them when they are here", async () => {
+    byHand();
+    const asked = vi.fn();
+    servePick(asked);
+    openPage("ship/s1", { world: { coming: ["3"] } });
+    expect(
+      screen.queryByRole("button", { name: "Leave out P-000003" }),
+    ).toBeNull();
+    changeWorld({});
+    expect(button("Leave out P-000003")).toBeVisible();
+    expect(screen.queryByText(/still loading/)).toBeNull();
+    await ready();
+    expect(new Set(asked.mock.calls.map(([ids]) => String(ids)))).toEqual(
+      new Set(["2,3"]),
+    );
+  });
+
+  it("says that a picked pallet is gone only once all of it is here", () => {
+    serve(
+      shipmentRefs.get,
+      shipment({ pallets: [booked("9", "", { byHand: true })] }),
+    );
+    openPage("ship/s1", { world: { coming: ["1"] } });
+    expect(screen.queryByText(/left out/)).toBeNull();
+    changeWorld({});
+    expect(screen.getByText("1 pallet is left out")).toBeVisible();
+    expect(
+      screen.getByText("This pallet is not in this warehouse."),
+    ).toBeVisible();
+  });
+
+  it("names no amounts, and never says that nothing can leave", () => {
+    servePick();
+    openPage("ship", { world: { coming: ["1", "2", "3"] } });
+    fireEvent.click(screen.getByRole("button", { name: /^Stretch film/ }));
+    expect(screen.getByText("Loading the stock…")).toBeVisible();
+    expect(screen.queryByText(/can leave/)).toBeNull();
+    expect(screen.queryByText(/0 pallets/)).toBeNull();
+    changeWorld({});
+    expect(screen.queryByText("Loading the stock…")).toBeNull();
+    expect(
+      screen.getByText(/^3 pallets \(120 rolls\) can leave/),
+    ).toBeVisible();
+  });
+
+  it("answers a scan it cannot know yet", () => {
+    openPage("ship", { world: { coming: ["3"] } });
+    act(() => void now.layer().onCode!("P-000003"));
+    expect(now.message()).toBe("Loading the stock…");
+    changeWorld({});
+    act(() => void now.layer().onCode!("P-000003"));
+    expect(button("Leave out P-000003")).toBeVisible();
+  });
+});
+
+describe("goods by weight or length", () => {
+  it("leave in parts of a unit, but pallets stay whole", async () => {
+    servePick();
+    const save = command(shipmentRefs.save);
+    openPage("ship//film");
+    await ready();
+    const amount = (name: string) => screen.getByRole("textbox", { name });
+    fireEvent.change(amount("Pallets"), { target: { value: "0.5" } });
+    fireEvent.click(button("Save for later"));
+    expect(save).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("radio", { name: "Pieces" }));
+    fireEvent.change(amount("Pieces"), { target: { value: "0" } });
+    expect(screen.getByText("Enter how many.")).toBeVisible();
+    fireEvent.change(amount("Pieces"), { target: { value: "0.5" } });
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.click(button("Save for later"));
+    await waitFor(() =>
+      expect(save.mock.calls[0]?.[0]).toMatchObject({
+        lines: [{ productId: "film", unit: "PIECES", quantity: 0.5 }],
+      }),
+    );
   });
 });
 

@@ -45,11 +45,23 @@ export const newLine = (key: number, productId: string | null): DraftLine => ({
   quantity: 1,
 });
 
+/** Three decimals are kept, so 0.0001 is nothing. */
+const exactly = ({ quantity }: DraftLine) =>
+  Math.max(0, roundPieces(quantity ?? 0));
+export const lacksAmount = (line: DraftLine) =>
+  line.productId !== null && exactly(line) === 0;
+
 /** The lines that are filled in. */
 export const wantedLines = (lines: readonly DraftLine[]): WantedLine[] =>
-  lines.flatMap(({ productId, unit, quantity }) =>
-    productId !== null && quantity !== null && quantity > 0
-      ? [{ productId, unit, quantity }]
+  lines.flatMap((line) =>
+    line.productId !== null && exactly(line) > 0
+      ? [
+          {
+            productId: line.productId,
+            unit: line.unit,
+            quantity: exactly(line),
+          },
+        ]
       : [],
   );
 

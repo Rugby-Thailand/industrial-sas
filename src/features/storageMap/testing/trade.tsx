@@ -192,11 +192,14 @@ export const STANDING: readonly Standing[] = [
 ];
 export interface World {
   readonly standing?: readonly Standing[];
+  /** Pallets in the parts of the stock that are not here yet. */
+  readonly coming?: readonly string[];
   readonly rules?: Partial<StockRules>;
 }
 
 const boards = boardAssembler();
-function boardOf({ standing = STANDING, rules }: World): Board {
+function boardOf({ standing: all = STANDING, coming, rules }: World): Board {
+  const standing = all.filter(({ id }) => !coming?.includes(id));
   const layout = {
     places: PLACES,
     floors: [{ n: 1, x: 0, y: 0, z: 0, w: 20_000, d: 8_000, h: 5_000 }],
@@ -239,7 +242,10 @@ function boardOf({ standing = STANDING, rules }: World): Board {
   } as unknown as StockMarks;
   return {
     layout,
-    stock: boards(layout, [part], marks),
+    stock: {
+      ...boards(layout, [part], marks),
+      loading: coming !== undefined,
+    },
     marks,
     unplaced: { waiting: [], missing: [], truncated: false } as StockUnplaced,
     rules: {
@@ -429,8 +435,15 @@ const BUILDINGS = [
   { id: "b1", code: "H1", name: "Hall 1" },
   { id: "b2", code: "H2", name: "Hall 2" },
 ] as unknown as readonly StockBuilding[];
-function Building({ board }: { readonly board: Board }) {
+let board: Board;
+/** The stock changes while a page is open. */
+export function changeWorld(world: World) {
+  board = boardOf(world);
+  act(() => server.changed());
+}
+function Building() {
   const navigation = useDeskPage();
+  const live = useSyncExternalStore(server.subscribe, () => board);
   return (
     <DeskProvider
       warehouseId="w1"
@@ -439,7 +452,7 @@ function Building({ board }: { readonly board: Board }) {
         BUILDINGS[0]!
       }
       buildings={BUILDINGS}
-      board={board}
+      board={live}
       navigation={navigation}
       today={TODAY}
       now={NOW}
@@ -465,6 +478,7 @@ export function openPage(
   } = {},
 ) {
   const [at = "", id, tab] = page.split("/");
+  board = boardOf(world);
   const query = new URLSearchParams({ at: "todo" });
   window.history.pushState({}, "", `/${locale}/storage-map?${query}`);
   const view = renderWithIntl(
@@ -481,7 +495,7 @@ export function openPage(
     >
       <EffectiveGrantsProvider value={{ ready: true, grantedCodes: rights }}>
         <NavigationGuardProvider>
-          <Building board={boardOf(world)} />
+          <Building />
         </NavigationGuardProvider>
       </EffectiveGrantsProvider>
     </NextIntlClientProvider>,

@@ -112,8 +112,9 @@
       "save": "บันทึก",
       "startLoading": "เริ่มขึ้นของ",
       "loadNewest": "โหลดข้อมูลล่าสุด",
-      "planned": "วางแผนการส่งแล้ว {count, number} พาเลท",
-      "changed": "แก้ไขการส่งแล้ว ตอนนี้มี {count, number} พาเลท",
+      "planned": "{count, plural, =0 {วางแผนการส่งแล้ว} other {วางแผนการส่งแล้ว # พาเลท}}",
+      "changed": "{count, plural, =0 {แก้ไขการส่งแล้ว} other {แก้ไขการส่งแล้ว ตอนนี้มี # พาเลท}}",
+      "byHandComing": "กำลังโหลดพาเลทที่คุณเลือกอีก {count, number} พาเลท",
       "toKind": {
         "CUSTOMER": "ลูกค้า",
         "BUILDING": "อาคารของเรา"
@@ -204,6 +205,7 @@
       "what": "อะไรส่งกลับมา",
       "howMany": "ส่งกลับมากี่ชิ้น",
       "enterPieces": "ใส่จำนวน",
+      "tooMany": "คืนได้อีกไม่เกิน {left}",
       "tickSomething": "ติ๊กพาเลทที่ส่งกลับ",
       "why": "เหตุผล",
       "chooseWhy": "เลือกเหตุผล",
