@@ -159,6 +159,26 @@ describe("what a count found", () => {
     ).toBeVisible();
   });
 
+  it("goes on after a part was refused", async () => {
+    show(waiting({ lines: [DIFFERS[0]!] }));
+    const answers = [
+      written({ left: 2, skipped: 1, waiting: 0 }),
+      refusal("PLACE_FULL", { place: "A1" }),
+      written({ left: 0, skipped: 1, waiting: 0 }),
+    ];
+    const approve = command(countRefs.approve, () => answers.shift());
+    openPage("countReview/c1");
+    await choose("Why?", "Not known yet");
+    await press("Approve and correct stock");
+    expect(await screen.findByRole("alert")).toBeVisible();
+    await press("Approve and correct stock");
+    await waitFor(() => expect(approve).toHaveBeenCalledTimes(3));
+    show(waiting({ status: "DONE" }));
+    expect(
+      await screen.findByText(/^2 pallets were moved or left/),
+    ).toBeVisible();
+  });
+
   it("gives all of them one reason, and shows a refusal", async () => {
     show(
       waiting({

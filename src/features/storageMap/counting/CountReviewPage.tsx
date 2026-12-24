@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { FormField } from "@/components/ui/FormField";
@@ -289,9 +289,12 @@ function Review({
     ),
   );
   useShowOnce(codes, id);
-  const form = useRef<HTMLDivElement>(null);
   const may = mayApprove && approval.allowed;
-  const busy = approve.busy || again.busy || progress !== null;
+  const busy =
+    approve.busy ||
+    again.busy ||
+    // Between two parts. One that was refused gives the page back.
+    (progress !== null && !approve.failure);
   const missingPieces = shown
     .flatMap((line) => line.missing)
     .reduce((sum, pallet) => sum + pallet.pieces, 0);
@@ -304,13 +307,7 @@ function Review({
   function submit() {
     if (!may || busy) return;
     setTried(true);
-    if (without.length) {
-      const first = shown.find((line) => !reasonOf(line));
-      form.current
-        ?.querySelector(`[data-spot="${first?.locationId}"]`)
-        ?.scrollIntoView({ block: "center" });
-      return;
-    }
+    if (without.length) return;
     again.clear();
     const content = {
       warehouseId,
@@ -346,11 +343,6 @@ function Review({
       });
     next(result ?? { skipped: 0, waiting: 0 });
   }
-  // A part that was refused gives the page back.
-  const { failure } = approve;
-  useEffect(() => {
-    if (failure) form.current?.scrollIntoView({ block: "end" });
-  }, [failure]);
   const recount = (some: readonly Line[]) =>
     again.send(
       {
@@ -368,7 +360,6 @@ function Review({
     value,
     label: reasonText(value),
   }));
-  const blocked = busy && !failure;
   return (
     <PanelPage
       title={name(count.scope)}
@@ -381,17 +372,17 @@ function Review({
             <Button
               type="button"
               variant="outline"
-              disabled={blocked}
+              disabled={busy}
               onClick={() => recount(pending)}
             >
               {t("countAgain", { count: pending.length })}
             </Button>
-            <MainButton busy={blocked}>{t("approve")}</MainButton>
+            <MainButton busy={busy}>{t("approve")}</MainButton>
           </>
         ) : null
       }
     >
-      <div ref={form} className="space-y-4">
+      <div className="space-y-4">
         <StatStrip
           label={t("result")}
           items={[
@@ -434,7 +425,7 @@ function Review({
                 onValueChange={setAll}
                 placeholder={t("choose")}
                 emptyLabel={t("choose")}
-                disabled={blocked}
+                disabled={busy}
               />
             )}
           </FormField>
@@ -449,7 +440,7 @@ function Review({
                     decide: {
                       reason: reasonOf(line) ?? "",
                       options,
-                      disabled: blocked,
+                      disabled: busy,
                       error:
                         tried && !reasonOf(line) ? t("chooseOne") : undefined,
                       onReason: (reason: string) =>
@@ -469,7 +460,7 @@ function Review({
         <div className="-mx-2 flex [--button-height:2.25rem]">
           <DownloadButton count={count} />
         </div>
-        {progress !== null && !failure ? (
+        {progress !== null && !approve.failure ? (
           <p role="status" className="text-sm text-muted">
             {t("part", { done: progress, spots: count.places })}
           </p>

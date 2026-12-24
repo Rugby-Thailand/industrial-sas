@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/FormField";
 import { ListRow } from "@/components/ui/ListRow";
@@ -221,10 +221,6 @@ function Progress({ run }: { readonly run: ImportRun }) {
   const line = failure?.line;
   const busy = state !== "idle";
   const text = t(finished ? "allAdded" : "progress", { done, total });
-  const end = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (failure) end.current?.scrollIntoView({ block: "nearest" });
-  }, [failure]);
   return (
     <PanelPage
       title={t("title")}
@@ -285,17 +281,15 @@ function Progress({ run }: { readonly run: ImportRun }) {
         </p>
       </div>
       {failure ? (
-        <div ref={end}>
-          <Notice
-            tone="danger"
-            role="alert"
-            title={
-              line === undefined
-                ? failure.message
-                : t("refused", { line, why: failure.message })
-            }
-          />
-        </div>
+        <Notice
+          tone="danger"
+          role="alert"
+          title={
+            line === undefined
+              ? failure.message
+              : t("refused", { line, why: failure.message })
+          }
+        />
       ) : null}
     </PanelPage>
   );
