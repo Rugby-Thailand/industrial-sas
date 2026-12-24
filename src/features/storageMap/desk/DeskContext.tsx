@@ -14,6 +14,7 @@ import {
 } from "react";
 import type { StockBuilding } from "@/lib/convex/stockApi";
 import type { Board } from "../data/useBoard";
+import type { LegendKey, MapMode } from "../engine/types";
 import { createMapLayers, type MapLayer, type MapLayers } from "./mapLayers";
 import type { DeskPage } from "./pages";
 import type { DeskNavigation } from "./useDeskPage";
@@ -29,6 +30,12 @@ interface ShownMessage extends DeskMessage {
 }
 
 const NONE: ReadonlySet<string> = new Set();
+
+/** An entry counts only while the map is coloured the way it belongs to. */
+export interface PressedLegend {
+  readonly mode: MapMode;
+  readonly key: LegendKey;
+}
 
 /** What every page beside the map works with. */
 export interface Desk {
@@ -58,6 +65,9 @@ export interface Desk {
   /** The floor on the map, or null for all of them. Lists follow it. */
   readonly floor: string | null;
   readonly setFloor: (floor: string | null) => void;
+  /** The pressed entry of the legend. The stock list follows it. */
+  readonly legend: PressedLegend | null;
+  readonly setLegend: (legend: PressedLegend | null) => void;
   /** Today at the warehouse, and the time for days in stock. */
   readonly today: string;
   readonly now: number;
@@ -136,6 +146,7 @@ export function DeskProvider({
   const [chosen, setChosen] = useState(NONE);
   const [query, setQuery] = useState("");
   const [floor, setFloor] = useState<string | null>(null);
+  const [legend, setLegend] = useState<PressedLegend | null>(null);
   const [message, setMessage] = useState<ShownMessage | null>(null);
   const [camera] = useState(createCamera);
   const tell = useCallback(
@@ -152,6 +163,7 @@ export function DeskProvider({
     setChosen(NONE);
     setQuery("");
     setFloor(null);
+    setLegend(null);
   }
   const here = usePresentPallets(picked, board);
   const { page, open, back: leave } = navigation;
@@ -181,6 +193,8 @@ export function DeskProvider({
       setQuery,
       floor,
       setFloor,
+      legend,
+      setLegend,
       today,
       now,
     }),
@@ -200,6 +214,7 @@ export function DeskProvider({
       camera,
       query,
       floor,
+      legend,
       today,
       now,
     ],
