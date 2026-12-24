@@ -1,0 +1,145 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { useMemo, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { palletRefs } from "@/lib/convex/stockApi";
+import type { BoardPallet } from "../../../../convex/model/stock/board";
+import { startSize } from "../../../../convex/model/stock/suggest";
+import { useStockTexts } from "../data/useStockTexts";
+import type { Board } from "../data/useBoard";
+import { useDesk } from "../desk/DeskContext";
+import { PanelPage } from "../desk/PanelPage";
+import { HOME } from "../desk/pages";
+import { Group } from "../parts/Group";
+import { PalletRow } from "../parts/PalletRow";
+import { useWords } from "../parts/useWords";
+import { NothingHere } from "./NothingHere";
+import { inParts } from "./plan";
+import { metresOf, SizeFields, sizeMm, type SizeInput } from "./SizeFields";
+import { MainButton, TaskState, useSaid } from "./TaskParts";
+import { useHeldDesk, useParts } from "./useParts";
+
+const same = (a: SizeInput, b: SizeInput) =>
+  a.w === b.w && a.d === b.d && a.h === b.h;
+
+/** The size a form starts with: what is known, else what is usual. */
+export function usualSize(
+  board: Board,
+  { productId, w, d }: Pick<BoardPallet, "productId" | "w" | "d">,
+): SizeInput {
+  if (w !== null && d !== null) return metresOf({ w, d });
+  return metresOf(startSize(board.products.get(productId) ?? {}));
+}
+
+/** Pallets that wait without a size get one, all of them the same. */
+export function SizePage() {
+  const t = useTranslations("StockPlacing.size");
+  const words = useWords();
+  const said = useSaid();
+  const { eventText } = useStockTexts();
+  const { building, warehouseId, open } = useDesk();
+  const [typed, setTyped] = useState<SizeInput | null>(null);
+  const [tried, setTried] = useState(false);
+  const task = useParts(palletRefs.setSize, {
+    dirty: typed !== null,
+    reset: () => setTyped(null),
+  });
+  const { board, picked } = useHeldDesk(task.held);
+  const pallets = useMemo(
+    () =>
+      board.unplaced.waiting.filter(
+        (pallet) => picked.has(pallet.id) && pallet.h === null,
+      ),
+    [board.unplaced.waiting, picked],
+  );
+  const [first] = pallets;
+  if (!first)
+    return (
+      <PanelPage title={t("title")} parent={HOME}>
+        <NothingHere title={t("none")} body={t("noneHint")} />
+      </PanelPage>
+    );
+  const usual = usualSize(board, first);
+  const size = typed ?? usual;
+  const products = new Set(pallets.map((pallet) => pallet.productId));
+
+  function save(then: "back" | "put") {
+    setTried(true);
+    const measured = sizeMm(size);
+    if (!measured) return;
+    // Other pallets were ticked too: the page before still needs them all.
+    const keep = then === "put" || picked.size > pallets.length;
+    task.run(
+      inParts(pallets.map((pallet) => pallet.id)).map((palletIds) => ({
+        ids: palletIds,
+        content: {
+          warehouseId,
+          buildingId: building.id,
+          palletIds,
+          ...measured,
+        },
+      })),
+      eventText({
+        key: "pallets.measured",
+        values: {
+          ...said(pallets),
+          width: size.w ?? 0,
+          depth: size.d ?? 0,
+          height: size.h ?? 0,
+        },
+      }),
+      {
+        keep,
+        ...(then === "put"
+          ? { then: () => open({ at: "put" }, { replace: true }) }
+          : {}),
+      },
+    );
+  }
+  return (
+    <PanelPage
+      title={t("title")}
+      facts={words.line(
+        words.pallets(pallets.length),
+        products.size === 1
+          ? words.product(first.productId)
+          : t("products", { count: products.size }),
+      )}
+      parent={HOME}
+      onSubmit={() => save("put")}
+      foot={
+        <>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={task.busy}
+            onClick={() => save("back")}
+          >
+            {t("save")}
+          </Button>
+          <MainButton busy={task.busy}>{t("saveAndPut")}</MainButton>
+        </>
+      }
+    >
+      <p className="text-sm text-muted">
+        {t("hint", { count: pallets.length })}
+      </p>
+      <SizeFields
+        value={size}
+        onChange={(next) => setTyped(same(next, usual) ? null : next)}
+        tried={tried}
+        error={task.errorOf("size")}
+      />
+      <Group
+        title={t("pallets")}
+        items={pallets}
+        first={5}
+        keyOf={(pallet) => pallet.id}
+      >
+        {(pallet) => <PalletRow pallet={pallet} product={products.size > 1} />}
+      </Group>
+      <TaskState task={task} />
+    </PanelPage>
+  );
+}
