@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useId, useMemo, useState } from "react";
+import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { FormField } from "@/components/ui/FormField";
 import { Segmented } from "@/components/ui/Segmented";
 import { SelectControl } from "@/components/ui/SelectControl";
@@ -42,6 +43,7 @@ function Labels<Item extends { readonly id: string }>({
   options,
   onValueChange,
   items,
+  loading = false,
   className,
   children,
 }: {
@@ -54,6 +56,8 @@ function Labels<Item extends { readonly id: string }>({
   }[];
   readonly onValueChange: (value: string) => void;
   readonly items: readonly Item[];
+  /** There may be more, so nobody is told that there are none. */
+  readonly loading?: boolean;
   readonly className: string | undefined;
   readonly children: (item: Item) => React.ReactNode;
 }) {
@@ -97,6 +101,8 @@ function Labels<Item extends { readonly id: string }>({
       </FormField>
       {items.length ? (
         <div className={className}>{items.slice(0, SHOWN).map(children)}</div>
+      ) : loading ? (
+        <LedgerPanelStatus state={{ kind: "LOADING" }} />
       ) : (
         <p className="text-sm text-muted">{t(`empty.${kind}`)}</p>
       )}
@@ -247,6 +253,7 @@ function PalletLabels() {
       ]}
       onValueChange={setOwn}
       items={items}
+      loading={board.unplacedLoading === true}
       className={styles.labels}
     >
       {(pallet) => (
