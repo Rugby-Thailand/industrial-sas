@@ -41,6 +41,7 @@ import { useShowOnce, useWalk } from "./useWalk";
 
 const MOST_PRODUCTS = 20;
 const NOBODY: ReadonlySet<string> = new Set();
+const NO_CODES: readonly string[] = [];
 
 /**
  * What leaves, for whom and when. The pallets are picked while it is filled
@@ -93,8 +94,14 @@ export function ShipForm({
   const blocked = short.length > 0 && board.rules.shortShipments === "BLOCK";
 
   const walk = useWalk(pallets);
-  const about = [...wanted.map(({ productId }) => productId), ...byHand].join();
-  useShowOnce(walk.route.stops, about);
+  // Another product is somewhere else. A pallet picked on the map is not.
+  const about = wanted.map(({ productId }) => productId).join();
+  useShowOnce(
+    pick.waits || (!about && !initial.byHand.length)
+      ? NO_CODES
+      : walk.route.stops,
+    about,
+  );
   const filter = useMemo(
     () =>
       pallets.length
