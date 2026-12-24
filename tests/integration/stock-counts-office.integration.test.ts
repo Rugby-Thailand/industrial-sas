@@ -261,7 +261,7 @@ describe("stock from a file", () => {
   const rowsOf = (...lines: string[]) =>
     readRows(
       ["product,pieces,pallets,lot,best before,spot", ...lines].join("\n"),
-    ).flatMap(({ row }) => (row ? [row] : []));
+    ).flatMap((read) => ("row" in read ? [read.row] : []));
   const run = (world: StockWorld, rows: unknown[], more: Args = {}) =>
     write(world, importing.run, { rows, first: true, ...more });
   const check = async (world: StockWorld, rows: unknown[]) =>
