@@ -93,7 +93,7 @@ const setUp = async (world: StockWorld, args: object = {}) =>
     unitCost: 2.5,
     ...args,
   });
-const over = (world: StockWorld, overReceivePercent: number) =>
+const rules = (world: StockWorld, values: object) =>
   world.t.run(async (ctx) => {
     await ctx.db.insert("stockSettings", {
       orgId: world.orgA,
@@ -105,11 +105,12 @@ const over = (world: StockWorld, overReceivePercent: number) =>
       shortShipments: "KEEP",
       secondApprover: false,
       blindCounts: false,
-      overReceivePercent,
+      overReceivePercent: 0,
       createdAt: 0,
       createdByUserId: world.userA,
       updatedAt: 0,
       updatedByUserId: world.userA,
+      ...values,
     });
   });
 
@@ -323,7 +324,7 @@ describe("deliveries", () => {
 
   it("takes in a little more where the warehouse allows it", async () => {
     const world = await createStockWorld();
-    await over(world, 10);
+    await rules(world, { overReceivePercent: 10 });
     const deliveryId = await expected(world);
     await done(world, deliveries.receive, {
       deliveryId,
@@ -903,5 +904,58 @@ describe("lots", () => {
     await done(world, lots.hold, hold);
     await done(world, lots.hold, { ...hold, on: false, reason: "" });
     expect(await world.get(first!)).not.toHaveProperty("holdReason");
+  });
+
+  it("take their pallets off shipments that may not be short", async () => {
+    const world = await createStockWorld();
+    await rules(world, { shortShipments: "BLOCK" });
+    const lotId = await world.t.run((ctx) =>
+      ctx.db.insert("stockLots", {
+        orgId: world.orgA,
+        warehouseId: world.warehouseId,
+        productId: world.products.film,
+        code: "L1",
+        codeKey: "L1",
+        receivedOn: isoDay(-9),
+        createdAt: 0,
+        createdByUserId: world.userA,
+        updatedAt: 0,
+        updatedByUserId: world.userA,
+      }),
+    );
+    // Pallets from before lots were kept only have the lot's code.
+    await world.pallet({ at: ["A01", 0, 0], lot: "L1", days: 9 });
+    await world.pallet({ at: ["A01", 1, 0], lot: "L2", days: 1 });
+    const planned = async (quantity: number) =>
+      (
+        await done(world, shipments.save, {
+          buildingId: world.buildingId,
+          leavesOn: isoDay(1),
+          lines: [
+            { productId: world.products.film, unit: "PALLETS", quantity },
+          ],
+          byHand: [],
+        })
+      ).documentId as Id<"stockShipments">;
+    const hold = {
+      lotId,
+      buildingId: world.buildingId,
+      on: true,
+      reason: "Wet",
+    };
+    const two = await planned(2);
+    const { historyId } = await done(world, lots.hold, hold);
+    expect(await world.get(two)).toMatchObject({
+      status: "PLANNED",
+      lines: [{ quantity: 1 }],
+    });
+    await undo(world, historyId);
+    await done(world, shipments.cancel, { shipmentId: two });
+    const one = await planned(1);
+    await done(world, lots.hold, hold);
+    expect(await world.get(one)).toMatchObject({
+      status: "CANCELLED",
+      lines: [],
+    });
   });
 });

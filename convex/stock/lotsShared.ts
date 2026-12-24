@@ -145,14 +145,11 @@ export async function makePallets(
     if (!products.has(productId))
       products.set(productId, await stockProductRow(ctx, productId));
     const usual = products.get(productId);
+    // A size is only useful whole.
     const size =
       usual?.palletWidthMm && usual.palletDepthMm && usual.palletHeightMm
-        ? {
-            widthMm: usual.palletWidthMm,
-            lengthMm: usual.palletDepthMm,
-            heightMm: usual.palletHeightMm,
-          }
-        : {};
+        ? usual
+        : null;
     const id = await ctx.tenantDb.insert("finishedGoodsPallets", {
       warehouseId: at.warehouseId,
       productId,
@@ -164,12 +161,14 @@ export async function makePallets(
         lotId: pallet.lotId,
         expiresOn: pallet.expiresOn,
         holdReason: pallet.holdReason,
+        widthMm: size?.palletWidthMm,
+        lengthMm: size?.palletDepthMm,
+        heightMm: size?.palletHeightMm,
       }),
-      ...size,
       waitingBuildingId: at.buildingId,
       arrivedAt: now,
       ...palletStatusPatch(
-        "widthMm" in size ? "AWAITING_PLACEMENT" : "AWAITING_MEASUREMENT",
+        size ? "AWAITING_PLACEMENT" : "AWAITING_MEASUREMENT",
         now,
       ),
       ...created(ctx),
