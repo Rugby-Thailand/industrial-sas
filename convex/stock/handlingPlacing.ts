@@ -3,12 +3,12 @@ import type { Id } from "../_generated/dataModel";
 import { stamp } from "../finishedGoods";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import {
-  palletReturnPatch,
   palletStatusPatch,
   unplacedStatus,
 } from "../model/finishedGoods/palletLifecycle";
 import type { StockChange } from "./command";
 import {
+  backInStock,
   conditionsOf,
   countedPlace,
   isRefusal,
@@ -273,17 +273,9 @@ export async function foundPallet(
     noRoom(open, rowsOf(rows), await conditionsOf(rows, products)) ??
     (await scanFirst(ctx, args.warehouseId, args.scanned, place));
   if (refusal) return refusal;
-  await ctx.tenantDb.patch("finishedGoodsPallets", pallet._id, {
-    missingFromLocationId: undefined,
-    ...palletStatusPatch(unplacedStatus(pallet), Date.now(), pallet),
-    ...palletReturnPatch(),
-    ...stamp(ctx),
+  await seats.store([await backInStock(ctx, pallet)], open, {
+    verified: args.scanned,
   });
-  const back = await ctx.tenantDb.getX<Pallet>(
-    "finishedGoodsPallets",
-    pallet._id,
-  );
-  await seats.store([back], open, { verified: args.scanned });
   return {
     documentId: pallet._id,
     event: {

@@ -72,6 +72,7 @@ export interface DeliveryInput {
   readonly warehouseId: Id<"warehouses">;
   readonly buildingId: Id<"storageBuildings">;
   readonly deliveryId?: Id<"stockDeliveries"> | undefined;
+  readonly rev?: number | undefined;
   readonly asked: boolean;
   readonly supplierName: string;
   readonly supplierId?: Id<"procurementSuppliers"> | undefined;
@@ -178,6 +179,8 @@ export async function saveDelivery(
     if ("written" in found) return found;
     was = found.delivery;
     if (was.buildingId !== buildingId) return refused("DELIVERY_NOT_FOUND");
+    if (input.rev !== undefined && input.rev !== was.updatedAt)
+      return refused("PLAN_CHANGED_MEANWHILE", { number: was.number });
   }
   if (!isIsoDate(expectedOn))
     return refused("DATE_INVALID", undefined, "expectedOn");
@@ -368,7 +371,7 @@ export async function askForAll(
     readonly buildingId: Id<"storageBuildings">;
     readonly productIds: readonly Id<"finishedGoodsProducts">[];
   },
-): Promise<StockRefusal | { change: StockChange; deliveryIds: string[] }> {
+): Promise<StockRefusal | StockChange> {
   const { warehouseId, buildingId } = args;
   if (!(await buildingOf(ctx, args))) return refused("BUILDING_NOT_FOUND");
   const productIds = [...new Set(args.productIds)];
@@ -433,18 +436,16 @@ export async function askForAll(
     );
   const lines = groups.flatMap((group) => group.lines);
   return {
-    deliveryIds,
-    change: {
-      documentId: deliveryIds[0]!,
-      event: {
-        buildingId,
-        kind: "PLANNED",
-        key: "flows.askedForAll",
-        values: {
-          requests: groups.length,
-          products: lines.length,
-          pieces: lines.reduce((sum, { quantity }) => sum + quantity, 0),
-        },
+    documentId: deliveryIds[0]!,
+    answer: { deliveryIds },
+    event: {
+      buildingId,
+      kind: "PLANNED",
+      key: "flows.askedForAll",
+      values: {
+        requests: groups.length,
+        products: lines.length,
+        pieces: lines.reduce((sum, { quantity }) => sum + quantity, 0),
       },
     },
   };

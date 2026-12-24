@@ -91,7 +91,7 @@ export async function standing(
 export async function bringShipmentOut(
   ctx: TenantFunctionContext,
   args: ShipmentArgs,
-): Promise<StockRefusal | { change: StockChange; left: number }> {
+): Promise<StockRefusal | StockChange> {
   const found = await plannedShipment(ctx, args.warehouseId, args.shipmentId);
   if ("written" in found) return found;
   const { shipment } = found;
@@ -142,16 +142,14 @@ export async function bringShipmentOut(
   for (const { open, list } of areas)
     if (list.length) await seats.plan(list, open);
   return {
-    left,
-    change: {
-      documentId: shipment._id,
-      event: {
-        buildingId: shipment.buildingId,
-        kind: "PLANNED",
-        key: "flows.broughtOut",
-        values: { number: shipment.number, pallets: planned },
-        ...(shipment.to ? { party: shipment.to.name } : {}),
-      },
+    documentId: shipment._id,
+    answer: { left },
+    event: {
+      buildingId: shipment.buildingId,
+      kind: "PLANNED",
+      key: "flows.broughtOut",
+      values: { number: shipment.number, pallets: planned },
+      ...(shipment.to ? { party: shipment.to.name } : {}),
     },
   };
 }
@@ -250,7 +248,7 @@ export async function sendShipment(
     readonly rest: "KEEP" | "DROP";
     readonly reference?: string | undefined;
   },
-): Promise<StockRefusal | { change: StockChange; dispatchId: string }> {
+): Promise<StockRefusal | StockChange> {
   const db = ctx.tenantDb;
   const { warehouseId } = args;
   const found = await plannedShipment(ctx, warehouseId, args.shipmentId);
@@ -330,21 +328,19 @@ export async function sendShipment(
     ? ["SENT_TO_BUILDING", "flows.sentToBuilding"]
     : ["SHIPPED", to ? "flows.shipped" : "flows.shippedOpen"];
   return {
-    dispatchId,
-    change: {
-      documentId: shipment._id,
-      event: {
-        buildingId: shipment.buildingId,
-        kind,
-        key,
-        values: {
-          pallets: gone.length,
-          pieces: roundPieces(gone.reduce((sum, p) => sum + p.pieces, 0)),
-          ...(to ? { to: to.name } : {}),
-          reference: reference ?? number,
-        },
-        ...(to ? { party: to.name } : {}),
+    documentId: shipment._id,
+    answer: { dispatchId },
+    event: {
+      buildingId: shipment.buildingId,
+      kind,
+      key,
+      values: {
+        pallets: gone.length,
+        pieces: roundPieces(gone.reduce((sum, p) => sum + p.pieces, 0)),
+        ...(to ? { to: to.name } : {}),
+        reference: reference ?? number,
       },
+      ...(to ? { party: to.name } : {}),
     },
   };
 }

@@ -340,6 +340,17 @@ export const finishedGoodsTables = {
       "by_orgId_warehouseId_retiredAt_status_statusChangedAt",
       byOrg("warehouseId", "retiredAt", "status", "statusChangedAt"),
     )
+    // What waits for a place, by building.
+    .index(
+      "by_orgId_warehouseId_waiting",
+      byOrg(
+        "warehouseId",
+        "retiredAt",
+        "status",
+        "transferId",
+        "waitingBuildingId",
+      ),
+    )
     // Pallets a count did not find.
     .index(
       "by_orgId_warehouseId_retirementKind",

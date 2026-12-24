@@ -4,7 +4,6 @@ import { created, stamp } from "../finishedGoods";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import {
   palletRetirementPatch,
-  palletReturnPatch,
   palletStatusPatch,
   unplacedStatus,
 } from "../model/finishedGoods/palletLifecycle";
@@ -12,6 +11,7 @@ import { joinReasons } from "../model/stock/counting";
 import { allAbove, freeSeats } from "../model/stock/fit";
 import type { StockEvent } from "./command";
 import type { Count, CountLine } from "./countsReads";
+import { backInStock } from "./handlingPallets";
 import {
   activeMove,
   placeIdOf,
@@ -76,8 +76,10 @@ export async function differencesNow(
   const missing: Pallet[] = [];
   const found: Pallet[] = [];
   const open = await places.open(line.locationId);
+  // Not `createdAt`: a place that is kept free keeps its row when the pallet
+  // is put there.
   const placedLater = (placement: Placement | null) =>
-    placement !== null && placement.createdAt > countedAt;
+    placement !== null && placement.updatedAt > countedAt;
 
   for (const id of line.missing) {
     const seat = open && standsIn(open, id);
@@ -153,8 +155,7 @@ async function standHere(
   open: OpenPlace,
   id: Id<"finishedGoodsPallets">,
 ) {
-  const db = ctx.tenantDb;
-  const pallet = await db.getX<Pallet>("finishedGoodsPallets", id);
+  const pallet = await ctx.tenantDb.getX<Pallet>("finishedGoodsPallets", id);
   const kept = open.seats.find(
     (seat) => seat.state === "reserved" && seat.pallet.id === id,
   );
@@ -167,14 +168,10 @@ async function standHere(
     return true;
   }
   if (!freeSeats(open).length) return false;
-  if (pallet.retiredAt !== undefined)
-    await db.patch("finishedGoodsPallets", id, {
-      missingFromLocationId: undefined,
-      ...palletStatusPatch(unplacedStatus(pallet), Date.now(), pallet),
-      ...palletReturnPatch(),
-      ...stamp(ctx),
-    });
-  await seats.store([await db.getX<Pallet>("finishedGoodsPallets", id)], open);
+  await seats.store(
+    [pallet.retiredAt === undefined ? pallet : await backInStock(ctx, pallet)],
+    open,
+  );
   await seats.settle();
   return true;
 }
@@ -182,19 +179,23 @@ async function standHere(
 export interface Posted {
   readonly missing: number;
   readonly found: number;
-  /** Changed after the count, or without a free position: left as they are. */
+  /** Changed after the count: left as they are. */
   readonly skipped: number;
+  /** Found where there is no free position: they wait for another place. */
+  readonly waiting: number;
 }
 
 /**
  * Corrects the stock of these counted places. A pallet that is missing in one
- * of them and was found in another one moves there and keeps its shipment.
+ * of them and was found in another one moves there and keeps its shipment. If
+ * that other place is only corrected in a later part of `all`, it waits.
  */
 export async function postLines(
   ctx: TenantFunctionContext,
   count: Count,
   lines: readonly CountLine[],
   reasonOf: (line: CountLine) => string,
+  all: readonly CountLine[] = lines,
 ): Promise<Posted> {
   const seats = seating(ctx, count.warehouseId);
   const plans = [];
@@ -203,11 +204,14 @@ export async function postLines(
       line,
       ...(await differencesNow(ctx, seats.places, line)),
     });
-  const seen = new Set(
-    plans.flatMap(({ found }) => found.map(({ _id }) => _id)),
-  );
+  const now = new Set(lines.map(({ _id }) => _id));
+  const seen = new Set([
+    ...plans.flatMap(({ found }) => found.map(({ _id }) => _id)),
+    ...all.flatMap((line) => (now.has(line._id) ? [] : line.found)),
+  ]);
   let missing = 0;
   let found = 0;
+  let waiting = 0;
   let skipped = plans.reduce((sum, { changed }) => sum + changed.length, 0);
 
   for (const plan of plans) {
@@ -223,6 +227,7 @@ export async function postLines(
   for (const plan of plans)
     for (const { _id } of plan.found)
       if (plan.open && (await standHere(ctx, seats, plan.open, _id))) found++;
+      else if (await waits(ctx, _id)) waiting++;
       else skipped++;
 
   for (const { line } of plans) {
@@ -232,7 +237,18 @@ export async function postLines(
     });
     await markCounted(ctx, line, line.countedAt ?? Date.now());
   }
-  return { missing, found, skipped };
+  return { missing, found, skipped, waiting };
+}
+
+async function waits(
+  ctx: TenantFunctionContext,
+  id: Id<"finishedGoodsPallets">,
+) {
+  const { retiredAt, placementId } = await ctx.tenantDb.getX<Pallet>(
+    "finishedGoodsPallets",
+    id,
+  );
+  return retiredAt === undefined && !placementId;
 }
 
 /** The entry in the book about counted places that were corrected. */

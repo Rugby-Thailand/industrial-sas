@@ -32,6 +32,7 @@ export interface ShipmentInput {
   readonly warehouseId: Id<"warehouses">;
   readonly buildingId: Id<"storageBuildings">;
   readonly shipmentId?: Id<"stockShipments"> | undefined;
+  readonly rev?: number | undefined;
   readonly to?: Party | undefined;
   readonly leavesOn: string;
   readonly reference?: string | undefined;
@@ -140,6 +141,8 @@ export async function saveShipment(
     if ("written" in found) return found;
     was = found.shipment;
     if (was.buildingId !== buildingId) return refused("SHIPMENT_NOT_FOUND");
+    if (input.rev !== undefined && input.rev !== was.updatedAt)
+      return refused("PLAN_CHANGED_MEANWHILE", { number: was.number });
   }
   const today = dayOf(ctx);
   if (!isIsoDate(leavesOn))

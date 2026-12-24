@@ -72,6 +72,8 @@ export const save = mutationWithOrg({
     ...writeArgs,
     buildingId: v.id("storageBuildings"),
     deliveryId: v.optional(v.id("stockDeliveries")),
+    /** The `rev` of the delivery that was changed. */
+    rev: v.optional(v.number()),
     /** Only asked for: somebody still has to order it. */
     asked: v.boolean(),
     supplierName: v.string(),
@@ -174,22 +176,14 @@ export const askAll = mutationWithOrg({
   target: { table: "stockDeliveries" },
   warehouseId: ofWarehouse,
   writer: inventoryWriter,
-  handler: async (ctx, args) => {
-    let deliveryIds: string[] | undefined;
-    const outcome = await stockCommand(
+  handler: async (ctx, args) =>
+    stockCommand(
       ctx,
       args,
       "stock.deliveries.askAll",
       "stockDeliveries",
-      async (inner) => {
-        const result = await askForAll(inner, args);
-        if ("written" in result) return result;
-        deliveryIds = result.deliveryIds;
-        return result.change;
-      },
-    );
-    return deliveryIds ? { ...outcome, deliveryIds } : outcome;
-  },
+      (inner) => askForAll(inner, args),
+    ),
 });
 
 /** Goods came. `palletIds` are the new pallets, waiting for a place. */

@@ -126,6 +126,8 @@ export const save = mutationWithOrg({
     ...writeArgs,
     buildingId: v.id("storageBuildings"),
     shipmentId: v.optional(v.id("stockShipments")),
+    /** The `rev` of the shipment that was changed. */
+    rev: v.optional(v.number()),
     to: v.optional(shipmentParty),
     leavesOn: v.string(),
     reference: v.optional(v.string()),
@@ -184,22 +186,14 @@ export const bringOut = mutationWithOrg({
   target: { table: "stockShipments", id: (args) => args.shipmentId },
   warehouseId: ofWarehouse,
   writer: inventoryWriter,
-  handler: async (ctx, args) => {
-    let left: number | undefined;
-    const outcome = await stockCommand(
+  handler: async (ctx, args) =>
+    stockCommand(
       ctx,
       args,
       "stock.shipments.bringOut",
       "stockShipments",
-      async (inner) => {
-        const result = await bringShipmentOut(inner, args);
-        if ("written" in result) return result;
-        left = result.left;
-        return result.change;
-      },
-    );
-    return left === undefined ? outcome : { ...outcome, left };
-  },
+      (inner) => bringShipmentOut(inner, args),
+    ),
 });
 
 export const tick = mutationWithOrg({
@@ -234,22 +228,10 @@ export const send = mutationWithOrg({
   target: { table: "stockShipments", id: (args) => args.shipmentId },
   warehouseId: ofWarehouse,
   writer: inventoryWriter,
-  handler: async (ctx, args) => {
-    let dispatchId: string | undefined;
-    const outcome = await stockCommand(
-      ctx,
-      args,
-      "stock.shipments.send",
-      "stockShipments",
-      async (inner) => {
-        const result = await sendShipment(inner, args);
-        if ("written" in result) return result;
-        dispatchId = result.dispatchId;
-        return result.change;
-      },
-    );
-    return dispatchId ? { ...outcome, dispatchId } : outcome;
-  },
+  handler: async (ctx, args) =>
+    stockCommand(ctx, args, "stock.shipments.send", "stockShipments", (inner) =>
+      sendShipment(inner, args),
+    ),
 });
 
 /** What left a building, newest first; days are the organisation's. */

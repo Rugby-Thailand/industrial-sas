@@ -32,6 +32,8 @@ async function deliveryView(
 ) {
   return {
     id: row._id,
+    /** Saving gives it back, so nobody overwrites another person's change. */
+    rev: row.updatedAt,
     buildingId: row.buildingId,
     number: row.number,
     status: row.status,
