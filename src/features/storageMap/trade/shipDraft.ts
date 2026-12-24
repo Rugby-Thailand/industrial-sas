@@ -89,7 +89,7 @@ export function handProblem(
 }
 
 /** Why pallets of a product stay. "UNDER": another one is on top. */
-export type StayKind = StayReason | "UNDER";
+type StayKind = StayReason | "UNDER";
 export interface Leavable {
   readonly pallets: number;
   readonly pieces: number;

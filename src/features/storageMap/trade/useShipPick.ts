@@ -14,7 +14,7 @@ import { handProblem } from "./shipDraft";
 
 type Answer = RefValue<typeof shipmentRefs.pick>;
 type Plan = Extract<Answer, { readonly pallets: unknown }>;
-export type PickedPallet = Plan["pallets"][number] & {
+type PickedPallet = Plan["pallets"][number] & {
   readonly place: string;
 };
 
@@ -84,7 +84,6 @@ export function useShipPick({
     [plan, waits, denied],
   );
 }
-export type ShipPick = ReturnType<typeof useShipPick>;
 
 /** The picked pallets that may leave, and why the others are left out. */
 export function useByHand(
