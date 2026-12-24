@@ -3,7 +3,9 @@
  * it. Pages set a layer while they are open; the newest one wins, part by
  * part, so a question on top of a task leaves the task's arrows alone.
  */
+import type { StockLayout } from "@/lib/convex/stockApi";
 import type { PlaceSettings } from "../../../../convex/model/stock/board";
+import type { StockRules } from "../../../../convex/model/stock/settings";
 import type {
   MapArrow,
   MapCanDrag,
@@ -13,7 +15,14 @@ import type {
   MapMode,
   MapPick,
   MapRoute,
+  MapScene,
 } from "../engine/types";
+
+/** What a layout draws, without what the building is called. */
+export type DrawnLayout = Pick<
+  StockLayout,
+  "w" | "d" | "h" | "floors" | "areas" | "racks" | "signs"
+> & { readonly places: MapScene["layout"]["places"] };
 
 export interface MapLayer {
   readonly filter?: MapFilter | null | undefined;
@@ -32,6 +41,10 @@ export interface MapLayer {
   readonly hidden?: ReadonlySet<string> | undefined;
   /** Draw places, by code, as if this was set, while limits are edited. */
   readonly draft?: ReadonlyMap<string, PlaceSettings> | undefined;
+  /** Colour the map by these rules while the settings are edited. */
+  readonly rules?: Partial<StockRules> | undefined;
+  /** Draw the building like this while its sizes are typed. */
+  readonly layout?: DrawnLayout | undefined;
   /** True: the page used the click. Otherwise the map opens the spot. */
   readonly onPick?:
     ((code: string | null, pick: MapPick) => boolean) | undefined;

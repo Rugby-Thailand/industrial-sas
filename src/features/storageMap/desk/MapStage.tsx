@@ -76,7 +76,15 @@ export function MapStage({ hits }: { readonly hits: SearchHits | null }) {
   const layer = useMergedLayer();
   const camera = useCamera();
   const { board, building, floor, setFloor, today, now } = desk;
-  const { layout } = board;
+  // What somebody is typing on the page shows on the map before it is saved.
+  const layout = useMemo(
+    () => (layer.layout ? { ...board.layout, ...layer.layout } : board.layout),
+    [board.layout, layer.layout],
+  );
+  const rules = useMemo(
+    () => ({ ...board.rules, ...layer.rules }),
+    [board.rules, layer.rules],
+  );
   const choices = useMapChoices();
   const mode = layer.mode ?? choices.mode;
   const [only, setOnly] = useState<LegendKey | null>(null);
@@ -92,13 +100,14 @@ export function MapStage({ hits }: { readonly hits: SearchHits | null }) {
   }
 
   const looks = useLooks(board, {
+    rules,
     mode,
     today,
     now,
     hidden: layer.hidden,
     draft: layer.draft,
   });
-  const texts = useMapTexts(desk, looks, layer.dragText);
+  const texts = useMapTexts(desk, looks, layer.dragText, rules);
   // The engine compares the layout, so stock that changes must not make it new.
   const drawing = useMemo(
     () => ({ ...layout, measures: [], limits: [] }),
@@ -109,9 +118,9 @@ export function MapStage({ hits }: { readonly hits: SearchHits | null }) {
       key: building.id,
       layout: drawing,
       places: looks,
-      fullPercent: board.rules.fullPercent,
+      fullPercent: rules.fullPercent,
     }),
-    [building.id, drawing, looks, board.rules.fullPercent],
+    [building.id, drawing, looks, rules.fullPercent],
   );
   const entries = useMemo(
     () =>

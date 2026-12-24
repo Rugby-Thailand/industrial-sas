@@ -1,11 +1,12 @@
 /** The rows of the stock lists: by product, by lot and by spot. */
+import type { IsoDate } from "../../../../convex/model/hr/calendar";
 import type {
   BoardPallet,
   BoardProduct,
   PlaceState,
 } from "../../../../convex/model/stock/board";
 import { fitOf, roomFor } from "../../../../convex/model/stock/fit";
-import { leaveRank } from "../../../../convex/model/stock/leave";
+import { leavesAt, roundPieces } from "../../../../convex/model/stock/shipping";
 import type { PlacedPallet } from "../data/boardStock";
 import { daysHere, groupBy } from "./waiting";
 
@@ -19,7 +20,8 @@ export const SORTS = {
 export type SortOf<View extends StockView> = (typeof SORTS)[View][number];
 
 const piecesOf = (pallets: readonly BoardPallet[]) =>
-  pallets.reduce((sum, { pieces }) => sum + pieces, 0);
+  roundPieces(pallets.reduce((sum, { pieces }) => sum + pieces, 0));
+const byText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const oldestOf = (pallets: readonly BoardPallet[], now: number) =>
   pallets.reduce((most, pallet) => Math.max(most, daysHere(pallet, now)), 0);
 
@@ -70,12 +72,16 @@ export interface LotRow {
   readonly expires: string | undefined;
   readonly oldest: number;
   readonly held: boolean;
-  readonly rank: number;
+  /** The day it leaves by, as shipments book it. */
+  readonly rank: IsoDate;
 }
 export function lotRows(
   pallets: readonly BoardPallet[],
   products: ReadonlyMap<string, BoardProduct>,
-  now: number,
+  {
+    now,
+    dayOf,
+  }: { readonly now: number; readonly dayOf: (at: number) => IsoDate },
   sort: SortOf<"lots">,
 ): LotRow[] {
   const rows = [
@@ -94,7 +100,7 @@ export function lotRows(
       expires,
       oldest: oldestOf(group, now),
       held: group.some(({ hold }) => hold !== undefined),
-      rank: Math.min(...group.map(leaveRank)),
+      rank: group.map((pallet) => leavesAt(pallet, dayOf)).sort()[0]!,
     };
   });
   return rows.sort(
@@ -102,12 +108,12 @@ export function lotRows(
       (sort === "first"
         ? // Lots without a date come after the ones that expire.
           Number(a.expires === undefined) - Number(b.expires === undefined) ||
-          a.rank - b.rank
+          byText(a.rank, b.rank)
         : sort === "oldest"
           ? b.oldest - a.oldest
           : 0) ||
       a.name.localeCompare(b.name) ||
-      a.rank - b.rank,
+      byText(a.rank, b.rank),
   );
 }
 

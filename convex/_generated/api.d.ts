@@ -407,6 +407,7 @@ import type * as model_search_intent from "../model/search/intent.js";
 import type * as model_search_provider from "../model/search/provider.js";
 import type * as model_search_references from "../model/search/references.js";
 import type * as model_search_text from "../model/search/text.js";
+import type * as model_stock_amounts from "../model/stock/amounts.js";
 import type * as model_stock_assemble from "../model/stock/assemble.js";
 import type * as model_stock_board from "../model/stock/board.js";
 import type * as model_stock_counting from "../model/stock/counting.js";
@@ -955,6 +956,7 @@ declare const fullApi: ApiFromModules<{
   "model/search/provider": typeof model_search_provider;
   "model/search/references": typeof model_search_references;
   "model/search/text": typeof model_search_text;
+  "model/stock/amounts": typeof model_stock_amounts;
   "model/stock/assemble": typeof model_stock_assemble;
   "model/stock/board": typeof model_stock_board;
   "model/stock/counting": typeof model_stock_counting;

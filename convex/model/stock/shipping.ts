@@ -5,6 +5,9 @@
 import type { IsoDate } from "../hr/calendar";
 import type { PlaceState, SeatedPallet } from "./board";
 import { above, allAbove, hasBoards } from "./fit";
+import { isExpired } from "./leave";
+
+export { isExpired };
 
 /** One product of a shipment: whole pallets, or a number of pieces. */
 export interface WantedLine<P extends string = string> {
@@ -16,12 +19,6 @@ export interface WantedLine<P extends string = string> {
 /** Pieces may be fractions of a unit; three decimals are kept. */
 export const roundPieces = (pieces: number) =>
   Math.round(pieces * 1_000) / 1_000;
-
-/** ISO days compare as text. Its date was before today. */
-export const isExpired = (
-  pallet: { readonly expires?: string | undefined },
-  today: IsoDate,
-) => pallet.expires !== undefined && pallet.expires < today;
 
 /**
  * What leaves first: the earlier best-before day, else the earlier arrival.
