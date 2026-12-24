@@ -1,6 +1,7 @@
 import { payslipPdf } from "../fixtures/payslip-pdf";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "../../convex/_generated/api";
+import type { Id } from "../../convex/_generated/dataModel";
 import { IDEMPOTENCY_RETENTION_MS } from "../../convex/lib/idempotency";
 import { PAYSLIP_CSV_HEADER, pdfHash } from "../../convex/model/hr/payslip";
 import { POLICY_PRESET, thailandDefaults } from "../../convex/model/hr/policy";
@@ -11,6 +12,11 @@ import {
   seedConvexAuthorization,
   seedSecondActorForOrgA,
 } from "../fixtures/convex-tenant-world";
+import {
+  createStorageBuilding,
+  createStorageZone,
+  writeLayout,
+} from "../fixtures/layout-writer";
 
 const START = fromLocal("2026-10-05", 510, 420);
 const identity = { subject: "user_fixture_a", org_id: "org_fixture_a" };
@@ -37,12 +43,8 @@ async function fixture() {
       import("../../convex/hr/announcements"),
     "../convex/finishedGoods/workflow.ts": () =>
       import("../../convex/finishedGoods/workflow"),
-    "../convex/storageLayouts/zones.ts": () =>
-      import("../../convex/storageLayouts/zones"),
     "../convex/finishedGoods/jobScanLocations.ts": () =>
       import("../../convex/finishedGoods/jobScanLocations"),
-    "../convex/storageLayouts/writes.ts": () =>
-      import("../../convex/storageLayouts/writes"),
     "../convex/hr/preferences.ts": () => import("../../convex/hr/preferences"),
     "../convex/hr/notifications.ts": () =>
       import("../../convex/hr/notifications"),
@@ -129,35 +131,14 @@ describe.each([-1, 0, 1])("business retries at expiry %d ms", (offset) => {
       const first = success(
         await w.actor.mutation(api.finishedGoods.workflow.createPallet, pallet),
       );
-      const layout = {
-        warehouseId: w.warehouses.alphaA,
-        requestId: "retry-layout-create",
-        code: "RETRY",
-        name: "Retry building",
-        widthMm: 10000,
-        depthMm: 10000,
-        defaultFloorHeightMm: 3000,
-        floorCount: 1,
-      };
-      const building = success(
-        await w.actor.mutation(
-          api.storageLayouts.writes.createStorageBuilding,
-          layout,
-        ),
-      );
       vi.setSystemTime(START + IDEMPOTENCY_RETENTION_MS + offset);
-      if (cleanup) expect((await sweep(w)).deleted).toBe(offset < 0 ? 0 : 3);
+      if (cleanup) expect((await sweep(w)).deleted).toBe(offset < 0 ? 0 : 2);
       const repeatedProduct = await w.actor.mutation(
         api.finishedGoods.workflow.saveProduct,
         product,
       );
-      const repeatedLayout = await w.actor.mutation(
-        api.storageLayouts.writes.createStorageBuilding,
-        layout,
-      );
       if (offset < 0) {
         expect(success(repeatedProduct).documentId).toBe(p.documentId);
-        expect(success(repeatedLayout).documentId).toBe(building.documentId);
         refused(
           await w.actor.mutation(api.finishedGoods.workflow.saveProduct, {
             ...product,
@@ -167,7 +148,6 @@ describe.each([-1, 0, 1])("business retries at expiry %d ms", (offset) => {
         );
       } else {
         refused(repeatedProduct, "DUPLICATE_KEY");
-        refused(repeatedLayout, "DUPLICATE_KEY");
         // A changed payload with a new unique key is allowed after expiry.
         success(
           await w.actor.mutation(api.finishedGoods.workflow.saveProduct, {
@@ -183,16 +163,12 @@ describe.each([-1, 0, 1])("business retries at expiry %d ms", (offset) => {
       const state = await w.t.run(async (ctx) => ({
         products: await ctx.db.query("finishedGoodsProducts").collect(),
         pallets: await ctx.db.query("finishedGoodsPallets").collect(),
-        buildings: await ctx.db.query("storageBuildings").collect(),
-        floors: await ctx.db.query("storageFloors").collect(),
       }));
       expect(state.products).toHaveLength(offset < 0 ? 1 : 2);
       expect(state.pallets).toHaveLength(offset < 0 ? 1 : 2);
       expect(new Set(state.pallets.map((row) => row.code)).size).toBe(
         state.pallets.length,
       );
-      expect(state.buildings).toHaveLength(1);
-      expect(state.floors).toHaveLength(1);
     },
   );
   it.each([false, true])(
@@ -601,53 +577,43 @@ describe.each([-1, 0, 1])("publication retries at expiry %d ms", (offset) => {
   );
 });
 
-// Zone creation owns a location and default support as well as the zone. A
-// completed move owns release/store transitions, rather than quantity changes.
+// A completed move owns release/store transitions, rather than quantity changes.
 describe.each([-1, 0, 1])(
-  "layout and move retries at expiry %d ms",
+  "named location and move retries at expiry %d ms",
   (offset) => {
     it.each([false, true])(
-      "preserves geometry, identities and placement transitions with cleanup=%s",
+      "preserves identities and placement transitions with cleanup=%s",
       async (cleanup) => {
         const w = await fixture();
         const warehouseId = w.warehouses.alphaA;
         const buildingId = success(
-          await w.actor.mutation(
-            api.storageLayouts.writes.createStorageBuilding,
-            {
-              requestId: "retry-move-building",
-              warehouseId,
-              code: "MOVE",
-              name: "Move building",
-              widthMm: 10000,
-              depthMm: 10000,
-              defaultFloorHeightMm: 3000,
-              floorCount: 1,
-            },
-          ),
-        ).documentId;
-        // Commissioned-layout precondition; lifecycle activation is covered in its
-        // own suite. All writes under retry below use registered public commands.
+          await writeLayout(w.actor, createStorageBuilding, {
+            requestId: "retry-move-building",
+            warehouseId,
+            code: "MOVE",
+            name: "Move building",
+            widthMm: 10000,
+            depthMm: 10000,
+            defaultFloorHeightMm: 3000,
+            floorCount: 1,
+          }),
+        ).documentId as Id<"storageBuildings">;
         await w.t.run((ctx) => ctx.db.patch(buildingId, { status: "ACTIVE" }));
-        const zoneCommand = {
-          requestId: "retry-zone-create",
-          warehouseId,
-          buildingId,
-          floorNumber: 1,
-          label: "Storage",
-          xMm: 0,
-          yMm: 0,
-          widthMm: 5000,
-          depthMm: 5000,
-          maxStackHeightMm: 3000,
-          storageCondition: "Dry",
-        };
         const zone = success(
-          await w.actor.mutation(
-            api.storageLayouts.zones.createStorageZone,
-            zoneCommand,
-          ),
-        );
+          await writeLayout(w.actor, createStorageZone, {
+            requestId: "retry-zone-create",
+            warehouseId,
+            buildingId,
+            floorNumber: 1,
+            label: "Storage",
+            xMm: 0,
+            yMm: 0,
+            widthMm: 5000,
+            depthMm: 5000,
+            maxStackHeightMm: 3000,
+            storageCondition: "Dry",
+          }),
+        ) as unknown as { documentId: Id<"storageZones">; code: string };
         const locationCommand = {
           requestId: "retry-named-location",
           warehouseId,
@@ -773,10 +739,6 @@ describe.each([-1, 0, 1])(
         });
         vi.setSystemTime(START + IDEMPOTENCY_RETENTION_MS + offset);
         if (cleanup) await sweep(w);
-        const zoneRetry = await w.actor.mutation(
-          api.storageLayouts.zones.createStorageZone,
-          zoneCommand,
-        );
         const locationRetry = await w.actor.mutation(
           api.finishedGoods.jobScanLocations.create,
           locationCommand,
@@ -786,34 +748,23 @@ describe.each([-1, 0, 1])(
           complete,
         );
         if (offset < 0) {
-          expect(success(zoneRetry).documentId).toBe(zone.documentId);
           expect(success(locationRetry).documentId).toBe(location.documentId);
           expect(success(moveRetry).documentId).toBe(moveId);
         } else {
-          refused(zoneRetry, "ZONE_OVERLAPS_STORAGE_ZONE");
           refused(locationRetry, "DUPLICATE_KEY");
           refused(moveRetry, "MOVE_NOT_ACTIVE");
         }
         expect(await sources()).toEqual(before);
         if (offset >= 0) {
-          const freshZone = success(
-            await w.actor.mutation(api.storageLayouts.zones.createStorageZone, {
-              ...zoneCommand,
-              xMm: 6000,
-              widthMm: 2000,
-            }),
-          );
           const freshLocation = success(
             await w.actor.mutation(api.finishedGoods.jobScanLocations.create, {
               ...locationCommand,
               code: "NAMED-SECOND",
             }),
           );
-          expect(freshZone.documentId).not.toBe(zone.documentId);
           expect(freshLocation.documentId).not.toBe(location.documentId);
           const after = await sources();
-          expect(after.zones).toHaveLength(2);
-          expect(after.locations).toHaveLength(4);
+          expect(after.locations).toHaveLength(3);
           expect(after.moves).toEqual(before.moves);
           expect(after.placements).toEqual(before.placements);
         }
@@ -970,109 +921,6 @@ describe.each([-1, 0, 1])("leave retries at expiry %d ms", (offset) => {
     },
   );
 });
-
-describe.each([-1, 0, 1])(
-  "rack generation retries at expiry %d ms",
-  (offset) => {
-    it.each([false, true])(
-      "protects immutable addresses and permits a new fixture after expiry with cleanup=%s",
-      async (cleanup) => {
-        const w = await fixture();
-        const warehouseId = w.warehouses.alphaA;
-        const buildingId = success(
-          await w.actor.mutation(
-            api.storageLayouts.writes.createStorageBuilding,
-            {
-              requestId: "retry-rack-building",
-              warehouseId,
-              code: "RACK",
-              name: "Rack building",
-              widthMm: 10000,
-              depthMm: 10000,
-              defaultFloorHeightMm: 3000,
-              floorCount: 1,
-            },
-          ),
-        ).documentId;
-        const zoneId = success(
-          await w.actor.mutation(api.storageLayouts.zones.createStorageZone, {
-            requestId: "retry-rack-zone",
-            warehouseId,
-            buildingId,
-            floorNumber: 1,
-            label: "Rack",
-            mode: "RACK",
-            xMm: 0,
-            yMm: 0,
-            widthMm: 5000,
-            depthMm: 5000,
-            maxStackHeightMm: 3000,
-          }),
-        ).documentId;
-        const command = {
-          requestId: "retry-rack-generate",
-          warehouseId,
-          zoneId,
-          fixtureCode: "R1",
-          bayCount: 1,
-          levelCount: 1,
-          slotsPerBay: 1,
-          bayWidthMm: 1000,
-          rackDepthMm: 1000,
-          levelHeightMm: 1000,
-        };
-        const original = success(
-          await w.actor.mutation(
-            api.storageLayouts.zones.generateRackStoragePositions,
-            command,
-          ),
-        );
-        expect(original.createdCount).toBe(1);
-        const sources = () =>
-          w.t.run(async (ctx) => ({
-            positions: await ctx.db.query("storagePositions").collect(),
-            locations: await ctx.db.query("locations").collect(),
-          }));
-        const before = await sources();
-        expect(before.positions).toHaveLength(1);
-        expect(before.locations).toHaveLength(2);
-        vi.setSystemTime(START + IDEMPOTENCY_RETENTION_MS + offset);
-        if (cleanup) await sweep(w);
-        const retry = await w.actor.mutation(
-          api.storageLayouts.zones.generateRackStoragePositions,
-          command,
-        );
-        if (offset < 0)
-          expect(success(retry).positionIds).toEqual(original.positionIds);
-        else refused(retry, "RACK_CODE_CONFLICT");
-        expect(await sources()).toEqual(before);
-        const changed = { ...command, fixtureCode: "R2" };
-        if (offset < 0)
-          refused(
-            await w.actor.mutation(
-              api.storageLayouts.zones.generateRackStoragePositions,
-              changed,
-            ),
-            "REQUEST_ARGUMENT_CONFLICT",
-          );
-        else {
-          expect(
-            success(
-              await w.actor.mutation(
-                api.storageLayouts.zones.generateRackStoragePositions,
-                changed,
-              ),
-            ).createdCount,
-          ).toBe(1);
-          const after = await sources();
-          expect(after.positions).toHaveLength(2);
-          expect(after.locations).toHaveLength(3);
-          expect(new Set(after.positions.map((row) => row.code)).size).toBe(2);
-        }
-      },
-    );
-  },
-);
 
 describe.each([-1, 0, 1])("batch retries at expiry %d ms", (offset) => {
   it.each([false, true])(

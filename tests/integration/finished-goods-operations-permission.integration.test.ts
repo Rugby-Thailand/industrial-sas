@@ -11,17 +11,12 @@ import { internal } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import * as workflow from "../../convex/finishedGoods/workflow";
 import type { DataModel } from "../../convex/schema";
-import {
-  activateStorageBuilding,
-  archiveStorageBuilding,
-} from "../../convex/storageLayouts/writes";
-import { updateStorageZone } from "../../convex/storageLayouts/zones";
+import { apply } from "../../convex/storageLayouts/plans";
 import {
   createConvexTenantWorld,
   seedConvexAuthorization,
   type ConvexTenantWorld,
 } from "../fixtures/convex-tenant-world";
-import { currentStorageRevision } from "../fixtures/storage-record-revision";
 
 const READ = "masterData.storageLayout.read";
 const OPERATE = "finishedGoods.operations.manage";
@@ -196,60 +191,24 @@ async function storePallet({ world, warehouseId, zoneId }: Setup) {
   });
 }
 
-async function editZone({ world, warehouseId, zoneId }: Setup) {
-  return call(world, updateStorageZone, {
-    expectedRevision: await currentStorageRevision(
-      world,
-      "storageZones",
-      zoneId as string,
-    ),
-    warehouseId,
-    zoneId,
-    requestId: "zone-edit",
-    label: "FG-1",
-    xMm: 2_000,
-    yMm: 2_000,
-    widthMm: 2_000,
-    depthMm: 2_000,
-    maxStackHeightMm: 3_000,
-  });
-}
-const buildingStatus = (state: Setup, requestId: string) => ({
-  warehouseId: state.warehouseId,
-  buildingId: state.buildingId,
-  requestId,
-  expectedVersion: 1,
-});
+const applyLayout = ({ world, warehouseId }: Setup) =>
+  call(world, apply, { warehouseId, key: "FG1" });
 
 describe("Finished Goods operations without Building layouts (#353)", () => {
-  it("lets floor staff store a pallet but never edit, activate or archive the layout", async () => {
+  it("lets floor staff store a pallet but never change the layout", async () => {
     const state = await setup([READ, OPERATE], "split");
 
     written(await storePallet(state));
 
-    denied(await editZone(state));
-    denied(
-      await call(
-        state.world,
-        activateStorageBuilding,
-        buildingStatus(state, "activate"),
-      ),
-    );
-    denied(
-      await call(
-        state.world,
-        archiveStorageBuilding,
-        buildingStatus(state, "archive"),
-      ),
-    );
+    denied(await applyLayout(state));
   });
 
-  it("lets a layout editor saved since the split edit spots but not store pallets", async () => {
+  it("lets a layout role saved since the split apply layouts but not store pallets", async () => {
     const state = await setup([READ, LAYOUT], "split");
 
     denied(await storePallet(state));
 
-    written(await editZone(state));
+    expect(await applyLayout(state)).toMatchObject({ ok: true });
   });
 
   it("keeps daily work for a layout role saved before the split", async () => {
