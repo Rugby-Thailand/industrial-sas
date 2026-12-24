@@ -133,8 +133,14 @@ export function createStorageMap(
     pitch: PITCH.start,
     tilt: view === "3d" ? 1 : 0,
   };
-  /** Somebody moved the camera, so it stays where it is. */
+  /** The camera does not show the whole building, so it stays where it is. */
   let moved = false;
+  /** Where a page turned the map to. Null once somebody moved it by hand. */
+  let aim: (() => Partial<Camera>) | null = null;
+  /** Where somebody had the map before a page turned it. */
+  let own: Camera | null = null;
+  /** Asked for before the map had a size. */
+  let early: readonly string[] = [];
   let flight: ((now: number) => boolean) | null = null;
 
   let queued = 0;
@@ -191,37 +197,63 @@ export function createStorageMap(
     };
     draw();
   }
+  function byHand() {
+    moved = true;
+    aim = null;
+  }
+  function aimAt(target: () => Partial<Camera>) {
+    if (!aim) own = moved ? camera : null;
+    moved = true;
+    aim = target;
+    fly(target(), TIME.fly);
+  }
   function refit(duration: number = TIME.fly) {
     moved = false;
+    aim = null;
     if (model && stage.width) fly(best(view), duration);
   }
   function zoom(factor: number, [x, y]: MapPoint) {
     flight = null;
-    moved = true;
+    byHand();
     setCamera(zoomedAt(camera, lensFor, model!.bounds(), factor, x, y));
   }
 
   /** The place as large as it is comfortable to look at. */
-  function flyToNode(node: PlaceNode) {
-    const [x0, y0, z, x1, y1] = node.box;
-    moved = true;
-    fly(
-      {
-        x: node.middle[0],
-        y: node.middle[1],
-        z,
-        // Never further away than the whole floor.
-        span: Math.min(
-          best(view).span,
-          clamp(
-            Math.max(x1 - x0, y1 - y0) * (view === "3d" ? 3.4 : 4),
-            node.place.rack ? 15 : 12,
-            40,
-          ),
+  function viewOf({ box, middle, place }: PlaceNode): Partial<Camera> {
+    const [x0, y0, z, x1, y1] = box;
+    return {
+      x: middle[0],
+      y: middle[1],
+      z,
+      // Never further away than the whole floor.
+      span: Math.min(
+        best(view).span,
+        clamp(
+          Math.max(x1 - x0, y1 - y0) * (view === "3d" ? 3.4 : 4),
+          place.rack ? 15 : 12,
+          40,
         ),
-      },
-      TIME.fly,
-    );
+      ),
+    };
+  }
+  function viewOfAll(nodes: readonly PlaceNode[]): Partial<Camera> {
+    const xs = nodes.flatMap(({ box }) => [box[0], box[3]]);
+    const ys = nodes.flatMap(({ box }) => [box[1], box[4]]);
+    const [x0, x1] = [Math.min(...xs), Math.max(...xs)];
+    const [y0, y1] = [Math.min(...ys), Math.max(...ys)];
+    return {
+      x: (x0 + x1) / 2,
+      y: (y0 + y1) / 2,
+      z: nodes[0]!.box[2],
+      span: Math.max(
+        15,
+        1.6 * Math.max(y1 - y0, ((x1 - x0) * stage.height) / stage.width),
+      ),
+    };
+  }
+  function goTo(node: PlaceNode) {
+    byHand();
+    fly(viewOf(node), TIME.fly);
   }
   const easyToSee = (node: PlaceNode) => {
     const lens = lensNow();
@@ -468,7 +500,7 @@ export function createStorageMap(
       at[0] > stage.width - 30 ||
       at[1] > stage.height - 30
     ) {
-      moved = true;
+      byHand();
       fly({ x: found.middle[0], y: found.middle[1] }, 260);
     }
   }
@@ -487,7 +519,7 @@ export function createStorageMap(
       if (!model) return;
       const lens = lensNow();
       const point = groundAt(lens, from[0], from[1], camera.z);
-      moved = true;
+      byHand();
       hovered = -1;
       canvas.style.cursor = "grabbing";
       setCamera(
@@ -496,7 +528,7 @@ export function createStorageMap(
     },
     turnMap(dx, dy) {
       if (view === "2d") return;
-      moved = true;
+      byHand();
       hovered = -1;
       canvas.style.cursor = "grabbing";
       setCamera({
@@ -507,7 +539,7 @@ export function createStorageMap(
     },
     pinch(from, to) {
       if (!model) return;
-      moved = true;
+      byHand();
       const point = groundAt(lensNow(), ...from.middle, camera.z);
       const bend = to.angle - from.angle;
       const next = {
@@ -583,7 +615,7 @@ export function createStorageMap(
         return;
       }
       const node = nodeAt(point);
-      if (double && node && !tool && !filter?.room) flyToNode(node);
+      if (double && node && !tool && !filter?.room) goTo(node);
       else pickNode(node, additive, point);
     },
     hover(point) {
@@ -616,7 +648,7 @@ export function createStorageMap(
       else if (name === "Enter") {
         const node = drawnNode(model.nodeOf(selected[0]));
         if (!node?.visible) return false;
-        flyToNode(node);
+        goTo(node);
       } else return false;
       return true;
     },
@@ -672,7 +704,26 @@ export function createStorageMap(
     if (node.visible) return;
     floorChanged(node.place.floor);
     camera = best(view);
+    moved = false;
+    aim = null;
     tellView();
+  }
+
+  function flyTo(codes: readonly string[]) {
+    if (!model || !stage.width) {
+      early = codes;
+      return;
+    }
+    const nodes = codes.flatMap((code) => {
+      const node = model!.nodeOf(code);
+      return node ? [node] : [];
+    });
+    const [first] = nodes;
+    if (!first) return;
+    showFloorOf(first);
+    const seen = nodes.filter((node) => node.visible);
+    if (seen.every(easyToSee)) return draw();
+    aimAt(() => (seen.length === 1 ? viewOf(first) : viewOfAll(seen)));
   }
 
   function setTool(next: MapTool | null) {
@@ -778,40 +829,18 @@ export function createStorageMap(
       selected = codes;
       marksChanged();
     },
-    flyTo(codes) {
-      if (!model || !stage.width) return;
-      const nodes = codes.flatMap((code) => {
-        const node = model!.nodeOf(code);
-        return node ? [node] : [];
-      });
-      const [first] = nodes;
-      if (!first) return;
-      showFloorOf(first);
-      const seen = nodes.filter((node) => node.visible);
-      if (seen.every(easyToSee)) return draw();
-      if (seen.length === 1) return flyToNode(first);
-      const xs = seen.flatMap(({ box }) => [box[0], box[3]]);
-      const ys = seen.flatMap(({ box }) => [box[1], box[4]]);
-      const [x0, x1] = [Math.min(...xs), Math.max(...xs)];
-      const [y0, y1] = [Math.min(...ys), Math.max(...ys)];
-      moved = true;
-      fly(
-        {
-          x: (x0 + x1) / 2,
-          y: (y0 + y1) / 2,
-          z: first.box[2],
-          span: Math.max(
-            15,
-            1.6 * Math.max(y1 - y0, ((x1 - x0) * stage.height) / stage.width),
-          ),
-        },
-        TIME.fly,
-      );
+    flyTo,
+    rest() {
+      if (!aim) return;
+      if (!own) return refit();
+      const { x, y, z, span } = own;
+      aim = null;
+      fly({ x, y, z, span }, TIME.fly);
     },
     fit: () => refit(),
     zoomBy(factor) {
       if (!model) return;
-      moved = true;
+      byHand();
       const { span } = limited(
         { ...camera, span: camera.span / factor },
         model.bounds(),
@@ -862,16 +891,23 @@ export function createStorageMap(
       stage = { width, height };
       quality.reset();
       ink.resize(width, height, setPixels(inkCanvas, 1));
-      if (model && !moved && !flight)
-        camera = first
-          ? best(view)
-          : fitted(
-              lensFor,
-              model.bounds(),
-              model.corners(),
-              view === "3d" ? 1 : 0,
-              camera.yaw,
-            );
+      if (model && !moved) {
+        const yaw = camera.yaw;
+        // A flight that is under way goes to where it fits now.
+        if (flight) refit();
+        else
+          camera = first
+            ? best(view)
+            : fitted(
+                lensFor,
+                model.bounds(),
+                model.corners(),
+                view === "3d" ? 1 : 0,
+                yaw,
+              );
+      } else if (aim && flight) fly(aim(), TIME.fly);
+      else if (aim) camera = { ...camera, ...aim() };
+      if (first && early.length) flyTo(early);
       // At once: a canvas is empty after its size changed.
       if (queued) cancelAnimationFrame(queued);
       frame(performance.now());

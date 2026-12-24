@@ -42,6 +42,9 @@ export function useWords() {
         ...yearOf(iso),
       });
     };
+    /** Whole mm as metres. Nobody measures a floor to the millimetre. */
+    const metres = (mm: number) =>
+      format.number(mm / 1000, { maximumFractionDigits: 2 });
     return {
       day,
       /** A moment: "14:05" today, else "3 Jan, 14:05". */
@@ -69,18 +72,12 @@ export function useWords() {
           ? `${format.number(count)} ${unit}`
           : t("pieces", { count });
       },
+      metres,
       /** Whole mm as metres: "1.2 × 1 m". */
       size: (w: number, d: number, h?: number | null) =>
         h
-          ? t("size3", {
-              w: format.number(w / 1000),
-              d: format.number(d / 1000),
-              h: format.number(h / 1000),
-            })
-          : t("size2", {
-              w: format.number(w / 1000),
-              d: format.number(d / 1000),
-            }),
+          ? t("size3", { w: metres(w), d: metres(d), h: metres(h) })
+          : t("size2", { w: metres(w), d: metres(d) }),
       money: (value: number) =>
         format.number(value, {
           style: "currency",
@@ -90,7 +87,10 @@ export function useWords() {
       product: (id: string) => products.get(id)?.name ?? t("unknownProduct"),
       place: (id: string) => stock.byId.get(id)?.place.code ?? t("otherPlace"),
       /** Storage conditions: "DRY" is a dry area, "" is not set. */
-      condition: (code: string) => t("condition", { code: code || "NONE" }),
+      condition: (code: string) =>
+        t("condition", {
+          code: code === "NORMAL" ? "AMBIENT" : code || "NONE",
+        }),
       /** Facts on one line. */
       line: (...facts: readonly (string | false | null | undefined)[]) =>
         facts.filter(Boolean).join(" · "),

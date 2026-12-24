@@ -107,9 +107,9 @@ function Spot({ state }: { readonly state: PlaceState }) {
       parent={{ at: "stock", tab: "spots" }}
       facts={words.line(
         t("size", {
-          w: words.number(place.w / 1000),
-          d: words.number(place.d / 1000),
-          h: words.number(place.h / 1000),
+          w: words.metres(place.w),
+          d: words.metres(place.d),
+          h: words.metres(place.h),
         }),
         condition && words.condition(condition),
       )}
@@ -175,11 +175,7 @@ function Spot({ state }: { readonly state: PlaceState }) {
                   : t("noRoom")}
             </span>
           </p>
-          <SpaceMeter
-            used={facts.used}
-            room={facts.room}
-            fullPercent={board.rules.fullPercent}
-          />
+          <SpaceMeter used={facts.used} room={facts.room} />
         </div>
       )}
       <SpotNotes state={state} page={page} rights={rights} steps={steps} />
@@ -399,9 +395,9 @@ function Fits({
   const { w, d, h } = loadOf(place, settings);
   const fit = fitOf(place, settings);
   const values = {
-    w: words.number(w / 1000),
-    d: words.number(d / 1000),
-    h: words.number(h / 1000),
+    w: words.metres(w),
+    d: words.metres(d),
+    h: words.metres(h),
     high: fit.up,
   };
   return (

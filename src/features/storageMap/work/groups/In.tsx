@@ -4,6 +4,10 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { ListRow } from "@/components/ui/ListRow";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import {
+  conditionKey,
+  needsCare,
+} from "../../../../../convex/model/stock/board";
 import { useDesk } from "../../desk/DeskContext";
 import { Group } from "../../parts/Group";
 import { useWords } from "../../parts/useWords";
@@ -153,14 +157,15 @@ export function NeedSpot({
       }
     >
       {(group) => {
-        const needs = board.products.get(group.key)?.condition;
+        const needs = conditionKey(board.products.get(group.key)?.condition);
         const [only] = group.pallets;
         return (
           <ListRow
             title={words.product(group.key)}
             facts={words.line(
               words.pallets(group.pallets.length),
-              needs && t("needs", { condition: words.condition(needs) }),
+              needsCare(needs) &&
+                t("needs", { condition: words.condition(needs) }),
             )}
             {...(group.pallets.length === 1 && only
               ? { onOpen: () => go.pallet(only.id) }

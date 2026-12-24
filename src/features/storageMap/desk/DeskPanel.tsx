@@ -2,8 +2,9 @@
 
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
-import type { ReactNode } from "react";
+import { Suspense, useEffect, type ReactNode } from "react";
 import { CountBadge } from "@/components/ui/CountBadge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { TabList, tabPanelProps } from "@/components/ui/Tabs";
 import { useDesk } from "./DeskContext";
 import { DeskMessage } from "./DeskMessage";
@@ -38,6 +39,18 @@ const Office = dynamic(() =>
   import("../office/OfficePages").then((m) => m.OfficePages),
 );
 
+/** The rest comes while nobody waits for it, so each page opens at once. */
+const REST_MS = 2_000;
+const loadRest = () =>
+  Promise.allSettled([
+    import("../work/WorkPages"),
+    import("../placing/PlacingPages"),
+    import("../trade/TradePages"),
+    import("../goods/GoodsPages"),
+    import("../counting/CountingPages"),
+    import("../office/OfficePages"),
+  ]);
+
 const includes = <T extends string>(
   names: readonly T[],
   name: string,
@@ -58,6 +71,19 @@ function OpenPage({ page }: { readonly page: DeskPage }): ReactNode {
   if (includes(DESK_PAGES.office, at))
     return <Office key={key} page={{ ...page, at }} />;
   return <Work key={key} page={{ ...page, at }} />;
+}
+
+/** A page whose code is still on its way. The map stays as it is. */
+function PageLoading() {
+  const t = useTranslations("StockMap");
+  return (
+    <div role="status" className="space-y-3 p-3">
+      <span className="sr-only">{t("pageLoading")}</span>
+      <Skeleton className="h-5 w-2/5" />
+      <Skeleton className="h-16 w-full" />
+      <Skeleton className="h-16 w-full" />
+    </div>
+  );
 }
 
 /** The five tabs. On their own, so a number that changes draws only them. */
@@ -94,6 +120,10 @@ export function DeskPanel() {
   const t = useTranslations("StockMap");
   const { page } = useDesk();
   const tab = isTab(page) ? (page.at as DeskTab) : null;
+  useEffect(() => {
+    const timer = setTimeout(() => void loadRest(), REST_MS);
+    return () => clearTimeout(timer);
+  }, []);
   return (
     <section aria-label={t("work")} data-desk-panel="" className={styles.panel}>
       {tab ? <DeskTabs tab={tab} /> : null}
@@ -101,7 +131,9 @@ export function DeskPanel() {
         className="flex min-h-0 flex-1 flex-col"
         {...(tab ? tabPanelProps(TABS_ID, tab, { shared: true }) : {})}
       >
-        <OpenPage page={page} />
+        <Suspense fallback={<PageLoading />}>
+          <OpenPage page={page} />
+        </Suspense>
       </div>
       <DeskMessage />
     </section>

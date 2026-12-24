@@ -44,7 +44,7 @@ export function useChoiceFacts() {
       products.size === 1
         ? words.product(product!)
         : t("products", { count: products.size }),
-      high > 0 && t("height", { height: words.number(high / 1000) }),
+      high > 0 && t("height", { height: words.metres(high) }),
       needs.length > 0 && t("needs", { code: needs[0]! }),
       spot !== undefined &&
         (from.size === 1

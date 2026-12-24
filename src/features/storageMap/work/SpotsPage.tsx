@@ -125,12 +125,7 @@ export function SpotsPage() {
               }
               value={t("ofRoom", { used: row.used, room: row.room })}
               status={
-                <SpaceMeter
-                  used={row.used}
-                  room={row.room}
-                  fullPercent={board.rules.fullPercent}
-                  className="w-16"
-                />
+                <SpaceMeter used={row.used} room={row.room} className="w-16" />
               }
               actions={
                 <IconButton

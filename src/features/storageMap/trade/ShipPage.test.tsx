@@ -99,7 +99,7 @@ describe("planning a shipment", () => {
     openPage("ship");
     fireEvent.click(button("Save for later"));
     expect(
-      screen.getByText("Choose a product, or click pallets on the map."),
+      screen.getByText("Choose a product, or tap pallets on the map."),
     ).toBeVisible();
   });
 

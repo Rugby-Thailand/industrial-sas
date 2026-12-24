@@ -157,6 +157,7 @@
     },
     "selectHint": "Tap spots or draw a box around them. Tap one again to take it out.",
     "stockLoading": "Loading the stock…",
+    "pageLoading": "Loading…",
     "codeUnknown": "No spot or pallet has the code {code}.",
     "codeNotHere": "{code} is not used on this page.",
     "codeNotAsked": "The code could not be looked up. Check the connection and scan again.",

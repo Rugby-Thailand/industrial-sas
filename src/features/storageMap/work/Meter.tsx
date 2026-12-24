@@ -1,31 +1,22 @@
-import { fullnessStep } from "../engine/looks";
 import { cn } from "@/lib/utils";
 
-const FILL = [
-  "bg-occupancy-0",
-  "bg-occupancy-1",
-  "bg-occupancy-2",
-  "bg-occupancy-3",
-  "bg-occupancy-4",
-] as const;
-
-/** How full a spot is, in the colours of the map. The figure stands beside it. */
+/**
+ * How full a spot is; the figure stands beside it. In one calm colour: most
+ * spots hold one pallet, so a full one is nothing to warn about.
+ */
 export function SpaceMeter({
   used,
   room,
-  fullPercent,
   className,
 }: {
   readonly used: number;
   readonly room: number;
-  readonly fullPercent: number;
   readonly className?: string;
 }) {
-  const share = room ? Math.min(1, used / room) : 0;
   return (
     <Bar
-      share={share}
-      fill={FILL[fullnessStep(share, fullPercent)]}
+      share={room ? Math.min(1, used / room) : 0}
+      fill="bg-data-1"
       className={className}
     />
   );

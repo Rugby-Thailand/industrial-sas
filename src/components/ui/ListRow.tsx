@@ -91,7 +91,7 @@ export function ListRow({
         {children}
       </span>
       {status || value ? (
-        <span className="flex max-w-[45%] shrink-0 flex-col items-end gap-0.5 text-right dense:flex-row-reverse dense:items-center dense:gap-3">
+        <span className="flex max-w-[45%] shrink-0 flex-col items-end gap-0.5 text-right dense:flex-row-reverse dense:flex-wrap dense:items-center dense:gap-x-3">
           {value ? (
             <span className="text-sm font-medium text-text tabular-nums">
               {value}

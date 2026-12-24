@@ -704,8 +704,8 @@ export const seed = internalAction({
 
     // Two products are below their minimum.
     for (const [sku, least, orderUpTo] of [
-      ["DS-01", 100_000, 120_000],
-      ["LR-100", 500_000, 600_000],
+      ["DS-01", 2_600, 3_600],
+      ["LR-100", 18_000, 24_000],
       ["SC-4030", 1000, 4000],
     ] as const)
       await write("products.setMinimum", {

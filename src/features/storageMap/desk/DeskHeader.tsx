@@ -106,8 +106,11 @@ export function DeskHeader() {
             onKeyDown={(event) => {
               if (event.key === "Enter" && query.trim()) {
                 enter(query);
+                // The keyboard of a phone would cover what was found.
+                if (matchMedia("(pointer: coarse)").matches)
+                  event.currentTarget.blur();
                 // The next scan replaces what is there.
-                event.currentTarget.select();
+                else event.currentTarget.select();
               } else if (event.key === "Escape" && query) {
                 event.preventDefault();
                 event.stopPropagation();

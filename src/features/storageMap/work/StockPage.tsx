@@ -294,7 +294,7 @@ function Lots({ clear, ...shown }: ListProps) {
 
 function Spots({ states, clear }: ListProps) {
   const t = useTranslations("StockWork.stock");
-  const { board, now } = useDesk();
+  const { now } = useDesk();
   const words = useWords();
   const say = useSay();
   const go = useGo();
@@ -357,12 +357,7 @@ function Spots({ states, clear }: ListProps) {
             }
             value={t("usedOf", { used: row.used, room: row.room })}
             status={
-              <SpaceMeter
-                used={row.used}
-                room={row.room}
-                fullPercent={board.rules.fullPercent}
-                className="w-16"
-              />
+              <SpaceMeter used={row.used} room={row.room} className="w-16" />
             }
             onOpen={() => go.spot(place.id)}
           />

@@ -47,6 +47,8 @@ const pixels = (_x: number, _y: number, width: number, height: number) => ({
 let gl: ReturnType<typeof fakeContext>;
 let words: string[];
 let hasWebgl: boolean;
+/** The size of the page changed. */
+let resize: (width: number, height: number) => void;
 
 beforeEach(() => {
   gl = fakeContext({ isContextLost: () => false });
@@ -67,8 +69,12 @@ beforeEach(() => {
     class {
       constructor(private readonly changed: ResizeObserverCallback) {}
       observe() {
-        const contentRect = { width: 800, height: 600 };
-        this.changed([{ contentRect }] as never, this as never);
+        resize = (width, height) =>
+          this.changed(
+            [{ contentRect: { width, height } }] as never,
+            this as never,
+          );
+        resize(800, 600);
       }
       disconnect() {}
       unobserve() {}
@@ -166,6 +172,49 @@ describe("StorageMapCanvas", () => {
     expect(apart()).toBeCloseTo(start, 0);
     fireEvent.keyDown(map(), { key: "Enter" });
     expect(handle()!.inspect().at("FG1-R05")![0]).toBeCloseTo(400, 0);
+  });
+
+  it("keeps a place in the middle when the map gets smaller", () => {
+    const { handle } = setUp({ view: "3d", floor: null });
+    // Too small there to read.
+    resize(200, 400);
+    handle()!.flyTo(["FG1-R10"]);
+    for (const [width, height] of [
+      [200, 400],
+      [300, 240],
+    ] as const) {
+      resize(width, height);
+      const [x, y] = handle()!.inspect().at("FG1-R10")!;
+      expect(x).toBeCloseTo(width / 2, 0);
+      expect(y).toBeGreaterThan(height / 4);
+      expect(y).toBeLessThan((height * 3) / 4);
+    }
+  });
+
+  it("goes back to where it was before a page turned it", () => {
+    const { handle, map } = setUp();
+    const at = () => handle()!.inspect().at("FG1-R10")!;
+    resize(200, 150);
+    const whole = at();
+    handle()!.rest();
+    expect(at()).toEqual(whole);
+    handle()!.flyTo(["FG1-R10"]);
+    expect(at()).not.toEqual(whole);
+    handle()!.rest();
+    expect(at()).toEqual(whole);
+
+    // What somebody did by hand stays.
+    fireEvent.keyDown(map(), { key: "+" });
+    const nearer = at();
+    handle()!.flyTo(["FG1-L05"]);
+    handle()!.flyTo(["FG1-R10"]);
+    handle()!.rest();
+    expect(at()[0]).toBeCloseTo(nearer[0], 3);
+    handle()!.flyTo(["FG1-L05"]);
+    fireEvent.keyDown(map(), { key: "-" });
+    const later = at();
+    handle()!.rest();
+    expect(at()).toEqual(later);
   });
 
   it("picks the spot that was clicked, or none", () => {

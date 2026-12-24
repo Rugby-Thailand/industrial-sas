@@ -33,6 +33,7 @@ import {
 import styles from "./DeskLayout.module.css";
 import { changeMapChoices, useMapChoices } from "./mapChoices";
 import type { MapLayer } from "./mapLayers";
+import { isTab } from "./pages";
 import { createTape, MeasureNote } from "./MeasureNote";
 import type { SearchHits } from "./search";
 import { useLooks } from "./useLooks";
@@ -144,6 +145,11 @@ export function MapStage({ hits }: { readonly hits: SearchHits | null }) {
   useEffect(() => {
     if (map && selected.length > 0) map.flyTo(selected);
   }, [map, selected]);
+  // A tab is about the whole building, whatever the page before it showed.
+  const onTab = isTab(desk.page);
+  useEffect(() => {
+    if (map && onTab) map.rest();
+  }, [map, onTab, at]);
   const { loading } = board.stock;
   const facts = (loading ? NO_CODES : selected).map((code) => {
     const look = looks.get(code);

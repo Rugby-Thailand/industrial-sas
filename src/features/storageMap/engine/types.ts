@@ -232,6 +232,8 @@ export interface StorageMapHandle {
   select(codes: readonly string[]): void;
   /** Stays still when the place is already easy to see. */
   flyTo(codes: readonly string[]): void;
+  /** Undoes `flyTo`, unless somebody moved the map by hand since. */
+  rest(): void;
   fit(): void;
   zoomBy(factor: number): void;
   /** Without an angle: the next step, 45° in 3D and 90° in 2D. */
