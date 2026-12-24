@@ -70,7 +70,8 @@ function OneShipment({ shipment: live }: { readonly shipment: Shipment }) {
         pending={cancel.busy}
         error={cancel.failure?.message}
         onConfirm={() =>
-          cancel.act(
+          // The dialog closes first: it is a Back step of its own.
+          cancel.send(
             { warehouseId, shipmentId: shipment.id },
             t("cancelled", { name }),
             () =>
