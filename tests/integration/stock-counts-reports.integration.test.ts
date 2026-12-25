@@ -138,6 +138,36 @@ describe("what the stock is worth", () => {
     });
   });
 
+  it("says apart what is still on the road to this building", async () => {
+    const world = await createStockWorld();
+    await lot(world, "L1", 2.5);
+    const sent = await world.pallet({ lot: "L1" });
+    await world.t.run(async (ctx) => {
+      const pallet = (await ctx.db.get(sent))!;
+      const { orgId, createdByUserId } = pallet;
+      const transferId = await ctx.db.insert("stockTransfers", {
+        orgId,
+        warehouseId: world.warehouseId,
+        number: "T-000001",
+        fromBuildingId: world.otherBuildingId,
+        toBuildingId: world.buildingId,
+        status: "ON_THE_WAY",
+        palletIds: [sent],
+        sentAt: Date.now(),
+        sentByUserId: createdByUserId,
+        createdAt: Date.now(),
+        createdByUserId,
+        updatedAt: Date.now(),
+        updatedByUserId: createdByUserId,
+      });
+      await ctx.db.patch(sent, { transferId });
+    });
+    expect(await read(world, reports.value)).toMatchObject({
+      value: 0,
+      coming: { pallets: 1, value: 250 },
+    });
+  });
+
   it("uses the cost of a lot for its own product only", async () => {
     const world = await createStockWorld();
     await lot(world, "L1", 50);

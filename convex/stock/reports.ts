@@ -12,6 +12,7 @@ import {
   lossesOf,
   lossMonths,
   piecesHere,
+  roundMoney,
   dailyUse,
   valueOf,
   weeksOf,
@@ -19,6 +20,7 @@ import {
 import { splitReasons } from "../model/stock/counting";
 import { exportHistory } from "./reportsExport";
 import {
+  comingHere,
   daysSince,
   lotsByCode,
   productNamer,
@@ -38,22 +40,25 @@ export const value = queryWithOrg({
   warehouseId: ofWarehouse,
   handler: async (ctx, args) => {
     if (!(await buildingOf(ctx, args))) return null;
-    const [stock, lots, { oldDays }] = await Promise.all([
+    const [stock, road, lots, { oldDays }] = await Promise.all([
       buildingStock(ctx, args),
+      comingHere(ctx, args.buildingId),
       lotsByCode(ctx, args.warehouseId),
       stockRules(ctx, args.warehouseId),
     ]);
     const usual = await usualCosts(
       ctx,
-      stock.pallets.map(({ productId }) => productId),
+      [...stock.pallets, ...road.pallets].map(({ productId }) => productId),
     );
+    // As the history counts it: the lot's cost, else the product's.
+    const costOf = (code: string, id: string) =>
+      lots.lot(code, id)?.unitCost ?? usual.get(id);
     const report = valueOf(
       stock.pallets.map((pallet) => ({
         ...pallet,
         since: dayOf(ctx, pallet.since),
       })),
-      // As the history counts it: the lot's cost, else the product's.
-      (code, id) => lots.lot(code, id)?.unitCost ?? usual.get(id),
+      costOf,
       dayOf(ctx),
       oldDays,
     );
@@ -61,6 +66,17 @@ export const value = queryWithOrg({
     return {
       ...report,
       oldDays,
+      /** On the road, so in no building's value yet. */
+      coming: {
+        pallets: road.pallets.length,
+        value: roundMoney(
+          road.pallets.reduce(
+            (sum, { lot, productId, quantity }) =>
+              sum + quantity * (costOf(lot ?? "", productId) ?? 0),
+            0,
+          ),
+        ),
+      },
       products: await Promise.all(report.products.map(named)),
       /** Every lot here, for the export; one without a cost says so. */
       lots: await Promise.all(
@@ -69,7 +85,7 @@ export const value = queryWithOrg({
           return { ...(await named(line)), ...(lot ? { lotId: lot._id } : {}) };
         }),
       ),
-      more: stock.more || lots.more,
+      more: stock.more || road.more || lots.more,
     };
   },
 });

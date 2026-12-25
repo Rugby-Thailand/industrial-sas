@@ -102,6 +102,38 @@ export function productNamer(ctx: TenantFunctionContext, warehouseId: string) {
   };
 }
 
+const MAX_TRANSFERS = 100;
+const MAX_ON_THE_WAY = 1_000;
+
+/** Pallets another building sent here that did not arrive yet. */
+export async function comingHere(
+  ctx: TenantFunctionContext,
+  buildingId: string,
+) {
+  const { rows, truncated } = await ctx.tenantDb
+    .byIndex<Doc<"stockTransfers">>(
+      "stockTransfers",
+      "by_orgId_toBuildingId_status_sentAt",
+      [
+        { field: "toBuildingId", value: buildingId },
+        { field: "status", value: "ON_THE_WAY" },
+      ],
+    )
+    .upTo(MAX_TRANSFERS);
+  const ids = rows.flatMap(({ palletIds }) => palletIds);
+  const pallets = await Promise.all(
+    ids
+      .slice(0, MAX_ON_THE_WAY)
+      .map((id) =>
+        ctx.tenantDb.getX<Doc<"finishedGoodsPallets">>(
+          "finishedGoodsPallets",
+          id,
+        ),
+      ),
+  );
+  return { pallets, more: truncated || ids.length > MAX_ON_THE_WAY };
+}
+
 /** What a piece of these products usually costs, where that is known. */
 export async function usualCosts(
   ctx: TenantFunctionContext,

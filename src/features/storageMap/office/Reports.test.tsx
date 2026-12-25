@@ -209,6 +209,7 @@ describe("value", () => {
     old: 2_000,
     expired: 500,
     oldDays: 90,
+    coming: { pallets: 2, value: 830 },
     products: [
       {
         productId: "tea",
@@ -265,6 +266,8 @@ describe("value", () => {
       screen.getByText("1 lot has no cost yet, so it is not in this number."),
     ).toBeVisible();
     expect(screen.getByText("1 rolls · under 1% of the value")).toBeVisible();
+    expect(screen.getByText("On the way, not included")).toBeVisible();
+    expect(screen.getByText(/830/)).toBeVisible();
     fireEvent.click(button("Export"));
     const [, content] = vi.mocked(downloadCsv).mock.calls[0]!;
     expect(content).toContain('"Green tea","L1","3","300","41.5","12450"');

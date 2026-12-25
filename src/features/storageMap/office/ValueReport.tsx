@@ -41,7 +41,7 @@ function ValueOf({ value: report }: { readonly value: Value }) {
   const { building, open, today } = useDesk();
   const words = useWords();
   const { approve } = useRights();
-  const { value, old, expired, oldDays, products, lots, more } = report;
+  const { value, old, expired, oldDays, coming, products, lots, more } = report;
   if (lots.length === 0)
     return (
       <EmptyState compact title={t("nothing", { building: building.name })} />
@@ -116,6 +116,16 @@ function ValueOf({ value: report }: { readonly value: Value }) {
                 }
               : {}),
           },
+          ...(coming.pallets
+            ? [
+                {
+                  id: "coming",
+                  label: t("coming"),
+                  value: words.money(coming.value),
+                  onOpen: () => open({ at: "io", tab: "in" }),
+                },
+              ]
+            : []),
         ]}
       />
       <Group
