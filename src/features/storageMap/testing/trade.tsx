@@ -257,7 +257,12 @@ function boardOf({ standing: all = STANDING, coming, rules }: World): Board {
       loading: coming !== undefined,
     },
     marks,
-    unplaced: { waiting: [], missing: [], truncated: false } as StockUnplaced,
+    unplaced: {
+      waiting: [],
+      missing: [],
+      countedElsewhere: [],
+      truncated: false,
+    } as StockUnplaced,
     rules: {
       ...DEFAULT_STOCK_SETTINGS,
       scanLabels: false,

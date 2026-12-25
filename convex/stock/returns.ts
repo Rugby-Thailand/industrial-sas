@@ -9,6 +9,7 @@ import {
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
+import { businessDayStart } from "../model/finishedGoods/dailyHistory";
 import { addDays } from "../model/hr/calendar";
 import { amountOk } from "../model/stock/amounts";
 import { CAME_BACK_HOLD, RETURN_REASONS } from "../model/stock/reasons";
@@ -16,7 +17,6 @@ import { roundPieces } from "../model/stock/shipping";
 import { stockCommand, type StockChange } from "./command";
 import { makePallets, type NewPallet } from "./lotsShared";
 import {
-  instantsOf,
   labelReader,
   MAX_PIECES,
   nextOf,
@@ -65,6 +65,7 @@ export const returnable = queryWithOrg({
     if (!(await buildingOf(ctx, args))) return null;
     const text = args.text?.trim().toLowerCase();
     const from = addDays(todayOf(ctx, args), -RETURN_DAYS);
+    const { timezone } = ctx.tenant.organization.settings;
     const page = await ctx.tenantDb
       .byIndex<Dispatch>(
         "stockDispatches",
@@ -72,7 +73,7 @@ export const returnable = queryWithOrg({
         [{ field: "buildingId", value: args.buildingId }],
         {
           field: "sentAt",
-          lower: { value: instantsOf(ctx, { from }).lower!, inclusive: true },
+          lower: { value: businessDayStart(timezone, from), inclusive: true },
         },
       )
       .page({

@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ListRow, RowList } from "@/components/ui/ListRow";
 import { SearchField } from "@/components/ui/SearchField";
@@ -9,6 +9,18 @@ import type { BoardProduct } from "../../../../convex/model/stock/board";
 import { useDesk } from "../desk/DeskContext";
 
 const SHOWN = 6;
+const { compare } = new Intl.Collator();
+type Products = ReadonlyMap<string, BoardProduct>;
+const sorted = new WeakMap<Products, readonly BoardProduct[]>();
+
+/** By name. A form has a picker on every line, and all have the same order. */
+function byName(products: Products) {
+  const known =
+    sorted.get(products) ??
+    [...products.values()].sort((a, b) => compare(a.name, b.name));
+  sorted.set(products, known);
+  return known;
+}
 
 /** Finds one product of the warehouse by name or SKU. */
 export function ProductPicker({
@@ -46,13 +58,6 @@ export function ProductPicker({
     pressed.current = true;
     onValueChange(productId);
   };
-  const all = useMemo(
-    () =>
-      [...products.values()]
-        .filter((product) => only?.(product) ?? true)
-        .sort((a, b) => a.name.localeCompare(b.name)),
-    [products, only],
-  );
   const chosen = value === null ? undefined : products.get(value);
   const line = (product: BoardProduct) => factsOf?.(product) ?? product.sku;
   if (chosen)
@@ -82,13 +87,13 @@ export function ProductPicker({
       </div>
     );
   const wanted = text.trim().toLowerCase();
-  const found = wanted
-    ? all.filter(
-        ({ name, sku }) =>
-          name.toLowerCase().includes(wanted) ||
-          sku.toLowerCase().includes(wanted),
-      )
-    : all;
+  const found = byName(products).filter(
+    (product) =>
+      (!wanted ||
+        product.name.toLowerCase().includes(wanted) ||
+        product.sku.toLowerCase().includes(wanted)) &&
+      (only?.(product) ?? true),
+  );
   return (
     <div ref={area} className="space-y-1">
       <p className="text-xs leading-[1.125rem] font-medium">{label}</p>

@@ -355,8 +355,8 @@ export const finishedGoodsTables = {
     )
     // Pallets a count did not find.
     .index(
-      "by_orgId_warehouseId_retirementKind",
-      byOrg("warehouseId", "retirementKind"),
+      "by_orgId_warehouseId_retirementKind_waitingBuildingId",
+      byOrg("warehouseId", "retirementKind", "waitingBuildingId"),
     ),
   finishedGoodsPlacements: defineTable(
     v.union(

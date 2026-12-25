@@ -587,15 +587,21 @@ describe("undo, after somebody worked on", () => {
   it("does not make a request again of an order that came in part", async () => {
     const w = await createStockWorld();
     const productId = w.products.film;
-    const request = await done(w, deliveries.save, {
+    const wanted = {
       ...inBuilding(w),
-      asked: true,
       supplierName: "Thai Film",
       expectedOn: day(1),
       lines: [{ productId, quantity: 240 }],
+    };
+    const { documentId: deliveryId } = await done(w, deliveries.save, {
+      ...wanted,
+      asked: true,
     });
-    const { documentId: deliveryId } = request;
-    const ordered = await done(w, deliveries.ordered, { deliveryId });
+    const ordered = await done(w, deliveries.save, {
+      ...wanted,
+      deliveryId,
+      asked: false,
+    });
     await done(w, deliveries.receive, {
       deliveryId,
       lines: [{ productId, pieces: 100, piecesPerPallet: 100, lot: "L1" }],

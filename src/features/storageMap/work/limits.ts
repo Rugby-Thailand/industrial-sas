@@ -21,8 +21,6 @@ import {
 /** Whole mm, as the server checks them. */
 export const SIDE_MM = { min: 300, max: 3000 };
 export const HEIGHT_MM = { min: 100, max: 3000 };
-/** Spots one change may touch. */
-export const MOST_SPOTS = 60;
 
 export interface LimitsSet {
   readonly closedReason?: string | null;

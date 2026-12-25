@@ -30,7 +30,7 @@ export function pickProblem(
   );
   return top ? { code: "UNDER", pallet: top.pallet } : null;
 }
-export const canPick = (
+const canPick = (
   state: PlaceState,
   seat: SeatedPallet,
   picked: ReadonlySet<string>,
@@ -77,18 +77,4 @@ export function pickAll(
     if (wanted(seat.pallet) && canPick(state, seat, next))
       next.add(seat.pallet.id);
   return next;
-}
-
-/**
- * What stands on a pallet, the highest first. None when one of them is not
- * there yet or is being moved: that has to be finished first.
- */
-export function movableAbove(
-  state: PlaceState,
-  seat: SeatedPallet,
-): readonly BoardPallet[] {
-  const above = allAbove(state, seat);
-  return above.some((other) => other.state !== "stored" || other.move)
-    ? []
-    : above.map(({ pallet }) => pallet);
 }

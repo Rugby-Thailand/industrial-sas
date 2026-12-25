@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PlaceState } from "../../../../convex/model/stock/board";
-import { movableAbove, pickAll, pickProblem, togglePicked } from "./picking";
+import { pickAll, pickProblem, togglePicked } from "./picking";
 
 const seat = (id: string, c: number, l: number, extra: object = {}) => ({
   c,
@@ -44,7 +44,6 @@ describe("ticking pallets", () => {
       seat("new", 0, 1, { state: "target" }),
     ]);
     expect(pickAll(kept, none).size).toBe(0);
-    expect(movableAbove(kept, kept.seats[0]!)).toEqual([]);
   });
   it("takes any board of a shelf", () => {
     const shelf = at([seat("low", 0, 0), seat("top", 0, 1)], {

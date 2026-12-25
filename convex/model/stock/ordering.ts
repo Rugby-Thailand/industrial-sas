@@ -3,6 +3,7 @@
  * minimum, up to the wanted level, in full pallets.
  */
 
+import { palletCount } from "./receiving";
 import { roundPieces } from "./shipping";
 
 /** Use is measured over the last eight weeks, today included. */
@@ -53,3 +54,41 @@ export function wantedOf(level: StockLevel) {
 
 export const isLow = (level: Pick<StockLevel, "least" | "here">) =>
   level.here < level.least;
+
+/** The least of one product to keep in a building, and what is coming. */
+export interface Minimum {
+  readonly product: { readonly productId: string };
+  readonly least: number;
+  readonly orderUpTo: number | null;
+  readonly coming: number;
+  readonly perPallet: number | null;
+}
+
+/** What is below its minimum and how much to order, the shortest first. */
+export const lowOf = <T extends Minimum>(
+  minimums: readonly T[],
+  piecesHere: ReadonlyMap<string, number>,
+) =>
+  minimums
+    .flatMap((minimum) => {
+      const here = piecesHere.get(minimum.product.productId) ?? 0;
+      if (!isLow({ least: minimum.least, here })) return [];
+      const { orderUpTo, perPallet, ...known } = minimum;
+      const pieces = wantedOf({
+        ...known,
+        here,
+        orderUpTo: orderUpTo ?? undefined,
+        perPallet: perPallet ?? undefined,
+      });
+      return [
+        {
+          ...minimum,
+          here,
+          wanted: {
+            pieces,
+            pallets: perPallet ? palletCount(pieces, perPallet) : null,
+          },
+        },
+      ];
+    })
+    .sort((a, b) => a.here / a.least - b.here / b.least);

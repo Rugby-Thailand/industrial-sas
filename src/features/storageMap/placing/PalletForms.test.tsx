@@ -472,16 +472,16 @@ describe("pallets on hold", () => {
     await waitFor(() => expect(hold).toHaveBeenCalledTimes(2));
     expect(
       hold.mock.calls.map(([sent]) => (sent.palletIds as string[]).length),
-    ).toEqual([60, 2]);
+    ).toEqual([50, 12]);
     // The first part is on hold now; the rest of the lot still has to be.
     await screen.findByRole("alert");
-    now.change({ waiting: lot(62, 60) });
-    fireEvent.click(button("Put 2 on hold"));
+    now.change({ waiting: lot(62, 50) });
+    fireEvent.click(button("Put 12 on hold"));
     await waitFor(() => expect(hold).toHaveBeenCalledTimes(3));
-    expect(hold.mock.lastCall![0].palletIds).toEqual(["60", "61"]);
+    expect(hold.mock.lastCall![0].palletIds).toHaveLength(12);
   });
 
-  it("holds a lot from its own page, sixty pallets at a time", async () => {
+  it("holds a lot from its own page, fifty pallets at a time", async () => {
     const hold = command(lotRefs.hold);
     const one = (i: number, more = {}) => ({
       id: `p${i}`,
@@ -625,12 +625,12 @@ describe("setting the lot of pallets", () => {
     await screen.findByRole("alert");
     expect(
       give.mock.calls.map(([sent]) => (sent.palletIds as string[]).length),
-    ).toEqual([60, 1]);
+    ).toEqual([50, 11]);
     // Only the ones that are left are sent again.
     fireEvent.click(button("Save"));
     await waitFor(() => expect(give).toHaveBeenCalledTimes(3));
     expect(give.mock.lastCall![0]).toMatchObject({
-      palletIds: ["60"],
+      palletIds: Array.from({ length: 11 }, (_, i) => String(50 + i)),
       lot: { code: "old-1" },
     });
   });

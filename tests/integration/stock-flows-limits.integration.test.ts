@@ -2,8 +2,13 @@
 import { expect, it, vi } from "vitest";
 
 import type { Id } from "../../convex/_generated/dataModel";
+import * as counts from "../../convex/stock/counts";
 import * as deliveries from "../../convex/stock/deliveries";
+import * as handling from "../../convex/stock/handling";
+import * as history from "../../convex/stock/history";
 import * as lots from "../../convex/stock/lots";
+import * as moves from "../../convex/stock/moves";
+import { MAX_PALLETS } from "../../convex/stock/shared";
 import * as shipments from "../../convex/stock/shipments";
 import * as transfers from "../../convex/stock/transfers";
 import type * as tenantWorld from "../fixtures/convex-tenant-world";
@@ -42,14 +47,16 @@ const done = async (world: StockWorld, fn: unknown, args: object = {}) => {
   expect(answer).toMatchObject({ written: true });
   return answer as unknown as {
     readonly documentId: string;
+    readonly historyId: Id<"stockHistory">;
     readonly dispatchId: Id<"stockDispatches">;
     readonly palletIds: Id<"finishedGoodsPallets">[];
   };
 };
 
-const MOST = 60;
+type PalletId = Id<"finishedGoodsPallets">;
+const MOST = MAX_PALLETS;
 
-it("refuses more pieces than sixty pallets hold", async () => {
+it("refuses more pieces than one change may hold", async () => {
   const world = await createStockWorld();
   for (let i = 0; i < MOST + 5; i++)
     await world.pallet({ at: ["SH1", i, 0], days: i });
@@ -70,7 +77,7 @@ it("refuses more pieces than sixty pallets hold", async () => {
   ).toMatchObject({ error: { code: "SHIPMENT_TOO_BIG", field: "lines" } });
 });
 
-it("receives, books, sends, takes in and holds sixty pallets at once", async () => {
+it("receives, books, sends, takes in and holds as many pallets as one change may", async () => {
   const world = await createStockWorld();
   const productId = world.products.film;
   // The shelf is far too small for them; places are not what this is about.
@@ -122,3 +129,88 @@ it("receives, books, sends, takes in and holds sixty pallets at once", async () 
     reason: "Wet",
   });
 });
+
+/** More spots like A01, each an area of its own. */
+const spotsLikeA01 = (world: StockWorld, count: number) =>
+  world.t.run(async (ctx) => {
+    const { id, zoneId } = world.places.A01;
+    const { _id: _a, _creationTime: _b, ...location } = (await ctx.db.get(id))!;
+    const { _id: _c, _creationTime: _d, ...zone } = (await ctx.db.get(zoneId))!;
+    const [first] = await ctx.db.query("storagePositions").collect();
+    const { _id: _e, _creationTime: _f, ...position } = first!;
+    const made: { locationId: Id<"locations">; zoneId: Id<"storageZones"> }[] =
+      [];
+    for (let i = 0; i < count; i++) {
+      const code = `Z${i}`;
+      const own = { code, label: code };
+      const locationId = await ctx.db.insert("locations", {
+        ...location,
+        code,
+      });
+      const at = { ...own, locationId, xMm: i * 5_000, yMm: 9_000 };
+      const newZone = await ctx.db.insert("storageZones", { ...zone, ...at });
+      await ctx.db.insert("storagePositions", {
+        ...position,
+        ...at,
+        zoneId: newZone,
+      });
+      made.push({ locationId, zoneId: newZone });
+    }
+    return made;
+  });
+
+it("moves, counts and takes out as many that all stand somewhere else", async () => {
+  const world = await createStockWorld();
+  const { buildingId } = world;
+  const spots = await spotsLikeA01(world, 2 * MOST);
+  const stand = async (i: number, l: number, on?: PalletId) => {
+    const id = await world.pallet({ at: ["A01", i, l], days: i });
+    await world.t.run(async (ctx) => {
+      const { placementId } = (await ctx.db.get(id))!;
+      await ctx.db.patch(placementId!, {
+        ...spots[i]!,
+        slot: { c: 0, l },
+        positionCode: `Z${i}-1-${l + 1}`,
+        ...(on ? { supportPalletId: on } : {}),
+      });
+    });
+    return id;
+  };
+  // Every spot has a pallet that stays. Half of them carry one that goes.
+  const below: PalletId[] = [];
+  for (let i = 0; i < 2 * MOST; i++) below.push(await stand(i, 0));
+  const palletIds: PalletId[] = [];
+  for (let i = 0; i < MOST; i++) palletIds.push(await stand(i, 1, below[i]));
+  const at = { buildingId };
+  const to = (from: number) => ({
+    ...at,
+    moves: palletIds.map((palletId, i) => ({
+      palletId,
+      locationId: spots[from + i]!.locationId,
+    })),
+  });
+  await done(world, moves.plan, to(MOST));
+  await done(world, moves.cancel, { ...at, palletIds });
+  await done(world, moves.plan, to(MOST));
+  await done(world, moves.arrive, { ...at, palletIds, scanned: "MANUAL" });
+  await done(world, moves.plan, to(0));
+  await done(world, moves.pickUp, { ...at, palletIds });
+  await done(world, moves.putBack, { ...at, palletIds });
+  await done(world, counts.start, {
+    ...at,
+    scope: { kind: "BUILDING" },
+    locationIds: spots.slice(MOST).map(({ locationId }) => locationId),
+    blind: false,
+    still: false,
+  });
+  const takeOut = { ...at, palletIds, reason: "DAMAGED" };
+  const out = await done(world, handling.takeOut, takeOut);
+  await done(world, history.undo, { historyId: out.historyId });
+  // Out while they are on their way: both spots become free.
+  await done(world, moves.plan, to(0));
+  const again = await done(world, handling.takeOut, takeOut);
+  await done(world, history.undo, { historyId: again.historyId });
+  expect(
+    (await world.rows("finishedGoodsPallets")).map(({ status }) => status),
+  ).toEqual([...below, ...palletIds].map(() => "STORED"));
+}, 60_000);

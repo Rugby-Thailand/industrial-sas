@@ -79,18 +79,17 @@ export function ExpiredPage() {
   const { board } = useHeldDesk(task.busy);
   const lots = useMemo(() => expiredLots(board, today), [board, today]);
   // Pallets only have the code of their lot; its page needs the record.
-  const answer = useQuery(lotRefs.list, {
-    warehouseId,
-    buildingId: building.id,
-    expiringWithin: 0,
-    today,
-  });
+  const codes = lots.flatMap(({ code }) => code || []);
+  const answer = useQuery(
+    lotRefs.ids,
+    codes.length ? { warehouseId, codes } : "skip",
+  );
   const idOf = useMemo(
     () =>
       new Map(
-        (answer?.ok ? (answer.value?.items ?? []) : []).map((lot) => [
-          keyOf(lot.product.productId, lot.code),
-          lot.id,
+        (answer?.ok ? answer.value : []).map(({ id, code, productId }) => [
+          keyOf(productId, code),
+          id,
         ]),
       ),
     [answer],

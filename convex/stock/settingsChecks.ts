@@ -9,11 +9,10 @@ import { CODE } from "../model/authorization/featureRegistry";
 import type { BoardProduct } from "../model/stock/board";
 import { withoutPlace } from "../model/stock/reporting";
 import { placeOfRows } from "../model/storageMap/rows";
-import { duePlaces } from "./countsReads";
 import { settingsOf } from "./places";
 import { lotsByCode, usualCosts } from "./reportsReads";
 import { buildingStock, type Building } from "./reportsStock";
-import { productReader } from "./rules";
+import { productReader, stockProductRows } from "./rules";
 import { maySeeCosts } from "./people";
 
 /** Areas and settings of one building. */
@@ -52,7 +51,7 @@ export async function setupChecks(ctx: TenantFunctionContext, at: Building) {
   const db = ctx.tenantDb;
   const building = [{ field: "buildingId", value: at.buildingId }];
   const stock = await buildingStock(ctx, at);
-  const [zones, settings, minimums, lots, due, seesCosts, approvers] =
+  const [zones, settings, minimums, lots, seesCosts, approvers] =
     await Promise.all([
       db
         .byIndex<Doc<"storageZones">>(
@@ -76,11 +75,11 @@ export async function setupChecks(ctx: TenantFunctionContext, at: Building) {
         )
         .upTo(MAX_ROWS),
       lotsByCode(ctx, at.warehouseId),
-      duePlaces(ctx, at, stock),
       maySeeCosts(ctx),
       peopleWhoApprove(ctx, at.warehouseId),
     ]);
-  const read = productReader(ctx, at.warehouseId);
+  const rowOf = await stockProductRows(ctx, at.warehouseId);
+  const read = productReader(ctx, at.warehouseId, rowOf);
   const productIds = [...new Set(stock.pallets.map((p) => p.productId))];
   const products = (await Promise.all(productIds.map(read))).filter(
     (product): product is BoardProduct => product !== null,
@@ -113,7 +112,7 @@ export async function setupChecks(ctx: TenantFunctionContext, at: Building) {
         .map(({ lot }) => lot),
     ),
   ];
-  const usual = await usualCosts(ctx, productIds);
+  const usual = await usualCosts(rowOf, productIds);
   const free = [
     ...new Set(
       stock.pallets
@@ -136,6 +135,18 @@ export async function setupChecks(ctx: TenantFunctionContext, at: Building) {
   const lotNames = (codes: readonly string[]) =>
     codes.filter(Boolean).slice(0, MAX_NAMES);
 
+  const uncounted = [
+    ...new Set(
+      stock.pallets.flatMap(({ placeId }) =>
+        placeId &&
+        stock.places.has(placeId) &&
+        setFor.get(placeId)?.countedAt === undefined
+          ? [placeId]
+          : [],
+      ),
+    ),
+  ];
+
   const checks: SetupCheck[] = [
     missing("CONDITIONS", open.length, {
       names: names(products.filter(({ condition }) => condition)),
@@ -148,15 +159,15 @@ export async function setupChecks(ctx: TenantFunctionContext, at: Building) {
       ? [missing("COSTS", free.length, { names: lotNames(free) })]
       : []),
     missing("MINIMUMS", unlimited.length, { names: names(unlimited) }),
-    missing("FIRST_COUNT", due.never.length, {
-      placeIds: due.never.slice(0, MAX_PLACES_NAMED),
+    missing("FIRST_COUNT", uncounted.length, {
+      placeIds: uncounted.slice(0, MAX_PLACES_NAMED),
     }),
     { key: "APPROVERS", ok: approvers > 1, count: approvers },
   ];
   return {
     checks,
     ready: checks.filter(({ ok }) => ok).length,
-    more: stock.more || zones.truncated || lots.more || due.more,
+    more: stock.more || zones.truncated || lots.more || settings.truncated,
   };
 }
 

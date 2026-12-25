@@ -9,13 +9,25 @@
 export const intlLocale = (locale: string) =>
   locale === "th" ? "th-TH" : "en-GB";
 
+const formats = new Map<string, Intl.DateTimeFormat>();
+/** A format is slow to make, and a list asks for the same one in every row. */
+export function dateFormat(
+  locale: string,
+  options: Intl.DateTimeFormatOptions,
+): Intl.DateTimeFormat {
+  const key = `${locale}|${JSON.stringify(options)}`;
+  const known = formats.get(key) ?? new Intl.DateTimeFormat(locale, options);
+  formats.set(key, known);
+  return known;
+}
+
 export function formatTime(
   instant: number | undefined,
   locale: string,
   timeZone: string,
 ): string {
   if (instant === undefined) return "";
-  return new Intl.DateTimeFormat(intlLocale(locale), {
+  return dateFormat(intlLocale(locale), {
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23",
@@ -29,7 +41,7 @@ export function formatDateTime(
   timeZone: string,
 ): string {
   if (instant === undefined) return "";
-  return new Intl.DateTimeFormat(intlLocale(locale), {
+  return dateFormat(intlLocale(locale), {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -42,7 +54,7 @@ export function formatDateTime(
 
 /** Business date of an instant in the organization timezone, as `YYYY-MM-DD`. */
 export function businessDateIn(instant: number, timeZone: string): string {
-  const parts = new Intl.DateTimeFormat("en-CA", {
+  const parts = dateFormat("en-CA", {
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -73,7 +85,7 @@ export function formatBusinessDate(
 ): string {
   const value = utcDate(date);
   if (value === null) return date;
-  return new Intl.DateTimeFormat(intlLocale(locale), {
+  return dateFormat(intlLocale(locale), {
     ...(options.weekday ? { weekday: options.short ? "short" : "long" } : {}),
     ...(options.monthOnly ? {} : { day: "numeric" as const }),
     month: options.short ? "short" : "long",

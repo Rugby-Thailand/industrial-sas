@@ -25,3 +25,4 @@ export const stockFunctions = {
 
 export { zoneStockReader } from "./places";
 export { reseatPlace } from "./seating";
+export { MAX_PALLETS } from "./shared";

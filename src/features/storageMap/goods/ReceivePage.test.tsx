@@ -241,12 +241,12 @@ describe("receiving a delivery", () => {
     });
   });
 
-  it("says how to split more than 60 pallets", () => {
+  it("says how to split more than 50 pallets", () => {
     const receive = command(deliveryRefs.receive);
     openPage("receive/d1");
     type(product("Stretch film"), "On each pallet", "1");
     expect(
-      screen.getByText("This makes 102 pallets. One go takes at most 60."),
+      screen.getByText("This makes 102 pallets. One go takes at most 50."),
     ).toBeVisible();
     press("Receive");
     expect(receive).not.toHaveBeenCalled();

@@ -12,19 +12,13 @@ import {
 import { CODE } from "../model/authorization/featureRegistry";
 import { isIsoDate } from "../model/hr/calendar";
 import { LOT_REASONS } from "../model/stock/reasons";
+import { lotKey } from "../model/stock/receiving";
 import { stockCommand, type StockChange } from "./command";
 import { giveLot } from "./handlingLots";
-import { listLots, palletsOfLot, readLot } from "./lotsReading";
-import { lotChecker } from "./lotsShared";
+import { palletsOfLot, readLot } from "./lotsReading";
+import { lotByCode, lotChecker } from "./lotsShared";
 import { costProblem, roundCost } from "./products";
-import {
-  bookOf,
-  pageArgs,
-  todayArg,
-  todayOf,
-  tooLong,
-  typed,
-} from "./productsShared";
+import { bookOf, todayArg, todayOf, tooLong, typed } from "./productsShared";
 import { stockProductRow } from "./rules";
 import {
   buildingOf,
@@ -42,25 +36,25 @@ import { unbook } from "./shipmentsBooking";
 type Lot = Doc<"stockLots">;
 type Changed = StockRefusal | StockChange;
 
-export const list = queryWithOrg({
-  args: {
-    ...warehouseArgs,
-    productId: v.optional(v.id("finishedGoodsProducts")),
-    buildingId: v.optional(v.id("storageBuildings")),
-    /** Days; expired lots are in it too. */
-    expiringWithin: v.optional(v.number()),
-    ...pageArgs,
-    ...todayArg,
-  },
+/** Codes one answer looks up. */
+const MAX_CODES = 200;
+
+/** The lots with these codes: a pallet only has the text of its lot. */
+export const ids = queryWithOrg({
+  args: { ...warehouseArgs, codes: v.array(v.string()) },
   returns: v.any(),
   permissionCode: CODE.buildings.read,
   target: { table: "stockLots" },
   warehouseId: ofWarehouse,
-  handler: async (ctx, args) => {
-    const { warehouseId, buildingId } = args;
-    if (buildingId && !(await buildingOf(ctx, { warehouseId, buildingId })))
-      return null;
-    return listLots(ctx, args, todayOf(ctx, args));
+  handler: async (ctx, { warehouseId, codes }) => {
+    const lots = await Promise.all(
+      [...new Set(codes.map(lotKey))]
+        .slice(0, MAX_CODES)
+        .map((code) => lotByCode(ctx, warehouseId, code)),
+    );
+    return lots.flatMap((lot) =>
+      lot ? [{ id: lot._id, code: lot.code, productId: lot.productId }] : [],
+    );
   },
 });
 

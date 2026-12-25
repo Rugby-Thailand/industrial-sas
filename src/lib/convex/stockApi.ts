@@ -62,7 +62,6 @@ export const moveRefs = {
   arrive: typedClientRef(api.stock.moves.arrive),
   note: typedClientRef(api.stock.moves.note),
 };
-export type OpenMove = RefValue<typeof moveRefs.list>["items"][number];
 
 export const placeSettingsRefs = {
   save: typedClientRef(api.stock.placeSettings.save),
@@ -107,7 +106,6 @@ export const deliveryRefs = {
   list: typedClientRef(api.stock.deliveries.list),
   get: typedClientRef(api.stock.deliveries.get),
   save: typedClientRef(api.stock.deliveries.save),
-  ordered: typedClientRef(api.stock.deliveries.ordered),
   cancel: typedClientRef(api.stock.deliveries.cancel),
   closeRest: typedClientRef(api.stock.deliveries.closeRest),
   askAll: typedClientRef(api.stock.deliveries.askAll),
@@ -133,7 +131,7 @@ export const returnRefs = {
 };
 
 export const lotRefs = {
-  list: typedClientRef(api.stock.lots.list),
+  ids: typedClientRef(api.stock.lots.ids),
   get: typedClientRef(api.stock.lots.get),
   check: typedClientRef(api.stock.lots.check),
   save: typedClientRef(api.stock.lots.save),
@@ -145,14 +143,16 @@ export type LotPage = NonNullable<RefValue<typeof lotRefs.get>>;
 /** What the stock knows about a product, and its minimum. */
 export const stockProductRefs = {
   detail: typedClientRef(api.stock.products.detail),
-  low: typedClientRef(api.stock.products.low),
+  minimums: typedClientRef(api.stock.products.minimums),
   save: typedClientRef(api.stock.products.save),
   setMinimum: typedClientRef(api.stock.products.setMinimum),
 };
 export type ProductPage = NonNullable<RefValue<typeof stockProductRefs.detail>>;
+export type StockMinimums = NonNullable<
+  RefValue<typeof stockProductRefs.minimums>
+>;
 
 export const countRefs = {
-  due: typedClientRef(api.stock.counts.due),
   open: typedClientRef(api.stock.counts.open),
   get: typedClientRef(api.stock.counts.get),
   closed: typedClientRef(api.stock.counts.closed),

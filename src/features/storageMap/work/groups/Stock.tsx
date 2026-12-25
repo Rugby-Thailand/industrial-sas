@@ -5,7 +5,9 @@ import { Button } from "@/components/ui/button";
 import { ListRow } from "@/components/ui/ListRow";
 import { useStockTexts } from "../../data/useStockTexts";
 import { useDesk } from "../../desk/DeskContext";
+import { daysInStock } from "../../engine";
 import { Group } from "../../parts/Group";
+import { MOST_AT_ONCE } from "../../parts/inParts";
 import { useWords } from "../../parts/useWords";
 import { Meter } from "../../parts/Meter";
 import { ShowOnMap, type Lit } from "../ShowOnMap";
@@ -14,7 +16,7 @@ import type { Rights } from "../../parts/useRights";
 import { useSay } from "../useSay";
 import type { Steps } from "../useSteps";
 import type { WaitingItem } from "../useWaiting";
-import { daysHere, oldest, palletsOf, type PalletGroup } from "../waiting";
+import { oldest, palletsOf, type PalletGroup } from "../waiting";
 
 /** Products with less than their least stock. */
 export function RunningLow({
@@ -46,7 +48,9 @@ export function RunningLow({
             disabled={steps.busy}
             onClick={() => steps.askForAll(wanted)}
           >
-            {t("askForAll")}
+            {wanted.length > MOST_AT_ONCE
+              ? t("askForSome", { count: MOST_AT_ONCE })
+              : t("askForAll")}
           </Button>
         ) : null
       }
@@ -220,7 +224,7 @@ export function OldStock({
         <ListRow
           title={words.product(group.key)}
           facts={words.pallets(group.pallets.length)}
-          value={words.days(daysHere({ since: oldest(group) }, now))}
+          value={words.days(daysInStock(oldest(group), now))}
           onOpen={() => open({ at: "product", id: group.key })}
         />
       )}

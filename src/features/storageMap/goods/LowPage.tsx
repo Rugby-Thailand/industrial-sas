@@ -7,32 +7,24 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { ListRow } from "@/components/ui/ListRow";
 import { Notice } from "@/components/ui/Notice";
 import { useCan } from "@/hooks/useCan";
-import type { RefValue } from "@/lib/convex/clientRef";
-import { useQuery } from "@/lib/convex/react";
-import { deliveryRefs, stockProductRefs } from "@/lib/convex/stockApi";
+import { deliveryRefs } from "@/lib/convex/stockApi";
+import { useLow, type LowProduct } from "../data/useLow";
 import { useDesk } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
 import { HOME } from "../desk/pages";
 import { Group } from "../parts/Group";
+import { MOST_AT_ONCE } from "../parts/inParts";
 import { TaskFailure } from "../parts/TaskFoot";
 import { useStockTask } from "../parts/useStockTask";
 import { useWords } from "../parts/useWords";
 import { Meter } from "../parts/Meter";
-
-type Low = NonNullable<RefValue<typeof stockProductRefs.low>>["items"][number];
-
-/** Products one change may ask for. */
-const MOST_AT_ONCE = 60;
 
 /** Everything below its minimum here, and one press to ask for all of it. */
 export function LowPage() {
   const t = useTranslations("StockGoods.low");
   const { warehouseId, building } = useDesk();
   const mayPlan = useCan("stock", "planWork");
-  const outcome = useQuery(stockProductRefs.low, {
-    warehouseId,
-    buildingId: building.id,
-  });
+  const outcome = useLow();
   const task = useStockTask(deliveryRefs.askAll);
   const items = (outcome?.ok && outcome.value?.items) || [];
   const wanted = items
@@ -89,7 +81,7 @@ export function LowPage() {
   );
 }
 
-function LowRow({ item }: { readonly item: Low }) {
+function LowRow({ item }: { readonly item: LowProduct }) {
   const t = useTranslations("StockGoods.low");
   const words = useWords();
   const { open } = useDesk();

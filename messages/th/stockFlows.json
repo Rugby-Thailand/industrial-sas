@@ -76,7 +76,6 @@
       "SUPPLIER_NOT_FOUND": "เลือกผู้ขายรายอื่น",
       "ORDER_NOT_FOUND": "เลือกใบสั่งซื้ออื่น",
       "BELOW_RECEIVED": "รับ {product} มาแล้ว {pieces, number} {unit} ใส่น้อยกว่านี้ไม่ได้",
-      "ORDERED_ALREADY": "สั่งของตาม {number} แล้ว",
       "NOT_ORDERED_YET": "{number} ยังเป็นแค่ใบขอ กดว่าสั่งแล้วก่อน",
       "SOMETHING_CAME": "{number} มีของเข้ามาแล้ว ให้ปิดส่วนที่เหลือแทน",
       "NOTHING_NEEDED": "ของพอแล้ว หรือกำลังจะเข้ามาพอ",

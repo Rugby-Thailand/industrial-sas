@@ -7,20 +7,15 @@ import { grantedPermissionsAmong } from "../lib/navigationGrants";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
 import {
-  dueOf,
   expectedIn,
   MAX_COUNT_PLACES,
   toApprove,
 } from "../model/stock/counting";
 import { countedLines, differencesNow } from "./countsPosting";
 import { activeLinesIn, openPlaces, placeIdOf } from "./places";
-import {
-  placeCodeReader,
-  type Building,
-  type BuildingStock,
-} from "./reportsStock";
+import { placeCodeReader } from "./reportsStock";
 import { stockRules } from "./rules";
-import { dayOf, rowOf } from "./shared";
+import { rowOf } from "./shared";
 import { peopleReader } from "./people";
 
 export type Count = Doc<"stockCounts">;
@@ -31,7 +26,6 @@ type Pallet = Doc<"finishedGoodsPallets">;
 const MAX_WITH_PALLETS = 60;
 /** Places whose differences come with one answer. */
 const MAX_DIFFERENCES = 200;
-const MAX_SETTINGS = 5_000;
 
 export async function countOf(
   ctx: TenantFunctionContext,
@@ -82,48 +76,6 @@ export async function ownCount(
   if (!own) return { own, allowed: true };
   const { secondApprover } = await stockRules(ctx, count.warehouseId);
   return { own, allowed: !secondApprover || (await isAdmin(ctx)) };
-}
-
-/** Places with stock that are due, and the ones that waited longest. */
-export async function duePlaces(
-  ctx: TenantFunctionContext,
-  at: Building,
-  stock: BuildingStock,
-) {
-  const [settings, rules] = await Promise.all([
-    ctx.tenantDb
-      .byIndex<Doc<"stockPlaceSettings">>(
-        "stockPlaceSettings",
-        "by_orgId_buildingId",
-        [{ field: "buildingId", value: at.buildingId }],
-      )
-      .upTo(MAX_SETTINGS),
-    stockRules(ctx, at.warehouseId),
-  ]);
-  const countedOn = new Map(
-    settings.rows.flatMap(({ locationId, countedAt }) =>
-      countedAt === undefined ? [] : [[locationId, dayOf(ctx, countedAt)]],
-    ),
-  );
-  const used = new Set(
-    stock.pallets.flatMap(({ placeId }) =>
-      placeId && stock.places.has(placeId) ? [placeId] : [],
-    ),
-  );
-  return {
-    ...dueOf(
-      [...used].map((placeId) => {
-        const on = countedOn.get(placeId);
-        return { placeId, ...(on === undefined ? {} : { countedOn: on }) };
-      }),
-      dayOf(ctx),
-      rules.countEveryDays,
-    ),
-    /** Places with stock. */
-    inUse: used.size,
-    never: [...used].filter((placeId) => !countedOn.has(placeId)),
-    more: stock.more || settings.truncated,
-  };
 }
 
 /** A count as every list shows it. */

@@ -12,12 +12,10 @@ import {
 } from "@/lib/convex/stockApi";
 import { useStockTexts } from "../data/useStockTexts";
 import { useDesk } from "../desk/DeskContext";
+import { MOST_AT_ONCE } from "../parts/inParts";
 import { useGo } from "../parts/useGo";
 import { useStockTask } from "../parts/useStockTask";
 import { useWords } from "../parts/useWords";
-
-/** Pallets one change may touch; the server refuses more. */
-const MOST_PALLETS = 60;
 
 /** What a step has to say about a pallet afterwards. */
 export interface StepPallet {
@@ -54,7 +52,7 @@ export function useSteps() {
   const at = { warehouseId, buildingId: building.id };
 
   const some = (pallets: readonly StepPallet[]) =>
-    pallets.slice(0, MOST_PALLETS);
+    pallets.slice(0, MOST_AT_ONCE);
   const idsOf = (pallets: readonly StepPallet[]) => pallets.map(({ id }) => id);
   /** The history says it with the same words. */
   const said = (event: string, pallets: readonly StepPallet[]) => {
@@ -171,10 +169,8 @@ export function useSteps() {
       );
     },
     askForAll(productIds: readonly string[]) {
-      ask.act(
-        { ...at, productIds: [...productIds] },
-        t("asked", { count: productIds.length }),
-      );
+      const now = productIds.slice(0, MOST_AT_ONCE);
+      ask.act({ ...at, productIds: now }, t("asked", { count: now.length }));
     },
   };
 }

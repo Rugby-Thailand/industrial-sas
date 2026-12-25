@@ -15,6 +15,7 @@ import {
   periodOf,
 } from "./historyEntries";
 import { whyNotUndo } from "./historyUndo";
+import { readOnce } from "./readOnce";
 import { historyKind } from "./schema";
 import {
   buildingArgs,
@@ -157,16 +158,17 @@ export const undo = mutationWithOrg({
   writer: inventoryWriter,
   handler: (ctx, args): Promise<StockOutcome> =>
     command(ctx, args, "stock.history.undo", TABLE, async () => {
+      const own = { ...ctx, tenantDb: readOnce(ctx.tenantDb) };
       const row = await rowOf<Doc<"stockHistory">>(
-        ctx,
+        own,
         TABLE,
         args.warehouseId,
         args.historyId,
       );
       if (!row) return refused("ENTRY_NOT_FOUND");
-      const problem = await whyNotUndo(ctx, row);
+      const problem = await whyNotUndo(own, row);
       if (problem) return refused(problem.code);
-      await undoChange(ctx, row);
+      await undoChange(own, row);
       return { documentId: row._id };
     }),
 });

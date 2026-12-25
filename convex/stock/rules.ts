@@ -50,6 +50,27 @@ export async function stockProductRow(
     .unique();
 }
 
+const MAX_PRODUCT_ROWS = 5_000;
+
+/** The same for a whole warehouse, for a report about most of its products. */
+export async function stockProductRows(
+  ctx: TenantFunctionContext,
+  warehouseId: string,
+) {
+  const { rows, truncated } = await ctx.tenantDb
+    .byIndex<Doc<"stockProducts">>("stockProducts", "by_orgId_warehouseId", [
+      { field: "warehouseId", value: warehouseId },
+    ])
+    .upTo(MAX_PRODUCT_ROWS);
+  const known = new Map<string, Doc<"stockProducts">>(
+    rows.map((row) => [row.productId, row]),
+  );
+  return async (productId: string) =>
+    known.get(productId) ??
+    (truncated ? stockProductRow(ctx, productId) : null);
+}
+export type StockProductRows = Awaited<ReturnType<typeof stockProductRows>>;
+
 export function boardProduct(
   product: Doc<"finishedGoodsProducts">,
   more: Doc<"stockProducts"> | null,
@@ -77,7 +98,11 @@ export function boardProduct(
 }
 
 /** Products by id, each read once per command. */
-export function productReader(ctx: TenantFunctionContext, warehouseId: string) {
+export function productReader(
+  ctx: TenantFunctionContext,
+  warehouseId: string,
+  rowOf: StockProductRows = (productId) => stockProductRow(ctx, productId),
+) {
   const known = new Map<string, Promise<BoardProduct | null>>();
   return (productId: string) => {
     const read =
@@ -87,7 +112,7 @@ export function productReader(ctx: TenantFunctionContext, warehouseId: string) {
           "finishedGoodsProducts",
           productId,
         ),
-        stockProductRow(ctx, productId),
+        rowOf(productId),
       ]).then(([product, more]) =>
         product?.warehouseId === warehouseId
           ? boardProduct(product, more)

@@ -6,7 +6,12 @@ import { inventoryWriter } from "../../convex/lib/inventoryWriter";
 import { mutationWithOrg } from "../../convex/lib/tenantFunctions";
 import * as shipments from "../../convex/stock/shipments";
 import { undoChange, undoProblem } from "../../convex/stock/undoing";
+import {
+  canFill,
+  type ShortShipment,
+} from "../../src/features/storageMap/parts/canLeave";
 import { expectRefused } from "../fixtures/domain-results";
+import { boardOf } from "../fixtures/stock-board";
 import {
   call,
   createStockWorld,
@@ -28,10 +33,14 @@ const ask = (world: StockWorld, fn: unknown, args: object = {}) =>
     requestId: `request-${++requests}`,
     ...args,
   });
-const read = async (world: StockWorld, fn: unknown, args: object = {}) =>
+const read = async <T = never>(
+  world: StockWorld,
+  fn: unknown,
+  args: object = {},
+) =>
   expectAllowed(
     await call(world, fn, { warehouseId: world.warehouseId, ...args }),
-  ) as never;
+  ) as T;
 interface Written {
   readonly documentId: Id<"stockShipments">;
   readonly historyId: Id<"stockHistory">;
@@ -62,6 +71,23 @@ const undoFn = mutationWithOrg({
 });
 const undo = async (world: StockWorld, historyId: Id<"stockHistory">) =>
   expect(await read(world, undoFn, { historyId })).toBeNull();
+
+const listedIn = async (world: StockWorld): Promise<ShortShipment[]> => {
+  const args = { buildingId: world.buildingId };
+  const { items } = await read<{ items: ShortShipment[] }>(
+    world,
+    shipments.list,
+    args,
+  );
+  return items;
+};
+/** Does the page offer to add what came in to the first shipment? */
+const fillable = async (world: StockWorld) =>
+  canFill(
+    (await boardOf(world)).stock.places,
+    (await listedIn(world))[0]!,
+    isoDay(),
+  );
 
 const pieces = (world: StockWorld, quantity: number) => ({
   productId: world.products.film,
@@ -144,18 +170,15 @@ describe("planning a shipment", () => {
       ...wanted,
       acceptShort: true,
     });
-    const args = { buildingId: world.buildingId };
-    expect(await read(world, shipments.list, args)).toMatchObject({
-      items: [{ pallets: 1, short: [{ quantity: 2 }], canFill: false }],
-    });
+    const [listed] = await listedIn(world);
+    expect(listed).toMatchObject({ pallets: 1, short: [{ quantity: 2 }] });
+    expect(await fillable(world)).toBe(false);
     expectRefused(
       await ask(world, shipments.fill, { shipmentId: documentId }),
       "NOTHING_TO_ADD",
     );
     await world.pallet({ at: ["A02", 0, 0] });
-    expect(await read(world, shipments.list, args)).toMatchObject({
-      items: [{ canFill: true }],
-    });
+    expect(await fillable(world)).toBe(true);
     const filled = await done(world, shipments.fill, {
       shipmentId: documentId,
     });

@@ -62,4 +62,3 @@ export function useGo() {
     [board, approve, open, setPicked, setChosen, convex, warehouseId, today],
   );
 }
-export type Go = ReturnType<typeof useGo>;

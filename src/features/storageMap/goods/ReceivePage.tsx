@@ -12,6 +12,7 @@ import { useStockTexts } from "../data/useStockTexts";
 import { useDesk } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
 import { useStockTask } from "../parts/useStockTask";
+import { MOST_AT_ONCE } from "../parts/inParts";
 import { useWords } from "../parts/useWords";
 import { useSecondSave } from "../parts/useSecondSave";
 import { useHeld } from "../parts/useHeld";
@@ -21,7 +22,6 @@ import { COMING_IN } from "../parts/address";
 import { ReceiveLine } from "./ReceiveLine";
 import {
   alignLines,
-  MOST_PALLETS,
   ownLotProblem,
   piecesOf,
   refusedOf,
@@ -103,7 +103,7 @@ export function ReceivePage({ live }: { readonly live: DeliveryPage }) {
     (sum, { pallets }) => sum + pallets,
     0,
   );
-  const tooMany = total > MOST_PALLETS;
+  const tooMany = total > MOST_AT_ONCE;
   const coming = form.lines.filter(
     (line) =>
       line.on && ((sums.get(line.key)?.pieces ?? 0) > 0 || refusedOf(line) > 0),
@@ -287,7 +287,7 @@ export function ReceivePage({ live }: { readonly live: DeliveryPage }) {
         <Notice
           tone="danger"
           role="alert"
-          title={t("tooMany", { count: total, most: MOST_PALLETS })}
+          title={t("tooMany", { count: total, most: MOST_AT_ONCE })}
           body={t("tooManyHelp")}
         />
       ) : null}

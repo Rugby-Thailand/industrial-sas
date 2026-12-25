@@ -34,7 +34,7 @@ export function useMapTexts(
   const locale = useLocale();
   const format = useFormatter();
   const { board, now, today } = desk;
-  const { stock, products } = board;
+  const { stock, products, productsLoading } = board;
 
   const labels = useMemo<MapLabels>(() => {
     const card = (codes: readonly string[]): readonly MapCardLine[] =>
@@ -80,7 +80,13 @@ export function useMapTexts(
         lines.push({
           text: t("card.product", {
             count,
-            name: products.get(productId)?.name ?? "",
+            name:
+              products.get(productId)?.name ??
+              t(
+                productsLoading
+                  ? "words.productLoading"
+                  : "words.unknownProduct",
+              ),
           }),
         });
       if (most.length > PRODUCTS_ON_CARD)
@@ -137,6 +143,7 @@ export function useMapTexts(
     format,
     stock,
     products,
+    productsLoading,
     rules.expirySoonDays,
     looks,
     now,

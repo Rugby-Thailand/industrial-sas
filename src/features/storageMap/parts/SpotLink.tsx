@@ -27,16 +27,19 @@ export function SpotLink({
 
 export function TextLink({
   onClick,
+  disabled = false,
   children,
 }: {
   readonly onClick: () => void;
+  readonly disabled?: boolean;
   readonly children: ReactNode;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="relative rounded-sm font-semibold text-link underline-offset-2 after:absolute after:-inset-x-1 after:-inset-y-2 after:content-[''] hover:underline focus-visible:outline-2 focus-visible:outline-ring dense:after:hidden"
+      disabled={disabled}
+      className="relative rounded-sm font-semibold text-link underline-offset-2 after:absolute after:-inset-x-1 after:-inset-y-2 after:content-[''] hover:underline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 dense:after:hidden"
     >
       {children}
     </button>

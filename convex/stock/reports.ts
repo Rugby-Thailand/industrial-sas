@@ -9,6 +9,7 @@ import { CODE } from "../model/authorization/featureRegistry";
 import {
   flowSince,
   lastingOf,
+  LOSS_KINDS,
   lossesOf,
   lossMonths,
   piecesHere,
@@ -27,7 +28,7 @@ import {
   usualCosts,
 } from "./reportsReads";
 import { buildingStock } from "./reportsStock";
-import { stockRules } from "./rules";
+import { stockProductRows, stockRules } from "./rules";
 import { historyKind } from "./schema";
 import { buildingArgs, buildingOf, dayOf, ofWarehouse } from "./shared";
 import { maySeeCosts } from "./people";
@@ -40,14 +41,15 @@ export const value = queryWithOrg({
   warehouseId: ofWarehouse,
   handler: async (ctx, args) => {
     if (!(await buildingOf(ctx, args))) return null;
-    const [stock, road, lots, { oldDays }] = await Promise.all([
+    const [stock, road, lots, { oldDays }, rowOf] = await Promise.all([
       buildingStock(ctx, args),
       comingHere(ctx, args.buildingId),
       lotsByCode(ctx, args.warehouseId),
       stockRules(ctx, args.warehouseId),
+      stockProductRows(ctx, args.warehouseId),
     ]);
     const usual = await usualCosts(
-      ctx,
+      rowOf,
       [...stock.pallets, ...road.pallets].map(({ productId }) => productId),
     );
     // As the history counts it: the lot's cost, else the product's.
@@ -102,7 +104,7 @@ export const losses = queryWithOrg({
     const today = dayOf(ctx);
     const { rows, more } = await daysSince(
       ctx,
-      args,
+      { buildingId: args.buildingId, kinds: LOSS_KINDS },
       `${lossMonths(today)[0]!}-01`,
     );
     const report = lossesOf(rows, today);

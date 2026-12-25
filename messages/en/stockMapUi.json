@@ -38,6 +38,7 @@
       "size2": "{w} × {d} m",
       "size3": "{w} × {d} × {h} m",
       "unknownProduct": "Unknown product",
+      "productLoading": "Loading the name…",
       "otherPlace": "Another spot",
       "condition": "{code, select, DRY {Dry area} COOL {Cool area} AMBIENT {Normal area} NONE {Not set} other {{code}}}"
     },
@@ -69,8 +70,6 @@
       "unmeasured": "No size yet",
       "waiting": "Needs a spot",
       "missing": "Missing",
-      "plannedTo": "Will move to {spot}",
-      "movingTo": "Picked up, going to {spot}",
       "lot": "Lot {lot}",
       "age": "{days, plural, =0 {In stock since today} one {In stock # day} other {In stock # days}}",
       "open": "Open {pallet}"

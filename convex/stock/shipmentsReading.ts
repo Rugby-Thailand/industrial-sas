@@ -11,16 +11,17 @@ import {
   shortOf,
 } from "../model/stock/shipping";
 import { activeMove, openPlaces } from "./places";
-import { instantsOf, labelReader, nextOf, pageOf } from "./productsShared";
+import { labelReader, nextOf, pageOf } from "./productsShared";
 import { rowOf } from "./shared";
 import {
+  activeBookings,
+  bookedPallets,
   bookingsOf,
   countsAs,
   type Booked,
   type ShipmentLine,
 } from "./shipmentsBooking";
 import { standing, waitingAreas } from "./shipmentsLoading";
-import { canFill, leavingReader } from "./shipmentsPicking";
 import { peopleReader } from "./people";
 
 type Shipment = Doc<"stockShipments">;
@@ -31,8 +32,6 @@ type LabelReader = ReturnType<typeof labelReader>;
 const MAX_LISTED = 50;
 /** Booked pallets one list reads; the shipments after that are left out. */
 const MAX_BOOKED = 600;
-/** Places one list opens to see whether something can be added. */
-const LIST_PLACES = 100;
 
 const linesFor = (lines: readonly ShipmentLine[], label: LabelReader) =>
   Promise.all(
@@ -81,44 +80,50 @@ export async function listShipments(
   const staging = new Set<string>(
     (await waitingAreas(ctx, args.buildingId)).map((zone) => zone._id),
   );
-  const reader = leavingReader(ctx, {
-    ...args,
-    today,
-    places: openPlaces(ctx, args.warehouseId),
-    maxOpened: LIST_PLACES,
-  });
-  const items = [];
+  const booking = await Promise.all(
+    rows.map(({ _id }) => activeBookings(ctx, _id)),
+  );
   let read = 0;
-  for (const shipment of rows) {
-    if (read >= MAX_BOOKED) break;
-    const booked = await bookingsOf(ctx, shipment._id);
-    read += booked.length;
-    const placements = await Promise.all(
-      booked.map(({ pallet: { placementId } }) =>
-        placementId
-          ? ctx.tenantDb.get<Placement>("finishedGoodsPlacements", placementId)
-          : null,
-      ),
-    );
-    const short = shortOf(shipment.lines, booked.map(countsAs));
-    items.push({
-      ...headOf(shipment, today),
-      lines: await linesFor(shipment.lines, label),
-      pallets: booked.length,
-      pieces: sumOf(booked),
-      short: await linesFor(short, label),
-      loaded: booked.filter(({ row }) => row.loadedAt !== undefined).length,
-      waiting: placements.filter((at) => at && staging.has(at.zoneId)).length,
-      /** "Add what came in" would find something. */
-      canFill:
-        short.length > 0 &&
-        (await canFill(
-          reader,
-          short,
-          new Set(booked.map(({ pallet }) => pallet._id)),
-        )),
-    });
-  }
+  const shown = rows.filter((_, i) => {
+    const before = read;
+    read += booking[i]!.length;
+    return before < MAX_BOOKED;
+  });
+  const items = await Promise.all(
+    shown.map(async (shipment, i) => {
+      const booked = await bookedPallets(ctx, booking[i]!);
+      const placements = await Promise.all(
+        booked.map(({ pallet: { placementId } }) =>
+          placementId
+            ? ctx.tenantDb.get<Placement>(
+                "finishedGoodsPlacements",
+                placementId,
+              )
+            : null,
+        ),
+      );
+      return {
+        ...headOf(shipment, today),
+        lines: await linesFor(shipment.lines, label),
+        pallets: booked.length,
+        pieces: sumOf(booked),
+        short: await linesFor(
+          shortOf(shipment.lines, booked.map(countsAs)),
+          label,
+        ),
+        /** Products with a pallet that leaves only in part. */
+        parts: [
+          ...new Set(
+            booked.flatMap(({ row, pallet, part }) =>
+              part && !row.byHand ? [pallet.productId] : [],
+            ),
+          ),
+        ],
+        loaded: booked.filter(({ row }) => row.loadedAt !== undefined).length,
+        waiting: placements.filter((at) => at && staging.has(at.zoneId)).length,
+      };
+    }),
+  );
   return { items, more: truncated || items.length < rows.length };
 }
 
@@ -209,30 +214,14 @@ export async function listSent(
   ctx: TenantFunctionContext,
   args: {
     readonly buildingId: Id<"storageBuildings">;
-    readonly from?: IsoDate;
-    readonly to?: IsoDate;
     readonly cursor?: string | undefined;
     readonly limit?: number | undefined;
   },
 ) {
-  const { lower, upper } = instantsOf(ctx, args);
   const page = await ctx.tenantDb
-    .byIndex<Dispatch>(
-      "stockDispatches",
-      "by_orgId_buildingId_sentAt",
-      [{ field: "buildingId", value: args.buildingId }],
-      lower === undefined && upper === undefined
-        ? undefined
-        : {
-            field: "sentAt",
-            ...(lower === undefined
-              ? {}
-              : { lower: { value: lower, inclusive: true } }),
-            ...(upper === undefined
-              ? {}
-              : { upper: { value: upper, inclusive: false } }),
-          },
-    )
+    .byIndex<Dispatch>("stockDispatches", "by_orgId_buildingId_sentAt", [
+      { field: "buildingId", value: args.buildingId },
+    ])
     .page({ ...pageOf(args), order: "desc" });
   const person = peopleReader(ctx);
   return {

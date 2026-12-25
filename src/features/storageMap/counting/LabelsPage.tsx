@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useId, useMemo, useState } from "react";
+import { memo, useEffect, useId, useMemo, useState } from "react";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { FormField } from "@/components/ui/FormField";
 import { Segmented } from "@/components/ui/Segmented";
@@ -14,6 +14,7 @@ import type {
 import { makeStorageZoneQrValue } from "../../../../convex/model/storageLayout/storageZone";
 import { useDesk, useMapLayer } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
+import { inParts } from "../parts/inParts";
 import { PrintSheet } from "../parts/PrintSheet";
 import { useWords } from "../parts/useWords";
 import { MainButton } from "../parts/TaskParts";
@@ -63,7 +64,7 @@ function Labels<Item extends { readonly id: string }>({
   }[];
   readonly onValueChange: (value: string) => void;
   readonly items: readonly Item[];
-  /** There may be more, so nobody is told that there are none. */
+  /** There may be more, so nobody prints half of them or is told of none. */
   readonly loading?: boolean;
   readonly className: string | undefined;
   readonly children: (item: Item) => React.ReactNode;
@@ -77,8 +78,8 @@ function Labels<Item extends { readonly id: string }>({
       title={t("title")}
       parent={{ at: "stock" }}
       foot={
-        items.length ? (
-          <MainButton onClick={() => setPrinting(true)}>
+        items.length && !loading ? (
+          <MainButton busy={printing} onClick={() => setPrinting(true)}>
             {t("print", { count: items.length })}
           </MainButton>
         ) : null
@@ -106,26 +107,75 @@ function Labels<Item extends { readonly id: string }>({
           />
         )}
       </FormField>
-      {items.length ? (
-        <div className={className}>{items.slice(0, SHOWN).map(children)}</div>
-      ) : loading ? (
+      {loading ? (
         <LedgerPanelStatus state={{ kind: "LOADING" }} />
+      ) : items.length ? (
+        <div className={className}>{items.slice(0, SHOWN).map(children)}</div>
       ) : (
         <p className="text-sm text-muted">{t(`empty.${kind}`)}</p>
       )}
-      {items.length > SHOWN ? (
+      {items.length > SHOWN && !loading ? (
         <p className="text-xs text-muted">
           {t("shown", { shown: SHOWN, total: items.length })}
         </p>
       ) : null}
       {printing ? (
-        <PrintSheet onDone={() => setPrinting(false)}>
-          <div className={className}>{items.map(children)}</div>
-        </PrintSheet>
+        <PrintedLabels
+          items={items}
+          className={className}
+          onDone={() => setPrinting(false)}
+        >
+          {children}
+        </PrintedLabels>
       ) : null}
     </PanelPage>
   );
 }
+
+/** Labels drawn at once. A large building has thousands of them. */
+const DRAWN = 200;
+
+/** All of them on paper, drawn a part at a time so the page stays alive. */
+function PrintedLabels<Item>({
+  items: now,
+  className,
+  onDone,
+  children,
+}: {
+  readonly items: readonly Item[];
+  readonly className: string | undefined;
+  readonly onDone: () => void;
+  readonly children: (item: Item) => React.ReactNode;
+}) {
+  // What was asked for, whatever moves meanwhile.
+  const [items] = useState(now);
+  const [parts] = useState(() => inParts(items, DRAWN));
+  const [drawn, setDrawn] = useState(1);
+  const ready = drawn >= parts.length;
+  useEffect(() => {
+    if (ready) return;
+    const timer = setTimeout(() => setDrawn(drawn + 1));
+    return () => clearTimeout(timer);
+  }, [ready, drawn]);
+  return (
+    <PrintSheet ready={ready} onDone={onDone}>
+      <div className={className}>
+        {parts.slice(0, drawn).map((part, i) => (
+          <PartOfLabels key={i} items={part} draw={children} />
+        ))}
+      </div>
+    </PrintSheet>
+  );
+}
+const PartOfLabels = memo(function PartOfLabels({
+  items,
+  draw,
+}: {
+  readonly items: readonly unknown[];
+  readonly draw: (item: never) => React.ReactNode;
+}) {
+  return items.map((item) => draw(item as never));
+});
 
 function SpotLabels({ kind }: { readonly kind: "spots" | "strips" }) {
   const t = useTranslations("StockCounting.labels");
@@ -260,7 +310,11 @@ function PalletLabels() {
       ]}
       onValueChange={setOwn}
       items={items}
-      loading={board.unplacedLoading === true}
+      loading={
+        board.stock.loading ||
+        board.unplacedLoading === true ||
+        board.productsLoading
+      }
       className={LABELS}
     >
       {(pallet) => (

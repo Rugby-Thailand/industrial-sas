@@ -141,7 +141,7 @@ export interface MapPick {
   readonly codes: readonly string[];
 }
 
-export interface MapViewState {
+interface MapViewState {
   readonly view: MapView;
   /** The key of the floor, or null for all of them. */
   readonly floor: string | null;
@@ -219,8 +219,6 @@ export interface StorageMapOptions {
 
 export interface StorageMapHandle {
   setScene(scene: MapScene): void;
-  /** Only what changed. The building itself stays as it is. */
-  setLooks(changed: ReadonlyMap<string, MapPlaceLook>): void;
   setView(view: MapView): void;
   setFloor(floor: string | null): void;
   setMode(mode: MapMode): void;
@@ -245,15 +243,13 @@ export interface StorageMapHandle {
   setPicked(palletIds: ReadonlySet<string>): void;
   /** Outlines one pallet, while a list points at it. */
   setHighlight(palletId: string | null): void;
-  /** Turns the tape measure on or off. */
-  setMeasure(on: boolean): void;
   resize(width: number, height: number): void;
   /** For tests and the bench page. */
   inspect(): MapInspection;
   dispose(): void;
 }
 
-export interface MapInspection {
+interface MapInspection {
   readonly software: boolean;
   readonly boxes: number;
   /** Milliseconds of script in one frame, as a moving average. */

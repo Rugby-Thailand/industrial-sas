@@ -57,6 +57,16 @@ describe("labels", () => {
     expect(labels()).toHaveLength(4);
   });
 
+  it("does not print before every pallet and product is read", () => {
+    const world = { waiting: [pallet("9")], unplacedLoading: true };
+    openPage("labels//pallets", { world });
+    expect(labels()).toEqual([]);
+    expect(screen.queryByRole("button", { name: /^Print/ })).toBeNull();
+    now.change({ ...world, unplacedLoading: false });
+    expect(labels()).toEqual(["ISAS:PALLET:1:9"]);
+    expect(screen.getByRole("button", { name: /^Print/ })).toBeEnabled();
+  });
+
   it("makes strips for the floor", async () => {
     openPage("labels");
     await userEvent.click(screen.getByRole("radio", { name: "Floor strips" }));

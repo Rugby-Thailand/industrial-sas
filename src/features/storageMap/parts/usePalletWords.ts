@@ -7,9 +7,8 @@ import type { BoardPallet } from "../../../../convex/model/stock/board";
 import type { PlacedPallet } from "../data/boardStock";
 import { useStockTexts } from "../data/useStockTexts";
 import { useDesk } from "../desk/DeskContext";
+import { daysInStock } from "../engine";
 import { useWords } from "./useWords";
-
-const DAY_MS = 86_400_000;
 
 export interface PalletMark {
   readonly tone: BadgeTone;
@@ -24,8 +23,7 @@ export function usePalletWords() {
   const { board, today, now } = useDesk();
   const { rules } = board;
   return useMemo(() => {
-    const age = (pallet: BoardPallet) =>
-      Math.max(0, Math.floor((now - pallet.since) / DAY_MS));
+    const age = (pallet: BoardPallet) => daysInStock(pallet.since, now);
     /** The one thing somebody has to know first; null when all is well. */
     const markOf = (
       pallet: BoardPallet & { readonly missingSince?: number | undefined },

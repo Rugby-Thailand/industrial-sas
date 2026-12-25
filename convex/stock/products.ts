@@ -12,8 +12,7 @@ import {
 import { CODE } from "../model/authorization/featureRegistry";
 import type { IsoDate } from "../model/hr/calendar";
 import { amountOk } from "../model/stock/amounts";
-import { isLow, lastsDays, wantedOf } from "../model/stock/ordering";
-import { palletCount } from "../model/stock/receiving";
+import { lastsDays, wantedOf } from "../model/stock/ordering";
 import { isExpired, roundPieces } from "../model/stock/shipping";
 import { stockCommand, type StockChange } from "./command";
 import { minimumOf, supplierOf } from "./deliveriesPlanning";
@@ -22,8 +21,6 @@ import {
   comingTo,
   dailyUse,
   livePallets,
-  NOTHING,
-  stockIn,
   type LivePallet,
 } from "./productsLevels";
 import {
@@ -49,7 +46,7 @@ import { maySeeCosts } from "./people";
 
 const MAX_SHELF_LIFE = 3_650;
 const MAX_COST = 10_000_000;
-const MAX_MINIMUMS = 500;
+const MAX_MINIMUMS = 1_000;
 const MAX_SHIPMENTS = 100;
 
 const productId = v.id("finishedGoodsProducts");
@@ -231,8 +228,12 @@ export const detail = queryWithOrg({
       : null,
 });
 
-/** Products with less here than their minimum, the shortest first. */
-export const low = queryWithOrg({
+/**
+ * The least stock set for a building, and what is coming of each product. The
+ * map has every pallet, so it adds up what is here and says what runs low: a
+ * sum of the whole building would be sent again for every pallet that moves.
+ */
+export const minimums = queryWithOrg({
   args: buildingArgs,
   returns: v.any(),
   permissionCode: CODE.buildings.read,
@@ -247,50 +248,28 @@ export const low = queryWithOrg({
         [{ field: "buildingId", value: args.buildingId }],
       )
       .upTo(MAX_MINIMUMS);
-    const minimums = rows.filter(({ least }) => least > 0);
-    if (!minimums.length) return { items: [], more: truncated };
-    const [here, coming] = await Promise.all([
-      stockIn(ctx, args),
-      comingTo(ctx, args.buildingId),
-    ]);
+    const set = rows.filter(({ least }) => least > 0);
+    if (!set.length) return { items: [], more: truncated };
+    const coming = await comingTo(ctx, args.buildingId);
     const product = productReader(ctx, args.warehouseId);
-    const label = labelReader(ctx, args.warehouseId);
     const items = await Promise.all(
-      minimums.map(async (row) => {
-        const amount = here.sums.get(row.productId) ?? NOTHING;
-        if (!isLow({ least: row.least, here: amount.pieces })) return [];
+      set.map(async (row) => {
         const known = await product(row.productId);
         if (!known) return [];
-        const due = coming.sums.get(row.productId) ?? 0;
-        const pieces = wantedOf({
-          least: row.least,
-          orderUpTo: row.orderUpTo,
-          here: amount.pieces,
-          coming: due,
-          perPallet: known.perPallet,
-        });
+        const { name, sku, unit, perPallet, supplier } = known;
         return [
           {
-            product: await label(row.productId),
+            product: { productId: row.productId, name, sku, unit },
             least: row.least,
             orderUpTo: row.orderUpTo ?? null,
-            here: amount.pieces,
-            coming: due,
-            wanted: {
-              pieces,
-              pallets: known.perPallet
-                ? palletCount(pieces, known.perPallet)
-                : null,
-            },
-            supplierName: known.supplier ?? null,
+            coming: coming.sums.get(row.productId) ?? 0,
+            perPallet: perPallet ?? null,
+            supplierName: supplier ?? null,
           },
         ];
       }),
     );
-    return {
-      items: items.flat().sort((a, b) => a.here / a.least - b.here / b.least),
-      more: truncated || here.more || coming.more,
-    };
+    return { items: items.flat(), more: truncated || coming.more };
   },
 });
 

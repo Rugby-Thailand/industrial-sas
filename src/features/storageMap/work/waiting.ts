@@ -7,17 +7,11 @@ import type {
   BoardPallet,
   PlaceState,
 } from "../../../../convex/model/stock/board";
-import type { IsoDate } from "../../../../convex/model/hr/calendar";
-import { dueOf } from "../../../../convex/model/stock/counting";
 import { daysLeft } from "../../../../convex/model/stock/leave";
 import type { Board } from "../data/useBoard";
+import { daysInStock } from "../engine";
 import { groupBy } from "../parts/groupBy";
-
-const DAY_MS = 86_400_000;
-export const daysHere = (pallet: Pick<BoardPallet, "since">, now: number) =>
-  Math.max(0, Math.floor((now - pallet.since) / DAY_MS));
-
-type DueList = Readonly<ReturnType<typeof dueOf>["due"]>;
+import { dueHere, type Clock, type Due } from "../parts/useDue";
 
 /** Pallets that wait for the same thing. */
 export interface PalletGroup {
@@ -44,9 +38,9 @@ export interface BoardWork {
   /** By product, the oldest first. */
   readonly old: readonly PalletGroup[];
   /** Places with stock that nobody counted for a while. */
-  readonly due: DueList;
+  readonly due: Due["due"];
   /** The ones that waited longest: a count starts with these. */
-  readonly longest: DueList;
+  readonly longest: Due["longest"];
 }
 
 const groupsOf = (
@@ -70,18 +64,9 @@ export const oldest = ({ pallets }: Pick<PalletGroup, "pallets">) =>
 
 export function boardWork(
   board: Pick<Board, "stock" | "unplaced" | "rules" | "marks">,
-  {
-    today,
-    now,
-    dayOf,
-  }: {
-    readonly today: string;
-    readonly now: number;
-    /** The day of an instant at the warehouse. */
-    readonly dayOf: (at: number) => IsoDate;
-  },
+  { today, now, dayOf }: Clock & { readonly today: string },
 ): BoardWork {
-  const { stock, unplaced, rules, marks } = board;
+  const { stock, unplaced, rules } = board;
   const placed = [...stock.pallets.values()];
   const stored = placed.flatMap(({ pallet, seat }) =>
     seat.state === "stored" ? [pallet] : [],
@@ -98,23 +83,7 @@ export function boardWork(
     placed.filter(({ seat }) => seat.state === "reserved"),
     ({ at }) => at.place.id,
   );
-  const counting = new Set<string>(
-    marks.counting.map(({ placeId }) => placeId),
-  );
-  const { due, longest } = dueOf(
-    stock.places
-      .filter(
-        ({ place, seats }) =>
-          !counting.has(place.id) &&
-          seats.some(({ state }) => state === "stored"),
-      )
-      .map(({ place, settings: { countedAt } }) => ({
-        placeId: place.id,
-        ...(countedAt === undefined ? {} : { countedOn: dayOf(countedAt) }),
-      })),
-    dayOf(now),
-    rules.countEveryDays,
-  );
+  const { due, longest } = dueHere(board, { now, dayOf });
   return {
     unplaced: groupsOf(
       unplaced.waiting.filter(({ h }) => h !== null),
@@ -136,7 +105,9 @@ export function boardWork(
       ({ hold }) => hold!,
     ),
     old: groupsOf(
-      stored.filter((pallet) => daysHere(pallet, now) >= rules.oldDays),
+      stored.filter(
+        (pallet) => daysInStock(pallet.since, now) >= rules.oldDays,
+      ),
       byProduct,
     ).sort((a, b) => oldest(a) - oldest(b)),
     due,

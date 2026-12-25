@@ -8,7 +8,6 @@ import { RowList } from "@/components/ui/ListRow";
 import { ErrorNotice, Notice } from "@/components/ui/Notice";
 import { SelectControl } from "@/components/ui/SelectControl";
 import { useCan } from "@/hooks/useCan";
-import { useQuery } from "@/lib/convex/react";
 import { countRefs } from "@/lib/convex/stockApi";
 import {
   COUNT_PART,
@@ -22,6 +21,7 @@ import { Choices } from "../parts/Choices";
 import { ProductPicker } from "../parts/ProductPicker";
 import { TaskFailure } from "../parts/TaskFoot";
 import { TickRow } from "../parts/TickRow";
+import { useDue } from "../parts/useDue";
 import { useWords } from "../parts/useWords";
 import { COUNTS } from "./CountParts";
 import { MainButton } from "../parts/TaskParts";
@@ -34,7 +34,7 @@ import {
   stockedProducts,
   type Scope,
 } from "./scopes";
-import { useShowOnce } from "./useShowOnce";
+import { useShowOnce } from "../parts/useShowOnce";
 import { inWalkingOrder } from "./walk";
 
 const NOBODY: ReadonlySet<string> = new Set();
@@ -53,24 +53,17 @@ export function CountStartPage({
   const { rules } = board;
   const mayShowNumber = useCan("stock", "approveStock");
   const areaId = useId();
-  const answer = useQuery(countRefs.due, {
-    warehouseId,
-    buildingId: building.id,
-  });
-  const dueValue = (answer?.ok && answer.value) || undefined;
-  const due = useMemo(() => {
-    const { due: all = [], longest = [] } = dueValue ?? {};
-    const first = all.length > longest.length ? longest : all;
-    return new Set<string>(
-      first.map(({ placeId }: { placeId: string }) => placeId),
-    );
-  }, [dueValue]);
+  const waits = useDue();
+  const due = useMemo(
+    () => new Set(waits?.longest.map(({ placeId }) => placeId)),
+    [waits],
+  );
 
   const [picked, setPicked] = useState<Scope | null>(
     product ? "PRODUCT" : chosen.size ? "PICKED" : null,
   );
   const scope =
-    picked ?? (dueValue === undefined || due.size ? "DUE" : "BUILDING");
+    picked ?? (waits === undefined || due.size ? "DUE" : "BUILDING");
   const areas = useMemo(() => areasOf(places), [places]);
   const [ownArea, setArea] = useState<string | null>(null);
   const area = ownArea ?? areas.keys().next().value ?? null;
@@ -162,14 +155,14 @@ export function CountStartPage({
   const helpOf: Readonly<Record<Scope, string | undefined>> = {
     PICKED: chosen.size ? words.spots(chosen.size) : t("scope.pickHelp"),
     DUE:
-      dueValue === undefined
+      waits === undefined
         ? undefined
         : due.size === 0
           ? t("scope.noneDue")
-          : due.size < dueValue.due.length
+          : due.size < waits.due.length
             ? t("scope.longest", {
                 count: due.size,
-                total: dueValue.due.length,
+                total: waits.due.length,
               })
             : words.spots(due.size),
     AREA: undefined,
@@ -252,7 +245,7 @@ export function CountStartPage({
           value,
           label: t(`scope.${value}`),
           help: helpOf[value],
-          disabled: value === "DUE" && dueValue !== undefined && !due.size,
+          disabled: value === "DUE" && waits !== undefined && !due.size,
         }))}
         onValueChange={choose}
       />

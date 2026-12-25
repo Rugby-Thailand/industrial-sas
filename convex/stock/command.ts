@@ -11,6 +11,7 @@ import type { TenantTableName } from "../lib/tenantDb";
 import { roundPieces } from "../model/stock/shipping";
 import { undoRecord } from "../model/stock/undo";
 import { activeCountLines, keptStill, placeIdOf } from "./places";
+import { readOnce } from "./readOnce";
 import { changesOf, recordWrites, type RecordedChange } from "./recorder";
 import { dayOf, rollBack, type StockRefusal } from "./shared";
 
@@ -80,17 +81,18 @@ export async function stockCommand(
   run: (ctx: TenantFunctionContext) => Promise<StockRefusal | StockChange>,
 ): Promise<StockOutcome> {
   const outcome = await command(ctx, args, operation, table, async () => {
-    const recorder = recordWrites(ctx.tenantDb);
-    const result = await run({ ...ctx, tenantDb: recorder.db });
+    const own = { ...ctx, tenantDb: readOnce(ctx.tenantDb) };
+    const recorder = recordWrites(own.tenantDb);
+    const result = await run({ ...own, tenantDb: recorder.db });
     if ("written" in result) return result;
     const changes = recorder.changes();
-    const places = await placesOf(ctx, changes);
-    await refuseCountedPlaces(ctx, places);
-    await followBatches(ctx, changes);
+    const places = await placesOf(own, changes);
+    await refuseCountedPlaces(own, places);
+    await followBatches(own, changes);
     const { documentId, event } = result;
     const historyId =
       event &&
-      (await writeHistory(ctx, args.warehouseId, documentId, event, changes, [
+      (await writeHistory(own, args.warehouseId, documentId, event, changes, [
         ...places.keys(),
       ]));
     const answer = { ...result.answer, ...(historyId ? { historyId } : {}) };

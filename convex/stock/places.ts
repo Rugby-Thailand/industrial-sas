@@ -328,7 +328,7 @@ async function layoutOf(
 export function openPlaces(
   ctx: TenantFunctionContext,
   warehouseId: Id<"warehouses">,
-  options: { readonly direct?: boolean } = {},
+  options: Parameters<typeof zoneStockReader>[2] = {},
 ) {
   const stock = zoneStockReader(ctx, warehouseId, options);
   const opened = new Map<string, Promise<OpenPlace | null>>();

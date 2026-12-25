@@ -78,8 +78,6 @@ interface Scope {
   readonly shipmentId?: Id<"stockShipments"> | undefined;
   readonly today: IsoDate;
   readonly places: Places;
-  /** Fewer places than usual, for a read that does more than this. */
-  readonly maxOpened?: number;
 }
 
 /**
@@ -89,7 +87,6 @@ interface Scope {
  */
 export function leavingReader(ctx: TenantFunctionContext, scope: Scope) {
   const { buildingId, shipmentId, today, places, warehouseId } = scope;
-  const maxOpened = scope.maxOpened ?? MAX_OPENED;
   /** What the products that come first may have read. */
   let read = 0;
   let cut = false;
@@ -161,7 +158,7 @@ export function leavingReader(ctx: TenantFunctionContext, scope: Scope) {
     );
     for (const id of new Set(found)) {
       if (!id || opened.has(id)) continue;
-      if (opened.size >= maxOpened) {
+      if (opened.size >= MAX_OPENED) {
         cut = full = true;
         return;
       }
@@ -389,17 +386,4 @@ export async function planFill(
   if (booked.length + picks.length > MAX_PALLETS)
     return refused("SHIPMENT_TOO_BIG", { most: MAX_PALLETS });
   return { more, picks };
-}
-
-/** Could any of these lines get something now? For the button on a list. */
-export async function canFill(
-  reader: LeavingReader,
-  lines: readonly ShipmentLine[],
-  booked: ReadonlySet<string>,
-) {
-  for (const line of lines) {
-    const one = { ...line, unit: "PALLETS" as const, quantity: 1 };
-    if ((await reader.order(one, booked)).length) return true;
-  }
-  return false;
 }

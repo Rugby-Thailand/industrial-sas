@@ -94,7 +94,6 @@
       "noStock": "No spot has stock yet, so there is nothing to count.",
       "nothingDue": "Nothing is due.",
       "due": "{count, plural, one {# spot is due: {first}.} other {# spots are due, first {first}.}}",
-      "large": "This building is very large, so some spots are not in this figure.",
       "legend": "{count, plural, one {The lit spot is due for a count.} other {The # lit spots are due for a count.}}",
       "showOnMap": "Show on map",
       "showAll": "Show all spots",

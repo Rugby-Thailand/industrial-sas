@@ -29,7 +29,6 @@ import {
   countCard,
   countOf,
   countPage,
-  duePlaces,
   linesOf,
   mayApprove,
   numberHidden,
@@ -43,7 +42,6 @@ import {
   openCount,
   placesProblem,
 } from "./countsStarting";
-import { buildingStock } from "./reportsStock";
 import { stockRules } from "./rules";
 import { stockTables } from "./schema";
 import {
@@ -68,18 +66,6 @@ const pageArgs = {
   cursor: v.optional(v.string()),
   limit: v.optional(v.number()),
 };
-
-export const due = queryWithOrg({
-  args: buildingArgs,
-  returns: v.any(),
-  permissionCode: CODE.buildings.read,
-  target: { table: "stockPlaceSettings" },
-  warehouseId: ofWarehouse,
-  handler: async (ctx, args) =>
-    (await buildingOf(ctx, args))
-      ? duePlaces(ctx, args, await buildingStock(ctx, args))
-      : null,
-});
 
 /**
  * Starts a count, or adds places to one that runs: a whole building may have

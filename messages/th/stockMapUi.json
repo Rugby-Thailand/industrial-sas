@@ -38,6 +38,7 @@
       "size2": "{w} × {d} ม.",
       "size3": "{w} × {d} × {h} ม.",
       "unknownProduct": "ไม่รู้จักสินค้านี้",
+      "productLoading": "กำลังโหลดชื่อสินค้า…",
       "otherPlace": "ช่องอื่น",
       "condition": "{code, select, DRY {พื้นที่แห้ง} COOL {พื้นที่เย็น} AMBIENT {พื้นที่อุณหภูมิปกติ} NONE {ไม่ได้ตั้งไว้} other {{code}}}"
     },
@@ -69,8 +70,6 @@
       "unmeasured": "ยังไม่มีขนาด",
       "waiting": "รอช่องเก็บ",
       "missing": "หาไม่พบ",
-      "plannedTo": "จะย้ายไป {spot}",
-      "movingTo": "ยกแล้ว กำลังไป {spot}",
       "lot": "ล็อต {lot}",
       "age": "{days, plural, =0 {เข้าสต็อกวันนี้} other {อยู่ในสต็อก # วัน}}",
       "open": "เปิด {pallet}"

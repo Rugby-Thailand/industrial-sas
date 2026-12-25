@@ -51,7 +51,7 @@ function serveAll() {
         pallets: pallets.length,
         short: SHORT,
         waiting: 1,
-        canFill: true,
+        parts: [],
       },
     ],
     more: false,

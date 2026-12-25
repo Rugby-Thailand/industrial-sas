@@ -29,7 +29,7 @@ import { Difference } from "./Difference";
 import { lineDiffers, sheetOf } from "./exported";
 import { useCountWords } from "./useCountWords";
 import { isRecord, isText, useKept } from "./useKept";
-import { useShowOnce } from "./useShowOnce";
+import { useShowOnce } from "../parts/useShowOnce";
 import { inWalkingOrder } from "./walk";
 
 type Line = CountPage["lines"][number];

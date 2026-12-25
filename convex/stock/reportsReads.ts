@@ -3,7 +3,7 @@ import type { Doc } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import type { IsoDate } from "../model/hr/calendar";
 import type { DayRow } from "../model/stock/reporting";
-import { productReader, stockProductRow } from "./rules";
+import type { StockProductRows } from "./rules";
 import { dayOf } from "./shared";
 
 const MAX_LOTS = 5_000;
@@ -47,12 +47,17 @@ function monthsBack(since: IsoDate, today: IsoDate): IsoDate[] {
 }
 
 /**
- * The numbers per day of a building since a day, or of one product in it. When
- * there are too many, the oldest months are left out and `more` is set.
+ * The numbers per day of a building since a day, or of one product or some
+ * kinds of change in it. When there are too many, the oldest months are left
+ * out and `more` is set.
  */
 export async function daysSince(
   ctx: TenantFunctionContext,
-  at: { buildingId: string; productId?: string | undefined },
+  at: {
+    readonly buildingId: string;
+    readonly productId?: string | undefined;
+    readonly kinds?: readonly string[];
+  },
   since: IsoDate,
 ): Promise<{ rows: readonly DayRow[]; more: boolean }> {
   const building = { field: "buildingId", value: at.buildingId };
@@ -62,27 +67,38 @@ export async function daysSince(
       lower: { value: from, inclusive: true },
       ...(until ? { upper: { value: until, inclusive: false } } : {}),
     };
-    return at.productId
-      ? ctx.tenantDb.byIndex<Doc<"stockDailyFlow">>(
-          "stockDailyFlow",
-          "by_orgId_buildingId_productId_day_kind_reason",
-          [building, { field: "productId", value: at.productId }],
-          range,
-        )
-      : ctx.tenantDb.byIndex<Doc<"stockDailyFlow">>(
-          "stockDailyFlow",
-          "by_orgId_buildingId_day",
-          [building],
-          range,
-        );
+    const read = (index: string, ...more: { field: string; value: string }[]) =>
+      ctx.tenantDb.byIndex<Doc<"stockDailyFlow">>(
+        "stockDailyFlow",
+        index,
+        [building, ...more],
+        range,
+      );
+    if (at.kinds)
+      return at.kinds.map((kind) =>
+        read("by_orgId_buildingId_kind_day", { field: "kind", value: kind }),
+      );
+    return [
+      at.productId
+        ? read("by_orgId_buildingId_productId_day_kind_reason", {
+            field: "productId",
+            value: at.productId,
+          })
+        : read("by_orgId_buildingId_day"),
+    ];
   };
   const rows: DayRow[] = [];
   let until: IsoDate | undefined;
   for (const from of monthsBack(since, dayOf(ctx))) {
-    const month = await between(from, until).upTo(MAX_DAY_ROWS - rows.length);
+    const left = MAX_DAY_ROWS - rows.length;
+    const lists = await Promise.all(
+      between(from, until).map((list) => list.upTo(left)),
+    );
+    const month = lists.flatMap((list) => list.rows);
+    const cut = month.length > left || lists.some(({ truncated }) => truncated);
     // Half a month would look like a quiet one.
-    if (!month.truncated || !rows.length) rows.push(...month.rows);
-    if (month.truncated) return { rows, more: true };
+    if (!cut || !rows.length) rows.push(...month);
+    if (cut) return { rows, more: true };
     until = from;
   }
   return { rows, more: false };
@@ -90,7 +106,16 @@ export async function daysSince(
 
 /** Adds the name and unit of its product to a line of a report. */
 export function productNamer(ctx: TenantFunctionContext, warehouseId: string) {
-  const read = productReader(ctx, warehouseId);
+  const known = new Map<string, Promise<Doc<"finishedGoodsProducts"> | null>>();
+  const read = (id: string) => {
+    const product =
+      known.get(id) ??
+      ctx.tenantDb
+        .get<Doc<"finishedGoodsProducts">>("finishedGoodsProducts", id)
+        .then((row) => (row?.warehouseId === warehouseId ? row : null));
+    known.set(id, product);
+    return product;
+  };
   return async <T extends { readonly productId: string }>(line: T) => {
     const product = await read(line.productId);
     return {
@@ -136,12 +161,10 @@ export async function comingHere(
 
 /** What a piece of these products usually costs, where that is known. */
 export async function usualCosts(
-  ctx: TenantFunctionContext,
+  rowOf: StockProductRows,
   productIds: Iterable<string>,
 ): Promise<ReadonlyMap<string, number>> {
-  const rows = await Promise.all(
-    [...new Set(productIds)].map((id) => stockProductRow(ctx, id)),
-  );
+  const rows = await Promise.all([...new Set(productIds)].map(rowOf));
   const costs = new Map<string, number>();
   for (const row of rows)
     if (row?.unitCost !== undefined) costs.set(row.productId, row.unitCost);

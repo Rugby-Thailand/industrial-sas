@@ -51,7 +51,8 @@ const MAX_PROBLEMS = 500;
 const MAX_WAITING = 2_000;
 /** For sums, which are wrong when some of it is left out. */
 const MAX_WAITING_IN_TOTALS = 3_000;
-const PRODUCT_PAGE = 100;
+/** Each part waits for the one before it, so most warehouses need one. */
+const PRODUCT_PART = 500;
 
 export const buildings = queryWithOrg({
   args: warehouseArgs,
@@ -312,32 +313,34 @@ export const unplaced = queryWithOrg({
   handler: async (ctx, args) => {
     const building = await buildingOf(ctx, args);
     if (!building) return null;
-    const { waiting, truncated } = await waitingPallets(
-      ctx,
-      args.warehouseId,
-      building._id,
-    );
-    const missing = await ctx.tenantDb
-      .byIndex<Doc<"finishedGoodsPallets">>(
-        "finishedGoodsPallets",
-        "by_orgId_warehouseId_retirementKind",
-        [
-          { field: "warehouseId", value: args.warehouseId },
-          { field: "retirementKind", value: "MISSING" },
-        ],
-      )
-      .upTo(MAX_WAITING);
+    const [{ waiting, truncated }, first, missing] = await Promise.all([
+      waitingPallets(ctx, args.warehouseId, building._id),
+      bookOf(ctx, args.warehouseId),
+      ctx.tenantDb
+        .byIndex<Doc<"finishedGoodsPallets">>(
+          "finishedGoodsPallets",
+          "by_orgId_warehouseId_retirementKind_waitingBuildingId",
+          [
+            { field: "warehouseId", value: args.warehouseId },
+            { field: "retirementKind", value: "MISSING" },
+            { field: "waitingBuildingId", value: building._id },
+          ],
+        )
+        .upTo(MAX_WAITING),
+    ]);
     return {
       waiting: waiting.map((pallet) => palletRowOf(pallet)),
-      missing: missing.rows
-        .filter((pallet) => pallet.waitingBuildingId === building._id)
-        .map((pallet) => ({
-          ...palletRowOf(pallet),
-          missingSince: pallet.retiredAt,
-          ...(pallet.missingFromLocationId
-            ? { lastPlaceId: pallet.missingFromLocationId }
-            : {}),
-        })),
+      /** Of those, what the sums of the first building have (`countsHere`). */
+      countedElsewhere: waiting
+        .filter((pallet) => !countsHere(pallet, building._id, first))
+        .map(({ _id }) => _id),
+      missing: missing.rows.map((pallet) => ({
+        ...palletRowOf(pallet),
+        missingSince: pallet.retiredAt,
+        ...(pallet.missingFromLocationId
+          ? { lastPlaceId: pallet.missingFromLocationId }
+          : {}),
+      })),
       truncated: truncated || missing.truncated,
     };
   },
@@ -386,9 +389,16 @@ export async function waitingPallets(
 }
 
 /**
- * The same for totals. Pallets that do not say where they wait count in the
- * first building, or every building would have them once more.
+ * Pallets that do not say where they wait count in the first building, or
+ * every building would have them once more.
  */
+const countsHere = (
+  pallet: Pick<Doc<"finishedGoodsPallets">, "waitingBuildingId">,
+  buildingId: string,
+  first: string | null,
+) => first === buildingId || pallet.waitingBuildingId !== undefined;
+
+/** The same for totals. */
 export async function waitingInTotals(
   ctx: TenantFunctionContext,
   warehouseId: Id<"warehouses">,
@@ -399,17 +409,14 @@ export async function waitingInTotals(
     bookOf(ctx, warehouseId),
   ]);
   return {
-    waiting:
-      first === buildingId
-        ? waiting
-        : waiting.filter((pallet) => pallet.waitingBuildingId !== undefined),
+    waiting: waiting.filter((pallet) => countsHere(pallet, buildingId, first)),
     truncated,
   };
 }
 
-/** The warehouse's products, a page at a time. The map keeps them all. */
+/** The warehouse's products, in large parts. The map keeps them all. */
 export const products = queryWithOrg({
-  args: { ...warehouseArgs, cursor: v.optional(v.string()) },
+  args: { ...warehouseArgs, from: v.optional(v.number()) },
   returns: v.any(),
   permissionCode: CODE.buildings.read,
   target: { table: "finishedGoodsProducts" },
@@ -417,21 +424,28 @@ export const products = queryWithOrg({
   handler: async (
     ctx,
     args,
-  ): Promise<{ products: BoardProduct[]; next: string | null }> => {
-    const page = await ctx.tenantDb
+  ): Promise<{ products: BoardProduct[]; next: number | null }> => {
+    const { rows, truncated } = await ctx.tenantDb
       .byIndex<Doc<"finishedGoodsProducts">>(
         "finishedGoodsProducts",
-        "by_orgId_warehouseId_sku",
+        "by_orgId_warehouseId",
         [{ field: "warehouseId", value: args.warehouseId }],
+        args.from === undefined
+          ? undefined
+          : {
+              field: "_creationTime",
+              // The last one again: another may be of the same moment.
+              lower: { value: args.from, inclusive: true },
+            },
       )
-      .page({ limit: PRODUCT_PAGE, cursor: args.cursor });
+      .upTo(PRODUCT_PART);
     return {
       products: await Promise.all(
-        page.page.map(async (product) =>
+        rows.map(async (product) =>
           boardProduct(product, await stockProductRow(ctx, product._id)),
         ),
       ),
-      next: page.isDone ? null : page.continueCursor,
+      next: truncated ? rows.at(-1)!._creationTime : null,
     };
   },
 });

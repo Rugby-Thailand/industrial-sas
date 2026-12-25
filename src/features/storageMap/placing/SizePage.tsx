@@ -31,7 +31,7 @@ const same = (a: SizeInput, b: SizeInput) =>
   a.w === b.w && a.d === b.d && a.h === b.h;
 
 /** The size a form starts with: what is known, else what is usual. */
-export function usualSize(
+function usualSize(
   board: Board,
   { productId, w, d }: Pick<BoardPallet, "productId" | "w" | "d">,
 ): SizeInput {

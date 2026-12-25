@@ -56,6 +56,8 @@ export function lossMonths(today: IsoDate): readonly string[] {
   });
 }
 
+/** The kinds of change `lossesOf` looks at. */
+export const LOSS_KINDS = ["WRITTEN_OFF", "COUNTED", "FOUND"] as const;
 /** Written off, lost on the way, or not found at a count. */
 const isLoss = ({ kind, pieces }: DayRow) =>
   pieces < 0 && (kind === "WRITTEN_OFF" || kind === "COUNTED");

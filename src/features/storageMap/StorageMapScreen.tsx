@@ -13,12 +13,14 @@ import { useBusinessDate } from "@/hooks/useBusinessClock";
 import { preferences } from "@/lib/browser/storage";
 import { useQuery } from "@/lib/convex/react";
 import { stockBoardRefs, type StockBuilding } from "@/lib/convex/stockApi";
+import { AskAhead } from "./data/AskAhead";
 import { useBoard } from "./data/useBoard";
 import { DeskProvider } from "./desk/DeskContext";
 import { DeskLayout } from "./desk/DeskLayout";
 import { DeskSearchProvider } from "./desk/DeskSearch";
 import { HOME } from "./desk/pages";
-import { useDeskPage } from "./desk/useDeskPage";
+import { groupOf, loadGroup } from "./desk/pageGroups";
+import { useDeskPage, type DeskNavigation } from "./desk/useDeskPage";
 
 const HOUR_MS = 3_600_000;
 const lastBuilding = (warehouseId: string) =>
@@ -27,6 +29,10 @@ const lastBuilding = (warehouseId: string) =>
 /** The storage map with everything people do with the stock beside it. */
 export function StorageMapScreen() {
   const t = useTranslations("StockMap");
+  const { page } = useDeskPage();
+  const group = groupOf(page);
+  // The page that opens first needs its code as soon as the stock is here.
+  useEffect(() => void loadGroup(group), [group]);
   return (
     <>
       <h1 className="sr-only">{t("title")}</h1>
@@ -67,12 +73,41 @@ function Buildings({
   readonly warehouseId: string;
   readonly linked: boolean;
 }) {
-  const t = useTranslations("StockMap");
   const navigation = useDeskPage();
-  const answer = useQuery(stockBoardRefs.buildings, { warehouseId });
+  const { organization } = useWorkspace();
+  const today = useBusinessDate(organization?.timezone);
   const [last] = useState(() =>
     preferences.read(lastBuilding(warehouseId), String, ""),
   );
+  const likely = navigation.buildingId ?? last;
+  return (
+    <>
+      {likely && today !== undefined ? (
+        <AskAhead warehouseId={warehouseId} buildingId={likely} today={today} />
+      ) : null}
+      <OneBuilding
+        warehouseId={warehouseId}
+        linked={linked}
+        last={last}
+        navigation={navigation}
+      />
+    </>
+  );
+}
+
+function OneBuilding({
+  warehouseId,
+  linked,
+  last,
+  navigation,
+}: {
+  readonly warehouseId: string;
+  readonly linked: boolean;
+  readonly last: string;
+  readonly navigation: DeskNavigation;
+}) {
+  const t = useTranslations("StockMap");
+  const answer = useQuery(stockBoardRefs.buildings, { warehouseId });
   if (answer === undefined) return <Loading />;
   if (!answer.ok)
     return (
@@ -133,7 +168,7 @@ function Building({
   readonly warehouseId: string;
   readonly building: StockBuilding;
   readonly buildings: readonly StockBuilding[];
-  readonly navigation: ReturnType<typeof useDeskPage>;
+  readonly navigation: DeskNavigation;
 }) {
   const t = useTranslations("StockMap");
   const { organization } = useWorkspace();

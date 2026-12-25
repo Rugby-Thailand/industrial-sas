@@ -10,7 +10,9 @@ import {
   FILM,
   LEAD,
   now,
+  on,
   openPage,
+  pallet,
   product,
   query,
   refusal,
@@ -388,31 +390,33 @@ describe("asking for more", () => {
   });
 
   it("asks for everything below its minimum", async () => {
-    const low = (over: object) => ({
+    const minimum = (over: object) => ({
       product: FILM,
       least: 200,
       orderUpTo: null,
-      here: 120,
       coming: 0,
-      wanted: { pieces: 280, pallets: 7 },
+      perPallet: 40,
       supplierName: "Siam Film",
       ...over,
     });
-    query(stockProductRefs.low, () =>
+    query(stockProductRefs.minimums, () =>
       answer({
         items: [
-          low({}),
-          low({
-            product: tea!.product,
-            coming: 400,
-            wanted: { pieces: 0, pallets: 0 },
-          }),
+          minimum({}),
+          minimum({ product: tea!.product, coming: 400 }),
+          // There is enough of this one.
+          minimum({ product: { ...FILM, productId: "salt" }, least: 40 }),
         ],
         more: false,
       }),
     );
     const ask = command(deliveryRefs.askAll);
-    openPage("low");
+    openPage("low", {
+      standing: [
+        on("A1", pallet("f", { pieces: 120 })),
+        on("A2", pallet("s", { productId: "salt" })),
+      ],
+    });
     expect(screen.getByText("Order 280 rolls, 7 pallets")).toBeVisible();
     expect(screen.getByText("Enough is coming")).toBeVisible();
     press("Ask for 1 product");

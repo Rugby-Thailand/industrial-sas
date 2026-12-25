@@ -22,7 +22,7 @@ import { useWords } from "../parts/useWords";
 import { TextLine } from "../parts/fields";
 import { FormEnd } from "./FormEnd";
 import { COMING_IN } from "../parts/address";
-import { MOST_PALLETS } from "./receiveDraft";
+import { MOST_AT_ONCE } from "../parts/inParts";
 
 type Kept = NonNullable<
   RefValue<typeof deliveryRefs.keptApart>
@@ -94,7 +94,7 @@ function Decide({
   function save() {
     setTried(true);
     if (decision === "keep") {
-      if (!perPallet || pallets > MOST_PALLETS) return;
+      if (!perPallet || pallets > MOST_AT_ONCE) return;
       task.send(
         {
           warehouseId,
@@ -169,7 +169,7 @@ function Decide({
           whole={countsWhole(product.unit)}
           max={9_999_999}
           unit={product.unit}
-          {...(pallets > 0 && pallets <= MOST_PALLETS
+          {...(pallets > 0 && pallets <= MOST_AT_ONCE
             ? { hint: t("becomes", { count: pallets }) }
             : {})}
           onChange={(next) => {
@@ -177,8 +177,8 @@ function Decide({
             task.clear();
           }}
           error={
-            pallets > MOST_PALLETS
-              ? errorText("TOO_MANY_PALLETS", { most: MOST_PALLETS })
+            pallets > MOST_AT_ONCE
+              ? errorText("TOO_MANY_PALLETS", { most: MOST_AT_ONCE })
               : tried && !perPallet
                 ? errorText("PER_PALLET_INVALID", { product: product.name })
                 : task.errorOf("piecesPerPallet")

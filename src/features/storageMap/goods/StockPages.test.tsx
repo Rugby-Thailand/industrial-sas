@@ -27,7 +27,6 @@ import {
   query,
   refusal,
   setUpGoods,
-  TEA,
 } from "../testing/goods";
 
 setUpGoods();
@@ -368,12 +367,8 @@ describe("expired lots", () => {
     ],
   };
   const lots = () =>
-    query(lotRefs.list, () =>
-      answer({
-        items: [{ id: "l1", code: "GT-1", product: TEA }],
-        cursor: null,
-        more: false,
-      }),
+    query(lotRefs.ids, () =>
+      answer([{ id: "l1", code: "GT-1", productId: "tea" }]),
     );
 
   it("are written off after a question", async () => {
@@ -423,7 +418,7 @@ describe("expired lots", () => {
     const [first] = out.mock.calls[0]! as unknown as [
       { palletIds: readonly string[] },
     ];
-    expect(first.palletIds).toHaveLength(60);
+    expect(first.palletIds).toHaveLength(50);
     // Every upper pallet leaves before any that carried one.
     expect(first.palletIds.slice(0, 35).every((id) => /^top/.test(id))).toBe(
       true,

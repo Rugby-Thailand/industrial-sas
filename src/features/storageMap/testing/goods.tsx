@@ -60,7 +60,7 @@ vi.mock("@/i18n/navigation", () => ({
   usePathname: () => "/storage-map",
 }));
 
-export const TODAY = "2027-01-10";
+const TODAY = "2027-01-10";
 const NOW = Date.parse(`${TODAY}T03:00:00Z`);
 const DAY = 86_400_000;
 export const LEAD = [
@@ -219,6 +219,7 @@ function boardOf(world: World): Board {
     unplaced: {
       waiting: world.waiting ?? [],
       missing: world.missing ?? [],
+      countedElsewhere: [],
       truncated: false,
     } as unknown as StockUnplaced,
     rules: {
@@ -403,7 +404,7 @@ export const FILM = {
   name: "Stretch film",
   unit: "rolls",
 };
-export const TEA = {
+const TEA = {
   productId: "tea",
   sku: "T-1",
   name: "Green tea",

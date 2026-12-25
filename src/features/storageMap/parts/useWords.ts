@@ -8,7 +8,7 @@ import {
 } from "next-intl";
 import { useMemo } from "react";
 import { DEFAULT_TIME_ZONE } from "@/i18n/routing";
-import { businessDateIn, intlLocale } from "@/lib/dateFormat";
+import { businessDateIn, dateFormat, intlLocale } from "@/lib/dateFormat";
 import { sharedUnit } from "../../../../convex/model/stock/amounts";
 import { useDesk } from "../desk/DeskContext";
 
@@ -23,10 +23,10 @@ export function useWords() {
   const locale = useLocale();
   const timeZone = useTimeZone() ?? DEFAULT_TIME_ZONE;
   const { board, today } = useDesk();
-  const { products, stock } = board;
+  const { products, productsLoading, stock } = board;
   return useMemo(() => {
     const dated = (at: Date, options: Intl.DateTimeFormatOptions) =>
-      new Intl.DateTimeFormat(intlLocale(locale), options).format(at);
+      dateFormat(intlLocale(locale), options).format(at);
     const yearOf = (iso: string) =>
       iso.slice(0, 4) === today.slice(0, 4) ? {} : { year: "numeric" as const };
     /** An ISO day: "Today", "Tomorrow", "Mon 5 Jan", with the year if another. */
@@ -88,7 +88,9 @@ export function useWords() {
           currency: "THB",
           maximumFractionDigits: value >= 1000 ? 0 : 2,
         }),
-      product: (id: string) => products.get(id)?.name ?? t("unknownProduct"),
+      product: (id: string) =>
+        products.get(id)?.name ??
+        t(productsLoading ? "productLoading" : "unknownProduct"),
       place: (id: string) => stock.byId.get(id)?.place.code ?? t("otherPlace"),
       /** Storage conditions: "DRY" is a dry area, "" is not set. */
       condition: (code: string) =>
@@ -99,6 +101,5 @@ export function useWords() {
       line: (...facts: readonly (string | false | null | undefined)[]) =>
         facts.filter(Boolean).join(" · "),
     };
-  }, [t, format, locale, timeZone, products, stock, today]);
+  }, [t, format, locale, timeZone, products, productsLoading, stock, today]);
 }
-export type Words = ReturnType<typeof useWords>;

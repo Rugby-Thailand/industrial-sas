@@ -75,7 +75,7 @@ vi.mock("@/components/providers/WorkspaceProvider", () => ({
 
 export const DAY = 86_400_000;
 export const NOW = Date.parse("2026-12-25T05:00:00Z");
-export const TODAY = "2026-12-25";
+const TODAY = "2026-12-25";
 
 const spot = (
   code: string,
@@ -132,7 +132,7 @@ export const pallet = (id: string, extra: object = {}) => ({
   holdId: `hold-${id}`,
   ...extra,
 });
-export interface Standing {
+interface Standing {
   readonly id: string;
   readonly at: string;
   readonly c?: number;
@@ -158,7 +158,7 @@ export interface World {
   /** The places are there, what stands on them is still on its way. */
   readonly loading?: boolean;
 }
-export function boardOf({
+function boardOf({
   stock = STOCK,
   marks = {},
   settings = [],
@@ -187,7 +187,7 @@ export function boardOf({
       allMarks as never,
     ),
     marks: allMarks,
-    unplaced: { waiting, missing, truncated: false },
+    unplaced: { waiting, missing, countedElsewhere: [], truncated: false },
     unplacedLoading: loading,
     rules: {
       ...DEFAULT_STOCK_SETTINGS,
@@ -223,7 +223,7 @@ export function resetServer() {
     "stock/moves:list",
     "stock/counts:open",
     "stock/problems:list",
-    "stock/products:low",
+    "stock/products:minimums",
     "stock/returns:returnable",
     "stock/papers:find",
     "stock/history:about",
@@ -258,7 +258,7 @@ function Panel({ look }: { readonly look: Look }) {
   const { todo } = useTabCounts();
   return (
     <>
-      <p data-testid="to-do">{todo}</p>
+      <p data-testid="open-work">{todo}</p>
       {(DESK_PAGES.work as readonly string[]).includes(page.at) ? (
         <WorkPages
           key={`${page.at}/${page.id}`}

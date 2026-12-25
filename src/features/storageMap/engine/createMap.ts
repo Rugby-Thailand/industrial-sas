@@ -804,9 +804,6 @@ export function createStorageMap(
       draw();
       tellView();
     },
-    setLooks(changed) {
-      if (model) sendChanges(model, model.setLooks(changed));
-    },
     setView(next) {
       if (next === view) return;
       view = next;
@@ -929,7 +926,6 @@ export function createStorageMap(
       highlight = next;
       draw();
     },
-    setMeasure: (on) => setTool(on ? "measure" : null),
     resize(width, height) {
       if (!width || !height) return;
       const first = !stage.width;

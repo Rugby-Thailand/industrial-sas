@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import type { PlaceState } from "../../../../convex/model/stock/board";
 import { bringHere, readShipTab, shipAgain } from "../parts/address";
 import { palletIn } from "./scanned";
 import {
@@ -8,7 +7,6 @@ import {
   newLine,
   partyOf,
   wantedLines,
-  whatCanLeave,
 } from "./shipDraft";
 
 const TODAY = "2027-01-10";
@@ -36,15 +34,6 @@ const seat = (
   },
   ...over,
 });
-const at = (code: string, seats: object[], over: object = {}) =>
-  ({
-    place: { id: code, code, load: { high: 3 } },
-    settings: {},
-    counting: false,
-    seats,
-    ...over,
-  }) as unknown as PlaceState;
-
 describe("the address of a shipment form", () => {
   it.each([
     [undefined, null],
@@ -94,29 +83,6 @@ describe("a shipment that is filled in", () => {
     expect(partyOf(null)).toBeUndefined();
     const chosen = { kind: "CUSTOMER", customerId: "c1", name: "" } as never;
     expect(partyOf(chosen)).toBe(chosen);
-  });
-
-  it("counts what can leave, and why the rest stays", () => {
-    const can = whatCanLeave(
-      [
-        // The one on hold keeps the one below it.
-        at("A1", [seat("1", 0), seat("2", 1, { hold: "WET" })]),
-        at("A2", [seat("3", 0), seat("4", 1)]),
-        at("A3", [seat("5", 0, { shipmentId: "s2" })]),
-        at("A4", [seat("6", 0, { expires: "2027-01-09" })]),
-        at("A5", [seat("7", 0)], { counting: true }),
-        at("A6", [seat("8", 0, { productId: "tea" })]),
-      ],
-      { productId: "film", today: TODAY, taken: new Set(["4"]) },
-    );
-    expect(can).toMatchObject({ pallets: 1, pieces: 40 });
-    expect(Object.fromEntries(can.stay)).toEqual({
-      UNDER: 1,
-      ON_HOLD: 1,
-      BOOKED: 1,
-      EXPIRED: 1,
-      COUNTING: 1,
-    });
   });
 
   it.each([

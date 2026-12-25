@@ -55,8 +55,8 @@ export interface StorageMapCanvasProps extends MapEvents {
 }
 
 /**
- * The map with its names. It fills its parent, which needs a height. Load it
- * without server rendering: it is drawn by the browser only.
+ * The map with its names. It fills its parent, which needs a height. The
+ * browser draws it, once there is stock to draw.
  */
 export function StorageMapCanvas(props: StorageMapCanvasProps) {
   const {

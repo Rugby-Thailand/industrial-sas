@@ -11,7 +11,7 @@ import type {
 import type { Fields } from "../model/stock/undo";
 
 /** The tables a change is made of. Counters and derived rows are not. */
-const RECORDED: ReadonlySet<TenantTableName> = new Set<TenantTableName>([
+export const RECORDED: ReadonlySet<TenantTableName> = new Set<TenantTableName>([
   "finishedGoodsPallets",
   "finishedGoodsPlacements",
   "finishedGoodsMoves",

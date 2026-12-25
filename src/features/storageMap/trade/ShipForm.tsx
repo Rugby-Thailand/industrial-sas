@@ -38,7 +38,8 @@ import { useByHandPick } from "./useByHandPick";
 import { useHeld } from "../parts/useHeld";
 import { useByHand, useShipPick } from "./useShipPick";
 import { useTradeWords } from "./useTradeWords";
-import { useShowOnce, useWalk } from "./useWalk";
+import { useShowOnce } from "../parts/useShowOnce";
+import { useWalk } from "./useWalk";
 
 const MOST_PRODUCTS = 20;
 const NOBODY: ReadonlySet<string> = new Set();

@@ -66,18 +66,21 @@ export async function keepBooked(ctx: TenantFunctionContext, pallet: Pallet) {
     });
 }
 
-/** The pallets a shipment has booked now. */
-export async function bookingsOf(
+export const activeBookings = (
   ctx: TenantFunctionContext,
   shipmentId: string,
-): Promise<Booked[]> {
-  const rows = await ctx.tenantDb
+): Promise<readonly Booking[]> =>
+  ctx.tenantDb
     .byIndex<Booking>("stockShipmentPallets", "by_orgId_shipmentId_active", [
       { field: "shipmentId", value: shipmentId },
       { field: "active", value: true },
     ])
     .all(MAX_PALLETS);
-  return Promise.all(
+export const bookedPallets = (
+  ctx: TenantFunctionContext,
+  rows: readonly Booking[],
+): Promise<Booked[]> =>
+  Promise.all(
     rows.map(async (row) =>
       bookedNow(
         row,
@@ -85,7 +88,11 @@ export async function bookingsOf(
       ),
     ),
   );
-}
+/** The pallets a shipment has booked now. */
+export const bookingsOf = async (
+  ctx: TenantFunctionContext,
+  shipmentId: string,
+) => bookedPallets(ctx, await activeBookings(ctx, shipmentId));
 
 /** Books pallets that are not booked yet. */
 export async function book(

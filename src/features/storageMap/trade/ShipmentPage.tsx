@@ -19,13 +19,14 @@ import { Group } from "../parts/Group";
 import { useStockTask } from "../parts/useStockTask";
 import { useWords } from "../parts/useWords";
 import { GOING_OUT } from "../parts/address";
+import { canFill } from "../parts/canLeave";
 import { WithShipment } from "./records";
 import { ShipmentPapers } from "./Papers";
-import { whatCanLeave } from "./shipDraft";
 import { StopList } from "./StopList";
 import { useHeld } from "../parts/useHeld";
 import { useTradeWords } from "./useTradeWords";
-import { useShowOnce, useWalk } from "./useWalk";
+import { useShowOnce } from "../parts/useShowOnce";
+import { useWalk } from "./useWalk";
 
 /** One planned shipment to read: what to fetch, its papers, and what is next. */
 export function ShipmentPage({ id }: { readonly id: string | undefined }) {
@@ -190,27 +191,10 @@ function Short({ shipment }: { readonly shipment: Shipment }) {
   const mayPlan = useCan("stock", "planWork");
   const fill = useStockTask(shipmentRefs.fill);
   const { short, id, pallets } = shipment;
-  const { places } = board.stock;
-  const canFill = useMemo(() => {
-    const taken = new Set<string>(pallets.map((pallet) => pallet.id));
-    return short.some(
-      ({ product, unit }) =>
-        whatCanLeave(places, {
-          productId: product.productId,
-          shipmentId: id,
-          today,
-          taken,
-        }).pallets > 0 ||
-        // The rest of a pallet that leaves only in part.
-        (unit === "PIECES" &&
-          pallets.some(
-            (pallet) =>
-              pallet.part &&
-              !pallet.byHand &&
-              pallet.product.productId === product.productId,
-          )),
-    );
-  }, [short, places, pallets, id, today]);
+  const parts = pallets.flatMap(({ part, byHand, product }) =>
+    part && !byHand ? [product.productId] : [],
+  );
+  const canAdd = canFill(board.stock.places, { id, short, parts }, today);
   if (!short.length) return null;
   return (
     <>
@@ -218,7 +202,7 @@ function Short({ shipment }: { readonly shipment: Shipment }) {
         tone="warning"
         title={t("short", { what: trade.lines(short) })}
         action={
-          mayPlan && canFill ? (
+          mayPlan && canAdd ? (
             <Button
               type="button"
               variant="ghost"

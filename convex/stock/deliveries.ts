@@ -9,7 +9,6 @@ import {
   askForAll,
   cancelDelivery,
   closeRest as closeTheRest,
-  orderDelivery,
   saveDelivery,
 } from "./deliveriesPlanning";
 import {
@@ -101,31 +100,6 @@ export const save = mutationWithOrg({
       "stock.deliveries.save",
       "stockDeliveries",
       (inner) => saveDelivery(inner, args),
-    ),
-});
-
-/** What was asked for is ordered now. */
-export const ordered = mutationWithOrg({
-  args: {
-    ...deliveryArgs,
-    expectedOn: v.optional(v.string()),
-    reference: v.optional(v.string()),
-    /** For a request that did not say who it comes from. */
-    supplierName: v.optional(v.string()),
-    ...supplierArgs,
-  },
-  returns: v.any(),
-  permissionCode: CODE.stock.planWork,
-  target: { table: "stockDeliveries", id: (args) => args.deliveryId },
-  warehouseId: ofWarehouse,
-  writer: inventoryWriter,
-  handler: async (ctx, args) =>
-    stockCommand(
-      ctx,
-      args,
-      "stock.deliveries.ordered",
-      "stockDeliveries",
-      (inner) => orderDelivery(inner, args),
     ),
 });
 

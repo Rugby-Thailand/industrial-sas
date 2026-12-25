@@ -282,57 +282,6 @@ interface One {
   readonly deliveryId: Id<"stockDeliveries">;
 }
 
-/** A request was ordered, so its goods are expected from now on. */
-export async function orderDelivery(
-  ctx: TenantFunctionContext,
-  args: One & {
-    readonly expectedOn?: string | undefined;
-    readonly reference?: string | undefined;
-    readonly supplierName?: string | undefined;
-    readonly supplierId?: Id<"procurementSuppliers"> | undefined;
-  },
-): Promise<StockRefusal | StockChange> {
-  const found = await openDelivery(ctx, args.warehouseId, args.deliveryId);
-  if ("written" in found) return found;
-  const { delivery } = found;
-  if (delivery.status !== "REQUESTED")
-    return refused("ORDERED_ALREADY", { number: delivery.number });
-  const expectedOn = args.expectedOn ?? delivery.expectedOn;
-  if (!isIsoDate(expectedOn))
-    return refused("DATE_INVALID", undefined, "expectedOn");
-  if (args.expectedOn && expectedOn < dayOf(ctx))
-    return refused("DATE_IN_THE_PAST", undefined, "expectedOn");
-  const long = tooLong({ reference: args.reference });
-  if (long) return long;
-  const supplier =
-    args.supplierId || typed(args.supplierName)
-      ? await supplierOf(
-          ctx,
-          {
-            supplierName: args.supplierName ?? "",
-            supplierId: args.supplierId,
-          },
-          delivery,
-        )
-      : delivery;
-  if ("written" in supplier) return supplier;
-  const { supplierName, supplierId } = supplier;
-  if (!supplierName)
-    return refused("SUPPLIER_NEEDED", undefined, "supplierName");
-  await ctx.tenantDb.patch("stockDeliveries", delivery._id, {
-    status: "EXPECTED",
-    supplierName,
-    supplierId,
-    expectedOn,
-    reference: typed(args.reference) ?? delivery.reference,
-    ...stamp(ctx),
-  });
-  return planned({ ...delivery, supplierName }, "ordered", {
-    day: expectedOn,
-    from: supplierName,
-  });
-}
-
 export async function cancelDelivery(
   ctx: TenantFunctionContext,
   args: One,

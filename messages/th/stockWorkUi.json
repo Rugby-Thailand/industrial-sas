@@ -98,6 +98,7 @@
       "coming": "กำลังเข้า {amount}",
       "tooFew": "ขาด {amount}",
       "askForAll": "ขอสั่งทั้งหมด",
+      "askForSome": "ขอสั่ง {count, number} รายการแรก",
       "due": "ถึงเวลาตรวจนับ",
       "litDue": "ช่องที่สว่างคือช่องที่ถึงเวลานับ",
       "neverCounted": "บางช่องยังไม่เคยนับ",

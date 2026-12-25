@@ -86,7 +86,7 @@ export interface SearchHits {
   /** Two products can have a lot of the same name. */
   readonly lots: readonly LotHit[];
 }
-export interface LotHit {
+interface LotHit {
   readonly lot: string;
   readonly productId: string;
   /** In this building, also those without a spot. */

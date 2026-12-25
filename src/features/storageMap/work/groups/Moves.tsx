@@ -123,6 +123,7 @@ export function Moves({
                       {t("changeSpot")}
                     </TextLink>
                     <TextLink
+                      disabled={steps.busy}
                       onClick={() =>
                         moving ? steps.putBack(pallets) : steps.cancel(pallets)
                       }

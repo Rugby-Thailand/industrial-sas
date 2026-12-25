@@ -215,18 +215,18 @@ describe("putting pallets away", () => {
     expect(await screen.findByText("HALL has no free position.")).toBeVisible();
     expect(
       screen.getByText(
-        "60 of 130 pallets are done. The others are still ticked.",
+        "50 of 130 pallets are done. The others are still ticked.",
       ),
     ).toBeVisible();
     expect(put.mock.calls.map(([content]) => content.palletIds)).toEqual([
-      ids(60),
-      ids(60, 61),
+      ids(50),
+      ids(50, 51),
     ]);
     expect(
-      screen.getByRole("heading", { name: "Put away 70 pallets" }),
+      screen.getByRole("heading", { name: "Put away 80 pallets" }),
     ).toBeVisible();
     put.mockImplementation(() => written());
-    fireEvent.click(button("Mark 70 as placed"));
+    fireEvent.click(button("Mark 80 as placed"));
     await waitFor(() => expect(now.page()).toBe("todo"));
     expect(put).toHaveBeenCalledTimes(4);
   });

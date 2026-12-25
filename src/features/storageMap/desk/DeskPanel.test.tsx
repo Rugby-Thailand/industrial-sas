@@ -17,8 +17,18 @@ vi.mock("next/dynamic", () => ({
     ),
 }));
 const unplaced = vi.hoisted(() => ({ truncated: false }));
+const stock = vi.hoisted(() => ({ loading: true }));
 vi.mock("./DeskContext", () => ({
-  useDesk: () => ({ page: { at: "move" }, board: { unplaced }, open: vi.fn() }),
+  useDesk: () => ({
+    page: { at: "move" },
+    board: { stock, unplaced },
+    open: vi.fn(),
+  }),
+}));
+const loadGroups = vi.hoisted(() => vi.fn());
+vi.mock("./pageGroups", async (original) => ({
+  ...(await original<object>()),
+  loadGroups,
 }));
 vi.mock("./DeskMessage", () => ({ DeskMessage: () => null }));
 
@@ -44,4 +54,14 @@ it("says on every page when more pallets wait than it can list", () => {
   unplaced.truncated = true;
   renderWithIntl(<DeskPanel />);
   expect(screen.getByText(said)).toBeVisible();
+});
+
+it("reads the code of the other pages once the stock is here", () => {
+  const { rerender } = renderWithIntl(<DeskPanel />, {
+    preserveProviders: true,
+  });
+  expect(loadGroups).not.toHaveBeenCalled();
+  stock.loading = false;
+  rerender(<DeskPanel />);
+  expect(loadGroups).toHaveBeenCalledOnce();
 });

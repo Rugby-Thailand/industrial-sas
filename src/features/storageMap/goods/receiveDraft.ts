@@ -12,9 +12,6 @@ import {
 } from "../../../../convex/model/stock/receiving";
 import { roundPieces } from "../../../../convex/model/stock/shipping";
 
-/** Pallets one change may make. */
-export const MOST_PALLETS = 60;
-
 /** One product of the delivery, as `deliveryRefs.get` answers it. */
 export interface DueLine {
   readonly product: { readonly productId: string; readonly name: string };

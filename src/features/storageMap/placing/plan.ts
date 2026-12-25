@@ -29,7 +29,7 @@ export interface PalletsTo {
   readonly palletIds: readonly string[];
 }
 
-/** Groups in parts of at most 60 pallets. A large group is cut in two. */
+/** Groups in parts of at most 50 pallets. A large group is cut in two. */
 export function groupParts(
   groups: readonly PalletsTo[],
   most = MOST_AT_ONCE,
@@ -124,7 +124,7 @@ export function refusalError(
 }
 
 /** Why no spot can take pallets, in the order people ask about it. */
-export const NO_ROOM_REASONS = [
+const NO_ROOM_REASONS = [
   "full",
   "low",
   "condition",

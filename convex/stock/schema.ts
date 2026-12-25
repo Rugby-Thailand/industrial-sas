@@ -41,7 +41,7 @@ export const shipmentParty = v.union(
   }),
 );
 /** A pallet as it left, so that part of it can come back later. */
-export const dispatchedPallet = v.object({
+const dispatchedPallet = v.object({
   palletId: v.id("finishedGoodsPallets"),
   code: v.string(),
   productId: v.id("finishedGoodsProducts"),
@@ -50,13 +50,13 @@ export const dispatchedPallet = v.object({
   /** Pieces that came back since. */
   returned: v.number(),
 });
-export const deliveryLine = v.object({
+const deliveryLine = v.object({
   productId: v.id("finishedGoodsProducts"),
   quantity: v.number(),
   received: v.number(),
   refused: v.number(),
 });
-export const receiptLine = v.object({
+const receiptLine = v.object({
   productId: v.id("finishedGoodsProducts"),
   lot: v.string(),
   pieces: v.number(),
@@ -66,12 +66,12 @@ export const receiptLine = v.object({
   refused: v.number(),
   refusedReason: v.optional(v.string()),
 });
-export const supplierFields = {
+const supplierFields = {
   /** The supplier's name that day. */
   supplierName: v.string(),
   supplierId: v.optional(v.id("procurementSuppliers")),
 };
-export const historyLine = v.object({
+const historyLine = v.object({
   productId: v.id("finishedGoodsProducts"),
   lot: v.optional(v.string()),
   /** Change in the number of pallets and pieces. */
@@ -99,7 +99,7 @@ export const historyKind = v.union(
   v.literal("SETTINGS"),
 );
 /** One record as it was, and a check that nothing changed it since. */
-export const undoRecordFields = v.object({
+const undoRecordFields = v.object({
   table: v.string(),
   id: v.string(),
   was: v.union(v.literal("CREATED"), v.literal("CHANGED")),
@@ -197,9 +197,7 @@ export const stockTables = {
       orderUpTo: v.optional(v.number()),
       ...stamps,
     }),
-  )
-    .index("by_orgId_buildingId_productId", byOrg("buildingId", "productId"))
-    .index("by_orgId_productId", byOrg("productId")),
+  ).index("by_orgId_buildingId_productId", byOrg("buildingId", "productId")),
 
   /** A lot belongs to one product and is the same in every building. */
   stockLots: defineTable(
@@ -238,12 +236,10 @@ export const stockTables = {
       lines: v.array(shipmentLine),
       ...stamps,
     }),
-  )
-    .index(
-      "by_orgId_buildingId_status_leavesOn",
-      byOrg("buildingId", "status", "leavesOn"),
-    )
-    .index("by_orgId_warehouseId_number", byOrg("warehouseId", "number")),
+  ).index(
+    "by_orgId_buildingId_status_leavesOn",
+    byOrg("buildingId", "status", "leavesOn"),
+  ),
   /** A pallet booked for a planned shipment, until it leaves or is let go. */
   stockShipmentPallets: defineTable(
     tenantFields({
@@ -337,12 +333,10 @@ export const stockTables = {
       closedReason: v.optional(v.string()),
       ...stamps,
     }),
-  )
-    .index(
-      "by_orgId_buildingId_status_expectedOn",
-      byOrg("buildingId", "status", "expectedOn"),
-    )
-    .index("by_orgId_purchaseOrderId", byOrg("purchaseOrderId")),
+  ).index(
+    "by_orgId_buildingId_status_expectedOn",
+    byOrg("buildingId", "status", "expectedOn"),
+  ),
   stockReceipts: defineTable(
     tenantFields({
       ...building,
@@ -534,6 +528,7 @@ export const stockTables = {
     }),
   )
     .index("by_orgId_buildingId_day", byOrg("buildingId", "day"))
+    .index("by_orgId_buildingId_kind_day", byOrg("buildingId", "kind", "day"))
     .index(
       "by_orgId_buildingId_productId_day_kind_reason",
       byOrg("buildingId", "productId", "day", "kind", "reason"),

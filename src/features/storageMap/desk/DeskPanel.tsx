@@ -16,40 +16,21 @@ import {
   type DeskPage,
   type DeskTab,
 } from "./pages";
+import { loadGroups, PAGE_GROUPS } from "./pageGroups";
 import { useTabCounts } from "./useTabCounts";
 
 const TABS_ID = "stock-desk";
 
-const Work = dynamic(() =>
-  import("../work/WorkPages").then((m) => m.WorkPages),
-);
+const Work = dynamic(() => PAGE_GROUPS.work().then((m) => m.WorkPages));
 const Placing = dynamic(() =>
-  import("../placing/PlacingPages").then((m) => m.PlacingPages),
+  PAGE_GROUPS.placing().then((m) => m.PlacingPages),
 );
-const Trade = dynamic(() =>
-  import("../trade/TradePages").then((m) => m.TradePages),
-);
-const Goods = dynamic(() =>
-  import("../goods/GoodsPages").then((m) => m.GoodsPages),
-);
+const Trade = dynamic(() => PAGE_GROUPS.trade().then((m) => m.TradePages));
+const Goods = dynamic(() => PAGE_GROUPS.goods().then((m) => m.GoodsPages));
 const Counting = dynamic(() =>
-  import("../counting/CountingPages").then((m) => m.CountingPages),
+  PAGE_GROUPS.counting().then((m) => m.CountingPages),
 );
-const Office = dynamic(() =>
-  import("../office/OfficePages").then((m) => m.OfficePages),
-);
-
-/** The rest comes while nobody waits for it, so each page opens at once. */
-const REST_MS = 2_000;
-const loadRest = () =>
-  Promise.allSettled([
-    import("../work/WorkPages"),
-    import("../placing/PlacingPages"),
-    import("../trade/TradePages"),
-    import("../goods/GoodsPages"),
-    import("../counting/CountingPages"),
-    import("../office/OfficePages"),
-  ]);
+const Office = dynamic(() => PAGE_GROUPS.office().then((m) => m.OfficePages));
 
 const includes = <T extends string>(
   names: readonly T[],
@@ -120,10 +101,13 @@ export function DeskPanel() {
   const t = useTranslations("StockMap");
   const { page, board } = useDesk();
   const tab = isTab(page) ? (page.at as DeskTab) : null;
+  // The other pages come once everything on this one is here, so that each
+  // opens at once.
+  const settled =
+    !board.stock.loading && !board.unplacedLoading && !board.productsLoading;
   useEffect(() => {
-    const timer = setTimeout(() => void loadRest(), REST_MS);
-    return () => clearTimeout(timer);
-  }, []);
+    if (settled) void loadGroups();
+  }, [settled]);
   return (
     <section aria-label={t("work")} data-desk-panel="" className={styles.panel}>
       {tab ? <DeskTabs tab={tab} /> : null}

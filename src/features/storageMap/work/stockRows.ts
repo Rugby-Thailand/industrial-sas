@@ -7,7 +7,7 @@ import type {
 } from "../../../../convex/model/stock/board";
 import { fitOf, roomFor } from "../../../../convex/model/stock/fit";
 import { leavesAt, roundPieces } from "../../../../convex/model/stock/shipping";
-import { daysHere } from "./waiting";
+import { daysInStock } from "../engine";
 import { groupBy } from "../parts/groupBy";
 
 export const STOCK_VIEWS = ["products", "lots", "spots"] as const;
@@ -23,7 +23,10 @@ const piecesOf = (pallets: readonly BoardPallet[]) =>
   roundPieces(pallets.reduce((sum, { pieces }) => sum + pieces, 0));
 const byText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const oldestOf = (pallets: readonly BoardPallet[], now: number) =>
-  pallets.reduce((most, pallet) => Math.max(most, daysHere(pallet, now)), 0);
+  pallets.reduce(
+    (most, pallet) => Math.max(most, daysInStock(pallet.since, now)),
+    0,
+  );
 
 /** A pallet in this building; one without a spot yet waits for it. */
 export interface StockPallet {
@@ -148,7 +151,7 @@ export const spotFacts = (state: PlaceState, now: number): SpotFacts => ({
   used: state.seats.length,
   room: roomFor(fitOf(state.place, state.settings)),
   oldest: state.seats.reduce(
-    (most, { pallet }) => Math.max(most, daysHere(pallet, now)),
+    (most, { pallet }) => Math.max(most, daysInStock(pallet.since, now)),
     -1,
   ),
 });

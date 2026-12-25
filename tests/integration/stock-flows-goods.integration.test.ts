@@ -14,6 +14,7 @@ import * as board from "../../convex/stock/board";
 import * as transfers from "../../convex/stock/transfers";
 import { undoChange, undoProblem } from "../../convex/stock/undoing";
 import { expectRefused } from "../fixtures/domain-results";
+import { lowIn } from "../fixtures/stock-board";
 import {
   call,
   createStockWorld,
@@ -586,13 +587,24 @@ describe("deliveries", () => {
       { deliveryId, lines },
       "NOT_ORDERED_YET",
     );
-    await refuse(world, deliveries.ordered, { deliveryId }, "SUPPLIER_NEEDED");
-    const { historyId } = await done(world, deliveries.ordered, {
+    const order = {
+      buildingId: world.buildingId,
       deliveryId,
-      supplierName: "Siam Film",
+      asked: false,
+      expectedOn: isoDay(1),
+      lines: [{ productId: world.products.film, quantity: 240 }],
       reference: "PO-9",
+    };
+    await refuse(
+      world,
+      deliveries.save,
+      { ...order, supplierName: "" },
+      "SUPPLIER_NEEDED",
+    );
+    const { historyId } = await done(world, deliveries.save, {
+      ...order,
+      supplierName: "Siam Film",
     });
-    await refuse(world, deliveries.ordered, { deliveryId }, "ORDERED_ALREADY");
     expect(await world.get(deliveryId)).toMatchObject({
       status: "EXPECTED",
       reference: "PO-9",
@@ -776,7 +788,7 @@ describe("products and minimum stock", () => {
     await wrong({ least: 0 }, "QUANTITY_INVALID");
     await wrong({ least: null }, "NOTHING_CHANGED");
     const minimum = await done(world, products.setMinimum, least);
-    expect(await read(world, products.low, at)).toMatchObject({
+    expect(await lowIn(world)).toMatchObject({
       items: [{ here: 300, coming: 0, wanted: { pieces: 700, pallets: 7 } }],
     });
     const detail = await read(world, products.detail, { ...at, productId });
@@ -803,12 +815,12 @@ describe("products and minimum stock", () => {
       },
     ]);
     await refuse(world, deliveries.askAll, all, "NOTHING_NEEDED");
-    expect(await read(world, products.low, at)).toMatchObject({
+    expect(await lowIn(world)).toMatchObject({
       items: [{ coming: 700, wanted: { pieces: 0 } }],
     });
     await undo(world, asked.historyId);
     await done(world, products.setMinimum, { ...least, least: null });
-    expect(await read(world, products.low, at)).toMatchObject({ items: [] });
+    expect(await lowIn(world)).toMatchObject({ items: [] });
     expect(await read(world, undoFn, { historyId: minimum.historyId })).toEqual(
       expect.objectContaining({ code: "CHANGED_SINCE" }),
     );
@@ -831,14 +843,19 @@ describe("products and minimum stock", () => {
       orderUpTo: 50,
     });
     // 50.4 divided by 16.8 is a little more than three for a computer.
-    expect(await read(world, products.low, at)).toMatchObject({
+    expect(await lowIn(world)).toMatchObject({
       items: [{ wanted: { pieces: 50.4, pallets: 3 } }],
     });
     await done(world, deliveries.askAll, { ...at, productIds: [productId] });
     const [delivery] = await world.rows("stockDeliveries");
     expect(delivery!.lines[0]!.quantity).toBe(50.4);
-    const { documentId: deliveryId } = await done(world, deliveries.ordered, {
+    const { documentId: deliveryId } = await done(world, deliveries.save, {
+      ...at,
       deliveryId: delivery!._id,
+      asked: false,
+      supplierName: "Siam Film",
+      expectedOn: delivery!.expectedOn,
+      lines: [{ productId, quantity: 50.4 }],
     });
     const came = await done(world, deliveries.receive, {
       deliveryId,
@@ -872,10 +889,7 @@ describe("products and minimum stock", () => {
       orderUpTo: 52_000,
     });
     // 520 pallets of 100 are here.
-    expect(await read(world, products.low, at)).toEqual({
-      items: [],
-      more: false,
-    });
+    expect(await lowIn(world)).toEqual({ items: [], more: false });
     await refuse(
       world,
       deliveries.askAll,
@@ -964,21 +978,13 @@ describe("lots", () => {
     });
   });
 
-  it("list what expires soon, in a building or everywhere", async () => {
+  it("are found by their codes, however they are typed", async () => {
     const world = await createStockWorld();
     await received(world);
-    const count = async (args: object) =>
-      ((await read(world, lots.list, args)) as { items: object[] }).items;
-    const at = { buildingId: world.buildingId };
-    expect(await count({ ...at, expiringWithin: 30 })).toMatchObject([
-      { code: "FR-1", pieces: 200, pallets: 2 },
-    ]);
-    expect(await count({ ...at, expiringWithin: 10 })).toEqual([]);
-    expect(await count({ buildingId: world.otherBuildingId })).toEqual([]);
-    expect(await count({ productId: world.products.film })).toMatchObject([
-      { pieces: 200 },
-    ]);
-    expect(await count({})).toHaveLength(1);
+    const [lot] = await world.rows("stockLots");
+    expect(
+      await read(world, lots.ids, { codes: ["fr-1", "FR-1", "", "gone"] }),
+    ).toEqual([{ id: lot!._id, code: "FR-1", productId: world.products.film }]);
   });
 
   it("have no date when their product has none", async () => {

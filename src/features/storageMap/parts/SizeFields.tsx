@@ -55,7 +55,7 @@ export const sizeInMetres = ({ w, d, h }: SizeInput) =>
   sizeText([w, d, h].map((side) => side && toMm(side)));
 
 /** The height of one level on a spot, in whole mm. */
-export const levelOf = ({ place, settings }: PlaceState) =>
+const levelOf = ({ place, settings }: PlaceState) =>
   levelHeight(place, fitOf(place, settings));
 
 /**

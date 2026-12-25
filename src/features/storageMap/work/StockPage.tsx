@@ -9,10 +9,9 @@ import { Segmented } from "@/components/ui/Segmented";
 import { SelectControl } from "@/components/ui/SelectControl";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { preferences } from "@/lib/browser/storage";
-import { useQuery } from "@/lib/convex/react";
-import { stockProductRefs } from "@/lib/convex/stockApi";
 import { downloadCsv, toCsv } from "@/lib/csv";
 import { conditionAt } from "../../../../convex/model/stock/board";
+import { useLow } from "../data/useLow";
 import { useDesk } from "../desk/DeskContext";
 import { useDeskSearch } from "../desk/DeskSearch";
 import { PanelPage } from "../desk/PanelPage";
@@ -191,7 +190,7 @@ function usePallets({ states, waiting, only }: Omit<ListProps, "clear">) {
 
 function Products({ clear, ...shown }: ListProps) {
   const t = useTranslations("StockWork.stock");
-  const { board, now, open, warehouseId, building } = useDesk();
+  const { board, now, open } = useDesk();
   const words = useWords();
   const [sort, setSort] = useSort("products");
   const pallets = usePallets(shown);
@@ -199,10 +198,7 @@ function Products({ clear, ...shown }: ListProps) {
     () => productRows(pallets, board.products, now, sort),
     [pallets, board.products, now, sort],
   );
-  const answer = useQuery(stockProductRefs.low, {
-    warehouseId,
-    buildingId: building.id,
-  });
+  const answer = useLow();
   const low = new Set<string>(
     answer?.ok
       ? answer.value?.items.map(({ product }) => product.productId)
@@ -459,7 +455,14 @@ function Rows<Row>({
         keyOf={keyOf}
         first={FIRST_ROWS}
         actions={
-          <Button type="button" variant="ghost" size="sm" onClick={save}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            // A file with half of the names in it is of no use to anybody.
+            disabled={board.productsLoading}
+            onClick={save}
+          >
             {t("export")}
           </Button>
         }

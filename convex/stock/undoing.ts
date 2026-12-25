@@ -337,7 +337,10 @@ async function checkPlaces(
   /** Their pallets have another size again, on the same position. */
   resized: readonly Placement[],
 ) {
-  const places = openPlaces(ctx, warehouseId, { direct: true });
+  const places = openPlaces(ctx, warehouseId, {
+    direct: true,
+    moves: false,
+  });
   const ids = new Set(limited);
   const held = new Set<Id<"locations">>();
   const changed = new Set<string>(written.map(({ _id }) => _id));

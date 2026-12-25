@@ -38,7 +38,7 @@ describe("to do", () => {
     );
     expect(screen.queryByText(/Nothing is waiting/)).toBeNull();
     expect(screen.getByText("Loading the rest…")).toBeVisible();
-    expect(screen.getByTestId("to-do")).toBeEmptyDOMElement();
+    expect(screen.getByTestId("open-work")).toBeEmptyDOMElement();
   });
 
   it.each([
@@ -243,7 +243,7 @@ describe("to do", () => {
           loaded: 1,
           waiting: 2,
           short: [{ product: film, unit: "PALLETS", quantity: 2 }],
-          canFill: true,
+          parts: [],
         },
       ],
       more: false,
@@ -264,14 +264,16 @@ describe("to do", () => {
       cursor: null,
       more: false,
     });
-    answer("stock/products:low", {
+    // Two pallets of 100 stand here.
+    answer("stock/products:minimums", {
       items: [
         {
           product: film,
           least: 1_000,
-          here: 300,
+          orderUpTo: 1_000,
           coming: 200,
-          wanted: { pieces: 500, pallets: 5 },
+          perPallet: 100,
+          supplierName: "Mill",
         },
       ],
       more: false,
@@ -284,7 +286,7 @@ describe("to do", () => {
         .getAllByRole<HTMLInputElement>("radio")
         .map(({ labels }) => labels![0]!.textContent),
     ).toEqual(["All", "Out1", "In1", "Moves", "Checks2"]);
-    expect(screen.getByTestId("to-do")).toHaveTextContent(/^4$/);
+    expect(screen.getByTestId("open-work")).toHaveTextContent(/^4$/);
     const shipments = section("Shipments");
     expect(shipments).toHaveTextContent("Short: 2 pallets of Film");
     expect(shipments).toHaveTextContent("2 days late");
@@ -309,6 +311,23 @@ describe("to do", () => {
     ]);
     await press("Continue loading");
     expect(seen.opened).toEqual([{ at: "load", id: "s1" }]);
+  });
+
+  it("asks for as many products as one change takes, and says so", async () => {
+    answer("stock/products:minimums", {
+      items: Array.from({ length: 70 }, (_, i) => ({
+        product: { productId: `p${i}`, name: `Product ${i}`, unit: "pcs" },
+        least: 100,
+        orderUpTo: null,
+        coming: 0,
+        perPallet: 100,
+      })),
+      more: false,
+    });
+    openPage({ at: "todo" });
+    await press("Ask for the first 50");
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.args.productIds).toHaveLength(50);
   });
 
   it("speaks Thai", () => {

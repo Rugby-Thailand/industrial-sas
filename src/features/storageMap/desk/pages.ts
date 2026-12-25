@@ -87,7 +87,7 @@ export type TradePage = (typeof DESK_PAGES.trade)[number];
 export type GoodsPage = (typeof DESK_PAGES.goods)[number];
 export type CountingPage = (typeof DESK_PAGES.counting)[number];
 export type OfficePage = (typeof DESK_PAGES.office)[number];
-export type DeskPageName = (typeof DESK_PAGES)[keyof typeof DESK_PAGES][number];
+type DeskPageName = (typeof DESK_PAGES)[keyof typeof DESK_PAGES][number];
 
 /** The five tabs. They have no page above them. */
 export const DESK_TABS = ["todo", "stock", "io", "counts", "reports"] as const;

@@ -4,8 +4,8 @@ import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { peopleReader } from "./people";
 
 type Problem = Doc<"stockProblems">;
-/** A building with more open problems than this shows the newest ones. */
-const MAX_OPEN = 100;
+/** The map marks as many (`board.marks`). */
+const MAX_OPEN = 500;
 
 export async function problemViews(
   ctx: TenantFunctionContext,
@@ -15,7 +15,7 @@ export async function problemViews(
   const person = peopleReader(ctx);
   return Promise.all(
     problems.map(async (problem) => {
-      const [by, pallet, place, settledBy] = await Promise.all([
+      const [by, pallet, place] = await Promise.all([
         person(problem.createdByUserId),
         problem.palletId
           ? db.get<Doc<"finishedGoodsPallets">>(
@@ -26,7 +26,6 @@ export async function problemViews(
         problem.locationId
           ? db.get<Doc<"locations">>("locations", problem.locationId)
           : null,
-        problem.settledByUserId ? person(problem.settledByUserId) : null,
       ]);
       return {
         id: problem._id,
@@ -37,15 +36,6 @@ export async function problemViews(
         ...(problem.text === undefined ? {} : { text: problem.text }),
         ...(pallet ? { pallet: { id: pallet._id, code: pallet.code } } : {}),
         ...(place ? { place: { id: place._id, code: place.code } } : {}),
-        ...(problem.settledAt !== undefined && settledBy
-          ? {
-              settled: {
-                at: problem.settledAt,
-                by: settledBy,
-                ...(problem.settledNote ? { note: problem.settledNote } : {}),
-              },
-            }
-          : {}),
       };
     }),
   );
@@ -57,11 +47,11 @@ export async function openProblems(
   buildingId: Id<"storageBuildings">,
   about: (problem: Problem) => boolean,
 ) {
-  const rows = await ctx.tenantDb
+  const { rows } = await ctx.tenantDb
     .byIndex<Problem>("stockProblems", "by_orgId_buildingId_status", [
       { field: "buildingId", value: buildingId },
       { field: "status", value: "OPEN" },
     ])
-    .take(MAX_OPEN, "desc");
-  return problemViews(ctx, rows.filter(about));
+    .upTo(MAX_OPEN);
+  return problemViews(ctx, rows.filter(about).reverse());
 }

@@ -130,7 +130,6 @@ async function everything() {
       "stock.goods.handle",
     ],
     ["deliveries.save", deliveries.save, delivery, "stock.plan"],
-    ["deliveries.ordered", deliveries.ordered, { deliveryId }, "stock.plan"],
     ["deliveries.cancel", deliveries.cancel, { deliveryId }, "stock.plan"],
     [
       "deliveries.closeRest",
@@ -201,8 +200,7 @@ async function everything() {
     ["returns.returnable", returns.returnable, at],
     ["papers.find", papers.find, { ...at, text: "d" }],
     ["products.detail", products.detail, { ...at, productId }],
-    ["products.low", products.low, at],
-    ["lots.list", lots.list, at],
+    ["products.minimums", products.minimums, at],
     ["lots.get", lots.get, { lotId }],
   ];
   return { world, commands, reads, lotId, productId };
@@ -405,6 +403,10 @@ describe("another warehouse", () => {
       ).toMatchObject({ ok: true, value: null });
       expect(expectAllowed(await query(world, fn, args)), name).not.toBeNull();
     }
+    const codes = ["FR-1"];
+    expect(
+      expectAllowed(await query(world, lots.ids, { codes, warehouseId })),
+    ).toEqual([]);
   });
 
   it("of another organisation is refused", async () => {

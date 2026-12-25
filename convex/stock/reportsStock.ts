@@ -1,6 +1,6 @@
 /**
  * Everything that is in one building now, from the areas' derived rows, for
- * the reports, the exports and the list of places to count.
+ * the reports and the set-up check.
  */
 import type { Doc, Id } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
@@ -41,7 +41,8 @@ export async function buildingStock(
       .upTo(MAX_AREAS),
     waitingInTotals(ctx, warehouseId, buildingId),
   ]);
-  const read = zoneStockReader(ctx, warehouseId);
+  // Nobody asks these numbers which pallets are on their way.
+  const read = zoneStockReader(ctx, warehouseId, { moves: false });
   const pallets: PalletInBuilding[] = waiting.map((row) => palletRowOf(row));
   const places = new Set<Id<"locations">>();
   await Promise.all(

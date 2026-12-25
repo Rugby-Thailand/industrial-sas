@@ -98,6 +98,7 @@
       "coming": "{amount} coming",
       "tooFew": "{amount} short",
       "askForAll": "Ask for all",
+      "askForSome": "Ask for the first {count, number}",
       "due": "Due for a count",
       "litDue": "Lit spots are due for a count",
       "neverCounted": "Some were never counted",

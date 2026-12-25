@@ -9,7 +9,7 @@ import { Group } from "../parts/Group";
 import { useGo } from "../parts/useGo";
 
 export type PlanBlock = LayoutPlan["blocks"][number];
-export type PlanProblem = Extract<
+type PlanProblem = Extract<
   PlanBlock,
   { readonly kind: "LAYOUT_PROBLEM" }
 >["problem"];
@@ -97,7 +97,7 @@ function useBlockText() {
 }
 
 /** Where the layout itself does not add up, such as an aisle too narrow. */
-export function useProblemText() {
+function useProblemText() {
   const t = useTranslations("StockOffice.layouts.problems");
   const areas = useTranslations("StockOffice.layouts.areas");
   const locale = useLocale();

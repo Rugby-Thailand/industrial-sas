@@ -24,10 +24,12 @@ export const ofWarehouse = (args: { warehouseId: Id<"warehouses"> }) =>
   args.warehouseId;
 
 /**
- * Most pallets one change may touch. A pallet costs about 25 index reads
- * (its totals, its place, its history) of the 4,096 a mutation may do.
+ * Most pallets one change may touch. The dearest change is a move to another
+ * area of a pallet that stands on another one: up to 75 index reads (the
+ * pallet, both areas, their totals and their day) of the 4,096 a mutation may
+ * do. See `stock-flows-limits.integration.test.ts`.
  */
-export const MAX_PALLETS = 60;
+export const MAX_PALLETS = 50;
 /** Most places one change may touch. */
 export const MAX_PLACES = 60;
 /** Most areas of one building: what one read may bring, less the one it looks ahead. */

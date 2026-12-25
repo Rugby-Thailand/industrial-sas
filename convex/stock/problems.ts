@@ -168,7 +168,6 @@ export const settle = mutationWithOrg({
 export const list = queryWithOrg({
   args: {
     ...buildingArgs,
-    closed: v.optional(v.boolean()),
     /** Only this one, while it is open. */
     problemId: v.optional(v.id(TABLE)),
     cursor: v.optional(v.string()),
@@ -192,7 +191,7 @@ export const list = queryWithOrg({
     const page = await ctx.tenantDb
       .byIndex<Problem>(TABLE, "by_orgId_buildingId_status", [
         { field: "buildingId", value: args.buildingId },
-        { field: "status", value: args.closed ? "SETTLED" : "OPEN" },
+        { field: "status", value: "OPEN" },
       ])
       .page({
         limit: pageSize(args.limit),

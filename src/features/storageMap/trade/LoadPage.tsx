@@ -27,7 +27,8 @@ import { ShipmentClosed } from "./ShipmentPage";
 import { StopRows } from "./StopList";
 import { useHeld } from "../parts/useHeld";
 import { useTradeWords } from "./useTradeWords";
-import { useShowOnce, useWalk } from "./useWalk";
+import { useShowOnce } from "../parts/useShowOnce";
+import { useWalk } from "./useWalk";
 import { WaitingArea } from "./WaitingArea";
 
 /** Loading the truck. It can be left and continued, also by somebody else. */

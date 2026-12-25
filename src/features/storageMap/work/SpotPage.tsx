@@ -24,6 +24,7 @@ import {
 } from "../../../../convex/model/stock/fit";
 import type { PlacedPallet } from "../data/boardStock";
 import { useDesk, useMapLayer } from "../desk/DeskContext";
+import { daysInStock } from "../engine";
 import type { MapLayer } from "../desk/mapLayers";
 import { PanelPage } from "../desk/PanelPage";
 import { Group } from "../parts/Group";
@@ -43,7 +44,6 @@ import { useRights } from "../parts/useRights";
 import { useStartCount } from "./useStartCount";
 import { useSteps } from "./useSteps";
 import { useDayOf } from "../parts/useDayOf";
-import { daysHere } from "./waiting";
 import { groupBy } from "../parts/groupBy";
 
 export function SpotPage({ id }: { readonly id: string }) {
@@ -267,7 +267,9 @@ function Pallets({ state }: { readonly state: PlaceState }) {
       (pallet) => pallet.productId === productId,
     );
     const ticked = seats.filter(({ pallet }) => picked.has(pallet.id));
-    const old = seats.filter(({ pallet }) => daysHere(pallet, now) >= oldDays);
+    const old = seats.filter(
+      ({ pallet }) => daysInStock(pallet.since, now) >= oldDays,
+    );
     return (
       <Group
         key={productId}

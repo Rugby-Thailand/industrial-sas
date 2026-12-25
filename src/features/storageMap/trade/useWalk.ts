@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useMemo, useRef } from "react";
+import { useMemo } from "react";
 import type { StockLayout } from "@/lib/convex/stockApi";
 import type { CompiledLayout } from "../../../../convex/model/storageMap/language";
 import { labelIn } from "../../../../convex/model/storageMap/rows";
@@ -82,17 +82,3 @@ export type Walk<Item> = {
   readonly stops: readonly Stop<Item>[];
   readonly floors: number;
 };
-
-/**
- * Turns the map to these places when the page opens, and then leaves it.
- * Another `about` is another thing to look at.
- */
-export function useShowOnce(codes: readonly string[], about = "") {
-  const { show } = useDesk();
-  const shown = useRef<string>(undefined);
-  useEffect(() => {
-    if (shown.current === about || codes.length === 0) return;
-    shown.current = about;
-    show(codes);
-  }, [codes, about, show]);
-}

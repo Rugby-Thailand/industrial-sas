@@ -76,7 +76,6 @@
       "SUPPLIER_NOT_FOUND": "Choose another supplier.",
       "ORDER_NOT_FOUND": "Choose another purchase order.",
       "BELOW_RECEIVED": "{pieces, number} {unit} of {product} came already. It cannot be less.",
-      "ORDERED_ALREADY": "{number} was ordered already.",
       "NOT_ORDERED_YET": "{number} was only asked for. Mark it as ordered first.",
       "SOMETHING_CAME": "Some of {number} has come. Close the rest instead.",
       "NOTHING_NEEDED": "There is enough, or enough is coming.",

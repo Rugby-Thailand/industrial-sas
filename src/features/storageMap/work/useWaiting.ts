@@ -1,18 +1,9 @@
 "use client";
 
 import { useQuery } from "@/lib/convex/react";
-import {
-  countRefs,
-  deliveryRefs,
-  moveRefs,
-  problemRefs,
-  shipmentRefs,
-  stockProductRefs,
-  transferRefs,
-} from "@/lib/convex/stockApi";
+import { useLow } from "../data/useLow";
+import { waitingQueries } from "../data/waitingQueries";
 import { useDesk } from "../desk/DeskContext";
-
-const MOST_PROBLEMS = 100;
 
 /** One list of the server. Each comes on its own, none waits for another. */
 export interface Waiting<Item> {
@@ -54,16 +45,18 @@ function read<Item>(answer: Answer<Item>): Waiting<Item> {
 /** Everything of "To do" the map does not know itself. */
 export function useWaiting() {
   const { warehouseId, building, today } = useDesk();
-  const at = { warehouseId, buildingId: building.id };
+  const ask = waitingQueries({ warehouseId, buildingId: building.id }, today);
+  const { shipments, deliveries, coming, keptApart } = ask;
+  const { moves, counts, problems } = ask;
   return {
-    shipments: read(useQuery(shipmentRefs.list, { ...at, today })),
-    deliveries: read(useQuery(deliveryRefs.list, { ...at, today })),
-    coming: read(useQuery(transferRefs.coming, at)),
-    keptApart: read(useQuery(deliveryRefs.keptApart, at)),
-    moves: read(useQuery(moveRefs.list, at)),
-    counts: read(useQuery(countRefs.open, at)),
-    problems: read(useQuery(problemRefs.list, { ...at, limit: MOST_PROBLEMS })),
-    low: read(useQuery(stockProductRefs.low, at)),
+    shipments: read(useQuery(shipments.query, shipments.args)),
+    deliveries: read(useQuery(deliveries.query, deliveries.args)),
+    coming: read(useQuery(coming.query, coming.args)),
+    keptApart: read(useQuery(keptApart.query, keptApart.args)),
+    moves: read(useQuery(moves.query, moves.args)),
+    counts: read(useQuery(counts.query, counts.args)),
+    problems: read(useQuery(problems.query, problems.args)),
+    low: read(useLow()),
   };
 }
 type All = ReturnType<typeof useWaiting>;

@@ -1,6 +1,5 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
 import {
   useCallback,
@@ -9,13 +8,13 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { Skeleton } from "@/components/ui/skeleton";
 import { labelIn } from "../../../../convex/model/storageMap/rows";
 import {
   floorKey,
   legendOf,
   MapControls,
   MapLegend,
+  StorageMapCanvas,
   type MapEvents,
   type MapFilter,
   type MapScene,
@@ -40,11 +39,6 @@ import { useLooks } from "./useLooks";
 import { useMapTexts } from "./useMapTexts";
 
 const NO_CODES: readonly string[] = [];
-
-const StorageMapCanvas = dynamic(
-  () => import("../engine/StorageMapCanvas").then((m) => m.StorageMapCanvas),
-  { ssr: false, loading: () => <Skeleton className="size-full" /> },
-);
 
 /** The places that belong to the open page, by code. */
 function selectedCodes(desk: Desk, layer: MapLayer): readonly string[] {

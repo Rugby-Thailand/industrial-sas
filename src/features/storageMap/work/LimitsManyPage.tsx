@@ -14,6 +14,7 @@ import { useStockTexts } from "../data/useStockTexts";
 import { useDesk, useMapLayer } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
 import { TaskFailure, TaskFoot } from "../parts/TaskFoot";
+import { MOST_AT_ONCE } from "../parts/inParts";
 import { useStockTask } from "../parts/useStockTask";
 import {
   ClosedReason,
@@ -22,13 +23,7 @@ import {
   SizeFields,
   type Size,
 } from "./limitParts";
-import {
-  clashError,
-  effectOf,
-  MOST_SPOTS,
-  withLimits,
-  type LimitsSet,
-} from "./limits";
+import { clashError, effectOf, withLimits, type LimitsSet } from "./limits";
 import { useSay } from "./useSay";
 
 type Use = "keep" | "open" | "closed";
@@ -59,7 +54,7 @@ export function LimitsManyPage() {
   const say = useSay();
   const [form, setForm] = useState(EMPTY);
   const [tried, setTried] = useState(false);
-  /** One change takes 60 spots; these had theirs already. */
+  /** One change takes 50 spots; these had theirs already. */
   const [done, setDone] = useState<ReadonlySet<string>>(new Set());
   const change = (part: Partial<Form>) => setForm({ ...form, ...part });
   const { places } = board.stock;
@@ -95,7 +90,7 @@ export function LimitsManyPage() {
     () => effectOf(states, right ? set : {}),
     [states, set, right],
   );
-  const now = states.slice(0, MOST_SPOTS);
+  const now = states.slice(0, MOST_AT_ONCE);
   useMapLayer(
     useMemo(
       () => ({
@@ -186,7 +181,7 @@ export function LimitsManyPage() {
     >
       {now.length < states.length ? (
         <p className="text-sm text-muted">
-          {t("inParts", { count: MOST_SPOTS })}
+          {t("inParts", { count: MOST_AT_ONCE })}
         </p>
       ) : null}
       {stacks.length ? (

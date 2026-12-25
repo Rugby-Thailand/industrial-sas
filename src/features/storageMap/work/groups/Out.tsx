@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { ListRow } from "@/components/ui/ListRow";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useDesk } from "../../desk/DeskContext";
+import { canFill } from "../../parts/canLeave";
 import { Group } from "../../parts/Group";
 import { useWords } from "../../parts/useWords";
 import type { Rights } from "../../parts/useRights";
@@ -25,7 +26,7 @@ export function Shipments({
   readonly steps: Steps;
 }) {
   const t = useTranslations("StockWork.todo");
-  const { open } = useDesk();
+  const { open, board, today } = useDesk();
   const words = useWords();
   const say = useSay();
   const shortOf = ({ short }: Shipment) =>
@@ -80,7 +81,8 @@ export function Shipments({
                   </p>
                 ) : null}
                 <div className="flex flex-wrap justify-end gap-2 empty:hidden">
-                  {rights.plan && shipment.canFill ? (
+                  {rights.plan &&
+                  canFill(board.stock.places, shipment, today) ? (
                     <Button
                       type="button"
                       size="sm"

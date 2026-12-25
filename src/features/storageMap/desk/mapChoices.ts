@@ -20,7 +20,7 @@ const START: MapChoices = {
 const MODES: readonly MapMode[] = ["stock", "fullness", "age", "expiry"];
 
 /** Anything unknown in the browser's copy falls back to the start value. */
-export function decodeChoices(value: unknown): MapChoices {
+function decodeChoices(value: unknown): MapChoices {
   const kept = (value ?? {}) as Partial<MapChoices>;
   const show = (kept.show ?? {}) as Partial<MapShow>;
   return {

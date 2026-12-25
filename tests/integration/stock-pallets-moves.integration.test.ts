@@ -564,12 +564,16 @@ describe("problems", () => {
       note: "Wrapped again",
     });
     await refuses(world, problems.settle, { problemId }, "PROBLEM_SETTLED");
-    const closed = await listed(world, problems.list, {
+    const left = await listed(world, problems.list, {
       buildingId: world.buildingId,
-      closed: true,
     });
-    expect(closed.items).toMatchObject([
-      { settled: { note: "Wrapped again", by: { id: world.userA } } },
+    expect(left.items).toEqual([]);
+    expect(await world.rows("stockProblems")).toMatchObject([
+      {
+        status: "SETTLED",
+        settledNote: "Wrapped again",
+        settledByUserId: world.userA,
+      },
     ]);
     await undone(world, settled);
     await undone(world, reported);

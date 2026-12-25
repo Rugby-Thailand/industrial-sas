@@ -69,7 +69,7 @@ export function compare(state: PlaceState, { seen, missing }: Marks) {
   };
 }
 
-export interface Refused {
+interface Refused {
   readonly code: string;
   readonly values: Readonly<Record<string, string>>;
 }

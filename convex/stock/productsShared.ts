@@ -7,8 +7,7 @@ import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { TenantIndexPage, TenantOwnedDocument } from "../lib/tenantDb";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
-import { businessDayStart } from "../model/finishedGoods/dailyHistory";
-import { addDays, isIsoDate, type IsoDate } from "../model/hr/calendar";
+import { isIsoDate, type IsoDate } from "../model/hr/calendar";
 import { productReader } from "./rules";
 import { buildingOf, dayOf, refused, type StockRefusal } from "./shared";
 
@@ -21,18 +20,6 @@ export const todayOf = (
   ctx: TenantFunctionContext,
   args: { readonly today?: string | undefined },
 ): IsoDate => (isIsoDate(args.today) ? args.today : dayOf(ctx));
-
-/** Instants from the start of one day to the end of another. */
-export const instantsOf = (
-  ctx: TenantFunctionContext,
-  { from, to }: { readonly from?: IsoDate; readonly to?: IsoDate },
-) => {
-  const { timezone } = ctx.tenant.organization.settings;
-  return {
-    ...(from ? { lower: businessDayStart(timezone, from) } : {}),
-    ...(to ? { upper: businessDayStart(timezone, addDays(to, 1)) } : {}),
-  };
-};
 
 const PAGE = 50;
 export const pageArgs = {

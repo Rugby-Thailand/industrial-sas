@@ -111,11 +111,11 @@ vi.mock("@/i18n/navigation", () => ({
   usePathname: () => "/storage-map",
 }));
 
-export const TODAY = "2027-01-10";
+const TODAY = "2027-01-10";
 const NOW = Date.parse(`${TODAY}T03:00:00Z`);
 const DAY = 86_400_000;
 export const COUNTER = ["stock.count"];
-export const LEAD = [...COUNTER, "stock.approve"];
+const LEAD = [...COUNTER, "stock.approve"];
 
 const place = (
   code: string,
@@ -170,6 +170,12 @@ export interface World {
   readonly waiting?: readonly BoardPallet[];
   readonly missing?: readonly BoardPallet[];
   readonly rules?: Partial<StockRules>;
+  /** The stock is still being read. */
+  readonly loading?: boolean;
+  /** So is what has no spot. */
+  readonly unplacedLoading?: boolean;
+  /** Codes of spots due for a count: the others were counted yesterday. */
+  readonly due?: readonly string[];
   /** Spots of the count "c1" that are not finished, by code. */
   readonly counting?: Readonly<
     Record<string, CountPage["lines"][number]["status"]>
@@ -192,7 +198,7 @@ export { pallet, place };
 
 const boards = boardAssembler();
 function boardOf(world: World): Board {
-  const { standing = STANDING, places = PLACES, counting = {} } = world;
+  const { standing = STANDING, places = PLACES, counting = {}, due } = world;
   const layout = {
     places,
     floors: [{ n: 1, x: 0, y: 0, z: 0, w: 20_000, d: 8_000, h: 5_000 }],
@@ -214,7 +220,11 @@ function boardOf(world: World): Board {
     })),
   } as unknown as StockPart;
   const marks = {
-    settings: [],
+    settings: due
+      ? places
+          .filter(({ code }) => !due.includes(code))
+          .map(({ id }) => ({ placeId: id, countedAt: NOW - DAY }))
+      : [],
     counting: Object.entries(counting).map(([code, status]) => ({
       placeId: `id-${code}`,
       countId: "c1",
@@ -225,17 +235,22 @@ function boardOf(world: World): Board {
   } as unknown as StockMarks;
   return {
     layout,
-    stock: boards(
-      layout,
-      partsOf(layout).map(() => part),
-      marks,
-    ),
+    stock: {
+      ...boards(
+        layout,
+        partsOf(layout).map(() => part),
+        marks,
+      ),
+      loading: world.loading ?? false,
+    },
     marks,
     unplaced: {
       waiting: world.waiting ?? [],
       missing: world.missing ?? [],
+      countedElsewhere: [],
       truncated: false,
     } as unknown as StockUnplaced,
+    unplacedLoading: world.unplacedLoading ?? false,
     rules: {
       ...DEFAULT_STOCK_SETTINGS,
       blindCounts: false,

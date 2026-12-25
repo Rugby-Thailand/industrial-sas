@@ -23,28 +23,17 @@ const choose = (name: string | RegExp) =>
   userEvent.click(screen.getByRole("radio", { name }));
 const isAt = (page: string) => waitFor(() => expect(now.page()).toBe(page));
 
-const due = (codes: readonly string[], over: object = {}) => ({
-  due: codes.map((code) => ({ placeId: `id-${code}`, days: null })),
-  longest: codes.slice(0, 12).map((code) => ({
-    placeId: `id-${code}`,
-    days: null,
-  })),
-  inUse: 3,
-  never: [],
-  more: false,
-  ...over,
-});
-
 describe("the list of counts", () => {
   const lists = (over: { open?: unknown[]; closed?: unknown[] } = {}) => {
-    serve(countRefs.due, due(["A1", "B1"]));
     serve(countRefs.open, { items: over.open ?? [], more: false });
     serve(countRefs.closed, { items: over.closed ?? [], cursor: null });
   };
 
   it("says how fresh the stock is, and shows what is due", async () => {
     lists();
-    openPage("counts", { world: { rules: { countEveryDays: 60 } } });
+    openPage("counts", {
+      world: { due: ["A1", "B1"], rules: { countEveryDays: 60 } },
+    });
     expect(
       screen.getByRole("meter", {
         name: "1 of 3 spots with stock counted in the last 60 days",
@@ -126,7 +115,11 @@ describe("the list of counts", () => {
 
   it("only looks without the right to count, also in Thai", () => {
     lists({ open: [count()] });
-    openPage("counts", { rights: [], locale: "th" });
+    openPage("counts", {
+      world: { due: ["A1", "B1"] },
+      rights: [],
+      locale: "th",
+    });
     expect(screen.queryByRole("button", { name: "เริ่มนับ" })).toBeNull();
     expect(screen.getByText("ถึงรอบนับ 2 ช่อง เริ่มที่ A1, B1")).toBeVisible();
     expect(button(/พื้นที่ A/)).toBeVisible();
@@ -135,9 +128,8 @@ describe("the list of counts", () => {
 
 describe("starting a count", () => {
   it("starts with what is due, and shows it on the map", async () => {
-    serve(countRefs.due, due(["B1", "A1"]));
     const start = command(countRefs.start);
-    openPage("countStart");
+    openPage("countStart", { world: { due: ["B1", "A1"] } });
     expect(
       screen.getByRole("radio", { name: /Spots that are due/ }),
     ).toBeChecked();
@@ -155,9 +147,8 @@ describe("starting a count", () => {
   });
 
   it("counts one product, one area or the whole building", async () => {
-    serve(countRefs.due, due([]));
     const start = command(countRefs.start, refusal("NOTHING_TO_COUNT"));
-    openPage("countStart/tea");
+    openPage("countStart/tea", { world: { due: [] } });
     expect(button("Count 1 spot")).toBeVisible();
     await press("Count 1 spot");
     expect(start).toHaveBeenLastCalledWith(
@@ -185,9 +176,8 @@ describe("starting a count", () => {
   });
 
   it("takes spots from the map, also empty ones", async () => {
-    serve(countRefs.due, due([]));
     const start = command(countRefs.start);
-    openPage("countStart", { chosen: ["A1"] });
+    openPage("countStart", { chosen: ["A1"], world: { due: [] } });
     const pick = (code: string) =>
       now.layer().onPick?.(code, { additive: false, codes: [code] });
     expect(button("Count 1 spot")).toBeVisible();
@@ -216,18 +206,37 @@ describe("starting a count", () => {
   });
 
   it("leaves out spots of another count", async () => {
-    serve(countRefs.due, due(["A1", "A2"]));
-    openPage("countStart", { world: { counting: { A1: "WAITING" } } });
+    const start = command(countRefs.start);
+    openPage("countStart", {
+      world: { due: ["A1", "A2"], counting: { A1: "WAITING" } },
+    });
+    // What is due is due for somebody else already.
+    expect(button("Count 1 spot")).toBeVisible();
+    await choose("An area");
     expect(
       screen.getByText(
         "1 of these spots is in another count already. It is left out.",
       ),
     ).toBeVisible();
-    expect(button("Count 1 spot")).toBeVisible();
+    await press("Count 1 spot");
+    expect(start).toHaveBeenCalledWith(
+      expect.objectContaining({ locationIds: ["id-A2"] }),
+    );
+  });
+
+  it("does not change its mind while the stock is read again", () => {
+    openPage("countStart", { world: { due: ["A1"] } });
+    const isDue = () =>
+      screen.getByRole("radio", { name: /Spots that are due/ });
+    expect(isDue()).toBeChecked();
+    now.change({ due: [], loading: true });
+    expect(isDue()).toBeChecked();
+    now.change({ due: [] });
+    expect(isDue()).toBeDisabled();
+    expect(button("Count 3 spots")).toBeVisible();
   });
 
   it("keeps the number hidden when the setting says so", () => {
-    serve(countRefs.due, due(["A1"]));
     openPage("countStart", {
       rights: COUNTER,
       world: { rules: { blindCounts: true } },
@@ -245,7 +254,6 @@ describe("starting a count", () => {
       place(`C${String(i + 1).padStart(3, "0")}`, i * 2_000),
     );
     const standing = places.map(({ code }, i) => ({ id: `${i}`, on: code }));
-    serve(countRefs.due, due([]));
     let answer: unknown = refusal("IN_ANOTHER_COUNT", {
       place: "C301",
       number: "C-000009",
@@ -254,7 +262,7 @@ describe("starting a count", () => {
       countRefs.start,
       ({ countId }: { countId?: string }) => (countId ? answer : written()),
     );
-    openPage("countStart", { world: { places, standing } });
+    openPage("countStart", { world: { places, standing, due: [] } });
     await choose(/The whole building/);
     expect(screen.getByText("One count holds 600 spots.")).toBeVisible();
     await press("Count 600 spots");
@@ -270,6 +278,7 @@ describe("starting a count", () => {
     now.change({
       places,
       standing,
+      due: [],
       counting: Object.fromEntries(
         places.slice(0, 301).map(({ code }) => [code, "WAITING" as const]),
       ),
@@ -283,8 +292,7 @@ describe("starting a count", () => {
   });
 
   it("reads well in Thai", () => {
-    serve(countRefs.due, due(["A1", "B1"]));
-    openPage("countStart", { locale: "th" });
+    openPage("countStart", { world: { due: ["A1", "B1"] }, locale: "th" });
     expect(button("นับ 2 ช่อง")).toBeVisible();
     expect(
       within(screen.getByRole("group", { name: "จะนับอะไร" })).getAllByRole(

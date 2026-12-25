@@ -38,18 +38,17 @@ import { PanelPage } from "./PanelPage";
 
 let map: StorageMapCanvasProps;
 const mapKeys = vi.fn();
-vi.mock("next/dynamic", () => ({
-  default: () =>
-    function Map(props: StorageMapCanvasProps) {
-      map = props;
-      return (
-        <canvas
-          data-testid="map"
-          tabIndex={0}
-          onKeyDown={({ key }) => mapKeys(key)}
-        />
-      );
-    },
+vi.mock("../engine/StorageMapCanvas", () => ({
+  StorageMapCanvas: function Map(props: StorageMapCanvasProps) {
+    map = props;
+    return (
+      <canvas
+        data-testid="map"
+        tabIndex={0}
+        onKeyDown={({ key }) => mapKeys(key)}
+      />
+    );
+  },
 }));
 vi.mock("./DeskPanel", () => ({ DeskPanel: Panel }));
 

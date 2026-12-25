@@ -35,7 +35,7 @@ import type {
 } from "../model/stock/board";
 import { roomIn } from "../model/stock/fit";
 import { importParts } from "../model/stock/importRows";
-import { stockFunctions } from "../stock";
+import { MAX_PALLETS, stockFunctions } from "../stock";
 
 export const STOCK_DEMO_CONFIRMATION = "LOCAL_STOCK_FIXTURES_V1";
 const DAY_MS = 86_400_000;
@@ -672,11 +672,16 @@ export const seed = internalAction({
         on: true,
       });
     /** The first product a building has this many free pallets of. */
-    const stocked = async (at: Building, least: number, most = 60) => {
+    const stocked = async (at: Building, least: number, most = MAX_PALLETS) => {
       for (const { sku } of [...GOODS].reverse()) {
         const { pallets: free } = await read<{ pallets: unknown[] }>(
           "shipments.pick",
-          { buildingId: at, lines: [line(sku, 60)], byHand: [], today },
+          {
+            buildingId: at,
+            lines: [line(sku, MAX_PALLETS)],
+            byHand: [],
+            today,
+          },
         );
         if (free.length >= least && free.length <= most)
           return { sku, free: free.length };
@@ -684,7 +689,7 @@ export const seed = internalAction({
       throw new Error("Stock seed: no product with that much stock");
     };
     // Everything there is of one product, and three pallets more.
-    const rare = await stocked(buildingId, 1, 57);
+    const rare = await stocked(buildingId, 1, MAX_PALLETS - 3);
     await ship({
       to: customer("Sunrise Cosmetics"),
       leavesOn: addDays(today, 2),

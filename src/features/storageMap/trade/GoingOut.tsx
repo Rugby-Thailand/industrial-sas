@@ -12,6 +12,7 @@ import { useQuery } from "@/lib/convex/react";
 import { shipmentRefs, transferRefs } from "@/lib/convex/stockApi";
 import { usePaged } from "../data/usePaged";
 import { useDesk } from "../desk/DeskContext";
+import { canFill } from "../parts/canLeave";
 import { Group } from "../parts/Group";
 import { PagedGroup } from "../parts/PagedGroup";
 import { useStockTask } from "../parts/useStockTask";
@@ -101,7 +102,7 @@ function PlannedRow({ shipment }: { readonly shipment: Planned }) {
   const t = useTranslations("StockTrade.out");
   const words = useWords();
   const trade = useTradeWords();
-  const { warehouseId, open } = useDesk();
+  const { warehouseId, open, board, today } = useDesk();
   const mayPlan = useCan("stock", "planWork");
   const mayHandle = useCan("stock", "handleGoods");
   const fill = useStockTask(shipmentRefs.fill);
@@ -149,7 +150,7 @@ function PlannedRow({ shipment }: { readonly shipment: Planned }) {
               <p className="min-w-0 flex-1 basis-40 text-xs leading-4 text-warning">
                 {t("short", { what: trade.lines(short) })}
               </p>
-              {mayPlan && shipment.canFill ? (
+              {mayPlan && canFill(board.stock.places, shipment, today) ? (
                 <Button
                   type="button"
                   variant="ghost"

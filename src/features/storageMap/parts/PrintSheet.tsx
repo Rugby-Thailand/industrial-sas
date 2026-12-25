@@ -12,10 +12,13 @@ import { cn } from "@/lib/utils";
 export function PrintSheet({
   children,
   onDone,
+  ready = true,
   className,
 }: {
   readonly children: ReactNode;
   readonly onDone: () => void;
+  /** More is still being drawn: the print window waits for it. */
+  readonly ready?: boolean;
   readonly className?: string;
 }) {
   const done = useRef(onDone);
@@ -24,6 +27,7 @@ export function PrintSheet({
   });
   useEffect(() => {
     const finished = () => done.current();
+    if (!ready) return;
     window.addEventListener("afterprint", finished);
     // QR codes and fonts are drawn a moment after the page.
     let open = true;
@@ -36,7 +40,7 @@ export function PrintSheet({
       open = false;
       window.removeEventListener("afterprint", finished);
     };
-  }, []);
+  }, [ready]);
   return createPortal(
     <div
       data-print-root=""

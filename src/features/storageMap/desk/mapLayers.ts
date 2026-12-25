@@ -19,7 +19,7 @@ import type {
 } from "../engine/types";
 
 /** What a layout draws, without what the building is called. */
-export type DrawnLayout = Pick<
+type DrawnLayout = Pick<
   StockLayout,
   "w" | "d" | "h" | "floors" | "areas" | "racks" | "signs"
 > & { readonly places: MapScene["layout"]["places"] };

@@ -8,8 +8,10 @@ import { CODE } from "../../convex/model/authorization/featureRegistry";
 import * as counts from "../../convex/stock/counts";
 import * as settings from "../../convex/stock/settings";
 import { undoChange, undoProblem } from "../../convex/stock/undoing";
+import { dueHere } from "../../src/features/storageMap/parts/useDue";
 import { seedSecondActorForOrgA } from "../fixtures/convex-tenant-world";
 import { expectDenied, expectRefused } from "../fixtures/domain-results";
+import { boardOf, dayOf } from "../fixtures/stock-board";
 import {
   call,
   createStockWorld,
@@ -882,6 +884,12 @@ describe("approving a count", () => {
       },
     });
     expect(await count.get(id)).toMatchObject({ status: "DONE" });
+    const missing = async (building?: string) =>
+      (await boardOf(world, building)).unplaced.missing;
+    expect(await missing()).toMatchObject([
+      { id: a, lastPlaceId: count.place("A01") },
+    ]);
+    expect(await missing(world.otherBuildingId)).toEqual([]);
   });
 
   it("waits until everything is counted", async () => {
@@ -922,14 +930,14 @@ describe("lists of counts", () => {
           updatedByUserId: world.userA,
         });
     });
-    expect(await ask(counts.due)).toMatchObject({
+    const due = async (among?: { readonly counting: boolean }) =>
+      dueHere(await boardOf(world), { now: Date.now(), dayOf }, among);
+    expect(await due()).toMatchObject({
       longest: [
         { placeId: count.place("A01"), days: null },
         { placeId: count.place("A02"), days: 40 },
       ],
       inUse: 3,
-      never: [count.place("A01")],
-      more: false,
     });
 
     const first = await count.started(["A01"]);
@@ -944,11 +952,13 @@ describe("lists of counts", () => {
       items: [{ number: "C-000001", by: { id: world.userA } }],
       cursor: null,
     });
-    expect(await ask(counts.due)).toMatchObject({
+    // Somebody counts A02 now: it is due, but nobody else has to start it.
+    expect((await due()).due).toEqual([]);
+    expect(await due({ counting: true })).toMatchObject({
       due: [{ placeId: count.place("A02") }],
     });
     const elsewhere = { warehouseId: world.warehouses.bravoA };
-    for (const fn of [counts.due, counts.open, counts.closed])
+    for (const fn of [counts.open, counts.closed])
       expect(await ask(fn, elsewhere)).toBeNull();
     expect(await ask(counts.get, { ...elsewhere, countId: first })).toBeNull();
   });

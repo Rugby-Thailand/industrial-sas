@@ -15,9 +15,11 @@ import {
   type StockRules,
 } from "../../../../convex/model/stock/settings";
 import { boardAssembler, partsOf, type BoardStock } from "./boardStock";
+import { boardQueries } from "./waitingQueries";
 
 const NO_UNPLACED: StockUnplaced = {
   waiting: [],
+  countedElsewhere: [],
   missing: [],
   truncated: false,
 };
@@ -64,11 +66,11 @@ function valueOf<T>(
 }
 
 export function useBoard(warehouseId: string, buildingId: string): BoardState {
-  const at = { warehouseId, buildingId };
-  const layoutAnswer = useQuery(stockBoardRefs.layout, at);
-  const marks = valueOf(useQuery(stockBoardRefs.marks, at));
-  const unplaced = valueOf(useQuery(stockBoardRefs.unplaced, at));
-  const rules = valueOf(useQuery(stockBoardRefs.rules, { warehouseId }));
+  const ask = boardQueries({ warehouseId, buildingId });
+  const layoutAnswer = useQuery(ask.layout.query, ask.layout.args);
+  const marks = valueOf(useQuery(ask.marks.query, ask.marks.args));
+  const unplaced = valueOf(useQuery(ask.unplaced.query, ask.unplaced.args));
+  const rules = valueOf(useQuery(ask.rules.query, ask.rules.args));
   const { products, loading: productsLoading } = useProducts(warehouseId);
   const layout = valueOf(layoutAnswer);
   const parts = useStockParts(warehouseId, layout ?? undefined);
@@ -121,35 +123,35 @@ function useStockParts(warehouseId: string, layout: StockLayout | undefined) {
   );
 }
 
-/** The warehouse's products, page after page. */
+/** The warehouse's products, one large part after another. */
 function useProducts(warehouseId: string) {
   const [open, setOpen] = useState<{
     readonly warehouseId: string;
-    /** The first page has no cursor. */
-    readonly cursors: readonly string[];
-  }>({ warehouseId, cursors: [] });
-  const cursors = open.warehouseId === warehouseId ? open.cursors : NONE;
+    /** Where the parts after the first one start. */
+    readonly starts: readonly number[];
+  }>({ warehouseId, starts: [] });
+  const starts = open.warehouseId === warehouseId ? open.starts : NONE;
   const requests = useMemo(
     () =>
       Object.fromEntries(
-        [undefined, ...cursors].map((cursor, i) => [
+        [undefined, ...starts].map((from, i) => [
           String(i),
           {
             query: stockBoardRefs.products,
-            args: { warehouseId, ...(cursor === undefined ? {} : { cursor }) },
+            args: { warehouseId, ...(from === undefined ? {} : { from }) },
           },
         ]),
       ),
-    [warehouseId, cursors],
+    [warehouseId, starts],
   );
   const answers: Answers<typeof stockBoardRefs.products> = useQueries(requests);
   const pages = useSameItems(
     Object.keys(requests).map((key) => valueOf(answers[key])),
   );
   const next = pages.at(-1)?.next ?? null;
-  // The next page is asked for as soon as this one says where it starts.
-  if (next !== null && !cursors.includes(next))
-    setOpen({ warehouseId, cursors: [...cursors, next] });
+  // The next part is asked for as soon as this one says where it starts.
+  if (next !== null && !starts.includes(next))
+    setOpen({ warehouseId, starts: [...starts, next] });
   const products = useMemo(
     () =>
       new Map<string, BoardProduct>(
@@ -164,7 +166,7 @@ function useProducts(warehouseId: string) {
     loading: next !== null || pages.some((page) => page === undefined),
   };
 }
-const NONE: readonly string[] = [];
+const NONE: readonly number[] = [];
 
 /** The same array as before while its items are the same. */
 function useSameItems<T>(items: readonly T[]): readonly T[] {

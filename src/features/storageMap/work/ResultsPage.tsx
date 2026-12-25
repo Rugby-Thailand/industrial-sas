@@ -101,6 +101,7 @@ export function ResultsPage() {
       {found || elsewhere ? null : elsewhere === undefined ||
         papers.loading ||
         stock.loading ||
+        board.productsLoading ||
         board.unplacedLoading ? (
         <p role="status" className="text-sm text-muted">
           {t("looking")}

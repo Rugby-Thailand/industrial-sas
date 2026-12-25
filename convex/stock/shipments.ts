@@ -4,7 +4,6 @@ import { v } from "convex/values";
 import { inventoryWriter } from "../lib/inventoryWriter";
 import { mutationWithOrg, queryWithOrg } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
-import { isIsoDate } from "../model/hr/calendar";
 import { stockCommand } from "./command";
 import { openPlaces } from "./places";
 import { labelReader, pageArgs, todayArg, todayOf } from "./productsShared";
@@ -236,25 +235,13 @@ export const send = mutationWithOrg({
 
 /** What left a building, newest first; days are the organisation's. */
 export const sent = queryWithOrg({
-  args: {
-    ...buildingArgs,
-    from: v.optional(v.string()),
-    to: v.optional(v.string()),
-    ...pageArgs,
-  },
+  args: { ...buildingArgs, ...pageArgs },
   returns: v.any(),
   permissionCode: CODE.buildings.read,
   target: { table: "storageBuildings", id: (args) => args.buildingId },
   warehouseId: ofWarehouse,
-  handler: async (ctx, args) => {
-    if (!(await buildingOf(ctx, args))) return null;
-    const { from, to, ...rest } = args;
-    return listSent(ctx, {
-      ...rest,
-      ...(isIsoDate(from) ? { from } : {}),
-      ...(isIsoDate(to) ? { to } : {}),
-    });
-  },
+  handler: async (ctx, args) =>
+    (await buildingOf(ctx, args)) ? listSent(ctx, args) : null,
 });
 
 /** A delivery note. */

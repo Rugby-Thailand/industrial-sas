@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { DataGate } from "@/components/system/DataGate";
+import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { Button } from "@/components/ui/button";
 import { ListRow } from "@/components/ui/ListRow";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -14,6 +15,7 @@ import { useDesk, useMapLayer } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
 import { Group } from "../parts/Group";
 import { PagedGroup } from "../parts/PagedGroup";
+import { useDue, type Due } from "../parts/useDue";
 import { useWords } from "../parts/useWords";
 import { Meter } from "./CountParts";
 import { MainButton } from "../parts/TaskParts";
@@ -32,14 +34,13 @@ export function CountsPage() {
   const { board, building, warehouseId, open } = useDesk();
   const mayCount = useCan("stock", "countStock");
   const at = { warehouseId, buildingId: building.id };
-  const due = useQuery(countRefs.due, at);
+  const due = useDue({ counting: true });
   const running = useQuery(countRefs.open, at);
   const done = usePaged(countRefs.closed, at, 25);
   const [sheet, setSheet] = useState<readonly string[] | null>(null);
   const { byId, places } = board.stock;
-  const longest = (due?.ok && due.value?.longest) || [];
   const print = () => {
-    const codes = longest.flatMap(
+    const codes = (due?.longest ?? []).flatMap(
       ({ placeId }) => byId.get(placeId)?.place.code ?? [],
     );
     const used = codes.length
@@ -74,9 +75,11 @@ export function CountsPage() {
         </>
       }
     >
-      <DataGate outcome={due}>
-        {(value) => (value ? <Freshness due={value} /> : null)}
-      </DataGate>
+      {due ? (
+        <Freshness due={due} />
+      ) : (
+        <LedgerPanelStatus state={{ kind: "LOADING" }} />
+      )}
       <DataGate outcome={running}>
         {(value) =>
           value?.items.length ? (
@@ -108,13 +111,6 @@ export function CountsPage() {
       ) : null}
     </PanelPage>
   );
-}
-
-interface Due {
-  readonly due: readonly { readonly placeId: string }[];
-  readonly longest: readonly { readonly placeId: string }[];
-  readonly inUse: number;
-  readonly more: boolean;
 }
 
 function Freshness({ due }: { readonly due: Due }) {
@@ -154,7 +150,6 @@ function Freshness({ due }: { readonly due: Due }) {
           {due.due.length === 0
             ? t("nothingDue")
             : t("due", { count: due.due.length, first: first.join(", ") })}
-          {due.more ? ` ${t("large")}` : null}
         </p>
         {codes.length ? (
           <Button

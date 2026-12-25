@@ -54,7 +54,7 @@ export async function stockIn(
       { field: "buildingId", value: buildingId },
     ])
     .all(MAX_AREAS);
-  const read = zoneStockReader(ctx, warehouseId);
+  const read = zoneStockReader(ctx, warehouseId, { moves: false });
   const sums = new Sums();
   for (const { holds, pallets } of await Promise.all(
     zones.map(({ _id }) => read(_id)),
