@@ -90,9 +90,10 @@ export function DeskHeader() {
             className={cn("shrink-0", aside)}
           />
         ) : null}
-        <search className="ml-auto min-w-0 flex-1 md:max-w-96">
+        <search className="relative ml-auto min-w-0 flex-1 md:max-w-96">
           <SearchField
             inputRef={input}
+            inputClassName={cn(hits && "md:pr-28 dense:md:pr-28")}
             label={t("search")}
             placeholder={t("searchShort")}
             clearLabel={t("clearSearch")}
@@ -120,7 +121,11 @@ export function DeskHeader() {
               }
             }}
           />
-          <p role="status" className="sr-only">
+          {/* On a phone the box is too short to show it. */}
+          <p
+            role="status"
+            className="max-md:sr-only md:pointer-events-none md:absolute md:inset-y-0 md:right-10 md:flex md:items-center md:text-xs md:text-muted md:tabular-nums"
+          >
             {hits ? t("lit", { count: hits.codes.size }) : ""}
           </p>
         </search>

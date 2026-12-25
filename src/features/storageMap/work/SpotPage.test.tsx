@@ -70,6 +70,28 @@ describe("one spot", () => {
     });
   });
 
+  it("says who started the count that keeps it as it is", () => {
+    answer("stock/handling:place", {
+      problems: [],
+      history: [],
+      counting: { number: "C-000012", startedBy: { name: "Nok" } },
+    });
+    openPage(A1, {
+      marks: {
+        counting: [
+          {
+            placeId: "id-A1",
+            countId: "c1",
+            status: "WAITING",
+            still: true,
+            blind: false,
+          },
+        ],
+      },
+    });
+    expect(screen.getByText("Count C-000012, started by Nok.")).toBeVisible();
+  });
+
   it("opens a closed spot again", async () => {
     openPage(A1, { settings: [{ placeId: "id-A1", closed: "Wet floor" }] });
     expect(

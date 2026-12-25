@@ -225,6 +225,7 @@ export function resetServer() {
     "stock/problems:list",
     "stock/products:low",
     "stock/returns:returnable",
+    "stock/papers:find",
     "stock/history:about",
   ])
     server.answers.set(name, nothing);

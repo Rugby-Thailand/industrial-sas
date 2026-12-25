@@ -403,11 +403,12 @@ describe("pallets on hold", () => {
         "1 is booked to go out and will be taken off the shipment.",
       ),
     ).toBeVisible();
+    expect(screen.getByRole("radio", { name: "Quality check" })).toBeChecked();
+    choose("Something else");
     fireEvent.click(button("Put 2 on hold"));
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Choose or type a reason.",
     );
-    choose("Something else");
     type("What is it?", "Smells odd");
     fireEvent.click(button("Put 2 on hold"));
     await waitFor(() => expect(now.page()).toBe("todo"));
@@ -444,7 +445,6 @@ describe("pallets on hold", () => {
       screen.getByRole("heading", { name: "Put 1 pallet on hold" }),
     ).toBeVisible();
     fireEvent.click(whole);
-    choose("Quality check");
     fireEvent.click(button("Put 3 on hold"));
     await waitFor(() => expect(hold).toHaveBeenCalledTimes(1));
     expect(hold.mock.calls[0]![0]).toMatchObject({

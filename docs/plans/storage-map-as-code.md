@@ -44,221 +44,221 @@ is in `research-inventory.md` next to the preview; F and R numbers below come fr
 
 States: todo, backend, screen, tested, seen (checked by eye in the local app).
 
-| No.  | Function                                          | Backend              | Part     | State                                              |
-| ---- | ------------------------------------------------- | -------------------- | -------- | -------------------------------------------------- |
-| F001 | Building tabs                                     | board.buildings      | Frame    | seen                                               |
-| F002 | Panel tabs                                        | none                 | Frame    | seen                                               |
-| F003 | Back / Close button                               | none                 | Frame    | seen                                               |
-| F004 | Leave with unsaved work                           | none                 | Frame    | tested                                             |
-| F005 | Panel keeps its place                             | none                 | Frame    | tested                                             |
-| F006 | "Show all" and "Show 100 more"                    | none                 | Frame    | tested                                             |
-| F007 | Message with Undo                                 | none                 | Frame    | tested                                             |
-| F008 | Hint on the map                                   | none                 | Frame    | tested                                             |
-| F009 | Address                                           | none                 | Frame    | seen                                               |
-| F010 | People switch                                     | none                 | Frame    | Preview only: not built                            |
-| F011 | No right                                          | none                 | Frame    | tested                                             |
-| F012 | Number box                                        | none                 | Frame    | tested                                             |
-| F013 | Stepper                                           | none                 | Frame    | tested                                             |
-| F014 | 3D and 2D                                         | none                 | Engine   | seen                                               |
-| F015 | Floors                                            | none                 | Engine   | seen                                               |
-| F016 | Move the map                                      | none                 | Engine   | tested                                             |
-| F017 | Zoom                                              | none                 | Engine   | tested                                             |
-| F018 | Rotate                                            | none                 | Engine   | tested                                             |
-| F019 | Fit                                               | none                 | Engine   | seen                                               |
-| F020 | Fly to a spot                                     | none                 | Engine   | seen                                               |
-| F021 | Hover card                                        | none                 | Engine   | seen                                               |
-| F022 | Select a spot                                     | none                 | Engine   | seen                                               |
-| F023 | Tick a pallet on the map                          | none                 | Engine   | tested                                             |
-| F024 | Drag a pallet to another spot                     | none                 | placing  | tested                                             |
-| F025 | Colour by Stock                                   | none                 | Engine   | seen                                               |
-| F026 | Colour by Fullness                                | none                 | Engine   | tested                                             |
-| F027 | Colour by Age                                     | none                 | Engine   | tested                                             |
-| F028 | Colour by Expiry                                  | none                 | Engine   | tested                                             |
-| F029 | Legend = filter                                   | none                 | Engine   | seen                                               |
-| F030 | Legend while choosing or counting                 | none                 | Engine   | tested                                             |
-| F031 | Dim and light                                     | none                 | Engine   | seen                                               |
-| F032 | Spot names                                        | none                 | Engine   | seen                                               |
-| F033 | Row names in the aisle                            | none                 | Engine   | seen                                               |
-| F034 | Area names and signs                              | none                 | Engine   | seen                                               |
-| F035 | Wall lengths, scale bar                           | none                 | Engine   | seen                                               |
-| F036 | Fixtures                                          | none                 | Engine   | seen                                               |
-| F037 | Move arrows                                       | none                 | Engine   | tested                                             |
-| F038 | Ghost pallets                                     | none                 | Engine   | tested                                             |
-| F039 | Walking route                                     | none                 | Engine   | tested                                             |
-| F040 | Point at a list row                               | none                 | Engine   | tested                                             |
-| F041 | Select several spots                              | none                 | Engine   | tested                                             |
-| F042 | Measure                                           | none                 | Engine   | tested                                             |
-| F043 | Keyboard                                          | none                 | Engine   | tested                                             |
-| F044 | No WebGL                                          | none                 | Engine   | seen                                               |
-| F045 | Slow graphics                                     | none                 | Engine   | tested                                             |
-| F046 | 10,000 spots                                      | none                 | Engine   | tested                                             |
-| F047 | Light, dark, less motion                          | none                 | Engine   | tested                                             |
-| F048 | Inside another page (embed)                       | none                 | Engine   | Preview only (embedding): not built                |
-| F049 | Search box                                        | board.*              | Frame    | seen                                               |
-| F050 | Results results                                   | board.*              | work     | tested                                             |
-| F051 | Enter                                             | board.*              | Frame    | seen                                               |
-| F052 | Scan a label                                      | board.*              | Frame    | tested                                             |
-| F053 | Search box while choosing a spot                  | board.*              | Frame    | tested                                             |
-| F054 | Code from another building                        | board.*              | Frame    | tested                                             |
-| F055 | Scan field in tasks                               | board.*              | Frame    | tested                                             |
-| F056 | Numbers on top                                    | board.*              | work     | tested                                             |
-| F057 | Kinds                                             | board.*              | work     | tested                                             |
-| F058 | Nothing to do                                     | board.*              | work     | tested                                             |
-| F059 | Shipments                                         | shipments            | work     | tested                                             |
-| F060 | Add what came in                                  | shipments            | work     | tested                                             |
-| F061 | Deliveries due                                    | deliveries           | work     | tested                                             |
-| F062 | On the way here                                   | transfers            | work     | tested                                             |
-| F063 | Need a spot                                       | moves                | work     | tested                                             |
-| F064 | Need a size                                       | moves                | work     | tested                                             |
-| F065 | Reserved, not placed yet                          | moves                | work     | tested                                             |
-| F066 | Kept apart                                        | deliveries           | work     | tested                                             |
-| F067 | Moves                                             | moves                | work     | tested                                             |
-| F068 | Problem with a move                               | moves                | work     | tested                                             |
-| F069 | Counts                                            | counts               | work     | tested                                             |
-| F070 | Expired                                           | lots                 | work     | tested                                             |
-| F071 | Reported                                          | problems             | work     | tested                                             |
-| F072 | Running low                                       | products             | work     | tested                                             |
-| F073 | Due for a count                                   | counts               | work     | tested                                             |
-| F074 | Expires within n days                             | lots                 | work     | tested                                             |
-| F075 | On hold                                           | handling             | work     | tested                                             |
-| F076 | Not found at the last count                       | handling             | work     | tested                                             |
-| F077 | Old stock                                         | board.*              | work     | tested                                             |
-| F078 | Foot                                              | board.*              | work     | tested                                             |
-| F079 | Products                                          | board.*              | work     | tested                                             |
-| F080 | Lots                                              | board.*              | work     | tested                                             |
-| F081 | Spots                                             | board.*              | work     | tested                                             |
-| F082 | Select all spots of the list                      | board.*              | work     | tested                                             |
-| F083 | Export for Excel                                  | board.*              | work     | tested                                             |
-| F084 | Nothing found                                     | board.*              | work     | tested                                             |
-| F085 | Foot                                              | board.*              | work     | tested                                             |
-| F086 | Spot head                                         | board.*              | work     | tested                                             |
-| F087 | Rack level                                        | board.*              | work     | tested                                             |
-| F088 | How full                                          | board.*              | work     | tested                                             |
-| F089 | Notes on a spot                                   | board.*              | work     | tested                                             |
-| F090 | Last count                                        | board.*              | work     | tested                                             |
-| F091 | Pallet list by product                            | board.*              | work     | tested                                             |
-| F092 | Picked bar                                        | board.*              | work     | tested                                             |
-| F093 | Ship or move the picked                           | board.*              | work     | tested                                             |
-| F094 | Latest changes                                    | history              | work     | tested                                             |
-| F095 | What fits here                                    | board.*              | work     | tested                                             |
-| F096 | Spot foot                                         | board.*              | work     | tested                                             |
-| F097 | Put pallets here flow fill                        | handling             | placing  | tested                                             |
-| F098 | Spot settings flow spot                           | placeSettings        | work     | tested                                             |
-| F099 | Open again                                        | placeSettings        | work     | tested                                             |
-| F100 | Pallet page                                       | board.*              | work     | tested                                             |
-| F101 | Notes on a pallet                                 | board.*              | work     | tested                                             |
-| F102 | Pallet links                                      | board.*              | work     | tested                                             |
-| F103 | Pallet foot                                       | board.*              | work     | tested                                             |
-| F104 | Pallet label and history                          | board.*              | work     | tested                                             |
-| F105 | Several spots many                                | board.*              | work     | tested                                             |
-| F106 | Settings for several spots flow bulk              | placeSettings        | work     | tested                                             |
-| F107 | Put away / Move flow place, flow move             | moves                | placing  | tested                                             |
-| F108 | Why a spot is refused                             | moves                | placing  | tested                                             |
-| F109 | No spot at all                                    | moves                | placing  | tested                                             |
-| F110 | Conditions not set                                | moves                | placing  | tested                                             |
-| F111 | Only some fit                                     | moves                | placing  | tested                                             |
-| F112 | Scan first                                        | moves                | placing  | tested                                             |
-| F113 | Finish now or later                               | moves                | placing  | tested                                             |
-| F114 | Confirm by scan flow confirm                      | moves                | placing  | tested                                             |
-| F115 | Picked up, Placed, Put back, Cancel move, Release | moves                | placing  | tested                                             |
-| F116 | A spot for every pallet flow batch                | moves                | placing  | tested                                             |
-| F117 | Free up space flow tidy                           | moves                | placing  | tested                                             |
-| F118 | Add pallets flow add                              | handling             | placing  | tested                                             |
-| F119 | Add size flow size                                | handling             | placing  | tested                                             |
-| F120 | Correct pieces or size                            | handling             | placing  | tested                                             |
-| F121 | Take pieces off flow take                         | handling             | placing  | tested                                             |
-| F122 | Put on hold flow hold                             | handling             | placing  | tested                                             |
-| F123 | End hold                                          | handling             | placing  | tested                                             |
-| F124 | Take out of stock flow gone                       | handling             | placing  | tested                                             |
-| F125 | Report a problem flow prob                        | problems             | work     | tested                                             |
-| F126 | Settle a problem flow settle                      | problems             | work     | tested                                             |
-| F127 | Expired lots flow dead                            | lots                 | goods    | tested                                             |
-| F128 | Missing pallet                                    | handling             | placing  | tested                                             |
-| F129 | Ship out flow ship                                | shipments            | trade    | tested                                             |
-| F130 | Customer, day, reference                          | shipments            | trade    | tested                                             |
-| F131 | Short                                             | shipments            | trade    | tested                                             |
-| F132 | Pick list                                         | shipments            | trade    | tested                                             |
-| F133 | Save or start                                     | shipments            | trade    | tested                                             |
-| F134 | Cancel a shipment                                 | shipments            | trade    | tested                                             |
-| F135 | Load flow load                                    | shipments            | trade    | tested                                             |
-| F136 | Waiting area                                      | shipments            | trade    | tested                                             |
-| F137 | Ship                                              | shipments            | trade    | tested                                             |
-| F138 | Papers for a shipment                             | shipments            | trade    | tested                                             |
-| F139 | Send to our own building                          | shipments, transfers | trade    | tested                                             |
-| F140 | Bring some here                                   | shipments, transfers | trade    | tested                                             |
-| F141 | Coming in                                         | deliveries           | trade    | tested                                             |
-| F142 | Requests                                          | deliveries           | trade    | tested                                             |
-| F143 | Going out                                         | deliveries           | trade    | tested                                             |
-| F144 | Expect a delivery flow expect                     | deliveries           | goods    | tested                                             |
-| F145 | One delivery del {id}                             | deliveries           | goods    | tested                                             |
-| F146 | Receive flow get                                  | deliveries           | goods    | tested                                             |
-| F147 | Lot and date checks                               | deliveries           | goods    | tested                                             |
-| F148 | Same delivery note twice                          | deliveries           | goods    | tested                                             |
-| F149 | Close the rest flow shut                          | deliveries           | goods    | tested                                             |
-| F150 | Kept apart: keep or send back flow giveback       | deliveries           | goods    | tested                                             |
-| F151 | Order more flow ask                               | deliveries           | goods    | tested                                             |
-| F152 | Ask for all                                       | deliveries           | goods    | tested                                             |
-| F153 | Transfer arrives flow arrive                      | transfers            | trade    | tested                                             |
-| F154 | One old shipment sent {id}                        | shipments            | trade    | tested                                             |
-| F155 | Ship the same again                               | shipments            | trade    | tested                                             |
-| F156 | Goods come back flow back                         | returns              | trade    | tested                                             |
-| F157 | Product page product {name}                       | products             | goods    | tested                                             |
-| F158 | Minimum stock flow least                          | products             | goods    | tested                                             |
-| F159 | Stock settings flow prod                          | products             | goods    | tested                                             |
-| F160 | Product foot                                      | products             | goods    | tested                                             |
-| F161 | Lot page lot {lot}                                | lots                 | goods    | tested                                             |
-| F162 | Correct lot flow lot                              | lots                 | goods    | tested                                             |
-| F163 | Counts tab counts                                 | counts               | counting | tested                                             |
-| F164 | Print a count sheet                               | counts               | counting | tested                                             |
-| F165 | Start a count flow round                          | counts               | counting | tested                                             |
-| F166 | Count one spot                                    | counts               | counting | tested                                             |
-| F167 | Count blind flow count                            | counts               | counting | tested                                             |
-| F168 | Mark each pallet                                  | counts               | counting | tested                                             |
-| F169 | Scan while counting                               | counts               | counting | tested                                             |
-| F170 | Stop and go on                                    | counts               | counting | tested                                             |
-| F171 | Result                                            | counts               | counting | tested                                             |
-| F172 | Review count {id}                                 | counts               | counting | tested                                             |
-| F173 | Approve                                           | counts               | counting | tested                                             |
-| F174 | Cancel a count                                    | counts               | counting | tested                                             |
-| F175 | History rep history                               | history              | office   | tested                                             |
-| F176 | Export history                                    | history              | office   | tested                                             |
-| F177 | One change entry {id}                             | history              | office   | tested                                             |
-| F178 | Undo this change                                  | history              | office   | tested                                             |
-| F179 | Value rep value                                   | reports              | office   | tested                                             |
-| F180 | Export value                                      | reports              | office   | tested                                             |
-| F181 | Losses rep loss                                   | reports              | office   | tested                                             |
-| F182 | In and out rep flow                               | reports              | office   | tested                                             |
-| F183 | Chart or table                                    | reports              | office   | tested                                             |
-| F184 | Settings settings                                 | settings             | office   | tested                                             |
-| F185 | Set-up check flow ready                           | settings             | office   | tested                                             |
-| F186 | People and roles flow roles                       | Access page          | Counts   | The app's Access page, with the seven stock rights |
-| F187 | Morning summary flow mail                         | summary              | office   | tested                                             |
-| F188 | Import from Excel flow import                     | importing            | counting | tested                                             |
-| F189 | Building measurements flow site                   | storageLayouts/plans | office   | tested                                             |
-| F190 | What fits in each place                           | placeSettings        | office   | tested                                             |
-| F191 | Suggested spot                                    | settings             | office   | tested                                             |
-| F192 | Scan labels before finishing                      | settings             | office   | tested                                             |
-| F193 | Not enough to ship                                | settings             | office   | tested                                             |
-| F194 | Coming in                                         | settings             | office   | tested                                             |
-| F195 | Counting rules                                    | settings             | office   | tested                                             |
-| F196 | Warnings                                          | settings             | office   | tested                                             |
-| F197 | Your view                                         | none                 | office   | seen                                               |
-| F198 | Start over                                        | none                 | Counts   | Preview only: not built                            |
-| F199 | QR label of a spot                                | board.*              | counting | tested                                             |
-| F200 | Floor strip                                       | board.*              | counting | tested                                             |
-| F201 | QR label of a pallet                              | board.*              | counting | tested                                             |
-| F202 | Label preview and print                           | board.*              | counting | tested                                             |
-| F203 | Paper: pick list                                  | shipments            | trade    | tested                                             |
-| F204 | Paper: delivery note                              | shipments            | trade    | tested                                             |
-| F205 | Paper: measurements                               | storageLayouts/plans | office   | tested                                             |
-| F206 | Map on top, panel below                           | none                 | Frame    | seen                                               |
-| F207 | Move the line                                     | none                 | Frame    | seen                                               |
-| F208 | Forms get more room                               | none                 | Frame    | seen                                               |
-| F209 | Small controls                                    | none                 | Frame    | seen                                               |
-| F210 | Touch                                             | none                 | Frame    | tested                                             |
-| F211 | Keyboard on the phone                             | none                 | Frame    | tested                                             |
-| F212 | Sideways                                          | none                 | Frame    | seen                                               |
-| F213 | Widths to test                                    | none                 | Frame    | seen                                               |
+| No.  | Function                                          | Backend              | Part     | State                                                                                       |
+| ---- | ------------------------------------------------- | -------------------- | -------- | ------------------------------------------------------------------------------------------- |
+| F001 | Building tabs                                     | board.buildings      | Frame    | seen                                                                                        |
+| F002 | Panel tabs                                        | none                 | Frame    | seen                                                                                        |
+| F003 | Back / Close button                               | none                 | Frame    | seen                                                                                        |
+| F004 | Leave with unsaved work                           | none                 | Frame    | tested                                                                                      |
+| F005 | Panel keeps its place                             | none                 | Frame    | tested                                                                                      |
+| F006 | "Show all" and "Show 100 more"                    | none                 | Frame    | tested                                                                                      |
+| F007 | Message with Undo                                 | none                 | Frame    | tested                                                                                      |
+| F008 | Hint on the map                                   | none                 | Frame    | tested                                                                                      |
+| F009 | Address                                           | none                 | Frame    | seen                                                                                        |
+| F010 | People switch                                     | none                 | Frame    | Preview only: not built                                                                     |
+| F011 | No right                                          | none                 | Frame    | tested                                                                                      |
+| F012 | Number box                                        | none                 | Frame    | tested                                                                                      |
+| F013 | Stepper                                           | none                 | Frame    | tested                                                                                      |
+| F014 | 3D and 2D                                         | none                 | Engine   | seen                                                                                        |
+| F015 | Floors                                            | none                 | Engine   | seen                                                                                        |
+| F016 | Move the map                                      | none                 | Engine   | tested                                                                                      |
+| F017 | Zoom                                              | none                 | Engine   | tested                                                                                      |
+| F018 | Rotate                                            | none                 | Engine   | tested                                                                                      |
+| F019 | Fit                                               | none                 | Engine   | seen                                                                                        |
+| F020 | Fly to a spot                                     | none                 | Engine   | seen                                                                                        |
+| F021 | Hover card                                        | none                 | Engine   | seen                                                                                        |
+| F022 | Select a spot                                     | none                 | Engine   | seen                                                                                        |
+| F023 | Tick a pallet on the map                          | none                 | Engine   | tested                                                                                      |
+| F024 | Drag a pallet to another spot                     | none                 | placing  | tested                                                                                      |
+| F025 | Colour by Stock                                   | none                 | Engine   | seen                                                                                        |
+| F026 | Colour by Fullness                                | none                 | Engine   | tested                                                                                      |
+| F027 | Colour by Age                                     | none                 | Engine   | tested                                                                                      |
+| F028 | Colour by Expiry                                  | none                 | Engine   | tested                                                                                      |
+| F029 | Legend = filter                                   | none                 | Engine   | seen                                                                                        |
+| F030 | Legend while choosing or counting                 | none                 | Engine   | tested                                                                                      |
+| F031 | Dim and light                                     | none                 | Engine   | seen                                                                                        |
+| F032 | Spot names                                        | none                 | Engine   | seen                                                                                        |
+| F033 | Row names in the aisle                            | none                 | Engine   | seen                                                                                        |
+| F034 | Area names and signs                              | none                 | Engine   | seen                                                                                        |
+| F035 | Wall lengths, scale bar                           | none                 | Engine   | seen                                                                                        |
+| F036 | Fixtures                                          | none                 | Engine   | seen                                                                                        |
+| F037 | Move arrows                                       | none                 | Engine   | tested                                                                                      |
+| F038 | Ghost pallets                                     | none                 | Engine   | tested                                                                                      |
+| F039 | Walking route                                     | none                 | Engine   | tested                                                                                      |
+| F040 | Point at a list row                               | none                 | Engine   | tested                                                                                      |
+| F041 | Select several spots                              | none                 | Engine   | tested                                                                                      |
+| F042 | Measure                                           | none                 | Engine   | tested                                                                                      |
+| F043 | Keyboard                                          | none                 | Engine   | tested                                                                                      |
+| F044 | No WebGL                                          | none                 | Engine   | seen                                                                                        |
+| F045 | Slow graphics                                     | none                 | Engine   | tested                                                                                      |
+| F046 | 10,000 spots                                      | none                 | Engine   | tested                                                                                      |
+| F047 | Light, dark, less motion                          | none                 | Engine   | tested                                                                                      |
+| F048 | Inside another page (embed)                       | none                 | Engine   | Preview only (embedding): not built                                                         |
+| F049 | Search box                                        | board.*              | Frame    | seen                                                                                        |
+| F050 | Results results                                   | board.*              | work     | tested                                                                                      |
+| F051 | Enter                                             | board.*              | Frame    | seen                                                                                        |
+| F052 | Scan a label                                      | board.*              | Frame    | tested                                                                                      |
+| F053 | Search box while choosing a spot                  | board.*              | Frame    | tested                                                                                      |
+| F054 | Code from another building                        | board.*              | Frame    | tested                                                                                      |
+| F055 | Scan field in tasks                               | board.*              | Frame    | tested                                                                                      |
+| F056 | Numbers on top                                    | board.*              | work     | tested                                                                                      |
+| F057 | Kinds                                             | board.*              | work     | tested                                                                                      |
+| F058 | Nothing to do                                     | board.*              | work     | tested                                                                                      |
+| F059 | Shipments                                         | shipments            | work     | tested                                                                                      |
+| F060 | Add what came in                                  | shipments            | work     | tested                                                                                      |
+| F061 | Deliveries due                                    | deliveries           | work     | tested                                                                                      |
+| F062 | On the way here                                   | transfers            | work     | tested                                                                                      |
+| F063 | Need a spot                                       | moves                | work     | tested                                                                                      |
+| F064 | Need a size                                       | moves                | work     | tested                                                                                      |
+| F065 | Reserved, not placed yet                          | moves                | work     | tested                                                                                      |
+| F066 | Kept apart                                        | deliveries           | work     | tested                                                                                      |
+| F067 | Moves                                             | moves                | work     | tested                                                                                      |
+| F068 | Problem with a move                               | moves                | work     | tested                                                                                      |
+| F069 | Counts                                            | counts               | work     | tested                                                                                      |
+| F070 | Expired                                           | lots                 | work     | tested                                                                                      |
+| F071 | Reported                                          | problems             | work     | tested                                                                                      |
+| F072 | Running low                                       | products             | work     | tested                                                                                      |
+| F073 | Due for a count                                   | counts               | work     | tested                                                                                      |
+| F074 | Expires within n days                             | lots                 | work     | tested                                                                                      |
+| F075 | On hold                                           | handling             | work     | tested                                                                                      |
+| F076 | Not found at the last count                       | handling             | work     | tested                                                                                      |
+| F077 | Old stock                                         | board.*              | work     | tested                                                                                      |
+| F078 | Foot                                              | board.*              | work     | tested                                                                                      |
+| F079 | Products                                          | board.*              | work     | tested                                                                                      |
+| F080 | Lots                                              | board.*              | work     | tested                                                                                      |
+| F081 | Spots                                             | board.*              | work     | tested                                                                                      |
+| F082 | Select all spots of the list                      | board.*              | work     | tested                                                                                      |
+| F083 | Export for Excel                                  | board.*              | work     | tested                                                                                      |
+| F084 | Nothing found                                     | board.*              | work     | tested                                                                                      |
+| F085 | Foot                                              | board.*              | work     | tested                                                                                      |
+| F086 | Spot head                                         | board.*              | work     | tested                                                                                      |
+| F087 | Rack level                                        | board.*              | work     | tested                                                                                      |
+| F088 | How full                                          | board.*              | work     | tested                                                                                      |
+| F089 | Notes on a spot                                   | board.*              | work     | tested                                                                                      |
+| F090 | Last count                                        | board.*              | work     | tested                                                                                      |
+| F091 | Pallet list by product                            | board.*              | work     | tested                                                                                      |
+| F092 | Picked bar                                        | board.*              | work     | tested                                                                                      |
+| F093 | Ship or move the picked                           | board.*              | work     | tested                                                                                      |
+| F094 | Latest changes                                    | history              | work     | tested                                                                                      |
+| F095 | What fits here                                    | board.*              | work     | tested                                                                                      |
+| F096 | Spot foot                                         | board.*              | work     | tested                                                                                      |
+| F097 | Put pallets here flow fill                        | handling             | placing  | tested                                                                                      |
+| F098 | Spot settings flow spot                           | placeSettings        | work     | tested                                                                                      |
+| F099 | Open again                                        | placeSettings        | work     | tested                                                                                      |
+| F100 | Pallet page                                       | board.*              | work     | tested                                                                                      |
+| F101 | Notes on a pallet                                 | board.*              | work     | tested                                                                                      |
+| F102 | Pallet links                                      | board.*              | work     | tested                                                                                      |
+| F103 | Pallet foot                                       | board.*              | work     | tested                                                                                      |
+| F104 | Pallet label and history                          | board.*              | work     | tested                                                                                      |
+| F105 | Several spots many                                | board.*              | work     | tested                                                                                      |
+| F106 | Settings for several spots flow bulk              | placeSettings        | work     | tested                                                                                      |
+| F107 | Put away / Move flow place, flow move             | moves                | placing  | tested                                                                                      |
+| F108 | Why a spot is refused                             | moves                | placing  | tested                                                                                      |
+| F109 | No spot at all                                    | moves                | placing  | tested                                                                                      |
+| F110 | Conditions not set                                | moves                | placing  | tested                                                                                      |
+| F111 | Only some fit                                     | moves                | placing  | tested                                                                                      |
+| F112 | Scan first                                        | moves                | placing  | tested                                                                                      |
+| F113 | Finish now or later                               | moves                | placing  | tested                                                                                      |
+| F114 | Confirm by scan flow confirm                      | moves                | placing  | tested                                                                                      |
+| F115 | Picked up, Placed, Put back, Cancel move, Release | moves                | placing  | tested                                                                                      |
+| F116 | A spot for every pallet flow batch                | moves                | placing  | tested                                                                                      |
+| F117 | Free up space flow tidy                           | moves                | placing  | tested                                                                                      |
+| F118 | Add pallets flow add                              | handling             | placing  | tested                                                                                      |
+| F119 | Add size flow size                                | handling             | placing  | tested                                                                                      |
+| F120 | Correct pieces or size                            | handling             | placing  | tested                                                                                      |
+| F121 | Take pieces off flow take                         | handling             | placing  | tested                                                                                      |
+| F122 | Put on hold flow hold                             | handling             | placing  | tested                                                                                      |
+| F123 | End hold                                          | handling             | placing  | tested                                                                                      |
+| F124 | Take out of stock flow gone                       | handling             | placing  | tested                                                                                      |
+| F125 | Report a problem flow prob                        | problems             | work     | tested                                                                                      |
+| F126 | Settle a problem flow settle                      | problems             | work     | tested                                                                                      |
+| F127 | Expired lots flow dead                            | lots                 | goods    | tested                                                                                      |
+| F128 | Missing pallet                                    | handling             | placing  | tested                                                                                      |
+| F129 | Ship out flow ship                                | shipments            | trade    | tested                                                                                      |
+| F130 | Customer, day, reference                          | shipments            | trade    | tested                                                                                      |
+| F131 | Short                                             | shipments            | trade    | tested                                                                                      |
+| F132 | Pick list                                         | shipments            | trade    | tested                                                                                      |
+| F133 | Save or start                                     | shipments            | trade    | tested                                                                                      |
+| F134 | Cancel a shipment                                 | shipments            | trade    | tested                                                                                      |
+| F135 | Load flow load                                    | shipments            | trade    | tested                                                                                      |
+| F136 | Waiting area                                      | shipments            | trade    | tested                                                                                      |
+| F137 | Ship                                              | shipments            | trade    | tested                                                                                      |
+| F138 | Papers for a shipment                             | shipments            | trade    | tested                                                                                      |
+| F139 | Send to our own building                          | shipments, transfers | trade    | tested                                                                                      |
+| F140 | Bring some here                                   | shipments, transfers | trade    | tested                                                                                      |
+| F141 | Coming in                                         | deliveries           | trade    | tested                                                                                      |
+| F142 | Requests                                          | deliveries           | trade    | tested                                                                                      |
+| F143 | Going out                                         | deliveries           | trade    | tested                                                                                      |
+| F144 | Expect a delivery flow expect                     | deliveries           | goods    | tested                                                                                      |
+| F145 | One delivery del {id}                             | deliveries           | goods    | tested                                                                                      |
+| F146 | Receive flow get                                  | deliveries           | goods    | tested                                                                                      |
+| F147 | Lot and date checks                               | deliveries           | goods    | tested                                                                                      |
+| F148 | Same delivery note twice                          | deliveries           | goods    | tested                                                                                      |
+| F149 | Close the rest flow shut                          | deliveries           | goods    | tested                                                                                      |
+| F150 | Kept apart: keep or send back flow giveback       | deliveries           | goods    | tested                                                                                      |
+| F151 | Order more flow ask                               | deliveries           | goods    | tested                                                                                      |
+| F152 | Ask for all                                       | deliveries           | goods    | tested                                                                                      |
+| F153 | Transfer arrives flow arrive                      | transfers            | trade    | tested                                                                                      |
+| F154 | One old shipment sent {id}                        | shipments            | trade    | tested                                                                                      |
+| F155 | Ship the same again                               | shipments            | trade    | tested                                                                                      |
+| F156 | Goods come back flow back                         | returns              | trade    | tested                                                                                      |
+| F157 | Product page product {name}                       | products             | goods    | tested                                                                                      |
+| F158 | Minimum stock flow least                          | products             | goods    | tested                                                                                      |
+| F159 | Stock settings flow prod                          | products             | goods    | tested                                                                                      |
+| F160 | Product foot                                      | products             | goods    | tested                                                                                      |
+| F161 | Lot page lot {lot}                                | lots                 | goods    | tested                                                                                      |
+| F162 | Correct lot flow lot                              | lots                 | goods    | tested                                                                                      |
+| F163 | Counts tab counts                                 | counts               | counting | tested                                                                                      |
+| F164 | Print a count sheet                               | counts               | counting | tested                                                                                      |
+| F165 | Start a count flow round                          | counts               | counting | tested                                                                                      |
+| F166 | Count one spot                                    | counts               | counting | tested                                                                                      |
+| F167 | Count blind flow count                            | counts               | counting | tested                                                                                      |
+| F168 | Mark each pallet                                  | counts               | counting | tested                                                                                      |
+| F169 | Scan while counting                               | counts               | counting | tested                                                                                      |
+| F170 | Stop and go on                                    | counts               | counting | tested                                                                                      |
+| F171 | Result                                            | counts               | counting | tested                                                                                      |
+| F172 | Review count {id}                                 | counts               | counting | tested                                                                                      |
+| F173 | Approve                                           | counts               | counting | tested                                                                                      |
+| F174 | Cancel a count                                    | counts               | counting | tested                                                                                      |
+| F175 | History rep history                               | history              | office   | tested                                                                                      |
+| F176 | Export history                                    | history              | office   | tested                                                                                      |
+| F177 | One change entry {id}                             | history              | office   | tested                                                                                      |
+| F178 | Undo this change                                  | history              | office   | tested                                                                                      |
+| F179 | Value rep value                                   | reports              | office   | tested                                                                                      |
+| F180 | Export value                                      | reports              | office   | tested                                                                                      |
+| F181 | Losses rep loss                                   | reports              | office   | tested                                                                                      |
+| F182 | In and out rep flow                               | reports              | office   | tested                                                                                      |
+| F183 | Chart or table                                    | reports              | office   | tested                                                                                      |
+| F184 | Settings settings                                 | settings             | office   | tested                                                                                      |
+| F185 | Set-up check flow ready                           | settings             | office   | tested                                                                                      |
+| F186 | People and roles flow roles                       | Access page          | Counts   | The app's Access page, with the seven stock rights                                          |
+| F187 | Morning summary flow mail                         | summary              | office   | Page and settings tested. Nothing sends it yet: it needs a channel and a yes from the owner |
+| F188 | Import from Excel flow import                     | importing            | counting | tested                                                                                      |
+| F189 | Building measurements flow site                   | storageLayouts/plans | office   | tested                                                                                      |
+| F190 | What fits in each place                           | placeSettings        | office   | tested                                                                                      |
+| F191 | Suggested spot                                    | settings             | office   | tested                                                                                      |
+| F192 | Scan labels before finishing                      | settings             | office   | tested                                                                                      |
+| F193 | Not enough to ship                                | settings             | office   | tested                                                                                      |
+| F194 | Coming in                                         | settings             | office   | tested                                                                                      |
+| F195 | Counting rules                                    | settings             | office   | tested                                                                                      |
+| F196 | Warnings                                          | settings             | office   | tested                                                                                      |
+| F197 | Your view                                         | none                 | office   | seen                                                                                        |
+| F198 | Start over                                        | none                 | Counts   | Preview only: not built                                                                     |
+| F199 | QR label of a spot                                | board.*              | counting | tested                                                                                      |
+| F200 | Floor strip                                       | board.*              | counting | tested                                                                                      |
+| F201 | QR label of a pallet                              | board.*              | counting | tested                                                                                      |
+| F202 | Label preview and print                           | board.*              | counting | tested                                                                                      |
+| F203 | Paper: pick list                                  | shipments            | trade    | tested                                                                                      |
+| F204 | Paper: delivery note                              | shipments            | trade    | tested                                                                                      |
+| F205 | Paper: measurements                               | storageLayouts/plans | office   | tested                                                                                      |
+| F206 | Map on top, panel below                           | none                 | Frame    | seen                                                                                        |
+| F207 | Move the line                                     | none                 | Frame    | seen                                                                                        |
+| F208 | Forms get more room                               | none                 | Frame    | seen                                                                                        |
+| F209 | Small controls                                    | none                 | Frame    | seen                                                                                        |
+| F210 | Touch                                             | none                 | Frame    | tested                                                                                      |
+| F211 | Keyboard on the phone                             | none                 | Frame    | tested                                                                                      |
+| F212 | Sideways                                          | none                 | Frame    | seen                                                                                        |
+| F213 | Widths to test                                    | none                 | Frame    | seen                                                                                        |
 
 ## Also needed (not in the preview's own list)
 
@@ -266,4 +266,6 @@ States: todo, backend, screen, tested, seen (checked by eye in the local app).
 - Two people at once: every write names the version it was based on, and says so when it changed.
 - Rights reach existing organisations by an upgrade mutation: `authorization/stockRights:grant`, run once after the deploy. (tested)
 - Camera scanning in the search box and in tasks. (tested)
+- Old pallets without a lot or a date: "Set lot" for one or many, `lots.give`, page `setLot`. (tested)
+- Search finds the papers of goods that already left or came in: `papers.find`. (tested)
 - Old addresses of the layout editor and the pallet pages lead to the map.

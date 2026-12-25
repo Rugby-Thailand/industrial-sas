@@ -883,7 +883,12 @@ describe("an approved count", () => {
         locationId: at(w, "A01"),
       }),
     );
-    expect(page).toMatchObject({ counting: { countId: documentId } });
+    expect(page).toMatchObject({
+      counting: {
+        countId: documentId,
+        startedBy: { name: expect.any(String) },
+      },
+    });
   });
 
   it("does not take a place twice", async () => {

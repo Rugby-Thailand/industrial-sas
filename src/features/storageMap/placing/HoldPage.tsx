@@ -45,11 +45,12 @@ function HoldPicked() {
   const said = useSaid();
   const { eventText } = useStockTexts();
   const { building, warehouseId } = useDesk();
-  const [reason, setReason] = useState<string | null>(null);
+  const [chosen, setReason] = useState<string | null>(null);
+  const reason = chosen ?? HOLD_REASONS[0];
   /** One pallet of the lot that is held as a whole. */
   const [whole, setWhole] = useState<BoardPallet | null>(null);
   const task = useParts(palletRefs.hold, {
-    dirty: reason !== null,
+    dirty: chosen !== null,
     reset: () => setReason(null),
   });
   const { board, picked } = useHeldDesk(task.busy);
@@ -60,7 +61,7 @@ function HoldPicked() {
   const pallets = useMemo(() => {
     if (!whole) return ticked;
     // The first part of a large lot may be done already.
-    const left = lot.filter(({ hold }) => !hold || hold !== reason?.trim());
+    const left = lot.filter(({ hold }) => !hold || hold !== reason.trim());
     return left.length ? left : lot;
   }, [ticked, whole, lot, reason]);
   useSpotsOnMap(pallets);
@@ -141,9 +142,10 @@ function HoldWhole({ live }: { readonly live: LotPage }) {
   const words = useWords();
   const { errorText, eventText } = useStockTexts();
   const { building, warehouseId } = useDesk();
-  const [reason, setReason] = useState<string | null>(null);
+  const [chosen, setReason] = useState<string | null>(null);
+  const reason = chosen ?? HOLD_REASONS[0];
   const task = useParts(lotRefs.hold, {
-    dirty: reason !== null,
+    dirty: chosen !== null,
     reset: () => setReason(null),
   });
   // The first part leaves fewer pallets to hold while the next one is sent.
@@ -215,7 +217,7 @@ function HoldForm({
   readonly task: PartsTask & {
     readonly errorOf: (field: string) => string | undefined;
   };
-  readonly reason: string | null;
+  readonly reason: string;
   readonly onReasonChange: (reason: string) => void;
   readonly onSave: (reason: string) => void;
   readonly children?: ReactNode;
@@ -223,7 +225,7 @@ function HoldForm({
   const t = useTranslations("StockPlacing.hold");
   const { errorText } = useStockTexts();
   const [tried, setTried] = useState(false);
-  const why = reason?.trim();
+  const why = reason.trim();
   return (
     <PanelPage
       title={title}

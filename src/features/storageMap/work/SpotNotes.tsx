@@ -71,7 +71,18 @@ export function SpotNotes({
   return (
     <>
       {state.counting ? (
-        <Notice tone="pending" title={t("countingNote")} />
+        <Notice
+          tone="pending"
+          title={t("countingNote")}
+          {...(page?.counting
+            ? {
+                body: t("countingBy", {
+                  number: page.counting.number,
+                  name: page.counting.startedBy.name,
+                }),
+              }
+            : {})}
+        />
       ) : null}
       <ProblemNotes problems={page?.problems ?? []} rights={rights} />
       {settings.closed === undefined ? null : (

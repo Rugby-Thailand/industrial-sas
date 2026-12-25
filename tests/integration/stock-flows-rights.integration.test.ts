@@ -4,6 +4,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 import * as deliveries from "../../convex/stock/deliveries";
 import * as history from "../../convex/stock/history";
 import * as lots from "../../convex/stock/lots";
+import * as papers from "../../convex/stock/papers";
 import * as products from "../../convex/stock/products";
 import * as returns from "../../convex/stock/returns";
 import * as shipments from "../../convex/stock/shipments";
@@ -198,6 +199,7 @@ async function everything() {
     ["deliveries.get", deliveries.get, { deliveryId }],
     ["deliveries.keptApart", deliveries.keptApart, at],
     ["returns.returnable", returns.returnable, at],
+    ["papers.find", papers.find, { ...at, text: "d" }],
     ["products.detail", products.detail, { ...at, productId }],
     ["products.low", products.low, at],
     ["lots.list", lots.list, at],

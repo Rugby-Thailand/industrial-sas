@@ -124,6 +124,9 @@ export const transferRefs = {
   arrive: typedClientRef(api.stock.transfers.arrive),
 };
 
+/** Shipments that left and deliveries that came, by what their papers say. */
+export const paperRefs = { find: typedClientRef(api.stock.papers.find) };
+
 export const returnRefs = {
   returnable: typedClientRef(api.stock.returns.returnable),
   comeBack: typedClientRef(api.stock.returns.comeBack),

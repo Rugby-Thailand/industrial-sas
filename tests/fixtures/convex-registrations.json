@@ -719,6 +719,7 @@
   "stock/moves:pickUp": "public",
   "stock/moves:plan": "public",
   "stock/moves:putBack": "public",
+  "stock/papers:find": "public",
   "stock/placeSettings:save": "public",
   "stock/problems:list": "public",
   "stock/problems:report": "public",

@@ -218,6 +218,8 @@
       "shipment": "Shipment: {day}",
       "delivery": "Delivery: {day}",
       "sent": "Shipped: {when}",
+      "came": "Received: {when}",
+      "morePapers": "There may be more shipments and deliveries than shown here.",
       "lots": "Lots"
     },
     "spot": {
@@ -233,6 +235,7 @@
       "closed": "Closed",
       "hidden": "The pallets are hidden until this spot is counted.",
       "countingNote": "This spot is being counted. It stays as it is until then.",
+      "countingBy": "Count {number}, started by {name}.",
       "closedNote": "Closed: {reason}. Nothing new can come in.",
       "reopen": "Open again",
       "reservedNote": "{count, plural, one {# pallet reserved here, not placed yet.} other {# pallets reserved here, not placed yet.}}",

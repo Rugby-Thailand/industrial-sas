@@ -304,6 +304,7 @@ export async function placePage(
             number: count.number,
             status: line.status,
             still: open.counting === true,
+            startedBy: await person(count.createdByUserId),
           },
         }
       : {}),

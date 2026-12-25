@@ -358,6 +358,7 @@ export const stockTables = {
     }),
   )
     .index("by_orgId_deliveryId", byOrg("deliveryId"))
+    .index("by_orgId_buildingId_receivedAt", byOrg("buildingId", "receivedAt"))
     .index("by_orgId_warehouseId_noteKey", byOrg("warehouseId", "noteKey")),
   /** Came in, but is not stock until somebody decides. */
   stockKeptApart: defineTable(

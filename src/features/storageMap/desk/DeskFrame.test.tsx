@@ -437,6 +437,29 @@ describe("finding the way back", () => {
     expect(grip()).toHaveAttribute("aria-valuenow", "25");
   });
 
+  it("makes the map small or large with a tap, and follows a finger", () => {
+    show("?at=stock");
+    const grip = screen.getByRole("separator");
+    grip.setPointerCapture = () => undefined;
+    Object.defineProperty(grip.parentElement!, "clientHeight", { value: 500 });
+    const tap = (to = 100) => {
+      fireEvent.pointerDown(grip, { clientY: 100 });
+      fireEvent.pointerMove(grip, { clientY: to });
+      fireEvent.pointerUp(grip, { clientY: to });
+    };
+    expect(grip).toHaveAttribute("aria-valuenow", "34");
+    tap();
+    expect(grip).toHaveAttribute("aria-valuenow", "16");
+    tap(102);
+    expect(grip).toHaveAttribute("aria-valuenow", "46");
+    tap(200);
+    expect(grip).toHaveAttribute("aria-valuenow", "66");
+    tap(400);
+    expect(grip).toHaveAttribute("aria-valuenow", "80");
+    fireEvent.keyDown(grip, { key: "Enter" });
+    expect(grip).toHaveAttribute("aria-valuenow", "16");
+  });
+
   it("leaves more room for the work on a short phone", () => {
     const real = window.matchMedia;
     const spy = vi.spyOn(window, "matchMedia").mockImplementation((asked) => ({

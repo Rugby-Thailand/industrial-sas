@@ -8,7 +8,7 @@ import { ListRow } from "@/components/ui/ListRow";
 import { Notice } from "@/components/ui/Notice";
 import { useDebouncedSearch } from "@/hooks/useScanContinuation";
 import { useQuery } from "@/lib/convex/react";
-import { deliveryRefs, returnRefs, shipmentRefs } from "@/lib/convex/stockApi";
+import { deliveryRefs, paperRefs, shipmentRefs } from "@/lib/convex/stockApi";
 import { useDesk } from "../desk/DeskContext";
 import { useDeskSearch } from "../desk/DeskSearch";
 import { PanelPage } from "../desk/PanelPage";
@@ -166,6 +166,9 @@ export function ResultsPage() {
           <ListRow title={name} facts={facts} onOpen={() => open(page)} />
         )}
       </Group>
+      {papers.more && (papers.items.length > 0 || !found) ? (
+        <p className="text-xs text-muted">{t("morePapers")}</p>
+      ) : null}
       <Group
         title={t("lots")}
         items={hits.lots}
@@ -190,7 +193,7 @@ interface Paper {
   readonly facts: string;
 }
 
-/** Shipments, deliveries and what left, by name, number or reference. */
+/** Shipments and deliveries, also finished ones, by name, number or note. */
 function usePapers(text: string) {
   const t = useTranslations("StockWork.results");
   const { warehouseId, building, today } = useDesk();
@@ -200,9 +203,11 @@ function usePapers(text: string) {
   const skip = text === "";
   const shipments = useQuery(shipmentRefs.list, skip ? "skip" : at);
   const deliveries = useQuery(deliveryRefs.list, skip ? "skip" : at);
-  const sent = useQuery(
-    returnRefs.returnable,
-    asked === "" || skip ? "skip" : { ...at, text: asked },
+  const finished = useQuery(
+    paperRefs.find,
+    asked === "" || skip
+      ? "skip"
+      : { warehouseId, buildingId: building.id, text: asked },
   );
   const has = (...values: readonly (string | null | undefined)[]) =>
     values.some((value) => value?.toLowerCase().includes(text));
@@ -229,21 +234,29 @@ function usePapers(text: string) {
           reference ?? number,
         ),
       })),
-    ...((sent?.ok && sent.value?.items) || []).map(
-      ({ id, number, reference, to, sentAt }) => ({
-        page: { at: "sent", id } as const,
-        name: to?.name ?? number,
+    ...((finished?.ok && finished.value?.items) || []).map(
+      ({ kind, id, name, paper, at: when }) => ({
+        page: { at: kind, id } as const,
+        name,
         facts: words.line(
-          t("sent", { when: words.moment(sentAt) }),
-          reference ?? number,
+          t(kind === "sent" ? "sent" : "came", { when: words.moment(when) }),
+          paper,
         ),
       }),
     ),
   ];
   return {
-    items: skip ? [] : items,
+    // A delivery that came in part is among the open ones and the finished.
+    items: skip
+      ? []
+      : items.filter(
+          ({ page }, at) =>
+            items.findIndex((other) => other.page.id === page.id) === at,
+        ),
+    /** Older papers that were not looked through. */
+    more: !skip && finished?.ok === true && finished.value?.more === true,
     loading:
       !skip &&
-      [shipments, deliveries, sent].some((answer) => answer === undefined),
+      [shipments, deliveries, finished].some((answer) => answer === undefined),
   };
 }

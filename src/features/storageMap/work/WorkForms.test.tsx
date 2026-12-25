@@ -386,6 +386,43 @@ describe("search", () => {
     expect(seen.opened).toEqual([{ at: "shipment", id: "s1" }]);
   });
 
+  it("finds what already left or came in, each once", async () => {
+    answer("stock/deliveries:list", {
+      items: [
+        {
+          id: "d1",
+          number: "D-1",
+          reference: "dn-7",
+          supplierName: "Film Maker",
+          expectedOn: "2026-12-26",
+        },
+      ],
+      more: false,
+    });
+    const at = Date.parse("2026-12-20T03:00:00Z");
+    answer("stock/papers:find", {
+      items: [
+        { kind: "sent", id: "x1", name: "Blue Shop", paper: "DN-77", at },
+        { kind: "delivery", id: "d1", name: "Film Maker", paper: "DN-7", at },
+        { kind: "delivery", id: "d2", name: "Glue Maker", paper: "DN-78", at },
+      ],
+      more: true,
+    });
+    const seen = openPage({ at: "results" });
+    act(() => seen.desk.setQuery("dn-7"));
+    expect(
+      await screen.findByRole("button", { name: /Glue Maker/ }),
+    ).toHaveTextContent(/Received: .*DN-78/);
+    const film = screen.getAllByRole("button", { name: /Film Maker/ });
+    expect(film).toHaveLength(1);
+    expect(film[0]).toHaveTextContent("Delivery: ");
+    expect(
+      screen.getByText(/more shipments and deliveries than shown/),
+    ).toBeVisible();
+    await press(/Blue Shop/);
+    expect(seen.opened).toEqual([{ at: "sent", id: "x1" }]);
+  });
+
   it("does not say that a missing pallet needs a spot", async () => {
     answer("stock/board:find", null);
     const seen = openPage(

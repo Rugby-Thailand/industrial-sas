@@ -21,13 +21,19 @@ import { isForm, isTab } from "./pages";
 /** Height of the map on a phone held upright, in hundredths of the page. */
 const SHARE = {
   least: 10,
-  most: 60,
+  most: 80,
   step: 5,
   usual: 34,
   /** On a short phone, where the work would get too little. */
   short: 28,
   form: 20,
+  /** A tap makes a large map small, and a small one large. */
+  small: 16,
+  large: 46,
+  edge: 30,
 } as const;
+/** A finger that moved less than this only tapped. */
+const TAP_PX = 4;
 const within = (share: number) =>
   Math.round(Math.min(SHARE.most, Math.max(SHARE.least, share)));
 
@@ -84,19 +90,29 @@ function useEscapeForBack() {
   }, [tab, back]);
 }
 
-/** Between the map and the work on a phone: drag it, or use the arrow keys. */
+/** Between the map and the work on a phone: drag it, tap it, or use the keys. */
 function Grip({
   now,
   onSize,
   frame,
 }: {
   readonly now: number;
-  readonly onSize: (size: number | null) => void;
+  readonly onSize: (size: number) => void;
   readonly frame: { readonly current: HTMLDivElement | null };
 }) {
   const t = useTranslations("StockMap");
-  const from = useRef<{ readonly y: number; readonly size: number }>(null);
+  const from = useRef<{
+    readonly y: number;
+    readonly size: number;
+    dragged: boolean;
+  }>(null);
+  const flip = () => onSize(now > SHARE.edge ? SHARE.small : SHARE.large);
   function onKeyDown(event: KeyboardEvent) {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      flip();
+      return;
+    }
     const step = { ArrowUp: -SHARE.step, ArrowDown: SHARE.step }[event.key];
     if (step === undefined) return;
     event.preventDefault();
@@ -113,19 +129,21 @@ function Grip({
       aria-valuemax={SHARE.most}
       className={styles.grip}
       onKeyDown={onKeyDown}
-      onDoubleClick={() => onSize(null)}
       onPointerDown={(event: PointerEvent<HTMLDivElement>) => {
         event.currentTarget.setPointerCapture(event.pointerId);
-        from.current = { y: event.clientY, size: now };
+        from.current = { y: event.clientY, size: now, dragged: false };
       }}
       onPointerMove={(event) => {
         const start = from.current;
         const height = frame.current?.clientHeight;
         if (!start || !height) return;
-        const moved = ((event.clientY - start.y) / height) * 100;
-        onSize(within(start.size + moved));
+        const moved = event.clientY - start.y;
+        if (!start.dragged && Math.abs(moved) < TAP_PX) return;
+        start.dragged = true;
+        onSize(within(start.size + (moved / height) * 100));
       }}
       onPointerUp={() => {
+        if (from.current?.dragged === false) flip();
         from.current = null;
       }}
       onPointerCancel={() => {

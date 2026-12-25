@@ -6,6 +6,7 @@ import { inventoryWriter } from "../../convex/lib/inventoryWriter";
 import { mutationWithOrg } from "../../convex/lib/tenantFunctions";
 import * as deliveries from "../../convex/stock/deliveries";
 import * as lots from "../../convex/stock/lots";
+import * as papers from "../../convex/stock/papers";
 import * as products from "../../convex/stock/products";
 import * as returns from "../../convex/stock/returns";
 import * as shipments from "../../convex/stock/shipments";
@@ -421,6 +422,51 @@ describe("deliveries", () => {
     await done(world, deliveries.receive, { ...again, separate: true });
     await undo(world, one.historyId);
     expect(await live(world)).toHaveLength(1);
+    // Part of an open delivery is found by its note; an undone one is not.
+    const at = { buildingId: world.buildingId };
+    expect(await read(world, papers.find, { ...at, text: "8841" })).toEqual({
+      items: [
+        {
+          kind: "delivery",
+          id: second,
+          name: "Siam Film",
+          paper: "inv-8841",
+          at: expect.any(Number),
+        },
+      ],
+      more: false,
+    });
+    expect(await read(world, papers.find, { ...at, text: " " })).toBeNull();
+  });
+
+  it("finds an older paper among many, and says when it stopped looking", async () => {
+    const world = await createStockWorld();
+    const deliveryId = await expected(world);
+    await done(world, deliveries.receive, {
+      deliveryId,
+      deliveryNote: "OLD-1",
+      lines: [came(world)],
+    });
+    const at = { buildingId: world.buildingId };
+    const find = (text: string) => read(world, papers.find, { ...at, text });
+    const copies = (from: number, to: number) =>
+      world.t.run(async (ctx) => {
+        const [receipt] = await ctx.db.query("stockReceipts").collect();
+        const { _id, _creationTime, ...row } = receipt!;
+        for (let n = from; n < to; n++)
+          await ctx.db.insert("stockReceipts", {
+            ...row,
+            deliveryNote: `NEW-${n}`,
+            receivedAt: row.receivedAt + n,
+          });
+      });
+    await copies(1, 250);
+    expect(await find("old-1")).toMatchObject({
+      items: [{ id: deliveryId, paper: "OLD-1" }],
+      more: false,
+    });
+    await copies(250, 520);
+    expect(await find("old-1")).toMatchObject({ items: [], more: true });
   });
 
   it("takes parts of a unit for goods that are weighed", async () => {
@@ -689,6 +735,13 @@ describe("returns", () => {
       hold: false,
     });
     expect(await find("dn-77")).toMatchObject({ items: [] });
+    // Everything came back, but the paper is still found.
+    expect(
+      await read(world, papers.find, { ...at, text: " dn-77 " }),
+    ).toMatchObject({
+      items: [{ kind: "sent", id: dispatchId, paper: "DN-77" }],
+      more: false,
+    });
     expect(await read(world, undoFn, { historyId })).toMatchObject({
       code: "CHANGED_SINCE",
     });
