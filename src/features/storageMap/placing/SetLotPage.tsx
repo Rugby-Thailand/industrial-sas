@@ -52,14 +52,21 @@ export function SetLotPage({
     },
   });
   const { board, picked } = useHeldDesk(task.busy);
-  const ticked = usePicked(board, picked);
-  const one = oneLot(ticked);
-  const lot = useMemo(() => (one ? lotHere(board, one) : []), [board, one]);
-  const more = lot.length - ticked.length;
+  const all = usePicked(board, picked);
   const without = useMemo(
     () => (listed ? lotHere(board, { productId: listed, lot: "" }) : []),
     [board, listed],
   );
+  // Only what the list shows: another tick may be older, or somebody gave
+  // that pallet a lot meanwhile.
+  const ticked = useMemo(() => {
+    if (!listed) return all;
+    const shown = new Set(without.map(({ id }) => id));
+    return all.filter(({ id }) => shown.has(id));
+  }, [all, listed, without]);
+  const one = oneLot(ticked);
+  const lot = useMemo(() => (one ? lotHere(board, one) : []), [board, one]);
+  const more = lot.length - ticked.length;
   const every = without.every(({ id }) => picked.has(id));
   useSpotsOnMap(ticked);
   const factsOf = usePickedFacts();

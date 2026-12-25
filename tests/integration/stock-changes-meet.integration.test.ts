@@ -168,6 +168,12 @@ describe("undo, after somebody worked on", () => {
     const confirm = (id: PalletId) =>
       done(w, handling.confirm, { ...inBuilding(w), palletIds: [id] });
     const top = await confirm(high);
+    const measured = await done(w, handling.correct, {
+      palletId: high,
+      size: { widthMm: 1_000, depthMm: 1_000, heightMm: 900 },
+      reason: "TYPED_WRONG",
+    });
+    expect(await undoCode(w, measured)).toBe("UNDONE");
     // Beside it: neither made the gap in the first column.
     expect(await undoCode(w, await put([other], 1, "PLACE"))).toBe("UNDONE");
     const bottom = await confirm(low);
@@ -197,6 +203,8 @@ describe("undo, after somebody worked on", () => {
         palletIds,
         lot: { code: "GT-9", expiresOn },
       });
+    // It has the text already, from before lots had a record.
+    await w.t.run((ctx) => ctx.db.patch(a, { lot: "GT-9" }));
     expect(await undoCode(w, await give([a], day(20)))).toBe("UNDONE");
     expect(await w.rows("stockLots")).toEqual([]);
     const right = await give([a], day(200));
@@ -205,6 +213,21 @@ describe("undo, after somebody worked on", () => {
     expect(await undoCode(w, right)).toBe("UNDONE");
     expect(await w.rows("stockLots")).toMatchObject([{ expiresOn: day(200) }]);
     expect(await w.get(b)).toMatchObject({ lot: "GT-9" });
+  });
+
+  it("leaves a new lot to goods that were packed with its code since", async () => {
+    const w = await createStockWorld();
+    const old = await w.pallet();
+    const given = await done(w, lots.give, {
+      ...inBuilding(w),
+      palletIds: [old],
+      lot: { code: "GT-9" },
+    });
+    await later();
+    // The older pages write the text of the lot only.
+    await w.pallet({ lot: "gt-9" });
+    expect(await undoCode(w, given)).toBe("UNDONE");
+    expect(await w.rows("stockLots")).toHaveLength(1);
   });
 
   it("does not take a split back when one half was shipped", async () => {

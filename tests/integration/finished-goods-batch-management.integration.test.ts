@@ -167,27 +167,60 @@ describe("partial batch management", () => {
   it("keeps the lot when the whole batch is packed again, unless another is typed", async () => {
     const { world, args } = await setup();
     await call(world, batches.commitBatch, { ...args, lot: "A" });
-    const [first] = await active(world);
-    await world.t.run(async (ctx) => {
-      for (const { _id } of await ctx.db
-        .query("finishedGoodsPallets")
-        .collect())
-        await ctx.db.patch(_id, { lot: "GT-9", expiresOn: "2027-06-01" });
+    const units = await active(world);
+    const place = await storageFixture(world);
+    const given = await world.t.run(async (ctx) => {
+      const lotId = await ctx.db.insert("stockLots", {
+        orgId: world.orgA,
+        warehouseId: args.warehouseId,
+        productId: args.productId,
+        code: "GT-9",
+        codeKey: "GT-9",
+        receivedOn: "2026-12-01",
+        expiresOn: "2027-06-01",
+        createdAt: 1,
+        updatedAt: 1,
+        createdByUserId: world.userA,
+        updatedByUserId: world.userA,
+      });
+      for (const { _id } of units)
+        await ctx.db.patch(_id, {
+          lot: "GT-9",
+          waitingBuildingId: place.buildingId,
+        });
+      // One of them only has the text of the same lot.
+      await ctx.db.patch(units[0]!._id, { lotId, expiresOn: "2027-06-01" });
+      return { lot: "GT-9", lotId, expiresOn: "2027-06-01" };
     });
     const again = (revision: number, lot: string) =>
       call(world, batches.commitBatch, {
         ...args,
-        batchId: first!.preparationBatchId,
+        batchId: units[0]!.preparationBatchId,
         expectedRevision: revision,
         requestId: `again-${revision}`,
         lot,
       });
-    expect(await again(1, "A")).toMatchObject({ value: { written: true } });
-    for (const unit of await active(world))
-      expect(unit).toMatchObject({ lot: "GT-9", expiresOn: "2027-06-01" });
-    expect(await again(2, "B")).toMatchObject({ value: { written: true } });
+    // As the batch has it, and as the label has it.
+    for (const [revision, lot] of [
+      [1, "A"],
+      [2, "gt-9"],
+    ] as const) {
+      expect(await again(revision, lot)).toMatchObject({
+        value: { written: true },
+      });
+      for (const unit of await active(world))
+        expect(unit).toMatchObject({
+          ...given,
+          waitingBuildingId: place.buildingId,
+        });
+    }
+    expect(await again(3, "B")).toMatchObject({ value: { written: true } });
     for (const unit of await active(world)) {
-      expect(unit.lot).toBe("B");
+      expect(unit).toMatchObject({
+        lot: "B",
+        waitingBuildingId: place.buildingId,
+      });
+      expect(unit.lotId).toBeUndefined();
       expect(unit.expiresOn).toBeUndefined();
     }
   });

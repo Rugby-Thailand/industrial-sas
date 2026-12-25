@@ -17,6 +17,7 @@ import {
   unplacedStatus,
 } from "../model/finishedGoods/palletLifecycle";
 import { seatProblem } from "../model/stock/assemble";
+import { lotKey } from "../model/stock/receiving";
 import {
   fieldsBefore,
   fieldsChanged,
@@ -261,12 +262,14 @@ export async function undoChange(ctx: TenantFunctionContext, entry: History) {
           after.placementId,
         ),
       );
-  await checkPlaces(ctx, entry.warehouseId, limited, [
-    ...changesOf<Placement>(changes, "finishedGoodsPlacements").map(
-      ({ after }) => after,
-    ),
-    ...resized,
-  ]);
+  const written = changesOf<Placement>(changes, "finishedGoodsPlacements");
+  await checkPlaces(
+    ctx,
+    entry.warehouseId,
+    limited,
+    written.map(({ after }) => after),
+    resized,
+  );
   await endLots(ctx, entry, records);
   await addToDays(ctx, entry, -1);
   await ctx.tenantDb.patch("stockHistory", entry._id, {
@@ -287,6 +290,7 @@ async function endLots(
   entry: History,
   records: readonly StoredRecord[],
 ) {
+  const own = new Set(records.map(({ id }) => id));
   const made = new Map<string, Lot[]>();
   for (const { table, was, id } of records) {
     if (table !== "stockLots" || was !== "CREATED") continue;
@@ -308,14 +312,18 @@ async function endLots(
       )
       .upTo(MAX_SINCE);
     if (truncated) continue;
-    const used = new Set(
-      rows
-        .filter(({ retirementKind }) => retirementKind !== "UNDONE")
-        .map(({ lotId }) => lotId),
-    );
-    for (const { _id } of lots)
-      if (!used.has(_id) && !(await laterChange(ctx, entry, [_id])))
+    const goods = rows.filter((p) => p.retirementKind !== "UNDONE");
+    for (const { _id, codeKey } of lots) {
+      const used = goods.some(({ _id: palletId, lotId, lot }) =>
+        // The older pages only write the text. This change found its own
+        // pallets with that text when there was no such record yet.
+        lotId
+          ? lotId === _id
+          : !own.has(palletId) && lotKey(lot ?? "") === codeKey,
+      );
+      if (!used && !(await laterChange(ctx, entry, [_id])))
         await ctx.tenantDb.delete("stockLots", _id);
+    }
   }
 }
 
@@ -325,13 +333,15 @@ async function checkPlaces(
   ctx: TenantFunctionContext,
   warehouseId: Id<"warehouses">,
   limited: readonly Id<"locations">[],
-  placements: readonly Placement[],
+  written: readonly Placement[],
+  /** Their pallets have another size again, on the same position. */
+  resized: readonly Placement[],
 ) {
   const places = openPlaces(ctx, warehouseId, { direct: true });
   const ids = new Set(limited);
   const held = new Set<Id<"locations">>();
-  const changed = new Set<string>(placements.map(({ _id }) => _id));
-  for (const placement of placements) {
+  const changed = new Set<string>(written.map(({ _id }) => _id));
+  for (const placement of [...written, ...resized]) {
     const id = await placeIdOf(ctx, placement);
     ids.add(id);
     if (placement.status !== "RELEASED") held.add(id);

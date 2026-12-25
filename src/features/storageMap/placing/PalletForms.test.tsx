@@ -638,10 +638,15 @@ describe("setting the lot of pallets", () => {
   it("lists what has no lot, to pick the ones with the same label", async () => {
     const give = command(lotRefs.give);
     const known = tea("9", { lot: "GT-1", expires: "2027-06-01" });
-    openPage("setLot/tea", {
-      standing: [on("A1", tea("1")), on("A2", known)],
-      waiting: [tea("2"), tea("3"), pallet("4")],
-    });
+    openPage(
+      "setLot/tea",
+      {
+        standing: [on("A1", tea("1")), on("A2", known)],
+        waiting: [tea("2"), tea("3"), pallet("4")],
+      },
+      // Ticked before, and not on the list: they keep their lot.
+      { picked: ["9", "4"] },
+    );
     expect(screen.getByRole("heading", { name: "Set the lot" })).toBeVisible();
     expect(button("Save")).toBeDisabled();
     // Not the one with a lot, nor another product.
@@ -650,7 +655,7 @@ describe("setting the lot of pallets", () => {
     expect(
       screen.getByRole("heading", { name: "Set the lot of 3 pallets" }),
     ).toBeVisible();
-    fireEvent.click(button("Pick none"));
+    fireEvent.click(button("Clear"));
     expect(button("Save")).toBeDisabled();
     fireEvent.click(screen.getAllByRole("checkbox")[0]!);
     fireEvent.click(screen.getAllByRole("checkbox")[2]!);

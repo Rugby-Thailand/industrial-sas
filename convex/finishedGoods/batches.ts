@@ -28,6 +28,7 @@ import {
   palletRetirementPatch,
   palletStatusPatch,
 } from "../model/finishedGoods/palletLifecycle";
+import { lotKey } from "../model/stock/receiving";
 import {
   canReadCustomers,
   projectProductCustomerFields,
@@ -104,26 +105,29 @@ export async function currentBatchUnits(
     )
     .all(MAX_FG_PACKAGES);
 }
-/**
- * Goods keep their lot, its date and the building they wait in when they are
- * packed again: the storage map may have given them these later. Null: goods
- * of several lots, which nobody may mix.
- */
-export function keptWhenRepacked(
+/** Goods that are packed again still wait in the building they waited in. */
+export function buildingWhenRepacked(
   units: readonly Doc<"finishedGoodsPallets">[],
 ) {
-  const [first] = units;
-  if (!first) return {};
-  const same = (field: "lot" | "lotId" | "expiresOn" | "waitingBuildingId") =>
-    units.every((p) => (p[field] || undefined) === (first[field] || undefined));
-  const { lot, lotId, expiresOn, waitingBuildingId } = first;
-  if (!same("lot") || !same("lotId") || !same("expiresOn")) return null;
-  return {
-    lot,
-    lotId,
-    expiresOn,
-    ...(same("waitingBuildingId") ? { waitingBuildingId } : {}),
-  };
+  const [first, ...others] = units.map((p) => p.waitingBuildingId);
+  return first && others.every((id) => id === first)
+    ? { waitingBuildingId: first }
+    : {};
+}
+/**
+ * Goods keep their lot and its date when they are packed again: the storage
+ * map may have given them these later, to some of them only. Null: goods of
+ * several lots, which nobody may mix.
+ */
+export function lotWhenRepacked(units: readonly Doc<"finishedGoodsPallets">[]) {
+  const codes = new Set(units.map(({ lot }) => lotKey(lot ?? "")));
+  const ids = new Set(units.flatMap(({ lotId }) => lotId ?? []));
+  const days = new Set(units.flatMap(({ expiresOn }) => expiresOn ?? []));
+  if (codes.size > 1 || ids.size > 1 || days.size > 1) return null;
+  const [lotId] = ids;
+  const [expiresOn] = days;
+  const { lot } = units.find((p) => p.lotId) ?? units[0] ?? {};
+  return { lot, lotId, expiresOn };
 }
 /** A batch's `packages` describe its live units once they exist. */
 export function packagesOf(units: readonly Doc<"finishedGoodsPallets">[]) {
@@ -340,8 +344,13 @@ async function save(
           return failure("BATCH_NOT_EDITABLE");
       }
       const typedLot = args.lot?.trim();
-      const kept = keptWhenRepacked(oldUnits);
-      const newLot = !before || (typedLot || "") !== (before.lot || "");
+      const kept = lotWhenRepacked(oldUnits);
+      // The page shows the lot of the batch, not one the map gave its units:
+      // typing that one is no other lot either.
+      const newLot =
+        !oldUnits.length ||
+        ((typedLot || "") !== (before?.lot || "") &&
+          !(kept?.lotId && lotKey(kept.lot ?? "") === lotKey(typedLot ?? "")));
       if (!kept && !newLot) return failure("LOTS_DIFFER");
       const revision = (before?.revision ?? 0) + 1;
       const fields = {
@@ -393,11 +402,8 @@ async function save(
               widthMm: row.widthMm,
               heightMm: row.heightMm,
               weightKg: row.weightKg,
-              ...kept,
-              // Another lot was typed, or these are its first units.
-              ...(newLot || !oldUnits.length
-                ? { lot: typedLot, lotId: undefined, expiresOn: undefined }
-                : {}),
+              ...(newLot ? { lot: typedLot } : kept),
+              ...buildingWhenRepacked(oldUnits),
               sameSize: args.sameSize,
               fillPercent: row.fillPercent,
             }),

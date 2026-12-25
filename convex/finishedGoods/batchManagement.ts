@@ -1,7 +1,8 @@
 import { CODE } from "../model/authorization/featureRegistry";
 import {
+  buildingWhenRepacked,
   currentBatchUnits as activeUnits,
-  keptWhenRepacked,
+  lotWhenRepacked,
   packagesOf,
 } from "./batches";
 import { v } from "convex/values";
@@ -151,7 +152,7 @@ export const repackAvailable = mutationWithOrg({
         for (const unit of replacing)
           if (!(await unitState(ctx, unit)).editable)
             return failure("BATCH_NOT_EDITABLE");
-        const kept = keptWhenRepacked(replacing);
+        const kept = lotWhenRepacked(replacing);
         if (!kept) return failure("LOTS_DIFFER");
         const retained = units.filter((p) => !chosen.has(p._id));
         if (retained.length + args.packages.length > MAX_FG_PACKAGES)
@@ -203,6 +204,7 @@ export const repackAvailable = mutationWithOrg({
               heightMm: row.heightMm,
               weightKg: row.weightKg,
               ...kept,
+              ...buildingWhenRepacked(replacing),
               sameSize: args.sameSize ?? batch.sameSize,
               fillPercent: row.fillPercent,
             }),

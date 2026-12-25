@@ -236,7 +236,7 @@
       "pickHint": "Pick the pallets with the same lot on their label, then enter it.",
       "without": "Without a lot",
       "pickAll": "Pick all",
-      "pickNone": "Pick none",
+      "pickNone": "Clear",
       "more": "{count, plural, one {# more pallet} other {# more pallets}} of lot {lot} {count, plural, one {is} other {are}} in this building.",
       "pickMore": "Pick the whole lot",
       "different": "These pallets are of different products",
