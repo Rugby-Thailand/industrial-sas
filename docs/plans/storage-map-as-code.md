@@ -326,6 +326,32 @@ Another tab opens in 50 to 145 ms on the phone, and the map moves at about 110 f
 - On the phone the colours of the map are behind one button.
 - Speed did not change: a later visit on the phone takes 2.66 s, another tab 48 to 112 ms.
 
+## Going live, and back
+
+After the merge deployed:
+
+1. Give the existing roles the new stock rights. Repeat with `{"cursor":"<continueCursor>"}` until `isDone` is true:
+
+   ```sh
+   npx convex run --prod authorization/stockRights:grant '{}'
+   ```
+
+   Run it straight after the deploy and not again weeks later: a role that lost all stock rights on purpose would get
+   them back. Until it ran, the map can be read and the older pages work, but nothing can be changed on the map.
+
+2. The occupancy of the zones is rebuilt by the hourly job. To have it at once, see
+   [Storage zone occupancy](../operations/storage-zone-occupancy.md).
+3. An editor page that was open during the deploy has to be reloaded.
+
+To go back:
+
+- Only the web pages: promote the previous Vercel deployment. The old pages work with the new functions, except the old
+  layout editor.
+- Everything: reverting the merge alone cannot be deployed once the new tables and fields hold data, because the old
+  schema refuses them. Revert the merge and keep these files as they are here. The old code typechecks with them:
+  `convex/schema.ts`, `convex/stock/schema.ts`, `convex/storageLayouts/schema.ts`, `convex/finishedGoods/schema.ts`,
+  `convex/lib/coreSchema.ts`, `convex/lib/inventorySchemaValidators.ts` and `convex/lib/schemaPolicy.ts`.
+
 ## Open questions
 
 Before it goes live:
