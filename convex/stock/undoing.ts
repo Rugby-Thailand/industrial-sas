@@ -27,7 +27,14 @@ import {
 } from "../model/stock/undo";
 import { addToDays, followBatches } from "./command";
 import { buildingWith, lotDate, tooBigFor } from "./handlingPallets";
-import { activeCountLines, keptStill, openPlaces, placeIdOf } from "./places";
+import {
+  activeCountLines,
+  keptStill,
+  openPlaces,
+  placeIdOf,
+  placeSettingsRow,
+  type OpenPlace,
+} from "./places";
 import { recordWrites, changesOf } from "./recorder";
 import { rollBack } from "./shared";
 
@@ -264,13 +271,18 @@ export async function undoChange(ctx: TenantFunctionContext, entry: History) {
         ),
       );
   const written = changesOf<Placement>(changes, "finishedGoodsPlacements");
-  await checkPlaces(
-    ctx,
-    entry,
+  await checkPlaces(ctx, entry, {
     limited,
-    written.map(({ after }) => after),
+    written: written.map(({ after }) => after),
+    returned: new Set(
+      written.flatMap(({ id, before, after }) =>
+        before?.status === "RELEASED" && after.status !== "RELEASED"
+          ? [id]
+          : [],
+      ),
+    ),
     resized,
-  );
+  });
   await endLots(ctx, entry, records);
   await addToDays(ctx, entry, -1);
   await ctx.tenantDb.patch("stockHistory", entry._id, {
@@ -330,13 +342,33 @@ async function endLots(
 
 const SIDES = ["widthMm", "lengthMm", "heightMm"] as const;
 
+/** Did the place get other limits, or another size, since then? */
+async function limitsSince(
+  ctx: TenantFunctionContext,
+  { place, zone }: OpenPlace,
+  at: number,
+) {
+  const row = await placeSettingsRow(ctx, place.id);
+  return Math.max(row?.updatedAt ?? 0, zone.updatedAt) >= at;
+}
+
 async function checkPlaces(
   ctx: TenantFunctionContext,
-  { warehouseId, _creationTime: since }: History,
-  limited: readonly Id<"locations">[],
-  written: readonly Placement[],
-  /** Their pallets have another size again, on the same position. */
-  resized: readonly Placement[],
+  { warehouseId, at, _creationTime: since }: History,
+  {
+    limited,
+    written,
+    returned,
+    resized,
+  }: {
+    /** Places whose limits are as before again. */
+    readonly limited: readonly Id<"locations">[];
+    readonly written: readonly Placement[];
+    /** The placements that count again. */
+    readonly returned: ReadonlySet<string>;
+    /** Their pallets have another size again, on the same position. */
+    readonly resized: readonly Placement[];
+  },
 ) {
   const places = openPlaces(ctx, warehouseId, {
     direct: true,
@@ -345,11 +377,16 @@ async function checkPlaces(
   const ids = new Set(limited);
   const held = new Set<Id<"locations">>();
   const changed = new Set<string>(written.map(({ _id }) => _id));
+  const sized = new Set<string>(resized.map(({ _id }) => _id));
   for (const placement of [...written, ...resized]) {
     const id = await placeIdOf(ctx, placement);
     ids.add(id);
     if (placement.status !== "RELEASED") held.add(id);
   }
+  /** It got this place because of the limits or the size taken back now. */
+  const cameSince = async (holdId: string) =>
+    (await ctx.tenantDb.getX<Placement>("finishedGoodsPlacements", holdId))
+      ._creationTime > since;
   for (const id of ids) {
     const open = await places.open(id);
     if (!open) continue;
@@ -362,17 +399,17 @@ async function checkPlaces(
     const problem = seatProblem(open, changed);
     if (problem) rollBack(`UNDO_${problem.code}`, { place });
     for (const { holdId, pallet } of open.seats) {
+      const back = returned.has(holdId);
       // It was unbooked since, and only goods that leave may go there.
-      if (changed.has(holdId) && isStaging(open.place) && !pallet.shipmentId)
+      if (back && isStaging(open.place) && !pallet.shipmentId)
         rollBack("PLACE_FOR_BOOKED", { place });
-      // It got this place because of the size that is taken back now.
-      if (tooBigFor(open, pallet)) {
-        const { _creationTime: at } = await ctx.tenantDb.getX<Placement>(
-          "finishedGoodsPlacements",
-          holdId,
-        );
-        if (at > since) rollBack("UNDO_NO_LONGER_FITS", { place });
-      }
+      if (!back && !limited.includes(id) && !sized.has(holdId)) continue;
+      if (
+        tooBigFor(open, pallet) &&
+        // One that was too big for its place before may go back there.
+        (back ? await limitsSince(ctx, open, at) : await cameSince(holdId))
+      )
+        rollBack("UNDO_NO_LONGER_FITS", { place });
     }
   }
 }

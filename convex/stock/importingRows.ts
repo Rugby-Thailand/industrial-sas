@@ -17,6 +17,7 @@ import {
   type KnownLot,
   type RowProblem,
 } from "../model/stock/importRows";
+import { lotKey } from "../model/stock/receiving";
 import type { OpenPlace, Places } from "./places";
 import { boardProduct, stockProductRow } from "./rules";
 import { dayOf, nextPalletCodes } from "./shared";
@@ -252,7 +253,7 @@ export function rowChecker(
     const row = {
       ...input,
       product: input.product.trim(),
-      lot: input.lot.trim().toUpperCase(),
+      lot: lotKey(input.lot),
       place: input.place.trim().toUpperCase(),
     };
     const problem = rowProblem(row);

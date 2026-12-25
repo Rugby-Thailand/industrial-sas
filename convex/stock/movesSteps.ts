@@ -247,6 +247,10 @@ export async function putDown(
   if (refusal) return refusal;
   const arriving = await movesOf(ctx, onlyPallets(kept));
   if (isRefusal(arriving)) return arriving;
+  const full = aboveTheTop(
+    arriving.map((move) => ({ open, holdId: move.targetPlacementId })),
+  );
+  if (full) return full;
   await seats.arrive(arriving, { verified });
   await putOn(seats, open, coming, "PLACE", { verified, slots });
   await seats.settle();

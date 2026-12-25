@@ -2,6 +2,7 @@
 import type { Doc } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import type { IsoDate } from "../model/hr/calendar";
+import { lotKey } from "../model/stock/receiving";
 import type { DayRow } from "../model/stock/reporting";
 import type { StockProductRows } from "./rules";
 import { dayOf } from "./shared";
@@ -24,7 +25,7 @@ export async function lotsByCode(
   return {
     /** An old pallet can carry the code of another product's lot. */
     lot: (code: string, productId: string) => {
-      const lot = lots.get(code.toUpperCase());
+      const lot = lots.get(lotKey(code));
       return lot?.productId === productId ? lot : undefined;
     },
     more: truncated,

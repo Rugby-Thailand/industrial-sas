@@ -147,6 +147,7 @@ export function seating(
       l: seat.l,
       holdId: id,
       boxed: true,
+      on: supportPalletId,
       pallet: palletRowOf(pallet),
       state: status === "STORED" ? "stored" : target ? "target" : "reserved",
     });
@@ -445,15 +446,29 @@ export function seating(
           ...seat,
           l: levels.get(seat.holdId)!,
         }));
-        for (const { c, l, holdId, boxed, pallet } of open.seats) {
-          if (!boxed || before.get(holdId) === l) continue;
+        /** Columns in which a lower pallet changed: the ones above follow. */
+        const restacked = new Set<number>();
+        for (const seat of [...open.seats].sort((a, b) => a.l - b.l)) {
+          const { c, l, holdId, boxed, pallet } = seat;
+          if (!boxed) continue;
           const { zMm, supportPalletId } = boxAt(open, pallet, { c, l });
+          // The older pages go by the pallet below, not by the level.
+          if (
+            before.get(holdId) === l &&
+            seat.on === supportPalletId &&
+            !restacked.has(c)
+          )
+            continue;
+          restacked.add(c);
           await db.patch("finishedGoodsPlacements", holdId, {
             slot: { c, l },
             zMm,
             supportPalletId,
             ...stamp(ctx),
           });
+          open.seats = open.seats.map((one) =>
+            one.holdId === holdId ? { ...one, on: supportPalletId } : one,
+          );
         }
       }
       left.clear();

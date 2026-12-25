@@ -140,7 +140,7 @@ export async function countPage(
     const shown = differs && differences++ < MAX_DIFFERENCES;
     // After the count somebody may have moved what it is about.
     const left = pending.has(line)
-      ? new Set((await differencesNow(ctx, places, line, counted)).changed)
+      ? new Set((await differencesNow(ctx, places, line, counted, all)).changed)
       : undefined;
     const marked = async (id: Id<"finishedGoodsPallets">) => ({
       ...(await pallet(id)),

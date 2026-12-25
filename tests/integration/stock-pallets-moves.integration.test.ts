@@ -2,6 +2,8 @@ import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 
 import type { Doc, Id } from "../../convex/_generated/dataModel";
+import { shipPallet } from "../../convex/finishedGoods/palletShipments";
+import { reserveMove } from "../../convex/finishedGoods/workflow";
 import * as reasonCodes from "../../convex/model/stock/reasons";
 import * as handling from "../../convex/stock/handling";
 import * as history from "../../convex/stock/history";
@@ -16,6 +18,7 @@ import {
   createStockWorld,
   DAY,
   expectAllowed,
+  expectWritten,
   type PlaceCode,
   type StockWorld,
 } from "../fixtures/stock-world";
@@ -277,6 +280,86 @@ describe("moving pallets", () => {
     // The one that came last is on top.
     await refuses(world, moves.plan, planTo(world, "SH1", [second]), "ON_TOP");
     await done(world, moves.plan, planTo(world, "SH1", [first]));
+  });
+
+  it("lets nobody ship a pallet from under one that came after it", async () => {
+    const world = await createStockWorld();
+    for (const l of [0, 1, 2]) await world.pallet({ at: ["A01", 1, l] });
+    const ids = [
+      await world.pallet({ at: ["SH1", 0, 0] }),
+      await world.pallet({ at: ["SH1", 1, 0] }),
+      await world.pallet({ at: ["A02", 0, 0] }),
+    ];
+    await done(world, moves.plan, planTo(world, "A01", ids));
+    const column = async () =>
+      (await world.rows("finishedGoodsPlacements"))
+        .filter(
+          (row) =>
+            row.status !== "RELEASED" && ids.includes(row.palletId as never),
+        )
+        .filter((row) => row.locationId === world.places.A01.id)
+        .flatMap((row) => ("slot" in row && row.slot ? [{ ...row }] : []))
+        .sort((a, b) => a.slot!.l - b.slot!.l);
+    const planned = (await column()).map(({ palletId }) => palletId);
+    // The middle one comes first, then the lowest, then the highest.
+    const order = [planned[1]!, planned[0]!, planned[2]!];
+    for (const id of order) await done(world, moves.arrive, inA(world, [id]));
+    const stood = await column();
+    expect(stood.map(({ palletId }) => palletId)).toEqual(order);
+    expect(stood.map(({ supportPalletId }) => supportPalletId)).toEqual([
+      undefined,
+      order[0],
+      order[1],
+    ]);
+    const middle = (await world.get(order[1]!))!;
+    expect(
+      await call(world, shipPallet, {
+        warehouseId: world.warehouseId,
+        requestId: "from-under",
+        palletId: middle._id,
+        expectedUpdatedAt: middle.updatedAt,
+      }).then((answer) => JSON.stringify(answer)),
+    ).not.toContain('"written":true');
+  });
+
+  it("puts nothing on a level that is not there, also when the place is named", async () => {
+    const world = await createStockWorld();
+    const small = [300, 300, 900] as const;
+    await done(world, placeSettings.save, {
+      buildingId: world.buildingId,
+      locationIds: [at(world, "A02")],
+      set: { stackHigh: 1 },
+    });
+    const [stands, comes] = [
+      await world.pallet({ size: small }),
+      await world.pallet({ size: small, at: ["A01", 0, 0] }),
+    ];
+    await done(world, handling.putAway, {
+      ...inA(world, [stands]),
+      locationId: at(world, "A02"),
+      how: "PLACE",
+    });
+    // The older page plans by corner and finds room beside it.
+    expectWritten(
+      await call(world, reserveMove, {
+        warehouseId: world.warehouseId,
+        requestId: "by-corner",
+        palletId: comes,
+        expectedSourcePlacementId: (await world.get(comes))!.placementId,
+        zoneId: world.places.A02.zoneId,
+        xMm: 0,
+        yMm: 0,
+        rotation: 0,
+      }),
+    );
+    const args = inA(world, [comes]);
+    await refuses(world, moves.arrive, args, "PLACE_FULL");
+    await refuses(
+      world,
+      moves.arrive,
+      { ...args, locationId: at(world, "A02") },
+      "PLACE_FULL",
+    );
   });
 
   it("uses the place that is kept when a planned pallet is just moved", async () => {

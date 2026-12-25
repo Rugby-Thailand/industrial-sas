@@ -36,9 +36,14 @@ const MAX_HELD = 500;
 /** Far more than pallets are ever stacked; ends a stack that loops. */
 const MAX_STACK = 20;
 
+export interface OpenSeat extends HeldSeat {
+  /** The pallet its placement names as the one below it. */
+  readonly on?: string | undefined;
+}
+
 /** A place opened by a command. `seats` follows what the command writes. */
 export interface OpenPlace extends PlaceState {
-  seats: HeldSeat[];
+  seats: OpenSeat[];
   readonly zone: Doc<"storageZones">;
   /** The exact position, or the area's default one when it has one. */
   readonly position: Doc<"storagePositions"> | null;
@@ -159,7 +164,16 @@ export async function activeMove(
 export interface ZoneStock {
   readonly holds: readonly HoldRow[];
   readonly pallets: ReadonlyMap<string, PalletRow>;
+  /** By placement: the pallet that it names as the one below. */
+  readonly under: ReadonlyMap<string, string>;
 }
+
+const underOf = (placements: readonly HeldPlacement[]) =>
+  new Map(
+    placements.flatMap(({ _id, supportPalletId }) =>
+      supportPalletId ? [[_id as string, supportPalletId as string]] : [],
+    ),
+  );
 
 /** Straight from the placements, for places without a derived row. */
 async function readZone(
@@ -198,6 +212,7 @@ async function readZone(
   );
   return {
     holds: holdRows(placements),
+    under: underOf(placements),
     pallets: new Map(rows.flatMap((row) => (row ? [[row.id, row]] : []))),
   };
 }
@@ -242,7 +257,11 @@ export function zoneStockReader(
         });
       }
     }
-    return { holds: holdRows(entries.placements), pallets };
+    return {
+      holds: holdRows(entries.placements),
+      under: underOf(entries.placements),
+      pallets,
+    };
   };
 }
 
@@ -424,7 +443,7 @@ export function openPlaces(
         own,
         holdsOf(place, exact, held.holds),
         held.pallets,
-      ),
+      ).map((seat) => ({ ...seat, on: held.under.get(seat.holdId) })),
       zone,
       position,
       active:

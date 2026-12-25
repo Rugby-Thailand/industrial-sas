@@ -1,4 +1,5 @@
 import type { BoardPallet } from "../../../../convex/model/stock/board";
+import { lotKey } from "../../../../convex/model/stock/receiving";
 import type { Board } from "../data/useBoard";
 
 type LotOf = Pick<BoardPallet, "productId" | "lot">;
@@ -24,10 +25,10 @@ export const oneLot = ([first, ...others]: readonly BoardPallet[]) =>
 
 /** A lot with this code that is in the building already, with its date. */
 export function lotOnBoard(board: Board, productId: string, code: string) {
-  const wanted = code.trim().toUpperCase();
+  const wanted = lotKey(code);
   if (!wanted) return undefined;
   const isIt = (pallet: BoardPallet) =>
-    pallet.productId === productId && pallet.lot.toUpperCase() === wanted;
+    pallet.productId === productId && lotKey(pallet.lot) === wanted;
   let found: BoardPallet | undefined;
   for (const { pallet } of board.stock.pallets.values())
     if (isIt(pallet)) {

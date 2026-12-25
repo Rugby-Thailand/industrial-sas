@@ -63,6 +63,11 @@ const at = (w: StockWorld, code: PlaceCode) => w.places[code].id;
 const later = () => new Promise((resolve) => setTimeout(resolve, 3));
 const inBuilding = (w: StockWorld) => ({ buildingId: w.buildingId });
 
+/** The place a pallet stands on. */
+const standsOn = async (w: StockWorld, id: PalletId) => {
+  const { placementId } = (await w.get(id))!;
+  return placementId && (await w.get(placementId))!.locationId;
+};
 const plan = (w: StockWorld, more: object) =>
   done(w, shipments.save, {
     ...inBuilding(w),
@@ -384,6 +389,46 @@ describe("undo, after somebody worked on", () => {
     });
     expect(await undoCode(w, sized)).toBe("UNDO_NO_LONGER_FITS");
     expect((await w.get(pallet))!.heightMm).toBe(1_000);
+  });
+
+  it("puts no pallet back where the limits are too small for it by now", async () => {
+    const w = await createStockWorld();
+    const pallet = await w.pallet({ at: ["A01", 0, 0] });
+    const away = () =>
+      done(w, moves.moveNow, {
+        ...inBuilding(w),
+        palletIds: [pallet],
+        locationId: at(w, "SH1"),
+      });
+    const moved = await away();
+    await later();
+    await done(w, placeSettings.save, {
+      ...inBuilding(w),
+      locationIds: [at(w, "A01")],
+      set: { palletWidthMm: 900, palletDepthMm: 900 },
+    });
+    expect(await undoCode(w, moved)).toBe("UNDO_NO_LONGER_FITS");
+    expect(await standsOn(w, pallet)).toBe(at(w, "SH1"));
+  });
+
+  it("is not held up by a pallet that is too big for the place anyway", async () => {
+    const w = await createStockWorld();
+    const pallet = await w.pallet({ at: ["A01", 1, 0] });
+    const big = await w.pallet({ size: [1_600, 1_600, 900] });
+    const moved = await done(w, moves.moveNow, {
+      ...inBuilding(w),
+      palletIds: [pallet],
+      locationId: at(w, "SH1"),
+    });
+    await later();
+    const approve = await count(w, { A01: { found: [big] } });
+    await approve();
+    expect(await undoCode(w, moved)).toBe("UNDONE");
+    expect(await standsOn(w, pallet)).toBe(at(w, "A01"));
+    // It stood there like that, so it may go back as well.
+    await later();
+    expect(await undoCode(w, await takeOut(w, big))).toBe("UNDONE");
+    expect(await standsOn(w, big)).toBe(at(w, "A01"));
   });
 
   it("brings no pallet to the waiting area that is not booked any more", async () => {
@@ -893,11 +938,6 @@ describe("an approved count", () => {
     ) as { lost: { pieces: number } };
     return report.lost.pieces;
   };
-  const standsOn = async (w: StockWorld, id: PalletId) => {
-    const { placementId } = (await w.get(id))!;
-    return placementId && (await w.get(placementId))!.locationId;
-  };
-
   it.each(["before", "after"])(
     "does not lose a pallet that was loaded %s the count",
     async (when) => {
@@ -1027,6 +1067,71 @@ describe("an approved count", () => {
     expect(entry.text.values).toMatchObject({ found: 1 });
   });
 
+  it("keeps a pallet off the place where it was found first, also in parts", async () => {
+    const w = await createStockWorld();
+    const p = await w.pallet({ at: ["SH1", 0, 0] });
+    const approve = await count(w, {
+      A02: { found: [p] },
+      A01: { found: [p] },
+    });
+    const last = (await w.rows("stockCountLines")).find(
+      ({ locationId }) => locationId === at(w, "A01"),
+    )!;
+    // As if the part with A01 had been approved while A01 was full.
+    await w.t.run(async (ctx) => {
+      await ctx.db.patch(last._id, {
+        active: false,
+        countedAt: last.countedAt! + 1,
+      });
+      const { placementId } = (await ctx.db.get(p))!;
+      await ctx.db.patch(placementId!, { status: "RELEASED" });
+      await ctx.db.patch(p, {
+        placementId: undefined,
+        status: "AWAITING_PLACEMENT",
+        waitingBuildingId: w.buildingId,
+      });
+    });
+    expect(await approve()).toMatchObject({ skipped: 0, waiting: 1 });
+    expect((await w.get(p))!.placementId).toBeUndefined();
+  });
+
+  it("counts a pallet once that was found twice and waits", async () => {
+    const w = await createStockWorld();
+    const p = await w.pallet();
+    await w.pallet({ at: ["A02", 0, 0] });
+    const { documentId: countId } = await done(w, counts.start, {
+      ...inBuilding(w),
+      scope: { kind: "PICKED" },
+      locationIds: [at(w, "A01"), at(w, "A02")],
+      still: false,
+    });
+    for (const code of ["A01", "A02"] as const) {
+      await done(w, counts.mark, {
+        countId,
+        locationId: at(w, code),
+        missing: [],
+        found: [p],
+      });
+      await later();
+    }
+    await done(w, counts.finish, { countId });
+    await done(w, handling.putAway, {
+      ...inBuilding(w),
+      locationId: at(w, "A02"),
+      palletIds: [await w.pallet()],
+      how: "PLACE",
+    });
+    expect(
+      await done(w, counts.approve, {
+        countId,
+        reasons: (["A01", "A02"] as const).map((code) => ({
+          locationId: at(w, code),
+          reason: "NOT_KNOWN",
+        })),
+      }),
+    ).toMatchObject({ skipped: 0, waiting: 1 });
+  });
+
   it("believes a scan more than a place that is as listed in the same count", async () => {
     const w = await createStockWorld();
     const p = await w.pallet({ at: ["A01", 0, 0] });
@@ -1132,6 +1237,34 @@ describe("an approved count", () => {
 });
 
 describe("lots and pieces", () => {
+  it("knows an imported lot however many spaces its code has", async () => {
+    const w = await createStockWorld();
+    const bring = (product: string, lot: string) => {
+      const rows = readRows(
+        `product,pieces,pallets,lot,best before,spot\n${product},100,1,${lot},,`,
+      ).flatMap((read) => ("row" in read ? [read.row] : []));
+      return ask(w, importing.run, { ...inBuilding(w), rows, first: true });
+    };
+    expect(await bring("Film roll", "ABC  123")).toMatchObject({
+      written: true,
+    });
+    const page = expectAllowed(
+      await call(w, lots.get, {
+        warehouseId: w.warehouseId,
+        code: "ABC  123",
+      }),
+    );
+    expect(page).toMatchObject({
+      code: "ABC 123",
+      product: { productId: w.products.film },
+    });
+    // Other goods cannot take the same code with fewer spaces.
+    expect(await bring("Label roll", "ABC 123")).toMatchObject({
+      written: false,
+    });
+    expect(await w.rows("stockLots")).toHaveLength(1);
+  });
+
   it("holds pallets of a lot that do not say where they wait", async () => {
     const w = await createStockWorld();
     await done(w, handling.addPallets, {

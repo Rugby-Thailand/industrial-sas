@@ -118,6 +118,8 @@ export async function differencesNow(
   places: Places,
   line: Differences,
   counted: readonly CountLine[],
+  /** Of the same count, also what is corrected already. */
+  own: readonly CountLine[],
 ) {
   const db = ctx.tenantDb;
   const countedAt = line.countedAt ?? 0;
@@ -192,8 +194,9 @@ export async function differencesNow(
       pallet.retiredAt === undefined && buildingWith({ pallet, placement });
     const away = building && open && building !== open.zone.buildingId;
     // Also in another place of the same count: it stands in one of them.
-    const foundLater = counted.some(
+    const foundLater = [...counted, ...own].some(
       (one) =>
+        one.status === "COUNTED" &&
         one.locationId !== line.locationId &&
         one.found.includes(id) &&
         ((one.countedAt ?? 0) - countedAt || one.order - line.order) > 0,
@@ -303,7 +306,7 @@ export async function postLines(
   for (const line of lines)
     plans.push({
       line,
-      ...(await differencesNow(ctx, seats.places, line, counted)),
+      ...(await differencesNow(ctx, seats.places, line, counted, all)),
     });
   // Somebody saw it, also when it could not be put on that place by itself.
   const seen = new Map([
@@ -321,9 +324,10 @@ export async function postLines(
     ]),
   );
   let missing = 0;
-  let found = 0;
-  let waiting = 0;
-  let skipped = 0;
+  const found = new Set<string>();
+  // One pallet can be on the lists of several places.
+  const waiting = new Set<string>();
+  const skipped = new Set<string>();
 
   for (const plan of plans) {
     const gone = plan.missing.filter(({ _id }) => !seen.has(_id));
@@ -331,7 +335,7 @@ export async function postLines(
     await goMissing(ctx, seats, plan.line, gone);
     await seats.unplace(here, count.buildingId);
     missing += gone.length;
-    waiting += here.filter(({ _id }) => !handled.has(_id)).length;
+    for (const { _id } of here) if (!handled.has(_id)) waiting.add(_id);
   }
   await seats.settle();
   for (const plan of plans)
@@ -341,13 +345,15 @@ export async function postLines(
         plan.open?.active &&
         (await standHere(ctx, seats, plan.open, _id))
       )
-        found++;
-      else if (await waits(ctx, _id)) waiting++;
-      else skipped++;
-  for (const id of new Set(plans.flatMap(({ changed }) => changed)))
-    if (seen.has(id) && (await waits(ctx, id))) waiting++;
+        found.add(_id);
+      else if (await waits(ctx, _id)) waiting.add(_id);
+      else skipped.add(_id);
+  for (const id of new Set(plans.flatMap(({ changed }) => changed))) {
+    if (found.has(id) || waiting.has(id)) continue;
+    if (seen.has(id) && (await waits(ctx, id))) waiting.add(id);
     // It stands where the count found it, so there is nothing to look after.
-    else if (!(await standsAt(ctx, id, seen.get(id)))) skipped++;
+    else if (!(await standsAt(ctx, id, seen.get(id)))) skipped.add(id);
+  }
 
   for (const { line } of plans) {
     await ctx.tenantDb.patch("stockCountLines", line._id, {
@@ -356,7 +362,12 @@ export async function postLines(
     });
     await markCounted(ctx, line, line.countedAt ?? Date.now());
   }
-  return { missing, found, skipped, waiting };
+  return {
+    missing,
+    found: found.size,
+    skipped: skipped.size,
+    waiting: waiting.size,
+  };
 }
 
 async function waits(
