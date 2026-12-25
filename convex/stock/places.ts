@@ -26,6 +26,7 @@ import {
   type PlaceState,
   type Seat,
 } from "../model/stock/board";
+import { lotKey } from "../model/stock/receiving";
 import { placeOfRows } from "../model/storageMap/rows";
 
 type Placement = Doc<"finishedGoodsPlacements">;
@@ -118,7 +119,8 @@ export const palletRow = (p: OccupancyPallet): PalletRow => ({
   id: p._id,
   code: p.code,
   productId: p.productId,
-  lot: p.lot ?? "",
+  // The older pages keep what somebody typed, in small letters as well.
+  lot: lotKey(p.lot ?? ""),
   pieces: p.quantity,
   w: p.sizeMm?.w ?? null,
   d: p.sizeMm?.d ?? null,

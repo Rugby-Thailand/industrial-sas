@@ -1258,6 +1258,15 @@ describe("lots and pieces", () => {
       code: "ABC 123",
       product: { productId: w.products.film },
     });
+    // What was packed with that code before belongs to it as well.
+    const packed = await w.pallet({ lot: "abc  123" });
+    await done(w, lots.hold, {
+      ...inBuilding(w),
+      lotId: (await w.rows("stockLots"))[0]!._id,
+      on: true,
+      reason: "DAMAGED",
+    });
+    expect((await w.get(packed))!.holdReason).toBe("DAMAGED");
     // Other goods cannot take the same code with fewer spaces.
     expect(await bring("Label roll", "ABC 123")).toMatchObject({
       written: false,

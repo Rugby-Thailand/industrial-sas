@@ -8,6 +8,7 @@ import {
   unplacedStatus,
 } from "../model/finishedGoods/palletLifecycle";
 import { OUT_REASONS } from "../model/stock/reasons";
+import { lotKey } from "../model/stock/receiving";
 import type { StockChange, StockEvent } from "./command";
 import {
   beingCounted,
@@ -167,7 +168,10 @@ async function checkTarget(
   if (other._id === pallet._id) return refused("SAME_PALLET", codes);
   if (!isStored(target))
     return refused("PALLET_NOT_PLACED", { pallet: other.code });
-  if (other.productId !== pallet.productId || other.lot !== pallet.lot)
+  if (
+    other.productId !== pallet.productId ||
+    lotKey(other.lot ?? "") !== lotKey(pallet.lot ?? "")
+  )
     return refused("OTHER_GOODS", codes);
   if (other.holdReason !== pallet.holdReason)
     return refused("OTHER_HOLD", codes);

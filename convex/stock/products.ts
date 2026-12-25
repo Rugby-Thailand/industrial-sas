@@ -13,6 +13,7 @@ import { CODE } from "../model/authorization/featureRegistry";
 import type { IsoDate } from "../model/hr/calendar";
 import { amountOk } from "../model/stock/amounts";
 import { lastsDays, wantedOf } from "../model/stock/ordering";
+import { lotKey } from "../model/stock/receiving";
 import { isExpired, roundPieces } from "../model/stock/shipping";
 import { stockCommand, type StockChange } from "./command";
 import { minimumOf, supplierOf } from "./deliveriesPlanning";
@@ -122,7 +123,7 @@ async function readProduct(
     coming,
     perPallet: known.perPallet,
   };
-  const lots = [...groupBy(here, ({ pallet }) => pallet.lot ?? "")].map(
+  const lots = [...groupBy(here, ({ pallet }) => lotKey(pallet.lot ?? ""))].map(
     ([code, items]) => ({
       id: items.find(({ pallet }) => pallet.lotId)?.pallet.lotId ?? null,
       code,

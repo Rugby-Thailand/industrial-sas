@@ -2,6 +2,7 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import type { IsoDate } from "../model/hr/calendar";
+import { lotKey } from "../model/stock/receiving";
 import { isExpired, roundPieces } from "../model/stock/shipping";
 import { lotByCode } from "./lotsShared";
 import { placeIdOf } from "./places";
@@ -47,7 +48,9 @@ export async function palletsOfLot(
 ): Promise<{ readonly items: LivePallet[]; readonly more: boolean }> {
   return livePallets(ctx, lot.warehouseId, lot.productId, {
     only: (pallet) =>
-      pallet.lotId ? pallet.lotId === lot._id : pallet.lot === lot.code,
+      pallet.lotId
+        ? pallet.lotId === lot._id
+        : lotKey(pallet.lot ?? "") === lotKey(lot.code),
     most: MAX_TO_SEARCH,
     listed,
   });
@@ -134,7 +137,7 @@ async function goneOf(ctx: TenantFunctionContext, lot: Lot) {
     if (!entry || entry.undoneAt !== undefined) continue;
     for (const line of entry.lines)
       if (
-        line.lot === lot.code &&
+        lotKey(line.lot ?? "") === lotKey(lot.code) &&
         line.productId === lot.productId &&
         line.pieces < 0
       )
