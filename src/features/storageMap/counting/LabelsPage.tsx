@@ -18,7 +18,6 @@ import { PrintSheet } from "../parts/PrintSheet";
 import { useWords } from "../parts/useWords";
 import { MainButton } from "../parts/TaskParts";
 import { FloorStrip } from "./FloorStrip";
-import styles from "./labels.module.css";
 
 const KINDS = ["spots", "strips", "pallets"] as const;
 type Kind = (typeof KINDS)[number];
@@ -28,6 +27,14 @@ const PICKED = "picked";
 const ALL = "all";
 const WAITING = "waiting";
 const AREA = "area:";
+
+// Labels are always black on white: a scanner reads them, on the screen too.
+// Without a style file of their own: one that comes later holds up the page.
+const LABELS =
+  "grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-2 print:block print:text-[0px]";
+/** In print, three to a row of A4. */
+const LABEL =
+  "flex min-w-0 items-center gap-2 rounded-md bg-white p-2 text-black print:inline-flex print:min-h-[30mm] print:w-[33.33%] print:break-inside-avoid print:gap-[3mm] print:rounded-none print:border-[0.2mm] print:border-dashed print:border-current print:p-[3mm] print:align-top [&_svg]:size-14 print:[&_svg]:size-[24mm]";
 
 /** Labels to print: for spots, for the floor in front of them, for pallets. */
 export function LabelsPage({ tab }: { readonly tab?: string | undefined }) {
@@ -191,7 +198,7 @@ function SpotLabels({ kind }: { readonly kind: "spots" | "strips" }) {
       ]}
       onValueChange={setOwn}
       items={items}
-      className={kind === "strips" ? styles.strips : styles.labels}
+      className={kind === "strips" ? "grid gap-2 print:block" : LABELS}
     >
       {(place) =>
         kind === "strips" ? (
@@ -254,7 +261,7 @@ function PalletLabels() {
       onValueChange={setOwn}
       items={items}
       loading={board.unplacedLoading === true}
-      className={styles.labels}
+      className={LABELS}
     >
       {(pallet) => (
         <Label
@@ -284,12 +291,17 @@ function Label({
   readonly facts: readonly string[];
 }) {
   return (
-    <div className={styles.label}>
+    <div className={LABEL}>
       <QrCode value={value} label={name} size={96} padding={0} level="M" />
       <div className="min-w-0">
-        <p className={styles.code}>{code}</p>
+        <p className="text-sm leading-[1.2] font-bold [overflow-wrap:anywhere] print:text-[13pt]">
+          {code}
+        </p>
         {facts.filter(Boolean).map((fact) => (
-          <p key={fact} className={styles.fact}>
+          <p
+            key={fact}
+            className="text-[0.6875rem] leading-[1.3] [overflow-wrap:anywhere] print:text-[8pt]"
+          >
             {fact}
           </p>
         ))}

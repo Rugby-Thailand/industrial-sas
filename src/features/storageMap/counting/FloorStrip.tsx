@@ -1,5 +1,4 @@
 import { code128 } from "./code128";
-import styles from "./labels.module.css";
 
 /** Millimetres: one strip is as wide as the text of an A4 page. */
 const WIDE = 190;
@@ -26,7 +25,8 @@ export function FloorStrip({
       viewBox={`0 0 ${WIDE} ${HIGH}`}
       role="img"
       aria-label={label}
-      className={styles.strip}
+      // In print, one on each line to cut apart and glue to the floor.
+      className="block w-full rounded-md bg-white text-black print:h-[38mm] print:break-inside-avoid print:rounded-none print:border-b-[0.2mm] print:border-dashed print:border-current"
     >
       <path d="M10 6 L18 17 H13 V32 H7 V17 H2 Z" fill="currentColor" />
       <text
