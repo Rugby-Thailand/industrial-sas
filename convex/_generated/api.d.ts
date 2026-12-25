@@ -521,6 +521,7 @@ import type * as stock_problemsView from "../stock/problemsView.js";
 import type * as stock_products from "../stock/products.js";
 import type * as stock_productsLevels from "../stock/productsLevels.js";
 import type * as stock_productsShared from "../stock/productsShared.js";
+import type * as stock_readOnce from "../stock/readOnce.js";
 import type * as stock_recorder from "../stock/recorder.js";
 import type * as stock_reports from "../stock/reports.js";
 import type * as stock_reportsExport from "../stock/reportsExport.js";
@@ -1072,6 +1073,7 @@ declare const fullApi: ApiFromModules<{
   "stock/products": typeof stock_products;
   "stock/productsLevels": typeof stock_productsLevels;
   "stock/productsShared": typeof stock_productsShared;
+  "stock/readOnce": typeof stock_readOnce;
   "stock/recorder": typeof stock_recorder;
   "stock/reports": typeof stock_reports;
   "stock/reportsExport": typeof stock_reportsExport;
