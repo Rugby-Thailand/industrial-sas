@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { shipmentRefs, type ShipmentPage } from "@/lib/convex/stockApi";
 import { useStockCommand } from "../data/useStockCommand";
 import { useStockTexts } from "../data/useStockTexts";
@@ -43,7 +43,7 @@ export function LoadRow({
   const words = useWords();
   const palletWords = usePalletWords();
   const { errorText } = useStockTexts();
-  const { warehouseId, open } = useDesk();
+  const { warehouseId, open, tell } = useDesk();
   const point = usePoint();
   const command = useStockCommand(shipmentRefs.tick);
   const [wanted, setWanted] = useState(false);
@@ -51,8 +51,11 @@ export function LoadRow({
   const { id, code, product, pieces, onPallet, lot, part, loadedBy } = pallet;
   const loaded = pallet.loadedAt !== null;
   const { busy } = command;
+  /** Whoever scans looks at the label, and not at this row. */
+  const scan = useRef(false);
 
   const tick = (on: boolean, scanned: "SCAN" | "MANUAL") => {
+    scan.current = scanned === "SCAN";
     setRefused(null);
     setWanted(on);
     command.run(
@@ -75,7 +78,11 @@ export function LoadRow({
     return () => onAsked(id, null);
   }, [id, busy, wanted, onAsked]);
 
-  const failed = refused ?? command.failure?.message;
+  const no = command.failure?.message;
+  useEffect(() => {
+    if (no !== undefined && scan.current) tell({ text: no });
+  }, [no, tell]);
+  const failed = refused ?? no;
   const note = failed ?? stays;
   return (
     <TickRow
@@ -94,12 +101,12 @@ export function LoadRow({
       checked={busy ? wanted : loaded}
       onCheckedChange={(on) => {
         if (busy) return;
-        const no = on
+        const why = on
           ? scanOnly
             ? errorText("SCAN_THE_PALLET", { pallet: code })
             : refusalOf(pallet)
           : null;
-        if (no) setRefused(no);
+        if (why) setRefused(why);
         else tick(on, "MANUAL");
       }}
       disabled={!loaded && stays !== null}

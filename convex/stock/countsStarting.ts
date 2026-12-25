@@ -56,20 +56,24 @@ export async function addLines(
   });
 }
 
-/** A place is counted by one count at a time. */
+/**
+ * A place is counted by one count at a time. Once it is counted another one
+ * may start, but `joins`, the count it should be added to, has it already.
+ */
 export async function countedElsewhere(
   ctx: TenantFunctionContext,
   locationId: Id<"locations">,
+  joins?: string,
 ) {
   const line = (await activeCountLines(ctx, locationId)).find(
-    ({ status }) => status !== "COUNTED",
+    ({ status, countId }) => status !== "COUNTED" || countId === joins,
   );
   return line ? ctx.tenantDb.getX<Count>("stockCounts", line.countId) : null;
 }
 
 export async function placesProblem(
   ctx: TenantFunctionContext,
-  args: { warehouseId: string; buildingId: string },
+  args: { warehouseId: string; buildingId: string; countId?: string },
   locationIds: readonly Id<"locations">[],
 ): Promise<StockRefusal | null> {
   for (const id of locationIds) {
@@ -84,7 +88,7 @@ export async function placesProblem(
       return refused("PLACE_ELSEWHERE", { place: place.code });
     if (place.status !== "ACTIVE")
       return refused("PLACE_NOT_IN_USE", { place: place.code });
-    const other = await countedElsewhere(ctx, id);
+    const other = await countedElsewhere(ctx, id, args.countId);
     if (other)
       return refused("IN_ANOTHER_COUNT", {
         place: place.code,

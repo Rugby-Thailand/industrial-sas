@@ -127,7 +127,6 @@
       "none": "No measured pallets are waiting",
       "unmeasured": "{count, plural, one {# waiting pallet has} other {# waiting pallets have}} no size yet",
       "addSize": "Add size",
-      "truncated": "Only the first {count, plural, one {# pallet} other {# pallets}} that wait are looked at.",
       "other": "Something else",
       "new": "New pallets",
       "newHint": "Not in the system yet",
@@ -150,7 +149,6 @@
       "noneHint": "New pallets show here once they have a size.",
       "unmeasured": "{count, plural, one {# pallet has} other {# pallets have}} no size yet, so no spot can be found",
       "addSize": "Add size",
-      "truncated": "These are the first {count, plural, one {# pallet} other {# pallets}} that wait. The others come after them.",
       "changeTitle": "Another spot for {count, plural, one {# pallet} other {# pallets}}",
       "use": "Use {spot}"
     },

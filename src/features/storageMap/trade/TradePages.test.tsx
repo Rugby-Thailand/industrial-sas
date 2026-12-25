@@ -168,6 +168,15 @@ describe("in and out", () => {
     expect(now.page()).toBe("b1/arrive/t1");
   });
 
+  it("starts a shipment without what was ticked for something else", () => {
+    serveAll();
+    openPage("io//out", { picked: ["3"] });
+    expect(now.desk().picked.size).toBe(1);
+    fireEvent.click(button("Ship out"));
+    expect(now.page()).toBe("b1/ship");
+    expect(now.desk().picked.size).toBe(0);
+  });
+
   it("adds what came in to a short shipment", async () => {
     serveAll();
     const fill = command(shipmentRefs.fill);

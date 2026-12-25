@@ -158,7 +158,7 @@
       "scanEach": "Scan each pallet as you load it",
       "scanHint": "Label of the pallet",
       "alreadyLoaded": "{pallet} is loaded already.",
-      "nowLoaded": "{pallet} is loaded.",
+      "nowLoaded": "{pallet} goes on the truck.",
       "loadedBy": "loaded by {name}",
       "part": "{pieces} of {all}, the rest stays",
       "under": "{top} is on top of {pallet} and is not in this shipment. Move it away first.",

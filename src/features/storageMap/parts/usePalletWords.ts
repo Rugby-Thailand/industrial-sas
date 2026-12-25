@@ -28,9 +28,11 @@ export function usePalletWords() {
       Math.max(0, Math.floor((now - pallet.since) / DAY_MS));
     /** The one thing somebody has to know first; null when all is well. */
     const markOf = (
-      pallet: BoardPallet,
+      pallet: BoardPallet & { readonly missingSince?: number | undefined },
       placed?: PlacedPallet,
     ): PalletMark | null => {
+      if (pallet.missingSince !== undefined)
+        return { tone: "danger", label: t("missing") };
       if (pallet.expires !== undefined && pallet.expires < today)
         return { tone: "danger", label: t("expired") };
       if (pallet.hold !== undefined)

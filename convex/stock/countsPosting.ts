@@ -13,6 +13,7 @@ import type { StockEvent } from "./command";
 import type { Count, CountLine } from "./countsReads";
 import { backInStock, buildingWith } from "./handlingPallets";
 import {
+  activeCountLines,
   activeMove,
   placeIdOf,
   placeSettingsRow,
@@ -77,8 +78,18 @@ export async function differencesNow(
   const missing: Pallet[] = [];
   const found: Pallet[] = [];
   const open = await places.open(line.locationId);
-  const again = await placeSettingsRow(ctx, line.locationId);
-  if ((again?.countedAt ?? 0) > countedAt)
+  // The newer count may still wait for its approval.
+  const [settled, waiting] = await Promise.all([
+    placeSettingsRow(ctx, line.locationId),
+    activeCountLines(ctx, line.locationId),
+  ]);
+  const again = [
+    settled?.countedAt,
+    ...waiting.map((one) =>
+      one.status === "COUNTED" ? one.countedAt : undefined,
+    ),
+  ];
+  if (again.some((at) => at !== undefined && at > countedAt))
     return { open, missing, found, changed: [...line.missing, ...line.found] };
   // Not `createdAt`: a place that is kept free keeps its row when the pallet
   // is put there. Older rows only know their last write, which an undo renews.

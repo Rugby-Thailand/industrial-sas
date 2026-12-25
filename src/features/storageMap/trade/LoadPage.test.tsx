@@ -93,7 +93,9 @@ describe("loading", () => {
     });
     act(() => void now.layer().onCode!("ISAS:PALLET:1:2"));
     await waitFor(() => expect(heard).toHaveBeenCalledTimes(2));
-    await waitFor(() => expect(now.message()).toBe("P-000002 is loaded."));
+    await waitFor(() =>
+      expect(now.message()).toBe("P-000002 goes on the truck."),
+    );
   });
 
   it("ships what is loaded, keeps the rest, and opens the delivery note", async () => {
@@ -171,6 +173,21 @@ describe("loading", () => {
       ),
     ).toBeVisible();
     expect(tick("P-000003")).not.toBeChecked();
+  });
+
+  it("says it at once when a scanned one is refused", async () => {
+    open();
+    command(
+      shipmentRefs.tick,
+      refusal("PALLET_IN_HAND", { pallet: "P-000003" }),
+    );
+    act(() => void now.layer().onCode!("ISAS:PALLET:1:3"));
+    expect(now.message()).toBe("P-000003 goes on the truck.");
+    await waitFor(() =>
+      expect(now.message()).toBe(
+        "P-000003 is being moved. Finish that move first.",
+      ),
+    );
   });
 
   it("plans to bring the others to the waiting area", async () => {

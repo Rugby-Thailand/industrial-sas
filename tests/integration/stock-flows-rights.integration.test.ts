@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Id } from "../../convex/_generated/dataModel";
 import * as deliveries from "../../convex/stock/deliveries";
+import * as history from "../../convex/stock/history";
 import * as lots from "../../convex/stock/lots";
 import * as products from "../../convex/stock/products";
 import * as returns from "../../convex/stock/returns";
@@ -35,6 +36,7 @@ const done = async (world: StockWorld, fn: unknown, args: object = {}) => {
   expect(answer).toMatchObject({ written: true });
   return answer as unknown as {
     readonly documentId: string;
+    readonly historyId: Id<"stockHistory">;
     readonly dispatchId: Id<"stockDispatches">;
     readonly palletIds: Id<"finishedGoodsPallets">[];
   };
@@ -277,6 +279,62 @@ describe("who may do it", () => {
       palletIds: [palletId],
       lost: false,
     });
+  });
+
+  it.each([undefined, "Fell off"])(
+    "needs the same right to undo such a loss (%s)",
+    async (reason) => {
+      const world = await createStockWorld();
+      const palletId = await world.pallet({ at: ["A01", 0, 0] });
+      const { documentId: shipmentId } = await done(world, shipments.save, {
+        buildingId: world.buildingId,
+        to: { kind: "BUILDING", buildingId: world.otherBuildingId, name: "" },
+        leavesOn: isoDay(),
+        lines: [],
+        byHand: [palletId],
+      });
+      await done(world, shipments.send, {
+        shipmentId,
+        palletIds: [],
+        rest: "KEEP",
+      });
+      const [transfer] = await world.rows("stockTransfers");
+      const { historyId } = await done(world, transfers.arrive, {
+        transferId: transfer!._id,
+        palletIds: [],
+        lost: true,
+        ...(reason ? { reason } : {}),
+      });
+      await without(world, "stock.approve");
+      expectRefused(
+        await ask(world, history.undo, { historyId }),
+        "NOT_ALLOWED",
+      );
+      expect((await world.get(palletId))!.retirementKind).toBe("WRITTEN_OFF");
+    },
+  );
+
+  it("brings no cost back without the right to see costs", async () => {
+    const { world, lotId, productId } = await everything();
+    await done(world, products.save, { productId, unitCost: 5 });
+    const first = { productId: world.products.label, unitCost: 3 };
+    const changes = [
+      await done(world, products.save, first),
+      await done(world, products.save, { productId, unitCost: 9 }),
+      await done(world, lots.save, { lotId, unitCost: 7 }),
+    ];
+    const { historyId: other } = await done(world, lots.save, {
+      lotId,
+      supplierLot: "77",
+    });
+    await without(world, "stock.costs");
+    for (const { historyId } of changes)
+      expectRefused(
+        await ask(world, history.undo, { historyId }),
+        "NOT_ALLOWED",
+      );
+    // What has nothing to do with money can still go back.
+    await done(world, history.undo, { historyId: other });
   });
 
   it("hides costs, and refuses them, without the right to see them", async () => {

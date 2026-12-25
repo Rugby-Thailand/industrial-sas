@@ -6,6 +6,7 @@ import { Segmented } from "@/components/ui/Segmented";
 import { useCan } from "@/hooks/useCan";
 import { useDesk } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
+import { useGo } from "../parts/useGo";
 import { ComingIn } from "./ComingIn";
 import { GoingOut } from "./GoingOut";
 
@@ -15,6 +16,7 @@ const SIDES = ["in", "out"] as const;
 export function InOutPage({ tab }: { readonly tab: string | undefined }) {
   const t = useTranslations("StockTrade");
   const { open } = useDesk();
+  const go = useGo();
   const mayPlan = useCan("stock", "planWork");
   const mayHandle = useCan("stock", "handleGoods");
   const side = tab === "out" ? "out" : "in";
@@ -40,7 +42,11 @@ export function InOutPage({ tab }: { readonly tab: string | undefined }) {
             ) : null}
           </>
         ) : mayPlan ? (
-          <Button type="button" onClick={() => open({ at: "ship" })}>
+          <Button
+            type="button"
+            // Not with what was ticked for something else.
+            onClick={() => go.withPallets({ at: "ship" }, [])}
+          >
             {t("ship.title")}
           </Button>
         ) : null

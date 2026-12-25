@@ -44,7 +44,7 @@ function Fill({ state }: { readonly state: PlaceState }) {
   const { board, open, setPicked } = useDesk();
   const mayAdd = useCan("stock", "handleGoods");
   const { place } = state;
-  const { waiting, truncated } = board.unplaced;
+  const { waiting } = board.unplaced;
   const conditionOf = useMemo(
     () => conditionReader(board.products),
     [board.products],
@@ -117,11 +117,6 @@ function Fill({ state }: { readonly state: PlaceState }) {
             )}
           </Group>
           {groups.length ? null : <EmptyState title={t("none")} />}
-          {truncated ? (
-            <p className="text-xs leading-4 text-muted">
-              {t("truncated", { count: waiting.length })}
-            </p>
-          ) : null}
           {unmeasured.length ? (
             <Hint
               text={t("unmeasured", { count: unmeasured.length })}

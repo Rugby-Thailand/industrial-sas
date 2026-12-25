@@ -16,8 +16,9 @@ vi.mock("next/dynamic", () => ({
         ),
     ),
 }));
+const unplaced = vi.hoisted(() => ({ truncated: false }));
 vi.mock("./DeskContext", () => ({
-  useDesk: () => ({ page: { at: "move" }, open: vi.fn() }),
+  useDesk: () => ({ page: { at: "move" }, board: { unplaced }, open: vi.fn() }),
 }));
 vi.mock("./DeskMessage", () => ({ DeskMessage: () => null }));
 
@@ -33,4 +34,14 @@ it("keeps the map while the code of a page is on its way", async () => {
   await act(async () => arrivals.forEach((arrive) => arrive()));
   expect(screen.getByText("The page")).toBeVisible();
   expect(screen.queryByRole("status")).toBeNull();
+});
+
+it("says on every page when more pallets wait than it can list", () => {
+  const said = /^มีพาเลทที่ยังไม่มีช่องจำนวนมาก/;
+  const { unmount } = renderWithIntl(<DeskPanel />);
+  expect(screen.queryByText(said)).toBeNull();
+  unmount();
+  unplaced.truncated = true;
+  renderWithIntl(<DeskPanel />);
+  expect(screen.getByText(said)).toBeVisible();
 });

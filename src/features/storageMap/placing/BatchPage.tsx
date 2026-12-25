@@ -133,7 +133,7 @@ function List({
   const words = useWords();
   const said = useSaid();
   const { eventText } = useStockTexts();
-  const { board, building, warehouseId, open } = useDesk();
+  const { building, warehouseId, open } = useDesk();
   const placed = groups.filter((group) => group.to !== null);
   const pallets = placed.flatMap((group) => group.pallets);
   const layer = useMemo((): MapLayer => {
@@ -249,11 +249,6 @@ function List({
           );
         }}
       </Group>
-      {board.unplaced.truncated && !some ? (
-        <p className="text-xs leading-4 text-muted">
-          {t("truncated", { count: board.unplaced.waiting.length })}
-        </p>
-      ) : null}
       <p className="text-xs leading-4 text-muted">{t("hint")}</p>
       <TaskState task={task} />
     </PanelPage>

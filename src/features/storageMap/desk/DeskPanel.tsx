@@ -118,7 +118,7 @@ function DeskTabs({ tab }: { readonly tab: DeskTab }) {
 /** The work beside the map: a tab, or the page somebody opened. */
 export function DeskPanel() {
   const t = useTranslations("StockMap");
-  const { page } = useDesk();
+  const { page, board } = useDesk();
   const tab = isTab(page) ? (page.at as DeskTab) : null;
   useEffect(() => {
     const timer = setTimeout(() => void loadRest(), REST_MS);
@@ -131,6 +131,12 @@ export function DeskPanel() {
         className="flex min-h-0 flex-1 flex-col"
         {...(tab ? tabPanelProps(TABS_ID, tab, { shared: true }) : {})}
       >
+        {/* Every list and total here would be too short without a word. */}
+        {board.unplaced.truncated ? (
+          <p className="shrink-0 border-b border-border px-3 py-1.5 text-xs leading-4 text-warning">
+            {t("tooManyWaiting")}
+          </p>
+        ) : null}
         <Suspense fallback={<PageLoading />}>
           <OpenPage page={page} />
         </Suspense>

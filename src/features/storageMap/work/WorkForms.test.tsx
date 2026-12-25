@@ -357,6 +357,18 @@ describe("search", () => {
     expect(seen.opened).toEqual([{ at: "shipment", id: "s1" }]);
   });
 
+  it("does not say that a missing pallet needs a spot", async () => {
+    answer("stock/board:find", null);
+    const seen = openPage(
+      { at: "results" },
+      { missing: [{ ...pallet("m1"), missingSince: 1 }] },
+    );
+    act(() => seen.desk.setQuery("P-m1"));
+    const row = await screen.findByRole("button", { name: /P-m1/i });
+    expect(row.closest("li") ?? row).toHaveTextContent("Missing");
+    expect(row.closest("li") ?? row).not.toHaveTextContent("Needs a spot");
+  });
+
   it("offers the building the code is in", async () => {
     answer("stock/board:find", {
       kind: "place",

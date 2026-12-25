@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { LayoutApi } from "../../convex/model/storageMap/language";
 import { LOCAL_WAREHOUSE_CODE } from "../../convex/model/storageMap/plans";
+import * as board from "../../convex/stock/board";
 import * as importing from "../../convex/stock/importing";
 import * as plans from "../../convex/storageLayouts/plans";
 import { run as deriveOccupancy } from "../../convex/storageLayouts/zoneOccupancyBackfill";
@@ -79,6 +80,31 @@ describe("an opening stock without lots", () => {
       expect(new Set(items.map(({ lot }) => lot)).size).toBe(products);
     },
   );
+});
+
+describe("an opening stock that waits for its spots", () => {
+  it("is listed whole", async () => {
+    const world = await createStockWorld();
+    const { warehouseId, buildingId } = world;
+    const pallets = 2_000;
+    const first = await world.pallet();
+    for (let i = 1; i < pallets; i += 400)
+      await world.t.run(async (ctx) => {
+        const { _id, _creationTime, ...rest } = (await ctx.db.get(first))!;
+        void _id;
+        void _creationTime;
+        for (let n = i; n < Math.min(i + 400, pallets); n++)
+          await ctx.db.insert("finishedGoodsPallets", {
+            ...rest,
+            code: `P-W${n}`,
+          });
+      });
+    const seen = expectAllowed(
+      await call(world, board.unplaced, { warehouseId, buildingId }),
+    ) as { waiting: unknown[]; truncated: boolean };
+    expect(seen.waiting).toHaveLength(pallets);
+    expect(seen.truncated).toBe(false);
+  }, 60_000);
 });
 
 interface DerivedPage {

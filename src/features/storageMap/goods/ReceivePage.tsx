@@ -157,7 +157,9 @@ export function ReceivePage({ live }: { readonly live: DeliveryPage }) {
         },
       }),
       ({ palletIds = [] }) => {
-        if (!findSpots || !palletIds.length) return back(COMING_IN);
+        // Too many wait: the new ones are not on the list yet.
+        const unlisted = board.unplaced.truncated;
+        if (!findSpots || !palletIds.length || unlisted) return back(COMING_IN);
         setPicked(new Set(palletIds));
         open({ at: "batch" }, { replace: true });
       },

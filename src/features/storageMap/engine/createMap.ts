@@ -752,11 +752,14 @@ export function createStorageMap(
     if (other) turnToFloor(wanted);
     const seen = () => all().filter((node) => node.visible);
     if (!seen().length) return;
-    if (!other && seen().every(easyToSee)) return draw();
-    aimAt(() => {
+    const target = () => {
       const nodes = seen();
       return nodes.length === 1 ? viewOf(nodes[0]!) : viewOfAll(nodes);
-    });
+    };
+    if (other || !seen().every(easyToSee)) return aimAt(target);
+    // It stays, but a new size must not turn it back to what was shown before.
+    if (aim) aim = target;
+    draw();
   }
 
   function setTool(next: MapTool | null) {

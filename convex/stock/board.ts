@@ -43,7 +43,12 @@ const MAX_COMING = 100;
 const MAX_POSITIONS = 5_000;
 /** Areas in one part of the stock. */
 const MAX_PART = 100;
-const MAX_WAITING = 500;
+const MAX_PROBLEMS = 500;
+/**
+ * Of each status. Pages take this list for all there is, so it has room for
+ * the opening stock of a full building.
+ */
+const MAX_WAITING = 2_000;
 /** For sums, which are wrong when some of it is left out. */
 const MAX_WAITING_IN_TOTALS = 3_000;
 const PRODUCT_PAGE = 100;
@@ -256,7 +261,7 @@ export const marks = queryWithOrg({
           "by_orgId_buildingId_status",
           [building, { field: "status", value: "OPEN" }],
         )
-        .upTo(MAX_WAITING),
+        .upTo(MAX_PROBLEMS),
     ]);
     const counts = new Map(
       await Promise.all(

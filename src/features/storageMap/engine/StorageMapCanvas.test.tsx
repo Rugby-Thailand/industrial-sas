@@ -206,6 +206,22 @@ describe("StorageMapCanvas", () => {
     }
   });
 
+  it("stays with the spot shown last when the keyboard makes it smaller", () => {
+    const { handle } = setUp();
+    const at = (code: string) => handle()!.inspect().at(code)!;
+    resize(200, 150);
+    handle()!.flyTo(["FG1-R10"]);
+    resize(800, 600);
+    // Its neighbour is easy to see, so the map does not move.
+    const before = at("FG1-R09");
+    handle()!.flyTo(["FG1-R09"]);
+    expect(at("FG1-R09")).toEqual(before);
+    resize(800, 300);
+    const away = (code: string) =>
+      Math.hypot(at(code)[0] - 400, at(code)[1] - 150);
+    expect(away("FG1-R09")).toBeLessThan(away("FG1-R10"));
+  });
+
   it("goes back to where it was before a page turned it", () => {
     const { handle, map } = setUp();
     const at = () => handle()!.inspect().at("FG1-R10")!;

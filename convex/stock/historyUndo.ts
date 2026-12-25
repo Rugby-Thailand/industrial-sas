@@ -32,6 +32,7 @@ const {
   planWork,
   approveStock,
   changePlaces,
+  seeCosts,
 } = CODE.stock;
 /** Any of these lets somebody report a problem. */
 export const WORK_RIGHTS = [
@@ -65,8 +66,8 @@ const RIGHT_BY_KIND: Readonly<Record<HistoryKind, string>> = {
 /** Messages whose change needed another right than its kind says. */
 const RIGHT_BY_KEY: Readonly<Record<string, readonly string[]>> = {
   "flows.kept": [approveStock],
-  "flows.lost": [handleGoods],
-  "flows.lostWithNote": [handleGoods],
+  "flows.lost": [approveStock],
+  "flows.lostWithNote": [approveStock],
   "pallets.reported": WORK_RIGHTS,
   "pallets.settled": [approveStock],
   "pallets.measured": [movePallets],
@@ -93,6 +94,29 @@ export const holdsOneOf = async (
   codes: readonly string[],
 ) => (await grantedPermissionsAmong(ctx, codes)).length > 0;
 
+/**
+ * Would another cost come back? A new lot takes the usual cost by itself, so
+ * whoever received it can take it back.
+ */
+async function changesCost(
+  ctx: TenantFunctionContext,
+  records: readonly StoredRecord[],
+) {
+  for (const record of records) {
+    if (record.table !== "stockProducts" && record.table !== "stockLots")
+      continue;
+    if (record.was === "CHANGED") {
+      if (fieldsChanged(record).includes("unitCost")) return true;
+    } else if (
+      record.table === "stockProducts" &&
+      (await ctx.tenantDb.get<Doc<"stockProducts">>(record.table, record.id))
+        ?.unitCost !== undefined
+    )
+      return true;
+  }
+  return false;
+}
+
 /** Why this change cannot be taken back now, or null when it can. */
 export async function whyNotUndo(
   ctx: TenantFunctionContext,
@@ -103,6 +127,8 @@ export async function whyNotUndo(
   const problem = await undoProblem(ctx, entry);
   if (problem) return problem;
   const records = (await recordsOf(ctx, entry)) ?? [];
+  if ((await changesCost(ctx, records)) && !(await holdsOneOf(ctx, [seeCosts])))
+    return { code: "NOT_ALLOWED" };
   const subject =
     (await movedOn(ctx, entry, records)) ??
     (await bookedOn(ctx, entry, records)) ??

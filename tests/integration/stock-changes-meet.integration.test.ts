@@ -703,6 +703,45 @@ describe("an approved count", () => {
     expect((await w.get(placementId!))!.locationId).toBe(at(w, "DRY"));
   });
 
+  it("does not lose a pallet that a newer count saw, which still waits", async () => {
+    const w = await createStockWorld();
+    const p = await w.pallet({ at: ["A01", 0, 0] });
+    const q = await w.pallet({ at: ["A01", 1, 0] });
+    const first = await count(w, { A01: { missing: [p] } });
+    await later();
+    const second = await count(w, { A01: { missing: [q] } });
+    expect(await first()).toMatchObject({ skipped: 1 });
+    expect((await w.get(p))!.retiredAt).toBeUndefined();
+    await second();
+    expect((await w.get(p))!.retiredAt).toBeUndefined();
+    expect((await w.get(q))!.retirementKind).toBe("MISSING");
+  });
+
+  it("does not take a place twice", async () => {
+    const w = await createStockWorld();
+    const start = (codes: PlaceCode[], more: object = {}) => ({
+      ...inBuilding(w),
+      scope: { kind: "PICKED" },
+      locationIds: codes.map((code) => at(w, code)),
+      ...more,
+    });
+    const { documentId: countId } = await done(
+      w,
+      counts.start,
+      start(["A01", "A02"]),
+    );
+    await done(w, counts.enter, {
+      countId,
+      locationId: at(w, "A01"),
+      number: 0,
+    });
+    expect(
+      await ask(w, counts.start, start(["A01"], { countId })),
+    ).toMatchObject({ written: false, error: { code: "IN_ANOTHER_COUNT" } });
+    // Another count may look at it again.
+    await done(w, counts.start, start(["A01"]));
+  });
+
   it("has nothing to say about a pallet that stands where it was found", async () => {
     const w = await createStockWorld();
     const seen = await w.pallet({ at: ["A02", 0, 0] });

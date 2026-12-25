@@ -40,7 +40,7 @@
       "late": "ช้าไป {days, number} วัน",
       "shipments": "ใบส่งของ",
       "shipment": "ใบส่ง {number}",
-      "inWaitingArea": "อยู่จุดพักรอส่ง {count, number}",
+      "inWaitingArea": "อยู่จุดรอส่ง {count, number}",
       "loaded": "ขึ้นรถแล้ว {count, number}",
       "short": "ยังขาด: {list}",
       "shortPallets": "{product} {count, number} พาเลท",
