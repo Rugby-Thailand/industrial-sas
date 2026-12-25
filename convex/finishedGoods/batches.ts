@@ -110,9 +110,7 @@ export function buildingWhenRepacked(
   units: readonly Doc<"finishedGoodsPallets">[],
 ) {
   const [first, ...others] = units.map((p) => p.waitingBuildingId);
-  return first && others.every((id) => id === first)
-    ? { waitingBuildingId: first }
-    : {};
+  return others.every((id) => id === first) ? first : undefined;
 }
 /**
  * Goods keep their lot and its date when they are packed again: the storage
@@ -352,6 +350,8 @@ async function save(
         ((typedLot || "") !== (before?.lot || "") &&
           !(kept?.lotId && lotKey(kept.lot ?? "") === lotKey(typedLot ?? "")));
       if (!kept && !newLot) return failure("LOTS_DIFFER");
+      const goods: Partial<NonNullable<typeof kept>> =
+        newLot || !kept ? { lot: typedLot } : kept;
       const revision = (before?.revision ?? 0) + 1;
       const fields = {
         warehouseId: args.warehouseId,
@@ -402,8 +402,10 @@ async function save(
               widthMm: row.widthMm,
               heightMm: row.heightMm,
               weightKg: row.weightKg,
-              ...(newLot ? { lot: typedLot } : kept),
-              ...buildingWhenRepacked(oldUnits),
+              lot: goods.lot,
+              lotId: goods.lotId,
+              expiresOn: goods.expiresOn,
+              waitingBuildingId: buildingWhenRepacked(oldUnits),
               sameSize: args.sameSize,
               fillPercent: row.fillPercent,
             }),

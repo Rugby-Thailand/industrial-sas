@@ -71,6 +71,8 @@ const REVIEWED_GENERIC_WRITERS: Readonly<Record<string, number>> = {
   "convex/storageLayouts/plansApply.ts": 1,
   // Records a stock command's writes, then forwards them.
   "convex/stock/recorder.ts": 3,
+  // Forgets what it has read of a record, then forwards the write to it.
+  "convex/stock/readOnce.ts": 3,
   // Puts back the fields a stock command changed, and ends the placements,
   // moves and plans it made. Pallets it made end through the helpers.
   "convex/stock/undoing.ts": 3,
