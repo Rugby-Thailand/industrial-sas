@@ -6,9 +6,12 @@ import type { TenantOutcome } from "@/lib/convex/ledgerState";
 import { useQueries } from "@/lib/convex/react";
 import { stockImportRefs } from "@/lib/convex/stockApi";
 import {
+  lotNames,
+  lotProblem,
   MAX_IMPORT_ROWS,
   readRows,
   type ImportRow,
+  type KnownLot,
   type RowProblem,
 } from "../../../../convex/model/stock/importRows";
 import { useDesk } from "../desk/DeskContext";
@@ -35,6 +38,35 @@ const toSend = ({ lot, place, expiresOn, ...row }: ImportRow): ImportLine => ({
   ...(lot ? { lot } : {}),
   ...(place ? { place } : {}),
 });
+
+/**
+ * The server checks each part without the others, so new lots can differ
+ * between them. A name that was made up gives way to the next one.
+ */
+function lotsAgree(
+  items: readonly Item[],
+  sent: ReadonlyMap<number, ImportRow>,
+): readonly Item[] {
+  const said = new Map<string, KnownLot>();
+  const problemOf = (lot: string, item: Good) => {
+    const before = said.get(lot);
+    return before ? lotProblem(lot, before, item) : null;
+  };
+  return items.map((item) => {
+    if ("problem" in item) return item;
+    let { lot } = item;
+    const problem = problemOf(lot, item);
+    if (problem) {
+      const next = sent.get(item.line)?.lot
+        ? undefined
+        : lotNames(lot).find((name) => !problemOf(name, item));
+      if (next === undefined) return { line: item.line, problem };
+      lot = next;
+    }
+    if (!said.has(lot)) said.set(lot, item);
+    return { ...item, lot };
+  });
+}
 
 /** Reads a pasted table, and asks the server about every row of it. */
 export function useCheckedRows(text: string) {
@@ -86,10 +118,13 @@ export function useCheckedRows(text: string) {
     const parts = Object.keys(requests).map((key) => answers[key]);
     const failed = parts.find((part) => part instanceof Error);
     if (failed) throw failed;
-    const items = parts.flatMap((part) =>
-      part && "ok" in part && part.ok ? (part.value?.items ?? []) : [],
-    ) as readonly Item[];
     const sent = new Map(rows.map((row) => [row.line, row]));
+    const items = lotsAgree(
+      parts.flatMap((part) =>
+        part && "ok" in part && part.ok ? (part.value?.items ?? []) : [],
+      ),
+      sent,
+    );
     const problems = [
       ...wrong,
       ...items.flatMap((item): Wrong[] =>

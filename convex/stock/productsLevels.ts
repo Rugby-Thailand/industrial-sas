@@ -13,8 +13,8 @@ import { zoneStockReader } from "./places";
 import { bookOf } from "./productsShared";
 import { MAX_AREAS } from "./shared";
 
-const MAX_OPEN = 300;
-const MAX_ON_THE_WAY = 600;
+const MAX_OPEN = 1_000;
+const MAX_ON_THE_WAY = 3_000;
 const MAX_DAY_ROWS = 2_000;
 
 export interface Amount {
@@ -38,11 +38,17 @@ interface Building {
   readonly buildingId: Id<"storageBuildings">;
 }
 
+/** Sums by product. `more`: there was more than one answer can add up. */
+interface Added<T> {
+  readonly sums: ReadonlyMap<string, T>;
+  readonly more: boolean;
+}
+
 /** Everything in one building by product, also what waits or is on hold. */
 export async function stockIn(
   ctx: TenantFunctionContext,
   { warehouseId, buildingId }: Building,
-): Promise<ReadonlyMap<string, Amount>> {
+): Promise<Added<Amount>> {
   const zones = await ctx.tenantDb
     .byIndex<Doc<"storageZones">>("storageZones", "by_orgId_buildingId_code", [
       { field: "buildingId", value: buildingId },
@@ -59,9 +65,13 @@ export async function stockIn(
       if (pallet && pallet.holdId === hold.id)
         sums.add(pallet.productId, pallet.pieces);
     }
-  const { waiting } = await waitingInTotals(ctx, warehouseId, buildingId);
+  const { waiting, truncated } = await waitingInTotals(
+    ctx,
+    warehouseId,
+    buildingId,
+  );
   for (const { productId, quantity } of waiting) sums.add(productId, quantity);
-  return sums;
+  return { sums, more: truncated };
 }
 
 /** Deliveries that are still open, those only asked for as well. */
@@ -83,14 +93,17 @@ export async function openDeliveries(
         .upTo(MAX_OPEN),
     ),
   );
-  return lists.flatMap(({ rows }) => rows);
+  return {
+    rows: lists.flatMap(({ rows }) => rows),
+    more: lists.some(({ truncated }) => truncated),
+  };
 }
 
 /** Pieces still due from suppliers or on the way from another building. */
 export async function comingTo(
   ctx: TenantFunctionContext,
   buildingId: string,
-): Promise<ReadonlyMap<string, number>> {
+): Promise<Added<number>> {
   const [deliveries, transfers] = await Promise.all([
     openDeliveries(ctx, buildingId),
     ctx.tenantDb
@@ -107,21 +120,24 @@ export async function comingTo(
   const sums = new Map<string, number>();
   const add = (id: string, pieces: number) =>
     sums.set(id, roundPieces((sums.get(id) ?? 0) + pieces));
-  for (const { lines } of deliveries)
+  for (const { lines } of deliveries.rows)
     for (const line of lines) add(line.productId, dueOf(line));
-  const ids = transfers.rows
-    .flatMap(({ palletIds }) => palletIds)
-    .slice(0, MAX_ON_THE_WAY);
+  const ids = transfers.rows.flatMap(({ palletIds }) => palletIds);
   for (const pallet of await Promise.all(
-    ids.map((id) =>
-      ctx.tenantDb.getX<Doc<"finishedGoodsPallets">>(
-        "finishedGoodsPallets",
-        id,
+    ids
+      .slice(0, MAX_ON_THE_WAY)
+      .map((id) =>
+        ctx.tenantDb.getX<Doc<"finishedGoodsPallets">>(
+          "finishedGoodsPallets",
+          id,
+        ),
       ),
-    ),
   ))
     add(pallet.productId, pallet.quantity);
-  return sums;
+  return {
+    sums,
+    more: deliveries.more || transfers.truncated || ids.length > MAX_ON_THE_WAY,
+  };
 }
 
 /** Pieces of a product that leave a building on an average day. */

@@ -101,6 +101,7 @@
       "nothing": "Nothing was lost.",
       "since": "Since {month}",
       "lostSince": "lost since {month}",
+      "unpriced": "{amount} without a cost are not in this amount.",
       "countIn": "Count in",
       "pieces": "Pieces",
       "money": "Money",

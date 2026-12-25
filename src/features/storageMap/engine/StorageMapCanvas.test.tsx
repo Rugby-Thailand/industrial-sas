@@ -252,6 +252,43 @@ describe("StorageMapCanvas", () => {
     expect(floor()).toBeNull();
   });
 
+  it.each(["a tap", "the wheel", "the plus button"])(
+    "is a plan in 2D, also when %s comes while it still turns",
+    async (what) => {
+      vi.stubGlobal("matchMedia", () => ({
+        matches: false,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      }));
+      // The frames of jsdom have a clock of their own.
+      const frame = window.requestAnimationFrame.bind(window);
+      vi.stubGlobal("requestAnimationFrame", (draw: FrameRequestCallback) =>
+        frame(() => draw(performance.now())),
+      );
+      const { map, handle, update } = setUp({ view: "3d" });
+      await nextFrame();
+      /** How far two spots of one row are out of line. */
+      const skew = () => {
+        const a = handle()!.inspect().at("FG1-R05")!;
+        const b = handle()!.inspect().at("FG1-R08")!;
+        return Math.min(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
+      };
+      expect(skew()).toBeGreaterThan(5);
+      update({ view: "2d" });
+      for (let i = 0; i < 4; i++) await nextFrame();
+      expect(skew()).toBeGreaterThan(1);
+      const at = { clientX: 5, clientY: 5, pointerId: 1, pointerType: "touch" };
+      if (what === "a tap") {
+        fireEvent.pointerDown(map(), at);
+        fireEvent.pointerUp(map(), at);
+      } else if (what === "the wheel")
+        fireEvent.wheel(map(), { ...at, deltaY: -40 });
+      else handle()!.zoomBy(1.5);
+      for (let i = 0; i < 90 && skew() > 0.01; i++) await nextFrame();
+      expect(skew()).toBeLessThan(0.01);
+    },
+  );
+
   it("picks the spot that was clicked, or none", () => {
     const { map, handle, onPick } = setUp();
     const click = (clientX: number, clientY: number, more = {}) => {

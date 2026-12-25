@@ -101,6 +101,7 @@
       "nothing": "ไม่มีของหาย",
       "since": "ตั้งแต่{month}",
       "lostSince": "หายไปตั้งแต่{month}",
+      "unpriced": "ยังไม่รวม {amount} ที่ไม่มีต้นทุน",
       "countIn": "นับเป็น",
       "pieces": "จำนวน",
       "money": "เงิน",

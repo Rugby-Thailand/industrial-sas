@@ -14,8 +14,6 @@ import {
   clashOf,
   fitOf,
   positionsOf,
-  reseated,
-  seatOrigin,
   type ClashReason,
 } from "../model/stock/fit";
 import { stockCommand } from "./command";
@@ -34,6 +32,7 @@ import {
   settingsOf,
   type OpenPlace,
 } from "./places";
+import { reseat } from "./seating";
 import {
   buildingArgs,
   buildingOf,
@@ -158,26 +157,6 @@ interface Change {
   readonly next: PlaceSettings;
 }
 
-/** Fewer positions than before: the stacks move up to the ones that are left. */
-async function reseat(
-  ctx: TenantFunctionContext,
-  { open: { place, seats, zone }, next }: Change,
-) {
-  const fit = fitOf(place, next);
-  const columns = reseated(seats, fit);
-  for (const { c, l, holdId, boxed } of seats) {
-    const column = columns.get(c);
-    if (column === undefined || column === c || !boxed) continue;
-    const at = seatOrigin(place, fit, column);
-    await ctx.tenantDb.patch("finishedGoodsPlacements", holdId, {
-      slot: { c: column, l },
-      xMm: at.x + place.x - zone.xMm,
-      yMm: at.y + place.y - zone.yMm,
-      ...stamp(ctx),
-    });
-  }
-}
-
 async function saveLimits(
   ctx: TenantFunctionContext,
   args: {
@@ -238,7 +217,7 @@ async function saveLimits(
         ...created(ctx),
       }));
     documentId ??= id;
-    await reseat(ctx, change);
+    await reseat(ctx, open, change.next);
   }
   const asked = FIELDS.filter((field) => set[field] !== undefined);
   const onlyClosing = asked.length === 1 && asked[0] === "closedReason";

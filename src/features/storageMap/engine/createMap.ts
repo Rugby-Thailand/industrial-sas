@@ -183,7 +183,18 @@ export function createStorageMap(
     camera = next;
     draw();
   }
-  function fly(to: Partial<Camera>, duration: number) {
+  /** Straight from above in 2D, from aside in 3D: nothing in between. */
+  const upright = (): Partial<Camera> =>
+    view === "3d" ? { tilt: 1 } : { tilt: 0, yaw: straightYaw() };
+  const straightYaw = () => Math.round(camera.yaw / QUARTER) * QUARTER;
+  /** Somebody takes over while the map still moves by itself. */
+  function land() {
+    if (!flight) return;
+    flight = null;
+    setCamera({ ...camera, ...upright() });
+  }
+  function fly(change: Partial<Camera>, duration: number) {
+    const to = { ...upright(), ...change };
     // Nothing was on the screen yet, so there is nothing to move from.
     if (calm.matches || !paintedCamera) {
       flight = null;
@@ -215,7 +226,7 @@ export function createStorageMap(
     if (model && stage.width) fly(best(view), duration);
   }
   function zoom(factor: number, [x, y]: MapPoint) {
-    flight = null;
+    land();
     byHand();
     setCamera(zoomedAt(camera, lensFor, model!.bounds(), factor, x, y));
   }
@@ -508,9 +519,7 @@ export function createStorageMap(
   }
 
   const actions: InputActions = {
-    hold() {
-      flight = null;
-    },
+    hold: land,
     grab(point, mouse) {
       if (!model) return null;
       if (tool === "select") return "box";
@@ -804,14 +813,13 @@ export function createStorageMap(
         );
       tellView();
       if (!moved) return refit(TIME.view);
-      const straight = Math.round(camera.yaw / QUARTER) * QUARTER;
       const aside = Math.abs(Math.sin(camera.yaw)) > 0.5 ? 0.36 : -0.36;
       fly(
         next === "3d"
           ? { tilt: 1, yaw: camera.yaw + aside, pitch: PITCH.start }
           : {
               tilt: 0,
-              yaw: straight,
+              yaw: straightYaw(),
               pitch: PITCH.start,
               z: model.floorAt(floor!).z,
             },
@@ -873,7 +881,8 @@ export function createStorageMap(
     },
     rotateBy(degrees = view === "3d" ? 45 : 90) {
       if (!model) return;
-      const yaw = camera.yaw + (degrees * Math.PI) / 180;
+      const from = view === "3d" ? camera.yaw : straightYaw();
+      const yaw = from + (degrees * Math.PI) / 180;
       fly(
         moved
           ? { yaw }

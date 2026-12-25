@@ -210,6 +210,25 @@ describe("counting spot by spot", () => {
     expect(screen.queryByText("Also found here")).toBeNull();
   });
 
+  it("looks up a label that was read with the Thai keyboard on", async () => {
+    const server = countServer({
+      lines: [line("A1"), line("A2", { firstNumber: 2 })],
+    });
+    serve(stockBoardRefs.find, ({ code }: { code?: unknown }) =>
+      code === "P-77"
+        ? { kind: "pallet", id: "77", code: "P-77", buildingId: "b2" }
+        : null,
+    );
+    openPage("count/c1/id-A2", { world: server.world });
+    // P-77 on the keys of the Thai layout.
+    await scan("ญขึึ");
+    expect(
+      await screen.findByText(
+        "P-77 is noted as found here. In the system it is in Hall 2.",
+      ),
+    ).toBeVisible();
+  });
+
   it("stays when a hand scanner reads a pallet of another building", async () => {
     const server = countServer({ lines: [line("A1"), line("A2")] });
     serve(stockBoardRefs.find, () => ({

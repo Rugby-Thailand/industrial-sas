@@ -162,7 +162,26 @@ describe("history", () => {
     const rows = content.split("\r\n");
     expect(rows).toHaveLength(3);
     expect(rows[1]).toContain('"2027-01-10","09:05","Moved","Noi"');
-    expect(rows[1]).toContain('"Green tea","L1"');
+    // Below zero, and still a number for Excel.
+    expect(rows[1]).toContain('"Green tea","L1","-5"');
+  });
+
+  it("makes no file of an older choice", async () => {
+    query(historyRefs.entries, () =>
+      answered({ items: entries, cursor: null }),
+    );
+    let answer!: (page: object) => void;
+    query(
+      stockReportRefs.historyRows,
+      () => new Promise((resolve) => (answer = resolve)),
+    );
+    openOffice("at=reports");
+    fireEvent.click(button("Export"));
+    expect(button("Export")).toBeDisabled();
+    chooseOption("Who did it", "Lek");
+    answer(answered({ items: [change("h1")], cursor: null }));
+    await waitFor(() => expect(button("Export")).toBeEnabled());
+    expect(downloadCsv).not.toHaveBeenCalled();
   });
 
   it("makes no file when a page cannot be read", async () => {
@@ -311,6 +330,15 @@ describe("losses", () => {
     expect(
       screen.getByRole("row", { name: /January 2027 .*900/ }),
     ).toBeVisible();
+  });
+
+  it("says when a loss is worth more than it seems", () => {
+    query(stockReportRefs.losses, () => answered({ ...losses, unpriced: 10 }));
+    openOffice("at=reports&tab=losses");
+    const hint = () => screen.queryByText(/without a cost are not in/);
+    expect(hint()).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: "Money" }));
+    expect(hint()).toHaveTextContent(/^10 /);
   });
 
   it("has no money without the right, and says when nothing was lost", () => {

@@ -67,7 +67,8 @@ export async function listOpen(
   args: { readonly warehouseId: string; readonly buildingId: string },
   today: IsoDate,
 ) {
-  const rows = [...(await openDeliveries(ctx, args.buildingId))].sort((a, b) =>
+  const open = await openDeliveries(ctx, args.buildingId);
+  const rows = open.rows.sort((a, b) =>
     a.expectedOn < b.expectedOn ? -1 : a.expectedOn > b.expectedOn ? 1 : 0,
   );
   const [label, person] = readers(ctx, args.warehouseId);
@@ -78,7 +79,7 @@ export async function listOpen(
         .map((row) => deliveryView(row, label, person, today)),
     ),
     cursor: null,
-    more: rows.length > MAX_LISTED,
+    more: open.more || rows.length > MAX_LISTED,
   };
 }
 

@@ -70,6 +70,10 @@ describe("losses", () => {
     );
     expect(report.since).toBe("2026-07-01");
     expect(report.lost).toMatchObject({ pieces: 46, value: 92 });
+    expect(report.unpriced).toBe(0);
+    expect(
+      lossesOf([row({ kind: "COUNTED", pieces: -5, value: 0 })], TODAY),
+    ).toMatchObject({ lost: { pieces: 5 }, unpriced: 5 });
     // Shown, not taken off.
     expect(report.foundAgain).toMatchObject({ pieces: 4, value: 8 });
     expect(report.months.map(({ pieces }) => pieces)).toEqual([

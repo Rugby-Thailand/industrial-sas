@@ -8,6 +8,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { batchUnitsChanged, command } from "../finishedGoods";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import type { TenantTableName } from "../lib/tenantDb";
+import { roundPieces } from "../model/stock/shipping";
 import { undoRecord } from "../model/stock/undo";
 import { activeCountLines, keptStill, placeIdOf } from "./places";
 import { changesOf, recordWrites, type RecordedChange } from "./recorder";
@@ -177,7 +178,7 @@ function linesOf(
         ? {
             ...sum,
             pallets: sum.pallets + line.pallets,
-            pieces: sum.pieces + line.pieces,
+            pieces: roundPieces(sum.pieces + line.pieces),
           }
         : line,
     );
@@ -195,7 +196,7 @@ function linesOf(
       ...(after.lot === undefined ? {} : { lot: after.lot }),
       ...(after.lotId === undefined ? {} : { lotId: after.lotId }),
       pallets,
-      pieces: has - had,
+      pieces: roundPieces(has - had),
     });
   }
   for (const line of event.lines ?? []) add(line);
@@ -327,7 +328,7 @@ export async function addToDays(
       .unique();
     const sums = {
       pallets: (row?.pallets ?? 0) + sign * line.pallets,
-      pieces: (row?.pieces ?? 0) + sign * line.pieces,
+      pieces: roundPieces((row?.pieces ?? 0) + sign * line.pieces),
       value:
         Math.round(((row?.value ?? 0) + sign * (line.value ?? 0)) * 100) / 100,
     };

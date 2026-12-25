@@ -44,6 +44,8 @@ const MAX_POSITIONS = 5_000;
 /** Areas in one part of the stock. */
 const MAX_PART = 100;
 const MAX_WAITING = 500;
+/** For sums, which are wrong when some of it is left out. */
+const MAX_WAITING_IN_TOTALS = 3_000;
 const PRODUCT_PAGE = 100;
 
 export const buildings = queryWithOrg({
@@ -256,6 +258,14 @@ export const marks = queryWithOrg({
         )
         .upTo(MAX_WAITING),
     ]);
+    const counts = new Map(
+      await Promise.all(
+        [...new Set(counting.map(({ countId }) => countId))].map(
+          async (id) =>
+            [id, await db.get<Doc<"stockCounts">>("stockCounts", id)] as const,
+        ),
+      ),
+    );
     return {
       settings: settings.map((row) => ({
         placeId: row.locationId,
@@ -266,6 +276,8 @@ export const marks = queryWithOrg({
         countId: line.countId,
         status: line.status,
         still: keptStill(line),
+        /** Whoever counts must not read the number of the system. */
+        blind: counts.get(line.countId)?.blind === true,
       })),
       problems: problems.rows.map(({ _id, palletId, locationId }) => ({
         id: _id,
@@ -334,6 +346,7 @@ export async function waitingPallets(
   ctx: TenantFunctionContext,
   warehouseId: Id<"warehouses">,
   buildingId: Id<"storageBuildings">,
+  most = MAX_WAITING,
 ) {
   const statuses = ["AWAITING_MEASUREMENT", "AWAITING_PLACEMENT"] as const;
   const groups = await Promise.all(
@@ -353,7 +366,7 @@ export async function waitingPallets(
                 { field: "waitingBuildingId", ...where },
               ],
             )
-            .upTo(MAX_WAITING),
+            .upTo(most),
       ),
     ),
   );
@@ -377,7 +390,7 @@ export async function waitingInTotals(
   buildingId: Id<"storageBuildings">,
 ) {
   const [{ waiting, truncated }, first] = await Promise.all([
-    waitingPallets(ctx, warehouseId, buildingId),
+    waitingPallets(ctx, warehouseId, buildingId, MAX_WAITING_IN_TOTALS),
     bookOf(ctx, warehouseId),
   ]);
   return {

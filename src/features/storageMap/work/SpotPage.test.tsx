@@ -95,13 +95,22 @@ describe("one spot", () => {
     );
   });
 
-  it("hides the pallets from somebody who counts without the numbers", () => {
+  it.each([
+    ["everywhere", true, false],
+    ["in this count", false, true],
+  ])("hides the pallets from who counts without numbers %s", (_, rule, own) => {
     const counting = [
-      { placeId: "id-A1", countId: "c1", status: "WAITING", still: true },
+      {
+        placeId: "id-A1",
+        countId: "c1",
+        status: "WAITING",
+        still: true,
+        blind: own,
+      },
     ];
     const seen = openPage(A1, {
       marks: { counting },
-      rules: { blindCounts: true },
+      rules: { blindCounts: rule },
       rights: [CODE.stock.countStock],
     });
     expect(screen.queryByText("P-top")).toBeNull();

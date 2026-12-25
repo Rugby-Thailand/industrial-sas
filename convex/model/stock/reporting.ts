@@ -78,6 +78,8 @@ export function lossesOf(rows: readonly DayRow[], today: IsoDate) {
   return {
     since,
     lost: total(lost),
+    /** Pieces that count for nothing in money: nobody knows their cost. */
+    unpriced: total(lost.filter(({ value }) => value === 0)).pieces,
     foundAgain: total(
       recent.filter(({ kind, pieces }) => kind === "FOUND" && pieces > 0),
     ),

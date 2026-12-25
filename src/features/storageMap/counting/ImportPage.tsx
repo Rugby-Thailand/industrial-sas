@@ -8,6 +8,10 @@ import { ListRow } from "@/components/ui/ListRow";
 import { ErrorNotice, Notice } from "@/components/ui/Notice";
 import { Textarea } from "@/components/ui/textarea";
 import { downloadCsv, toCsv } from "@/lib/csv";
+import {
+  readRows,
+  rowsWithout,
+} from "../../../../convex/model/stock/importRows";
 import { useStockTexts } from "../data/useStockTexts";
 import { useDesk } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
@@ -34,16 +38,28 @@ const COLUMNS = [
 /** The first stock, or a lot of it at once, from a spreadsheet. */
 export function ImportPage() {
   const run = useImportRun();
-  return run.job ? <Progress run={run} /> : <Table run={run} />;
+  const { building } = useDesk();
+  const [text, setText] = useKept(`import/${building.id}`, "", isText);
+  return run.job ? (
+    <Progress run={run} left={readRows(text).length} />
+  ) : (
+    <Table run={run} text={text} setText={setText} />
+  );
 }
 
-function Table({ run }: { readonly run: ImportRun }) {
+function Table({
+  run,
+  text,
+  setText,
+}: {
+  readonly run: ImportRun;
+  readonly text: string;
+  readonly setText: (text: string) => void;
+}) {
   const t = useTranslations("StockCounting.import");
   const words = useWords();
   const id = useId();
   const { errorText } = useStockTexts();
-  const { building } = useDesk();
-  const [text, setText] = useKept(`import/${building.id}`, "", isText);
   const [fileProblem, setFileProblem] = useState<string>();
   const [tried, setTried] = useState(false);
   const file = useRef<HTMLInputElement>(null);
@@ -75,7 +91,8 @@ function Table({ run }: { readonly run: ImportRun }) {
         setTried(true);
         if (ready.length && !checking) {
           run.start(ready.map(({ send }) => send));
-          setText("");
+          // Rows with a mistake and rows over the limit are still to do.
+          setText(rowsWithout(text, new Set(ready.map(({ line }) => line))));
         }
       }}
       foot={
@@ -214,7 +231,14 @@ function ReadyRow({ row }: { readonly row: CheckedRow }) {
 }
 
 /** While it is added, when it was stopped, and when it is done. */
-function Progress({ run }: { readonly run: ImportRun }) {
+function Progress({
+  run,
+  left,
+}: {
+  readonly run: ImportRun;
+  /** Rows of the table that were not added. */
+  readonly left: number;
+}) {
   const t = useTranslations("StockCounting.import");
   const { open } = useDesk();
   const { job, state, failure } = run;
@@ -235,7 +259,7 @@ function Progress({ run }: { readonly run: ImportRun }) {
               className="min-w-fit"
               onClick={run.clear}
             >
-              {t("another")}
+              {t(left ? "toRest" : "another")}
             </Button>
             {waiting ? (
               <MainButton
@@ -291,6 +315,9 @@ function Progress({ run }: { readonly run: ImportRun }) {
             : t(busy ? "stayHere" : "isStopped")}
         </p>
       </div>
+      {finished && left ? (
+        <Notice tone="warning" title={t("stillThere", { count: left })} />
+      ) : null}
       {failure ? (
         <Notice
           tone="danger"

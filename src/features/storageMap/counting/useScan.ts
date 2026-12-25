@@ -8,6 +8,7 @@ import type { PlaceState } from "../../../../convex/model/stock/board";
 import { useStockTexts } from "../data/useStockTexts";
 import { useDesk } from "../desk/DeskContext";
 import { isLabel } from "../desk/search";
+import { fromThaiKeys } from "../desk/thaiKeys";
 import type { ScanAnswer } from "../parts/ScanField";
 import { scanned, type Seen } from "./marks";
 
@@ -62,20 +63,25 @@ export function useScan(
       }),
     };
   };
-  async function lookUp(code: string, say?: (answer: ScanAnswer) => void) {
-    asked.current = code;
-    let answer: ScanAnswer;
-    try {
-      const outcome = await convex.query(stockBoardRefs.find, {
-        warehouseId,
-        code,
-      });
-      if (asked.current !== code) return;
-      answer = read(outcome.ok ? outcome.value : null, code);
-    } catch {
-      answer = { text: t("offline", { code }), refused: true };
-    }
-    if (asked.current !== code) return;
+  async function lookUp(text: string, say?: (answer: ScanAnswer) => void) {
+    asked.current = text;
+    let answer: ScanAnswer | undefined;
+    // As it was typed, then as an English keyboard would have written it.
+    for (const code of new Set([text, fromThaiKeys(text)]))
+      try {
+        const outcome = await convex.query(stockBoardRefs.find, {
+          warehouseId,
+          code,
+        });
+        if (asked.current !== text) return;
+        const found = outcome.ok ? outcome.value : null;
+        answer = read(found, code);
+        if (found) break;
+      } catch {
+        answer = { text: t("offline", { code }), refused: true };
+        break;
+      }
+    if (asked.current !== text || !answer) return;
     setLate(answer);
     say?.(answer);
   }

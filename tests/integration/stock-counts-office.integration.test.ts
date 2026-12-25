@@ -237,6 +237,42 @@ describe("the set-up check", () => {
     expect(after.of("DATES")).toMatchObject({ count: 2 });
   });
 
+  it("knows usual costs, limits of a spot and minimums that were taken away", async () => {
+    const world = await createStockWorld();
+    await world.pallet({ at: ["A01", 0, 0] });
+    await world.t.run(async (ctx) => {
+      const shared = {
+        orgId: world.orgA,
+        warehouseId: world.warehouseId,
+        ...stampsOf(world),
+      };
+      const buildingId = world.buildingId;
+      const productId = world.products.film;
+      await ctx.db.insert("stockProducts", {
+        ...shared,
+        productId,
+        unitCost: 2.5,
+      });
+      await ctx.db.insert("stockMinimums", {
+        ...shared,
+        buildingId,
+        productId,
+        least: 0,
+      });
+      await ctx.db.insert("stockPlaceSettings", {
+        ...shared,
+        buildingId,
+        locationId: world.places.A02.id,
+        condition: "ANY",
+      });
+    });
+    const { of } = await checksOf(world);
+    expect(of("COSTS")).toMatchObject({ ok: true });
+    expect(of("MINIMUMS")).toMatchObject({ count: 1 });
+    expect(of("CONDITIONS")).toMatchObject({ count: 3 });
+    expect(of("CONDITIONS")!.placeIds).not.toContain(world.places.A02.id);
+  });
+
   it("does not mention costs to somebody who cannot see them", async () => {
     const world = await createStockWorld({ role: "SUPERVISOR" });
     const { of } = await checksOf(world);
@@ -373,6 +409,51 @@ describe("stock from a file", () => {
     ]);
     expect(items[1]).toMatchObject({ expiresOn: "2030-01-31" });
     expect(items[4]).toMatchObject({ expiresOn: "2030-02-01" });
+  });
+
+  it("gives a new lot one date, whatever its rows say", async () => {
+    const world = await createStockWorld();
+    await sized(world);
+    const rows = rowsOf("Film roll,1,1,Q1,,", "Film roll,1,1,Q1,2030-01-31,");
+    const [first, second] = await check(world, rows);
+    expect(first!.problem).toBeUndefined();
+    expect(second!.problem?.code).toBe("LOT_WITHOUT_DATE");
+    expect(await run(world, rows)).toMatchObject({
+      value: {
+        error: { code: "LOT_WITHOUT_DATE", values: { lot: "Q1", line: 3 } },
+      },
+    });
+    expect(await world.rows("stockLots")).toHaveLength(0);
+  });
+
+  it("makes up another lot when two products have the same initials", async () => {
+    const world = await createStockWorld();
+    await sized(world);
+    await world.t.run((ctx) =>
+      ctx.db.patch(world.products.label, { name: "Foil red" }),
+    );
+    const rows = rowsOf(
+      "Film roll,1,1,,,",
+      "Foil red,1,1,,,",
+      "Foil red,2,1,,,",
+      "Film roll,1,1,,2030-01-31,",
+    );
+    const items = await check(world, rows);
+    expect(items.map(({ problem }) => problem)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ]);
+    const first = items[0]!.lot!;
+    expect(items.map(({ lot }) => lot)).toEqual([
+      first,
+      `${first}-2`,
+      `${first}-2`,
+      `${first}-3`,
+    ]);
+    expectWritten(await run(world, rows));
+    expect(await world.rows("stockLots")).toHaveLength(3);
   });
 
   it("makes the pallets with their lot, on the place or waiting", async () => {

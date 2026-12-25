@@ -15,6 +15,8 @@ export interface SizeValue {
 
 /** What a tape measure can say, in metres. The server has the same limits. */
 export const SIZE = { min: 0.05, max: 500 };
+export const isSize = (value: number | null): value is number =>
+  value !== null && value >= SIZE.min && value <= SIZE.max;
 
 export const sizeNow = (measure: Measure, edit: SizeEdit | undefined) =>
   edit ? edit.value : (measure.measured ?? measure.value);
@@ -34,12 +36,7 @@ export function changedSizes(
     if (!edit) continue;
     if (edit.plan) {
       if (measured !== undefined) values.push({ measureId: id, value: null });
-    } else if (
-      edit.value === null ||
-      edit.value < SIZE.min ||
-      edit.value > SIZE.max
-    )
-      unclear = true;
+    } else if (!isSize(edit.value)) unclear = true;
     else if (edit.value !== measured)
       values.push({ measureId: id, value: edit.value });
   }

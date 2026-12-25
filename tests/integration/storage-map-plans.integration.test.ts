@@ -518,6 +518,34 @@ describe("changing a layout that is in use", () => {
     });
   });
 
+  it("seats a stack again whose position went away", async () => {
+    const { world, applyAll } = await localWorld();
+    // Three wide and two deep, then two wide.
+    fg1Layout.now = small(1, { width: 3.9 });
+    await applyAll("fg1");
+    const { zone } = await placeRows(world, "T-1");
+    const ids = [
+      await putPallet(world, zone, { c: 1, l: 0 }),
+      await putPallet(world, zone, { c: 5, l: 0 }),
+      await putPallet(world, zone, { c: 5, l: 1 }),
+    ];
+    fg1Layout.now = small(1, { width: 2.6 });
+    await applyAll("fg1");
+    const rows = await world.t.run((ctx) =>
+      Promise.all(ids.map((id) => ctx.db.get(id))),
+    );
+    // Its position is one of those the place has now, so nothing else is
+    // offered it, and it can be moved away and back.
+    expect(rows.map((row) => row && "slot" in row && row.slot)).toEqual([
+      { c: 0, l: 0 },
+      { c: 1, l: 0 },
+      { c: 1, l: 1 },
+    ]);
+    const across = rows.map((row) => (row && "xMm" in row ? row.xMm : NaN));
+    expect(across[2]).toBe(across[1]);
+    expect(across[1]! + 1200).toBeLessThanOrEqual(2600);
+  });
+
   it("does not remove a floor", async () => {
     const { step, applyAll } = await localWorld();
     fg1Layout.now = (api) => {

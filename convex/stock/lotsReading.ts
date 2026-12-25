@@ -98,7 +98,11 @@ async function lotsHere(
       const pallet = pallets.get(hold.palletId);
       if (pallet?.holdId === hold.id) count(pallet);
     }
-  const { waiting } = await waitingInTotals(ctx, warehouseId, buildingId);
+  const { waiting, truncated } = await waitingInTotals(
+    ctx,
+    warehouseId,
+    buildingId,
+  );
   for (const pallet of waiting)
     count({
       productId: pallet.productId,
@@ -125,7 +129,7 @@ async function lotsHere(
   return {
     items: items.flat(),
     cursor: null,
-    more: order.length > MAX_LISTED,
+    more: truncated || order.length > MAX_LISTED,
   };
 }
 
@@ -165,16 +169,21 @@ export async function listLots(
   );
   const sums = new Map<string, Sum>();
   const products = [...new Set(rows.map((lot) => lot.productId))];
-  const counted = products.slice(0, MAX_COUNTED);
-  for (const id of counted)
-    for (const { pallet } of (await livePallets(ctx, warehouseId, id)).items)
-      if (pallet.lotId)
-        add(
-          sums,
-          pallet.lotId,
-          pallet.quantity,
-          pallet.holdReason !== undefined,
-        );
+  // Pallets made before lots were kept only have the code.
+  const keyOf = (id: string, code: string) => `${id}|${code}`;
+  const byCode = new Map(
+    rows.map((lot) => [keyOf(lot.productId, lot.code), lot._id]),
+  );
+  const counted = new Set<string>();
+  for (const id of products.slice(0, MAX_COUNTED)) {
+    const live = await livePallets(ctx, warehouseId, id);
+    if (live.more) continue;
+    counted.add(id);
+    for (const { pallet } of live.items) {
+      const lot = pallet.lotId ?? byCode.get(keyOf(id, pallet.lot ?? ""));
+      if (lot) add(sums, lot, pallet.quantity, pallet.holdReason !== undefined);
+    }
+  }
   const label = labelReader(ctx, warehouseId);
   const costs = await maySeeCosts(ctx);
   return {
@@ -182,7 +191,7 @@ export async function listLots(
       rows.map(async (lot) => ({
         ...(await lotView(lot, label, costs)),
         // Null: not looked up for this page, its own page has them.
-        ...(counted.includes(lot.productId)
+        ...(counted.has(lot.productId)
           ? (sums.get(lot._id) ?? { pieces: 0, pallets: 0, onHold: 0 })
           : { pieces: null, pallets: null, onHold: null }),
       })),

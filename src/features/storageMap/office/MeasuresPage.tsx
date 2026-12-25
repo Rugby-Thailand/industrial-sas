@@ -2,7 +2,7 @@
 
 import { Printer } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { DataGate } from "@/components/system/DataGate";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -30,6 +30,7 @@ import { useStockTask } from "../parts/useStockTask";
 import { useWords } from "../parts/useWords";
 import {
   changedSizes,
+  isSize,
   SIZE,
   sizeNow,
   type SizeEdits,
@@ -82,6 +83,9 @@ function Measures({ plan }: { readonly plan: LayoutPlan }) {
   const { key, measures } = plan;
   const [edits, setEdits] = useState<SizeEdits>({});
   const [printing, setPrinting] = useState(false);
+  /** Somebody pressed Save while a box was empty. */
+  const [tried, setTried] = useState(false);
+  const form = useRef<HTMLDivElement>(null);
   const { values, unclear } = useMemo(
     () => changedSizes(measures, edits),
     [measures, edits],
@@ -106,7 +110,17 @@ function Measures({ plan }: { readonly plan: LayoutPlan }) {
       tell({ text: t("saved") });
     });
   const save = () => {
-    if (!values.length || unclear || stops || busy) return;
+    if (busy) return;
+    if (unclear) {
+      setTried(true);
+      const first = measures.findIndex(({ id }) => {
+        const edit = edits[id];
+        return edit && !edit.plan && !isSize(edit.value);
+      });
+      form.current?.querySelectorAll("input")[first]?.focus();
+      return;
+    }
+    if (!values.length || stops) return;
     // A newer layout may wait as well. Only who looked at it puts it to use.
     const follows = plan.upToDate && !trial.hasProblems;
     task.act(
@@ -147,7 +161,7 @@ function Measures({ plan }: { readonly plan: LayoutPlan }) {
           <TaskFoot
             task={{ ...task, busy }}
             label={t("save", { count: values.length })}
-            disabled={!values.length || stops || trial.asking}
+            disabled={(!values.length && !unclear) || stops || trial.asking}
           />
         ) : undefined
       }
@@ -172,7 +186,7 @@ function Measures({ plan }: { readonly plan: LayoutPlan }) {
         />
       ) : null}
       <TrialResult trial={trial} />
-      <div className="space-y-4">
+      <div ref={form} className="space-y-4">
         {measures.map((measure) => {
           const label = labelIn(measure.label, locale);
           const edit = edits[measure.id];
@@ -199,7 +213,8 @@ function Measures({ plan }: { readonly plan: LayoutPlan }) {
                       : t("from", { source: labelIn(measure.from, locale) })
                   }
                   error={
-                    task.failure?.field === measure.id
+                    task.failure?.field === measure.id ||
+                    (tried && edit?.value === null)
                       ? t("errors.SIZE_INVALID")
                       : undefined
                   }

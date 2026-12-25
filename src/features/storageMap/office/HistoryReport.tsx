@@ -145,7 +145,13 @@ export function HistoryReport() {
             }))}
             onValueChange={(value) => change({ period: value as Period })}
           />
-          <HistoryExport filter={filter} days={days} disabled={backwards} />
+          <HistoryExport
+            // Another filter stops an export that is under way.
+            key={JSON.stringify([filter.kind, filter.person, days])}
+            filter={filter}
+            days={days}
+            disabled={backwards}
+          />
         </div>
         {period === "days" ? (
           <DayRange

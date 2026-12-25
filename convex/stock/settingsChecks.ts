@@ -11,7 +11,7 @@ import { withoutPlace } from "../model/stock/reporting";
 import { placeOfRows } from "../model/storageMap/rows";
 import { duePlaces } from "./countsReads";
 import { settingsOf } from "./places";
-import { lotsByCode } from "./reportsReads";
+import { lotsByCode, usualCosts } from "./reportsReads";
 import { buildingStock, type Building } from "./reportsStock";
 import { productReader } from "./rules";
 import { maySeeCosts } from "./people";
@@ -89,8 +89,11 @@ export async function setupChecks(ctx: TenantFunctionContext, at: Building) {
     list.slice(0, MAX_NAMES).map(({ name }) => name);
 
   const active = zones.rows.filter(({ status }) => status === "ACTIVE");
-  const open = active.filter((zone) => !zone.storageCondition?.trim());
   const setFor = new Map(settings.rows.map((row) => [row.locationId, row]));
+  const open = active.filter(
+    (zone) =>
+      !zone.storageCondition?.trim() && !setFor.get(zone.locationId)?.condition,
+  );
   const homeless = withoutPlace(
     products,
     active.map((zone) => ({
@@ -110,17 +113,22 @@ export async function setupChecks(ctx: TenantFunctionContext, at: Building) {
         .map(({ lot }) => lot),
     ),
   ];
+  const usual = await usualCosts(ctx, productIds);
   const free = [
     ...new Set(
       stock.pallets
         .filter(
           ({ lot, productId }) =>
-            lots.lot(lot, productId)?.unitCost === undefined,
+            lots.lot(lot, productId)?.unitCost === undefined &&
+            !usual.has(productId),
         )
         .map(({ lot }) => lot),
     ),
   ];
-  const least = new Set(minimums.rows.map(({ productId }) => productId));
+  // A minimum of 0 is none: its row stays when somebody takes it away.
+  const least = new Set(
+    minimums.rows.flatMap((row) => (row.least > 0 ? [row.productId] : [])),
+  );
   const unlimited = products.filter(
     ({ id }) => !least.has(id as Id<"finishedGoodsProducts">),
   );

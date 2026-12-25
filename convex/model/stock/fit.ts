@@ -164,6 +164,8 @@ export function reseated(
   const fits = positionsOf(fit);
   if (seats.every(({ c }) => c < fits)) return new Map();
   const columns = [...new Set(seats.map(({ c }) => c))].sort((a, b) => a - b);
+  // More stacks than positions, from before anybody asked: they stay.
+  if (columns.length > fits) return new Map();
   return new Map(columns.map((c, i) => [c, i]));
 }
 

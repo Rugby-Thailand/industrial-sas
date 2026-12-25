@@ -197,6 +197,7 @@ describe("losses", () => {
     const report = await read(world, reports.losses);
     expect(report).toMatchObject({ lost: { pieces: 35 } });
     expect(JSON.stringify(report)).not.toContain("value");
+    expect(report).not.toHaveProperty("unpriced");
   });
 });
 
@@ -283,6 +284,20 @@ describe("the history for a spreadsheet", () => {
       to: addDays(today, -1),
     });
     expect(some).toHaveLength(1);
+  });
+
+  it("leaves nothing out between two kinds", async () => {
+    const world = await createStockWorld();
+    await changed(
+      world,
+      Array.from({ length: 8 }, (_, i) => ({
+        ago: i,
+        kind: i % 2 ? ("RECEIVED" as const) : ("SHIPPED" as const),
+      })),
+    );
+    // Neither kind fills a page by itself.
+    const kinds = ["RECEIVED", "SHIPPED"];
+    expect(await exported(world, { kinds, limit: 5 })).toHaveLength(8);
   });
 
   it("gives the changes of one person, and says who there are", async () => {

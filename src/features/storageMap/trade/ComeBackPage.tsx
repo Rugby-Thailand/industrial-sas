@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { Notice } from "@/components/ui/Notice";
 import { CheckboxField } from "@/components/ui/CheckboxControl";
 import { ListRow } from "@/components/ui/ListRow";
 import { SearchField } from "@/components/ui/SearchField";
@@ -112,7 +113,10 @@ function TakeBack({ dispatch: live }: { readonly dispatch: DeliveryNote }) {
   const [hold, setHold] = useState(true);
   const [tried, setTried] = useState(false);
   const task = useStockTask(returnRefs.comeBack, {
-    dirty: amounts.size > 0 || reason !== null || !hold,
+    dirty:
+      live.pallets.some((one) => amounts.has(one.id) && leftOf(one) > 0) ||
+      reason !== null ||
+      !hold,
     reset: () => {
       setAmounts(NOTHING);
       setReason(null);
@@ -137,17 +141,17 @@ function TakeBack({ dispatch: live }: { readonly dispatch: DeliveryNote }) {
         <p className="text-sm text-muted">{t("nothingLeft")}</p>
       </PanelPage>
     );
-  const lines = [...amounts].flatMap(([palletId, typed]) => {
-    const pieces = roundPieces(typed ?? 0);
+  // Somebody else may have taken a ticked one back meanwhile.
+  const here = dispatch.pallets.filter((pallet) => leftOf(pallet) > 0);
+  const ticked = here.filter(({ id }) => amounts.has(id));
+  const gone = amounts.size - ticked.length;
+  const lines = ticked.flatMap(({ id: palletId }) => {
+    const pieces = roundPieces(amounts.get(palletId) ?? 0);
     return pieces > 0 ? [{ palletId, pieces }] : [];
   });
   const total = roundPieces(lines.reduce((sum, { pieces }) => sum + pieces, 0));
   // In the unit of the product, unless different ones came back.
-  const products = new Set(
-    dispatch.pallets.flatMap(({ id, product }) =>
-      amounts.has(id) ? [product.productId] : [],
-    ),
-  );
+  const products = new Set(ticked.map(({ product }) => product.productId));
   const amount = words.pieces(
     total,
     products.size === 1 ? [...products][0] : undefined,
@@ -164,7 +168,7 @@ function TakeBack({ dispatch: live }: { readonly dispatch: DeliveryNote }) {
       ? t("tooMany", { left: words.pieces(left, pallet.product.productId) })
       : undefined;
   };
-  const wrong = dispatch.pallets.some((pallet) => wrongFor(pallet));
+  const wrong = ticked.some((pallet) => wrongFor(pallet));
   function takeBack() {
     setTried(true);
     if (!lines.length || wrong || reason === null) return;
@@ -190,7 +194,7 @@ function TakeBack({ dispatch: live }: { readonly dispatch: DeliveryNote }) {
       <Group
         title={t("what")}
         meta={null}
-        items={dispatch.pallets.filter((pallet) => leftOf(pallet) > 0)}
+        items={here}
         keyOf={(pallet) => pallet.id}
         first={20}
       >
@@ -227,7 +231,10 @@ function TakeBack({ dispatch: live }: { readonly dispatch: DeliveryNote }) {
           );
         }}
       </Group>
-      {tried && amounts.size === 0 ? (
+      {gone > 0 && !task.busy ? (
+        <Notice tone="warning" title={t("backMeanwhile", { count: gone })} />
+      ) : null}
+      {tried && ticked.length === 0 ? (
         <p role="alert" className="text-xs text-danger">
           {t("tickSomething")}
         </p>

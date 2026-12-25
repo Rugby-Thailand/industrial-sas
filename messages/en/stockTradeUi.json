@@ -206,6 +206,7 @@
       "enterPieces": "Enter how many.",
       "tooMany": "At most {left} can still come back.",
       "tickSomething": "Tick what came back.",
+      "backMeanwhile": "{count, plural, one {One pallet you ticked came back meanwhile. It is left out.} other {# pallets you ticked came back meanwhile. They are left out.}}",
       "why": "Why",
       "chooseWhy": "Choose why.",
       "hold": "Put it on hold first",

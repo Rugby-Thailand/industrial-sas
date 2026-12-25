@@ -71,7 +71,14 @@ function Entry({ entry }: { readonly entry: HistoryEntry }) {
   ];
   const signed = (pieces: number) =>
     format.number(pieces, { signDisplay: "exceptZero" });
-  const moved = roundPieces(lines.reduce((sum, line) => sum + line.pieces, 0));
+  const byProduct = new Map<string, number>();
+  for (const { productId, pieces } of lines)
+    byProduct.set(
+      productId,
+      roundPieces((byProduct.get(productId) ?? 0) + pieces),
+    );
+  /** More of one product does not make up for less of another. */
+  const same = [...byProduct.values()].every((pieces) => pieces === 0);
   /** Only who may see costs gets values, and only lots with a cost have one. */
   const value = lines.some((line) => line.value !== undefined)
     ? lines.reduce((sum, line) => sum + (line.value ?? 0), 0)
@@ -139,7 +146,7 @@ function Entry({ entry }: { readonly entry: HistoryEntry }) {
           ) : null}
         </>
       ) : null}
-      {moved === 0 && entry.kind !== "SETTINGS" ? (
+      {same && entry.kind !== "SETTINGS" ? (
         <p className="text-sm text-muted">{t("samePieces")}</p>
       ) : null}
       {pallets.length ? (

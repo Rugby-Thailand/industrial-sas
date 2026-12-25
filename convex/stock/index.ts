@@ -22,3 +22,5 @@ export const stockFunctions = {
   products,
   shipments,
 };
+
+export { reseatPlace } from "./seating";

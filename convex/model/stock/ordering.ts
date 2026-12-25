@@ -3,6 +3,8 @@
  * minimum, up to the wanted level, in full pallets.
  */
 
+import { roundPieces } from "./shipping";
+
 /** Use is measured over the last eight weeks, today included. */
 export const USE_DAYS = 56;
 /** What counts as used: it left this building for good or for another one. */
@@ -40,9 +42,13 @@ export const orderLevel = (level: Pick<StockLevel, "least" | "orderUpTo">) =>
 
 /** How many pieces to order, in full pallets. */
 export function wantedOf(level: StockLevel) {
-  const missing = orderLevel(level) - level.here - level.coming;
-  const perPallet = level.perPallet || 1;
-  return missing > 0 ? Math.ceil(missing / perPallet) * perPallet : 0;
+  // In whole thousandths: 4.2 / 0.6 is a little more than 7 otherwise.
+  const thousandths = (pieces: number) => Math.round(pieces * 1_000);
+  const missing = thousandths(orderLevel(level) - level.here - level.coming);
+  const perPallet = thousandths(level.perPallet ?? 0) || 1_000;
+  return missing > 0
+    ? roundPieces((Math.ceil(missing / perPallet) * perPallet) / 1_000)
+    : 0;
 }
 
 export const isLow = (level: Pick<StockLevel, "least" | "here">) =>

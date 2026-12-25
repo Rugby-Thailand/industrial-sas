@@ -481,6 +481,26 @@ describe("undo, after somebody worked on", () => {
     expect(await undoCode(w, fewer)).toBe("CHANGED_SINCE");
   });
 
+  it("does not make a request again of an order that came in part", async () => {
+    const w = await createStockWorld();
+    const productId = w.products.film;
+    const request = await done(w, deliveries.save, {
+      ...inBuilding(w),
+      asked: true,
+      supplierName: "Thai Film",
+      expectedOn: day(1),
+      lines: [{ productId, quantity: 240 }],
+    });
+    const { documentId: deliveryId } = request;
+    const ordered = await done(w, deliveries.ordered, { deliveryId });
+    await done(w, deliveries.receive, {
+      deliveryId,
+      lines: [{ productId, pieces: 100, piecesPerPallet: 100, lot: "L1" }],
+    });
+    expect(await undoCode(w, ordered)).toBe("CHANGED_SINCE");
+    expect((await w.rows("stockDeliveries"))[0]!.status).toBe("EXPECTED");
+  });
+
   it("does not take a plan back that somebody booked pallets for", async () => {
     const w = await createStockWorld();
     const made = await plan(w, {
@@ -654,6 +674,25 @@ describe("an approved count", () => {
       status: "AWAITING_PLACEMENT",
       waitingBuildingId: w.buildingId,
     });
+  });
+
+  it("has nothing to say about a pallet that stands where it was found", async () => {
+    const w = await createStockWorld();
+    const seen = await w.pallet({ at: ["A02", 0, 0] });
+    const approve = await count(w, {
+      A01: { found: [seen] },
+      A02: { missing: [seen] },
+    });
+    await later();
+    // As the first part of a large count does it.
+    await done(w, moves.moveNow, {
+      ...inBuilding(w),
+      palletIds: [seen],
+      locationId: at(w, "A01"),
+    });
+    expect(await approve()).toMatchObject({ skipped: 0, waiting: 0 });
+    const { placementId } = (await w.get(seen))!;
+    expect((await w.get(placementId!))!.locationId).toBe(at(w, "A01"));
   });
 
   it("does not take in a pallet that another building still has", async () => {
@@ -833,6 +872,30 @@ describe("shipments", () => {
 });
 
 describe("what the map reads", () => {
+  it("says which spots are counted without their numbers", async () => {
+    const w = await createStockWorld();
+    const start = (code: PlaceCode, blind: boolean) =>
+      done(w, counts.start, {
+        ...inBuilding(w),
+        scope: { kind: "PICKED" },
+        locationIds: [at(w, code)],
+        blind,
+        still: false,
+      });
+    await start("A01", true);
+    await start("A02", false);
+    const { counting } = expectAllowed(
+      await call(w, board.marks, {
+        warehouseId: w.warehouseId,
+        ...inBuilding(w),
+      }),
+    ) as { counting: { placeId: string; blind: boolean }[] };
+    expect(counting.map(({ placeId, blind }) => [placeId, blind])).toEqual([
+      [at(w, "A01"), true],
+      [at(w, "A02"), false],
+    ]);
+  });
+
   it("counts a pallet that does not say where it waits in one building only", async () => {
     const w = await createStockWorld();
     const pallet = await w.pallet({ pieces: 40 });

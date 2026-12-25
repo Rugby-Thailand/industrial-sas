@@ -55,9 +55,16 @@ function Summary({ saved }: { readonly saved: Choice }) {
   const save = () => {
     setTried(true);
     if (!dirty) return back();
-    if (time === "") return;
+    if (wanted && time === "") return;
     task.send(
-      { warehouseId, buildingId: building.id, time, line, email },
+      {
+        warehouseId,
+        buildingId: building.id,
+        // Without a message the time does not matter, and cannot be typed.
+        time: time || saved.time,
+        line,
+        email,
+      },
       t(wanted ? "saved" : "off"),
     );
   };
@@ -89,7 +96,7 @@ function Summary({ saved }: { readonly saved: Choice }) {
         label={t("time")}
         error={
           task.errorOf("time") ??
-          (tried && time === "" ? t("enterTime") : undefined)
+          (tried && wanted && time === "" ? t("enterTime") : undefined)
         }
       >
         {(control) => (

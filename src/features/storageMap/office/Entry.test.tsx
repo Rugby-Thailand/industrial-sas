@@ -70,6 +70,28 @@ describe("one change", () => {
     await waitFor(() => expect(now.page()).toBe("todo"));
   });
 
+  it.each([
+    [[40, -40], ["tea", "tea"], true],
+    // Pieces of two products do not make up for each other.
+    [[40, -40], ["tea", "film"], false],
+  ])("knows whether the stock stayed the same: %s of %s", (sums, ids, same) => {
+    query(historyRefs.entry, () =>
+      answered(
+        entry({
+          lines: sums.map((pieces, i) => ({
+            ...entry().lines[0],
+            productId: ids[i],
+            pieces,
+          })),
+        }),
+      ),
+    );
+    openOffice("at=entry&id=h1");
+    expect(
+      screen.queryAllByText("The number of pieces in stock did not change."),
+    ).toHaveLength(same ? 1 : 0);
+  });
+
   it("shows what has to be undone first, also in another building", async () => {
     query(historyRefs.entry, ({ historyId }) =>
       answered(

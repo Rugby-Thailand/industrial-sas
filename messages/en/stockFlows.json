@@ -39,6 +39,7 @@
       "UNKNOWN": "This could not be saved. Try again.",
       "PRODUCT_TWICE": "{product} is in the list twice.",
       "TOO_MANY_PRODUCTS": "Choose at most {most, number} products at once.",
+      "TOO_MUCH_TO_ADD_UP": "There is too much stock here to add it all up. Ask for the products one by one.",
       "QUANTITY_INVALID": "Enter an amount above 0 for {product}. What is counted in pieces needs a whole number.",
       "PER_PALLET_INVALID": "Enter how many pieces of {product} go on a pallet.",
       "DATE_IN_THE_PAST": "This date has passed. Choose today or later.",

@@ -115,7 +115,7 @@ async function readProduct(
   const building = buildingReader(ctx);
   const here = live.items.filter((item) => item.buildingId === buildingId);
   const share = shareOut(here, today);
-  const coming = comingAll.get(args.productId) ?? 0;
+  const coming = comingAll.sums.get(args.productId) ?? 0;
   const level = minimum && {
     least: minimum.least,
     orderUpTo: minimum.orderUpTo,
@@ -177,7 +177,7 @@ async function readProduct(
     coming,
     wanted: level ? wantedOf(level) : 0,
     shipments: await shipmentsWith(ctx, args, here),
-    more: live.more,
+    more: live.more || comingAll.more,
   };
 }
 
@@ -256,15 +256,16 @@ export const low = queryWithOrg({
     const label = labelReader(ctx, args.warehouseId);
     const items = await Promise.all(
       minimums.map(async (row) => {
-        const amount = here.get(row.productId) ?? NOTHING;
+        const amount = here.sums.get(row.productId) ?? NOTHING;
         if (!isLow({ least: row.least, here: amount.pieces })) return [];
         const known = await product(row.productId);
         if (!known) return [];
+        const due = coming.sums.get(row.productId) ?? 0;
         const pieces = wantedOf({
           least: row.least,
           orderUpTo: row.orderUpTo,
           here: amount.pieces,
-          coming: coming.get(row.productId) ?? 0,
+          coming: due,
           perPallet: known.perPallet,
         });
         return [
@@ -273,7 +274,7 @@ export const low = queryWithOrg({
             least: row.least,
             orderUpTo: row.orderUpTo ?? null,
             here: amount.pieces,
-            coming: coming.get(row.productId) ?? 0,
+            coming: due,
             wanted: {
               pieces,
               pallets: known.perPallet
@@ -287,7 +288,7 @@ export const low = queryWithOrg({
     );
     return {
       items: items.flat().sort((a, b) => a.here / a.least - b.here / b.least),
-      more: truncated,
+      more: truncated || here.more || coming.more,
     };
   },
 });

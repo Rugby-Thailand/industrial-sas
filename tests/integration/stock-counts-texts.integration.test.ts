@@ -47,6 +47,7 @@ const ERRORS = {
   TIME_INVALID: {},
   NOTHING_TO_IMPORT: {},
   ROW_NO_PRODUCT: {},
+  ROW_NUMBER: { text: "1,2000" },
   ROW_PIECES: { most: 99_999 },
   ROW_PALLETS: { most: 60 },
   ROW_DATE: { text: "soon" },

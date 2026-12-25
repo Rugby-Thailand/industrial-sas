@@ -279,6 +279,8 @@
       "goOnWithout": "Continue without row {line, number}",
       "forget": "Leave out the rest",
       "another": "Add another table",
+      "stillThere": "{count, plural, one {# row was left out. It is still in the table.} other {# rows were left out. They are still in the table.}}",
+      "toRest": "Go on with the other rows",
       "toWaiting": "Put them away",
       "refused": "Row {line, number}: {why}",
       "noAnswer": "There was no answer. Check the connection, then continue."

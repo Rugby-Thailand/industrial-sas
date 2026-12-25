@@ -305,6 +305,29 @@ describe("what left", () => {
     expect(now.message()).toBe("4 rolls came back from Baan Coffee");
   });
 
+  it("leaves out what somebody else took back meanwhile", async () => {
+    const [first, second] = dispatch().pallets;
+    serve(shipmentRefs.dispatch, dispatch());
+    const back = command(returnRefs.comeBack);
+    openPage("comeBack/d1");
+    for (const name of [/^P-000008/, /^P-000009/])
+      fireEvent.click(screen.getByRole("checkbox", { name }));
+    fireEvent.click(screen.getByRole("radio", { name: "Damaged" }));
+    expect(button("Take back 50 rolls")).toBeVisible();
+    serve(
+      shipmentRefs.dispatch,
+      dispatch({
+        pallets: [first, { ...second, returned: second!.pieces }],
+      } as never),
+    );
+    expect(screen.getByText(/One pallet you ticked came back/)).toBeVisible();
+    fireEvent.click(button("Take back 40 rolls"));
+    await waitFor(() => expect(back).toHaveBeenCalledTimes(1));
+    expect(back.mock.lastCall![0]).toMatchObject({
+      lines: [{ palletId: "8", pieces: 40 }],
+    });
+  });
+
   it("comes back in parts of a unit, down to the last half", async () => {
     serve(
       shipmentRefs.dispatch,

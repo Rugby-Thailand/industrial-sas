@@ -39,6 +39,7 @@
       "TIME_INVALID": "Enter a time, such as 08:00.",
       "NOTHING_TO_IMPORT": "There are no rows to add.",
       "ROW_NO_PRODUCT": "There is no product in this row.",
+      "ROW_NUMBER": "“{text}” is not a clear number. Write it like 1200 or 1.5.",
       "ROW_PIECES": "The amount must be above 0 and at most {most, number}. What is counted in pieces needs a whole number.",
       "ROW_PALLETS": "The pallets must be a whole number from 1 to {most, number}.",
       "ROW_DATE": "“{text}” is not a date. Write it like 2027-03-31 or 31/03/2027.",

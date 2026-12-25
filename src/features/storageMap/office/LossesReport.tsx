@@ -5,6 +5,7 @@ import { useState } from "react";
 import { DataGate } from "@/components/system/DataGate";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ListRow } from "@/components/ui/ListRow";
+import { Notice } from "@/components/ui/Notice";
 import { Segmented } from "@/components/ui/Segmented";
 import type { RefValue } from "@/lib/convex/clientRef";
 import { useQuery } from "@/lib/convex/react";
@@ -41,6 +42,7 @@ function LossesOf({ losses }: { readonly losses: Losses }) {
   const words = useWords();
   const [chosen, setBy] = useState<By>("pieces");
   const { since, lost, foundAgain, months, reasons, products, more } = losses;
+  const { unpriced = 0 } = losses;
   /** Only who may see costs gets values from the server. */
   const priced = "value" in lost;
   const by = priced ? chosen : "pieces";
@@ -97,6 +99,12 @@ function LossesOf({ losses }: { readonly losses: Losses }) {
           {t("lostSince", { month: monthOf(since, "long") })}
         </p>
       </div>
+      {by === "money" && unpriced > 0 ? (
+        <Notice
+          tone="warning"
+          title={t("unpriced", { amount: words.pieces(unpriced) })}
+        />
+      ) : null}
       <ColumnChart
         title={t("byMonth")}
         head={t("month")}

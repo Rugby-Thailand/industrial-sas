@@ -4,7 +4,7 @@
  * the same about a row.
  */
 import { isIsoDate, type IsoDate } from "../hr/calendar";
-import { amountOk } from "./amounts";
+import { amountOk, readNumber } from "./amounts";
 import { MAX_LOT } from "./receiving";
 
 /** Rows one check takes. */
@@ -36,6 +36,31 @@ export interface RowProblem {
   readonly code: string;
   readonly values?: Readonly<Record<string, string | number>>;
 }
+/** What is known of a lot, or an earlier row said about it. */
+export interface KnownLot {
+  readonly productId: string;
+  /** Its name. */
+  readonly product?: string | undefined;
+  readonly expiresOn?: string | undefined;
+}
+
+/** A lot is of one product and has one best-before day, or none. */
+export function lotProblem(
+  lot: string,
+  before: KnownLot,
+  row: KnownLot,
+): RowProblem | null {
+  if (before.productId !== row.productId)
+    return {
+      code: "LOT_OTHER_PRODUCT",
+      values: { lot, product: before.product ?? "" },
+    };
+  if (!row.expiresOn || before.expiresOn === row.expiresOn) return null;
+  return before.expiresOn
+    ? { code: "LOT_OTHER_DATE", values: { lot, date: before.expiresOn } }
+    : { code: "LOT_WITHOUT_DATE", values: { lot } };
+}
+
 type ReadRow =
   | { readonly row: ImportRow; readonly problem?: undefined }
   | { readonly line: number; readonly problem: RowProblem };
@@ -99,8 +124,6 @@ export function readDate(text: string): IsoDate | null {
   return isIsoDate(date) ? date : null;
 }
 
-const readNumber = (text: string) => Number(text.replace(/[\s,]/g, ""));
-
 /** What is wrong with a row whatever the stock is. */
 export function rowProblem(row: ImportRow): RowProblem | null {
   const whole = (value: number, most: number) =>
@@ -139,11 +162,22 @@ export function readRows(text: string): ReadRow[] {
     const cells = cellsOf(content, separator);
     const cell = (name: Column) => cells[columns.indexOf(name)] ?? "";
     const typed = cell("expiresOn");
+    // Unclear ones are asked about: "1,5" is not 15 pieces.
+    const numbers = [cell("pieces"), cell("pallets") || "1"] as const;
+    const [pieces, pallets] = numbers.map((text) => readNumber(text, false));
+    const unclear = numbers.find(
+      (text) => text && readNumber(text, false) === null,
+    );
+    if (unclear !== undefined)
+      return {
+        line,
+        problem: { code: "ROW_NUMBER", values: { text: unclear } },
+      };
     const row: ImportRow = {
       line,
       product: cell("product"),
-      pieces: readNumber(cell("pieces")),
-      pallets: cell("pallets") ? readNumber(cell("pallets")) : 1,
+      pieces: pieces ?? 0,
+      pallets: pallets ?? 0,
       lot: cell("lot").toUpperCase(),
       ...(typed ? { expiresOn: readDate(typed) ?? typed } : {}),
       place: cell("place").toUpperCase(),
@@ -151,6 +185,15 @@ export function readRows(text: string): ReadRow[] {
     const problem = rowProblem(row);
     return problem ? { line, problem } : { row };
   });
+}
+
+/** The table without these rows, to go on with the others. */
+export function rowsWithout(text: string, lines: ReadonlySet<number>) {
+  const rest = text
+    .split(/\r\n|\r|\n/)
+    .filter((_, i) => !lines.has(i + 1))
+    .join("\n");
+  return readRows(rest).length ? rest : "";
 }
 
 /** The lot of goods that came without one: initials, month and its half. */
@@ -162,6 +205,18 @@ export function lotFor(product: string, day: IsoDate) {
     .join("");
   const half = Number(day.slice(8, 10)) < 16 ? "A" : "B";
   return `${initials}-${day.slice(2, 4)}${day.slice(5, 7)}${half}`;
+}
+
+const MOST_NAMES = 99;
+/**
+ * A name that was made up, and the next ones: another product may have the
+ * same initials, or the same product another date.
+ */
+export function lotNames(lot: string) {
+  const first = lot.replace(/-\d+$/, "");
+  return Array.from({ length: MOST_NAMES }, (_, i) =>
+    i ? `${first}-${i + 1}` : first,
+  );
 }
 
 /**

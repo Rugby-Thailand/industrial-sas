@@ -40,22 +40,26 @@ interface Row {
 /** Knows film and tea. A3 is full. */
 const check = vi.fn(({ rows }: { rows: readonly Row[] }) => ({
   more: false,
-  items: rows.map(({ line, product, pieces, pallets, lot = "", place }) =>
-    /film|tea/i.test(product)
-      ? {
-          line,
-          productId: /film/i.test(product) ? "film" : "tea",
-          product: /film/i.test(product) ? "Stretch film" : "Green tea",
-          pieces,
-          pallets,
-          lot,
-          ...(place === "A3"
-            ? { waits: { code: "ROW_NO_ROOM", values: { place } } }
-            : place
-              ? { place }
-              : {}),
-        }
-      : { line, problem: { code: "ROW_PRODUCT_UNKNOWN", values: { product } } },
+  items: rows.map(
+    ({ line, product, pieces, pallets, lot = "MADE-UP", place }) =>
+      /film|tea/i.test(product)
+        ? {
+            line,
+            productId: /film/i.test(product) ? "film" : "tea",
+            product: /film/i.test(product) ? "Stretch film" : "Green tea",
+            pieces,
+            pallets,
+            lot,
+            ...(place === "A3"
+              ? { waits: { code: "ROW_NO_ROOM", values: { place } } }
+              : place
+                ? { place }
+                : {}),
+          }
+        : {
+            line,
+            problem: { code: "ROW_PRODUCT_UNKNOWN", values: { product } },
+          },
   ),
 }));
 const open = (locale: "en" | "th" = "en") => {
@@ -104,12 +108,59 @@ describe("adding stock from a table", () => {
           place: "A1",
         },
         // The spot is full, so these are not sent there.
-        { line: 3, product: "tea", pieces: 48, pallets: 3, lot: "" },
+        {
+          line: 3,
+          product: "tea",
+          pieces: 48,
+          pallets: 3,
+          lot: "MADE-UP",
+        },
       ],
     });
     await says("3 of them wait for a spot. You find them under To do.");
     await press("Put them away");
     expect(now.page()).toBe("b1/todo/in");
+  });
+
+  it("keeps the rows with a mistake for the next go", async () => {
+    command(stockImportRefs.run);
+    open();
+    paste(TABLE);
+    await screen.findByText(/2 of 4 rows are ready/);
+    await press("Add 5 pallets");
+    await says("All 5 pallets are added");
+    await says("2 rows were left out. They are still in the table.");
+    await press("Go on with the other rows");
+    expect(screen.getByRole<HTMLTextAreaElement>("textbox").value).toBe(
+      [0, 3, 4].map((row) => TABLE.split("\n")[row]).join("\n"),
+    );
+    await says("0 of 2 rows are ready · 2 are left out");
+  });
+
+  it("finds two dates for one new lot in different parts of a table", async () => {
+    // The server sees 200 rows at once.
+    const day = vi.fn(({ rows }: { rows: readonly Row[] }) => {
+      const answer = check({ rows });
+      return {
+        ...answer,
+        items: answer.items.map((item, i) => ({
+          ...item,
+          ...("expiresOn" in rows[i]! ? { expiresOn: rows[i].expiresOn } : {}),
+        })),
+      };
+    });
+    serve(stockImportRefs.check, (args) => day(args as never));
+    openPage("import");
+    paste(
+      [
+        ...Array.from({ length: 200 }, () => "film;1;1;L1;;"),
+        "film;1;1;L1;2030-01-31;",
+      ].join("\n"),
+    );
+    await says(
+      "Lot L1 is known without a best-before date. Correct the lot first.",
+    );
+    expect(day.mock.calls.map(([{ rows }]) => rows.length)).toContain(1);
   });
 
   it("says what is missing in place of a button that does nothing", async () => {

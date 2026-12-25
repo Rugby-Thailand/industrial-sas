@@ -3,10 +3,13 @@ import { describe, expect, it } from "vitest";
 import {
   importParts,
   lotFor,
+  lotProblem,
   readDate,
   readRows,
   rowProblem,
+  rowsWithout,
   type ImportRow,
+  type KnownLot,
 } from "./importRows";
 
 const problems = (text: string) =>
@@ -101,6 +104,7 @@ describe("reading rows", () => {
           "Lid,50,0",
           "Lid,50,61",
           "Lid,50,x",
+          "Lid,50,1.5",
           "Lid,50,1,,31/02/2027",
           "Lid,50,1,,soon",
           `Lid,50,1,${"L".repeat(25)}`,
@@ -116,6 +120,7 @@ describe("reading rows", () => {
       "ROW_PIECES",
       "ROW_PALLETS",
       "ROW_PALLETS",
+      "ROW_NUMBER",
       "ROW_PALLETS",
       "ROW_DATE",
       "ROW_DATE",
@@ -127,6 +132,45 @@ describe("reading rows", () => {
       problem: { code: "ROW_DATE", values: { text: "soon" } },
     });
     expect(readRows(" \n\n")).toEqual([]);
+  });
+
+  it("reads amounts as people write them, and asks about the others", () => {
+    const pieces = (text: string) => {
+      const read = readRows(`Lid;${text}`)[0]!;
+      return read.problem ? read.problem.code : read.row.pieces;
+    };
+    expect(["1,200", "1 200", "12,5", "1.25", "๔๐"].map(pieces)).toEqual([
+      1200, 1200, 12.5, 1.25, 40,
+    ]);
+    for (const text of ["1,2000", "1e3", "0x10", "-4", "4 or 5"])
+      expect(pieces(text), text).toBe("ROW_NUMBER");
+    expect(readRows("Lid;1,2000")[0]).toEqual({
+      line: 1,
+      problem: { code: "ROW_NUMBER", values: { text: "1,2000" } },
+    });
+  });
+
+  it("keeps the rows that were not added, with their header", () => {
+    const table = "Product;Pieces;Pallets\r\nLid;50;1\r\nCup;x;1\n\nBox;5;1";
+    expect(rowsWithout(table, new Set([2, 5]))).toBe(
+      "Product;Pieces;Pallets\nCup;x;1\n",
+    );
+    expect(rowsWithout(table, new Set([2, 3, 5]))).toBe("");
+  });
+
+  it("lets a lot have one product and one best-before day", () => {
+    const lid = { productId: "lid", product: "Lid", expiresOn: "2027-03-01" };
+    const { expiresOn: _, ...undated } = lid;
+    const code = (...rows: [KnownLot, KnownLot]) =>
+      lotProblem("L1", ...rows)?.code ?? null;
+    expect(code(lid, lid)).toBeNull();
+    // The day is known by then.
+    expect(code(lid, undated)).toBeNull();
+    expect(code(undated, lid)).toBe("LOT_WITHOUT_DATE");
+    expect(code(lid, { ...lid, expiresOn: "2027-04-01" })).toBe(
+      "LOT_OTHER_DATE",
+    );
+    expect(code(lid, { ...lid, productId: "cup" })).toBe("LOT_OTHER_PRODUCT");
   });
 
   it("reads days in three ways and refuses days that do not exist", () => {

@@ -198,6 +198,25 @@ describe("morning summary", () => {
     expect(now.message()).toBe("Morning summary saved");
   });
 
+  it("can be switched off without a time", async () => {
+    query(summaryRefs.mine, () =>
+      answered({ time: "08:00", line: false, email: true }),
+    );
+    const subscribe = command(summaryRefs.subscribe);
+    openOffice("at=summary");
+    type("Time", "");
+    fireEvent.click(button("Save"));
+    expect(screen.getByText("Enter a time.")).toBeVisible();
+    expect(subscribe).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("checkbox", { name: "By email" }));
+    fireEvent.click(button("Save"));
+    await waitFor(() => expect(subscribe).toHaveBeenCalledTimes(1));
+    expect(subscribe.mock.lastCall![0]).toMatchObject({
+      time: "08:00",
+      email: false,
+    });
+  });
+
   it("stays open when the time is refused", async () => {
     command(summaryRefs.subscribe, refusal("TIME_INVALID", {}, "time"));
     openOffice("at=summary");

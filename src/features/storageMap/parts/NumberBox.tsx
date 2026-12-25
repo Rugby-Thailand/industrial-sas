@@ -7,31 +7,7 @@ import { FormField } from "@/components/ui/FormField";
 import { IconButton } from "@/components/ui/IconButton";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-
-/** "1,200" and "1 200 000", with a decimal point or without. */
-const THOUSANDS = /^[1-9]\d{0,2}(?:([ ,])\d{3})(?:\1\d{3})*(?:\.\d*)?$/;
-/** "12", "1.25", ".5" and "1.". */
-const PLAIN = /^(?:\d+\.?\d*|\.\d+)$/;
-/** "0,125" and "1,5": here the comma can only be the decimal mark. */
-const DECIMAL_COMMA = /^(?:0,\d*|\d+,\d{0,2})$/;
-
-/**
- * Digits as people type them, also Thai ones. Null for anything that can be
- * read in two ways, such as "1,2000": a wrong number is worse than a question.
- */
-export function readNumber(text: string, whole: boolean): number | null {
-  const plain = text
-    .trim()
-    .replace(/[๐-๙]/g, (digit) => String(digit.charCodeAt(0) - 0x0e50));
-  const digits = THOUSANDS.test(plain)
-    ? plain.replace(/[ ,]/g, "")
-    : !whole && DECIMAL_COMMA.test(plain)
-      ? plain.replace(",", ".")
-      : plain;
-  if (!PLAIN.test(digits)) return null;
-  const value = Number(digits);
-  return whole && !Number.isInteger(value) ? null : value;
-}
+import { readNumber } from "../../../../convex/model/stock/amounts";
 
 /**
  * A number with its unit. It keeps what is typed until the field is left, so

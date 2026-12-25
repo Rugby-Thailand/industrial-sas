@@ -13,12 +13,13 @@ import {
   palletStatusPatch,
   unplacedStatus,
 } from "../model/finishedGoods/palletLifecycle";
-import type { Seat } from "../model/stock/board";
+import type { PlaceSettings, Seat } from "../model/stock/board";
 import {
   fitOf,
   freeSeats,
   hasBoards,
   levelHeight,
+  reseated,
   seatOrigin,
 } from "../model/stock/fit";
 import {
@@ -443,3 +444,34 @@ export function seating(
   };
 }
 export type Seating = ReturnType<typeof seating>;
+
+/** Fewer positions than before: the stacks move up to the ones that are left. */
+export async function reseat(
+  ctx: TenantFunctionContext,
+  { place, seats, zone }: Pick<OpenPlace, "place" | "seats" | "zone">,
+  settings: PlaceSettings,
+) {
+  const fit = fitOf(place, settings);
+  const columns = reseated(seats, fit);
+  for (const { c, l, holdId, boxed } of seats) {
+    const column = columns.get(c);
+    if (column === undefined || column === c || !boxed) continue;
+    const at = seatOrigin(place, fit, column);
+    await ctx.tenantDb.patch("finishedGoodsPlacements", holdId, {
+      slot: { c: column, l },
+      xMm: at.x + place.x - zone.xMm,
+      yMm: at.y + place.y - zone.yMm,
+      ...stamp(ctx),
+    });
+  }
+}
+
+/** The same after a layout made a place smaller. */
+export async function reseatPlace(
+  ctx: TenantFunctionContext,
+  warehouseId: Id<"warehouses">,
+  locationId: string,
+) {
+  const open = await openPlaces(ctx, warehouseId).open(locationId);
+  if (open) await reseat(ctx, open, open.settings);
+}

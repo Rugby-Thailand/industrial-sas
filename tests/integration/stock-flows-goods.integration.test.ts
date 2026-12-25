@@ -757,6 +757,70 @@ describe("products and minimum stock", () => {
     expect(await world.rows("stockProducts")).toEqual([]);
   });
 
+  it("asks for whole pallets of goods that are weighed", async () => {
+    const world = await createStockWorld();
+    await world.t.run((ctx) =>
+      ctx.db.patch(world.products.film, { unit: "kg" }),
+    );
+    await setUp(world, { piecesPerPallet: 16.8 });
+    const at = { buildingId: world.buildingId };
+    const productId = world.products.film;
+    await done(world, products.setMinimum, {
+      ...at,
+      productId,
+      least: 1,
+      orderUpTo: 50,
+    });
+    await done(world, deliveries.askAll, { ...at, productIds: [productId] });
+    const [delivery] = await world.rows("stockDeliveries");
+    expect(delivery!.lines[0]!.quantity).toBe(50.4);
+    const { documentId: deliveryId } = await done(world, deliveries.ordered, {
+      deliveryId: delivery!._id,
+    });
+    const came = await done(world, deliveries.receive, {
+      deliveryId,
+      lines: [{ productId, pieces: 50.4, piecesPerPallet: 16.8, lot: "K" }],
+    });
+    // Three times 16.8 is a little less than 50.4 for a computer.
+    expect((await world.get(came.historyId))!.lines[0]!.pieces).toBe(50.4);
+    expect((await world.rows("stockDailyFlow"))[0]!.pieces).toBe(50.4);
+  });
+
+  it("counts everything that waits, also a very large import", async () => {
+    const world = await createStockWorld();
+    await setUp(world);
+    const at = { buildingId: world.buildingId };
+    const first = await world.pallet();
+    await world.t.run(async (ctx) => {
+      const { _id, _creationTime, ...row } = (await ctx.db.get(first))!;
+      void _id;
+      void _creationTime;
+      for (let i = 0; i < 519; i++)
+        await ctx.db.insert("finishedGoodsPallets", {
+          ...row,
+          code: `W-${i}`,
+        });
+    });
+    const productId = world.products.film;
+    await done(world, products.setMinimum, {
+      ...at,
+      productId,
+      least: 51_000,
+      orderUpTo: 52_000,
+    });
+    // 520 pallets of 100 are here.
+    expect(await read(world, products.low, at)).toEqual({
+      items: [],
+      more: false,
+    });
+    await refuse(
+      world,
+      deliveries.askAll,
+      { ...at, productIds: [productId] },
+      "NOTHING_NEEDED",
+    );
+  });
+
   it("refuses settings that cannot be right", async () => {
     const world = await createStockWorld();
     await setUp(world);

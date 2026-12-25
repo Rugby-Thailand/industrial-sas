@@ -82,7 +82,7 @@ function Spot({ state }: { readonly state: PlaceState }) {
   const hidden =
     line !== undefined &&
     line.status !== "COUNTED" &&
-    board.rules.blindCounts &&
+    (line.blind || board.rules.blindCounts) &&
     rights.count &&
     !rights.approve;
   useSpotLayer(state, hidden);

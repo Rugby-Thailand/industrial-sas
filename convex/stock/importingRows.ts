@@ -8,9 +8,12 @@ import type { BoardProduct } from "../model/stock/board";
 import { roomIn, type Refusal } from "../model/stock/fit";
 import {
   lotFor,
+  lotNames,
+  lotProblem,
   MAX_PIECES,
   rowProblem,
   type ImportRow,
+  type KnownLot,
   type RowProblem,
 } from "../model/stock/importRows";
 import type { OpenPlace, Places } from "./places";
@@ -130,7 +133,7 @@ export function rowChecker(
   places: Places,
 ) {
   const productOf = productFinder(ctx, warehouseId);
-  const said = new Map<string, { productId: string; expiresOn?: string }>();
+  const said = new Map<string, KnownLot>();
   const used = new Map<string, number>();
   const today = dayOf(ctx);
 
@@ -138,7 +141,7 @@ export function rowChecker(
     product: BoardProduct,
     code: string,
     expiresOn: string | undefined,
-  ): Promise<RowProblem | { known: Lot | null; expiresOn?: string }> => {
+  ): Promise<RowProblem | Pick<ReadyRow, "lot" | "known" | "expiresOn">> => {
     const known = await ctx.tenantDb
       .byIndex<Lot>("stockLots", "by_orgId_warehouseId_codeKey", [
         { field: "warehouseId", value: warehouseId },
@@ -146,27 +149,32 @@ export function rowChecker(
       ])
       .unique();
     const before = known ?? said.get(code);
-    if (before && before.productId !== product.id) {
-      const other = await ctx.tenantDb.get<Product>(
-        "finishedGoodsProducts",
-        before.productId,
+    if (before) {
+      const { productId, expiresOn: date } = before;
+      const other =
+        productId === product.id
+          ? null
+          : await ctx.tenantDb.get<Product>("finishedGoodsProducts", productId);
+      const problem = lotProblem(
+        code,
+        { productId, product: other?.name, expiresOn: date },
+        { productId: product.id, expiresOn },
       );
-      return {
-        code: "LOT_OTHER_PRODUCT",
-        values: { lot: code, product: other?.name ?? "" },
-      };
+      if (problem) return problem;
     }
-    if (before?.expiresOn && expiresOn && before.expiresOn !== expiresOn)
-      return {
-        code: "LOT_OTHER_DATE",
-        values: { lot: code, date: before.expiresOn },
-      };
-    if (known && !known.expiresOn && expiresOn)
-      return { code: "LOT_WITHOUT_DATE", values: { lot: code } };
     const best = before?.expiresOn ?? expiresOn;
     if (product.shelfLifeDays !== undefined && !best)
       return { code: "LOT_DATE_NEEDED" };
-    return { known, ...(best ? { expiresOn: best } : {}) };
+    return { lot: code, known, ...(best ? { expiresOn: best } : {}) };
+  };
+  /** The lot of the row, or a new one with a name that nobody uses yet. */
+  const lotOf = async (product: BoardProduct, row: ImportRow) => {
+    if (row.lot) return checkLot(product, row.lot, row.expiresOn);
+    let lot: Awaited<ReturnType<typeof checkLot>>;
+    const names = lotNames(lotFor(product.name, today));
+    do lot = await checkLot(product, names.shift()!, row.expiresOn);
+    while (names.length && "code" in lot && lot.code !== "LOT_DATE_NEEDED");
+    return lot;
   };
 
   const checkPlace = async (
@@ -225,12 +233,11 @@ export function rowChecker(
         line,
         problem: { code: "ROW_PIECES", values: { most: MAX_PIECES } },
       };
-    const code = row.lot || lotFor(product.name, today);
-    const lot = await checkLot(product, code, row.expiresOn);
+    const lot = await lotOf(product, row);
     if ("code" in lot) return { line, problem: lot };
     const place = row.place ? await checkPlace(product, row) : {};
     if ("code" in place) return { line, problem: place };
-    said.set(code, {
+    said.set(lot.lot, {
       productId: product.id,
       ...(lot.expiresOn ? { expiresOn: lot.expiresOn } : {}),
     });
@@ -239,7 +246,6 @@ export function rowChecker(
       product,
       pieces: row.pieces,
       pallets: row.pallets,
-      lot: lot.known?.code ?? code,
       ...lot,
       ...place,
     };

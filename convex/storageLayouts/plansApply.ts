@@ -10,12 +10,17 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { appendDomainAudit, type AuditChange } from "../lib/masterDataStore";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { writeContextOf } from "../lib/writeEnvelope";
-import { nextTasks, type PlanTask } from "../model/storageMap/planChange";
+import {
+  mayNotFit,
+  nextTasks,
+  type PlanTask,
+} from "../model/storageMap/planChange";
 import { stableText } from "../model/storageMap/plans";
 import {
   makeStorageZoneQrValue,
   nextStorageRecordRevision,
 } from "../model/storageLayout/storageZone";
+import { reseatPlace } from "../stock";
 import {
   exactPositions,
   type CodeClash,
@@ -225,6 +230,7 @@ async function writePlace(
       ...nextStorageRecordRevision(position),
       updatedByUserId: actor,
     });
+  return locationId as Id<"locations">;
 }
 
 async function archivePlace(
@@ -333,10 +339,24 @@ export async function applyPlanStep(
     PLACES_PER_STEP,
   );
   const frame = await writeFrame(ctx, assessment, drawn, warehouseId, now);
+  const tight = new Set(
+    mayNotFit(drawn.change).map(({ stored }) => stored.zoneId),
+  );
   for (const task of tasks)
     if (task.kind === "rename") await renamePlace(ctx, task.clash, now);
     else if (task.kind === "remove") await archivePlace(ctx, assessment, task);
-    else await writePlace(ctx, assessment, task, frame, warehouseId, now);
+    else {
+      const id = await writePlace(
+        ctx,
+        assessment,
+        task,
+        frame,
+        warehouseId,
+        now,
+      );
+      if (task.stored && tight.has(task.stored.zoneId))
+        await reseatPlace(ctx, warehouseId, id);
+    }
 
   const { rows } = drawn;
   if (left === 0) {

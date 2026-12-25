@@ -211,7 +211,9 @@ export async function postLines(
       ...(await differencesNow(ctx, seats.places, line)),
     });
   // Somebody saw it, also when it could not be put on that place by itself.
-  const seen = new Set(all.flatMap((line) => line.found));
+  const seen = new Map(
+    all.flatMap((line) => line.found.map((id) => [id, line.locationId])),
+  );
   const handled = new Set(
     plans.flatMap((plan) => [
       ...plan.found.map(({ _id }) => _id),
@@ -242,9 +244,10 @@ export async function postLines(
         found++;
       else if (await waits(ctx, _id)) waiting++;
       else skipped++;
-  for (const id of plans.flatMap(({ changed }) => changed))
+  for (const id of new Set(plans.flatMap(({ changed }) => changed)))
     if (seen.has(id) && (await waits(ctx, id))) waiting++;
-    else skipped++;
+    // It stands where the count found it, so there is nothing to look after.
+    else if (!(await standsAt(ctx, id, seen.get(id)))) skipped++;
 
   for (const { line } of plans) {
     await ctx.tenantDb.patch("stockCountLines", line._id, {
@@ -265,6 +268,26 @@ async function waits(
     id,
   );
   return retiredAt === undefined && !placementId;
+}
+
+async function standsAt(
+  ctx: TenantFunctionContext,
+  id: Id<"finishedGoodsPallets">,
+  locationId: Id<"locations"> | undefined,
+) {
+  const { retiredAt, placementId } = await ctx.tenantDb.getX<Pallet>(
+    "finishedGoodsPallets",
+    id,
+  );
+  if (!locationId || retiredAt !== undefined || !placementId) return false;
+  const placement = await ctx.tenantDb.get<Placement>(
+    "finishedGoodsPlacements",
+    placementId,
+  );
+  return (
+    placement?.status === "STORED" &&
+    (await placeIdOf(ctx, placement)) === locationId
+  );
 }
 
 /** The entry in the book about counted places that were corrected. */

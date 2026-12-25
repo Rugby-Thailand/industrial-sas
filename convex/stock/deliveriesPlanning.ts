@@ -395,6 +395,8 @@ export async function askForAll(
     stockIn(ctx, args),
     comingTo(ctx, buildingId),
   ]);
+  // Half a sum would order goods that are here already.
+  if (here.more || coming.more) return refused("TOO_MUCH_TO_ADD_UP");
   const bySupplier = new Map<string, Supplier & { lines: Line[] }>();
   for (const productId of productIds) {
     const known = await product(productId);
@@ -404,8 +406,8 @@ export async function askForAll(
     const quantity = wantedOf({
       least: minimum.least,
       orderUpTo: minimum.orderUpTo,
-      here: (here.get(productId) ?? NOTHING).pieces,
-      coming: coming.get(productId) ?? 0,
+      here: (here.sums.get(productId) ?? NOTHING).pieces,
+      coming: coming.sums.get(productId) ?? 0,
       perPallet: known.perPallet,
     });
     if (!quantity) continue;

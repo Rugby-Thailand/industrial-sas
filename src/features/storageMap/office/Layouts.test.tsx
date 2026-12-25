@@ -254,6 +254,25 @@ describe("building measurements", () => {
     expect(apply).not.toHaveBeenCalled();
   });
 
+  it("says which box is empty instead of saving the others", async () => {
+    query(layoutPlanRefs.list, () => answered([plan({ upToDate: true })]));
+    query(layoutPlanRefs.tryMeasures, () => answered(drawn()));
+    const set = command(
+      layoutPlanRefs.setMeasures,
+      answered({ written: true, replayed: false }),
+    );
+    steps({ written: true, done: true, left: 0 });
+    openOffice("at=measures");
+    type("No. 1: Wall a", "9.6");
+    const [, second] = screen.getAllByRole("textbox");
+    fireEvent.change(second!, { target: { value: "" } });
+    await screen.findByText("4 spots move or change size");
+    fireEvent.click(button("Save 1 size"));
+    expect(screen.getByText("Enter a size from 0.05 to 500 m.")).toBeVisible();
+    expect(second).toHaveFocus();
+    expect(set).not.toHaveBeenCalled();
+  });
+
   it("asks before Back throws a size away", async () => {
     query(layoutPlanRefs.list, () => answered([plan()]));
     query(layoutPlanRefs.tryMeasures, () => answered(drawn()));

@@ -109,7 +109,10 @@ async function pageOf<T extends History | Subject>(
     );
     const rows = parts.flat().sort(newestFirst).slice(0, limit);
     const last = rows.at(-1);
-    const more = parts.some((part) => part.length === limit);
+    // Rows that did not get on this page wait for the next one, too.
+    const more =
+      parts.some((part) => part.length === limit) ||
+      parts.flat().length > limit;
     for (const row of rows) {
       if (!wanted(row)) continue;
       items.push(row);

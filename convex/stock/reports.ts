@@ -98,6 +98,7 @@ export const losses = queryWithOrg({
     return {
       since: report.since,
       lost: shown(report.lost),
+      ...(seesCosts ? { unpriced: report.unpriced } : {}),
       foundAgain: shown(report.foundAgain),
       months: report.months.map(shown),
       /** An approved count may have several reasons in one entry. */

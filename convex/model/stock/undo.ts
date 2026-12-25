@@ -88,11 +88,14 @@ const PAPERS = new Set(["stockShipments", "stockDeliveries"]);
  * The fields that must still be as the change left them. A pallet that left
  * since cannot be changed back at all. Its goods, booking and hold depend on
  * each other, so none of them goes back alone when another one changed. And
- * one that came or went does not go back while it got a place since.
+ * one that came or went does not go back while it got a place since. A
+ * delivery is no request again once some of it came.
  */
 function watched(table: string, changed: readonly string[]) {
   const also = PAPERS.has(table)
-    ? ["status"]
+    ? table === "stockDeliveries" && changed.includes("status")
+      ? ["status", "lines"]
+      : ["status"]
     : table !== "finishedGoodsPallets"
       ? []
       : changed.every((key) => SEAT.has(key))
