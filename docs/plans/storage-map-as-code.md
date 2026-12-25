@@ -284,8 +284,7 @@ and used in the local app with the demo stock, on the phone sizes and on the des
 - Start a count, count, review, import and export, labels and floor strips on screen and in the print layout.
 - Settings, buildings, layouts, measures, morning summary, one change of the history with Undo.
 
-Not seen on real devices: no real phone, no hand scanner, no label printer. Not run: the full test suite and
-Playwright.
+Not seen on real devices: no real phone, no hand scanner, no label printer. Not run: Playwright.
 
 ## Timed in a production build (2026-12-25)
 
@@ -302,6 +301,30 @@ what the browser remembers.
 
 Another tab opens in 50 to 145 ms on the phone, and the map moves at about 110 frames a second. One change takes at most
 50 pallets, so a shipment has at most 50; larger jobs are sent in parts where the page allows it.
+
+## Less scrolling and fewer words (2026-12-25)
+
+53 pages and 17 jobs with the same demo stock in a production build, before (`b92fc4086`) and after (`dddfe0ba0`):
+
+| Measured                                  | Before | After |
+| ----------------------------------------- | ------ | ----- |
+| Phone, screens to scroll                  | 124    | 14    |
+| Phone, pages that fit without scrolling   | 17     | 34    |
+| Phone, list rows in view at once          | 56     | 169   |
+| Small phone in Thai, screens to scroll    | 219    | 36    |
+| Desktop, screens to scroll                | 34     | 2     |
+| Words on all pages, in English            | 9,890  | 3,569 |
+| 17 jobs, screens scrolled                 | 63     | 1.2   |
+| 17 jobs, taps                             | 36     | 35    |
+| 17 jobs, taps when coming from other work | 36     | 45    |
+
+- "To do" shows one kind of work at a time and opens on the kind somebody chose last (`storage-map:todo`).
+- Long lists show 15 to 60 rows first, where it was up to 100. The 37 pages whose lists were not cut went from 21 screens
+  of scrolling to 4.
+- A transfer is taken in and a problem is settled without a form in between or a note to type.
+- Every change of the stock still needs its own button at the end, so the taps are about the same.
+- On the phone the colours of the map are behind one button.
+- Speed did not change: a later visit on the phone takes 2.66 s, another tab 48 to 112 ms.
 
 ## Open questions
 
