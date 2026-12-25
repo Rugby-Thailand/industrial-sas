@@ -17,8 +17,15 @@ import { stockCommand, type StockChange } from "./command";
 import { giveLot } from "./handlingLots";
 import { palletsOfLot, readLot } from "./lotsReading";
 import { lotByCode, lotChecker } from "./lotsShared";
-import { costProblem, roundCost } from "./products";
-import { bookOf, todayArg, todayOf, tooLong, typed } from "./productsShared";
+import { costProblem } from "./products";
+import {
+  bookOf,
+  roundCost,
+  todayArg,
+  todayOf,
+  tooLong,
+  typed,
+} from "./productsShared";
 import { stockProductRow } from "./rules";
 import {
   buildingOf,

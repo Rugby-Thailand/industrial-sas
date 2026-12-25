@@ -2,6 +2,7 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import { stamp } from "../finishedGoods";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
+import { fitOf } from "../model/stock/fit";
 import type { StockChange } from "./command";
 import {
   beingCounted,
@@ -264,6 +265,18 @@ export async function putDown(
   };
 }
 
+/** Others took the levels of the place since the move was planned. */
+const aboveTheTop = (
+  targets: readonly { readonly open: OpenPlace | null; holdId: string }[],
+) => {
+  for (const { open, holdId } of targets) {
+    const seat = open?.seats.find((s) => s.holdId === holdId);
+    if (open && seat && seat.l >= fitOf(open.place, open.settings).up)
+      return refused("PLACE_FULL", { place: open.place.code });
+  }
+  return null;
+};
+
 /** Pallets reached the places their moves go to. */
 export async function arriveAsPlanned(
   ctx: TenantFunctionContext,
@@ -277,6 +290,7 @@ export async function arriveAsPlanned(
   if (isRefusal(moves)) return moves;
   const targets = await Promise.all(
     moves.map(async (move) => ({
+      holdId: move.targetPlacementId,
       open: await seats.places.openFor(
         await ctx.tenantDb.getX<Doc<"finishedGoodsPlacements">>(
           "finishedGoodsPlacements",
@@ -290,6 +304,7 @@ export async function arriveAsPlanned(
     beingCounted(here) ??
     underAnother(here) ??
     cannotArrive(targets) ??
+    aboveTheTop(targets) ??
     (await scanFirst(ctx, args.warehouseId, args.scanned, codes[0] ?? ""));
   if (refusal) return refusal;
   await seats.arrive(moves, { verified: args.scanned });

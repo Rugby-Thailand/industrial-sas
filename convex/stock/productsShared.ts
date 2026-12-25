@@ -85,6 +85,11 @@ export const MAX_PIECES = 9_999_999;
 export const isCount = (value: number, max = MAX_PIECES) =>
   Number.isInteger(value) && value >= 1 && value <= max;
 
+const MAX_COST = 10_000_000;
+export const costOk = (cost: number) => cost >= 0 && cost <= MAX_COST;
+/** Four decimals: some goods cost less than a satang a piece. */
+export const roundCost = (cost: number) => Math.round(cost * 10_000) / 10_000;
+
 /**
  * The book is kept per building, but a product or a lot is the same in all of
  * them: its changes go into the building somebody had open, else the first.

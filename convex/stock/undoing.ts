@@ -17,6 +17,7 @@ import {
   unplacedStatus,
 } from "../model/finishedGoods/palletLifecycle";
 import { seatProblem } from "../model/stock/assemble";
+import { isStaging } from "../model/stock/fit";
 import { lotKey } from "../model/stock/receiving";
 import {
   fieldsBefore,
@@ -25,7 +26,7 @@ import {
   type Fields,
 } from "../model/stock/undo";
 import { addToDays, followBatches } from "./command";
-import { buildingWith, lotDate } from "./handlingPallets";
+import { buildingWith, lotDate, tooBigFor } from "./handlingPallets";
 import { activeCountLines, keptStill, openPlaces, placeIdOf } from "./places";
 import { recordWrites, changesOf } from "./recorder";
 import { rollBack } from "./shared";
@@ -265,7 +266,7 @@ export async function undoChange(ctx: TenantFunctionContext, entry: History) {
   const written = changesOf<Placement>(changes, "finishedGoodsPlacements");
   await checkPlaces(
     ctx,
-    entry.warehouseId,
+    entry,
     limited,
     written.map(({ after }) => after),
     resized,
@@ -331,7 +332,7 @@ const SIDES = ["widthMm", "lengthMm", "heightMm"] as const;
 
 async function checkPlaces(
   ctx: TenantFunctionContext,
-  warehouseId: Id<"warehouses">,
+  { warehouseId, _creationTime: since }: History,
   limited: readonly Id<"locations">[],
   written: readonly Placement[],
   /** Their pallets have another size again, on the same position. */
@@ -357,7 +358,21 @@ async function checkPlaces(
       rollBack("PLACE_NOT_IN_USE", { place: open.place.code });
     if ((await activeCountLines(ctx, id)).some(keptStill))
       rollBack("PLACE_BEING_COUNTED", { place: open.place.code });
+    const place = open.place.code;
     const problem = seatProblem(open, changed);
-    if (problem) rollBack(`UNDO_${problem.code}`, { place: problem.place });
+    if (problem) rollBack(`UNDO_${problem.code}`, { place });
+    for (const { holdId, pallet } of open.seats) {
+      // It was unbooked since, and only goods that leave may go there.
+      if (changed.has(holdId) && isStaging(open.place) && !pallet.shipmentId)
+        rollBack("PLACE_FOR_BOOKED", { place });
+      // It got this place because of the size that is taken back now.
+      if (tooBigFor(open, pallet)) {
+        const { _creationTime: at } = await ctx.tenantDb.getX<Placement>(
+          "finishedGoodsPlacements",
+          holdId,
+        );
+        if (at > since) rollBack("UNDO_NO_LONGER_FITS", { place });
+      }
+    }
   }
 }

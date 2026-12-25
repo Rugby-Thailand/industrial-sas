@@ -5,6 +5,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -258,18 +259,23 @@ export function MapStage({ hits }: { readonly hits: SearchHits | null }) {
 
 /** Escape puts the tool away before it closes the page. */
 function useEscapeForTool(tool: MapTool | null, stop: () => void) {
+  const finish = useRef(stop);
+  useEffect(() => {
+    finish.current = stop;
+  });
   useEffect(() => {
     if (tool === null) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
-      if (document.querySelector("[role=dialog], [role=listbox]")) return;
+      if (document.querySelector("[role=dialog], [role=menu], [role=listbox]"))
+        return;
       event.preventDefault();
       event.stopPropagation();
-      stop();
+      finish.current();
     };
     document.addEventListener("keydown", onKey, true);
     return () => document.removeEventListener("keydown", onKey, true);
-  });
+  }, [tool]);
 }
 
 /** What a click means when the open page has no use for it itself. */

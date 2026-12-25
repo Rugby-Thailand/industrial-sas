@@ -5,6 +5,8 @@
 import { addDays, dayNumber, type IsoDate } from "../hr/calendar";
 import type { BoardPlace, PlaceSettings } from "./board";
 import { roomIn } from "./fit";
+import { lastsDays, USE_DAYS, USE_KINDS } from "./ordering";
+import { roundPieces } from "./shipping";
 
 /** One product, day, kind and reason of `stockDailyFlow`. */
 export interface DayRow {
@@ -20,10 +22,7 @@ export interface Sum {
   readonly value: number;
 }
 
-const round = (value: number, digits: number) =>
-  Math.round(value * 10 ** digits) / 10 ** digits + 0;
-const roundPieces = (pieces: number) => round(pieces, 3);
-export const roundMoney = (value: number) => round(value, 2);
+export const roundMoney = (value: number) => Math.round(value * 100) / 100 + 0;
 
 /** Sums by key, the largest first. */
 function sumsBy<T extends Sum>(rows: readonly T[], keyOf: (row: T) => string) {
@@ -99,9 +98,6 @@ export function lossesOf(rows: readonly DayRow[], today: IsoDate) {
 
 const FLOW_WEEKS = 12;
 const CAME_IN = new Set(["RECEIVED", "CUSTOMER_RETURN", "CAME_FROM_BUILDING"]);
-const WENT_OUT = new Set(["SHIPPED", "USED", "SENT_TO_BUILDING"]);
-/** Use is worked out from what left in the last eight weeks. */
-const USE_DAYS = 56;
 
 /** The first day the flow report reads. */
 export const flowSince = (today: IsoDate) => addDays(today, 1 - FLOW_WEEKS * 7);
@@ -120,7 +116,7 @@ export function weeksOf(rows: readonly DayRow[], today: IsoDate) {
     if (!week || ago < 0) continue;
     if (pieces > 0 && CAME_IN.has(kind))
       week.in = roundPieces(week.in + pieces);
-    if (pieces < 0 && WENT_OUT.has(kind))
+    if (pieces < 0 && USE_KINDS.has(kind))
       week.out = roundPieces(week.out - pieces);
   }
   return weeks;
@@ -131,7 +127,7 @@ export function dailyUse(rows: readonly DayRow[], today: IsoDate) {
   const since = addDays(today, 1 - USE_DAYS);
   const used = rows.filter(
     ({ day, kind, pieces }) =>
-      day >= since && day <= today && pieces < 0 && WENT_OUT.has(kind),
+      day >= since && day <= today && pieces < 0 && USE_KINDS.has(kind),
   );
   return new Map(
     sumsBy(used, ({ productId }) => productId).map(({ key, pieces }) => [
@@ -140,10 +136,6 @@ export function dailyUse(rows: readonly DayRow[], today: IsoDate) {
     ]),
   );
 }
-
-/** Whole days the stock lasts. Null: hardly anything left in eight weeks. */
-const lastsDays = (pieces: number, perDay: number) =>
-  perDay < 0.5 ? null : Math.floor(pieces / perDay);
 
 /** How long every product here lasts, what runs out first on top. */
 export function lastingOf(
@@ -188,7 +180,10 @@ export function piecesHere(
   return here;
 }
 
-/** Stock at what it cost. Goods without a known cost add nothing. */
+/**
+ * Stock at what it cost. Goods without a known cost add nothing; `old` leaves
+ * out what is `expired`.
+ */
 export function valueOf(
   pallets: readonly Here[],
   costOf: (lot: string, productId: string) => number | undefined,
@@ -221,8 +216,9 @@ export function valueOf(
       pieces: known.pieces + pieces,
       value: known.value + value,
     });
-    if (now - dayNumber(since)! >= oldDays) old += value;
+    // Each baht once: what is expired is not counted as old as well.
     if (expires !== undefined && expires < today) expired += value;
+    else if (now - dayNumber(since)! >= oldDays) old += value;
   }
   const rounded = <T extends Sum>(sum: T): T => ({
     ...sum,

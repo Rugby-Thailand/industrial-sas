@@ -77,6 +77,20 @@ describe("layout rows", () => {
     );
   });
 
+  it("falls back to one ground floor when a building has no floor rows", () => {
+    expect(
+      floorsOfRows(
+        {
+          name: "Legacy",
+          widthMm: 20_000,
+          depthMm: 12_000,
+          defaultFloorHeightMm: 4_000,
+        },
+        [],
+      ),
+    ).toEqual([{ n: 1, x: 0, y: 0, z: 0, w: 20_000, d: 12_000, h: 4_000 }]);
+  });
+
   it("reads an exact position of an older area as a place of its own", () => {
     const place = placeOfRows(
       {

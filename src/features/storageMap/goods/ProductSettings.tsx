@@ -53,12 +53,7 @@ export function ProductSettings({ live }: { readonly live: ProductPage }) {
   /** The settings the draft began with: only what differs is saved. */
   const [from, setFrom] = useState(live.settings);
   const [tried, setTried] = useState(false);
-  const task = useStockTask(stockProductRefs.save, {
-    dirty: draft !== null,
-    reset: () => setDraft(null),
-  });
-  const { product, settings } = useHeld(live, task.busy);
-  const was = draft ? from : settings;
+  const was = draft ? from : live.settings;
   const initial: Draft = {
     each: was.piecesPerPallet,
     size: metresOf({
@@ -72,16 +67,39 @@ export function ProductSettings({ live }: { readonly live: ProductPage }) {
     cost: was.unitCost ?? null,
   };
   const form = draft ?? initial;
-  const change = (part: Partial<Draft>) => {
-    if (!draft) setFrom(settings);
-    setDraft({ ...form, ...part });
-    task.clear();
-  };
   const supplier = useSupplier(form.supplier, initial.supplier);
   const seesCost = was.unitCost !== undefined;
   const { w, d, h } = form.size;
   const noSize = w === null && d === null && h === null;
   const size = noSize ? null : sizeMm(form.size);
+  const days = form.dated ? form.days : null;
+  const changed = {
+    ...(form.each !== null && form.each !== was.piecesPerPallet
+      ? { piecesPerPallet: form.each }
+      : {}),
+    ...(size?.widthMm !== was.size?.widthMm ||
+    size?.depthMm !== was.size?.depthMm ||
+    size?.heightMm !== was.size?.heightMm
+      ? { size }
+      : {}),
+    ...(days === was.shelfLifeDays ? {} : { shelfLifeDays: days }),
+    ...(sameSupplier(form.supplier, initial.supplier) ? {} : supplier.args),
+    ...(seesCost && form.cost !== was.unitCost ? { unitCost: form.cost } : {}),
+  };
+  const unclear =
+    (form.each === null && was.piecesPerPallet !== null) ||
+    (!noSize && size === null) ||
+    (form.dated && !form.days);
+  const task = useStockTask(stockProductRefs.save, {
+    dirty: Object.keys(changed).length > 0 || unclear,
+    reset: () => setDraft(null),
+  });
+  const { product, settings } = useHeld(live, task.busy);
+  const change = (part: Partial<Draft>) => {
+    if (!draft) setFrom(settings);
+    setDraft({ ...form, ...part });
+    task.clear();
+  };
   const parent = { at: "product", id: product.productId } as const;
 
   function save() {
@@ -93,22 +111,6 @@ export function ProductSettings({ live }: { readonly live: ProductPage }) {
       (form.dated && !(form.days && form.days <= MOST_DAYS)) ||
       (form.cost !== null && form.cost > MOST_COST);
     if (wrong || task.busy) return;
-    const days = form.dated ? form.days : null;
-    const changed = {
-      ...(form.each !== null && form.each !== was.piecesPerPallet
-        ? { piecesPerPallet: form.each }
-        : {}),
-      ...(size?.widthMm !== was.size?.widthMm ||
-      size?.depthMm !== was.size?.depthMm ||
-      size?.heightMm !== was.size?.heightMm
-        ? { size }
-        : {}),
-      ...(days === was.shelfLifeDays ? {} : { shelfLifeDays: days }),
-      ...(sameSupplier(form.supplier, initial.supplier) ? {} : supplier.args),
-      ...(seesCost && form.cost !== was.unitCost
-        ? { unitCost: form.cost }
-        : {}),
-    };
     // Nothing to save: it is as it was.
     if (!Object.keys(changed).length) {
       setDraft(null);

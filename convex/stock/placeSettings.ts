@@ -89,7 +89,7 @@ function wrongValue(set: Wanted): StockRefusal | null {
       undefined,
       "closedReason",
     );
-  if (typeof set.condition === "string" && !typed(set.condition))
+  if (set.condition?.trim() && !typed(set.condition))
     return refused("TEXT_TOO_LONG", undefined, "condition");
   for (const field of ["palletWidthMm", "palletDepthMm"] as const) {
     const value = set[field];

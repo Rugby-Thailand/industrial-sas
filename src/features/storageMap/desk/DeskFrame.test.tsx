@@ -158,9 +158,15 @@ function press(target: Element, key: string, wait: number) {
     fireEvent.change(target, { target: { value: target.value + key } });
   return event;
 }
-/** What a hand scanner does: letters 5 ms apart, then Enter. */
+/** What a hand scanner does: letters 5 ms apart, with Shift before capitals. */
 function gun(code: string, target: Element = document.body) {
-  [...code].forEach((letter, i) => press(target, letter, i ? 5 : 500));
+  [...code].forEach((letter, i) => {
+    const gap = i ? 5 : 500;
+    if (/[A-Z]/.test(letter)) {
+      press(target, "Shift", gap);
+      press(target, letter, 2);
+    } else press(target, letter, gap);
+  });
   return press(target, "Enter", 5);
 }
 const search = () => screen.getByRole("searchbox", { name: /Search or scan/ });
@@ -243,6 +249,39 @@ describe("a hand scanner", () => {
     expect(question()).toBeNull();
   });
 
+  it("restores a number box after a scan with capitals", () => {
+    show("?at=limits&id=id-FG1-A1");
+    const box = high();
+    act(() => box.focus());
+    gun("P-999999", box);
+    expect(box).toHaveValue("2");
+  });
+
+  it("ignores a stale letter typed earlier before a scan", () => {
+    show();
+    press(document.body, "x", 500);
+    gun("FG1-A1");
+    expect(now.page()).toBe("spot/id-FG1-A1");
+  });
+
+  it("does not navigate when unmounted before an elsewhere lookup answers", async () => {
+    let answer!: (value: unknown) => void;
+    query(
+      stockBoardRefs.find,
+      () => new Promise((resolve) => (answer = resolve)),
+    );
+    const { unmount } = show();
+    gun("FAR-1");
+    unmount();
+    await act(async () => {
+      answer({
+        ok: true,
+        value: { kind: "place", id: "far", buildingId: "b2", code: "FAR-1" },
+      });
+    });
+    expect(window.location.search).toBe("");
+  });
+
   it("types into a text field, and still does not send its form", () => {
     const saved = command(placeSettingsRefs.save);
     show("?at=limits&id=id-FG1-A1");
@@ -263,7 +302,9 @@ describe("a hand scanner", () => {
   it("does not move the map with the letters of a code", () => {
     show();
     gun("FG1-A1", screen.getByTestId("map"));
-    expect(mapKeys.mock.calls).toEqual([["F"]]);
+    expect(mapKeys.mock.calls.filter(([key]) => key !== "Shift")).toEqual([
+      ["F"],
+    ]);
     press(screen.getByTestId("map"), "-", 400);
     expect(mapKeys).toHaveBeenLastCalledWith("-");
   });
@@ -394,6 +435,28 @@ describe("the tools and what the map says", () => {
     fireEvent.keyDown(document.body, { key: "Escape" });
     expect(map.tool).toBeNull();
     expect(now.page()).toBe("spot/id-FG1-A1");
+  });
+
+  it("leaves a tool on when Escape closes a menu", () => {
+    show("?at=spot&id=id-FG1-A1");
+    fireEvent.click(button("Measure"));
+    const menu = document.createElement("div");
+    menu.setAttribute("role", "menu");
+    document.body.append(menu);
+    onTestFinished(() => menu.remove());
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(map.tool).toBe("measure");
+  });
+
+  it("toggles Settings off when pressed again", async () => {
+    show();
+    const settings = button("Settings");
+    fireEvent.click(settings);
+    expect(now.page()).toBe("settings");
+    expect(settings).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(settings);
+    await waitFor(() => expect(now.page()).toBe("todo"));
+    expect(settings).toHaveAttribute("aria-pressed", "false");
   });
 
   it("does not call spots empty while the pallets are coming in", () => {

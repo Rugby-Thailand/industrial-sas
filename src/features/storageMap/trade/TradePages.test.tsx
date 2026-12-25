@@ -10,6 +10,7 @@ import {
   booked,
   changeWorld,
   command,
+  deny,
   dispatch,
   EVERYTHING,
   FILM,
@@ -223,6 +224,39 @@ describe("in and out", () => {
     expect(screen.getAllByText("Baan Coffee")[0]).toBeVisible();
     for (const name of ["Ship out", /^Load for/, /^Add what came in/])
       expect(screen.queryByRole("button", { name })).toBeNull();
+  });
+
+  it("waits before saying empty, shows ready lists, and reports more or denial", async () => {
+    serve(deliveryRefs.list, { items: [], more: false, cursor: null });
+    serve(deliveryRefs.keptApart, { items: [], more: false });
+    const { unmount } = openPage("io//in");
+    expect(screen.queryByText("Nothing is expected.")).toBeNull();
+    // Ready deliveries show without waiting for transfers.
+    serve(deliveryRefs.list, {
+      items: [delivery()],
+      more: false,
+      cursor: null,
+    });
+    expect(screen.getByText("Thai Film")).toBeVisible();
+    serve(transferRefs.coming, { items: [transfer()], more: true });
+    expect(screen.getByText(/The first 2 are shown/)).toBeVisible();
+    unmount();
+
+    serve(deliveryRefs.list, { items: [], more: false, cursor: null });
+    serve(deliveryRefs.keptApart, { items: [], more: false });
+    deny(transferRefs.coming, "req-coming");
+    const denied = openPage("io//in");
+    expect(screen.getByText(/req-coming/)).toBeVisible();
+    expect(screen.queryByText("Nothing is expected.")).toBeNull();
+    denied.unmount();
+
+    serve(shipmentRefs.list, { items: [], more: false });
+    serve(shipmentRefs.sent, { items: [], cursor: null });
+    const out = openPage("io//out");
+    expect(screen.queryByText("No shipments are planned.")).toBeNull();
+    serve(transferRefs.leaving, { items: [transfer()], more: true });
+    expect(screen.getByText(/The first 1 is shown/)).toBeVisible();
+    out.unmount();
   });
 });
 

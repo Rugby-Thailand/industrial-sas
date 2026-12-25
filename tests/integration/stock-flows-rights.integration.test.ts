@@ -495,6 +495,16 @@ describe("purchasing", () => {
       supplierName: "Siam Film Co., Ltd.",
       purchaseOrderId: orderId,
     });
+    // The company stopped using it; the right is still there.
+    const using = (enabled: boolean) =>
+      world.t.run(async (ctx) => {
+        const rows = await ctx.db.query("entitlements").collect();
+        const row = rows.find(({ key }) => key === "procurement")!;
+        await ctx.db.patch(row._id, { enabled });
+      });
+    await using(false);
+    expectRefused(await ask(world, deliveries.save, save), "ORDER_NOT_FOUND");
+    await using(true);
     await world.t.run(async (ctx) => {
       for (const row of await ctx.db.query("rolePermissions").collect())
         if (row.permissionCode.startsWith("procurement"))

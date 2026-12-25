@@ -241,8 +241,8 @@ export function fitted(
       span:
         camera.span *
         Math.max(
-          (right - left) / (lens.width - pad.left - pad.right),
-          (bottom - top) / (lens.height - pad.top - pad.bottom),
+          (right - left) / Math.max(1, lens.width - pad.left - pad.right),
+          (bottom - top) / Math.max(1, lens.height - pad.top - pad.bottom),
         ),
     };
   }

@@ -85,7 +85,7 @@ export function ExpectPage({
   const [draft, setDraft] = useState<Draft | null>(null);
   /** What the button that was pressed saves. */
   const as = useRef<"asked" | "expected">("expected");
-  const [tried, setTried] = useState(false);
+  const [tried, setTried] = useState<"asked" | "expected" | null>(null);
   const task = useStockTask(deliveryRefs.save, {
     dirty: draft !== null,
     reset: () => setDraft(null),
@@ -145,7 +145,7 @@ export function ExpectPage({
   };
 
   function save(as: "asked" | "expected") {
-    setTried(true);
+    setTried(as);
     const { supplierName } = supplier.args;
     if (
       task.busy ||
@@ -250,7 +250,7 @@ export function ExpectPage({
         known={supplier}
         onValueChange={(next) => change({ supplier: next })}
         error={
-          tried && !supplier.args.supplierName
+          tried === "expected" && !supplier.args.supplierName
             ? errorText("SUPPLIER_NEEDED")
             : (task.errorOf("supplierName") ?? task.errorOf("supplierId"))
         }
@@ -262,7 +262,7 @@ export function ExpectPage({
           min={initial.expectedOn < today ? initial.expectedOn : today}
           onValueChange={(expectedOn) => change({ expectedOn })}
           error={
-            tried && !form.expectedOn
+            tried !== null && !form.expectedOn
               ? t("chooseDay")
               : task.errorOf("expectedOn")
           }
@@ -315,7 +315,9 @@ export function ExpectPage({
                     })
                   }
                   error={
-                    tried && !chosen.length ? t("chooseProduct") : undefined
+                    tried !== null && !chosen.length
+                      ? t("chooseProduct")
+                      : undefined
                   }
                 />
                 {line.productId === null ? null : (
@@ -337,7 +339,9 @@ export function ExpectPage({
                     )}
                     onChange={(quantity) => setLine({ ...line, quantity })}
                     error={
-                      problem && (tried || line.quantity) ? problem : undefined
+                      problem && (tried !== null || line.quantity)
+                        ? problem
+                        : undefined
                     }
                     disabled={task.busy}
                   />

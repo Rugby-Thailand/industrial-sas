@@ -347,6 +347,30 @@ async function hasExactPositions(
 }
 
 /**
+ * Where a place is and whether it is in use, without its pallets. Its area
+ * says so: the `locations` rows of older layouts do not know their building.
+ */
+export async function siteOf(
+  ctx: TenantFunctionContext,
+  warehouseId: string,
+  locationId: string,
+) {
+  const layout = await layoutOf(ctx, locationId);
+  if (layout?.zone.warehouseId !== warehouseId) return null;
+  const { zone, position } = layout;
+  const exact = position && !position.isDefault ? position : null;
+  return {
+    code: exact?.code ?? zone.code,
+    buildingId: zone.buildingId,
+    active:
+      zone.status === "ACTIVE" &&
+      (exact
+        ? exact.status === "ACTIVE"
+        : !(await hasExactPositions(ctx, zone))),
+  };
+}
+
+/**
  * Opens places for one command and keeps them, so every step of the command
  * sees what the steps before it did.
  */

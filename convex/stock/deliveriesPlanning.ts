@@ -1,9 +1,11 @@
 /** What we expect from suppliers: asking, ordering, changing and closing it. */
 import type { Doc, Id } from "../_generated/dataModel";
+import { entitlementEnabled } from "../authorization";
 import { created, stamp } from "../finishedGoods";
 import { grantedPermissionsAmong } from "../lib/navigationGrants";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import {
+  PROCUREMENT_ENTITLEMENT,
   PROCUREMENT_ENTRY_PERMISSION_CODES,
   PROCUREMENT_PERMISSION,
 } from "../model/authorization/navigationPermissions";
@@ -87,6 +89,14 @@ export interface DeliveryInput {
   }[];
 }
 
+/** May this person see that part of purchasing, and does the company use it? */
+const seesPurchasing = async (
+  ctx: TenantFunctionContext,
+  codes: readonly (typeof PROCUREMENT_ENTRY_PERMISSION_CODES)[number][],
+) =>
+  (await grantedPermissionsAmong(ctx, codes)).length > 0 &&
+  entitlementEnabled(ctx.tenantDb, PROCUREMENT_ENTITLEMENT);
+
 /** The supplier with the name it has today, if this person may link it. */
 export async function supplierOf(
   ctx: TenantFunctionContext,
@@ -103,11 +113,7 @@ export async function supplierOf(
     );
   if (supplierId === was?.supplierId)
     return { supplierName: was.supplierName ?? supplierName, supplierId };
-  const may = await grantedPermissionsAmong(
-    ctx,
-    PROCUREMENT_ENTRY_PERMISSION_CODES,
-  );
-  const row = may.length
+  const row = (await seesPurchasing(ctx, PROCUREMENT_ENTRY_PERMISSION_CODES))
     ? await ctx.tenantDb.get<Doc<"procurementSuppliers">>(
         "procurementSuppliers",
         supplierId,
@@ -125,10 +131,9 @@ async function orderProblem(
   was: Delivery | undefined,
 ) {
   if (!purchaseOrderId || purchaseOrderId === was?.purchaseOrderId) return null;
-  const may = await grantedPermissionsAmong(ctx, [
+  const order = (await seesPurchasing(ctx, [
     PROCUREMENT_PERMISSION.receiptRecord,
-  ]);
-  const order = may.length
+  ]))
     ? await ctx.tenantDb.get<Doc<"procurementOrders">>(
         "procurementOrders",
         purchaseOrderId,

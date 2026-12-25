@@ -187,6 +187,18 @@ export function floorsOfRows(
   building: BuildingRow,
   rows: readonly FloorRow[],
 ): LayoutFloor[] {
+  if (rows.length === 0)
+    return [
+      {
+        n: 1,
+        x: 0,
+        y: 0,
+        z: 0,
+        w: building.widthMm,
+        d: building.depthMm,
+        h: building.defaultFloorHeightMm,
+      },
+    ];
   let next = 0;
   return [...rows]
     .sort((a, b) => a.floorNumber - b.floorNumber)

@@ -198,4 +198,43 @@ describe("legend", () => {
     expect(palletMatches(held!, "out")).toBe(false);
     expect(palletMatches(held!, "stored")).toBe(true);
   });
+
+  it("hides blind-counted places from the legend except when closed", () => {
+    const open = lookOf(
+      place([
+        seat({ hold: "Check", expires: "2026-12-20", since: NOW - 100 * DAY }),
+      ]),
+      rules("stock"),
+      { hidden: true },
+    );
+    const closed = lookOf(
+      place([], { settings: { closed: "Repair" } }),
+      rules("stock"),
+      {
+        hidden: true,
+      },
+    );
+    expect(placeMatches(open, "stored")).toBe(false);
+    expect(placeMatches(open, "hold")).toBe(false);
+    expect(placeMatches(open, "empty")).toBe(false);
+    expect(placeMatches(open, "closed")).toBe(false);
+    expect(placeMatches(closed, "closed")).toBe(true);
+    expect(placeMatches(closed, "empty")).toBe(false);
+    expect(legendOf([open, closed], "stock")).toEqual([
+      { key: "empty", count: 0 },
+      { key: "stored", count: 0 },
+      { key: "reserved", count: 0 },
+      { key: "closed", count: 1 },
+    ]);
+    for (const mode of ["fullness", "age", "expiry"] as const) {
+      const hidden = lookOf(
+        place([seat({ expires: "2026-12-20", since: NOW - 100 * DAY })]),
+        rules(mode),
+        { hidden: true },
+      );
+      expect(legendOf([hidden], mode).every(({ count }) => count === 0)).toBe(
+        true,
+      );
+    }
+  });
 });

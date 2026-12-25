@@ -15,7 +15,8 @@ export async function alsoAbout(
     readonly places?: readonly Id<"locations">[];
   },
 ): Promise<StockOutcome> {
-  if (!outcome.written || !outcome.historyId) return outcome;
+  if (!outcome.written || outcome.replayed || !outcome.historyId)
+    return outcome;
   const db = ctx.tenantDb;
   const { historyId } = outcome;
   const [entry, linked] = await Promise.all([

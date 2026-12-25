@@ -70,7 +70,7 @@ export function KindTiles({
                 : "border-border bg-surface text-text hover:bg-raised",
             )}
           >
-            <span className="flex items-center gap-1.5">
+            <span className="flex items-center gap-1">
               <Icon
                 aria-hidden="true"
                 className={cn(
@@ -81,13 +81,21 @@ export function KindTiles({
               {count === 0 ? (
                 <Check aria-hidden="true" className="size-4 text-success" />
               ) : (
-                <span
-                  className={cn(
-                    "text-base leading-5 font-semibold tabular-nums",
-                    isLate && "text-warning",
-                  )}
-                >
-                  {words.number(count)}
+                <span className="flex items-center gap-0.5">
+                  <span
+                    className={cn(
+                      "text-base leading-5 font-semibold tabular-nums",
+                      isLate && "text-warning",
+                    )}
+                  >
+                    {words.number(count)}
+                  </span>
+                  {isLate ? (
+                    <TriangleAlert
+                      aria-hidden="true"
+                      className="size-3 shrink-0 text-warning"
+                    />
+                  ) : null}
                 </span>
               )}
             </span>

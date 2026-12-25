@@ -30,4 +30,10 @@ export const writeLastVisit = (warehouseId: string, visit: LastVisit) =>
   preferences.write(keyOf(warehouseId), visit);
 
 export const sameVisit = (a: LastVisit, b: LastVisit) =>
-  a.buildingId === b.buildingId && String(a.parts) === String(b.parts);
+  a.buildingId === b.buildingId &&
+  a.parts.length === b.parts.length &&
+  a.parts.every(
+    (part, i) =>
+      part.length === b.parts[i]!.length &&
+      part.every((zone, j) => zone === b.parts[i]![j]),
+  );

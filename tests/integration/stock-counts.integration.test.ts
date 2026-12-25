@@ -262,7 +262,7 @@ describe("starting a count", () => {
       "BUILDING_NOT_FOUND",
     );
     await world.t.run((ctx) =>
-      ctx.db.patch(count.place("A02"), { status: "INACTIVE" }),
+      ctx.db.patch(world.places.A02.zoneId, { status: "INACTIVE" }),
     );
     expectRefused(await count.start(["A02"]), "PLACE_NOT_IN_USE");
     await count.written(count.cancel(id));
@@ -275,20 +275,28 @@ describe("starting a count", () => {
   it("limits how many places one change and one count take", async () => {
     const world = await createStockWorld();
     const count = countsOf(world);
-    const made = await world.t.run((ctx) =>
-      Promise.all(
-        Array.from({ length: 601 }, (_, i) =>
-          ctx.db.insert("locations", {
+    const made = await world.t.run(async (ctx) => {
+      const { _id, _creationTime, ...zone } = (await ctx.db.get(
+        world.places.A01.zoneId,
+      ))!;
+      return Promise.all(
+        Array.from({ length: 601 }, async (_, i) => {
+          const locationId = await ctx.db.insert("locations", {
             orgId: world.orgA,
             warehouseId: world.warehouseId,
-            buildingId: world.buildingId,
             code: `X${i}`,
             locationType: "FLOOR_BLOCK",
             status: "ACTIVE",
-          }),
-        ),
-      ),
-    );
+          });
+          await ctx.db.insert("storageZones", {
+            ...zone,
+            locationId,
+            code: `X${i}`,
+          });
+          return locationId;
+        }),
+      );
+    });
     const add = (from: number, to: number, more: object = {}) =>
       count.start([], { locationIds: made.slice(from, to), ...more });
     expectRefused(await add(0, 301), "TOO_MANY_PLACES");

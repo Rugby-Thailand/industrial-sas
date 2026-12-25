@@ -397,6 +397,14 @@ export function serve(
   );
   act(() => server.changed());
 }
+/** The query is refused, as for somebody without the right. */
+export function deny(reference: Reference, requestId: string) {
+  server.answers.set(getFunctionName(reference), () => ({
+    ok: false,
+    requestId,
+  }));
+  act(() => server.changed());
+}
 export const written = (over: object = {}) =>
   answer({ written: true, documentId: "s1", historyId: "h1", ...over });
 export const refusal = (code: string, values: object = {}, field?: string) =>

@@ -42,6 +42,8 @@ import {
   openCount,
   placesProblem,
 } from "./countsStarting";
+import { siteOf } from "./places";
+import { pageArgs } from "./productsShared";
 import { stockRules } from "./rules";
 import { stockTables } from "./schema";
 import {
@@ -51,7 +53,6 @@ import {
   MAX_PLACES,
   ofWarehouse,
   refused,
-  rowOf,
   writeArgs,
 } from "./shared";
 import { peopleReader } from "./people";
@@ -62,10 +63,6 @@ const MAX_NAME = 200;
 
 const countArgs = { ...writeArgs, countId: v.id("stockCounts") };
 const lineArgs = { ...countArgs, locationId: v.id("locations") };
-const pageArgs = {
-  cursor: v.optional(v.string()),
-  limit: v.optional(v.number()),
-};
 
 /**
  * Starts a count, or adds places to one that runs: a whole building may have
@@ -151,14 +148,9 @@ export const startOne = mutationWithOrg({
         const running = await countedElsewhere(ctx, args.locationId);
         if (running?.warehouseId === args.warehouseId)
           return { documentId: running._id };
-        const place = await rowOf<Doc<"locations">>(
-          ctx,
-          "locations",
-          args.warehouseId,
-          args.locationId,
-        );
-        if (!place?.buildingId) return refused("PLACE_NOT_FOUND");
-        if (place.status !== "ACTIVE")
+        const place = await siteOf(ctx, args.warehouseId, args.locationId);
+        if (!place) return refused("PLACE_NOT_FOUND");
+        if (!place.active)
           return refused("PLACE_NOT_IN_USE", { place: place.code });
         const count = await openCount(ctx, args.warehouseId, {
           buildingId: place.buildingId,
@@ -462,6 +454,7 @@ export const finish = mutationWithOrg({
             });
         const alone =
           count.scope.kind === "PLACE" &&
+          lines.length === 1 &&
           !(await stockRules(ctx, args.warehouseId)).secondApprover &&
           (await mayApprove(ctx));
         const waits = pending.length > 0 && !alone;

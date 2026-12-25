@@ -350,6 +350,57 @@ describe("undo, after somebody worked on", () => {
     expect(settings!.stackHigh).toBe(2);
   });
 
+  it("keeps a limit of a shelf that a pallet needs by now", async () => {
+    const w = await createStockWorld();
+    const limit = (stackHigh: number) =>
+      done(w, placeSettings.save, {
+        ...inBuilding(w),
+        locationIds: [at(w, "SH1")],
+        set: { stackHigh },
+      });
+    await limit(1);
+    const raised = await limit(2);
+    await w.pallet({ at: ["SH1", 0, 1] });
+    expect(await undoCode(w, raised)).toBe("UNDO_NO_LONGER_FITS");
+  });
+
+  it("does not give a pallet a size back that its new place cannot take", async () => {
+    const w = await createStockWorld();
+    const pallet = await w.pallet({ size: [1_600, 1_600, 1_600] });
+    const smaller = () =>
+      done(w, handling.correct, {
+        ...inBuilding(w),
+        palletId: pallet,
+        size: { widthMm: 1_000, depthMm: 1_000, heightMm: 1_000 },
+        reason: "TYPED_WRONG",
+      });
+    expect(await undoCode(w, await smaller())).toBe("UNDONE");
+    const sized = await smaller();
+    await done(w, handling.putAway, {
+      ...inBuilding(w),
+      locationId: at(w, "A02"),
+      palletIds: [pallet],
+      how: "PLACE",
+    });
+    expect(await undoCode(w, sized)).toBe("UNDO_NO_LONGER_FITS");
+    expect((await w.get(pallet))!.heightMm).toBe(1_000);
+  });
+
+  it("brings no pallet to the waiting area that is not booked any more", async () => {
+    const w = await createStockWorld();
+    const pallet = await w.pallet({ at: ["A01", 0, 0] });
+    const { documentId: shipmentId } = await plan(w, { byHand: [pallet] });
+    await done(w, shipments.bringOut, { shipmentId });
+    const stopped = await done(w, moves.cancel, {
+      ...inBuilding(w),
+      palletIds: [pallet],
+    });
+    const held = await holdOf(w, pallet, true);
+    expect(await undoCode(w, stopped)).toBe("PLACE_FOR_BOOKED");
+    expect(await undoCode(w, held)).toBe("UNDONE");
+    expect(await undoCode(w, stopped)).toBe("UNDONE");
+  });
+
   it("puts nothing back on a place that left the layout", async () => {
     const w = await createStockWorld();
     const pallet = await w.pallet({ at: ["A02", 0, 0] });
@@ -943,6 +994,37 @@ describe("an approved count", () => {
     await older();
     await newer();
     expect(await standsOn(w, p)).toBe(at(w, "SH1"));
+  });
+
+  it("puts a pallet where it was found last in the same count", async () => {
+    const w = await createStockWorld();
+    const p = await w.pallet({ at: ["SH1", 0, 0] });
+    const { documentId: countId } = await done(w, counts.start, {
+      ...inBuilding(w),
+      scope: { kind: "PICKED" },
+      locationIds: [at(w, "A01"), at(w, "A02")],
+      still: false,
+    });
+    for (const code of ["A02", "A01"] as const) {
+      await done(w, counts.mark, {
+        countId,
+        locationId: at(w, code),
+        missing: [],
+        found: [p],
+      });
+      await later();
+    }
+    await done(w, counts.finish, { countId });
+    const { historyId } = await done(w, counts.approve, {
+      countId,
+      reasons: (["A01", "A02"] as const).map((code) => ({
+        locationId: at(w, code),
+        reason: "NOT_KNOWN",
+      })),
+    });
+    expect(await standsOn(w, p)).toBe(at(w, "A01"));
+    const entry = (await w.get(historyId as Id<"stockHistory">))!;
+    expect(entry.text.values).toMatchObject({ found: 1 });
   });
 
   it("believes a scan more than a place that is as listed in the same count", async () => {

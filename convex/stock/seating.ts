@@ -421,36 +421,39 @@ export function seating(
 
     /**
      * Last step of a command that took something away: pallets above a gap
-     * come down, unless the gap is on a shelf. `changed` is a place that may
+     * come down, unless the gap is on a shelf. One that is still to come goes
+     * on top of whatever got there before it. `changed` is a place that may
      * have gaps for another reason.
      */
     async settle(changed?: OpenPlace) {
       if (changed) left.add(changed);
       for (const open of left) {
         if (hasBoards(open.place)) continue;
-        const columns = new Map<number, typeof open.seats>();
-        for (const seat of open.seats)
-          if (seat.state !== "target")
-            columns.set(seat.c, [...(columns.get(seat.c) ?? []), seat]);
-        for (const column of columns.values()) {
-          column.sort((a, b) => a.l - b.l);
-          for (const [l, seat] of column.entries()) {
-            if (seat.l === l) continue;
-            open.seats = open.seats.map((s) =>
-              s.holdId === seat.holdId ? { ...s, l } : s,
-            );
-            if (!seat.boxed) continue;
-            const { zMm, supportPalletId } = boxAt(open, seat.pallet, {
-              c: seat.c,
-              l,
-            });
-            await db.patch("finishedGoodsPlacements", seat.holdId, {
-              slot: { c: seat.c, l },
-              zMm,
-              supportPalletId,
-              ...stamp(ctx),
-            });
-          }
+        const levels = new Map<string, number>();
+        const next = new Map<number, number>();
+        const upwards = [...open.seats].sort((a, b) => a.l - b.l);
+        for (const coming of [false, true])
+          for (const { c, l, holdId, state } of upwards)
+            if ((state === "target") === coming) {
+              const free = next.get(c) ?? 0;
+              const level = coming ? Math.max(l, free) : free;
+              levels.set(holdId, level);
+              next.set(c, level + 1);
+            }
+        const before = new Map(open.seats.map((seat) => [seat.holdId, seat.l]));
+        open.seats = open.seats.map((seat) => ({
+          ...seat,
+          l: levels.get(seat.holdId)!,
+        }));
+        for (const { c, l, holdId, boxed, pallet } of open.seats) {
+          if (!boxed || before.get(holdId) === l) continue;
+          const { zMm, supportPalletId } = boxAt(open, pallet, { c, l });
+          await db.patch("finishedGoodsPlacements", holdId, {
+            slot: { c, l },
+            zMm,
+            supportPalletId,
+            ...stamp(ctx),
+          });
         }
       }
       left.clear();

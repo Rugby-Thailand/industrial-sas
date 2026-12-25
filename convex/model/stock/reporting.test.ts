@@ -176,6 +176,21 @@ describe("what the stock is worth and how old it is", () => {
     const without = report.lots.filter((lot) => lot.unitCost === undefined);
     expect(without).toMatchObject([{ lot: "C", pieces: 5, value: 0 }]);
   });
+
+  it("counts stock that is old and expired only as expired", () => {
+    const both = {
+      productId: "film",
+      lot: "A",
+      pieces: 10,
+      since: "2020-01-01",
+      expires: "2020-06-01",
+    };
+    expect(valueOf([both], () => 1, TODAY, 90)).toMatchObject({
+      value: 10,
+      old: 0,
+      expired: 10,
+    });
+  });
 });
 
 describe("the set-up check", () => {

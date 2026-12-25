@@ -33,9 +33,9 @@ const lotView = async (
 const MAX_TO_SEARCH = 4_000;
 /**
  * A change of a whole lot has to see all of it. Each pallet costs a read, and
- * Convex allows 4,096 of them.
+ * Convex allows 4,096 of them, with those of the pallets that change.
  */
-const MAX_OF_LOT = 3_000;
+const MAX_OF_LOT = 2_000;
 /** Pallets the page lists: each costs up to three reads. */
 const MAX_LISTED = 1_000;
 

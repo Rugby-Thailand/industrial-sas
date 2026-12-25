@@ -174,6 +174,7 @@ const ONLY_WHEN_USED: ReadonlySet<LegendKey> = new Set([
 
 /** Does this place belong to a legend entry? A place can belong to several. */
 export function placeMatches(look: MapPlaceLook, key: LegendKey) {
+  if (look.hidden) return key === "closed" && look.closed;
   if (key === "empty") return look.pallets.length === 0;
   if (key === "closed") return look.closed;
   if (key === "stored") return look.stored > 0;

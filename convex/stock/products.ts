@@ -26,9 +26,11 @@ import {
 import {
   bookOf,
   buildingReader,
+  costOk,
   isCount,
   MAX_PIECES,
   labelReader,
+  roundCost,
   todayArg,
   todayOf,
 } from "./productsShared";
@@ -45,7 +47,6 @@ import {
 import { maySeeCosts } from "./people";
 
 const MAX_SHELF_LIFE = 3_650;
-const MAX_COST = 10_000_000;
 const MAX_MINIMUMS = 1_000;
 const MAX_SHIPMENTS = 100;
 
@@ -292,7 +293,6 @@ interface SettingsInput {
   readonly unitCost?: number | null | undefined;
 }
 
-/** Four decimals: some goods cost less than a satang a piece. */
 export const costProblem = async (
   ctx: TenantFunctionContext,
   unitCost: number | null | undefined,
@@ -300,12 +300,10 @@ export const costProblem = async (
   if (unitCost === undefined) return null;
   if (!(await maySeeCosts(ctx)))
     return refused("COST_RIGHT_NEEDED", undefined, "unitCost");
-  return unitCost === null || (unitCost >= 0 && unitCost <= MAX_COST)
+  return unitCost === null || costOk(unitCost)
     ? null
     : refused("COST_INVALID", undefined, "unitCost");
 };
-export const roundCost = (cost: number) => Math.round(cost * 10_000) / 10_000;
-
 async function saveSettings(
   ctx: TenantFunctionContext,
   input: SettingsInput,

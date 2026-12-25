@@ -217,11 +217,13 @@ export function rowChecker(
         { field: "code", value: code },
       ])
       .take(5);
-    const location = locations.find(
-      (item) => item.buildingId === buildingId && item.status === "ACTIVE",
+    const opened = await Promise.all(
+      locations.map(({ _id }) => places.open(_id)),
     );
-    const open = location && (await places.open(location._id));
-    if (!open?.active)
+    const open = opened.find(
+      (item) => item?.active && item.zone.buildingId === buildingId,
+    );
+    if (!open)
       return {
         code: "ROW_PLACE_UNKNOWN",
         values: { place: code, building: buildingName },

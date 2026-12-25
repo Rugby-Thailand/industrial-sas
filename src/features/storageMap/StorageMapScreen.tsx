@@ -82,7 +82,9 @@ function Buildings({
   const today = useBusinessDate(organization?.timezone);
   const [first] = useState(() => readLastVisit(warehouseId));
   const [latest, setLatest] = useState(first);
-  const likely = navigation.buildingId ?? first.buildingId;
+  const [settled, setSettled] = useState(linked);
+  const settle = useCallback(() => setSettled(true), []);
+  const likely = (settled ? navigation.buildingId : null) ?? first.buildingId;
   const remember = useCallback(
     (visit: LastVisit) => {
       writeLastVisit(warehouseId, visit);
@@ -104,6 +106,8 @@ function Buildings({
       <OneBuilding
         warehouseId={warehouseId}
         linked={linked}
+        settled={settled}
+        onSettle={settle}
         last={first.buildingId}
         navigation={navigation}
         today={today}
@@ -116,6 +120,8 @@ function Buildings({
 function OneBuilding({
   warehouseId,
   linked,
+  settled,
+  onSettle,
   last,
   navigation,
   today,
@@ -123,6 +129,8 @@ function OneBuilding({
 }: {
   readonly warehouseId: string;
   readonly linked: boolean;
+  readonly settled: boolean;
+  readonly onSettle: () => void;
   readonly last: string;
   readonly navigation: DeskNavigation;
   readonly today: string | undefined;
@@ -130,6 +138,23 @@ function OneBuilding({
 }) {
   const t = useTranslations("StockMap");
   const answer = useQuery(stockBoardRefs.buildings, { warehouseId });
+  // Buildings drawn from a layout in code come first.
+  const buildings = answer?.ok
+    ? [...answer.value].sort((a, b) => Number(b.planned) - Number(a.planned))
+    : undefined;
+  const asked =
+    settled && buildings
+      ? buildings.find(({ id }) => id === navigation.buildingId)
+      : undefined;
+  const building =
+    asked ?? buildings?.find(({ id }) => id === last) ?? buildings?.[0];
+  const replaceAddress = !settled && building !== undefined;
+  const { open } = navigation;
+  useEffect(() => {
+    if (!replaceAddress) return;
+    open(HOME, { replace: true, buildingId: building.id });
+    onSettle();
+  }, [replaceAddress, open, building, onSettle]);
   if (answer === undefined) return <Loading />;
   if (!answer.ok)
     return (
@@ -137,13 +162,6 @@ function OneBuilding({
         state={{ kind: "DENIED", requestId: answer.denial.requestId }}
       />
     );
-  // Buildings drawn from a layout in code come first.
-  const buildings = [...answer.value].sort(
-    (a, b) => Number(b.planned) - Number(a.planned),
-  );
-  const asked = buildings.find(({ id }) => id === navigation.buildingId);
-  const building =
-    asked ?? buildings.find(({ id }) => id === last) ?? buildings[0];
   if (!building)
     return (
       <EmptyState
@@ -152,6 +170,7 @@ function OneBuilding({
         body={t("noBuildingsHint")}
       />
     );
+  if (replaceAddress) return <Loading />;
   // Another building in its place would answer for spots of the same name.
   if (linked && !asked && navigation.buildingId !== null)
     return (
@@ -185,7 +204,7 @@ function OneBuilding({
       <Building
         warehouseId={warehouseId}
         building={building}
-        buildings={buildings}
+        buildings={buildings!}
         navigation={navigation}
         today={today}
         onOpen={onOpen}
@@ -222,14 +241,33 @@ function Building({
         state={{ kind: "DENIED", requestId: state.requestId }}
       />
     );
-  if (state.kind === "missing")
+  if (state.kind === "missing") {
+    const other = buildings.find(({ id }) => id !== building.id);
     return (
       <EmptyState
         icon={<WarehouseIcon />}
         title={t("buildingGone")}
         body={t("buildingGoneHint")}
+        {...(other
+          ? {
+              action: (
+                <Button
+                  type="button"
+                  onClick={() =>
+                    navigation.open(HOME, {
+                      replace: true,
+                      buildingId: other.id,
+                    })
+                  }
+                >
+                  {t("openBuilding", { building: other.name })}
+                </Button>
+              ),
+            }
+          : {})}
       />
     );
+  }
   if (state.kind === "loading" || today === undefined) return <Loading />;
   return (
     <DeskProvider

@@ -6,9 +6,11 @@ import { created, stamp } from "../finishedGoods";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { isIsoDate, type IsoDate } from "../model/hr/calendar";
 import type { BoardProduct } from "../model/stock/board";
-import { MAX_LOT } from "../model/stock/receiving";
+import { lotKey, MAX_LOT } from "../model/stock/receiving";
 import type { StockChange } from "./command";
 import { isRefusal, onlyPallets, palletsHere, typed } from "./handlingPallets";
+import { lotByCode } from "./lotsShared";
+import { costOk, roundCost } from "./productsShared";
 import { productReader, stockProductRow } from "./rules";
 import { seating } from "./seating";
 import { dayOf, refused, type StockRefusal } from "./shared";
@@ -40,19 +42,6 @@ export interface LotToUse {
 
 const MAX_SUPPLIER = 80;
 
-export async function lotByCode(
-  ctx: TenantFunctionContext,
-  warehouseId: Id<"warehouses">,
-  code: string,
-) {
-  return ctx.tenantDb
-    .byIndex<Lot>("stockLots", "by_orgId_warehouseId_codeKey", [
-      { field: "warehouseId", value: warehouseId },
-      { field: "codeKey", value: code.toUpperCase() },
-    ])
-    .unique();
-}
-
 /** Checks a lot against what is known. Null: the goods have no lot. */
 export async function checkLot(
   ctx: TenantFunctionContext,
@@ -71,7 +60,7 @@ export async function checkLot(
   const { expiresOn, unitCost } = input;
   if (expiresOn !== undefined && !isIsoDate(expiresOn))
     return refused("DATE_INVALID", undefined, "expiresOn");
-  if (unitCost !== undefined && !(unitCost > 0 && unitCost <= 999_999))
+  if (unitCost !== undefined && !costOk(unitCost))
     return refused("COST_INVALID", undefined, "unitCost");
   const known = await lotByCode(ctx, warehouseId, code);
   if (known && known.productId !== product.id) {
@@ -100,7 +89,7 @@ export async function checkLot(
     known: null,
     code,
     expiresOn,
-    unitCost,
+    unitCost: unitCost === undefined ? undefined : roundCost(unitCost),
     supplierName: typed(input.supplierName, MAX_SUPPLIER) ?? undefined,
   };
 }
@@ -121,7 +110,7 @@ export async function lotRow(
     warehouseId,
     productId,
     code: lot.code,
-    codeKey: lot.code.toUpperCase(),
+    codeKey: lotKey(lot.code),
     receivedOn,
     ...(lot.expiresOn === undefined ? {} : { expiresOn: lot.expiresOn }),
     ...(unitCost === undefined ? {} : { unitCost }),

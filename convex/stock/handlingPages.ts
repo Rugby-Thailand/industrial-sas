@@ -10,7 +10,7 @@ import {
   roomFor,
 } from "../model/stock/fit";
 import { unitCostOf } from "./command";
-import { lotByCode } from "./handlingLots";
+import { lotByCode } from "./lotsShared";
 import { buildingWith, type Pallet } from "./handlingPallets";
 import { entryViews, pageAbout } from "./historyEntries";
 import {

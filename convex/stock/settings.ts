@@ -24,6 +24,7 @@ import {
   type StockSettingsValues,
 } from "../model/stock/settings";
 import { stockCommand } from "./command";
+import { bookOf } from "./productsShared";
 import { stockRules, stockSettingsRow } from "./rules";
 import { stockTables } from "./schema";
 import { setupChecks } from "./settingsChecks";
@@ -152,7 +153,7 @@ export const save = mutationWithOrg({
         const [own, row, buildingId] = await Promise.all([
           stockSettingsRow(ctx, warehouseId),
           dashboardSettingsRow(ctx, warehouseId),
-          bookOf(ctx, args),
+          bookOf(ctx, warehouseId, args.buildingId),
         ]);
         if (!buildingId) return refused("BUILDING_NOT_FOUND");
         if (
@@ -222,34 +223,6 @@ export const save = mutationWithOrg({
       },
     ),
 });
-
-/** Settings are the warehouse's; the change is in one building's book. */
-async function bookOf(
-  ctx: TenantFunctionContext,
-  args: {
-    warehouseId: Id<"warehouses">;
-    buildingId?: Id<"storageBuildings">;
-  },
-) {
-  if (args.buildingId)
-    return (
-      await buildingOf(ctx, {
-        warehouseId: args.warehouseId,
-        buildingId: args.buildingId,
-      })
-    )?._id;
-  const first = await ctx.tenantDb
-    .byIndex<Doc<"storageBuildings">>(
-      "storageBuildings",
-      "by_orgId_warehouseId_status_code",
-      [
-        { field: "warehouseId", value: args.warehouseId },
-        { field: "status", value: "ACTIVE" },
-      ],
-    )
-    .first();
-  return first?._id;
-}
 
 /** What to fill in before the numbers of this building can be trusted. */
 export const setup = queryWithOrg({

@@ -32,8 +32,9 @@ export function splitOver(pieces: number, perPallet: number): number[] {
   );
 }
 
-/** A lot is compared in upper case, without spaces around it. */
-export const lotKey = (code: string) => code.trim().toUpperCase();
+/** A lot is compared in upper case, without spaces that nobody sees. */
+export const lotKey = (code: string) =>
+  code.trim().replace(/\s+/g, " ").toUpperCase();
 export const MAX_LOT = 24;
 
 /**

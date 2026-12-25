@@ -649,8 +649,7 @@ export const pageLegacyUnits = queryWithOrg({
         return row?.productId === args.productId ? row : null;
       },
       hydrate: createUnitReader(ctx),
-      matchesDocument: (unit) =>
-        !unit.preparationBatchId && unit.retiredAt === undefined,
+      matchesDocument: (unit) => !unit.preparationBatchId && isHere(unit),
       matches: () => true,
     });
   },

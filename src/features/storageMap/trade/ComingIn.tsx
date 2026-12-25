@@ -2,7 +2,7 @@
 
 import { MessageSquare, PackageCheck, PackageX, Truck, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { DataGate } from "@/components/system/DataGate";
+import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/IconButton";
 import { ListRow } from "@/components/ui/ListRow";
@@ -34,6 +34,8 @@ type Kept = NonNullable<
 
 const FINISHED = 6;
 
+const NONE: readonly never[] = [];
+
 /** Deliveries, what other buildings sent, what is kept apart, and requests. */
 export function ComingIn() {
   const t = useTranslations("StockTrade.in");
@@ -48,58 +50,60 @@ export function ComingIn() {
     { ...at, closed: true, today },
     FINISHED,
   );
+  const outcomes = [deliveries, transfers, kept];
+  const denied = outcomes.find((one) => one !== undefined && !one.ok);
+  const loading = outcomes.some((one) => one === undefined);
+  const items = (deliveries?.ok && deliveries.value?.items) || NONE;
+  const rows = [
+    ...items
+      .filter(({ status }) => status === "EXPECTED")
+      .map((delivery) => ({
+        key: delivery.id as string,
+        row: <DeliveryRow delivery={delivery} />,
+      })),
+    ...((transfers?.ok && transfers.value?.items) || []).map((transfer) => ({
+      key: transfer.id as string,
+      row: <TransferRow transfer={transfer} />,
+    })),
+    ...((kept?.ok && kept.value?.items) || []).map((goods) => ({
+      key: goods.id as string,
+      row: <KeptRow goods={goods} />,
+    })),
+    ...items
+      .filter(({ status }) => status === "REQUESTED")
+      .map((request) => ({
+        key: request.id as string,
+        row: <RequestRow request={request} />,
+      })),
+  ];
+  const more = outcomes.some((one) => one?.ok && one.value?.more);
   return (
     <>
-      <DataGate outcome={deliveries}>
-        {(answer) => {
-          const items = answer?.items ?? [];
-          const rows = [
-            ...items
-              .filter(({ status }) => status === "EXPECTED")
-              .map((delivery) => ({
-                key: delivery.id as string,
-                row: <DeliveryRow delivery={delivery} />,
-              })),
-            ...((transfers?.ok && transfers.value?.items) || []).map(
-              (transfer) => ({
-                key: transfer.id as string,
-                row: <TransferRow transfer={transfer} />,
-              }),
-            ),
-            ...((kept?.ok && kept.value?.items) || []).map((goods) => ({
-              key: goods.id as string,
-              row: <KeptRow goods={goods} />,
-            })),
-            ...items
-              .filter(({ status }) => status === "REQUESTED")
-              .map((request) => ({
-                key: request.id as string,
-                row: <RequestRow request={request} />,
-              })),
-          ];
-          return (
-            <>
-              {rows.length ? null : (
-                <p className="text-sm text-muted">{t("noDeliveries")}</p>
-              )}
-              <Group
-                quiet
-                title={io("in")}
-                items={rows}
-                keyOf={({ key }) => key}
-                first={10}
-              >
-                {({ row }) => row}
-              </Group>
-              {answer?.more ? (
-                <p className="text-xs text-muted">
-                  {t("more", { count: items.length })}
-                </p>
-              ) : null}
-            </>
-          );
-        }}
-      </DataGate>
+      {rows.length ? (
+        <Group
+          quiet
+          title={io("in")}
+          items={rows}
+          keyOf={({ key }) => key}
+          first={10}
+        >
+          {({ row }) => row}
+        </Group>
+      ) : denied ? null : loading ? (
+        <LedgerPanelStatus state={{ kind: "LOADING" }} />
+      ) : (
+        <p className="text-sm text-muted">{t("noDeliveries")}</p>
+      )}
+      {denied ? (
+        <LedgerPanelStatus
+          state={{ kind: "DENIED", requestId: denied.requestId }}
+        />
+      ) : null}
+      {more ? (
+        <p className="text-xs text-muted">
+          {t("more", { count: rows.length })}
+        </p>
+      ) : null}
       <PagedFold
         title={t("received")}
         icon={PackageCheck}

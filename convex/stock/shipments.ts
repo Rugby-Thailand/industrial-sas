@@ -83,6 +83,8 @@ export const pick = queryWithOrg({
     const found =
       shipmentId && (await plannedShipment(ctx, warehouseId, shipmentId));
     if (found && "written" in found) return { error: found.error };
+    if (found && found.shipment.buildingId !== buildingId)
+      return { error: refused("SHIPMENT_NOT_FOUND").error };
     const plan = await planPicks(ctx, {
       warehouseId,
       buildingId,

@@ -11,33 +11,27 @@ import {
 } from "react";
 import { IconButton } from "@/components/ui/IconButton";
 import { cn } from "@/lib/utils";
-import { useDesk, useParentPage } from "./DeskContext";
+import {
+  useDesk,
+  usePanelMemory,
+  useParentPage,
+  type PanelPressed,
+} from "./DeskContext";
 import { isTab, type DeskPage } from "./pages";
 import { showProblem } from "./showProblem";
 
-/** Where each page was scrolled to, for the way back. */
-const scrolled = new Map<string, number>();
-/** What was opened or pressed last on each page, for the way back. */
-const pressed = new Map<string, Pressed>();
-/** The first page a person sees does not take the focus. */
-let arrived = false;
-
 const CONTROLS = "button, a[href], input, select, textarea";
-interface Pressed {
-  readonly place: number;
-  readonly text: string;
-}
 const textOf = (control: Element) =>
   control.getAttribute("aria-label") ?? control.textContent;
 
-function pressedIn(area: Element): Pressed | undefined {
+function pressedIn(area: Element): PanelPressed | undefined {
   const now = document.activeElement;
   if (!now || !area.contains(now)) return undefined;
   const place = [...area.querySelectorAll(CONTROLS)].indexOf(now);
   return place < 0 ? undefined : { place, text: textOf(now) };
 }
 /** The same control again: a list may have grown or shrunk since. */
-function findAgain(area: Element, { place, text }: Pressed) {
+function findAgain(area: Element, { place, text }: PanelPressed) {
   const controls = [...area.querySelectorAll<HTMLElement>(CONTROLS)];
   const same = controls.filter((control) => textOf(control) === text);
   return same.find((control) => controls.indexOf(control) === place) ?? same[0];
@@ -93,6 +87,7 @@ export function PanelPage({
 }) {
   const t = useTranslations("StockMap");
   const { page, back, building } = useDesk();
+  const memory = usePanelMemory();
   const heading = useRef<HTMLHeadingElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const tab = isTab(page);
@@ -102,19 +97,16 @@ export function PanelPage({
 
   useLayoutEffect(() => {
     const area = body.current;
-    if (!area) return;
-    area.scrollTop = scrolled.get(key) ?? 0;
+    if (!area || !memory) return;
+    area.scrollTop = memory.scrolled.get(key) ?? 0;
     return () => {
-      scrolled.set(key, area.scrollTop);
+      memory.scrolled.set(key, area.scrollTop);
       const control = pressedIn(area);
-      if (control) pressed.set(key, control);
+      if (control) memory.pressed.set(key, control);
     };
-  }, [key]);
+  }, [key, memory]);
   useEffect(() => {
-    if (!arrived) {
-      arrived = true;
-      return;
-    }
+    if (!memory || memory.isFirst()) return;
     const now = document.activeElement;
     // Somebody working on the map, in the search box or on the tabs stays there.
     if (
@@ -123,11 +115,11 @@ export function PanelPage({
       (!now.closest("[data-desk-panel]") || now.matches("[role=tab]"))
     )
       return;
-    const before = pressed.get(key);
-    pressed.delete(key);
+    const before = memory.pressed.get(key);
+    memory.pressed.delete(key);
     const control = before && body.current && findAgain(body.current, before);
     (control ?? heading.current)?.focus({ preventScroll: true });
-  }, [key]);
+  }, [key, memory]);
 
   const content = (
     <>

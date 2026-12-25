@@ -5,9 +5,12 @@ import { pd } from "../../../../convex/model/storageMap/layouts/pd";
 import { sampleOdd } from "../../../../convex/model/storageMap/layouts/sampleOdd";
 import { sampleRacks } from "../../../../convex/model/storageMap/layouts/sampleRacks";
 import {
+  bestFit,
   between,
+  fitted,
   groundAt,
   heldAt,
+  lensOf,
   limited,
   project,
   QUARTER,
@@ -66,6 +69,33 @@ describe("fitting", () => {
         expect(sy).toBeGreaterThan(0);
         expect(sy).toBeLessThan(STAGE.height);
       }
+    }
+  });
+
+  it.each([
+    [320, 44],
+    [60, 40],
+    [40, 30],
+  ])("stays finite on a %i×%i canvas", (width, height) => {
+    const { w, d } = model.layout;
+    const reach = {
+      x: w / 2000,
+      y: d / 2000,
+      radius: Math.hypot(w, d) / 1000,
+    };
+    const tiny = (at: Parameters<typeof lensOf>[0]) =>
+      lensOf(at, { width, height }, reach);
+    const bounds = model.bounds();
+    const corners = model.corners();
+    for (const camera of [
+      fitted(tiny, bounds, corners, 0, 0),
+      bestFit(tiny, bounds, corners, "3d", 1),
+    ]) {
+      expect(Number.isFinite(camera.x)).toBe(true);
+      expect(Number.isFinite(camera.y)).toBe(true);
+      expect(Number.isFinite(camera.z)).toBe(true);
+      expect(Number.isFinite(camera.span)).toBe(true);
+      expect(camera.span).toBeGreaterThan(0);
     }
   });
 });

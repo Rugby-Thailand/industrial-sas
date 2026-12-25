@@ -1,10 +1,10 @@
 /** Opening a count and putting places in it. */
-import type { Doc, Id } from "../_generated/dataModel";
+import type { Id } from "../_generated/dataModel";
 import { created, stamp } from "../finishedGoods";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import type { Count } from "./countsReads";
-import { activeCountLines } from "./places";
-import { nextNumbers, refused, rowOf, type StockRefusal } from "./shared";
+import { activeCountLines, siteOf } from "./places";
+import { nextNumbers, refused, type StockRefusal } from "./shared";
 
 interface NewCount {
   readonly buildingId: Id<"storageBuildings">;
@@ -77,16 +77,11 @@ export async function placesProblem(
   locationIds: readonly Id<"locations">[],
 ): Promise<StockRefusal | null> {
   for (const id of locationIds) {
-    const place = await rowOf<Doc<"locations">>(
-      ctx,
-      "locations",
-      args.warehouseId,
-      id,
-    );
+    const place = await siteOf(ctx, args.warehouseId, id);
     if (!place) return refused("PLACE_NOT_FOUND");
     if (place.buildingId !== args.buildingId)
       return refused("PLACE_ELSEWHERE", { place: place.code });
-    if (place.status !== "ACTIVE")
+    if (!place.active)
       return refused("PLACE_NOT_IN_USE", { place: place.code });
     const other = await countedElsewhere(ctx, id, args.countId);
     if (other)

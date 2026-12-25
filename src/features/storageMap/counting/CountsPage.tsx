@@ -128,6 +128,7 @@ function Freshness({
   const t = useTranslations("StockCounting.counts");
   const { board, show } = useDesk();
   const count = useStartCount();
+  const ready = useDue()?.longest ?? [];
   const { byId } = board.stock;
   const [lit, setLit] = useState(false);
   const codes = useMemo(
@@ -189,18 +190,16 @@ function Freshness({
           <Lightbulb aria-hidden="true" />
         </IconButton>
       ) : null}
-      {mayCount && due.longest.length ? (
+      {mayCount && ready.length ? (
         <Button
           type="button"
           variant="outline"
           size="sm"
           pending={count.busy}
-          aria-label={t("countDueSaid", { count: due.longest.length })}
-          onClick={() =>
-            count.startDue(due.longest.map(({ placeId }) => placeId))
-          }
+          aria-label={t("countDueSaid", { count: ready.length })}
+          onClick={() => count.startDue(ready.map(({ placeId }) => placeId))}
         >
-          {t("countDue", { count: due.longest.length })}
+          {t("countDue", { count: ready.length })}
         </Button>
       ) : null}
     </div>

@@ -9,6 +9,7 @@ import { ListRow } from "@/components/ui/ListRow";
 import { Segmented } from "@/components/ui/Segmented";
 import { preferences } from "@/lib/browser/storage";
 import { conditionAt } from "../../../../convex/model/stock/board";
+import { roundPieces } from "../../../../convex/model/stock/shipping";
 import { useLow } from "../data/useLow";
 import { useDesk } from "../desk/DeskContext";
 import { useDeskSearch } from "../desk/DeskSearch";
@@ -375,7 +376,13 @@ function Spots({ states, clear }: ListProps) {
           row.used,
           freeOf(row),
           namesIn(row, words).join(", "),
-          seats.reduce((sum, { pallet }) => sum + pallet.pieces, 0),
+          roundPieces(
+            seats.reduce(
+              (sum, { state, pallet }) =>
+                sum + (state === "target" ? 0 : pallet.pieces),
+              0,
+            ),
+          ),
           row.oldest < 0 ? "" : row.oldest,
           condition ? words.condition(condition) : "",
           settings.closed ?? "",

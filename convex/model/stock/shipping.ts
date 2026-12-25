@@ -18,7 +18,7 @@ export interface WantedLine<P extends string = string> {
 
 /** Pieces may be fractions of a unit; three decimals are kept. */
 export const roundPieces = (pieces: number) =>
-  Math.round(pieces * 1_000) / 1_000;
+  Math.round(pieces * 1_000) / 1_000 + 0;
 
 /**
  * What leaves first: the earlier best-before day, else the earlier arrival.

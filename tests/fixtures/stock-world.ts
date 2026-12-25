@@ -122,8 +122,7 @@ export async function createStockWorld(options: StockWorldOptions = {}) {
         code,
         locationType: "FLOOR_BLOCK",
         status: "ACTIVE",
-        buildingId,
-        floorId,
+        // Places drawn before layouts were code do not know their building.
       });
       const widthMm = shape.columns * 1_300;
       const at = { xMm: i * 5_000, yMm: 1_000, widthMm, depthMm: 1_200 };

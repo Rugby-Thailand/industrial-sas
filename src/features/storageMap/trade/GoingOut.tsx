@@ -2,7 +2,7 @@
 
 import { Building2, Truck } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { DataGate } from "@/components/system/DataGate";
+import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { ListRow } from "@/components/ui/ListRow";
 import { useQuery } from "@/lib/convex/react";
 import { shipmentRefs, transferRefs } from "@/lib/convex/stockApi";
@@ -28,59 +28,55 @@ export function GoingOut() {
   const planned = useQuery(shipmentRefs.list, { ...at, today });
   const leaving = useQuery(transferRefs.leaving, at);
   const sent = usePaged(shipmentRefs.sent, at, FINISHED);
+  const outcomes = [planned, leaving];
+  const denied = outcomes.find((one) => one !== undefined && !one.ok);
+  const loading = outcomes.some((one) => one === undefined);
+  const shipments = (planned?.ok && planned.value?.items) || NONE;
   const onTheWay = (leaving?.ok && leaving.value?.items) || NONE;
+  const rows = [
+    ...shipments.map((shipment) => ({
+      key: shipment.id as string,
+      row: <ShipmentRow shipment={shipment} />,
+    })),
+    ...onTheWay.map((transfer) => ({
+      key: transfer.id as string,
+      row: (
+        <ListRow
+          leading={
+            <RowIcon tone="plain" icon={Building2} said={t("waitsForThem")} />
+          }
+          title={t("to", { building: transfer.to.name })}
+          facts={words.line(
+            words.moment(transfer.sentAt),
+            words.pallets(transfer.pallets.length),
+            t("waitsForThem"),
+          )}
+        />
+      ),
+    })),
+  ];
+  const more = outcomes.some((one) => one?.ok && one.value?.more);
   return (
     <>
-      <DataGate outcome={planned}>
-        {(answer) => {
-          const shipments = answer?.items ?? NONE;
-          return (
-            <>
-              {shipments.length + onTheWay.length ? null : (
-                <p className="text-sm text-muted">{t("nonePlanned")}</p>
-              )}
-              <Group
-                quiet
-                title={io("out")}
-                items={[
-                  ...shipments.map((shipment) => ({
-                    key: shipment.id as string,
-                    row: <ShipmentRow shipment={shipment} />,
-                  })),
-                  ...onTheWay.map((transfer) => ({
-                    key: transfer.id as string,
-                    row: (
-                      <ListRow
-                        leading={
-                          <RowIcon
-                            tone="plain"
-                            icon={Building2}
-                            said={t("waitsForThem")}
-                          />
-                        }
-                        title={t("to", { building: transfer.to.name })}
-                        facts={words.line(
-                          words.moment(transfer.sentAt),
-                          words.pallets(transfer.pallets.length),
-                          t("waitsForThem"),
-                        )}
-                      />
-                    ),
-                  })),
-                ]}
-                keyOf={({ key }) => key}
-              >
-                {({ row }) => row}
-              </Group>
-              {answer?.more ? (
-                <p className="text-xs text-muted">
-                  {t("more", { count: shipments.length })}
-                </p>
-              ) : null}
-            </>
-          );
-        }}
-      </DataGate>
+      {rows.length ? (
+        <Group quiet title={io("out")} items={rows} keyOf={({ key }) => key}>
+          {({ row }) => row}
+        </Group>
+      ) : denied ? null : loading ? (
+        <LedgerPanelStatus state={{ kind: "LOADING" }} />
+      ) : (
+        <p className="text-sm text-muted">{t("nonePlanned")}</p>
+      )}
+      {denied ? (
+        <LedgerPanelStatus
+          state={{ kind: "DENIED", requestId: denied.requestId }}
+        />
+      ) : null}
+      {more ? (
+        <p className="text-xs text-muted">
+          {t("more", { count: rows.length })}
+        </p>
+      ) : null}
       <PagedFold
         title={t("shipped")}
         icon={Truck}

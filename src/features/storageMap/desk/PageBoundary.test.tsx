@@ -17,6 +17,7 @@ vi.mock("./DeskContext", () => ({
     back: now.back,
   }),
   useParentPage: () => {},
+  usePanelMemory: () => null,
 }));
 vi.mock("@/i18n/navigation", () => ({ usePathname: () => "/storage-map" }));
 const record = vi.hoisted(() => vi.fn());

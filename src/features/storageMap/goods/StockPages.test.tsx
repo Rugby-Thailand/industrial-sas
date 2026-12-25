@@ -141,7 +141,7 @@ describe("one product", () => {
   it("shows nothing somebody may not do", () => {
     serveProduct();
     openPage("product/film", world, { grants: [], locale: "th" });
-    expect(screen.getByText("พร้อมส่ง")).toBeVisible();
+    expect(screen.getAllByText("พร้อมส่ง")).toHaveLength(2);
     for (const name of [
       "ส่งของออก",
       "ขอสั่งเพิ่ม",
@@ -256,6 +256,18 @@ describe("the stock settings of a product", () => {
     expect(
       screen.getByRole("link", { name: "Open the product" }),
     ).toHaveAttribute("href", "/finished-goods/products/film");
+  });
+
+  it("leaves cleanly on save after an edit is changed back", async () => {
+    serveProduct();
+    const save = command(stockProductRefs.save);
+    openPage("productSettings/film");
+    type("Pieces on a full pallet", "50");
+    type("Pieces on a full pallet", "40");
+    press("Save settings");
+    await waitFor(() => expect(now.page()).toBe("todo"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(save).not.toHaveBeenCalled();
   });
 });
 

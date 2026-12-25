@@ -8,8 +8,15 @@ import {
 } from "../testing/work";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type * as csv from "@/lib/csv";
+import { downloadCsv } from "@/lib/csv";
 import { CODE } from "../../../../convex/model/authorization/featureRegistry";
+
+vi.mock("@/lib/csv", async (original) => ({
+  ...(await original<typeof csv>()),
+  downloadCsv: vi.fn(),
+}));
 
 beforeEach(resetServer);
 const press = (name: RegExp | string) =>
@@ -399,6 +406,33 @@ describe("the stock lists", () => {
     await press("Select all 5");
     expect(seen.opened).toEqual([{ at: "spots" }]);
     expect(seen.desk.chosen.size).toBe(5);
+  });
+
+  it("exports spot pieces rounded and without incoming move targets", async () => {
+    vi.mocked(downloadCsv).mockClear();
+    openPage(
+      { at: "stock", tab: "spots" },
+      {
+        stock: [
+          { id: "a", at: "A1", pallet: { pieces: 0.1 } },
+          { id: "b", at: "A1", l: 1, pallet: { pieces: 0.2 } },
+          {
+            id: "a",
+            at: "A2",
+            stored: false,
+            pallet: { pieces: 0.1, holdId: "other" },
+          },
+        ],
+      },
+    );
+    await press("Export for Excel");
+    expect(downloadCsv).toHaveBeenCalledTimes(1);
+    const [, content] = vi.mocked(downloadCsv).mock.calls[0]!;
+    const rows = content.split("\r\n");
+    const rowOf = (spot: string) =>
+      rows.find((line) => line.startsWith(`"${spot}",`));
+    expect(rowOf("A1")).toContain(',"0.3",');
+    expect(rowOf("A2")).toContain(',"0",');
   });
 
   it("speaks Thai", () => {

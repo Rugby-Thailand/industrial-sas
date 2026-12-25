@@ -117,8 +117,7 @@ export function seatProblem(
     if (taken.has(at)) return { code: "TAKEN", place: place.code };
     taken.set(at, seat);
   }
-  if (place.use === "shelf") return null;
-  for (const seat of seats) {
+  for (const seat of place.use === "shelf" ? [] : seats) {
     if (!seat.l || seat.state === "target") continue;
     const below = taken.get(`${seat.c}|${seat.l - 1}`);
     // Somebody may confirm the upper of two reserved pallets first. That gap

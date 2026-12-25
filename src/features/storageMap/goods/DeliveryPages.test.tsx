@@ -286,9 +286,18 @@ describe("expecting a delivery", () => {
     serve({ status: "REQUESTED", supplierName: "" });
     const save = command(deliveryRefs.save);
     openPage("expect/d1");
-    press("Mark as ordered");
-    expect(screen.getByText("Enter who it comes from.")).toBeVisible();
+    const [filmPieces] = screen.getAllByLabelText("Pieces");
+    fireEvent.change(filmPieces!, { target: { value: "" } });
     press("Save request");
+    expect(screen.getByText("Enter how many")).toBeVisible();
+    expect(screen.queryByText("Enter who it comes from.")).toBeNull();
+    expect(save).not.toHaveBeenCalled();
+    press("Mark as ordered");
+    expect(screen.getByText("Enter how many")).toBeVisible();
+    expect(screen.getByText("Enter who it comes from.")).toBeVisible();
+    fireEvent.change(filmPieces!, { target: { value: "100" } });
+    press("Save request");
+    expect(screen.queryByText("Enter who it comes from.")).toBeNull();
     await waitFor(() => expect(save).toHaveBeenCalled());
     expect(save.mock.calls[0]![0]).toMatchObject({
       asked: true,

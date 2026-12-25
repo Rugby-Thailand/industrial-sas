@@ -49,7 +49,10 @@ export function useScannerKeys(onCode: (code: string) => void) {
   useEffect(() => {
     let text = "";
     let last = 0;
-    let before: { readonly input: HTMLInputElement; readonly value: string };
+    let before: {
+      readonly input: HTMLInputElement;
+      readonly value: string;
+    } | null = null;
     const swallow = (event: KeyboardEvent) => {
       event.preventDefault();
       event.stopPropagation();
@@ -58,6 +61,8 @@ export function useScannerKeys(onCode: (code: string) => void) {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
       // A key held down repeats as fast as a scanner types.
       if (event.repeat || event.isComposing) return;
+      // Modifiers and navigation keys must not disturb a scan or its timing.
+      if (event.key !== "Enter" && event.key.length !== 1) return;
       const quick = event.timeStamp - last < FAST_MS;
       last = event.timeStamp;
       const field = fieldOf(event.target);
@@ -71,15 +76,17 @@ export function useScannerKeys(onCode: (code: string) => void) {
         }
         // The button that has the focus must not be pressed by the scan.
         swallow(event);
-        if (field === "number") writeValue(before.input, before.value);
+        if (field === "number" && before?.input === event.target)
+          writeValue(before.input, before.value);
         if (!document.querySelector(IN_FRONT)) latest.current(code);
         return;
       }
-      if (event.key.length !== 1) return;
       if (!quick) {
         text = event.key;
-        if (event.target instanceof HTMLInputElement)
-          before = { input: event.target, value: event.target.value };
+        before =
+          event.target instanceof HTMLInputElement
+            ? { input: event.target, value: event.target.value }
+            : null;
         return;
       }
       text += event.key;

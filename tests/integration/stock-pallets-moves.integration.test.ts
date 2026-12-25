@@ -246,6 +246,39 @@ describe("moving pallets", () => {
     expect(kept).toEqual([]);
   });
 
+  it("stacks planned pallets in the order they arrive", async () => {
+    const world = await createStockWorld();
+    const first = await world.pallet({ at: ["A01", 0, 0] });
+    const second = await world.pallet({ at: ["A01", 1, 0] });
+    await done(world, moves.plan, planTo(world, "A02", [first, second]));
+    const inA02 = async () =>
+      (await world.rows("finishedGoodsPlacements"))
+        .filter(
+          (row) =>
+            row.status !== "RELEASED" && row.locationId === world.places.A02.id,
+        )
+        .map((row) => ({
+          pallet: row.palletId,
+          level: "slot" in row ? row.slot?.l : undefined,
+          on: row.supportPalletId,
+        }));
+    const early = await done(world, moves.arrive, inA(world, [second]));
+    expect(await inA02()).toEqual([
+      { pallet: first, level: 1, on: second },
+      { pallet: second, level: 0, on: undefined },
+    ]);
+    await undone(world, early);
+    expect(await inA02()).toEqual([
+      { pallet: first, level: 0, on: undefined },
+      { pallet: second, level: 1, on: first },
+    ]);
+    await done(world, moves.arrive, inA(world, [second]));
+    await done(world, moves.arrive, inA(world, [first]));
+    // The one that came last is on top.
+    await refuses(world, moves.plan, planTo(world, "SH1", [second]), "ON_TOP");
+    await done(world, moves.plan, planTo(world, "SH1", [first]));
+  });
+
   it("uses the place that is kept when a planned pallet is just moved", async () => {
     const { world, ids } = await stacked();
     await world.pallet({ at: ["A02", 0, 0] });

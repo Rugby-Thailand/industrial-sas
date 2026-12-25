@@ -96,6 +96,34 @@ export function useParentPage(parent: DeskPage | undefined) {
     return () => above?.set(undefined);
   }, [above, at, id, tab]);
 }
+
+export interface PanelPressed {
+  readonly place: number;
+  readonly text: string;
+}
+
+/** Scroll and focus positions kept for Back within one visit to the map. */
+export interface PanelMemory {
+  readonly scrolled: Map<string, number>;
+  readonly pressed: Map<string, PanelPressed>;
+  /** True once: the first page of a visit does not take the focus. */
+  readonly isFirst: () => boolean;
+}
+const PanelMemoryContext = createContext<PanelMemory | null>(null);
+function createPanelMemory(): PanelMemory {
+  let arrived = false;
+  return {
+    scrolled: new Map(),
+    pressed: new Map(),
+    isFirst() {
+      const first = !arrived;
+      arrived = true;
+      return first;
+    },
+  };
+}
+export const usePanelMemory = () => useContext(PanelMemoryContext);
+
 const LayersContext = createContext<MapLayers | null>(null);
 
 /** The map's camera, once the map is there. */
@@ -168,6 +196,7 @@ export function DeskProvider({
   const here = usePresentPallets(picked, board);
   const { page, open, back: leave } = navigation;
   const [above] = useState(createParent);
+  const [panelMemory] = useState(createPanelMemory);
   const back = useCallback<Desk["back"]>(
     (parent) => leave(parent ?? above.get()),
     [leave, above],
@@ -223,7 +252,9 @@ export function DeskProvider({
     <LayersContext.Provider value={layers}>
       <CameraContext.Provider value={camera}>
         <ParentContext.Provider value={above}>
-          <DeskContext.Provider value={desk}>{children}</DeskContext.Provider>
+          <PanelMemoryContext.Provider value={panelMemory}>
+            <DeskContext.Provider value={desk}>{children}</DeskContext.Provider>
+          </PanelMemoryContext.Provider>
         </ParentContext.Provider>
       </CameraContext.Provider>
     </LayersContext.Provider>

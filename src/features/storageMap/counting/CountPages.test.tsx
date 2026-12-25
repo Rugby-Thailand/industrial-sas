@@ -67,6 +67,34 @@ describe("the list of counts", () => {
     );
   });
 
+  it("leaves out spots of an open count from the due button", async () => {
+    lists();
+    const start = command(countRefs.start);
+    const { unmount } = openPage("counts", {
+      world: { due: ["A1", "B1"], counting: { A1: "WAITING" } },
+    });
+    expect(screen.getByText("2 spots due")).toBeVisible();
+    await press("Count the spot that waited longest");
+    await waitFor(() =>
+      expect(start).toHaveBeenCalledWith(
+        expect.objectContaining({
+          scope: { kind: "DUE" },
+          locationIds: ["id-B1"],
+        }),
+      ),
+    );
+    expect(now.page()).toMatch(/^b1\/count\/c1/);
+    unmount();
+    openPage("counts", {
+      world: {
+        due: ["A1", "B1"],
+        counting: { A1: "WAITING", B1: "WAITING" },
+      },
+    });
+    expect(screen.getByText("2 spots due")).toBeVisible();
+    expect(screen.queryByRole("button", { name: /waited longest/ })).toBeNull();
+  });
+
   it("goes on with a count, and opens what waits or is done", async () => {
     lists({
       open: [

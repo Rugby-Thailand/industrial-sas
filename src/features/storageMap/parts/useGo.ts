@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useConvex } from "@/lib/convex/react";
 import { lotRefs } from "@/lib/convex/stockApi";
 import { useDesk } from "../desk/DeskContext";
@@ -15,6 +15,13 @@ export function useGo() {
   const { board, open, setPicked, setChosen, warehouseId, today } = useDesk();
   const { approve } = useRights();
   const convex = useConvex();
+  const asking = useRef(0);
+  useEffect(
+    () => () => {
+      asking.current += 1;
+    },
+    [warehouseId],
+  );
   return useMemo(
     () => ({
       spot(id: string) {
@@ -36,12 +43,14 @@ export function useGo() {
        * `ids` are the pallets of the row that was tapped, else all of the lot.
        */
       async lot(productId: string, code: string, ids?: readonly string[]) {
+        const mine = ++asking.current;
         const answer =
           code === ""
             ? null
             : await convex
                 .query(lotRefs.get, { warehouseId, code, today })
                 .catch(() => null);
+        if (mine !== asking.current) return;
         const lot = answer?.ok ? answer.value : null;
         // The same text can be the lot of another product.
         if (lot?.code === code && lot.product.productId === productId)

@@ -27,7 +27,7 @@ type Pallet = Doc<"finishedGoodsPallets">;
 type Placement = Doc<"finishedGoodsPlacements">;
 type Differences = Pick<
   CountLine,
-  "countId" | "locationId" | "missing" | "found" | "countedAt"
+  "countId" | "locationId" | "missing" | "found" | "countedAt" | "order"
 >;
 
 /** The day a place was counted, for the list of places that are due. */
@@ -191,8 +191,12 @@ export async function differencesNow(
     const building =
       pallet.retiredAt === undefined && buildingWith({ pallet, placement });
     const away = building && open && building !== open.zone.buildingId;
-    const foundLater = elsewhere.some(
-      (one) => (one.countedAt ?? 0) > countedAt && one.found.includes(id),
+    // Also in another place of the same count: it stands in one of them.
+    const foundLater = counted.some(
+      (one) =>
+        one.locationId !== line.locationId &&
+        one.found.includes(id) &&
+        ((one.countedAt ?? 0) - countedAt || one.order - line.order) > 0,
     );
     if (gone || away || foundLater || placedLater(placement)) {
       changed.push(id);
@@ -304,9 +308,11 @@ export async function postLines(
   // Somebody saw it, also when it could not be put on that place by itself.
   const seen = new Map([
     ...plans.flatMap((plan) => [...plan.seen]),
-    ...all.flatMap((line) =>
-      line.found.map((id) => [id, line.locationId] as const),
-    ),
+    ...[...all]
+      .sort((a, b) => (a.countedAt ?? 0) - (b.countedAt ?? 0))
+      .flatMap((line) =>
+        line.found.map((id) => [id, line.locationId] as const),
+      ),
   ]);
   const handled = new Set(
     plans.flatMap((plan) => [

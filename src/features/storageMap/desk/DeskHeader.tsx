@@ -24,7 +24,7 @@ const MOST_BUTTONS = 3;
  */
 export function DeskHeader() {
   const t = useTranslations("StockMap");
-  const { building, buildings, open, page, query } = useDesk();
+  const { building, buildings, open, back, page, query } = useDesk();
   const { hits, type, enter, scan } = useDeskSearch();
   const input = useRef<HTMLInputElement>(null);
   const [focused, setFocused] = useState(false);
@@ -142,7 +142,9 @@ export function DeskHeader() {
             "shrink-0 aria-pressed:bg-selected aria-pressed:text-link",
             aside,
           )}
-          onClick={() => open({ at: "settings" })}
+          onClick={() =>
+            page.at === "settings" ? back() : open({ at: "settings" })
+          }
         >
           <Settings aria-hidden="true" />
         </IconButton>

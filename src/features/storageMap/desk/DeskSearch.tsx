@@ -228,5 +228,11 @@ function useCodes(desk: Desk, layer: MapLayer): Codes {
   useEffect(() => {
     latest.current = codes;
   });
+  useEffect(
+    () => () => {
+      asking.current += 1;
+    },
+    [warehouseId],
+  );
   return codes;
 }
