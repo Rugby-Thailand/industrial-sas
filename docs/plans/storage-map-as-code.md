@@ -269,3 +269,51 @@ States: todo, backend, screen, tested, seen (checked by eye in the local app).
 - Old pallets without a lot or a date: "Set lot" for one or many, `lots.give`, page `setLot`. (tested)
 - Search finds the papers of goods that already left or came in: `papers.find`. (tested)
 - Old addresses of the layout editor and the pallet pages lead to the map.
+
+## Seen in the local app (2026-12-25)
+
+The table above says "seen" only where one function was ticked off by itself. Besides that, whole pages were opened
+and used in the local app with the demo stock, on the phone sizes and on the desktop, mostly in both languages:
+
+- To do, Stock (products, lots, spots), In/out, Counts, Reports (history, value, losses, in and out), search results.
+- Spot, pallet, several spots, limits, put away, move, drag a pallet, a spot for every pallet, free up space, arrived on
+  a spot, a missing pallet that was found.
+- Add pallets, add size, take pieces off, correct, set the lot, hold, take out of stock, report and settle a problem.
+- Ship out, load, send, a sent shipment, goods that come back, deliveries, receive, kept apart, between buildings.
+- Product, product settings, minimum, order more, running low, expired, lot, correct a lot.
+- Start a count, count, review, import and export, labels and floor strips on screen and in the print layout.
+- Settings, buildings, layouts, measures, morning summary, one change of the history with Undo.
+
+Not seen on real devices: no real phone, no hand scanner, no label printer. Not run: the full test suite, a production
+build and Playwright.
+
+## Open questions
+
+Before it goes live:
+
+1. The real code of the waiting area with 9 pallets. "F1-OUT" is made up.
+2. Is `F1-F2` the right code for the main hall, and are all halls in one warehouse?
+3. The eleven unconfirmed sizes, first the walking strip No. 14 (0.30 m in the survey, it looks wider); are the stairs at
+   L1 to L4 inside or outside the wall; three shelves have no code.
+4. Stock on the old F1 plan (31 rows) has to be matched to the new one (32 rows) by scanning or by hand. Who does it?
+5. Which roles get which stock rights? By default daily work can move, handle, count and plan, and whoever may edit
+   layouts can do everything. `authorization/stockRights:grant` has to run once after the deploy.
+6. How many active `storageZones` rows does production have? The space cards of the dashboard stop above 1,000; the three
+   layouts have 699 places.
+7. Do people rely on job tickets or on pallets as the stock from day to day, and may the older pallet pages be retired?
+   What is packed, scanned or shipped there is not in the map's history and reports.
+
+How it should work (what is built is a guess):
+
+8. Should the morning summary be sent, and how: LINE or email, at 08:00? Nothing sends it yet.
+9. Is counting without a connection needed? Is a table of products by building wanted?
+10. With hidden numbers on, only people who approve may start a count that shows them. 600 places are the most in one.
+11. A best-before date is filled in from how long the product usually keeps, with a hint to check the label.
+12. Goods with a date leave by expiry, others by the day they came. "Ask for all" needs them in 7 days.
+13. When two people change the same setting, the last one wins. Saved layout sizes have no history and no Undo.
+14. Pallets lost on the way can only be written off by people who approve. A pallet found in another building during a
+    count is refused until it is sent there.
+15. An import takes 2,000 rows and accepts stock that has expired already.
+16. Staff can still add named places that no layout has. Should people without the layout right see the list of layouts?
+17. The Access page still shows three building rights that no longer do anything. Hide them?
+18. Should the older "Choose storage" page stop suggesting closed spots and the waiting area?

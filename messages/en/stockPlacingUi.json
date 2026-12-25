@@ -279,7 +279,7 @@
         "PALLET": "Put together",
         "OUT": "Take out of stock"
       },
-      "splitDone": "{pallet} is split. This is the new pallet."
+      "splitDone": "New pallet split off from {pallet}"
     },
     "add": {
       "title": "Add pallets",
