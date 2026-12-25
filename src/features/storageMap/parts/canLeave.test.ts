@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PlaceState } from "../../../../convex/model/stock/board";
+import type { BoardStock } from "../data/boardStock";
 import { canFill, whatCanLeave } from "./canLeave";
 
 const TODAY = "2027-01-10";
@@ -55,6 +56,8 @@ describe("what can leave", () => {
   });
 });
 
+const stockOf = (...places: PlaceState[]) => ({ places, loose: [] });
+
 describe("adding what came in to a shipment", () => {
   const short = (
     unit: "PALLETS" | "PIECES" = "PALLETS",
@@ -75,19 +78,33 @@ describe("adding what came in to a shipment", () => {
     ["it is another product", [seat("1", 0, { productId: "tea" })], false],
     ["nothing is here", [], false],
   ])("when %s", (_, seats, expected) => {
-    expect(canFill([at("A1", seats)], short(), TODAY)).toBe(expected);
+    expect(canFill(stockOf(at("A1", seats)), short(), TODAY)).toBe(expected);
   });
 
   it("offers nothing to a shipment that has everything", () => {
     const full = short("PALLETS", { short: [] });
-    expect(canFill([at("A1", [seat("1", 0)])], full, TODAY)).toBe(false);
+    expect(canFill(stockOf(at("A1", [seat("1", 0)])), full, TODAY)).toBe(false);
   });
 
   it("takes the rest of a pallet that leaves only in part", () => {
-    const own = [at("A1", [seat("1", 0, { shipmentId: "s1" })])];
+    const own = stockOf(at("A1", [seat("1", 0, { shipmentId: "s1" })]));
     const parts = { parts: ["film"] };
     expect(canFill(own, short("PIECES", parts), TODAY)).toBe(true);
     // Whole pallets are asked for: the rest of one does not help.
     expect(canFill(own, short("PALLETS", parts), TODAY)).toBe(false);
+  });
+
+  it("sees what was scanned to a whole area", () => {
+    const loose = (pallet: object) =>
+      ({ places: [], loose: [seat("1", 0, pallet)] }) as unknown as BoardStock;
+    expect(canFill(loose({}), short(), TODAY)).toBe(true);
+    for (const pallet of [
+      { hold: "WET" },
+      { shipmentId: "s1" },
+      { shipmentId: "s2" },
+      { productId: "tea" },
+      { expires: "2027-01-09" },
+    ])
+      expect(canFill(loose(pallet), short(), TODAY)).toBe(false);
   });
 });

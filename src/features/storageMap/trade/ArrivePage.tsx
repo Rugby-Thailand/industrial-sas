@@ -20,6 +20,7 @@ import { useStockTask } from "../parts/useStockTask";
 import { useWords } from "../parts/useWords";
 import { COMING_IN } from "../parts/address";
 import { TextLine } from "../parts/fields";
+import { MOST_AT_ONCE } from "../parts/inParts";
 import { OneRecord } from "../parts/OneRecord";
 import { MayDo } from "./records";
 import { palletIn } from "./scanned";
@@ -203,7 +204,7 @@ function ArriveForm({
         meta={t("ticked", { count: arrived.length, total: pallets.length })}
         items={pallets}
         keyOf={(pallet) => pallet.id}
-        first={60}
+        first={MOST_AT_ONCE}
       >
         {(pallet) => (
           <TickRow

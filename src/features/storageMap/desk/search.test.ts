@@ -104,6 +104,17 @@ describe("searching the open building", () => {
     expect(find("l-77")!.lots.map(({ lot }) => lot)).toEqual(["L-77"]);
     expect(find("00004")!.pallets).toHaveLength(2);
   });
+  it("lists products by SKU, however old they are", () => {
+    const made = ["FG-100", "FG-10", "FG-9"].map(
+      (sku) => [sku, { id: sku, sku, name: "Film" } as BoardProduct] as const,
+    );
+    const hits = searchBoard(stock, new Map(made), "fg-");
+    expect(hits!.products.map(({ sku }) => sku)).toEqual([
+      "FG-9",
+      "FG-10",
+      "FG-100",
+    ]);
+  });
   it("finds nothing for a blank box", () => {
     expect(find("  ")).toBeNull();
     expect(find("zzz")!.codes.size).toBe(0);

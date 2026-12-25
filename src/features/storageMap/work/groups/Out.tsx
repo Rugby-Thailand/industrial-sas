@@ -81,8 +81,7 @@ export function Shipments({
                   </p>
                 ) : null}
                 <div className="flex flex-wrap justify-end gap-2 empty:hidden">
-                  {rights.plan &&
-                  canFill(board.stock.places, shipment, today) ? (
+                  {rights.plan && canFill(board.stock, shipment, today) ? (
                     <Button
                       type="button"
                       size="sm"

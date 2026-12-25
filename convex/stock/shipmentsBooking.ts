@@ -66,6 +66,8 @@ export async function keepBooked(ctx: TenantFunctionContext, pallet: Pallet) {
     });
 }
 
+/** More than a shipment may have: one that is too big must not stop a list. */
+const MAX_READ = 2 * MAX_PALLETS;
 export const activeBookings = (
   ctx: TenantFunctionContext,
   shipmentId: string,
@@ -75,7 +77,7 @@ export const activeBookings = (
       { field: "shipmentId", value: shipmentId },
       { field: "active", value: true },
     ])
-    .all(MAX_PALLETS);
+    .all(MAX_READ);
 export const bookedPallets = (
   ctx: TenantFunctionContext,
   rows: readonly Booking[],

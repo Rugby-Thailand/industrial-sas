@@ -133,4 +133,28 @@ describe("the board of a building", () => {
       seat: { move: "planned", state: "stored" },
     });
   });
+
+  it("keeps pallets that were scanned to a whole area with exact positions", () => {
+    const exact = { ...place(0), positionId: "P1" };
+    const plan = { places: [exact] } as unknown as StockLayout;
+    const stock = boardAssembler()(
+      plan,
+      [
+        part(
+          [
+            hold("seated", 0, 0, { positionId: "P1" }),
+            hold("loose", 0),
+            // Only the place its move goes to: it stands somewhere else.
+            { ...hold("away", 0), id: "hold-target", stored: false },
+          ],
+          [pallet("seated"), pallet("loose"), pallet("away")],
+        ),
+      ],
+      marks,
+    );
+    expect([...stock.pallets.keys()]).toEqual(["seated"]);
+    expect(stock.loose).toMatchObject([
+      { pallet: { id: "loose" }, state: "stored" },
+    ]);
+  });
 });

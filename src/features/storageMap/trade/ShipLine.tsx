@@ -8,6 +8,7 @@ import { IconButton } from "@/components/ui/IconButton";
 import { Segmented } from "@/components/ui/Segmented";
 import { countsWhole } from "../../../../convex/model/stock/amounts";
 import { useDesk } from "../desk/DeskContext";
+import { MOST_AT_ONCE } from "../parts/inParts";
 import { NumberBox } from "../parts/NumberBox";
 import { ProductPicker } from "../parts/ProductPicker";
 import { useWords } from "../parts/useWords";
@@ -18,7 +19,7 @@ import { useTradeWords } from "./useTradeWords";
 
 const UNITS = ["PALLETS", "PIECES"] as const;
 /** A shipment holds no more pallets than one change can. */
-const MOST = { PALLETS: 60, PIECES: 9_999_999 } as const;
+const MOST = { PALLETS: MOST_AT_ONCE, PIECES: 9_999_999 } as const;
 
 /**
  * What is in this building of each product: pallets on a spot. Null until all
@@ -147,7 +148,7 @@ export function ShipLine({
               value={quantity}
               whole={unit === "PALLETS" || isWhole(productId)}
               min={unit === "PALLETS" ? 1 : 0}
-              max={block && most > 0 ? most : MOST[unit]}
+              max={block && most > 0 ? Math.min(most, MOST[unit]) : MOST[unit]}
               steps={unit === "PALLETS"}
               error={error}
               onChange={(next) => onChange({ ...line, quantity: next })}

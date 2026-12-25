@@ -15,12 +15,12 @@ import type { BoardStock } from "./boardStock";
 /** What runs low, from what is here now and the minimums somebody set. */
 export function lowStock(
   { items, more }: StockMinimums,
-  stock: Pick<BoardStock, "pallets">,
+  stock: Pick<BoardStock, "pallets" | "loose">,
   { waiting, countedElsewhere, truncated }: StockUnplaced,
 ) {
   const elsewhere = new Set<string>(countedElsewhere);
   const here = piecesHere([
-    ...[...stock.pallets.values()].map(({ pallet }) => pallet),
+    ...[...stock.pallets.values(), ...stock.loose].map(({ pallet }) => pallet),
     ...waiting.filter(({ id }) => !elsewhere.has(id)),
   ]);
   return { items: lowOf(items, here), more: more || truncated };

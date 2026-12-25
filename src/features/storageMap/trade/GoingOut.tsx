@@ -150,7 +150,7 @@ function PlannedRow({ shipment }: { readonly shipment: Planned }) {
               <p className="min-w-0 flex-1 basis-40 text-xs leading-4 text-warning">
                 {t("short", { what: trade.lines(short) })}
               </p>
-              {mayPlan && canFill(board.stock.places, shipment, today) ? (
+              {mayPlan && canFill(board.stock, shipment, today) ? (
                 <Button
                   type="button"
                   variant="ghost"

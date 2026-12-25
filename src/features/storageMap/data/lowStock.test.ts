@@ -11,6 +11,7 @@ const pallet = (id: string, productId: string, pieces = 100) => ({
 const stockOf = (...pallets: ReturnType<typeof pallet>[]) =>
   ({
     pallets: new Map(pallets.map((one) => [one.id, { pallet: one }])),
+    loose: [],
   }) as unknown as BoardStock;
 const unplaced = (over: object = {}) =>
   ({
@@ -46,6 +47,16 @@ describe("what runs low", () => {
       ],
     );
     expect(items[1]!.wanted).toEqual({ pieces: 600, pallets: 6 });
+  });
+
+  it("counts what was scanned to a whole area", () => {
+    const stock = {
+      ...stockOf(pallet("1", "film")),
+      loose: [{ pallet: pallet("2", "film", 40), state: "stored" }],
+    } as unknown as BoardStock;
+    expect(lowStock(minimums(["film", 400]), stock, unplaced())).toMatchObject({
+      items: [{ here: 140 }],
+    });
   });
 
   it("does not count what waits for no building in two of them", () => {

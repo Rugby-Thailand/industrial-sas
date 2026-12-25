@@ -37,9 +37,15 @@ export interface BoardStock {
   readonly byCode: ReadonlyMap<string, PlaceState>;
   /** Every pallet that stands somewhere or has a place kept for it. */
   readonly pallets: ReadonlyMap<string, PlacedPallet>;
+  /**
+   * Pallets on none of the places: somebody scanned them to a whole area that
+   * has exact positions. The map cannot show them, but they are here.
+   */
+  readonly loose: readonly LoosePallet[];
   /** Some parts are not here yet. */
   readonly loading: boolean;
 }
+export type LoosePallet = Pick<SeatedPallet, "pallet" | "state" | "move">;
 
 /** The areas of a layout, in parts that are read on their own. */
 export function partsOf(layout: Pick<StockLayout, "places">): string[][] {
@@ -149,11 +155,13 @@ export function boardAssembler() {
     marksSeen = marks;
     partsSeen = parts;
     const places = next.places.map((place) => byId.get(place.id)!);
+    const pallets = palletsOf(places);
     stock = {
       places,
       byId,
       byCode: new Map(places.map((state) => [state.place.code, state])),
-      pallets: palletsOf(places),
+      pallets,
+      loose: looseIn(parts, pallets),
       loading:
         marks === undefined ||
         parts.length < groups.length ||
@@ -164,6 +172,32 @@ export function boardAssembler() {
 }
 
 const NOTHING_SET: PlaceState["settings"] = {};
+
+function looseIn(
+  parts: readonly (StockPart | undefined)[],
+  placed: ReadonlyMap<string, PlacedPallet>,
+): LoosePallet[] {
+  return parts.flatMap((part) => {
+    const pallets = part?.pallets.filter(({ id }) => !placed.has(id)) ?? [];
+    if (!part || !pallets.length) return [];
+    const holds = new Map<string, HoldRow>(
+      part.holds.map((hold) => [hold.id, hold]),
+    );
+    // The place a move goes to is only kept free for it.
+    return pallets.flatMap((pallet: PalletRow): LoosePallet[] => {
+      const own = holds.get(pallet.holdId ?? "");
+      if (!own) return [];
+      const { move } = pallet;
+      return [
+        {
+          pallet,
+          state: own.stored ? "stored" : "reserved",
+          ...(own.stored && move ? { move } : {}),
+        },
+      ];
+    });
+  });
+}
 
 function palletsOf(places: readonly PlaceState[]) {
   const found = new Map<string, PlacedPallet>();

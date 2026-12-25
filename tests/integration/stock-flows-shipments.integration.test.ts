@@ -83,11 +83,7 @@ const listedIn = async (world: StockWorld): Promise<ShortShipment[]> => {
 };
 /** Does the page offer to add what came in to the first shipment? */
 const fillable = async (world: StockWorld) =>
-  canFill(
-    (await boardOf(world)).stock.places,
-    (await listedIn(world))[0]!,
-    isoDay(),
-  );
+  canFill((await boardOf(world)).stock, (await listedIn(world))[0]!, isoDay());
 
 const pieces = (world: StockWorld, quantity: number) => ({
   productId: world.products.film,

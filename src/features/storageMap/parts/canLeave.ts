@@ -12,6 +12,7 @@ import {
   roundPieces,
   type LeaveRequest,
 } from "../../../../convex/model/stock/shipping";
+import type { BoardStock } from "../data/boardStock";
 
 /** Why pallets of a product stay. "UNDER": another one is on top. */
 type StayKind = StayReason | "UNDER";
@@ -70,7 +71,7 @@ export interface ShortShipment {
 
 /** Would "Add what came in" find something? */
 export function canFill(
-  places: readonly PlaceState[],
+  { places, loose }: Pick<BoardStock, "places" | "loose">,
   { id, short, parts }: ShortShipment,
   today: string,
 ) {
@@ -87,6 +88,12 @@ export function canFill(
       // The rest of a pallet that leaves only in part.
       (unit === "PIECES" && parts.includes(productId)) ||
       whatCanLeave(places, { productId, shipmentId: id, today, taken: booked })
-        .pallets > 0,
+        .pallets > 0 ||
+      loose.some(
+        (seat) =>
+          seat.pallet.productId === productId &&
+          seat.pallet.shipmentId === undefined &&
+          !stayReason(seat, false, { today }),
+      ),
   );
 }

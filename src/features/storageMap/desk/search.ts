@@ -93,6 +93,8 @@ interface LotHit {
   readonly pallets: number;
 }
 
+const bySku = new Intl.Collator("en", { numeric: true });
+
 export function searchBoard(
   { places, pallets }: Pick<BoardStock, "places" | "pallets">,
   products: ReadonlyMap<string, BoardProduct>,
@@ -103,9 +105,10 @@ export function searchBoard(
   if (!text) return null;
   const has = (value: string | undefined) =>
     value !== undefined && value.toLowerCase().includes(text);
-  const goods = [...products.values()].filter(
-    (product) => has(product.name) || has(product.sku),
-  );
+  // They come by age. "FG-10" is looked for before "FG-100".
+  const goods = [...products.values()]
+    .filter((product) => has(product.name) || has(product.sku))
+    .sort((a, b) => bySku.compare(a.sku, b.sku));
   const wanted = new Set(goods.map((product) => product.id));
   const codes = new Set<string>();
   const named = places.filter(({ place }) => has(place.code));
