@@ -136,7 +136,7 @@ export function createStorageMap(
   /** The camera does not show the whole building, so it stays where it is. */
   let moved = false;
   /** Where a page turned the map to. Null once somebody moved it by hand. */
-  let aim: (() => Partial<Camera>) | null = null;
+  let aim: readonly string[] | null = null;
   /** Where somebody had the map before a page turned it. */
   let own: Camera | null = null;
   /** The floor somebody chose, while a page shows another one. */
@@ -219,11 +219,11 @@ export function createStorageMap(
     moved = true;
     aim = null;
   }
-  function aimAt(target: () => Partial<Camera>) {
+  function aimAt(codes: readonly string[]) {
     if (!aim) own = moved ? camera : null;
     moved = true;
-    aim = target;
-    fly(target(), TIME.fly);
+    aim = codes;
+    fly(viewOfAim(), TIME.fly);
   }
   function refit(duration: number = TIME.fly) {
     moved = false;
@@ -268,6 +268,14 @@ export function createStorageMap(
         1.6 * Math.max(y1 - y0, ((x1 - x0) * stage.height) / stage.width),
       ),
     };
+  }
+  const nodesOf = (codes: readonly string[]) =>
+    codes.flatMap((code) => model!.nodeOf(code) ?? []);
+  /** Nothing to change when none of them is on the floor that is shown. */
+  function viewOfAim(): Partial<Camera> {
+    const nodes = nodesOf(aim ?? []).filter((node) => node.visible);
+    if (!nodes.length) return {};
+    return nodes.length === 1 ? viewOf(nodes[0]!) : viewOfAll(nodes);
   }
   function goTo(node: PlaceNode) {
     byHand();
@@ -742,23 +750,17 @@ export function createStorageMap(
       early = codes;
       return;
     }
-    const all = () =>
-      codes.flatMap((code) => {
-        const node = model!.nodeOf(code);
-        return node ? [node] : [];
-      });
-    const wanted = floorFor(all());
+    const all = nodesOf(codes);
+    const wanted = floorFor(all);
     const other = wanted !== floor;
     if (other) turnToFloor(wanted);
-    const seen = () => all().filter((node) => node.visible);
-    if (!seen().length) return;
-    const target = () => {
-      const nodes = seen();
-      return nodes.length === 1 ? viewOf(nodes[0]!) : viewOfAll(nodes);
-    };
-    if (other || !seen().every(easyToSee)) return aimAt(target);
+    const seen = nodesOf(codes).filter((node) => node.visible);
+    if (!seen.length) return;
+    // While it flies to other places it does not stay where it is now.
+    const passing = aim !== null && flight !== null;
+    if (other || passing || !seen.every(easyToSee)) return aimAt(codes);
     // It stays, but a new size must not turn it back to what was shown before.
-    if (aim) aim = target;
+    if (aim) aim = codes;
     draw();
   }
 
@@ -817,7 +819,8 @@ export function createStorageMap(
       if (next === "2d" && floor === null)
         // The one somebody is working on.
         floorChanged(
-          model.nodeOf(selected[0])?.place.floor ?? model.layout.floors[0]!.n,
+          model.nodeOf(selected[0] ?? aim?.[0])?.place.floor ??
+            model.layout.floors[0]!.n,
         );
       tellView();
       if (!moved) return refit(TIME.view);
@@ -947,8 +950,8 @@ export function createStorageMap(
                 view === "3d" ? 1 : 0,
                 yaw,
               );
-      } else if (aim && flight) fly(aim(), TIME.fly);
-      else if (aim) camera = { ...camera, ...aim() };
+      } else if (aim && flight) fly(viewOfAim(), TIME.fly);
+      else if (aim) camera = { ...camera, ...viewOfAim() };
       if (first && early.length) flyTo(early);
       // At once: a canvas is empty after its size changed.
       if (queued) cancelAnimationFrame(queued);

@@ -145,6 +145,8 @@ export interface World {
   readonly counting?: readonly string[];
   /** The pallets are still coming in. */
   readonly loading?: boolean;
+  /** More wait than the list has room for. */
+  readonly tooManyWait?: boolean;
 }
 
 const PRODUCTS: readonly BoardProduct[] = [
@@ -219,7 +221,7 @@ function boardOf(world: World): Board {
     unplaced: {
       waiting: world.waiting ?? [],
       missing: world.missing ?? [],
-      truncated: false,
+      truncated: world.tooManyWait ?? false,
     } as unknown as StockUnplaced,
     rules: {
       ...DEFAULT_STOCK_SETTINGS,

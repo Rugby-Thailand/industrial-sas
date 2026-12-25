@@ -183,7 +183,8 @@ export function AddPallets({
         key: "pallets.added",
         values: { pallets: count, products: 1, product: product.name },
       }),
-      then === "wait"
+      // Too many wait: the new ones are not on the list yet.
+      then === "wait" || board.unplaced.truncated
         ? {}
         : {
             then: ({ documentId, historyId }) =>

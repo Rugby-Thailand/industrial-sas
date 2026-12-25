@@ -196,12 +196,125 @@ describe("a place for every pallet", () => {
     ]);
   });
 
+  it("lets no pallet that is too high keep the others waiting", () => {
+    const high = pallet("high", { h: 4_000 });
+    expect(groups([place("A"), place("B")], [high, ...many(6)])).toEqual([
+      ["film", 4, "A"],
+      ["film", 2, "B"],
+      ["film", 1, null],
+    ]);
+  });
+
   it("lists what no place can take, and skips what was not measured", () => {
     const raw = pallet("raw", { w: null, d: null, h: null });
     expect(groups([place("A")], [raw, ...many(5)])).toEqual([
       ["film", 4, "A"],
       ["film", 1, null],
     ]);
+  });
+});
+
+describe("a place for every one of very many pallets", () => {
+  /** Different numbers each time, but the same in every run. */
+  const dice = (seed: number) => () =>
+    (seed = (seed * 48_271) % 2_147_483_647) / 2_147_483_647;
+
+  it("is what looking at every pallet finds", () => {
+    const roll = dice(7);
+    const oneOf = <T>(list: readonly T[]) =>
+      list[Math.floor(roll() * list.length)]!;
+    for (let round = 0; round < 200; round++) {
+      const states = Array.from({ length: 12 }, (_, i) =>
+        place(
+          `P${i}`,
+          roll() < 0.3 ? [seat(`s${i}`, 0, 0)] : [],
+          {
+            w: oneOf([1_300, 2_600]),
+            h: oneOf([1_300, 3_200]),
+            use: oneOf(["store", "store", "out"]),
+            condition: oneOf(["", "", "DRY"]),
+          } as Partial<BoardPlace>,
+          {},
+        ),
+      );
+      const usual = () => roll() < 0.97;
+      const pallets = Array.from({ length: 30 }, (_, i) =>
+        pallet(`p${i}`, {
+          productId: oneOf(["film", "label"]),
+          w: usual() ? oneOf([1_100, 900]) : oneOf([1_500, null]),
+          d: usual() ? oneOf([1_000, 1_100]) : 1_300,
+          h: usual() ? oneOf([1_000, 1_100]) : oneOf([1_400, 4_000]),
+          ...(usual() ? { shipmentId: "s1" } : {}),
+        }),
+      );
+      let open = states;
+      const expected = [
+        ...new Set(pallets.map(({ productId }) => productId)),
+      ].flatMap((productId) => {
+        let rest = pallets.filter((one) => one.productId === productId);
+        const found: [string, string[], string | null][] = [];
+        const nowhere: BoardPallet[] = [];
+        while (rest.length) {
+          let going = rest;
+          let [to] = best(open, going);
+          if (!to) {
+            const { w, d, h, shipmentId } = rest[0]!;
+            const key = String([w, d, h, shipmentId]);
+            going = rest.filter(
+              (one) => String([one.w, one.d, one.h, one.shipmentId]) === key,
+            );
+            [to] = best(open, going);
+          }
+          const placed = going.slice(0, to?.free ?? going.length);
+          if (to) {
+            const { state } = to;
+            open = open.filter((other) => other !== state);
+            found.push([
+              productId,
+              placed.map(({ id }) => id),
+              state.place.code,
+            ]);
+          } else nowhere.push(...placed);
+          rest = rest.filter((one) => !placed.includes(one));
+        }
+        if (nowhere.length)
+          found.push([productId, nowhere.map(({ id }) => id), null]);
+        return found;
+      });
+      const found = placeEveryPallet(states, pallets, conditionOf, "SAME").map(
+        ({ productId, pallets: going, to }) => [
+          productId,
+          going.map(({ id }) => id),
+          to?.state.place.code ?? null,
+        ],
+      );
+      expect(found).toHaveLength(expected.length);
+      expect(new Map(found.map((one) => [String(one[1]), one]))).toEqual(
+        new Map(expected.map((one) => [String(one[1]), one])),
+      );
+    }
+  });
+
+  it("looks once at pallets that are the same", () => {
+    const states = Array.from({ length: 300 }, (_, i) =>
+      place(`P${i}`, [], { condition: "DRY" }),
+    );
+    const pallets = Array.from({ length: 1_000 }, (_, i) =>
+      pallet(`p${i}`, { productId: "label" }),
+    );
+    let looks = 0;
+    const groups = placeEveryPallet(
+      states,
+      pallets,
+      (id) => {
+        looks++;
+        return conditionOf(id);
+      },
+      "SAME",
+    );
+    expect(groups).toHaveLength(250);
+    // Every group looks at the places that are left, not at every pallet too.
+    expect(looks).toBeLessThan(100_000);
   });
 });
 

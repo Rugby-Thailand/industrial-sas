@@ -58,6 +58,18 @@ describe("adding pallets", () => {
     expect(now.desk().picked.size).toBe(2);
   });
 
+  it("goes back when too many wait for the new ones to be listed", async () => {
+    const add = command(palletRefs.addPallets);
+    made("n1");
+    openPage("addPallets/film/id-A1", { ...world, tooManyWait: true });
+    type("Pallets *", "1");
+    type("Height (m)", "1.35");
+    fireEvent.click(button("Add and put on A1"));
+    await waitFor(() => expect(add).toHaveBeenCalledOnce());
+    await waitFor(() => expect(now.message()).toMatch(/added to the stock/));
+    expect(now.page()).not.toMatch(/^put/);
+  });
+
   it("stops at a number nobody can read, whichever button is pressed", async () => {
     const add = command(palletRefs.addPallets);
     openPage("addPallets/film/id-A1", world);
@@ -234,6 +246,32 @@ describe("taking pieces off", () => {
       to: { kind: "NEW" },
       rev: 1,
     });
+  });
+
+  it.each(["a height", "another pallet"])(
+    "asks before %s is lost that was chosen first",
+    async (what) => {
+      openPage("pieces/1", world);
+      if (what === "a height") type(/height/i, "1.2");
+      else {
+        choose(/Another pallet/);
+        chooseOption("Which pallet?", "P-2 · A2 · 30 rolls");
+      }
+      fireEvent.click(button("Back"));
+      expect(await screen.findByRole("dialog")).toBeVisible();
+      expect(now.page()).toBe("pieces/1");
+    },
+  );
+
+  it("does not open a new pallet that is not listed yet", async () => {
+    const take = command(palletRefs.takePieces);
+    made("1", "new");
+    openPage("pieces/1", { ...world, tooManyWait: true });
+    type(/Pieces to take off/, "40");
+    fireEvent.click(button("Split pallet"));
+    await waitFor(() => expect(take).toHaveBeenCalledOnce());
+    await waitFor(() => expect(now.page()).not.toBe("pieces/1"));
+    expect(now.page()).not.toBe("pallet/new");
   });
 
   it("puts them on another pallet of the lot", async () => {

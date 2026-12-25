@@ -222,6 +222,32 @@ describe("StorageMapCanvas", () => {
     expect(away("FG1-R09")).toBeLessThan(away("FG1-R10"));
   });
 
+  it("ends at the spot chosen last while it still flies to another", async () => {
+    letItMove();
+    const { handle } = setUp();
+    resize(200, 150);
+    await nextFrame();
+    const at = () => handle()!.inspect().at("FG1-R05")!;
+    act(() => handle()!.flyTo(["FG1-R10"]));
+    for (let i = 0; i < 6; i++) await nextFrame();
+    // Now it is easy to see, but at the end it would not be.
+    act(() => handle()!.flyTo(["FG1-R05"]));
+    for (let was = ""; was !== String(at()); await nextFrame())
+      was = String(at());
+    expect(at()[0]).toBeCloseTo(100, 0);
+  });
+
+  it("goes on with the floor of the spots a page shows when 3D becomes 2D", async () => {
+    const hall = compileLayout(mainHall);
+    const up = hall.places.filter((place) => place.floor === 2);
+    const props = { scene: sceneOf(hall), floor: null };
+    const { handle, update } = setUp({ ...props, view: "3d" });
+    act(() => handle()!.flyTo(up.slice(0, 3).map(({ code }) => code)));
+    update({ ...props, view: "2d" });
+    expect(handle()!.inspect().view).toEqual({ view: "2d", floor: "2" });
+    expect(() => resize(500, 700)).not.toThrow();
+  });
+
   it("goes back to where it was before a page turned it", () => {
     const { handle, map } = setUp();
     const at = () => handle()!.inspect().at("FG1-R10")!;

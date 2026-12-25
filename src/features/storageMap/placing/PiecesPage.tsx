@@ -61,9 +61,11 @@ function Pieces({
   const [out, setOut] = useState<OutInput | null>(null);
   const [tried, setTried] = useState(false);
   const task = useParts(palletRefs.takePieces, {
-    dirty: pieces !== null || out !== null,
+    dirty: pieces !== null || height !== null || target !== "" || out !== null,
     reset: () => {
       setPieces(null);
+      setHeight(null);
+      setTarget("");
       setOut(null);
     },
   });
@@ -162,7 +164,8 @@ function Pieces({
                     .code ?? "",
               },
             }),
-      to === "NEW"
+      // Too many wait: the new one is not on the list yet.
+      to === "NEW" && !board.unplaced.truncated
         ? {
             // The new one needs its label, a size and a spot.
             then: ({ historyId }) =>

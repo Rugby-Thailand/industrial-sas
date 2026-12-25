@@ -90,9 +90,34 @@ export interface PlaceGroup {
   readonly to: Suggestion | null;
 }
 
+/** Pallets of one product that are the same here fit in the same places. */
+const sizeOf = ({ w, d, h, shipmentId }: BoardPallet) =>
+  `${w}|${d}|${h}|${!!shipmentId}`;
+
+/**
+ * The few that are hardest to place: where they all fit, every other one of
+ * these pallets of one product fits too.
+ */
+function hardest(pallets: readonly BoardPallet[]): BoardPallet[] {
+  const most = (value: (pallet: BoardPallet) => number) =>
+    pallets.reduce((a, b) => (value(b) > value(a) ? b : a));
+  const w = (pallet: BoardPallet) => pallet.w ?? Infinity;
+  const d = (pallet: BoardPallet) => pallet.d ?? Infinity;
+  const hard = [
+    most((one) => Math.max(w(one), d(one))),
+    most((one) => Math.min(w(one), d(one))),
+    most((one) => one.h ?? Infinity),
+    // The waiting area is only for goods that leave.
+    most((one) => (one.shipmentId ? 0 : 1)),
+  ];
+  return [...new Set(hard)];
+}
+
 /**
  * A place for every waiting pallet that was measured, one product at a time.
- * Each place is used once; what does not fit goes to the next best one.
+ * Each place is used once; what does not fit goes to the next best one. When
+ * no place takes all sizes, each size gets its own, so one pallet that is too
+ * high does not keep the others waiting.
  */
 export function placeEveryPallet(
   states: readonly PlaceState[],
@@ -101,26 +126,60 @@ export function placeEveryPallet(
   rule: Rule,
 ): PlaceGroup[] {
   const products = new Map<string, BoardPallet[]>();
-  for (const pallet of pallets)
-    if (pallet.h !== null)
-      products.set(pallet.productId, [
-        ...(products.get(pallet.productId) ?? []),
-        pallet,
-      ]);
+  for (const pallet of pallets) {
+    if (pallet.h === null) continue;
+    const same = products.get(pallet.productId);
+    if (same) same.push(pallet);
+    else products.set(pallet.productId, [pallet]);
+  }
   const groups: PlaceGroup[] = [];
   let open = [...states];
-  for (const [productId, group] of products)
-    for (let rest = group; rest.length;) {
-      const rooms = roomsFor(open, rest, conditionOf);
-      const best = suggestPlaces(open, rooms, rest, conditionOf, rule)[0];
-      if (!best) {
-        groups.push({ productId, pallets: rest, to: null });
-        break;
-      }
-      groups.push({ productId, pallets: rest.slice(0, best.free), to: best });
-      rest = rest.slice(best.free);
-      open = open.filter((state) => state !== best.state);
+  /** `sizes` has at least one pallet of every size that is going. */
+  const bestFor = (
+    going: readonly BoardPallet[],
+    sizes: readonly BoardPallet[],
+  ): Suggestion | undefined =>
+    suggestPlaces(
+      open,
+      roomsFor(open, hardest(sizes), conditionOf),
+      going,
+      conditionOf,
+      rule,
+    )[0];
+  for (const [productId, group] of products) {
+    let rest = group;
+    const left = new Map<string, BoardPallet[]>();
+    for (const pallet of group) {
+      const same = left.get(sizeOf(pallet));
+      if (same) same.push(pallet);
+      else left.set(sizeOf(pallet), [pallet]);
     }
+    const nowhere: BoardPallet[] = [];
+    while (rest.length) {
+      let going = rest;
+      let best = bestFor(
+        going,
+        [...left.values()].map((same) => same[0]!),
+      );
+      if (!best && left.size > 1) {
+        going = left.get(sizeOf(rest[0]!))!;
+        best = bestFor(going, going.slice(0, 1));
+      }
+      const placed = new Set(best ? going.slice(0, best.free) : going);
+      if (best) {
+        groups.push({ productId, pallets: [...placed], to: best });
+        const { state } = best;
+        open = open.filter((other) => other !== state);
+      } else nowhere.push(...placed);
+      rest = rest.filter((pallet) => !placed.has(pallet));
+      for (const size of new Set([...placed].map(sizeOf))) {
+        const same = left.get(size)!.filter((pallet) => !placed.has(pallet));
+        if (same.length) left.set(size, same);
+        else left.delete(size);
+      }
+    }
+    if (nowhere.length) groups.push({ productId, pallets: nowhere, to: null });
+  }
   return groups;
 }
 
