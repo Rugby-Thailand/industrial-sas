@@ -101,11 +101,9 @@ function Grip({
   readonly frame: { readonly current: HTMLDivElement | null };
 }) {
   const t = useTranslations("StockMap");
-  const from = useRef<{
-    readonly y: number;
-    readonly size: number;
-    dragged: boolean;
-  }>(null);
+  const from = useRef<{ readonly y: number; readonly size: number }>(null);
+  /** A mouse that dragged it sends a click as well. */
+  const dragged = useRef(false);
   const flip = () => onSize(now > SHARE.edge ? SHARE.small : SHARE.large);
   function onKeyDown(event: KeyboardEvent) {
     if (event.key === "Enter" || event.key === " ") {
@@ -131,23 +129,28 @@ function Grip({
       onKeyDown={onKeyDown}
       onPointerDown={(event: PointerEvent<HTMLDivElement>) => {
         event.currentTarget.setPointerCapture(event.pointerId);
-        from.current = { y: event.clientY, size: now, dragged: false };
+        from.current = { y: event.clientY, size: now };
+        dragged.current = false;
       }}
       onPointerMove={(event) => {
         const start = from.current;
         const height = frame.current?.clientHeight;
         if (!start || !height) return;
         const moved = event.clientY - start.y;
-        if (!start.dragged && Math.abs(moved) < TAP_PX) return;
-        start.dragged = true;
+        if (!dragged.current && Math.abs(moved) < TAP_PX) return;
+        dragged.current = true;
         onSize(within(start.size + (moved / height) * 100));
       }}
       onPointerUp={() => {
-        if (from.current?.dragged === false) flip();
         from.current = null;
       }}
       onPointerCancel={() => {
         from.current = null;
+      }}
+      // Not when the finger is lifted: the line moves away under it then, and
+      // the click that follows would open what comes in its place.
+      onClick={() => {
+        if (!dragged.current) flip();
       }}
     />
   );

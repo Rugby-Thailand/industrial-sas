@@ -443,9 +443,13 @@ describe("finding the way back", () => {
     grip.setPointerCapture = () => undefined;
     Object.defineProperty(grip.parentElement!, "clientHeight", { value: 500 });
     const tap = (to = 100) => {
+      const was = grip.getAttribute("aria-valuenow")!;
       fireEvent.pointerDown(grip, { clientY: 100 });
       fireEvent.pointerMove(grip, { clientY: to });
       fireEvent.pointerUp(grip, { clientY: to });
+      // Nothing moves before the click, or it would open what is there then.
+      if (to === 100) expect(grip).toHaveAttribute("aria-valuenow", was);
+      fireEvent.click(grip, { clientY: to });
     };
     expect(grip).toHaveAttribute("aria-valuenow", "34");
     tap();

@@ -82,6 +82,11 @@ function ValueOf({ value: report }: { readonly value: Value }) {
           <p className="text-xs leading-4 text-muted">
             {t("atCost", { building: building.name })}
           </p>
+          {coming.pallets ? (
+            <p className="text-xs leading-4 text-muted">
+              {t("coming", { value: words.money(coming.value) })}
+            </p>
+          ) : null}
         </div>
         <Button
           type="button"
@@ -116,16 +121,6 @@ function ValueOf({ value: report }: { readonly value: Value }) {
                 }
               : {}),
           },
-          ...(coming.pallets
-            ? [
-                {
-                  id: "coming",
-                  label: t("coming"),
-                  value: words.money(coming.value),
-                  onOpen: () => open({ at: "io", tab: "in" }),
-                },
-              ]
-            : []),
         ]}
       />
       <Group

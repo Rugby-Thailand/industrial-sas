@@ -266,8 +266,7 @@ describe("value", () => {
       screen.getByText("1 lot has no cost yet, so it is not in this number."),
     ).toBeVisible();
     expect(screen.getByText("1 rolls · under 1% of the value")).toBeVisible();
-    expect(screen.getByText("On the way, not included")).toBeVisible();
-    expect(screen.getByText(/830/)).toBeVisible();
+    expect(screen.getByText(/830.* more is on the way here/)).toBeVisible();
     fireEvent.click(button("Export"));
     const [, content] = vi.mocked(downloadCsv).mock.calls[0]!;
     expect(content).toContain('"Green tea","L1","3","300","41.5","12450"');
