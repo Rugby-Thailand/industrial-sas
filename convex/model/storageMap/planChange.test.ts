@@ -6,6 +6,7 @@ import { mainHall } from "./layouts/mainHall";
 import {
   mayNotFit,
   movedOrResized,
+  onlyDetails,
   mustBeEmpty,
   newClash,
   nextTasks,
@@ -114,6 +115,19 @@ describe("what a layout changes", () => {
     expect(changed.map((p) => [p.fields, movedOrResized(p)])).toEqual([
       [["rowName"], false],
     ]);
+    expect(changed.every(onlyDetails)).toBe(true);
+  });
+
+  it("does not call another number in the list a detail", () => {
+    const plan = spots(1);
+    const was = applied(plan);
+    const { changed } = planChange(
+      plan,
+      edit(was, "T-1", { row: { ...was.places[0]!.row, planOrder: 7 } }),
+    );
+    expect(changed.map((p) => p.fields)).toEqual([["planOrder"]]);
+    expect(changed.some(movedOrResized)).toBe(false);
+    expect(changed.some(onlyDetails)).toBe(false);
   });
 
   it("removes what the plan no longer names, in the order of the codes", () => {

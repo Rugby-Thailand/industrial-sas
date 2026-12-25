@@ -31,7 +31,7 @@ import {
 import { tenantHandler } from "../lib/tenantRegistry";
 import { writeContextOf } from "../lib/writeEnvelope";
 import { CODE } from "../model/authorization/featureRegistry";
-import { movedOrResized } from "../model/storageMap/planChange";
+import { movedOrResized, onlyDetails } from "../model/storageMap/planChange";
 import type { MeasuredSizes } from "../model/storageMap/plans";
 import { applyPlanStep } from "./plansApply";
 import {
@@ -65,11 +65,10 @@ const blocksOf = (blocks: readonly PlanBlock[]) => ({
 
 function countsOf(drawn: PlanAssessment["drawn"]) {
   const change = drawn?.change;
-  const moved = change?.changed.filter(movedOrResized).length ?? 0;
   return {
     added: change?.added.length ?? 0,
-    changed: moved,
-    details: (change?.changed.length ?? 0) - moved,
+    changed: change?.changed.filter(movedOrResized).length ?? 0,
+    details: change?.changed.filter(onlyDetails).length ?? 0,
     removed: change?.removed.length ?? 0,
   };
 }

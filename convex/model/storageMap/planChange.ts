@@ -92,6 +92,12 @@ const SHAPE_FIELDS: ReadonlySet<string> = new Set([
 /** Did the place get another size or spot? */
 export const movedOrResized = (place: ChangedPlace) =>
   place.fields.some((field) => SHAPE_FIELDS.has(field));
+/**
+ * Did only a detail change? A place that merely comes later in the list,
+ * because another one was added or removed, is nothing to tell people.
+ */
+export const onlyDetails = (place: ChangedPlace) =>
+  !movedOrResized(place) && place.fields.some((name) => name !== "planOrder");
 
 const differs = (want: object, have: object) =>
   Object.entries(want)
