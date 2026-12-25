@@ -308,7 +308,7 @@ function Lots({ clear, ...shown }: ListProps) {
           )}
           value={words.pallets(row.pallets)}
           status={statusOf(row)}
-          onOpen={() => void go.lot(row.productId, row.lot)}
+          onOpen={() => void go.lot(row.productId, row.lot, row.ids)}
         />
       )}
     </Rows>

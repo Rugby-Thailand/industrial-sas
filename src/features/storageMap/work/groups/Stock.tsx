@@ -109,7 +109,13 @@ export function ExpiringSoon({
             title={words.product(productId)}
             facts={words.line(t("lot", { lot }), words.pallets(pallets.length))}
             value={t("inDays", { days: words.daysTo(expires) })}
-            onOpen={() => void go.lot(productId, lot)}
+            onOpen={() =>
+              void go.lot(
+                productId,
+                lot,
+                pallets.map(({ id }) => id),
+              )
+            }
           />
         );
       }}

@@ -77,6 +77,8 @@ export interface LotRow {
   readonly productId: string;
   readonly name: string;
   readonly pallets: number;
+  /** Of these pallets: a filter may leave out others of the lot. */
+  readonly ids: readonly string[];
   readonly pieces: number;
   readonly expires: string | undefined;
   /** Its product has a best-before date, but nobody entered the one of this. */
@@ -109,6 +111,7 @@ export function lotRows(
       productId,
       name: products.get(productId)?.name ?? "",
       pallets: group.length,
+      ids: group.map(({ id }) => id),
       pieces: piecesOf(group),
       expires,
       undated: expires === undefined && dated(productId),

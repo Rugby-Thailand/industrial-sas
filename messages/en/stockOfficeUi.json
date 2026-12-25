@@ -82,6 +82,7 @@
       "old": "{count, number} days or older",
       "expired": "Expired",
       "coming": "{value} more is on the way here",
+      "comingFree": "{count, plural, one {# pallet without a cost is} other {# pallets without a cost are}} on the way here",
       "byProduct": "By product",
       "share": "{share} of the value",
       "underOne": "under 1%",

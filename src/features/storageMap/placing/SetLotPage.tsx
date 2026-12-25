@@ -15,6 +15,8 @@ import { HOME } from "../desk/pages";
 import { DayField, PAIR, TextLine } from "../parts/fields";
 import { inParts } from "../parts/inParts";
 import { lotHere, lotOnBoard, oneLot } from "../parts/lotHere";
+import { Group } from "../parts/Group";
+import { PalletRow } from "../parts/PalletRow";
 import { TaskFoot } from "../parts/TaskFoot";
 import { TaskState } from "../parts/TaskParts";
 import { useHeldDesk, useParts } from "../parts/useParts";
@@ -25,7 +27,12 @@ import { NoneTicked, usePicked, usePickedFacts } from "./picked";
 import { useSpotsOnMap } from "./usePallet";
 
 /** The ticked pallets came without a lot, or got the wrong one. */
-export function SetLotPage() {
+export function SetLotPage({
+  productId: listed,
+}: {
+  /** Lists what this product has without a lot, to tick it here. */
+  readonly productId?: string | undefined;
+}) {
   const t = useTranslations("StockPlacing.setLot");
   const fields = useTranslations("StockPlacing.add");
   const words = useWords();
@@ -49,11 +56,16 @@ export function SetLotPage() {
   const one = oneLot(ticked);
   const lot = useMemo(() => (one ? lotHere(board, one) : []), [board, one]);
   const more = lot.length - ticked.length;
+  const without = useMemo(
+    () => (listed ? lotHere(board, { productId: listed, lot: "" }) : []),
+    [board, listed],
+  );
+  const every = without.every(({ id }) => picked.has(id));
   useSpotsOnMap(ticked);
   const factsOf = usePickedFacts();
-  const [first] = ticked;
-  if (!first) return <NoneTicked title={t("titleNone")} />;
-  if (ticked.some(({ productId }) => productId !== first.productId))
+  const productId = ticked[0]?.productId ?? without[0]?.productId;
+  if (!productId) return <NoneTicked title={t("titleNone")} />;
+  if (ticked.some((pallet) => pallet.productId !== productId))
     return (
       <PanelPage title={t("titleNone")} parent={HOME}>
         <NothingHere
@@ -64,10 +76,10 @@ export function SetLotPage() {
       </PanelPage>
     );
 
-  const product = board.products.get(first.productId);
+  const product = board.products.get(productId);
   const dated = product?.shelfLifeDays !== undefined;
   const typed = (code ?? one?.lot ?? "").trim();
-  const known = lotOnBoard(board, first.productId, typed)?.expires;
+  const known = lotOnBoard(board, productId, typed)?.expires;
   const expires = known ?? day;
   const late = dated && expires !== "" && expires < today;
   const errors = {
@@ -105,13 +117,61 @@ export function SetLotPage() {
   };
   return (
     <PanelPage
-      title={t("title", { count: ticked.length })}
-      facts={factsOf(ticked)}
+      title={
+        ticked.length ? t("title", { count: ticked.length }) : t("titleNone")
+      }
+      facts={ticked.length ? factsOf(ticked) : words.product(productId)}
       parent={HOME}
       onSubmit={save}
-      foot={<TaskFoot task={task} label={t("save")} />}
+      foot={
+        <TaskFoot
+          task={task}
+          label={t("save")}
+          disabled={ticked.length === 0}
+        />
+      }
     >
-      <p className="text-sm text-muted">{t("hint")}</p>
+      <p className="text-sm text-muted">
+        {t(without.length > 1 ? "pickHint" : "hint")}
+      </p>
+      {without.length > 1 ? (
+        <Group
+          title={t("without")}
+          items={without}
+          keyOf={({ id }) => id}
+          first={5}
+          actions={
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={task.busy}
+              onClick={() =>
+                setPicked(
+                  new Set(every ? [] : without.map((pallet) => pallet.id)),
+                )
+              }
+            >
+              {t(every ? "pickNone" : "pickAll")}
+            </Button>
+          }
+        >
+          {(pallet) => (
+            <PalletRow
+              pallet={pallet}
+              place
+              checked={picked.has(pallet.id)}
+              disabled={task.busy}
+              onCheckedChange={(on) => {
+                const next = new Set(picked);
+                if (on) next.add(pallet.id);
+                else next.delete(pallet.id);
+                setPicked(next);
+              }}
+            />
+          )}
+        </Group>
+      ) : null}
       {one && more > 0 ? (
         <Notice
           title={t("more", { lot: one.lot, count: more })}
@@ -170,16 +230,14 @@ export function SetLotPage() {
       </div>
       {dated ? null : (
         <Notice
-          title={t("noDates", { product: words.product(first.productId) })}
+          title={t("noDates", { product: words.product(productId) })}
           action={
             rights.places ? (
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() =>
-                  open({ at: "productSettings", id: first.productId })
-                }
+                onClick={() => open({ at: "productSettings", id: productId })}
               >
                 {t("settings")}
               </Button>

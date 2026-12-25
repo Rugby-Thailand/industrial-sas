@@ -42,9 +42,17 @@ function ValueOf({ value: report }: { readonly value: Value }) {
   const words = useWords();
   const { approve } = useRights();
   const { value, old, expired, oldDays, coming, products, lots, more } = report;
+  const road = [
+    coming.value > 0 && t("coming", { value: words.money(coming.value) }),
+    coming.free > 0 && t("comingFree", { count: coming.free }),
+  ].filter((line) => line !== false);
   if (lots.length === 0)
     return (
-      <EmptyState compact title={t("nothing", { building: building.name })} />
+      <EmptyState
+        compact
+        title={t("nothing", { building: building.name })}
+        {...(road.length ? { body: words.line(...road) } : {})}
+      />
     );
   const free = lots.filter(({ unitCost }) => unitCost === undefined);
   const amount = (pieces: number, unit: string) =>
@@ -82,11 +90,11 @@ function ValueOf({ value: report }: { readonly value: Value }) {
           <p className="text-xs leading-4 text-muted">
             {t("atCost", { building: building.name })}
           </p>
-          {coming.pallets ? (
-            <p className="text-xs leading-4 text-muted">
-              {t("coming", { value: words.money(coming.value) })}
+          {road.map((line) => (
+            <p key={line} className="text-xs leading-4 text-muted">
+              {line}
             </p>
-          ) : null}
+          ))}
         </div>
         <Button
           type="button"

@@ -127,8 +127,9 @@ describe("one product", () => {
     const { unmount } = openPage("product/film", world);
     expect(button(/^No lot/)).toHaveTextContent("No date");
     press(/^No lot/);
-    await waitFor(() => expect(now.page()).toBe("setLot"));
-    expect(now.desk().picked).toEqual(new Set(["new", "old", "w1", "w2"]));
+    // They may be of several lots, so nobody ticked any of them yet.
+    await waitFor(() => expect(now.page()).toBe("setLot/film"));
+    expect(now.desk().picked.size).toBe(0);
     unmount();
     openPage("product/film", world, { grants: [] });
     expect(screen.queryByRole("button", { name: /^No lot/ })).toBeNull();

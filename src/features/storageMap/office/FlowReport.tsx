@@ -123,7 +123,7 @@ function ProductChoice({
 }
 
 function FlowOf({
-  flow: { weeks, lasting, more },
+  flow: { weeks, lasting, more, moreDays },
   productId,
 }: {
   readonly flow: Flow;
@@ -145,6 +145,7 @@ function FlowOf({
   return (
     <>
       {more ? <CutOff /> : null}
+      {moreDays ? <CutOff of="days" /> : null}
       {quiet ? (
         <p role="status" className="text-sm text-muted">
           {t("quiet")}

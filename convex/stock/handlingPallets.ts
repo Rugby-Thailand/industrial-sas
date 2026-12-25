@@ -396,12 +396,23 @@ export async function putOn(
       ? seats.store(some, place, options)
       : seats.reserve(some, place);
   if (!options.slots) return put(pallets, open);
+  const done = new Set<string>();
   for (const [i, pallet] of pallets.entries()) {
     const { column, level } = options.slots[i]!;
-    const only = onlySeat(open, { c: column, l: level }, palletRowOf(pallet));
+    // The next one may go on top of one whose place was only kept just now.
+    const now = open.seats.map((seat) =>
+      done.has(seat.holdId) ? { ...seat, state: "stored" as const } : seat,
+    );
+    const only = onlySeat(
+      { ...open, seats: now },
+      { c: column, l: level },
+      palletRowOf(pallet),
+    );
     await put([pallet], only);
     // The seating wrote it to the copy; later steps look at the real one.
-    open.seats = [...open.seats, only.seats.at(-1)!];
+    const written = only.seats.at(-1)!;
+    done.add(written.holdId);
+    open.seats = [...open.seats, written];
   }
 }
 

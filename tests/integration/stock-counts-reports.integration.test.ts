@@ -142,6 +142,7 @@ describe("what the stock is worth", () => {
     const world = await createStockWorld();
     await lot(world, "L1", 2.5);
     const sent = await world.pallet({ lot: "L1" });
+    const free = await world.pallet({ product: "label" });
     await world.t.run(async (ctx) => {
       const pallet = (await ctx.db.get(sent))!;
       const { orgId, createdByUserId } = pallet;
@@ -152,7 +153,7 @@ describe("what the stock is worth", () => {
         fromBuildingId: world.otherBuildingId,
         toBuildingId: world.buildingId,
         status: "ON_THE_WAY",
-        palletIds: [sent],
+        palletIds: [sent, free],
         sentAt: Date.now(),
         sentByUserId: createdByUserId,
         createdAt: Date.now(),
@@ -161,10 +162,11 @@ describe("what the stock is worth", () => {
         updatedByUserId: createdByUserId,
       });
       await ctx.db.patch(sent, { transferId });
+      await ctx.db.patch(free, { transferId });
     });
     expect(await read(world, reports.value)).toMatchObject({
       value: 0,
-      coming: { pallets: 1, value: 250 },
+      coming: { value: 250, free: 1 },
     });
   });
 

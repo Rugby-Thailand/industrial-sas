@@ -104,6 +104,27 @@ export async function currentBatchUnits(
     )
     .all(MAX_FG_PACKAGES);
 }
+/**
+ * Goods keep their lot, its date and the building they wait in when they are
+ * packed again: the storage map may have given them these later. Null: goods
+ * of several lots, which nobody may mix.
+ */
+export function keptWhenRepacked(
+  units: readonly Doc<"finishedGoodsPallets">[],
+) {
+  const [first] = units;
+  if (!first) return {};
+  const same = (field: "lot" | "lotId" | "expiresOn" | "waitingBuildingId") =>
+    units.every((p) => (p[field] || undefined) === (first[field] || undefined));
+  const { lot, lotId, expiresOn, waitingBuildingId } = first;
+  if (!same("lot") || !same("lotId") || !same("expiresOn")) return null;
+  return {
+    lot,
+    lotId,
+    expiresOn,
+    ...(same("waitingBuildingId") ? { waitingBuildingId } : {}),
+  };
+}
 /** A batch's `packages` describe its live units once they exist. */
 export function packagesOf(units: readonly Doc<"finishedGoodsPallets">[]) {
   return units.map((p) => ({
@@ -318,6 +339,10 @@ async function save(
         if (!(await editableUnits(ctx, oldUnits)))
           return failure("BATCH_NOT_EDITABLE");
       }
+      const typedLot = args.lot?.trim();
+      const kept = keptWhenRepacked(oldUnits);
+      const newLot = !before || (typedLot || "") !== (before.lot || "");
+      if (!kept && !newLot) return failure("LOTS_DIFFER");
       const revision = (before?.revision ?? 0) + 1;
       const fields = {
         warehouseId: args.warehouseId,
@@ -328,7 +353,7 @@ async function save(
         storageFormat: args.storageFormat,
         simplePacking: args.simplePacking,
         sameSize: args.sameSize,
-        lot: args.lot?.trim(),
+        lot: typedLot,
         splitMode: args.splitMode,
         capacity: args.capacity,
         unitCount: args.unitCount,
@@ -368,7 +393,11 @@ async function save(
               widthMm: row.widthMm,
               heightMm: row.heightMm,
               weightKg: row.weightKg,
-              lot: args.lot?.trim(),
+              ...kept,
+              // Another lot was typed, or these are its first units.
+              ...(newLot || !oldUnits.length
+                ? { lot: typedLot, lotId: undefined, expiresOn: undefined }
+                : {}),
               sameSize: args.sameSize,
               fillPercent: row.fillPercent,
             }),

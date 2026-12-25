@@ -53,6 +53,10 @@ export const value = queryWithOrg({
     // As the history counts it: the lot's cost, else the product's.
     const costOf = (code: string, id: string) =>
       lots.lot(code, id)?.unitCost ?? usual.get(id);
+    const coming = road.pallets.map(({ lot, productId, quantity }) => {
+      const cost = costOf(lot ?? "", productId);
+      return cost === undefined ? undefined : quantity * cost;
+    });
     const report = valueOf(
       stock.pallets.map((pallet) => ({
         ...pallet,
@@ -68,14 +72,11 @@ export const value = queryWithOrg({
       oldDays,
       /** On the road, so in no building's value yet. */
       coming: {
-        pallets: road.pallets.length,
         value: roundMoney(
-          road.pallets.reduce(
-            (sum, { lot, productId, quantity }) =>
-              sum + quantity * (costOf(lot ?? "", productId) ?? 0),
-            0,
-          ),
+          coming.reduce<number>((sum, cost) => sum + (cost ?? 0), 0),
         ),
+        /** Pallets whose cost nobody knows, so they are not in `value`. */
+        free: coming.filter((cost) => cost === undefined).length,
       },
       products: await Promise.all(report.products.map(named)),
       /** Every lot here, for the export; one without a cost says so. */
@@ -161,7 +162,9 @@ export const flow = queryWithOrg({
           productNamer(ctx, args.warehouseId),
         ),
       ),
-      more: days.more || stock.more,
+      more: stock.more,
+      /** Only the oldest changes are left out. */
+      moreDays: days.more,
     };
   },
 });

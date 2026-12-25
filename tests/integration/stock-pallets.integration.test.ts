@@ -288,6 +288,24 @@ describe("putting pallets away", () => {
     expect(await where(world, ids[0]!)).toBe("A01 0.0 STORED");
   });
 
+  it("keeps chosen positions, one on top of the other", async () => {
+    const world = await createStockWorld();
+    const ids = [await world.pallet(), await world.pallet()];
+    const entry = await done(world, handling.putAway, {
+      ...inA(world, ids),
+      locationId: at(world, "A01"),
+      how: "RESERVE",
+      slots: [
+        { column: 1, level: 0 },
+        { column: 1, level: 1 },
+      ],
+    });
+    expect(await where(world, ids[0]!)).toBe("A01 1.0 RESERVED");
+    expect(await where(world, ids[1]!)).toBe("A01 1.1 RESERVED");
+    await undone(world, entry);
+    expect(await where(world, ids[1]!)).toBe("AWAITING_PLACEMENT");
+  });
+
   it("takes another position in the place that was kept", async () => {
     const world = await createStockWorld();
     const id = await world.pallet();

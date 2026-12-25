@@ -105,26 +105,29 @@ export interface SeatProblem {
 }
 
 /** After going back: does every pallet still have its own position? */
-export function seatProblem(state: PlaceState): SeatProblem | null {
+export function seatProblem(
+  state: PlaceState & { readonly seats: readonly HeldSeat[] },
+  /** The holds that going back wrote. */
+  changed: ReadonlySet<string>,
+): SeatProblem | null {
   const { place, settings, seats } = state;
-  const taken = new Set<string>();
-  /** Where a pallet stands now, not only where one will come. */
-  const standing = new Set<string>();
-  for (const { c, l, state: kept } of seats) {
-    const at = `${c}|${l}`;
+  const taken = new Map<string, HeldSeat>();
+  for (const seat of seats) {
+    const at = `${seat.c}|${seat.l}`;
     if (taken.has(at)) return { code: "TAKEN", place: place.code };
-    taken.add(at);
-    if (kept === "stored") standing.add(at);
+    taken.set(at, seat);
   }
   if (place.use === "shelf") return null;
-  for (const { c, l, state: kept } of seats) {
-    const below = `${c}|${l - 1}`;
-    if (
-      l &&
-      kept !== "target" &&
-      !(kept === "stored" ? standing : taken).has(below)
-    )
-      return { code: "NOTHING_BELOW", place: place.code };
+  for (const seat of seats) {
+    if (!seat.l || seat.state === "target") continue;
+    const below = taken.get(`${seat.c}|${seat.l - 1}`);
+    // Somebody may confirm the upper of two reserved pallets first. That gap
+    // was there before, unless one of the two went back just now.
+    const gap =
+      seat.state === "stored" &&
+      below?.state !== "stored" &&
+      (changed.has(seat.holdId) || changed.has(below?.holdId ?? ""));
+    if (!below || gap) return { code: "NOTHING_BELOW", place: place.code };
   }
   const fit = fitOf(place, settings);
   return seats.some(({ c, l }) => c >= fit.cols * fit.rows || l >= fit.up)

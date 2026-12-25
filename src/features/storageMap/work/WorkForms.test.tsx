@@ -333,6 +333,27 @@ describe("the stock lists", () => {
     expect(seen.desk.picked.size).toBeGreaterThan(1);
   });
 
+  it("takes the pallets of the row along, not all of the lot", async () => {
+    answer("stock/lots:get", null);
+    const seen = openPage(
+      { at: "stock", tab: "lots" },
+      {
+        stock: [
+          { id: "here", at: "A1" },
+          { id: "torn", at: "A1", c: 1, pallet: { hold: "DAMAGED" } },
+          { id: "there", at: "A2" },
+        ],
+      },
+    );
+    act(() => seen.desk.setLegend({ mode: "stock", key: "hold" }));
+    expect(screen.getByRole("button", { name: /^L1/ })).toHaveTextContent(
+      "1 pallet",
+    );
+    await press(/^L1/);
+    await waitFor(() => expect(seen.opened).toEqual([{ at: "setLot" }]));
+    expect(seen.desk.picked).toEqual(new Set(["torn"]));
+  });
+
   it("opens the product of an old lot for who may not change it", async () => {
     answer("stock/lots:get", null);
     const seen = openPage(

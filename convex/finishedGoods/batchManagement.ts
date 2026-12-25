@@ -1,5 +1,9 @@
 import { CODE } from "../model/authorization/featureRegistry";
-import { currentBatchUnits as activeUnits, packagesOf } from "./batches";
+import {
+  currentBatchUnits as activeUnits,
+  keptWhenRepacked,
+  packagesOf,
+} from "./batches";
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import {
@@ -147,6 +151,8 @@ export const repackAvailable = mutationWithOrg({
         for (const unit of replacing)
           if (!(await unitState(ctx, unit)).editable)
             return failure("BATCH_NOT_EDITABLE");
+        const kept = keptWhenRepacked(replacing);
+        if (!kept) return failure("LOTS_DIFFER");
         const retained = units.filter((p) => !chosen.has(p._id));
         if (retained.length + args.packages.length > MAX_FG_PACKAGES)
           return failure("PACKAGE_COUNT_INVALID");
@@ -196,7 +202,7 @@ export const repackAvailable = mutationWithOrg({
               widthMm: row.widthMm,
               heightMm: row.heightMm,
               weightKg: row.weightKg,
-              lot: batch.lot,
+              ...kept,
               sameSize: args.sameSize ?? batch.sameSize,
               fillPercent: row.fillPercent,
             }),

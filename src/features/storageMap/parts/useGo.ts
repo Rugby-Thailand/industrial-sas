@@ -33,8 +33,9 @@ export function useGo() {
       /**
        * A pallet only knows the text of its lot, or has none. Those from
        * before lots were kept have no page: give them a lot, who may do that.
+       * `ids` are the pallets of the row that was tapped, else all of the lot.
        */
-      async lot(productId: string, code: string) {
+      async lot(productId: string, code: string, ids?: readonly string[]) {
         const answer =
           code === ""
             ? null
@@ -47,10 +48,14 @@ export function useGo() {
           return open({ at: "lot", id: lot.id });
         if (!approve || (answer === null && code !== ""))
           return open({ at: "product", id: productId });
-        const pallets = lotHere(board, { productId, lot: code });
+        const pallets =
+          ids ?? lotHere(board, { productId, lot: code }).map(({ id }) => id);
+        // Without a lot they may be of several, so the form lists them and
+        // somebody picks those with the same label.
+        const none = code === "" && pallets.length > 1;
         open(
-          { at: "setLot" },
-          { first: () => setPicked(new Set(pallets.map(({ id }) => id))) },
+          { at: "setLot", ...(code === "" ? { id: productId } : {}) },
+          { first: () => setPicked(none ? NONE : new Set(pallets)) },
         );
       },
     }),

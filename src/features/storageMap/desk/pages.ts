@@ -30,7 +30,7 @@ export const DESK_PAGES = {
     "size", // picked pallets without a size
     "pieces", // id: pallet
     "correct", // id: pallet
-    "setLot", // picked, of one product
+    "setLot", // picked, of one product; id: the product, to pick them there
     "hold", // picked, or id: lot with tab "lot"
     "takeOut", // picked
     "found", // id: a missing pallet

@@ -209,7 +209,7 @@ describe("value", () => {
     old: 2_000,
     expired: 500,
     oldDays: 90,
-    coming: { pallets: 2, value: 830 },
+    coming: { value: 830, free: 2 },
     products: [
       {
         productId: "tea",
@@ -267,6 +267,9 @@ describe("value", () => {
     ).toBeVisible();
     expect(screen.getByText("1 rolls · under 1% of the value")).toBeVisible();
     expect(screen.getByText(/830.* more is on the way here/)).toBeVisible();
+    expect(
+      screen.getByText("2 pallets without a cost are on the way here"),
+    ).toBeVisible();
     fireEvent.click(button("Export"));
     const [, content] = vi.mocked(downloadCsv).mock.calls[0]!;
     expect(content).toContain('"Green tea","L1","3","300","41.5","12450"');
@@ -274,6 +277,22 @@ describe("value", () => {
     expect(content).toContain('"Stretch film","L2","1","40","",""');
     fireEvent.click(button("Add cost"));
     await waitFor(() => expect(now.page()).toBe("lotEdit/l2"));
+  });
+
+  it("says what comes to an empty building", () => {
+    query(stockReportRefs.value, () =>
+      answered({
+        ...value,
+        value: 0,
+        coming: { value: 0, free: 1 },
+        products: [],
+        lots: [],
+      }),
+    );
+    openOffice("at=reports&tab=value");
+    expect(
+      screen.getByText("1 pallet without a cost is on the way here"),
+    ).toBeVisible();
   });
 
   it("is only there for who may see costs", () => {
@@ -389,6 +408,7 @@ describe("in and out", () => {
           line("old", "Old one", null),
         ],
         more: false,
+        moreDays: true,
       }),
     );
     query(stockReportRefs.flow, asked);
@@ -396,6 +416,8 @@ describe("in and out", () => {
     expect(screen.getByText("20 days")).toBeVisible();
     expect(screen.getByText("Over 2 years")).toBeVisible();
     expect(screen.getByText("Hardly any leaves")).toBeVisible();
+    expect(screen.getByText(/The oldest ones are left out/)).toBeVisible();
+    expect(screen.queryByText(/The real figures are higher/)).toBeNull();
     fireEvent.click(button("Show as table"));
     expect(screen.getAllByRole("row")).toHaveLength(13);
     fireEvent.click(button("Choose product"));

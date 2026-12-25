@@ -56,7 +56,7 @@ function pageOf({ at, id, tab }: Page): ReactNode {
     case "correct":
       return <CorrectPage id={id} />;
     case "setLot":
-      return <SetLotPage />;
+      return <SetLotPage productId={id} />;
     case "hold":
       return <HoldPage id={id} tab={tab} />;
     case "takeOut":

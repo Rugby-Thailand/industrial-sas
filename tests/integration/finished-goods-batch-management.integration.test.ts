@@ -125,6 +125,73 @@ async function partialWorld() {
   return { world, args, original, protectedUnit, request };
 }
 describe("partial batch management", () => {
+  it("keeps the lot that the storage map gave the goods", async () => {
+    const { world, args, original, request } = await partialWorld();
+    const lot = await world.t.run(async (ctx) => {
+      const lotId = await ctx.db.insert("stockLots", {
+        orgId: world.orgA,
+        warehouseId: args.warehouseId,
+        productId: args.productId,
+        code: "GT-9",
+        codeKey: "GT-9",
+        receivedOn: "2026-12-01",
+        expiresOn: "2027-06-01",
+        createdAt: 1,
+        updatedAt: 1,
+        createdByUserId: world.userA,
+        updatedByUserId: world.userA,
+      });
+      return { lot: "GT-9", lotId, expiresOn: "2027-06-01" };
+    });
+    const give = (index: number) =>
+      world.t.run((ctx) => ctx.db.patch(original[index]!._id, lot));
+    await give(1);
+    // One lot at a time, or some goods would get the date of the others.
+    expect(
+      await call(world, management.repackAvailable, request),
+    ).toMatchObject({
+      value: { written: false, error: { code: "LOTS_DIFFER" } },
+    });
+    await give(2);
+    expect(
+      await call(world, management.repackAvailable, {
+        ...request,
+        requestId: "one-lot",
+      }),
+    ).toMatchObject({ value: { written: true } });
+    const made = (await active(world)).filter((p) => p.batchRevision === 2);
+    expect(made).toHaveLength(2);
+    for (const unit of made) expect(unit).toMatchObject(lot);
+  });
+
+  it("keeps the lot when the whole batch is packed again, unless another is typed", async () => {
+    const { world, args } = await setup();
+    await call(world, batches.commitBatch, { ...args, lot: "A" });
+    const [first] = await active(world);
+    await world.t.run(async (ctx) => {
+      for (const { _id } of await ctx.db
+        .query("finishedGoodsPallets")
+        .collect())
+        await ctx.db.patch(_id, { lot: "GT-9", expiresOn: "2027-06-01" });
+    });
+    const again = (revision: number, lot: string) =>
+      call(world, batches.commitBatch, {
+        ...args,
+        batchId: first!.preparationBatchId,
+        expectedRevision: revision,
+        requestId: `again-${revision}`,
+        lot,
+      });
+    expect(await again(1, "A")).toMatchObject({ value: { written: true } });
+    for (const unit of await active(world))
+      expect(unit).toMatchObject({ lot: "GT-9", expiresOn: "2027-06-01" });
+    expect(await again(2, "B")).toMatchObject({ value: { written: true } });
+    for (const unit of await active(world)) {
+      expect(unit.lot).toBe("B");
+      expect(unit.expiresOn).toBeUndefined();
+    }
+  });
+
   it.each(["placement", "support", "move"])(
     "a real %s hold prevents repacking even if the unit status is stale",
     async (kind) => {

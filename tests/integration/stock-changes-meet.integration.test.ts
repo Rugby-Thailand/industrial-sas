@@ -149,6 +149,64 @@ describe("undo, after somebody worked on", () => {
     expect(await undoCode(w, arrived)).toBe("UNDO_NOTHING_BELOW");
   });
 
+  it("is not held up by a stack that was confirmed from the top", async () => {
+    const w = await createStockWorld();
+    const [low, high, other] = [
+      await w.pallet(),
+      await w.pallet(),
+      await w.pallet(),
+    ];
+    const put = (palletIds: PalletId[], column: number, how: string) =>
+      done(w, handling.putAway, {
+        ...inBuilding(w),
+        locationId: at(w, "A01"),
+        palletIds,
+        how,
+        slots: palletIds.map((_, level) => ({ column, level })),
+      });
+    await put([low, high], 0, "RESERVE");
+    const confirm = (id: PalletId) =>
+      done(w, handling.confirm, { ...inBuilding(w), palletIds: [id] });
+    const top = await confirm(high);
+    // Beside it: neither made the gap in the first column.
+    expect(await undoCode(w, await put([other], 1, "PLACE"))).toBe("UNDONE");
+    const bottom = await confirm(low);
+    expect(await undoCode(w, bottom)).toBe("UNDO_NOTHING_BELOW");
+    expect(await undoCode(w, top)).toBe("UNDONE");
+    expect(await undoCode(w, bottom)).toBe("UNDONE");
+  });
+
+  it("lets somebody enter a lot again with the right date", async () => {
+    const w = await createStockWorld();
+    await w.t.run((ctx) =>
+      ctx.db.insert("stockProducts", {
+        orgId: w.orgA,
+        warehouseId: w.warehouseId,
+        productId: w.products.film,
+        shelfLifeDays: 180,
+        createdAt: 1,
+        updatedAt: 1,
+        createdByUserId: w.userA,
+        updatedByUserId: w.userA,
+      }),
+    );
+    const [a, b] = [await w.pallet(), await w.pallet()];
+    const give = (palletIds: PalletId[], expiresOn: string) =>
+      done(w, lots.give, {
+        ...inBuilding(w),
+        palletIds,
+        lot: { code: "GT-9", expiresOn },
+      });
+    expect(await undoCode(w, await give([a], day(20)))).toBe("UNDONE");
+    expect(await w.rows("stockLots")).toEqual([]);
+    const right = await give([a], day(200));
+    // Another pallet got the lot since, so it stays.
+    await give([b], day(200));
+    expect(await undoCode(w, right)).toBe("UNDONE");
+    expect(await w.rows("stockLots")).toMatchObject([{ expiresOn: day(200) }]);
+    expect(await w.get(b)).toMatchObject({ lot: "GT-9" });
+  });
+
   it("does not take a split back when one half was shipped", async () => {
     const w = await createStockWorld();
     const pallet = await w.pallet({ at: ["A01", 0, 0], pieces: 10 });

@@ -82,6 +82,7 @@
       "old": "อยู่ {count, number} วันขึ้นไป",
       "expired": "หมดอายุแล้ว",
       "coming": "อีก {value} กำลังมาที่นี่",
+      "comingFree": "อีก {count, number} พาเลทที่ยังไม่มีต้นทุนกำลังมาที่นี่",
       "byProduct": "แยกตามสินค้า",
       "share": "{share} ของมูลค่า",
       "underOne": "ไม่ถึง 1%",

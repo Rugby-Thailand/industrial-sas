@@ -32,6 +32,7 @@ import { rollBack } from "./shared";
 type History = Doc<"stockHistory">;
 type Pallet = Doc<"finishedGoodsPallets">;
 type Placement = Doc<"finishedGoodsPlacements">;
+type Lot = Doc<"stockLots">;
 
 export interface UndoProblem {
   readonly code:
@@ -191,7 +192,7 @@ async function endCreated(ctx: TenantFunctionContext, record: StoredRecord) {
     case "dashboardSettings":
       // Without a row the defaults or the plan apply again.
       return ctx.tenantDb.delete(table, id);
-    // A lot is a fact about goods; it does no harm without any.
+    // `endLots` looks whether other goods have it by now.
     case "stockLots":
       return undefined;
     default:
@@ -266,11 +267,56 @@ export async function undoChange(ctx: TenantFunctionContext, entry: History) {
     ),
     ...resized,
   ]);
+  await endLots(ctx, entry, records);
   await addToDays(ctx, entry, -1);
   await ctx.tenantDb.patch("stockHistory", entry._id, {
     undoneAt: Date.now(),
     undoneByUserId: ctx.tenant.actor._id,
   });
+}
+
+/** More pallets of one product since then: the lot stays. */
+const MAX_SINCE = 300;
+
+/**
+ * A lot that the change made goes with it, so that somebody who typed the
+ * wrong date can enter it again. It stays when other goods got it since.
+ */
+async function endLots(
+  ctx: TenantFunctionContext,
+  entry: History,
+  records: readonly StoredRecord[],
+) {
+  const made = new Map<string, Lot[]>();
+  for (const { table, was, id } of records) {
+    if (table !== "stockLots" || was !== "CREATED") continue;
+    const lot = await ctx.tenantDb.getX<Lot>("stockLots", id);
+    made.set(lot.productId, [...(made.get(lot.productId) ?? []), lot]);
+  }
+  for (const [productId, lots] of made) {
+    // Whatever got the lot was written after the lot was made.
+    const since = Math.min(...lots.map(({ createdAt }) => createdAt));
+    const { rows, truncated } = await ctx.tenantDb
+      .byIndex<Pallet>(
+        "finishedGoodsPallets",
+        "by_orgId_warehouseId_productId_updatedAt",
+        [
+          { field: "warehouseId", value: lots[0]!.warehouseId },
+          { field: "productId", value: productId },
+        ],
+        { field: "updatedAt", lower: { value: since, inclusive: true } },
+      )
+      .upTo(MAX_SINCE);
+    if (truncated) continue;
+    const used = new Set(
+      rows
+        .filter(({ retirementKind }) => retirementKind !== "UNDONE")
+        .map(({ lotId }) => lotId),
+    );
+    for (const { _id } of lots)
+      if (!used.has(_id) && !(await laterChange(ctx, entry, [_id])))
+        await ctx.tenantDb.delete("stockLots", _id);
+  }
 }
 
 const SIDES = ["widthMm", "lengthMm", "heightMm"] as const;
@@ -284,6 +330,7 @@ async function checkPlaces(
   const places = openPlaces(ctx, warehouseId, { direct: true });
   const ids = new Set(limited);
   const held = new Set<Id<"locations">>();
+  const changed = new Set<string>(placements.map(({ _id }) => _id));
   for (const placement of placements) {
     const id = await placeIdOf(ctx, placement);
     ids.add(id);
@@ -297,7 +344,7 @@ async function checkPlaces(
       rollBack("PLACE_NOT_IN_USE", { place: open.place.code });
     if ((await activeCountLines(ctx, id)).some(keptStill))
       rollBack("PLACE_BEING_COUNTED", { place: open.place.code });
-    const problem = seatProblem(open);
+    const problem = seatProblem(open, changed);
     if (problem) rollBack(`UNDO_${problem.code}`, { place: problem.place });
   }
 }
