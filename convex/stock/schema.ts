@@ -236,10 +236,13 @@ export const stockTables = {
       lines: v.array(shipmentLine),
       ...stamps,
     }),
-  ).index(
-    "by_orgId_buildingId_status_leavesOn",
-    byOrg("buildingId", "status", "leavesOn"),
-  ),
+  )
+    .index(
+      "by_orgId_buildingId_status_leavesOn",
+      byOrg("buildingId", "status", "leavesOn"),
+    )
+    // Nothing reads it but the check that a number is there once.
+    .index("by_orgId_warehouseId_number", byOrg("warehouseId", "number")),
   /** A pallet booked for a planned shipment, until it leaves or is let go. */
   stockShipmentPallets: defineTable(
     tenantFields({
