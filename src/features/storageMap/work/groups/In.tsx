@@ -13,6 +13,7 @@ import { useDesk } from "../../desk/DeskContext";
 import { Group } from "../../parts/Group";
 import { Late } from "../../parts/Late";
 import { useTradeWords } from "../../parts/useTradeWords";
+import { TransferRow } from "../../parts/TransferRow";
 import { useWords } from "../../parts/useWords";
 import { useStockTexts } from "../../data/useStockTexts";
 import { SpotLink } from "../../parts/SpotLink";
@@ -89,38 +90,13 @@ export function DeliveriesDue({
 /** Pallets another building sent here. */
 export function OnTheWay({
   items,
-  rights,
 }: {
   readonly items: readonly WaitingItem<"coming">[];
-  readonly rights: Rights;
 }) {
   const t = useTranslations("StockWork.todo");
-  const { open } = useDesk();
-  const words = useWords();
   return (
     <Group title={t("onTheWay")} items={items} keyOf={({ id }) => id}>
-      {({ id, number, from, reference, sentAt, pallets }) => (
-        <ListRow
-          title={t("from", { building: from?.name ?? "" })}
-          facts={words.line(
-            words.pallets(pallets.length),
-            t("sentAt", { when: words.moment(sentAt) }),
-            reference ?? number,
-          )}
-          actions={
-            rights.goods ? (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => open({ at: "arrive", id })}
-              >
-                {t("arrived")}
-              </Button>
-            ) : null
-          }
-        />
-      )}
+      {(transfer) => <TransferRow transfer={transfer} />}
     </Group>
   );
 }

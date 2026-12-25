@@ -37,9 +37,6 @@
       "delivery": "ใบรับ {number}",
       "receive": "รับของ",
       "onTheWay": "กำลังมาจากอาคารอื่น",
-      "from": "จาก {building}",
-      "sentAt": "ส่งเมื่อ {when}",
-      "arrived": "มาถึงแล้ว",
       "needSpot": "รอช่องเก็บ",
       "needs": "ต้องเก็บใน{condition}",
       "findSpots": "หาช่องให้ทั้งหมด",
@@ -435,14 +432,28 @@
       "settle": "แก้ปัญหา",
       "settled": "แก้แล้ว",
       "settledAlready": "ปัญหานี้แก้ไปแล้ว",
-      "act": "ทำอะไรกับปัญหานี้",
       "openPallet": "เปิดพาเลท",
       "openSpot": "เปิดช่อง",
       "correct": "แก้จำนวนหรือขนาด",
       "hold": "พักไว้",
       "takeOut": "ตัดออกจากสต็อก",
       "whatWasDone": "แก้อย่างไร",
-      "sayWhatWasDone": "บอกสั้น ๆ ว่าแก้อย่างไร"
+      "fixes": {
+        "fixed": "แก้เรียบร้อย",
+        "moved": "ย้ายแล้ว",
+        "label": "เปลี่ยนป้ายแล้ว",
+        "nothing": "ไม่พบปัญหา",
+        "other": "อื่น ๆ"
+      },
+      "sayIt": "บอกสั้น ๆ",
+      "short": {
+        "pallet": "พาเลท",
+        "spot": "ช่อง",
+        "correct": "แก้ไข",
+        "hold": "พักไว้",
+        "takeOut": "ตัดออก"
+      },
+      "enterIt": "บอกว่าแก้อย่างไร"
     }
   }
 }

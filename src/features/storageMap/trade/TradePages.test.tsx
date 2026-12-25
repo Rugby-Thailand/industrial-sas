@@ -168,6 +168,29 @@ describe("in and out", () => {
     expect(now.page()).toBe("b1/arrive/t1");
   });
 
+  it("takes in all that another building sent with one press", async () => {
+    serveAll();
+    const arrive = command(transferRefs.arrive);
+    const { unmount } = openPage("io//in");
+    fireEvent.click(button("All 2 pallets from Hall 2 arrived"));
+    await waitFor(() =>
+      expect(arrive.mock.calls[0]?.[0]).toMatchObject({
+        transferId: "t1",
+        lost: false,
+      }),
+    );
+    await waitFor(() =>
+      expect(now.message()).toBe("2 pallets arrived from Hall 2"),
+    );
+    expect(now.page()).toBe("b1/io/in");
+    unmount();
+    // Labels are scanned: the page takes them one by one.
+    openPage("io//in", { world: { rules: { scanLabels: true } } });
+    fireEvent.click(button("All 2 pallets from Hall 2 arrived"));
+    expect(now.page()).toBe("b1/arrive/t1");
+    expect(arrive).toHaveBeenCalledOnce();
+  });
+
   it("starts a shipment without what was ticked for something else", () => {
     serveAll();
     openPage("io//out", { picked: ["3"] });

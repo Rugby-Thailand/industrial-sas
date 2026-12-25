@@ -194,6 +194,13 @@
     "counting": {
       "round": "{count, plural, one {Counting # spot} other {Counting # spots}}",
       "one": "Count of {spot} started"
+    },
+    "transfer": {
+      "kind": "From our other building",
+      "from": "From {building}",
+      "arrived": "Arrived",
+      "allArrived": "{count, plural, one {The pallet} other {All # pallets}} from {building} arrived",
+      "done": "{count, plural, one {# pallet} other {# pallets}} arrived from {building}"
     }
   }
 }

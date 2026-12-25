@@ -83,7 +83,7 @@ export function TodoPage({ tab }: { readonly tab?: string | undefined }) {
   const shown: Readonly<Record<JobList, ReactNode>> = {
     shipments: <Shipments items={waiting.shipments.items} />,
     deliveries: <DeliveriesDue items={due} rights={rights} />,
-    coming: <OnTheWay items={waiting.coming.items} rights={rights} />,
+    coming: <OnTheWay items={waiting.coming.items} />,
     keptApart: <KeptApart items={waiting.keptApart.items} rights={rights} />,
     unplaced: <NeedSpot groups={work.unplaced} rights={rights} />,
     unmeasured: <NeedSize groups={work.unmeasured} rights={rights} />,

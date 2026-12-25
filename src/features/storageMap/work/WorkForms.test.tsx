@@ -189,9 +189,14 @@ describe("problems", () => {
       cursor: null,
     });
     const seen = openPage({ at: "settle", id: "p1" });
+    // An answer is chosen already; another one can be typed.
+    expect(screen.getByRole("radio", { name: "Put right" })).toBeChecked();
+    await userEvent.click(
+      screen.getByRole("radio", { name: "Something else" }),
+    );
     await press("Settled");
-    expect(screen.getByText(/what was done\.$/)).toBeVisible();
-    type(/What was done/, "Wrapped again");
+    expect(screen.getByText("Say what was done.")).toBeVisible();
+    type(/In a few words/, "Wrapped again");
     await press("Settled");
     expect(calls).toEqual([
       {
@@ -207,7 +212,27 @@ describe("problems", () => {
     expect(seen.layer.selected).toBeUndefined();
   });
 
-  it("offers nothing more when somebody else settled it, and keeps the note", () => {
+  it("settles one without typing", async () => {
+    answer("stock/problems:list", {
+      items: [
+        {
+          id: "p1",
+          number: "R-1",
+          reason: "WRONG_LABEL",
+          at: 0,
+          by: { id: "u", name: "Nok" },
+          pallet: { id: "top", code: "P-top" },
+        },
+      ],
+      cursor: null,
+    });
+    openPage({ at: "settle", id: "p1" });
+    await userEvent.click(screen.getByRole("radio", { name: "New label" }));
+    await press("Settled");
+    expect(calls[0]?.args).toMatchObject({ note: "New label" });
+  });
+
+  it("offers nothing more when somebody else settled it, and keeps the note", async () => {
     answer("stock/problems:list", {
       items: [
         {
@@ -222,12 +247,15 @@ describe("problems", () => {
       cursor: null,
     });
     const seen = openPage({ at: "settle", id: "p1" });
-    type(/What was done/, "Wrapped again");
+    await userEvent.click(
+      screen.getByRole("radio", { name: "Something else" }),
+    );
+    type(/In a few words/, "Wrapped again");
     answer("stock/problems:list", { items: [], cursor: null });
     seen.change({});
     expect(screen.getByText("This problem is already settled.")).toBeVisible();
     expect(screen.queryByRole("button", { name: "Settled" })).toBeNull();
-    const note = screen.getByRole("textbox", { name: /What was done/ });
+    const note = screen.getByRole("textbox", { name: /In a few words/ });
     expect(note).toHaveValue("Wrapped again");
     expect(note).toHaveAttribute("readonly");
   });

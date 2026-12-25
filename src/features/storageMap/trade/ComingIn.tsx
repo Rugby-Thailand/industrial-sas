@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  Building2,
-  MessageSquare,
-  PackageCheck,
-  PackageX,
-  Truck,
-  X,
-} from "lucide-react";
+import { MessageSquare, PackageCheck, PackageX, Truck, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { DataGate } from "@/components/system/DataGate";
 import { Button } from "@/components/ui/button";
@@ -27,15 +20,13 @@ import { DueDay } from "../parts/Late";
 import { PagedFold } from "../parts/PagedFold";
 import { Person } from "../parts/Person";
 import { RowIcon } from "../parts/RowIcon";
+import { TransferRow } from "../parts/TransferRow";
 import { useStockTask } from "../parts/useStockTask";
 import { useTradeWords } from "../parts/useTradeWords";
 import { useWords } from "../parts/useWords";
 
 type Delivery = NonNullable<
   RefValue<typeof deliveryRefs.list>
->["items"][number];
-type Transfer = NonNullable<
-  RefValue<typeof transferRefs.coming>
 >["items"][number];
 type Kept = NonNullable<
   RefValue<typeof deliveryRefs.keptApart>
@@ -151,25 +142,6 @@ function DeliveryRow({ delivery }: { readonly delivery: Delivery }) {
           </Button>
         ) : null
       }
-    />
-  );
-}
-
-/** What another building sent, and this one has not confirmed yet. */
-function TransferRow({ transfer }: { readonly transfer: Transfer }) {
-  const t = useTranslations("StockTrade.in");
-  const words = useWords();
-  const { open } = useDesk();
-  return (
-    <ListRow
-      leading={<RowIcon icon={Building2} said={t("kinds.transfer")} />}
-      title={t("from", { building: transfer.from.name })}
-      facts={words.line(
-        words.moment(transfer.sentAt),
-        words.pallets(transfer.pallets.length),
-        transfer.reference ?? transfer.number,
-      )}
-      onOpen={() => open({ at: "arrive", id: transfer.id })}
     />
   );
 }

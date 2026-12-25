@@ -194,6 +194,13 @@
     "counting": {
       "round": "เริ่มนับ {count} ช่อง",
       "one": "เริ่มนับช่อง {spot} แล้ว"
+    },
+    "transfer": {
+      "kind": "จากอาคารอื่นของเรา",
+      "from": "จาก {building}",
+      "arrived": "มาถึงแล้ว",
+      "allArrived": "มาถึงแล้วทั้ง {count, number} พาเลทจาก {building}",
+      "done": "รับ {count, number} พาเลทจาก {building} แล้ว"
     }
   }
 }

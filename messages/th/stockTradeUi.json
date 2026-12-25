@@ -25,11 +25,9 @@
       "requestCancelled": "ยกเลิกใบขอ {number} แล้ว",
       "orderedOf": "สั่งแล้ว: {what}",
       "ordered": "สั่งแล้ว",
-      "from": "จาก {building}",
       "kept": "แยกไว้",
       "kinds": {
         "delivery": "ของที่จะเข้า",
-        "transfer": "จากอาคารอื่นของเรา",
         "kept": "แยกไว้ ยังไม่เข้าสต็อก",
         "request": "ขอไว้ ยังไม่ได้สั่ง"
       },

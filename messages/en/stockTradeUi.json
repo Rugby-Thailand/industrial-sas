@@ -25,11 +25,9 @@
       "requestCancelled": "Request {number} cancelled",
       "orderedOf": "Ordered: {what}",
       "ordered": "Ordered",
-      "from": "From {building}",
       "kept": "Kept apart",
       "kinds": {
         "delivery": "Delivery",
-        "transfer": "From our other building",
         "kept": "Kept apart, not in stock",
         "request": "Asked for, not ordered yet"
       },

@@ -37,9 +37,6 @@
       "delivery": "Delivery {number}",
       "receive": "Receive",
       "onTheWay": "On the way here",
-      "from": "From {building}",
-      "sentAt": "sent {when}",
-      "arrived": "Arrived",
       "needSpot": "Need a spot",
       "needs": "needs: {condition}",
       "findSpots": "Find a spot for all",
@@ -435,14 +432,28 @@
       "settle": "Settle",
       "settled": "Settled",
       "settledAlready": "This problem is already settled.",
-      "act": "Do something about it",
       "openPallet": "Open pallet",
       "openSpot": "Open spot",
       "correct": "Correct pieces or size",
       "hold": "Put on hold",
       "takeOut": "Take out of stock",
       "whatWasDone": "What was done?",
-      "sayWhatWasDone": "Say in a few words what was done."
+      "fixes": {
+        "fixed": "Put right",
+        "moved": "Moved",
+        "label": "New label",
+        "nothing": "Nothing was wrong",
+        "other": "Something else"
+      },
+      "sayIt": "In a few words",
+      "short": {
+        "pallet": "Pallet",
+        "spot": "Spot",
+        "correct": "Correct",
+        "hold": "Hold",
+        "takeOut": "Take out"
+      },
+      "enterIt": "Say what was done."
     }
   }
 }
