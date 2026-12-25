@@ -110,6 +110,10 @@ its pallet, and every zone's layout documents on every execution and re-run:
    npx convex run storageLayouts/zoneOccupancyBackfill:run '{"warehouseId":"<id>","restart":true,"chain":true}'
    ```
 
+   Do this right after a deploy that changes the version. Until it is done the
+   storage map reads every placement and pallet of a building by itself, which is
+   slower and costs more reads for each change.
+
    Continue a manual run by passing back both `continueCursor` and `runId`; a
    restart issues a new `runId`, and pages of any older run are refused
    (`superseded: true`) so they cannot declare readiness. Each transaction stops

@@ -86,9 +86,11 @@ Every signed-in page reads the storage workspace, HR display access, AI usage ac
 Layouts are written in code by the team (`convex/model/storageMap`). Applying one writes the ordinary layout tables, so scanning, the location catalogue and the dashboard keep working. The app never shows layout code.
 
 - `convex/model/stock` holds the rules (what fits, what leaves first, where pallets should go). The map and the server call the same functions.
-- `stockCommand()` (`convex/stock/command.ts`) wraps `command()`: it records every row a change touched in `stockHistory`, so `convex/stock/undoing.ts` can take it back while nothing later depends on it. Use the `ctx` it hands in.
+- `stockCommand()` (`convex/stock/command.ts`) wraps `command()`: it records every row a change touched in `stockHistory`, so `convex/stock/undoing.ts` can take it back while nothing later depends on it. Use the `ctx` it hands in: it reads each stock record once (`convex/stock/readOnce.ts`), so a write past it would leave an old copy.
+- One change takes at most `MAX_PALLETS` (50) pallets, and the pages send more in parts (`parts/inParts.ts`). The dearest change needs up to 75 index reads a pallet of the 4,096 a mutation may do; `tests/integration/stock-flows-limits.integration.test.ts` runs it with the real limits.
 - `seating()` (`convex/stock/seating.ts`) is the only writer of placements and moves from the map.
-- `src/features/storageMap/engine` draws and knows nothing about Convex or the pages. `data/` turns answers into a board and keeps unchanged places identical. `desk/` is the frame, the open page in the address and what pages put on the map. The parts (`work`, `placing`, `trade`, `goods`, `counting`, `office`) load when one of their pages opens.
+- `src/features/storageMap/engine` draws and knows nothing about Convex or the pages. `data/` turns answers into a board and keeps unchanged places identical. `desk/` is the frame, the open page in the address and what pages put on the map. The parts (`work`, `placing`, `trade`, `goods`, `counting`, `office`) load when one of their pages opens, or once the stock is here.
+- The page keeps the stock of the open building. What follows from it (what runs low, what is due for a count, what can leave) is worked out there with the rules of `convex/model/stock` and not asked for again. `data/AskAhead` asks for the board and the lists of "To do" while the layout is on its way; a new list goes into `data/waitingQueries.ts`, so both ask the same.
 
 ## Architecture scorecard
 
