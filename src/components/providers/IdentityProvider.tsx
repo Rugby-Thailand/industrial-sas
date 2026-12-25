@@ -89,10 +89,11 @@ export function IdentityProvider({
   const { localization, request } = useClerkLocalization(enabled);
   if (!enabled || !publishableKey) return <>{children}</>;
 
+  // Never pass `prefetchUI={false}`: Clerk then loads without any UI, for good,
+  // and sign-in and every other Clerk screen throws instead of opening.
   return (
     <ClerkProvider
       publishableKey={publishableKey}
-      prefetchUI={false}
       {...(localization === undefined ? {} : { localization })}
     >
       <ClerkUiRequest.Provider value={request}>

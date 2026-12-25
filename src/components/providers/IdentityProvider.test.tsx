@@ -90,13 +90,11 @@ const lastLocalization = () =>
   state.clerkProps.at(-1)?.localization as
     { locale?: string; userButton?: Record<string, string> } | undefined;
 
-it("leaves UI mounting to Clerk and defers the translation catalogue", async () => {
+it("lets Clerk load its UI and defers the translation catalogue", async () => {
   renderTree("th");
 
-  expect(state.clerkProps[0]).toEqual({
-    publishableKey: VALID_TEST_KEY,
-    prefetchUI: false,
-  });
+  // `prefetchUI: false` leaves Clerk with no UI, so sign-in throws on mount.
+  expect(state.clerkProps[0]).toEqual({ publishableKey: VALID_TEST_KEY });
   // Give a stray load the chance to land.
   await act(() => Promise.resolve());
   expect(state.loadedTh + state.loadedEn).toBe(0);
