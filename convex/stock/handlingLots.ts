@@ -1,14 +1,16 @@
-/** The lot of goods that come into stock by hand: checked, and known once. */
+/** The lot of goods in stock: checked, known once, and given to pallets. */
 import { v } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
-import { created } from "../finishedGoods";
+import { created, stamp } from "../finishedGoods";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
-import { isIsoDate } from "../model/hr/calendar";
+import { isIsoDate, type IsoDate } from "../model/hr/calendar";
 import type { BoardProduct } from "../model/stock/board";
 import { MAX_LOT } from "../model/stock/receiving";
-import { typed } from "./handlingPallets";
-import { stockProductRow } from "./rules";
+import type { StockChange } from "./command";
+import { isRefusal, onlyPallets, palletsHere, typed } from "./handlingPallets";
+import { productReader, stockProductRow } from "./rules";
+import { seating } from "./seating";
 import { dayOf, refused, type StockRefusal } from "./shared";
 
 type Lot = Doc<"stockLots">;
@@ -58,6 +60,8 @@ export async function checkLot(
   product: BoardProduct,
   input: LotInput | undefined,
   otherProduct: (id: string) => Promise<BoardProduct | null>,
+  /** The goods are in stock already, so they may have expired there. */
+  inStock = false,
 ): Promise<LotToUse | StockRefusal | null> {
   const dated = product.shelfLifeDays !== undefined;
   if (!input?.code.trim())
@@ -89,7 +93,7 @@ export async function checkLot(
   const best = known ? known.expiresOn : expiresOn;
   if (dated && best === undefined)
     return refused("LOT_DATE_NEEDED", undefined, "expiresOn");
-  if (best !== undefined && best < dayOf(ctx))
+  if (!inStock && best !== undefined && best < dayOf(ctx))
     return refused("LOT_EXPIRED", { date: best }, "expiresOn");
   if (known) return { known, code: known.code, expiresOn: best };
   return {
@@ -107,6 +111,7 @@ export async function lotRow(
   warehouseId: Id<"warehouses">,
   productId: Id<"finishedGoodsProducts">,
   lot: LotToUse,
+  receivedOn: IsoDate = dayOf(ctx),
 ): Promise<Id<"stockLots">> {
   if (lot.known) return lot.known._id;
   const usual = await stockProductRow(ctx, productId);
@@ -117,7 +122,7 @@ export async function lotRow(
     productId,
     code: lot.code,
     codeKey: lot.code.toUpperCase(),
-    receivedOn: dayOf(ctx),
+    receivedOn,
     ...(lot.expiresOn === undefined ? {} : { expiresOn: lot.expiresOn }),
     ...(unitCost === undefined ? {} : { unitCost }),
     ...(supplierName === undefined ? {} : { supplierName }),
@@ -127,4 +132,78 @@ export async function lotRow(
     ...created(ctx),
   });
   return id as Id<"stockLots">;
+}
+
+/**
+ * Pallets that came before lots were kept, or got the wrong one, get this lot
+ * and its date. More than one change can hold are given it in several.
+ */
+export async function giveLot(
+  ctx: TenantFunctionContext,
+  args: {
+    readonly warehouseId: Id<"warehouses">;
+    readonly buildingId: Id<"storageBuildings">;
+    readonly palletIds: readonly Id<"finishedGoodsPallets">[];
+    readonly lot: Pick<LotInput, "code" | "expiresOn">;
+  },
+): Promise<StockRefusal | StockChange> {
+  const { warehouseId, buildingId } = args;
+  const { places } = seating(ctx, warehouseId);
+  const here = await palletsHere(ctx, args, args.palletIds, places);
+  if (isRefusal(here)) return here;
+  const pallets = onlyPallets(here);
+  const { productId } = pallets[0]!;
+  if (pallets.some((pallet) => pallet.productId !== productId))
+    return refused("LOT_ONE_PRODUCT", undefined, "lot");
+  const products = productReader(ctx, warehouseId);
+  const product = await products(productId);
+  if (!product) return refused("PRODUCT_NOT_FOUND");
+  if (!args.lot.code.trim()) return refused("LOT_MISSING", undefined, "lot");
+  if (args.lot.expiresOn !== undefined && product.shelfLifeDays === undefined)
+    return refused("PRODUCT_WITHOUT_DATES", undefined, "expiresOn");
+  const { code, expiresOn } = args.lot;
+  const lot = await checkLot(
+    ctx,
+    warehouseId,
+    product,
+    { code, expiresOn },
+    products,
+    true,
+  );
+  if (!lot) return refused("LOT_MISSING", undefined, "lot");
+  if (isRefusal(lot)) return lot;
+  const arrived = Math.min(
+    ...pallets.map((pallet) => pallet.arrivedAt ?? pallet.createdAt),
+  );
+  // They may have been entered long after they came: a lot never expires
+  // before it arrived.
+  const received = [dayOf(ctx, arrived), lot.expiresOn ?? "9999"].sort()[0]!;
+  const lotId = await lotRow(ctx, warehouseId, productId, lot, received);
+  const changing = pallets.filter(
+    (pallet) =>
+      pallet.lotId !== lotId ||
+      pallet.lot !== lot.code ||
+      pallet.expiresOn !== lot.expiresOn,
+  );
+  if (!changing.length) return refused("NOTHING_CHANGED");
+  for (const { _id } of changing)
+    await ctx.tenantDb.patch("finishedGoodsPallets", _id, {
+      lot: lot.code,
+      lotId,
+      expiresOn: lot.expiresOn,
+      ...stamp(ctx),
+    });
+  return {
+    documentId: lotId,
+    event: {
+      buildingId,
+      kind: "CORRECTED",
+      key: "pallets.lotSet",
+      values: {
+        pallets: changing.length,
+        product: product.name,
+        lot: lot.code,
+      },
+    },
+  };
 }

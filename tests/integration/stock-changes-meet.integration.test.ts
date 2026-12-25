@@ -127,6 +127,28 @@ const count = async (
 };
 
 describe("undo, after somebody worked on", () => {
+  it("leaves no pallet standing on a position that is only reserved", async () => {
+    const w = await createStockWorld();
+    const p = await w.pallet({ at: ["A02", 0, 0] });
+    const q = await w.pallet({ at: ["SH1", 0, 0] });
+    await done(w, moves.plan, {
+      ...inBuilding(w),
+      moves: [{ palletId: p, locationId: at(w, "A01") }],
+    });
+    const arrived = await done(w, moves.arrive, {
+      ...inBuilding(w),
+      palletIds: [p],
+    });
+    const { column, level } = { column: 0, level: 1 };
+    await done(w, moves.moveNow, {
+      ...inBuilding(w),
+      palletIds: [q],
+      locationId: at(w, "A01"),
+      slots: [{ column, level }],
+    });
+    expect(await undoCode(w, arrived)).toBe("UNDO_NOTHING_BELOW");
+  });
+
   it("does not take a split back when one half was shipped", async () => {
     const w = await createStockWorld();
     const pallet = await w.pallet({ at: ["A01", 0, 0], pieces: 10 });
@@ -715,6 +737,153 @@ describe("an approved count", () => {
     await second();
     expect((await w.get(p))!.retiredAt).toBeUndefined();
     expect((await w.get(q))!.retirementKind).toBe("MISSING");
+  });
+
+  const load = (w: StockWorld, { documentId }: Written, palletId: PalletId) =>
+    done(w, shipments.tick, {
+      shipmentId: documentId,
+      palletId,
+      on: true,
+      scanned: "SCAN",
+    });
+  const lost = async (w: StockWorld) => {
+    const report = expectAllowed(
+      await call(w, reports.losses, {
+        warehouseId: w.warehouseId,
+        ...inBuilding(w),
+      }),
+    ) as { lost: { pieces: number } };
+    return report.lost.pieces;
+  };
+  const standsOn = async (w: StockWorld, id: PalletId) => {
+    const { placementId } = (await w.get(id))!;
+    return placementId && (await w.get(placementId))!.locationId;
+  };
+
+  it.each(["before", "after"])(
+    "does not lose a pallet that was loaded %s the count",
+    async (when) => {
+      const w = await createStockWorld();
+      const p = await w.pallet({ at: ["A01", 0, 0] });
+      const q = await w.pallet({ at: ["A01", 1, 0] });
+      const shipment = await plan(w, { byHand: [p, q] });
+      if (when === "before") await load(w, shipment, p);
+      await later();
+      const approve = await count(w, { A01: { missing: [p] } });
+      await later();
+      if (when === "after") await load(w, shipment, p);
+      expect(await approve()).toMatchObject({ skipped: 1 });
+      await send(w, shipment);
+      expect((await w.get(p))!.retirementKind).toBe("SHIPPED");
+      expect(await lost(w)).toBe(0);
+    },
+  );
+
+  it.each(["the one that misses it", "the one that found it"])(
+    "keeps a pallet that another waiting count found, when %s is approved first",
+    async (first) => {
+      const w = await createStockWorld();
+      const p = await w.pallet({ at: ["A01", 0, 0] });
+      const { documentId } = await plan(w, { byHand: [p] });
+      const missed = await count(w, { A01: { missing: [p] } });
+      await later();
+      const found = await count(w, { A02: { found: [p] } });
+      await later();
+      if (first === "the one that misses it") {
+        // It waits, because nobody approved yet where it was found.
+        expect(await missed()).toMatchObject({ skipped: 0, waiting: 1 });
+        expect(await standsOn(w, p)).toBeUndefined();
+        await found();
+      } else {
+        await found();
+        expect(await missed()).toMatchObject({ skipped: 1 });
+      }
+      expect(await standsOn(w, p)).toBe(at(w, "A02"));
+      expect((await w.get(p))!.shipmentId).toBe(documentId);
+      expect(await lost(w)).toBe(0);
+    },
+  );
+
+  it("believes the count that misses a pallet when it was put there after another one found it", async () => {
+    const w = await createStockWorld();
+    const p = await w.pallet({ at: ["A01", 0, 0] });
+    await count(w, { A02: { found: [p] } });
+    await later();
+    await done(w, moves.moveNow, {
+      ...inBuilding(w),
+      palletIds: [p],
+      locationId: at(w, "SH1"),
+    });
+    await later();
+    const missed = await count(w, { SH1: { missing: [p] } });
+    await missed();
+    expect((await w.get(p))!.retirementKind).toBe("MISSING");
+  });
+
+  it("leaves a pallet where the newest count saw it", async () => {
+    const w = await createStockWorld();
+    const p = await w.pallet({ at: ["A01", 0, 0] });
+    const q = await w.pallet({ at: ["A01", 1, 0] });
+    const found = await count(w, { A02: { found: [p] } });
+    const alsoFound = await count(w, { SH1: { found: [q] } });
+    await later();
+    // Somebody carried the first one back; the other one is missing here.
+    const listed = await count(w, { A01: { missing: [q] } });
+    expect(await found()).toMatchObject({ skipped: 1 });
+    expect(await standsOn(w, p)).toBe(at(w, "A01"));
+    await listed();
+    await alsoFound();
+    expect(await standsOn(w, q)).toBe(at(w, "SH1"));
+  });
+
+  it("leaves a pallet where a newer count was as listed", async () => {
+    const w = await createStockWorld();
+    const p = await w.pallet({ at: ["A01", 0, 0] });
+    const found = await count(w, { A02: { found: [p] } });
+    await later();
+    await count(w, { A01: {} });
+    await found();
+    expect(await standsOn(w, p)).toBe(at(w, "A01"));
+  });
+
+  it("puts a pallet where it was found last", async () => {
+    const w = await createStockWorld();
+    const p = await w.pallet({ at: ["A01", 0, 0] });
+    const older = await count(w, { A02: { found: [p] } });
+    await later();
+    const newer = await count(w, { SH1: { found: [p] } });
+    await later();
+    await older();
+    await newer();
+    expect(await standsOn(w, p)).toBe(at(w, "SH1"));
+  });
+
+  it("believes a scan more than a place that is as listed in the same count", async () => {
+    const w = await createStockWorld();
+    const p = await w.pallet({ at: ["A01", 0, 0] });
+    const approve = await count(w, { A02: { found: [p] }, A01: {} });
+    await approve();
+    expect(await standsOn(w, p)).toBe(at(w, "A02"));
+  });
+
+  it("shows the count that is under way, not an older one that waits", async () => {
+    const w = await createStockWorld();
+    const p = await w.pallet({ at: ["A01", 0, 0] });
+    await count(w, { A01: { missing: [p] } });
+    const { documentId } = await done(w, counts.start, {
+      ...inBuilding(w),
+      scope: { kind: "PICKED" },
+      locationIds: [at(w, "A01")],
+      blind: false,
+      still: false,
+    });
+    const page = expectAllowed(
+      await call(w, handling.place, {
+        warehouseId: w.warehouseId,
+        locationId: at(w, "A01"),
+      }),
+    );
+    expect(page).toMatchObject({ counting: { countId: documentId } });
   });
 
   it("does not take a place twice", async () => {

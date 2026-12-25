@@ -961,6 +961,92 @@ describe("lots", () => {
     ).toBe(true);
   });
 
+  it("are given to pallets from before lots were kept", async () => {
+    const world = await createStockWorld();
+    await setUp(world, { shelfLifeDays: 180 });
+    const old = await world.pallet({ lot: "old-7", days: 40 });
+    const none = await world.pallet({ at: ["A01", 0, 0], days: 3 });
+    const label = await world.pallet({ product: "label" });
+    const give = (palletIds: string[], code: string, expiresOn?: string) => ({
+      buildingId: world.buildingId,
+      palletIds,
+      lot: { code, ...(expiresOn ? { expiresOn } : {}) },
+    });
+    for (const [args, code] of [
+      [give([], "OLD-7", isoDay(9)), "NO_PALLETS"],
+      [give([old, label], "OLD-7", isoDay(9)), "LOT_ONE_PRODUCT"],
+      [give([old], " ", isoDay(9)), "LOT_MISSING"],
+      [give([old], "OLD-7"), "LOT_DATE_NEEDED"],
+      [give([old], "OLD-7", "soon"), "DATE_INVALID"],
+      [give([old], "O".repeat(25), isoDay(9)), "LOT_TOO_LONG"],
+      [give([label], "L-1", isoDay(9)), "PRODUCT_WITHOUT_DATES"],
+    ] as const)
+      await refuse(world, lots.give, args, code);
+    expect(await world.rows("stockLots")).toEqual([]);
+
+    // They have been here for a while, so the date may have passed already.
+    const { historyId, documentId } = await done(
+      world,
+      lots.give,
+      give([old], "OLD-7", isoDay(-1)),
+    );
+    expect(await world.rows("stockLots")).toMatchObject([
+      {
+        _id: documentId,
+        code: "OLD-7",
+        receivedOn: isoDay(-40),
+        expiresOn: isoDay(-1),
+        unitCost: 2.5,
+      },
+    ]);
+    expect(await last(world)).toMatchObject({
+      kind: "CORRECTED",
+      text: {
+        key: "pallets.lotSet",
+        values: { pallets: 1, product: "Film roll", lot: "OLD-7" },
+      },
+      lines: [],
+    });
+    // A known lot brings its own date, whoever types it in capitals or not.
+    await refuse(
+      world,
+      lots.give,
+      give([none], "OLD-7", isoDay(5)),
+      "LOT_OTHER_DATE",
+    );
+    await done(world, lots.give, give([old, none], "old-7"));
+    expect(await world.get(none)).toMatchObject({
+      lot: "OLD-7",
+      lotId: documentId,
+      expiresOn: isoDay(-1),
+    });
+    await refuse(world, lots.give, give([none], "OLD-7"), "NOTHING_CHANGED");
+    await refuse(world, lots.give, give([label], "OLD-7"), "LOT_OTHER_PRODUCT");
+    expect(await read(world, lots.get, { code: "OLD-7" })).toMatchObject({
+      left: 200,
+      pallets: [{}, {}],
+    });
+
+    await undo(world, historyId);
+    expect(await world.get(old)).toMatchObject({ lot: "old-7" });
+    expect((await world.get(old))!.lotId).toBeUndefined();
+    expect((await world.get(old))!.expiresOn).toBeUndefined();
+  });
+
+  it("never expire before they arrived", async () => {
+    const world = await createStockWorld();
+    await setUp(world, { shelfLifeDays: 180 });
+    const id = await world.pallet({ days: 2 });
+    await done(world, lots.give, {
+      buildingId: world.buildingId,
+      palletIds: [id],
+      lot: { code: "X", expiresOn: isoDay(-30) },
+    });
+    expect(await world.rows("stockLots")).toMatchObject([
+      { receivedOn: isoDay(-30), expiresOn: isoDay(-30) },
+    ]);
+  });
+
   it("go on hold in one building, and their shipment is short", async () => {
     const world = await createStockWorld();
     const { palletIds, lotId } = await received(world);

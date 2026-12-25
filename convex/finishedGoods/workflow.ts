@@ -2132,6 +2132,7 @@ async function validMovePlacement(
       s.supportPalletId === placement.supportPalletId,
   );
   if (!context) return { error: "LOCATION_UNAVAILABLE" } as const;
+  if (end === "source" && placement.slot) return { context }; // The storage map checked it by its own rules.
   if (end === "target") {
     // Going back is never refused: until it arrives, the pallet counts as
     // standing where it came from.

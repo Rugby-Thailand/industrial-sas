@@ -10,6 +10,8 @@ import * as jobShipments from "../../convex/finishedGoods/jobShipments";
 import { shipPallet } from "../../convex/finishedGoods/palletShipments";
 import * as scanning from "../../convex/finishedGoods/scanning";
 import * as workflow from "../../convex/finishedGoods/workflow";
+import * as handling from "../../convex/stock/handling";
+import * as moves from "../../convex/stock/moves";
 import { jobScan } from "../fixtures/dashboard-world";
 import { expectRefused } from "../fixtures/domain-results";
 import {
@@ -616,5 +618,98 @@ describe("job tickets", () => {
     expectRefused(await takeBack([id]), "PLACE_BEING_COUNTED");
     await set({ status: "COUNTED" });
     expectWritten(await takeBack([id]));
+  });
+});
+
+describe("a pallet the storage map placed", () => {
+  const mapWork = async () => {
+    const w = await setup();
+    const { world, places, run, step } = w;
+    const here = { buildingId: world.buildingId };
+    const put = async (
+      how: "PLACE" | "RESERVE",
+      place: PlaceCode,
+      palletIds: PalletId[],
+    ) =>
+      expectWritten(
+        await run(handling.putAway, {
+          ...here,
+          locationId: places[place].id,
+          palletIds,
+          how,
+        }),
+      );
+    /** Planned on the map, and picked up on the older page. */
+    const pickUp = async (palletId: PalletId, place: PlaceCode) => {
+      expectWritten(
+        await run(moves.plan, {
+          ...here,
+          moves: [{ palletId, locationId: places[place].id }],
+        }),
+      );
+      const move = (await world.rows("finishedGoodsMoves")).find(
+        ({ status }) => status === "RESERVED",
+      )!;
+      expectWritten(await step(workflow.startMove, palletId, move._id));
+      return move._id;
+    };
+    const page = async (palletId: PalletId) =>
+      expectAllowed(
+        await call(world, workflow.getPallet, {
+          warehouseId: world.warehouseId,
+          palletId,
+        }),
+      ) as { destination: { locationCode: string } | null };
+    return { ...w, put, pickUp, page };
+  };
+
+  it("has its place on the older page, also on top of another one", async () => {
+    const { pallet, put, page } = await mapWork();
+    const ids = [await pallet(), await pallet()];
+    await put("PLACE", "A02", ids);
+    for (const id of ids)
+      expect(await page(id)).toMatchObject({
+        destination: { locationCode: "A02" },
+      });
+  });
+
+  it("is verified and stored there when it was reserved on the map", async () => {
+    const { world, pallet, put, verify, run } = await mapWork();
+    const id = await pallet();
+    await put("RESERVE", "A01", [id]);
+    expectWritten(await verify(id, "A01"));
+    expectWritten(await run(workflow.confirmStored, { palletId: id }));
+    expect(await world.get(id)).toMatchObject({ status: "STORED" });
+  });
+
+  it("finishes a planned move there, or goes back", async () => {
+    const { world, pallet, put, pickUp, run, step } = await mapWork();
+    const id = await pallet();
+    await put("PLACE", "A01", [id]);
+    const moveId = await pickUp(id, "A02");
+    expectWritten(
+      await run(workflow.verifyMoveDestination, {
+        palletId: id,
+        moveId,
+        code: "A02",
+        method: "MANUAL",
+      }),
+    );
+    expectWritten(await step(workflow.completeMove, id, moveId));
+    const placementId = (await world.get(id))!.placementId!;
+    expect(await world.get(placementId)).toMatchObject({
+      zoneId: world.places.A02.zoneId,
+    });
+    expectWritten(await step(workflow.returnMove, id, await pickUp(id, "A01")));
+    expect(await world.get(id)).toMatchObject({ placementId });
+  });
+
+  it("goes back on its stack, which has no limits of its own", async () => {
+    const { pallet, put, pickUp, step } = await mapWork();
+    const [bottom, top] = [await pallet(), await pallet()];
+    await put("PLACE", "A02", [bottom, top]);
+    expectWritten(
+      await step(workflow.returnMove, top, await pickUp(top, "A01")),
+    );
   });
 });

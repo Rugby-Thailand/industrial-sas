@@ -79,6 +79,8 @@ export interface LotRow {
   readonly pallets: number;
   readonly pieces: number;
   readonly expires: string | undefined;
+  /** Its product has a best-before date, but nobody entered the one of this. */
+  readonly undated: boolean;
   readonly oldest: number;
   readonly held: boolean;
   /** The day it leaves by, as shipments book it. */
@@ -93,9 +95,11 @@ export function lotRows(
   }: { readonly now: number; readonly dayOf: (at: number) => IsoDate },
   sort: SortOf<"lots">,
 ): LotRow[] {
+  const dated = (id: string) => products.get(id)?.shelfLifeDays !== undefined;
   const rows = [
     ...groupBy(
-      pallets.filter(({ lot }) => lot !== ""),
+      // Goods without a lot are only listed where they should have one.
+      pallets.filter(({ productId, lot }) => lot !== "" || dated(productId)),
       ({ productId, lot }) => `${productId}|${lot}`,
     ).values(),
   ].map((group): LotRow => {
@@ -107,6 +111,7 @@ export function lotRows(
       pallets: group.length,
       pieces: piecesOf(group),
       expires,
+      undated: expires === undefined && dated(productId),
       oldest: oldestOf(group, now),
       held: group.some(({ hold }) => hold !== undefined),
       rank: group.map((pallet) => leavesAt(pallet, dayOf)).sort()[0]!,
@@ -115,7 +120,8 @@ export function lotRows(
   return rows.sort(
     (a, b) =>
       (sort === "first"
-        ? // Lots without a date come after the ones that expire.
+        ? // Nobody knows how urgent these are. Lots that need no date come last.
+          Number(b.undated) - Number(a.undated) ||
           Number(a.expires === undefined) - Number(b.expires === undefined) ||
           byText(a.rank, b.rank)
         : sort === "oldest"

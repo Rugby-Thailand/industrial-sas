@@ -240,6 +240,8 @@
       "bookedHere": "{count, plural, one {# booked} other {# booked}}",
       "lots": "Lots",
       "bestBefore": "Best before: {day}",
+      "noLot": "No lot",
+      "noDate": "No date",
       "isExpired": "Expired",
       "expiresIn": "{days, plural, =0 {Expires today} one {# day left} other {# days left}}",
       "others": "In our other buildings",

@@ -5,12 +5,15 @@ import { useConvex } from "@/lib/convex/react";
 import { lotRefs } from "@/lib/convex/stockApi";
 import { useDesk } from "../desk/DeskContext";
 import type { DeskPage } from "../desk/pages";
+import { lotHere } from "./lotHere";
+import { useRights } from "./useRights";
 
 const NONE: ReadonlySet<string> = new Set();
 
 /** Opens the page of a thing, with the right pallets or spots ticked. */
 export function useGo() {
-  const { open, setPicked, setChosen, warehouseId, today } = useDesk();
+  const { board, open, setPicked, setChosen, warehouseId, today } = useDesk();
+  const { approve } = useRights();
   const convex = useConvex();
   return useMemo(
     () => ({
@@ -27,18 +30,31 @@ export function useGo() {
         const chosen = new Set(ids);
         open(page, { first: () => setChosen(chosen) });
       },
-      /** A pallet only knows the text of its lot; old ones have no page. */
+      /**
+       * A pallet only knows the text of its lot, or has none. Those from
+       * before lots were kept have no page: give them a lot, who may do that.
+       */
       async lot(productId: string, code: string) {
-        const answer = await convex
-          .query(lotRefs.get, { warehouseId, code, today })
-          .catch(() => null);
+        const answer =
+          code === ""
+            ? null
+            : await convex
+                .query(lotRefs.get, { warehouseId, code, today })
+                .catch(() => null);
         const lot = answer?.ok ? answer.value : null;
+        // The same text can be the lot of another product.
+        if (lot?.code === code && lot.product.productId === productId)
+          return open({ at: "lot", id: lot.id });
+        if (!approve || (answer === null && code !== ""))
+          return open({ at: "product", id: productId });
+        const pallets = lotHere(board, { productId, lot: code });
         open(
-          lot ? { at: "lot", id: lot.id } : { at: "product", id: productId },
+          { at: "setLot" },
+          { first: () => setPicked(new Set(pallets.map(({ id }) => id))) },
         );
       },
     }),
-    [open, setPicked, setChosen, convex, warehouseId, today],
+    [board, approve, open, setPicked, setChosen, convex, warehouseId, today],
   );
 }
 export type Go = ReturnType<typeof useGo>;

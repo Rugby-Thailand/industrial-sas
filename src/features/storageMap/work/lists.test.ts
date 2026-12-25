@@ -108,6 +108,26 @@ describe("the stock lists", () => {
     );
     expect(rows.map(({ lot }) => lot)).toEqual(["early", "late", "none"]);
   });
+  it("starts with goods that miss the date or lot they should have", () => {
+    const rows = lotRows(
+      [
+        pallet("a", { lot: "dated", expires: "1975-01-01" }),
+        pallet("b", { lot: "undated" }),
+        pallet("c", { lot: "", since: now - 9 * DAY }),
+        pallet("d", { lot: "", productId: "box" }),
+        pallet("e", { lot: "plain", productId: "box" }),
+      ],
+      new Map([["film", { name: "Film", shelfLifeDays: 90 }]]) as never,
+      { now, dayOf },
+      "first",
+    );
+    expect(rows.map(({ lot, undated }) => [lot, undated])).toEqual([
+      ["", true],
+      ["undated", true],
+      ["dated", false],
+      ["plain", false],
+    ]);
+  });
   it("adds up room, and gives none in a closed spot", () => {
     const rows = spotRows(
       [

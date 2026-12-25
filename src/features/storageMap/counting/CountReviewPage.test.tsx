@@ -118,7 +118,7 @@ describe("what a count found", () => {
     // What could not be done is said on the page that stays.
     expect(
       await screen.findByText(
-        "2 pallets that were found have no free position and wait for a spot.",
+        "2 pallets that were found are not on a spot yet and wait for one.",
       ),
     ).toBeVisible();
     expect(

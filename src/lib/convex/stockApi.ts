@@ -134,6 +134,7 @@ export const lotRefs = {
   get: typedClientRef(api.stock.lots.get),
   check: typedClientRef(api.stock.lots.check),
   save: typedClientRef(api.stock.lots.save),
+  give: typedClientRef(api.stock.lots.give),
   hold: typedClientRef(api.stock.lots.hold),
 };
 export type LotPage = NonNullable<RefValue<typeof lotRefs.get>>;

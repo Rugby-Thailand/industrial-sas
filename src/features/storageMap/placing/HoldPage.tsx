@@ -9,7 +9,6 @@ import { useQuery } from "@/lib/convex/react";
 import { lotRefs, palletRefs, type LotPage } from "@/lib/convex/stockApi";
 import type { BoardPallet } from "../../../../convex/model/stock/board";
 import { HOLD_REASONS } from "../../../../convex/model/stock/reasons";
-import type { Board } from "../data/useBoard";
 import { useStockTexts } from "../data/useStockTexts";
 import { useDesk } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
@@ -20,6 +19,7 @@ import { TickRow } from "../parts/TickRow";
 import { useWords } from "../parts/useWords";
 import { NothingHere } from "./NothingHere";
 import { inParts } from "../parts/inParts";
+import { lotHere, oneLot } from "../parts/lotHere";
 import { NoneTicked, usePicked, usePickedFacts } from "./picked";
 import { TaskState, useSaid } from "../parts/TaskParts";
 import { useSpotsOnMap } from "./usePallet";
@@ -108,20 +108,6 @@ function HoldPicked() {
     </HoldForm>
   );
 }
-
-const sameLot = (one: BoardPallet) => (pallet: BoardPallet) =>
-  pallet.productId === one.productId && pallet.lot === one.lot;
-
-/** The first of the pallets, when all of them are of one lot. */
-const oneLot = ([first, ...others]: readonly BoardPallet[]) =>
-  first?.lot && others.every(sameLot(first)) ? first : null;
-
-/** Everything of the lot of this pallet in this building. */
-const lotHere = ({ stock, unplaced }: Board, one: BoardPallet) =>
-  [
-    ...[...stock.pallets.values()].map(({ pallet }) => pallet),
-    ...unplaced.waiting.filter(({ id }) => !stock.pallets.has(id)),
-  ].filter(sameLot(one));
 
 /** The whole lot, from its own page. */
 function HoldLot({ lotId }: { readonly lotId: string }) {

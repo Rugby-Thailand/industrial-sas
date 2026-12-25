@@ -13,6 +13,7 @@ import { CODE } from "../model/authorization/featureRegistry";
 import { isIsoDate } from "../model/hr/calendar";
 import { LOT_REASONS } from "../model/stock/reasons";
 import { stockCommand, type StockChange } from "./command";
+import { giveLot } from "./handlingLots";
 import { listLots, palletsOfLot, readLot } from "./lotsReading";
 import { lotChecker } from "./lotsShared";
 import { costProblem, roundCost } from "./products";
@@ -214,6 +215,29 @@ export const save = mutationWithOrg({
   handler: async (ctx, args) =>
     stockCommand(ctx, args, "stock.lots.save", "stockLots", (inner) =>
       correctLot(inner, args),
+    ),
+});
+
+/** Gives pallets in stock a lot, a new one or one that is known. */
+export const give = mutationWithOrg({
+  args: {
+    ...writeArgs,
+    buildingId: v.id("storageBuildings"),
+    palletIds: v.array(v.id("finishedGoodsPallets")),
+    lot: v.object({
+      code: v.string(),
+      /** ISO day, as printed on the label. */
+      expiresOn: v.optional(v.string()),
+    }),
+  },
+  returns: v.any(),
+  permissionCode: CODE.stock.approveStock,
+  target: { table: "stockLots" },
+  warehouseId: ofWarehouse,
+  writer: inventoryWriter,
+  handler: async (ctx, args) =>
+    stockCommand(ctx, args, "stock.lots.give", "stockLots", (inner) =>
+      giveLot(inner, args),
     ),
 });
 

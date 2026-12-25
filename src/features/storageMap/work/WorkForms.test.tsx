@@ -307,12 +307,41 @@ describe("the stock lists", () => {
     expect(seen.desk.legend).toBeNull();
   });
 
-  it("opens a lot by its page, or its product without one", async () => {
-    answer("stock/lots:get", { id: "lot-1", code: "L1" });
+  it("opens a lot by its page", async () => {
+    answer("stock/lots:get", {
+      id: "lot-1",
+      code: "L1",
+      product: { productId: "film" },
+    });
     const seen = openPage({ at: "stock", tab: "lots" });
     await press(/^L1/);
     await waitFor(() =>
       expect(seen.opened).toEqual([{ at: "lot", id: "lot-1" }]),
+    );
+  });
+
+  it("gives a lot from before lots were kept its record", async () => {
+    // The same text is the lot of another product.
+    answer("stock/lots:get", {
+      id: "lot-1",
+      code: "L1",
+      product: { productId: "glue" },
+    });
+    const seen = openPage({ at: "stock", tab: "lots" });
+    await press(/^L1/);
+    await waitFor(() => expect(seen.opened).toEqual([{ at: "setLot" }]));
+    expect(seen.desk.picked.size).toBeGreaterThan(1);
+  });
+
+  it("opens the product of an old lot for who may not change it", async () => {
+    answer("stock/lots:get", null);
+    const seen = openPage(
+      { at: "stock", tab: "lots" },
+      { rights: ["stock.pallets.move"] },
+    );
+    await press(/^L1/);
+    await waitFor(() =>
+      expect(seen.opened).toEqual([{ at: "product", id: "film" }]),
     );
   });
 

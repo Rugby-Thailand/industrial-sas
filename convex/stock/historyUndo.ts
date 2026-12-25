@@ -65,6 +65,7 @@ const RIGHT_BY_KIND: Readonly<Record<HistoryKind, string>> = {
 };
 /** Messages whose change needed another right than its kind says. */
 const RIGHT_BY_KEY: Readonly<Record<string, readonly string[]>> = {
+  "flows.broughtOut": [movePallets],
   "flows.kept": [approveStock],
   "flows.lost": [approveStock],
   "flows.lostWithNote": [approveStock],

@@ -265,11 +265,13 @@ function Lots({ clear, ...shown }: ListProps) {
       ),
     [pallets, board.products, now, dayOf, sort],
   );
-  const statusOf = ({ expires, held }: LotRow) => {
+  const statusOf = ({ expires, held, undated }: LotRow) => {
     const left = expires === undefined ? null : words.daysTo(expires);
     if (left !== null && left < 0)
       return <StatusBadge compact tone="danger" label={t("expired")} />;
     if (held) return <StatusBadge compact tone="warning" label={t("onHold")} />;
+    if (undated)
+      return <StatusBadge compact tone="warning" label={t("noDate")} />;
     return left !== null && left <= board.rules.expirySoonDays ? (
       <StatusBadge
         compact
@@ -297,7 +299,7 @@ function Lots({ clear, ...shown }: ListProps) {
     >
       {(row) => (
         <ListRow
-          title={row.lot}
+          title={row.lot || t("noLot")}
           facts={words.line(
             words.product(row.productId),
             row.expires === undefined

@@ -12,8 +12,8 @@ import {
   MAX_COUNT_PLACES,
   toApprove,
 } from "../model/stock/counting";
-import { differencesNow } from "./countsPosting";
-import { openPlaces, placeIdOf } from "./places";
+import { countedLines, differencesNow } from "./countsPosting";
+import { activeLinesIn, openPlaces, placeIdOf } from "./places";
 import {
   placeCodeReader,
   type Building,
@@ -172,6 +172,7 @@ export async function countPage(
   const pending = new Set(
     count.status === "REVIEW" ? toApprove(lines).slice(0, MAX_DIFFERENCES) : [],
   );
+  const counted = pending.size ? await countedLines(ctx, count.buildingId) : [];
   let differences = 0;
 
   const expectedOf = async (line: CountLine) => {
@@ -187,7 +188,7 @@ export async function countPage(
     const shown = differs && differences++ < MAX_DIFFERENCES;
     // After the count somebody may have moved what it is about.
     const left = pending.has(line)
-      ? new Set((await differencesNow(ctx, places, line)).changed)
+      ? new Set((await differencesNow(ctx, places, line, counted)).changed)
       : undefined;
     const marked = async (id: Id<"finishedGoodsPallets">) => ({
       ...(await pallet(id)),
@@ -285,12 +286,7 @@ export async function hiddenPlaces(
 ): Promise<ReadonlySet<Id<"locations">>> {
   const [counter] = await grantedPermissionsAmong(ctx, [CODE.stock.countStock]);
   if (!counter || (await mayApprove(ctx))) return new Set();
-  const lines = await ctx.tenantDb
-    .byIndex<CountLine>("stockCountLines", "by_orgId_buildingId_active", [
-      { field: "buildingId", value: buildingId },
-      { field: "active", value: true },
-    ])
-    .all(MAX_SETTINGS);
+  const lines = await activeLinesIn(ctx, buildingId);
   const counts = new Map<string, Promise<Count>>();
   const hidden = await Promise.all(
     lines.map(async (line) => {

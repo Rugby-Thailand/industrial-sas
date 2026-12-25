@@ -18,6 +18,7 @@ import { HoldPage } from "./HoldPage";
 import { PiecesPage } from "./PiecesPage";
 import { PlacePage } from "./PlacePage";
 import { MovePage, PutPage } from "./PutMove";
+import { SetLotPage } from "./SetLotPage";
 import { SizePage } from "./SizePage";
 import { TakeOutPage } from "./TakeOutPage";
 import { TidyPage } from "./TidyPage";
@@ -25,7 +26,12 @@ import { TidyPage } from "./TidyPage";
 type Page = DeskPage & { readonly at: PlacingPage };
 
 /** The right of each command, see `convex/stock/handling.ts` and `moves.ts`. */
-const LEAD: ReadonlySet<PlacingPage> = new Set(["correct", "hold", "takeOut"]);
+const LEAD: ReadonlySet<PlacingPage> = new Set([
+  "correct",
+  "setLot",
+  "hold",
+  "takeOut",
+]);
 
 function pageOf({ at, id, tab }: Page): ReactNode {
   switch (at) {
@@ -49,6 +55,8 @@ function pageOf({ at, id, tab }: Page): ReactNode {
       return <PiecesPage id={id} />;
     case "correct":
       return <CorrectPage id={id} />;
+    case "setLot":
+      return <SetLotPage />;
     case "hold":
       return <HoldPage id={id} tab={tab} />;
     case "takeOut":

@@ -240,6 +240,8 @@
       "bookedHere": "จองแล้ว {count, number}",
       "lots": "ล็อต",
       "bestBefore": "หมดอายุ: {day}",
+      "noLot": "ไม่มีล็อต",
+      "noDate": "ยังไม่มีวันหมดอายุ",
       "isExpired": "หมดอายุแล้ว",
       "expiresIn": "{days, plural, =0 {หมดอายุวันนี้} other {เหลือ # วัน}}",
       "others": "ในอาคารอื่นของเรา",

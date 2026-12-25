@@ -1,6 +1,7 @@
 {
   "StockOffice": {
     "cutOff": "There is more stock here than one read takes. The real figures are higher.",
+    "cutOffDays": "There were more changes here than one read takes. The oldest ones are left out.",
     "reports": {
       "title": "Reports",
       "tabs": {

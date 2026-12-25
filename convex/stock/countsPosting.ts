@@ -13,7 +13,7 @@ import type { StockEvent } from "./command";
 import type { Count, CountLine } from "./countsReads";
 import { backInStock, buildingWith } from "./handlingPallets";
 import {
-  activeCountLines,
+  activeLinesIn,
   activeMove,
   placeIdOf,
   placeSettingsRow,
@@ -21,13 +21,13 @@ import {
   type Places,
 } from "./places";
 import { seating, type Seating } from "./seating";
-import { unbook } from "./shipmentsBooking";
+import { bookingOf, unbook } from "./shipmentsBooking";
 
 type Pallet = Doc<"finishedGoodsPallets">;
 type Placement = Doc<"finishedGoodsPlacements">;
 type Differences = Pick<
   CountLine,
-  "locationId" | "missing" | "found" | "countedAt"
+  "countId" | "locationId" | "missing" | "found" | "countedAt"
 >;
 
 /** The day a place was counted, for the list of places that are due. */
@@ -62,52 +62,121 @@ const standsIn = (open: OpenPlace, palletId: string) =>
     (seat) => seat.state === "stored" && seat.pallet.id === palletId,
   );
 
+/** What was counted in a building and still waits for its approval. */
+export const countedLines = async (
+  ctx: TenantFunctionContext,
+  buildingId: string,
+) =>
+  (await activeLinesIn(ctx, buildingId)).filter(
+    ({ status }) => status === "COUNTED",
+  );
+
+/** How many lines back the one that settled a place is looked for. */
+const LAST_LINES = 10;
+
+/** Did another count see this pallet on its place after this one? */
+async function seenThereSince(
+  ctx: TenantFunctionContext,
+  counted: readonly CountLine[],
+  line: Differences,
+  locationId: Id<"locations">,
+  palletId: Id<"finishedGoodsPallets">,
+) {
+  const settled = (await placeSettingsRow(ctx, locationId))?.countedAt;
+  const ended =
+    settled === undefined
+      ? []
+      : await ctx.tenantDb
+          .byIndex<CountLine>("stockCountLines", "by_orgId_locationId_active", [
+            { field: "locationId", value: locationId },
+            { field: "active", value: false },
+          ])
+          .take(LAST_LINES, "desc");
+  const [last] = [
+    ...counted.filter((one) => one.locationId === locationId),
+    ...ended.filter((one) => one.countedAt === settled),
+  ]
+    .filter((one) => one.countId !== line.countId)
+    .sort((a, b) => (b.countedAt ?? 0) - (a.countedAt ?? 0));
+  return (
+    last !== undefined &&
+    (last.countedAt ?? 0) > (line.countedAt ?? 0) &&
+    last.expected.includes(palletId) &&
+    !last.missing.includes(palletId)
+  );
+}
+
 /**
  * What a counted place still says about today. A pallet that moved, left or
  * came after the count is not changed by its approval, and nothing is when
- * somebody counted the place again since.
+ * somebody counted the place again since. `counted` is what the building's
+ * counts say that still wait: a pallet that is missing here may stand in
+ * `seen`, where one of them found it.
  */
 export async function differencesNow(
   ctx: TenantFunctionContext,
   places: Places,
   line: Differences,
+  counted: readonly CountLine[],
 ) {
   const db = ctx.tenantDb;
   const countedAt = line.countedAt ?? 0;
+  const seen = new Map<Id<"finishedGoodsPallets">, Id<"locations">>();
   const changed: Id<"finishedGoodsPallets">[] = [];
   const missing: Pallet[] = [];
   const found: Pallet[] = [];
   const open = await places.open(line.locationId);
   // The newer count may still wait for its approval.
-  const [settled, waiting] = await Promise.all([
-    placeSettingsRow(ctx, line.locationId),
-    activeCountLines(ctx, line.locationId),
-  ]);
+  const settled = await placeSettingsRow(ctx, line.locationId);
+  const elsewhere = counted.filter(
+    (one) => one.locationId !== line.locationId && one.countId !== line.countId,
+  );
   const again = [
     settled?.countedAt,
-    ...waiting.map((one) =>
-      one.status === "COUNTED" ? one.countedAt : undefined,
+    ...counted.map((one) =>
+      one.locationId === line.locationId ? one.countedAt : undefined,
     ),
   ];
   if (again.some((at) => at !== undefined && at > countedAt))
-    return { open, missing, found, changed: [...line.missing, ...line.found] };
+    return {
+      open,
+      missing,
+      found,
+      changed: [...line.missing, ...line.found],
+      seen,
+    };
   // Not `createdAt`: a place that is kept free keeps its row when the pallet
   // is put there. Older rows only know their last write, which an undo renews.
-  const placedLater = (placement: Placement | null) =>
+  const placedLater = (placement: Placement | null, than = countedAt) =>
     placement !== null &&
     (("seatedAt" in placement ? placement.seatedAt : undefined) ??
-      placement.updatedAt) > countedAt;
+      placement.updatedAt) > than;
 
   for (const id of line.missing) {
     const seat = open && standsIn(open, id);
-    const later =
+    const placement =
+      seat && (await db.get<Placement>("finishedGoodsPlacements", seat.holdId));
+    if (
       !seat ||
+      !placement ||
       seat.move === "moving" ||
-      placedLater(
-        await db.get<Placement>("finishedGoodsPlacements", seat.holdId),
-      );
-    if (later) changed.push(id);
-    else missing.push(await db.getX<Pallet>("finishedGoodsPallets", id));
+      placedLater(placement)
+    ) {
+      changed.push(id);
+      continue;
+    }
+    const pallet = await db.getX<Pallet>("finishedGoodsPallets", id);
+    // It is on the truck already, and leaves with its shipment.
+    if (pallet.shipmentId && (await bookingOf(ctx, id))?.loadedAt) {
+      changed.push(id);
+      continue;
+    }
+    missing.push(pallet);
+    const other = elsewhere.find(
+      (one) =>
+        one.found.includes(id) && !placedLater(placement, one.countedAt ?? 0),
+    );
+    if (other) seen.set(id, other.locationId);
   }
   for (const id of line.found) {
     const pallet = await db.getX<Pallet>("finishedGoodsPallets", id);
@@ -121,17 +190,22 @@ export async function differencesNow(
         : null;
     const building =
       pallet.retiredAt === undefined && buildingWith({ pallet, placement });
-    const elsewhere = building && open && building !== open.zone.buildingId;
-    if (gone || elsewhere || placedLater(placement)) {
+    const away = building && open && building !== open.zone.buildingId;
+    const foundLater = elsewhere.some(
+      (one) => (one.countedAt ?? 0) > countedAt && one.found.includes(id),
+    );
+    if (gone || away || foundLater || placedLater(placement)) {
       changed.push(id);
       continue;
     }
     if (placement?.status === "STORED") {
       const from = await places.openFor(placement);
       const seat = from && standsIn(from, id);
+      const placeId = await placeIdOf(ctx, placement);
       if (
-        (await placeIdOf(ctx, placement)) === line.locationId ||
-        (from && seat && allAbove(from, seat).length)
+        placeId === line.locationId ||
+        (from && seat && allAbove(from, seat).length) ||
+        (placeId && (await seenThereSince(ctx, counted, line, placeId, id)))
       ) {
         changed.push(id);
         continue;
@@ -139,7 +213,7 @@ export async function differencesNow(
     }
     found.push(pallet);
   }
-  return { open, missing, found, changed };
+  return { open, missing, found, changed, seen };
 }
 
 /** Not in the building any more, as far as anybody knows. */
@@ -208,7 +282,8 @@ export interface Posted {
 /**
  * Corrects the stock of these counted places. A pallet that is missing in one
  * of them and was found in another one moves there and keeps its shipment. If
- * that other place comes in another part of the count, it waits.
+ * that other place comes in another part of the count, or in another count
+ * that nobody approved yet, it waits.
  */
 export async function postLines(
   ctx: TenantFunctionContext,
@@ -219,16 +294,20 @@ export async function postLines(
   all: readonly CountLine[],
 ): Promise<Posted> {
   const seats = seating(ctx, count.warehouseId);
+  const counted = await countedLines(ctx, count.buildingId);
   const plans = [];
   for (const line of lines)
     plans.push({
       line,
-      ...(await differencesNow(ctx, seats.places, line)),
+      ...(await differencesNow(ctx, seats.places, line, counted)),
     });
   // Somebody saw it, also when it could not be put on that place by itself.
-  const seen = new Map(
-    all.flatMap((line) => line.found.map((id) => [id, line.locationId])),
-  );
+  const seen = new Map([
+    ...plans.flatMap((plan) => [...plan.seen]),
+    ...all.flatMap((line) =>
+      line.found.map((id) => [id, line.locationId] as const),
+    ),
+  ]);
   const handled = new Set(
     plans.flatMap((plan) => [
       ...plan.found.map(({ _id }) => _id),

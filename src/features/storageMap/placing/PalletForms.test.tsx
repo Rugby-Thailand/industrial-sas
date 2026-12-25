@@ -569,6 +569,106 @@ describe("pallets on hold", () => {
   });
 });
 
+describe("setting the lot of pallets", () => {
+  const tea = (id: string, over = {}) =>
+    pallet(id, { productId: "tea", ...over });
+
+  it("gives them the lot and the date from the label", async () => {
+    const give = command(lotRefs.give);
+    openPage(
+      "setLot",
+      { standing: [on("A1", tea("1"))], waiting: [tea("2", { since: 1 })] },
+      { picked: ["1", "2"] },
+    );
+    fireEvent.click(button("Save"));
+    expect(screen.getByText("Enter the lot.")).toBeVisible();
+    expect(
+      screen.getByText("This product needs a best-before date."),
+    ).toBeVisible();
+    type("Lot", " GT-9 ");
+    type("Best before", "2027-01-09");
+    expect(
+      screen.getByText(
+        "This date has passed, so these pallets cannot be shipped.",
+      ),
+    ).toBeVisible();
+    fireEvent.click(button("Save"));
+    await waitFor(() => expect(now.page()).toBe("todo"));
+    // The one that came first is sent first: the lot takes its day.
+    expect(give).toHaveBeenCalledWith({
+      warehouseId: "w1",
+      buildingId: "b1",
+      palletIds: ["2", "1"],
+      lot: { code: "GT-9", expiresOn: "2027-01-09" },
+    });
+    expect(now.message()).toBe("2 × Green tea: lot set to GT-9");
+  });
+
+  it("keeps an old lot, takes the rest of it along and goes on after a refusal", async () => {
+    const old = (n: number) =>
+      Array.from({ length: n }, (_, i) => pallet(String(i), { lot: "old-1" }));
+    const give = command(lotRefs.give);
+    give.mockReturnValueOnce(written());
+    give.mockReturnValueOnce(refusal("PALLET_NOT_FOUND"));
+    openPage("setLot", { waiting: old(61) }, { picked: ["0"] });
+    expect(screen.getByLabelText("Lot")).toHaveValue("old-1");
+    // Its product has no best-before date, so nobody is asked for one.
+    expect(screen.queryByLabelText("Best before")).toBeNull();
+    expect(
+      screen.getByText("60 more pallets of lot old-1 are in this building."),
+    ).toBeVisible();
+    fireEvent.click(button("Pick the whole lot"));
+    expect(
+      screen.getByRole("heading", { name: "Set the lot of 61 pallets" }),
+    ).toBeVisible();
+    fireEvent.click(button("Save"));
+    await screen.findByRole("alert");
+    expect(
+      give.mock.calls.map(([sent]) => (sent.palletIds as string[]).length),
+    ).toEqual([60, 1]);
+    // Only the ones that are left are sent again.
+    fireEvent.click(button("Save"));
+    await waitFor(() => expect(give).toHaveBeenCalledTimes(3));
+    expect(give.mock.lastCall![0]).toMatchObject({
+      palletIds: ["60"],
+      lot: { code: "old-1" },
+    });
+  });
+
+  it("knows the date of a lot that is here", async () => {
+    const give = command(lotRefs.give);
+    const known = tea("9", { lot: "GT-1", expires: "2027-06-01" });
+    openPage(
+      "setLot",
+      { standing: [on("A1", tea("1")), on("A2", known)] },
+      { picked: ["1"] },
+    );
+    type("Lot", "gt-1");
+    expect(screen.getByLabelText("Best before")).toHaveValue("2027-06-01");
+    expect(screen.getByLabelText("Best before")).toBeDisabled();
+    fireEvent.click(button("Save"));
+    await waitFor(() => expect(give).toHaveBeenCalledOnce());
+    expect(give.mock.lastCall![0]).toMatchObject({ lot: { code: "gt-1" } });
+  });
+
+  it("is for one product, ticked pallets and stock leads", () => {
+    const world = { waiting: [pallet("1"), tea("2")] };
+    const several = openPage("setLot", world, { picked: ["1", "2"] });
+    expect(
+      screen.getByText("These pallets are of different products"),
+    ).toBeVisible();
+    several.unmount();
+    const none = openPage("setLot", world);
+    expect(screen.getByText("Set the lot")).toBeVisible();
+    none.unmount();
+    openPage("setLot", world, {
+      picked: ["1"],
+      grants: ["stock.pallets.move"],
+    });
+    expect(screen.getByText("Ask a stock lead to do it.")).toBeVisible();
+  });
+});
+
 describe("taking pallets out of stock", () => {
   const world = {
     standing: [

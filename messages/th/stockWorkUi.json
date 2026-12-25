@@ -188,6 +188,8 @@
       "waiting": "{count, plural, other {# พาเลทยังไม่มีช่อง}}",
       "belowLeast": "ต่ำกว่าขั้นต่ำ",
       "bestBefore": "หมดอายุ {day}",
+      "noLot": "ไม่มีล็อต",
+      "noDate": "ยังไม่มีวันหมดอายุ",
       "expired": "หมดอายุแล้ว",
       "onHold": "พักไว้",
       "expiresIn": "{days, plural, =0 {หมดอายุวันนี้} other {อีก # วัน}}",
@@ -281,6 +283,7 @@
       "count": "เลือก {count, number} พาเลท",
       "hold": "พักไว้",
       "endHold": "เลิกพัก",
+      "lot": "ระบุล็อต",
       "labels": "พิมพ์ป้าย",
       "clear": "ล้างที่เลือก",
       "ship": "ส่งออก {count, number} พาเลท",
@@ -345,6 +348,8 @@
       "links": {
         "pieces": "แบ่งของออก",
         "correct": "แก้จำนวนหรือขนาด",
+        "setLot": "ระบุล็อต",
+        "changeLot": "เปลี่ยนล็อต",
         "hold": "พักไว้",
         "takeOut": "ตัดออกจากสต็อก",
         "report": "แจ้งปัญหา"

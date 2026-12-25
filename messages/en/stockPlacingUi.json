@@ -229,6 +229,19 @@
       "startOver": "Show the new numbers",
       "save": "Save"
     },
+    "setLot": {
+      "title": "Set the lot of {count, plural, one {# pallet} other {# pallets}}",
+      "titleNone": "Set the lot",
+      "hint": "For pallets that came without a lot, or with the wrong one. Read it from the label.",
+      "more": "{count, plural, one {# more pallet} other {# more pallets}} of lot {lot} {count, plural, one {is} other {are}} in this building.",
+      "pickMore": "Pick the whole lot",
+      "different": "These pallets are of different products",
+      "differentHint": "A lot belongs to one product. Pick pallets of one product.",
+      "noDates": "{product} is set up without a best-before date.",
+      "settings": "Stock settings",
+      "late": "This date has passed, so these pallets cannot be shipped.",
+      "save": "Save"
+    },
     "gone": {
       "title": "Pallet",
       "notHere": "This pallet is not in this building",

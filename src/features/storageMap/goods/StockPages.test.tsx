@@ -115,6 +115,27 @@ describe("one product", () => {
     expect(screen.queryByRole("button", { name: /^Bring some/ })).toBeNull();
   });
 
+  it("leads to a lot, or gives old goods one", async () => {
+    const some = { pallets: 1, pieces: 40, since: 0 };
+    serveProduct({
+      settings: { ...product().settings, shelfLifeDays: 90 },
+      lots: [
+        { id: "l1", code: "SF-1", expiresOn: "2027-06-01", ...some },
+        { id: null, code: "", expiresOn: null, ...some },
+      ],
+    });
+    const { unmount } = openPage("product/film", world);
+    expect(button(/^No lot/)).toHaveTextContent("No date");
+    press(/^No lot/);
+    await waitFor(() => expect(now.page()).toBe("setLot"));
+    expect(now.desk().picked).toEqual(new Set(["new", "old", "w1", "w2"]));
+    unmount();
+    openPage("product/film", world, { grants: [] });
+    expect(screen.queryByRole("button", { name: /^No lot/ })).toBeNull();
+    press(/^SF-1/);
+    expect(now.page()).toBe("lot/l1");
+  });
+
   it("shows nothing somebody may not do", () => {
     serveProduct();
     openPage("product/film", world, { grants: [], locale: "th" });

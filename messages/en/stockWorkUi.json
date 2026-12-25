@@ -188,6 +188,8 @@
       "waiting": "{count, plural, one {# waits for a spot} other {# wait for a spot}}",
       "belowLeast": "Below minimum",
       "bestBefore": "best before {day}",
+      "noLot": "No lot",
+      "noDate": "No date",
       "expired": "Expired",
       "onHold": "On hold",
       "expiresIn": "{days, plural, =0 {Expires today} one {In # day} other {In # days}}",
@@ -281,6 +283,7 @@
       "count": "{count, plural, other {# picked}}",
       "hold": "Put on hold",
       "endHold": "End hold",
+      "lot": "Set lot",
       "labels": "Print labels",
       "clear": "Clear",
       "ship": "Ship out {count, plural, one {# pallet} other {# pallets}}",
@@ -345,6 +348,8 @@
       "links": {
         "pieces": "Take pieces off",
         "correct": "Correct pieces or size",
+        "setLot": "Set lot",
+        "changeLot": "Change lot",
         "hold": "Put on hold",
         "takeOut": "Take out of stock",
         "report": "Report a problem"

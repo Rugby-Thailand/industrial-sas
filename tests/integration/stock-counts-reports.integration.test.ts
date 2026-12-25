@@ -191,6 +191,22 @@ describe("losses", () => {
     });
   });
 
+  it("leaves out the oldest months when there are too many changes", async () => {
+    const world = await createStockWorld();
+    const many = (daysAgo: number, count: number) =>
+      flowed(
+        world,
+        Array.from({ length: count }, () => [daysAgo, "WRITTEN_OFF", -1]),
+      );
+    await flowed(world, [[0, "WRITTEN_OFF", -5_000, -5_000, "DAMAGED"]]);
+    // Two months of the same size, of which only the newer one can be read.
+    await many(45, 5_000);
+    await many(80, 5_000);
+    const report = await read(world, reports.losses);
+    expect(report).toMatchObject({ lost: { pieces: 10_000 }, more: true });
+    expect((report.months as Row[]).at(-1)).toMatchObject({ pieces: 5_000 });
+  }, 30_000);
+
   it("leaves the money out for somebody who may not see costs", async () => {
     const world = await createStockWorld({ role: "SUPERVISOR" });
     await lose(world);

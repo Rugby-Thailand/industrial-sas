@@ -112,7 +112,10 @@ export function seating(
       floorId: zone.floorId,
       zoneId: zone._id,
       locationId: zone.locationId,
-      ...(position ? { supportPositionId: position._id } : {}),
+      // The older pages know an area's default position as the area itself.
+      ...(position && !position.isDefault
+        ? { supportPositionId: position._id }
+        : {}),
       ...(supportPalletId ? { supportPalletId } : {}),
       positionCode,
       qrValue: `ISAS:FG-POSITION:1:${warehouseId}:${positionCode}`,
@@ -165,6 +168,10 @@ export function seating(
     });
   };
 
+  /** The older pages compare it, to notice that the new place changed. */
+  const writtenAt = async (id: Id<"finishedGoodsPlacements">) =>
+    (await db.getX<Placement>("finishedGoodsPlacements", id)).updatedAt;
+
   const insertMove = async (
     pallet: Pallet,
     source: Placement,
@@ -184,7 +191,7 @@ export function seating(
       buildingIndexVersion: 1,
       sourceUpdatedAt: source.updatedAt,
       palletUpdatedAt: pallet.updatedAt,
-      targetUpdatedAt: made.updatedAt,
+      targetUpdatedAt: await writtenAt(targetId),
       ownerUserId: ctx.tenant.actor._id,
       status,
       ...(status === "COMPLETED" ? { completedAt: made.createdAt } : {}),
@@ -309,7 +316,7 @@ export function seating(
           await db.patch("finishedGoodsMoves", move._id, {
             targetPlacementId: id,
             targetBuildingId: open.zone.buildingId,
-            targetUpdatedAt: Date.now(),
+            targetUpdatedAt: await writtenAt(id),
             issue: undefined,
             ...stamp(ctx),
           });

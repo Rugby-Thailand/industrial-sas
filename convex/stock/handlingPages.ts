@@ -268,7 +268,8 @@ export async function placePage(
     pageAbout(ctx, warehouseId, locationId, { limit: LATEST }),
     ticketsAt(ctx, open),
   ]);
-  const line = lines[0];
+  // An older count can wait for its approval while a new one is under way.
+  const line = lines.find(({ status }) => status !== "COUNTED") ?? lines.at(-1);
   const count =
     line &&
     (await ctx.tenantDb.get<Doc<"stockCounts">>("stockCounts", line.countId));

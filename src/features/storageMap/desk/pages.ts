@@ -30,6 +30,7 @@ export const DESK_PAGES = {
     "size", // picked pallets without a size
     "pieces", // id: pallet
     "correct", // id: pallet
+    "setLot", // picked, of one product
     "hold", // picked, or id: lot with tab "lot"
     "takeOut", // picked
     "found", // id: a missing pallet
@@ -110,6 +111,7 @@ const FORMS: ReadonlySet<DeskPageName> = new Set<DeskPageName>([
   "size",
   "pieces",
   "correct",
+  "setLot",
   "hold",
   "takeOut",
   "ship",

@@ -8,14 +8,10 @@ import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/Notice";
 import { palletRefs } from "@/lib/convex/stockApi";
 import { countsWhole } from "../../../../convex/model/stock/amounts";
-import type {
-  BoardPallet,
-  BoardProduct,
-} from "../../../../convex/model/stock/board";
+import type { BoardProduct } from "../../../../convex/model/stock/board";
 import { roomIn } from "../../../../convex/model/stock/fit";
 import { startSize } from "../../../../convex/model/stock/suggest";
 import { useStockTexts } from "../data/useStockTexts";
-import type { Board } from "../data/useBoard";
 import { useDesk } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
 import { HOME } from "../desk/pages";
@@ -24,6 +20,7 @@ import { ProductPicker } from "../parts/ProductPicker";
 import { useWords } from "../parts/useWords";
 import { refusalError } from "./plan";
 import { MOST_AT_ONCE } from "../parts/inParts";
+import { lotOnBoard } from "../parts/lotHere";
 import {
   heightMm,
   metresOf,
@@ -57,17 +54,6 @@ const emptyInput = (productId: string | null): Input => ({
   last: null,
   size: null,
 });
-
-/** A lot with this code that is in the building already. */
-function lotOnBoard(board: Board, productId: string, code: string) {
-  const wanted = code.trim().toUpperCase();
-  if (!wanted) return undefined;
-  const isIt = (pallet: BoardPallet) =>
-    pallet.productId === productId && pallet.lot.toUpperCase() === wanted;
-  for (const { pallet } of board.stock.pallets.values())
-    if (isIt(pallet)) return pallet;
-  return board.unplaced.waiting.find(isIt);
-}
 
 /** Goods that are here but not in the system yet, as new pallets. */
 export function AddPallets({

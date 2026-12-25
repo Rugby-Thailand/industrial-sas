@@ -326,7 +326,7 @@ function Links({
   const { open } = useDesk();
   const go = useGo();
   const { pallet, state, move, shipment, onTop } = page;
-  const { id } = pallet;
+  const { id, lot } = pallet;
   const here = state !== "missing";
   const free = here && !move;
   const link = (label: string, onClick: () => void) => (
@@ -339,6 +339,11 @@ function Links({
         : null}
       {rights.approve && here
         ? link(t("correct"), () => open({ at: "correct", id }))
+        : null}
+      {rights.approve && here
+        ? link(t(lot ? "changeLot" : "setLot"), () =>
+            go.withPallets({ at: "setLot" }, [id]),
+          )
         : null}
       {rights.approve && state === "stored" && pallet.hold === undefined
         ? link(t("hold"), () => go.withPallets({ at: "hold" }, [id]))

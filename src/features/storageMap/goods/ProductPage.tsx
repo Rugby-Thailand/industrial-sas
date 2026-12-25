@@ -14,6 +14,7 @@ import type { BoardPallet } from "../../../../convex/model/stock/board";
 import { useDesk } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
 import { Group } from "../parts/Group";
+import { useGo } from "../parts/useGo";
 import { useList } from "../parts/useList";
 import { usePalletWords } from "../parts/usePalletWords";
 import { useWords } from "../parts/useWords";
@@ -316,8 +317,13 @@ function Lots({ page }: { readonly page: Product }) {
   const t = useTranslations("StockGoods.product");
   const words = useWords();
   const { board, open } = useDesk();
+  const go = useGo();
+  const mayApprove = useCan("stock", "approveStock");
+  const { productId } = page.product;
+  const dated = page.settings.shelfLifeDays !== null;
   const lots = page.lots
-    .filter(({ code }) => code !== "")
+    // Goods without a lot are only listed where they should have one.
+    .filter(({ code }) => code !== "" || dated)
     .sort((a, b) => {
       const [x, y] = [a.expiresOn ?? "9999", b.expiresOn ?? "9999"];
       return x < y ? -1 : x > y ? 1 : a.since - b.since;
@@ -328,15 +334,19 @@ function Lots({ page }: { readonly page: Product }) {
         const left = expiresOn === null ? null : words.daysTo(expiresOn);
         return (
           <ListRow
-            title={code}
+            title={code || t("noLot")}
             facts={words.line(
               words.pallets(pallets),
-              words.pieces(pieces, page.product.productId),
+              words.pieces(pieces, productId),
               expiresOn !== null &&
                 t("bestBefore", { day: words.day(expiresOn) }),
             )}
             status={
-              left === null || left > board.rules.expirySoonDays ? null : (
+              left === null ? (
+                dated && (
+                  <StatusBadge compact tone="warning" label={t("noDate")} />
+                )
+              ) : left > board.rules.expirySoonDays ? null : (
                 <StatusBadge
                   compact
                   tone={left < 0 ? "danger" : "warning"}
@@ -346,7 +356,11 @@ function Lots({ page }: { readonly page: Product }) {
                 />
               )
             }
-            {...(id === null ? {} : { onOpen: () => open({ at: "lot", id }) })}
+            {...(id !== null
+              ? { onOpen: () => open({ at: "lot", id }) }
+              : mayApprove
+                ? { onOpen: () => void go.lot(productId, code) }
+                : {})}
           />
         );
       }}

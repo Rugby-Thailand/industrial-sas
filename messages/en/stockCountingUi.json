@@ -217,7 +217,7 @@
       "approved": "Count {number} approved: {spots, plural, one {# spot corrected} other {# spots corrected}}",
       "part": "{done, number} of {spots, plural, one {# spot} other {# spots}} corrected",
       "notShown": "{count, plural, one {# more spot differs and is not shown. Give it the reason for all.} other {# more spots differ and are not shown. Give them the reason for all.}}",
-      "foundWait": "{count, plural, one {# pallet that was found has no free position and waits for a spot.} other {# pallets that were found have no free position and wait for a spot.}}",
+      "foundWait": "{count, plural, one {# pallet that was found is not on a spot yet and waits for one.} other {# pallets that were found are not on a spot yet and wait for one.}}",
       "toWaiting": "Put them away",
       "skipped": "{count, plural, one {# pallet was moved or left after the count, so it was not changed.} other {# pallets were moved or left after the count, so they were not changed.}}",
       "samePerson": "Counted and approved by the same person.",

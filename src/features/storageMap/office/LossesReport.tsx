@@ -67,7 +67,7 @@ function LossesOf({ losses }: { readonly losses: Losses }) {
   if (lost.pieces === 0)
     return (
       <>
-        {more ? <CutOff /> : null}
+        {more ? <CutOff of="days" /> : null}
         <EmptyState
           compact
           title={t("nothing")}
@@ -78,7 +78,7 @@ function LossesOf({ losses }: { readonly losses: Losses }) {
     );
   return (
     <>
-      {more ? <CutOff /> : null}
+      {more ? <CutOff of="days" /> : null}
       {priced ? (
         <Segmented
           fill

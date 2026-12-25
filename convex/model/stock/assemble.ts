@@ -108,14 +108,24 @@ export interface SeatProblem {
 export function seatProblem(state: PlaceState): SeatProblem | null {
   const { place, settings, seats } = state;
   const taken = new Set<string>();
-  for (const { c, l } of seats) {
-    if (taken.has(`${c}|${l}`)) return { code: "TAKEN", place: place.code };
-    taken.add(`${c}|${l}`);
+  /** Where a pallet stands now, not only where one will come. */
+  const standing = new Set<string>();
+  for (const { c, l, state: kept } of seats) {
+    const at = `${c}|${l}`;
+    if (taken.has(at)) return { code: "TAKEN", place: place.code };
+    taken.add(at);
+    if (kept === "stored") standing.add(at);
   }
   if (place.use === "shelf") return null;
-  for (const { c, l, state: kept } of seats)
-    if (l && kept !== "target" && !taken.has(`${c}|${l - 1}`))
+  for (const { c, l, state: kept } of seats) {
+    const below = `${c}|${l - 1}`;
+    if (
+      l &&
+      kept !== "target" &&
+      !(kept === "stored" ? standing : taken).has(below)
+    )
       return { code: "NOTHING_BELOW", place: place.code };
+  }
   const fit = fitOf(place, settings);
   return seats.some(({ c, l }) => c >= fit.cols * fit.rows || l >= fit.up)
     ? { code: "NO_LONGER_FITS", place: place.code }

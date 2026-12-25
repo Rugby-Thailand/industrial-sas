@@ -314,6 +314,22 @@ describe("who may do it", () => {
     },
   );
 
+  it("lets the person who brings pallets out take that back", async () => {
+    const world = await createStockWorld();
+    const palletId = await world.pallet({ at: ["A01", 0, 0] });
+    const { documentId: shipmentId } = await done(world, shipments.save, {
+      buildingId: world.buildingId,
+      to: { kind: "CUSTOMER", name: "Siam" },
+      leavesOn: isoDay(),
+      lines: [],
+      byHand: [palletId],
+    });
+    await without(world, "stock.plan");
+    const { historyId } = await done(world, shipments.bringOut, { shipmentId });
+    await done(world, history.undo, { historyId });
+    expect((await world.get(palletId))!.status).toBe("STORED");
+  });
+
   it("brings no cost back without the right to see costs", async () => {
     const { world, lotId, productId } = await everything();
     await done(world, products.save, { productId, unitCost: 5 });

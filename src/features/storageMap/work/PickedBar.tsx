@@ -65,6 +65,16 @@ export function PickedBar({
           </Button>
         )
       ) : null}
+      {rights.approve && sameProduct(picked) ? (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={() => go.withPallets({ at: "setLot" }, idsOf(picked))}
+        >
+          {t("lot")}
+        </Button>
+      ) : null}
       <Button
         type="button"
         variant="ghost"
@@ -78,6 +88,10 @@ export function PickedBar({
     </section>
   );
 }
+
+/** A lot belongs to one product. */
+const sameProduct = ([first, ...others]: readonly PlacedPallet[]) =>
+  others.every(({ pallet }) => pallet.productId === first?.pallet.productId);
 
 /** Ship or move the ticked pallets, and why one of the two is off. */
 export function PickedFoot({

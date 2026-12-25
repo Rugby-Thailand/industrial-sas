@@ -243,6 +243,21 @@ export async function activeCountLines(
     )
     .take(5);
 }
+/** Of all counts in a building that are not approved yet. */
+const MAX_ACTIVE_LINES = 5_000;
+/** The open counts' lines of a whole building. */
+export const activeLinesIn = (ctx: TenantFunctionContext, buildingId: string) =>
+  ctx.tenantDb
+    .byIndex<Doc<"stockCountLines">>(
+      "stockCountLines",
+      "by_orgId_buildingId_active",
+      [
+        { field: "buildingId", value: buildingId },
+        { field: "active", value: true },
+      ],
+    )
+    .all(MAX_ACTIVE_LINES);
+
 /** Must the place stay as it is until this line is counted? */
 export const keptStill = (line: Doc<"stockCountLines">) =>
   line.active && line.still && line.status !== "COUNTED";

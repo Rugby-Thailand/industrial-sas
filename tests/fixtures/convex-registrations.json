@@ -707,6 +707,7 @@
   "stock/importing:run": "public",
   "stock/lots:check": "public",
   "stock/lots:get": "public",
+  "stock/lots:give": "public",
   "stock/lots:hold": "public",
   "stock/lots:list": "public",
   "stock/lots:save": "public",
