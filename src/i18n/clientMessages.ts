@@ -88,6 +88,8 @@ export const ROUTE_NAMESPACES = {
   "(desktop)/storage-map": [
     "App",
     "AuthorizationRefusal",
+    // A page that fails says so beside the map.
+    "Error",
     "Workspace",
     "StockMap",
     "StockWork",
