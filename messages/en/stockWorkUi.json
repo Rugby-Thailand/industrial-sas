@@ -219,6 +219,7 @@
       "delivery": "Delivery: {day}",
       "sent": "Shipped: {when}",
       "came": "Received: {when}",
+      "closed": "Closed: {when}",
       "morePapers": "There may be more shipments and deliveries than shown here.",
       "lots": "Lots"
     },

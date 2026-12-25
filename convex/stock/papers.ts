@@ -129,7 +129,7 @@ export const find = queryWithOrg({
             ),
         )
         .map((row) => ({
-          kind: "sent" as const,
+          kind: "sent" as "sent" | "came" | "closed",
           id: row._id as string,
           name: row.to?.name ?? row.number,
           paper: row.reference ?? row.number,
@@ -147,11 +147,13 @@ export const find = queryWithOrg({
         row
           ? [
               {
-                kind: "delivery" as const,
+                // Closed without anything, or its goods came long ago.
+                kind: lastCame.has(row._id)
+                  ? ("came" as const)
+                  : ("closed" as const),
                 id: row._id as string,
                 name: row.supplierName || row.number,
                 paper: byNote.get(row._id) ?? row.reference ?? row.number,
-                /** Closed without anything: when it was last changed. */
                 at: lastCame.get(row._id) ?? row.updatedAt,
               },
             ]

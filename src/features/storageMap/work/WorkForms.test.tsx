@@ -403,8 +403,9 @@ describe("search", () => {
     answer("stock/papers:find", {
       items: [
         { kind: "sent", id: "x1", name: "Blue Shop", paper: "DN-77", at },
-        { kind: "delivery", id: "d1", name: "Film Maker", paper: "DN-7", at },
-        { kind: "delivery", id: "d2", name: "Glue Maker", paper: "DN-78", at },
+        { kind: "came", id: "d1", name: "Film Maker", paper: "DN-7", at },
+        { kind: "came", id: "d2", name: "Glue Maker", paper: "DN-78", at },
+        { kind: "closed", id: "d3", name: "Tape Maker", paper: "DN-79", at },
       ],
       more: true,
     });
@@ -413,6 +414,9 @@ describe("search", () => {
     expect(
       await screen.findByRole("button", { name: /Glue Maker/ }),
     ).toHaveTextContent(/Received: .*DN-78/);
+    expect(screen.getByRole("button", { name: /Tape/ })).toHaveTextContent(
+      /Closed: .*DN-79/,
+    );
     const film = screen.getAllByRole("button", { name: /Film Maker/ });
     expect(film).toHaveLength(1);
     expect(film[0]).toHaveTextContent("Delivery: ");

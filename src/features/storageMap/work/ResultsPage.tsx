@@ -236,12 +236,9 @@ function usePapers(text: string) {
       })),
     ...((finished?.ok && finished.value?.items) || []).map(
       ({ kind, id, name, paper, at: when }) => ({
-        page: { at: kind, id } as const,
+        page: { at: kind === "sent" ? "sent" : "delivery", id } as const,
         name,
-        facts: words.line(
-          t(kind === "sent" ? "sent" : "came", { when: words.moment(when) }),
-          paper,
-        ),
+        facts: words.line(t(kind, { when: words.moment(when) }), paper),
       }),
     ),
   ];

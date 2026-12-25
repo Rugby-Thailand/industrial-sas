@@ -403,6 +403,12 @@ describe("deliveries", () => {
         closed: true,
       }),
     ).toMatchObject({ items: [{ closedReason: "Out of stock" }] });
+    expect(
+      await read(world, papers.find, {
+        buildingId: world.buildingId,
+        text: "siam",
+      }),
+    ).toMatchObject({ items: [{ kind: "came", id: deliveryId }] });
     await undo(world, historyId);
     await done(world, deliveries.save, change(140));
     expect(await world.get(deliveryId)).toMatchObject({ status: "DONE" });
@@ -427,7 +433,7 @@ describe("deliveries", () => {
     expect(await read(world, papers.find, { ...at, text: "8841" })).toEqual({
       items: [
         {
-          kind: "delivery",
+          kind: "came",
           id: second,
           name: "Siam Film",
           paper: "inv-8841",
