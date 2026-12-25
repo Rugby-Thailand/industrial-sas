@@ -78,6 +78,7 @@ const STOCK_MODULES = [
   stock("settings"),
   stock("reports"),
   stock("importing"),
+  stock("papers"),
   stock("summary"),
 ];
 

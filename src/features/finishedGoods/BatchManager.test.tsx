@@ -282,7 +282,7 @@ it("heads a partly shipped batch with what is left and what shipped", () => {
   expect(
     screen.getByRole("dialog", { name: "Batch details" }),
   ).toHaveAccessibleDescription(
-    "batch-a · 110 pieces · No longer here 50 pieces",
+    "batch-a · 110 pieces · No longer here: 50 pieces",
   );
 });
 it("does not count shipped units as kept unchanged", () => {
