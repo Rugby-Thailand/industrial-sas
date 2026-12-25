@@ -1,6 +1,7 @@
 import { render, renderHook, waitFor } from "@testing-library/react";
 import { getFunctionName, type FunctionReference } from "convex/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { stockBoardRefs } from "@/lib/convex/stockApi";
 import { AskAhead } from "./AskAhead";
 import { useBoard } from "./useBoard";
 import { waitingQueries } from "./waitingQueries";
@@ -54,14 +55,18 @@ const asked = () => [...new Set(server.asked)].sort();
 describe("the board of a building", () => {
   it("is asked for early with the same questions it asks itself", () => {
     // Another question would be a second answer, which nobody reads.
+    const layout = { places: [{ zoneId: "z1" }, { zoneId: "z2" }] };
+    server.answers.set("stock/board:layout", () => layout);
     renderHook(() => useBoard(AT.warehouseId, AT.buildingId));
     const board = asked();
-    expect(board).toHaveLength(5);
+    // Five about the building, and one for its stock.
+    expect(board).toHaveLength(6);
+    ask.one(stockBoardRefs.buildings, { warehouseId: AT.warehouseId });
     for (const { query, args } of Object.values(waitingQueries(AT, TODAY)))
       ask.one(query, args);
     const all = asked();
     server.asked.length = 0;
-    render(<AskAhead {...AT} today={TODAY} />);
+    render(<AskAhead {...AT} today={TODAY} parts={[["z1", "z2"]]} />);
     expect(asked()).toEqual(all);
   });
 

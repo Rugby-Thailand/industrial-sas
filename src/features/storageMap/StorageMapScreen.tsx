@@ -2,7 +2,7 @@
 
 import { Warehouse as WarehouseIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { QueryGate } from "@/components/system/QueryGate";
@@ -10,10 +10,16 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBusinessDate } from "@/hooks/useBusinessClock";
-import { preferences } from "@/lib/browser/storage";
 import { useQuery } from "@/lib/convex/react";
 import { stockBoardRefs, type StockBuilding } from "@/lib/convex/stockApi";
 import { AskAhead } from "./data/AskAhead";
+import { partsOf } from "./data/boardStock";
+import {
+  readLastVisit,
+  sameVisit,
+  writeLastVisit,
+  type LastVisit,
+} from "./data/lastVisit";
 import { useBoard } from "./data/useBoard";
 import { DeskProvider } from "./desk/DeskContext";
 import { DeskLayout } from "./desk/DeskLayout";
@@ -23,8 +29,6 @@ import { groupOf, loadGroup } from "./desk/pageGroups";
 import { useDeskPage, type DeskNavigation } from "./desk/useDeskPage";
 
 const HOUR_MS = 3_600_000;
-const lastBuilding = (warehouseId: string) =>
-  `storage-map:building:${warehouseId}`;
 
 /** The storage map with everything people do with the stock beside it. */
 export function StorageMapScreen() {
@@ -76,20 +80,34 @@ function Buildings({
   const navigation = useDeskPage();
   const { organization } = useWorkspace();
   const today = useBusinessDate(organization?.timezone);
-  const [last] = useState(() =>
-    preferences.read(lastBuilding(warehouseId), String, ""),
+  const [first] = useState(() => readLastVisit(warehouseId));
+  const [latest, setLatest] = useState(first);
+  const likely = navigation.buildingId ?? first.buildingId;
+  const remember = useCallback(
+    (visit: LastVisit) => {
+      writeLastVisit(warehouseId, visit);
+      // The areas of an old layout are not asked for any longer.
+      setLatest((before) => (sameVisit(before, visit) ? before : visit));
+    },
+    [warehouseId],
   );
-  const likely = navigation.buildingId ?? last;
   return (
     <>
       {likely && today !== undefined ? (
-        <AskAhead warehouseId={warehouseId} buildingId={likely} today={today} />
+        <AskAhead
+          warehouseId={warehouseId}
+          buildingId={likely}
+          today={today}
+          {...(latest.buildingId === likely ? { parts: latest.parts } : {})}
+        />
       ) : null}
       <OneBuilding
         warehouseId={warehouseId}
         linked={linked}
-        last={last}
+        last={first.buildingId}
         navigation={navigation}
+        today={today}
+        onOpen={remember}
       />
     </>
   );
@@ -100,11 +118,15 @@ function OneBuilding({
   linked,
   last,
   navigation,
+  today,
+  onOpen,
 }: {
   readonly warehouseId: string;
   readonly linked: boolean;
   readonly last: string;
   readonly navigation: DeskNavigation;
+  readonly today: string | undefined;
+  readonly onOpen: (visit: LastVisit) => void;
 }) {
   const t = useTranslations("StockMap");
   const answer = useQuery(stockBoardRefs.buildings, { warehouseId });
@@ -150,12 +172,25 @@ function OneBuilding({
       />
     );
   return (
-    <Building
-      warehouseId={warehouseId}
-      building={building}
-      buildings={buildings}
-      navigation={navigation}
-    />
+    <>
+      {/* On the first visit nobody knew the building until now. The lists come
+          with the layout, so the stock does not wait for the slowest one. */}
+      {today === undefined ? null : (
+        <AskAhead
+          warehouseId={warehouseId}
+          buildingId={building.id}
+          today={today}
+        />
+      )}
+      <Building
+        warehouseId={warehouseId}
+        building={building}
+        buildings={buildings}
+        navigation={navigation}
+        today={today}
+        onOpen={onOpen}
+      />
+    </>
   );
 }
 
@@ -164,20 +199,23 @@ function Building({
   building,
   buildings,
   navigation,
+  today,
+  onOpen,
 }: {
   readonly warehouseId: string;
   readonly building: StockBuilding;
   readonly buildings: readonly StockBuilding[];
   readonly navigation: DeskNavigation;
+  readonly today: string | undefined;
+  readonly onOpen: (visit: LastVisit) => void;
 }) {
   const t = useTranslations("StockMap");
-  const { organization } = useWorkspace();
   const state = useBoard(warehouseId, building.id);
-  const today = useBusinessDate(organization?.timezone);
   const now = useHour();
+  const layout = state.kind === "ready" ? state.board.layout : undefined;
   useEffect(() => {
-    preferences.write(lastBuilding(warehouseId), building.id);
-  }, [warehouseId, building.id]);
+    if (layout) onOpen({ buildingId: layout.id, parts: partsOf(layout) });
+  }, [layout, onOpen]);
   if (state.kind === "denied")
     return (
       <LedgerPanelStatus

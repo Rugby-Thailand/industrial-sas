@@ -29,6 +29,21 @@ export const waitingQueries = (at: InBuilding, today: string) => ({
   minimums: { query: stockProductRefs.minimums, args: at },
 });
 
+/** One live query per part, so a moved pallet sends one part again. */
+export const stockQueries = (
+  warehouseId: string,
+  parts: readonly (readonly string[])[],
+) =>
+  Object.fromEntries(
+    parts.map((zoneIds, i) => [
+      `stock${i}`,
+      {
+        query: stockBoardRefs.stock,
+        args: { warehouseId, zoneIds: [...zoneIds] },
+      },
+    ]),
+  );
+
 /** Everything the map of a building asks for, but for the stock itself. */
 export const boardQueries = ({ warehouseId, buildingId }: InBuilding) => {
   const at = { warehouseId, buildingId };

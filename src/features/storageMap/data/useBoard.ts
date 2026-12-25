@@ -15,7 +15,7 @@ import {
   type StockRules,
 } from "../../../../convex/model/stock/settings";
 import { boardAssembler, partsOf, type BoardStock } from "./boardStock";
-import { boardQueries } from "./waitingQueries";
+import { boardQueries, stockQueries } from "./waitingQueries";
 
 const NO_UNPLACED: StockUnplaced = {
   waiting: [],
@@ -103,16 +103,9 @@ export function useBoard(warehouseId: string, buildingId: string): BoardState {
   return board ? { kind: "ready", board } : { kind: "missing" };
 }
 
-/** One live query per part, so a moved pallet sends one part again. */
 function useStockParts(warehouseId: string, layout: StockLayout | undefined) {
   const requests = useMemo(
-    () =>
-      Object.fromEntries(
-        (layout ? partsOf(layout) : []).map((zoneIds, i) => [
-          String(i),
-          { query: stockBoardRefs.stock, args: { warehouseId, zoneIds } },
-        ]),
-      ),
+    () => stockQueries(warehouseId, layout ? partsOf(layout) : []),
     [warehouseId, layout],
   );
   const answers: Answers<typeof stockBoardRefs.stock> = useQueries(requests);
