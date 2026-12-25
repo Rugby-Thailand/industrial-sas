@@ -60,6 +60,8 @@ const placementFields = {
     v.literal("STORED"),
     v.literal("RELEASED"),
   ),
+  /** It left, and was larger than its place takes: undoing may put it back. */
+  tooBig: v.optional(v.boolean()),
   verifiedAt: v.optional(v.number()),
   verifiedByUserId: v.optional(v.id("users")),
   verificationMethod: v.optional(

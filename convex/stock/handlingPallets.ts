@@ -17,7 +17,7 @@ import type { HeldSeat, PalletRow } from "../model/stock/assemble";
 import type { BoardProduct, Seat } from "../model/stock/board";
 import { freeSeats, hasBoards, roomIn, type Refusal } from "../model/stock/fit";
 import { blockedBy } from "../model/stock/leave";
-import { palletRowOf, type OpenPlace, type Places } from "./places";
+import { asEmpty, palletRowOf, type OpenPlace, type Places } from "./places";
 import { stockRules, type productReader } from "./rules";
 import type { Seating, StoreOptions } from "./seating";
 import {
@@ -302,16 +302,10 @@ export function tooBigFor(
   open: OpenPlace,
   pallet: PalletRow,
 ): StockRefusal | null {
-  const { place, settings } = open;
   // Only the size counts: it stands here already, closed or booked or not.
   return noRoom(
-    {
-      ...open,
-      seats: [],
-      counting: false,
-      settings: { ...settings, closed: undefined },
-    },
-    [{ ...pallet, shipmentId: place.id }],
+    asEmpty(open),
+    [{ ...pallet, shipmentId: open.place.id }],
     () => "",
   );
 }

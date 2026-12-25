@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Doc, Id } from "../../convex/_generated/dataModel";
 import { shipPallet } from "../../convex/finishedGoods/palletShipments";
-import { reserveMove } from "../../convex/finishedGoods/workflow";
+import * as workflow from "../../convex/finishedGoods/workflow";
 import * as reasonCodes from "../../convex/model/stock/reasons";
 import * as handling from "../../convex/stock/handling";
 import * as history from "../../convex/stock/history";
@@ -322,6 +322,34 @@ describe("moving pallets", () => {
     ).not.toContain('"written":true');
   });
 
+  it("leaves older pallets on the floor beside each other", async () => {
+    const world = await createStockWorld();
+    const write = (fn: unknown, palletId: PalletId, args: object = {}) =>
+      run(world, fn, { palletId, ...args }).then(expectWritten);
+    const reserved = async (xMm: number) => {
+      const id = await world.pallet({ size: [300, 300, 900] });
+      const { zoneId } = world.places.A02;
+      await write(workflow.reserve, id, { zoneId, xMm, yMm: 0, rotation: 0 });
+      return id;
+    };
+    for (const xMm of [0, 450]) {
+      const id = await reserved(xMm);
+      const by = { code: "A02", method: "MANUAL" };
+      await write(workflow.verifyDestination, id, by);
+      await write(workflow.confirmStored, id);
+    }
+    const third = await reserved(900);
+    const floor = async () =>
+      (await world.rows("finishedGoodsPlacements")).filter(
+        ({ status }) => status === "STORED",
+      );
+    const before = await floor();
+    expect(before).toHaveLength(2);
+    // The plan has one stack here, but nobody put one on the other.
+    await done(world, handling.release, inA(world, [third]));
+    expect(await floor()).toEqual(before);
+  });
+
   it("puts nothing on a level that is not there, also when the place is named", async () => {
     const world = await createStockWorld();
     const small = [300, 300, 900] as const;
@@ -341,7 +369,7 @@ describe("moving pallets", () => {
     });
     // The older page plans by corner and finds room beside it.
     expectWritten(
-      await call(world, reserveMove, {
+      await call(world, workflow.reserveMove, {
         warehouseId: world.warehouseId,
         requestId: "by-corner",
         palletId: comes,

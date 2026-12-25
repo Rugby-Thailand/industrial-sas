@@ -25,6 +25,7 @@ import {
 import { placeOfRows } from "../model/storageMap/rows";
 import {
   activeMove,
+  isTooBig,
   openPlaces,
   palletRowOf,
   type OpenPlace,
@@ -147,7 +148,7 @@ export function seating(
       l: seat.l,
       holdId: id,
       boxed: true,
-      on: supportPalletId,
+      rests: { on: supportPalletId ?? null, zMm: box.zMm },
       pallet: palletRowOf(pallet),
       state: status === "STORED" ? "stored" : target ? "target" : "reserved",
     });
@@ -155,11 +156,13 @@ export function seating(
   };
 
   const release = async (placement: Placement) => {
+    const open = await places.openFor(placement);
+    const seat = open?.seats.find(({ holdId }) => holdId === placement._id);
     await db.patch("finishedGoodsPlacements", placement._id, {
       status: "RELEASED",
+      ...(open && seat && isTooBig(open, seat.pallet) ? { tooBig: true } : {}),
       ...stamp(ctx),
     });
-    const open = await places.openFor(placement);
     if (!open) return;
     open.seats = open.seats.filter((seat) => seat.holdId !== placement._id);
     left.add(open);
@@ -446,19 +449,18 @@ export function seating(
           ...seat,
           l: levels.get(seat.holdId)!,
         }));
-        /** Columns in which a lower pallet changed: the ones above follow. */
+        /** Columns in which a lower pallet changed. */
         const restacked = new Set<number>();
         for (const seat of [...open.seats].sort((a, b) => a.l - b.l)) {
-          const { c, l, holdId, boxed, pallet } = seat;
+          const { c, l, holdId, boxed, pallet, rests } = seat;
           if (!boxed) continue;
           const { zMm, supportPalletId } = boxAt(open, pallet, { c, l });
+          const on = supportPalletId ?? null;
           // The older pages go by the pallet below, not by the level.
-          if (
-            before.get(holdId) === l &&
-            seat.on === supportPalletId &&
-            !restacked.has(c)
-          )
-            continue;
+          const other =
+            rests !== undefined &&
+            (rests.on !== on || (restacked.has(c) && rests.zMm !== zMm));
+          if (before.get(holdId) === l && !other) continue;
           restacked.add(c);
           await db.patch("finishedGoodsPlacements", holdId, {
             slot: { c, l },
@@ -467,7 +469,7 @@ export function seating(
             ...stamp(ctx),
           });
           open.seats = open.seats.map((one) =>
-            one.holdId === holdId ? { ...one, on: supportPalletId } : one,
+            one.holdId === holdId ? { ...one, rests: { on, zMm } } : one,
           );
         }
       }

@@ -214,3 +214,49 @@ it("moves, counts and takes out as many that all stand somewhere else", async ()
     (await world.rows("finishedGoodsPallets")).map(({ status }) => status),
   ).toEqual([...below, ...palletIds].map(() => "STORED"));
 }, 60_000);
+
+it("lets as many arrive under what is planned for as many high stacks", async () => {
+  const world = await createStockWorld();
+  const targets = await spotsLikeA01(world, MOST);
+  const sources = await spotsLikeA01(world, 5);
+  const load = { widthMm: 1_100, depthMm: 1_000, heightMm: 1_000, rows: 1 };
+  await world.t.run(async (ctx) => {
+    for (const { zoneId } of targets)
+      await ctx.db.patch(zoneId, { load: { ...load, columns: 1, high: 5 } });
+    for (const { zoneId } of sources)
+      await ctx.db.patch(zoneId, {
+        use: "SHELF",
+        widthMm: 13_000,
+        load: { ...load, columns: 10, high: 5 },
+      });
+  });
+  // Five pallets are planned for each stack.
+  for (const [i, source] of sources.entries()) {
+    const plans: { palletId: PalletId; locationId: Id<"locations"> }[] = [];
+    for (let n = 0; n < MOST; n++) {
+      const palletId = await world.pallet({
+        at: ["SH1", n % 10, Math.floor(n / 10)],
+      });
+      await world.t.run(async (ctx) =>
+        ctx.db.patch((await ctx.db.get(palletId))!.placementId!, source),
+      );
+      const { locationId } = targets[10 * i + (n % 10)]!;
+      plans.push({ palletId, locationId });
+    }
+    await done(world, moves.plan, {
+      buildingId: world.buildingId,
+      moves: plans,
+    });
+  }
+  // The second of each comes first, so its whole stack is another one.
+  const second = (await world.rows("finishedGoodsPlacements")).flatMap((row) =>
+    row.status === "RESERVED" && "slot" in row && row.slot?.l === 1
+      ? [row.palletId]
+      : [],
+  );
+  expect(second).toHaveLength(MOST);
+  await done(world, moves.arrive, {
+    buildingId: world.buildingId,
+    palletIds: second,
+  });
+}, 30_000);

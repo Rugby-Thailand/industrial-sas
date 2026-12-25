@@ -327,6 +327,14 @@ export async function postLines(
   const found = new Set<string>();
   // One pallet can be on the lists of several places.
   const waiting = new Set<string>();
+  /** Found in a part that is still to come: that one says what became of it. */
+  const later = new Set<string>(
+    all
+      .filter(
+        (line) => line.active && !lines.some(({ _id }) => _id === line._id),
+      )
+      .flatMap((line) => line.found),
+  );
   const skipped = new Set<string>();
 
   for (const plan of plans) {
@@ -335,7 +343,8 @@ export async function postLines(
     await goMissing(ctx, seats, plan.line, gone);
     await seats.unplace(here, count.buildingId);
     missing += gone.length;
-    for (const { _id } of here) if (!handled.has(_id)) waiting.add(_id);
+    for (const { _id } of here)
+      if (!handled.has(_id) && !later.has(_id)) waiting.add(_id);
   }
   await seats.settle();
   for (const plan of plans)
@@ -346,10 +355,11 @@ export async function postLines(
         (await standHere(ctx, seats, plan.open, _id))
       )
         found.add(_id);
+      else if (later.has(_id)) continue;
       else if (await waits(ctx, _id)) waiting.add(_id);
       else skipped.add(_id);
   for (const id of new Set(plans.flatMap(({ changed }) => changed))) {
-    if (found.has(id) || waiting.has(id)) continue;
+    if (found.has(id) || waiting.has(id) || later.has(id)) continue;
     if (seen.has(id) && (await waits(ctx, id))) waiting.add(id);
     // It stands where the count found it, so there is nothing to look after.
     else if (!(await standsAt(ctx, id, seen.get(id)))) skipped.add(id);

@@ -411,6 +411,43 @@ describe("undo, after somebody worked on", () => {
     expect(await standsOn(w, pallet)).toBe(at(w, "SH1"));
   });
 
+  it("puts no pallet back that is too high for the place by now", async () => {
+    const w = await createStockWorld();
+    const tall = [1_100, 1_000, 2_000] as const;
+    const away = (pallet: PalletId) =>
+      done(w, moves.moveNow, {
+        ...inBuilding(w),
+        palletIds: [pallet],
+        locationId: at(w, "SH1"),
+      });
+    const grows = await w.pallet({ at: ["A01", 0, 0] });
+    const grew = await away(grows);
+    const [widthMm, depthMm, heightMm] = tall;
+    await done(w, handling.correct, {
+      ...inBuilding(w),
+      palletId: grows,
+      size: { widthMm, depthMm, heightMm },
+      reason: "TYPED_WRONG",
+    });
+    expect(await undoCode(w, grew)).toBe("UNDO_NO_LONGER_FITS");
+    // One level of A01 is higher than three. Undone, the limit leaves no trace.
+    const limit = await done(w, placeSettings.save, {
+      ...inBuilding(w),
+      locationIds: [at(w, "A01")],
+      set: { stackHigh: 1 },
+    });
+    const pallet = await w.pallet({ size: tall });
+    await done(w, handling.putAway, {
+      ...inBuilding(w),
+      locationId: at(w, "A01"),
+      palletIds: [pallet],
+      how: "PLACE",
+    });
+    const moved = await away(pallet);
+    expect(await undoCode(w, limit)).toBe("UNDONE");
+    expect(await undoCode(w, moved)).toBe("UNDO_NO_LONGER_FITS");
+  });
+
   it("is not held up by a pallet that is too big for the place anyway", async () => {
     const w = await createStockWorld();
     const pallet = await w.pallet({ at: ["A01", 1, 0] });
@@ -425,9 +462,14 @@ describe("undo, after somebody worked on", () => {
     await approve();
     expect(await undoCode(w, moved)).toBe("UNDONE");
     expect(await standsOn(w, pallet)).toBe(at(w, "A01"));
-    // It stood there like that, so it may go back as well.
-    await later();
-    expect(await undoCode(w, await takeOut(w, big))).toBe("UNDONE");
+    // It stood there like that, so it may go back, whatever else was set since.
+    const out = await takeOut(w, big);
+    await done(w, placeSettings.save, {
+      ...inBuilding(w),
+      locationIds: [at(w, "A01")],
+      set: { condition: "DRY" },
+    });
+    expect(await undoCode(w, out)).toBe("UNDONE");
     expect(await standsOn(w, big)).toBe(at(w, "A01"));
   });
 
@@ -1093,6 +1135,26 @@ describe("an approved count", () => {
     });
     expect(await approve()).toMatchObject({ skipped: 0, waiting: 1 });
     expect((await w.get(p))!.placementId).toBeUndefined();
+  });
+
+  it("does not say that a pallet waits which the next part places", async () => {
+    const w = await createStockWorld();
+    await done(w, placeSettings.save, {
+      ...inBuilding(w),
+      locationIds: [at(w, "A01")],
+      set: { palletWidthMm: 300, palletDepthMm: 300 },
+    });
+    // As many as one part of an approval takes.
+    const found: PalletId[] = [];
+    for (let i = 0; i < 50; i++)
+      found.push(await w.pallet({ size: [300, 300, 900] }));
+    const approve = await count(w, {
+      A01: { found },
+      A02: { found: [found[0]!] },
+    });
+    expect(await approve()).toMatchObject({ left: 1, waiting: 0, skipped: 0 });
+    expect(await approve()).toMatchObject({ left: 0, waiting: 0, skipped: 0 });
+    expect(await standsOn(w, found[0]!)).toBe(at(w, "A02"));
   });
 
   it("counts a pallet once that was found twice and waits", async () => {

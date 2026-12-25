@@ -26,14 +26,13 @@ import {
   type Fields,
 } from "../model/stock/undo";
 import { addToDays, followBatches } from "./command";
-import { buildingWith, lotDate, tooBigFor } from "./handlingPallets";
+import { buildingWith, lotDate } from "./handlingPallets";
 import {
   activeCountLines,
+  isTooBig,
   keptStill,
   openPlaces,
   placeIdOf,
-  placeSettingsRow,
-  type OpenPlace,
 } from "./places";
 import { recordWrites, changesOf } from "./recorder";
 import { rollBack } from "./shared";
@@ -274,10 +273,10 @@ export async function undoChange(ctx: TenantFunctionContext, entry: History) {
   await checkPlaces(ctx, entry, {
     limited,
     written: written.map(({ after }) => after),
-    returned: new Set(
+    returned: new Map(
       written.flatMap(({ id, before, after }) =>
         before?.status === "RELEASED" && after.status !== "RELEASED"
-          ? [id]
+          ? [[id, before.tooBig ?? false]]
           : [],
       ),
     ),
@@ -342,19 +341,9 @@ async function endLots(
 
 const SIDES = ["widthMm", "lengthMm", "heightMm"] as const;
 
-/** Did the place get other limits, or another size, since then? */
-async function limitsSince(
-  ctx: TenantFunctionContext,
-  { place, zone }: OpenPlace,
-  at: number,
-) {
-  const row = await placeSettingsRow(ctx, place.id);
-  return Math.max(row?.updatedAt ?? 0, zone.updatedAt) >= at;
-}
-
 async function checkPlaces(
   ctx: TenantFunctionContext,
-  { warehouseId, at, _creationTime: since }: History,
+  { warehouseId, _creationTime: since }: History,
   {
     limited,
     written,
@@ -364,8 +353,8 @@ async function checkPlaces(
     /** Places whose limits are as before again. */
     readonly limited: readonly Id<"locations">[];
     readonly written: readonly Placement[];
-    /** The placements that count again. */
-    readonly returned: ReadonlySet<string>;
+    /** The placements that count again. True: it was too big there before. */
+    readonly returned: ReadonlyMap<string, boolean>;
     /** Their pallets have another size again, on the same position. */
     readonly resized: readonly Placement[];
   },
@@ -399,15 +388,15 @@ async function checkPlaces(
     const problem = seatProblem(open, changed);
     if (problem) rollBack(`UNDO_${problem.code}`, { place });
     for (const { holdId, pallet } of open.seats) {
-      const back = returned.has(holdId);
+      const wasTooBig = returned.get(holdId);
+      const back = wasTooBig !== undefined;
       // It was unbooked since, and only goods that leave may go there.
       if (back && isStaging(open.place) && !pallet.shipmentId)
         rollBack("PLACE_FOR_BOOKED", { place });
       if (!back && !limited.includes(id) && !sized.has(holdId)) continue;
       if (
-        tooBigFor(open, pallet) &&
-        // One that was too big for its place before may go back there.
-        (back ? await limitsSince(ctx, open, at) : await cameSince(holdId))
+        isTooBig(open, pallet) &&
+        (back ? !wasTooBig : await cameSince(holdId))
       )
         rollBack("UNDO_NO_LONGER_FITS", { place });
     }

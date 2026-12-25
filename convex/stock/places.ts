@@ -26,6 +26,7 @@ import {
   type PlaceState,
   type Seat,
 } from "../model/stock/board";
+import { roomIn } from "../model/stock/fit";
 import { lotKey } from "../model/stock/receiving";
 import { placeOfRows } from "../model/storageMap/rows";
 
@@ -37,9 +38,17 @@ const MAX_HELD = 500;
 /** Far more than pallets are ever stacked; ends a stack that loops. */
 const MAX_STACK = 20;
 
+/** What a placement says about the pallet below it; `on` is null on the floor. */
+export interface RestsOn {
+  readonly on: string | null;
+  readonly zMm: number;
+}
 export interface OpenSeat extends HeldSeat {
-  /** The pallet its placement names as the one below it. */
-  readonly on?: string | undefined;
+  /**
+   * Not set for older placements: those may stand beside each other where the
+   * plan has a single stack.
+   */
+  readonly rests?: RestsOn;
 }
 
 /** A place opened by a command. `seats` follows what the command writes. */
@@ -166,14 +175,16 @@ export async function activeMove(
 export interface ZoneStock {
   readonly holds: readonly HoldRow[];
   readonly pallets: ReadonlyMap<string, PalletRow>;
-  /** By placement: the pallet that it names as the one below. */
-  readonly under: ReadonlyMap<string, string>;
+  /** By placement, for those of the map. */
+  readonly rests: ReadonlyMap<string, RestsOn>;
 }
 
-const underOf = (placements: readonly HeldPlacement[]) =>
-  new Map(
-    placements.flatMap(({ _id, supportPalletId }) =>
-      supportPalletId ? [[_id as string, supportPalletId as string]] : [],
+const restsOf = (placements: readonly HeldPlacement[]) =>
+  new Map<string, RestsOn>(
+    placements.flatMap((p) =>
+      p.mode !== "LOCATION_ONLY" && p.slot
+        ? [[p._id, { on: p.supportPalletId ?? null, zMm: p.zMm }]]
+        : [],
     ),
   );
 
@@ -214,7 +225,7 @@ async function readZone(
   );
   return {
     holds: holdRows(placements),
-    under: underOf(placements),
+    rests: restsOf(placements),
     pallets: new Map(rows.flatMap((row) => (row ? [[row.id, row]] : []))),
   };
 }
@@ -261,7 +272,7 @@ export function zoneStockReader(
     }
     return {
       holds: holdRows(entries.placements),
-      under: underOf(entries.placements),
+      rests: restsOf(entries.placements),
       pallets,
     };
   };
@@ -445,7 +456,10 @@ export function openPlaces(
         own,
         holdsOf(place, exact, held.holds),
         held.pallets,
-      ).map((seat) => ({ ...seat, on: held.under.get(seat.holdId) })),
+      ).map((seat) => {
+        const rests = held.rests.get(seat.holdId);
+        return rests ? { ...seat, rests } : seat;
+      }),
       zone,
       position,
       active:
@@ -467,6 +481,18 @@ export function openPlaces(
   };
 }
 export type Places = ReturnType<typeof openPlaces>;
+
+/** The place as if nothing stood there: only the size of a pallet counts. */
+export const asEmpty = (open: OpenPlace): OpenPlace => ({
+  ...open,
+  seats: [],
+  counting: false,
+  settings: { ...open.settings, closed: undefined },
+});
+/** Is it larger than a level of the place takes, or not measured? */
+export const isTooBig = (open: OpenPlace, pallet: PalletRow) =>
+  roomIn(asEmpty(open), [{ ...pallet, shipmentId: open.place.id }], () => "")
+    .refusal !== undefined;
 
 /** What says where a placement is. Those of the map have a `slot`. */
 interface OnPlace extends OnPosition {
