@@ -208,7 +208,15 @@ it("does not carry one member's search over to the next member", () => {
   view.rerender(<StorageLocationCatalogue warehouseId="warehouse-a" />);
   expect(search()).toHaveValue("");
 });
-it("lists every location with its QR code and a link to the spot on the map", async () => {
+it("links a location without positions to its spot on the map", () => {
+  mock.rows = [{ ...row, positions: [] }];
+  renderPage();
+  expect(screen.getByRole("link", { name: "FG-1" })).toHaveAttribute(
+    "href",
+    "/storage-map?building=building-a&at=spot&id=locationa",
+  );
+});
+it("lists every location with its QR code and a link to the map", async () => {
   const { container } = renderPage();
   const results = screen.getByRole("table", { name: "All storage locations" });
   expect(results).toBeVisible();
@@ -224,7 +232,8 @@ it("lists every location with its QR code and a link to the spot on the map", as
     expect(cell).not.toHaveClass("whitespace-nowrap");
   expect(within(firstRow).getByText("Main storage")).toBeVisible();
   expect(within(firstRow).getByText("2 × 2 × 3 m")).toBeVisible();
-  const onMap = "/storage-map?building=building-a&at=spot&id=locationa";
+  // Its positions are the spots of the map, so it opens the building.
+  const onMap = "/storage-map?building=building-a";
   expect(screen.getByRole("link", { name: "FG-1" })).toHaveAttribute(
     "href",
     onMap,

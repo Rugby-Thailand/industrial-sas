@@ -16,7 +16,7 @@ import { rowsUpTo } from "./shared";
 /**
  * Most month rows one read takes: 13 months (any 366-day period) of
  * `MAX_ZONES` (1,000) zones. At about 0.8 KB a row that is about 10.4 MB,
- * which with the zones and their occupancy rows (about 1.5 MB) stays under
+ * which with at most 3,000 zone rows and their occupancy (under 4 MB) stays under
  * Convex's 16 MiB and 32,000-document read limits; 1,000 index ranges stay
  * under its 4,096.
  */

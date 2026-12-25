@@ -243,6 +243,10 @@ export const repackAvailable = mutationWithOrg({
 });
 
 /** Immutable revision receipt: retired labels map to the complete replacement group. */
+/** It is gone, but not because a revision packed its goods again. */
+const leftOnItsOwn = (kind: Doc<"finishedGoodsPallets">["retirementKind"]) =>
+  kind !== undefined && !["REPACKED", "CANCELLED", "OTHER"].includes(kind);
+
 export const replacementLabels = queryWithOrg({
   args: {
     warehouseId: v.id("warehouses"),
@@ -285,16 +289,16 @@ export const replacementLabels = queryWithOrg({
       .first();
     const before = new Set(previous?.palletIds ?? []);
     const after = new Set(receipt.palletIds);
-    const describe = async (id: string, skipShipped = false) => {
+    const describe = async (id: string, skipGone = false) => {
       const unit = await ctx.tenantDb.get<Doc<"finishedGoodsPallets">>(
         "finishedGoodsPallets",
         id,
       );
-      return unit && !(skipShipped && unit.retirementKind === "SHIPPED")
+      return unit && !(skipGone && leftOnItsOwn(unit.retirementKind))
         ? { id: unit._id, code: unit.code, quantity: unit.quantity }
         : null;
     };
-    // A unit shipped between revisions left on its own, not through this one.
+    // Between revisions a unit may have been shipped, used or written off.
     const retired = await Promise.all(
       [...before]
         .filter((id) => !after.has(id))

@@ -23,7 +23,7 @@ import { Map as MapIcon, QrCode } from "lucide-react";
 import { api } from "../../../convex/_generated/api";
 import { clientRef, type RefValue } from "@/lib/convex/clientRef";
 import { Link } from "@/i18n/navigation";
-import { mapSpotPath } from "@/lib/storageMapPaths";
+import { mapBuildingPath, mapSpotPath } from "@/lib/storageMapPaths";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { scopeKey } from "@/lib/browser/scope";
 import { useCatalogueSync } from "@/hooks/useCatalogueSync";
@@ -467,9 +467,12 @@ function LocationCatalogueContent({ warehouseId }: { warehouseId: string }) {
                   {shown.map((row) => {
                     // The map draws active buildings and spots only.
                     const mapHref =
-                      row.status === "ACTIVE"
-                        ? mapSpotPath(row.buildingId, row.locationId)
-                        : undefined;
+                      row.status !== "ACTIVE"
+                        ? undefined
+                        : row.positions.length
+                          ? // Its positions are spots there, not the area itself.
+                            mapBuildingPath(row.buildingId)
+                          : mapSpotPath(row.buildingId, row.locationId);
                     return (
                       <TableRow
                         key={row.zoneId}

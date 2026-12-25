@@ -4,6 +4,7 @@
  * pallets stand there.
  */
 import type { Doc, Id } from "../_generated/dataModel";
+import { spotId } from "../lib/stockGuards";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import {
   palletFacts,
@@ -23,6 +24,7 @@ import {
   conditionKey,
   type PlaceSettings,
   type PlaceState,
+  type Seat,
 } from "../model/stock/board";
 import { placeOfRows } from "../model/storageMap/rows";
 
@@ -31,6 +33,8 @@ type Move = Doc<"finishedGoodsMoves">;
 const HELD = ["RESERVED", "STORED"] as const;
 /** More pallets than any one place of a layout holds. */
 const MAX_HELD = 500;
+/** Far more than pallets are ever stacked; ends a stack that loops. */
+const MAX_STACK = 20;
 
 /** A place opened by a command. `seats` follows what the command writes. */
 export interface OpenPlace extends PlaceState {
@@ -59,7 +63,7 @@ export const settingsOf = (
       }
     : {};
 
-export const holdRow = (p: HeldPlacement): HoldRow => ({
+const holdRow = (p: HeldPlacement): HoldRow => ({
   id: p._id,
   palletId: p.palletId,
   zoneId: p.zoneId,
@@ -76,6 +80,34 @@ export const holdRow = (p: HeldPlacement): HoldRow => ({
           ...(p.supportPalletId ? { onPalletId: p.supportPalletId } : {}),
         }),
 });
+
+interface OnPosition {
+  readonly supportPositionId?: Id<"storagePositions"> | undefined;
+  readonly supportPalletId?: Id<"finishedGoodsPallets"> | null | undefined;
+}
+
+/**
+ * The older pages only write down the exact position of the lowest pallet of
+ * a stack: the ones on it stand on the same one.
+ */
+export function holdRows(placements: readonly HeldPlacement[]): HoldRow[] {
+  const under = new Map<string, OnPosition>();
+  for (const p of placements)
+    if (p.status === "STORED") under.set(p.palletId, p);
+  return placements.map((p) => {
+    let base: OnPosition | undefined = p;
+    for (let level = 0; base && !base.supportPositionId; level++)
+      base =
+        base.supportPalletId && level < MAX_STACK
+          ? under.get(base.supportPalletId)
+          : undefined;
+    return holdRow(
+      base?.supportPositionId
+        ? { ...p, supportPositionId: base.supportPositionId }
+        : p,
+    );
+  });
+}
 
 export const palletRow = (p: OccupancyPallet): PalletRow => ({
   id: p._id,
@@ -165,7 +197,7 @@ async function readZone(
     }),
   );
   return {
-    holds: placements.map(holdRow),
+    holds: holdRows(placements),
     pallets: new Map(rows.flatMap((row) => (row ? [[row.id, row]] : []))),
   };
 }
@@ -210,7 +242,7 @@ export function zoneStockReader(
         });
       }
     }
-    return { holds: entries.placements.map(holdRow), pallets };
+    return { holds: holdRows(entries.placements), pallets };
   };
 }
 
@@ -356,28 +388,35 @@ export function openPlaces(
   return {
     open,
     /** The place a placement is on. */
-    async openFor(
-      placement: Pick<Placement, "zoneId" | "locationId" | "supportPositionId">,
-    ) {
+    async openFor(placement: OnPlace) {
       return open(await placeIdOf(ctx, placement));
     },
   };
 }
 export type Places = ReturnType<typeof openPlaces>;
 
+/** What says where a placement is. Those of the map have a `slot`. */
+interface OnPlace extends OnPosition {
+  readonly locationId: Id<"locations">;
+  readonly slot?: Seat | undefined;
+}
+
 /** The `locations` id of the place a placement is on. */
 export async function placeIdOf(
   ctx: TenantFunctionContext,
-  placement: Pick<Placement, "locationId" | "supportPositionId">,
+  placement: OnPlace,
 ): Promise<Id<"locations">> {
-  if (!placement.supportPositionId) return placement.locationId;
+  const { locationId, supportPalletId } = placement;
+  if (!placement.supportPositionId)
+    // As in `holdRows`: the lowest pallet of the stack knows the position.
+    return supportPalletId && !placement.slot
+      ? spotId(ctx, { locationId, supportPalletId })
+      : locationId;
   const position = await ctx.tenantDb.get<Doc<"storagePositions">>(
     "storagePositions",
     placement.supportPositionId,
   );
-  return position && !position.isDefault
-    ? position.locationId
-    : placement.locationId;
+  return position && !position.isDefault ? position.locationId : locationId;
 }
 
 /** The product's storage conditions, for the shared fit rules. */

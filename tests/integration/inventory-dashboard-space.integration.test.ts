@@ -48,6 +48,9 @@ async function bigWarehouse() {
     const inactive = await seed.zone(a, "A-OFF", { status: "INACTIVE" });
     for (const key of ["2026-11", "2026-12"])
       await seed.month(inactive, key, () => 100);
+    // Together with the active ones that is more than one read may answer for.
+    for (let n = 0; n < 250; n++)
+      await seed.zone(b, `B-OLD-${n}`, { status: "INACTIVE" });
     const zones: Record<string, Id<"storageZones">> = {};
     for (const [at, code] of [
       [a, "A"],

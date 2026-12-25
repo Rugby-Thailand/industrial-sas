@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 import type { Id } from "../../convex/_generated/dataModel";
+import * as catalogue from "../../convex/finishedGoods/catalogue";
 import * as jobScans from "../../convex/finishedGoods/jobScans";
 import * as jobShipments from "../../convex/finishedGoods/jobShipments";
 import { shipPallet } from "../../convex/finishedGoods/palletShipments";
@@ -12,6 +13,7 @@ import * as scanning from "../../convex/finishedGoods/scanning";
 import * as workflow from "../../convex/finishedGoods/workflow";
 import * as handling from "../../convex/stock/handling";
 import * as moves from "../../convex/stock/moves";
+import { newFilters } from "../../src/features/finishedGoods/catalogueFilters";
 import { jobScan } from "../fixtures/dashboard-world";
 import { expectRefused } from "../fixtures/domain-results";
 import {
@@ -219,14 +221,45 @@ describe("putting a pallet away", () => {
     });
     const bottom = await pallet();
     const top = await pallet();
+    const upper = await pallet();
     await world.t.run(async (ctx) => {
-      for (const id of [bottom, top])
+      for (const id of [bottom, top, upper])
         await ctx.db.patch(id, { stackable: true, maxStackLevels: 3 });
     });
     const at = { supportPositionId: left.positionId };
     expectWritten(await reserve(bottom, "A01", at));
     expectWritten(await verify(bottom, "A01-L"));
     expectWritten(await run(workflow.confirmStored, { palletId: bottom }));
+    // Only the lowest one says which spot it is; the map shows both on it.
+    expectWritten(await reserve(upper, "A01", { supportPalletId: bottom }));
+    expectWritten(await verify(upper, (await world.get(bottom))!.code));
+    expectWritten(
+      await run(workflow.confirmStored, {
+        palletId: upper,
+        physicalConfirmed: true,
+        palletCode: (await world.get(upper))!.code,
+      }),
+    );
+    const seen = async (fn: unknown, args: object) =>
+      expectAllowed(
+        await call(world, fn, { warehouseId: world.warehouseId, ...args }),
+      );
+    expect(await seen(handling.pallet, { palletId: upper })).toMatchObject({
+      state: "stored",
+      place: { code: "A01-L" },
+      seat: { level: 1 },
+    });
+    expect(await seen(handling.pallet, { palletId: bottom })).toMatchObject({
+      place: { code: "A01-L" },
+      onTop: [{ id: upper }],
+    });
+    expectWritten(
+      await run(moves.moveNow, {
+        buildingId: world.buildingId,
+        palletIds: [upper],
+        locationId: places.A02.id,
+      }),
+    );
 
     await close(left.locationId);
     expectRefused(
@@ -441,6 +474,30 @@ describe("a pallet the storage map has other plans for", () => {
         }),
       ),
     ).toMatchObject({ ok: false });
+    // The older list would lead to a page that says it is unavailable.
+    const other = await pallet({ lot: "L-1" });
+    await world.t.run(async (ctx) => {
+      await ctx.db.patch(id, { lot: "L-1" });
+      await ctx.db.insert("finishedGoodsSummaryReadiness", {
+        orgId: world.orgA,
+        warehouseId: world.warehouseId,
+        ready: true,
+        version: 1,
+      } as never);
+    });
+    for (const lot of ["", "L-1"])
+      expect(
+        expectAllowed(
+          await call(world, catalogue.page, {
+            warehouseId: world.warehouseId,
+            tab: "pallets",
+            search: "",
+            filters: { ...newFilters(), lot },
+            locale: "en",
+            pageSize: 20,
+          }),
+        ),
+      ).toMatchObject({ page: [{ _id: other }] });
     expect(await world.get(id)).toMatchObject({ transferId, quantity: 100 });
   });
 

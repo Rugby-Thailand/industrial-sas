@@ -18,7 +18,7 @@ export type Spot = Pick<Placement, "locationId" | "supportPositionId"> &
 const MAX_STACK = 20;
 
 /** The `locations` id the map keeps a spot under. */
-async function spotId(
+export async function spotId(
   ctx: TenantFunctionContext,
   spot: Spot,
 ): Promise<Id<"locations">> {

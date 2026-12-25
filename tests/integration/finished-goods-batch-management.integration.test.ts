@@ -514,4 +514,17 @@ it("returns an immutable retired-to-replacement label group and excludes retaine
     receiptId: outcome.value.documentId,
   });
   expect(later).toMatchObject({ ok: true, value: receipt.value });
+  // One that was written off since the last revision got no new label.
+  await world.t.run((ctx) =>
+    ctx.db.patch(original[1]!._id, { retirementKind: "WRITTEN_OFF" }),
+  );
+  expect(
+    await call(world, management.replacementLabels, {
+      warehouseId: request.warehouseId,
+      receiptId: outcome.value.documentId,
+    }),
+  ).toMatchObject({
+    ok: true,
+    value: { retired: receipt.value.retired.slice(1) },
+  });
 });

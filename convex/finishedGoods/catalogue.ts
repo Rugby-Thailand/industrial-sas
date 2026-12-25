@@ -7,6 +7,7 @@ import {
 } from "../lib/signedCatalogueCursor";
 import { getDocumentSize, v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
+import { isHere } from "./records";
 import {
   queryWithOrg,
   type TenantFunctionContext,
@@ -748,8 +749,7 @@ export const page = queryWithOrg({
               order: "desc",
             }),
         get: readPallet,
-        matches: (p) =>
-          p.retiredAt === undefined && matchesLot(p.lot, filters.lot),
+        matches: (p) => isHere(p) && matchesLot(p.lot, filters.lot),
       });
       const readUnit = createUnitReader(ctx);
       const hydrated =
@@ -782,8 +782,7 @@ export const page = queryWithOrg({
               .page({ limit, cursor: raw, endCursor, order: "desc" }),
       get: location?.get ?? readPallet,
       hydrate: createUnitReader(ctx),
-      matches: (p) =>
-        p.retiredAt === undefined && matchesRow(unitFilter(p), filters, search),
+      matches: (p) => isHere(p) && matchesRow(unitFilter(p), filters, search),
       ...(sorted
         ? {
             compare: (a: UnitRow, b: UnitRow) =>

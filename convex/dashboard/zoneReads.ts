@@ -9,8 +9,10 @@ import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { zoneLevel, type ZoneLevel } from "../model/finishedGoods/dailyHistory";
 import { rowsOfAll, rowsUpTo } from "./shared";
 
-/** Most zones (and buildings) one warehouse read covers. */
+/** Most active zones (and buildings) one warehouse read covers. */
 export const MAX_ZONES = 1_000;
+/** With the archived ones: a new layout leaves the spots it replaced behind. */
+const MAX_ZONE_ROWS = 3_000;
 const MAX_BUILDINGS = 200;
 const EMPTY = {
   complete: true,
@@ -51,7 +53,7 @@ export async function zoneUse(
               [{ field: "buildingId", value: buildingId }],
             ),
           ),
-          MAX_ZONES,
+          MAX_ZONE_ROWS,
         )
       : rowsUpTo(
           db.byIndex<Doc<"storageZones">>(
@@ -59,7 +61,7 @@ export async function zoneUse(
             "by_orgId_warehouseId_code",
             [warehouse],
           ),
-          MAX_ZONES,
+          MAX_ZONE_ROWS,
         ),
     rowsUpTo(
       db.byIndex<Doc<"storageZoneOccupancy">>(
@@ -67,7 +69,7 @@ export async function zoneUse(
         "by_orgId_warehouseId",
         [warehouse],
       ),
-      MAX_ZONES,
+      MAX_ZONE_ROWS,
     ),
     zoneOccupancyReady(db, warehouseId),
   ]);
@@ -96,5 +98,6 @@ export async function zoneUse(
         level: ready && summary.complete ? zoneLevel(summary, zone) : null,
       };
     });
+  if (use.length > MAX_ZONES) return null;
   return { ready, buildings: [...active.values()], zones: use };
 }
