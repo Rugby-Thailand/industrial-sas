@@ -537,7 +537,7 @@ describe("stock that comes, changes and goes by hand", () => {
     });
     expect(entry).toMatchObject({
       kind: "RECEIVED",
-      lines: [{ pallets: 3, pieces: 250, value: 500, lot: "l-77" }],
+      lines: [{ pallets: 3, pieces: 250, value: 500, lot: "L-77" }],
     });
     const pallets = await world.rows("finishedGoodsPallets");
     expect(pallets.map((p) => p.quantity)).toEqual([100, 100, 50]);

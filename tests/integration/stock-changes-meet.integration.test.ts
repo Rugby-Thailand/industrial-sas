@@ -448,6 +448,26 @@ describe("undo, after somebody worked on", () => {
     expect(await undoCode(w, moved)).toBe("UNDO_NO_LONGER_FITS");
   });
 
+  it("takes a move back after the pallet planned above it went elsewhere", async () => {
+    const w = await createStockWorld();
+    const low = await w.pallet({ at: ["A02", 0, 0] });
+    const high = await w.pallet({ at: ["SH1", 0, 0] });
+    const to = (palletId: PalletId, code: PlaceCode) => ({
+      ...inBuilding(w),
+      palletIds: [palletId],
+      locationId: at(w, code),
+    });
+    await done(w, moves.plan, {
+      ...inBuilding(w),
+      moves: [{ palletId: high, locationId: at(w, "A02") }],
+    });
+    const moved = await done(w, moves.moveNow, to(low, "A01"));
+    await done(w, moves.moveNow, to(high, "A01"));
+    await takeOut(w, high);
+    expect(await undoCode(w, moved)).toBe("UNDONE");
+    expect(await standsOn(w, low)).toBe(at(w, "A02"));
+  });
+
   it("is not held up by a pallet that is too big for the place anyway", async () => {
     const w = await createStockWorld();
     const pallet = await w.pallet({ at: ["A01", 1, 0] });
@@ -1157,6 +1177,53 @@ describe("an approved count", () => {
     expect(await standsOn(w, found[0]!)).toBe(at(w, "A02"));
   });
 
+  it("keeps an older stack on its exact spot when the lowest one is gone", async () => {
+    const w = await createStockWorld();
+    const { zoneId, id } = w.places.A01;
+    const spot = "A01-L" as PlaceCode;
+    const low = await w.pallet({ at: ["A01", 0, 0] });
+    const high = await w.pallet({ at: ["A01", 0, 1] });
+    await w.t.run(async (ctx) => {
+      await ctx.db.patch(zoneId, { mode: "FLOOR_POSITIONS" });
+      const { _id: _a, _creationTime: _b, ...area } = (await ctx.db.get(id))!;
+      const locationId = await ctx.db.insert("locations", {
+        ...area,
+        code: spot,
+      });
+      const own = (await ctx.db.query("storagePositions").collect()).find(
+        (position) => position.zoneId === zoneId,
+      )!;
+      const { _id: _c, _creationTime: _d, ...position } = own;
+      const supportPositionId = await ctx.db.insert("storagePositions", {
+        ...position,
+        locationId,
+        code: spot,
+        kind: "FLOOR",
+        isDefault: false,
+      });
+      w.places[spot] = { id: locationId, zoneId };
+      // As the older pages wrote them: only the lowest one names the spot.
+      const placementOf = async (pallet: PalletId) =>
+        (await ctx.db.get(pallet))!.placementId!;
+      const slot = undefined;
+      await ctx.db.patch(await placementOf(low), { slot, supportPositionId });
+      await ctx.db.patch(await placementOf(high), {
+        slot,
+        supportPalletId: low,
+      });
+    });
+    const approve = await count(w, { [spot]: { missing: [low] } });
+    await approve();
+    const page = await call(w, handling.pallet, {
+      warehouseId: w.warehouseId,
+      palletId: high,
+    });
+    expect(expectAllowed(page)).toMatchObject({
+      place: { code: spot },
+      seat: { level: 0 },
+    });
+  });
+
   it("counts a pallet once that was found twice and waits", async () => {
     const w = await createStockWorld();
     const p = await w.pallet();
@@ -1299,6 +1366,21 @@ describe("an approved count", () => {
 });
 
 describe("lots and pieces", () => {
+  it("keeps a new lot in the form in which the map compares it", async () => {
+    const w = await createStockWorld();
+    await done(w, handling.addPallets, {
+      ...inBuilding(w),
+      productId: w.products.film,
+      pieces: 100,
+      piecesPerPallet: 100,
+      lot: { code: " gt-9  b" },
+    });
+    const [lot] = await w.rows("stockLots");
+    const [pallet] = await w.rows("finishedGoodsPallets");
+    expect(lot).toMatchObject({ code: "GT-9 B", codeKey: "GT-9 B" });
+    expect(pallet).toMatchObject({ lot: "GT-9 B", lotId: lot!._id });
+  });
+
   it("knows an imported lot however many spaces its code has", async () => {
     const w = await createStockWorld();
     const bring = (product: string, lot: string) => {

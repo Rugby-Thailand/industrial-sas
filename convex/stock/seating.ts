@@ -77,6 +77,10 @@ function boxAt(
   };
 }
 
+/** The older pages know an area's default position as the area itself. */
+const onExact = ({ position }: Pick<OpenPlace, "position">) =>
+  position && !position.isDefault ? { supportPositionId: position._id } : {};
+
 export function seating(
   ctx: TenantFunctionContext,
   warehouseId: Id<"warehouses">,
@@ -112,7 +116,7 @@ export function seating(
     options: StoreOptions = {},
     target = false,
   ) => {
-    const { place, zone, position } = open;
+    const { place, zone } = open;
     const { supportPalletId, ...box } = boxAt(open, palletRowOf(pallet), seat);
     const positionCode = `${place.code}-${seat.c + 1}-${seat.l + 1}`;
     const id = await db.insert("finishedGoodsPlacements", {
@@ -122,10 +126,7 @@ export function seating(
       floorId: zone.floorId,
       zoneId: zone._id,
       locationId: zone.locationId,
-      // The older pages know an area's default position as the area itself.
-      ...(position && !position.isDefault
-        ? { supportPositionId: position._id }
-        : {}),
+      ...onExact(open),
       ...(supportPalletId ? { supportPalletId } : {}),
       positionCode,
       qrValue: `ISAS:FG-POSITION:1:${warehouseId}:${positionCode}`,
@@ -466,6 +467,8 @@ export function seating(
             slot: { c, l },
             zMm,
             supportPalletId,
+            // Older pallets left it to the lowest one of their stack.
+            ...onExact(open),
             ...stamp(ctx),
           });
           open.seats = open.seats.map((one) =>

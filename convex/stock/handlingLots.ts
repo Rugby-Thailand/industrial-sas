@@ -55,7 +55,8 @@ export async function checkLot(
   const dated = product.shelfLifeDays !== undefined;
   if (!input?.code.trim())
     return dated ? refused("LOT_NEEDED", undefined, "lot") : null;
-  const code = typed(input.code, MAX_LOT);
+  // The map shows and compares lots in this form.
+  const code = typed(lotKey(input.code), MAX_LOT);
   if (!code) return refused("LOT_TOO_LONG", { most: MAX_LOT }, "lot");
   const { expiresOn, unitCost } = input;
   if (expiresOn !== undefined && !isIsoDate(expiresOn))
@@ -110,7 +111,7 @@ export async function lotRow(
     warehouseId,
     productId,
     code: lot.code,
-    codeKey: lotKey(lot.code),
+    codeKey: lot.code,
     receivedOn,
     ...(lot.expiresOn === undefined ? {} : { expiresOn: lot.expiresOn }),
     ...(unitCost === undefined ? {} : { unitCost }),

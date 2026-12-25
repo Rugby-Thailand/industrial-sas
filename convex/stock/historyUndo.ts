@@ -182,9 +182,11 @@ async function movedOn(
         freed.add(record.id);
     } else if (record.table === "finishedGoodsPlacements") {
       const row = await db.get<Placement>(record.table, record.id);
-      // One that only went up or down in its stack is still in that place.
-      if (row && (placesPallet(record) || row.status === "RELEASED"))
-        pallets.add(row.palletId);
+      // One that went up or down in its stack, or only stands on another
+      // pallet now, is still in that place.
+      const left =
+        row?.status === "RELEASED" && fieldsChanged(record).includes("slot");
+      if (row && (placesPallet(record) || left)) pallets.add(row.palletId);
     } else if (record.table === "finishedGoodsMoves") {
       const row = await db.get<Move>(record.table, record.id);
       if (!row) continue;
