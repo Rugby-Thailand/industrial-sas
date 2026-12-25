@@ -9,6 +9,7 @@ import { TabList, tabPanelProps } from "@/components/ui/Tabs";
 import { useDesk } from "./DeskContext";
 import { DeskMessage } from "./DeskMessage";
 import styles from "./DeskLayout.module.css";
+import { PageBoundary } from "./PageBoundary";
 import {
   DESK_PAGES,
   DESK_TABS,
@@ -121,9 +122,11 @@ export function DeskPanel() {
             {t("tooManyWaiting")}
           </p>
         ) : null}
-        <Suspense fallback={<PageLoading />}>
-          <OpenPage page={page} />
-        </Suspense>
+        <PageBoundary>
+          <Suspense fallback={<PageLoading />}>
+            <OpenPage page={page} />
+          </Suspense>
+        </PageBoundary>
       </div>
       <DeskMessage />
     </section>

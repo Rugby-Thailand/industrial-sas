@@ -21,6 +21,7 @@ const stock = vi.hoisted(() => ({ loading: true }));
 vi.mock("./DeskContext", () => ({
   useDesk: () => ({
     page: { at: "move" },
+    building: { id: "b1" },
     board: { stock, unplaced },
     open: vi.fn(),
   }),
@@ -30,6 +31,7 @@ vi.mock("./pageGroups", async (original) => ({
   ...(await original<object>()),
   loadGroups,
 }));
+vi.mock("@/i18n/navigation", () => ({ usePathname: () => "/storage-map" }));
 vi.mock("./DeskMessage", () => ({ DeskMessage: () => null }));
 
 it("keeps the map while the code of a page is on its way", async () => {
