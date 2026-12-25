@@ -29,18 +29,27 @@ const lotView = async (
   ...(costs ? { unitCost: lot.unitCost ?? null } : {}),
 });
 
-/** A change of a whole lot has to see all of it. */
+/** Of the product, to find those of the lot. */
 const MAX_TO_SEARCH = 4_000;
+/**
+ * A change of a whole lot has to see all of it. Each pallet costs a read, and
+ * Convex allows 4,096 of them.
+ */
+const MAX_OF_LOT = 3_000;
+/** Pallets the page lists: each costs up to three reads. */
+const MAX_LISTED = 1_000;
 
 /** The live pallets of a lot, also the ones on the way. */
 export async function palletsOfLot(
   ctx: TenantFunctionContext,
   lot: Pick<Lot, "_id" | "warehouseId" | "productId" | "code">,
+  listed = MAX_OF_LOT,
 ): Promise<{ readonly items: LivePallet[]; readonly more: boolean }> {
   return livePallets(ctx, lot.warehouseId, lot.productId, {
     only: (pallet) =>
       pallet.lotId ? pallet.lotId === lot._id : pallet.lot === lot.code,
     most: MAX_TO_SEARCH,
+    listed,
   });
 }
 
@@ -60,7 +69,7 @@ export async function readLot(
   if (!lot) return null;
   const building = buildingReader(ctx);
   const costs = await maySeeCosts(ctx);
-  const { items, more } = await palletsOfLot(ctx, lot);
+  const { items, more } = await palletsOfLot(ctx, lot, MAX_LISTED);
   const pallets = await Promise.all(
     items.map(async ({ pallet, placement, buildingId }) => {
       const locationId = placement && (await placeIdOf(ctx, placement));

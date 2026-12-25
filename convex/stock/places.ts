@@ -259,7 +259,12 @@ export async function placeSettingsRow(
     .unique();
 }
 
-/** The open counts' lines for one place. Normally none or one. */
+/** Only the newest can still wait to be counted, so older ones may be left out. */
+const MAX_LINES_OF_PLACE = 50;
+/**
+ * The open counts' lines for one place. Normally none or one; those that were
+ * counted stay until somebody approves their count.
+ */
 export async function activeCountLines(
   ctx: TenantFunctionContext,
   locationId: string,
@@ -273,7 +278,7 @@ export async function activeCountLines(
         { field: "active", value: true },
       ],
     )
-    .take(5);
+    .take(MAX_LINES_OF_PLACE, "desc");
 }
 /** Of all counts in a building that are not approved yet. */
 const MAX_ACTIVE_LINES = 5_000;
@@ -321,6 +326,26 @@ async function layoutOf(
   return parent ? { zone: parent, position } : null;
 }
 
+/** Is the area divided into exact positions? Only those from before layouts. */
+async function hasExactPositions(
+  ctx: TenantFunctionContext,
+  zone: Doc<"storageZones">,
+) {
+  if ((zone.mode ?? "SIMPLE") === "SIMPLE") return false;
+  // At most one of them is the default one.
+  const positions = await ctx.tenantDb
+    .byIndex<Doc<"storagePositions">>(
+      "storagePositions",
+      "by_orgId_zoneId_status_code",
+      [
+        { field: "zoneId", value: zone._id },
+        { field: "status", value: "ACTIVE" },
+      ],
+    )
+    .take(2);
+  return positions.some((position) => !position.isDefault);
+}
+
 /**
  * Opens places for one command and keeps them, so every step of the command
  * sees what the steps before it did.
@@ -364,6 +389,8 @@ export function openPlaces(
     const place = placeOfRows(zone, position, floor.floorNumber);
     const own = settingsOf(settings);
     const exact = position !== null && !position.isDefault;
+    // The map shows the exact positions of such an area, not the area itself.
+    const divided = !exact && (await hasExactPositions(ctx, zone));
     return {
       place,
       settings: own,
@@ -379,6 +406,7 @@ export function openPlaces(
       active:
         zone.status === "ACTIVE" &&
         building.status === "ACTIVE" &&
+        !divided &&
         (!exact || position.status === "ACTIVE"),
     };
   };

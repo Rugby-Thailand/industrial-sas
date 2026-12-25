@@ -575,6 +575,11 @@ describe("deliveries", () => {
       code: "LOT_OTHER_PRODUCT",
       values: { product: "Film roll" },
     });
+    // Nothing is said about a product of another warehouse.
+    await world.t.run((ctx) =>
+      ctx.db.patch(label, { warehouseId: world.warehouses.bravoA }),
+    );
+    expect(await check({ productId: label })).toBeNull();
   });
 
   it("asks first, and the request becomes an order", async () => {
@@ -767,6 +772,64 @@ describe("returns", () => {
     await undo(world, historyId);
     expect(await find("dn-77")).toMatchObject({
       items: [{ pallets: [{ returned: 0 }] }],
+    });
+  });
+});
+
+describe("a part of a pallet that comes back", () => {
+  it("has the lot it left with, whatever the rest got since", async () => {
+    const world = await createStockWorld();
+    const { buildingId } = world;
+    const palletId = await world.pallet({ at: ["A01", 0, 0] });
+    await world.t.run((ctx) =>
+      ctx.db.insert("stockProducts", {
+        orgId: world.orgA,
+        warehouseId: world.warehouseId,
+        productId: world.products.film,
+        shelfLifeDays: 90,
+        createdAt: 1,
+        createdByUserId: world.userA,
+        updatedAt: 1,
+        updatedByUserId: world.userA,
+      }),
+    );
+    const give = (code: string, days: number) =>
+      done(world, lots.give, {
+        buildingId,
+        palletIds: [palletId],
+        lot: { code, expiresOn: isoDay(days) },
+      });
+    await give("LOT-A", 30);
+    const { documentId } = await done(world, shipments.save, {
+      buildingId,
+      to: { kind: "CUSTOMER", name: "Siam Print" },
+      leavesOn: isoDay(),
+      lines: [{ productId: world.products.film, unit: "PIECES", quantity: 40 }],
+      byHand: [],
+    });
+    const { dispatchId } = await done(world, shipments.send, {
+      shipmentId: documentId,
+      palletIds: [],
+      rest: "KEEP",
+    });
+    await give("LOT-B", 60);
+    const { palletIds } = await done(world, returns.comeBack, {
+      dispatchId,
+      lines: [{ palletId, pieces: 40 }],
+      reason: "DAMAGED",
+      hold: false,
+    });
+    const known = await world.rows("stockLots");
+    const lotA = known.find(({ code }) => code === "LOT-A")!;
+    expect(await world.get(palletIds[0]!)).toMatchObject({
+      quantity: 40,
+      lot: "LOT-A",
+      lotId: lotA._id,
+      expiresOn: isoDay(30),
+    });
+    expect(await world.get(palletId)).toMatchObject({
+      quantity: 60,
+      lot: "LOT-B",
     });
   });
 });

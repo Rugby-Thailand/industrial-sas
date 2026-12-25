@@ -186,6 +186,19 @@ export function countedPlace(
 export const beingCounted = (here: readonly PalletHere[]) =>
   countedPlace(here.filter(isStored));
 
+/** Kept places may have been closed, or are counted, by the time it comes. */
+export function cannotArrive(
+  here: readonly Pick<PalletHere, "open">[],
+): StockRefusal | null {
+  for (const { open } of here)
+    if (open?.settings.closed !== undefined)
+      return refused("PLACE_CLOSED", {
+        place: open.place.code,
+        reason: open.settings.closed,
+      });
+  return countedPlace(here);
+}
+
 /** The right for a part of a command, on top of the one that let it start. */
 export async function mayAlso(ctx: TenantFunctionContext, code: string) {
   return (await grantedPermissionsAmong(ctx, [code])).length > 0;

@@ -181,10 +181,13 @@ export async function livePallets(
   {
     only = () => true,
     most = MAX_OF_PRODUCT,
+    listed = most,
   }: {
     readonly only?: (pallet: Doc<"finishedGoodsPallets">) => boolean;
     /** Of the product, and of everything that waits in the warehouse. */
     readonly most?: number;
+    /** Of those it is about. Each costs a read of its own. */
+    readonly listed?: number;
   } = {},
 ): Promise<{ readonly items: LivePallet[]; readonly more: boolean }> {
   const db = ctx.tenantDb;
@@ -231,7 +234,7 @@ export async function livePallets(
   const first = unsaid ? await bookOf(ctx, warehouseId) : null;
   return {
     items: await Promise.all(
-      pallets.slice(0, most).map(async (pallet) => {
+      pallets.slice(0, listed).map(async (pallet) => {
         const placement = pallet.placementId
           ? await db.get<Doc<"finishedGoodsPlacements">>(
               "finishedGoodsPlacements",
@@ -247,6 +250,6 @@ export async function livePallets(
         };
       }),
     ),
-    more: pallets.length > most || lists.some(({ truncated }) => truncated),
+    more: pallets.length > listed || lists.some(({ truncated }) => truncated),
   };
 }

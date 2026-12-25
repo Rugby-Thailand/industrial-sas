@@ -11,7 +11,7 @@ import { appendDomainAudit, type AuditChange } from "../lib/masterDataStore";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { writeContextOf } from "../lib/writeEnvelope";
 import {
-  mayNotFit,
+  mayReseat,
   nextTasks,
   type PlanTask,
 } from "../model/storageMap/planChange";
@@ -20,7 +20,7 @@ import {
   makeStorageZoneQrValue,
   nextStorageRecordRevision,
 } from "../model/storageLayout/storageZone";
-import { reseatPlace } from "../stock";
+import { MAX_RESEATED, openPlaces, reseatPlace } from "../stock";
 import {
   exactPositions,
   type CodeClash,
@@ -333,30 +333,35 @@ export async function applyPlanStep(
   if (drawn.change.upToDate) return { done: true, left: 0 };
   const db = ctx.tenantDb;
   const now = Date.now();
-  const { tasks, left } = nextTasks(
+  const { tasks, left: later } = nextTasks(
     drawn.change,
     assessment.clashes,
     PLACES_PER_STEP,
   );
   const frame = await writeFrame(ctx, assessment, drawn, warehouseId, now);
-  const tight = new Set(
-    mayNotFit(drawn.change).map(({ stored }) => stored.zoneId),
+  const resized = new Set(
+    drawn.change.changed
+      .filter(mayReseat)
+      .map(({ stored }) => stored.locationId),
   );
-  for (const task of tasks)
+  const places = openPlaces(ctx, warehouseId);
+  const done: Task[] = [];
+  let pallets = 0;
+  for (const task of tasks) {
     if (task.kind === "rename") await renamePlace(ctx, task.clash, now);
     else if (task.kind === "remove") await archivePlace(ctx, assessment, task);
     else {
-      const id = await writePlace(
-        ctx,
-        assessment,
-        task,
-        frame,
-        warehouseId,
-        now,
-      );
-      if (task.stored && tight.has(task.stored.zoneId))
-        await reseatPlace(ctx, warehouseId, id);
+      const was = task.stored?.locationId;
+      const before = was && resized.has(was) ? await places.open(was) : null;
+      pallets += before?.seats.length ?? 0;
+      // The next step goes on here. One full place still gets its own step.
+      if (pallets > MAX_RESEATED && done.length) break;
+      await writePlace(ctx, assessment, task, frame, warehouseId, now);
+      if (before) await reseatPlace(ctx, warehouseId, before);
     }
+    done.push(task);
+  }
+  const left = later + tasks.length - done.length;
 
   const { rows } = drawn;
   if (left === 0) {
@@ -399,7 +404,7 @@ export async function applyPlanStep(
       entityId: frame.buildingId,
       changes: [
         { field: "plan", to: assessment.plan.key },
-        ...auditOf(tasks),
+        ...auditOf(done),
         ...(left === 0 ? [{ field: "revision", to: rows.revision }] : []),
       ],
     },

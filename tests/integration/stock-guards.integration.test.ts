@@ -13,6 +13,7 @@ import * as scanning from "../../convex/finishedGoods/scanning";
 import * as workflow from "../../convex/finishedGoods/workflow";
 import * as handling from "../../convex/stock/handling";
 import * as moves from "../../convex/stock/moves";
+import * as shipments from "../../convex/stock/shipments";
 import { newFilters } from "../../src/features/finishedGoods/catalogueFilters";
 import { jobScan } from "../fixtures/dashboard-world";
 import { expectRefused } from "../fixtures/domain-results";
@@ -767,6 +768,126 @@ describe("a pallet the storage map placed", () => {
     await put("PLACE", "A02", [bottom, top]);
     expectWritten(
       await step(workflow.returnMove, top, await pickUp(top, "A01")),
+    );
+  });
+});
+
+describe("the map after its own plans were overtaken", () => {
+  it("does not take a pallet to a spot that was closed since it was kept", async () => {
+    const { world, places, pallet, run, close } = await setup();
+    const at = { buildingId: world.buildingId, scanned: "MANUAL" };
+    const waiting = await pallet();
+    const stored = await pallet({ at: ["A01", 0, 0] });
+    const some = (id: PalletId) => ({ ...at, palletIds: [id] });
+    const { scanned: _, ...here } = at;
+    expectWritten(
+      await run(handling.putAway, {
+        ...here,
+        palletIds: [waiting],
+        locationId: places.A02.id,
+        how: "RESERVE",
+      }),
+    );
+    expectWritten(
+      await run(moves.plan, {
+        ...here,
+        moves: [{ palletId: stored, locationId: places.DRY.id }],
+      }),
+    );
+    await close(places.A02.id);
+    await close(places.DRY.id);
+    const refuse = async (fn: unknown, args: object) =>
+      expectRefused(await run(fn, args), "PLACE_CLOSED");
+    await refuse(handling.confirm, some(waiting));
+    const put = { ...some(waiting), locationId: places.A02.id, how: "PLACE" };
+    await refuse(handling.putAway, put);
+    await refuse(moves.arrive, some(stored));
+    const now = { ...some(stored), locationId: places.DRY.id };
+    await refuse(moves.moveNow, now);
+    // Both can still be called off.
+    expectWritten(
+      await run(handling.release, { ...here, palletIds: [waiting] }),
+    );
+    expectWritten(await run(moves.cancel, { ...here, palletIds: [stored] }));
+  });
+
+  it("keeps a booked pallet in the building it leaves from", async () => {
+    const { world, pallet, run, store, planMove, step } = await setup();
+    const { buildingId } = world;
+    const id = await store(await pallet(), "A01");
+    // Planned on the older page first, booked on the map after that.
+    const moveId = expectWritten(await planMove(id, "B01"));
+    const shipmentId = await book(world, id);
+    expectWritten(await step(workflow.startMove, id, moveId));
+    expectWritten(await step(workflow.completeMove, id, moveId));
+    const load = { shipmentId, palletId: id, on: true, scanned: "MANUAL" };
+    expectRefused(await run(shipments.tick, load), "PALLET_NOT_IN_A_SPOT");
+    expectRefused(
+      await run(shipments.send, { shipmentId, palletIds: [], rest: "KEEP" }),
+      "PALLET_NOT_IN_A_SPOT",
+    );
+    expect((await world.get(id))?.retiredAt).toBeUndefined();
+
+    const other = await store(await pallet(), "A01");
+    await book(world, other);
+    expectRefused(await planMove(other, "B01"), "PALLET_BOOKED");
+    expectWritten(await planMove(other, "A02"));
+    expect(buildingId).not.toBe(world.otherBuildingId);
+  });
+
+  it("puts nothing on an area as a whole when it has exact spots", async () => {
+    const { world, places, pallet, run } = await setup();
+    await world.t.run(async (ctx) => {
+      const { zoneId } = places.A01;
+      await ctx.db.patch(zoneId, { mode: "FLOOR_POSITIONS" });
+      const own = (await ctx.db.query("storagePositions").collect()).find(
+        (position) => position.zoneId === zoneId,
+      )!;
+      const { _id, _creationTime, ...position } = own;
+      const location = (await ctx.db.get(places.A01.id))!;
+      const { _id: _a, _creationTime: _b, ...rest } = location;
+      const locationId = await ctx.db.insert("locations", {
+        ...rest,
+        code: "A01-L",
+      });
+      await ctx.db.insert("storagePositions", {
+        ...position,
+        locationId,
+        code: "A01-L",
+        kind: "FLOOR",
+        isDefault: false,
+      });
+    });
+    const id = await pallet();
+    expectRefused(
+      await run(handling.putAway, {
+        buildingId: world.buildingId,
+        palletIds: [id],
+        locationId: places.A01.id,
+        how: "PLACE",
+        scanned: "MANUAL",
+      }),
+      "PLACE_NOT_IN_USE",
+    );
+    expect(await world.rows("finishedGoodsPlacements")).toEqual([]);
+  });
+
+  it("sees a new count behind many that wait for approval", async () => {
+    const { world, places, pallet, run, count, reserve } = await setup();
+    for (let i = 0; i < 6; i++)
+      await count(places.A01.id, { status: "COUNTED" });
+    await count(places.A01.id);
+    const id = await pallet();
+    expectRefused(await reserve(id, "A01"), "PLACE_BEING_COUNTED");
+    expectRefused(
+      await run(handling.putAway, {
+        buildingId: world.buildingId,
+        palletIds: [id],
+        locationId: places.A01.id,
+        how: "PLACE",
+        scanned: "MANUAL",
+      }),
+      "PLACE_BEING_COUNTED",
     );
   });
 });

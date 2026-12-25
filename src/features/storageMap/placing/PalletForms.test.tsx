@@ -170,7 +170,7 @@ describe("adding a size", () => {
       warehouseId: "w1",
       buildingId: "b1",
       palletIds: ["1"],
-      widthMm: 1_100,
+      widthMm: 1_200,
       depthMm: 1_000,
       heightMm: 1_450,
     });

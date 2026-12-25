@@ -389,6 +389,6 @@ describe("the size a form starts with", () => {
       d: 800,
     });
     expect(startSize({ size: [900, 700, 500] })).toEqual({ w: 900, d: 700 });
-    expect(startSize({})).toEqual({ w: 1100, d: 1000 });
+    expect(startSize({})).toEqual({ w: 1200, d: 1000 });
   });
 });

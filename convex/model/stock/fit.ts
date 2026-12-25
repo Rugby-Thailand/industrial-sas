@@ -101,15 +101,33 @@ export const roomFor = (fit: Fit) => positionsOf(fit) * fit.up;
 export const levelHeight = (place: Pick<BoardPlace, "h" | "rack">, fit: Fit) =>
   place.rack ? place.h - RACK_BEAM_MM : place.h / fit.up;
 
-/** The bottom-left corner of a position inside the place. */
-export function seatOrigin(place: FitPlace, fit: Fit, c: number) {
-  const col = c % Math.max(1, fit.cols);
-  const row = Math.floor(c / Math.max(1, fit.cols));
-  const gapX = (place.w - fit.cols * fit.pw) / (fit.cols + 1);
-  const gapY = Math.max(0, (place.d - fit.rows * fit.pd) / (fit.rows + 1));
+/** Positions are counted along the width first. */
+const cellOf = (fit: Fit, c: number) => ({
+  col: c % Math.max(1, fit.cols),
+  row: Math.floor(c / Math.max(1, fit.cols)),
+});
+
+/**
+ * The bottom-left corner of a pallet on a position inside the place. Every
+ * position has an equal share of the place and the pallet stands in the middle
+ * of it, so one that is a little wider than planned (`roomIn`) neither reaches
+ * into the next position nor past the edge.
+ */
+export function seatOrigin(
+  place: FitPlace,
+  fit: Fit,
+  c: number,
+  size: { readonly w: number; readonly d: number } = { w: fit.pw, d: fit.pd },
+) {
+  const { col, row } = cellOf(fit, c);
+  const middle = (length: number, parts: number, part: number, side: number) =>
+    Math.max(
+      0,
+      Math.round(((part + 0.5) * length) / Math.max(1, parts) - side / 2),
+    );
   return {
-    x: Math.max(0, Math.round(gapX + col * (fit.pw + gapX))),
-    y: Math.max(0, Math.round(gapY + row * (fit.pd + gapY))),
+    x: middle(place.w, fit.cols, col, size.w),
+    y: middle(place.d, fit.rows, row, size.d),
   };
 }
 
@@ -154,19 +172,41 @@ export function clashOf(
 }
 
 /**
- * After a change of size: every stack on a position that still exists. Returns
- * the new column of each column that has to change.
+ * After a change of size: every stack on a position that still exists. Nobody
+ * moved the pallets, so a stack keeps its row and its turn in it where it can,
+ * also when that position has another number now, and takes the nearest free
+ * one else. Returns the new column of each column that has to change.
  */
 export function reseated(
   seats: readonly SeatedPallet[],
-  fit: Fit,
+  before: Fit,
+  after: Fit,
 ): ReadonlyMap<number, number> {
-  const fits = positionsOf(fit);
-  if (seats.every(({ c }) => c < fits)) return new Map();
+  const fits = positionsOf(after);
   const columns = [...new Set(seats.map(({ c }) => c))].sort((a, b) => a - b);
   // More stacks than positions, from before anybody asked: they stay.
   if (columns.length > fits) return new Map();
-  return new Map(columns.map((c, i) => [c, i]));
+  const next = new Map<number, number>();
+  const lost: number[] = [];
+  for (const c of columns) {
+    const { col, row } = cellOf(before, c);
+    if (col < after.cols && row < after.rows)
+      next.set(c, row * after.cols + col);
+    else lost.push(c);
+  }
+  const free = new Set(Array.from({ length: fits }, (_, c) => c));
+  for (const c of next.values()) free.delete(c);
+  for (const c of lost) {
+    const was = cellOf(before, c);
+    const away = (to: number) => {
+      const { col, row } = cellOf(after, to);
+      return Math.hypot(col - was.col, row - was.row);
+    };
+    const near = [...free].reduce((a, b) => (away(b) < away(a) ? b : a));
+    next.set(c, near);
+    free.delete(near);
+  }
+  return new Map([...next].filter(([from, to]) => from !== to));
 }
 
 /**

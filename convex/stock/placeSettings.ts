@@ -32,7 +32,7 @@ import {
   settingsOf,
   type OpenPlace,
 } from "./places";
-import { reseat } from "./seating";
+import { MAX_RESEATED, reseat, toReseat } from "./seating";
 import {
   buildingArgs,
   buildingOf,
@@ -197,6 +197,13 @@ async function saveLimits(
   const first = clashes[0];
   if (first) return clashRefusal(first.clash, first.place, clashes.length - 1);
   if (!changes.length) return refused("NOTHING_CHANGED");
+  let pallets = 0;
+  // One full place may always be changed.
+  const most = changes.filter(({ open, next }, i) => {
+    pallets += toReseat(open, { ...open, settings: next });
+    return i === 0 || pallets <= MAX_RESEATED;
+  }).length;
+  if (most < changes.length) return refused("TOO_MANY_PLACES", { most });
 
   let documentId: string | undefined;
   for (const change of changes) {
@@ -217,7 +224,7 @@ async function saveLimits(
         ...created(ctx),
       }));
     documentId ??= id;
-    await reseat(ctx, open, change.next);
+    await reseat(ctx, open, { ...open, settings: change.next });
   }
   const asked = FIELDS.filter((field) => set[field] !== undefined);
   const onlyClosing = asked.length === 1 && asked[0] === "closedReason";

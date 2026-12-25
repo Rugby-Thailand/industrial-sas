@@ -107,7 +107,7 @@ its pallet, and every zone's layout documents on every execution and re-run:
    after a rollback). To run it immediately for one warehouse:
 
    ```sh
-   npx convex run storageLayouts/zoneOccupancyBackfill:run '{"warehouseId":"<id>","restart":true,"chain":true}'
+   npx convex run --prod storageLayouts/zoneOccupancyBackfill:run '{"warehouseId":"<id>","restart":true,"chain":true}'
    ```
 
    Do this right after a deploy that changes the version. Until it is done the
@@ -136,7 +136,7 @@ its pallet, and every zone's layout documents on every execution and re-run:
 4. To find overflowed zones and placements of another building:
 
    ```sh
-   npx convex run storageLayouts/zoneOccupancyBackfill:health '{"warehouseId":"<id>"}'
+   npx convex run --prod storageLayouts/zoneOccupancyBackfill:health '{"warehouseId":"<id>"}'
    ```
 
    It lists overflowed zones and zones holding another building's placements, and

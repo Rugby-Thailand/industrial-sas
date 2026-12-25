@@ -53,7 +53,8 @@ async function countedNow(
   ctx: TenantFunctionContext,
   locationId: Id<"locations">,
 ) {
-  // Normally none or one: a spot is in one open count at a time.
+  // Normally none or one. Counted ones stay until their count is approved, and
+  // only the newest can still wait to be counted.
   const lines = await ctx.tenantDb
     .byIndex<Doc<"stockCountLines">>(
       "stockCountLines",
@@ -63,7 +64,7 @@ async function countedNow(
         { field: "active", value: true },
       ],
     )
-    .take(5);
+    .take(50, "desc");
   return lines.some((line) => line.still && line.status !== "COUNTED");
 }
 

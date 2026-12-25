@@ -9,8 +9,8 @@ import {
 import type { StockChange } from "./command";
 import {
   backInStock,
+  cannotArrive,
   conditionsOf,
-  countedPlace,
   isRefusal,
   isStored,
   letKeptGo,
@@ -87,7 +87,7 @@ export async function putAwayPallets(
   const place = open.place.code;
   const refusal =
     notPlaced(here) ??
-    countedPlace(kept) ??
+    cannotArrive(kept) ??
     (coming.length
       ? noRoom(open, rowsOf(coming), await conditionsOf(coming, products))
       : null) ??
@@ -180,7 +180,7 @@ export async function endReservation(
   const refusal =
     onlyReserved(here) ??
     (how === "CONFIRM"
-      ? (countedPlace(here) ??
+      ? (cannotArrive(here) ??
         (await scanFirst(ctx, args.warehouseId, args.scanned, codes[0] ?? "")))
       : null);
   if (refusal) return refusal;

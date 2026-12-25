@@ -1680,6 +1680,7 @@ export const reserve = mutationWithOrg({
         const wanted = await wantedPosition(ctx, args, pallet);
         if (wanted.error !== undefined) return failure(wanted.error);
         const { context, support, box } = wanted;
+        const { supportPositionId, supportPalletId } = args;
         const invalid = placementError(
           box,
           support.surface,
@@ -1698,10 +1699,7 @@ export const reserve = mutationWithOrg({
             floorId: context.floor._id,
             zoneId: context.zone._id,
             locationId: context.zone.locationId,
-            ...compact({ supportPalletId: args.supportPalletId }),
-            ...(args.supportPositionId
-              ? { supportPositionId: args.supportPositionId }
-              : {}),
+            ...compact({ supportPositionId, supportPalletId }),
             positionCode,
             qrValue: `ISAS:FG-POSITION:1:${args.warehouseId}:${positionCode}`,
             ...box,
@@ -2271,6 +2269,10 @@ export const reserveMove = mutationWithOrg({
         const wanted = await wantedPosition(ctx, args, pallet);
         if (wanted.error !== undefined) return failure(wanted.error);
         const { context, support, box } = wanted;
+        const { supportPositionId, supportPalletId } = args;
+        // Its shipment leaves from the building it was booked in.
+        if (pallet.shipmentId && context.building._id !== source.buildingId)
+          return failure("PALLET_BOOKED");
         if (
           source.zoneId === args.zoneId &&
           source.supportPositionId === args.supportPositionId &&
@@ -2298,10 +2300,7 @@ export const reserveMove = mutationWithOrg({
           floorId: context.floor._id,
           zoneId: context.zone._id,
           locationId: context.zone.locationId,
-          ...compact({
-            supportPositionId: args.supportPositionId,
-            supportPalletId: args.supportPalletId,
-          }),
+          ...compact({ supportPositionId, supportPalletId }),
           positionCode,
           qrValue: `ISAS:FG-POSITION:1:${args.warehouseId}:${positionCode}`,
           ...box,

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { loadOfRow } from "../storageMap/rows";
 import type {
   BoardPallet,
   BoardPlace,
@@ -104,6 +105,23 @@ describe("what fits in a place", () => {
   });
 });
 
+describe("the box of a pallet that is not as wide as planned", () => {
+  it("stays on its own position and inside the place", () => {
+    // The widest that may go there: 70 mm more than planned.
+    const p = place({ w: 2340, d: 1100 });
+    const fit = fitOf(p);
+    const size = { w: 1170, d: 1070 };
+    expect(
+      roomIn(state([], { place: p }), [pallet(9, size)], anything),
+    ).toEqual({ free: 4 });
+    const [first, second] = [0, 1].map((c) => seatOrigin(p, fit, c, size));
+    expect(first!.x).toBeGreaterThanOrEqual(0);
+    expect(first!.x + size.w).toBeLessThanOrEqual(second!.x);
+    expect(second!.x + size.w).toBeLessThanOrEqual(p.w);
+    expect(first!.y + size.d).toBeLessThanOrEqual(p.d);
+  });
+});
+
 describe("free positions", () => {
   it("fills the floor before the second level", () => {
     expect(free(state([at(1, 0, 0)]))).toEqual([
@@ -165,6 +183,15 @@ describe("why a place refuses a pallet", () => {
     expect(code(state(), [pallet(9, { w: 1000, d: 1100 })])).toBeUndefined();
   });
 
+  it("takes the common pallet where the plan names no size", () => {
+    // Places from before layouts were code have no load of their own.
+    const old = state([], {
+      place: place({ w: 1303, d: 1183, load: loadOfRow(undefined) }),
+    });
+    const common = pallet(9, { w: 1000, d: 1200, h: 980 });
+    expect(roomIn(old, [common], anything)).toEqual({ free: 2 });
+  });
+
   it("minds storage conditions only when both are known", () => {
     const cool = state([], { place: place({ condition: "COOL" }) });
     expect(code(cool, [pallet(9)], () => "DRY")).toBe("CONDITION");
@@ -197,10 +224,25 @@ describe("changing the size of a place that holds pallets", () => {
   it("moves stacks to positions that still exist", () => {
     const smaller = fitOf(place(), { pw: 2300, pd: 1000 });
     expect([
-      ...reseated([at(1, 3, 0), at(2, 3, 1), at(3, 1, 0)], smaller),
+      ...reseated(
+        [at(1, 3, 0), at(2, 3, 1), at(3, 1, 0)],
+        fitOf(place()),
+        smaller,
+      ),
     ]).toEqual([
       [1, 0],
       [3, 1],
+    ]);
+  });
+
+  it("leaves a stack where it stands when the place gets wider", () => {
+    // Two in a row become three: the back row starts at another number.
+    const wider = place({ w: 3700 });
+    const seats = [at(1, 0, 0), at(2, 2, 0), at(3, 3, 0)];
+    const next = reseated(seats, fitOf(place()), fitOf(wider));
+    expect([...next]).toEqual([
+      [2, 3],
+      [3, 4],
     ]);
   });
 });

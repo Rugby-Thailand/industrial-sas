@@ -13,7 +13,7 @@ import {
   palletStatusPatch,
   unplacedStatus,
 } from "../model/finishedGoods/palletLifecycle";
-import type { PlaceSettings, Seat } from "../model/stock/board";
+import type { BoardPallet, Seat } from "../model/stock/board";
 import {
   fitOf,
   freeSeats,
@@ -22,6 +22,7 @@ import {
   reseated,
   seatOrigin,
 } from "../model/stock/fit";
+import { placeOfRows } from "../model/storageMap/rows";
 import {
   activeMove,
   openPlaces,
@@ -37,6 +38,42 @@ type Move = Doc<"finishedGoodsMoves">;
 export interface StoreOptions {
   /** How the place was confirmed, when somebody scanned or typed it. */
   readonly verified?: "SCAN" | "MANUAL" | undefined;
+}
+
+/** The box a pallet fills on one position of a place, for older readers. */
+function boxAt(
+  {
+    place,
+    settings,
+    zone,
+    seats,
+  }: Pick<OpenPlace, "place" | "settings" | "zone" | "seats">,
+  { w: wide, d: deep, h: high }: Pick<BoardPallet, "w" | "d" | "h">,
+  seat: Seat,
+) {
+  const fit = fitOf(place, settings);
+  const w = wide ?? fit.pw;
+  const d = deep ?? fit.pd;
+  const across = w <= d === fit.pw <= fit.pd;
+  const size = across ? { w, d } : { w: d, d: w };
+  const at = seatOrigin(place, fit, seat.c, size);
+  const under = seats.filter((s) => s.c === seat.c && s.l < seat.l);
+  const below = hasBoards(place)
+    ? seat.l * levelHeight(place, fit)
+    : under.reduce((sum, s) => sum + (s.pallet.h ?? 0), 0);
+  const on = hasBoards(place)
+    ? undefined
+    : under.find((s) => s.l === seat.l - 1);
+  return {
+    xMm: at.x + place.x - zone.xMm,
+    yMm: at.y + place.y - zone.yMm,
+    zMm: Math.round(place.z + below),
+    widthMm: size.w,
+    depthMm: size.d,
+    heightMm: high ?? Math.round(levelHeight(place, fit)),
+    rotation: across ? (0 as const) : (90 as const),
+    supportPalletId: on?.pallet.id as Id<"finishedGoodsPallets"> | undefined,
+  };
 }
 
 export function seating(
@@ -66,34 +103,6 @@ export function seating(
       )
     ).flat();
 
-  /** The box a pallet fills on one position of a place, for older readers. */
-  const boxAt = (open: OpenPlace, pallet: Pallet, seat: Seat) => {
-    const { place, settings, zone, seats } = open;
-    const fit = fitOf(place, settings);
-    const load = { w: pallet.widthMm, d: pallet.lengthMm, h: pallet.heightMm };
-    const w = load.w ?? fit.pw;
-    const d = load.d ?? fit.pd;
-    const across = w <= d === fit.pw <= fit.pd;
-    const at = seatOrigin(place, fit, seat.c);
-    const under = seats.filter((s) => s.c === seat.c && s.l < seat.l);
-    const below = hasBoards(place)
-      ? seat.l * levelHeight(place, fit)
-      : under.reduce((sum, s) => sum + (s.pallet.h ?? 0), 0);
-    const on = hasBoards(place)
-      ? undefined
-      : under.find((s) => s.l === seat.l - 1);
-    return {
-      xMm: at.x + place.x - zone.xMm,
-      yMm: at.y + place.y - zone.yMm,
-      zMm: Math.round(place.z + below),
-      widthMm: across ? w : d,
-      depthMm: across ? d : w,
-      heightMm: load.h ?? Math.round(levelHeight(place, fit)),
-      rotation: across ? (0 as const) : (90 as const),
-      supportPalletId: on?.pallet.id as Id<"finishedGoodsPallets"> | undefined,
-    };
-  };
-
   const hold = async (
     open: OpenPlace,
     pallet: Pallet,
@@ -103,7 +112,7 @@ export function seating(
     target = false,
   ) => {
     const { place, zone, position } = open;
-    const { supportPalletId, ...box } = boxAt(open, pallet, seat);
+    const { supportPalletId, ...box } = boxAt(open, palletRowOf(pallet), seat);
     const positionCode = `${place.code}-${seat.c + 1}-${seat.l + 1}`;
     const id = await db.insert("finishedGoodsPlacements", {
       warehouseId,
@@ -431,11 +440,7 @@ export function seating(
               s.holdId === seat.holdId ? { ...s, l } : s,
             );
             if (!seat.boxed) continue;
-            const pallet = await db.getX<Pallet>(
-              "finishedGoodsPallets",
-              seat.pallet.id,
-            );
-            const { zMm, supportPalletId } = boxAt(open, pallet, {
+            const { zMm, supportPalletId } = boxAt(open, seat.pallet, {
               c: seat.c,
               l,
             });
@@ -454,36 +459,90 @@ export function seating(
 }
 export type Seating = ReturnType<typeof seating>;
 
-/** Fewer positions than before: the stacks move up to the ones that are left. */
+/**
+ * Pallets that one change may put on other positions. Each takes about twenty
+ * reads with the rows derived from it, of the 4,096 a change may do.
+ */
+export const MAX_RESEATED = 120;
+
+/** Do pallets have to be written again when a place changes like this? */
+const sameGrid = (a: OpenPlace, b: Pick<OpenPlace, "place" | "settings">) => {
+  const [before, after] = [
+    fitOf(a.place, a.settings),
+    fitOf(b.place, b.settings),
+  ];
+  return (
+    a.place.w === b.place.w &&
+    a.place.d === b.place.d &&
+    before.cols === after.cols &&
+    before.rows === after.rows &&
+    before.pw <= before.pd === after.pw <= after.pd
+  );
+};
+
+/** How many pallets `reseat` writes for this change. */
+export const toReseat = (
+  before: OpenPlace,
+  now: Pick<OpenPlace, "place" | "settings">,
+) => (sameGrid(before, now) ? 0 : before.seats.filter((s) => s.boxed).length);
+
+/**
+ * The place has other positions than before. Its stacks stay where they stand
+ * on the floor as far as there is a position, and their boxes follow the new
+ * ones: pallets that come next are put between them.
+ */
 export async function reseat(
   ctx: TenantFunctionContext,
-  { place, seats, zone }: Pick<OpenPlace, "place" | "seats" | "zone">,
-  settings: PlaceSettings,
+  before: OpenPlace,
+  now: Pick<OpenPlace, "place" | "settings" | "zone"> = before,
 ) {
-  const fit = fitOf(place, settings);
-  const columns = reseated(seats, fit);
-  for (const { c, l, holdId, boxed } of seats) {
-    const column = columns.get(c);
-    if (column === undefined || column === c || !boxed) continue;
-    const at = seatOrigin(place, fit, column);
+  if (!toReseat(before, now)) return;
+  const columns = reseated(
+    before.seats,
+    fitOf(before.place, before.settings),
+    fitOf(now.place, now.settings),
+  );
+  const seats = before.seats.map((seat) => ({
+    ...seat,
+    c: columns.get(seat.c) ?? seat.c,
+  }));
+  for (const { c, l, holdId, boxed, pallet } of seats) {
+    if (!boxed) continue;
     await ctx.tenantDb.patch("finishedGoodsPlacements", holdId, {
-      slot: { c: column, l },
-      xMm: at.x + place.x - zone.xMm,
-      yMm: at.y + place.y - zone.yMm,
+      slot: { c, l },
+      ...boxAt({ ...now, seats }, pallet, { c, l }),
       ...stamp(ctx),
     });
   }
 }
 
-/** The same after a layout made a place smaller, or took its boards away. */
+/**
+ * The same after a layout changed the size of a place, or took its boards
+ * away. `before` is the place as it was opened ahead of that.
+ */
 export async function reseatPlace(
   ctx: TenantFunctionContext,
   warehouseId: Id<"warehouses">,
-  locationId: string,
+  before: OpenPlace,
 ) {
-  const seats = seating(ctx, warehouseId);
-  const open = await seats.places.open(locationId);
-  if (!open) return;
-  await seats.settle(open);
-  await reseat(ctx, open, open.settings);
+  if (!before.seats.length) return;
+  const db = ctx.tenantDb;
+  const [zone, position] = await Promise.all([
+    db.getX<OpenPlace["zone"]>("storageZones", before.zone._id),
+    before.position &&
+      db.getX<NonNullable<OpenPlace["position"]>>(
+        "storagePositions",
+        before.position._id,
+      ),
+  ]);
+  // The pallets are the same ones; reading them again would double the work.
+  const place = placeOfRows(zone, position, before.place.floor);
+  const open: OpenPlace = { ...before, place, zone, position };
+  await seating(ctx, warehouseId).settle(open);
+  const level = new Map(open.seats.map(({ holdId, l }) => [holdId, l]));
+  const seats = before.seats.map((seat) => ({
+    ...seat,
+    l: level.get(seat.holdId) ?? seat.l,
+  }));
+  await reseat(ctx, { ...before, seats }, open);
 }

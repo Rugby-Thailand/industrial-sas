@@ -86,7 +86,15 @@ export const check = queryWithOrg({
   target: { table: "stockLots" },
   warehouseId: ofWarehouse,
   handler: async (ctx, args) =>
-    lotChecker(ctx, args.warehouseId, todayOf(ctx, args))(args),
+    // A product of another warehouse says nothing about itself here.
+    (await rowOf<Doc<"finishedGoodsProducts">>(
+      ctx,
+      "finishedGoodsProducts",
+      args.warehouseId,
+      args.productId,
+    ))
+      ? lotChecker(ctx, args.warehouseId, todayOf(ctx, args))(args)
+      : null,
 });
 
 interface LotInput {

@@ -6,8 +6,8 @@ import type { StockChange } from "./command";
 import {
   beingCounted,
   buildingWith,
+  cannotArrive,
   conditionsOf,
-  countedPlace,
   isRefusal,
   isStored,
   letKeptGo,
@@ -237,7 +237,7 @@ export async function putDown(
   const coming = onlyPallets(here.filter((item) => !kept.includes(item)));
   const place = open.place.code;
   const refusal =
-    countedPlace([{ open }]) ??
+    cannotArrive([{ open }]) ??
     (coming.length
       ? noRoom(open, rowsOf(coming), await conditionsOf(coming, products))
       : null) ??
@@ -289,7 +289,7 @@ export async function arriveAsPlanned(
   const refusal =
     beingCounted(here) ??
     underAnother(here) ??
-    countedPlace(targets) ??
+    cannotArrive(targets) ??
     (await scanFirst(ctx, args.warehouseId, args.scanned, codes[0] ?? ""));
   if (refusal) return refusal;
   await seats.arrive(moves, { verified: args.scanned });

@@ -3,6 +3,7 @@ import type { GenericMutationCtx } from "convex/server";
 import { describe, expect, it } from "vitest";
 import * as batches from "../../convex/finishedGoods/batches";
 import * as management from "../../convex/finishedGoods/batchManagement";
+import * as handling from "../../convex/stock/handling";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { DataModel } from "../../convex/schema";
 import {
@@ -10,6 +11,8 @@ import {
   seedConvexAuthorization,
   type ConvexTenantWorld,
 } from "../fixtures/convex-tenant-world";
+import { dashboardRows } from "../fixtures/dashboard-world";
+import { expectAllowed } from "../fixtures/domain-results";
 interface RuntimeFunction {
   _handler: (
     ctx: GenericMutationCtx<DataModel>,
@@ -626,5 +629,55 @@ it("returns an immutable retired-to-replacement label group and excludes retaine
   ).toMatchObject({
     ok: true,
     value: { retired: receipt.value.retired.slice(1) },
+  });
+});
+
+it("does not lose pieces that were found on top of a batch", async () => {
+  const { world, args } = await setup();
+  await call(world, batches.commitBatch, args);
+  const units = await active(world);
+  await world.t.run(async (ctx) => {
+    const { buildingId } = await dashboardRows(ctx, world).building("A");
+    for (const unit of units)
+      await ctx.db.patch(unit._id, { waitingBuildingId: buildingId });
+  });
+  // Somebody has the batch open while the map corrects one pallet.
+  const correct = async (pieces: number, requestId: string) =>
+    expectAllowed(
+      await call(world, handling.correct, {
+        warehouseId: args.warehouseId,
+        requestId,
+        palletId: units[0]!._id,
+        pieces,
+        reason: "COUNTED_AGAIN",
+      }),
+    );
+  expect(await correct(65, "found-15")).toMatchObject({ written: true });
+  const batch = async () =>
+    (
+      await world.t.run((ctx) => ctx.db.query("finishedGoodsBatches").collect())
+    )[0]!;
+  expect(await batch()).toMatchObject({
+    totalQuantity: 115,
+    shippedQuantity: 0,
+  });
+  expect(
+    await call(world, batches.commitBatch, {
+      ...args,
+      batchId: units[0]!.preparationBatchId,
+      expectedRevision: 1,
+      requestId: "pack-again",
+    }),
+  ).toMatchObject({
+    value: { written: false, error: { code: "BATCH_TOTAL_LOCKED" } },
+  });
+  expect((await active(world)).map((unit) => unit.quantity).sort()).toEqual([
+    50, 65,
+  ]);
+  // What is here and what left always make the total.
+  expect(await correct(40, "less")).toMatchObject({ written: true });
+  expect(await batch()).toMatchObject({
+    totalQuantity: 115,
+    shippedQuantity: 25,
   });
 });

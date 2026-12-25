@@ -45,7 +45,10 @@ const dispatchedPallet = v.object({
   palletId: v.id("finishedGoodsPallets"),
   code: v.string(),
   productId: v.id("finishedGoodsProducts"),
+  /** Its lot then: what stayed behind may get another one. */
   lot: v.optional(v.string()),
+  lotId: v.optional(v.id("stockLots")),
+  expiresOn: v.optional(v.string()),
   pieces: v.number(),
   /** Pieces that came back since. */
   returned: v.number(),

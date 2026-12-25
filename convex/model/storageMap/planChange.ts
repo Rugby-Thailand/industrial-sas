@@ -240,6 +240,18 @@ export const mustBeEmpty = (change: PlanChange): readonly StoredPlace[] => [
     .map(({ stored }) => stored),
 ];
 
+/** What decides which positions a place has. */
+const GRID_FIELDS: ReadonlySet<string> = new Set([
+  "widthMm",
+  "depthMm",
+  "maxStackHeightMm",
+  "load",
+  "use",
+]);
+/** Places whose pallets may stand on another position of the plan now. */
+export const mayReseat = ({ fields }: ChangedPlace) =>
+  fields.some((field) => GRID_FIELDS.has(field));
+
 /** A shelf holds a pallet over an empty board; a floor does not. */
 const onBoards = ({ use }: Stored<Pick<PlaceFields, "use">>) => use === "SHELF";
 /** Places that got smaller or are planned for another pallet or no boards. */

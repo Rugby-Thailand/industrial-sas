@@ -173,15 +173,12 @@ async function takeBack(
     return refused("TOO_MANY_PALLETS", { most: MAX_PALLETS }, "lines");
 
   const wanted: NewPallet[] = [];
-  for (const { palletId, productId, lot } of dispatch.pallets) {
+  for (const left of dispatch.pallets) {
+    const { palletId, productId, lot, lotId, expiresOn } = left;
     const pieces = back.get(palletId);
     if (!pieces) continue;
-    const old = await ctx.tenantDb.get<Doc<"finishedGoodsPallets">>(
-      "finishedGoodsPallets",
-      palletId,
-    );
-    const known = old?.lotId
-      ? await ctx.tenantDb.get<Doc<"stockLots">>("stockLots", old.lotId)
+    const known = lotId
+      ? await ctx.tenantDb.get<Doc<"stockLots">>("stockLots", lotId)
       : null;
     wanted.push({
       productId,
@@ -189,7 +186,7 @@ async function takeBack(
       lot,
       lotId: known?._id,
       // The lot's date may have been corrected since.
-      expiresOn: known ? known.expiresOn : old?.expiresOn,
+      expiresOn: known ? known.expiresOn : expiresOn,
       ...(input.hold ? { holdReason: CAME_BACK_HOLD } : {}),
     });
   }

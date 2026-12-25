@@ -344,8 +344,11 @@ export class LayoutError extends Error {
   override readonly name = "LayoutError";
 }
 
-/** Used only where the layout says nothing. */
-export const DEFAULT_LOAD: Load = { w: 1100, d: 1000, h: 1450, high: 0 };
+/**
+ * Used only where the layout says nothing: every place from before layouts
+ * were code. The common pallet has to fit, or the map refuses it there.
+ */
+export const DEFAULT_LOAD: Load = { w: 1200, d: 1000, h: 1450, high: 0 };
 
 /** Racks, bays, levels and slots of one layout stay under this. */
 const MAX_PARTS = 200_000;

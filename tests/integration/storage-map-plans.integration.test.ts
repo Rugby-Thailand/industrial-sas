@@ -17,6 +17,8 @@ import {
   FACTORY_SITE,
   LOCAL_WAREHOUSE_CODE,
 } from "../../convex/model/storageMap/plans";
+import * as handling from "../../convex/stock/handling";
+import * as placeSettings from "../../convex/stock/placeSettings";
 import * as plans from "../../convex/storageLayouts/plans";
 import {
   createConvexTenantWorld,
@@ -41,7 +43,7 @@ const FULL = { pallet: { width: 1.2, depth: 1, height: 1.4 }, high: 2 };
 const small =
   (n: number, options: { width?: number; high?: number; use?: "shelf" } = {}) =>
   ({ building, row, cells, measure }: LayoutApi) => {
-    building("FG1", { width: 30, depth: 10, height: 3.3 });
+    building("FG1", { width: Math.max(30, n * 4), depth: 10, height: 3.3 });
     const width =
       options.width ?? measure("spot", { th: "ช่อง", en: "Spot" }, 2.6);
     const { high = 2, use } = options;
@@ -538,16 +540,96 @@ describe("changing a layout that is in use", () => {
       Promise.all(ids.map((id) => ctx.db.get(id))),
     );
     // Its position is one of those the place has now, so nothing else is
-    // offered it, and it can be moved away and back.
+    // offered it, and it can be moved away and back. The other one stays.
     expect(rows.map((row) => row && "slot" in row && row.slot)).toEqual([
-      { c: 0, l: 0 },
       { c: 1, l: 0 },
-      { c: 1, l: 1 },
+      { c: 3, l: 0 },
+      { c: 3, l: 1 },
     ]);
     const across = rows.map((row) => (row && "xMm" in row ? row.xMm : NaN));
     expect(across[2]).toBe(across[1]);
     expect(across[1]! + 1200).toBeLessThanOrEqual(2600);
   });
+
+  it("leaves a stack where it stands when its place gets wider", async () => {
+    const { world, warehouseId, applyAll } = await localWorld();
+    // Two wide and two deep, then three wide: the back row is counted from 3.
+    fg1Layout.now = small(1, { width: 2.6 });
+    await applyAll("fg1");
+    const { zone } = await placeRows(world, "T-1");
+    const old = await putPallet(world, zone, { c: 2, l: 0 });
+    fg1Layout.now = small(1, { width: 3.9 });
+    await applyAll("fg1");
+    const back = await world.t.run((ctx) => ctx.db.get(old));
+    expect(back).toMatchObject({ slot: { c: 3, l: 0 }, xMm: 50, yMm: 1300 });
+
+    // One that comes to the front row does not stand in the same box.
+    const waiting = await world.t.run(async (ctx) => {
+      const { _id, _creationTime, ...pallet } = (await ctx.db.get(
+        back!.palletId,
+      ))!;
+      return ctx.db.insert("finishedGoodsPallets", {
+        ...pallet,
+        code: "P-new",
+        status: "AWAITING_PLACEMENT",
+      });
+    });
+    expectAllowed(
+      await call(world, handling.putAway, {
+        warehouseId,
+        requestId: "put-away",
+        buildingId: zone.buildingId,
+        locationId: zone.locationId,
+        palletIds: [waiting],
+        how: "PLACE",
+        scanned: "MANUAL",
+        slots: [{ column: 2, level: 0 }],
+      }),
+    );
+    const boxes = await world.t.run((ctx) =>
+      ctx.db.query("finishedGoodsPlacements").collect(),
+    );
+    expect(boxes).toMatchObject([
+      { slot: { c: 3, l: 0 }, xMm: 50, yMm: 1300 },
+      { slot: { c: 2, l: 0 }, xMm: 2650, yMm: 100 },
+    ]);
+  });
+
+  it("changes a step's worth of places that are full, within the limits", async () => {
+    const { world, applyAll } = await localWorld();
+    fg1Layout.now = small(60, { width: 2.6 });
+    await applyAll("fg1");
+    const zones = await rowsOf(world, "storageZones");
+    // Two positions side by side, two deep, two high.
+    for (const zone of zones)
+      for (let c = 0; c < 4; c++)
+        for (const l of [0, 1]) await putPallet(world, zone, { c, l });
+    fg1Layout.now = small(60, { width: 3.9 });
+    // The step ends early when the pallets are many.
+    expect(await applyAll("fg1")).toEqual([45, 30, 15, 0]);
+    const placements = await world.t.run((ctx) =>
+      ctx.db.query("finishedGoodsPlacements").collect(),
+    );
+    const columns = placements.map((p) => "slot" in p && p.slot?.c);
+    expect(new Set(columns)).toEqual(new Set([0, 1, 3, 4]));
+    // Limits of that many full places go in parts, and say how many.
+    const at = zones.map(({ locationId }) => locationId);
+    const save = async (locationIds: readonly Id<"locations">[], n: number) =>
+      expectAllowed(
+        await call(world, placeSettings.save, {
+          warehouseId: zones[0]!.warehouseId,
+          buildingId: zones[0]!.buildingId,
+          requestId: `limits-${n}`,
+          locationIds,
+          set: { palletWidthMm: 900, palletDepthMm: 900 },
+        }),
+      );
+    expect(await save(at, 60)).toMatchObject({
+      written: false,
+      error: { code: "TOO_MANY_PLACES", values: { most: 15 } },
+    });
+    expect(await save(at.slice(0, 15), 15)).toMatchObject({ written: true });
+  }, 60_000);
 
   it("puts a pallet of the upper shelf on the floor when the shelf goes", async () => {
     const { world, applyAll } = await localWorld();

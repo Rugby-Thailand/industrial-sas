@@ -185,6 +185,8 @@ export async function tickPallet(
     booked.flatMap(({ row, pallet: { _id } }) => (row.loadedAt ? [_id] : [])),
   );
   if (args.on) {
+    if (at && at.open.zone.buildingId !== shipment.buildingId)
+      return refused("PALLET_NOT_IN_A_SPOT", { pallet: pallet.code });
     if (!args.scanned && !loaded.has(pallet._id)) {
       const { scanLabels } = await stockRules(ctx, args.warehouseId);
       if (scanLabels)
@@ -212,7 +214,7 @@ const NOT_LOADED = { loadedAt: undefined, loadedByUserId: undefined };
 /** Why these pallets cannot leave now. */
 async function loadProblem(
   ctx: TenantFunctionContext,
-  warehouseId: Id<"warehouses">,
+  { warehouseId, buildingId }: Pick<Shipment, "warehouseId" | "buildingId">,
   leaving: readonly Booked[],
   places: Places,
 ) {
@@ -230,7 +232,9 @@ async function loadProblem(
     if ((await activeMove(ctx, pallet._id))?.status === "IN_TRANSIT")
       return refused("PALLET_IN_HAND", values);
     const at = await standing(ctx, places, pallet);
-    if (!at) return refused("PALLET_NOT_IN_A_SPOT", values);
+    // The older pages may have moved it to another building meanwhile.
+    if (at?.open.zone.buildingId !== buildingId)
+      return refused("PALLET_NOT_IN_A_SPOT", values);
     if (at.open.counting)
       return refused("PLACE_BEING_COUNTED", { place: at.open.place.code });
     const top = blockedBy(at.open, at.seat, ids);
@@ -276,7 +280,7 @@ export async function sendShipment(
   if (target === null || (target && target.status !== "ACTIVE"))
     return refused("DESTINATION_NOT_FOUND");
   const seats = seating(ctx, warehouseId);
-  const problem = await loadProblem(ctx, warehouseId, leaving, seats.places);
+  const problem = await loadProblem(ctx, shipment, leaving, seats.places);
   if (problem) return problem;
 
   const now = Date.now();
@@ -428,6 +432,10 @@ async function takeAway(
       code,
       productId: pallet.productId,
       ...(pallet.lot === undefined ? {} : { lot: pallet.lot }),
+      ...(pallet.lotId === undefined ? {} : { lotId: pallet.lotId }),
+      ...(pallet.expiresOn === undefined
+        ? {}
+        : { expiresOn: pallet.expiresOn }),
       pieces,
       returned: 0,
     });

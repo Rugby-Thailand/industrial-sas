@@ -143,7 +143,9 @@ export function packagesOf(units: readonly Doc<"finishedGoodsPallets">[]) {
 }
 /**
  * Units of a packing batch left or came back outside the packing screens. The
- * batch keeps its total: `shippedQuantity` takes what left, and `packages`
+ * total stays what is here plus what left: `shippedQuantity` takes what left,
+ * and pieces that were found on top of the batch raise its total. An editor
+ * that still has the old total cannot replace the units then. `packages`
  * describes the live units again.
  */
 export async function batchUnitsChanged(
@@ -156,13 +158,16 @@ export async function batchUnitsChanged(
     batchId,
   );
   if (!batch) return;
+  const gone =
+    Math.round((batch.shippedQuantity ?? 0) * 1000) +
+    Math.round(leftQuantity * 1000);
   await ctx.tenantDb.patch("finishedGoodsBatches", batch._id, {
-    shippedQuantity: Math.max(
-      0,
-      (Math.round((batch.shippedQuantity ?? 0) * 1000) +
-        Math.round(leftQuantity * 1000)) /
-        1000,
-    ),
+    shippedQuantity: Math.max(0, gone) / 1000,
+    ...(gone < 0 && batch.totalQuantity !== undefined
+      ? {
+          totalQuantity: (Math.round(batch.totalQuantity * 1000) - gone) / 1000,
+        }
+      : {}),
     packages: packagesOf(await currentBatchUnits(ctx, batch._id)),
     ...stamp(ctx),
   });
