@@ -3,10 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import {
-  AISLE_AREA_COLOR,
-  resolveAreaColor,
-} from "@/lib/storageLayouts/areaColors";
+import { resolveAreaColor } from "@/lib/storageLayouts/areaColors";
 
 // Read the shipped palette, so changing an imported theme cannot silently regress
 // the contrast of small status labels, links, controls, or keyboard focus.
@@ -330,40 +327,15 @@ for (const [mode, palette] of Object.entries(themes)) {
       }
     });
 
-    it("keeps floor plan labels readable on the plan fills", () => {
-      for (const fill of [
-        "--scene-label-halo",
-        "--scene-rack",
-        "--scene-aisle",
-      ]) {
-        verify("--scene-label-ink", fill, 4.5);
-      }
-      verify("--scene-chip-ink", "--scene-label-ink", 4.5);
-      // Both rack edges, the selected one in blue, stand off the fills.
-      for (const edge of ["--scene-rack-edge", "--scene-rack-selected"]) {
-        for (const fill of ["--scene-rack", "--scene-aisle"]) {
-          verify(edge, fill, 3);
-        }
-      }
-    });
-
-    it("keeps the floor plan workspace palette readable", () => {
-      for (const surface of ["panel", "panel-raised", "background"]) {
-        for (const ink of ["text", "muted", "link"]) {
+    it("keeps the storage map readable", () => {
+      for (const surface of ["panel", "background", "floor"])
+        for (const ink of ["text", "muted", "link"])
           verify(`--plan-${ink}`, `--plan-${surface}`, 4.5);
-        }
-      }
-      for (const fill of ["empty", "occupied", "floor"]) {
+      for (const fill of ["empty", "occupied"])
         verify("--plan-text", `--plan-${fill}`, 4.5);
-      }
-      for (const edge of ["wall", "selected-border", "occupied-border"]) {
-        for (const fill of ["panel", "empty", "occupied", "floor"]) {
+      for (const edge of ["wall", "link", "occupied-border"])
+        for (const fill of ["empty", "occupied", "floor"])
           verify(`--plan-${edge}`, `--plan-${fill}`, 3);
-        }
-      }
-      verify("--plan-success-contrast", "--plan-occupied-border", 4.5);
-      verify("--plan-accent-contrast", "--plan-accent", 4.5);
-      verify("--plan-accent-contrast", "--plan-accent-hover", 4.5);
     });
 
     it("keeps the shadcn chart slots on the system tokens", () => {
@@ -547,7 +519,6 @@ describe("colour copies outside the stylesheet", () => {
   it("keeps the saved area colours on their scene tokens", () => {
     for (const palette of Object.values(themes)) {
       same(resolveAreaColor(), "--scene-unavailable", palette);
-      same(AISLE_AREA_COLOR, "--scene-aisle", palette);
     }
   });
 });

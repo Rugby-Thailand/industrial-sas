@@ -46,9 +46,10 @@ export function StatStrip({
             key={item.id ?? item.label}
             item={item}
             className={cn(
-              // Three share one row on a phone; four sit two by two there,
-              // not three and one.
-              items.length === 3 && "@max-sm:basis-1/4",
+              // Three share one row on a phone, close enough to keep a unit
+              // beside its figure; four sit two by two there, not three and
+              // one.
+              items.length === 3 && "@max-sm:basis-1/4 @max-sm:px-2",
               items.length === 4 && "@max-md:basis-2/5",
             )}
           />

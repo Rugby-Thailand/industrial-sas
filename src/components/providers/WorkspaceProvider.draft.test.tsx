@@ -3,12 +3,13 @@ import { getFunctionName } from "convex/server";
 import { WorkspaceAccessBoundary } from "./WorkspaceAccessBoundary";
 import { NewCustomerForm } from "@/features/customers/CustomerForm";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
-import type { ComponentProps } from "react";
+import { useState, type ComponentProps } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { WAREHOUSE_STORAGE_KEY } from "@/lib/workspace/warehouseStore";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
-import { NewStorageBuildingForm } from "@/features/storageLayouts/NewStorageBuildingForm";
+import { useNavigationDraft } from "@/components/navigation/navigationDraft";
+import { QueryGate } from "@/components/system/QueryGate";
 import { trackAppHistory } from "@/lib/browser/appHistory";
 import { WorkspaceProvider, useWorkspace } from "./WorkspaceProvider";
 
@@ -39,7 +40,7 @@ vi.mock("convex/react", () => ({
                   organization: { id: "org", name: "Company" },
                   warehouses: backend.warehouses,
                   navigationPermissions: [
-                    "masterData.storageLayout.manage",
+                    "finishedGoods.operations.manage",
                     "masterData.storageLayout.read",
                   ],
                   complete: true,
@@ -62,12 +63,7 @@ vi.mock("@clerk/nextjs", () => ({
 vi.mock("./EffectiveGrantsContext", async (original) =>
   (await import("@tests/fixtures/effective-grants")).effectiveGrantsModule(
     original,
-    () => [
-      "masterData.storageLayout.read",
-      "masterData.storageLayout.create",
-      "masterData.customer.read",
-      "masterData.customer.create",
-    ],
+    () => ["masterData.customer.read", "masterData.customer.create"],
   ),
 );
 vi.mock("next/navigation", () => ({
@@ -91,10 +87,10 @@ beforeEach(() => {
   window.history.replaceState(
     { appNavigationIndex: 0 },
     "",
-    "/en/master-data/storage-layouts",
+    "/en/finished-goods/products",
   );
   stop = trackAppHistory();
-  window.history.pushState({}, "", "/en/master-data/storage-layouts/new");
+  window.history.pushState({}, "", "/en/finished-goods/products/new");
 });
 afterEach(() => stop());
 function Current() {
@@ -105,25 +101,46 @@ function Current() {
     </output>
   );
 }
+// Any form that belongs to one warehouse, reduced to its unsaved text.
+function WarehouseFields() {
+  const [name, setName] = useState("");
+  useNavigationDraft({
+    dirty: name !== "",
+    pending: false,
+    discard: () => setName(""),
+  });
+  return (
+    <input
+      aria-label="Item name"
+      value={name}
+      onChange={(event) => setName(event.target.value)}
+    />
+  );
+}
+const WarehouseForm = () => (
+  <QueryGate scope="WAREHOUSE">
+    {(warehouseId) => <WarehouseFields key={warehouseId} />}
+  </QueryGate>
+);
 function Caller() {
   return (
     <WorkspaceProvider>
       <NavigationGuardProvider>
         <Current />
-        <NewStorageBuildingForm />
+        <WarehouseForm />
       </NavigationGuardProvider>
     </WorkspaceProvider>
   );
 }
-it("retains the unsaved building draft when a second warehouse is granted", async () => {
+it("retains the unsaved draft when a second warehouse is granted", async () => {
   const view = renderWithIntl(<Caller />, {
     locale: "en",
     workspace: false,
     preserveProviders: true,
   });
   expect(screen.getByTestId("current")).toHaveTextContent("warehouse-a");
-  const input = screen.getByRole("textbox", { name: /building name/i });
-  fireEvent.input(input, { target: { value: "Unsaved Building A" } });
+  const input = screen.getByRole("textbox", { name: /Item name/ });
+  fireEvent.input(input, { target: { value: "Unsaved item" } });
   backend.warehouses = [
     ...backend.warehouses,
     { id: "warehouse-b", code: "B", name: "Warehouse B" },
@@ -133,26 +150,25 @@ it("retains the unsaved building draft when a second warehouse is granted", asyn
     expect(screen.getByTestId("current")).toHaveTextContent("warehouse-a"),
   );
   expect(screen.queryAllByRole("dialog").length).toBe(0);
-  const retainedFields =
-    screen.queryAllByDisplayValue("Unsaved Building A").length;
+  const retainedFields = screen.queryAllByDisplayValue("Unsaved item").length;
   expect(retainedFields).toBe(1);
 });
-it("retains an explicitly selected warehouse building draft when access expands", () => {
+it("retains an explicitly selected warehouse draft when access expands", () => {
   window.localStorage.setItem(WAREHOUSE_STORAGE_KEY, "warehouse-a");
   const view = renderWithIntl(<Caller />, {
     locale: "en",
     workspace: false,
     preserveProviders: true,
   });
-  fireEvent.input(screen.getByRole("textbox", { name: /building name/i }), {
-    target: { value: "Retained Building A" },
+  fireEvent.input(screen.getByRole("textbox", { name: /Item name/ }), {
+    target: { value: "Retained item" },
   });
   backend.warehouses = [
     ...backend.warehouses,
     { id: "warehouse-b", code: "B", name: "Warehouse B" },
   ];
   view.rerender(<Caller />);
-  expect(screen.queryAllByDisplayValue("Retained Building A").length).toBe(1);
+  expect(screen.queryAllByDisplayValue("Retained item").length).toBe(1);
 });
 
 it("still guards a cross-tab choice after retaining the implicit warehouse", async () => {
@@ -161,8 +177,8 @@ it("still guards a cross-tab choice after retaining the implicit warehouse", asy
     workspace: false,
     preserveProviders: true,
   });
-  fireEvent.input(screen.getByRole("textbox", { name: /building name/i }), {
-    target: { value: "This tab's building" },
+  fireEvent.input(screen.getByRole("textbox", { name: /Item name/ }), {
+    target: { value: "This tab's item" },
   });
   backend.warehouses = [
     ...backend.warehouses,
@@ -182,7 +198,7 @@ it("still guards a cross-tab choice after retaining the implicit warehouse", asy
   expect(screen.getByRole("dialog")).toBeVisible();
   expect(screen.getByTestId("current")).toHaveTextContent("warehouse-a");
   fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
-  expect(screen.getByDisplayValue("This tab's building")).toBeVisible();
+  expect(screen.getByDisplayValue("This tab's item")).toBeVisible();
   await waitFor(() =>
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
   );
@@ -201,32 +217,28 @@ it("does not retain an implicit warehouse after its authorization is revoked", (
   view.rerender(<Caller />);
   expect(screen.getByTestId("current")).toHaveTextContent("none");
   expect(
-    screen.queryByRole("textbox", { name: /building name/i }),
+    screen.queryByRole("textbox", { name: /Item name/ }),
   ).not.toBeInTheDocument();
 });
 
 it.each([
-  ["storage", "auth", /building name/i],
-  ["storage", "workspace read", /building name/i],
+  ["warehouse", "auth", /Item name/],
+  ["warehouse", "workspace read", /Item name/],
   ["customer", "auth", /Customer name/],
 ] as const)(
   "restores the %s draft after a same-session %s interruption",
   (form, interruption, name) => {
+    if (form === "customer")
+      window.history.replaceState({}, "", "/en/master-data/customers/new");
     const make = () => (
       <WorkspaceProvider>
         <NavigationGuardProvider>
           <WorkspaceAccessBoundary>
-            {form === "storage" ? (
-              <NewStorageBuildingForm />
-            ) : (
-              <NewCustomerForm />
-            )}
+            {form === "warehouse" ? <WarehouseForm /> : <NewCustomerForm />}
           </WorkspaceAccessBoundary>
         </NavigationGuardProvider>
       </WorkspaceProvider>
     );
-    if (form === "customer")
-      window.history.replaceState({}, "", "/en/master-data/customers/new");
     const view = renderWithIntl(make(), {
       locale: "en",
       workspace: false,

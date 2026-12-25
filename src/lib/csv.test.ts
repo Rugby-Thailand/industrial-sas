@@ -34,6 +34,7 @@ it("quotes ordinary values unchanged and renders missing values as empty", () =>
   expect(csvCell("a=b")).toBe('"a=b"');
   expect(csvCell('say "hi"')).toBe('"say ""hi"""');
   expect(csvCell(42)).toBe('"42"');
+  expect(csvCell(-40)).toBe('"-40"');
   expect(csvCell(undefined)).toBe('""');
   expect(csvCell(null)).toBe('""');
 });

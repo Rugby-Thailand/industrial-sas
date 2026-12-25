@@ -14,11 +14,11 @@ import * as backfill from "../../convex/finishedGoods/searchIndexBackfill";
 import { RECONCILE_MARGIN_MS } from "../../convex/lib/searchReadiness";
 import { inventoryWriter } from "../../convex/lib/inventoryWriter";
 import { mutationWithOrg } from "../../convex/lib/tenantFunctions";
-import { createStorageBuilding } from "../../convex/storageLayouts/writes";
 import {
+  createStorageBuilding,
   createStorageZone,
   generateRackStoragePositions,
-} from "../../convex/storageLayouts/zones";
+} from "../fixtures/layout-writer";
 import {
   addStats,
   emptyStats,
@@ -539,7 +539,7 @@ describe("index-backed location picker search", () => {
       rackDepthMm: 1000,
       levelHeightMm: 900,
     });
-    expect(rack["createdCount"]).toBe(100);
+    expect(rack["positionIds"]).toHaveLength(100);
     // Labels and codes changed through the tracked tenant writer.
     const edit = mutationWithOrg({
       writer: inventoryWriter,

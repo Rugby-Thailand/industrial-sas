@@ -105,6 +105,7 @@ export function TabList<Value extends string>({
   onValueChange,
   activation = "manual",
   onePanel = false,
+  low = false,
   className,
 }: {
   readonly id: string;
@@ -115,6 +116,8 @@ export function TabList<Value extends string>({
   readonly activation?: "manual" | "automatic";
   /** Every tab fills the same panel element. */
   readonly onePanel?: boolean;
+  /** Drawn 36 px high on a phone too; a tap still counts a little outside. */
+  readonly low?: boolean;
   readonly className?: string;
 }) {
   const strip = useTabInView<HTMLDivElement>(value, tabs.length);
@@ -138,7 +141,12 @@ export function TabList<Value extends string>({
       ref={strip}
       role="tablist"
       aria-label={label}
-      className={cn(tabStripClassName, className)}
+      className={cn(
+        tabStripClassName,
+        // Room for the touch areas, which a scrolling strip cuts off.
+        low && "-my-[5px] py-[5px]",
+        className,
+      )}
     >
       {tabs.map((tab, index) => {
         const selected = tab.value === value;
@@ -155,7 +163,11 @@ export function TabList<Value extends string>({
             onClick={() => {
               if (!selected) onValueChange(tab.value);
             }}
-            className={tabClassName(selected)}
+            className={cn(
+              tabClassName(selected),
+              low &&
+                "min-h-9 px-2.5 after:absolute after:inset-x-0 after:-inset-y-[5px] after:content-['']",
+            )}
           >
             {tab.label}
             {tab.badge ? <> {tab.badge}</> : null}

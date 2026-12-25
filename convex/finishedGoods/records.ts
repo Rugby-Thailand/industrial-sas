@@ -18,6 +18,10 @@ export async function rows<T extends TenantOwnedDocument>(
     ...(await ctx.tenantDb.byIndex<T>(table, index, equality).all(10_000)),
   ];
 }
+/** In stock, and not on its way to another building. */
+export const isHere = (
+  pallet: Pick<Doc<"finishedGoodsPallets">, "retiredAt" | "transferId">,
+) => !pallet.retiredAt && pallet.transferId === undefined;
 export async function palletOf(
   ctx: TenantFunctionContext,
   args: { warehouseId: string; palletId: string },
@@ -26,7 +30,7 @@ export async function palletOf(
     "finishedGoodsPallets",
     args.palletId,
   );
-  return pallet?.warehouseId === args.warehouseId && !pallet.retiredAt
+  return pallet?.warehouseId === args.warehouseId && isHere(pallet)
     ? pallet
     : null;
 }

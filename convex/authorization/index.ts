@@ -8,5 +8,5 @@ export {
   recheckMemberChat,
   staffEnabled,
 } from "./chatAccess";
-export { visibleCodes } from "./roleRules";
+export { entitlementEnabled, visibleCodes } from "./roleRules";
 export { effectiveGrantsOf } from "./roles";

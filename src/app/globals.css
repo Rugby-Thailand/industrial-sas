@@ -86,7 +86,6 @@
   --color-cat-6: var(--token-cat-6);
   --color-cat-7: var(--token-cat-7);
   --color-camera-surface: var(--token-camera-surface);
-  --color-scene-aisle: var(--scene-aisle);
 
   --spacing-touch: 3rem;
   /* Drawn height of a phone button; its tap area stays --spacing-touch.
@@ -255,40 +254,26 @@
   --scene-grid: #a1adba;
   --scene-boundary: #64748b;
   --scene-dimension: #475569;
-  /* Floor plan marks that look the same in both modes. */
+  /* Marks that look the same in both modes. */
   --scene-aisle: #ffb68e;
-  --scene-rack: #83a8b1;
-  --scene-rack-edge: #263640;
-  /* Deep cobalt edge: reaches 3.4:1 on the rack fill. */
-  --scene-rack-selected: #1e40af;
-  --scene-area-edge: #5d6265;
-  --scene-label-ink: #172329;
-  --scene-label-halo: #c7dcdf;
-  --scene-chip-ink: #ffffff;
   --scene-shade: #000000;
   --scene-unavailable: #46566a;
-  /* The floor plan workspace palette. FloorMap.module.css points the app
-     tokens at these inside the workspace. */
+  /* The storage map: its background, floor, walls, free and used spots, and
+     the words on it. engine/palette.ts mixes every other colour from these. */
   --plan-background: #f6f7f9;
-  --plan-dot: #cbd5e1;
   --plan-floor: #edf1f5;
   --plan-wall: #64748b;
   --plan-grid: #cbd5e1;
   --plan-empty: #f8fafc;
   --plan-occupied: #e3f3ea;
+  --plan-stored: #58b08f;
+  --plan-wood: #c49a6c;
   --plan-occupied-border: #166534;
-  --plan-selected-border: #1d4ed8;
   --plan-text: #17212f;
   --plan-muted: #475569;
   --plan-panel: #ffffff;
-  --plan-panel-raised: #f1f5f9;
   --plan-border: #cbd5e1;
   --plan-link: #1d4ed8;
-  --plan-accent: #1d4ed8;
-  --plan-accent-contrast: #ffffff;
-  --plan-accent-hover: #1e40af;
-  --plan-success-contrast: #ffffff;
-  --plan-shadow: #0003;
 
   --background: #ffffff;
   --foreground: #090f1a;
@@ -470,23 +455,20 @@ body {
   --scene-grid: #617482;
   --scene-boundary: #829aa8;
   --scene-dimension: #a7bfd6;
-  /* The plan's accent and shadow keep their light values. */
   --plan-background: #111820;
-  --plan-dot: #364557;
   --plan-floor: #192330;
   --plan-wall: #94a3b8;
   --plan-grid: #3e4e61;
   --plan-empty: #243243;
   --plan-occupied: #164e46;
+  --plan-stored: #34a385;
+  --plan-wood: #8d6f4e;
   --plan-occupied-border: #5eead4;
-  --plan-selected-border: #a9baff;
   --plan-text: #f1f5f9;
   --plan-muted: #c0ccda;
   --plan-panel: #18212c;
-  --plan-panel-raised: #263442;
   --plan-border: #3e4e61;
   --plan-link: #a9baff;
-  --plan-success-contrast: #042f2e;
   --background: #06090f;
   --foreground: #ffffff;
   --card: #0d131d;

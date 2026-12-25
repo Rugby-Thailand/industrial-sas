@@ -9,6 +9,7 @@
 import type { Id } from "../_generated/dataModel";
 import {
   checkIdempotency,
+  type CommandAnswer,
   fingerprintArguments,
   resultIdentityDigest,
   verifiedResultIdentity,
@@ -39,6 +40,17 @@ interface CommandEntity {
   documentId: string;
   changes?: readonly AuditChange[];
 }
+interface CommandReceipt extends CommandEntity {
+  auditEntries?: readonly CommandEntity[];
+  /** What the caller needs besides the id. A repeated request gets it too. */
+  answer?: CommandAnswer;
+}
+
+const answered = (
+  documentId: string,
+  replayed: boolean,
+  answer: CommandAnswer | undefined,
+) => ({ ...written({ documentId, replayed }), ...(answer ? { answer } : {}) });
 
 /** A mutation reads the complete occupancy range before inserting a hold. Convex retries conflicting transactions. */
 export async function command(
@@ -46,10 +58,7 @@ export async function command(
   args: { warehouseId: Id<"warehouses">; requestId: string },
   operation: string,
   table: TenantTableName,
-  run: () => Promise<
-    | ReturnType<typeof refusal>
-    | (CommandEntity & { auditEntries?: readonly CommandEntity[] })
-  >,
+  run: () => Promise<ReturnType<typeof refusal> | CommandReceipt>,
 ) {
   if (!args.requestId.trim() || args.requestId.length > 200)
     return failure("REQUEST_IDENTITY_INVALID", "requestId");
@@ -72,7 +81,7 @@ export async function command(
   if (replay.value.kind === "REPLAY") {
     const id = await verifiedResultIdentity(replay.value.record, table);
     if (id === null) return failure("REPLAY_RESULT_UNVERIFIABLE");
-    return written({ documentId: id, replayed: true });
+    return answered(id, true, replay.value.record.answer);
   }
   const result = await run();
   if ("written" in result) {
@@ -91,7 +100,7 @@ export async function command(
     return result;
   }
   const now = Date.now();
-  const { auditEntries = [result], ...receipt } = result;
+  const { auditEntries = [result], documentId, answer } = result;
   for (const entry of auditEntries) {
     await ctx.tenantDb.insert("auditEvents", {
       occurredAt: now,
@@ -116,8 +125,9 @@ export async function command(
     requestHash: hash.value,
     resultRef: result.documentId,
     resultHash: await resultIdentityDigest(table, result.documentId),
+    answer,
     actorUserId: ctx.tenant.actor._id,
     now,
   });
-  return written({ ...receipt, replayed: false });
+  return answered(documentId, false, answer);
 }

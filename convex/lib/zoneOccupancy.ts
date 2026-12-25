@@ -1,24 +1,23 @@
 import type { Doc, Id } from "../_generated/dataModel";
+import { measured } from "../model/finishedGoods/placement";
 import { storageFootprintUsage } from "../model/storageLayout/areaUsage";
 import { TenantDbError, type TenantDocumentAccess } from "./tenantDb";
 
 /**
  * Derived per-zone occupancy.
  *
- * Readers (recommendations, building occupancy, building inventory) otherwise
+ * Readers (recommendations, the storage map, the dashboard) otherwise
  * read every held placement and its pallet for every zone on every execution
  * and re-run. Tracked finished-goods mutations keep these rows exact inside
  * their own transaction; a resumable backfill fills existing zones; readers
  * use them only when the warehouse is ready.
  *
  * Zones above the entry cap ("overflowed") keep a marker row only. Writes do
- * no per-write work for them (and never read their whole range), zone-scoped
- * readers read them directly, and building-scoped readers fall back for the
- * whole warehouse, because the building of every placement in such a zone
- * cannot be checked cheaply.
+ * no per-write work for them (and never read their whole range), and readers
+ * read them directly.
  */
-export const ZONE_OCCUPANCY_VERSION = 2;
-/** Keeps an entries row far below Convex's 1 MiB document limit (~0.9 KB each). */
+export const ZONE_OCCUPANCY_VERSION = 3;
+/** Keeps an entries row below Convex's 1 MiB document limit (~1.2 KB each). */
 export const MAX_ZONE_OCCUPANCY_ENTRIES = 500;
 
 type Placement = Doc<"finishedGoodsPlacements">;
@@ -54,6 +53,7 @@ export type HeldPlacement = PickPresent<
   | "depthMm"
   | "heightMm"
   | "rotation"
+  | "slot"
   | "assignmentId"
   | "sequence"
 >;
@@ -69,6 +69,8 @@ export type OccupancyPallet = Omit<
   StoredPallet,
   "warehouseId" | "stackUnknown" | "activeMove"
 > & { warehouseId: Id<"warehouses">; activeMove?: boolean };
+/** Its active move: planned, or already picked up. */
+type MoveState = NonNullable<StoredPallet["moveState"]>;
 
 /**
  * Stored form: the row's warehouse, no active move and no stacked pallets are
@@ -134,6 +136,22 @@ export function palletFacts(pallet: Pallet): OccupancyPallet {
     ...(pallet.maxStackLevels === undefined
       ? {}
       : { maxStackLevels: pallet.maxStackLevels }),
+    // What the storage map shows (`convex/stock/places.ts`).
+    since: pallet.arrivedAt ?? pallet.createdAt,
+    rev: pallet.updatedAt,
+    ...(pallet.lot === undefined ? {} : { lot: pallet.lot }),
+    ...(pallet.expiresOn === undefined ? {} : { expiresOn: pallet.expiresOn }),
+    ...(pallet.holdReason === undefined
+      ? {}
+      : { holdReason: pallet.holdReason }),
+    ...(pallet.shipmentId === undefined
+      ? {}
+      : { shipmentId: pallet.shipmentId }),
+    ...(measured(pallet)
+      ? {
+          sizeMm: { w: pallet.widthMm, d: pallet.lengthMm, h: pallet.heightMm },
+        }
+      : {}),
   };
 }
 
@@ -157,7 +175,9 @@ const STACK_FACTS_PER_REBUILD = 50;
 async function stackFacts(
   db: Pick<TenantDocumentAccess, "byIndex">,
   palletId: string,
-): Promise<Pick<OccupancyPallet, "activeMove" | "stackedPalletIds">> {
+): Promise<
+  Pick<OccupancyPallet, "activeMove" | "stackedPalletIds" | "moveState">
+> {
   const [moves, children] = await Promise.all([
     Promise.all(
       (["RESERVED", "IN_TRANSIT"] as const).map((status) =>
@@ -189,8 +209,14 @@ async function stackFacts(
     ),
   ]);
   const held = children.flat();
+  const moveState: MoveState | undefined = moves[1]
+    ? "MOVING"
+    : moves[0]
+      ? "PLANNED"
+      : undefined;
   return {
-    activeMove: moves.some((move) => move !== null),
+    activeMove: moveState !== undefined,
+    ...(moveState === undefined ? {} : { moveState }),
     ...(held.length > MAX_STACK_FACT_CHILDREN
       ? {}
       : {
@@ -242,6 +268,7 @@ export function heldPlacement(p: Placement | HeldPlacement): HeldPlacement {
     depthMm: p.depthMm,
     heightMm: p.heightMm,
     rotation: p.rotation,
+    slot: p.slot,
   }) as HeldPlacement;
 }
 
@@ -637,8 +664,8 @@ async function readinessRow(
 
 /**
  * A cross-building placement (blocked) or an overflowed zone was written.
- * Current readers check the zone rows themselves (buildingScopeClear); the
- * sticky flag remains for code that predates that check.
+ * The backfill's report checks the zone rows themselves (buildingScopeClear);
+ * the sticky flag remains for code that predates that check.
  */
 async function flagReadiness(
   db: TenantDocumentAccess,
@@ -674,24 +701,16 @@ export async function legacyWriterGeneration(
   return row?.generation ?? 0;
 }
 
-/**
- * `zone`: zone-scoped readers (recommendations). `building`: readers that
- * select by a placement's building; they also need no cross-building
- * placement and no overflowed zone in the warehouse.
- */
+/** Readers of one zone at a time may use the rows. */
 export async function zoneOccupancyReady(
   db: Pick<TenantDocumentAccess, "byIndex">,
   warehouseId: string,
-  scope: "zone" | "building" = "zone",
 ) {
   const [row, generation] = await Promise.all([
     readinessRow(db, warehouseId),
     legacyWriterGeneration(db, warehouseId),
   ]);
-  return (
-    zoneRowsTrusted(row, generation) &&
-    (scope === "zone" || (await buildingScopeClear(db, warehouseId)))
-  );
+  return zoneRowsTrusted(row, generation);
 }
 
 /** The readiness row says zone-scoped readers may use the rows. */

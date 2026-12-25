@@ -16,6 +16,7 @@ import {
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
 import { inventoryWriter } from "../lib/inventoryWriter";
+import { shippingRefusal } from "../lib/stockGuards";
 import {
   quantityToMinor,
   validatePacking,
@@ -27,12 +28,19 @@ import {
   palletRetirementPatch,
   palletStatusPatch,
 } from "../model/finishedGoods/palletLifecycle";
+import { lotKey } from "../model/stock/receiving";
 import {
   canReadCustomers,
   projectProductCustomerFields,
 } from "../customers/warehouseScope";
 import { command, compact, created, failure, stamp } from "./commands";
-import { firstActiveMove, nextCode, palletOf, productOf } from "./records";
+import {
+  firstActiveMove,
+  isHere,
+  nextCode,
+  palletOf,
+  productOf,
+} from "./records";
 const READ = "masterData.storageLayout.read";
 const OPERATE = CODE.finishedGoodsOperations.update;
 const format = v.union(
@@ -97,6 +105,28 @@ export async function currentBatchUnits(
     )
     .all(MAX_FG_PACKAGES);
 }
+/** Goods that are packed again still wait in the building they waited in. */
+export function buildingWhenRepacked(
+  units: readonly Doc<"finishedGoodsPallets">[],
+) {
+  const [first, ...others] = units.map((p) => p.waitingBuildingId);
+  return others.every((id) => id === first) ? first : undefined;
+}
+/**
+ * Goods keep their lot and its date when they are packed again: the storage
+ * map may have given them these later, to some of them only. Null: goods of
+ * several lots, which nobody may mix.
+ */
+export function lotWhenRepacked(units: readonly Doc<"finishedGoodsPallets">[]) {
+  const codes = new Set(units.map(({ lot }) => lotKey(lot ?? "")));
+  const ids = new Set(units.flatMap(({ lotId }) => lotId ?? []));
+  const days = new Set(units.flatMap(({ expiresOn }) => expiresOn ?? []));
+  if (codes.size > 1 || ids.size > 1 || days.size > 1) return null;
+  const [lotId] = ids;
+  const [expiresOn] = days;
+  const { lot } = units.find((p) => p.lotId) ?? units[0] ?? {};
+  return { lot, lotId, expiresOn };
+}
 /** A batch's `packages` describe its live units once they exist. */
 export function packagesOf(units: readonly Doc<"finishedGoodsPallets">[]) {
   return units.map((p) => ({
@@ -111,12 +141,44 @@ export function packagesOf(units: readonly Doc<"finishedGoodsPallets">[]) {
     dimensionsChecked: Boolean(p.lengthMm && p.widthMm && p.heightMm),
   }));
 }
+/**
+ * Units of a packing batch left or came back outside the packing screens. The
+ * total stays what is here plus what left: `shippedQuantity` takes what left,
+ * and pieces that were found on top of the batch raise its total. An editor
+ * that still has the old total cannot replace the units then. `packages`
+ * describes the live units again.
+ */
+export async function batchUnitsChanged(
+  ctx: TenantFunctionContext,
+  batchId: Id<"finishedGoodsBatches">,
+  leftQuantity: number,
+) {
+  const batch = await ctx.tenantDb.get<Doc<"finishedGoodsBatches">>(
+    "finishedGoodsBatches",
+    batchId,
+  );
+  if (!batch) return;
+  const gone =
+    Math.round((batch.shippedQuantity ?? 0) * 1000) +
+    Math.round(leftQuantity * 1000);
+  await ctx.tenantDb.patch("finishedGoodsBatches", batch._id, {
+    shippedQuantity: Math.max(0, gone) / 1000,
+    ...(gone < 0 && batch.totalQuantity !== undefined
+      ? {
+          totalQuantity: (Math.round(batch.totalQuantity * 1000) - gone) / 1000,
+        }
+      : {}),
+    packages: packagesOf(await currentBatchUnits(ctx, batch._id)),
+    ...stamp(ctx),
+  });
+}
 /** Every physical hold is inspected independently of the convenience pallet status. */
 async function editableUnit(
   ctx: TenantFunctionContext,
   unit: Doc<"finishedGoodsPallets">,
   activeMove?: Doc<"finishedGoodsMoves"> | null,
 ) {
+  if (!isHere(unit) || shippingRefusal(unit)) return false;
   if (unit.status === "RESERVED" || unit.status === "STORED") return false;
   for (const status of ["RESERVED", "STORED"] as const) {
     for (const field of ["supportPalletId", "palletId"] as const) {
@@ -284,6 +346,17 @@ async function save(
         if (!(await editableUnits(ctx, oldUnits)))
           return failure("BATCH_NOT_EDITABLE");
       }
+      const typedLot = args.lot?.trim();
+      const kept = lotWhenRepacked(oldUnits);
+      // The page shows the lot of the batch, not one the map gave its units:
+      // typing that one is no other lot either.
+      const newLot =
+        !oldUnits.length ||
+        ((typedLot || "") !== (before?.lot || "") &&
+          !(kept?.lotId && lotKey(kept.lot ?? "") === lotKey(typedLot ?? "")));
+      if (!kept && !newLot) return failure("LOTS_DIFFER");
+      const goods: Partial<NonNullable<typeof kept>> =
+        newLot || !kept ? { lot: typedLot } : kept;
       const revision = (before?.revision ?? 0) + 1;
       const fields = {
         warehouseId: args.warehouseId,
@@ -294,7 +367,7 @@ async function save(
         storageFormat: args.storageFormat,
         simplePacking: args.simplePacking,
         sameSize: args.sameSize,
-        lot: args.lot?.trim(),
+        lot: typedLot,
         splitMode: args.splitMode,
         capacity: args.capacity,
         unitCount: args.unitCount,
@@ -334,7 +407,10 @@ async function save(
               widthMm: row.widthMm,
               heightMm: row.heightMm,
               weightKg: row.weightKg,
-              lot: args.lot?.trim(),
+              lot: goods.lot,
+              lotId: goods.lotId,
+              expiresOn: goods.expiresOn,
+              waitingBuildingId: buildingWhenRepacked(oldUnits),
               sameSize: args.sameSize,
               fillPercent: row.fillPercent,
             }),
@@ -573,8 +649,7 @@ export const pageLegacyUnits = queryWithOrg({
         return row?.productId === args.productId ? row : null;
       },
       hydrate: createUnitReader(ctx),
-      matchesDocument: (unit) =>
-        !unit.preparationBatchId && unit.retiredAt === undefined,
+      matchesDocument: (unit) => !unit.preparationBatchId && isHere(unit),
       matches: () => true,
     });
   },

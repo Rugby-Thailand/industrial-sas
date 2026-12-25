@@ -185,6 +185,9 @@ interface PalletFactsInput {
  * time (`storedAt` appears). Out: it is retired after being stored, or
  * shipped. Retiring a pallet that never reached storage (a repacked or
  * cancelled label) moves nothing.
+ *
+ * Undoing a change on the storage map, or finding a missing pallet, takes the
+ * event off the day it was counted on instead of adding the opposite one.
  */
 export function palletFacts(
   before: PalletFactsInput | null,
@@ -193,13 +196,24 @@ export function palletFacts(
 ): StatFact[] {
   if (!after) return [];
   const facts: StatFact[] = [];
-  const fact = (at: number, field: "palletsIn" | "palletsOut") =>
+  const fact = (at: number, field: "palletsIn" | "palletsOut", count = 1) =>
     facts.push({
       warehouseId: after.warehouseId,
       businessDate: businessDate(timezone, at),
       at,
-      counts: { [field]: 1 },
+      counts: { [field]: count },
     });
+  if (before?.retiredAt !== undefined && after.retiredAt === undefined) {
+    if (before.retirementKind === "SHIPPED" || after.storedAt !== undefined)
+      fact(before.retiredAt, "palletsOut", -1);
+    return facts;
+  }
+  if (
+    before?.storedAt !== undefined &&
+    after.storedAt === undefined &&
+    (after.retiredAt === undefined || after.retirementKind === "UNDONE")
+  )
+    fact(before.storedAt, "palletsIn", -1);
   if (
     before?.storedAt === undefined &&
     after.storedAt !== undefined &&
@@ -210,6 +224,7 @@ export function palletFacts(
     before &&
     before.retiredAt === undefined &&
     after.retiredAt !== undefined &&
+    after.retirementKind !== "UNDONE" &&
     (after.retirementKind === "SHIPPED" ||
       before.storedAt !== undefined ||
       before.status === "STORED")

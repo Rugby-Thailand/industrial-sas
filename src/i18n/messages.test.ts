@@ -136,6 +136,7 @@ describe("message catalogues", () => {
         "FinishedGoods",
         "JobScan",
         "StorageLayouts",
+        "Navigation",
         "Pagination",
         "Panel",
         "Table",

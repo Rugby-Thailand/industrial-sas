@@ -78,6 +78,16 @@ async function collapseSidebar(page) {
   await page.waitForTimeout(500);
 }
 
+/** The map on the sample building that holds the demo stock. */
+async function openMap(page, app) {
+  await page.goto(`${app}/en/storage-map`);
+  await zoomIn(page).waitFor({ timeout: 60_000 });
+  await page.getByLabel("Building", { exact: true }).first().click();
+  await page.getByRole("option", { name: "Sample: racks, 2 floors" }).click();
+  await settle(page, 2500);
+}
+const zoomIn = (page) => page.getByRole("button", { name: "Zoom in" });
+
 /** Each scene: viewport, frame kind, window title and the directed steps. */
 const SCENES = {
   tour: {
@@ -85,15 +95,10 @@ const SCENES = {
     kind: "desktop",
     title: "Yongkit",
     start: "/finished-goods",
-    warm: ["/finished-goods/scan/records", "/master-data/storage-layouts"],
+    warm: ["/finished-goods/scan/records", "/storage-map"],
     async prepare(page, app) {
-      // Compile the building route, then come back to the start.
-      await page.goto(`${app}/en/master-data/storage-layouts`);
-      await page
-        .getByRole("link", { name: /Main Warehouse A/ })
-        .first()
-        .click();
-      await settle(page, 3000);
+      // Open the map on the demo's building, then come back to the start.
+      await openMap(page, app);
       await page.goto(`${app}/en/finished-goods`);
       await page.getByRole("radio", { name: "Products", exact: true }).click();
       await page.getByRole("table").waitFor({ timeout: 60_000 });
@@ -104,25 +109,9 @@ const SCENES = {
       await d.move(page.getByRole("row").nth(2));
       await d.move(page.getByRole("row").nth(5), 450);
       await d.click(
-        page.getByRole("link", { name: "Buildings", exact: true }).first(),
+        page.getByRole("link", { name: "Storage map", exact: true }).first(),
       );
-      await d.cut(() =>
-        page
-          .getByRole("link", { name: /Main Warehouse A/ })
-          .first()
-          .waitFor(),
-      );
-      await d.wait(700);
-      await d.click(
-        page.getByRole("link", { name: /Main Warehouse A/ }).first(),
-      );
-      await d.cut(() =>
-        page
-          .getByRole("button", { name: "3D view" })
-          .waitFor({ timeout: 30_000 }),
-      );
-      await d.wait(900);
-      await d.click(page.getByRole("button", { name: "3D view" }));
+      await d.cut(() => zoomIn(page).waitFor({ timeout: 30_000 }));
       await d.wait(1100);
       await d.click(page.getByRole("button", { name: "Zoom in" }), {
         pause: 1200,
@@ -146,31 +135,24 @@ const SCENES = {
   storage: {
     viewport: DESKTOP,
     kind: "card",
-    title: "Main Warehouse A",
-    start: "/master-data/storage-layouts",
-    async prepare(page) {
-      await page
-        .getByRole("link", { name: /Main Warehouse A/ })
-        .first()
-        .click();
-      await settle(page, 2500);
+    title: "Storage map",
+    start: "/storage-map",
+    async prepare(page, app) {
+      await openMap(page, app);
       await collapseSidebar(page);
     },
     async run(d, page) {
-      const option = async (name) => {
-        await d.click(page.getByRole("button", { name: "Display options" }));
-        await d.click(page.getByRole("button", { name }), { ms: 500 });
-        await page.keyboard.press("Escape");
-      };
-      await d.wait(500);
-      await option("Show pallet footprints");
-      await d.wait(1100);
-      await d.click(page.getByRole("button", { name: "3D view" }));
-      await d.wait(1200);
-      await d.click(page.getByRole("button", { name: "Zoom in" }), {
-        pause: 600,
+      await d.wait(900);
+      await d.click(zoomIn(page), { pause: 600 });
+      await d.click(page.getByRole("button", { name: "Turn the map" }), {
+        pause: 1200,
       });
-      await option("Rotate view");
+      await d.click(page.getByRole("button", { name: "Turn the map" }));
+      await d.wait(1200);
+      await d.type(
+        page.getByPlaceholder("Search or scan a spot, pallet or product"),
+        "Coconut",
+      );
       await d.wait(1600);
     },
   },
@@ -245,16 +227,14 @@ const SCENES = {
     start: "/finished-goods/scan",
     async run(d, page) {
       await d.wait(700);
-      await d.type(page.getByPlaceholder("Search").first(), "Noodles");
+      await d.type(page.getByPlaceholder("Search").first(), "DOCK-01");
       await d.cut(() =>
         page
-          .getByRole("button", { name: /WH-A.*Noodles/ })
+          .getByRole("button", { name: /DOCK-01/ })
           .first()
           .waitFor(),
       );
-      await d.click(
-        page.getByRole("button", { name: /WH-A.*Noodles/ }).first(),
-      );
+      await d.click(page.getByRole("button", { name: /DOCK-01/ }).first());
       await settle(page, 700);
       await d.click(page.getByRole("button", { name: "Scan code" }));
       await d.wait(3800);

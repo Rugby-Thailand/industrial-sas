@@ -14,6 +14,11 @@ export const RETIREMENT_KINDS = [
   "REPACKED",
   "CANCELLED",
   "OTHER",
+  "MISSING",
+  "WRITTEN_OFF",
+  "USED",
+  "SENT_BACK",
+  "UNDONE",
 ] as const;
 type RetirementKind = (typeof RETIREMENT_KINDS)[number];
 
@@ -74,3 +79,17 @@ export function palletRetirementPatch(
     storedAt: undefined,
   };
 }
+
+/**
+ * A missing pallet is in stock again: the opposite of the retirement write.
+ * Spread it together with `palletStatusPatch`.
+ */
+export const palletReturnPatch = (): {
+  retiredAt: undefined;
+  retirementKind: undefined;
+  retirementReason: undefined;
+} => ({
+  retiredAt: undefined,
+  retirementKind: undefined,
+  retirementReason: undefined,
+});

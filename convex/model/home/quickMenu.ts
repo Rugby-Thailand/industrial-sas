@@ -65,11 +65,11 @@ export type HrNotificationEvent = (typeof HR_NOTIFICATION_EVENTS)[number];
 type QuickMenuBadge = HrNotificationEvent | "AGGREGATE";
 
 const STANDARD_QUICK_MENU_KEYS = [
+  "planner.storageMap",
   "planner.finishedGoods",
   "planner.jobScan",
   "planner.jobScanRecords",
   "planner.inventoryDashboard",
-  "planner.storageLayouts",
   "planner.storageLocations",
   "planner.customers",
   "hr.today",
@@ -145,11 +145,11 @@ const hr = (
 export const QUICK_MENU_CATALOG: readonly QuickMenuEntry[] = Object.freeze(
   (
     [
+      planner("planner.storageMap"),
       planner("planner.finishedGoods"),
       planner("planner.jobScan"),
       planner("planner.jobScanRecords", CODE.scanRecords.read),
       planner("planner.inventoryDashboard", CODE.inventoryDashboard.read),
-      planner("planner.storageLayouts"),
       planner("planner.storageLocations"),
       planner("planner.customers", NAVIGATION_PERMISSION.customers),
       hr("hr.today"),
@@ -298,6 +298,26 @@ export function isPurchasingQuickMenuKey(
   return (
     isQuickMenuKey(key) && QUICK_MENU_BY_KEY.get(key)?.module === "purchasing"
   );
+}
+
+/** Tiles whose page is gone, and the tile that took its place. */
+const REPLACED_QUICK_MENU_KEYS: Readonly<Record<string, QuickMenuKey>> = {
+  "planner.storageLayouts": "planner.storageMap",
+};
+
+/**
+ * Saved pins as today's keys: a replaced tile becomes the new one, a tile
+ * that has no successor is left out. The stored row keeps what it says until
+ * its owner saves again.
+ */
+export function readPinnedKeys(stored: readonly string[]): QuickMenuKey[] {
+  return [
+    ...new Set(
+      stored
+        .map((key) => REPLACED_QUICK_MENU_KEYS[key] ?? key)
+        .filter(isQuickMenuKey),
+    ),
+  ];
 }
 
 /** Keys whose every permission is granted, in catalog order. */

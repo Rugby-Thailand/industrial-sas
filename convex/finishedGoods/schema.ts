@@ -277,6 +277,13 @@ export const finishedGoodsTables = {
           v.literal("REPACKED"),
           v.literal("CANCELLED"),
           v.literal("OTHER"),
+          /** Not found at an approved count. It comes back when found. */
+          v.literal("MISSING"),
+          v.literal("WRITTEN_OFF"),
+          v.literal("USED"),
+          v.literal("SENT_BACK"),
+          /** The change that made it was taken back: it never was here. */
+          v.literal("UNDONE"),
         ),
       ),
       /** When `status` last changed; absent when unknown (older pallets). */
@@ -284,6 +291,25 @@ export const finishedGoodsTables = {
       /** First time the pallet became STORED; cleared on retire. */
       storedAt: v.optional(v.number()),
       lot: v.optional(v.string()),
+      /** Its row in `stockLots`; pallets made before lots had one only have `lot`. */
+      lotId: v.optional(v.id("stockLots")),
+      /** The lot's best-before day (ISO), kept here for picking and the map. */
+      expiresOn: v.optional(v.string()),
+      /** On hold: it cannot be booked or shipped. It can still be moved. */
+      holdReason: v.optional(v.string()),
+      /** The planned shipment it is booked for (`stockShipmentPallets`). */
+      shipmentId: v.optional(v.id("stockShipments")),
+      /** On the way between two of our buildings. */
+      transferId: v.optional(v.id("stockTransfers")),
+      /** The building it waits in while it has no place. */
+      waitingBuildingId: v.optional(v.id("storageBuildings")),
+      /**
+       * When the goods came into stock, if that was before the pallet was
+       * made: pieces split off another pallet keep its date.
+       */
+      arrivedAt: v.optional(v.number()),
+      /** Where it stood when a count did not find it. */
+      missingFromLocationId: v.optional(v.id("locations")),
       lengthMm: v.optional(v.number()),
       widthMm: v.optional(v.number()),
       heightMm: v.optional(v.number()),
@@ -315,6 +341,22 @@ export const finishedGoodsTables = {
     .index(
       "by_orgId_warehouseId_retiredAt_status_statusChangedAt",
       byOrg("warehouseId", "retiredAt", "status", "statusChangedAt"),
+    )
+    // What waits for a place, by building.
+    .index(
+      "by_orgId_warehouseId_waiting",
+      byOrg(
+        "warehouseId",
+        "retiredAt",
+        "status",
+        "transferId",
+        "waitingBuildingId",
+      ),
+    )
+    // Pallets a count did not find.
+    .index(
+      "by_orgId_warehouseId_retirementKind_waitingBuildingId",
+      byOrg("warehouseId", "retirementKind", "waitingBuildingId"),
     ),
   finishedGoodsPlacements: defineTable(
     v.union(

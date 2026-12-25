@@ -1,0 +1,129 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { DataGate } from "@/components/system/DataGate";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { ListRow } from "@/components/ui/ListRow";
+import { Notice } from "@/components/ui/Notice";
+import { useCan } from "@/hooks/useCan";
+import { deliveryRefs } from "@/lib/convex/stockApi";
+import { useLow, type LowProduct } from "../data/useLow";
+import { useDesk } from "../desk/DeskContext";
+import { PanelPage } from "../desk/PanelPage";
+import { HOME } from "../desk/pages";
+import { Group } from "../parts/Group";
+import { MOST_AT_ONCE } from "../parts/inParts";
+import { TaskFailure } from "../parts/TaskFoot";
+import { useStockTask } from "../parts/useStockTask";
+import { useWords } from "../parts/useWords";
+import { Ring } from "../parts/Ring";
+
+/** Everything below its minimum here, and one press to ask for all of it. */
+export function LowPage() {
+  const t = useTranslations("StockGoods.low");
+  const { warehouseId, building } = useDesk();
+  const mayPlan = useCan("stock", "planWork");
+  const outcome = useLow();
+  const task = useStockTask(deliveryRefs.askAll);
+  const items = (outcome?.ok && outcome.value?.items) || [];
+  const wanted = items
+    .filter((item) => item.wanted.pieces > 0)
+    .slice(0, MOST_AT_ONCE);
+  return (
+    <PanelPage
+      title={t("title")}
+      facts={building.name}
+      parent={HOME}
+      foot={
+        mayPlan && wanted.length ? (
+          <Button
+            type="button"
+            pending={task.busy}
+            onClick={() =>
+              task.act(
+                {
+                  warehouseId,
+                  buildingId: building.id,
+                  productIds: wanted.map(({ product }) => product.productId),
+                },
+                t("asked", { count: wanted.length }),
+              )
+            }
+          >
+            {t("askAll", { count: wanted.length })}
+          </Button>
+        ) : null
+      }
+    >
+      <DataGate outcome={outcome}>
+        {(value) =>
+          value?.items.length ? (
+            <>
+              <Group
+                quiet
+                title={t("products")}
+                items={value.items}
+                keyOf={({ product }) => product.productId}
+                first={30}
+              >
+                {(item) => <LowRow item={item} />}
+              </Group>
+              {value.more ? <Notice title={t("more")} /> : null}
+            </>
+          ) : (
+            <EmptyState title={t("none")} body={t("noneHelp")} />
+          )
+        }
+      </DataGate>
+      <TaskFailure task={task} />
+    </PanelPage>
+  );
+}
+
+function LowRow({ item }: { readonly item: LowProduct }) {
+  const t = useTranslations("StockGoods.low");
+  const words = useWords();
+  const { open } = useDesk();
+  const mayPlan = useCan("stock", "planWork");
+  const { product, least, here, coming, wanted } = item;
+  const amount = words.pieces(wanted.pieces, product.productId);
+  const said =
+    wanted.pieces === 0
+      ? t("enough")
+      : wanted.pallets === null
+        ? t("wanted", { amount })
+        : t("wantedPallets", { amount, count: wanted.pallets });
+  return (
+    <ListRow
+      arrow={false}
+      leading={
+        <Ring share={least ? here / least : 1}>
+          {`${Math.floor(least ? (here / least) * 100 : 100)}%`}
+        </Ring>
+      }
+      title={product.name}
+      facts={words.line(
+        `${words.number(here)} / ${words.pieces(least, product.productId)}`,
+        coming > 0 && t("coming", { amount: words.number(coming) }),
+      )}
+      onOpen={() => open({ at: "product", id: product.productId })}
+      actions={
+        mayPlan && wanted.pieces > 0 ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            title={said}
+            aria-label={`${t("orderOf", { product: product.name })}. ${said}`}
+            onClick={() => open({ at: "order", id: product.productId })}
+          >
+            {t("order")}
+          </Button>
+        ) : (
+          <span className="text-xs text-muted">{said}</span>
+        )
+      }
+    />
+  );
+}

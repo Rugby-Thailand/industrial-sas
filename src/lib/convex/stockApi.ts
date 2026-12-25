@@ -1,0 +1,192 @@
+import { api } from "../../../convex/_generated/api";
+
+import { typedClientRef, type RefValue } from "./clientRef";
+
+/** What the storage map reads. The commands of each part are below their part. */
+export const stockBoardRefs = {
+  buildings: typedClientRef(api.stock.board.buildings),
+  layout: typedClientRef(api.stock.board.layout),
+  stock: typedClientRef(api.stock.board.stock),
+  marks: typedClientRef(api.stock.board.marks),
+  rules: typedClientRef(api.stock.board.rules),
+  unplaced: typedClientRef(api.stock.board.unplaced),
+  products: typedClientRef(api.stock.board.products),
+  find: typedClientRef(api.stock.board.find),
+};
+
+export type StockBuilding = RefValue<typeof stockBoardRefs.buildings>[number];
+export type StockLayout = NonNullable<RefValue<typeof stockBoardRefs.layout>>;
+export type StockPart = NonNullable<RefValue<typeof stockBoardRefs.stock>>;
+export type StockMarks = NonNullable<RefValue<typeof stockBoardRefs.marks>>;
+export type StockUnplaced = NonNullable<
+  RefValue<typeof stockBoardRefs.unplaced>
+>;
+export type StockFound = NonNullable<RefValue<typeof stockBoardRefs.find>>;
+
+/** The layouts the team keeps in code, and the sizes measured on site. */
+export const layoutPlanRefs = {
+  list: typedClientRef(api.storageLayouts.plans.list),
+  apply: typedClientRef(api.storageLayouts.plans.apply),
+  tryMeasures: typedClientRef(api.storageLayouts.plans.tryMeasures),
+  setMeasures: typedClientRef(api.storageLayouts.plans.setMeasures),
+};
+export type LayoutPlan = RefValue<typeof layoutPlanRefs.list>[number];
+
+/** Pallets by hand: put away, measure, correct, hold, take out, find again. */
+export const palletRefs = {
+  pallet: typedClientRef(api.stock.handling.pallet),
+  place: typedClientRef(api.stock.handling.place),
+  putAway: typedClientRef(api.stock.handling.putAway),
+  putAwayMany: typedClientRef(api.stock.handling.putAwayMany),
+  confirm: typedClientRef(api.stock.handling.confirm),
+  release: typedClientRef(api.stock.handling.release),
+  setSize: typedClientRef(api.stock.handling.setSize),
+  addPallets: typedClientRef(api.stock.handling.addPallets),
+  correct: typedClientRef(api.stock.handling.correct),
+  hold: typedClientRef(api.stock.handling.hold),
+  takeOut: typedClientRef(api.stock.handling.takeOut),
+  takePieces: typedClientRef(api.stock.handling.takePieces),
+  found: typedClientRef(api.stock.handling.found),
+  writeOffMissing: typedClientRef(api.stock.handling.writeOffMissing),
+};
+export type PalletPage = NonNullable<RefValue<typeof palletRefs.pallet>>;
+export type PlacePage = NonNullable<RefValue<typeof palletRefs.place>>;
+
+export const moveRefs = {
+  list: typedClientRef(api.stock.moves.list),
+  plan: typedClientRef(api.stock.moves.plan),
+  moveNow: typedClientRef(api.stock.moves.moveNow),
+  pickUp: typedClientRef(api.stock.moves.pickUp),
+  putBack: typedClientRef(api.stock.moves.putBack),
+  cancel: typedClientRef(api.stock.moves.cancel),
+  arrive: typedClientRef(api.stock.moves.arrive),
+  note: typedClientRef(api.stock.moves.note),
+};
+
+export const placeSettingsRefs = {
+  save: typedClientRef(api.stock.placeSettings.save),
+};
+
+export const problemRefs = {
+  list: typedClientRef(api.stock.problems.list),
+  report: typedClientRef(api.stock.problems.report),
+  settle: typedClientRef(api.stock.problems.settle),
+};
+export type Problem = RefValue<typeof problemRefs.list>["items"][number];
+
+export const historyRefs = {
+  entries: typedClientRef(api.stock.history.entries),
+  people: typedClientRef(api.stock.history.people),
+  entry: typedClientRef(api.stock.history.entry),
+  about: typedClientRef(api.stock.history.about),
+  undo: typedClientRef(api.stock.history.undo),
+};
+export type HistoryLine = RefValue<typeof historyRefs.entries>["items"][number];
+export type HistoryEntry = NonNullable<RefValue<typeof historyRefs.entry>>;
+
+/** Goods that leave: what is planned, booked, loaded and sent. */
+export const shipmentRefs = {
+  list: typedClientRef(api.stock.shipments.list),
+  get: typedClientRef(api.stock.shipments.get),
+  pick: typedClientRef(api.stock.shipments.pick),
+  save: typedClientRef(api.stock.shipments.save),
+  cancel: typedClientRef(api.stock.shipments.cancel),
+  fill: typedClientRef(api.stock.shipments.fill),
+  bringOut: typedClientRef(api.stock.shipments.bringOut),
+  tick: typedClientRef(api.stock.shipments.tick),
+  send: typedClientRef(api.stock.shipments.send),
+  sent: typedClientRef(api.stock.shipments.sent),
+  dispatch: typedClientRef(api.stock.shipments.dispatch),
+};
+export type ShipmentPage = NonNullable<RefValue<typeof shipmentRefs.get>>;
+export type DeliveryNote = NonNullable<RefValue<typeof shipmentRefs.dispatch>>;
+
+/** Goods that come in, and what was kept apart. */
+export const deliveryRefs = {
+  list: typedClientRef(api.stock.deliveries.list),
+  get: typedClientRef(api.stock.deliveries.get),
+  save: typedClientRef(api.stock.deliveries.save),
+  cancel: typedClientRef(api.stock.deliveries.cancel),
+  closeRest: typedClientRef(api.stock.deliveries.closeRest),
+  askAll: typedClientRef(api.stock.deliveries.askAll),
+  receive: typedClientRef(api.stock.deliveries.receive),
+  keptApart: typedClientRef(api.stock.deliveries.keptApart),
+  decide: typedClientRef(api.stock.deliveries.decide),
+  orders: typedClientRef(api.stock.deliveries.orders),
+};
+export type DeliveryPage = NonNullable<RefValue<typeof deliveryRefs.get>>;
+
+export const transferRefs = {
+  coming: typedClientRef(api.stock.transfers.coming),
+  leaving: typedClientRef(api.stock.transfers.leaving),
+  arrive: typedClientRef(api.stock.transfers.arrive),
+};
+
+/** Shipments that left and deliveries that came, by what their papers say. */
+export const paperRefs = { find: typedClientRef(api.stock.papers.find) };
+
+export const returnRefs = {
+  returnable: typedClientRef(api.stock.returns.returnable),
+  comeBack: typedClientRef(api.stock.returns.comeBack),
+};
+
+export const lotRefs = {
+  ids: typedClientRef(api.stock.lots.ids),
+  get: typedClientRef(api.stock.lots.get),
+  check: typedClientRef(api.stock.lots.check),
+  save: typedClientRef(api.stock.lots.save),
+  give: typedClientRef(api.stock.lots.give),
+  hold: typedClientRef(api.stock.lots.hold),
+};
+export type LotPage = NonNullable<RefValue<typeof lotRefs.get>>;
+
+/** What the stock knows about a product, and its minimum. */
+export const stockProductRefs = {
+  detail: typedClientRef(api.stock.products.detail),
+  minimums: typedClientRef(api.stock.products.minimums),
+  save: typedClientRef(api.stock.products.save),
+  setMinimum: typedClientRef(api.stock.products.setMinimum),
+};
+export type ProductPage = NonNullable<RefValue<typeof stockProductRefs.detail>>;
+export type StockMinimums = NonNullable<
+  RefValue<typeof stockProductRefs.minimums>
+>;
+
+export const countRefs = {
+  open: typedClientRef(api.stock.counts.open),
+  get: typedClientRef(api.stock.counts.get),
+  closed: typedClientRef(api.stock.counts.closed),
+  start: typedClientRef(api.stock.counts.start),
+  startOne: typedClientRef(api.stock.counts.startOne),
+  enter: typedClientRef(api.stock.counts.enter),
+  mark: typedClientRef(api.stock.counts.mark),
+  again: typedClientRef(api.stock.counts.again),
+  finish: typedClientRef(api.stock.counts.finish),
+  cancel: typedClientRef(api.stock.counts.cancel),
+  approve: typedClientRef(api.stock.counts.approve),
+};
+export type CountPage = NonNullable<RefValue<typeof countRefs.get>>;
+
+export const stockSettingsRefs = {
+  get: typedClientRef(api.stock.settings.get),
+  save: typedClientRef(api.stock.settings.save),
+  setup: typedClientRef(api.stock.settings.setup),
+};
+
+export const stockReportRefs = {
+  value: typedClientRef(api.stock.reports.value),
+  losses: typedClientRef(api.stock.reports.losses),
+  flow: typedClientRef(api.stock.reports.flow),
+  historyRows: typedClientRef(api.stock.reports.historyRows),
+};
+
+export const stockImportRefs = {
+  check: typedClientRef(api.stock.importing.check),
+  run: typedClientRef(api.stock.importing.run),
+};
+
+export const summaryRefs = {
+  mine: typedClientRef(api.stock.summary.mine),
+  subscribe: typedClientRef(api.stock.summary.subscribe),
+  preview: typedClientRef(api.stock.summary.preview),
+};

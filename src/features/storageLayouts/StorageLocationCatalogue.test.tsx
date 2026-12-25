@@ -10,7 +10,6 @@ import type { ComponentProps } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { axe } from "jest-axe";
 const mock = vi.hoisted(() => ({
-  manage: true,
   scannedTickets: vi.fn(),
   rows: [] as unknown[],
   ok: true,
@@ -104,24 +103,13 @@ vi.mock("convex/react", () => ({
 vi.mock("@/components/providers/WorkspaceProvider", () => ({
   useWorkspace: () => ({
     permissionsReady: true,
-    navigationPermissions: mock.manage
-      ? ["masterData.storageLayout.manage"]
-      : [],
+    navigationPermissions: ["masterData.storageLayout.read"],
   }),
 }));
 vi.mock("@/components/providers/EffectiveGrantsContext", async (original) =>
   (await import("@tests/fixtures/effective-grants")).effectiveGrantsModule(
     original,
-    () =>
-      mock.manage
-        ? [
-            "masterData.storageLayout.manage",
-            "masterData.storageLayout.create",
-            "masterData.storageLayout.update",
-            "finishedGoods.operations.manage",
-            "finishedGoods.scanRecords.read",
-          ]
-        : [],
+    () => ["finishedGoods.operations.manage", "finishedGoods.scanRecords.read"],
   ),
 );
 vi.mock("@/i18n/navigation", () => ({
@@ -175,16 +163,18 @@ const row = {
   ],
 };
 const renderPage = () =>
-  renderWithIntl(
-    <StorageLocationCatalogue warehouseId="warehouse-a">
-      {() => <p>Building cards</p>}
-    </StorageLocationCatalogue>,
-    { locale: "en", workspace: false, preserveProviders: true },
-  );
+  renderWithIntl(<StorageLocationCatalogue warehouseId="warehouse-a" />, {
+    locale: "en",
+    workspace: false,
+    preserveProviders: true,
+  });
 beforeEach(() => {
   localStorage.clear();
-  window.history.replaceState({}, "", "/en/master-data/storage-layouts");
-  mock.manage = true;
+  window.history.replaceState(
+    {},
+    "",
+    "/en/master-data/storage-layouts/locations",
+  );
   mock.ok = true;
   mock.scannedTickets.mockReset();
   mock.userId = "user";
@@ -207,64 +197,27 @@ beforeEach(() => {
     },
   ];
 });
-it("records view changes and restores the previous view with browser Back", async () => {
-  window.history.replaceState(
-    { retained: true },
-    "",
-    "/en/master-data/storage-layouts?other=keep#records",
-  );
-  renderPage();
-  const before = window.location.href;
-  const length = window.history.length;
-  fireEvent.click(screen.getByRole("radio", { name: "All locations" }));
-  expect(window.history.length).toBe(length + 1);
-  expect(window.location.href).not.toBe(before);
-  expect(new URLSearchParams(window.location.search).get("other")).toBe("keep");
-  expect(window.location.hash).toBe("#records");
-  await act(async () => {
-    window.history.back();
-    await new Promise<void>((resolve) =>
-      window.addEventListener("popstate", () => resolve(), { once: true }),
-    );
-  });
-  expect(screen.getByText("Building cards")).toBeVisible();
-  expect(window.history.state).toMatchObject({ retained: true });
-  await act(async () => {
-    const traversed = new Promise<void>((resolve) =>
-      window.addEventListener("popstate", () => resolve(), { once: true }),
-    );
-    window.history.forward();
-    await traversed;
-  });
-  expect(
-    screen.getByRole("table", { name: "All storage locations" }),
-  ).toBeVisible();
-});
-it("does not retain one actor's view preferences after an actor switch", async () => {
+it("does not carry one member's search over to the next member", () => {
   const view = renderPage();
-  fireEvent.click(screen.getByRole("radio", { name: "All locations" }));
-  expect(
-    screen.getByRole("table", { name: "All storage locations" }),
-  ).toBeVisible();
+  const search = () =>
+    screen.getByRole("textbox", { name: "Search locations" });
+  fireEvent.change(search(), { target: { value: "Annex" } });
+  expect(search()).toHaveValue("Annex");
 
   mock.userId = "another-user";
-  view.rerender(
-    <StorageLocationCatalogue warehouseId="warehouse-a">
-      {() => <p>Building cards</p>}
-    </StorageLocationCatalogue>,
-  );
-  expect(
-    screen.queryByRole("table", { name: "All storage locations" }),
-  ).toBeNull();
-  expect(screen.getByText("Building cards")).toBeVisible();
+  view.rerender(<StorageLocationCatalogue warehouseId="warehouse-a" />);
+  expect(search()).toHaveValue("");
 });
-it("switches to all locations, opens coordinates and QR, and exposes exact planner links", async () => {
+it("links a location without positions to its spot on the map", () => {
+  mock.rows = [{ ...row, positions: [] }];
+  renderPage();
+  expect(screen.getByRole("link", { name: "FG-1" })).toHaveAttribute(
+    "href",
+    "/storage-map?building=building-a&at=spot&id=locationa",
+  );
+});
+it("lists every location with its QR code and a link to the map", async () => {
   const { container } = renderPage();
-  const buildings = screen.getByRole("radio", { name: "Buildings" });
-  const locations = screen.getByRole("radio", { name: "All locations" });
-  expect(buildings).toBeChecked();
-  fireEvent.click(locations);
-  expect(locations).toBeChecked();
   const results = screen.getByRole("table", { name: "All storage locations" });
   expect(results).toBeVisible();
   const firstRow = within(results).getByRole("row", { name: /FG-1/ });
@@ -279,21 +232,18 @@ it("switches to all locations, opens coordinates and QR, and exposes exact plann
     expect(cell).not.toHaveClass("whitespace-nowrap");
   expect(within(firstRow).getByText("Main storage")).toBeVisible();
   expect(within(firstRow).getByText("2 × 2 × 3 m")).toBeVisible();
+  // Its positions are the spots of the map, so it opens the building.
+  const onMap = "/storage-map?building=building-a";
   expect(screen.getByRole("link", { name: "FG-1" })).toHaveAttribute(
     "href",
-    "/master-data/storage-layouts/building-a?floor=4#storage-zone-zone-a",
+    onMap,
   );
-  // Open inspects; only the explicit Edit action carries editing intent.
   expect(
-    screen.getByRole("link", { name: "View FG-1 on its floor" }),
-  ).toHaveAttribute(
-    "href",
-    "/master-data/storage-layouts/building-a?floor=4#storage-zone-zone-a",
-  );
-  expect(screen.getByRole("link", { name: "Edit FG-1" })).toHaveAttribute(
-    "href",
-    expect.stringContaining("?floor=4&editing=1&editZone=zone-a"),
-  );
+    screen.getByRole("link", { name: "Show FG-1 on the map" }),
+  ).toHaveAttribute("href", onMap);
+  // The map draws active buildings only, so a draft one offers no link to it.
+  expect(screen.getByText("Raw materials")).toBeVisible();
+  expect(screen.queryByRole("link", { name: /Raw materials/ })).toBeNull();
   // Building status is whole-building and read-only in a location row.
   expect(screen.queryByRole("switch")).toBeNull();
   expect(
@@ -326,7 +276,6 @@ it("expands and closes scanned tickets inside one location row", async () => {
     },
   });
   renderPage();
-  fireEvent.click(screen.getByRole("radio", { name: "All locations" }));
   const entry = within(screen.getByRole("row", { name: /FG-1/ }));
   const disclosure = entry.getByText(/Sublocations \/ occupancy/);
   const before = window.location.href;
@@ -346,22 +295,19 @@ it("expands and closes scanned tickets inside one location row", async () => {
 });
 
 it.each([
-  ["en", "All locations", "QR FG-1", "Location QR", "QR Raw materials"],
-  ["th", "จุดจัดเก็บทั้งหมด", "QR FG-1", "QR จุดจัดเก็บ", "QR Raw materials"],
+  ["en", "QR FG-1", "Location QR", "QR Raw materials"],
+  ["th", "QR FG-1", "QR จุดจัดเก็บ", "QR Raw materials"],
 ] as const)(
   "shows an equal %s location name and code once in its row and QR title while keeping distinct names",
-  (locale, view, sameQr, genericTitle, distinctQr) => {
+  (locale, sameQr, genericTitle, distinctQr) => {
     // Imported records often use the code as the name.
     mock.rows = [{ ...row, code: "FG-1" }, { ...(mock.rows[1] as typeof row) }];
-    renderWithIntl(
-      <StorageLocationCatalogue warehouseId="warehouse-a">
-        {() => <p>Building cards</p>}
-      </StorageLocationCatalogue>,
-      { locale, workspace: false, preserveProviders: true },
-    );
-    fireEvent.click(screen.getByRole("radio", { name: view }));
-    const cell = (name: string) =>
-      screen.getByRole("link", { name }).closest("td")!;
+    renderWithIntl(<StorageLocationCatalogue warehouseId="warehouse-a" />, {
+      locale,
+      workspace: false,
+      preserveProviders: true,
+    });
+    const cell = (name: string) => screen.getAllByText(name)[0]!.closest("td")!;
     expect(within(cell("FG-1")).getAllByText("FG-1")).toHaveLength(1);
     expect(within(cell("Raw materials")).getByText("B-F01-Z01")).toBeVisible();
 
@@ -375,25 +321,9 @@ it.each([
     expect(within(dialog).getByText("B-F01-Z01")).toBeVisible();
   },
 );
-it("offers one New building action beside the all-locations search", () => {
-  renderPage();
-  // The building cards view supplies its own action through its filters.
-  expect(screen.queryByRole("link", { name: "New building" })).toBeNull();
-  fireEvent.click(screen.getByRole("radio", { name: "All locations" }));
-  const actions = screen.getAllByRole("link", { name: "New building" });
-  expect(actions).toHaveLength(1);
-  expect(actions[0]).toHaveAttribute(
-    "href",
-    "/master-data/storage-layouts/new",
-  );
-  expect(actions[0]).toHaveTextContent("Building");
-  const search = screen.getByRole("textbox", { name: "Search locations" });
-  expect(search.parentElement?.nextElementSibling).toBe(actions[0]);
-});
 
 it("filters across buildings, floors, sublocations and statuses without trapping an empty result", async () => {
   renderPage();
-  fireEvent.click(screen.getByRole("radio", { name: "All locations" }));
   fireEvent.change(screen.getByRole("textbox", { name: "Search locations" }), {
     target: { value: "Bay 1" },
   });
@@ -402,9 +332,7 @@ it("filters across buildings, floors, sublocations and statuses without trapping
     "inert",
   );
   await waitFor(() =>
-    expect(
-      screen.queryByRole("link", { name: "Raw materials" }),
-    ).not.toBeInTheDocument(),
+    expect(screen.queryByText("Raw materials")).not.toBeInTheDocument(),
   );
   expect(screen.getByTestId("location-catalogue-rows")).not.toHaveAttribute(
     "inert",
@@ -417,42 +345,29 @@ it("filters across buildings, floors, sublocations and statuses without trapping
   );
   fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
   await chooseOption("Building", "B · Annex");
-  await waitFor(() =>
-    expect(screen.getByRole("link", { name: "Raw materials" })).toBeVisible(),
-  );
+  await waitFor(() => expect(screen.getByText("Raw materials")).toBeVisible());
   expect(screen.queryByRole("link", { name: "FG-1" })).not.toBeInTheDocument();
 });
-it("restores view and filters after refresh and hides edit actions for readers", async () => {
+it("restores the search after a refresh", async () => {
   const first = renderPage();
-  fireEvent.click(screen.getByRole("radio", { name: "All locations" }));
   fireEvent.change(screen.getByRole("textbox", { name: "Search locations" }), {
     target: { value: "Annex" },
   });
   first.unmount();
-  mock.manage = false;
   renderPage();
   expect(screen.getByRole("textbox", { name: "Search locations" })).toHaveValue(
     "Annex",
   );
-  await waitFor(() =>
-    expect(screen.getByRole("link", { name: "Raw materials" })).toBeVisible(),
-  );
-  expect(
-    screen.queryByRole("link", { name: "Edit Raw materials" }),
-  ).not.toBeInTheDocument();
+  await waitFor(() => expect(screen.getByText("Raw materials")).toBeVisible());
 });
-it("shows an honest empty state and retains view controls", () => {
+it("says when the warehouse has no locations yet", () => {
   mock.rows = [];
   renderPage();
-  fireEvent.click(screen.getByRole("radio", { name: "All locations" }));
   expect(screen.getByText(/No locations yet/)).toBeVisible();
-  fireEvent.click(screen.getByRole("radio", { name: "Buildings" }));
-  expect(screen.getByText("Building cards")).toBeVisible();
 });
 it("shows read failure without reporting an empty warehouse", () => {
   mock.ok = false;
   renderPage();
-  fireEvent.click(screen.getByRole("radio", { name: "All locations" }));
   expect(screen.getByRole("alert")).toHaveTextContent(
     "Locations could not be loaded",
   );
@@ -479,7 +394,6 @@ it("distinguishes both move holds while displaying one pallet and the union foot
     },
   ];
   renderPage();
-  fireEvent.click(screen.getByRole("radio", { name: "All locations" }));
   const summary = screen.getByText(/Sublocations \/ occupancy/);
   fireEvent.click(summary);
   await waitFor(() => expect(summary).toHaveTextContent("(1 / 1)"));
@@ -492,14 +406,13 @@ it("distinguishes both move holds while displaying one pallet and the union foot
   ).toBeVisible();
 });
 
-it("clears individual location conditions and all filters without clearing search or the current view", async () => {
+it("clears individual location conditions and all filters without clearing the search", async () => {
   window.history.replaceState(
     {},
     "",
-    "/en/master-data/storage-layouts?other=keep#records",
+    "/en/master-data/storage-layouts/locations?other=keep#records",
   );
   renderPage();
-  fireEvent.click(screen.getByRole("radio", { name: "All locations" }));
   const search = screen.getByRole("textbox", { name: "Search locations" });
   fireEvent.change(search, { target: { value: "Bay 1" } });
   fireEvent.click(screen.getByRole("radio", { name: "Active" }));
@@ -510,7 +423,6 @@ it("clears individual location conditions and all filters without clearing searc
   const prefs = () =>
     JSON.parse(new URLSearchParams(window.location.search).get("locations")!);
   expect(prefs()).toMatchObject({
-    view: "table",
     search: "Bay 1",
     status: "ACTIVE",
     building: "ALL",
@@ -519,7 +431,6 @@ it("clears individual location conditions and all filters without clearing searc
   fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
   expect(screen.getByRole("radio", { name: "All statuses" })).toHaveFocus();
   expect(prefs()).toMatchObject({
-    view: "table",
     search: "Bay 1",
     status: "ALL",
     building: "ALL",
@@ -560,7 +471,6 @@ it("searches accumulated building and floor choices while preserving the selecte
     ],
   ];
   renderPage();
-  fireEvent.click(screen.getByRole("radio", { name: "All locations" }));
   const buildingFilter = screen.getByLabelText("Building", {
     selector: "summary",
   });
@@ -586,7 +496,7 @@ it("searches accumulated building and floor choices while preserving the selecte
   expect(screen.queryByRole("radio", { name: "13" })).toBeNull();
 });
 
-it("opens Locations directly with occupancy counts and no required catalogue toggle", async () => {
+it("opens Locations directly with occupancy counts", async () => {
   window.history.replaceState(
     {},
     "",
@@ -610,7 +520,6 @@ it("opens Locations directly with occupancy counts and no required catalogue tog
   expect(
     screen.getByRole("table", { name: "All storage locations" }),
   ).toBeVisible();
-  expect(screen.queryByRole("radio", { name: "All locations" })).toBeNull();
   expect(screen.getByText("1 stored unit · 0 reserved units")).toBeVisible();
   expect(screen.getByText("0 stored units · 2 reserved units")).toBeVisible();
   fireEvent.click(screen.getByRole("radio", { name: "Reserved only" }));
@@ -729,19 +638,13 @@ it.each(["en", "th"] as const)(
     window.history.replaceState(
       {},
       "",
-      `/${locale}/master-data/storage-layouts?other=keep#records`,
+      `/${locale}/master-data/storage-layouts/locations?other=keep#records`,
     );
-    renderWithIntl(
-      <StorageLocationCatalogue warehouseId="warehouse-a">
-        {() => <p>Building cards</p>}
-      </StorageLocationCatalogue>,
-      { locale, workspace: false, preserveProviders: true },
-    );
-    fireEvent.click(
-      screen.getByRole("radio", {
-        name: th ? "จุดจัดเก็บทั้งหมด" : "All locations",
-      }),
-    );
+    renderWithIntl(<StorageLocationCatalogue warehouseId="warehouse-a" />, {
+      locale,
+      workspace: false,
+      preserveProviders: true,
+    });
     // Draft and floor 4 never meet, so only the conditions empty the list.
     fireEvent.click(screen.getByRole("radio", { name: text.draft }));
     await chooseOption(th ? "ชั้น" : "Floor", "4");
@@ -760,7 +663,6 @@ it.each(["en", "th"] as const)(
     expect(
       JSON.parse(new URLSearchParams(window.location.search).get("locations")!),
     ).toMatchObject({
-      view: "table",
       search: "F0",
       status: "ALL",
       floor: "ALL",
@@ -806,7 +708,6 @@ it("returns focus to the location lookup after the picked location is cleared", 
 
 it("clears a restored lookup's obsolete code when recovering from no matching locations", async () => {
   const locations = JSON.stringify({
-    view: "table",
     search: "OLD-LOCATION",
     selection: { code: "OLD-LOCATION", locationId: "locationa" },
     status: "ALL",
@@ -816,7 +717,7 @@ it("clears a restored lookup's obsolete code when recovering from no matching lo
   window.history.replaceState(
     {},
     "",
-    `/en/master-data/storage-layouts?locations=${encodeURIComponent(locations)}`,
+    `/en/master-data/storage-layouts/locations?locations=${encodeURIComponent(locations)}`,
   );
   renderWithIntl(<StorageLocationCatalogue warehouseId="warehouse-a" />, {
     locale: "en",

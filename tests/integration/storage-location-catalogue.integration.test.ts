@@ -8,9 +8,10 @@ import { page as finishedGoodsPage } from "../../convex/finishedGoods/catalogue"
 import { prepare } from "../../convex/finishedGoods/summaryMaintenance";
 import { newFilters } from "../../src/features/finishedGoods/catalogueFilters";
 import { detail, page } from "../../convex/storageLayouts/locationCatalogue";
-import { listStorageBuildingsPage } from "../../convex/storageLayouts/catalogue";
-import { createStorageBuilding } from "../../convex/storageLayouts/writes";
-import { createStorageZone } from "../../convex/storageLayouts/zones";
+import {
+  createStorageBuilding,
+  createStorageZone,
+} from "../fixtures/layout-writer";
 import type { DataModel } from "../../convex/schema";
 import {
   createConvexTenantWorld,
@@ -399,7 +400,7 @@ describe("warehouse location catalogue", () => {
       ),
     ).rejects.toThrow();
   });
-  it("traverses 101 buildings and searches a late location with combined filters", async () => {
+  it("finds a late location among 101 buildings with combined filters", async () => {
     const world = await setup();
     await world.t.run(async (ctx) => {
       const source = (await ctx.db.query("storageBuildings").collect())[0]!;
@@ -418,29 +419,7 @@ describe("warehouse location catalogue", () => {
         status: "INACTIVE",
       });
     });
-    type Page = {
-      status: string;
-      page: { buildingId?: string; label?: string }[];
-      isDone: boolean;
-      continueCursor: string;
-      scanCursor?: string;
-    };
     const warehouseId = world.warehouses.alphaA;
-    const ids: string[] = [];
-    let cursor: string | undefined;
-    for (let i = 0; i < 8; i++) {
-      const result = (await call(world, listStorageBuildingsPage, {
-        warehouseId,
-        pageSize: 20,
-        ...(cursor ? { cursor } : {}),
-      })) as { value: Page };
-      expect(result.value.status).toBe("ready");
-      ids.push(...result.value.page.map((row) => row.buildingId!));
-      if (result.value.isDone) break;
-      cursor = result.value.continueCursor;
-    }
-    expect(ids).toHaveLength(101);
-    expect(new Set(ids).size).toBe(101);
     const found = await finishSearch(world, {
       warehouseId,
       pageSize: 20,

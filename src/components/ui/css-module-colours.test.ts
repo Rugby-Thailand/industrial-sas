@@ -28,8 +28,18 @@ function rawColourLines(file: string): string[] {
 describe("CSS module colours", () => {
   it("finds the CSS modules", () => {
     expect(modules).toContain(
-      "src/components/storageLayouts/FloorMap.module.css",
+      "src/features/storageMap/desk/DeskLayout.module.css",
     );
+  });
+
+  // The other pages of the map load behind the open one. A style file among
+  // them holds up every change on the page until it is there.
+  it("keeps the storage map's styles with the part that loads first", () => {
+    expect(
+      modules.filter((file) =>
+        /^src\/features\/storageMap\/(?!desk\/)/.test(file),
+      ),
+    ).toEqual([]);
   });
 
   it("keeps hex and colour functions out of CSS modules", () => {

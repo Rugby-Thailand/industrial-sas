@@ -1,6 +1,11 @@
-/** Excel-safe UTF-8 CSV. Protect all text cells, including whitespace-prefixed formulas. */
+/**
+ * Excel-safe UTF-8 CSV. Protect all text cells, including whitespace-prefixed
+ * formulas. A number is no formula: below zero it has to stay one, so that
+ * Excel can add it up.
+ */
 export function csvCell(value: unknown): string {
   let text = value === undefined || value === null ? "" : String(value);
+  if (typeof value === "number") return `"${text}"`;
   if (/^[\s]*[=+@-]/u.test(text) || /^[\t\r\n]/u.test(text)) text = `'${text}`;
   return `"${text.replaceAll('"', '""')}"`;
 }

@@ -46,6 +46,8 @@ import { WriteOutcomeError } from "@/lib/convex/mutationOutcome";
 
 const STALE_DESTINATION_CODES = new Set([
   "LOCATION_UNAVAILABLE",
+  "PLACE_CLOSED",
+  "PLACE_BEING_COUNTED",
   "LOCATION_GEOMETRY_UNKNOWN",
   "SUPPORT_REQUIRED",
   "STORAGE_CONDITION_MISMATCH",

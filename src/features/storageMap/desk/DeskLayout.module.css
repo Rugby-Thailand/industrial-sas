@@ -1,0 +1,125 @@
+/*
+ * The map and the work beside it. It follows the room it gets, not the size
+ * of the window: beside each other when wide or lying down, below each other
+ * on a phone held upright. Nothing ever lies on top of the map.
+ */
+.desk {
+  container: desk / size;
+  height: 100%;
+  min-height: 0;
+}
+
+.frame {
+  display: grid;
+  height: 100%;
+  grid-template: auto auto auto minmax(0, 1fr) / minmax(0, 1fr);
+}
+
+.head {
+  padding-bottom: 0.375rem;
+}
+
+.map {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.canvas {
+  height: calc(var(--map-size) * 1cqh);
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: var(--color-canvas);
+}
+
+/* Until every pallet is there, the empty spots are not empty. */
+.canvas[data-loading] canvas {
+  opacity: 0.45;
+}
+
+/*
+ * The colours are behind a button until there is room for a row of them, and
+ * a note that asks for nothing is left out.
+ */
+.legend {
+  display: none;
+}
+
+.panel {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: var(--color-surface);
+}
+
+/* Drawn low, easy to take hold of. */
+.grip {
+  position: relative;
+  display: grid;
+  height: 0.75rem;
+  cursor: row-resize;
+  touch-action: none;
+  place-items: center;
+}
+
+.grip::before {
+  width: 2.25rem;
+  height: 0.25rem;
+  border-radius: 999px;
+  background: var(--color-border-strong);
+  content: "";
+}
+
+.grip::after {
+  position: absolute;
+  inset: -0.375rem 0;
+  content: "";
+}
+
+/* A phone on its side: the map keeps the left, the work the right. */
+@container desk (min-aspect-ratio: 1 / 1) or (min-width: 56rem) {
+  .frame {
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(16rem, 42%);
+    column-gap: 0.5rem;
+  }
+
+  .head {
+    grid-column: 1 / -1;
+  }
+
+  .canvas {
+    height: auto;
+    flex: 1;
+  }
+
+  .grip {
+    display: none;
+  }
+}
+
+@container desk (min-width: 56rem) {
+  .frame {
+    grid-template-columns: minmax(0, 1fr) 24.75rem;
+    column-gap: 0.75rem;
+  }
+
+  .map {
+    gap: 0.375rem;
+  }
+
+  .legend {
+    display: revert-layer;
+  }
+
+  .key {
+    display: none;
+  }
+}

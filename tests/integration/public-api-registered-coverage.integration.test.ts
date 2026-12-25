@@ -97,7 +97,7 @@ describe("representative registered coverage of every shipping public module", (
       ...new Set(PUBLIC_API_EXAMPLES.map(({ name }) => name.split(":")[0])),
     ].sort();
     expect(coveredModules).toEqual(publicModules);
-    expect(coveredModules).toHaveLength(121);
+    expect(coveredModules).toHaveLength(134);
     expect(new Set(PUBLIC_API_EXAMPLES.map(({ kind }) => kind))).toEqual(
       new Set(["query", "mutation", "action"]),
     );
@@ -110,17 +110,9 @@ describe("representative registered coverage of every shipping public module", (
         kind: example.kind,
       });
     }
-    expect(
-      PUBLIC_API_EXAMPLES.filter((example) => example.domainGuardOnly).map(
-        ({ name }) => name,
-      ),
-    ).toEqual([
-      "storageLayouts/fg1Import:preflight",
-      "storageLayouts/pdImport:preflight",
-    ]);
-    // The inventory covers 137 representative functions, not every public export
+    // The inventory covers 151 representative functions, not every public export
     // or every successful payload hidden behind nested v.any() validators.
-    expect(PUBLIC_API_EXAMPLES).toHaveLength(137);
+    expect(PUBLIC_API_EXAMPLES).toHaveLength(151);
     expect(publicEntries.length).toBeGreaterThan(PUBLIC_API_EXAMPLES.length);
   });
 
@@ -340,6 +332,33 @@ describe("representative registered payloads and safe HR capability gates", () =
         period: { from: "2026-12-01", to: "2026-12-10", ongoing: true },
         palletCounts: true,
         totals: { jobsIn: 0, jobsShipped: 0 },
+      },
+      "stock/board:buildings": [],
+      "stock/handling:pallet": { pallet: { id: world.palletId } },
+      "stock/history:entries": { items: [], cursor: null },
+      "stock/moves:list": { items: [], more: false },
+      "stock/problems:list": { items: [], cursor: null },
+      "stock/shipments:list": { items: [], more: false },
+      "stock/deliveries:list": { items: [], cursor: null },
+      "stock/transfers:coming": { items: [], more: false },
+      "stock/returns:returnable": { items: [], cursor: null },
+      "stock/papers:find": { items: [], more: false },
+      "stock/lots:ids": [],
+      "stock/products:minimums": { items: [], more: false },
+      "stock/counts:open": { items: [], more: false },
+      "stock/settings:get": { version: 0, rules: { scanLabels: false } },
+      "stock/reports:historyRows": { items: [] },
+      "stock/importing:check": { items: [] },
+      "stock/summary:mine": { time: "08:00", line: false },
+      "stock/placeSettings:save": {
+        written: false,
+        error: { code: "NO_PLACES" },
+      },
+      "storageLayouts/plans:list": [],
+      // The layouts in code belong to the factory's own organization.
+      "storageLayouts/plans:apply": {
+        written: false,
+        error: { code: "NOT_FOUND" },
       },
       "dashboard/quality:summary": {
         ok: true,
@@ -597,15 +616,6 @@ describe("representative registered payloads and safe HR capability gates", () =
         pallet: { _id: world.palletId, productId: world.productId },
         product: { _id: world.productId, sku: "PUBLIC-1" },
       },
-      "storageLayouts/catalogue:getStorageBuilding": {
-        found: true,
-        building: {
-          buildingId: world.buildingId,
-          code: "PUBLIC-B",
-          floorCount: 1,
-        },
-        floors: [{ floorNumber: 1, storageZones: [], reservedBlocks: [] }],
-      },
       "finishedGoods/jobScanLocations:resolve": {
         ok: false,
         error: { code: "LOCATION_NOT_FOUND" },
@@ -615,21 +625,6 @@ describe("representative registered payloads and safe HR capability gates", () =
         page: [],
         isDone: true,
       },
-      "storageLayouts/namedLayout:namedLocationLayoutTarget": {
-        found: true,
-        locationId: world.historicalLocationId,
-        code: "PUBLIC-OLD-LOCATION",
-        label: "Historical address",
-        version: 1,
-        layoutPending: false,
-        buildingId: world.buildingId,
-        buildingStatus: "DRAFT",
-      },
-      "storageLayouts/writes:createStorageBuilding": {
-        written: true,
-        documentId: expect.any(String),
-      },
-      "storageLayouts/zones:resolveStorageAddress": { found: false },
       "workspace/current:readCurrent": {
         organization: { id: world.orgA, name: "Tenant A" },
         warehouses: [
@@ -662,9 +657,7 @@ describe("representative registered payloads and safe HR capability gates", () =
     };
     const checked: string[] = [];
     expect(Object.keys(expected).sort()).toEqual(
-      PUBLIC_API_EXAMPLES.filter(
-        (example) => example.kind !== "action" && !example.domainGuardOnly,
-      )
+      PUBLIC_API_EXAMPLES.filter((example) => example.kind !== "action")
         .map(({ name }) => name)
         .sort(),
     );
@@ -729,28 +722,6 @@ describe("representative registered payloads and safe HR capability gates", () =
     expect(JSON.stringify(value)).not.toContain(world.orgA);
     expect(JSON.stringify(value)).not.toContain(world.warehouses.alphaA);
   });
-
-  it.each(PUBLIC_API_EXAMPLES.filter((example) => example.domainGuardOnly))(
-    "fails safely at the real domain guard for $name without inventing an import rehearsal",
-    async (example) => {
-      const world = await createPublicApiWorld(MODULES);
-      try {
-        await invokePublicExample(world, example, PUBLIC_API_ACTOR);
-      } catch (error) {
-        expect(error).toBeInstanceOf(ConvexError);
-        expect((error as ConvexError<Value>).data).toMatchObject({
-          code: "INTERNAL_ERROR",
-          requestId: expect.any(String),
-        });
-        expect(String(error)).not.toMatch(/WRONG_ORGANIZATION|Tenant A/);
-        expect(transport).not.toHaveBeenCalled();
-        return;
-      }
-      throw new Error(
-        "Import unexpectedly accepted an ordinary planner fixture.",
-      );
-    },
-  );
 });
 
 describe("shipping registered job-ticket action", () => {

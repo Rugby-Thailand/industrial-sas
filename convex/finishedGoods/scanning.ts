@@ -8,6 +8,7 @@ import {
 } from "../lib/tenantFunctions";
 import { inventoryWriter } from "../lib/inventoryWriter";
 import { grantedPermissionsAmong } from "../lib/navigationGrants";
+import { arrivingRefusal, leavingRefusal } from "../lib/stockGuards";
 import {
   palletStatusPatch,
   unplacedStatus,
@@ -16,6 +17,7 @@ import { command, created, failure, stamp } from "./commands";
 import {
   firstActiveMove,
   hasHeldPlacement,
+  isHere,
   palletOf,
   productOf,
   rows,
@@ -39,7 +41,7 @@ async function eligible(
   pallet: Doc<"finishedGoodsPallets">,
 ): Promise<boolean> {
   if (
-    pallet.retiredAt ||
+    !isHere(pallet) ||
     !["AWAITING_MEASUREMENT", "AWAITING_PLACEMENT"].includes(pallet.status)
   )
     return false;
@@ -378,6 +380,8 @@ export const confirmScanAssignment = mutationWithOrg({
           target.resolved.version !== args.location.version
         )
           return failure("LOCATION_CHANGED");
+        const refusal = await arrivingRefusal(ctx, target.resolved);
+        if (refusal) return failure(refusal);
         // Unknown occupancy would invalidate an existing measured reservation or
         // move target. Reading this range also conflicts with concurrent holds.
         const reserved = await rows<Doc<"finishedGoodsPlacements">>(
@@ -500,6 +504,7 @@ export const confirmScanAssignment = mutationWithOrg({
           placementIds.push(placementId);
           await ctx.tenantDb.patch("finishedGoodsPallets", pallet._id, {
             placementId,
+            waitingBuildingId: undefined,
             ...palletStatusPatch("STORED", Date.now(), pallet),
             sameSize: args.sameSize,
             fillPercent: args.units[index]!.fillPercent,
@@ -546,7 +551,7 @@ export const releaseLocationOnly = mutationWithOrg({
         if (!args.physicalConfirmed)
           return failure("PHYSICAL_CONFIRMATION_REQUIRED");
         const pallet = await palletOf(ctx, args);
-        if (!pallet || pallet.retiredAt) return failure("NOT_FOUND");
+        if (!pallet) return failure("NOT_FOUND");
         if (
           pallet.status !== "STORED" ||
           pallet.updatedAt !== args.expectedUpdatedAt ||
@@ -572,6 +577,8 @@ export const releaseLocationOnly = mutationWithOrg({
           }))
         )
           return failure("UNIT_UNAVAILABLE");
+        const refusal = await leavingRefusal(ctx, placement);
+        if (refusal) return failure(refusal);
         const status = unplacedStatus(pallet);
         await ctx.tenantDb.patch("finishedGoodsPlacements", placement._id, {
           status: "RELEASED",
@@ -579,6 +586,7 @@ export const releaseLocationOnly = mutationWithOrg({
         });
         await ctx.tenantDb.patch("finishedGoodsPallets", pallet._id, {
           placementId: undefined,
+          waitingBuildingId: placement.buildingId,
           ...palletStatusPatch(status, Date.now(), pallet),
           ...stamp(ctx),
         });

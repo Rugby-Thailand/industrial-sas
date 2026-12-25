@@ -3,6 +3,7 @@ import type { GenericMutationCtx } from "convex/server";
 import { describe, expect, it } from "vitest";
 import * as batches from "../../convex/finishedGoods/batches";
 import * as management from "../../convex/finishedGoods/batchManagement";
+import * as handling from "../../convex/stock/handling";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { DataModel } from "../../convex/schema";
 import {
@@ -10,6 +11,8 @@ import {
   seedConvexAuthorization,
   type ConvexTenantWorld,
 } from "../fixtures/convex-tenant-world";
+import { dashboardRows } from "../fixtures/dashboard-world";
+import { expectAllowed } from "../fixtures/domain-results";
 interface RuntimeFunction {
   _handler: (
     ctx: GenericMutationCtx<DataModel>,
@@ -125,6 +128,106 @@ async function partialWorld() {
   return { world, args, original, protectedUnit, request };
 }
 describe("partial batch management", () => {
+  it("keeps the lot that the storage map gave the goods", async () => {
+    const { world, args, original, request } = await partialWorld();
+    const lot = await world.t.run(async (ctx) => {
+      const lotId = await ctx.db.insert("stockLots", {
+        orgId: world.orgA,
+        warehouseId: args.warehouseId,
+        productId: args.productId,
+        code: "GT-9",
+        codeKey: "GT-9",
+        receivedOn: "2026-12-01",
+        expiresOn: "2027-06-01",
+        createdAt: 1,
+        updatedAt: 1,
+        createdByUserId: world.userA,
+        updatedByUserId: world.userA,
+      });
+      return { lot: "GT-9", lotId, expiresOn: "2027-06-01" };
+    });
+    const give = (index: number) =>
+      world.t.run((ctx) => ctx.db.patch(original[index]!._id, lot));
+    await give(1);
+    // One lot at a time, or some goods would get the date of the others.
+    expect(
+      await call(world, management.repackAvailable, request),
+    ).toMatchObject({
+      value: { written: false, error: { code: "LOTS_DIFFER" } },
+    });
+    await give(2);
+    expect(
+      await call(world, management.repackAvailable, {
+        ...request,
+        requestId: "one-lot",
+      }),
+    ).toMatchObject({ value: { written: true } });
+    const made = (await active(world)).filter((p) => p.batchRevision === 2);
+    expect(made).toHaveLength(2);
+    for (const unit of made) expect(unit).toMatchObject(lot);
+  });
+
+  it("keeps the lot when the whole batch is packed again, unless another is typed", async () => {
+    const { world, args } = await setup();
+    await call(world, batches.commitBatch, { ...args, lot: "A" });
+    const units = await active(world);
+    const place = await storageFixture(world);
+    const given = await world.t.run(async (ctx) => {
+      const lotId = await ctx.db.insert("stockLots", {
+        orgId: world.orgA,
+        warehouseId: args.warehouseId,
+        productId: args.productId,
+        code: "GT-9",
+        codeKey: "GT-9",
+        receivedOn: "2026-12-01",
+        expiresOn: "2027-06-01",
+        createdAt: 1,
+        updatedAt: 1,
+        createdByUserId: world.userA,
+        updatedByUserId: world.userA,
+      });
+      for (const { _id } of units)
+        await ctx.db.patch(_id, {
+          lot: "GT-9",
+          waitingBuildingId: place.buildingId,
+        });
+      // One of them only has the text of the same lot.
+      await ctx.db.patch(units[0]!._id, { lotId, expiresOn: "2027-06-01" });
+      return { lot: "GT-9", lotId, expiresOn: "2027-06-01" };
+    });
+    const again = (revision: number, lot: string) =>
+      call(world, batches.commitBatch, {
+        ...args,
+        batchId: units[0]!.preparationBatchId,
+        expectedRevision: revision,
+        requestId: `again-${revision}`,
+        lot,
+      });
+    // As the batch has it, and as the label has it.
+    for (const [revision, lot] of [
+      [1, "A"],
+      [2, "gt-9"],
+    ] as const) {
+      expect(await again(revision, lot)).toMatchObject({
+        value: { written: true },
+      });
+      for (const unit of await active(world))
+        expect(unit).toMatchObject({
+          ...given,
+          waitingBuildingId: place.buildingId,
+        });
+    }
+    expect(await again(3, "B")).toMatchObject({ value: { written: true } });
+    for (const unit of await active(world)) {
+      expect(unit).toMatchObject({
+        lot: "B",
+        waitingBuildingId: place.buildingId,
+      });
+      expect(unit.lotId).toBeUndefined();
+      expect(unit.expiresOn).toBeUndefined();
+    }
+  });
+
   it.each(["placement", "support", "move"])(
     "a real %s hold prevents repacking even if the unit status is stale",
     async (kind) => {
@@ -514,4 +617,67 @@ it("returns an immutable retired-to-replacement label group and excludes retaine
     receiptId: outcome.value.documentId,
   });
   expect(later).toMatchObject({ ok: true, value: receipt.value });
+  // One that was written off since the last revision got no new label.
+  await world.t.run((ctx) =>
+    ctx.db.patch(original[1]!._id, { retirementKind: "WRITTEN_OFF" }),
+  );
+  expect(
+    await call(world, management.replacementLabels, {
+      warehouseId: request.warehouseId,
+      receiptId: outcome.value.documentId,
+    }),
+  ).toMatchObject({
+    ok: true,
+    value: { retired: receipt.value.retired.slice(1) },
+  });
+});
+
+it("does not lose pieces that were found on top of a batch", async () => {
+  const { world, args } = await setup();
+  await call(world, batches.commitBatch, args);
+  const units = await active(world);
+  await world.t.run(async (ctx) => {
+    const { buildingId } = await dashboardRows(ctx, world).building("A");
+    for (const unit of units)
+      await ctx.db.patch(unit._id, { waitingBuildingId: buildingId });
+  });
+  // Somebody has the batch open while the map corrects one pallet.
+  const correct = async (pieces: number, requestId: string) =>
+    expectAllowed(
+      await call(world, handling.correct, {
+        warehouseId: args.warehouseId,
+        requestId,
+        palletId: units[0]!._id,
+        pieces,
+        reason: "COUNTED_AGAIN",
+      }),
+    );
+  expect(await correct(65, "found-15")).toMatchObject({ written: true });
+  const batch = async () =>
+    (
+      await world.t.run((ctx) => ctx.db.query("finishedGoodsBatches").collect())
+    )[0]!;
+  expect(await batch()).toMatchObject({
+    totalQuantity: 115,
+    shippedQuantity: 0,
+  });
+  expect(
+    await call(world, batches.commitBatch, {
+      ...args,
+      batchId: units[0]!.preparationBatchId,
+      expectedRevision: 1,
+      requestId: "pack-again",
+    }),
+  ).toMatchObject({
+    value: { written: false, error: { code: "BATCH_TOTAL_LOCKED" } },
+  });
+  expect((await active(world)).map((unit) => unit.quantity).sort()).toEqual([
+    50, 65,
+  ]);
+  // What is here and what left always make the total.
+  expect(await correct(40, "less")).toMatchObject({ written: true });
+  expect(await batch()).toMatchObject({
+    totalQuantity: 115,
+    shippedQuantity: 25,
+  });
 });

@@ -636,9 +636,10 @@ describe("AI Search", () => {
       screen.getByRole("group", { name: "Go to" }),
     ).getAllByRole("option");
     expect(places.map((option) => option.textContent)).toEqual([
+      "Storage mapWarehouse",
       "Finished goodsWarehouse",
       "Scanned recordsWarehouse",
-      "BuildingsWarehouse",
+
       "LocationsWarehouse",
       "TodayPeople",
       "Attendance historyPeople",

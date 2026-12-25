@@ -25,6 +25,7 @@ export function RowList({
  * One record in a list: its name, one line of facts, a status and what it
  * opens. The whole row opens the record; `actions` stay separate buttons
  * beside it. Content that doesn't fit wraps to a second line, then is cut.
+ * Where little room is left, set `--row-height` and `--row-pad` around it.
  */
 export function ListRow({
   title,
@@ -35,11 +36,13 @@ export function ListRow({
   children,
   href,
   onOpen,
+  onPoint,
   actions,
   footer,
   selected = false,
   disabled = false,
   prefetch,
+  arrow,
   "aria-label": ariaLabel,
   className,
   testId,
@@ -56,6 +59,8 @@ export function ListRow({
   readonly children?: ReactNode;
   readonly href?: string;
   readonly onOpen?: () => void;
+  /** Somebody points at the row, for a picture that shows the same record. */
+  readonly onPoint?: (on: boolean) => void;
   readonly actions?: ReactNode;
   /** Full width under the row, such as a failed change with its retry. */
   readonly footer?: ReactNode;
@@ -64,6 +69,8 @@ export function ListRow({
   readonly disabled?: boolean;
   /** `false` for a long list whose pages are costly to load. */
   readonly prefetch?: false;
+  /** `false` where room is short and it is plain that rows open. */
+  readonly arrow?: false;
   readonly "aria-label"?: string | undefined;
   readonly className?: string;
   readonly testId?: string;
@@ -88,7 +95,7 @@ export function ListRow({
         {children}
       </span>
       {status || value ? (
-        <span className="flex max-w-[45%] shrink-0 flex-col items-end gap-0.5 text-right dense:flex-row-reverse dense:items-center dense:gap-3">
+        <span className="flex max-w-[45%] shrink-0 flex-col items-end gap-0.5 text-right dense:flex-row-reverse dense:flex-wrap dense:items-center dense:gap-x-3">
           {value ? (
             <span className="text-sm font-medium text-text tabular-nums">
               {value}
@@ -97,7 +104,7 @@ export function ListRow({
           {status}
         </span>
       ) : null}
-      {opens ? (
+      {opens && arrow !== false ? (
         <ChevronRight
           aria-hidden="true"
           className="-mr-1 size-4 shrink-0 text-muted"
@@ -106,7 +113,7 @@ export function ListRow({
     </>
   );
   const row = cn(
-    "flex min-h-14 w-full min-w-0 flex-1 items-center gap-3 px-3 py-2 text-left dense:min-h-11 dense:py-1.5",
+    "flex min-h-[var(--row-height,3.5rem)] w-full min-w-0 flex-1 items-center gap-3 px-3 py-[var(--row-pad,0.5rem)] text-left dense:min-h-11 dense:py-1.5",
     opens &&
       "cursor-pointer transition-colors group-first/row:rounded-t-[7px] group-last/row:rounded-b-[7px] hover:bg-raised focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60",
     className,
@@ -119,7 +126,15 @@ export function ListRow({
     ...(testId === undefined ? {} : { "data-testid": testId }),
   };
   return (
-    <li className={cn("group/row min-w-0", selected && "bg-selected")}>
+    <li
+      className={cn("group/row min-w-0", selected && "bg-selected")}
+      {...(onPoint && {
+        onPointerEnter: () => onPoint(true),
+        onPointerLeave: () => onPoint(false),
+        onFocus: () => onPoint(true),
+        onBlur: () => onPoint(false),
+      })}
+    >
       <div className="flex min-w-0 items-center">
         {href !== undefined ? (
           <Link

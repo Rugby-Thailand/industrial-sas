@@ -1,5 +1,10 @@
 import { CODE } from "../model/authorization/featureRegistry";
-import { currentBatchUnits as activeUnits, packagesOf } from "./batches";
+import {
+  buildingWhenRepacked,
+  currentBatchUnits as activeUnits,
+  lotWhenRepacked,
+  packagesOf,
+} from "./batches";
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import {
@@ -8,6 +13,7 @@ import {
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
 import { inventoryWriter } from "../lib/inventoryWriter";
+import { shippingRefusal } from "../lib/stockGuards";
 import {
   quantityToMinor,
   validatePacking,
@@ -25,6 +31,7 @@ import { command, compact, created, failure, stamp } from "./commands";
 import {
   firstActiveMove,
   hasHeldPlacement,
+  isHere,
   nextCode,
   productOf,
 } from "./records";
@@ -47,13 +54,15 @@ async function unitState(
   ]);
   const reason = children
     ? "SUPPORTING"
-    : move
+    : move || !isHere(unit)
       ? "MOVING"
       : unit.status === "STORED"
         ? "STORED"
         : unit.status === "RESERVED" || placements
           ? "RESERVED"
-          : null;
+          : shippingRefusal(unit)
+            ? "UNAVAILABLE"
+            : null;
   return {
     ...unit,
     editable: reason === null,
@@ -143,6 +152,8 @@ export const repackAvailable = mutationWithOrg({
         for (const unit of replacing)
           if (!(await unitState(ctx, unit)).editable)
             return failure("BATCH_NOT_EDITABLE");
+        const kept = lotWhenRepacked(replacing);
+        if (!kept) return failure("LOTS_DIFFER");
         const retained = units.filter((p) => !chosen.has(p._id));
         if (retained.length + args.packages.length > MAX_FG_PACKAGES)
           return failure("PACKAGE_COUNT_INVALID");
@@ -192,7 +203,10 @@ export const repackAvailable = mutationWithOrg({
               widthMm: row.widthMm,
               heightMm: row.heightMm,
               weightKg: row.weightKg,
-              lot: batch.lot,
+              lot: kept.lot,
+              lotId: kept.lotId,
+              expiresOn: kept.expiresOn,
+              waitingBuildingId: buildingWhenRepacked(replacing),
               sameSize: args.sameSize ?? batch.sameSize,
               fillPercent: row.fillPercent,
             }),
@@ -239,6 +253,10 @@ export const repackAvailable = mutationWithOrg({
 });
 
 /** Immutable revision receipt: retired labels map to the complete replacement group. */
+/** It is gone, but not because a revision packed its goods again. */
+const leftOnItsOwn = (kind: Doc<"finishedGoodsPallets">["retirementKind"]) =>
+  kind !== undefined && !["REPACKED", "CANCELLED", "OTHER"].includes(kind);
+
 export const replacementLabels = queryWithOrg({
   args: {
     warehouseId: v.id("warehouses"),
@@ -281,16 +299,16 @@ export const replacementLabels = queryWithOrg({
       .first();
     const before = new Set(previous?.palletIds ?? []);
     const after = new Set(receipt.palletIds);
-    const describe = async (id: string, skipShipped = false) => {
+    const describe = async (id: string, skipGone = false) => {
       const unit = await ctx.tenantDb.get<Doc<"finishedGoodsPallets">>(
         "finishedGoodsPallets",
         id,
       );
-      return unit && !(skipShipped && unit.retirementKind === "SHIPPED")
+      return unit && !(skipGone && leftOnItsOwn(unit.retirementKind))
         ? { id: unit._id, code: unit.code, quantity: unit.quantity }
         : null;
     };
-    // A unit shipped between revisions left on its own, not through this one.
+    // Between revisions a unit may have been shipped, used or written off.
     const retired = await Promise.all(
       [...before]
         .filter((id) => !after.has(id))

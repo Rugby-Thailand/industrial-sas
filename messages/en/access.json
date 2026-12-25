@@ -63,7 +63,14 @@
       "reviewTeam": "Review team",
       "releaseOrder": "Release order",
       "recordReceipt": "Record receipt",
-      "recordPayment": "Record payment"
+      "recordPayment": "Record payment",
+      "movePallets": "Put away and move",
+      "handleGoods": "Receive and load",
+      "countStock": "Count",
+      "planWork": "Plan shipments",
+      "approveStock": "Approve and write off",
+      "changePlaces": "Change settings",
+      "seeCosts": "See costs"
     },
     "features": {
       "warehouses": "Warehouses",
@@ -90,7 +97,8 @@
       "staffLine": "Staff LINE",
       "accessAdministration": "Access administration",
       "buildingLayouts": "Building layouts",
-      "finishedGoodsOperations": "Finished Goods operations"
+      "finishedGoodsOperations": "Finished Goods operations",
+      "stock": "Storage map and stock"
     },
     "notes": {
       "customers": {
@@ -98,10 +106,10 @@
         "alsoGates": "Customer linking, catalogue and workspace"
       },
       "buildings": {
-        "delete": "Archive only; Reactivate and Return to Draft stay on Activate"
+        "delete": "Not used now: building layouts are kept in code"
       },
       "buildingLayouts": {
-        "alsoGates": "Zones and storage spots, layout imports and named locations"
+        "alsoGates": "Applying layouts to buildings on the storage map"
       },
       "finishedGoodsOperations": {
         "alsoGates": "Packing and batches, products, pallet measuring, storing, moving, stacking and shipping, location-label photos and customer linking from scans"

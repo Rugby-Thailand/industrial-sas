@@ -7,7 +7,7 @@ import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { finishedGoodsWorkspace } from "@tests/fixtures/finished-goods-ui";
 import { FinishedGoodsCatalogue } from "./FinishedGoodsCatalogue";
 import { JobScanRecordsScreen } from "./jobScan/JobScanRecords";
-import { StorageBuildingCatalogue } from "@/features/storageLayouts/StorageBuildingCatalogue";
+import { StorageLocationsCatalogue } from "@/features/storageLayouts/StorageLocationCatalogue";
 
 const mocks = vi.hoisted(() => ({
   authLoaded: true,
@@ -122,13 +122,11 @@ it.each([
   },
 );
 
-it("the storage catalogue names its buildings while the workspace loads", () => {
-  renderWithIntl(<StorageBuildingCatalogue />, {
+it("the location list says what it loads while the workspace loads", () => {
+  renderWithIntl(<StorageLocationsCatalogue />, {
     locale: "th",
     workspace: false,
   });
-  expect(screen.getByTestId("panel-LOADING")).toHaveTextContent(
-    "กำลังโหลดรายการอาคาร…",
-  );
+  expect(screen.getByTestId("panel-LOADING")).toHaveTextContent("จุดจัดเก็บ");
   expect(mocks.authRead).not.toHaveBeenCalled();
 });

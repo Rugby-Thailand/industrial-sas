@@ -116,9 +116,7 @@ describe("RoleGrid", () => {
     const buildings = within(row("buildings"));
     expect(buildings.getByText("Archive")).toBeVisible();
     expect(
-      buildings.getByText(
-        "Archive only; Reactivate and Return to Draft stay on Activate",
-      ),
+      buildings.getByText("Not used now: building layouts are kept in code"),
     ).toBeVisible();
 
     expect(within(row("scanRecords")).getByText("Permanent")).toBeVisible();
@@ -132,7 +130,7 @@ describe("RoleGrid", () => {
     expect(layouts.getByText("Building layouts")).toBeVisible();
     expect(
       layouts.getByText(
-        "Also gates: Zones and storage spots, layout imports and named locations",
+        "Also gates: Applying layouts to buildings on the storage map",
       ),
     ).toBeVisible();
     const operations = within(row("finishedGoodsOperations"));

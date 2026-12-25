@@ -142,7 +142,7 @@ jobs:
           if-no-files-found: error
 
   # Smoke gates check and owns the production build. The full
-  # storage-workspace matrix runs in the scheduled/manual `Workspace matrix`
+  # barcode and camera matrix runs in the scheduled/manual `Workspace matrix`
   # workflow.
   browser:
     name: Browser (${{ matrix.suite }})

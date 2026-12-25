@@ -60,6 +60,8 @@ const placementFields = {
     v.literal("STORED"),
     v.literal("RELEASED"),
   ),
+  /** It left, and was larger than its place takes: undoing may put it back. */
+  tooBig: v.optional(v.boolean()),
   verifiedAt: v.optional(v.number()),
   verifiedByUserId: v.optional(v.id("users")),
   verificationMethod: v.optional(
@@ -71,9 +73,16 @@ const placementFields = {
   updatedByUserId: v.id("users"),
 };
 
+/** The position on the floor of a place, and the level, both from 0. */
+export const placementSlot = v.object({ c: v.number(), l: v.number() });
+
 export const geometricPlacementFields = {
   ...placementFields,
   mode: v.optional(v.literal("GEOMETRIC")),
+  /** Set by the storage map. Older placements only have their corner. */
+  slot: v.optional(placementSlot),
+  /** When the pallet was put here. Undoing something else does not renew it. */
+  seatedAt: v.optional(v.number()),
   supportPalletId: v.optional(v.id("finishedGoodsPallets")),
   xMm: v.number(),
   yMm: v.number(),
@@ -123,6 +132,7 @@ export const heldEntry = v.union(
   v.object({
     ...heldEntryFields,
     mode: v.optional(v.literal("GEOMETRIC")),
+    slot: v.optional(placementSlot),
     supportPalletId: v.optional(v.id("finishedGoodsPallets")),
     xMm: v.number(),
     yMm: v.number(),

@@ -397,7 +397,13 @@ export function trackFinishedGoodsWrites(
     { warehouseId: string; unit: string; _creationTime: number } | null
   >();
   /** Returns the row when it reads one (warehouse rows), for daily history. */
-  const note = async (table: string, id: string, inserted = false) => {
+  const note = async (
+    table: string,
+    id: string,
+    inserted = false,
+    /** What was just patched: a placement is not read again without need. */
+    patched?: object,
+  ) => {
     let read: TenantOwnedDocument | null | undefined;
     if (table === "finishedGoodsProducts" && !productsBefore.has(id)) {
       const before = inserted
@@ -418,7 +424,10 @@ export function trackFinishedGoodsWrites(
       );
     }
     if (table === "finishedGoodsPallets") touched.add(id);
-    if (table === "finishedGoodsPlacements") {
+    if (
+      table === "finishedGoodsPlacements" &&
+      (!patched || "zoneId" in patched || "supportPalletId" in patched)
+    ) {
       placements.add(id);
       const row = await db.get<Doc<"finishedGoodsPlacements">>(
         "finishedGoodsPlacements",
@@ -449,10 +458,7 @@ export function trackFinishedGoodsWrites(
     }
     if (table === "locations") surfaces.note(table, id, null, inserted);
     if (table === "finishedGoodsMoves") {
-      const move = await db.get<Doc<"finishedGoodsMoves">>(
-        "finishedGoodsMoves",
-        id,
-      );
+      const move = read as Doc<"finishedGoodsMoves"> | null | undefined;
       if (move) touched.add(move.palletId);
     }
     return read;
@@ -468,7 +474,7 @@ export function trackFinishedGoodsWrites(
     patch: async (table, id, fields) => {
       await history.changing(table, id, fields, await note(table, id));
       await db.patch(table, id, fields);
-      history.written(id, await note(table, id));
+      history.written(id, await note(table, id, false, fields));
     },
     replace: async (table, id, fields) => {
       await history.changing(table, id, undefined, await note(table, id));

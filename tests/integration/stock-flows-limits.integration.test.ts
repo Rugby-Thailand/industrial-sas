@@ -1,0 +1,262 @@
+/** The most one change may do, with the limits of the real database. */
+import { expect, it, vi } from "vitest";
+
+import type { Id } from "../../convex/_generated/dataModel";
+import * as counts from "../../convex/stock/counts";
+import * as deliveries from "../../convex/stock/deliveries";
+import * as handling from "../../convex/stock/handling";
+import * as history from "../../convex/stock/history";
+import * as lots from "../../convex/stock/lots";
+import * as moves from "../../convex/stock/moves";
+import { MAX_PALLETS } from "../../convex/stock/shared";
+import * as shipments from "../../convex/stock/shipments";
+import * as transfers from "../../convex/stock/transfers";
+import type * as tenantWorld from "../fixtures/convex-tenant-world";
+import {
+  call,
+  createStockWorld,
+  DAY,
+  expectAllowed,
+  type StockWorld,
+} from "../fixtures/stock-world";
+
+vi.mock("../fixtures/convex-tenant-world", async (original) => {
+  const fixture = await original<typeof tenantWorld>();
+  return {
+    ...fixture,
+    createConvexTenantWorld: () =>
+      fixture.createConvexTenantWorld({}, { transactionLimits: true }),
+  };
+});
+
+/** The organisation's day, which is not UTC's for a part of the night. */
+const isoDay = (days = 0) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(
+    Date.now() + days * DAY,
+  );
+
+let requests = 0;
+const ask = (world: StockWorld, fn: unknown, args: object = {}) =>
+  call(world, fn, {
+    warehouseId: world.warehouseId,
+    requestId: `request-${++requests}`,
+    ...args,
+  });
+const done = async (world: StockWorld, fn: unknown, args: object = {}) => {
+  const answer = expectAllowed(await ask(world, fn, args));
+  expect(answer).toMatchObject({ written: true });
+  return answer as unknown as {
+    readonly documentId: string;
+    readonly historyId: Id<"stockHistory">;
+    readonly dispatchId: Id<"stockDispatches">;
+    readonly palletIds: Id<"finishedGoodsPallets">[];
+  };
+};
+
+type PalletId = Id<"finishedGoodsPallets">;
+const MOST = MAX_PALLETS;
+
+it("refuses more pieces than one change may hold", async () => {
+  const world = await createStockWorld();
+  for (let i = 0; i < MOST + 5; i++)
+    await world.pallet({ at: ["SH1", i, 0], days: i });
+  const lines = [
+    { productId: world.products.film, unit: "PIECES", quantity: 500_000 },
+  ];
+  expect(
+    expectAllowed(
+      await ask(world, shipments.save, {
+        buildingId: world.buildingId,
+        to: { kind: "CUSTOMER", name: "Siam" },
+        leavesOn: isoDay(1),
+        lines,
+        byHand: [],
+        acceptShort: true,
+      }),
+    ),
+  ).toMatchObject({ error: { code: "SHIPMENT_TOO_BIG", field: "lines" } });
+});
+
+it("receives, books, sends, takes in and holds as many pallets as one change may", async () => {
+  const world = await createStockWorld();
+  const productId = world.products.film;
+  // The shelf is far too small for them; places are not what this is about.
+  for (let i = 0; i < MOST; i++)
+    await world.pallet({ at: ["SH1", i, 0], days: i });
+  const { documentId: shipmentId } = await done(world, shipments.save, {
+    buildingId: world.buildingId,
+    to: { kind: "BUILDING", buildingId: world.otherBuildingId, name: "" },
+    leavesOn: isoDay(1),
+    lines: [{ productId, unit: "PALLETS", quantity: MOST }],
+    byHand: [],
+  });
+  for (const [fn, args] of [
+    [shipments.list, { buildingId: world.buildingId }],
+    [shipments.get, { shipmentId }],
+  ] as const)
+    expectAllowed(
+      await call(world, fn, { warehouseId: world.warehouseId, ...args }),
+    );
+  await done(world, shipments.send, {
+    shipmentId,
+    palletIds: [],
+    rest: "KEEP",
+  });
+  const [transfer] = await world.rows("stockTransfers");
+  expect(transfer!.palletIds).toHaveLength(MOST);
+  await done(world, transfers.arrive, {
+    transferId: transfer!._id,
+    palletIds: transfer!.palletIds,
+    lost: false,
+  });
+
+  const { documentId: deliveryId } = await done(world, deliveries.save, {
+    buildingId: world.buildingId,
+    asked: false,
+    supplierName: "Siam Film",
+    expectedOn: isoDay(1),
+    lines: [{ productId, quantity: MOST * 10 }],
+  });
+  await done(world, deliveries.receive, {
+    deliveryId,
+    lines: [{ productId, pieces: MOST * 10, piecesPerPallet: 10, lot: "FR-1" }],
+  });
+  const [lot] = await world.rows("stockLots");
+  await done(world, lots.hold, {
+    lotId: lot!._id,
+    buildingId: world.buildingId,
+    on: true,
+    reason: "Wet",
+  });
+});
+
+/** More spots like A01, each an area of its own. */
+const spotsLikeA01 = (world: StockWorld, count: number) =>
+  world.t.run(async (ctx) => {
+    const { id, zoneId } = world.places.A01;
+    const { _id: _a, _creationTime: _b, ...location } = (await ctx.db.get(id))!;
+    const { _id: _c, _creationTime: _d, ...zone } = (await ctx.db.get(zoneId))!;
+    const [first] = await ctx.db.query("storagePositions").collect();
+    const { _id: _e, _creationTime: _f, ...position } = first!;
+    const made: { locationId: Id<"locations">; zoneId: Id<"storageZones"> }[] =
+      [];
+    for (let i = 0; i < count; i++) {
+      const code = `Z${i}`;
+      const own = { code, label: code };
+      const locationId = await ctx.db.insert("locations", {
+        ...location,
+        code,
+      });
+      const at = { ...own, locationId, xMm: i * 5_000, yMm: 9_000 };
+      const newZone = await ctx.db.insert("storageZones", { ...zone, ...at });
+      await ctx.db.insert("storagePositions", {
+        ...position,
+        ...at,
+        zoneId: newZone,
+      });
+      made.push({ locationId, zoneId: newZone });
+    }
+    return made;
+  });
+
+it("moves, counts and takes out as many that all stand somewhere else", async () => {
+  const world = await createStockWorld();
+  const { buildingId } = world;
+  const spots = await spotsLikeA01(world, 2 * MOST);
+  const stand = async (i: number, l: number, on?: PalletId) => {
+    const id = await world.pallet({ at: ["A01", i, l], days: i });
+    await world.t.run(async (ctx) => {
+      const { placementId } = (await ctx.db.get(id))!;
+      await ctx.db.patch(placementId!, {
+        ...spots[i]!,
+        slot: { c: 0, l },
+        positionCode: `Z${i}-1-${l + 1}`,
+        ...(on ? { supportPalletId: on } : {}),
+      });
+    });
+    return id;
+  };
+  // Every spot has a pallet that stays. Half of them carry one that goes.
+  const below: PalletId[] = [];
+  for (let i = 0; i < 2 * MOST; i++) below.push(await stand(i, 0));
+  const palletIds: PalletId[] = [];
+  for (let i = 0; i < MOST; i++) palletIds.push(await stand(i, 1, below[i]));
+  const at = { buildingId };
+  const to = (from: number) => ({
+    ...at,
+    moves: palletIds.map((palletId, i) => ({
+      palletId,
+      locationId: spots[from + i]!.locationId,
+    })),
+  });
+  await done(world, moves.plan, to(MOST));
+  await done(world, moves.cancel, { ...at, palletIds });
+  await done(world, moves.plan, to(MOST));
+  await done(world, moves.arrive, { ...at, palletIds, scanned: "MANUAL" });
+  await done(world, moves.plan, to(0));
+  await done(world, moves.pickUp, { ...at, palletIds });
+  await done(world, moves.putBack, { ...at, palletIds });
+  await done(world, counts.start, {
+    ...at,
+    scope: { kind: "BUILDING" },
+    locationIds: spots.slice(MOST).map(({ locationId }) => locationId),
+    blind: false,
+    still: false,
+  });
+  const takeOut = { ...at, palletIds, reason: "DAMAGED" };
+  const out = await done(world, handling.takeOut, takeOut);
+  await done(world, history.undo, { historyId: out.historyId });
+  // Out while they are on their way: both spots become free.
+  await done(world, moves.plan, to(0));
+  const again = await done(world, handling.takeOut, takeOut);
+  await done(world, history.undo, { historyId: again.historyId });
+  expect(
+    (await world.rows("finishedGoodsPallets")).map(({ status }) => status),
+  ).toEqual([...below, ...palletIds].map(() => "STORED"));
+}, 60_000);
+
+it("lets as many arrive under what is planned for as many high stacks", async () => {
+  const world = await createStockWorld();
+  const targets = await spotsLikeA01(world, MOST);
+  const sources = await spotsLikeA01(world, 5);
+  const load = { widthMm: 1_100, depthMm: 1_000, heightMm: 1_000, rows: 1 };
+  await world.t.run(async (ctx) => {
+    for (const { zoneId } of targets)
+      await ctx.db.patch(zoneId, { load: { ...load, columns: 1, high: 5 } });
+    for (const { zoneId } of sources)
+      await ctx.db.patch(zoneId, {
+        use: "SHELF",
+        widthMm: 13_000,
+        load: { ...load, columns: 10, high: 5 },
+      });
+  });
+  // Five pallets are planned for each stack.
+  for (const [i, source] of sources.entries()) {
+    const plans: { palletId: PalletId; locationId: Id<"locations"> }[] = [];
+    for (let n = 0; n < MOST; n++) {
+      const palletId = await world.pallet({
+        at: ["SH1", n % 10, Math.floor(n / 10)],
+      });
+      await world.t.run(async (ctx) =>
+        ctx.db.patch((await ctx.db.get(palletId))!.placementId!, source),
+      );
+      const { locationId } = targets[10 * i + (n % 10)]!;
+      plans.push({ palletId, locationId });
+    }
+    await done(world, moves.plan, {
+      buildingId: world.buildingId,
+      moves: plans,
+    });
+  }
+  // The second of each comes first, so its whole stack is another one.
+  const second = (await world.rows("finishedGoodsPlacements")).flatMap((row) =>
+    row.status === "RESERVED" && "slot" in row && row.slot?.l === 1
+      ? [row.palletId]
+      : [],
+  );
+  expect(second).toHaveLength(MOST);
+  await done(world, moves.arrive, {
+    buildingId: world.buildingId,
+    palletIds: second,
+  });
+}, 30_000);

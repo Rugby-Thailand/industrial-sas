@@ -489,12 +489,12 @@ it("shows what is left of a batch, with what has shipped beside it", async () =>
   );
   render(component());
   expect(
-    screen.getByText(/^300 pieces · 1 \S+ · Shipped 200 pieces$/),
+    screen.getByText(/^300 pieces · 1 \S+ · No longer here: 200 pieces$/),
   ).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Packing history" }));
   expect(
     await screen.findByText(
-      /^Revision 2 · 300 pieces · 1 \S+ · Shipped 200 pieces/,
+      /^Revision 2 · 300 pieces · 1 \S+ · No longer here: 200 pieces/,
     ),
   ).toBeVisible();
 });

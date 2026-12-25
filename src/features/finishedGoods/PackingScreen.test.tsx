@@ -587,7 +587,7 @@ describe("batch packing", () => {
     show("batch-a");
     expect(getButton("Review repacking")).toBeDisabled();
     expect(
-      screen.getByText("Some units of this batch have shipped out."),
+      screen.getByText("Some units of this batch are no longer here."),
     ).toBeVisible();
     expect(
       screen.getByText(
@@ -649,7 +649,7 @@ describe("batch packing", () => {
     expect(getInput("Unit quantity")).toHaveValue(50);
     expect(findButton("pallet 2", { pressed: false })).toBeNull();
     expect(
-      screen.getByText("Some units of this batch have shipped out."),
+      screen.getByText("Some units of this batch are no longer here."),
     ).toBeVisible();
   });
   it("shows what is left instead of a draft saved before a shipment", () => {
@@ -775,7 +775,7 @@ describe("batch packing", () => {
         screen.getByRole("heading", { name: "This batch has changed" }),
       ).toBeVisible();
       expect(
-        screen.getByText("Some units of this batch have shipped out."),
+        screen.getByText("Some units of this batch are no longer here."),
       ).toBeVisible();
       expect(
         screen.getByText(

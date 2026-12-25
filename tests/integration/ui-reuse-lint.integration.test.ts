@@ -93,11 +93,8 @@ describe("UI reuse lint guardrails", () => {
 
     // Allowlisted files keep the other selectors that apply to them.
     const legacyFeature = "src/features/hr/ShiftsRoster.tsx";
-    const legacyComponent =
-      "src/components/storageLayouts/FloorWorkspaceLocationList.tsx";
     const all = `${rawTable}\n${nativeSelect}\nexport function ReviewPager() { return null; }`;
     expect(await guards(all, legacyFeature)).toEqual(["select", "pager"]);
-    expect(await guards(all, legacyComponent)).toEqual(["select"]);
   });
 
   it("rejects a raw <textarea> and a hand-made tab bar except in their primitives", async () => {
@@ -138,7 +135,7 @@ describe("UI reuse lint guardrails", () => {
     const without = (own: string) => all.filter((guard) => guard !== own);
     for (const [file, own] of [
       ["src/components/ui/DescriptionList.tsx", "list"],
-      ["src/components/storageLayouts/FloorMap.tsx", "details"],
+      ["src/features/storageLayouts/StorageLocationCatalogue.tsx", "details"],
       ["src/components/ui/CopyButton.tsx", "copy"],
       ["src/components/ui/TextLink.tsx", "text-link"],
       ["src/lib/contactLinks.ts", "contact"],
