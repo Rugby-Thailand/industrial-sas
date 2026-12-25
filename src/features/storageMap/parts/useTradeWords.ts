@@ -3,8 +3,8 @@
 import { useTranslations } from "next-intl";
 import { useMemo } from "react";
 import type { ShipmentPage } from "@/lib/convex/stockApi";
-import { useList } from "../parts/useList";
-import { useWords } from "../parts/useWords";
+import { useList } from "./useList";
+import { useWords } from "./useWords";
 
 type AskedFor = Pick<
   ShipmentPage["lines"][number],
@@ -13,7 +13,7 @@ type AskedFor = Pick<
 
 /** What the pages about shipments say in the same words. */
 export function useTradeWords() {
-  const t = useTranslations("StockTrade.words");
+  const t = useTranslations("StockMap.trade");
   const words = useWords();
   const list = useList();
   return useMemo(() => {

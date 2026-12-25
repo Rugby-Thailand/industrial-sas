@@ -75,7 +75,7 @@ describe("receiving a delivery", () => {
   it("takes refused pieces off, and asks why", async () => {
     const receive = command(deliveryRefs.receive);
     openPage("receive/d1");
-    press("Some of Stretch film were refused");
+    press("Refuse some of Stretch film");
     const film = product("Stretch film");
     type(film, "Refused", "30");
     expect(film.getByLabelText("Pieces")).toHaveValue("70");
@@ -173,7 +173,7 @@ describe("receiving a delivery", () => {
     const receive = command(deliveryRefs.receive);
     openPage("receive/d1");
     type(product("Stretch film"), "Pieces", "40");
-    press("Another lot of Stretch film came too");
+    press("+ Lot of Stretch film");
     const more = product("Stretch film, another lot");
     type(more, "Pieces", "60");
     press("Receive");
@@ -201,7 +201,7 @@ describe("receiving a delivery", () => {
     );
     openPage("receive/d1");
     type(product("Green tea"), "Best before", "2027-09-09");
-    press("Another lot of Green tea came too");
+    press("+ Lot of Green tea");
     const more = product("Green tea, another lot");
     type(more, "Pieces", "20");
     type(more, "Lot", "GT-1");
@@ -219,7 +219,7 @@ describe("receiving a delivery", () => {
       refusal("NOTE_USED", { note: "DN-1", from: "Doi Tea" }, "deliveryNote"),
     );
     openPage("receive/d1");
-    fireEvent.change(screen.getByLabelText("Delivery note number (optional)"), {
+    fireEvent.change(screen.getByLabelText("Delivery note (optional)"), {
       target: { value: "DN-1" },
     });
     press("Receive");
@@ -244,7 +244,7 @@ describe("receiving a delivery", () => {
   it("says how to split more than 50 pallets", () => {
     const receive = command(deliveryRefs.receive);
     openPage("receive/d1");
-    type(product("Stretch film"), "On each pallet", "1");
+    type(product("Stretch film"), "Per pallet", "1");
     expect(
       screen.getByText("This makes 102 pallets. One go takes at most 50."),
     ).toBeVisible();
@@ -270,7 +270,7 @@ describe("receiving a delivery", () => {
     const { unmount } = openPage("receive/d1");
     const film = product("Stretch film");
     type(film, "Pieces", "2.5");
-    type(film, "On each pallet", "0.5");
+    type(film, "Per pallet", "0.5");
     expect(film.getByText(/^5 pallets\./)).toBeVisible();
     fireEvent.click(screen.getByRole("checkbox", { name: /Green tea/ }));
     press("Receive");

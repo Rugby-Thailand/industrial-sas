@@ -119,7 +119,7 @@ describe("adding stock from a table", () => {
     });
     await says("3 of them wait for a spot. You find them under To do.");
     await press("Put them away");
-    expect(now.page()).toBe("b1/todo/in");
+    expect(now.page()).toBe("b1/todo/put");
   });
 
   it("keeps the rows with a mistake for the next go", async () => {

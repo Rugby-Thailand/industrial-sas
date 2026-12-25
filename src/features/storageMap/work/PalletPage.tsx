@@ -1,5 +1,13 @@
 "use client";
 
+import {
+  Lock,
+  PackageMinus,
+  Pencil,
+  Scissors,
+  Tag,
+  TriangleAlert,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
 import { DataGate } from "@/components/system/DataGate";
@@ -16,16 +24,17 @@ import {
   palletRefs,
   type PalletPage as PalletAnswer,
 } from "@/lib/convex/stockApi";
-import { conditionKey } from "../../../../convex/model/stock/board";
+import { conditionKey, needsCare } from "../../../../convex/model/stock/board";
 import { isExpired } from "../../../../convex/model/stock/leave";
 import { usePaged } from "../data/usePaged";
 import { useStockTexts } from "../data/useStockTexts";
 import { useDesk } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
-import { PagedGroup } from "../parts/PagedGroup";
+import { ActionTiles } from "../parts/ActionTiles";
+import { HistoryFold } from "../parts/History";
+import { Person } from "../parts/Person";
 import { usePalletWords } from "../parts/usePalletWords";
 import { useWords } from "../parts/useWords";
-import { HistoryRow } from "./HistoryRow";
 import { PalletLabel } from "./PalletLabel";
 import { ProblemNotes } from "./ProblemNotes";
 import { RemoveMissing } from "../parts/RemoveMissing";
@@ -86,7 +95,12 @@ function Pallet({ page }: { readonly page: PalletAnswer }) {
       : t(`status.${state}`);
   const needs = conditionKey(page.product?.condition);
   const facts: (DescriptionItem | false)[] = [
-    { label: t("facts.status"), value: status },
+    // That it simply stands there is said by its spot.
+    (move !== undefined || state !== "stored") && {
+      label: t("facts.status"),
+      value: status,
+      fullWidth: true,
+    },
     place !== undefined && {
       label: t("facts.spot"),
       value: elsewhere ? (
@@ -125,7 +139,7 @@ function Pallet({ page }: { readonly page: PalletAnswer }) {
           ? words.size(pallet.w, pallet.d, pallet.h)
           : t("notMeasured"),
     },
-    needs !== "" && {
+    needsCare(needs) && {
       label: t("facts.needs"),
       value: words.condition(needs),
     },
@@ -139,10 +153,12 @@ function Pallet({ page }: { readonly page: PalletAnswer }) {
     },
     page.added.by.name !== "" && {
       label: t("facts.added"),
-      value: t("addedBy", {
-        when: words.moment(page.added.at),
-        person: page.added.by.name,
-      }),
+      value: (
+        <span className="inline-flex items-center gap-1.5">
+          {words.moment(page.added.at)}
+          <Person name={page.added.by.name} />
+        </span>
+      ),
     },
   ];
   return (
@@ -288,7 +304,7 @@ function Pallet({ page }: { readonly page: PalletAnswer }) {
         />
       ) : null}
       <DescriptionList
-        layout="dense"
+        layout="columns"
         items={facts.filter((fact) => fact !== false)}
       />
       {works ? <Links page={page} rights={rights} /> : null}
@@ -298,14 +314,11 @@ function Pallet({ page }: { readonly page: PalletAnswer }) {
           product={page.product?.name ?? words.product(pallet.productId)}
         />
       )}
-      <PagedGroup
+      <HistoryFold
         title={t("history")}
         paged={history}
-        keyOf={(entry) => entry.id}
         empty={t("noHistory")}
-      >
-        {(entry) => <HistoryRow entry={entry} />}
-      </PagedGroup>
+      />
       <RemoveMissing
         pallet={removing ? pallet : null}
         onClose={() => setRemoving(false)}
@@ -329,32 +342,57 @@ function Links({
   const { id, lot } = pallet;
   const here = state !== "missing";
   const free = here && !move;
-  const link = (label: string, onClick: () => void) => (
-    <TextLink onClick={onClick}>{label}</TextLink>
-  );
+  const lotText = lot ? "changeLot" : "setLot";
   return (
-    <div className="flex flex-wrap gap-x-4 gap-y-3 text-sm empty:hidden">
-      {rights.move && free && !shipment
-        ? link(t("pieces"), () => open({ at: "pieces", id }))
-        : null}
-      {rights.approve && here
-        ? link(t("correct"), () => open({ at: "correct", id }))
-        : null}
-      {rights.approve && here
-        ? link(t(lot ? "changeLot" : "setLot"), () =>
-            go.withPallets({ at: "setLot" }, [id]),
-          )
-        : null}
-      {rights.approve && state === "stored" && pallet.hold === undefined
-        ? link(t("hold"), () => go.withPallets({ at: "hold" }, [id]))
-        : null}
-      {rights.approve && free && onTop.length === 0
-        ? link(t("takeOut"), () => go.withPallets({ at: "takeOut" }, [id]))
-        : null}
-      {here && Object.values(rights).some(Boolean)
-        ? link(t("report"), () => open({ at: "problem", id, tab: "pallet" }))
-        : null}
-    </div>
+    <ActionTiles
+      actions={[
+        rights.approve &&
+          here && {
+            icon: Pencil,
+            label: t("short.correct"),
+            said: t("correct"),
+            onPress: () => open({ at: "correct", id }),
+          },
+        rights.move &&
+          free &&
+          !shipment && {
+            icon: Scissors,
+            label: t("short.pieces"),
+            said: t("pieces"),
+            onPress: () => open({ at: "pieces", id }),
+          },
+        rights.approve &&
+          here && {
+            icon: Tag,
+            label: t("short.lot"),
+            said: t(lotText),
+            onPress: () => go.withPallets({ at: "setLot" }, [id]),
+          },
+        rights.approve &&
+          state === "stored" &&
+          pallet.hold === undefined && {
+            icon: Lock,
+            label: t("short.hold"),
+            said: t("hold"),
+            onPress: () => go.withPallets({ at: "hold" }, [id]),
+          },
+        rights.approve &&
+          free &&
+          onTop.length === 0 && {
+            icon: PackageMinus,
+            label: t("short.takeOut"),
+            said: t("takeOut"),
+            onPress: () => go.withPallets({ at: "takeOut" }, [id]),
+          },
+        here &&
+          Object.values(rights).some(Boolean) && {
+            icon: TriangleAlert,
+            label: t("short.report"),
+            said: t("report"),
+            onPress: () => open({ at: "problem", id, tab: "pallet" }),
+          },
+      ]}
+    />
   );
 }
 

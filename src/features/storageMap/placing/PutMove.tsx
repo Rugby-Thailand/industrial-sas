@@ -142,6 +142,7 @@ export function PutPage({ start }: { readonly start?: string | undefined }) {
             <Button
               type="button"
               variant="outline"
+              title={t("reserveHint")}
               disabled={task.busy}
               onClick={() => put("RESERVE")}
             >
@@ -169,9 +170,6 @@ export function PutPage({ start }: { readonly start?: string | undefined }) {
         onCountChange={setWanted}
         scanFor={scan ? "placed" : undefined}
       />
-      {chosen ? (
-        <p className="text-xs leading-4 text-muted">{t("reserveHint")}</p>
-      ) : null}
       <TaskState task={task} />
     </PanelPage>
   );
@@ -310,6 +308,7 @@ export function MovePage({ start }: { readonly start?: string | undefined }) {
               type="button"
               variant="outline"
               disabled={busy || onTopLater !== null}
+              title={t(change ? "changePlanHint" : "planHint")}
               onClick={() => move("later")}
             >
               {t(change ? "changePlan" : "plan")}
@@ -362,11 +361,6 @@ export function MovePage({ start }: { readonly start?: string | undefined }) {
         onCountChange={setWanted}
         scanFor={scan ? "moved" : undefined}
       />
-      {chosen ? (
-        <p className="text-xs leading-4 text-muted">
-          {t(change ? "changePlanHint" : "planHint")}
-        </p>
-      ) : null}
       <TaskState task={task} />
     </PanelPage>
   );

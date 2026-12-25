@@ -1,9 +1,12 @@
 "use client";
 
+import { EllipsisVertical } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId, useState, type FormEvent } from "react";
+import { ActionMenu } from "@/components/ui/ActionMenu";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/FormField";
+import { IconButton } from "@/components/ui/IconButton";
 import { Input } from "@/components/ui/input";
 import { ListRow } from "@/components/ui/ListRow";
 import { moveRefs } from "@/lib/convex/stockApi";
@@ -12,8 +15,8 @@ import { useDesk } from "../../desk/DeskContext";
 import { Group } from "../../parts/Group";
 import { MOST_AT_ONCE } from "../../parts/inParts";
 import { useStockTask } from "../../parts/useStockTask";
-import { useWords } from "../../parts/useWords";
-import { SpotLink, TextLink } from "../../parts/SpotLink";
+import { Person } from "../../parts/Person";
+import { SpotLink } from "../../parts/SpotLink";
 import { useGo } from "../../parts/useGo";
 import type { Rights } from "../../parts/useRights";
 import { useSay } from "../useSay";
@@ -52,18 +55,11 @@ export function Moves({
   readonly steps: Steps;
 }) {
   const t = useTranslations("StockWork.moves");
-  const words = useWords();
   const say = useSay();
   const go = useGo();
   const [asking, setAsking] = useState<string | null>(null);
-  const count = jobs.reduce((sum, { items }) => sum + items.length, 0);
   return (
-    <Group
-      title={t("title")}
-      meta={words.number(count)}
-      items={jobs}
-      keyOf={({ key }) => key}
-    >
+    <Group quiet title={t("title")} items={jobs} keyOf={({ key }) => key}>
       {(job) => {
         const [first] = job.items;
         if (!first) return null;
@@ -87,57 +83,71 @@ export function Moves({
                 <SpotLink id={first.to?.id} code={first.to?.code ?? ""} />
               </span>
             }
-            facts={words.line(
-              goods,
-              moving
-                ? t("pickedUpBy", { person: first.by.name })
-                : t("plannedBy", { person: first.by.name }),
-            )}
+            facts={
+              <span className="flex items-center gap-1.5">
+                <Person
+                  name={first.by.name}
+                  said={t(moving ? "pickedUpBy" : "plannedBy", {
+                    person: first.by.name,
+                  })}
+                />
+                {goods}
+              </span>
+            }
             actions={
               rights.move ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={steps.busy}
-                  onClick={() =>
-                    moving ? steps.arrive(pallets) : steps.pickUp(pallets)
-                  }
-                >
-                  {moving ? t("placed") : t("pickedUp")}
-                </Button>
+                <>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={steps.busy}
+                    onClick={() =>
+                      moving ? steps.arrive(pallets) : steps.pickUp(pallets)
+                    }
+                  >
+                    {moving ? t("placed") : t("pickedUp")}
+                  </Button>
+                  <ActionMenu
+                    actions={[
+                      {
+                        id: "spot",
+                        label: t("changeSpot"),
+                        onSelect: () => go.withPallets({ at: "move" }, ids),
+                      },
+                      {
+                        id: "stop",
+                        label: moving ? t("putBack") : t("cancel"),
+                        onSelect: () =>
+                          moving
+                            ? steps.putBack(pallets)
+                            : steps.cancel(pallets),
+                      },
+                      {
+                        id: "report",
+                        label: t("report"),
+                        onSelect: () => setAsking(job.key),
+                      },
+                    ]}
+                  >
+                    <IconButton
+                      variant="ghost"
+                      label={t("more")}
+                      disabled={steps.busy}
+                      className="-mr-1 text-muted"
+                    >
+                      <EllipsisVertical aria-hidden="true" />
+                    </IconButton>
+                  </ActionMenu>
+                </>
               ) : null
             }
             footer={
-              <div className="space-y-2">
+              <div className="space-y-2 empty:hidden">
                 {notes.length ? (
                   <p className="text-xs wrap-anywhere text-warning">
                     {t("problem", { text: [...new Set(notes)].join(", ") })}
                   </p>
-                ) : null}
-                {rights.move ? (
-                  <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs">
-                    <TextLink
-                      onClick={() => go.withPallets({ at: "move" }, ids)}
-                    >
-                      {t("changeSpot")}
-                    </TextLink>
-                    <TextLink
-                      disabled={steps.busy}
-                      onClick={() =>
-                        moving ? steps.putBack(pallets) : steps.cancel(pallets)
-                      }
-                    >
-                      {moving ? t("putBack") : t("cancel")}
-                    </TextLink>
-                    <TextLink
-                      onClick={() =>
-                        setAsking(asking === job.key ? null : job.key)
-                      }
-                    >
-                      {t("report")}
-                    </TextLink>
-                  </div>
                 ) : null}
                 {asking === job.key ? (
                   <MoveNote

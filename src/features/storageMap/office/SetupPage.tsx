@@ -13,6 +13,7 @@ import { stockSettingsRefs } from "@/lib/convex/stockApi";
 import { ROUTES } from "@/lib/navigation";
 import { useDesk } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
+import { Ring } from "../parts/Ring";
 import { useWords } from "../parts/useWords";
 import { useGo } from "../parts/useGo";
 import { useRights } from "../parts/useRights";
@@ -20,7 +21,7 @@ import { CutOff } from "./CutOff";
 
 type Setup = NonNullable<RefValue<typeof stockSettingsRefs.setup>>;
 type Check = Setup["checks"][number];
-const NAMES_SHOWN = 3;
+const NAMES_SHOWN = 1;
 
 /** What to fill in before the numbers can be trusted, with the way there. */
 export function SetupPage() {
@@ -34,21 +35,32 @@ export function SetupPage() {
   return (
     <PanelPage
       title={t("title")}
-      facts={
-        setup
-          ? t("ready", { ready: setup.ready, count: setup.checks.length })
-          : undefined
+      facts={t("why")}
+      side={
+        setup ? (
+          <>
+            <Ring share={setup.ready / Math.max(1, setup.checks.length)}>
+              {`${setup.ready}/${setup.checks.length}`}
+            </Ring>
+            <span className="sr-only">
+              {t("ready", { ready: setup.ready, count: setup.checks.length })}
+            </span>
+          </>
+        ) : null
       }
       parent={{ at: "settings" }}
     >
-      <p className="text-sm text-muted">{t("why")}</p>
       <DataGate outcome={outcome}>
         {(value) =>
           value ? (
             <>
               {value.more ? <CutOff /> : null}
               <RowList>
-                {value.checks.map((check) => (
+                {/* What is left to do comes first. */}
+                {[
+                  ...value.checks.filter(({ ok }) => !ok),
+                  ...value.checks.filter(({ ok }) => ok),
+                ].map((check) => (
                   <CheckRow key={check.key} check={check} />
                 ))}
               </RowList>
@@ -74,10 +86,15 @@ function CheckRow({ check }: { readonly check: Check }) {
           className={ok ? "size-5 text-success" : "size-5 text-muted"}
         />
       }
-      title={t(`checks.${key}`)}
+      title={
+        <>
+          {t(`checks.${key}`)}
+          {ok ? <span className="sr-only">{t("done")}</span> : null}
+        </>
+      }
       facts={
         ok
-          ? t("done")
+          ? null
           : words.line(
               t(`missing.${key}`, { count }),
               shown &&
@@ -117,7 +134,7 @@ function Repair({ check: { key, placeIds = [] } }: { readonly check: Check }) {
         ? button(t("fits"), () => open({ at: "settings" }))
         : null;
     case "MEASURED":
-      return button(t("measured"), () => open({ at: "todo" }));
+      return button(t("measured"), () => open({ at: "todo", tab: "put" }));
     case "DATES":
       return button(t("dates"), () => open({ at: "stock", tab: "lots" }));
     case "COSTS":

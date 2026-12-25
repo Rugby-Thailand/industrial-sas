@@ -4,9 +4,7 @@ import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { DataGate } from "@/components/system/DataGate";
 import { Button } from "@/components/ui/button";
-import { CheckboxField } from "@/components/ui/CheckboxControl";
 import { Notice } from "@/components/ui/Notice";
-import { SectionHeader } from "@/components/ui/SectionHeader";
 import type { RefValue } from "@/lib/convex/clientRef";
 import { useQuery } from "@/lib/convex/react";
 import { stockSettingsRefs } from "@/lib/convex/stockApi";
@@ -14,6 +12,7 @@ import { useStockTexts } from "../data/useStockTexts";
 import { useDesk, useMapLayer } from "../desk/DeskContext";
 import { changeMapChoices, useMapChoices } from "../desk/mapChoices";
 import { PanelPage } from "../desk/PanelPage";
+import { Toggles } from "../parts/Choices";
 import { TaskFailure } from "../parts/TaskFoot";
 import { useStockTask } from "../parts/useStockTask";
 import { useRights } from "../parts/useRights";
@@ -112,11 +111,11 @@ function Settings({ saved }: { readonly saved: Saved }) {
     >
       <SettingsLinks />
       {mayChange ? null : <Notice title={t("readOnly")} />}
-      <fieldset disabled={!mayChange || task.busy} className="space-y-5">
-        <legend className="sr-only">{t("rules")}</legend>
+      <section aria-label={t("rules")}>
         <RuleFields
           rules={{ ...saved.rules, ...set }}
           onChange={change}
+          disabled={!mayChange || task.busy}
           errorOf={(field) =>
             task.errorOf(field) ??
             (tried && set && set[field] === null && !isInRange(field, null)
@@ -124,7 +123,7 @@ function Settings({ saved }: { readonly saved: Saved }) {
               : undefined)
           }
         />
-      </fieldset>
+      </section>
       <TaskFailure task={task} />
       <AreaLimits />
       <YourView />
@@ -137,21 +136,14 @@ function YourView() {
   const t = useTranslations("StockOffice.settings.view");
   const { show } = useMapChoices();
   return (
-    <section aria-labelledby="stock-your-view" className="space-y-2">
-      <SectionHeader id="stock-your-view" level={3} title={t("title")} />
-      <p className="text-xs leading-4 text-muted">{t("own")}</p>
-      {(["names", "sizes", "areas"] as const).map((part) => (
-        <CheckboxField
-          key={part}
-          label={t(part)}
-          checked={show[part]}
-          onChange={(event) =>
-            changeMapChoices({
-              show: { ...show, [part]: event.target.checked },
-            })
-          }
-        />
-      ))}
-    </section>
+    <Toggles
+      label={t("title")}
+      options={(["names", "sizes", "areas"] as const).map((part) => ({
+        label: t(part),
+        on: show[part],
+        onChange: (on: boolean) =>
+          changeMapChoices({ show: { ...show, [part]: on } }),
+      }))}
+    />
   );
 }

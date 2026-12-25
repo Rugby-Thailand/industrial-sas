@@ -13,6 +13,7 @@ import { stockReportRefs } from "@/lib/convex/stockApi";
 import { useStockTexts } from "../data/useStockTexts";
 import { useDesk } from "../desk/DeskContext";
 import { Group } from "../parts/Group";
+import { Figure } from "../parts/Meter";
 import { useWords } from "../parts/useWords";
 import { ColumnChart } from "./ColumnChart";
 import { CutOff } from "./CutOff";
@@ -48,6 +49,8 @@ function LossesOf({ losses }: { readonly losses: Losses }) {
   const by = priced ? chosen : "pieces";
   const figure = (sum: { readonly pieces: number; readonly value?: number }) =>
     by === "money" ? (sum.value ?? 0) : sum.pieces;
+  const partOf = (sum: Parameters<typeof figure>[0]) =>
+    figure(lost) > 0 ? figure(sum) / figure(lost) : 0;
   const say = (value: number) =>
     by === "money" ? words.money(value) : words.pieces(value);
   const most = <T extends Parameters<typeof figure>[0]>(lines: readonly T[]) =>
@@ -79,25 +82,27 @@ function LossesOf({ losses }: { readonly losses: Losses }) {
   return (
     <>
       {more ? <CutOff of="days" /> : null}
-      {priced ? (
-        <Segmented
-          fill
-          label={t("countIn")}
-          value={by}
-          options={[
-            { value: "pieces", label: t("pieces") },
-            { value: "money", label: t("money") },
-          ]}
-          onValueChange={setBy}
-        />
-      ) : null}
-      <div>
-        <p className="text-2xl leading-8 font-semibold tabular-nums">
-          {say(figure(lost))}
-        </p>
-        <p className="text-xs leading-4 text-muted">
-          {t("lostSince", { month: monthOf(since, "long") })}
-        </p>
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-2xl leading-8 font-semibold tabular-nums">
+            {say(figure(lost))}
+          </p>
+          <p className="text-xs leading-4 text-muted">
+            {t("lostSince", { month: monthOf(since, "long") })}
+          </p>
+        </div>
+        {priced ? (
+          <Segmented
+            label={t("countIn")}
+            value={by}
+            className="shrink-0"
+            options={[
+              { value: "pieces", label: t("pieces") },
+              { value: "money", label: t("money") },
+            ]}
+            onValueChange={setBy}
+          />
+        ) : null}
       </div>
       {by === "money" && unpriced > 0 ? (
         <Notice
@@ -128,7 +133,11 @@ function LossesOf({ losses }: { readonly losses: Losses }) {
                 ? reasonText(line.reasons.join())
                 : t("noReason")
             }
-            value={say(figure(line))}
+            value={
+              <Figure wide share={partOf(line)}>
+                {say(figure(line))}
+              </Figure>
+            }
           />
         )}
       </Group>
@@ -139,11 +148,14 @@ function LossesOf({ losses }: { readonly losses: Losses }) {
       >
         {(line) => (
           <ListRow
+            arrow={false}
             title={line.product}
             value={
-              by === "money"
-                ? say(figure(line))
-                : `${format.number(line.pieces)} ${line.unit}`
+              <Figure wide share={partOf(line)}>
+                {by === "money"
+                  ? say(figure(line))
+                  : `${format.number(line.pieces)} ${line.unit}`}
+              </Figure>
             }
             onOpen={() => open({ at: "product", id: line.productId })}
           />

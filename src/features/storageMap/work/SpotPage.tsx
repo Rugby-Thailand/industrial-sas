@@ -1,6 +1,12 @@
 "use client";
 
-import { Settings } from "lucide-react";
+import {
+  ClipboardCheck,
+  Layers,
+  Package,
+  Settings,
+  TriangleAlert,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMemo } from "react";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
@@ -28,12 +34,12 @@ import { daysInStock } from "../engine";
 import type { MapLayer } from "../desk/mapLayers";
 import { PanelPage } from "../desk/PanelPage";
 import { Group } from "../parts/Group";
+import { HistoryFold } from "../parts/History";
 import { PalletRow } from "../parts/PalletRow";
 import { usePalletWords } from "../parts/usePalletWords";
 import { useWords } from "../parts/useWords";
-import { HistoryRow } from "./HistoryRow";
 import { Levels } from "./Levels";
-import { SpaceMeter } from "../parts/Meter";
+import { SpotDrawing } from "./SpotDrawing";
 import { PickedBar, PickedFoot } from "./PickedBar";
 import { pickAll, pickProblem, togglePicked } from "./picking";
 import { SpotNotes } from "./SpotNotes";
@@ -41,7 +47,7 @@ import { StockLoading } from "./StockLoading";
 import { spotFacts } from "./stockRows";
 import { useMarked } from "./useMarked";
 import { useRights } from "../parts/useRights";
-import { useStartCount } from "./useStartCount";
+import { useStartCount } from "../parts/useStartCount";
 import { useSteps } from "./useSteps";
 import { useDayOf } from "../parts/useDayOf";
 import { groupBy } from "../parts/groupBy";
@@ -115,26 +121,32 @@ function Spot({ state }: { readonly state: PlaceState }) {
         condition && words.condition(condition),
       )}
       side={
-        rights.places ? (
-          <IconButton
-            variant="ghost"
-            label={t("settingsFor", { spot: place.code })}
-            onClick={() => open({ at: "limits", id: place.id })}
-          >
-            <Settings aria-hidden="true" />
-          </IconButton>
-        ) : null
+        <div className="-mr-1 flex">
+          {Object.values(rights).some(Boolean) ? (
+            <IconButton
+              variant="ghost"
+              label={t("report")}
+              onClick={() => open({ at: "problem", id: place.id, tab: "spot" })}
+            >
+              <TriangleAlert aria-hidden="true" />
+            </IconButton>
+          ) : null}
+          {rights.places ? (
+            <IconButton
+              variant="ghost"
+              label={t("settingsFor", { spot: place.code })}
+              onClick={() => open({ at: "limits", id: place.id })}
+            >
+              <Settings aria-hidden="true" />
+            </IconButton>
+          ) : null}
+        </div>
       }
       foot={
         here.length ? (
           <PickedFoot picked={here} rights={rights} today={today} />
         ) : (
           <>
-            {rights.move && full ? (
-              <p className="min-w-full text-xs text-muted">
-                {t(`noMore.${full}`)}
-              </p>
-            ) : null}
             {rights.count ? (
               <Button
                 type="button"
@@ -163,44 +175,41 @@ function Spot({ state }: { readonly state: PlaceState }) {
       {hidden ? (
         <p className="text-sm text-muted">{t("hidden")}</p>
       ) : (
-        <div className="space-y-1.5">
-          <p className="flex flex-wrap justify-between gap-x-3 text-sm">
-            <strong className="font-semibold tabular-nums">
-              {t("usedOf", { used: facts.used, room: facts.room })}
-            </strong>
-            <span className="text-muted">
-              {settings.closed !== undefined
-                ? t("closed")
-                : free
-                  ? t("roomFor", { count: free })
-                  : t("noRoom")}
-            </span>
-          </p>
-          <SpaceMeter used={facts.used} room={facts.room} />
+        <div className="flex items-center gap-3">
+          <SpotDrawing state={state} picked={picked} />
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <p className="flex flex-wrap justify-between gap-x-3 text-sm">
+              <strong className="font-semibold tabular-nums">
+                {t("usedOf", { used: facts.used, room: facts.room })}
+              </strong>
+              <span className="text-muted">
+                {settings.closed !== undefined
+                  ? t("closed")
+                  : free
+                    ? t("roomFor", { count: free })
+                    : t("noRoom")}
+              </span>
+            </p>
+            <div className="flex flex-wrap gap-x-3 text-xs leading-5 text-muted [&_svg]:mr-1 [&_svg]:inline [&_svg]:size-3.5 [&_svg]:align-[-2px]">
+              <Fits state={state} />
+              <LastCount state={state} />
+            </div>
+          </div>
         </div>
       )}
       <SpotNotes state={state} page={page} rights={rights} steps={steps} />
       {hidden ? null : <Pallets state={state} />}
-      <LastCount state={state} />
       {answer && !answer.ok ? (
         <LedgerPanelStatus
           state={{ kind: "DENIED", requestId: answer.requestId }}
         />
       ) : null}
-      <Fits state={state} canReport={Object.values(rights).some(Boolean)} />
       {page && !hidden ? (
         <>
-          <Group
-            title={t("latest")}
-            meta={null}
-            items={page.history}
-            keyOf={(entry) => entry.id}
-          >
-            {(entry) => <HistoryRow entry={entry} />}
-          </Group>
           {page.tickets ? (
             <Tickets items={page.tickets.items} more={page.tickets.more} />
           ) : null}
+          <HistoryFold title={t("latest")} paged={{ items: page.history }} />
         </>
       ) : null}
     </PanelPage>
@@ -363,36 +372,28 @@ function LastCount({ state }: { readonly state: PlaceState }) {
   const { countedAt } = state.settings;
   if (countedAt === undefined)
     return state.seats.length ? (
-      <p className="text-sm text-muted">{t("neverCounted")}</p>
+      <span>
+        <ClipboardCheck aria-hidden="true" />
+        {t("neverCounted")}
+      </span>
     ) : null;
   const day = dayOf(countedAt);
   const ago = -words.daysTo(day);
   return (
-    <p
-      className={
-        ago >= board.rules.countEveryDays
-          ? "text-sm text-warning"
-          : "text-sm text-muted"
-      }
+    <span
+      className={ago >= board.rules.countEveryDays ? "text-warning" : undefined}
     >
+      <ClipboardCheck aria-hidden="true" />
       {day === today
         ? t("countedToday", { time: words.moment(countedAt) })
         : t("countedAgo", { days: ago })}
-    </p>
+    </span>
   );
 }
 
-/** The limits of the spot in words. */
-function Fits({
-  state,
-  canReport,
-}: {
-  readonly state: PlaceState;
-  readonly canReport: boolean;
-}) {
+/** The largest pallet that fits and how many stand on each other. */
+function Fits({ state }: { readonly state: PlaceState }) {
   const t = useTranslations("StockWork.spot");
-  const { open } = useDesk();
-  const { places } = useRights();
   const words = useWords();
   const { place, settings } = state;
   const { w, d, h } = loadOf(place, settings);
@@ -403,43 +404,28 @@ function Fits({
     h: words.metres(h),
     high: fit.up,
   };
+  if (positionsOf(fit) === 0)
+    return (
+      <span className="text-warning">
+        <Package aria-hidden="true" />
+        {t("fitsNothing", values)}
+      </span>
+    );
+  const said = hasBoards(place)
+    ? t("fitsBoards", values)
+    : fit.up > 1
+      ? t("fitsStacked", values)
+      : t("fitsSingle", values);
   return (
-    <section className="space-y-1.5">
-      <h3 className="text-sm font-semibold">{t("fits")}</h3>
-      <p className="text-sm text-muted">
-        {positionsOf(fit) === 0
-          ? t("fitsNothing", values)
-          : hasBoards(place)
-            ? t("fitsBoards", values)
-            : fit.up > 1
-              ? t("fitsStacked", values)
-              : t("fitsSingle", values)}
-      </p>
-      <div className="flex flex-wrap gap-x-4 empty:hidden">
-        {places ? (
-          <Button
-            type="button"
-            variant="link"
-            size="sm"
-            className="px-0 dense:px-0"
-            onClick={() => open({ at: "limits", id: place.id })}
-          >
-            {t("changeLimits")}
-          </Button>
-        ) : null}
-        {canReport ? (
-          <Button
-            type="button"
-            variant="link"
-            size="sm"
-            className="px-0 dense:px-0"
-            onClick={() => open({ at: "problem", id: place.id, tab: "spot" })}
-          >
-            {t("report")}
-          </Button>
-        ) : null}
-      </div>
-    </section>
+    <span title={said}>
+      <span className="sr-only">{said}</span>
+      <span aria-hidden="true">
+        <Package />
+        {words.size(w, d, h)}
+        <Layers className="ml-3" />
+        {`×${fit.up}`}
+      </span>
+    </span>
   );
 }
 

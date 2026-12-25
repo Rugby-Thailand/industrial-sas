@@ -1,12 +1,13 @@
 "use client";
 
+import { ClipboardCheck, Lightbulb, Printer } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { DataGate } from "@/components/system/DataGate";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/IconButton";
 import { ListRow } from "@/components/ui/ListRow";
-import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useCan } from "@/hooks/useCan";
 import { useQuery } from "@/lib/convex/react";
 import { countRefs } from "@/lib/convex/stockApi";
@@ -14,15 +15,18 @@ import { usePaged } from "../data/usePaged";
 import { useDesk, useMapLayer } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
 import { Group } from "../parts/Group";
-import { PagedGroup } from "../parts/PagedGroup";
+import { PagedFold } from "../parts/PagedFold";
+import { Person } from "../parts/Person";
+import { Ring } from "../parts/Ring";
+import { RowIcon } from "../parts/RowIcon";
+import { useStartCount } from "../parts/useStartCount";
 import { useDue, type Due } from "../parts/useDue";
 import { useWords } from "../parts/useWords";
-import { Meter } from "./CountParts";
 import { MainButton } from "../parts/TaskParts";
 import { CountSheet } from "./CountSheet";
 import { hasStock } from "./scopes";
 import { useCountWords, type CountCard } from "./useCountWords";
-import { inWalkingOrder } from "./walk";
+import { inWalkingOrder } from "../parts/walk";
 
 /** Places on a sheet when nothing is due. */
 const ON_SHEET = 12;
@@ -57,15 +61,14 @@ export function CountsPage() {
       foot={
         <>
           {places.some(hasStock) ? (
-            <Button
-              type="button"
-              variant="outline"
-              className="min-w-fit"
+            <IconButton
+              label={t("print")}
+              className="flex-none!"
               onClick={print}
               disabled={due === undefined}
             >
-              {t("print")}
-            </Button>
+              <Printer aria-hidden="true" />
+            </IconButton>
           ) : null}
           {mayCount ? (
             <MainButton onClick={() => open({ at: "countStart" })}>
@@ -76,7 +79,7 @@ export function CountsPage() {
       }
     >
       {due ? (
-        <Freshness due={due} />
+        <Freshness due={due} mayCount={mayCount} />
       ) : (
         <LedgerPanelStatus state={{ kind: "LOADING" }} />
       )}
@@ -84,24 +87,25 @@ export function CountsPage() {
         {(value) =>
           value?.items.length ? (
             <Group
+              quiet
               title={t("running")}
               items={value.items as readonly CountCard[]}
               keyOf={(count) => count.id}
-              {...(value.more ? { meta: t("newest") } : {})}
             >
               {(count) => <RunningRow count={count} mayCount={mayCount} />}
             </Group>
           ) : null
         }
       </DataGate>
-      <PagedGroup
+      <PagedFold
         title={t("done")}
+        icon={ClipboardCheck}
         paged={done}
         keyOf={(count) => count.id}
         empty={t("none")}
       >
         {(count) => <DoneRow count={count} />}
-      </PagedGroup>
+      </PagedFold>
       {sheet ? (
         <CountSheet
           codes={sheet}
@@ -113,9 +117,17 @@ export function CountsPage() {
   );
 }
 
-function Freshness({ due }: { readonly due: Due }) {
+/** How much was counted lately, and one press to count what waited longest. */
+function Freshness({
+  due,
+  mayCount,
+}: {
+  readonly due: Due;
+  readonly mayCount: boolean;
+}) {
   const t = useTranslations("StockCounting.counts");
   const { board, show } = useDesk();
+  const count = useStartCount();
   const { byId } = board.stock;
   const [lit, setLit] = useState(false);
   const codes = useMemo(
@@ -136,38 +148,62 @@ function Freshness({ due }: { readonly due: Due }) {
   const first = due.longest
     .slice(0, NAMED)
     .flatMap(({ placeId }) => byId.get(placeId)?.place.code ?? []);
-  const text = t("fresh", {
+  const said = t("fresh", {
     fresh,
     spots: due.inUse,
     days: board.rules.countEveryDays,
   });
   return (
-    <section className="space-y-1.5">
-      <p className="text-sm font-medium">{text}</p>
-      <Meter value={fresh} most={due.inUse} label={text} />
-      <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-3 [--button-height:2.25rem]">
-        <p className="min-w-0 flex-1 basis-40 text-xs text-muted">
-          {due.due.length === 0
-            ? t("nothingDue")
-            : t("due", { count: due.due.length, first: first.join(", ") })}
-        </p>
-        {codes.length ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            aria-pressed={on}
-            className="-mr-2"
-            onClick={() => {
-              setLit(!on);
-              if (!on) show(codes);
-            }}
-          >
-            {t(on ? "showAll" : "showOnMap")}
-          </Button>
+    <div className="flex min-h-11 items-center gap-3">
+      <span
+        role="meter"
+        title={said}
+        aria-label={said}
+        aria-valuemin={0}
+        aria-valuemax={due.inUse}
+        aria-valuenow={fresh}
+      >
+        <Ring share={fresh / due.inUse} className="size-11">
+          {`${Math.floor((fresh / due.inUse) * 100)}%`}
+        </Ring>
+      </span>
+      <p className="min-w-0 flex-1 text-sm leading-5 font-semibold">
+        {t("dueSpots", { count: due.due.length })}
+        {first.length ? (
+          <span className="block truncate text-xs leading-4 font-normal text-muted">
+            {t("due", { first: first.join(", ") })}
+          </span>
         ) : null}
-      </div>
-    </section>
+      </p>
+      {codes.length ? (
+        <IconButton
+          variant="ghost"
+          label={t("light")}
+          aria-pressed={on}
+          className={on ? "bg-selected text-link" : "text-muted"}
+          onClick={() => {
+            setLit(!on);
+            if (!on) show(codes);
+          }}
+        >
+          <Lightbulb aria-hidden="true" />
+        </IconButton>
+      ) : null}
+      {mayCount && due.longest.length ? (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          pending={count.busy}
+          aria-label={t("countDueSaid", { count: due.longest.length })}
+          onClick={() =>
+            count.startDue(due.longest.map(({ placeId }) => placeId))
+          }
+        >
+          {t("countDue", { count: due.longest.length })}
+        </Button>
+      ) : null}
+    </div>
   );
 }
 
@@ -179,30 +215,40 @@ function RunningRow({
   readonly mayCount: boolean;
 }) {
   const t = useTranslations("StockCounting.counts");
-  const words = useWords();
   const { name, result, progress } = useCountWords();
   const { open } = useDesk();
-  const { id, status, counted, number, by } = count;
+  const { id, status, counted, places, by } = count;
   const waits = status === "REVIEW";
   return (
     <ListRow
+      arrow={false}
+      leading={
+        waits ? (
+          <RowIcon icon={ClipboardCheck} tone="warning" said={t("waits")} />
+        ) : (
+          <Ring share={places ? counted / places : 0}>
+            {`${counted}/${places}`}
+          </Ring>
+        )
+      }
       title={name(count.scope)}
       facts={
-        waits
-          ? words.line(
-              number,
-              result(count.missing ?? 0, count.found ?? 0),
-              t("countedBy", { name: by.name }),
-            )
-          : words.line(
-              number,
-              progress(count),
-              t("startedBy", { name: by.name }),
-              count.still && t("still"),
-            )
+        <span className="inline-flex max-w-full items-center gap-1.5">
+          <Person
+            name={by.name}
+            said={t(waits ? "countedBy" : "startedBy", { name: by.name })}
+          />
+          {waits
+            ? result(count.missing ?? 0, count.found ?? 0)
+            : progress(count)}
+        </span>
       }
       status={
-        waits ? <StatusBadge compact tone="pending" label={t("waits")} /> : null
+        waits ? (
+          <span aria-hidden="true" className="text-xs text-warning">
+            {t("waits")}
+          </span>
+        ) : null
       }
       onOpen={() => open({ at: "countReview", id })}
       actions={
@@ -232,24 +278,24 @@ function DoneRow({ count }: { readonly count: CountCard }) {
   const { by, approvedBy, endedAt } = count;
   return (
     <ListRow
+      arrow={false}
       title={name(count.scope)}
-      facts={
-        <>
-          <span className="block">
-            {words.line(
-              endedAt !== undefined && words.moment(endedAt),
-              words.spots(count.places),
-              result(count.missing ?? 0, count.found ?? 0),
-            )}
-          </span>
-          <span className="block">
-            {!approvedBy
+      facts={words.line(
+        endedAt !== undefined && words.moment(endedAt),
+        words.spots(count.places),
+        result(count.missing ?? 0, count.found ?? 0),
+      )}
+      value={
+        <Person
+          name={approvedBy?.name ?? by.name}
+          said={
+            !approvedBy
               ? t("countedBy", { name: by.name })
               : approvedBy.id === by.id
                 ? t("ownCount", { name: by.name })
-                : t("bothBy", { name: by.name, other: approvedBy.name })}
-          </span>
-        </>
+                : t("bothBy", { name: by.name, other: approvedBy.name })
+          }
+        />
       }
       onOpen={() => open({ at: "countReview", id: count.id })}
     />

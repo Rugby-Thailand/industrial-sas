@@ -275,9 +275,9 @@ describe("the stock lists", () => {
     );
     const row = () => screen.getByRole("button", { name: /^LOT-9/ });
     act(() => seen.desk.setQuery("lot-9"));
-    expect(row()).toHaveTextContent("2 pallets");
+    expect(row()).toHaveTextContent("2 × Film");
     act(() => seen.desk.setQuery("P-w1"));
-    expect(row()).toHaveTextContent("1 pallet");
+    expect(row()).toHaveTextContent("1 × Film");
     expect(screen.queryByRole("button", { name: /^L1/ })).toBeNull();
   });
 
@@ -347,7 +347,7 @@ describe("the stock lists", () => {
     );
     act(() => seen.desk.setLegend({ mode: "stock", key: "hold" }));
     expect(screen.getByRole("button", { name: /^L1/ })).toHaveTextContent(
-      "1 pallet",
+      "1 × Film",
     );
     await press(/^L1/);
     await waitFor(() => expect(seen.opened).toEqual([{ at: "setLot" }]));
@@ -376,9 +376,9 @@ describe("the stock lists", () => {
   it("speaks Thai", () => {
     openPage({ at: "stock", tab: "spots" }, { locale: "th" });
     expect(screen.getByRole("radio", { name: "ช่อง" })).toBeChecked();
-    expect(screen.getByRole("button", { name: /^A1/ })).toHaveTextContent(
-      "3 จาก 4",
-    );
+    expect(
+      screen.getByRole("button", { name: /^A1 · 3 จาก 4 · / }),
+    ).toBeVisible();
   });
 });
 

@@ -417,7 +417,7 @@ describe("asking for more", () => {
         on("A2", pallet("s", { productId: "salt" })),
       ],
     });
-    expect(screen.getByText("Order 280 rolls, 7 pallets")).toBeVisible();
+    expect(screen.getByText(/^120 \/ 200 rolls/)).toBeVisible();
     expect(screen.getByText("Enough is coming")).toBeVisible();
     press("Ask for 1 product");
     await waitFor(() =>
@@ -433,7 +433,7 @@ describe("asking for more", () => {
     expect(now.page()).toBe("low");
     // The page can be left once the write is over.
     await waitFor(() => expect(button("Ask for 1 product")).toBeEnabled());
-    press("Order Stretch film");
+    press("Order Stretch film. Order 280 rolls, 7 pallets");
     expect(now.page()).toBe("order/film");
   });
 });

@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { ChangeList, type Change } from "@/components/ui/ChangeList";
-import { Notice } from "@/components/ui/Notice";
+import { ErrorNotice, Notice } from "@/components/ui/Notice";
 import { lotRefs, type LotPage } from "@/lib/convex/stockApi";
 import { LOT_REASONS } from "../../../../convex/model/stock/reasons";
 import { useStockTexts } from "../data/useStockTexts";
@@ -143,12 +143,11 @@ export function LotEditPage({ live }: { readonly live: LotPage }) {
   return (
     <PanelPage
       title={t("title", { lot: code })}
-      facts={product.name}
+      facts={words.line(product.name, t("everywhere"))}
       parent={{ at: "lot", id: lot.id }}
       onSubmit={save}
       foot={<TaskFoot task={task} label={t("save")} />}
     >
-      <p className="text-sm text-muted">{t("everywhere")}</p>
       <div className={PAIR}>
         {dated ? (
           <DayField
@@ -211,33 +210,28 @@ export function LotEditPage({ live }: { readonly live: LotPage }) {
             : task.errorOf("reason")
         }
       />
-      <section className="space-y-1.5">
-        <h3 className="text-sm font-semibold">{t("changes")}</h3>
-        {behind.length && !differs.expiresOn ? (
-          <Notice
-            tone="warning"
-            title={t("behind", {
-              count: behind.length,
-              day: day(was.expiresOn),
-            })}
-          />
-        ) : null}
-        {changes.length ? (
+      {behind.length && !differs.expiresOn ? (
+        <Notice
+          tone="warning"
+          title={t("behind", {
+            count: behind.length,
+            day: day(was.expiresOn),
+          })}
+        />
+      ) : null}
+      {changes.length ? (
+        <section className="space-y-1.5">
+          <h3 className="text-sm font-semibold">{t("changes")}</h3>
           <ChangeList
             label={t("changes")}
             beforeLabel={t("before")}
             afterLabel={t("after")}
             changes={changes}
           />
-        ) : behind.length ? null : (
-          <p
-            className={tried ? "text-sm text-danger" : "text-sm text-muted"}
-            role={tried ? "alert" : undefined}
-          >
-            {errorText("NOTHING_CHANGED")}
-          </p>
-        )}
-      </section>
+        </section>
+      ) : behind.length === 0 && tried ? (
+        <ErrorNotice message={errorText("NOTHING_CHANGED")} />
+      ) : null}
       <TaskState task={task} />
     </PanelPage>
   );

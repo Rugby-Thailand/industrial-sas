@@ -39,15 +39,32 @@ describe("the list of counts", () => {
         name: "1 of 3 spots with stock counted in the last 60 days",
       }),
     ).toHaveAttribute("aria-valuenow", "1");
-    expect(screen.getByText("2 spots are due, first A1, B1.")).toBeVisible();
+    expect(screen.getByText("2 spots due")).toBeVisible();
+    expect(screen.getByText("first A1, B1")).toBeVisible();
     expect(screen.getByText("No count is finished yet.")).toBeVisible();
-    await press("Show on map");
+    const light = "Light the spots that are due";
+    await press(light);
+    expect(button(light)).toHaveAttribute("aria-pressed", "true");
     expect(now.layer().filter?.places).toEqual(new Set(["A1", "B1"]));
     expect(now.layer().legend).toBe("The 2 lit spots are due for a count.");
-    await press("Show all spots");
+    await press(light);
     expect(now.layer().filter).toBeUndefined();
     await press("Start a count");
     expect(now.page()).toBe("b1/countStart");
+  });
+
+  it("counts what is due with one press", async () => {
+    lists();
+    const start = command(countRefs.start);
+    openPage("counts", { world: { due: ["B1", "A1"] } });
+    await press("Count the 2 spots that waited longest");
+    await isAt("b1/count/c1");
+    expect(start).toHaveBeenCalledWith(
+      expect.objectContaining({
+        scope: { kind: "DUE" },
+        locationIds: ["id-A1", "id-B1"],
+      }),
+    );
   });
 
   it("goes on with a count, and opens what waits or is done", async () => {
@@ -75,17 +92,12 @@ describe("the list of counts", () => {
       ],
     });
     openPage("counts");
-    expect(
-      screen.getByText(
-        "C-000007 · 1 of 2 spots counted · started by Nok · nothing moves in or out",
-      ),
-    ).toBeVisible();
-    expect(screen.getByText("To approve")).toBeVisible();
-    expect(
-      screen.getByText(
-        "C-000008 · 2 pallets missing · 1 pallet found · Counted by Nok",
-      ),
-    ).toBeVisible();
+    expect(button(/^Area A/)).toHaveTextContent("1 of 2 spots counted");
+    expect(screen.getByText("Started by Nok")).toBeVisible();
+    expect(button(/^To approve/)).toHaveTextContent(
+      "2 pallets missing · 1 pallet found",
+    );
+    await press(/^Done/);
     expect(screen.getByText("Counted and approved by Nok")).toBeVisible();
     await press(/^Spots with Green tea/);
     expect(now.page()).toBe("b1/countReview/c3");
@@ -121,7 +133,8 @@ describe("the list of counts", () => {
       locale: "th",
     });
     expect(screen.queryByRole("button", { name: "เริ่มนับ" })).toBeNull();
-    expect(screen.getByText("ถึงรอบนับ 2 ช่อง เริ่มที่ A1, B1")).toBeVisible();
+    expect(screen.getByText("ถึงเวลานับ 2 ช่อง")).toBeVisible();
+    expect(screen.queryByRole("button", { name: /ที่รอนานที่สุด/ })).toBeNull();
     expect(button(/พื้นที่ A/)).toBeVisible();
   });
 });
@@ -130,9 +143,7 @@ describe("starting a count", () => {
   it("starts with what is due, and shows it on the map", async () => {
     const start = command(countRefs.start);
     openPage("countStart", { world: { due: ["B1", "A1"] } });
-    expect(
-      screen.getByRole("radio", { name: /Spots that are due/ }),
-    ).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Due" })).toBeChecked();
     expect(now.layer().filter?.places).toEqual(new Set(["A1", "B1"]));
     await press("Count 2 spots");
     await isAt("b1/count/c1");
@@ -157,7 +168,7 @@ describe("starting a count", () => {
         locationIds: ["id-B1"],
       }),
     );
-    await choose("An area");
+    await choose("Area");
     await press("Count 2 spots");
     expect(start).toHaveBeenLastCalledWith(
       expect.objectContaining({
@@ -165,9 +176,9 @@ describe("starting a count", () => {
         locationIds: ["id-A1", "id-A2"],
       }),
     );
-    await choose(/The whole building/);
+    await choose("Everything");
     await userEvent.click(
-      screen.getByRole("checkbox", { name: /Keep these spots/ }),
+      screen.getByRole("checkbox", { name: "Nothing moves" }),
     );
     await press("Count 3 spots");
     expect(start).toHaveBeenLastCalledWith(
@@ -212,7 +223,7 @@ describe("starting a count", () => {
     });
     // What is due is due for somebody else already.
     expect(button("Count 1 spot")).toBeVisible();
-    await choose("An area");
+    await choose("Area");
     expect(
       screen.getByText(
         "1 of these spots is in another count already. It is left out.",
@@ -226,8 +237,7 @@ describe("starting a count", () => {
 
   it("does not change its mind while the stock is read again", () => {
     openPage("countStart", { world: { due: ["A1"] } });
-    const isDue = () =>
-      screen.getByRole("radio", { name: /Spots that are due/ });
+    const isDue = () => screen.getByRole("radio", { name: "Due" });
     expect(isDue()).toBeChecked();
     now.change({ due: [], loading: true });
     expect(isDue()).toBeChecked();
@@ -241,7 +251,7 @@ describe("starting a count", () => {
       rights: COUNTER,
       world: { rules: { blindCounts: true } },
     });
-    const box = screen.getByRole("checkbox", { name: /Hide the number/ });
+    const box = screen.getByRole("checkbox", { name: "Hide our number" });
     expect(box).toBeChecked();
     expect(box).toBeDisabled();
     expect(
@@ -263,7 +273,7 @@ describe("starting a count", () => {
       ({ countId }: { countId?: string }) => (countId ? answer : written()),
     );
     openPage("countStart", { world: { places, standing, due: [] } });
-    await choose(/The whole building/);
+    await choose("Everything");
     expect(screen.getByText("One count holds 600 spots.")).toBeVisible();
     await press("Count 600 spots");
     expect(await screen.findByRole("alert")).toHaveTextContent(

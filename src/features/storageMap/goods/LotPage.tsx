@@ -20,7 +20,7 @@ import { useStockTexts } from "../data/useStockTexts";
 import { useDesk } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
 import { Group } from "../parts/Group";
-import { PagedGroup } from "../parts/PagedGroup";
+import { HistoryFold } from "../parts/History";
 import { useWords } from "../parts/useWords";
 import { inParts } from "../parts/inParts";
 import { TaskState } from "../parts/TaskParts";
@@ -181,7 +181,7 @@ export function LotPage({ live }: { readonly live: Lot }) {
         <Notice tone="warning" title={t("held", { count: held.length })} />
       ) : null}
       <DescriptionList
-        layout="dense"
+        layout="columns"
         items={facts.filter((fact) => fact !== false)}
       />
       {lot.more ? <Notice title={t("more")} /> : null}
@@ -211,35 +211,12 @@ export function LotPage({ live }: { readonly live: Lot }) {
           {t("onTheWay", { count: onTheWay })}
         </p>
       ) : null}
-      <PagedGroup
+      <HistoryFold
         title={t("history")}
         paged={history}
-        keyOf={({ id }) => id}
         empty={t("noHistory")}
-      >
-        {(entry) => <HistoryRow entry={entry} />}
-      </PagedGroup>
+      />
       <TaskState task={task} />
     </PanelPage>
-  );
-}
-
-/** One change of the past: what, when, who, and whether it was undone. */
-function HistoryRow({ entry }: { readonly entry: HistoryLine }) {
-  const t = useTranslations("StockGoods.lot");
-  const words = useWords();
-  const { eventText, reasonText } = useStockTexts();
-  const { open } = useDesk();
-  return (
-    <ListRow
-      title={<span className="font-normal">{eventText(entry.text)}</span>}
-      facts={words.line(
-        words.moment(entry.at),
-        entry.by.name,
-        entry.reason && reasonText(entry.reason),
-        entry.undone && t("undone"),
-      )}
-      onOpen={() => open({ at: "entry", id: entry.id })}
-    />
   );
 }

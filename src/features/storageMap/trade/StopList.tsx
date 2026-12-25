@@ -1,62 +1,41 @@
 "use client";
 
+import { Footprints } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId, type ReactNode } from "react";
-import { Button } from "@/components/ui/button";
-import { ListRow, RowList } from "@/components/ui/ListRow";
+import { RowList } from "@/components/ui/ListRow";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { useDesk } from "../desk/DeskContext";
+import { Chip, ChipGroup } from "../parts/Chips";
 import { useWords } from "../parts/useWords";
 import type { Stop, Walk } from "./useWalk";
 
-/** "5 stops, about 120 m between them". Nothing for a single stop. */
+/** "84 m", with the whole sentence for who wants it. */
 function WalkFacts({ walk }: { readonly walk: Walk<unknown> }) {
   const t = useTranslations("StockTrade.walk");
   const { route, floors } = walk;
-  const count = route.stops.length;
-  if (count < 2) return null;
+  if (route.legs.length === 0) return null;
+  const metres = Math.max(1, Math.round(route.metres));
+  const said = t("stopsAndWay", { count: route.stops.length, metres, floors });
   return (
-    <p className="text-xs leading-4 text-muted">
-      {route.legs.length
-        ? t("stopsAndWay", {
-            count,
-            metres: Math.max(1, Math.round(route.metres)),
-            floors,
-          })
-        : t("stops", { count })}
-    </p>
+    <span title={said} className="inline-flex items-center gap-1">
+      <Footprints aria-hidden="true" className="size-3.5" />
+      <span aria-hidden="true">{t("metres", { metres })}</span>
+      <span className="sr-only">{said}</span>
+    </span>
   );
 }
 
-function ShowButton({ code }: { readonly code: string }) {
-  const t = useTranslations("StockTrade.walk");
-  const { show } = useDesk();
-  return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="sm"
-      aria-label={t("showSpot", { spot: code })}
-      onClick={() => show([code])}
-    >
-      {t("show")}
-    </Button>
-  );
-}
-
-const useStopName = (walk: Walk<unknown>) => {
+const useNowhere = () => {
   const t = useTranslations("StockTrade.walk");
   const map = useTranslations("StockMap");
-  const words = useWords();
   const { loading } = useDesk().board.stock;
-  const several = walk.stops.length > 1;
-  return ({ code, floor }: Stop<unknown>, i: number) =>
-    code === ""
-      ? loading
-        ? map("stockLoading")
-        : t("nowhere")
-      : words.line(several ? `${i + 1}. ${code}` : code, floor);
+  return loading ? map("stockLoading") : t("nowhere");
 };
+
+/** The turn of a stop, as the map draws it. */
+const NUMBER =
+  "grid shrink-0 place-items-center rounded-full bg-link text-[0.6875rem] leading-none font-semibold text-surface tabular-nums";
 
 /** What to fetch, stop by stop in walking order. To read, not to tick. */
 export function StopList<
@@ -67,37 +46,53 @@ export function StopList<
     readonly pieces: number;
     readonly onPallet: number;
     readonly part: boolean;
-    readonly product: { readonly productId: string; readonly name: string };
   },
 >({ walk }: { readonly walk: Walk<Item> }) {
   const t = useTranslations("StockTrade.walk");
-  const id = useId();
+  const { show } = useDesk();
   const words = useWords();
-  const nameOf = useStopName(walk);
-  if (walk.stops.length === 0) return null;
-  const pallet = ({ code, part, pieces, onPallet, product }: Item) =>
-    part
-      ? t("part", {
-          pallet: code,
-          pieces: words.number(pieces),
-          all: words.pieces(onPallet, product.productId),
-        })
-      : code;
+  const nowhere = useNowhere();
   return (
-    <section aria-labelledby={id} className="space-y-1.5">
-      <SectionHeader id={id} level={3} title={t("title")} />
-      <WalkFacts walk={walk} />
-      <RowList>
-        {walk.stops.map((stop, i) => (
-          <ListRow
-            key={stop.code}
-            title={nameOf(stop, i)}
-            facts={stop.items.map(pallet).join(", ")}
-            actions={stop.code ? <ShowButton code={stop.code} /> : null}
+    <ChipGroup
+      title={t("title")}
+      meta={<WalkFacts walk={walk} />}
+      items={walk.stops.map((stop, i) => ({ stop, i }))}
+      keyOf={({ stop }) => stop.code}
+      first={18}
+    >
+      {({ stop: { code, items }, i }) => {
+        const part = items.find((item) => item.part);
+        return (
+          <Chip
+            name={code || nowhere}
+            mark={
+              <span
+                aria-hidden="true"
+                data-visual=""
+                className={`${NUMBER} size-[1.125rem]`}
+              >
+                {i + 1}
+              </span>
+            }
+            figure={
+              items.length > 1
+                ? `×${items.length}`
+                : part &&
+                  `${words.number(part.pieces)}/${words.number(part.onPallet)}`
+            }
+            said={
+              code
+                ? t("pallets", {
+                    spot: code,
+                    pallets: items.map((item) => item.code).join(", "),
+                  })
+                : items.map((item) => item.code).join(", ")
+            }
+            {...(code && { onOpen: () => show([code]) })}
           />
-        ))}
-      </RowList>
-    </section>
+        );
+      }}
+    </ChipGroup>
   );
 }
 
@@ -107,29 +102,60 @@ export function StopRows<Item extends { readonly id: string }>({
   children,
 }: {
   readonly walk: Walk<Item>;
-  /** One `TickRow`. */
-  readonly children: (item: Item) => ReactNode;
+  /** One `TickRow`, with the turn of its stop and its spot in front. */
+  readonly children: (
+    item: Item,
+    turn: ReactNode,
+    spot: ReactNode,
+  ) => ReactNode;
 }) {
   const t = useTranslations("StockTrade.walk");
   const id = useId();
-  const nameOf = useStopName(walk);
+  const { show } = useDesk();
+  const nowhere = useNowhere();
+  /** The floor is said once, where it begins. */
+  const spotOf = ({ code, floor }: Stop<Item>, i: number) =>
+    code === "" ? (
+      nowhere
+    ) : (
+      <>
+        {code}
+        {floor !== null && floor !== walk.stops[i - 1]?.floor ? (
+          <span className="font-normal text-muted">{` · ${floor}`}</span>
+        ) : null}
+      </>
+    );
   return (
     <section aria-labelledby={id} className="space-y-1.5">
-      <SectionHeader id={id} level={3} title={t("title")} />
-      <WalkFacts walk={walk} />
-      <ol className="space-y-2">
-        {walk.stops.map((stop, i) => (
-          <li key={stop.code}>
-            <div className="flex min-h-8 items-center justify-between gap-2">
-              <h4 className="min-w-0 text-sm leading-5 font-semibold wrap-anywhere tabular-nums">
-                {nameOf(stop, i)}
-              </h4>
-              {stop.code ? <ShowButton code={stop.code} /> : null}
-            </div>
-            <RowList>{stop.items.map(children)}</RowList>
-          </li>
-        ))}
-      </ol>
+      <SectionHeader
+        id={id}
+        level={3}
+        title={t("title")}
+        meta={<WalkFacts walk={walk} />}
+      />
+      <RowList>
+        {walk.stops.flatMap((stop, i) =>
+          stop.items.map((item) =>
+            children(
+              item,
+              stop.code ? (
+                <button
+                  type="button"
+                  aria-label={t("showSpot", { spot: stop.code })}
+                  title={t("showSpot", { spot: stop.code })}
+                  onClick={() => show([stop.code])}
+                  className="-my-1 grid size-11 shrink-0 cursor-pointer place-items-center rounded-md focus-ring"
+                >
+                  <span data-visual="" className={`${NUMBER} size-6`}>
+                    {i + 1}
+                  </span>
+                </button>
+              ) : null,
+              spotOf(stop, i),
+            ),
+          ),
+        )}
+      </RowList>
     </section>
   );
 }

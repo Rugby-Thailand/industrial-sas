@@ -126,12 +126,7 @@ export function ConditionField({
       ? []
       : [value];
   return (
-    <FormField
-      id={id}
-      label={t("condition")}
-      hint={t("conditionHint")}
-      error={error}
-    >
+    <FormField id={id} label={t("condition")} error={error}>
       {(control) => (
         <SelectControl
           id={control.id}

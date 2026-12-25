@@ -450,7 +450,7 @@ describe("finding the way back", () => {
       if (to === 100) expect(grip).toHaveAttribute("aria-valuenow", was);
       fireEvent.click(grip, { clientY: to });
     };
-    expect(grip).toHaveAttribute("aria-valuenow", "34");
+    expect(grip).toHaveAttribute("aria-valuenow", "31");
     tap();
     expect(grip).toHaveAttribute("aria-valuenow", "16");
     tap(102);
@@ -472,12 +472,7 @@ describe("finding the way back", () => {
     onTestFinished(() => spy.mockRestore());
     show("?at=stock");
     const grip = screen.getByRole("separator");
-    expect(grip).toHaveAttribute("aria-valuenow", "28");
-    // The ways to colour the map stay with the tabs only.
-    const frame = grip.parentElement!;
-    expect(frame).not.toHaveAttribute("data-plain");
-    act(() => now.desk().open({ at: "spot", id: "id-FG1-A1" }));
-    expect(frame).toHaveAttribute("data-plain");
+    expect(grip).toHaveAttribute("aria-valuenow", "26");
   });
 });
 

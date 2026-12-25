@@ -1,10 +1,11 @@
 "use client";
 
+import { ChevronRight, Plus, Truck } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Fragment, useMemo, type ReactNode } from "react";
+import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { Segmented } from "@/components/ui/Segmented";
+import { preferences } from "@/lib/browser/storage";
 import type { MapArrow } from "../engine/types";
 import { useDesk, useMapLayer } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
@@ -35,27 +36,146 @@ import {
   useJobs,
   type JobList,
 } from "./jobs";
-import { useLit } from "./ShowOnMap";
-import { SpaceLine } from "./SpaceLine";
+import { KindTiles } from "./KindTiles";
 import { spotFacts, totalsOf } from "./stockRows";
+import { Ring } from "../parts/Ring";
 import { useGo } from "../parts/useGo";
 import { useRights } from "../parts/useRights";
+import { useKindLit } from "./useKindLit";
 import { useSteps } from "./useSteps";
 import { StockLoading } from "./StockLoading";
 
-const KINDS = ["all", ...JOB_KINDS] as const;
+/** The kind somebody chose last: most people do one kind of work. */
+const KIND_KEY = "storage-map:todo";
 
-/** What waits for somebody, in the order it is usually done. */
+/** What waits for somebody: the kinds of work, and one list below them. */
 export function TodoPage({ tab }: { readonly tab?: string | undefined }) {
   const t = useTranslations("StockWork.todo");
-  const { board, floor, open, now } = useDesk();
+  const { board, open } = useDesk();
   const go = useGo();
   const rights = useRights();
   const steps = useSteps();
-  const lit = useLit();
-  const { work, waiting, due, missing, counts, lists, ready } = useJobs();
+  const jobs = useJobs();
+  const { work, waiting, due, missing, counts, late, lists, ready } = jobs;
+  const moves = waiting.moves.items;
+  const together = useMemo(() => movesTogether(moves), [moves]);
+  useMoveArrows(together);
+
+  const waits = JOB_KINDS.filter((one) => jobsOf(counts, one) > 0);
+  // A kind that is finished gives way to the next one.
+  const asked = waits.find((one) => one === tab) ?? null;
+  const [usual, setUsual] = useState(() =>
+    preferences.read(
+      KIND_KEY,
+      (value) => JOB_KINDS.find((one) => one === value) ?? null,
+      null,
+    ),
+  );
+  const kind =
+    asked ??
+    waits.find((one) => one === usual) ??
+    waits.find((one) => late.has(one)) ??
+    waits[0] ??
+    null;
+  // The whole map stays in view until somebody asks for one kind.
+  useKindLit(asked, jobs);
+
+  const shown: Readonly<Record<JobList, ReactNode>> = {
+    shipments: <Shipments items={waiting.shipments.items} />,
+    deliveries: <DeliveriesDue items={due} rights={rights} />,
+    coming: <OnTheWay items={waiting.coming.items} rights={rights} />,
+    keptApart: <KeptApart items={waiting.keptApart.items} rights={rights} />,
+    unplaced: <NeedSpot groups={work.unplaced} rights={rights} />,
+    unmeasured: <NeedSize groups={work.unmeasured} rights={rights} />,
+    reserved: <Reserved groups={work.reserved} rights={rights} steps={steps} />,
+    moves: <Moves jobs={together} rights={rights} steps={steps} />,
+    counts: <Counts items={waiting.counts.items} rights={rights} />,
+    due: <DueForCount work={work} rights={rights} />,
+    problems: <Reported items={waiting.problems.items} rights={rights} />,
+    onHold: <OnHold groups={work.onHold} rights={rights} steps={steps} />,
+    missing: <Missing pallets={missing} rights={rights} />,
+    low: <RunningLow items={waiting.low.items} rights={rights} steps={steps} />,
+    expired: <Expired groups={work.expired} />,
+    expiring: <ExpiringSoon groups={work.expiring} />,
+    old: <OldStock groups={work.old} />,
+  };
+  const settled = ready && lists.every(({ denied }) => denied === undefined);
+
+  return (
+    <PanelPage title={t("title")}>
+      <div className="flex min-h-9 flex-wrap items-center gap-2">
+        {board.stock.loading ? (
+          <StockLoading />
+        ) : (
+          <Space
+            {...(rights.move ? { onOpen: () => open({ at: "tidy" }) } : {})}
+          />
+        )}
+        <div className="ml-auto flex gap-2">
+          {rights.goods ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              aria-label={t("addPallets")}
+              onClick={() => open({ at: "addPallets" })}
+            >
+              <Plus aria-hidden="true" />
+              {t("add")}
+            </Button>
+          ) : null}
+          {rights.plan ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              aria-label={t("shipOut")}
+              onClick={() => go.withPallets({ at: "ship" }, [])}
+            >
+              <Truck aria-hidden="true" />
+              {t("ship")}
+            </Button>
+          ) : null}
+        </div>
+      </div>
+      {kind === null ? (
+        settled ? (
+          <EmptyState compact title={t("nothing")} />
+        ) : null
+      ) : (
+        <>
+          <KindTiles
+            counts={counts}
+            late={late}
+            shown={kind}
+            onShow={(next) => {
+              preferences.write(KIND_KEY, next);
+              setUsual(next);
+              open(
+                // A second tap shows the whole map again.
+                next === asked ? { at: "todo" } : { at: "todo", tab: next },
+                { replace: true },
+              );
+            }}
+          />
+          {JOB_LISTS.map((list) =>
+            kindOf(list) === kind ? (
+              <Fragment key={list}>{shown[list]}</Fragment>
+            ) : null,
+          )}
+        </>
+      )}
+      <ServerNote lists={lists} />
+    </PanelPage>
+  );
+}
+
+/** How full the building or the floor is. It opens what makes room. */
+function Space({ onOpen }: { readonly onOpen?: () => void }) {
+  const t = useTranslations("StockWork.sum");
+  const { board, floor, now } = useDesk();
   const { places } = board.stock;
-  const totals = useMemo(
+  const { percent, free } = useMemo(
     () =>
       totalsOf(
         places
@@ -66,137 +186,34 @@ export function TodoPage({ tab }: { readonly tab?: string | undefined }) {
       ),
     [places, floor, now],
   );
-  const moves = waiting.moves.items;
-  const jobs = useMemo(() => movesTogether(moves), [moves]);
-  useMoveArrows(jobs);
-
-  const shown: Readonly<Record<JobList, ReactNode>> = {
-    shipments: (
-      <Shipments
-        items={waiting.shipments.items}
-        rights={rights}
-        steps={steps}
-      />
-    ),
-    deliveries: <DeliveriesDue items={due} rights={rights} />,
-    coming: <OnTheWay items={waiting.coming.items} rights={rights} />,
-    unplaced: <NeedSpot groups={work.unplaced} rights={rights} />,
-    unmeasured: <NeedSize groups={work.unmeasured} rights={rights} />,
-    reserved: (
-      <Reserved
-        groups={work.reserved}
-        rights={rights}
-        steps={steps}
-        lit={lit}
-      />
-    ),
-    keptApart: <KeptApart items={waiting.keptApart.items} rights={rights} />,
-    moves: <Moves jobs={jobs} rights={rights} steps={steps} />,
-    counts: <Counts items={waiting.counts.items} rights={rights} />,
-    expired: <Expired groups={work.expired} lit={lit} />,
-    problems: <Reported items={waiting.problems.items} rights={rights} />,
-    low: <RunningLow items={waiting.low.items} rights={rights} steps={steps} />,
-    due: <DueForCount work={work} rights={rights} lit={lit} />,
-    expiring: <ExpiringSoon groups={work.expiring} lit={lit} />,
-    onHold: (
-      <OnHold groups={work.onHold} rights={rights} steps={steps} lit={lit} />
-    ),
-    missing: <Missing pallets={missing} rights={rights} />,
-    old: <OldStock groups={work.old} lit={lit} />,
-  };
-  // A kind that is finished shows everything again.
-  const kind = JOB_KINDS.find((one) => one === tab && jobsOf(counts, one) > 0);
-  const settled = ready && lists.every(({ denied }) => denied === undefined);
-  const nothing = jobsOf(counts) === 0;
-
-  return (
-    <PanelPage
-      title={t("title")}
-      foot={
-        <>
-          {rights.goods ? (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => open({ at: "addPallets" })}
-            >
-              {t("addPallets")}
-            </Button>
-          ) : null}
-          {rights.plan ? (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => go.withPallets({ at: "ship" }, [])}
-            >
-              {t("shipOut")}
-            </Button>
-          ) : null}
-        </>
-      }
+  const figures = (
+    <>
+      <Ring share={percent / 100}>{`${percent}%`}</Ring>
+      <span className="sr-only">{t("full", { percent })}</span>
+      <span className="text-sm text-muted tabular-nums">
+        {t.rich("free", {
+          count: free,
+          b: (chunks) => (
+            <strong className="font-semibold text-text">{chunks}</strong>
+          ),
+        })}
+      </span>
+    </>
+  );
+  const line = "flex min-h-9 items-center gap-2";
+  return onOpen ? (
+    <button
+      type="button"
+      title={t("tidy")}
+      onClick={onOpen}
+      className={`${line} -my-1 cursor-pointer rounded-md py-1 pr-1 focus-ring hover:bg-raised`}
     >
-      {board.stock.loading ? (
-        <StockLoading />
-      ) : (
-        <SpaceLine
-          totals={totals}
-          side={
-            rights.move ? (
-              <Button
-                type="button"
-                variant="link"
-                size="sm"
-                className="min-h-7 px-0 dense:px-0"
-                onClick={() => open({ at: "tidy" })}
-              >
-                {t("tidy")}
-              </Button>
-            ) : null
-          }
-        />
-      )}
-      {nothing ? (
-        settled ? (
-          <EmptyState compact title={t("nothing")} />
-        ) : null
-      ) : (
-        <Segmented
-          fill
-          label={t("show")}
-          value={kind ?? "all"}
-          options={KINDS.map((value) => {
-            const count = value === "all" ? 0 : jobsOf(counts, value);
-            return {
-              value,
-              disabled: value !== "all" && count === 0,
-              label: (
-                <>
-                  {t(`kinds.${value}`)}
-                  {count ? (
-                    <span className="text-xs text-muted tabular-nums">
-                      {count}
-                    </span>
-                  ) : null}
-                </>
-              ),
-            };
-          })}
-          onValueChange={(next) =>
-            open(next === "all" ? { at: "todo" } : { at: "todo", tab: next }, {
-              replace: true,
-            })
-          }
-          // Five words and their numbers have to fit on 320 px.
-          className="[&_label]:flex-auto [&_label]:gap-1 [&_label]:px-1 [&_label]:text-[0.8125rem]"
-        />
-      )}
-      {JOB_LISTS.map((list) =>
-        kind === undefined || kindOf(list) === kind ? (
-          <Fragment key={list}>{shown[list]}</Fragment>
-        ) : null,
-      )}
-      <ServerNote lists={lists} />
-    </PanelPage>
+      {figures}
+      <ChevronRight aria-hidden="true" className="-ml-1 size-4 text-muted" />
+      <span className="sr-only">{t("tidy")}</span>
+    </button>
+  ) : (
+    <p className={line}>{figures}</p>
   );
 }
 

@@ -1,20 +1,25 @@
 "use client";
 
+import { ClipboardCheck, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/IconButton";
 import { ListRow } from "@/components/ui/ListRow";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useStockTexts } from "../../data/useStockTexts";
 import { useDesk } from "../../desk/DeskContext";
 import { Group } from "../../parts/Group";
+import { Late } from "../../parts/Late";
+import { Person } from "../../parts/Person";
+import { Ring } from "../../parts/Ring";
 import { useWords } from "../../parts/useWords";
 import { RemoveMissing } from "../../parts/RemoveMissing";
-import { ShowOnMap, type Lit } from "../ShowOnMap";
 import { SpotLink, TextLink } from "../../parts/SpotLink";
 import { useGo } from "../../parts/useGo";
 import type { Rights } from "../../parts/useRights";
 import { useSay } from "../useSay";
+import { useStartCount } from "../../parts/useStartCount";
 import type { WaitingItem } from "../useWaiting";
 import { palletsOf, type BoardWork, type PalletGroup } from "../waiting";
 import type { StockUnplaced } from "@/lib/convex/stockApi";
@@ -39,20 +44,26 @@ export function Counts({
         const found = count.found ?? 0;
         return (
           <ListRow
+            leading={
+              <Ring share={review ? 1 : places ? counted / places : 0}>
+                {review ? <ClipboardCheck /> : `${counted}/${places}`}
+              </Ring>
+            }
             title={t("count", { number })}
             facts={
-              review
-                ? words.line(
-                    t("countedBy", { person: by.name }),
-                    missing > 0 && t("missing", { count: missing }),
-                    found > 0 && t("found", { count: found }),
-                    missing + found === 0 && t("noDifference"),
-                  )
-                : words.line(
-                    t("counted", { counted, places }),
-                    by.name,
-                    count.still && t("still"),
-                  )
+              <span className="flex items-center gap-1.5">
+                <Person
+                  name={by.name}
+                  said={t("countedBy", { person: by.name })}
+                />
+                {review
+                  ? words.line(
+                      missing > 0 && t("missing", { count: missing }),
+                      found > 0 && t("found", { count: found }),
+                      missing + found === 0 && t("noDifference"),
+                    )
+                  : words.spots(places)}
+              </span>
             }
             actions={
               review ? (
@@ -93,10 +104,8 @@ export function Counts({
 /** One row for all of them: they are checked together on their own page. */
 export function Expired({
   groups,
-  lit,
 }: {
   readonly groups: readonly PalletGroup[];
-  readonly lit: Lit;
 }) {
   const t = useTranslations("StockWork.todo");
   const { open } = useDesk();
@@ -106,22 +115,14 @@ export function Expired({
   return (
     <Group
       title={t("expired")}
-      meta={words.pallets(palletsOf(groups))}
+      meta={null}
       items={groups.length ? [groups] : []}
       keyOf={() => "expired"}
-      actions={
-        <ShowOnMap
-          name="expired"
-          lit={lit}
-          legend={t("litExpired")}
-          groups={groups}
-        />
-      }
     >
       {() => (
         <ListRow
           title={say.names(lots)}
-          facts={t("expiredHint")}
+          facts={<Late>{words.pallets(palletsOf(groups))}</Late>}
           actions={
             <Button
               type="button"
@@ -150,7 +151,7 @@ export function Reported({
   const { reasonText } = useStockTexts();
   const go = useGo();
   return (
-    <Group title={t("reported")} items={items} keyOf={({ id }) => id} first={3}>
+    <Group title={t("reported")} items={items} keyOf={({ id }) => id}>
       {({ id, reason, text, pallet, place, by }) => (
         <ListRow
           title={
@@ -159,14 +160,14 @@ export function Reported({
               : reasonText(reason)
           }
           facts={
-            <span className="inline-flex flex-wrap gap-x-1.5">
+            <span className="inline-flex flex-wrap items-center gap-x-1.5">
+              <Person name={by.name} said={t("by", { person: by.name })} />
               {pallet ? (
                 <TextLink onClick={() => go.pallet(pallet.id)}>
                   {pallet.code}
                 </TextLink>
               ) : null}
               {place ? <SpotLink id={place.id} code={place.code} /> : null}
-              <span>{t("by", { person: by.name })}</span>
             </span>
           }
           actions={
@@ -190,16 +191,13 @@ export function Reported({
 export function DueForCount({
   work,
   rights,
-  lit,
 }: {
   readonly work: Pick<BoardWork, "due" | "longest">;
   readonly rights: Rights;
-  readonly lit: Lit;
 }) {
   const t = useTranslations("StockWork.todo");
   const words = useWords();
-  const say = useSay();
-  const go = useGo();
+  const count = useStartCount();
   const { due, longest } = work;
   const placeIds = longest.map(({ placeId }) => placeId);
   const never = due.some(({ days }) => days === null);
@@ -207,18 +205,13 @@ export function DueForCount({
   return (
     <Group
       title={t("due")}
-      meta={words.spots(due.length)}
+      meta={null}
       items={due.length ? [due] : []}
       keyOf={() => "due"}
-      actions={<ShowDue due={due} lit={lit} legend={t("litDue")} />}
     >
       {() => (
         <ListRow
-          title={say.spots([
-            ...placeIds.map(words.place),
-            // Only their number is said.
-            ...due.slice(placeIds.length).map(({ placeId }) => placeId),
-          ])}
+          title={words.spots(due.length)}
           facts={never ? t("neverCounted") : t("longestAgo", { days: most })}
           actions={
             rights.count ? (
@@ -226,7 +219,8 @@ export function DueForCount({
                 type="button"
                 size="sm"
                 variant="outline"
-                onClick={() => go.withSpots({ at: "countStart" }, placeIds)}
+                disabled={count.busy}
+                onClick={() => count.startDue(placeIds)}
               >
                 {t("countSpots", { count: placeIds.length })}
               </Button>
@@ -236,18 +230,6 @@ export function DueForCount({
       )}
     </Group>
   );
-}
-function ShowDue({
-  due,
-  lit,
-  legend,
-}: {
-  readonly due: BoardWork["due"];
-  readonly lit: Lit;
-  readonly legend: string;
-}) {
-  const placeIds = useMemo(() => due.map(({ placeId }) => placeId), [due]);
-  return <ShowOnMap name="due" lit={lit} legend={legend} placeIds={placeIds} />;
 }
 
 type Lost = StockUnplaced["missing"][number];
@@ -267,12 +249,7 @@ export function Missing({
   const [removing, setRemoving] = useState<Lost | null>(null);
   return (
     <>
-      <Group
-        title={t("notFound")}
-        items={pallets}
-        keyOf={({ id }) => id}
-        first={3}
-      >
+      <Group title={t("notFound")} items={pallets} keyOf={({ id }) => id}>
         {(pallet) => (
           <ListRow
             title={pallet.code}
@@ -282,18 +259,17 @@ export function Missing({
                 t("lastIn", { spot: words.place(pallet.lastPlaceId) }),
             )}
             onOpen={() => go.pallet(pallet.id)}
-            footer={
-              <div className="flex flex-wrap justify-end gap-2 empty:hidden">
+            actions={
+              <>
                 {rights.approve ? (
-                  <Button
-                    type="button"
-                    size="sm"
+                  <IconButton
                     variant="ghost"
-                    aria-label={t("removeOne", { pallet: pallet.code })}
+                    label={t("removeOne", { pallet: pallet.code })}
+                    className="text-muted"
                     onClick={() => setRemoving(pallet)}
                   >
-                    {t("remove")}
-                  </Button>
+                    <Trash2 aria-hidden="true" />
+                  </IconButton>
                 ) : null}
                 {rights.move ? (
                   <Button
@@ -306,7 +282,7 @@ export function Missing({
                     {t("foundIt")}
                   </Button>
                 ) : null}
-              </div>
+              </>
             }
           />
         )}

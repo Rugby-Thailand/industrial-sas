@@ -102,10 +102,10 @@ describe("labels", () => {
       place(`C${i + 1}`, i * 2_000),
     );
     openPage("labels", { world: { places, standing: [] }, locale: "th" });
-    expect(labels()).toHaveLength(60);
-    expect(screen.getByText(/60.*70/)).toBeVisible();
+    expect(labels()).toHaveLength(8);
+    expect(screen.getByText(/8.*70/)).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: /พิมพ์.*70/ }));
     await waitFor(() => expect(print).toHaveBeenCalled());
-    expect(labels()).toHaveLength(130);
+    expect(labels()).toHaveLength(78);
   });
 });

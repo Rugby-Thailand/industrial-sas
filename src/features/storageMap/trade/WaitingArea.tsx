@@ -1,10 +1,10 @@
 "use client";
 
+import { PackageOpen } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useId, useMemo } from "react";
+import { useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { ErrorNotice } from "@/components/ui/Notice";
-import { SectionHeader } from "@/components/ui/SectionHeader";
 import { useCan } from "@/hooks/useCan";
 import { shipmentRefs, type ShipmentPage } from "@/lib/convex/stockApi";
 import { isStaging } from "../../../../convex/model/stock/fit";
@@ -19,7 +19,6 @@ import { useWords } from "../parts/useWords";
 export function WaitingArea({ shipment }: { readonly shipment: ShipmentPage }) {
   const t = useTranslations("StockTrade.waitingArea");
   const words = useWords();
-  const id = useId();
   const { warehouseId, board } = useDesk();
   const mayMove = useCan("stock", "movePallets");
   const task = useStockTask(shipmentRefs.bringOut);
@@ -41,14 +40,20 @@ export function WaitingArea({ shipment }: { readonly shipment: ShipmentPage }) {
     loading &&
     pallets.some(({ id, inWaitingArea }) => !inWaitingArea && !placed.has(id));
   return (
-    <section aria-labelledby={id} className="space-y-1">
-      <SectionHeader id={id} level={3} title={t("title")} />
-      <div className="flex flex-wrap items-center justify-between gap-x-3">
-        <p className="min-w-0 text-sm">
-          {words.line(
-            t("there", { count: there, total: pallets.length }),
-            coming > 0 && t("coming", { count: coming }),
-          )}
+    <div className="space-y-1">
+      <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-3">
+        <p className="flex min-w-0 items-center gap-2 text-sm">
+          <PackageOpen aria-hidden="true" className="size-4 text-muted" />
+          {t("title")}
+          <span aria-hidden="true" className="text-muted tabular-nums">
+            {words.line(
+              `${there}/${pallets.length}`,
+              coming > 0 && t("coming", { count: coming }),
+            )}
+          </span>
+          <span className="sr-only">
+            {t("thereSaid", { count: there, total: pallets.length })}
+          </span>
         </p>
         {mayMove && rest > 0 && !unknown ? (
           <Button
@@ -65,6 +70,6 @@ export function WaitingArea({ shipment }: { readonly shipment: ShipmentPage }) {
         ) : null}
       </div>
       <ErrorNotice message={task.failure?.message ?? null} />
-    </section>
+    </div>
   );
 }

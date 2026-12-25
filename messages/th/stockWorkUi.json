@@ -1,11 +1,7 @@
 {
   "StockWork": {
-    "showOnMap": "แสดงบนแผนผัง",
-    "showAll": "แสดงทั้งหมด",
     "said": {
-      "filled": "เพิ่มของที่เข้ามาใหม่ในใบส่ง {number} แล้ว",
-      "asked": "ขอสั่งสินค้าที่ใกล้หมด {count, number} รายการแล้ว",
-      "countStarted": "เริ่มนับช่อง {spot} แล้ว"
+      "asked": "ขอสั่งสินค้าที่ใกล้หมด {count, number} รายการแล้ว"
     },
     "say": {
       "times": "{product} {count, number} พาเลท",
@@ -13,42 +9,30 @@
       "moreSpots": "{list} และอีก {count, number} ช่อง"
     },
     "sum": {
-      "spots": "<b>{count, number}</b> ช่อง",
-      "pallets": "<b>{count, number}</b> พาเลท",
-      "free": "ว่างอีก <b>{count, number}</b> พาเลท",
-      "full": "ใช้ไป <b>{percent, number}%</b>"
-    },
-    "history": {
-      "undone": "เลิกทำแล้ว"
+      "free": "ว่าง <b>{count, number}</b>",
+      "full": "ใช้ไป {percent, number}%",
+      "tidy": "จัดช่องให้ว่างขึ้น"
     },
     "todo": {
       "title": "งานที่ต้องทำ",
       "show": "แสดงงาน",
       "kinds": {
-        "all": "ทั้งหมด",
-        "out": "ส่งออก",
-        "in": "รับเข้า",
-        "moves": "ย้าย",
-        "checks": "ตรวจ"
+        "ship": "ส่งของ",
+        "receive": "รับเข้า",
+        "put": "จัดเก็บ",
+        "move": "ย้าย",
+        "count": "นับ",
+        "problems": "ปัญหา",
+        "order": "สั่งเพิ่ม",
+        "dates": "ของเก่า"
       },
       "nothing": "ไม่มีงานค้าง ทุกพาเลทมีช่องเก็บแล้ว",
       "loading": "กำลังโหลดงานที่เหลือ…",
       "cutOff": "บางรายการยาวกว่าที่แสดงอยู่ ทำรายการเหล่านี้ให้เสร็จก่อน",
-      "tidy": "จัดช่องให้ว่างขึ้น",
       "addPallets": "เพิ่มพาเลท",
       "shipOut": "ส่งของออก",
-      "late": "ช้าไป {days, number} วัน",
       "shipments": "ใบส่งของ",
-      "shipment": "ใบส่ง {number}",
-      "inWaitingArea": "อยู่จุดรอส่ง {count, number}",
-      "loaded": "ขึ้นรถแล้ว {count, number}",
-      "short": "ยังขาด: {list}",
-      "shortPallets": "{product} {count, number} พาเลท",
       "shortPieces": "{product} จำนวน {count, number} {unit}",
-      "fill": "เพิ่มของที่เข้ามา",
-      "change": "แก้ไข",
-      "load": "ขึ้นรถ",
-      "continueLoading": "ขึ้นรถต่อ",
       "deliveries": "ของที่ถึงกำหนดเข้า",
       "delivery": "ใบรับ {number}",
       "receive": "รับของ",
@@ -65,8 +49,6 @@
       "addSize": "ใส่ขนาด",
       "addSizeOf": "ใส่ขนาดของ {product}",
       "reserved": "จองช่องแล้ว ยังไม่ได้วาง",
-      "litReserved": "ช่องที่สว่างคือช่องที่จองไว้และยังไม่ได้วางของ",
-      "release": "ยกเลิกจอง",
       "releaseIn": "ยกเลิกการจองช่อง {spot}",
       "placed": "วางแล้ว",
       "placedIn": "วางพาเลทที่ช่อง {spot} แล้ว",
@@ -75,9 +57,7 @@
       "decideOn": "ตัดสินใจว่าจะทำอย่างไรกับ {product}",
       "counts": "การตรวจนับ",
       "count": "ใบนับ {number}",
-      "counted": "นับแล้ว {counted, number} จาก {places, number} ช่อง",
       "countedBy": "{person} นับแล้ว",
-      "still": "ห้ามขยับของในช่องเหล่านี้",
       "missing": "หาไม่พบ {count, number} พาเลท",
       "found": "พบเกินมา {count, number} พาเลท",
       "noDifference": "ของครบทุกพาเลท",
@@ -86,8 +66,6 @@
       "startCount": "เริ่มนับ",
       "continueCount": "นับต่อ",
       "expired": "หมดอายุแล้ว",
-      "litExpired": "ช่องที่สว่างมีพาเลทหมดอายุ",
-      "expiredHint": "ส่งออกไม่ได้จนกว่าจะมีคนตรวจ",
       "checkLots": "ตรวจล็อต",
       "reported": "ปัญหาที่แจ้งไว้",
       "why": "แจ้งว่า{reason}: {text}",
@@ -100,26 +78,25 @@
       "askForAll": "ขอสั่งทั้งหมด",
       "askForSome": "ขอสั่ง {count, number} รายการแรก",
       "due": "ถึงเวลาตรวจนับ",
-      "litDue": "ช่องที่สว่างคือช่องที่ถึงเวลานับ",
       "neverCounted": "บางช่องยังไม่เคยนับ",
       "longestAgo": "นานที่สุดคือ {days, number} วันที่แล้ว",
       "countSpots": "นับ {count, number} ช่อง",
       "expiring": "หมดอายุภายใน {days, number} วัน",
-      "litExpiring": "ช่องที่สว่างมีพาเลทใกล้หมดอายุ",
       "lot": "ล็อต {lot}",
       "inDays": "{days, plural, =0 {วันนี้} other {อีก # วัน}}",
       "onHold": "พักไว้",
-      "litOnHold": "ช่องที่สว่างมีพาเลทที่พักไว้",
       "endHold": "เลิกพัก",
       "endHoldOf": "เลิกพักพาเลท: {reason}",
       "notFound": "หาไม่พบตอนนับครั้งล่าสุด",
       "lastIn": "ครั้งสุดท้ายอยู่ช่อง {spot}",
-      "remove": "ตัดออก",
       "removeOne": "ตัด {pallet} ออกจากสต็อก",
       "foundIt": "เจอแล้ว",
       "foundOne": "เจอ {pallet} แล้ว",
       "old": "อยู่ในสต็อก {days, number} วันขึ้นไป",
-      "litOld": "ช่องที่สว่างมีพาเลทที่อยู่มา {days, number} วันขึ้นไป"
+      "add": "เพิ่ม",
+      "ship": "ส่งของ",
+      "someLate": "มีรายการที่เลยกำหนด",
+      "lit": "ช่องที่สว่าง: {kind}"
     },
     "moves": {
       "title": "งานย้าย",
@@ -135,7 +112,8 @@
       "problem": "ปัญหา: {text}",
       "whatIsWrong": "ติดปัญหาอะไร",
       "sayWhat": "บอกสั้น ๆ ว่าติดปัญหาอะไร",
-      "send": "แจ้ง"
+      "send": "แจ้ง",
+      "more": "เพิ่มเติม"
     },
     "remove": {
       "title": "ตัด {pallet} ออกจากสต็อกหรือไม่",
@@ -150,8 +128,6 @@
         "lots": "ล็อต",
         "spots": "ช่อง"
       },
-      "addPallets": "เพิ่มพาเลท",
-      "shipOut": "ส่งของออก",
       "clearFilter": "ล้างตัวกรอง",
       "nothing": "ไม่มีรายการที่ตรงกับตัวกรองนี้",
       "none": "ยังไม่มีของในสต็อก",
@@ -193,7 +169,6 @@
       "noDate": "ยังไม่มีวันหมดอายุ",
       "expired": "หมดอายุแล้ว",
       "onHold": "พักไว้",
-      "expiresIn": "{days, plural, =0 {หมดอายุวันนี้} other {อีก # วัน}}",
       "empty": "ว่าง",
       "closed": "ปิดใช้งาน: {reason}",
       "usedOf": "{used, number} จาก {room, number}"
@@ -260,15 +235,13 @@
       "under": "อยู่ใต้ {pallet}",
       "takeFirst": "เอา {pallet} ออกก่อน เพราะวางทับอยู่",
       "neverCounted": "ยังไม่เคยนับ",
-      "countedToday": "นับครั้งล่าสุดวันนี้ {time}",
-      "countedAgo": "นับครั้งล่าสุด {days, number} วันที่แล้ว",
+      "countedToday": "นับวันนี้ {time}",
+      "countedAgo": "นับเมื่อ {days, number} วันก่อน",
       "latest": "ความเคลื่อนไหวล่าสุด",
-      "fits": "ช่องนี้วางอะไรได้",
       "fitsStacked": "พาเลทขนาด {w} × {d} ม. สูงไม่เกิน {h} ม. ซ้อนได้ {high, number} ชั้น",
       "fitsSingle": "พาเลทขนาด {w} × {d} ม. สูงไม่เกิน {h} ม. ห้ามซ้อน",
       "fitsBoards": "พาเลทขนาด {w} × {d} ม. สูงไม่เกิน {h} ม. วางบนแผ่นชั้น {high, number} ชั้น",
       "fitsNothing": "พาเลทขนาด {w} × {d} ม. วางช่องนี้ไม่ได้ ให้แก้ข้อจำกัด",
-      "changeLimits": "แก้ข้อจำกัด",
       "report": "แจ้งปัญหา",
       "tickets": "ใบงานที่ช่องนี้",
       "atLeast": "มากกว่า {count, number}",
@@ -276,12 +249,7 @@
       "scanned": "สแกนเมื่อ {when}",
       "count": "ตรวจนับ",
       "continueCount": "นับต่อ",
-      "put": "วางพาเลทที่นี่",
-      "noMore": {
-        "counting": "ช่องนี้กำลังตรวจนับ จึงยังวางของไม่ได้",
-        "closed": "ช่องนี้ปิดใช้งาน จึงวางของไม่ได้",
-        "full": "ช่องนี้เต็มแล้ว"
-      }
+      "put": "วางพาเลทที่นี่"
     },
     "picked": {
       "title": "พาเลทที่เลือก",
@@ -330,7 +298,6 @@
       "inBuilding": "ช่อง {spot} ที่ {building}",
       "notMeasured": "ยังไม่ได้วัด",
       "sinceToday": "ตั้งแต่วันนี้",
-      "addedBy": "{when} โดย {person}",
       "goTo": "ไปที่ {building}",
       "left": "ออกจากสต็อกเมื่อ {when}",
       "travelling": "กำลังไป {building} ปลายทางจะยืนยันเมื่อของถึง",
@@ -357,7 +324,15 @@
         "changeLot": "เปลี่ยนล็อต",
         "hold": "พักไว้",
         "takeOut": "ตัดออกจากสต็อก",
-        "report": "แจ้งปัญหา"
+        "report": "แจ้งปัญหา",
+        "short": {
+          "pieces": "แบ่งของ",
+          "correct": "แก้จำนวน",
+          "lot": "ล็อต",
+          "hold": "พักไว้",
+          "takeOut": "ตัดออก",
+          "report": "แจ้งปัญหา"
+        }
       },
       "foot": {
         "putBack": "วางกลับที่เดิม",
@@ -428,12 +403,10 @@
       "closedHint": "วางของไม่ได้จนกว่าจะเปิดใช้อีกครั้ง",
       "closedLeave": "{count, number} พาเลทที่อยู่ที่นี่ยังนำออกได้ แต่นำของเข้าใหม่ไม่ได้",
       "condition": "สภาพการเก็บ",
-      "conditionHint": "สินค้าที่ต้องเก็บแบบอื่นจะไม่ถูกแนะนำให้วางที่นี่",
       "planCondition": "ตามผังอาคาร: {name}",
       "anything": "เก็บได้ทุกอย่าง",
       "mismatch": "มี {count, number} พาเลทที่ต้องเก็บในสภาพอื่น",
       "label": "ป้าย",
-      "labelHint": "สแกนแล้วเปิดช่องนี้",
       "printLabel": "พิมพ์ป้าย",
       "save": "บันทึก",
       "nothingChosen": "ยังไม่ได้เลือกช่อง",

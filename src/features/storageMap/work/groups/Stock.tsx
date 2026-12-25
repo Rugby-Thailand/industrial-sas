@@ -10,7 +10,6 @@ import { Group } from "../../parts/Group";
 import { MOST_AT_ONCE } from "../../parts/inParts";
 import { useWords } from "../../parts/useWords";
 import { Meter } from "../../parts/Meter";
-import { ShowOnMap, type Lit } from "../ShowOnMap";
 import { useGo } from "../../parts/useGo";
 import type { Rights } from "../../parts/useRights";
 import { useSay } from "../useSay";
@@ -36,6 +35,7 @@ export function RunningLow({
   );
   return (
     <Group
+      quiet
       title={t("low")}
       items={items}
       keyOf={({ product }) => product.productId}
@@ -81,10 +81,8 @@ export function RunningLow({
 
 export function ExpiringSoon({
   groups,
-  lit,
 }: {
   readonly groups: readonly PalletGroup[];
-  readonly lit: Lit;
 }) {
   const t = useTranslations("StockWork.todo");
   const { board } = useDesk();
@@ -96,15 +94,6 @@ export function ExpiringSoon({
       meta={words.pallets(palletsOf(groups))}
       items={groups}
       keyOf={({ key }) => key}
-      first={3}
-      actions={
-        <ShowOnMap
-          name="expiring"
-          lit={lit}
-          legend={t("litExpiring")}
-          groups={groups}
-        />
-      }
     >
       {({ pallets }) => {
         const { productId, lot, expires = "" } = pallets[0]!;
@@ -131,12 +120,10 @@ export function OnHold({
   groups,
   rights,
   steps,
-  lit,
 }: {
   readonly groups: readonly PalletGroup[];
   readonly rights: Rights;
   readonly steps: Steps;
-  readonly lit: Lit;
 }) {
   const t = useTranslations("StockWork.todo");
   const { board } = useDesk();
@@ -149,14 +136,6 @@ export function OnHold({
       meta={words.number(palletsOf(groups))}
       items={groups}
       keyOf={({ key }) => key}
-      actions={
-        <ShowOnMap
-          name="hold"
-          lit={lit}
-          legend={t("litOnHold")}
-          groups={groups}
-        />
-      }
     >
       {({ key, pallets }) => {
         const spots = new Set(
@@ -196,10 +175,8 @@ export function OnHold({
 
 export function OldStock({
   groups,
-  lit,
 }: {
   readonly groups: readonly PalletGroup[];
-  readonly lit: Lit;
 }) {
   const t = useTranslations("StockWork.todo");
   const { board, open, now } = useDesk();
@@ -210,15 +187,6 @@ export function OldStock({
       meta={words.pallets(palletsOf(groups))}
       items={groups}
       keyOf={({ key }) => key}
-      first={3}
-      actions={
-        <ShowOnMap
-          name="old"
-          lit={lit}
-          legend={t("litOld", { days: board.rules.oldDays })}
-          groups={groups}
-        />
-      }
     >
       {(group) => (
         <ListRow

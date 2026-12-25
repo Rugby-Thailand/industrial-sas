@@ -65,8 +65,10 @@ describe("history", () => {
       "Yesterday",
       "Fri 8 Jan",
     ]);
-    expect(screen.getByText("00:30 · Lek · Lost")).toBeVisible();
-    expect(screen.getByText("16:00 · Noi · undone by Lek")).toBeVisible();
+    const on = (day: string) =>
+      within(screen.getByRole("region", { name: day })).getByRole("button");
+    expect(on("Yesterday")).toHaveTextContent(/Lost.*00:30.*Lek/);
+    expect(on("Fri 8 Jan")).toHaveTextContent(/Undone.*16:00.*Noi/);
     query(historyRefs.entry, () => undefined);
     fireEvent.click(
       within(screen.getByRole("region", { name: "Yesterday" })).getByRole(
@@ -97,7 +99,7 @@ describe("history", () => {
       kinds: ["MOVED"],
       byUserId: "u2",
       from: "2027-01-04",
-      limit: 50,
+      limit: 15,
     });
     // Everybody can still be chosen, not only who is in the list now.
     expect(selectOptionLabels("Who did it")).toEqual([
@@ -265,10 +267,13 @@ describe("value", () => {
     expect(
       screen.getByText("1 lot has no cost yet, so it is not in this number."),
     ).toBeVisible();
-    expect(screen.getByText("1 rolls · under 1% of the value")).toBeVisible();
-    expect(screen.getByText(/830.* more is on the way here/)).toBeVisible();
     expect(
-      screen.getByText("2 pallets without a cost are on the way here"),
+      button(/^Stretch film.*under 1% of the value · 1 rolls/),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        /^at cost · .*830.* on the way · 2 pallets without a cost on the way/,
+      ),
     ).toBeVisible();
     fireEvent.click(button("Export"));
     const [, content] = vi.mocked(downloadCsv).mock.calls[0]!;
@@ -291,7 +296,7 @@ describe("value", () => {
     );
     openOffice("at=reports&tab=value");
     expect(
-      screen.getByText("1 pallet without a cost is on the way here"),
+      screen.getByText(/1 pallet without a cost on the way/),
     ).toBeVisible();
   });
 
@@ -344,9 +349,11 @@ describe("losses", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Money" }));
     expect(reasons()[0]).toContain("Damaged");
     expect(screen.getByText(/100\.00 turned up again/)).toBeVisible();
-    // The last column, by the keyboard.
+    // The newest month stands above the columns, another by the keyboard.
+    const above = () => screen.getByRole("status");
+    expect(above()).toHaveTextContent("January 2027");
     fireEvent.keyDown(screen.getByRole("img"), { key: "ArrowLeft" });
-    expect(screen.getByText("January 2027")).toBeVisible();
+    expect(above()).toHaveTextContent("December 2026");
     fireEvent.click(button("Show as table"));
     expect(
       screen.getByRole("row", { name: /January 2027 .*900/ }),
@@ -413,8 +420,8 @@ describe("in and out", () => {
     );
     query(stockReportRefs.flow, asked);
     openOffice("at=reports&tab=flow");
-    expect(screen.getByText("20 days")).toBeVisible();
-    expect(screen.getByText("Over 2 years")).toBeVisible();
+    expect(screen.getByText("20 d")).toBeVisible();
+    expect(screen.getByText("2 years +")).toBeVisible();
     expect(screen.getByText("Hardly any leaves")).toBeVisible();
     expect(screen.getByText(/The oldest ones are left out/)).toBeVisible();
     expect(screen.queryByText(/The real figures are higher/)).toBeNull();

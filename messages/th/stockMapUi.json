@@ -32,6 +32,7 @@
       "tomorrow": "พรุ่งนี้",
       "yesterday": "เมื่อวาน",
       "days": "{count, number} วัน",
+      "daysShort": "{count, number} วัน",
       "pallets": "{count, number} พาเลท",
       "spots": "{count, number} ช่อง",
       "pieces": "{count, number} ชิ้น",
@@ -169,6 +170,30 @@
       "length": "{metres} ม. แตะอีกครั้งเพื่อเริ่มเส้นใหม่",
       "at": "x {x} ม. y {y} ม."
     },
-    "openThere": "ไปที่อาคารนั้น"
+    "openThere": "ไปที่อาคารนั้น",
+    "history": {
+      "undone": "เลิกทำแล้ว"
+    },
+    "trade": {
+      "amountOf": "{product} จำนวน {amount}",
+      "shipment": "การส่ง {number}",
+      "late": "เลยกำหนด {days, number} วัน"
+    },
+    "shipment": {
+      "loaded": "ขึ้นของแล้ว {count, number}",
+      "waiting": "อยู่จุดรอส่ง {count, number}",
+      "load": "ขึ้นของ",
+      "goOn": "ทำต่อ",
+      "loadOf": "ขึ้นของให้ {name}",
+      "goOnWith": "ขึ้นของให้ {name} ต่อ",
+      "short": "ของขาด: {what}",
+      "fill": "เพิ่มเลย",
+      "fillOf": "เพิ่มของที่เข้ามาใหม่ให้ {name}",
+      "filled": "เพิ่มของที่เข้ามาใหม่ให้ {name} แล้ว"
+    },
+    "counting": {
+      "round": "เริ่มนับ {count} ช่อง",
+      "one": "เริ่มนับช่อง {spot} แล้ว"
+    }
   }
 }

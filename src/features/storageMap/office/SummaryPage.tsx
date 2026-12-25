@@ -1,9 +1,9 @@
 "use client";
 
+import { Mail, MessageCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { DataGate } from "@/components/system/DataGate";
-import { CheckboxField } from "@/components/ui/CheckboxControl";
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/Notice";
@@ -13,6 +13,8 @@ import { useQuery } from "@/lib/convex/react";
 import { summaryRefs } from "@/lib/convex/stockApi";
 import { useDesk } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
+import { Toggles } from "../parts/Choices";
+import { INLINE } from "../parts/fields";
 import { TaskFailure, TaskFoot } from "../parts/TaskFoot";
 import { useStockTask } from "../parts/useStockTask";
 import { useWords } from "../parts/useWords";
@@ -76,23 +78,27 @@ function Summary({ saved }: { readonly saved: Choice }) {
       onSubmit={save}
       foot={<TaskFoot task={task} label={t("save")} />}
     >
-      <p className="text-sm text-muted">{t("what")}</p>
       <Notice title={t("notYet")} />
-      <div className="space-y-2">
-        <CheckboxField
-          label={t("line")}
-          checked={line}
-          onChange={(event) => change({ line: event.target.checked })}
-        />
-        <CheckboxField
-          label={t("email")}
-          checked={email}
-          onChange={(event) => change({ email: event.target.checked })}
-        />
-        {wanted ? null : <p className="text-xs text-muted">{t("none")}</p>}
-      </div>
+      <Toggles
+        label={t("how")}
+        options={[
+          {
+            label: t("line"),
+            icon: MessageCircle,
+            on: line,
+            onChange: (on) => change({ line: on }),
+          },
+          {
+            label: t("email"),
+            icon: Mail,
+            on: email,
+            onChange: (on) => change({ email: on }),
+          },
+        ]}
+      />
       <FormField
         id={id}
+        className={INLINE}
         label={t("time")}
         error={
           task.errorOf("time") ??
@@ -105,7 +111,7 @@ function Summary({ saved }: { readonly saved: Choice }) {
             type="time"
             value={time}
             disabled={!wanted}
-            className="min-h-9 w-32 py-1"
+            className="min-h-9 py-1"
             onChange={(event) => change({ time: event.target.value })}
           />
         )}
@@ -140,7 +146,7 @@ function Preview() {
                   <p className="font-semibold">
                     {words.line(preview.building, words.day(preview.day))}
                   </p>
-                  <ul className="list-disc space-y-1 pl-4">
+                  <ul className="list-disc space-y-0.5 pl-4 text-xs leading-4">
                     {preview.lines.map(({ key, values }) => (
                       <li key={key}>{lines(key, { ...values } as never)}</li>
                     ))}

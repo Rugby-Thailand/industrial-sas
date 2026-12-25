@@ -58,8 +58,10 @@ describe("one product", () => {
     const figures = within(screen.getByLabelText("Stock of this product"));
     expect(figures.getByText("80")).toBeVisible();
     expect(figures.getByText("30 days")).toBeVisible();
-    expect(screen.getByText("80 rolls short")).toBeVisible();
-    expect(screen.getByText("1 pallet going out")).toBeVisible();
+    expect(screen.getByText(/^[\d,]+ \/ [\d,]+ rolls$/)).toBeVisible();
+    expect(screen.getByText("80 short")).toBeVisible();
+    // What the pallets are for, beside the bar.
+    expect(screen.getByText("Going out")).toHaveTextContent("Going out1");
   });
 
   it("lists the spots in leaving order and lights them", () => {
@@ -251,10 +253,9 @@ describe("the stock settings of a product", () => {
     serveProduct({ settings });
     openPage("productSettings/film");
     expect(screen.queryByLabelText("Usual cost of a piece")).toBeNull();
-    expect(screen.getByRole("link", { name: "Open it there" })).toHaveAttribute(
-      "href",
-      "/finished-goods/products/film",
-    );
+    expect(
+      screen.getByRole("link", { name: "Open the product" }),
+    ).toHaveAttribute("href", "/finished-goods/products/film");
   });
 });
 

@@ -1,11 +1,12 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { shipmentRefs, type ShipmentPage } from "@/lib/convex/stockApi";
 import { useStockCommand } from "../data/useStockCommand";
 import { useStockTexts } from "../data/useStockTexts";
 import { useDesk, usePoint } from "../desk/DeskContext";
+import { Person } from "../parts/Person";
 import { TickRow } from "../parts/TickRow";
 import { usePalletWords } from "../parts/usePalletWords";
 import { useWords } from "../parts/useWords";
@@ -21,6 +22,8 @@ export type Ticks = Map<string, (on: boolean, how: "SCAN" | "MANUAL") => void>;
 export function LoadRow({
   shipmentId,
   pallet,
+  turn,
+  spot,
   scanOnly,
   stays,
   refusalOf,
@@ -29,6 +32,9 @@ export function LoadRow({
 }: {
   readonly shipmentId: string;
   readonly pallet: LoadPallet;
+  /** When its spot comes on the way, and which it is. */
+  readonly turn: ReactNode;
+  readonly spot: ReactNode;
   /** A pallet is ticked by its label only. */
   readonly scanOnly: boolean;
   /** Why it cannot leave now. */
@@ -86,18 +92,34 @@ export function LoadRow({
   const note = failed ?? stays;
   return (
     <TickRow
-      title={code}
-      facts={words.line(
-        product.name,
-        part
-          ? t("part", {
-              pieces: words.number(pieces),
-              all: words.pieces(onPallet, product.productId),
-            })
-          : words.pieces(pieces, product.productId),
-        lot,
-        loaded && loadedBy && t("loadedBy", { name: loadedBy.name }),
-      )}
+      before={turn}
+      title={
+        <>
+          {spot}{" "}
+          <span className="text-xs font-normal text-muted">{product.name}</span>
+        </>
+      }
+      value={words.number(pieces)}
+      facts={
+        <>
+          {words.line(
+            code,
+            lot,
+            part &&
+              t("part", {
+                pieces: words.number(pieces),
+                all: words.pieces(onPallet, product.productId),
+              }),
+          )}
+          {loaded && loadedBy ? (
+            <Person
+              name={loadedBy.name}
+              said={t("loadedBy", { name: loadedBy.name })}
+              className="ml-1.5 size-4"
+            />
+          ) : null}
+        </>
+      }
       checked={busy ? wanted : loaded}
       onCheckedChange={(on) => {
         if (busy) return;

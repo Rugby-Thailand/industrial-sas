@@ -1,10 +1,20 @@
 "use client";
 
+import {
+  Building2,
+  CalendarClock,
+  EyeOff,
+  LayoutGrid,
+  Lock,
+  MousePointerClick,
+  Package,
+  Printer,
+  type LucideIcon,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId, useMemo, useState } from "react";
-import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/FormField";
-import { RowList } from "@/components/ui/ListRow";
+import { IconButton } from "@/components/ui/IconButton";
 import { ErrorNotice, Notice } from "@/components/ui/Notice";
 import { SelectControl } from "@/components/ui/SelectControl";
 import { useCan } from "@/hooks/useCan";
@@ -17,10 +27,9 @@ import { useStockTexts } from "../data/useStockTexts";
 import { useStockCommand } from "../data/useStockCommand";
 import { useDesk, useMapLayer } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
-import { Choices } from "../parts/Choices";
+import { Choices, Toggles } from "../parts/Choices";
 import { ProductPicker } from "../parts/ProductPicker";
 import { TaskFailure } from "../parts/TaskFoot";
-import { TickRow } from "../parts/TickRow";
 import { useDue } from "../parts/useDue";
 import { useWords } from "../parts/useWords";
 import { COUNTS } from "./CountParts";
@@ -35,8 +44,15 @@ import {
   type Scope,
 } from "./scopes";
 import { useShowOnce } from "../parts/useShowOnce";
-import { inWalkingOrder } from "./walk";
+import { inWalkingOrder } from "../parts/walk";
 
+const SCOPE_ICONS: Readonly<Record<Scope, LucideIcon>> = {
+  PICKED: MousePointerClick,
+  DUE: CalendarClock,
+  AREA: LayoutGrid,
+  PRODUCT: Package,
+  BUILDING: Building2,
+};
 const NOBODY: ReadonlySet<string> = new Set();
 
 /** What to count, and how. The map shows the spots and takes more of them. */
@@ -223,15 +239,14 @@ export function CountStartPage({
       onSubmit={start}
       foot={
         <>
-          <Button
-            type="button"
-            variant="outline"
-            className="min-w-fit"
+          <IconButton
+            label={t("print")}
+            className="flex-none!"
             disabled={!codes.length}
             onClick={() => setSheet(true)}
           >
-            {t("print")}
-          </Button>
+            <Printer aria-hidden="true" />
+          </IconButton>
           <MainButton busy={command.busy}>
             {t("go", { count: codes.length })}
           </MainButton>
@@ -244,6 +259,7 @@ export function CountStartPage({
         options={SCOPES.map((value) => ({
           value,
           label: t(`scope.${value}`),
+          icon: SCOPE_ICONS[value],
           help: helpOf[value],
           disabled: value === "DUE" && waits !== undefined && !due.size,
         }))}
@@ -283,26 +299,28 @@ export function CountStartPage({
           }
         />
       ) : null}
-      <section aria-label={t("how")} className="space-y-1.5">
-        <h3 className="text-sm leading-5 font-semibold">{t("how")}</h3>
-        <RowList>
-          <TickRow
-            title={t("blind")}
-            facts={t(
+      <Toggles
+        label={t("how")}
+        options={[
+          {
+            label: t("blind"),
+            icon: EyeOff,
+            help: t(
               rules.blindCounts && !mayShowNumber ? "blindFixed" : "blindHelp",
-            )}
-            checked={blind}
-            disabled={rules.blindCounts && !mayShowNumber}
-            onCheckedChange={setBlind}
-          />
-          <TickRow
-            title={t("still")}
-            facts={t("stillHelp")}
-            checked={still}
-            onCheckedChange={setStill}
-          />
-        </RowList>
-      </section>
+            ),
+            on: blind,
+            disabled: rules.blindCounts && !mayShowNumber,
+            onChange: setBlind,
+          },
+          {
+            label: t("still"),
+            icon: Lock,
+            help: t("stillHelp"),
+            on: still,
+            onChange: setStill,
+          },
+        ]}
+      />
       {taken > 0 ? (
         <Notice tone="accent" title={t("taken", { count: taken })} />
       ) : null}

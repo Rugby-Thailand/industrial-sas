@@ -6,11 +6,6 @@
       "planWork": "You cannot plan shipments. Ask whoever manages access.",
       "handleGoods": "You cannot receive or ship goods. Ask whoever manages access."
     },
-    "words": {
-      "amountOf": "{amount} of {product}",
-      "shipment": "Shipment {number}",
-      "late": "{days, plural, one {# day late} other {# days late}}"
-    },
     "io": {
       "title": "In and out",
       "side": "What to show",
@@ -20,58 +15,42 @@
     "in": {
       "addPallets": "Add pallets",
       "expect": "Expect a delivery",
-      "noDeliveries": "No deliveries are expected.",
-      "deliveries": "Deliveries",
-      "requests": "Asked for, not ordered yet",
+      "noDeliveries": "Nothing is expected.",
       "more": "The first {count, plural, one {# is} other {# are}} shown. Receive or cancel some to see the rest.",
-      "waiting": "{count, plural, one {# pallet here waits for a spot.} other {# pallets here wait for a spot.}}",
-      "openTodo": "Open To do",
       "cameBack": "Goods came back",
       "received": "Received",
       "receiveFrom": "Receive the delivery from {name}",
       "receive": "Receive",
-      "neededBy": "By {name}, needed {day}",
       "cancelRequestOf": "Cancel the request for {what}",
       "requestCancelled": "Request {number} cancelled",
-      "cancelRequest": "Cancel",
       "orderedOf": "Ordered: {what}",
       "ordered": "Ordered",
-      "transfers": "From our other buildings",
       "from": "From {building}",
-      "sent": "Sent {when}",
-      "kept": "Kept apart, not in stock",
-      "keptHelp": "More than was ordered, or something else. It is not counted as stock until somebody decides."
+      "kept": "Kept apart",
+      "kinds": {
+        "delivery": "Delivery",
+        "transfer": "From our other building",
+        "kept": "Kept apart, not in stock",
+        "request": "Asked for, not ordered yet"
+      },
+      "neededOn": "needed {day}",
+      "askedBy": "Asked for by {name}"
     },
     "out": {
       "nonePlanned": "No shipments are planned.",
-      "planned": "Planned",
       "more": "The first {count, plural, one {# is} other {# are}} shown. Ship or cancel some to see the rest.",
-      "onTheWay": "On the way to our other buildings",
-      "onTheWayHelp": "These pallets are in no building until the other one says that they arrived.",
       "to": "To {building}",
-      "sentAt": "Sent {when}",
-      "waitsForThem": "Waits for them to confirm",
+      "waitsForThem": "not confirmed there yet",
       "shipped": "Shipped",
-      "cameBack": "{amount} came back",
-      "loaded": "{count, plural, one {# loaded} other {# loaded}}",
-      "inWaitingArea": "{count, plural, one {# in the waiting area} other {# in the waiting area}}",
-      "goOnWith": "Go on loading for {name}",
-      "loadOf": "Load for {name}",
-      "goOn": "Go on",
-      "load": "Load",
-      "short": "Short: {what}.",
-      "fillOf": "Add what came in for {name}",
-      "filled": "Added what came in for {name}",
-      "fill": "Add what came in"
+      "cameBack": "{amount} came back"
     },
     "walk": {
       "title": "Pick list",
       "stopsAndWay": "{count, plural, one {# stop} other {# stops}}, about {metres, number} m between them{floors, plural, =1 {} other {, without the stairs}}",
-      "stops": "{count, plural, one {# stop} other {# stops}}",
       "showSpot": "Show {spot} on the map",
-      "show": "Show",
       "nowhere": "Not on a spot",
-      "part": "{pallet} ({pieces} of {all})"
+      "metres": "{metres, number} m",
+      "pallets": "{pallets}: show {spot} on the map"
     },
     "ship": {
       "title": "Ship out",
@@ -138,7 +117,6 @@
       "load": "Start loading",
       "goOn": "Go on loading",
       "loaded": "{count, number} of {total, plural, one {# pallet} other {# pallets}} loaded",
-      "plannedBy": "Planned by {name}, {when}",
       "cancel": "Cancel this shipment",
       "cancelTitle": "Cancel shipment?",
       "cancelHelp": "{name}: its pallets stay in stock and are free again.",
@@ -147,15 +125,17 @@
       "cancelled": "Shipment cancelled: {name}",
       "sentParts": "Left already",
       "hasLeft": "This shipment has left.",
-      "wasCancelled": "This shipment was cancelled."
+      "wasCancelled": "This shipment was cancelled.",
+      "plannedBy": "Planned by {name}, {when}",
+      "cancelShort": "Cancel"
     },
     "load": {
       "title": "Load",
       "change": "Change",
       "progress": "{count, number} of {total, plural, one {# pallet} other {# pallets}} loaded",
       "allLoaded": "All loaded",
-      "scanOrTick": "Scan a pallet, or tick it below",
-      "scanEach": "Scan each pallet as you load it",
+      "scanOrTick": "Scan or tick pallets",
+      "scanEach": "Scan each pallet",
       "scanHint": "Label of the pallet",
       "alreadyLoaded": "{pallet} is loaded already.",
       "nowLoaded": "{pallet} goes on the truck.",
@@ -165,9 +145,7 @@
       "cannotLeave": "{count, plural, one {# pallet cannot leave now. The list says why.} other {# pallets cannot leave now. The list says why.}}",
       "stillShort": "Still short: {what}.",
       "keepOthers": "Keep the other {count, plural, one {pallet} other {# pallets}} for this shipment",
-      "othersFree": "Otherwise what stays is free stock again.",
       "keepOpen": "Keep the shipment open for what is short",
-      "closedAfter": "Otherwise it is closed after this.",
       "reference": "Delivery note or job",
       "ship": "Ship {count, plural, one {# pallet} other {# pallets}}",
       "shippedTo": "{count, plural, one {# pallet} other {# pallets}}, {pieces} shipped to {name}",
@@ -176,20 +154,22 @@
     },
     "waitingArea": {
       "title": "Waiting area",
-      "there": "{count, number} of {total, plural, one {# pallet} other {# pallets}} there",
       "coming": "{count, plural, one {# on the way} other {# on the way}}",
-      "bring": "Bring them there",
+      "bring": "Bring them",
       "bringRest": "Bring the rest",
-      "planned": "The moves to the waiting area are in To do"
+      "planned": "The moves to the waiting area are in To do",
+      "thereSaid": "{count, number} of {total, plural, one {# pallet} other {# pallets}} there"
     },
     "sent": {
       "title": "Shipped",
       "shippedBy": "Shipped {when} by {name}",
-      "cameBack": "Something came back",
-      "again": "Ship the same again",
+      "cameBack": "Came back: some of it",
+      "again": "Ship again, the same",
       "undone": "This was undone. The pallets are back in stock.",
       "pallets": "Pallets",
-      "returned": "{amount} came back"
+      "returned": "{amount} came back",
+      "againShort": "Ship again",
+      "cameBackShort": "Came back"
     },
     "comeBack": {
       "title": "Goods came back",
@@ -238,7 +218,6 @@
       "bookedLost": "{count, plural, one {# pallet} other {# pallets}} booked as lost"
     },
     "papers": {
-      "title": "Papers",
       "pickList": "Pick list",
       "deliveryNote": "Delivery note",
       "labels": "Labels",

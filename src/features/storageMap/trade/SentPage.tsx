@@ -1,7 +1,7 @@
 "use client";
 
+import { Repeat, Undo2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
 import { ListRow } from "@/components/ui/ListRow";
 import { Notice } from "@/components/ui/Notice";
 import { useCan } from "@/hooks/useCan";
@@ -10,12 +10,13 @@ import { useDesk } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
 import type { DeskPage } from "../desk/pages";
 import { Group } from "../parts/Group";
+import { Person } from "../parts/Person";
 import { useWords } from "../parts/useWords";
 import { GOING_OUT, shipAgain } from "../parts/address";
 import { canComeBack } from "./comeBack";
 import { WithDispatch } from "./records";
-import { SentPapers } from "./Papers";
-import { useTradeWords } from "./useTradeWords";
+import { SentTiles } from "./Papers";
+import { useTradeWords } from "../parts/useTradeWords";
 
 /** Something that left: what was on it, its paper, and what can follow. */
 export function SentPage({ id }: { readonly id: string | undefined }) {
@@ -45,38 +46,22 @@ function Sent({ dispatch }: { readonly dispatch: DeliveryNote }) {
   return (
     <PanelPage
       title={trade.nameOf(dispatch)}
+      side={
+        <Person
+          name={dispatch.by.name}
+          said={t("shippedBy", {
+            when: words.moment(dispatch.sentAt),
+            name: dispatch.by.name,
+          })}
+        />
+      }
       facts={words.line(
-        t("shippedBy", {
-          when: words.moment(dispatch.sentAt),
-          name: dispatch.by.name,
-        }),
+        words.moment(dispatch.sentAt),
         dispatch.reference ?? dispatch.number,
         words.pallets(dispatch.pallets.length),
         words.pieces(dispatch.pieces),
       )}
       parent={GOING_OUT}
-      foot={
-        <>
-          {mayHandle && canComeBack(dispatch) ? (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => open({ at: "comeBack", id: dispatch.id })}
-            >
-              {t("cameBack")}
-            </Button>
-          ) : null}
-          {mayPlan ? (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => go(shipAgain(dispatch.id))}
-            >
-              {t("again")}
-            </Button>
-          ) : null}
-        </>
-      }
     >
       {dispatch.undone ? <Notice title={t("undone")} /> : null}
       <Group
@@ -87,6 +72,7 @@ function Sent({ dispatch }: { readonly dispatch: DeliveryNote }) {
       >
         {(pallet) => (
           <ListRow
+            arrow={false}
             title={pallet.code}
             facts={words.line(
               pallet.product.name,
@@ -104,7 +90,24 @@ function Sent({ dispatch }: { readonly dispatch: DeliveryNote }) {
           />
         )}
       </Group>
-      <SentPapers dispatch={dispatch} />
+      <SentTiles
+        dispatch={dispatch}
+        more={[
+          mayPlan && {
+            icon: Repeat,
+            label: t("againShort"),
+            said: t("again"),
+            onPress: () => go(shipAgain(dispatch.id)),
+          },
+          mayHandle &&
+            canComeBack(dispatch) && {
+              icon: Undo2,
+              label: t("cameBackShort"),
+              said: t("cameBack"),
+              onPress: () => open({ at: "comeBack", id: dispatch.id }),
+            },
+        ]}
+      />
     </PanelPage>
   );
 }

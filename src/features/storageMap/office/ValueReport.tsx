@@ -5,9 +5,9 @@ import { useFormatter, useTranslations } from "next-intl";
 import { DataGate } from "@/components/system/DataGate";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { IconButton } from "@/components/ui/IconButton";
 import { ListRow } from "@/components/ui/ListRow";
 import { Notice } from "@/components/ui/Notice";
-import { StatStrip } from "@/components/ui/StatStrip";
 import type { RefValue } from "@/lib/convex/clientRef";
 import { useQuery } from "@/lib/convex/react";
 import { stockReportRefs } from "@/lib/convex/stockApi";
@@ -15,7 +15,8 @@ import { downloadCsv, toCsv } from "@/lib/csv";
 import { useDesk } from "../desk/DeskContext";
 import { Group } from "../parts/Group";
 import { useWords } from "../parts/useWords";
-import { Meter } from "../parts/Meter";
+import { Figure } from "../parts/Meter";
+import { SplitBar } from "../parts/SplitBar";
 import { useRights } from "../parts/useRights";
 import { CutOff } from "./CutOff";
 
@@ -88,46 +89,44 @@ function ValueOf({ value: report }: { readonly value: Value }) {
             {words.money(value)}
           </p>
           <p className="text-xs leading-4 text-muted">
-            {t("atCost", { building: building.name })}
+            {words.line(t("atCost"), ...road)}
           </p>
-          {road.map((line) => (
-            <p key={line} className="text-xs leading-4 text-muted">
-              {line}
-            </p>
-          ))}
         </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
+        <IconButton
+          variant="ghost"
+          label={t("export")}
           className="shrink-0"
           onClick={exported}
         >
           <Download aria-hidden="true" />
-          {t("export")}
-        </Button>
+        </IconButton>
       </div>
       {free.length ? (
         <Notice tone="warning" title={t("without", { count: free.length })} />
       ) : null}
-      <StatStrip
-        label={t("parts")}
-        items={[
+      <SplitBar
+        parts={[
           {
-            id: "old",
-            label: t("old", { count: oldDays }),
-            value: words.money(old),
+            key: "fresh",
+            label: t("fresh"),
+            share: value - old - expired,
+            figure: words.money(value - old - expired),
+            tone: "one",
           },
           {
-            id: "expired",
+            key: "old",
+            label: t("old", { count: oldDays }),
+            share: old,
+            figure: words.money(old),
+            tone: "warning",
+          },
+          {
+            key: "expired",
             label: t("expired"),
-            value: words.money(expired),
-            ...(expired > 0
-              ? {
-                  tone: "danger" as const,
-                  onOpen: () => open({ at: "expired" }),
-                }
-              : {}),
+            share: expired,
+            figure: words.money(expired),
+            tone: "danger",
+            onOpen: () => open({ at: "expired" }),
           },
         ]}
       />
@@ -138,16 +137,20 @@ function ValueOf({ value: report }: { readonly value: Value }) {
       >
         {(line) => (
           <ListRow
+            arrow={false}
             title={line.product}
-            facts={words.line(
-              amount(line.pieces, line.unit),
-              t("share", { share: share(line.share) }),
-            )}
             value={
-              <span className="flex flex-col items-end gap-1">
+              <Figure
+                wide
+                share={line.share}
+                said={words.line(
+                  words.money(line.value),
+                  t("share", { share: share(line.share) }),
+                  amount(line.pieces, line.unit),
+                )}
+              >
                 {words.money(line.value)}
-                <Meter share={line.share} className="w-20" />
-              </span>
+              </Figure>
             }
             onOpen={() => open({ at: "product", id: line.productId })}
           />

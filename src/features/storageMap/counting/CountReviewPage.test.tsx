@@ -128,7 +128,7 @@ describe("what a count found", () => {
     ).toBeVisible();
     expect(now.message()).toBe("Count C-000007 approved: 2 spots corrected");
     await press("Put them away");
-    expect(now.page()).toBe("b1/todo/in");
+    expect(now.page()).toBe("b1/todo/put");
   });
 
   it("goes on until nothing is left, and adds up what was skipped", async () => {

@@ -9,6 +9,7 @@ import { countsWhole } from "../../../../convex/model/stock/amounts";
 import { useStockTexts } from "../data/useStockTexts";
 import { useDesk } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
+import { INLINE } from "../parts/fields";
 import { NumberBox } from "../parts/NumberBox";
 import { TaskFoot } from "../parts/TaskFoot";
 import { useStockTask } from "../parts/useStockTask";
@@ -135,6 +136,7 @@ export function ProductSettings({ live }: { readonly live: ProductPage }) {
       foot={<TaskFoot task={task} label={t("save")} />}
     >
       <NumberBox
+        className={INLINE}
         label={t("each")}
         value={form.each}
         whole={countsWhole(product.unit)}
@@ -152,7 +154,6 @@ export function ProductSettings({ live }: { readonly live: ProductPage }) {
       />
       <section className="space-y-1.5">
         <h3 className="text-sm font-semibold">{t("size")}</h3>
-        <p className="text-xs leading-4 text-muted">{t("sizeHelp")}</p>
         <SizeFields
           value={form.size}
           onChange={(next) => change({ size: next })}
@@ -170,13 +171,13 @@ export function ProductSettings({ live }: { readonly live: ProductPage }) {
       <div>
         <CheckboxField
           label={t("dated")}
-          description={t("datedHelp")}
           checked={form.dated}
           disabled={task.busy}
           onChange={(event) => change({ dated: event.target.checked })}
         />
         {form.dated ? (
           <NumberBox
+            className={INLINE}
             label={t("keeps")}
             value={form.days}
             min={1}
@@ -194,6 +195,7 @@ export function ProductSettings({ live }: { readonly live: ProductPage }) {
       </div>
       {seesCost ? (
         <NumberBox
+          className={INLINE}
           label={t("cost")}
           value={form.cost}
           whole={false}
@@ -206,7 +208,6 @@ export function ProductSettings({ live }: { readonly live: ProductPage }) {
       ) : null}
       <FormEnd task={task} />
       <div className="text-xs text-muted">
-        <p>{t("nameElsewhere")}</p>
         <TextLink href={`/finished-goods/products/${product.productId}`}>
           {t("openProduct")}
         </TextLink>

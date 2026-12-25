@@ -32,7 +32,7 @@ describe("putting pallets away", () => {
       screen.getByRole("heading", { name: "Put away 3 pallets" }),
     ).toBeVisible();
     expect(screen.getByRole("radio", { name: /^A2/ })).toBeChecked();
-    expect(screen.getByText("Same product here · Suggested")).toBeVisible();
+    expect(screen.getByText(/^Same product here/)).toBeVisible();
     fireEvent.click(button("Mark 3 as placed"));
     await waitFor(() => expect(now.page()).toBe("todo"));
     expect(put).toHaveBeenCalledWith({
@@ -118,7 +118,7 @@ describe("putting pallets away", () => {
     );
     expect(button("Mark 1 as placed")).toBeDisabled();
     expect(screen.getByText("Scan A2 to mark them as placed.")).toBeVisible();
-    const field = screen.getByLabelText("Another spot");
+    const field = screen.getByLabelText(/^Scan another spot/);
     const type = (value: string) => {
       fireEvent.change(field, { target: { value } });
       fireEvent.keyDown(field, { key: "Enter" });

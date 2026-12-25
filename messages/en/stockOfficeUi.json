@@ -14,7 +14,6 @@
     "chart": {
       "table": "Show as table",
       "chart": "Show as chart",
-      "how": "Point at a column or tap it to see its figures.",
       "label": "{title}, chart. The left and right arrow keys read the columns."
     },
     "history": {
@@ -37,7 +36,7 @@
         "SETTINGS": "Settings"
       },
       "type": "Type of change",
-      "allChanges": "All changes",
+      "allChanges": "All types",
       "person": "Who did it",
       "everyone": "Everyone",
       "period": "Period",
@@ -51,7 +50,6 @@
       "from": "From",
       "to": "To",
       "backwards": "The last day is before the first one.",
-      "undoneBy": "undone by {name}",
       "loading": "Loading the history…",
       "nothing": "Nothing has happened here yet.",
       "nothingLike": "Nothing like this has happened yet.",
@@ -75,14 +73,13 @@
       }
     },
     "value": {
-      "atCost": "in stock at what it cost, {building}",
+      "atCost": "at cost",
       "nothing": "Nothing is in stock in {building}.",
       "without": "{count, plural, one {# lot has no cost yet, so it is not in this number.} other {# lots have no cost yet, so they are not in this number.}}",
-      "parts": "Old and expired stock",
-      "old": "{count, number} days or older",
+      "old": "{count, number}+ days",
       "expired": "Expired",
-      "coming": "{value} more is on the way here",
-      "comingFree": "{count, plural, one {# pallet without a cost is} other {# pallets without a cost are}} on the way here",
+      "coming": "{value} on the way",
+      "comingFree": "{count, plural, one {# pallet without a cost} other {# pallets without a cost}} on the way",
       "byProduct": "By product",
       "share": "{share} of the value",
       "underOne": "under 1%",
@@ -98,7 +95,8 @@
         "pieces": "Pieces",
         "cost": "Cost of a piece (THB)",
         "value": "Value (THB)"
-      }
+      },
+      "fresh": "Newer"
     },
     "losses": {
       "nothing": "Nothing was lost.",
@@ -114,7 +112,7 @@
       "byReason": "By reason",
       "noReason": "No reason given",
       "byProduct": "By product",
-      "foundAgain": "{amount} turned up again. That is not taken off the number above."
+      "foundAgain": "{amount} turned up again and are not taken off"
     },
     "flow": {
       "product": "Product",
@@ -127,12 +125,12 @@
       "weekFrom": "Week from {date}",
       "cameIn": "Came in",
       "wentOut": "Went out",
-      "lasting": "How long the stock lasts",
+      "lasting": "Stock lasts",
       "lastingHelp": "Worked out from what left in the last eight weeks.",
       "here": "{amount} here",
       "perDay": "about {amount} leave a day",
       "lasts": "{count, plural, one {# day} other {# days}}",
-      "long": "Over 2 years",
+      "long": "2 years +",
       "stands": "Hardly any leaves"
     },
     "entry": {
@@ -162,86 +160,79 @@
       "readOnly": "You can see how this warehouse works. Only somebody who may change spots can change it.",
       "enterNumber": "Enter a number.",
       "days": "days",
-      "percentMore": "% more",
       "putting": "Putting away",
       "suggest": "Suggested spot",
       "suggests": {
-        "SAME": "Next to the same product",
-        "FILL": "Fill part-full spots first",
-        "EMPTY": "Empty spots first"
+        "SAME": "Same product together",
+        "FILL": "Fill up spots",
+        "EMPTY": "Empty spots"
       },
       "suggestHelp": {
-        "SAME": "Keeps one product together",
-        "FILL": "Keeps whole spots free",
-        "EMPTY": "Easier to reach"
+        "SAME": "Next to the same product, if there is room",
+        "FILL": "Part-full spots first, so whole spots stay free",
+        "EMPTY": "Empty spots first, which are easier to reach"
       },
-      "scanLabels": "Scan labels before finishing",
+      "scanLabels": "Scan to finish",
       "scanLabelsHelp": "The spot label when putting away or moving, each pallet label when shipping",
       "goods": "Goods in and out",
-      "shortShipments": "When there is not enough to ship",
+      "shortShipments": "Not enough to ship",
       "short": {
-        "KEEP": "Save the shipment and show what is short",
-        "BLOCK": "Only allow what is in stock"
+        "KEEP": "Save it anyway",
+        "BLOCK": "Only what is here"
       },
       "shortHelp": {
-        "KEEP": "The rest is added when it comes in",
+        "KEEP": "What is short is shown, and added when it comes in",
         "BLOCK": "Nobody can plan more than there is"
       },
-      "overReceivePercent": "Take in up to",
-      "overReceivePercentHelp": "More than ordered by this much is fine. Anything above is kept apart until someone decides.",
+      "overReceivePercent": "Take in more than ordered, up to",
       "counting": "Counting",
-      "secondApprover": "Someone else approves the differences",
+      "secondApprover": "Someone else approves",
       "secondApproverHelp": "Whoever counted cannot approve it",
-      "blindCounts": "Hide the number in the system",
+      "blindCounts": "Hide our number",
       "blindCountsHelp": "The counter writes down what they see",
       "countEveryDays": "Count each spot every",
-      "countEveryDaysHelp": "Spots that are due show up under To do and Counts.",
       "warnings": "Warnings",
       "fullPercent": "A spot is full at",
       "oldDays": "Stock is old after",
-      "shared": "The inventory dashboard uses this one and the one above as well.",
       "expirySoonDays": "Warn before it expires",
       "links": {
-        "setup": "Set-up check",
-        "setupHelp": "What is still missing before the numbers can be trusted",
-        "measures": "Building measurements",
-        "measuresLeft": "{left, number} of {count, number} still to check on site",
-        "measuresDone": "All measured on site",
+        "setup": "Set-up",
+        "setupHelp": "Set-up check: what is still missing",
+        "measures": "Measures",
+        "measuresLeft": "Measures: {left, number} of {count, number} still to check on site",
+        "measuresDone": "Measures: all checked on site",
         "layouts": "Layouts",
-        "layoutsNew": "{count, plural, one {# layout can be put to use} other {# layouts can be put to use}}",
-        "layoutsDone": "The newest ones are in use",
-        "import": "Import from Excel",
-        "importHelp": "Add many pallets at once",
-        "summary": "Morning summary",
-        "summaryHelp": "What needs doing today, before work starts",
-        "people": "People and what they may do",
-        "peopleHelp": "Opens the Access page"
+        "layoutsNew": "Layouts: {count, plural, one {# can be put to use} other {# can be put to use}}",
+        "layoutsDone": "Layouts: the newest ones are in use",
+        "import": "Import",
+        "importHelp": "Import from Excel: many pallets at once",
+        "summary": "Summary",
+        "summaryHelp": "Summary of the day, every morning",
+        "people": "People",
+        "peopleHelp": "People and what they may do",
+        "labels": "Labels",
+        "labelsHelp": "Labels: all spots of {building}"
       },
       "areas": {
         "title": "What fits in each place",
-        "help": "Every place has its own pallet size and stacking. Open an area to change all of it, or one spot from the map.",
         "other": "Other spots",
         "onFloor": "{name}, floor {floor, number}",
         "level": "one pallet a level",
         "heights": "different heights",
         "high": "{count, number} high",
         "boards": "{count, plural, one {# board} other {# boards}}",
-        "sizes": "{count, plural, one {# pallet size} other {# pallet sizes}}",
-        "labels": "Labels",
-        "labelsOf": "Labels for {name}",
-        "allLabels": "All labels of {building}"
+        "sizes": "{count, plural, one {# pallet size} other {# pallet sizes}}"
       },
       "view": {
-        "title": "Your view",
-        "own": "Only for you, and saved right away.",
+        "title": "Shown on your map",
         "names": "Spot names",
-        "sizes": "Building measurements",
-        "areas": "Aisle and area names"
+        "sizes": "Measures",
+        "areas": "Area names"
       }
     },
     "setup": {
       "title": "Set-up check",
-      "why": "What is still missing before the numbers can be trusted.",
+      "why": "Missing before the numbers can be trusted",
       "ready": "{ready, number} of {count, number} ready",
       "done": "Ready",
       "neededFor": "needed for {names}",
@@ -279,18 +270,17 @@
     },
     "summary": {
       "title": "Morning summary",
-      "what": "What needs doing in this building, every morning. Nothing is sent on days with nothing to do.",
-      "notYet": "Sending is not switched on yet. Your choice is kept until it is.",
+      "notYet": "Not switched on yet. Your choice is kept.",
       "line": "By LINE",
       "email": "By email",
-      "none": "Without a way to send it, you do not get the summary.",
       "time": "Time",
       "enterTime": "Enter a time.",
       "today": "Today it would say",
       "nothing": "Nothing to do. It would not be sent.",
       "save": "Save",
       "saved": "Morning summary saved",
-      "off": "You no longer get the morning summary"
+      "off": "You no longer get the morning summary",
+      "how": "Send it every morning"
     },
     "layouts": {
       "areas": {
@@ -307,7 +297,6 @@
         "post": "a post"
       },
       "title": "Layouts",
-      "what": "The team draws the layouts. Put a newer one to use when the building has been changed.",
       "nothing": "There is no layout for this warehouse.",
       "notAllowed": "You may not change layouts.",
       "inUse": "In use",

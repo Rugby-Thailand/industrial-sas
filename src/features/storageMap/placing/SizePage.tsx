@@ -11,8 +11,8 @@ import type { Board } from "../data/useBoard";
 import { useDesk } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
 import { HOME } from "../desk/pages";
-import { Group } from "../parts/Group";
-import { PalletRow } from "../parts/PalletRow";
+import { Chip, ChipGroup } from "../parts/Chips";
+import { useGo } from "../parts/useGo";
 import { useWords } from "../parts/useWords";
 import { NothingHere } from "./NothingHere";
 import { inParts } from "../parts/inParts";
@@ -47,6 +47,7 @@ export function SizePage({
   readonly all: boolean;
 }) {
   const t = useTranslations("StockPlacing.size");
+  const go = useGo();
   const words = useWords();
   const said = useSaid();
   const { eventText } = useStockTexts();
@@ -144,23 +145,26 @@ export function SizePage({
         </>
       }
     >
-      <p className="text-sm text-muted">
-        {t("hint", { count: pallets.length })}
-      </p>
+      <p className="text-xs leading-4 text-muted">{t("hint")}</p>
       <SizeFields
         value={size}
         onChange={(next) => setTyped(same(next, usual) ? null : next)}
         tried={tried}
         error={task.errorOf("size")}
       />
-      <Group
+      <ChipGroup
         title={t("pallets")}
         items={pallets}
-        first={5}
         keyOf={(pallet) => pallet.id}
       >
-        {(pallet) => <PalletRow pallet={pallet} product={products.size > 1} />}
-      </Group>
+        {(pallet) => (
+          <Chip
+            name={pallet.code}
+            said={words.product(pallet.productId)}
+            onOpen={() => go.pallet(pallet.id)}
+          />
+        )}
+      </ChipGroup>
       <TaskState task={task} />
     </PanelPage>
   );

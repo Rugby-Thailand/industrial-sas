@@ -1,9 +1,11 @@
 "use client";
 
+import { ListFilter } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useCallback, useMemo, useState } from "react";
 import { DataGate } from "@/components/system/DataGate";
 import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/IconButton";
 import { ListRow, RowList } from "@/components/ui/ListRow";
 import type { RefValue } from "@/lib/convex/clientRef";
 import { useQuery } from "@/lib/convex/react";
@@ -12,6 +14,7 @@ import { intlLocale } from "@/lib/dateFormat";
 import type { BoardProduct } from "../../../../convex/model/stock/board";
 import { useDesk } from "../desk/DeskContext";
 import { Group } from "../parts/Group";
+import { Figure } from "../parts/Meter";
 import { ProductPicker } from "../parts/ProductPicker";
 import { useWords } from "../parts/useWords";
 import { ColumnChart } from "./ColumnChart";
@@ -20,6 +23,8 @@ import { CutOff } from "./CutOff";
 type Flow = NonNullable<RefValue<typeof stockReportRefs.flow>>;
 /** Longer than this says nothing: what leaves will have changed by then. */
 const LONG_DAYS = 730;
+/** Days that fill the bar. */
+const A_YEAR = 365;
 
 export function FlowReport() {
   const { warehouseId, building } = useDesk();
@@ -107,14 +112,13 @@ function ProductChoice({
                 {t("showAll")}
               </Button>
             )}
-            <Button
-              type="button"
+            <IconButton
               variant="ghost"
-              size="sm"
+              label={t("choose")}
               onClick={() => setChoosing(true)}
             >
-              {t("choose")}
-            </Button>
+              <ListFilter aria-hidden="true" />
+            </IconButton>
           </>
         }
       />
@@ -175,20 +179,32 @@ function FlowOf({
       >
         {({ productId: id, product, unit, pieces, perDay, days }) => (
           <ListRow
+            arrow={false}
             title={product}
-            facts={words.line(
-              t("here", { amount: `${format.number(pieces)} ${unit}` }),
-              days !== null &&
-                t("perDay", {
-                  amount: `${format.number(perDay, { maximumFractionDigits: 1 })} ${unit}`,
-                }),
-            )}
             value={
-              days === null
-                ? t("stands")
-                : days > LONG_DAYS
-                  ? t("long")
-                  : t("lasts", { count: Math.floor(days) })
+              days === null ? (
+                <span title={t("stands")} className="font-normal text-muted">
+                  <span aria-hidden="true">–</span>
+                  <span className="sr-only">{t("stands")}</span>
+                </span>
+              ) : (
+                <Figure
+                  share={days / A_YEAR}
+                  said={words.line(
+                    days > LONG_DAYS
+                      ? t("long")
+                      : t("lasts", { count: Math.floor(days) }),
+                    t("here", { amount: `${format.number(pieces)} ${unit}` }),
+                    t("perDay", {
+                      amount: `${format.number(perDay, { maximumFractionDigits: 1 })} ${unit}`,
+                    }),
+                  )}
+                >
+                  {days > LONG_DAYS
+                    ? t("long")
+                    : words.daysShort(Math.floor(days))}
+                </Figure>
+              )
             }
             onOpen={() => open({ at: "product", id })}
           />

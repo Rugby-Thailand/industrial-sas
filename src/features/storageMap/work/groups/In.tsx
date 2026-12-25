@@ -1,18 +1,20 @@
 "use client";
 
+import { Undo2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { ListRow } from "@/components/ui/ListRow";
-import { StatusBadge } from "@/components/ui/StatusBadge";
+import { IconButton } from "@/components/ui/IconButton";
 import {
   conditionKey,
   needsCare,
 } from "../../../../../convex/model/stock/board";
 import { useDesk } from "../../desk/DeskContext";
 import { Group } from "../../parts/Group";
+import { Late } from "../../parts/Late";
+import { useTradeWords } from "../../parts/useTradeWords";
 import { useWords } from "../../parts/useWords";
 import { useStockTexts } from "../../data/useStockTexts";
-import { ShowOnMap, type Lit } from "../ShowOnMap";
 import { SpotLink } from "../../parts/SpotLink";
 import { useGo } from "../../parts/useGo";
 import type { Rights } from "../../parts/useRights";
@@ -34,39 +36,36 @@ export function DeliveriesDue({
   const t = useTranslations("StockWork.todo");
   const { open } = useDesk();
   const words = useWords();
+  const trade = useTradeWords();
   const say = useSay();
   return (
-    <Group
-      title={t("deliveries")}
-      items={items}
-      keyOf={({ id }) => id}
-      first={3}
-    >
+    <Group title={t("deliveries")} items={items} keyOf={({ id }) => id}>
       {({ id, number, supplierName, reference, expectedOn, late, lines }) => (
         <ListRow
           title={supplierName || t("delivery", { number })}
-          facts={words.line(
-            reference ?? number,
-            say.names(
-              lines
-                .filter(({ due }) => due > 0)
-                .map(({ product, due }) =>
-                  t("shortPieces", {
-                    count: due,
-                    product: product.name,
-                    unit: product.unit,
-                  }),
+          facts={
+            <>
+              {late ? (
+                <>
+                  <Late>{trade.late(expectedOn)}</Late>
+                  {" · "}
+                </>
+              ) : null}
+              {words.line(
+                say.names(
+                  lines
+                    .filter(({ due }) => due > 0)
+                    .map(({ product, due }) =>
+                      t("shortPieces", {
+                        count: due,
+                        product: product.name,
+                        unit: product.unit,
+                      }),
+                    ),
                 ),
-            ),
-          )}
-          status={
-            late ? (
-              <StatusBadge
-                compact
-                tone="warning"
-                label={t("late", { days: -words.daysTo(expectedOn) })}
-              />
-            ) : null
+                reference ?? number,
+              )}
+            </>
           }
           onOpen={() => open({ at: "delivery", id })}
           actions={
@@ -99,7 +98,7 @@ export function OnTheWay({
   const { open } = useDesk();
   const words = useWords();
   return (
-    <Group title={t("onTheWay")} items={items} keyOf={({ id }) => id} first={3}>
+    <Group title={t("onTheWay")} items={items} keyOf={({ id }) => id}>
       {({ id, number, from, reference, sentAt, pallets }) => (
         <ListRow
           title={t("from", { building: from?.name ?? "" })}
@@ -245,12 +244,10 @@ export function Reserved({
   groups,
   rights,
   steps,
-  lit,
 }: {
   readonly groups: readonly ReservedGroup[];
   readonly rights: Rights;
   readonly steps: Steps;
-  readonly lit: Lit;
 }) {
   const t = useTranslations("StockWork.todo");
   const words = useWords();
@@ -261,14 +258,6 @@ export function Reserved({
       meta={words.number(palletsOf(groups))}
       items={groups}
       keyOf={({ key }) => key}
-      actions={
-        <ShowOnMap
-          name="reserved"
-          lit={lit}
-          legend={t("litReserved")}
-          groups={groups}
-        />
-      }
     >
       {(group) => {
         const { code, id } = group.place.place;
@@ -279,16 +268,14 @@ export function Reserved({
             actions={
               rights.move ? (
                 <>
-                  <Button
-                    type="button"
-                    size="sm"
+                  <IconButton
                     variant="ghost"
                     disabled={steps.busy}
-                    aria-label={t("releaseIn", { spot: code })}
+                    label={t("releaseIn", { spot: code })}
                     onClick={() => steps.release(steps.of(idsOf(group)))}
                   >
-                    {t("release")}
-                  </Button>
+                    <Undo2 aria-hidden="true" />
+                  </IconButton>
                   <Button
                     type="button"
                     size="sm"
@@ -322,12 +309,7 @@ export function KeptApart({
   const { reasonText } = useStockTexts();
   const words = useWords();
   return (
-    <Group
-      title={t("keptApart")}
-      items={items}
-      keyOf={({ id }) => id}
-      first={3}
-    >
+    <Group title={t("keptApart")} items={items} keyOf={({ id }) => id}>
       {({ id, product, pieces, supplierName, reason }) => (
         <ListRow
           title={product.name}

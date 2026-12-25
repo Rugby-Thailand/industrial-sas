@@ -104,8 +104,10 @@ export function NumberBox({
               className={cn(
                 "min-h-9 py-1 tabular-nums",
                 steps && "text-center",
-                unit && "pr-16",
               )}
+              style={
+                unit ? { paddingRight: `${1.1 + unit.length * 0.5}rem` } : {}
+              }
               value={text ?? (value === null ? "" : String(value))}
               {...(unclear ? { "data-unclear": "" } : {})}
               onChange={(event) => {

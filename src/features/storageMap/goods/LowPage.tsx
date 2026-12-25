@@ -17,7 +17,7 @@ import { MOST_AT_ONCE } from "../parts/inParts";
 import { TaskFailure } from "../parts/TaskFoot";
 import { useStockTask } from "../parts/useStockTask";
 import { useWords } from "../parts/useWords";
-import { Meter } from "../parts/Meter";
+import { Ring } from "../parts/Ring";
 
 /** Everything below its minimum here, and one press to ask for all of it. */
 export function LowPage() {
@@ -60,8 +60,8 @@ export function LowPage() {
         {(value) =>
           value?.items.length ? (
             <>
-              <p className="text-sm text-muted">{t("help")}</p>
               <Group
+                quiet
                 title={t("products")}
                 items={value.items}
                 keyOf={({ product }) => product.productId}
@@ -86,17 +86,26 @@ function LowRow({ item }: { readonly item: LowProduct }) {
   const words = useWords();
   const { open } = useDesk();
   const mayPlan = useCan("stock", "planWork");
-  const { product, least, here, coming, wanted, supplierName } = item;
+  const { product, least, here, coming, wanted } = item;
+  const amount = words.pieces(wanted.pieces, product.productId);
+  const said =
+    wanted.pieces === 0
+      ? t("enough")
+      : wanted.pallets === null
+        ? t("wanted", { amount })
+        : t("wantedPallets", { amount, count: wanted.pallets });
   return (
     <ListRow
+      arrow={false}
+      leading={
+        <Ring share={least ? here / least : 1}>
+          {`${Math.floor(least ? (here / least) * 100 : 100)}%`}
+        </Ring>
+      }
       title={product.name}
       facts={words.line(
-        t("ofLeast", {
-          here: words.number(here),
-          least: words.pieces(least, product.productId),
-        }),
+        `${words.number(here)} / ${words.pieces(least, product.productId)}`,
         coming > 0 && t("coming", { amount: words.number(coming) }),
-        supplierName,
       )}
       onOpen={() => open({ at: "product", id: product.productId })}
       actions={
@@ -105,27 +114,16 @@ function LowRow({ item }: { readonly item: LowProduct }) {
             type="button"
             variant="outline"
             size="sm"
-            aria-label={t("orderOf", { product: product.name })}
+            title={said}
+            aria-label={`${t("orderOf", { product: product.name })}. ${said}`}
             onClick={() => open({ at: "order", id: product.productId })}
           >
             {t("order")}
           </Button>
-        ) : null
+        ) : (
+          <span className="text-xs text-muted">{said}</span>
+        )
       }
-    >
-      <Meter share={least ? here / least : 1} className="mt-1.5" />
-      <span className="mt-1 block text-xs leading-4 text-muted">
-        {wanted.pieces > 0
-          ? wanted.pallets === null
-            ? t("wanted", {
-                amount: words.pieces(wanted.pieces, product.productId),
-              })
-            : t("wantedPallets", {
-                amount: words.pieces(wanted.pieces, product.productId),
-                count: wanted.pallets,
-              })
-          : t("enough")}
-      </span>
-    </ListRow>
+    />
   );
 }

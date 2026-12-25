@@ -1,5 +1,13 @@
 "use client";
 
+import {
+  Hash,
+  ListChecks,
+  Pause,
+  ScanLine,
+  TriangleAlert,
+  X,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
@@ -11,6 +19,7 @@ import { fitOf, roomFor } from "../../../../convex/model/stock/fit";
 import type { StockCommand } from "../data/useStockCommand";
 import { useDesk, useMapLayer } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
+import { ActionTiles } from "../parts/ActionTiles";
 import { NumberBox } from "../parts/NumberBox";
 import type { ScanAnswer } from "../parts/ScanField";
 import { TaskFailure } from "../parts/TaskFoot";
@@ -186,11 +195,6 @@ export function CountSpot({
   const busy = enter.busy || mark.busy;
   const single = isOneSpot(count);
   const room = Math.min(KEYS, roomFor(fitOf(place, state.settings)));
-  const link = (label: string, onClick: () => void) => (
-    <Button type="button" variant="ghost" size="sm" onClick={onClick}>
-      {label}
-    </Button>
-  );
   return (
     <PanelPage
       title={t("title", { spot })}
@@ -296,31 +300,51 @@ export function CountSpot({
         )}
         <TaskFailure task={mark.failure ? mark : enter} />
         <TaskFailure task={cancel} />
-        <div className="-mx-3 flex flex-wrap [--button-height:2.25rem] dense:-mx-2">
-          {entered !== undefined
-            ? null
-            : way === "number"
-              ? link(t(secret ? "scanEach" : "markEach"), () =>
-                  setWork({ ...work, way: "pallets" }),
-                )
-              : link(t("typeNumber"), () =>
-                  setWork({ ...work, way: "number" }),
-                )}
-          {link(t("problem"), () =>
-            open({ at: "problem", id: place.id, tab: "spot" }),
-          )}
-          {single
-            ? link(t("cancel"), () =>
-                cancel.send(
-                  { warehouseId, countId: count.id },
-                  t("cancelled", { number: count.number }),
-                ),
-              )
-            : link(t("stop"), () => {
-                tell({ text: t("stopped", { count: left }) });
-                back(COUNTS);
-              })}
-        </div>
+        <ActionTiles
+          actions={[
+            entered === undefined &&
+              (way === "number"
+                ? {
+                    icon: secret ? ScanLine : ListChecks,
+                    label: t(secret ? "short.scan" : "short.mark"),
+                    said: t(secret ? "scanEach" : "markEach"),
+                    onPress: () => setWork({ ...work, way: "pallets" }),
+                  }
+                : {
+                    icon: Hash,
+                    label: t("short.number"),
+                    said: t("typeNumber"),
+                    onPress: () => setWork({ ...work, way: "number" }),
+                  }),
+            {
+              icon: TriangleAlert,
+              label: t("short.problem"),
+              said: t("problem"),
+              onPress: () => open({ at: "problem", id: place.id, tab: "spot" }),
+            },
+            single
+              ? {
+                  icon: X,
+                  label: t("short.cancel"),
+                  said: t("cancel"),
+                  danger: true,
+                  onPress: () =>
+                    cancel.send(
+                      { warehouseId, countId: count.id },
+                      t("cancelled", { number: count.number }),
+                    ),
+                }
+              : {
+                  icon: Pause,
+                  label: t("short.stop"),
+                  said: t("stop"),
+                  onPress: () => {
+                    tell({ text: t("stopped", { count: left }) });
+                    back(COUNTS);
+                  },
+                },
+          ]}
+        />
       </div>
     </PanelPage>
   );

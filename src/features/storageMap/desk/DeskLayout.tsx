@@ -23,9 +23,9 @@ const SHARE = {
   least: 10,
   most: 80,
   step: 5,
-  usual: 34,
+  usual: 31,
   /** On a short phone, where the work would get too little. */
-  short: 28,
+  short: 26,
   form: 20,
   /** A tap makes a large map small, and a small one large. */
   small: 16,
@@ -60,7 +60,6 @@ export function DeskLayout() {
       <div
         ref={frame}
         className={styles.frame}
-        {...(form || (short && !isTab(page)) ? { "data-plain": "" } : {})}
         style={{ "--map-size": share } as CSSProperties}
       >
         <div className={styles.head}>

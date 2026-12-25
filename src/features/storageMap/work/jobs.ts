@@ -5,29 +5,38 @@ import { useWaiting } from "./useWaiting";
 import { useWork } from "./useWork";
 import { palletsOf, type BoardWork } from "./waiting";
 
-/** The lists of "To do", in the order the work is usually done. */
+/** The lists of "To do", by kind, in the order the work is usually done. */
 const KIND_OF = {
-  shipments: "out",
-  deliveries: "in",
-  coming: "in",
-  unplaced: "in",
-  unmeasured: "in",
-  reserved: "in",
-  keptApart: "in",
-  moves: "moves",
-  counts: "checks",
-  expired: "checks",
-  problems: "checks",
-  low: "checks",
-  due: "checks",
-  expiring: "checks",
-  onHold: "checks",
-  missing: "checks",
-  old: "checks",
+  shipments: "ship",
+  deliveries: "receive",
+  coming: "receive",
+  keptApart: "receive",
+  unplaced: "put",
+  unmeasured: "put",
+  reserved: "put",
+  moves: "move",
+  counts: "count",
+  due: "count",
+  problems: "problems",
+  onHold: "problems",
+  missing: "problems",
+  low: "order",
+  expired: "dates",
+  expiring: "dates",
+  old: "dates",
 } as const;
 export type JobList = keyof typeof KIND_OF;
 export const JOB_LISTS = Object.keys(KIND_OF) as readonly JobList[];
-export const JOB_KINDS = ["out", "in", "moves", "checks"] as const;
+export const JOB_KINDS = [
+  "ship",
+  "receive",
+  "put",
+  "move",
+  "count",
+  "problems",
+  "order",
+  "dates",
+] as const;
 export type JobKind = (typeof JOB_KINDS)[number];
 export const kindOf = (list: JobList): JobKind => KIND_OF[list];
 
@@ -66,12 +75,21 @@ export function useJobs() {
     missing: missing.length,
   };
   const lists = Object.values(waiting);
+  /** Kinds with something that should have been done already. */
+  const late: ReadonlySet<JobKind> = new Set([
+    ...(waiting.shipments.items.some((one) => one.late)
+      ? (["ship"] as const)
+      : []),
+    ...(due.some((one) => one.late) ? (["receive"] as const) : []),
+    ...(work.expired.length ? (["dates"] as const) : []),
+  ]);
   return {
     work,
     waiting,
     due,
     missing,
     counts,
+    late,
     lists,
     /** Nothing is still coming in. */
     ready:

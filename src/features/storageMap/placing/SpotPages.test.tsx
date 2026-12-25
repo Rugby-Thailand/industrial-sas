@@ -227,7 +227,7 @@ describe("a spot for every pallet", () => {
   it("lets somebody change one group", async () => {
     const reserve = command(palletRefs.putAwayMany);
     openPage("batch", world);
-    fireEvent.click(button("Change: 2 × Stretch film"));
+    fireEvent.click(button(/^Change: 2 × Stretch film/));
     expect(now.page()).toBe("batch/1");
     expect(
       screen.getByRole("heading", { name: "Another spot for 2 pallets" }),
@@ -241,7 +241,9 @@ describe("a spot for every pallet", () => {
     fireEvent.click(screen.getByRole("radio", { name: /^A3/ }));
     fireEvent.click(button("Use A3"));
     await waitFor(() => expect(now.page()).toBe("batch"));
-    expect(screen.getByText("To A3 · Your choice")).toBeVisible();
+    expect(
+      button(/^Change: 2 × Stretch film · A3 · Your choice/),
+    ).toBeVisible();
     fireEvent.click(button("Reserve for 3 pallets"));
     await waitFor(() => expect(reserve).toHaveBeenCalledOnce());
     expect(reserve.mock.calls[0]![0].groups).toEqual([

@@ -37,7 +37,7 @@ import { StopList } from "./StopList";
 import { useByHandPick } from "./useByHandPick";
 import { useHeld } from "../parts/useHeld";
 import { useByHand, useShipPick } from "./useShipPick";
-import { useTradeWords } from "./useTradeWords";
+import { useTradeWords } from "../parts/useTradeWords";
 import { useShowOnce } from "../parts/useShowOnce";
 import { useWalk } from "./useWalk";
 

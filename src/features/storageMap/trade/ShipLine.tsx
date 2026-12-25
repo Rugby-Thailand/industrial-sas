@@ -15,7 +15,7 @@ import { useWords } from "../parts/useWords";
 import { whatCanLeave } from "../parts/canLeave";
 import type { DraftLine } from "./shipDraft";
 import { useHeld } from "../parts/useHeld";
-import { useTradeWords } from "./useTradeWords";
+import { useTradeWords } from "../parts/useTradeWords";
 
 const UNITS = ["PALLETS", "PIECES"] as const;
 /** A shipment holds no more pallets than one change can. */

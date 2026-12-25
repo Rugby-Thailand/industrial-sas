@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 
 /** A row to tick, with its own button to open what it stands for. */
 export function TickRow({
+  before,
   title,
   facts,
   value,
@@ -20,6 +21,8 @@ export function TickRow({
   onPoint,
   footer,
 }: {
+  /** A button of its own in front of the box. */
+  readonly before?: ReactNode;
   readonly title: ReactNode;
   readonly facts?: ReactNode;
   /** A figure at the end. */
@@ -44,7 +47,13 @@ export function TickRow({
       onBlur={() => onPoint?.(false)}
     >
       <div className="flex min-w-0 items-center">
-        <label className="flex min-h-12 min-w-0 flex-1 cursor-pointer items-center gap-3 px-3 py-1.5 has-disabled:cursor-not-allowed has-disabled:opacity-60 dense:min-h-10">
+        {before}
+        <label
+          className={cn(
+            "flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 py-1 pr-3 has-disabled:cursor-not-allowed has-disabled:opacity-60 dense:min-h-10",
+            !before && "pl-3",
+          )}
+        >
           <CheckboxControl
             checked={checked}
             disabled={disabled}

@@ -170,14 +170,15 @@ export function PanelPage({
         ref={body}
         data-panel-body=""
         className={cn(
-          "min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-3",
+          // Rows of 44 px and buttons of 36, whose touch area is larger.
+          "min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-3 [--button-height:2.25rem] [--row-height:2.75rem] [--row-pad:0.1875rem]",
           className,
         )}
       >
         {children}
       </div>
       {foot ? (
-        <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-border px-3 py-2 [--button-height:2.5rem] *:flex-1 empty:hidden">
+        <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-border px-3 py-1.5 [--button-height:2.25rem] *:flex-1 empty:hidden">
           {foot}
         </div>
       ) : null}

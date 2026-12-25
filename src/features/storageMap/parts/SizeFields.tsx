@@ -95,6 +95,7 @@ export function SizeFields({
   onChange,
   tried,
   heightOptional = false,
+  heightHint,
   spot,
   error,
 }: {
@@ -103,6 +104,8 @@ export function SizeFields({
   /** Somebody tried to save: empty fields are marked. */
   readonly tried: boolean;
   readonly heightOptional?: boolean;
+  /** In the empty field, such as what follows without a height. */
+  readonly heightHint?: string;
   /** Where they go or stand, to warn when they are too high for it. */
   readonly spot?: PlaceState | undefined;
   readonly error?: string | undefined;
@@ -142,6 +145,7 @@ export function SizeFields({
           value={value.h}
           whole={false}
           {...HEIGHT}
+          {...(heightHint === undefined ? {} : { placeholder: heightHint })}
           onChange={(h) => onChange({ ...value, h })}
           error={heightOptional ? undefined : needed(value.h)}
         />

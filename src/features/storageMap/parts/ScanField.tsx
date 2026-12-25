@@ -50,6 +50,8 @@ export function ScanField({
     <div className="space-y-1">
       <FormField
         id={id}
+        // Said in the empty field, where it takes no line of its own.
+        srOnlyLabel
         label={label}
         error={answer?.refused ? answer.text : undefined}
       >
@@ -60,13 +62,13 @@ export function ScanField({
               ref={input}
               value={code}
               disabled={disabled}
-              placeholder={placeholder ?? hint}
+              placeholder={placeholder ?? label}
               autoComplete="off"
               autoCapitalize="characters"
               spellCheck={false}
               enterKeyHint="done"
               maxLength={500}
-              className="min-h-10 py-1 pr-11"
+              className="min-h-9 py-1 pr-11"
               onChange={(event) => {
                 setCode(event.target.value);
                 setAnswer(null);

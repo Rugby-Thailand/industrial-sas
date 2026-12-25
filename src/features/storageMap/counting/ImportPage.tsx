@@ -277,7 +277,7 @@ function Progress({
               <MainButton
                 onClick={() => {
                   run.clear();
-                  open({ at: "todo", tab: "in" });
+                  open({ at: "todo", tab: "put" });
                 }}
               >
                 {t("toWaiting")}

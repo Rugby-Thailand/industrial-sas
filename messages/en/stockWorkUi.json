@@ -1,11 +1,7 @@
 {
   "StockWork": {
-    "showOnMap": "Show on map",
-    "showAll": "Show everything",
     "said": {
-      "filled": "Added what came in to shipment {number}",
-      "asked": "Asked for {count, plural, one {# product} other {# products}} running low",
-      "countStarted": "Count of {spot} started"
+      "asked": "Asked for {count, plural, one {# product} other {# products}} running low"
     },
     "say": {
       "times": "{count, number} × {product}",
@@ -13,42 +9,30 @@
       "moreSpots": "{list} and {count, plural, one {# more spot} other {# more spots}}"
     },
     "sum": {
-      "spots": "<b>{count, number}</b> {count, plural, one {spot} other {spots}}",
-      "pallets": "<b>{count, number}</b> {count, plural, one {pallet} other {pallets}}",
-      "free": "<b>{count, number}</b> still {count, plural, one {fits} other {fit}}",
-      "full": "<b>{percent, number}%</b> full"
-    },
-    "history": {
-      "undone": "undone"
+      "free": "<b>{count, number}</b> free",
+      "full": "{percent, number}% full",
+      "tidy": "Free up space"
     },
     "todo": {
       "title": "To do",
       "show": "Show",
       "kinds": {
-        "all": "All",
-        "out": "Out",
-        "in": "In",
-        "moves": "Moves",
-        "checks": "Checks"
+        "ship": "Ship",
+        "receive": "Receive",
+        "put": "Put away",
+        "move": "Move",
+        "count": "Count",
+        "problems": "Problems",
+        "order": "Order",
+        "dates": "Old stock"
       },
       "nothing": "Nothing is waiting. Every pallet has its spot.",
       "loading": "Loading the rest…",
       "cutOff": "Some lists are longer than shown here. Finish these first.",
-      "tidy": "Free up space",
       "addPallets": "Add pallets",
       "shipOut": "Ship out",
-      "late": "{days, plural, one {# day late} other {# days late}}",
       "shipments": "Shipments",
-      "shipment": "Shipment {number}",
-      "inWaitingArea": "{count, plural, one {# in the waiting area} other {# in the waiting area}}",
-      "loaded": "{count, plural, one {# loaded} other {# loaded}}",
-      "short": "Short: {list}",
-      "shortPallets": "{count, plural, one {# pallet} other {# pallets}} of {product}",
       "shortPieces": "{count, number} {unit} of {product}",
-      "fill": "Add what came in",
-      "change": "Change",
-      "load": "Load",
-      "continueLoading": "Continue loading",
       "deliveries": "Deliveries due",
       "delivery": "Delivery {number}",
       "receive": "Receive",
@@ -65,8 +49,6 @@
       "addSize": "Add size",
       "addSizeOf": "Add the size of {product}",
       "reserved": "Reserved, not placed yet",
-      "litReserved": "Lit spots wait for reserved pallets",
-      "release": "Release",
       "releaseIn": "Give back the space in {spot}",
       "placed": "Placed",
       "placedIn": "The pallets are placed in {spot}",
@@ -75,9 +57,7 @@
       "decideOn": "Decide what happens to {product}",
       "counts": "Counts",
       "count": "Count {number}",
-      "counted": "{counted, number} of {places, plural, one {# spot} other {# spots}} counted",
       "countedBy": "Counted by {person}",
-      "still": "these spots stay as they are",
       "missing": "{count, plural, one {# pallet missing} other {# pallets missing}}",
       "found": "{count, plural, one {# pallet extra} other {# pallets extra}}",
       "noDifference": "everything was there",
@@ -86,8 +66,6 @@
       "startCount": "Start count",
       "continueCount": "Continue count",
       "expired": "Expired",
-      "litExpired": "Lit spots hold expired pallets",
-      "expiredHint": "Cannot be shipped until someone checks them.",
       "checkLots": "Check lots",
       "reported": "Reported problems",
       "why": "{reason}: {text}",
@@ -100,26 +78,25 @@
       "askForAll": "Ask for all",
       "askForSome": "Ask for the first {count, number}",
       "due": "Due for a count",
-      "litDue": "Lit spots are due for a count",
       "neverCounted": "Some were never counted",
       "longestAgo": "The longest was {days, plural, one {# day} other {# days}} ago",
       "countSpots": "Count {count, plural, one {# spot} other {# spots}}",
       "expiring": "Expires within {days, plural, one {# day} other {# days}}",
-      "litExpiring": "Lit spots hold pallets that expire soon",
       "lot": "Lot {lot}",
       "inDays": "{days, plural, =0 {Today} one {In # day} other {In # days}}",
       "onHold": "On hold",
-      "litOnHold": "Lit spots hold pallets that are on hold",
       "endHold": "End hold",
       "endHoldOf": "End hold: {reason}",
       "notFound": "Not found at the last count",
       "lastIn": "last in {spot}",
-      "remove": "Remove",
       "removeOne": "Remove {pallet} from stock",
       "foundIt": "Found it",
       "foundOne": "{pallet} was found",
       "old": "In stock {days, plural, one {# day} other {# days}} or more",
-      "litOld": "Lit spots hold pallets of {days, plural, one {# day} other {# days}} or more"
+      "add": "Add",
+      "ship": "Ship",
+      "someLate": "Some are late",
+      "lit": "Lit: {kind}"
     },
     "moves": {
       "title": "Moves",
@@ -135,7 +112,8 @@
       "problem": "Problem: {text}",
       "whatIsWrong": "What is wrong?",
       "sayWhat": "Say in a few words what is wrong.",
-      "send": "Report"
+      "send": "Report",
+      "more": "More"
     },
     "remove": {
       "title": "Remove {pallet} from stock?",
@@ -150,8 +128,6 @@
         "lots": "Lots",
         "spots": "Spots"
       },
-      "addPallets": "Add pallets",
-      "shipOut": "Ship out",
       "clearFilter": "Clear filter",
       "nothing": "Nothing matches this filter.",
       "none": "Nothing is in stock yet.",
@@ -193,7 +169,6 @@
       "noDate": "No date",
       "expired": "Expired",
       "onHold": "On hold",
-      "expiresIn": "{days, plural, =0 {Expires today} one {In # day} other {In # days}}",
       "empty": "Empty",
       "closed": "Closed: {reason}",
       "usedOf": "{used, number} of {room, number}"
@@ -259,16 +234,14 @@
       "clear": "Clear",
       "under": "Under {pallet}",
       "takeFirst": "Take {pallet} first. It stands on top.",
-      "neverCounted": "Never counted.",
-      "countedToday": "Last count today at {time}.",
-      "countedAgo": "Last count {days, plural, one {# day} other {# days}} ago.",
+      "neverCounted": "Never counted",
+      "countedToday": "Counted today, {time}",
+      "countedAgo": "Counted {days, plural, one {# day} other {# days}} ago",
       "latest": "Latest changes",
-      "fits": "What fits here",
       "fitsStacked": "Pallets of {w} × {d} m, up to {h} m high, {high, number} on top of each other.",
       "fitsSingle": "Pallets of {w} × {d} m, up to {h} m high, not stacked.",
       "fitsBoards": "Pallets of {w} × {d} m, up to {h} m high, one on each of {high, plural, one {# board} other {# boards}}.",
       "fitsNothing": "No pallet of {w} × {d} m fits here. Change the limits.",
-      "changeLimits": "Change limits",
       "report": "Report a problem",
       "tickets": "Job tickets here",
       "atLeast": "more than {count, number}",
@@ -276,12 +249,7 @@
       "scanned": "scanned {when}",
       "count": "Count",
       "continueCount": "Continue count",
-      "put": "Put pallets here",
-      "noMore": {
-        "counting": "This spot is being counted, so nothing can be put here.",
-        "closed": "This spot is closed, so nothing can be put here.",
-        "full": "No room is left here."
-      }
+      "put": "Put pallets here"
     },
     "picked": {
       "title": "Picked pallets",
@@ -330,7 +298,6 @@
       "inBuilding": "{spot} in {building}",
       "notMeasured": "Not measured",
       "sinceToday": "Since today",
-      "addedBy": "{when}, by {person}",
       "goTo": "Go to {building}",
       "left": "Left the stock: {when}",
       "travelling": "On the way to {building}. They confirm when it arrives.",
@@ -357,7 +324,15 @@
         "changeLot": "Change lot",
         "hold": "Put on hold",
         "takeOut": "Take out of stock",
-        "report": "Report a problem"
+        "report": "Report a problem",
+        "short": {
+          "pieces": "Pieces",
+          "correct": "Correct",
+          "lot": "Lot",
+          "hold": "Hold",
+          "takeOut": "Take out",
+          "report": "Report"
+        }
       },
       "foot": {
         "putBack": "Put back",
@@ -428,12 +403,10 @@
       "closedHint": "Nothing can be put here until it is open again.",
       "closedLeave": "{count, plural, one {# pallet here can still leave.} other {# pallets here can still leave.}} Nothing new can come in.",
       "condition": "Storage conditions",
-      "conditionHint": "Products that need something else are not offered a spot here.",
       "planCondition": "As in the building plan: {name}",
       "anything": "Good for everything",
       "mismatch": "{count, plural, one {# pallet here needs other conditions.} other {# pallets here need other conditions.}}",
       "label": "Label",
-      "labelHint": "Opens this spot when scanned",
       "printLabel": "Print label",
       "save": "Save",
       "nothingChosen": "No spots are selected",

@@ -30,7 +30,7 @@ import { lineDiffers, sheetOf } from "./exported";
 import { useCountWords } from "./useCountWords";
 import { isRecord, isText, useKept } from "./useKept";
 import { useShowOnce } from "../parts/useShowOnce";
-import { inWalkingOrder } from "./walk";
+import { inWalkingOrder } from "../parts/walk";
 
 type Line = CountPage["lines"][number];
 const NAMED = 12;
@@ -536,7 +536,7 @@ function Over({
               type="button"
               variant="ghost"
               size="sm"
-              onClick={() => open({ at: "todo", tab: "in" })}
+              onClick={() => open({ at: "todo", tab: "put" })}
             >
               {t("toWaiting")}
             </Button>

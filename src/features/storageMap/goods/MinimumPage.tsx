@@ -8,6 +8,7 @@ import { countsWhole } from "../../../../convex/model/stock/amounts";
 import { useStockTexts } from "../data/useStockTexts";
 import { useDesk } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
+import { INLINE } from "../parts/fields";
 import { NumberBox } from "../parts/NumberBox";
 import { useStockTask } from "../parts/useStockTask";
 import { useHeld } from "../parts/useHeld";
@@ -96,17 +97,18 @@ export function MinimumPage({ live }: { readonly live: ProductPage }) {
       }
     >
       <NumberBox
+        className={INLINE}
         label={t("least")}
         value={least}
         whole={countsWhole(product.unit)}
         max={MOST}
         unit={product.unit}
-        hint={t("leastHelp")}
         onChange={(next) => change({ least: next })}
         error={tried && !least ? t("enterNumber") : task.errorOf("least")}
         disabled={task.busy}
       />
       <NumberBox
+        className={INLINE}
         label={t("orderUpTo")}
         value={orderUpTo}
         whole={countsWhole(product.unit)}

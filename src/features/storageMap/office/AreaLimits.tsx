@@ -1,13 +1,13 @@
 "use client";
 
+import { Boxes } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMemo } from "react";
-import { Button } from "@/components/ui/button";
-import { ListRow } from "@/components/ui/ListRow";
+import { Disclosure } from "@/components/ui/Disclosure";
 import type { PlaceState } from "../../../../convex/model/stock/board";
 import { fitOf, hasBoards, loadOf } from "../../../../convex/model/stock/fit";
 import { useDesk } from "../desk/DeskContext";
-import { Group } from "../parts/Group";
+import { Chip } from "../parts/Chips";
 import { useWords } from "../parts/useWords";
 import { useGo } from "../parts/useGo";
 import { useRights } from "../parts/useRights";
@@ -15,11 +15,11 @@ import { groupBy } from "../parts/groupBy";
 
 /**
  * Every place has its own pallet size and stacking. An area opens the
- * settings of all its spots, or their labels.
+ * settings of all its spots.
  */
 export function AreaLimits() {
   const t = useTranslations("StockOffice.settings.areas");
-  const { board, building } = useDesk();
+  const { board } = useDesk();
   const go = useGo();
   const words = useWords();
   const rights = useRights();
@@ -54,62 +54,38 @@ export function AreaLimits() {
       sizes.size === 1 ? size : t("sizes", { count: sizes.size }),
     );
   };
-  const labels = (states: readonly PlaceState[]) =>
-    go.withSpots(
-      { at: "labels", tab: "spots" },
-      states.map(({ place }) => place.id),
-    );
   return (
-    <Group
-      title={t("title")}
-      helpText={t("help")}
-      items={areas}
-      keyOf={([key]) => key}
-      actions={
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={() => labels(places)}
-        >
-          {t("allLabels", { building: building.code })}
-        </Button>
-      }
+    <Disclosure
+      level={3}
+      icon={Boxes}
+      label={t("title")}
+      badge={words.number(areas.length)}
     >
-      {([, states]) => {
-        const { group = "", floor = 1 } = states[0]?.place ?? {};
-        const name = group || t("other");
-        return (
-          <ListRow
-            title={
-              (names.get(group)?.length ?? 0) > 1
-                ? t("onFloor", { name, floor })
-                : name
-            }
-            facts={factsOf(states)}
-            {...(rights.places
-              ? {
-                  onOpen: () =>
-                    go.withSpots(
-                      { at: "limits" },
-                      states.map(({ place }) => place.id),
-                    ),
-                }
-              : {})}
-            actions={
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                aria-label={t("labelsOf", { name })}
-                onClick={() => labels(states)}
-              >
-                {t("labels")}
-              </Button>
-            }
-          />
-        );
-      }}
-    </Group>
+      <ul className="flex flex-wrap gap-2">
+        {areas.map(([key, states]) => {
+          const { group = "", floor = 1 } = states[0]?.place ?? {};
+          const name = group || t("other");
+          return (
+            <Chip
+              key={key}
+              name={
+                (names.get(group)?.length ?? 0) > 1
+                  ? t("onFloor", { name, floor })
+                  : name
+              }
+              figure={states.length}
+              said={factsOf(states)}
+              {...(rights.places && {
+                onOpen: () =>
+                  go.withSpots(
+                    { at: "limits" },
+                    states.map(({ place }) => place.id),
+                  ),
+              })}
+            />
+          );
+        })}
+      </ul>
+    </Disclosure>
   );
 }

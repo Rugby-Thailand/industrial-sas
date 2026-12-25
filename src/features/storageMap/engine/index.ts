@@ -11,6 +11,7 @@ export {
 } from "./looks";
 export {
   MapControls,
+  MapKey,
   MapLegend,
   type MapControlLabels,
   type MapLegendLabels,

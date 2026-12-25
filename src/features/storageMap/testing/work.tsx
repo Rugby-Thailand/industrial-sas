@@ -167,7 +167,13 @@ function boardOf({
   rules = {},
   loading = false,
 }: World = {}): Board {
-  const layout = { places, floors: [{ n: 1 }, { n: 2 }] };
+  const layout = {
+    places,
+    floors: [{ n: 1 }, { n: 2 }],
+    areas: [],
+    racks: [],
+    signs: [],
+  };
   const allMarks = { settings, counting: [], problems: [], ...marks };
   const part = {
     pallets: stock.map((one) => pallet(one.id, one.pallet)),
@@ -212,6 +218,7 @@ const ALL_RIGHTS: readonly string[] = Object.values(CODE.stock);
 const nothing = { items: [], more: false };
 /** Every list is there and empty. */
 export function resetServer() {
+  window.localStorage.clear();
   server.calls.length = 0;
   server.replies.clear();
   server.answers.clear();

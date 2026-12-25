@@ -6,11 +6,6 @@
       "planWork": "คุณไม่มีสิทธิ์วางแผนการส่ง แจ้งผู้ดูแลสิทธิ์",
       "handleGoods": "คุณไม่มีสิทธิ์รับหรือส่งของ แจ้งผู้ดูแลสิทธิ์"
     },
-    "words": {
-      "amountOf": "{product} จำนวน {amount}",
-      "shipment": "การส่ง {number}",
-      "late": "เลยกำหนด {days, number} วัน"
-    },
     "io": {
       "title": "รับและส่ง",
       "side": "เลือกดู",
@@ -21,57 +16,41 @@
       "addPallets": "เพิ่มพาเลท",
       "expect": "แจ้งของที่จะเข้า",
       "noDeliveries": "ยังไม่มีของที่กำลังจะเข้า",
-      "deliveries": "ของที่จะเข้า",
-      "requests": "ขอไว้ ยังไม่ได้สั่ง",
       "more": "แสดง {count, number} รายการแรก รับหรือยกเลิกบางรายการเพื่อดูที่เหลือ",
-      "waiting": "มี {count, number} พาเลทรอเข้าช่อง",
-      "openTodo": "เปิดงานที่ต้องทำ",
       "cameBack": "มีของส่งกลับ",
       "received": "รับแล้ว",
       "receiveFrom": "รับของจาก {name}",
       "receive": "รับของ",
-      "neededBy": "{name} ขอไว้ ต้องการ {day}",
       "cancelRequestOf": "ยกเลิกใบขอ {what}",
       "requestCancelled": "ยกเลิกใบขอ {number} แล้ว",
-      "cancelRequest": "ยกเลิก",
       "orderedOf": "สั่งแล้ว: {what}",
       "ordered": "สั่งแล้ว",
-      "transfers": "จากอาคารอื่นของเรา",
       "from": "จาก {building}",
-      "sent": "ส่งมา {when}",
-      "kept": "แยกไว้ ยังไม่เข้าสต็อก",
-      "keptHelp": "ของที่เกินจำนวนสั่งหรือไม่ตรงกับที่สั่ง จะยังไม่นับเป็นสต็อกจนกว่าจะมีคนตัดสินใจ"
+      "kept": "แยกไว้",
+      "kinds": {
+        "delivery": "ของที่จะเข้า",
+        "transfer": "จากอาคารอื่นของเรา",
+        "kept": "แยกไว้ ยังไม่เข้าสต็อก",
+        "request": "ขอไว้ ยังไม่ได้สั่ง"
+      },
+      "neededOn": "ต้องการ {day}",
+      "askedBy": "{name} ขอไว้"
     },
     "out": {
       "nonePlanned": "ยังไม่มีการส่งที่วางแผนไว้",
-      "planned": "วางแผนไว้",
       "more": "แสดง {count, number} รายการแรก ส่งหรือยกเลิกบางรายการเพื่อดูที่เหลือ",
-      "onTheWay": "กำลังไปอาคารอื่นของเรา",
-      "onTheWayHelp": "พาเลทเหล่านี้ยังไม่อยู่ในอาคารใด จนกว่าอาคารปลายทางจะยืนยันว่าได้รับ",
       "to": "ไป {building}",
-      "sentAt": "ส่งไป {when}",
-      "waitsForThem": "รอปลายทางยืนยัน",
+      "waitsForThem": "ปลายทางยังไม่ยืนยัน",
       "shipped": "ส่งแล้ว",
-      "cameBack": "ส่งกลับ {amount}",
-      "loaded": "ขึ้นของแล้ว {count, number}",
-      "inWaitingArea": "อยู่จุดรอส่ง {count, number}",
-      "goOnWith": "ขึ้นของให้ {name} ต่อ",
-      "loadOf": "ขึ้นของให้ {name}",
-      "goOn": "ทำต่อ",
-      "load": "ขึ้นของ",
-      "short": "ของขาด: {what}",
-      "fillOf": "เพิ่มของที่เข้ามาใหม่ให้ {name}",
-      "filled": "เพิ่มของที่เข้ามาใหม่ให้ {name} แล้ว",
-      "fill": "เพิ่มของที่เข้ามาใหม่"
+      "cameBack": "ส่งกลับ {amount}"
     },
     "walk": {
       "title": "รายการหยิบ",
       "stopsAndWay": "แวะ {count, number} จุด เดินระหว่างจุดราว {metres, number} ม.{floors, plural, =1 {} other { ไม่รวมบันได}}",
-      "stops": "แวะ {count, number} จุด",
       "showSpot": "ดู {spot} บนแผนผัง",
-      "show": "ดู",
       "nowhere": "ไม่ได้อยู่ในช่อง",
-      "part": "{pallet} (หยิบ {pieces} จาก {all})"
+      "metres": "{metres, number} ม.",
+      "pallets": "{pallets}: ดู {spot} บนแผนผัง"
     },
     "ship": {
       "title": "ส่งของออก",
@@ -138,7 +117,6 @@
       "load": "เริ่มขึ้นของ",
       "goOn": "ขึ้นของต่อ",
       "loaded": "ขึ้นของแล้ว {count, number} จาก {total, number} พาเลท",
-      "plannedBy": "วางแผนโดย {name} {when}",
       "cancel": "ยกเลิกการส่งนี้",
       "cancelTitle": "ยกเลิกการส่งไหม",
       "cancelHelp": "{name}: พาเลททั้งหมดยังอยู่ในสต็อก และนำไปใช้กับงานอื่นได้",
@@ -147,15 +125,17 @@
       "cancelled": "ยกเลิกการส่งแล้ว: {name}",
       "sentParts": "ส่งไปแล้ว",
       "hasLeft": "การส่งนี้ออกไปแล้ว",
-      "wasCancelled": "การส่งนี้ถูกยกเลิก"
+      "wasCancelled": "การส่งนี้ถูกยกเลิก",
+      "plannedBy": "วางแผนโดย {name} {when}",
+      "cancelShort": "ยกเลิก"
     },
     "load": {
       "title": "ขึ้นของ",
       "change": "แก้ไข",
       "progress": "ขึ้นของแล้ว {count, number} จาก {total, number} พาเลท",
       "allLoaded": "ขึ้นของครบแล้ว",
-      "scanOrTick": "สแกนพาเลท หรือติ๊กด้านล่าง",
-      "scanEach": "สแกนทุกพาเลทที่ขึ้นรถ",
+      "scanOrTick": "สแกนหรือติ๊กพาเลท",
+      "scanEach": "สแกนทุกพาเลท",
       "scanHint": "ป้ายพาเลท",
       "alreadyLoaded": "{pallet} ขึ้นรถแล้ว",
       "nowLoaded": "{pallet} กำลังขึ้นรถ",
@@ -165,9 +145,7 @@
       "cannotLeave": "มี {count, number} พาเลทยังส่งไม่ได้ ดูเหตุผลในรายการ",
       "stillShort": "ของยังขาด: {what}",
       "keepOthers": "เก็บอีก {count, number} พาเลทไว้ให้การส่งนี้",
-      "othersFree": "ถ้าไม่เลือก จะกลับไปเป็นสต็อกว่าง",
       "keepOpen": "เปิดการส่งไว้รอของที่ขาด",
-      "closedAfter": "ถ้าไม่เลือก การส่งนี้จะปิดหลังจากนี้",
       "reference": "เลขใบส่งของหรืองาน",
       "ship": "ส่ง {count, number} พาเลท",
       "shippedTo": "ส่ง {count, number} พาเลท {pieces} ให้ {name} แล้ว",
@@ -176,20 +154,22 @@
     },
     "waitingArea": {
       "title": "จุดรอส่ง",
-      "there": "อยู่แล้ว {count, number} จาก {total, number} พาเลท",
       "coming": "กำลังไป {count, number} พาเลท",
-      "bring": "ย้ายไปจุดรอส่ง",
+      "bring": "ย้ายไปที่นั่น",
       "bringRest": "ย้ายที่เหลือไป",
-      "planned": "เพิ่มงานย้ายไปจุดรอส่งในงานที่ต้องทำแล้ว"
+      "planned": "เพิ่มงานย้ายไปจุดรอส่งในงานที่ต้องทำแล้ว",
+      "thereSaid": "อยู่แล้ว {count, number} จาก {total, number} พาเลท"
     },
     "sent": {
       "title": "ส่งแล้ว",
       "shippedBy": "ส่งเมื่อ {when} โดย {name}",
-      "cameBack": "มีของส่งกลับ",
-      "again": "ส่งแบบเดิมอีกครั้ง",
+      "cameBack": "ส่งกลับมาบางส่วน",
+      "again": "ส่งอีกครั้งเหมือนเดิม",
       "undone": "เลิกทำรายการนี้แล้ว พาเลทกลับเข้าสต็อกแล้ว",
       "pallets": "พาเลท",
-      "returned": "ส่งกลับ {amount}"
+      "returned": "ส่งกลับ {amount}",
+      "againShort": "ส่งอีกครั้ง",
+      "cameBackShort": "ส่งกลับ"
     },
     "comeBack": {
       "title": "มีของส่งกลับ",
@@ -238,7 +218,6 @@
       "bookedLost": "บันทึกว่าหาย {count, number} พาเลทแล้ว"
     },
     "papers": {
-      "title": "เอกสาร",
       "pickList": "รายการหยิบ",
       "deliveryNote": "ใบส่งของ",
       "labels": "ป้าย",

@@ -5,10 +5,6 @@ import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import type { DialogCompletionHandle } from "@/components/ui/dialog";
-import {
-  DescriptionList,
-  type DescriptionItem,
-} from "@/components/ui/DescriptionList";
 import { ListRow } from "@/components/ui/ListRow";
 import { Notice } from "@/components/ui/Notice";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -21,6 +17,7 @@ import { useStockTexts } from "../data/useStockTexts";
 import { useDesk } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
 import { Group } from "../parts/Group";
+import { Person } from "../parts/Person";
 import { useStockTask } from "../parts/useStockTask";
 import { useWords } from "../parts/useWords";
 import { useHeld } from "../parts/useHeld";
@@ -52,19 +49,6 @@ export function DeliveryPage({
   const came = delivery.came.length > 0;
   if (closes && mayPlan) return <CloseRest live={delivery} />;
 
-  const facts: (DescriptionItem | false)[] = [
-    {
-      label: t(status === "REQUESTED" ? "neededBy" : "arrives"),
-      value: words.day(delivery.expectedOn),
-    },
-    delivery.reference !== null && {
-      label: t("reference"),
-      value: delivery.reference,
-    },
-    { label: t("number"), value: delivery.number },
-    delivery.by.name !== "" && { label: t("by"), value: delivery.by.name },
-    delivery.note !== null && { label: t("note"), value: delivery.note },
-  ];
   return (
     <PanelPage
       title={
@@ -72,24 +56,39 @@ export function DeliveryPage({
           ? t("title", { from: delivery.supplierName })
           : t("titleRequest", { number: delivery.number })
       }
+      facts={words.line(
+        status === "REQUESTED"
+          ? t("neededBy", { day: words.day(delivery.expectedOn) })
+          : words.day(delivery.expectedOn),
+        delivery.reference,
+        Boolean(delivery.supplierName) && delivery.number,
+      )}
       side={
-        delivery.late ? (
-          <StatusBadge
-            tone="warning"
-            label={t("late", { days: -words.daysTo(delivery.expectedOn) })}
-          />
-        ) : (
-          <StatusBadge
-            tone={
-              status === "DONE"
-                ? "success"
-                : status === "CANCELLED"
-                  ? "muted"
-                  : "pending"
-            }
-            label={t(`status.${status}`)}
-          />
-        )
+        <>
+          {delivery.by.name ? (
+            <Person
+              name={delivery.by.name}
+              said={t("by", { name: delivery.by.name })}
+            />
+          ) : null}
+          {delivery.late ? (
+            <StatusBadge
+              tone="warning"
+              label={t("late", { days: -words.daysTo(delivery.expectedOn) })}
+            />
+          ) : (
+            <StatusBadge
+              tone={
+                status === "DONE"
+                  ? "success"
+                  : status === "CANCELLED"
+                    ? "muted"
+                    : "pending"
+              }
+              label={t(`status.${status}`)}
+            />
+          )}
+        </>
       }
       parent={COMING_IN}
       foot={
@@ -128,10 +127,9 @@ export function DeliveryPage({
       {delivery.closedReason === null ? null : (
         <Notice title={t("wasClosed", { reason: delivery.closedReason })} />
       )}
-      <DescriptionList
-        layout="dense"
-        items={facts.filter((fact) => fact !== false)}
-      />
+      {delivery.note === null ? null : (
+        <p className="text-sm text-muted">{delivery.note}</p>
+      )}
       <Group
         title={t("products")}
         items={delivery.lines}
@@ -146,9 +144,7 @@ export function DeliveryPage({
         <Group title={t("came")} items={delivery.came} keyOf={({ id }) => id}>
           {(receipt) => <Receipt receipt={receipt} />}
         </Group>
-      ) : (
-        <p className="text-sm text-muted">{t("nothingCame")}</p>
-      )}
+      ) : null}
       {isOpen && mayPlan && came ? (
         <Button
           type="button"

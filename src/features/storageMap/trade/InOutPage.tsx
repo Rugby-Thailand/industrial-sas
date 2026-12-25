@@ -1,7 +1,9 @@
 "use client";
 
+import { Undo2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/IconButton";
 import { Segmented } from "@/components/ui/Segmented";
 import { useCan } from "@/hooks/useCan";
 import { useDesk } from "../desk/DeskContext";
@@ -27,13 +29,22 @@ export function InOutPage({ tab }: { readonly tab: string | undefined }) {
         side === "in" ? (
           <>
             {mayHandle ? (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => open({ at: "addPallets" })}
-              >
-                {t("in.addPallets")}
-              </Button>
+              <>
+                <IconButton
+                  label={t("in.cameBack")}
+                  className="flex-none!"
+                  onClick={() => open({ at: "comeBack" })}
+                >
+                  <Undo2 aria-hidden="true" />
+                </IconButton>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => open({ at: "addPallets" })}
+                >
+                  {t("in.addPallets")}
+                </Button>
+              </>
             ) : null}
             {mayPlan ? (
               <Button type="button" onClick={() => open({ at: "expect" })}>

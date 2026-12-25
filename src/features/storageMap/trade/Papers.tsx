@@ -1,11 +1,10 @@
 "use client";
 
+import { ClipboardList, FileText, QrCode } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
-import { useId, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
-import { Button } from "@/components/ui/button";
 import { DescriptionList } from "@/components/ui/DescriptionList";
-import { SectionHeader } from "@/components/ui/SectionHeader";
 import {
   Table,
   TableBody,
@@ -17,43 +16,51 @@ import {
 } from "@/components/ui/table";
 import type { DeliveryNote, ShipmentPage } from "@/lib/convex/stockApi";
 import { useDesk } from "../desk/DeskContext";
+import { ActionTiles, type ActionTile } from "../parts/ActionTiles";
 import { PrintSheet } from "../parts/PrintSheet";
 import { useWords } from "../parts/useWords";
 import type { Walk } from "./useWalk";
 
-/** The papers of a planned shipment: labels, pick list and delivery note. */
-export function ShipmentPapers({
+/** The papers of a planned shipment, and what else can be done with it. */
+export function ShipmentTiles({
   shipment,
   walk,
+  more,
 }: {
   readonly shipment: ShipmentPage;
   readonly walk: Walk<ShipmentPage["pallets"][number]>;
+  readonly more: ActionTile | false;
 }) {
   const t = useTranslations("StockTrade.papers");
-  const id = useId();
   const { building, open, setPicked } = useDesk();
   const [paper, setPaper] = useState<"pick" | "note" | null>(null);
   const { pallets } = shipment;
-  if (!pallets.length) return null;
+  const some = pallets.length > 0;
   return (
-    <section aria-labelledby={id} className="space-y-1.5">
-      <SectionHeader id={id} level={3} title={t("title")} />
-      <div className="flex flex-wrap gap-2">
-        <PaperButton onClick={() => setPaper("pick")}>
-          {t("pickList")}
-        </PaperButton>
-        <PaperButton onClick={() => setPaper("note")}>
-          {t("deliveryNote")}
-        </PaperButton>
-        <PaperButton
-          onClick={() => {
-            setPicked(new Set(pallets.map((pallet) => pallet.id)));
-            open({ at: "labels", tab: "pallets" });
-          }}
-        >
-          {t("labels")}
-        </PaperButton>
-      </div>
+    <>
+      <ActionTiles
+        actions={[
+          some && {
+            icon: ClipboardList,
+            label: t("pickList"),
+            onPress: () => setPaper("pick"),
+          },
+          some && {
+            icon: FileText,
+            label: t("deliveryNote"),
+            onPress: () => setPaper("note"),
+          },
+          some && {
+            icon: QrCode,
+            label: t("labels"),
+            onPress: () => {
+              setPicked(new Set(pallets.map((pallet) => pallet.id)));
+              open({ at: "labels", tab: "pallets" });
+            },
+          },
+          more,
+        ]}
+      />
       {paper === "pick" ? (
         <PickListPaper
           shipment={shipment}
@@ -73,20 +80,33 @@ export function ShipmentPapers({
           onDone={() => setPaper(null)}
         />
       ) : null}
-    </section>
+    </>
   );
 }
 
-/** The delivery note of something that left. */
-export function SentPapers({ dispatch }: { readonly dispatch: DeliveryNote }) {
+/** The delivery note of something that left, and what can follow. */
+export function SentTiles({
+  dispatch,
+  more,
+}: {
+  readonly dispatch: DeliveryNote;
+  readonly more: readonly (ActionTile | false)[];
+}) {
   const t = useTranslations("StockTrade.papers");
   const [open, setOpen] = useState(false);
   const { site } = dispatch;
   return (
     <>
-      <PaperButton onClick={() => setOpen(true)}>
-        {t("deliveryNote")}
-      </PaperButton>
+      <ActionTiles
+        actions={[
+          {
+            icon: FileText,
+            label: t("deliveryNote"),
+            onPress: () => setOpen(true),
+          },
+          ...more,
+        ]}
+      />
       {open ? (
         <NotePaper
           note={{
@@ -109,20 +129,6 @@ export function SentPapers({ dispatch }: { readonly dispatch: DeliveryNote }) {
         />
       ) : null}
     </>
-  );
-}
-
-function PaperButton({
-  onClick,
-  children,
-}: {
-  readonly onClick: () => void;
-  readonly children: ReactNode;
-}) {
-  return (
-    <Button type="button" variant="outline" size="sm" onClick={onClick}>
-      {children}
-    </Button>
   );
 }
 

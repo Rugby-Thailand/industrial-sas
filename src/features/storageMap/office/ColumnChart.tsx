@@ -3,7 +3,7 @@
 import { ChartColumn, Table2 } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useId, useState, type KeyboardEvent } from "react";
-import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/IconButton";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import {
   Table,
@@ -65,10 +65,9 @@ export function ColumnChart({
         level={3}
         title={title}
         actions={
-          <Button
-            type="button"
+          <IconButton
             variant="ghost"
-            size="sm"
+            label={t(asTable ? "chart" : "table")}
             onClick={() => setAsTable(!asTable)}
           >
             {asTable ? (
@@ -76,8 +75,7 @@ export function ColumnChart({
             ) : (
               <Table2 aria-hidden="true" />
             )}
-            {t(asTable ? "chart" : "table")}
-          </Button>
+          </IconButton>
         }
       />
       {asTable ? (
@@ -133,9 +131,10 @@ function Plot({
     const by = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
     if (by === undefined) return;
     event.preventDefault();
-    setActive(Math.min(last, Math.max(0, (active ?? last + 1) + by)));
+    setActive(Math.min(last, Math.max(0, (active ?? last) + by)));
   };
-  const picked = active === null ? undefined : columns[active];
+  /** The newest one until somebody points at another. */
+  const shown = active ?? last;
   const figures = (i: number) =>
     series
       .map(({ name, values }) =>
@@ -160,15 +159,9 @@ function Plot({
         </ul>
       ) : null}
       {/* One line above the columns: nothing covers them on a phone. */}
-      <p role="status" className="min-h-8 text-xs leading-4 text-text">
-        {picked && active !== null ? (
-          <>
-            <span className="block text-muted">{picked.name}</span>
-            <span className="tabular-nums">{figures(active)}</span>
-          </>
-        ) : (
-          <span className="text-muted">{t("how")}</span>
-        )}
+      <p role="status" className="text-xs leading-4 text-text">
+        <span className="text-muted">{`${columns[shown]?.name ?? ""} · `}</span>
+        <span className="tabular-nums">{figures(shown)}</span>
       </p>
       <div
         role="img"
@@ -180,7 +173,8 @@ function Plot({
           // A finger that lifts leaves the figures it asked for.
           if (event.pointerType === "mouse") setActive(null);
         }}
-        className="flex h-40 gap-2 rounded-sm outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        data-visual=""
+        className="flex h-32 gap-2 rounded-sm outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <div className="flex flex-col justify-between pb-5 text-right text-[0.6875rem] leading-none text-muted tabular-nums">
           {[top, top / 2, 0].map((tick) => (
@@ -214,7 +208,7 @@ function Plot({
               onPointerDown={() => setActive(i)}
               className={cn(
                 "relative flex min-w-0 flex-1 flex-col rounded-sm",
-                active === i && "bg-raised",
+                shown === i && "bg-raised",
               )}
             >
               <div className="mt-[0.34rem] flex min-h-0 flex-1 items-end justify-center gap-0.5 px-0.5">

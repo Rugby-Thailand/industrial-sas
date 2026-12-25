@@ -1,20 +1,30 @@
 "use client";
 
+import {
+  FileSpreadsheet,
+  ListChecks,
+  MapIcon,
+  QrCode,
+  Ruler,
+  Sunrise,
+  Users,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
-import { ListRow, RowList } from "@/components/ui/ListRow";
 import { useCan } from "@/hooks/useCan";
 import { useQuery } from "@/lib/convex/react";
 import { layoutPlanRefs } from "@/lib/convex/stockApi";
 import { ROUTES } from "@/lib/navigation";
 import { useDesk } from "../desk/DeskContext";
-import type { DeskPage } from "../desk/pages";
+import { ActionTiles } from "../parts/ActionTiles";
+import { useGo } from "../parts/useGo";
 import { useRights } from "../parts/useRights";
 
 /** The pages behind the settings, without those somebody may not use. */
 export function SettingsLinks() {
   const t = useTranslations("StockOffice.settings.links");
-  const { warehouseId, building, open } = useDesk();
+  const { warehouseId, building, board, open } = useDesk();
   const { approve } = useRights();
+  const go = useGo();
   const seesPeople = useCan("accessAdministration", "read");
   const changesLayouts = useCan("buildingLayouts", "update");
   const plans = useQuery(
@@ -26,37 +36,63 @@ export function SettingsLinks() {
   const sizes = here?.measures ?? [];
   const left = sizes.filter(({ measured }) => measured === undefined).length;
   const waiting = all.filter(({ upToDate }) => !upToDate).length;
-  const link = (page: DeskPage, title: string, facts: string) => (
-    <ListRow title={title} facts={facts} onOpen={() => open(page)} />
-  );
   return (
-    <RowList>
-      {link({ at: "setup" }, t("setup"), t("setupHelp"))}
-      {here && sizes.length
-        ? link(
-            { at: "measures", id: here.key },
-            t("measures"),
-            left
+    <ActionTiles
+      actions={[
+        {
+          icon: ListChecks,
+          label: t("setup"),
+          said: t("setupHelp"),
+          onPress: () => open({ at: "setup" }),
+        },
+        here !== undefined &&
+          sizes.length > 0 && {
+            icon: Ruler,
+            label: t("measures"),
+            said: left
               ? t("measuresLeft", { left, count: sizes.length })
               : t("measuresDone"),
-          )
-        : null}
-      {all.length
-        ? link(
-            { at: "layouts" },
-            t("layouts"),
-            waiting ? t("layoutsNew", { count: waiting }) : t("layoutsDone"),
-          )
-        : null}
-      {approve ? link({ at: "import" }, t("import"), t("importHelp")) : null}
-      {link({ at: "summary" }, t("summary"), t("summaryHelp"))}
-      {seesPeople ? (
-        <ListRow
-          title={t("people")}
-          facts={t("peopleHelp")}
-          href={ROUTES.access}
-        />
-      ) : null}
-    </RowList>
+            badge: left,
+            onPress: () => open({ at: "measures", id: here.key }),
+          },
+        all.length > 0 && {
+          icon: MapIcon,
+          label: t("layouts"),
+          said: waiting
+            ? t("layoutsNew", { count: waiting })
+            : t("layoutsDone"),
+          badge: waiting,
+          onPress: () => open({ at: "layouts" }),
+        },
+        {
+          icon: QrCode,
+          label: t("labels"),
+          said: t("labelsHelp", { building: building.code }),
+          onPress: () =>
+            go.withSpots(
+              { at: "labels", tab: "spots" },
+              board.stock.places.map(({ place }) => place.id),
+            ),
+        },
+        approve && {
+          icon: FileSpreadsheet,
+          label: t("import"),
+          said: t("importHelp"),
+          onPress: () => open({ at: "import" }),
+        },
+        {
+          icon: Sunrise,
+          label: t("summary"),
+          said: t("summaryHelp"),
+          onPress: () => open({ at: "summary" }),
+        },
+        seesPeople && {
+          icon: Users,
+          label: t("people"),
+          said: t("peopleHelp"),
+          href: ROUTES.access,
+        },
+      ]}
+    />
   );
 }

@@ -13,7 +13,7 @@ import { useStockTexts } from "../data/useStockTexts";
 import { useDesk } from "../desk/DeskContext";
 import { NumberBox } from "../parts/NumberBox";
 import { useWords } from "../parts/useWords";
-import { DayField, PAIR, TextLine } from "../parts/fields";
+import { DayField, TextLine } from "../parts/fields";
 import {
   piecesOf,
   refusedOf,
@@ -74,6 +74,8 @@ export function ReceiveLine({
   const dated = suggested.expiresOn !== null;
   const left =
     line.expiresOn && !problem ? words.daysTo(line.expiresOn) : undefined;
+  const asksDate =
+    dated || problem?.code === "LOT_OTHER_DATE" || line.expiresOn !== "";
   const soon = left !== undefined && left <= board.rules.expirySoonDays;
 
   return (
@@ -110,7 +112,13 @@ export function ReceiveLine({
       )}
       {line.on ? (
         <>
-          <div className="grid grid-cols-2 items-start gap-3">
+          <div
+            className={
+              asksDate
+                ? "grid grid-cols-2 items-start gap-3"
+                : "grid grid-cols-3 items-start gap-2"
+            }
+          >
             <NumberBox
               label={t("pieces")}
               value={pieces}
@@ -136,8 +144,6 @@ export function ReceiveLine({
               }
               disabled={busy}
             />
-          </div>
-          <div className={PAIR}>
             <TextLine
               label={t("lot")}
               value={line.lot}
@@ -145,7 +151,7 @@ export function ReceiveLine({
               onValueChange={(lot) => set({ lot: lot.toUpperCase() })}
               error={shown && !ofDate ? shown : undefined}
             />
-            {dated || problem?.code === "LOT_OTHER_DATE" || line.expiresOn ? (
+            {asksDate ? (
               <DayField
                 label={t("bestBefore")}
                 value={line.expiresOn}
@@ -202,8 +208,10 @@ export function ReceiveLine({
               />
             </div>
           ) : null}
-          {sum && sum.pieces > 0 ? <Outcome sum={sum} amount={amount} /> : null}
-          <div className="flex flex-wrap gap-x-1 [--button-height:2.25rem] empty:hidden">
+          <div className="flex flex-wrap items-center gap-x-1 [--button-height:2.25rem] empty:hidden">
+            {sum && sum.pieces > 0 ? (
+              <Outcome sum={sum} amount={amount} />
+            ) : null}
             {line.refuse ? null : (
               <Button
                 type="button"
@@ -245,7 +253,10 @@ function Outcome({
 }) {
   const t = useTranslations("StockGoods.receive");
   return (
-    <div role="status" className="space-y-0.5 text-xs leading-4 text-muted">
+    <div
+      role="status"
+      className="mr-auto space-y-0.5 text-xs leading-4 text-muted"
+    >
       {pallets > 0 ? (
         <p>
           {last === null

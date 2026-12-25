@@ -174,6 +174,8 @@ describe("one spot", () => {
       ],
     });
     const seen = openPage(A1);
+    expect(screen.queryByText("1 × Film put on A1")).toBeNull();
+    await press(/^Latest changes/);
     expect(screen.getByText("1 × Film put on A1")).toBeVisible();
     await press("Settle");
     await act(async () => seen.desk.back());
@@ -271,9 +273,8 @@ describe("one pallet", () => {
   it("speaks Thai", () => {
     answer("stock/handling:pallet", page("top"));
     openPage({ at: "pallet", id: "top" }, { locale: "th" });
-    expect(screen.getByText("อยู่ในสต็อก")).toBeVisible();
     expect(
-      within(screen.getByText("สถานะ").closest("dl")!).getByText("A1"),
+      within(screen.getByText("ช่อง").closest("dl")!).getByText("A1"),
     ).toBeVisible();
   });
 });

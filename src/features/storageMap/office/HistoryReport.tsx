@@ -6,8 +6,9 @@ import { useId, useMemo, useState } from "react";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/FormField";
+import { IconButton } from "@/components/ui/IconButton";
 import { Input } from "@/components/ui/input";
-import { ListRow, RowList } from "@/components/ui/ListRow";
+import { RowList } from "@/components/ui/ListRow";
 import { ErrorNotice } from "@/components/ui/Notice";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { SelectControl } from "@/components/ui/SelectControl";
@@ -21,6 +22,7 @@ import { useCan } from "@/hooks/useCan";
 import { usePaged } from "../data/usePaged";
 import { useStockTexts } from "../data/useStockTexts";
 import { useDesk } from "../desk/DeskContext";
+import { HistoryRow } from "../parts/History";
 import { useWords } from "../parts/useWords";
 import { useDayOf } from "../parts/useDayOf";
 import { groupBy } from "../parts/groupBy";
@@ -47,15 +49,16 @@ const ALL: Filter = {
 };
 /** The filter of each building, for the way back from one change. */
 const kept = new Map<string, Filter>();
+/** Changes at first, and with every "Show older changes". */
+const AT_ONCE = 15;
 /** As low as the buttons beside the map; a finger may land just outside. */
 const LOW =
-  "relative min-h-9 py-1 after:absolute after:inset-x-0 after:-inset-y-1 after:content-['']";
+  "relative min-h-9 gap-1 px-2 py-1 text-xs after:absolute after:inset-x-0 after:-inset-y-1 after:content-[''] *:data-[slot=select-value]:block *:data-[slot=select-value]:truncate";
 
 export function HistoryReport() {
   const t = useTranslations("StockOffice.history");
   const format = useFormatter();
-  const { warehouseId, building, open, today } = useDesk();
-  const { eventText, reasonText } = useStockTexts();
+  const { warehouseId, building, today } = useDesk();
   const words = useWords();
   const dayOf = useDayOf();
   const [filter, setFilter] = useState(() => kept.get(building.id) ?? ALL);
@@ -78,6 +81,7 @@ export function HistoryReport() {
           ...(person ? { byUserId: person } : {}),
           ...days,
         },
+    AT_ONCE,
   );
   const answer = useQuery(historyRefs.people, {
     warehouseId,
@@ -102,7 +106,7 @@ export function HistoryReport() {
   return (
     <>
       <div className="space-y-2">
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-[repeat(3,minmax(0,1fr))_auto] gap-1.5">
           <SelectControl
             size="compact"
             className={LOW}
@@ -165,19 +169,7 @@ export function HistoryReport() {
       {byDay.map(([day, entries]) => (
         <DayGroup key={day} title={words.day(day)}>
           {entries.map((entry) => (
-            <ListRow
-              key={entry.id}
-              title={
-                <span className="font-normal">{eventText(entry.text)}</span>
-              }
-              facts={words.line(
-                time(entry.at),
-                entry.by.name,
-                entry.reason && reasonText(entry.reason),
-                entry.undone && t("undoneBy", { name: entry.undone.by.name }),
-              )}
-              onOpen={() => open({ at: "entry", id: entry.id })}
-            />
+            <HistoryRow key={entry.id} entry={entry} when={time(entry.at)} />
           ))}
         </DayGroup>
       ))}
@@ -330,24 +322,21 @@ function HistoryExport({
     );
   return (
     <>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        className="min-h-9"
+      <IconButton
+        variant="ghost"
+        label={t("export")}
         disabled={rows !== null || disabled}
         onClick={() => void run()}
       >
         <Download aria-hidden="true" />
-        {t("export")}
-      </Button>
+      </IconButton>
       {rows === null ? null : (
-        <p role="status" className="col-span-2 text-xs leading-4 text-muted">
+        <p role="status" className="col-span-full text-xs leading-4 text-muted">
           {t("exporting", { count: rows })}
         </p>
       )}
       {failed ? (
-        <div className="col-span-2">
+        <div className="col-span-full">
           <ErrorNotice message={t("exportFailed")} />
         </div>
       ) : null}

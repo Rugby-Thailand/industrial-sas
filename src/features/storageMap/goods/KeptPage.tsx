@@ -137,7 +137,7 @@ function Decide({
       }
     >
       <DescriptionList
-        layout="dense"
+        layout="columns"
         items={[
           { label: t("amount"), value: amount },
           { label: t("lot"), value: kept.lot },

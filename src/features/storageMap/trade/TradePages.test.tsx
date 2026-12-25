@@ -164,7 +164,7 @@ describe("in and out", () => {
   it("opens what another building sent", () => {
     serveAll();
     openPage("io//in");
-    fireEvent.click(button(/^From Hall 2/));
+    fireEvent.click(button(/^From our other building.*Hall 2/));
     expect(now.page()).toBe("b1/arrive/t1");
   });
 
@@ -181,7 +181,7 @@ describe("in and out", () => {
     serveAll();
     const fill = command(shipmentRefs.fill);
     openPage("io//out");
-    expect(screen.getByText("Short: 1 pallet of Stretch film.")).toBeVisible();
+    expect(screen.getByText("Short: 1 pallet of Stretch film")).toBeVisible();
     fireEvent.click(button("Add what came in for Baan Coffee"));
     await waitFor(() =>
       expect(fill).toHaveBeenCalledWith({
@@ -280,7 +280,7 @@ describe("what left", () => {
     );
     openPage("sent/d1");
     expect(screen.getByText(/30 rolls came back/)).toBeVisible();
-    fireEvent.click(button("Ship the same again"));
+    fireEvent.click(button("Ship again, the same"));
     expect(now.page()).toBe("b2/ship/again~d1");
   });
 

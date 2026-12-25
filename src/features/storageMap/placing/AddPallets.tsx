@@ -250,7 +250,7 @@ export function AddPallets({
                 id={`${id}-expires`}
                 label={t("expires")}
                 required
-                hint={known?.expires ? t("knownLot") : t("asPrinted")}
+                hint={known?.expires ? t("knownLot") : undefined}
                 error={shown.expires ?? task.errorOf("expiresOn")}
               >
                 {(control) => (
@@ -309,6 +309,7 @@ export function AddPallets({
           </div>
           <div className="space-y-1.5">
             <SizeFields
+              heightHint={t("heightHint")}
               value={size}
               onChange={(next) => change({ size: next })}
               tried={tried}
@@ -316,7 +317,6 @@ export function AddPallets({
               spot={spot}
               error={task.errorOf("size")}
             />
-            <p className="text-xs leading-4 text-muted">{t("heightHint")}</p>
           </div>
           {refused ? (
             <Notice
@@ -325,7 +325,7 @@ export function AddPallets({
             />
           ) : null}
           {count !== null && each !== null && lastOk ? (
-            <p className="text-sm">
+            <p className="text-xs leading-4 text-muted">
               {t("total", {
                 count,
                 amount: words.pieces(

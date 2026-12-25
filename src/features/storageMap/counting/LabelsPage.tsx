@@ -23,7 +23,7 @@ import { FloorStrip } from "./FloorStrip";
 const KINDS = ["spots", "strips", "pallets"] as const;
 type Kind = (typeof KINDS)[number];
 /** Labels on the screen. All of them are printed. */
-const SHOWN = 60;
+const SHOWN = 8;
 const PICKED = "picked";
 const ALL = "all";
 const WAITING = "waiting";

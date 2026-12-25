@@ -16,7 +16,7 @@ import { MOST_AT_ONCE } from "../parts/inParts";
 import { useWords } from "../parts/useWords";
 import { useSecondSave } from "../parts/useSecondSave";
 import { useHeld } from "../parts/useHeld";
-import { TextLine } from "../parts/fields";
+import { INLINE, TextLine } from "../parts/fields";
 import { FormEnd } from "./FormEnd";
 import { COMING_IN } from "../parts/address";
 import { ReceiveLine } from "./ReceiveLine";
@@ -271,6 +271,7 @@ export function ReceivePage({ live }: { readonly live: DeliveryPage }) {
         ))}
       </div>
       <TextLine
+        className={INLINE}
         label={t("note")}
         value={form.note}
         onValueChange={(note) => change({ note, separate: false })}

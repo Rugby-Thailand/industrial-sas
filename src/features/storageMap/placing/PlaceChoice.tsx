@@ -208,12 +208,16 @@ export function PlaceChoice({
           help: words.line(
             options.includes(option) ? t(`why.${option.why}`) : t("yours"),
             option.suggested && t("suggested"),
+            t("room", { count: option.free }),
             option.conditionUnset && t("conditionUnset"),
           ),
-          side: (
-            <span className="text-xs text-muted">
-              {t("room", { count: option.free })}
-            </span>
+          figure: (
+            <>
+              <span aria-hidden="true">{`×${option.free}`}</span>
+              <span className="sr-only">
+                {t("room", { count: option.free })}
+              </span>
+            </>
           ),
         }))}
         onValueChange={(id) => {
@@ -222,16 +226,11 @@ export function PlaceChoice({
         }}
       />
       <LevelChoice chosen={chosen} board={board} choice={choice} />
-      <div className="space-y-1.5">
-        <ScanField
-          label={t("other")}
-          hint={t("otherHint")}
-          onCode={choice.read}
-        />
-        <p className="text-xs leading-4 text-muted">
-          {t("open", { count: choice.open })}
-        </p>
-      </div>
+      <ScanField
+        label={t("other", { count: choice.open })}
+        hint={t("otherHint")}
+        onCode={choice.read}
+      />
       {scanFor ? (
         <p
           role="status"

@@ -1,9 +1,11 @@
 "use client";
 
+import { Pencil } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useCallback, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { CheckboxField } from "@/components/ui/CheckboxControl";
+import { IconButton } from "@/components/ui/IconButton";
 import { useCan } from "@/hooks/useCan";
 import { shipmentRefs, type ShipmentPage } from "@/lib/convex/stockApi";
 import {
@@ -13,6 +15,7 @@ import {
 import { useStockTexts } from "../data/useStockTexts";
 import { useDesk, useMapLayer } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
+import { Ring } from "../parts/Ring";
 import { ScanField, type ScanAnswer } from "../parts/ScanField";
 import { TaskFailure } from "../parts/TaskFoot";
 import { useReadsCodes } from "../parts/useReadsCodes";
@@ -26,7 +29,7 @@ import { palletIn } from "./scanned";
 import { ShipmentClosed } from "./ShipmentPage";
 import { StopRows } from "./StopList";
 import { useHeld } from "../parts/useHeld";
-import { useTradeWords } from "./useTradeWords";
+import { useTradeWords } from "../parts/useTradeWords";
 import { useShowOnce } from "../parts/useShowOnce";
 import { useWalk } from "./useWalk";
 import { WaitingArea } from "./WaitingArea";
@@ -219,16 +222,21 @@ function LoadForm({
         shipment.reference ?? shipment.number,
       )}
       side={
-        mayPlan ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => open({ at: "ship", id: shipment.id })}
-          >
-            {t("change")}
-          </Button>
-        ) : null
+        <>
+          {mayPlan ? (
+            <IconButton
+              variant="ghost"
+              label={t("change")}
+              className="text-muted"
+              onClick={() => open({ at: "ship", id: shipment.id })}
+            >
+              <Pencil aria-hidden="true" />
+            </IconButton>
+          ) : null}
+          <Ring share={pallets.length ? count / pallets.length : 0}>
+            {`${count}/${pallets.length}`}
+          </Ring>
+        </>
       }
       parent={{ at: "shipment", id: shipment.id }}
       // Not a form: a scanner ends with Enter, and that must not send the truck.
@@ -243,7 +251,7 @@ function LoadForm({
         </Button>
       }
     >
-      <p role="status" className="text-sm font-semibold tabular-nums">
+      <p role="status" className="sr-only">
         {count === pallets.length && count > 0
           ? t("allLoaded")
           : t("progress", { count, total: pallets.length })}
@@ -256,11 +264,13 @@ function LoadForm({
       />
       <WaitingArea shipment={shipment} />
       <StopRows walk={walk}>
-        {(pallet) => (
+        {(pallet, turn, spot) => (
           <LoadRow
             key={pallet.id}
             shipmentId={shipment.id}
             pallet={pallet}
+            turn={turn}
+            spot={spot}
             scanOnly={scanLabels}
             stays={staysFor(pallet)}
             refusalOf={refusalOf}
@@ -281,7 +291,6 @@ function LoadForm({
           label={
             others > 0 ? t("keepOthers", { count: others }) : t("keepOpen")
           }
-          description={t(others > 0 ? "othersFree" : "closedAfter")}
         />
       ) : null}
       <TextLine

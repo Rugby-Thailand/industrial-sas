@@ -26,7 +26,7 @@ import { COMING_IN } from "../parts/address";
 import { canComeBack, leftOf } from "./comeBack";
 import { MayDo, WithDispatch } from "./records";
 import { useHeld } from "../parts/useHeld";
-import { useTradeWords } from "./useTradeWords";
+import { useTradeWords } from "../parts/useTradeWords";
 
 /** Goods a customer sends back: first which shipment, then what of it. */
 export function ComeBackPage({ id }: { readonly id: string | undefined }) {

@@ -35,12 +35,9 @@ export function LayoutsPage() {
         <DataGate outcome={outcome}>
           {(plans) =>
             plans.length ? (
-              <>
-                <p className="text-sm text-muted">{t("what")}</p>
-                {plans.map((plan) => (
-                  <Plan key={plan.key} plan={plan} apply={apply} />
-                ))}
-              </>
+              plans.map((plan) => (
+                <Plan key={plan.key} plan={plan} apply={apply} />
+              ))
             ) : (
               <EmptyState compact title={t("nothing")} />
             )

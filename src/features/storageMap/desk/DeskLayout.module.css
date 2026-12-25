@@ -41,8 +41,11 @@
   opacity: 0.45;
 }
 
-/* Without the ways to colour the map: the work needs the room. */
-.frame[data-plain] .legend {
+/*
+ * The colours are behind a button until there is room for a row of them, and
+ * a note that asks for nothing is left out.
+ */
+.legend {
   display: none;
 }
 
@@ -97,10 +100,6 @@
     flex: 1;
   }
 
-  .frame[data-plain] .legend {
-    display: flex;
-  }
-
   .grip {
     display: none;
   }
@@ -114,5 +113,13 @@
 
   .map {
     gap: 0.375rem;
+  }
+
+  .legend {
+    display: revert-layer;
+  }
+
+  .key {
+    display: none;
   }
 }

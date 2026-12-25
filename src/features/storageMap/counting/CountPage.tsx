@@ -17,7 +17,13 @@ import { useWords } from "../parts/useWords";
 import { COUNTS, isOneSpot, WithCount } from "./CountParts";
 import { MainButton } from "../parts/TaskParts";
 import { CountSpot } from "./CountSpot";
-import { floorName, NO_ROUND, nextStop, roundOf, startingWith } from "./walk";
+import {
+  floorName,
+  NO_ROUND,
+  nextStop,
+  roundOf,
+  startingWith,
+} from "../parts/walk";
 
 /**
  * Counting, one spot after the other. The spot is in the address, so a reload

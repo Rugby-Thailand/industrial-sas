@@ -2,10 +2,8 @@
 
 import { useTranslations } from "next-intl";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
-import { ListRow } from "@/components/ui/ListRow";
-import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useDesk } from "../desk/DeskContext";
-import { Group } from "../parts/Group";
+import { Chip, ChipGroup, Mark } from "../parts/Chips";
 import { usePalletWords } from "../parts/usePalletWords";
 import { useWords } from "../parts/useWords";
 import { useSpotsLit, type Spot } from "./useSpots";
@@ -37,7 +35,7 @@ export function SpotList({
   if (loading) return <LedgerPanelStatus state={{ kind: "LOADING" }} />;
   if (!spots.length) return <p className="text-sm text-muted">{empty}</p>;
   return (
-    <Group title={title} items={spots} keyOf={({ id }) => id}>
+    <ChipGroup title={title} items={spots} keyOf={({ id }) => id}>
       {({ id, code, pallets, pieces, leaves }) => {
         const [first] = pallets;
         const names = [...new Set(pallets.flatMap(({ lot }) => lot || []))];
@@ -45,9 +43,11 @@ export function SpotList({
           .map((pallet) => markOf(pallet, board.stock.pallets.get(pallet.id)))
           .find((one) => one !== null);
         return (
-          <ListRow
-            title={code}
-            facts={words.line(
+          <Chip
+            name={code}
+            figure={`×${pallets.length}`}
+            mark={mark ? <Mark tone={mark.tone} /> : null}
+            said={words.line(
               words.pallets(pallets.length),
               first && words.pieces(pieces, first.productId),
               lots &&
@@ -56,18 +56,13 @@ export function SpotList({
                   count: names.length,
                   lot: names[0]!,
                 }),
+              mark ? mark.label : !leaves && t("stays"),
             )}
-            status={
-              mark ? (
-                <StatusBadge compact tone={mark.tone} label={mark.label} />
-              ) : leaves ? null : (
-                <StatusBadge compact tone="muted" label={t("stays")} />
-              )
-            }
+            className={leaves ? undefined : "text-muted"}
             onOpen={() => open({ at: "spot", id })}
           />
         );
       }}
-    </Group>
+    </ChipGroup>
   );
 }

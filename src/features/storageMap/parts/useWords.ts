@@ -68,6 +68,8 @@ export function useWords() {
       unitOf: (productIds: Iterable<string>) =>
         sharedUnit([...productIds].map((id) => products.get(id)?.unit ?? "")),
       days: (count: number) => t("days", { count }),
+      /** "12 d", where a bar or an icon says what it is about. */
+      daysShort: (count: number) => t("daysShort", { count }),
       pallets: (count: number) => t("pallets", { count }),
       spots: (count: number) => t("spots", { count }),
       pieces: (count: number, productId?: string) => {

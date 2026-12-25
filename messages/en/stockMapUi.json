@@ -32,6 +32,7 @@
       "tomorrow": "Tomorrow",
       "yesterday": "Yesterday",
       "days": "{count, plural, one {# day} other {# days}}",
+      "daysShort": "{count, number} d",
       "pallets": "{count, plural, one {# pallet} other {# pallets}}",
       "spots": "{count, plural, one {# spot} other {# spots}}",
       "pieces": "{count, plural, one {# piece} other {# pieces}}",
@@ -169,6 +170,30 @@
       "length": "{metres} m. Tap again to start a new line.",
       "at": "x {x} m, y {y} m"
     },
-    "openThere": "Open it there"
+    "openThere": "Open it there",
+    "history": {
+      "undone": "Undone"
+    },
+    "trade": {
+      "amountOf": "{amount} of {product}",
+      "shipment": "Shipment {number}",
+      "late": "{days, plural, one {# day late} other {# days late}}"
+    },
+    "shipment": {
+      "loaded": "{count, plural, one {# loaded} other {# loaded}}",
+      "waiting": "{count, plural, one {# in the waiting area} other {# in the waiting area}}",
+      "load": "Load",
+      "goOn": "Go on",
+      "loadOf": "Load for {name}",
+      "goOnWith": "Go on loading for {name}",
+      "short": "Short: {what}",
+      "fill": "Add now",
+      "fillOf": "Add what came in for {name}",
+      "filled": "Added what came in for {name}"
+    },
+    "counting": {
+      "round": "{count, plural, one {Counting # spot} other {Counting # spots}}",
+      "one": "Count of {spot} started"
+    }
   }
 }

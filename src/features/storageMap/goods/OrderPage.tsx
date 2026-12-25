@@ -92,7 +92,7 @@ export function OrderPage({ live }: { readonly live: ProductPage }) {
       foot={<TaskFoot task={task} label={t("save")} />}
     >
       <DescriptionList
-        layout="dense"
+        layout="columns"
         items={[
           { label: t("here"), value: amount(here.pieces) },
           { label: t("coming"), value: amount(coming) },

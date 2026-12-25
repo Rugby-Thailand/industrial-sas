@@ -22,7 +22,7 @@ setUpTrade();
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
 const tick = (code: string) =>
   screen.getByRole<HTMLInputElement>("checkbox", {
-    name: new RegExp(`^${code}`),
+    name: new RegExp(code),
   });
 /** Three pallets; the first stands under the second. */
 const THREE = [
@@ -75,7 +75,7 @@ describe("loading", () => {
     open();
     const heard = command(shipmentRefs.tick);
     const field = screen.getByRole("textbox", {
-      name: "Scan a pallet, or tick it below",
+      name: "Scan or tick pallets",
     });
     const scan = (text: string) => {
       fireEvent.change(field, { target: { value: text } });
@@ -200,9 +200,8 @@ describe("loading", () => {
       },
     );
     const bring = command(shipmentRefs.bringOut);
-    expect(
-      screen.getByText("1 of 3 pallets there · 1 on the way"),
-    ).toBeVisible();
+    expect(screen.getByText("1/3 · 1 on the way")).toBeVisible();
+    expect(screen.getByText("1 of 3 pallets there")).toBeInTheDocument();
     fireEvent.click(button("Bring the rest"));
     await waitFor(() =>
       expect(bring).toHaveBeenCalledWith({

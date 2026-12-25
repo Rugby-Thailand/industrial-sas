@@ -13,10 +13,13 @@ import {
   floorKey,
   legendOf,
   MapControls,
+  MapKey,
   MapLegend,
   StorageMapCanvas,
+  type LegendKey,
   type MapEvents,
   type MapFilter,
+  type MapMode,
   type MapScene,
   type MapTool,
   type StorageMapHandle,
@@ -171,6 +174,22 @@ export function MapStage({ hits }: { readonly hits: SearchHits | null }) {
     ) : (
       (layer.legend ?? (loading ? t("stockLoading") : undefined))
     );
+  // A phone shows only what somebody has to do on the map. That it is lit is
+  // plain to see there.
+  const quiet =
+    note === undefined || (tool === null && layer.onPick === undefined);
+  const colours = {
+    labels: texts.legend,
+    mode,
+    onModeChange: (next: MapMode) => {
+      changeMapChoices({ mode: next });
+      desk.setLegend(null);
+    },
+    entries,
+    only,
+    onOnlyChange: (key: LegendKey | null) =>
+      desk.setLegend(key && { mode, key }),
+  };
   const events = mapEvents(desk, layer, selected, tool, (state) => {
     if (state.view !== choices.view) changeMapChoices({ view: state.view });
     setFloor(state.floor);
@@ -197,7 +216,9 @@ export function MapStage({ hits }: { readonly hits: SearchHits | null }) {
           tape.set(null);
           setTool(next);
         }}
-      />
+      >
+        <MapKey {...colours} className={styles.key!} />
+      </MapControls>
       <div
         className={styles.canvas}
         aria-busy={loading}
@@ -227,17 +248,9 @@ export function MapStage({ hits }: { readonly hits: SearchHits | null }) {
         />
       </div>
       <MapLegend
-        labels={texts.legend}
-        mode={mode}
-        onModeChange={(next) => {
-          changeMapChoices({ mode: next });
-          desk.setLegend(null);
-        }}
-        entries={entries}
-        only={only}
-        onOnlyChange={(key) => desk.setLegend(key && { mode, key })}
+        {...colours}
         note={note}
-        className={note === undefined ? styles.legend! : ""}
+        className={quiet ? styles.legend! : ""}
       />
     </section>
   );

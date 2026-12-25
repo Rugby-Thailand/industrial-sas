@@ -8,7 +8,6 @@ import {
   moveRefs,
   palletRefs,
   placeSettingsRefs,
-  shipmentRefs,
 } from "@/lib/convex/stockApi";
 import { useStockTexts } from "../data/useStockTexts";
 import { useDesk } from "../desk/DeskContext";
@@ -47,7 +46,6 @@ export function useSteps() {
   const release = useStep(palletRefs.release);
   const hold = useStep(palletRefs.hold);
   const places = useStep(placeSettingsRefs.save);
-  const fill = useStep(shipmentRefs.fill);
   const ask = useStep(deliveryRefs.askAll);
   const at = { warehouseId, buildingId: building.id };
 
@@ -94,7 +92,6 @@ export function useSteps() {
       release,
       hold,
       places,
-      fill,
       ask,
     ].some(({ busy }) => busy),
     /** What the map knows about these pallets, for the steps below. */
@@ -160,12 +157,6 @@ export function useSteps() {
           key: "pallets.opened",
           values: { places: 1, place: place.code },
         }),
-      );
-    },
-    fill(shipment: { readonly id: string; readonly number: string }) {
-      fill.act(
-        { warehouseId, shipmentId: shipment.id },
-        t("filled", { number: shipment.number }),
       );
     },
     askForAll(productIds: readonly string[]) {

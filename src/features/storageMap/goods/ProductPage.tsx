@@ -1,27 +1,27 @@
 "use client";
 
-import { Settings2 } from "lucide-react";
+import { Pencil, Settings2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/IconButton";
 import { ListRow } from "@/components/ui/ListRow";
 import { Notice } from "@/components/ui/Notice";
 import { StatStrip } from "@/components/ui/StatStrip";
-import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useCan } from "@/hooks/useCan";
 import type { ProductPage as Product } from "@/lib/convex/stockApi";
 import type { BoardPallet } from "../../../../convex/model/stock/board";
 import { useDesk } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
+import { Chip, ChipGroup, Mark } from "../parts/Chips";
 import { Group } from "../parts/Group";
 import { useGo } from "../parts/useGo";
-import { useList } from "../parts/useList";
 import { usePalletWords } from "../parts/usePalletWords";
 import { useWords } from "../parts/useWords";
 import { bringHere } from "../parts/address";
 import { Meter } from "../parts/Meter";
 import { PRODUCTS } from "./records";
 import { SpotList } from "./SpotList";
+import { StockSplit } from "./StockSplit";
 import { useSpots } from "./useSpots";
 
 /** Longer than this nobody plans; the figure would only look exact. */
@@ -30,7 +30,6 @@ const LONG = 730;
 export function ProductPage({ page }: { readonly page: Product }) {
   const t = useTranslations("StockGoods.product");
   const words = useWords();
-  const list = useList();
   const { building, open } = useDesk();
   const mayPlan = useCan("stock", "planWork");
   const mayAdd = useCan("stock", "handleGoods");
@@ -39,12 +38,6 @@ export function ProductPage({ page }: { readonly page: Product }) {
   const id = product.productId;
   const amount = (pieces: number) => words.pieces(pieces, id);
   const spots = useSpots(id);
-  const kept = [
-    here.booked.pallets > 0 && t("booked", { count: here.booked.pallets }),
-    here.onHold.pallets > 0 && t("onHold", { count: here.onHold.pallets }),
-    here.expired.pallets > 0 && t("expired", { count: here.expired.pallets }),
-    onTheWay.pallets > 0 && t("onTheWay", { count: onTheWay.pallets }),
-  ].filter((text) => text !== false);
   return (
     <PanelPage
       title={product.name}
@@ -121,18 +114,26 @@ export function ProductPage({ page }: { readonly page: Product }) {
                 : lastsDays >= LONG
                   ? t("lastsLong")
                   : words.days(lastsDays),
+            ...(usePerDay < 0.5
+              ? {}
+              : {
+                  hint: t("perDay", {
+                    amount: words.number(Math.round(usePerDay)),
+                  }),
+                }),
           },
         ]}
       />
-      <div className="space-y-1.5">
-        <Minimum page={page} maySet={maySet} />
-        {kept.length ? <p className="text-sm">{list(kept)}</p> : null}
-        <p className="text-xs leading-4 text-muted">
-          {usePerDay < 0.5
-            ? t("hardlyUsed")
-            : t("use", { amount: amount(Math.round(usePerDay)) })}
-        </p>
-      </div>
+      <StockSplit
+        parts={[
+          { key: "free", pallets: here.free.pallets },
+          { key: "booked", pallets: here.booked.pallets },
+          { key: "onHold", pallets: here.onHold.pallets },
+          { key: "expired", pallets: here.expired.pallets },
+          { key: "onTheWay", pallets: onTheWay.pallets },
+        ]}
+      />
+      <Minimum page={page} maySet={maySet} />
       <Waiting productId={id} />
       <SpotList
         title={t("spots")}
@@ -191,36 +192,44 @@ function Minimum({
   const { open } = useDesk();
   const least = minimum?.least ?? 0;
   const short = least - here.pieces;
+  if (!minimum)
+    return maySet ? (
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        className="-ml-3 dense:-ml-2"
+        onClick={() => open({ at: "minimum", id: product.productId })}
+      >
+        {t("setMinimum")}
+      </Button>
+    ) : null;
   return (
-    <div className="space-y-1.5">
-      <div className="flex min-h-9 items-center justify-between gap-2 [--button-height:2.25rem]">
-        <p className="min-w-0 text-sm">
-          {minimum
-            ? t("ofLeast", {
-                here: words.number(here.pieces),
-                least: words.pieces(least, product.productId),
-              })
-            : t("noMinimum")}
+    <div className="flex items-center gap-2">
+      <div className="min-w-0 flex-1 space-y-1">
+        <p className="flex flex-wrap justify-between gap-x-3 text-xs leading-4 text-muted tabular-nums">
+          <span>
+            {`${words.number(here.pieces)} / ${words.pieces(least, product.productId)}`}
+          </span>
+          {short > 0 ? (
+            <span className="font-semibold text-warning">
+              {t(wanted > 0 ? "short" : "shortButComing", {
+                amount: words.number(short),
+              })}
+            </span>
+          ) : null}
         </p>
-        {maySet ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            aria-label={t(minimum ? "changeMinimum" : "setMinimum")}
-            onClick={() => open({ at: "minimum", id: product.productId })}
-          >
-            {t(minimum ? "change" : "setMinimum")}
-          </Button>
-        ) : null}
+        <Meter share={least ? here.pieces / least : 1} />
       </div>
-      {minimum ? <Meter share={least ? here.pieces / least : 1} /> : null}
-      {minimum && short > 0 ? (
-        <p className="text-sm text-warning">
-          {t(wanted > 0 ? "short" : "shortButComing", {
-            amount: words.pieces(short, product.productId),
-          })}
-        </p>
+      {maySet ? (
+        <IconButton
+          variant="ghost"
+          label={t("changeMinimum")}
+          className="-mr-2 text-muted"
+          onClick={() => open({ at: "minimum", id: product.productId })}
+        >
+          <Pencil aria-hidden="true" />
+        </IconButton>
       ) : null}
     </div>
   );
@@ -329,33 +338,33 @@ function Lots({ page }: { readonly page: Product }) {
       return x < y ? -1 : x > y ? 1 : a.since - b.since;
     });
   return (
-    <Group title={t("lots")} items={lots} keyOf={({ code }) => code}>
+    <ChipGroup title={t("lots")} items={lots} keyOf={({ code }) => code}>
       {({ id, code, expiresOn, pallets, pieces }) => {
         const left = expiresOn === null ? null : words.daysTo(expiresOn);
+        const mark =
+          left === null
+            ? dated && ({ tone: "warning", label: t("noDate") } as const)
+            : left <= board.rules.expirySoonDays &&
+              ({
+                tone: left < 0 ? "danger" : "warning",
+                label:
+                  left < 0 ? t("isExpired") : t("expiresIn", { days: left }),
+              } as const);
         return (
-          <ListRow
-            title={code || t("noLot")}
-            facts={words.line(
+          <Chip
+            name={code || t("noLot")}
+            figure={words.line(
+              `×${pallets}`,
+              left !== null && left >= 0 && words.daysShort(left),
+            )}
+            mark={mark ? <Mark tone={mark.tone} /> : null}
+            said={words.line(
               words.pallets(pallets),
               words.pieces(pieces, productId),
               expiresOn !== null &&
                 t("bestBefore", { day: words.day(expiresOn) }),
+              mark && mark.label,
             )}
-            status={
-              left === null ? (
-                dated && (
-                  <StatusBadge compact tone="warning" label={t("noDate")} />
-                )
-              ) : left > board.rules.expirySoonDays ? null : (
-                <StatusBadge
-                  compact
-                  tone={left < 0 ? "danger" : "warning"}
-                  label={
-                    left < 0 ? t("isExpired") : t("expiresIn", { days: left })
-                  }
-                />
-              )
-            }
             {...(id !== null
               ? { onOpen: () => open({ at: "lot", id }) }
               : mayApprove
@@ -364,6 +373,6 @@ function Lots({ page }: { readonly page: Product }) {
           />
         );
       }}
-    </Group>
+    </ChipGroup>
   );
 }

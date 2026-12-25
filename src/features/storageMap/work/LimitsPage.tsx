@@ -253,10 +253,7 @@ function OneSpot({ state }: { readonly state: PlaceState }) {
         condition={conditionAt({ place, settings: next })}
       />
       <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
-        <div>
-          <p className="text-sm font-medium">{t("label")}</p>
-          <p className="text-xs text-muted">{t("labelHint")}</p>
-        </div>
+        <p className="text-sm font-medium">{t("label")}</p>
         <Button
           type="button"
           variant="outline"

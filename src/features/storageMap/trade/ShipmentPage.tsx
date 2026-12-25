@@ -1,5 +1,6 @@
 "use client";
 
+import { Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -7,7 +8,6 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import type { DialogCompletionHandle } from "@/components/ui/dialog";
 import { ListRow } from "@/components/ui/ListRow";
 import { ErrorNotice, Notice } from "@/components/ui/Notice";
-import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useCan } from "@/hooks/useCan";
 import {
   shipmentRefs,
@@ -16,15 +16,18 @@ import {
 import { useDesk, useMapLayer } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
 import { Group } from "../parts/Group";
+import { DueDay } from "../parts/Late";
+import { Person } from "../parts/Person";
+import { Ring } from "../parts/Ring";
 import { useStockTask } from "../parts/useStockTask";
 import { useWords } from "../parts/useWords";
 import { GOING_OUT } from "../parts/address";
 import { canFill } from "../parts/canLeave";
 import { WithShipment } from "./records";
-import { ShipmentPapers } from "./Papers";
+import { ShipmentTiles } from "./Papers";
 import { StopList } from "./StopList";
 import { useHeld } from "../parts/useHeld";
-import { useTradeWords } from "./useTradeWords";
+import { useTradeWords } from "../parts/useTradeWords";
 import { useShowOnce } from "../parts/useShowOnce";
 import { useWalk } from "./useWalk";
 
@@ -116,20 +119,31 @@ function Planned({
   return (
     <PanelPage
       title={trade.nameOf(shipment)}
-      facts={words.line(
-        words.day(shipment.leavesOn),
-        shipment.reference ?? shipment.number,
-        words.pallets(pallets.length),
-        words.pieces(shipment.pieces),
-      )}
+      facts={
+        <>
+          <DueDay day={shipment.leavesOn} late={shipment.late} />
+          {` · ${words.line(
+            shipment.reference ?? shipment.number,
+            words.pallets(pallets.length),
+            words.pieces(shipment.pieces),
+          )}`}
+        </>
+      }
       side={
-        shipment.late ? (
-          <StatusBadge
-            compact
-            tone="warning"
-            label={trade.late(shipment.leavesOn)}
+        <>
+          <Person
+            name={shipment.by.name}
+            said={t("plannedBy", {
+              name: shipment.by.name,
+              when: words.moment(shipment.createdAt),
+            })}
           />
-        ) : null
+          {pallets.length ? (
+            <Ring share={loaded / pallets.length}>
+              {`${loaded}/${pallets.length}`}
+            </Ring>
+          ) : null}
+        </>
       }
       parent={GOING_OUT}
       foot={
@@ -153,39 +167,32 @@ function Planned({
     >
       <Short shipment={shipment} />
       {loaded ? (
-        <p className="text-sm">
+        <p className="sr-only">
           {t("loaded", { count: loaded, total: pallets.length })}
         </p>
       ) : null}
       <StopList walk={walk} />
       <SentParts shipment={shipment} />
-      <ShipmentPapers shipment={shipment} walk={walk} />
-      <div className="space-y-1">
-        <p className="text-xs leading-4 text-muted">
-          {t("plannedBy", {
-            name: shipment.by.name,
-            when: words.moment(shipment.createdAt),
-          })}
-        </p>
-        {mayPlan ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="-ml-3 text-danger dense:-ml-2"
-            onClick={onCancel}
-          >
-            {t("cancel")}
-          </Button>
-        ) : null}
-      </div>
+      <ShipmentTiles
+        shipment={shipment}
+        walk={walk}
+        more={
+          mayPlan && {
+            icon: Trash2,
+            label: t("cancelShort"),
+            said: t("cancel"),
+            danger: true,
+            onPress: onCancel,
+          }
+        }
+      />
     </PanelPage>
   );
 }
 
 /** What it misses, and one press to add it once there is some. */
 function Short({ shipment }: { readonly shipment: Shipment }) {
-  const t = useTranslations("StockTrade.out");
+  const t = useTranslations("StockMap.shipment");
   const trade = useTradeWords();
   const { warehouseId, board, today } = useDesk();
   const mayPlan = useCan("stock", "planWork");

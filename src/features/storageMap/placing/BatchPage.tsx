@@ -1,5 +1,6 @@
 "use client";
 
+import { MapPin } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -206,10 +207,10 @@ function List({
     >
       {missing}
       <Group
+        quiet
         title={t("groups")}
-        meta={null}
         items={groups}
-        first={30}
+        first={15}
         keyOf={(group) => group.pallets[0]!.id}
       >
         {(group: BatchGroup) => {
@@ -218,38 +219,43 @@ function List({
             product: words.product(group.productId),
           });
           const change = t(group.to ? "change" : "seeWhy");
+          const spot = group.to?.place.code ?? t("noSpot");
+          const why = !group.to
+            ? undefined
+            : group.byHand
+              ? choice("yours")
+              : group.why && choice(`why.${group.why}`);
           return (
             <ListRow
-              title={title}
-              facts={
-                group.to
-                  ? words.line(
-                      t("to", { spot: group.to.place.code }),
-                      group.byHand
-                        ? choice("yours")
-                        : group.why && choice(`why.${group.why}`),
-                    )
-                  : t("noSpot")
+              title={
+                <>
+                  {words.product(group.productId)}{" "}
+                  <span className="text-xs font-normal text-muted tabular-nums">
+                    {`×${group.pallets.length}`}
+                  </span>
+                </>
               }
               actions={
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="outline"
                   size="sm"
                   disabled={task.busy}
-                  aria-label={`${change}: ${title}`}
+                  title={why}
+                  aria-label={words.line(`${change}: ${title}`, spot, why)}
+                  className={group.to ? "tabular-nums" : "text-warning"}
                   onClick={() =>
                     open({ at: "batch", tab: group.pallets[0]!.id })
                   }
                 >
-                  {change}
+                  {group.to ? <MapPin aria-hidden="true" /> : null}
+                  {spot}
                 </Button>
               }
             />
           );
         }}
       </Group>
-      <p className="text-xs leading-4 text-muted">{t("hint")}</p>
       <TaskState task={task} />
     </PanelPage>
   );

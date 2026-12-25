@@ -3,6 +3,7 @@
 import { useId, type ReactNode } from "react";
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 
 interface FieldProps {
   readonly label: string;
@@ -10,11 +11,16 @@ interface FieldProps {
   readonly onValueChange: (value: string) => void;
   readonly hint?: ReactNode;
   readonly error?: string | undefined;
+  readonly className?: string | undefined;
 }
 
 /** Two fields beside each other, unless a date would be cut off (320 px). */
 export const PAIR =
   "grid grid-cols-[repeat(auto-fill,minmax(max(9.5rem,40%),1fr))] items-start gap-3";
+
+/** One line: the label on the left, and a short field on the right. */
+export const INLINE =
+  "grid-cols-[minmax(0,1fr)_8.5rem] items-center gap-x-3 [&>label]:mb-0 [&>p]:col-span-2";
 
 /** An ISO day, or "" while it is empty. */
 export function DayField({
@@ -25,6 +31,7 @@ export function DayField({
   error,
   min,
   max,
+  className,
 }: FieldProps & { readonly min?: string; readonly max?: string }) {
   const id = useId();
   return (
@@ -33,7 +40,7 @@ export function DayField({
       label={label}
       hint={hint}
       error={error}
-      className="min-w-0"
+      className={cn("min-w-0", className)}
     >
       {(control) => (
         <Input
@@ -59,6 +66,7 @@ export function TextLine({
   maxLength = 80,
   code = false,
   suggestions = NONE,
+  className,
 }: FieldProps & {
   readonly maxLength?: number;
   /** A code from a label: capitals, and no spelling help. */
@@ -73,7 +81,7 @@ export function TextLine({
       label={label}
       hint={hint}
       error={error}
-      className="min-w-0"
+      className={cn("min-w-0", className)}
     >
       {(control) => (
         <>

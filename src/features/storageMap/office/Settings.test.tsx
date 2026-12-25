@@ -22,6 +22,9 @@ setUpPlacing();
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
 const type = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
+/** The rules are folded, by what they are about. */
+const unfold = (name: string) =>
+  fireEvent.click(button(new RegExp(`^${name}`)));
 const rules = { ...DEFAULT_STOCK_SETTINGS, fullPercent: 95, oldDays: 90 };
 beforeEach(() => {
   query(stockSettingsRefs.get, () => answered({ rules, version: 7 }));
@@ -33,10 +36,13 @@ describe("settings", () => {
     const save = command(stockSettingsRefs.save);
     openOffice("at=settings");
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+    unfold("Warnings");
     type("Stock is old after", "60");
-    fireEvent.click(screen.getByRole("checkbox", { name: /Scan labels/ }));
+    unfold("Putting away");
+    const scan = screen.getByRole("checkbox", { name: "Scan to finish" });
+    fireEvent.click(scan);
     expect(now.layer().rules).toEqual({ oldDays: 60, scanLabels: true });
-    fireEvent.click(screen.getByRole("checkbox", { name: /Scan labels/ }));
+    fireEvent.click(scan);
     fireEvent.click(button("Save"));
     await waitFor(() => expect(now.message()).toBe("1 setting changed"));
     expect(save).toHaveBeenCalledWith({
@@ -53,6 +59,7 @@ describe("settings", () => {
   it("does not send a number outside its limits", () => {
     const save = command(stockSettingsRefs.save);
     openOffice("at=settings");
+    unfold("Warnings");
     type("A spot is full at", "20");
     expect(screen.getByRole("alert")).toHaveTextContent("50");
     // A wrong number would paint the map wrongly.
@@ -72,6 +79,7 @@ describe("settings", () => {
     let version = 7;
     query(stockSettingsRefs.get, () => answered({ rules, version }));
     openOffice("at=settings");
+    unfold("Warnings");
     type("Stock is old after", "60");
     version = 8;
     fireEvent.click(button("Save"));
@@ -88,6 +96,7 @@ describe("settings", () => {
 
   it("asks before Back throws changes away", async () => {
     openOffice("at=settings");
+    unfold("Warnings");
     type("Stock is old after", "60");
     fireEvent.click(button("Back"));
     const question = await screen.findByRole("dialog");
@@ -100,15 +109,15 @@ describe("settings", () => {
     await waitFor(() => expect(now.page()).toBe("todo"));
   });
 
-  it("opens the limits of an area and its labels", async () => {
+  it("opens the limits of an area, and the labels", async () => {
     openOffice("at=settings");
-    const areas = screen.getByRole("region", { name: /What fits/ });
-    expect(within(areas).getByText(/2 high/)).toBeVisible();
-    fireEvent.click(
-      within(areas).getByRole("button", { name: "Labels for A" }),
-    );
-    await waitFor(() => expect(now.page()).toBe("labels/spots"));
+    unfold("What fits in each place");
+    fireEvent.click(button(/^A2 spots · 2 high/));
+    await waitFor(() => expect(now.page()).toBe("limits"));
     expect([...now.desk().chosen]).toEqual(["id-A1", "id-A2"]);
+    now.desk().back();
+    fireEvent.click(await screen.findByRole("button", { name: /^Labels/ }));
+    await waitFor(() => expect(now.page()).toBe("labels/spots"));
   });
 
   it("only shows the rules to who may not change them", () => {
@@ -116,9 +125,10 @@ describe("settings", () => {
     expect(
       screen.getByText(/Only somebody who may change spots can change it/),
     ).toBeVisible();
+    unfold("Warnings");
     expect(screen.getByLabelText("Stock is old after")).toBeDisabled();
-    expect(screen.queryByText("People and what they may do")).toBeNull();
-    expect(screen.queryByText("Import from Excel")).toBeNull();
+    expect(screen.queryByText("People")).toBeNull();
+    expect(screen.queryByText("Import")).toBeNull();
   });
 });
 
@@ -140,7 +150,7 @@ describe("set-up check", () => {
     openOffice("at=setup");
     expect(screen.getByText("1 of 5 ready")).toBeVisible();
     expect(
-      screen.getByText("5 lots without a date · such as L1, L2, L3"),
+      screen.getByText("5 lots without a date · such as L1"),
     ).toBeVisible();
     expect(screen.getByRole("link", { name: "Open Access" })).toHaveAttribute(
       "href",
@@ -183,7 +193,7 @@ describe("morning summary", () => {
     const subscribe = command(summaryRefs.subscribe);
     openOffice("at=summary");
     expect(screen.getByText("2 pallets have no spot yet")).toBeVisible();
-    expect(screen.getByText(/Sending is not switched on yet/)).toBeVisible();
+    expect(screen.getByText(/Not switched on yet/)).toBeVisible();
     fireEvent.click(screen.getByRole("checkbox", { name: "By email" }));
     type("Time", "07:15");
     fireEvent.click(button("Save"));
