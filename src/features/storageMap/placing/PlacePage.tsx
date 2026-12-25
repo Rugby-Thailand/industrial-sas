@@ -11,7 +11,7 @@ import { useDesk, useMapLayer } from "../desk/DeskContext";
 import type { MapLayer } from "../desk/mapLayers";
 import { PanelPage } from "../desk/PanelPage";
 import { HOME } from "../desk/pages";
-import { hitOf } from "../desk/search";
+import { hitOf, isPrinted } from "../desk/search";
 import { Group } from "../parts/Group";
 import { PalletRow } from "../parts/PalletRow";
 import { ScanField, type ScanAnswer } from "../parts/ScanField";
@@ -21,8 +21,6 @@ import { Hint, MainButton, TaskState, useSaid } from "../parts/TaskParts";
 import { useFirst } from "../parts/useHeld";
 import { useHeldDesk, useParts } from "../parts/useParts";
 import type { Scanned } from "./usePlaceChoice";
-
-const PRINTED = /^ISAS:/i;
 
 /**
  * Pallets a spot is kept for stand there now. Reading the label of the spot
@@ -163,7 +161,7 @@ function Confirm({ state: live }: { readonly state: PlaceState }) {
 
   const readCode = (raw: string): ScanAnswer => {
     const hit = hitOf(board.stock, raw);
-    const how: Scanned = PRINTED.test(raw.trim()) ? "SCAN" : "MANUAL";
+    const how: Scanned = isPrinted(raw) ? "SCAN" : "MANUAL";
     if (!hit)
       return { text: t("unknown", { code: raw.trim() }), refused: true };
     if (hit.kind === "place") {

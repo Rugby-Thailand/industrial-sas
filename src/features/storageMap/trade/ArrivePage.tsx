@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import type { RefValue } from "@/lib/convex/clientRef";
+import { Notice } from "@/components/ui/Notice";
 import { useQuery } from "@/lib/convex/react";
 import { transferRefs } from "@/lib/convex/stockApi";
 import { useStockTexts } from "../data/useStockTexts";
@@ -14,6 +15,7 @@ import { ScanField, type ScanAnswer } from "../parts/ScanField";
 import { TaskFailure, TaskFoot } from "../parts/TaskFoot";
 import { TickRow } from "../parts/TickRow";
 import { useReadsCodes } from "../parts/useReadsCodes";
+import { useRights } from "../parts/useRights";
 import { useStockTask } from "../parts/useStockTask";
 import { useWords } from "../parts/useWords";
 import { COMING_IN } from "../parts/address";
@@ -115,6 +117,7 @@ function ArriveForm({
   const words = useWords();
   const { errorText } = useStockTexts();
   const { warehouseId, back } = useDesk();
+  const { approve } = useRights();
   const [tried, setTried] = useState(false);
   const { pallets } = transfer;
   const isHere = (palletId: string) => here?.has(palletId) ?? true;
@@ -219,15 +222,22 @@ function ArriveForm({
       </Group>
       {missing ? (
         <>
-          <Choices
-            label={t("missing", { count: missing })}
-            value={lost ? "lost" : "way"}
-            options={[
-              { value: "way", label: t("onTheWay"), help: t("onTheWayHelp") },
-              { value: "lost", label: t("lost"), help: t("lostHelp") },
-            ]}
-            onValueChange={(next) => setLost(next === "lost")}
-          />
+          {approve ? (
+            <Choices
+              label={t("missing", { count: missing })}
+              value={lost ? "lost" : "way"}
+              options={[
+                { value: "way", label: t("onTheWay"), help: t("onTheWayHelp") },
+                { value: "lost", label: t("lost"), help: t("lostHelp") },
+              ]}
+              onValueChange={(next) => setLost(next === "lost")}
+            />
+          ) : (
+            <Notice
+              title={t("missing", { count: missing })}
+              body={t("onTheWayHelp")}
+            />
+          )}
           {lost ? (
             <TextLine
               label={t("reason")}

@@ -133,6 +133,7 @@ export interface ZoneStock {
 async function readZone(
   ctx: TenantFunctionContext,
   zoneId: string,
+  moves: boolean,
 ): Promise<ZoneStock> {
   const placements = (
     await Promise.all(
@@ -158,7 +159,7 @@ async function readZone(
           "finishedGoodsPallets",
           id,
         ),
-        activeMove(ctx, id),
+        moves ? activeMove(ctx, id) : null,
       ]);
       return pallet && palletRowOf(pallet, move);
     }),
@@ -171,26 +172,33 @@ async function readZone(
 
 /**
  * Reads what stands in an area: from its derived row when those are in step,
- * else from the placements. `direct` is for a command that already wrote:
- * derived rows follow only when it ends.
+ * else from the placements.
  */
 export function zoneStockReader(
   ctx: TenantFunctionContext,
   warehouseId: string,
-  direct = false,
+  {
+    direct = false,
+    moves = true,
+  }: {
+    /** For a command that wrote: derived rows follow only when it ends. */
+    readonly direct?: boolean | undefined;
+    /** Is it asked which pallets move? That can take reads of its own. */
+    readonly moves?: boolean;
+  } = {},
 ) {
   let ready: Promise<boolean> | undefined;
   return async (zoneId: string): Promise<ZoneStock> => {
     ready ??= direct
       ? Promise.resolve(false)
       : zoneOccupancyReady(ctx.tenantDb, warehouseId);
-    if (!(await ready)) return readZone(ctx, zoneId);
+    if (!(await ready)) return readZone(ctx, zoneId, moves);
     const entries = await zoneOccupancyEntries(ctx.tenantDb, zoneId);
-    if (!entries) return readZone(ctx, zoneId);
+    if (!entries) return readZone(ctx, zoneId, moves);
     const pallets = new Map<string, PalletRow>();
     for (const [id, facts] of entries.pallets) {
       const row = palletRow(facts);
-      if (facts.activeMove !== undefined || !facts.placementId)
+      if (!moves || facts.activeMove !== undefined || !facts.placementId)
         pallets.set(id, row);
       else {
         const move = await activeMove(ctx, id);
@@ -275,7 +283,7 @@ export function openPlaces(
   warehouseId: Id<"warehouses">,
   options: { readonly direct?: boolean } = {},
 ) {
-  const stock = zoneStockReader(ctx, warehouseId, options.direct);
+  const stock = zoneStockReader(ctx, warehouseId, options);
   const opened = new Map<string, Promise<OpenPlace | null>>();
   const floors = new Map<string, Promise<Doc<"storageFloors"> | null>>();
   const buildings = new Map<string, Promise<Doc<"storageBuildings"> | null>>();

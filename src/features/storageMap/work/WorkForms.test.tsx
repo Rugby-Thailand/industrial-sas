@@ -206,6 +206,31 @@ describe("problems", () => {
     expect(await screen.findByText("Problem R-1 settled")).toBeVisible();
     expect(seen.layer.selected).toBeUndefined();
   });
+
+  it("offers nothing more when somebody else settled it, and keeps the note", () => {
+    answer("stock/problems:list", {
+      items: [
+        {
+          id: "p1",
+          number: "R-1",
+          reason: "DAMAGED",
+          at: 0,
+          by: { id: "u", name: "Nok" },
+          place: { id: "id-A1", code: "A1" },
+        },
+      ],
+      cursor: null,
+    });
+    const seen = openPage({ at: "settle", id: "p1" });
+    type(/What was done/, "Wrapped again");
+    answer("stock/problems:list", { items: [], cursor: null });
+    seen.change({});
+    expect(screen.getByText("This problem is already settled.")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Settled" })).toBeNull();
+    const note = screen.getByRole("textbox", { name: /What was done/ });
+    expect(note).toHaveValue("Wrapped again");
+    expect(note).toHaveAttribute("readonly");
+  });
 });
 
 describe("the stock lists", () => {

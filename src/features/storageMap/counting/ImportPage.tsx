@@ -11,6 +11,7 @@ import { downloadCsv, toCsv } from "@/lib/csv";
 import {
   readRows,
   rowsWithout,
+  withRow,
 } from "../../../../convex/model/stock/importRows";
 import { useStockTexts } from "../data/useStockTexts";
 import { useDesk } from "../desk/DeskContext";
@@ -20,7 +21,7 @@ import { useWords } from "../parts/useWords";
 import { Meter } from "./CountParts";
 import { MainButton } from "../parts/TaskParts";
 import { readTable } from "./importFile";
-import { progressOf } from "./importJob";
+import { progressOf, restOf } from "./importJob";
 import { MOST_ROWS, useCheckedRows, type CheckedRow } from "./useCheckedRows";
 import { useImportRun, type ImportRun } from "./useImportRun";
 import { isText, useKept } from "./useKept";
@@ -41,7 +42,15 @@ export function ImportPage() {
   const { building } = useDesk();
   const [text, setText] = useKept(`import/${building.id}`, "", isText);
   return run.job ? (
-    <Progress run={run} left={readRows(text).length} />
+    <Progress
+      run={run}
+      left={readRows(text).length}
+      onLeaveOut={(line) => {
+        const row = restOf(run.job!, line);
+        if (row) setText(withRow(text, row));
+        run.leaveOut(line);
+      }}
+    />
   ) : (
     <Table run={run} text={text} setText={setText} />
   );
@@ -189,9 +198,9 @@ function Table({
         </p>
       ) : null}
       <Group title={t("problems")} items={problems} keyOf={(row) => row.line}>
-        {({ line, problem }) => (
+        {({ line, product, problem }) => (
           <ListRow
-            title={t("row", { line })}
+            title={words.line(t("row", { line }), product)}
             facts={errorText(problem.code, problem.values)}
           />
         )}
@@ -234,10 +243,13 @@ function ReadyRow({ row }: { readonly row: CheckedRow }) {
 function Progress({
   run,
   left,
+  onLeaveOut,
 }: {
   readonly run: ImportRun;
   /** Rows of the table that were not added. */
   readonly left: number;
+  /** The row goes back into the table. */
+  readonly onLeaveOut: (line: number) => void;
 }) {
   const t = useTranslations("StockCounting.import");
   const { open } = useDesk();
@@ -294,7 +306,7 @@ function Progress({
             {line === undefined ? (
               <MainButton onClick={run.goOn}>{t("goOn")}</MainButton>
             ) : (
-              <MainButton onClick={() => run.leaveOut(line)}>
+              <MainButton onClick={() => onLeaveOut(line)}>
                 {t("goOnWithout", { line })}
               </MainButton>
             )}

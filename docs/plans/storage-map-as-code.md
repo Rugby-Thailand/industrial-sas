@@ -253,12 +253,12 @@ States: todo, backend, screen, tested, seen (checked by eye in the local app).
 | F205 | Paper: measurements                               | storageLayouts/plans | office   | tested                                             |
 | F206 | Map on top, panel below                           | none                 | Frame    | seen                                               |
 | F207 | Move the line                                     | none                 | Frame    | seen                                               |
-| F208 | Forms get more room                               | none                 | Frame    | screen                                             |
+| F208 | Forms get more room                               | none                 | Frame    | seen                                               |
 | F209 | Small controls                                    | none                 | Frame    | seen                                               |
 | F210 | Touch                                             | none                 | Frame    | tested                                             |
 | F211 | Keyboard on the phone                             | none                 | Frame    | tested                                             |
 | F212 | Sideways                                          | none                 | Frame    | seen                                               |
-| F213 | Widths to test                                    | none                 | Frame    | todo                                               |
+| F213 | Widths to test                                    | none                 | Frame    | seen                                               |
 
 ## Also needed (not in the preview's own list)
 

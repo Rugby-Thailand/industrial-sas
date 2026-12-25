@@ -245,6 +245,40 @@ describe("who may do it", () => {
     }
   });
 
+  it("needs the right to write off for pallets that were lost on the way", async () => {
+    const world = await createStockWorld();
+    const palletId = await world.pallet({ at: ["A01", 0, 0] });
+    const at = { buildingId: world.buildingId };
+    const { documentId: shipmentId } = await done(world, shipments.save, {
+      ...at,
+      to: { kind: "BUILDING", buildingId: world.otherBuildingId, name: "" },
+      leavesOn: isoDay(),
+      lines: [],
+      byHand: [palletId],
+    });
+    await done(world, shipments.send, {
+      shipmentId,
+      palletIds: [],
+      rest: "KEEP",
+    });
+    const [transfer] = await world.rows("stockTransfers");
+    const arrive = { transferId: transfer!._id, palletIds: [] };
+    await without(world, "stock.approve");
+    expectRefused(
+      await ask(world, transfers.arrive, { ...arrive, lost: true }),
+      "NOT_ALLOWED",
+    );
+    // It stays on the way, or it comes after all.
+    expect(await world.get(palletId)).toMatchObject({
+      transferId: transfer!._id,
+    });
+    await done(world, transfers.arrive, {
+      ...arrive,
+      palletIds: [palletId],
+      lost: false,
+    });
+  });
+
   it("hides costs, and refuses them, without the right to see them", async () => {
     const { world, lotId, productId } = await everything();
     expect(

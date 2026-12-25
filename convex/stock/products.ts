@@ -13,6 +13,7 @@ import { CODE } from "../model/authorization/featureRegistry";
 import type { IsoDate } from "../model/hr/calendar";
 import { amountOk } from "../model/stock/amounts";
 import { isLow, lastsDays, wantedOf } from "../model/stock/ordering";
+import { palletCount } from "../model/stock/receiving";
 import { isExpired, roundPieces } from "../model/stock/shipping";
 import { stockCommand, type StockChange } from "./command";
 import { minimumOf, supplierOf } from "./deliveriesPlanning";
@@ -278,7 +279,7 @@ export const low = queryWithOrg({
             wanted: {
               pieces,
               pallets: known.perPallet
-                ? Math.ceil(pieces / known.perPallet)
+                ? palletCount(pieces, known.perPallet)
                 : null,
             },
             supplierName: known.supplier ?? null,

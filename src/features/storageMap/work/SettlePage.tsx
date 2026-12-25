@@ -65,6 +65,8 @@ function Settle({
     reset: () => setNote(""),
   });
   const { reason, text, pallet, place, by, at, number } = problem;
+  // Settled by somebody else: a note that was typed can still be read.
+  const active = isOpen || task.busy;
   // A pallet may stand somewhere else since it was reported.
   const { pallets, byId } = board.stock;
   const now = pallet && pallets.get(pallet.id)?.at.place;
@@ -87,21 +89,21 @@ function Settle({
         t("by", { person: by.name }),
         words.moment(at),
       )}
-      {...(rights.approve
+      {...(rights.approve && active
         ? {
             onSubmit: settle,
             foot: <TaskFoot task={task} label={t("settled")} />,
           }
         : {})}
     >
-      {isOpen || task.busy ? null : (
+      {active ? null : (
         <p role="status" className="text-sm text-muted">
           {t("settledAlready")}
         </p>
       )}
       {text ? <p className="text-sm wrap-anywhere">{text}</p> : null}
       <Actions problem={problem} />
-      {rights.approve ? (
+      {rights.approve && (active || note) ? (
         <FormField
           id={field}
           label={t("whatWasDone")}
@@ -116,6 +118,7 @@ function Settle({
               rows={3}
               value={note}
               maxLength={500}
+              readOnly={!active}
               onChange={(event) => setNote(event.target.value)}
             />
           )}

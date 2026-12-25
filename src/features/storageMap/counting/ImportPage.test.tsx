@@ -85,9 +85,9 @@ describe("adding stock from a table", () => {
     const wrong = within(
       screen.getByRole("region", { name: /Rows with a mistake/ }),
     );
-    expect(wrong.getAllByText(/^Row \d$/).map((e) => e.textContent)).toEqual([
-      "Row 4",
-      "Row 5",
+    expect(wrong.getAllByText(/^Row \d/).map((e) => e.textContent)).toEqual([
+      "Row 4 · cola",
+      "Row 5 · tea",
     ]);
     expect(
       screen.getByText("There is no product “cola” in this warehouse."),
@@ -135,6 +135,9 @@ describe("adding stock from a table", () => {
       [0, 3, 4].map((row) => TABLE.split("\n")[row]).join("\n"),
     );
     await says("0 of 2 rows are ready · 2 are left out");
+    // The numbers are new, so each says what it is about.
+    expect(screen.getByText("Row 2 · cola")).toBeVisible();
+    expect(screen.getByText("Row 3 · tea")).toBeVisible();
   });
 
   it("finds two dates for one new lot in different parts of a table", async () => {
@@ -311,5 +314,8 @@ describe("a large table", () => {
       rows: [{ line: 1 }],
     });
     expect(new Set(run.requests).size).toBe(2);
+    await says("1 row was left out. It is still in the table.");
+    await press("Go on with the other rows");
+    expect(screen.getByRole("textbox")).toHaveValue("tea;48;3;MADE-UP-2;;");
   });
 });

@@ -295,7 +295,7 @@ export const isShort = (
     const own = booked.filter((b) => b.productId === productId && !b.byHand);
     return unit === "PALLETS"
       ? own.length < quantity
-      : own.reduce((sum, b) => sum + b.pieces, 0) < quantity;
+      : roundPieces(own.reduce((sum, b) => sum + b.pieces, 0)) < quantity;
   });
 
 export interface MorningFacts {

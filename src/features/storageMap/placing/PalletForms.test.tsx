@@ -399,8 +399,12 @@ describe("pallets on hold", () => {
     expect(
       screen.getByRole("heading", { name: "Put 3 pallets on hold" }),
     ).toBeVisible();
-    fireEvent.click(whole);
+    // The ticks stay as they were, for whoever cancels.
     expect([...now.desk().picked]).toEqual(["1"]);
+    fireEvent.click(whole);
+    expect(
+      screen.getByRole("heading", { name: "Put 1 pallet on hold" }),
+    ).toBeVisible();
     fireEvent.click(whole);
     choose("Quality check");
     fireEvent.click(button("Put 3 on hold"));
@@ -409,6 +413,34 @@ describe("pallets on hold", () => {
       palletIds: ["1", "2", "3"],
       reason: "QUALITY_CHECK",
     });
+  });
+
+  it("holds what came in of the lot meanwhile, and goes on after a refusal", async () => {
+    const lot = (n: number, held = 0) =>
+      Array.from({ length: n }, (_, i) =>
+        pallet(String(i), {
+          lot: "L1",
+          ...(i < held ? { hold: "QUALITY_CHECK" } : {}),
+        }),
+      );
+    const hold = command(palletRefs.hold);
+    hold.mockReturnValueOnce(written());
+    hold.mockReturnValueOnce(refusal("PALLET_NOT_FOUND"));
+    openPage("hold", { waiting: lot(61) }, { picked: ["0"] });
+    fireEvent.click(screen.getByRole("checkbox", { name: /whole lot L1/ }));
+    choose("Quality check");
+    now.change({ waiting: lot(62) });
+    fireEvent.click(button("Put 62 on hold"));
+    await waitFor(() => expect(hold).toHaveBeenCalledTimes(2));
+    expect(
+      hold.mock.calls.map(([sent]) => (sent.palletIds as string[]).length),
+    ).toEqual([60, 2]);
+    // The first part is on hold now; the rest of the lot still has to be.
+    await screen.findByRole("alert");
+    now.change({ waiting: lot(62, 60) });
+    fireEvent.click(button("Put 2 on hold"));
+    await waitFor(() => expect(hold).toHaveBeenCalledTimes(3));
+    expect(hold.mock.lastCall![0].palletIds).toEqual(["60", "61"]);
   });
 
   it("holds a lot from its own page, sixty pallets at a time", async () => {

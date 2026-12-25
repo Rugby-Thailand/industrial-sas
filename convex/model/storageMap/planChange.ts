@@ -234,10 +234,13 @@ export const mustBeEmpty = (change: PlanChange): readonly StoredPlace[] => [
     .map(({ stored }) => stored),
 ];
 
-/** Places that got smaller or are planned for another pallet. */
+/** A shelf holds a pallet over an empty board; a floor does not. */
+const onBoards = ({ use }: Stored<Pick<PlaceFields, "use">>) => use === "SHELF";
+/** Places that got smaller or are planned for another pallet or no boards. */
 export const mayNotFit = (change: PlanChange): readonly ChangedPlace[] =>
   change.changed.filter(
     ({ plan, stored, fields }) =>
+      (onBoards(stored.row) && !onBoards(plan.row)) ||
       plan.row.widthMm < stored.row.widthMm ||
       plan.row.depthMm < stored.row.depthMm ||
       plan.row.maxStackHeightMm < stored.row.maxStackHeightMm ||

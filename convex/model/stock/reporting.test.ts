@@ -284,5 +284,8 @@ describe("the morning summary", () => {
     expect(isShort(line("PALLETS", 2), booked)).toBe(true);
     expect(isShort(line("PIECES", 100), booked)).toBe(false);
     expect(isShort(line("PIECES", 101), booked)).toBe(true);
+    // Three times 4.1 is a little less than 12.3 for a computer.
+    const weighed = [1, 2, 3].map(() => ({ ...booked[0]!, pieces: 4.1 }));
+    expect(isShort(line("PIECES", 12.3), weighed)).toBe(false);
   });
 });

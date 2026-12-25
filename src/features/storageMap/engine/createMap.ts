@@ -144,6 +144,8 @@ export function createStorageMap(
   /** Asked for before the map had a size. */
   let early: readonly string[] = [];
   let flight: ((now: number) => boolean) | null = null;
+  /** Where the flight turns to. */
+  let heading = 0;
 
   let queued = 0;
   let lastFrame = 0;
@@ -186,7 +188,9 @@ export function createStorageMap(
   /** Straight from above in 2D, from aside in 3D: nothing in between. */
   const upright = (): Partial<Camera> =>
     view === "3d" ? { tilt: 1 } : { tilt: 0, yaw: straightYaw() };
-  const straightYaw = () => Math.round(camera.yaw / QUARTER) * QUARTER;
+  /** Where the map turns to, or stands. */
+  const turned = () => (flight ? heading : camera.yaw);
+  const straightYaw = () => Math.round(turned() / QUARTER) * QUARTER;
   /** Somebody takes over while the map still moves by itself. */
   function land() {
     if (!flight) return;
@@ -195,6 +199,7 @@ export function createStorageMap(
   }
   function fly(change: Partial<Camera>, duration: number) {
     const to = { ...upright(), ...change };
+    heading = to.yaw ?? turned();
     // Nothing was on the screen yet, so there is nothing to move from.
     if (calm.matches || !paintedCamera) {
       flight = null;
@@ -881,7 +886,8 @@ export function createStorageMap(
     },
     rotateBy(degrees = view === "3d" ? 45 : 90) {
       if (!model) return;
-      const from = view === "3d" ? camera.yaw : straightYaw();
+      // Pressed twice, it turns twice, also while it still turns.
+      const from = view === "3d" ? turned() : straightYaw();
       const yaw = from + (degrees * Math.PI) / 180;
       fly(
         moved

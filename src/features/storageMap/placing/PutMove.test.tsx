@@ -127,7 +127,8 @@ describe("putting pallets away", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(
       "No spot here has the code B7.",
     );
-    type("ISAS:LOCATION:1:id-A1");
+    // "ISAS:LOCATION:1:id-A1" from a scanner, with the Thai keyboard on.
+    type("ณฆฤฆซศฯฉฤธณฯ์ซๅซรกขฤๅ");
     expect(screen.getByText("A1 scanned.")).toBeVisible();
     fireEvent.click(button("Mark 1 as placed"));
     await waitFor(() => expect(put).toHaveBeenCalledOnce());

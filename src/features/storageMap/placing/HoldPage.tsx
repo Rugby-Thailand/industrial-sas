@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { RowList } from "@/components/ui/ListRow";
 import { Notice } from "@/components/ui/Notice";
@@ -44,21 +44,29 @@ function HoldPicked() {
   const t = useTranslations("StockPlacing.hold");
   const said = useSaid();
   const { eventText } = useStockTexts();
-  const { building, warehouseId, setPicked } = useDesk();
+  const { building, warehouseId } = useDesk();
   const [reason, setReason] = useState<string | null>(null);
-  /** What was ticked before the whole lot was. */
-  const [before, setBefore] = useState<ReadonlySet<string> | null>(null);
+  /** One pallet of the lot that is held as a whole. */
+  const [whole, setWhole] = useState<BoardPallet | null>(null);
   const task = useParts(palletRefs.hold, {
     dirty: reason !== null,
     reset: () => setReason(null),
   });
   const { board, picked } = useHeldDesk(task.busy);
-  const pallets = usePicked(board, picked);
+  const ticked = usePicked(board, picked);
+  const one = whole ?? oneLot(ticked);
+  // The lot as it is now: more of it may come in while somebody types.
+  const lot = useMemo(() => (one ? lotHere(board, one) : []), [board, one]);
+  const pallets = useMemo(() => {
+    if (!whole) return ticked;
+    // The first part of a large lot may be done already.
+    const left = lot.filter(({ hold }) => !hold || hold !== reason?.trim());
+    return left.length ? left : lot;
+  }, [ticked, whole, lot, reason]);
   useSpotsOnMap(pallets);
   const factsOf = usePickedFacts();
   if (!pallets.length) return <NoneTicked title={t("titleNone")} />;
 
-  const lot = lotOf(board, pallets);
   const already = pallets.filter((pallet) => pallet.hold !== undefined).length;
   return (
     <HoldForm
@@ -86,21 +94,14 @@ function HoldPicked() {
         )
       }
     >
-      {lot && (before || lot.length > pallets.length) ? (
+      {one && (whole || lot.length > ticked.length) ? (
         <RowList aria-label={t("lot")}>
           <TickRow
-            title={t("wholeLot", { lot: pallets[0]!.lot })}
+            title={t("wholeLot", { lot: one.lot })}
             facts={t("lotHere", { count: lot.length })}
-            checked={before !== null}
+            checked={whole !== null}
             disabled={task.busy}
-            onCheckedChange={(whole) => {
-              setBefore(whole ? picked : null);
-              setPicked(
-                whole
-                  ? new Set(lot.map((pallet) => pallet.id))
-                  : (before ?? picked),
-              );
-            }}
+            onCheckedChange={(on) => setWhole(on ? one : null)}
           />
         </RowList>
       ) : null}
@@ -108,19 +109,19 @@ function HoldPicked() {
   );
 }
 
-/** Everything of the lot in this building, when the pallets are of one lot. */
-function lotOf(
-  { stock, unplaced }: Board,
-  [first, ...others]: readonly BoardPallet[],
-): readonly BoardPallet[] | null {
-  const same = (pallet: BoardPallet) =>
-    pallet.productId === first?.productId && pallet.lot === first.lot;
-  if (!first?.lot || !others.every(same)) return null;
-  return [
+const sameLot = (one: BoardPallet) => (pallet: BoardPallet) =>
+  pallet.productId === one.productId && pallet.lot === one.lot;
+
+/** The first of the pallets, when all of them are of one lot. */
+const oneLot = ([first, ...others]: readonly BoardPallet[]) =>
+  first?.lot && others.every(sameLot(first)) ? first : null;
+
+/** Everything of the lot of this pallet in this building. */
+const lotHere = ({ stock, unplaced }: Board, one: BoardPallet) =>
+  [
     ...[...stock.pallets.values()].map(({ pallet }) => pallet),
     ...unplaced.waiting.filter(({ id }) => !stock.pallets.has(id)),
-  ].filter(same);
-}
+  ].filter(sameLot(one));
 
 /** The whole lot, from its own page. */
 function HoldLot({ lotId }: { readonly lotId: string }) {

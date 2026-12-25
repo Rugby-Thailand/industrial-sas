@@ -128,6 +128,20 @@ function setUp(more: Partial<StorageMapCanvasProps> = {}) {
   };
 }
 
+/** The map moves step by step, with a clock that its frames share. */
+function letItMove() {
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+  // The frames of jsdom have a clock of their own.
+  const frame = window.requestAnimationFrame.bind(window);
+  vi.stubGlobal("requestAnimationFrame", (draw: FrameRequestCallback) =>
+    frame(() => draw(performance.now())),
+  );
+}
+
 describe("StorageMapCanvas", () => {
   it("has a name, and the selection in words", async () => {
     const { map } = setUp({ facts: ["R05: empty", "Room for 28"] });
@@ -255,16 +269,7 @@ describe("StorageMapCanvas", () => {
   it.each(["a tap", "the wheel", "the plus button"])(
     "is a plan in 2D, also when %s comes while it still turns",
     async (what) => {
-      vi.stubGlobal("matchMedia", () => ({
-        matches: false,
-        addEventListener: () => undefined,
-        removeEventListener: () => undefined,
-      }));
-      // The frames of jsdom have a clock of their own.
-      const frame = window.requestAnimationFrame.bind(window);
-      vi.stubGlobal("requestAnimationFrame", (draw: FrameRequestCallback) =>
-        frame(() => draw(performance.now())),
-      );
+      letItMove();
       const { map, handle, update } = setUp({ view: "3d" });
       await nextFrame();
       /** How far two spots of one row are out of line. */
@@ -286,6 +291,33 @@ describe("StorageMapCanvas", () => {
       else handle()!.zoomBy(1.5);
       for (let i = 0; i < 90 && skew() > 0.01; i++) await nextFrame();
       expect(skew()).toBeLessThan(0.01);
+    },
+  );
+
+  it.each(["2d", "3d"] as const)(
+    "turns twice when it is asked twice at once in %s",
+    async (view) => {
+      letItMove();
+      const { handle } = setUp({ view });
+      await nextFrame();
+      const at = () => handle()!.inspect().at("FG1-R05")!;
+      const turn = async (...degrees: number[]) => {
+        for (const one of degrees) {
+          handle()!.rotateBy(one);
+          await nextFrame();
+        }
+        // Until it stands still.
+        for (let was = ""; was !== String(at()); await nextFrame())
+          was = String(at());
+      };
+      const before = at();
+      await turn(90, 90);
+      expect(
+        Math.hypot(at()[0] - before[0], at()[1] - before[1]),
+      ).toBeGreaterThan(5);
+      await turn(90, 90);
+      expect(at()[0]).toBeCloseTo(before[0], 0);
+      expect(at()[1]).toBeCloseTo(before[1], 0);
     },
   );
 

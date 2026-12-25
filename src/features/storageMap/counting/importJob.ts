@@ -58,6 +58,16 @@ export function withoutLine(job: ImportJob, line: number): ImportJob {
   return { ...job, parts, attempt: job.attempt + 1 };
 }
 
+/** What is not added yet of a row; null when nothing of it is left. */
+export function restOf(job: ImportJob, line: number): ImportLine | null {
+  const left = job.parts
+    .slice(job.done)
+    .flat()
+    .filter((row) => row.line === line);
+  const pallets = left.reduce((sum, row) => sum + row.pallets, 0);
+  return left[0] ? { ...left[0], pallets } : null;
+}
+
 const isLine = (value: unknown): value is ImportLine => {
   const row = value as Partial<ImportLine> | null;
   return (

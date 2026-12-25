@@ -13,11 +13,15 @@ import { fromThaiKeys } from "./thaiKeys";
 /** The printed labels hold the kind before the code. */
 const LABEL = /^ISAS:(?:LOCATION|PALLET):1:/i;
 export const clearCode = (text: string) => text.trim().replace(LABEL, "");
+/** What a hand scanner typed, whatever the language of the keyboard is. */
+const either = (pattern: RegExp) => (text: string) =>
+  pattern.test(text) || pattern.test(fromThaiKeys(text));
 /** Read from a label rather than looked for: "ISAS:PALLET:1:…", "P-000042". */
-export const isLabel = (text: string) =>
-  [text, fromThaiKeys(text)].some((one) =>
-    /^\s*(?:ISAS:(?:LOCATION|PALLET):1:.|P-\d+\s*$)/i.test(one),
-  );
+export const isLabel = either(
+  /^\s*(?:ISAS:(?:LOCATION|PALLET):1:.|P-\d+\s*$)/i,
+);
+/** Nobody types what a printed label holds. */
+export const isPrinted = either(/^\s*ISAS:(?:LOCATION|PALLET):1:/i);
 
 /** The place or pallet a typed code or a scanned label names exactly. */
 export type CodeHit =

@@ -63,7 +63,12 @@ export function lotProblem(
 
 type ReadRow =
   | { readonly row: ImportRow; readonly problem?: undefined }
-  | { readonly line: number; readonly problem: RowProblem };
+  | {
+      readonly line: number;
+      /** As it is written, to find the row again. */
+      readonly product: string;
+      readonly problem: RowProblem;
+    };
 
 /**
  * The columns by their name in English or Thai. The number of pallets comes
@@ -141,15 +146,15 @@ export function rowProblem(row: ImportRow): RowProblem | null {
   return null;
 }
 
-/** The rows of a pasted table or a CSV file, each read on its own. */
-export function readRows(text: string): ReadRow[] {
+/** The filled lines, what separates their cells, and which cell is what. */
+function tableOf(text: string) {
   const lines = text
     .replace(/^\uFEFF/, "")
     .split(/\r\n|\r|\n/)
     .map((content, i) => ({ content, line: i + 1 }))
     .filter(({ content }) => content.trim());
   const first = lines[0];
-  if (!first) return [];
+  if (!first) return { lines, separator: ";", columns: ORDER };
   const separator =
     ["\t", ";", ","].find((mark) => first.content.includes(mark)) ?? ",";
   const header = cellsOf(first.content, separator).map((cell) =>
@@ -158,9 +163,16 @@ export function readRows(text: string): ReadRow[] {
   // One product may well be called "Item box", so one match is not a header.
   const named = header.filter(Boolean).length > 1;
   const columns: readonly (Column | undefined)[] = named ? header : ORDER;
-  return lines.slice(named ? 1 : 0).map(({ content, line }): ReadRow => {
+  return { lines: lines.slice(named ? 1 : 0), separator, columns };
+}
+
+/** The rows of a pasted table or a CSV file, each read on its own. */
+export function readRows(text: string): ReadRow[] {
+  const { lines, separator, columns } = tableOf(text);
+  return lines.map(({ content, line }): ReadRow => {
     const cells = cellsOf(content, separator);
     const cell = (name: Column) => cells[columns.indexOf(name)] ?? "";
+    const product = cell("product");
     const typed = cell("expiresOn");
     // Unclear ones are asked about: "1,5" is not 15 pieces.
     const numbers = [cell("pieces"), cell("pallets") || "1"] as const;
@@ -171,11 +183,12 @@ export function readRows(text: string): ReadRow[] {
     if (unclear !== undefined)
       return {
         line,
+        product,
         problem: { code: "ROW_NUMBER", values: { text: unclear } },
       };
     const row: ImportRow = {
       line,
-      product: cell("product"),
+      product,
       pieces: pieces ?? 0,
       pallets: pallets ?? 0,
       lot: cell("lot").toUpperCase(),
@@ -183,7 +196,7 @@ export function readRows(text: string): ReadRow[] {
       place: cell("place").toUpperCase(),
     };
     const problem = rowProblem(row);
-    return problem ? { line, problem } : { row };
+    return problem ? { line, product, problem } : { row };
   });
 }
 
@@ -194,6 +207,22 @@ export function rowsWithout(text: string, lines: ReadonlySet<number>) {
     .filter((_, i) => !lines.has(i + 1))
     .join("\n");
   return readRows(rest).length ? rest : "";
+}
+
+/** The table with one more row at its end, in the columns it has. */
+export function withRow(
+  text: string,
+  row: Partial<Omit<ImportRow, "line">> & Pick<ImportRow, "product">,
+) {
+  const { separator, columns } = tableOf(text);
+  const cells = columns.map((name) => {
+    const cell = String((name && row[name]) ?? "");
+    return cell.includes(separator) || cell.includes('"')
+      ? `"${cell.replaceAll('"', '""')}"`
+      : cell;
+  });
+  const before = text.trimEnd();
+  return `${before}${before ? "\n" : ""}${cells.join(separator)}`;
 }
 
 /** The lot of goods that came without one: initials, month and its half. */
@@ -207,17 +236,21 @@ export function lotFor(product: string, day: IsoDate) {
   return `${initials}-${day.slice(2, 4)}${day.slice(5, 7)}${half}`;
 }
 
-const MOST_NAMES = 99;
+/** As many as one table has rows: each may be of another product. */
+const MOST_NAMES = 2_000;
 /**
- * A name that was made up, and the next ones: another product may have the
- * same initials, or the same product another date.
+ * A name that was made up, and the ones after it: another product may have
+ * the same initials, or the same product another date.
  */
-export function lotNames(lot: string) {
-  const first = lot.replace(/-\d+$/, "");
-  return Array.from({ length: MOST_NAMES }, (_, i) =>
-    i ? `${first}-${i + 1}` : first,
-  );
+export function* lotNames(lot: string) {
+  yield lot;
+  const [, first, number] = /^(.*?)(?:-(\d{1,4}))?$/.exec(lot)!;
+  for (let i = Number(number ?? 1) + 1; i <= MOST_NAMES; i++)
+    yield `${first}-${i}`;
 }
+/** May a row without a lot get this made-up one? Nobody said it is that lot. */
+export const sameGoods = (lot: KnownLot, row: KnownLot) =>
+  lot.productId === row.productId && lot.expiresOn === row.expiresOn;
 
 /**
  * The changes an import is made in, each with few enough pallets. Make them

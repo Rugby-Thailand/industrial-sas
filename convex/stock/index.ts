@@ -23,4 +23,5 @@ export const stockFunctions = {
   shipments,
 };
 
+export { zoneStockReader } from "./places";
 export { reseatPlace } from "./seating";

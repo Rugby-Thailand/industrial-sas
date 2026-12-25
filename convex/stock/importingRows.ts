@@ -12,6 +12,7 @@ import {
   lotProblem,
   MAX_PIECES,
   rowProblem,
+  sameGoods,
   type ImportRow,
   type KnownLot,
   type RowProblem,
@@ -137,17 +138,28 @@ export function rowChecker(
   const used = new Map<string, number>();
   const today = dayOf(ctx);
 
+  // Rows of many products try the same names, so each is read once.
+  const lots = new Map<string, Promise<Lot | null>>();
+  const knownLot = (code: string) => {
+    const lot =
+      lots.get(code) ??
+      ctx.tenantDb
+        .byIndex<Lot>("stockLots", "by_orgId_warehouseId_codeKey", [
+          { field: "warehouseId", value: warehouseId },
+          { field: "codeKey", value: code },
+        ])
+        .unique();
+    lots.set(code, lot);
+    return lot;
+  };
+
+  type RowLot = Pick<ReadyRow, "lot" | "known" | "expiresOn">;
   const checkLot = async (
     product: BoardProduct,
     code: string,
     expiresOn: string | undefined,
-  ): Promise<RowProblem | Pick<ReadyRow, "lot" | "known" | "expiresOn">> => {
-    const known = await ctx.tenantDb
-      .byIndex<Lot>("stockLots", "by_orgId_warehouseId_codeKey", [
-        { field: "warehouseId", value: warehouseId },
-        { field: "codeKey", value: code },
-      ])
-      .unique();
+  ): Promise<RowProblem | RowLot> => {
+    const known = await knownLot(code);
     const before = known ?? said.get(code);
     if (before) {
       const { productId, expiresOn: date } = before;
@@ -167,14 +179,31 @@ export function rowChecker(
       return { code: "LOT_DATE_NEEDED" };
     return { lot: code, known, ...(best ? { expiresOn: best } : {}) };
   };
-  /** The lot of the row, or a new one with a name that nobody uses yet. */
-  const lotOf = async (product: BoardProduct, row: ImportRow) => {
-    if (row.lot) return checkLot(product, row.lot, row.expiresOn);
-    let lot: Awaited<ReturnType<typeof checkLot>>;
-    const names = lotNames(lotFor(product.name, today));
-    do lot = await checkLot(product, names.shift()!, row.expiresOn);
-    while (names.length && "code" in lot && lot.code !== "LOT_DATE_NEEDED");
-    return lot;
+  /** Names that were made up for the same goods in rows above. */
+  const madeUp = new Map<string, RowLot>();
+  /** A lot for a row without one: its goods' own, or a name nobody uses. */
+  const newLot = async (
+    product: BoardProduct,
+    expiresOn: string | undefined,
+  ): Promise<RowProblem | RowLot> => {
+    if (product.shelfLifeDays !== undefined && !expiresOn)
+      return { code: "LOT_DATE_NEEDED" };
+    const goods = { productId: product.id, expiresOn };
+    const key = `${product.id}|${expiresOn ?? ""}`;
+    const made = madeUp.get(key);
+    if (made) return made;
+    const first = lotFor(product.name, today);
+    for (const lot of lotNames(first)) {
+      const known = await knownLot(lot);
+      const before = known ?? said.get(lot);
+      if (before && !sameGoods(before, goods)) continue;
+      const found = { lot, known, ...(expiresOn ? { expiresOn } : {}) };
+      madeUp.set(key, found);
+      // Also when the row is refused after all: the next one may want it.
+      said.set(lot, goods);
+      return found;
+    }
+    return checkLot(product, first, expiresOn);
   };
 
   const checkPlace = async (
@@ -233,7 +262,9 @@ export function rowChecker(
         line,
         problem: { code: "ROW_PIECES", values: { most: MAX_PIECES } },
       };
-    const lot = await lotOf(product, row);
+    const lot = await (row.lot
+      ? checkLot(product, row.lot, row.expiresOn)
+      : newLot(product, row.expiresOn));
     if ("code" in lot) return { line, problem: lot };
     const place = row.place ? await checkPlace(product, row) : {};
     if ("code" in place) return { line, problem: place };

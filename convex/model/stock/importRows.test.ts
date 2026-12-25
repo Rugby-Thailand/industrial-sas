@@ -3,11 +3,13 @@ import { describe, expect, it } from "vitest";
 import {
   importParts,
   lotFor,
+  lotNames,
   lotProblem,
   readDate,
   readRows,
   rowProblem,
   rowsWithout,
+  withRow,
   type ImportRow,
   type KnownLot,
 } from "./importRows";
@@ -129,6 +131,7 @@ describe("reading rows", () => {
     ]);
     expect(readRows("Lid,50,1,,soon")[0]).toEqual({
       line: 1,
+      product: "Lid",
       problem: { code: "ROW_DATE", values: { text: "soon" } },
     });
     expect(readRows(" \n\n")).toEqual([]);
@@ -146,6 +149,7 @@ describe("reading rows", () => {
       expect(pieces(text), text).toBe("ROW_NUMBER");
     expect(readRows("Lid;1,2000")[0]).toEqual({
       line: 1,
+      product: "Lid",
       problem: { code: "ROW_NUMBER", values: { text: "1,2000" } },
     });
   });
@@ -156,6 +160,42 @@ describe("reading rows", () => {
       "Product;Pieces;Pallets\nCup;x;1\n",
     );
     expect(rowsWithout(table, new Set([2, 3, 5]))).toBe("");
+  });
+
+  it("goes on from the name it got when it makes up a lot", () => {
+    const some = (lot: string) => {
+      const names = lotNames(lot);
+      return [1, 2, 3].map(() => names.next().value);
+    };
+    expect(some("SF-2612B")).toEqual(["SF-2612B", "SF-2612B-2", "SF-2612B-3"]);
+    expect(some("SF-2612B-4")).toEqual([
+      "SF-2612B-4",
+      "SF-2612B-5",
+      "SF-2612B-6",
+    ]);
+  });
+
+  it("puts a row back into the columns the table has", () => {
+    const row = {
+      product: 'Lid "A"; blue',
+      pieces: 1.5,
+      pallets: 2,
+      lot: "L1",
+      expiresOn: "2027-03-01",
+    };
+    const again = (text: string) => {
+      const last = readRows(withRow(text, row)).at(-1)!;
+      return last.problem ?? last.row;
+    };
+    expect(again("")).toEqual({ line: 1, place: "", ...row });
+    expect(again("Spot;Product;Note;Pieces;Pallets\nA1;Cup;x;1;1\n")).toEqual({
+      line: 3,
+      product: row.product,
+      pieces: 1.5,
+      pallets: 2,
+      lot: "",
+      place: "",
+    });
   });
 
   it("lets a lot have one product and one best-before day", () => {

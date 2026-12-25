@@ -39,14 +39,17 @@ vi.mock(import("../../convex/model/storageMap/layouts/fg1"), async (load) => {
 const FULL = { pallet: { width: 1.2, depth: 1, height: 1.4 }, high: 2 };
 /** `T-1` to `T-n` side by side on one floor. */
 const small =
-  (n: number, options: { width?: number; high?: number } = {}) =>
+  (n: number, options: { width?: number; high?: number; use?: "shelf" } = {}) =>
   ({ building, row, cells, measure }: LayoutApi) => {
     building("FG1", { width: 30, depth: 10, height: 3.3 });
     const width =
       options.width ?? measure("spot", { th: "ช่อง", en: "Spot" }, 2.6);
-    row("T-#", { x: 0, y: 1, depth: 2.4, ...FULL, high: options.high ?? 2 }, [
-      cells(n, { over: n * width }),
-    ]);
+    const { high = 2, use } = options;
+    row(
+      "T-#",
+      { x: 0, y: 1, depth: 2.4, ...FULL, high, ...(use ? { use } : {}) },
+      [cells(n, { over: n * width })],
+    );
   };
 
 type Block = { kind: string; code?: string } & Record<string, unknown>;
@@ -544,6 +547,20 @@ describe("changing a layout that is in use", () => {
     const across = rows.map((row) => (row && "xMm" in row ? row.xMm : NaN));
     expect(across[2]).toBe(across[1]);
     expect(across[1]! + 1200).toBeLessThanOrEqual(2600);
+  });
+
+  it("puts a pallet of the upper shelf on the floor when the shelf goes", async () => {
+    const { world, applyAll } = await localWorld();
+    fg1Layout.now = small(1, { use: "shelf" });
+    await applyAll("fg1");
+    const { zone } = await placeRows(world, "T-1");
+    const id = await putPallet(world, zone, { c: 0, l: 1 });
+    fg1Layout.now = small(1);
+    await applyAll("fg1");
+    expect(await world.t.run((ctx) => ctx.db.get(id))).toMatchObject({
+      slot: { c: 0, l: 0 },
+      zMm: 0,
+    });
   });
 
   it("does not remove a floor", async () => {

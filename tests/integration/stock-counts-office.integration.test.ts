@@ -456,6 +456,20 @@ describe("stock from a file", () => {
     expect(await world.rows("stockLots")).toHaveLength(3);
   });
 
+  it("asks each row without a lot for its own date", async () => {
+    const world = await createStockWorld();
+    await sized(world, { shelfLifeDays: 90 });
+    // In whatever order they come.
+    const items = await check(
+      world,
+      rowsOf("Film roll,1,1,,2030-01-31,", "Film roll,1,1,,,"),
+    );
+    expect(items.map(({ problem }) => problem)).toEqual([
+      undefined,
+      { code: "LOT_DATE_NEEDED" },
+    ]);
+  });
+
   it("makes the pallets with their lot, on the place or waiting", async () => {
     const world = await createStockWorld();
     await sized(world);

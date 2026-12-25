@@ -456,6 +456,22 @@ describe("pallets from another building", () => {
     );
   });
 
+  it("stay on the way when somebody may not write them off", async () => {
+    serveAll();
+    const arrive = command(transferRefs.arrive);
+    openPage("arrive/t1", { rights: ["stock.goods.handle"] });
+    scan("P-000006");
+    expect(screen.getByText("1 pallet is not there")).toBeVisible();
+    expect(screen.getByText("They stay listed under Coming in.")).toBeVisible();
+    expect(screen.queryByRole("radio")).toBeNull();
+    fireEvent.click(button("1 pallet arrived"));
+    await waitFor(() =>
+      expect(arrive).toHaveBeenCalledWith(
+        expect.objectContaining({ palletIds: ["6"], lost: false }),
+      ),
+    );
+  });
+
   it("are ticked by a hand scanner, wherever the focus is", () => {
     serveAll();
     openPage("arrive/t1");

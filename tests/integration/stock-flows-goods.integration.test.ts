@@ -771,6 +771,10 @@ describe("products and minimum stock", () => {
       least: 1,
       orderUpTo: 50,
     });
+    // 50.4 divided by 16.8 is a little more than three for a computer.
+    expect(await read(world, products.low, at)).toMatchObject({
+      items: [{ wanted: { pieces: 50.4, pallets: 3 } }],
+    });
     await done(world, deliveries.askAll, { ...at, productIds: [productId] });
     const [delivery] = await world.rows("stockDeliveries");
     expect(delivery!.lines[0]!.quantity).toBe(50.4);

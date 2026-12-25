@@ -676,6 +676,33 @@ describe("an approved count", () => {
     });
   });
 
+  it("says nothing about a place that was counted again since", async () => {
+    const w = await createStockWorld();
+    const seen = await w.pallet({ at: ["A01", 0, 0] });
+    const other = await w.pallet({ at: ["DRY", 0, 0] });
+    const approve = await count(w, {
+      A01: { missing: [seen] },
+      A02: { found: [other] },
+    });
+    await later();
+    // Somebody looks again: the pallet is there, and the other one is not.
+    for (const place of ["A01", "A02"] as const) {
+      const { documentId: countId } = await done(w, counts.startOne, {
+        locationId: at(w, place),
+      });
+      await done(w, counts.enter, {
+        countId,
+        locationId: at(w, place),
+        number: place === "A01" ? 1 : 0,
+      });
+      await done(w, counts.finish, { countId });
+    }
+    expect(await approve()).toMatchObject({ skipped: 2, waiting: 0 });
+    expect((await w.get(seen))!.retiredAt).toBeUndefined();
+    const { placementId } = (await w.get(other))!;
+    expect((await w.get(placementId!))!.locationId).toBe(at(w, "DRY"));
+  });
+
   it("has nothing to say about a pallet that stands where it was found", async () => {
     const w = await createStockWorld();
     const seen = await w.pallet({ at: ["A02", 0, 0] });

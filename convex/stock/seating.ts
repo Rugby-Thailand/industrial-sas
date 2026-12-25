@@ -405,9 +405,11 @@ export function seating(
 
     /**
      * Last step of a command that took something away: pallets above a gap
-     * come down, unless the gap is on a shelf.
+     * come down, unless the gap is on a shelf. `changed` is a place that may
+     * have gaps for another reason.
      */
-    async settle() {
+    async settle(changed?: OpenPlace) {
+      if (changed) left.add(changed);
       for (const open of left) {
         if (hasBoards(open.place)) continue;
         const columns = new Map<number, typeof open.seats>();
@@ -466,12 +468,15 @@ export async function reseat(
   }
 }
 
-/** The same after a layout made a place smaller. */
+/** The same after a layout made a place smaller, or took its boards away. */
 export async function reseatPlace(
   ctx: TenantFunctionContext,
   warehouseId: Id<"warehouses">,
   locationId: string,
 ) {
-  const open = await openPlaces(ctx, warehouseId).open(locationId);
-  if (open) await reseat(ctx, open, open.settings);
+  const seats = seating(ctx, warehouseId);
+  const open = await seats.places.open(locationId);
+  if (!open) return;
+  await seats.settle(open);
+  await reseat(ctx, open, open.settings);
 }

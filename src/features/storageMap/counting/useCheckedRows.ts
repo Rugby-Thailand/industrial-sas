@@ -10,6 +10,7 @@ import {
   lotProblem,
   MAX_IMPORT_ROWS,
   readRows,
+  sameGoods,
   type ImportRow,
   type KnownLot,
   type RowProblem,
@@ -29,6 +30,8 @@ type Good = Exclude<Item, { readonly problem: unknown }>;
 export type CheckedRow = Good & { readonly send: ImportLine };
 interface Wrong {
   readonly line: number;
+  /** As it is written in the table. */
+  readonly product: string;
   readonly problem: RowProblem;
 }
 
@@ -48,22 +51,20 @@ function lotsAgree(
   sent: ReadonlyMap<number, ImportRow>,
 ): readonly Item[] {
   const said = new Map<string, KnownLot>();
-  const problemOf = (lot: string, item: Good) => {
-    const before = said.get(lot);
-    return before ? lotProblem(lot, before, item) : null;
+  const free = (item: Good) => {
+    for (const lot of lotNames(item.lot)) {
+      const before = said.get(lot);
+      if (!before || sameGoods(before, item)) return lot;
+    }
+    return item.lot;
   };
   return items.map((item) => {
     if ("problem" in item) return item;
-    let { lot } = item;
-    const problem = problemOf(lot, item);
-    if (problem) {
-      const next = sent.get(item.line)?.lot
-        ? undefined
-        : lotNames(lot).find((name) => !problemOf(name, item));
-      if (next === undefined) return { line: item.line, problem };
-      lot = next;
-    }
-    if (!said.has(lot)) said.set(lot, item);
+    const lot = sent.get(item.line)?.lot ? item.lot : free(item);
+    const before = said.get(lot);
+    const problem = before && lotProblem(lot, before, item);
+    if (problem) return { line: item.line, problem };
+    if (!before) said.set(lot, item);
     return { ...item, lot };
   });
 }
@@ -81,9 +82,7 @@ export function useCheckedRows(text: string) {
     const read = all.slice(0, MOST_ROWS);
     return {
       rows: read.flatMap((one) => ("row" in one && one.row ? [one.row] : [])),
-      wrong: read.flatMap((one): Wrong[] =>
-        one.problem ? [{ line: one.line, problem: one.problem }] : [],
-      ),
+      wrong: read.flatMap((one): Wrong[] => (one.problem ? [one] : [])),
       count: read.length,
       tooMany: all.length > read.length,
     };
@@ -128,7 +127,9 @@ export function useCheckedRows(text: string) {
     const problems = [
       ...wrong,
       ...items.flatMap((item): Wrong[] =>
-        "problem" in item ? [{ line: item.line, problem: item.problem }] : [],
+        "problem" in item
+          ? [{ ...item, product: sent.get(item.line)?.product ?? "" }]
+          : [],
       ),
     ].sort((a, b) => a.line - b.line);
     const ready = items.flatMap((item): CheckedRow[] => {

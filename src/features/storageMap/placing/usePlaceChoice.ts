@@ -12,14 +12,12 @@ import type { Board } from "../data/useBoard";
 import { useStockTexts } from "../data/useStockTexts";
 import { useMapLayer } from "../desk/DeskContext";
 import type { MapLayer } from "../desk/mapLayers";
-import { hitOf } from "../desk/search";
+import { hitOf, isPrinted } from "../desk/search";
 import type { ScanAnswer } from "../parts/ScanField";
 import { countNoRoom, rankPlaces, refusalError } from "./plan";
 
 const BEST = 4;
 const NONE: ReadonlySet<string> = new Set();
-/** A printed label says that it is one; anything else was typed. */
-const PRINTED = /^ISAS:LOCATION:1:/i;
 
 export type Scanned = "SCAN" | "MANUAL";
 
@@ -155,7 +153,7 @@ export function usePlaceChoice({
     (raw: string): ScanAnswer => {
       const hit = hitOf(stock, raw);
       if (hit?.kind === "place")
-        return choose(hit.state, PRINTED.test(raw.trim()) ? "SCAN" : "MANUAL");
+        return choose(hit.state, isPrinted(raw) ? "SCAN" : "MANUAL");
       return {
         text: hit ? t("isPallet") : t("unknown", { code: raw.trim() }),
         refused: true,

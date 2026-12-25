@@ -6,8 +6,7 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { TenantDocumentAccess } from "../lib/tenantDb";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
-import { palletFacts } from "../lib/zoneOccupancy";
-import type { HoldRow } from "../model/stock/assemble";
+import { zoneOccupancyEntries, zoneOccupancyReady } from "../lib/zoneOccupancy";
 import type { PlaceSettings } from "../model/stock/board";
 import type { ClashReason } from "../model/stock/fit";
 import { layoutProblems, type LayoutProblem } from "../model/storageMap/checks";
@@ -19,7 +18,6 @@ import {
   oldCode,
   planChange,
   stoppingProblems,
-  type PlaceStock,
   type PlanChange,
   type StoredPlace,
 } from "../model/storageMap/planChange";
@@ -31,6 +29,7 @@ import {
   type MeasuredSizes,
   type PlanRows,
 } from "../model/storageMap/plans";
+import { zoneStockReader } from "../stock";
 
 type Db = Pick<TenantDocumentAccess, "get" | "byIndex">;
 type Building = Doc<"storageBuildings">;
@@ -38,7 +37,6 @@ type Floor = Doc<"storageFloors">;
 type Zone = Doc<"storageZones">;
 type Position = Doc<"storagePositions">;
 type Location = Doc<"locations">;
-type Placement = Doc<"finishedGoodsPlacements">;
 
 /** Everything of one kind in a warehouse; more than this refuses the read. */
 const MAX_ROWS = 10_000;
@@ -234,20 +232,29 @@ async function storedPlaces(
   );
 }
 
-/** Pallets that stand on a place or have it reserved. */
-async function heldPlacements(db: Db, zoneId: string) {
-  const [reserved, stored] = await Promise.all(
-    ["RESERVED", "STORED"].map((status) =>
-      db
-        .byIndex<Placement>(
-          "finishedGoodsPlacements",
-          "by_orgId_zoneId_status",
-          [equals("zoneId", zoneId), equals("status", status)],
-        )
-        .all(MAX_ROWS),
-    ),
-  );
-  return [...reserved!, ...stored!];
+/**
+ * How many pallets stand on a place or have it reserved: from its derived
+ * row, for a large building has thousands, else from the placements.
+ */
+function heldCounter(db: Db, warehouseId: string) {
+  let ready: Promise<boolean> | undefined;
+  return async (zoneId: string) => {
+    ready ??= zoneOccupancyReady(db, warehouseId);
+    const derived = (await ready) && (await zoneOccupancyEntries(db, zoneId));
+    if (derived) return derived.placements.length;
+    const held = await Promise.all(
+      ["RESERVED", "STORED"].map((status) =>
+        db
+          .byIndex<Doc<"finishedGoodsPlacements">>(
+            "finishedGoodsPlacements",
+            "by_orgId_zoneId_status",
+            [equals("zoneId", zoneId), equals("status", status)],
+          )
+          .all(MAX_ROWS),
+      ),
+    );
+    return held.flat().length;
+  };
 }
 
 const LIVE = { field: "voided", value: undefined, missing: true } as const;
@@ -323,75 +330,25 @@ async function placeSettings(db: Db, buildingId: string) {
   );
 }
 
-const holdOf = (row: Placement): HoldRow => ({
-  id: row._id,
-  palletId: row.palletId,
-  zoneId: row.zoneId,
-  stored: row.status === "STORED",
-  ...(row.mode === "LOCATION_ONLY"
-    ? {}
-    : {
-        slot: row.slot,
-        x: row.xMm,
-        y: row.yMm,
-        z: row.zMm,
-        onPalletId: row.supportPalletId,
-      }),
-});
-
-async function placeStock(
-  db: Db,
-  placements: readonly Placement[],
-): Promise<PlaceStock> {
-  const pallets = await Promise.all(
-    [...new Set(placements.map(({ palletId }) => palletId))].map((id) =>
-      db.get<Doc<"finishedGoodsPallets">>("finishedGoodsPallets", id),
-    ),
-  );
-  return {
-    holds: placements.map(holdOf),
-    pallets: new Map(
-      pallets
-        .filter((pallet) => pallet !== null)
-        .map((pallet) => {
-          const { sizeMm, since, rev } = palletFacts(pallet);
-          return [
-            pallet._id,
-            {
-              id: pallet._id,
-              code: pallet.code,
-              productId: pallet.productId,
-              lot: pallet.lot ?? "",
-              pieces: pallet.quantity,
-              w: sizeMm?.w ?? null,
-              d: sizeMm?.d ?? null,
-              h: sizeMm?.h ?? null,
-              since: since ?? 0,
-              rev: rev ?? 0,
-            },
-          ];
-        }),
-    ),
-  };
-}
-
 /** Places whose stock does not allow the change. */
 async function stockBlocks(
-  db: Db,
+  ctx: TenantFunctionContext,
   warehouseId: string,
   stored: StoredRows,
   change: PlanChange,
 ): Promise<PlanBlock[]> {
+  const db = ctx.tenantDb;
   const blocks: PlanBlock[] = [];
   const empty = mustBeEmpty(change);
   if (empty.length) {
+    const heldOn = heldCounter(db, warehouseId);
     const [held, tickets] = await Promise.all([
-      Promise.all(empty.map(({ zoneId }) => heldPlacements(db, zoneId))),
+      Promise.all(empty.map(({ zoneId }) => heldOn(zoneId))),
       ticketCounts(db, warehouseId, empty, stored),
     ]);
     empty.forEach(({ code, locationId }, i) => {
-      if (held[i]!.length)
-        blocks.push({ kind: "HOLDS_PALLETS", code, pallets: held[i]!.length });
+      const pallets = held[i]!;
+      if (pallets) blocks.push({ kind: "HOLDS_PALLETS", code, pallets });
       const waiting = tickets.get(locationId) ?? 0;
       if (waiting)
         blocks.push({ kind: "HOLDS_TICKETS", code, tickets: waiting });
@@ -403,20 +360,21 @@ async function stockBlocks(
   );
   if (tight.length && stored.building) {
     const settings = await placeSettings(db, stored.building._id);
+    const stockOf = zoneStockReader(ctx, warehouseId, { moves: false });
     const found = await Promise.all(
       tight.map(async (place): Promise<PlanBlock | null> => {
-        const placements = await heldPlacements(db, place.stored.zoneId);
-        if (!placements.length) return null;
+        const stock = await stockOf(place.stored.zoneId);
+        if (!stock.holds.length) return null;
         const reason = newClash(
           place,
           settings.get(place.stored.locationId) ?? {},
-          await placeStock(db, placements),
+          stock,
         );
         return reason
           ? {
               kind: "PALLETS_DO_NOT_FIT",
               code: place.stored.code,
-              pallets: placements.length,
+              pallets: stock.holds.length,
               reason,
             }
           : null;
@@ -549,7 +507,7 @@ export async function assessPlan(
   if (change.upToDate)
     return { ...base, drawn, blocks: [], clashes: [], registered: new Map() };
   const [stock, codes] = await Promise.all([
-    stockBlocks(db, warehouseId, stored, change),
+    stockBlocks(ctx, warehouseId, stored, change),
     codeClashes(db, stored, change, locations),
   ]);
   return {

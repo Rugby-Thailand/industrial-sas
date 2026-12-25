@@ -14,6 +14,7 @@ import { palletRetirementPatch } from "../model/finishedGoods/palletLifecycle";
 import { OWN_REASONS } from "../model/stock/reasons";
 import { roundPieces } from "../model/stock/shipping";
 import { stockCommand, type StockEvent } from "./command";
+import { mayAlso } from "./handlingPallets";
 import { buildingReader, labelReader, tooLong, typed } from "./productsShared";
 import {
   buildingArgs,
@@ -246,6 +247,9 @@ export const arrive = mutationWithOrg({
             if ("written" in split) return split;
             const { transfer, arrived, missing } = split;
             if (!missing.length) return { documentId: transfer._id };
+            // A loss like any other; without the right they stay on the way.
+            if (!(await mayAlso(inner, CODE.stock.approveStock)))
+              return refused("NOT_ALLOWED");
             const now = Date.now();
             const note = typed(args.reason);
             for (const pallet of missing)

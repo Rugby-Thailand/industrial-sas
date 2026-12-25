@@ -129,6 +129,7 @@ export const EVERYTHING = [
   "stock.plan",
   "stock.goods.handle",
   "stock.pallets.move",
+  "stock.approve",
 ];
 
 const place = (code: string, over: Partial<BoardPlace> = {}): BoardPlace => ({

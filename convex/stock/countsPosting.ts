@@ -63,7 +63,8 @@ const standsIn = (open: OpenPlace, palletId: string) =>
 
 /**
  * What a counted place still says about today. A pallet that moved, left or
- * came after the count is not changed by its approval.
+ * came after the count is not changed by its approval, and nothing is when
+ * somebody counted the place again since.
  */
 export async function differencesNow(
   ctx: TenantFunctionContext,
@@ -76,6 +77,9 @@ export async function differencesNow(
   const missing: Pallet[] = [];
   const found: Pallet[] = [];
   const open = await places.open(line.locationId);
+  const again = await placeSettingsRow(ctx, line.locationId);
+  if ((again?.countedAt ?? 0) > countedAt)
+    return { open, missing, found, changed: [...line.missing, ...line.found] };
   // Not `createdAt`: a place that is kept free keeps its row when the pallet
   // is put there. Older rows only know their last write, which an undo renews.
   const placedLater = (placement: Placement | null) =>
