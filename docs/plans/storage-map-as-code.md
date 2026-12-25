@@ -284,8 +284,24 @@ and used in the local app with the demo stock, on the phone sizes and on the des
 - Start a count, count, review, import and export, labels and floor strips on screen and in the print layout.
 - Settings, buildings, layouts, measures, morning summary, one change of the history with Undo.
 
-Not seen on real devices: no real phone, no hand scanner, no label printer. Not run: the full test suite, a production
-build and Playwright.
+Not seen on real devices: no real phone, no hand scanner, no label printer. Not run: the full test suite and
+Playwright.
+
+## Timed in a production build (2026-12-25)
+
+800 products and about 1,200 pallets on a local server, as a phone (4G, processor four times slower) and a desktop, on a
+busy Mac. "Before" is commit `a1908d385`. A later visit could not be timed there, so its "before" is the new page without
+what the browser remembers.
+
+| Map complete with its stock | Before         | After          |
+| --------------------------- | -------------- | -------------- |
+| Phone, first visit          | 3.79 s         | 3.79 s         |
+| Phone, later visit          | 3.22 s         | 2.63 s         |
+| Desktop, first visit        | 1.23 s         | 1.20 to 1.32 s |
+| Desktop, later visit        | 0.86 to 1.08 s | 0.77 to 1.07 s |
+
+Another tab opens in 50 to 145 ms on the phone, and the map moves at about 110 frames a second. One change takes at most
+50 pallets, so a shipment has at most 50; larger jobs are sent in parts where the page allows it.
 
 ## Open questions
 
