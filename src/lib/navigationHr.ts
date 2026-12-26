@@ -32,6 +32,15 @@ export const HR_SETTINGS_CODES: readonly string[] = Object.freeze([
   HR_CODES.basicRoles,
 ]);
 
+/**
+ * Any one of these opens the attendance periods. Export alone sees only what
+ * is closed.
+ */
+export const HR_PERIOD_CODES: readonly string[] = Object.freeze([
+  HR_CODES.close,
+  HR_CODES.export,
+]);
+
 /** Every HR page's address; `ROUTES` includes them. */
 export const HR_ROUTES = Object.freeze({
   hrToday: "/hr/today",
@@ -246,9 +255,8 @@ export const HR_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
       "close period",
       "pay period",
     ],
-    // The list and its detail need the close permission; export alone opens
-    // neither, so an export-only person is not sent here yet.
-    permissionCodes: [HR_CODES.close],
+    permissionCodes: HR_PERIOD_CODES,
+    permissionMode: "ANY",
     menu: true,
   },
   {
@@ -480,7 +488,7 @@ export const HR_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
       "export period",
       "download",
     ],
-    permissionCodes: [HR_CODES.close],
+    permissionCodes: [HR_CODES.export],
     needs: "DATE_RANGE",
   },
   {

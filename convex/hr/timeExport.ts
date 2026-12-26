@@ -9,6 +9,7 @@ import {
   mutationWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
+import { CODE } from "../model/authorization/featureRegistry";
 import { toLocal } from "../model/hr/calendar";
 import {
   duration,
@@ -19,12 +20,14 @@ import {
 import { TIME_ISSUES, issueMinutes, rankIssues } from "../model/hr/timeStatus";
 import {
   fail,
+  holds,
   hrCommand,
   isRefusal,
   orgClock,
   reviewScope,
   type Employee,
   type Refusal,
+  type ReviewScope,
 } from "./shared";
 import {
   departmentRows,
@@ -69,6 +72,19 @@ type Label = Awaited<ReturnType<ReturnType<typeof employeeLabels>>>;
 const who = (label: Label) =>
   [label.siteCode, label.departmentName, label.code, label.name] as const;
 
+/**
+ * Whose time a file may hold: everybody at the member's workplaces for who
+ * handles requests or reads payroll, otherwise only the member's own team.
+ * For files alone; the screens keep `reviewScope`.
+ */
+async function exportScope(ctx: TenantFunctionContext): Promise<ReviewScope> {
+  const scope = await reviewScope(ctx);
+  return {
+    ...scope,
+    admin: scope.admin || (await holds(ctx, CODE.hrPayroll.read)),
+  };
+}
+
 async function wholePart(
   ctx: TenantFunctionContext,
   options: Options,
@@ -77,7 +93,7 @@ async function wholePart(
   if (clock === null) return fail("TIMEZONE_UNSUPPORTED");
   const people = await reportPeople(
     ctx,
-    await reviewScope(ctx),
+    await exportScope(ctx),
     options,
     clock,
   );
@@ -227,7 +243,7 @@ async function pagedPart(
     options.cursor === undefined
       ? ["", undefined]
       : [options.cursor.slice(0, 2), options.cursor.slice(2)];
-  const page = await timePage(ctx, await reviewScope(ctx), filter, {
+  const page = await timePage(ctx, await exportScope(ctx), filter, {
     surface: "time-export",
     criteria: { report, run: options.runId ?? null },
     pageSize: PART_EMPLOYEES,

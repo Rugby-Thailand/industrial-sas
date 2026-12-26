@@ -407,7 +407,7 @@ export const FEATURE_REGISTRY = {
       closePeriod: "hr.period.close",
       exportPeriod: "hr.period.export",
     },
-    alsoGates: { closePeriod: [hr("search")] },
+    alsoGates: { closePeriod: [hr("search")], exportPeriod: [hr("search")] },
   },
   hrPayroll: {
     route: "/hr/payroll",

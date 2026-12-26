@@ -46,7 +46,8 @@ vi.mock("@/components/providers/HrAccessProvider", () => ({
     identityKey: "month-org:month-user",
     sites: [],
   }),
-  useHrCan: (code: string) => state.codes.has(code),
+  useHrCan: (code: string | readonly string[]) =>
+    [code].flat().some((one) => state.codes.has(one)),
 }));
 vi.mock("next/navigation", () => ({
   useSearchParams: () =>
@@ -567,5 +568,34 @@ describe("every period", () => {
     open("th");
     expect(screen.getByText("ยังไม่มีงวด")).toBeVisible();
     expect(screen.getByRole("button", { name: "สร้างงวด" })).toBeEnabled();
+  });
+});
+
+describe("somebody who may download closed months only", () => {
+  beforeEach(() => {
+    state.codes = new Set(["hr.period.export", "hr.people.read"]);
+  });
+
+  it("finds the closed month and its file, with nothing to close or start", () => {
+    world([{ id: "ry", name: "Rayong", status: "CLOSED" }], {
+      ry: { kind: "CLOSED", versionId: "v1", version: 1, totals, rows: [] },
+    });
+    open();
+    expect(screen.getByRole("button", { name: /^Download CSV/ })).toBeEnabled();
+    expect(screen.queryByTestId("hr-month-close")).toBeNull();
+    expect(screen.queryByRole("button", { name: /new period/i })).toBeNull();
+    // Who holds a month open is a draft, which this member may not read.
+    expect(
+      state.query.mock.calls.filter(
+        ([name]) => name === "hr/periods:draftEmployeesPage",
+      ),
+    ).toEqual([]);
+  });
+
+  it("says that no month is closed yet, without an offer to start one", () => {
+    world([], {});
+    open("th");
+    expect(screen.getByText("ยังไม่มีงวดที่ปิด")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "สร้างงวด" })).toBeNull();
   });
 });

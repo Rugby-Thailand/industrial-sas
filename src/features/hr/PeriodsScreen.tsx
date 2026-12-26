@@ -7,6 +7,7 @@ import { useHrAccess, useHrCan } from "@/components/providers/HrAccessProvider";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { useWorkflowStep } from "@/hooks/useWorkflowStep";
 import { HR_CODES } from "@/lib/navigation";
+import { HR_PERIOD_CODES } from "@/lib/navigationHr";
 
 import { HrGate, useHrBack } from "./HrShared";
 import { AllPeriods } from "./periods/AllPeriods";
@@ -21,13 +22,14 @@ export function HrPeriodsScreen() {
   const t = useTranslations("Hr.periods");
   const back = useHrBack();
   const canClose = useHrCan(HR_CODES.close);
+  const canRead = useHrCan(HR_PERIOD_CODES);
   const live = useHrAccess().timezoneSupported;
   const creation = useWorkflowStep(
     "periodCreate",
     "hr-period-create",
     canClose && live,
   );
-  const all = useWorkflowStep("periodList", "hr-period-list", canClose);
+  const all = useWorkflowStep("periodList", "hr-period-list", canRead);
   const step = creation.active || all.active;
   const top = useRef<HTMLDivElement>(null);
   const pressed = useRef(false);
@@ -56,7 +58,10 @@ export function HrPeriodsScreen() {
       className="scroll-mt-24 outline-none"
     >
       <PageHeader title={title} {...back} />
-      <HrGate code={HR_CODES.close} allowUnsupportedTimezone>
+      <HrGate
+        code={creation.active ? HR_CODES.close : HR_PERIOD_CODES}
+        allowUnsupportedTimezone
+      >
         {creation.active ? (
           <CreatePeriodForm onCancel={creation.back} />
         ) : (

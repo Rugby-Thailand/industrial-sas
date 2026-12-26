@@ -59,13 +59,14 @@ export function ClosedControls({
   periodId,
   versionId,
   version,
-  latest,
+  revisable,
   canExport,
 }: {
   readonly periodId: string;
   readonly versionId: string;
   readonly version: number;
-  readonly latest: boolean;
+  /** The newest version, for somebody who closes periods. */
+  readonly revisable: boolean;
   readonly canExport: boolean;
 }) {
   const t = useTranslations("Hr.period");
@@ -149,7 +150,7 @@ export function ClosedControls({
           </p>
         }
       />
-      {latest ? (
+      {revisable ? (
         // Stays mounted while closed, so a typed reason and its guard remain.
         <Disclosure
           plain

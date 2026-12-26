@@ -18,6 +18,7 @@ export function PeriodStep({
   readonly preview: PeriodPreview;
 }) {
   const canExport = useHrCan(HR_CODES.export);
+  const canClose = useHrCan(HR_CODES.close);
   if (view.kind === "CLOSING")
     return view.state === "UNAVAILABLE" ? (
       <HrInlineError code="PERIOD_CLOSE_UNAVAILABLE" />
@@ -30,7 +31,8 @@ export function PeriodStep({
         periodId={period.id}
         versionId={view.versionId}
         version={view.version}
-        latest={
+        revisable={
+          canClose &&
           view.version === period.latestClosedVersion &&
           period.status === "CLOSED"
         }

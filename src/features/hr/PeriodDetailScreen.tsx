@@ -19,11 +19,11 @@ import {
 } from "@/lib/deepLink";
 import {
   FOCUS_TARGET_IDS,
-  HR_CODES,
   ROUTES,
   destinationHref,
   readPeriodUrl,
 } from "@/lib/navigation";
+import { HR_PERIOD_CODES } from "@/lib/navigationHr";
 
 import { formatBusinessDate, formatDateTime } from "./format";
 import { HrGate, HrInlineError, HrQueryState } from "./HrShared";
@@ -63,7 +63,7 @@ export function HrPeriodDetailScreen({
       />
       {/* Closed history uses its frozen timezone, so an unsupported current
           zone does not block it; the draft view explains the restriction. */}
-      <HrGate code={HR_CODES.close} allowUnsupportedTimezone>
+      <HrGate code={HR_PERIOD_CODES} allowUnsupportedTimezone>
         <PeriodContent periodId={periodId} />
       </HrGate>
     </>

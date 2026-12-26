@@ -587,9 +587,7 @@ function targetPermissions(target: DestinationTarget): readonly string[] {
     case "hr.employeeEdit":
       return [HR_CODES.peopleRead];
     case "hr.period":
-      return target.focus === "export"
-        ? [HR_CODES.close, HR_CODES.export]
-        : [HR_CODES.close];
+      return target.focus === "export" ? [HR_CODES.export] : [];
     default:
       return staticDestination(target.key).permissionCodes;
   }
@@ -615,6 +613,8 @@ export function canOpenTarget(
   }
   return (
     granted.includes(HR_CODES.self) &&
+    (target.key !== "hr.period" ||
+      canOpenTarget({ key: "hr.periods" }, granted)) &&
     hasNavigationPermission(targetPermissions(target), granted)
   );
 }

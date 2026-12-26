@@ -96,8 +96,7 @@ import { hrRefs } from "@/lib/convex/hrApi";
 import { useQuery } from "@/lib/convex/react";
 import { canOpenTarget, FOCUS_TARGET_IDS } from "@/lib/navigation";
 import { HR_DESTINATIONS } from "@/lib/navigationHr";
-import { DEFAULT_ROLES, HR_PERMISSION } from "../../../convex/lib/permissions";
-import { CODE } from "../../../convex/model/authorization/featureRegistry";
+import { DEFAULT_ROLES } from "../../../convex/lib/permissions";
 import { addDays } from "../../../convex/model/hr/calendar";
 import { thailandDefaults } from "../../../convex/model/hr/policy";
 import { HR_DEMO_CONFIRMATION, seed } from "../../../convex/staging/hrDemo";
@@ -141,62 +140,6 @@ import { HrShiftsScreen } from "./shifts/ShiftsScreen";
 import { HrShortcutCustomizeScreen } from "./ShortcutCustomizeScreen";
 import { HrTodayScreen } from "./TodayScreen";
 
-const {
-  selfAccess,
-  teamReview,
-  periodExport,
-  peopleRead,
-  peopleManage,
-  privateRead,
-  privateManage,
-  requestsManage,
-  scheduleManage,
-  announcementsManage,
-  payslipsManage,
-} = HR_PERMISSION;
-/** The three roles that become built in later, with the codes they will hold. */
-const ROLES_TO_COME = [
-  {
-    key: "HR_OFFICER",
-    permissionCodes: [
-      selfAccess,
-      teamReview,
-      peopleRead,
-      peopleManage,
-      privateRead,
-      privateManage,
-      requestsManage,
-      scheduleManage,
-      announcementsManage,
-      CODE.companyHolidays.read,
-      CODE.companyHolidays.create,
-      CODE.companyHolidays.update,
-      CODE.hrBasicRoles.update,
-    ],
-  },
-  {
-    key: "PAYROLL_OFFICER",
-    permissionCodes: [
-      selfAccess,
-      peopleRead,
-      privateRead,
-      periodExport,
-      payslipsManage,
-      CODE.hrPayroll.read,
-      CODE.hrPayroll.update,
-      CODE.hrPayroll.recordPayment,
-    ],
-  },
-  {
-    key: "PAYROLL_APPROVER",
-    permissionCodes: [
-      selfAccess,
-      peopleRead,
-      CODE.hrPayroll.read,
-      CODE.hrPayroll.approve,
-    ],
-  },
-] as const;
 const ROLES = [
   "HR_EMPLOYEE",
   "HR_SUPERVISOR",
@@ -208,8 +151,7 @@ const ROLES = [
 ] as const;
 
 const codesOf = (key: string): readonly string[] =>
-  [...ROLES_TO_COME, ...DEFAULT_ROLES].find((role) => role.key === key)!
-    .permissionCodes;
+  DEFAULT_ROLES.find((role) => role.key === key)!.permissionCodes;
 
 interface Records {
   readonly self: string;
@@ -335,7 +277,6 @@ beforeAll(async () => {
   );
   const authorization = await seedConvexAuthorization(world, {
     roleA: "ORG_ADMIN",
-    extraRoles: ROLES_TO_COME,
   });
   const membershipId = authorization.identities.membershipA;
   await world.t.run((ctx) =>
@@ -591,6 +532,18 @@ it("finds a screen that asks what its reader may not open", async () => {
   expect(refused).toEqual([
     expect.stringContaining("hr/org:departmentOptions"),
   ]);
+});
+
+it("a payroll officer finds closed periods to download, and nothing to close", async () => {
+  await changeRole("PAYROLL_OFFICER");
+  await open("/hr/periods", "", <HrPeriodsScreen />, "periods");
+  expect(screen.getByTestId("hr-period-export")).toBeEnabled();
+  expect(screen.queryByTestId("hr-period-new")).toBeNull();
+  expect(screen.queryByTestId("hr-month-close")).toBeNull();
+  expect(screen.queryByTestId("hr-period-revise")).toBeNull();
+  await changeRole("HR_ADMIN");
+  await open("/hr/periods", "", <HrPeriodsScreen />, "periods");
+  expect(screen.getAllByTestId("hr-period-new")).not.toEqual([]);
 });
 
 describe.each(ROLES)("as %s", (role) => {
