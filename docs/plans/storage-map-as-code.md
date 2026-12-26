@@ -19,7 +19,11 @@ is in `research-inventory.md` next to the preview; F and R numbers below come fr
 7. **Every change** goes through `stockCommand`: idempotent, audited, written to `stockHistory`, and undoable while
    nothing later touched the same records.
 8. "F1-OUT" is a made-up code, and eleven sizes of the main hall still have to be checked on site.
-9. The main hall has 32 rows and the old F1 plan 31. Stock is never copied between them by code.
+9. There is one real warehouse, Top Gold Optimized (`TG-OPT`), with the buildings `F1-F2`, `FG1`, `PD` and `SB` (the racks
+   behind the hall). `TG-DEMO` holds only samples.
+10. The old buildings follow the code with the same ids, so labels and job tickets stay. F2, FG1, PD and SB keep their
+    spots. On F1 the rows are counted in another way: the old `F1-L16` stood where row 30 is now. A ticket on F1 keeps its
+    code and has to be looked at on site.
 
 ## Parts
 
@@ -338,10 +342,12 @@ After the merge deployed:
 
    Run it straight after the deploy and not again weeks later: a role that lost all stock rights on purpose would get
    them back. Until it ran, the map can be read and the older pages work, but nothing can be changed on the map.
+   Done on 2026-12-26 for "Warehouse manager" and "Organization administrator".
 
 2. The occupancy of the zones is rebuilt by the hourly job. To have it at once, see
    [Storage zone occupancy](../operations/storage-zone-occupancy.md).
 3. An editor page that was open during the deploy has to be reloaded.
+4. Let the old buildings follow the code: [Remove the old layout code](remove-old-layout-code.md), step 1.
 
 To go back:
 
@@ -357,14 +363,13 @@ To go back:
 Before it goes live:
 
 1. The real code of the waiting area with 9 pallets. "F1-OUT" is made up.
-2. Is `F1-F2` the right code for the main hall, and are all halls in one warehouse?
+2. Answered: one warehouse, and the main hall is `F1-F2`.
 3. The eleven unconfirmed sizes, first the walking strip No. 14 (0.30 m in the survey, it looks wider); are the stairs at
    L1 to L4 inside or outside the wall; three shelves have no code.
-4. Stock on the old F1 plan (31 rows) has to be matched to the new one (32 rows) by scanning or by hand. Who does it?
-5. Which roles get which stock rights? By default daily work can move, handle, count and plan, and whoever may edit
-   layouts can do everything. `authorization/stockRights:grant` has to run once after the deploy.
-6. How many active `storageZones` rows does production have? The space cards of the dashboard stop above 1,000; the three
-   layouts have 699 places.
+4. Three job tickets stand on F1 (`F1-L16-2` twice, `F1-L20-2`). Somebody has to check on site which spot that is. Labels
+   printed for F1 before 2026-12-26 have to be compared with the new rows.
+5. Answered: the two roles of decision 1 under "Going live". The Access page changes it from here.
+6. Answered: 751 places after the change, below the 1,000 the space cards of the dashboard stop at.
 7. Do people rely on job tickets or on pallets as the stock from day to day, and may the older pallet pages be retired?
    What is packed, scanned or shipped there is not in the map's history and reports.
 

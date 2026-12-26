@@ -65,19 +65,29 @@ async function oldWorld() {
       );
     };
     const hall = await building("F1-F2-SB", { name: "F1 + F2" });
-    const { updatedByUserId: _, ...times } = stamps;
-    await ctx.db.insert("storageFloorReservedBlocks", {
-      orgId,
-      warehouseId,
-      ...hall,
-      label: "Aisle",
-      xMm: 0,
-      yMm: 0,
-      widthMm: 1000,
-      depthMm: 1000,
-      createdAt: times.createdAt,
-      updatedAt: times.updatedAt,
+    // Somebody applied the plan of FG1 before: its blocked areas are left.
+    const applied = await building("FG1");
+    await ctx.db.patch(applied.buildingId, {
+      layoutPlan: {
+        key: "fg1",
+        revision: "old",
+        appliedAt: 1,
+        appliedByUserId: stamps.updatedByUserId,
+      },
     });
+    for (const at of [hall, applied])
+      await ctx.db.insert("storageFloorReservedBlocks", {
+        orgId,
+        warehouseId,
+        ...at,
+        label: "Aisle",
+        xMm: 0,
+        yMm: 0,
+        widthMm: 1000,
+        depthMm: 1000,
+        createdAt: stamps.createdAt,
+        updatedAt: stamps.updatedAt,
+      });
     const kept = await zone(hall, "F1-L1-1");
     await zone(hall, "F1-L18-17");
     await ctx.db.insert("finishedGoodsJobScans", {
@@ -118,8 +128,21 @@ it("lets the old buildings follow the code with the same ids", async () => {
     (await rows("storagePositions")).map((p) => [p.locationId, p.qrValue]),
   );
   // 3 spots of the hall and 9 bays of 4 in the first step, then the rest.
-  expect(await run(replaceOld.prepareNextAs)).toEqual({ left: 16 });
-  expect(await run(replaceOld.prepareNextAs)).toEqual({ left: 0 });
+  for (const left of [16, 0]) {
+    expect(await run(replaceOld.prepareNextAs)).toEqual({ left });
+    // Between two steps no rack without spots may take goods.
+    const spots = new Set(
+      (await rows("storagePositions")).flatMap((p) =>
+        p.status === "ACTIVE" ? [p.zoneId] : [],
+      ),
+    );
+    const open = (await rows("storageZones")).filter(
+      ({ status, mode }) => status === "ACTIVE" && mode === "RACK",
+    );
+    expect(open.filter(({ _id }) => !spots.has(_id))).toEqual([]);
+    // The rack that is not in the plan is still there, and 4 bays of SB.
+    expect(open).toHaveLength(1 + left / 4);
+  }
   while (await run(plans.applyNextAs));
 
   const buildings = await rows("storageBuildings");
@@ -201,13 +224,27 @@ it("changes nothing for a rack with a ticket, or without the right", async () =>
       ...jobScan(world, "FO2", 1, { ...old.back, zoneId: zone._id }),
     }),
   );
-  expect(await run(replaceOld.prepareNextAs)).toEqual({ left: 16 });
+  const { clerkUserId } = await seedSecondActorForOrgA(world, "SUPERVISOR");
+  const before = await Promise.all([
+    rows("storageBuildings"),
+    rows("storageZones"),
+    rows("storageFloorReservedBlocks"),
+  ]);
+  // It is one of the last racks, and still the first step refuses.
   await expect(run(replaceOld.prepareNextAs)).rejects.toThrow(
     "SB-RB-L7 holds pallets or tickets",
   );
-  await world.t.run((ctx) => ctx.db.delete(scan));
-  const { clerkUserId } = await seedSecondActorForOrgA(world, "SUPERVISOR");
   await expect(run(replaceOld.prepareNextAs, clerkUserId)).rejects.toThrow(
     "may not change layouts",
   );
+  expect(
+    await Promise.all([
+      rows("storageBuildings"),
+      rows("storageZones"),
+      rows("storageFloorReservedBlocks"),
+    ]),
+  ).toEqual(before);
+  // A ticket that left the warehouse does not stand there any more.
+  await world.t.run((ctx) => ctx.db.patch(scan, { shippedAt: 2 }));
+  expect(await run(replaceOld.prepareNextAs)).toEqual({ left: 16 });
 });

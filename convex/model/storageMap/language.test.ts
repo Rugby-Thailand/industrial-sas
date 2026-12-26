@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { fitLoad, roomFor } from "../stock/fit";
 import { fg1ApprovedPlan } from "../storageLayout/fg1ApprovedPlan";
 import { pdApprovedPlan } from "../storageLayout/pdApprovedPlan";
 import { layoutChange, layoutProblems } from "./checks";
@@ -9,9 +10,10 @@ import { mainHall } from "./layouts/mainHall";
 import { pd } from "./layouts/pd";
 import { sampleOdd } from "./layouts/sampleOdd";
 import { sampleRacks } from "./layouts/sampleRacks";
+import { sb } from "./layouts/sb";
 import { cornersOf, onFloorAt } from "./shape";
 
-const LAYOUTS = { fg1, pd, mainHall, sampleOdd, sampleRacks };
+const LAYOUTS = { fg1, pd, mainHall, sb, sampleOdd, sampleRacks };
 const compile = (define: (api: LayoutApi) => void) => compileLayout(define);
 const place = (layout: ReturnType<typeof compileLayout>, code: string) =>
   layout.places.find((p) => p.code === code)!;
@@ -33,9 +35,17 @@ describe("the layouts in code", () => {
       fg1: 15,
       pd: 198,
       mainHall: 486,
+      sb: 52,
       sampleOdd: 57,
       sampleRacks: 162,
     });
+  });
+
+  it.each(Object.entries(LAYOUTS))("%s has room everywhere", (_, define) => {
+    const full = compile(define).places.filter(
+      (at) => roomFor(fitLoad(at, at.load)) < 1,
+    );
+    expect(full.map(({ code }) => code)).toEqual([]);
   });
 
   it("draws FG1 and PD exactly as approved", () => {
@@ -150,6 +160,14 @@ describe("the layout language", () => {
       ["R-L1-2-2", 2400],
       ["R-L1-2-1", 3600],
     ]);
+  });
+
+  it("keeps the slots of one bay apart without a dash before the level", () => {
+    const { places } = compile(({ building, rack }) => {
+      building("A", { width: 10, depth: 5 });
+      rack("R", { code: "R%b.%l%s", bays: 1, levels: 1, slots: 2 });
+    });
+    expect(new Set(places.map(({ bay }) => bay)).size).toBe(2);
   });
 
   it("knows the floor of an odd shape", () => {

@@ -751,7 +751,7 @@ export function compileLayout(
               ? o.code
                   .slice(0, o.code.indexOf("%l"))
                   .replace("%b", nth)
-                  .replace(/-$/, slots > 1 ? `/${slot}` : "")
+                  .replace(/-$/, "") + (slots > 1 ? `/${slot}` : "")
               : `${name}-${String(b + 1).padStart(2, "0")}${slots > 1 ? "ABCDEFGH".charAt(s) : ""}`;
             addPlace({
               code:

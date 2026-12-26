@@ -24,7 +24,8 @@ import { writeContextOf } from "../lib/writeEnvelope";
 import { CODE } from "../model/authorization/featureRegistry";
 import { compilePlan } from "../model/storageMap/plans";
 import { asMember, member } from "./plans";
-import { exactPositions, warehousePlans } from "./plansState";
+import { archivePlace } from "./plansApply";
+import { exactPositions, IN_STOCK, LIVE, warehousePlans } from "./plansState";
 
 /** The code each building had, by the plan it follows now. */
 const OLD_CODES: Readonly<Record<string, string>> = { "main-hall": "F1-F2-SB" };
@@ -34,7 +35,7 @@ const MAX_ROWS = 1_000;
 
 const equals = (field: string, value: unknown) => ({ field, value });
 
-/** Pallets and tickets name the area of a spot, so it has to be empty. */
+/** What stands there names the area of a spot, so the area has to be empty. */
 async function isEmpty(
   { tenantDb: db }: TenantFunctionContext,
   zoneId: string,
@@ -53,7 +54,7 @@ async function isEmpty(
       .byIndex(
         "finishedGoodsJobScans",
         "by_orgId_zoneId_voided_shippedAt_createdAt",
-        [at],
+        [at, LIVE, IN_STOCK],
       )
       .first(),
   ]);
@@ -80,15 +81,41 @@ const prepare = mutationWithOrg({
           [equals("warehouseId", warehouseId), equals("code", code)],
         )
         .unique();
-    let taken = 0;
-    let left = 0;
+    const work = [];
     for (const plan of warehousePlans(ctx)) {
       const old = OLD_CODES[plan.key];
       const building =
         (await saved(plan.buildingCode)) ?? (old ? await saved(old) : null);
-      // A building that follows its plan has nothing from before.
-      if (!building || building.layoutPlan) continue;
-      const own = [equals("buildingId", building._id)];
+      if (!building) continue;
+      const codes = new Set(
+        compilePlan(plan)?.places.map((place) => place.code),
+      );
+      const zones = await db
+        .byIndex<Doc<"storageZones">>(
+          "storageZones",
+          "by_orgId_buildingId_code",
+          [equals("buildingId", building._id)],
+        )
+        .all(MAX_ROWS);
+      const racks = [];
+      for (const zone of zones) {
+        if (zone.status !== "ACTIVE" || (zone.mode ?? "SIMPLE") === "SIMPLE")
+          continue;
+        const spots = (await exactPositions(db, zone._id)).filter((spot) =>
+          codes.has(spot.code),
+        );
+        if (!spots.length) continue;
+        // Before anything is written, for the steps are kept one by one.
+        if (!(await isEmpty(ctx, zone._id)))
+          return { left: 0, holds: zone.code };
+        racks.push({ zone, spots });
+      }
+      work.push({ plan, building, racks });
+    }
+
+    let taken = 0;
+    let left = 0;
+    for (const { plan, building, racks } of work) {
       const changes: { field: string; from?: string; to?: string }[] = [];
       if (building.code !== plan.buildingCode) {
         await db.patch("storageBuildings", building._id, {
@@ -107,7 +134,7 @@ const prepare = mutationWithOrg({
         .byIndex<Doc<"storageFloors">>(
           "storageFloors",
           "by_orgId_buildingId_floorNumber",
-          own,
+          [equals("buildingId", building._id)],
         )
         .all(MAX_ROWS);
       let blocks = 0;
@@ -124,29 +151,12 @@ const prepare = mutationWithOrg({
         }
       if (blocks) changes.push({ field: "blockedAreas", from: String(blocks) });
 
-      const codes = new Set(
-        compilePlan(plan)?.places.map((place) => place.code),
-      );
-      const zones = await db
-        .byIndex<Doc<"storageZones">>(
-          "storageZones",
-          "by_orgId_buildingId_code",
-          own,
-        )
-        .all(MAX_ROWS);
       const places: string[] = [];
-      for (const zone of zones) {
-        if (zone.status !== "ACTIVE" || (zone.mode ?? "SIMPLE") === "SIMPLE")
-          continue;
-        const spots = (await exactPositions(db, zone._id)).filter((spot) =>
-          codes.has(spot.code),
-        );
-        if (!spots.length) continue;
+      for (const { zone, spots } of racks) {
         if (taken + spots.length > SPOTS_PER_STEP && taken) {
           left += spots.length;
           continue;
         }
-        if (!(await isEmpty(ctx, zone._id))) return { left, holds: zone.code };
         for (const spot of spots) {
           const { locationId, code, label, qrValue, floorId } = spot;
           const at = { buildingId: building._id, floorId };
@@ -168,6 +178,7 @@ const prepare = mutationWithOrg({
             widthMm: spot.widthMm ?? zone.widthMm,
             depthMm: spot.depthMm ?? zone.depthMm,
             maxStackHeightMm: spot.usableHeightMm ?? zone.maxStackHeightMm,
+            storageCondition: zone.storageCondition,
             status: "ACTIVE",
             version: 1,
             createdAt: now,
@@ -190,6 +201,9 @@ const prepare = mutationWithOrg({
           });
           places.push(code);
         }
+        // Its other spots are not in the plan. Without this the empty rack
+        // would still take goods until the plan is applied.
+        await archivePlace(ctx, zone);
         taken += spots.length;
       }
       if (places.length)

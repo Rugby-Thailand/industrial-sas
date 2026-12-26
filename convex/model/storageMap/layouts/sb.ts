@@ -5,8 +5,13 @@ export function sb({ building, rack, aisle }: LayoutApi): void {
   // where the two rows stand and the shelf heights are estimates.
   building("SB", { width: 22.3, depth: 4.8, height: 2.5 });
 
-  // Bay L1 and slot 1 are on the right.
-  const row = { x: 1, depth: 0.8, levels: 2, slots: 2, step: -1, high: 1 };
+  // Bay L1 and slot 1 are on the right. A shelf is as deep as its pallet, so
+  // it says that one fits: with air on every side there would be no room.
+  const row = {
+    ...{ x: 1, depth: 0.8, levels: 2, slots: 2, step: -1 },
+    fits: [1, 1] as const,
+    high: 1,
+  };
   rack("SB-RA", {
     ...row,
     code: "SB-RA-L%b-%l-%s",
