@@ -532,6 +532,7 @@ describe("own profile (HR-012)", () => {
         topics,
         memberName: "Somchai",
         roleNames: [],
+        roles: [],
         status: "none",
       },
     });

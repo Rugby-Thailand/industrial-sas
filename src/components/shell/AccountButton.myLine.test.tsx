@@ -54,6 +54,7 @@ const context = (topics: string[]) => ({
     topics,
     memberName: "Somchai",
     roleNames: [],
+    roles: [],
     status: "none",
   },
 });

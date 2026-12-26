@@ -561,7 +561,8 @@ describe("My LINE", () => {
     available: true,
     topics: ["myHr", "teamLeave"],
     memberName: "Somchai",
-    roleNames: ["Supervisor"],
+    roleNames: [],
+    roles: [],
     status: "none",
     basicId: "@yongstaff",
   };
