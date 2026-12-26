@@ -176,8 +176,10 @@ const NEW_CODES = Object.keys(OPENED_BY);
 const SINCE: Readonly<Record<string, readonly string[]>> = {
   "hr/announcements:audience": ["hr.announcements.manage"],
   "hr/announcements:progress": ["hr.announcements.manage"],
+  "hr/employeeProfile:reveal": ["hr.private.read"],
   "hr/inbox:count": ["hr.self.access"],
   "hr/inbox:page": ["hr.self.access"],
+  "hr/memberAccess:employeeAccess": ["access.basicRoles.assign"],
 };
 
 const OPENS: Readonly<Record<string, readonly string[]>> = {
@@ -960,6 +962,10 @@ const COMMANDS: Readonly<Record<string, string>> = {
   "hr.employee.profile.save": "hr/employeeProfile:saveEmployeeProfile",
   "hr.employee.payment.save": "hr/employeeProfile:saveEmployeePayment",
   "hr.employee.lifecycle": "hr/employeeProfile:recordEmploymentEvent",
+  "hr.employeeDocument.save": "hr/employeeDocuments:save",
+  "hr.employeeDocument.remove": "hr/employeeDocuments:remove",
+  "hr.warning.issue": "hr/warnings:issue",
+  "hr.warning.cancel": "hr/warnings:cancel",
   "hr.org.company.save": "hr/org:saveCompanyProfile",
   "hr.org.logo.save": "hr/org:saveCompanyLogo",
   "hr.org.branch.save": "hr/org:saveBranch",

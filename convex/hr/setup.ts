@@ -355,6 +355,44 @@ function statusMatches(
   }
 }
 
+/** How many people still working have this employee as their supervisor. */
+async function reportsOf(
+  ctx: TenantFunctionContext,
+  scope: SiteScope,
+  employee: Employee,
+) {
+  if (employee.userId === undefined) return { count: 0, more: false };
+  const { rows, truncated } = await ctx.tenantDb
+    .byIndex<Employee>("hrEmployees", "by_orgId_supervisorUserId", [
+      { field: "supervisorUserId", value: employee.userId },
+    ])
+    .upTo(MAX_SITE_EMPLOYEES);
+  const siteFor = siteResolver(ctx, scope, true);
+  let count = 0;
+  for (const row of rows)
+    if (statusMatches(undefined, row) && (await siteFor(row.warehouseId)))
+      count += 1;
+  return { count, more: truncated };
+}
+
+/** The supervisor's own page, when the reader may open it. */
+async function supervisorRecord(
+  ctx: TenantFunctionContext,
+  scope: SiteScope,
+  employee: Employee,
+) {
+  if (employee.supervisorUserId === undefined) return {};
+  const row = await ctx.tenantDb
+    .byIndex<Employee>("hrEmployees", "by_orgId_userId", [
+      { field: "userId", value: employee.supervisorUserId },
+    ])
+    .unique();
+  return row !== null &&
+    (await siteResolver(ctx, scope, true)(row.warehouseId)) !== null
+    ? { supervisorEmployeeId: row._id }
+    : {};
+}
+
 /**
  * One employee for the editor by ID, independent of the bounded registry
  * list, so a deep link opens a record beyond its first page. The ID is a
@@ -385,6 +423,9 @@ export const employee = queryWithOrg({
       ok: true as const,
       employee: {
         ...(await employeeItem(ctx, record, site, employeeItemReaders(ctx))),
+        siteName: site.name,
+        reports: await reportsOf(ctx, scope, record),
+        ...(await supervisorRecord(ctx, scope, record)),
         employmentIntervals: record.employmentIntervals,
         firstEffectiveDate: bounds.first,
         latestEffectiveDate: bounds.last,

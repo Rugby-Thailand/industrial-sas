@@ -107,6 +107,12 @@ const snapshot = (world: ConvexTenantWorld) =>
     payments: await ctx.db.query("hrEmployeePayments").collect(),
     events: await ctx.db.query("hrEmploymentEvents").collect(),
   }));
+/** What is kept, in full; the page's own queries give dots. */
+const kept = async (
+  world: ConvexTenantWorld,
+  table: "profiles" | "payments",
+  id: Id<"hrEmployees">,
+) => (await snapshot(world))[table].find((row) => row.employeeId === id);
 async function lifecycle(
   world: ConvexTenantWorld,
   id: Id<"hrEmployees">,
@@ -618,10 +624,10 @@ it("legacy employees without lifecycle fields keep their stored status and stay 
   ]);
   expect(
     await call(world, profile.employeeProfile, { employeeId: legacy.active }),
-  ).toEqual({ ok: true, profile: {}, version: 0 });
+  ).toEqual({ ok: true, profile: {}, masked: [], version: 0 });
   expect(
     await call(world, profile.employeePayment, { employeeId: legacy.active }),
-  ).toEqual({ ok: true, payment: null, version: 0 });
+  ).toEqual({ ok: true, payment: null, masked: [], version: 0 });
   expect(
     await call(world, setup.saveEmployee, {
       warehouseId: world.warehouses.alphaA,
@@ -811,9 +817,14 @@ it("personal, contact and emergency details validate, persist and never leak int
     version: 1,
     profile: {
       firstName: "Somchai",
-      nationalId: "1103702071561",
-      emergencyName: "Somsri Jaidee",
+      nationalId: "•-••••-•••••-••-1",
+      emergencyName: "••••",
     },
+  });
+  expect(await kept(world, "profiles", id)).toMatchObject({
+    firstName: "Somchai",
+    nationalId: "1103702071561",
+    emergencyName: "Somsri Jaidee",
   });
   // A second editor still holding version 0 cannot overwrite it.
   expect(await save({ firstName: "Other" })).toMatchObject({
@@ -884,14 +895,18 @@ it("payment details are private: bank fields validate, cash clears them and audi
   ).toEqual({
     ok: true,
     version: 1,
+    masked: ["accountNumber", "accountName"],
     payment: {
       method: "BANK",
       bankName: "Example Bank",
-      accountNumber: "1234567890",
-      accountMasked: "•••• 7890",
-      accountName: "Somchai Jaidee",
+      accountNumber: "•••• 7890",
+      accountName: "••••",
       bankBranchCode: "0012",
     },
+  });
+  expect(await kept(world, "payments", id)).toMatchObject({
+    accountNumber: "1234567890",
+    accountName: "Somchai Jaidee",
   });
   await save(
     { method: "CASH", bankName: "Ignored", accountNumber: "999999" },
@@ -899,7 +914,7 @@ it("payment details are private: bank fields validate, cash clears them and audi
   );
   expect(
     await call(world, profile.employeePayment, { employeeId: id }),
-  ).toEqual({ ok: true, version: 2, payment: { method: "CASH" } });
+  ).toEqual({ ok: true, version: 2, masked: [], payment: { method: "CASH" } });
   const leaks = JSON.stringify([
     await world.t.run((ctx) => ctx.db.query("auditEvents").collect()),
     await world.t.run((ctx) => ctx.db.query("idempotencyRecords").collect()),
@@ -1046,9 +1061,7 @@ it("callers that omit slice-03 fields never erase them; only an explicit empty v
   );
   // A contact-only save keeps the personal fields and the emergency contact.
   await saveProfile({ phone: "02 123 4567" }, 1);
-  expect(
-    (await call(world, profile.employeeProfile, { employeeId: id })).profile,
-  ).toEqual({
+  expect(await kept(world, "profiles", id)).toMatchObject({
     firstName: "Somchai",
     gender: "MALE",
     phone: "02 123 4567",
@@ -1062,7 +1075,7 @@ it("callers that omit slice-03 fields never erase them; only an explicit empty v
   await saveProfile({ gender: "", emergencyName: "", emergencyPhone: "" }, 2);
   expect(
     (await call(world, profile.employeeProfile, { employeeId: id })).profile,
-  ).toEqual({ firstName: "Somchai", phone: "02 123 4567" });
+  ).toEqual({ firstName: "Somchai", phone: "02•-•••-••67" });
 
   const savePayment = (
     fields: Record<string, unknown>,
@@ -1085,9 +1098,7 @@ it("callers that omit slice-03 fields never erase them; only an explicit empty v
     0,
   );
   await savePayment({ method: "BANK", bankName: "Other Bank" }, 1);
-  expect(
-    (await call(world, profile.employeePayment, { employeeId: id })).payment,
-  ).toMatchObject({
+  expect(await kept(world, "payments", id)).toMatchObject({
     bankName: "Other Bank",
     accountNumber: "1234567890",
     accountName: "Somchai",

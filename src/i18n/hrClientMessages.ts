@@ -66,9 +66,21 @@ const WORKFLOWS = {
       "form",
       "pager",
       "write",
+    ],
+    shared: ["AuthorizationRefusal"],
+  },
+  person: {
+    hr: [
+      "person",
+      "employees",
+      "employeeProfile",
+      ...siteFilters,
+      "form",
+      "pager",
+      "write",
       "plan",
     ],
-    shared: ["AuthorizationRefusal", "Table"],
+    shared: ["AuthorizationRefusal"],
   },
   periods: {
     hr: [

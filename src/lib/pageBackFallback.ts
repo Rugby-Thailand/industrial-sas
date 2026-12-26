@@ -46,7 +46,7 @@ function selectedListParent(url: URL): string | null {
     url.pathname === ROUTES.hrEmployees &&
     readEmployeesUrl(url.searchParams).mode !== "LIST"
   )
-    owned = ["employee", "mode", "focus"];
+    owned = ["mode"];
   else if (
     url.pathname === ROUTES.hrReview &&
     readReviewUrl(url.searchParams).selection
@@ -83,6 +83,7 @@ export function moduleBackFallback(currentHref: string): string | null {
   ])
     if (path.startsWith(`${parent}/`)) return parent;
   if (path === ROUTES.hrCustomize) return ROUTES.hrToday;
+  if (/^\/hr\/employees\/[^/]+$/.test(path)) return ROUTES.hrEmployees;
   if (/^\/hr\/requests\/[^/]+$/.test(path)) return ROUTES.hrRequests;
   if (/^\/hr\/periods\/[^/]+$/.test(path)) return ROUTES.hrPeriods;
   if (/^\/hr\/time\/[^/]+$/.test(path)) return ROUTES.hrTime;

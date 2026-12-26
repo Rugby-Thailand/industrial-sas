@@ -15,6 +15,7 @@ import {
   canOpenTarget,
   destinationHref,
   destinationTrail,
+  movedEmployeeLink,
   readEmployeesUrl,
   readPeriodUrl,
   readReviewUrl,
@@ -126,7 +127,7 @@ describe("destination registry", () => {
         employeeId: "k1",
         focus: "schedule",
       }),
-    ).toBe("/hr/employees?employee=k1&mode=edit&focus=schedule");
+    ).toBe("/hr/employees/k1?tab=shift");
     expect(
       destinationHref({
         key: "hr.period",
@@ -165,14 +166,18 @@ describe("destination registry", () => {
       invalid: true,
     });
     expect(readReviewUrl(params("focus=decision"))).toEqual({ invalid: false });
-    expect(
-      readEmployeesUrl(params("employee=k1&mode=edit&focus=schedule")),
-    ).toEqual({
-      mode: "EDIT",
-      employeeId: "k1",
-      focus: "schedule",
-    });
     expect(readEmployeesUrl(params("mode=new"))).toEqual({ mode: "NEW" });
+    // Links from before a person had a page of their own still find it.
+    expect(
+      movedEmployeeLink(params("employee=k1&mode=edit&focus=schedule")),
+    ).toBe("/hr/employees/k1?tab=shift");
+    expect(
+      movedEmployeeLink(params("q=som&employee=k1&mode=edit&focus=details")),
+    ).toBe("/hr/employees/k1");
+    for (const list of ["", "q=som", "mode=new", "mode=edit", "employee=k1"])
+      expect(movedEmployeeLink(params(list))).toBeNull();
+    // One that names nobody stays on the list, which says so.
+    expect(movedEmployeeLink(params("employee=<x>&mode=edit"))).toBeNull();
     expect(readEmployeesUrl(params("employee=<x>&mode=edit"))).toEqual({
       mode: "LIST",
       invalid: true,

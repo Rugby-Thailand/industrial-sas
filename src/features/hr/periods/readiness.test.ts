@@ -92,7 +92,7 @@ describe("where a day is put right", () => {
 
   it("is the person when attendance lies outside their employment", () => {
     expect(fixHref({ ...person, issue: "OUTSIDE_EMPLOYMENT" }, all)).toBe(
-      "/hr/employees?employee=e2&mode=edit&focus=details",
+      "/hr/employees/e2",
     );
   });
 

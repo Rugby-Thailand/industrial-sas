@@ -202,6 +202,7 @@ import type * as hr_preferences from "../hr/preferences.js";
 import type * as hr_provisioning from "../hr/provisioning.js";
 import type * as hr_reach from "../hr/reach.js";
 import type * as hr_recalculate from "../hr/recalculate.js";
+import type * as hr_recordedRead from "../hr/recordedRead.js";
 import type * as hr_recovery from "../hr/recovery.js";
 import type * as hr_requestEvents from "../hr/requestEvents.js";
 import type * as hr_requestKinds_advance from "../hr/requestKinds/advance.js";
@@ -767,6 +768,7 @@ declare const fullApi: ApiFromModules<{
   "hr/provisioning": typeof hr_provisioning;
   "hr/reach": typeof hr_reach;
   "hr/recalculate": typeof hr_recalculate;
+  "hr/recordedRead": typeof hr_recordedRead;
   "hr/recovery": typeof hr_recovery;
   "hr/requestEvents": typeof hr_requestEvents;
   "hr/requestKinds/advance": typeof hr_requestKinds_advance;

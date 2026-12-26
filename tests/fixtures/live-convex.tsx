@@ -31,6 +31,11 @@ let waiting = new Set<Promise<void>>();
 /** Every function a screen asked since `signIn`, and those that said no. */
 export const asked = new Set<string>();
 export const refused: string[] = [];
+/** Everything the server told the screens since `signIn`. */
+export const told = (): unknown[] =>
+  [...answers.values()].map((known) =>
+    known.state === "READY" ? known.value : null,
+  );
 
 const isRefusal = (value: unknown) =>
   typeof value === "object" && value !== null && "denial" in value;

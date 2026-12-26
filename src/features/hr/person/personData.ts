@@ -1,0 +1,23 @@
+import type { EmployeeRecord } from "../EmployeeForm";
+import type { EmploymentState } from "../EmploymentStateBadge";
+
+/** One employee as the person page reads them. */
+export type PersonRecord = EmployeeRecord & {
+  readonly siteCode: string;
+  readonly siteName?: string;
+  readonly employmentState?: EmploymentState;
+  /** People still working who have this person as their supervisor. */
+  readonly reports?: { readonly count: number; readonly more: boolean };
+  /** Only when the reader may open the supervisor's own page. */
+  readonly supervisorEmployeeId?: string;
+};
+
+/** A loaded `{ ok: true, ... }` answer, or undefined while loading/refused. */
+export function answer<Value>(outcome: unknown): Value | undefined {
+  const result = outcome as
+    | { readonly ok?: boolean; readonly value?: { readonly ok?: boolean } }
+    | undefined;
+  return result?.ok === true && result.value?.ok === true
+    ? (result.value as Value)
+    : undefined;
+}

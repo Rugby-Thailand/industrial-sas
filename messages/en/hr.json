@@ -299,17 +299,12 @@
     },
     "employees": {
       "title": "Employees",
-      "summary": "Employee registry, linked accounts, supervisors and schedules.",
+      "summary": "Everyone who works here. Open a person to see their job, shift and more.",
       "add": "Add employee",
       "addTitle": "Add employee",
       "editTitle": "Edit {code}",
-      "edit": "Edit",
-      "editLabel": "Edit {name}",
-      "view": "View",
-      "viewLabel": "View {name}",
       "save": "Save employee",
       "tableLabel": "Employee list",
-      "employee": "Employee",
       "code": "Employee code",
       "codeHint": "Unique in the organization, e.g. EMP-001",
       "name": "Display name",
@@ -321,7 +316,7 @@
       "active": "Active",
       "inactive": "Inactive",
       "account": "Linked account",
-      "accountHint": "One account per employee. Without an account the employee cannot clock in themselves. HR access is granted separately in Settings.",
+      "accountHint": "One account per employee. Without one they cannot clock in themselves. Access is given separately, on the person’s Access tab.",
       "noAccount": "No account",
       "noMembers": "No members available",
       "memberLinked": "{name} (linked to {code})",
@@ -336,7 +331,6 @@
       "employmentEndHint": "Leave empty while employed",
       "schedule": "Schedule",
       "hasSchedule": "Has a regular shift",
-      "noSchedule": "No shift",
       "noScheduleHint": "Without a shift every date is nonworking.",
       "workDays": "Working days",
       "shiftStart": "Shift start",
@@ -346,7 +340,6 @@
       "endsNextDay": "Shift ends the next day (overnight)",
       "breakMinutes": "Unpaid break (minutes)",
       "breakHint": "Must be shorter than the shift",
-      "actions": "Actions",
       "empty": "No employees yet",
       "emptyHint": "Add the first employee to start.",
       "incomplete": "Some sites have more employees than can be shown",
@@ -383,7 +376,6 @@
       },
       "count": "{count, plural, one {# employee} other {# employees}}",
       "everyDay": "Every day",
-      "backToList": "Back to employees",
       "filters": "Employee filters",
       "search": "Search employees",
       "searchHint": "Name or employee code",
@@ -409,7 +401,7 @@
       "accessMissingTitle": "HR access is granted separately",
       "accessMissingSelf": "{name} cannot clock in or see their own records until HR self-service is granted.",
       "accessMissingReview": "{name} cannot review this employee's attendance until they have the Team lead role.",
-      "grantAccess": "Open HR access for {name}",
+      "grantAccess": "Open {name}’s access",
       "employment": "Employment",
       "department": "Department",
       "position": "Position",
@@ -448,7 +440,7 @@
         "ALL": "All, including former"
       },
       "lastDay": "Last day {date}",
-      "separatedHint": "Offboarded after {date}. Reinstate from Employment lifecycle to make them active again."
+      "separatedHint": "Offboarded after {date}. To make them active again, use Reinstate on their Job tab."
     },
     "periods": {
       "title": "All periods",
@@ -866,7 +858,23 @@
       "PERIOD_CLOSE_NOT_IN_PROGRESS": "No close is in progress for this period",
       "PERIOD_CLOSE_UNAVAILABLE": "The close in progress cannot be read. Contact the administrator",
       "PERIOD_PREVIEW_INCOMPLETE": "This period is too large for a single review. Close it from the paged view",
-      "PERIOD_NOT_DRAFT": "This period is no longer a draft"
+      "PERIOD_NOT_DRAFT": "This period is no longer a draft",
+      "MASKED_VALUE": "The dots are not a value. Type the new one, or keep the old one.",
+      "TITLE_INVALID": "Enter a name of up to 200 characters",
+      "NOTE_INVALID": "The note is longer than 1,000 characters",
+      "DATE_RANGE_INVALID": "The last day cannot be before the first",
+      "VERSION_CONFLICT": "Somebody changed this since you opened it. Close it and open it again.",
+      "SUBJECT_INVALID": "Enter a subject of up to 200 characters",
+      "DETAILS_INVALID": "Enter 3 to 5,000 characters",
+      "WITNESS_INVALID": "The witness is longer than 200 characters",
+      "SUSPENSION_DATES_REQUIRED": "Enter the first and last day of the suspension",
+      "SUSPENSION_DATES_INVALID": "The suspension must start on or after the day it happened",
+      "WARNING_CANCELLED": "This letter is already cancelled",
+      "WARNING_SELF": "You cannot issue or cancel your own letter",
+      "WARNING_OUTSIDE_EMPLOYMENT": "They did not work here on that day",
+      "ATTACHMENT_INVALID": "One of the files cannot be used",
+      "ATTACHMENT_STORAGE_UNAVAILABLE": "File storage is not set up",
+      "FILE_NOT_OPENED": "The file did not open. Try again."
     },
     "selfService": {
       "title": "Your tasks",
@@ -1627,12 +1635,11 @@
     },
     "employeeProfile": {
       "sessionStale": "These details changed while this editor was open. Your draft is retained. A stale save will be refused; cancel and reopen to use the latest details.",
-      "reinstateAssignments": "If department or position is required, cancel this dialog, update the employment fields below while keeping the employee inactive and the last working day, save, then reopen Reinstate.",
+      "reinstateAssignments": "If a department or position is required, set it in the job details first, then reinstate.",
       "personal": "Personal",
       "contact": "Contact",
       "emergency": "Emergency contact",
       "payment": "Payment details",
-      "edit": "Edit",
       "editPersonal": "Edit personal details",
       "editContact": "Edit contact details",
       "editPayment": "Edit payment details",
@@ -1686,7 +1693,6 @@
       "notSet": "Not set",
       "nationalIdHint": "13 digits; dashes are removed.",
       "emergencyHint": "Required when a name or relationship is entered.",
-      "paymentPrivate": "Only people with access to private details see this. No pay is calculated or transferred here.",
       "accountHint": "6–20 digits; spaces and dashes are removed.",
       "accountInvalid": "Enter an account number of 6–20 digits.",
       "cashHint": "Choosing cash clears the saved bank details.",
@@ -1706,7 +1712,6 @@
         "OFFBOARD": "Record a resignation or termination after the last working day.",
         "REINSTATE": "Make an offboarded employee active again."
       },
-      "lifecycle": "Employment lifecycle",
       "state": {
         "PROBATION": "Probation",
         "ACTIVE": "Active",
@@ -1719,13 +1724,11 @@
         "OFFBOARD": "Record resignation or termination",
         "REINSTATE": "Reinstate"
       },
-      "employmentStart": "Employment start",
       "probationEnd": "Probation ends",
       "confirmedOn": "Confirmed on",
       "lastWorkingDay": "Last working day",
       "exitReason": "Exit reason",
       "history": "Lifecycle history",
-      "noHistory": "No lifecycle changes yet.",
       "historyTruncated": "Showing the latest 100 changes.",
       "event": {
         "PROBATION_CONFIRMED": "Probation confirmed",
@@ -1735,7 +1738,7 @@
       },
       "effective": "effective {date}",
       "recorded": "Recorded {at} by {name}",
-      "offboardNotice": "Their app sign-in and HR roles are not changed. Remove access in Settings if needed. Leave balances are not settled here.",
+      "offboardNotice": "Their app sign-in and HR roles are not changed, and leave balances are not settled here.",
       "separationType": "Type",
       "separation": {
         "RESIGNATION": "Resignation",
@@ -1755,7 +1758,18 @@
       "reasonRequired": "Enter a reason of 3–500 characters.",
       "dateFuture": "Choose today or an earlier date.",
       "lastDayNotPast": "The last working day must be before today.",
-      "dateTooEarly": "Choose {date} or later."
+      "dateTooEarly": "Choose {date} or later.",
+      "fullName": "Full name",
+      "fullNameEn": "Full name (English)",
+      "show": "Show {field} and record it",
+      "hide": "Hide {field}",
+      "lookRecorded": "Recorded at {time}",
+      "showFailed": "Could not show it. Try again.",
+      "replace": "Change",
+      "replaceField": "Change {field}",
+      "replaceHint": "Leave it empty to delete the stored value.",
+      "keep": "Keep the old value",
+      "keepField": "Keep the old {field}"
     },
     "shifts": {
       "title": "Shifts",
@@ -1971,6 +1985,115 @@
       },
       "wholeMonth": "{name}",
       "dates": "{name}"
+    },
+    "person": {
+      "title": "Employee",
+      "tabs": "Parts of this page",
+      "tab": {
+        "job": "Job",
+        "shift": "Shift",
+        "private": "Private",
+        "files": "Files",
+        "warnings": "Warnings",
+        "access": "Access"
+      },
+      "editJob": "Edit job",
+      "editShift": "Edit shift",
+      "saved": "Saved",
+      "notSet": "Not set",
+      "started": "Started",
+      "team": "Team",
+      "teamCount": "{count, plural, one {# person} other {# people}}",
+      "teamMore": "More than {count, plural, one {# person} other {# people}}",
+      "account": "Account",
+      "works": "{day}: works",
+      "off": "{day}: off",
+      "openFile": "Open {name}",
+      "openRecorded": "Opening a file is recorded.",
+      "files": {
+        "title": "Files",
+        "add": "Add a document",
+        "empty": "No documents yet",
+        "ready": "In place",
+        "expires": "Expires {date}",
+        "expired": "Expired {date}",
+        "kind": "Kind",
+        "name": "Name",
+        "issued": "Issued",
+        "until": "Expires",
+        "note": "Note",
+        "shared": "The employee can see it",
+        "remove": "Remove",
+        "removeAsk": "Remove “{name}”?",
+        "kinds": {
+          "EMPLOYMENT_CONTRACT": "Employment contract",
+          "ID_CARD": "ID card",
+          "HOUSE_REGISTRATION": "House registration",
+          "LICENCE": "Licence",
+          "CERTIFICATE": "Certificate",
+          "WORK_PERMIT": "Work permit",
+          "VISA": "Visa",
+          "PASSPORT": "Passport",
+          "MEDICAL": "Medical",
+          "OTHER": "Other"
+        }
+      },
+      "warnings": {
+        "title": "Warnings",
+        "empty": "No warnings",
+        "issue": "Issue a warning",
+        "letter": "Warning letter",
+        "latestOnly": "Showing the latest {count, plural, one {# letter} other {# letters}}",
+        "level": {
+          "VERBAL": "Verbal",
+          "WRITTEN": "Written",
+          "SUSPENSION": "Suspension",
+          "TERMINATION": "Dismissal",
+          "OTHER": "Other"
+        },
+        "status": {
+          "ISSUED": "Not acknowledged",
+          "ACKNOWLEDGED": "Acknowledged",
+          "CANCELLED": "Cancelled"
+        },
+        "kind": "Kind",
+        "incident": "Happened on",
+        "subject": "Subject",
+        "details": "What happened",
+        "witness": "Witness",
+        "suspendedFrom": "Suspended from",
+        "suspendedTo": "Suspended until",
+        "notYet": "Choose today or an earlier date",
+        "detailsShort": "Enter at least 3 characters",
+        "endBeforeStart": "The last day cannot be before the first",
+        "sentAtOnce": "It gets a number and reaches the employee at once. It can be cancelled, not edited.",
+        "send": "Issue",
+        "number": "Number",
+        "issued": "Issued",
+        "counts": "Counts until",
+        "suspended": "Suspended",
+        "earlier": "Earlier letters",
+        "acknowledged": "Acknowledged",
+        "statement": "Employee’s reply",
+        "cancelReason": "Cancelled because",
+        "cancel": "Cancel the letter",
+        "cancelWhy": "Why cancel {number}?"
+      },
+      "access": {
+        "role": {
+          "HR_EMPLOYEE": "Staff",
+          "HR_SUPERVISOR": "Team lead"
+        },
+        "about": {
+          "HR_EMPLOYEE": "Sees their own information and sends requests",
+          "HR_SUPERVISOR": "Sees and approves their team of {count, plural, one {# person} other {# people}}"
+        },
+        "noTeam": "No team yet",
+        "noAccount": "No account in use, so there is nothing to give yet. Link one in the job details.",
+        "self": "You cannot change your own access.",
+        "notSetUp": "The HR roles of this organization are not set up yet.",
+        "otherRoles": "Other roles"
+      }
     }
   }
 }

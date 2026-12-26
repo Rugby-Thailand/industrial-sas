@@ -40,6 +40,7 @@ describe("audited module parent destinations", () => {
       "/master-data/customers/line",
     ],
     ["/en/master-data/customers/line/settings", "/master-data/customers/line"],
+    ["/th/hr/employees/employee-a?tab=private#top", "/hr/employees"],
     ["/th/purchasing/requests/new", "/purchasing"],
     ["/en/purchasing/requests/pr-1?tab=lines#top", "/purchasing"],
     ["/th/purchasing/orders/po-1?revision=2#copy", "/purchasing"],
@@ -48,9 +49,8 @@ describe("audited module parent destinations", () => {
     expect(moduleBackFallback(href)).toBe(parent);
     expect(resolvePageBackFallback(href, parent)).toBe(parent);
   });
-  it("returns a directly linked employee editor to its filtered list, preserving hash and locale context", () => {
-    const current =
-      "/th/hr/employees?status=active&employee=employee-a&mode=edit&focus=schedule#staff";
+  it("returns a directly linked new-employee form to its filtered list, preserving hash and locale context", () => {
+    const current = "/th/hr/employees?status=active&mode=new#staff";
     expect(moduleBackFallback(current)).toBe(
       "/hr/employees?status=active#staff",
     );
@@ -95,9 +95,9 @@ describe("audited module parent destinations", () => {
       resolvePageBackFallback("/th/hr/profile?section=details#section", parent),
     ).toBeNull();
   });
-  it("accepts equivalent query encoding when a selected editor returns to its own list", () => {
+  it("accepts equivalent query encoding when the new-employee form returns to its own list", () => {
     const current =
-      "/th/hr/employees?status=active&search=two%20words&employee=employee-a&mode=edit#staff";
+      "/th/hr/employees?status=active&search=two%20words&mode=new#staff";
     expect(
       resolvePageBackFallback(
         current,

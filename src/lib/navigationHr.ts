@@ -78,6 +78,56 @@ export const hrDayPath = (businessDate: string) =>
 export const hrPeriodPath = (periodId: string) =>
   `${HR_ROUTES.hrPeriods}/${encodeURIComponent(periodId)}`;
 
+/** The parts of a person's page; each opens only with its own permission. */
+export const PERSON_TABS = [
+  "job",
+  "shift",
+  "private",
+  "files",
+  "warnings",
+  "access",
+] as const;
+export type PersonTab = (typeof PERSON_TABS)[number];
+/** A person's page. It opens on their job unless a link names another part. */
+export const hrPersonPath = (employeeId: string, tab: PersonTab = "job") =>
+  `${HR_ROUTES.hrEmployees}/${encodeURIComponent(employeeId)}${tab === "job" ? "" : `?tab=${tab}`}`;
+
+/** What a page address is read from. */
+export interface ParamReader {
+  get(name: string): string | null;
+}
+/**
+ * A record identifier safe to place in a URL. The server still resolves it
+ * through the tenant boundary; this only refuses shapes no ID can have.
+ */
+export const isRecordId = (value: unknown): value is string =>
+  typeof value === "string" && /^[A-Za-z0-9_;-]{1,64}$/.test(value);
+
+type EmployeesUrlState =
+  | { readonly mode: "LIST"; readonly invalid: boolean }
+  | { readonly mode: "NEW" };
+
+export function readEmployeesUrl(params: ParamReader): EmployeesUrlState {
+  const mode = params.get("mode");
+  return mode === "new"
+    ? { mode: "NEW" }
+    : {
+        mode: "LIST",
+        invalid: mode !== null || params.get("employee") !== null,
+      };
+}
+
+/** Where a link from before people had a page of their own leads now. */
+export function movedEmployeeLink(params: ParamReader): string | null {
+  const employeeId = params.get("employee");
+  return params.get("mode") === "edit" && isRecordId(employeeId)
+    ? hrPersonPath(
+        employeeId,
+        params.get("focus") === "schedule" ? "shift" : "job",
+      )
+    : null;
+}
+
 /**
  * Menu entries whose own page is not built yet, and the page that stands in
  * for each. Whoever builds the page changes its line here to the new address

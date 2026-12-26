@@ -29,7 +29,7 @@ const PERMISSIVE_MUTATION_MOCKS = new Set([
   "src/features/hr/EmployeeForm.employment.test.tsx",
   "src/features/hr/EmployeeForm.memberScope.test.tsx",
   "src/features/hr/EmployeeGapDetails.test.tsx",
-  "src/features/hr/EmployeeProfileSections.test.tsx",
+  "src/features/hr/person/PersonPage.test.tsx",
   "src/features/hr/EmployeesNavigation.test.tsx",
   "src/features/hr/HolidayDraftGuard.independent.test.tsx",
   "src/features/hr/HrBack.test.tsx",
