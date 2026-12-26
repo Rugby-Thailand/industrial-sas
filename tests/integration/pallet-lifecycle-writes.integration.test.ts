@@ -67,8 +67,6 @@ const REVIEWED_GENERIC_WRITERS: Readonly<Record<string, number>> = {
   // Raw backfill and sweep progress rows, patched by ID.
   "convex/finishedGoods/searchIndexBackfill.ts": 1,
   "convex/storageLayouts/zoneOccupancyBackfill.ts": 1,
-  // Deletes a whole warehouse, its pallets with everything that counts them.
-  "convex/onboarding/deleteWarehouse.ts": 1,
   // Records a stock command's writes, then forwards them.
   "convex/stock/recorder.ts": 3,
   // Forgets what it has read of a record, then forwards the write to it.

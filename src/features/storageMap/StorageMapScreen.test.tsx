@@ -34,6 +34,15 @@ vi.mock("@/components/system/QueryGate", () => ({
   QueryGate: ({ children }: { readonly children: (id: string) => unknown }) =>
     children(address.warehouseId),
 }));
+const workspace = vi.hoisted(() => ({
+  organization: undefined,
+  warehouses: [{ id: "w1" }, { id: "w2" }],
+  selectWarehouse: vi.fn(),
+}));
+vi.mock("@/components/providers/WorkspaceProvider", async (original) => ({
+  ...(await original<object>()),
+  useWorkspace: () => workspace,
+}));
 const answers = vi.hoisted(() => ({ buildings: undefined as unknown }));
 vi.mock("@/lib/convex/react", () => ({ useQuery: () => answers.buildings }));
 const board = vi.hoisted(() => ({ state: { kind: "loading" } as object }));
@@ -52,6 +61,8 @@ beforeEach(() => {
   answers.buildings = undefined;
   board.state = { kind: "loading" };
   window.localStorage.clear();
+  window.history.replaceState(null, "", "/en/storage-map");
+  workspace.selectWarehouse.mockReset();
 });
 
 it("waits for the list of buildings on the first visit", () => {
@@ -140,6 +151,26 @@ it("replaces the address with the new warehouse's building when switching", () =
   );
   expect(screen.queryByText("Asked for b1")).toBeNull();
   expect(screen.getAllByText("Asked for b2").length).toBeGreaterThan(0);
+});
+
+it("opens the warehouse that a link names", () => {
+  window.history.replaceState(null, "", "/en/storage-map?warehouseId=w2");
+  window.localStorage.setItem(
+    "storage-map:last:w2",
+    JSON.stringify({ buildingId: "b2", parts: [] }),
+  );
+  renderWithIntl(<StorageMapScreen />);
+  expect(screen.getByText("Asked for b2")).toBeVisible();
+  // The rest of the app follows.
+  expect(workspace.selectWarehouse).toHaveBeenCalledWith("w2");
+});
+
+it("stays in the open warehouse when a link names one the user may not open", () => {
+  window.history.replaceState(null, "", "/en/storage-map?warehouseId=w9");
+  visited({ buildingId: "b1", parts: [] });
+  renderWithIntl(<StorageMapScreen />);
+  expect(screen.getByText("Asked for b1")).toBeVisible();
+  expect(workspace.selectWarehouse).not.toHaveBeenCalled();
 });
 
 it("offers another building when the open one disappears", () => {

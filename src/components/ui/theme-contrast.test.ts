@@ -3,8 +3,6 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { resolveAreaColor } from "@/lib/storageLayouts/areaColors";
-
 // Read the shipped palette, so changing an imported theme cannot silently regress
 // the contrast of small status labels, links, controls, or keyboard focus.
 const css = readFileSync("src/app/globals.css", "utf8");
@@ -514,11 +512,5 @@ describe("colour copies outside the stylesheet", () => {
         same(copies[name]!, token, themes[mode]);
       }
     });
-  });
-
-  it("keeps the saved area colours on their scene tokens", () => {
-    for (const palette of Object.values(themes)) {
-      same(resolveAreaColor(), "--scene-unavailable", palette);
-    }
   });
 });

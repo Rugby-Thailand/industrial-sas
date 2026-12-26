@@ -30,10 +30,6 @@ describe("audited module parent destinations", () => {
       "/en/finished-goods/products/product-a/packing",
       "/finished-goods/products/product-a",
     ],
-    [
-      "/th/finished-goods/pallets/pallet-a/move",
-      "/finished-goods/pallets/pallet-a",
-    ],
     ["/th/master-data/customers/line", "/master-data/customers"],
     [
       "/en/master-data/customers/line/group-a?q=active",

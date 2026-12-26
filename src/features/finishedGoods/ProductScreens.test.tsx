@@ -43,12 +43,8 @@ const mocks = vi.hoisted(() => ({
       args: FunctionArgs<typeof fgRefs.saveProduct>,
     ) => Promise<FunctionReturnType<typeof fgRefs.saveProduct>>
   >(),
-  pallet:
-    vi.fn<
-      (
-        args: FunctionArgs<typeof fgRefs.createPallet>,
-      ) => Promise<FunctionReturnType<typeof fgRefs.createPallet>>
-    >(),
+  /** Any other write than saving a product. */
+  write: vi.fn<(args: unknown) => Promise<unknown>>(),
   query: vi.fn<(name: string, args?: unknown) => unknown>(),
 }));
 vi.mock("@clerk/nextjs", async (importOriginal) => {
@@ -91,7 +87,7 @@ vi.mock("convex/react", () => ({
   useMutation: (ref: Parameters<typeof getFunctionName>[0]) =>
     getFunctionName(ref).endsWith(":saveProduct")
       ? Object.assign(mocks.save, { withOptimisticUpdate: () => mocks.save })
-      : mocks.pallet,
+      : mocks.write,
   useQuery: (ref: Parameters<typeof getFunctionName>[0], args: unknown) =>
     catalogueTestResponse(
       getFunctionName(ref),
@@ -124,15 +120,14 @@ import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { chooseOption, selectedLabel } from "@tests/fixtures/select-control";
 import {
   finishedGoodsWorkspace,
-  measuredPalletDetail,
-  reservedPalletDetail,
-  createdPalletOutcome,
+  measuredPallet,
   finishedGoodProduct,
   finishedGoodsList,
   querySuccess,
   queryDenied,
   savedProductOutcome,
   writeFailure,
+  writeSuccess,
 } from "@tests/fixtures/finished-goods-ui";
 import { FinishedGoodsCatalogue } from "./FinishedGoodsCatalogue";
 import { NewProductScreen } from "./NewProductScreen";
@@ -206,22 +201,16 @@ beforeEach(() => {
   mocks.push.mockReset();
   mocks.replace.mockReset();
   mocks.save.mockReset().mockResolvedValue(savedProductOutcome);
-  mocks.pallet.mockReset().mockResolvedValue(createdPalletOutcome);
-  mocks.query.mockReset().mockImplementation((name) =>
-    name.endsWith(":listProductBatches")
-      ? querySuccess({ batches: [], legacyUnits: [] })
-      : name.endsWith(":getProduct")
-        ? querySuccess(finishedGoodProduct)
-        : name.endsWith(":getPallet")
-          ? querySuccess({
-              ...measuredPalletDetail,
-              pallet: {
-                ...measuredPalletDetail.pallet,
-                _id: "pallet-original",
-              },
-            })
+  mocks.write.mockReset().mockResolvedValue(writeSuccess("pallet-a"));
+  mocks.query
+    .mockReset()
+    .mockImplementation((name) =>
+      name.endsWith(":listProductBatches")
+        ? querySuccess({ batches: [], legacyUnits: [] })
+        : name.endsWith(":getProduct")
+          ? querySuccess(finishedGoodProduct)
           : querySuccess(finishedGoodsList),
-  );
+    );
 });
 
 it("reveals catalogue calculation scope without hiding the warehouse totals", () => {
@@ -301,7 +290,7 @@ describe("finished good creation", () => {
         draft: false,
       }),
     );
-    expect(mocks.pallet).not.toHaveBeenCalled();
+    expect(mocks.write).not.toHaveBeenCalled();
   });
 
   it("saves an existing finished good without adding pallets", async () => {
@@ -322,7 +311,7 @@ describe("finished good creation", () => {
         draft: false,
       }),
     );
-    expect(mocks.pallet).not.toHaveBeenCalled();
+    expect(mocks.write).not.toHaveBeenCalled();
   });
 
   it("saves a product and opens packing without creating physical pallets", async () => {
@@ -344,7 +333,7 @@ describe("finished good creation", () => {
         draft: false,
       }),
     );
-    expect(mocks.pallet).not.toHaveBeenCalled();
+    expect(mocks.write).not.toHaveBeenCalled();
     expect(localStorage.getItem(draftKey)).toBeNull();
   });
 
@@ -365,7 +354,7 @@ describe("finished good creation", () => {
       }),
     );
     expect(mocks.save.mock.calls[0]?.[0]).not.toHaveProperty("defaultQuantity");
-    expect(mocks.pallet).not.toHaveBeenCalled();
+    expect(mocks.write).not.toHaveBeenCalled();
   });
 
   it.each(["SKU", "Product name", "Counting unit"])(
@@ -391,7 +380,7 @@ describe("finished good creation", () => {
     expect(screen.getByRole("textbox", { name: "Product name" })).toHaveValue(
       "Packaging cartons",
     );
-    expect(mocks.pallet).not.toHaveBeenCalled();
+    expect(mocks.write).not.toHaveBeenCalled();
     submitProduct();
     await waitFor(() =>
       expect(mocks.replace).toHaveBeenCalledWith(
@@ -411,7 +400,7 @@ describe("finished good creation", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       /SKU.*already exists/i,
     );
-    expect(mocks.pallet).not.toHaveBeenCalled();
+    expect(mocks.write).not.toHaveBeenCalled();
     expect(mocks.push).not.toHaveBeenCalled();
     expect(mocks.replace).not.toHaveBeenCalled();
     expect(
@@ -434,7 +423,7 @@ describe("finished good creation", () => {
     expect(mocks.save).toHaveBeenCalledWith(
       expect.objectContaining({ productId: "product-a", sku: "LOCAL-01" }),
     );
-    expect(mocks.pallet).not.toHaveBeenCalled();
+    expect(mocks.write).not.toHaveBeenCalled();
   });
 
   it("restores local work after refresh and warns before discarding it", () => {
@@ -523,85 +512,8 @@ describe("finished good creation", () => {
       expect(payload).not.toHaveProperty("storageFormat");
     }
     expect(mocks.save).toHaveBeenCalledTimes(2);
-    expect(mocks.pallet).not.toHaveBeenCalled();
+    expect(mocks.write).not.toHaveBeenCalled();
   });
-});
-
-describe("returning to an existing measurement", () => {
-  it("resumes the original pallet after saving product edits without creating another pallet", async () => {
-    renderWithIntl(
-      <ProductScreen productId="product-a" resumePalletId="pallet-original" />,
-      { locale: "en", workspace: false },
-    );
-    fireEvent.change(screen.getByRole("textbox", { name: "Product name" }), {
-      target: { value: "Updated cartons" },
-    });
-    fireEvent.click(
-      screen.getByRole("button", { name: "Return to measurement" }),
-    );
-    await waitFor(() =>
-      expect(mocks.replace).toHaveBeenCalledWith(
-        "/finished-goods/pallets/pallet-original/measure",
-      ),
-    );
-    expect(mocks.save).toHaveBeenCalledWith(
-      expect.objectContaining({
-        productId: "product-a",
-        name: "Updated cartons",
-        draft: false,
-      }),
-    );
-    expect(mocks.pallet).not.toHaveBeenCalled();
-  });
-});
-
-describe("resume context validation", () => {
-  it.each(["wrong-product", "RESERVED", "STORED"])(
-    "does not use an invalid %s pallet as a resume target",
-    (caseName) => {
-      const invalid =
-        caseName === "wrong-product"
-          ? {
-              ...measuredPalletDetail,
-              pallet: {
-                ...measuredPalletDetail.pallet,
-                productId: "product-other",
-              },
-              product: { ...finishedGoodProduct, _id: "product-other" },
-            }
-          : {
-              ...reservedPalletDetail,
-              pallet: {
-                ...reservedPalletDetail.pallet,
-                status:
-                  caseName === "RESERVED"
-                    ? ("RESERVED" as const)
-                    : ("STORED" as const),
-              },
-            };
-      mocks.query.mockImplementation((name) =>
-        name.endsWith(":listProductBatches")
-          ? querySuccess({ batches: [], legacyUnits: [] })
-          : name.endsWith(":getProduct")
-            ? querySuccess(finishedGoodProduct)
-            : name.endsWith(":getPallet")
-              ? querySuccess(invalid)
-              : querySuccess(finishedGoodsList),
-      );
-      renderWithIntl(
-        <ProductScreen productId="product-a" resumePalletId="pallet-a" />,
-        { locale: "en", workspace: false },
-      );
-      expect(
-        screen.queryByRole("button", { name: "Return to measurement" }),
-      ).not.toBeInTheDocument();
-      expect(
-        screen.queryByRole("button", { name: "Add pallet & measure" }),
-      ).not.toBeInTheDocument();
-      expect(mocks.save).not.toHaveBeenCalled();
-      expect(mocks.pallet).not.toHaveBeenCalled();
-    },
-  );
 });
 
 describe("product authorization", () => {
@@ -683,7 +595,7 @@ describe("read-only product access", () => {
     if (add) expect(add).toBeDisabled();
     submitProduct();
     expect(mocks.save).not.toHaveBeenCalled();
-    expect(mocks.pallet).not.toHaveBeenCalled();
+    expect(mocks.write).not.toHaveBeenCalled();
   });
 });
 
@@ -848,7 +760,7 @@ describe("product async save safety", () => {
         "/finished-goods/products/product-a/packing",
       ),
     );
-    expect(mocks.pallet).not.toHaveBeenCalled();
+    expect(mocks.write).not.toHaveBeenCalled();
   });
 });
 
@@ -1075,7 +987,7 @@ describe("finished goods catalogue", () => {
     ).toBeVisible();
   });
 
-  it("finds a pallet by its product name and sends unmeasured pallets to scanning", () => {
+  it("finds a pallet by its product name and asks for the size of unmeasured pallets", () => {
     renderCatalogue();
     fireEvent.click(screen.getByRole("radio", { name: "Storage units" }));
     fireEvent.change(
@@ -1087,11 +999,11 @@ describe("finished goods catalogue", () => {
     const card = name.closest("article");
     if (!card) throw new Error("Pallet card missing");
     expect(
-      within(card).getByRole("link", { name: "Scan Packages P-001" }),
-    ).toHaveAttribute("href", "/finished-goods/packages/scan?unitId=pallet-a");
+      within(card).getByRole("link", { name: "Add size P-001" }),
+    ).toHaveAttribute("href", "/storage-map?at=pallet&id=pallet-a");
     expect(within(card).getByRole("link", { name: "P-001" })).toHaveAttribute(
       "href",
-      "/finished-goods/pallets/pallet-a",
+      "/storage-map?at=pallet&id=pallet-a",
     );
   });
 });
@@ -1166,7 +1078,7 @@ it("shows the actual structured Convex error instead of treating its wrapper mes
   fillValidProduct();
   submitProduct();
   expect(await screen.findByRole("alert")).toHaveTextContent(/too many|limit/i);
-  expect(mocks.pallet).not.toHaveBeenCalled();
+  expect(mocks.write).not.toHaveBeenCalled();
 });
 
 it("can save a product when storage is blocked", async () => {
@@ -1193,7 +1105,7 @@ it("can save a product when storage is blocked", async () => {
       ),
     );
     expect(mocks.save).toHaveBeenCalledOnce();
-    expect(mocks.pallet).not.toHaveBeenCalled();
+    expect(mocks.write).not.toHaveBeenCalled();
   } finally {
     read.mockRestore();
     write.mockRestore();
@@ -1236,7 +1148,7 @@ describe("catalogue table view", () => {
       }),
     ).toHaveAttribute(
       "href",
-      expect.stringContaining("/finished-goods/pallets/"),
+      expect.stringContaining("/storage-map?at=pallet&id="),
     );
     fireEvent.click(screen.getByRole("radio", { name: "Card view" }));
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
@@ -1368,7 +1280,7 @@ describe("preparation batches and legacy review", () => {
     );
   };
   const unit = {
-    ...measuredPalletDetail.pallet,
+    ...measuredPallet,
     quantity: 50,
     storageFormat: "BOX",
     productId: finishedGoodProduct._id,
@@ -1454,7 +1366,7 @@ describe("preparation batches and legacy review", () => {
       within(dialog).getByRole("button", { name: "Confirm cancellation" }),
     );
     await waitFor(() =>
-      expect(mocks.pallet).toHaveBeenCalledWith(
+      expect(mocks.write).toHaveBeenCalledWith(
         expect.objectContaining({
           palletId: unit._id,
           expectedUpdatedAt: unit.updatedAt,
@@ -1760,25 +1672,27 @@ describe("column filter interactions", () => {
 
 describe("direct catalogue unit actions", () => {
   it.each([
-    [
-      "AWAITING_MEASUREMENT",
-      "Scan Packages",
-      "/finished-goods/packages/scan?unitId=pallet-a",
-    ],
+    ["AWAITING_MEASUREMENT", "Add size", "/storage-map?at=pallet&id=pallet-a"],
     [
       "AWAITING_PLACEMENT",
       "Choose storage",
-      "/finished-goods/pallets/pallet-a/storage",
+      "/storage-map?at=pallet&id=pallet-a",
     ],
-    ["RESERVED", "Continue placement", "/finished-goods/pallets/pallet-a"],
-    ["STORED", "View details", "/finished-goods/pallets/pallet-a"],
+    ["RESERVED", "Continue placement", "/storage-map?at=pallet&id=pallet-a"],
+    ["STORED", "View details", "/storage-map?at=pallet&id=pallet-a"],
   ] as const)(
     "shows the same explicit action for %s in cards and tables",
     (status, label, href) => {
       mocks.query.mockReturnValue(
         querySuccess({
           ...finishedGoodsList,
-          pallets: [{ ...finishedGoodsList.pallets[0]!, status }],
+          pallets: [
+            {
+              ...finishedGoodsList.pallets[0]!,
+              status,
+              ...(status === "AWAITING_MEASUREMENT" ? {} : { heightMm: 1400 }),
+            },
+          ],
         }),
       );
       renderWithIntl(<FinishedGoodsCatalogue />, {
@@ -1791,7 +1705,7 @@ describe("direct catalogue unit actions", () => {
       ).toHaveAttribute("href", href);
       expect(screen.getByRole("link", { name: "P-001" })).toHaveAttribute(
         "href",
-        "/finished-goods/pallets/pallet-a",
+        "/storage-map?at=pallet&id=pallet-a",
       );
       fireEvent.click(screen.getByRole("radio", { name: "Table view" }));
       expect(
@@ -1799,12 +1713,12 @@ describe("direct catalogue unit actions", () => {
       ).toHaveAttribute("href", href);
       expect(screen.getByRole("link", { name: "P-001" })).toHaveAttribute(
         "href",
-        "/finished-goods/pallets/pallet-a",
+        "/storage-map?at=pallet&id=pallet-a",
       );
     },
   );
 
-  it("sends unmeasured preparation batches directly to scanning", () => {
+  it("asks for the size of the units of an unmeasured batch", () => {
     mocks.query.mockReturnValue(
       querySuccess({
         ...finishedGoodsList,
@@ -1819,12 +1733,12 @@ describe("direct catalogue unit actions", () => {
     });
     fireEvent.click(screen.getByRole("radio", { name: "Storage units" }));
     expect(
-      screen.getByRole("link", { name: "Scan Packages P-001" }),
-    ).toHaveAttribute("href", "/finished-goods/packages/scan?unitId=pallet-a");
+      screen.getByRole("link", { name: "Add size P-001" }),
+    ).toHaveAttribute("href", "/storage-map?at=pallet&id=pallet-a");
     fireEvent.click(screen.getByRole("radio", { name: "Table view" }));
     expect(
-      screen.getByRole("link", { name: "Scan Packages P-001" }),
-    ).toHaveAttribute("href", "/finished-goods/packages/scan?unitId=pallet-a");
+      screen.getByRole("link", { name: "Add size P-001" }),
+    ).toHaveAttribute("href", "/storage-map?at=pallet&id=pallet-a");
   });
 
   it("resumes moves directly but keeps read-only users on unit details", () => {
@@ -1847,11 +1761,11 @@ describe("direct catalogue unit actions", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Storage units" }));
     expect(
       screen.getByRole("link", { name: "Continue move P-001" }),
-    ).toHaveAttribute("href", "/finished-goods/pallets/pallet-a/move");
+    ).toHaveAttribute("href", "/storage-map?at=pallet&id=pallet-a");
     fireEvent.click(screen.getByRole("radio", { name: "Table view" }));
     expect(
       screen.getByRole("link", { name: "Continue move P-001" }),
-    ).toHaveAttribute("href", "/finished-goods/pallets/pallet-a/move");
+    ).toHaveAttribute("href", "/storage-map?at=pallet&id=pallet-a");
     view.unmount();
     mocks.canManage = false;
     renderWithIntl(<FinishedGoodsCatalogue />, {
@@ -1863,7 +1777,7 @@ describe("direct catalogue unit actions", () => {
     ).not.toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "View details P-001" }),
-    ).toHaveAttribute("href", "/finished-goods/pallets/pallet-a");
+    ).toHaveAttribute("href", "/storage-map?at=pallet&id=pallet-a");
   });
 });
 

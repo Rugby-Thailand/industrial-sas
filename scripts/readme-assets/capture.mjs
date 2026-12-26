@@ -209,7 +209,10 @@ const SCENES = {
       );
       await d.click(page.getByText("View details", { exact: true }).first());
       await d.cut(() =>
-        page.getByText("Exact destination").waitFor({ timeout: 30_000 }),
+        page
+          .getByText("Pieces", { exact: true })
+          .first()
+          .waitFor({ timeout: 30_000 }),
       );
       await d.wait(900);
       await d.zoom({ x: 520, y: 560 }, 1.3);

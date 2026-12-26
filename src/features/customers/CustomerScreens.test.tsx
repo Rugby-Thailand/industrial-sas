@@ -4345,12 +4345,12 @@ describe("customer workspace navigation", () => {
     const palletLink = screen.getByRole("link", { name: /PLT-B-01/ });
     expect(palletLink).toHaveAttribute(
       "href",
-      "/finished-goods/pallets/pallet-b1?warehouseId=wh-2",
+      "/storage-map?at=pallet&id=pallet-b1&warehouseId=wh-2",
     );
     const movingLink = screen.getByRole("link", { name: /PLT-B-MOVING/ });
     expect(movingLink).toHaveAttribute(
       "href",
-      "/finished-goods/pallets/pallet-b2?warehouseId=wh-2",
+      "/storage-map?at=pallet&id=pallet-b2&warehouseId=wh-2",
     );
   });
 

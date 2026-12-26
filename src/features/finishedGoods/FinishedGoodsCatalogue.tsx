@@ -1,8 +1,16 @@
 "use client";
-import { jobScanRecordsPath, packageScanPath } from "@/lib/navigation";
+import { jobScanRecordsPath } from "@/lib/navigation";
+import { mapPalletPath, mapPutAwayPath } from "@/lib/storageMapPaths";
 
 import { useQuery } from "@/lib/convex/react";
-import { Box, ClipboardList, LayoutGrid, List, Plus } from "lucide-react";
+import {
+  Box,
+  ClipboardList,
+  LayoutGrid,
+  List,
+  Map as MapIcon,
+  Plus,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useStorageLookupText } from "./scopedText";
 import { useId, useState } from "react";
@@ -21,7 +29,6 @@ import { QueryGate } from "@/components/system/QueryGate";
 import { Button } from "@/components/ui/button";
 import { StatusReason } from "@/components/ui/StatusReason";
 import { IconButton } from "@/components/ui/IconButton";
-import { ScanIcon } from "@/components/ui/ScanIcon";
 import { Segmented } from "@/components/ui/Segmented";
 import { Link } from "@/i18n/navigation";
 import { fgRefs } from "@/lib/convex/finishedGoodsApi";
@@ -38,7 +45,6 @@ import {
   Heading,
   Loading,
   Status,
-  palletPath,
   palletDisplayStatus,
   panel,
   productPath,
@@ -64,6 +70,7 @@ export function FinishedGoodsCatalogue() {
   const jobScan = useTranslations("JobScan");
   const canReadScans = useCan("scanRecords", "read");
   const canManage = useCan("finishedGoodsOperations", "update");
+  const canMove = useCan("stock", "movePallets");
   const viewScope = useDraftKey("fg-catalogue");
   const loadingLabel = t("copy.loading-finished-goods");
   return (
@@ -71,9 +78,7 @@ export function FinishedGoodsCatalogue() {
       <Heading
         backFallbackHref={null}
         title={t("copy.finished-goods")}
-        helpText={t(
-          "copy.prepare-goods-scan-packages-and-confirm-their-storage-location",
-        )}
+        helpText={t("copy.prepare-goods-then-put-them-away-on-the-storage-map")}
       >
         {canReadScans && (
           <Button asChild variant="outline">
@@ -83,15 +88,15 @@ export function FinishedGoodsCatalogue() {
             </Link>
           </Button>
         )}
-        {canManage && (
+        {canMove && (
           <IconButton
             asChild
             variant="outline"
-            label={t("copy.scan-packages-27bf0c")}
-            tooltip={t("copy.scan-packages-27bf0c")}
+            label={t("copy.put-away-on-the-map")}
+            tooltip={t("copy.put-away-on-the-map")}
           >
-            <Link href={packageScanPath()}>
-              <ScanIcon className="size-5" aria-hidden="true" />
+            <Link href={mapPutAwayPath()}>
+              <MapIcon className="size-5" aria-hidden="true" />
             </Link>
           </IconButton>
         )}
@@ -135,6 +140,7 @@ function Catalogue({
   const jobScan = useTranslations("JobScan");
   const canReadScans = useCan("scanRecords", "read");
   const canManage = useCan("finishedGoodsOperations", "update");
+  const canMove = useCan("stock", "movePallets");
   const { state, update: updateState } = useCatalogueState(viewKey);
   const searchId = useId();
   const lookupId = useId();
@@ -590,6 +596,7 @@ function Catalogue({
             products.map((p) => [p._id, p.summary]),
           )}
           canManage={canManage}
+          canMove={canMove}
           filterControls={filterControls}
         />
       ) : (
@@ -632,7 +639,7 @@ function Catalogue({
                   unit: pallet.unit,
                   storageFormat: pallet.storageFormat,
                 };
-                const action = unitNextAction(pallet, canManage);
+                const action = unitNextAction(pallet, canMove);
                 return (
                   <article
                     key={pallet._id}
@@ -641,7 +648,7 @@ function Catalogue({
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
                         <Link
-                          href={palletPath(pallet._id)}
+                          href={mapPalletPath(pallet._id)}
                           className="font-mono font-semibold hover:underline"
                         >
                           {pallet.code}
@@ -657,7 +664,7 @@ function Catalogue({
                     </div>
                     <h2 className="mt-4 text-lg leading-7 font-semibold">
                       <Link
-                        href={palletPath(pallet._id)}
+                        href={mapPalletPath(pallet._id)}
                         className="hover:underline"
                       >
                         {product?.name ?? "—"}

@@ -64,7 +64,7 @@ describe("registered Convex functions", () => {
     );
     expect(publicNames.length).toBeGreaterThan(40);
     expect(publicNames).toContain("workspace/current:readCurrent");
-    expect(publicNames).toContain("finishedGoods/workflow:completeMove");
+    expect(publicNames).toContain("finishedGoods/workflow:saveProduct");
     // The webhook mirror stays internal: only the signed HTTP action calls it.
     expect(
       current["lib/identityMirrorConvex:applyClerkIdentityEvent"],

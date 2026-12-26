@@ -110,9 +110,6 @@ export const rawColourExceptions = [
   "src/app/global-error.tsx",
   // Overlay controls draw on live camera video in every theme.
   "src/features/finishedGoods/CameraFrame.tsx",
-  // Area colours are data, saved as hex; the default copies
-  // --scene-unavailable (tested).
-  "src/lib/storageLayouts/areaColors.ts",
 ];
 const nativeSelect = {
   selector: "JSXOpeningElement[name.name='select']",

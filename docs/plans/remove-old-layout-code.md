@@ -5,17 +5,17 @@ There is one real warehouse, Top Gold Optimized (`TG-OPT`), and its layouts are 
 pages left behind, in which order it can go, and what has to happen in production for each step.
 
 Counted in production on 2026-12-26: the real warehouse has 130 job tickets and no pallet. The 21 pallets, 7 batches and
-5 products stand in the demo warehouse `TG-DEMO`. So job tickets stay as they are, and the old pallet pages have no real
-stock behind them.
+5 products stood in the demo warehouse `TG-DEMO`, which was deleted that day. So job tickets stay as they are, and the
+old pallet pages had no real stock behind them.
 
-| Step | What goes                                          | Lines, about | In production                    | What people notice                |
-| ---- | -------------------------------------------------- | ------------ | -------------------------------- | --------------------------------- |
-| 1    | Done: the old buildings follow the code            |              | Done on 2026-12-26               | The new layout everywhere         |
-| 2    | Leftovers without a caller, and the demo warehouse | 1,300        | One command deletes `TG-DEMO`    | Only the real warehouse is left   |
-| 3    | Old pallet pages and package scan                  | 22,700       | Nothing                          | A pallet opens on the storage map |
-| 4    | Tables and fields of the old layouts               | 2,300        | One clean-up between two deploys | Nothing                           |
-| 5    | Packing and batches                                | 12,300       | Nothing                          | New pallets are made on the map   |
-| 6    | The old product list, once the map edits products  | 13,500       | Nothing                          | "Finished goods" leaves the menu  |
+| Step | What goes                                                | Lines, about | In production                    | What people notice                |
+| ---- | -------------------------------------------------------- | ------------ | -------------------------------- | --------------------------------- |
+| 1    | Done: the old buildings follow the code                  |              | Done on 2026-12-26               | The new layout everywhere         |
+| 2    | Done: leftovers without a caller, and the demo warehouse | 1,300        | Done on 2026-12-26               | Only the real warehouse is left   |
+| 3    | Done: old pallet pages and package scan                  | 29,500       | Nothing                          | A pallet opens on the storage map |
+| 4    | Tables and fields of the old layouts                     | 2,300        | One clean-up between two deploys | Nothing                           |
+| 5    | Packing and batches                                      | 12,300       | Nothing                          | New pallets are made on the map   |
+| 6    | The old product list, once the map edits products        | 13,500       | Nothing                          | "Finished goods" leaves the menu  |
 
 Every step is a pull request of its own (step 4 needs two) and can be deployed alone. The lines include tests.
 
@@ -50,30 +50,21 @@ areas, then rebuild search and occupancy. Tickets on a place the switch made hav
   places of another building, and message keys nobody used.
 - A code that another place already has still stops a layout, also when that place is archived. Production has 24
   archived rack spots of F1 like that.
-- `onboarding/deleteWarehouse:run` deletes `TG-DEMO`: its 21 pallets, 7 batches, 5 products, 10 job tickets, 3 buildings
-  and the rows derived from them. All of it was made as a sample. The audit log stays. Without `confirm` it only counts.
-- It stops before it deletes anything when the warehouse also has people, photos, stock records of the map or costs.
-  Purchase orders and customers name a warehouse in other fields: look for them in the export first. Start it right after
-  the hourly jobs, which would write search and occupancy rows again; when it says that a table has new rows, run it
-  again.
-
-```sh
-npx convex export --prod --path <folder>
-npx convex run --prod onboarding/deleteWarehouse:run '{"warehouseId":"…","code":"TG-DEMO"}'
-npx convex run --prod onboarding/deleteWarehouse:run '{"warehouseId":"…","code":"TG-DEMO","confirm":true}'
-```
-
-Afterwards the command and its test go too, with step 3.
+- Done in production on 2026-12-26: the demo warehouse `TG-DEMO` was deleted with everything in it, 980 rows, and every
+  other row stayed as it was. The command that did it went with step 3.
 
 ## 3. Old pallet pages and package scan
+
+Done by the change that also removed the command of step 2. What went, and what stayed:
 
 Pages: `/finished-goods/pallets/[palletId]` with `measure`, `storage`, `move` and `stack`, and
 `/finished-goods/packages/scan`. The map does all of it: `?at=pallet`, `size`, `put`, `move`, `batch`, `ship`.
 
 - Go: `PalletScreens`, `PalletShipment`, `PalletSummary`, `PlacementEditor`, `MoveScreen`, `MoveHistory`, `StackScreen`,
   `PackageScanScreen`, `DestinationPicker`, `DestinationScanner`, `recommendations`; in `convex/finishedGoods` most of
-  `workflow.ts` (all but `saveProduct` and `getProduct`), `scanning.ts`, `history.ts`, `measurement.ts`,
-  `palletShipments.ts`; `convex/lib/zoneSurfaces.ts`; six integration test files.
+  `workflow.ts` (all but `saveProduct`, `getProduct` and the few fields of `getPallet` that the batch page shows),
+  `scanning.ts` (all but what job scans use), `history.ts`, `measurement.ts`, `palletShipments.ts`;
+  `convex/lib/zoneSurfaces.ts`; eight integration test files.
 - Stay: everything under `jobScan`, the camera and barcode parts (the map uses them too), `shared.tsx`, `scopedText.ts`.
 - Redirect the old addresses to `/storage-map?at=pallet&id=…` in `storageLayoutRedirects.ts`. No printed QR code holds an
   address. Point the pallet links of `CustomerWarehouseSection` at the map.
@@ -121,6 +112,6 @@ storage locations, which is the only page that shows places registered by name.
 
 ## Questions
 
-1. Answered on 2026-12-26: `TG-DEMO` may be deleted with everything in it.
+1. Answered on 2026-12-26: `TG-DEMO` could be deleted with everything in it, and was.
 2. Is it enough to see a customer's packing rules and photos while scanning job tickets? Production has none saved.
 3. Is stock ever kept as loose boxes with a label each? The map only makes pallets, and all 130 job tickets are pallets.

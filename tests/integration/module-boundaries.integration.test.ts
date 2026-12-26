@@ -641,7 +641,6 @@ describe("module import boundaries", () => {
       "lib/finishedGoodsSummary",
       "lib/searchIndexWrites",
       "lib/zoneOccupancy",
-      "lib/zoneSurfaces",
       "lib/warehouseTotals",
     ].map((path) => join(backend, path));
     const roots = [
@@ -672,8 +671,6 @@ describe("module import boundaries", () => {
         "reads sources and rebuilds the search projection",
       "convex/finishedGoods/totalsBackfill.ts":
         "reads sources and rebuilds warehouse totals",
-      "convex/onboarding/deleteWarehouse.ts":
-        "deletes a whole warehouse with its projections",
       "convex/operations/duplicateAudit.ts": "reads only",
       "convex/staging/localBootstrap.ts":
         "local bootstrap seed; scripts/seed-local-test.mjs rebuilds derived projections after it",

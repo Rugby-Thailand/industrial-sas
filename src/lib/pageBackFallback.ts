@@ -97,10 +97,7 @@ export function moduleBackFallback(currentHref: string): string | null {
   if (path.startsWith(`${ROUTES.purchasing}/`)) return ROUTES.purchasing;
   if (path.startsWith(`${ROUTES.finishedGoods}/`)) {
     const suffix = path.slice(ROUTES.finishedGoods.length + 1).split("/");
-    if (
-      (suffix[0] === "pallets" || suffix[0] === "products") &&
-      suffix.length > 2
-    )
+    if (suffix[0] === "products" && suffix.length > 2)
       return `${ROUTES.finishedGoods}/${suffix[0]}/${suffix[1]}`;
     return ROUTES.finishedGoods;
   }

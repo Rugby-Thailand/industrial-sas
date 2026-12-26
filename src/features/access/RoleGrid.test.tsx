@@ -136,7 +136,9 @@ describe("RoleGrid", () => {
     const operations = within(row("finishedGoodsOperations"));
     expect(operations.getByText("Finished Goods operations")).toBeVisible();
     expect(
-      operations.getByText(/Packing and batches, products, pallet measuring/),
+      operations.getByText(
+        /Packing and batches, products, location-label photos/,
+      ),
     ).toBeVisible();
     expect(screen.queryByText(/\(bundled\)/)).toBeNull();
 

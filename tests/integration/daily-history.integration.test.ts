@@ -3,7 +3,7 @@ import { internal } from "../../convex/_generated/api";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
 import * as jobScans from "../../convex/finishedGoods/jobScans";
 import * as jobShipments from "../../convex/finishedGoods/jobShipments";
-import * as palletShipments from "../../convex/finishedGoods/palletShipments";
+import * as handling from "../../convex/stock/handling";
 import type * as DailyStock from "../../convex/lib/dailyStock";
 import { trackFinishedGoodsWrites } from "../../convex/lib/finishedGoodsSummary";
 import {
@@ -78,11 +78,7 @@ async function setupWorld() {
   /** Writes through the finished-goods tracker, as `inventoryWriter` does. */
   const tracked = <T>(write: (db: TenantDocumentAccess) => Promise<T>) =>
     world.t.run(async (ctx) => {
-      const writes = trackFinishedGoodsWrites(
-        access(ctx),
-        undefined,
-        "Asia/Bangkok",
-      );
+      const writes = trackFinishedGoodsWrites(access(ctx), "Asia/Bangkok");
       const result = await write(writes.db);
       await writes.flush();
       return result;
@@ -405,16 +401,16 @@ describe("daily stats through the commands", () => {
 });
 
 describe("pallets and zones", () => {
-  it("counts pallets stored and shipped and keeps the zone's peak", async () => {
+  it("counts pallets that came and left and keeps the zone's peak", async () => {
     const setup = await setupWorld();
     const { stats, zoneDays } = setup;
-    const { pallets } = await storePallets(setup.world);
+    const stored = await storePallets(setup.world);
     expect((await stats())["2026-12-10|ALL"]).toEqual({ palletsIn: 3 });
     expect(await zoneDays()).toEqual([
       {
         businessDate: "2026-12-10",
-        peakPct: 0,
-        lastPct: 0,
+        peakPct: 30,
+        lastPct: 30,
         peakHeldCount: 3,
         lastHeldCount: 3,
       },
@@ -424,9 +420,9 @@ describe("pallets and zones", () => {
     // before history began.
     await setup.clearZoneDays();
     vi.setSystemTime(at("2026-12-10", 16));
-    await shipFirst(setup, pallets);
+    await takeFirstOut(stored);
     expect(await monthSlots(setup.world)).toEqual({
-      "2026-12": { 10: [0, 0] },
+      "2026-12": { 10: [30, 20] },
     });
     expect((await stats())["2026-12-10|ALL"]).toEqual({
       palletsIn: 3,
@@ -435,8 +431,8 @@ describe("pallets and zones", () => {
     expect(await zoneDays()).toEqual([
       {
         businessDate: "2026-12-10",
-        peakPct: 0,
-        lastPct: 0,
+        peakPct: 30,
+        lastPct: 20,
         peakHeldCount: 3,
         lastHeldCount: 2,
       },
@@ -447,30 +443,30 @@ describe("pallets and zones", () => {
     vi.setSystemTime(at("2026-12-31", 9));
     const setup = await setupWorld();
     const { world: w, warehouseId, zoneDays } = setup;
-    const { pallets } = await storePallets(setup.world);
+    const stored = await storePallets(setup.world);
     // History started on the 31st; the zone then sat unchanged all day.
     await setup.clearZoneDays();
     await clearMonths(w);
     vi.setSystemTime(at("2027-01-01", 0, 1));
-    await shipFirst(setup, pallets);
+    await takeFirstOut(stored);
     const yesterday = {
       businessDate: "2026-12-31",
-      peakPct: 0,
-      lastPct: 0,
+      peakPct: 30,
+      lastPct: 30,
       peakHeldCount: 3,
       lastHeldCount: 3,
     };
     const today = {
       businessDate: "2027-01-01",
-      peakPct: 0,
-      lastPct: 0,
+      peakPct: 30,
+      lastPct: 20,
       peakHeldCount: 3,
       lastHeldCount: 2,
     };
     expect(await zoneDays()).toEqual([yesterday, today]);
     expect(await monthSlots(w)).toEqual({
-      "2026-12": { 31: [0, 0] },
-      "2027-01": { 1: [0, 0] },
+      "2026-12": { 31: [30, 30] },
+      "2027-01": { 1: [30, 20] },
     });
     // The 00:05 sweep then finds the 31st written and leaves it.
     vi.setSystemTime(at("2027-01-01", 0, 5));
@@ -487,17 +483,19 @@ describe("pallets and zones", () => {
   });
 });
 
-async function shipFirst(
-  { world, warehouseId }: Awaited<ReturnType<typeof setupWorld>>,
-  pallets: readonly Id<"finishedGoodsPallets">[],
-) {
-  const pallet = (await world.t.run((ctx) => ctx.db.get(pallets[0]!)))!;
+async function takeFirstOut({
+  world,
+  warehouseId,
+  buildingId,
+  pallets,
+}: Awaited<ReturnType<typeof storePallets>>) {
   expectWritten(
-    await call(world, palletShipments.shipPallet, {
+    await call(world, handling.takeOut, {
       warehouseId,
-      requestId: "ship-pallet",
-      palletId: pallet._id,
-      expectedUpdatedAt: pallet.updatedAt,
+      buildingId,
+      requestId: "take-out",
+      palletIds: [pallets[0]!],
+      reason: "SAMPLE",
     }),
   );
 }
@@ -509,8 +507,8 @@ describe("carrying unchanged zones forward", () => {
     const { zoneId } = await storePallets(setup.world);
     const steady = (businessDate: string) => ({
       businessDate,
-      peakPct: 0,
-      lastPct: 0,
+      peakPct: 30,
+      lastPct: 30,
       peakHeldCount: 3,
       lastHeldCount: 3,
     });
@@ -535,7 +533,7 @@ describe("carrying unchanged zones forward", () => {
     expect(await carry("2026-12-11")).toEqual({ written: 0, isDone: true });
     expect(await carry("2026-12-09")).toEqual({ written: 0, isDone: true });
     expect(await monthSlots(w)).toEqual({
-      "2026-12": { 10: [0, 0], 11: [0, 0] },
+      "2026-12": { 10: [30, 30], 11: [30, 30] },
     });
     expect(
       await w.t.mutation(

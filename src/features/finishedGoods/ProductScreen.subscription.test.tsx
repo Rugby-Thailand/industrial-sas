@@ -77,12 +77,11 @@ it("subscribes once on product detail open, releases it on Cancel and never watc
   mocks.active.clear();
   window.history.replaceState(null, "", "/en/finished-goods");
   const detailName = getFunctionName(fgRefs.getProduct);
-  mocks.query.mockImplementation((name, args) => {
+  mocks.query.mockImplementation((name) => {
     if (name === detailName) return querySuccess(finishedGoodProduct);
     return batchTestResponse(
       name,
       querySuccess({ batches: [], legacyUnits: [] }),
-      args,
     );
   });
   function Routes() {

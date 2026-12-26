@@ -1,6 +1,5 @@
 import * as management from "../../convex/finishedGoods/batchManagement";
 import { measured } from "../fixtures/query-read-stats";
-import type { Id } from "../../convex/_generated/dataModel";
 import type { GenericMutationCtx } from "convex/server";
 import { describe, expect, it } from "vitest";
 import * as batches from "../../convex/finishedGoods/batches";
@@ -99,6 +98,26 @@ async function batchRows(world: ConvexTenantWorld) {
 }
 async function active(world: ConvexTenantWorld) {
   return (await pallets(world)).filter((p) => !p.retiredAt);
+}
+/** A unit from before batches: it belongs to none. */
+function insertLegacyUnit(
+  world: ConvexTenantWorld,
+  { warehouseId, productId }: Awaited<ReturnType<typeof setup>>["args"],
+) {
+  return world.t.run((ctx) =>
+    ctx.db.insert("finishedGoodsPallets", {
+      orgId: world.orgA,
+      warehouseId,
+      productId,
+      code: "FG-LEGACY",
+      quantity: 500,
+      status: "AWAITING_MEASUREMENT",
+      createdAt: 1,
+      updatedAt: 1,
+      createdByUserId: world.userA,
+      updatedByUserId: world.userA,
+    }),
+  );
 }
 describe("preparation batches", () => {
   it("creates exactly two measured units for 100/50 and three for 110/50 without conflating batches", async () => {
@@ -269,14 +288,10 @@ describe("preparation batches", () => {
     };
     await call(world, batches.commitBatch, first);
     const original = await active(world);
-    await call(world, workflow.saveStackingLimits, {
-      warehouseId: args.warehouseId,
-      palletId: original[0]!._id,
-      requestId: "configure-before-repack",
-      expectedStackable: false,
-      stackable: true,
-      maxStackLevels: 3,
-    });
+    // Units of older stock can still carry stacking settings.
+    await world.t.run((ctx) =>
+      ctx.db.patch(original[0]!._id, { stackable: true, maxStackLevels: 3 }),
+    );
     const [batch] = await batchRows(world);
     await call(world, batches.commitBatch, {
       ...args,
@@ -428,7 +443,7 @@ describe("preparation batches", () => {
   });
   it("keeps legacy units separate and cancels only explicit unplaced reviewed rows, retaining history", async () => {
     const { world, args } = await setup();
-    await call(world, workflow.createPallet, args);
+    await insertLegacyUnit(world, args);
     const [legacy] = await active(world);
     expect(
       await call(world, batches.cancelLegacyUnit, {
@@ -474,19 +489,11 @@ describe("preparation batches", () => {
       await call(world, batches.cancelLegacyUnit, cancellation),
     ).toMatchObject({ ok: true, value: { written: true, replayed: true } });
     expect(
-      await call(world, workflow.saveMeasurement, {
-        expectedMeasurementUpdatedAt: (await world.t.run((ctx) =>
-          ctx.db.get(legacy!._id as Id<"finishedGoodsPallets">),
-        ))!.updatedAt,
+      await call(world, workflow.getPallet, {
         warehouseId: args.warehouseId,
         palletId: legacy!._id,
-        quantity: 100,
-        requestId: "editretired",
       }),
-    ).toMatchObject({
-      ok: true,
-      value: { written: false, error: { code: "NOT_FOUND" } },
-    });
+    ).toMatchObject({ ok: true, value: null });
   });
   it("saves only FG fields without requiring packaging defaults", async () => {
     const { world, args } = await setup();
@@ -739,8 +746,32 @@ describe("preparation integrity", () => {
       ok: true,
       value: { written: false, error: { code: "BATCH_NOT_EDITABLE" } },
     });
+    // A pallet of other goods that stands on the unit protects it as well.
+    const upperId = await insertLegacyUnit(world, args);
+    await world.t.run((ctx) =>
+      ctx.db.patch(placementId, {
+        palletId: upperId,
+        supportPalletId: unit!._id,
+        zMm: 1400,
+      }),
+    );
+    expect(
+      await call(world, batches.commitBatch, {
+        ...change,
+        requestId: "supporting",
+      }),
+    ).toMatchObject({
+      ok: true,
+      value: { written: false, error: { code: "BATCH_NOT_EDITABLE" } },
+    });
     await world.t.run(async (ctx) => {
-      await ctx.db.patch(placementId, { status: "RELEASED" });
+      await ctx.db.delete(upperId);
+      await ctx.db.patch(placementId, {
+        palletId: unit!._id,
+        supportPalletId: undefined,
+        zMm: 0,
+        status: "RELEASED",
+      });
       await ctx.db.insert("finishedGoodsMoves", {
         orgId: world.orgA,
         warehouseId: args.warehouseId,
@@ -787,50 +818,37 @@ describe("preparation integrity", () => {
     });
     expect(await active(world)).toHaveLength(2);
   });
-  it("requires batch editing for actual dimensions and rejects old retired operations", async () => {
+  it("allows metadata and default changes without altering packed stock, but locks its unit and format", async () => {
     const { world, args } = await setup();
     await call(world, batches.commitBatch, args);
-    const [batch] = await batchRows(world);
-    const [unit] = await active(world);
+    const edit = {
+      ...productFields,
+      warehouseId: args.warehouseId,
+      productId: args.productId,
+    };
     expect(
-      await call(world, workflow.saveMeasurement, {
-        expectedMeasurementUpdatedAt: (await world.t.run((ctx) =>
-          ctx.db.get(unit!._id as Id<"finishedGoodsPallets">),
-        ))!.updatedAt,
-        warehouseId: args.warehouseId,
-        palletId: unit!._id,
-        requestId: "measure",
-        quantity: 50,
-        lengthMm: 500,
-        widthMm: 500,
-        heightMm: 500,
+      await call(world, workflow.saveProduct, {
+        ...edit,
+        requestId: "edit",
+        expectedUpdatedAt: 1,
+        name: "New name",
+        defaultQuantity: 42,
       }),
-    ).toMatchObject({
-      ok: true,
-      value: { written: false, error: { code: "BATCH_MEASUREMENT_LOCKED" } },
-    });
-    await call(world, batches.commitBatch, {
-      ...args,
-      requestId: "replace",
-      batchId: batch!._id,
-      expectedRevision: 1,
-    });
-    expect(
-      await call(world, workflow.recommend, {
-        warehouseId: args.warehouseId,
-        palletId: unit!._id,
-      }),
-    ).toMatchObject({ ok: true, value: { candidates: [] } });
-    expect(
-      await call(world, workflow.confirmStored, {
-        warehouseId: args.warehouseId,
-        palletId: unit!._id,
-        requestId: "retired-confirm",
-      }),
-    ).toMatchObject({
-      ok: true,
-      value: { written: false, error: { code: "NOT_FOUND" } },
-    });
+    ).toMatchObject({ ok: true, value: { written: true } });
+    expect((await pallets(world)).map((r) => r.quantity)).toEqual([50, 50]);
+    const product = await world.t.run((ctx) => ctx.db.get(args.productId));
+    for (const changed of [{ unit: "kg" }, { storageFormat: "BOX" }])
+      expect(
+        await call(world, workflow.saveProduct, {
+          ...edit,
+          requestId: "invalid-edit",
+          expectedUpdatedAt: product!.updatedAt,
+          ...changed,
+        }),
+      ).toMatchObject({
+        ok: true,
+        value: { written: false, error: { code: "PRODUCT_PACKING_IN_USE" } },
+      });
   });
 });
 

@@ -1,15 +1,17 @@
 # Derived storage zone occupancy
 
-`convex/lib/zoneOccupancy.ts` and `convex/lib/zoneSurfaces.ts` keep four derived
-tables so occupancy and recommendation readers stop reading every held placement,
-its pallet, and every zone's layout documents on every execution and re-run:
+`convex/lib/zoneOccupancy.ts` keeps three derived tables so occupancy readers stop
+reading every held placement and its pallet on every execution and re-run:
 
-| Table                           | Row                                                                                                                                       | Read by                                                                                                                |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `storageZoneOccupancy`          | Per zone: held/unmeasured counts, stored/held footprint areas                                                                             | The dashboard; recommendations, for zones whose storage condition mismatches (only the unmeasured count matters there) |
-| `storageZoneOccupancyEntries`   | Per zone: held placements (index order) as the fields readers use, plus pallet facts with stack facts (version 3)                         | `recommend`, `recommendMove`, `recommendationZone`, the storage map, the locations page                                |
-| `storageZoneSurfaces`           | Per zone: the zone's fields, whether it and its location are usable, its ACTIVE positions with whether each position's location is usable | `recommend`, `recommendMove`, `recommendationZone`                                                                     |
-| `storageZoneOccupancyReadiness` | Per warehouse: `ready`, `version`, `runId`, the legacy writer and layout generations the rows are in step with                            | all of the above                                                                                                       |
+| Table                           | Row                                                                                                | Read by                             |
+| ------------------------------- | -------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| `storageZoneOccupancy`          | Per zone: held/unmeasured counts, stored/held footprint areas                                      | The dashboard                       |
+| `storageZoneOccupancyEntries`   | Per zone: held placements (index order) as the fields readers use, plus pallet facts (version 3)   | The storage map, the locations page |
+| `storageZoneOccupancyReadiness` | Per warehouse: `ready`, `version`, `runId`, the legacy writer generation the rows are in step with | both of the above                   |
+
+A fourth table, `storageZoneSurfaces`, fed the destination recommendations of the
+old pallet pages. Nothing writes or reads it any more; its rows stay until the
+table leaves the schema.
 
 ### Entries rows (version 3)
 
@@ -19,14 +21,12 @@ its pallet, and every zone's layout documents on every execution and re-run:
   placement names others, come from the row. Version 1 stored whole document
   copies; the projection roughly halves every entries row, every reader of it, and
   every reservation, cancellation or move that rewrites it.
-- **Pallet facts** omit the row's warehouse and carry **stack facts**: whether the
-  pallet has a RESERVED/IN_TRANSIT move (`activeMove`) and which pallets its held
-  placements carry (`stackedPalletIds`). Recommendations validate every pallet-top
-  support with them instead of four index ranges per supporting pallet. Move writes
-  touch their pallet and placement writes touch the pallet they rest on, so both are
-  maintained with the facts. `stackUnknown` marks facts not computed (a mutation
-  rebuilding a zone of more than 50 new pallets); readers query those. Mutations
-  (`reserve`, `confirmStored`, moves) never use them.
+- **Pallet facts** omit the row's warehouse and say whether the pallet has a
+  RESERVED/IN_TRANSIT move (`activeMove`). Move writes touch their pallet, so this
+  is maintained with the facts. `stackUnknown` marks a move not computed (a
+  mutation rebuilding a zone of more than 50 new pallets); readers query those.
+  Rows written before the old pallet pages left also hold `stackedPalletIds`;
+  readers ignore it and the next write drops it.
 - **What the storage map shows** (version 3, `convex/stock/places.ts`) is with the
   facts too: lot, best-before date, hold reason, shipment, size, arrival date, the
   pallet's `updatedAt` as `rev`, and whether its move is planned or already picked
@@ -34,36 +34,6 @@ its pallet, and every zone's layout documents on every execution and re-run:
   place. The map reads one row per zone and no pallet, placement or move document.
 - Readers use only current-version rows. Older rows send that zone to its
   placements, and the next write or the rebuild replaces them.
-
-### Zone surfaces
-
-- The recommendation list reads, per zone that can match the product's storage
-  condition, one surface row and one entries row: no zone, position or location
-  document. The surface index (`warehouseId`, `buildingActive`, `eligible`,
-  `conditionKey`) gives exactly the zones of ACTIVE buildings, usable, with an
-  unconditioned, `ANY` or matching condition. Mismatched zones contribute only a
-  reason, and reasons are shown only when nothing fits, so they are read (from the
-  same index) only then. Floors, buildings and reserved blocks are still read once
-  each and checked as before.
-- **Maintenance:** the tracked-write flush (`trackSurfaceWrites`) rebuilds the row
-  of every zone a mutation wrote (zones, positions, the zones and positions of
-  written locations, every zone of a building whose status changed), writing only
-  when the row changed. Rows are stamped with the occupancy run; rows of other runs
-  (zones deleted by code that does not maintain them) are ignored.
-- **Budget and deferral:** a mutation rebuilds at most 60 zones / ~1,200 documents,
-  and writes at most 300 locations, of which at most 50 belong to zones it did not
-  otherwise rebuild. Beyond that (activating a building of thousands of positions)
-  it does not rebuild anything: it marks the readiness stale and schedules a
-  restarted backfill. Readers use the layout documents meanwhile (exact).
-- **Readiness and rollback guard:** readers use surface rows only while the
-  occupancy rows are trusted **and** `layoutGeneration` equals the warehouse's
-  `storageCatalogueSignals.generation`. Every tracked layout write (buildings,
-  floors, zones, positions) bumps that signal, in this code and in code that predates
-  surfaces; this code also advances `layoutGeneration` in the same transaction.
-  After a layout write by code that does not maintain surfaces, the two differ,
-  recommendations read the layout, and the hourly sweep restarts the backfill.
-  Caveat: older code's location-only writes do not bump the signal; no current
-  mutation writes locations without also writing a zone, position or building.
 
 ## Correctness model
 
@@ -91,11 +61,11 @@ its pallet, and every zone's layout documents on every execution and re-run:
 - **Raw writers invalidate.** Staging seeds that insert placements, zones,
   positions or locations with `ctx.db` call `invalidateZoneOccupancy`, which also
   poisons a running backfill (`stale`); only a restarted backfill makes the
-  warehouse ready again. The e2e reset deletes all four tables' rows for its
+  warehouse ready again. The e2e reset deletes these tables' rows for its
   warehouses.
-- Mutations (`reserve`, `confirmStored`, moves, scanning) still validate against
-  authoritative placement, layout and stack reads. Derived rows never authorize a
-  placement.
+- Mutations (the storage map's `convex/stock` commands and job scans) still
+  validate against authoritative placement and layout reads. Derived rows never
+  authorize a placement.
 
 ## Rollout
 
@@ -120,15 +90,14 @@ its pallet, and every zone's layout documents on every execution and re-run:
    rebuilding zones once it has spent about 500 read calls. The optional `budget`
    must be an integer from 1 to 500; it is a stopping threshold between zones,
    not a hard bound on transaction reads. The zone that crosses it still runs
-   (a full zone can cost about 3,500 calls), and the next transaction resumes the
+   (a full zone can cost about 2,000 calls), and the next transaction resumes the
    same page. Measure dense-zone headroom before relying on production limits.
 
    `ready: true, buildingReady: false` means a cross-building placement or an
-   overflowed zone is left to look at; readers still use the rows. The backfill rebuilds each zone's surface row too. It captures
-   summary and layout generations at the start. Maintained writes can advance the
-   recorded generation after refreshing affected data; finish checks it against
-   current generations. Explicit invalidation or unmaintained generation drift
-   leaves the run stale instead of declaring readiness. A stale completed run
+   overflowed zone is left to look at; readers still use the rows. The backfill captures
+   the summary generation at the start and checks it at the end. Explicit
+   invalidation or a changed generation leaves the run stale instead of declaring
+   readiness. A stale completed run
    waits for the hourly sweep, or an explicit restart using the command above.
 
 3. To stop using the rows without a deploy: `storageLayouts/zoneOccupancyBackfill:invalidate`
@@ -139,26 +108,7 @@ its pallet, and every zone's layout documents on every execution and re-run:
    npx convex run --prod storageLayouts/zoneOccupancyBackfill:health '{"warehouseId":"<id>"}'
    ```
 
-   It lists overflowed zones and zones holding another building's placements, and
-   `surfacesReady` with the recorded and current layout generations (different:
-   a layout write by code that does not maintain surfaces, or a deferred one; the
-   sweep rebuilds).
-
-## Recommendation list and zone preview
-
-Put-away and move screens call `recommend`/`recommendMove` with `view: "list"`:
-the complete ranked list, each candidate without the fields its whole zone
-shares (`occupied`, `unavailable`, `previewSupports`, `zone`, identifiers;
-`convex/model/finishedGoods/recommendationView.ts`). The editor then loads
-`recommendationZone` for the zone it previews only, so a write in another
-zone never re-runs that preview. Both run the same per-zone evaluation
-(`zoneRecommendation`), so `{ ...listed, ...zone }` is exactly the original
-candidate (parity: `tests/integration/storage-query-scale.integration.test.ts`).
-Without `view`, both return the original full payload for tabs loaded before
-this change. With zone surfaces, the list reads only zones whose condition can
-match the product, so a held placement write in a mismatched zone no longer
-re-runs it; a write in a zone it shows still does (that zone's candidates
-changed). Layout writes re-run it (it reads the layout generation).
+   It lists overflowed zones and zones holding another building's placements.
 
 ## Maintained catalogue totals
 

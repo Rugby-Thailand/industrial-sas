@@ -4,8 +4,7 @@ import { SceneToolbar } from "@/components/storageScene/SceneToolbar";
 import { StorageViewModeToggle } from "@/components/storageScene/StorageViewModeToggle";
 import { SceneBox, SceneLegendMark } from "@/components/storageScene/SceneBox";
 
-import { usePreviewState } from "./usePreviewState";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   CircleCheck,
   Tags,
@@ -17,53 +16,29 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { unitCopy, type StorageFormat } from "./storageUnitLabels";
-import {
-  resolveAreaColor,
-  areaColorText,
-} from "@/lib/storageLayouts/areaColors";
 import { pointsAttribute } from "@/lib/storageLayouts/isometricGeometry";
 
 import {
-  constrainPalletPlacement,
-  resolvePalletSupport,
-  type PlacementSurface,
   palletFootprint,
   palletPlacementIssue,
   projectPalletPoint,
   rotatePalletPoint,
-  unprojectPalletDelta,
   validDimensions,
   type OccupiedPallet,
   type PalletDimensions,
   type PalletPlacement,
-  type PalletSupport,
-  type UnavailablePalletArea,
 } from "./palletGeometry";
 
-export type { PalletPlacement } from "./palletGeometry";
-
 export interface PalletSceneProps {
-  readonly measuredAreaPartial?: boolean;
-  readonly viewStateKey?: string | undefined;
   readonly dimensions: PalletDimensions;
+  /** The spot the pallet has. Without it only the pallet itself is drawn. */
   readonly area?: PalletDimensions;
   readonly placement?: PalletPlacement;
   readonly occupied?: readonly OccupiedPallet[];
-  /** Reference geometry only: never contributes to collision checks. */
-  readonly sourceFootprint?: Omit<OccupiedPallet, "status">;
-  readonly support?: PalletSupport;
-  readonly automaticSupports?: readonly PlacementSurface[];
-  readonly baseSupport?: PlacementSurface;
-  readonly issueMessage?: string;
-  readonly unavailable?: readonly UnavailablePalletArea[];
-  readonly onPlacementChange?: (placement: PalletPlacement) => void;
-  readonly editable?: boolean;
   readonly locale: "th" | "en";
   readonly label?: string;
   readonly storageFormat?: StorageFormat | undefined;
-  /** Hide example geometry labels for a product illustration before actual measurement. */
-  readonly showDimensions?: boolean;
-  readonly status?: "PROPOSED" | "RESERVED" | "STORED" | "SOURCE";
+  readonly status?: "RESERVED" | "STORED";
 }
 
 const copy = {
@@ -78,25 +53,16 @@ const copy = {
     zoomOut: "Zoom out",
     zoom: "Zoom",
     camera: "Camera controls",
-    rotatePallet: "Rotate pallet 90°",
-    move: "Move pallet",
-    hint: "Drag the pallet or use arrow keys to move 0.1 m. Rotate view changes the camera only.",
     origin: "Origin",
     incoming: "This pallet",
-    proposedPallet: "Proposed pallet",
     reservedPallet: "Reserved pallet",
     storedPallet: "Stored pallet",
-    sourcePallet: "Pallet at last confirmed source position",
-    sourcePosition: "Last confirmed source position · Pallet in transit",
     reservedPosition: "Reserved · Awaiting physical storage",
     storedPosition: "Stored at this position",
     reserved: "Reserved",
     stored: "Stored",
-    fits: "Fits at this position",
     dimensions: "Enter valid dimensions to preview the pallet.",
     boundary: "Pallet extends outside this location",
-    support:
-      "The supporting base is too small or the pallet overhangs its edge",
     height: "Pallet exceeds the available height",
     overlap: "This position overlaps a stored or reserved pallet",
     area: "Location",
@@ -116,24 +82,16 @@ const copy = {
     zoomOut: "ย่อภาพ",
     zoom: "การขยายภาพ",
     camera: "เครื่องมือมุมมอง",
-    rotatePallet: "หมุนพาเลท 90°",
-    move: "ย้ายพาเลท",
-    hint: "ลากพาเลทหรือใช้ปุ่มลูกศรเพื่อขยับครั้งละ 0.1 ม. การหมุนมุมมองจะหมุนเฉพาะกล้อง",
     origin: "จุดเริ่มต้น",
     incoming: "พาเลทนี้",
-    proposedPallet: "พาเลทที่เสนอ",
     reservedPallet: "พาเลทที่จองแล้ว",
     storedPallet: "พาเลทที่จัดเก็บแล้ว",
-    sourcePallet: "พาเลท ณ ตำแหน่งต้นทางที่ยืนยันล่าสุด",
-    sourcePosition: "ตำแหน่งต้นทางที่ยืนยันล่าสุด · พาเลทอยู่ระหว่างย้าย",
     reservedPosition: "จองแล้ว · รอนำพาเลทเข้าจัดเก็บ",
     storedPosition: "จัดเก็บในตำแหน่งนี้แล้ว",
     reserved: "จองแล้ว",
     stored: "จัดเก็บแล้ว",
-    fits: "จัดเก็บในตำแหน่งนี้ได้",
     dimensions: "กรอกขนาดที่ถูกต้องเพื่อดูภาพพาเลท",
     boundary: "พาเลทอยู่นอกขอบเขตจุดจัดเก็บ",
-    support: "ฐานรองรับเล็กเกินไป หรือพาเลทวางเหลื่อมออกนอกฐาน",
     height: "พาเลทสูงเกินพื้นที่ที่ใช้ได้",
     overlap: "ตำแหน่งนี้ทับซ้อนพาเลทที่จัดเก็บหรือจองแล้ว",
     area: "จุดจัดเก็บ",
@@ -150,23 +108,12 @@ const metres = (value: number) => `${Number((value / 1_000).toFixed(3))} m`;
 export function PalletScene({
   dimensions,
   area,
-  measuredAreaPartial = false,
   placement = zeroPlacement,
   occupied = [],
-  sourceFootprint,
-  onPlacementChange,
-  editable = false,
   locale,
   label,
   storageFormat,
-  viewStateKey,
-  showDimensions = true,
-  status = "PROPOSED",
-  support: requestedSupport,
-  automaticSupports,
-  baseSupport,
-  issueMessage,
-  unavailable = [],
+  status = "STORED",
 }: PalletSceneProps) {
   const t = Object.fromEntries(
     Object.entries(copy[locale]).map(([key, value]) => [
@@ -174,28 +121,10 @@ export function PalletScene({
       unitCopy(value, storageFormat),
     ]),
   ) as Record<keyof typeof copy.en, string>;
-  const [view, setView] = usePreviewState(viewStateKey, {
-    planView: false as boolean,
-    quarterTurns: 0,
-    zoom: 1,
-  });
+  const [planView, setPlanView] = useState(false);
+  const [quarterTurns, setQuarterTurns] = useState(0);
+  const [zoom, setZoom] = useState(1);
   const [annotations, setAnnotations] = useState(!area);
-  const planView = view.planView;
-  const quarterTurns = Math.abs(Math.trunc(view.quarterTurns)) % 4;
-  const zoom = Math.min(2.5, Math.max(1, view.zoom));
-  const setPlanView = (planView: boolean) =>
-    setView((previous) => ({ ...previous, planView }));
-  const setQuarterTurns = (next: number | ((value: number) => number)) =>
-    setView((previous) => ({
-      ...previous,
-      quarterTurns: typeof next === "function" ? next(quarterTurns) : next,
-    }));
-  const setZoom = (next: number | ((value: number) => number)) =>
-    setView((previous) => ({
-      ...previous,
-      zoom: typeof next === "function" ? next(zoom) : next,
-    }));
-  const hintId = useId();
   const svgRef = useRef<SVGSVGElement>(null);
   const [canvasSize, setCanvasSize] = useState({ width: 640, height: 480 });
   useEffect(() => {
@@ -217,27 +146,7 @@ export function PalletScene({
     return () => observer.disconnect();
   }, []);
 
-  const drag = useRef<
-    | {
-        pointerId: number;
-        startX: number;
-        startY: number;
-        placement: PalletPlacement;
-      }
-    | undefined
-  >(undefined);
-  const supportValid =
-    requestedSupport === undefined ||
-    (validDimensions({
-      ...requestedSupport,
-      heightMm: Math.max(1, requestedSupport.heightMm),
-    }) &&
-      [requestedSupport.xMm, requestedSupport.yMm, requestedSupport.zMm].every(
-        (value) => Number.isFinite(value) && value >= 0,
-      ));
-  const support = supportValid ? requestedSupport : undefined;
   const dimensionsValid = validDimensions(dimensions);
-  const showMeasurements = showDimensions && dimensionsValid;
   const areaValid = area === undefined || validDimensions(area);
   // Invalid drafts remain editable in the form, but never become SVG coordinates.
   const safeDimensions = dimensionsValid
@@ -264,31 +173,11 @@ export function PalletScene({
           xMm: Number.isFinite(placement.xMm) ? placement.xMm : 0,
           yMm: Number.isFinite(placement.yMm) ? placement.yMm : 0,
         };
-  const issue = issueMessage
-    ? "blocked"
-    : !dimensionsValid || !areaValid || !supportValid
+  const issue =
+    !dimensionsValid || !areaValid
       ? "dimensions"
-      : area === undefined
-        ? undefined
-        : palletPlacementIssue(
-            dimensions,
-            area,
-            placement,
-            occupied,
-            support,
-            unavailable,
-          );
-  const elevation = Number.isFinite(placement.zMm ?? support?.zMm ?? 0)
-    ? (placement.zMm ?? support?.zMm ?? 0)
-    : 0;
-  const canMove =
-    editable &&
-    status !== "STORED" &&
-    onPlacementChange !== undefined &&
-    area !== undefined &&
-    dimensionsValid &&
-    areaValid &&
-    supportValid;
+      : area && palletPlacementIssue(dimensions, area, placement, occupied);
+  const elevation = Number.isFinite(placement.zMm) ? (placement.zMm ?? 0) : 0;
   const point = (x: number, y: number, z = 0) =>
     projectPalletPoint(x, y, z, quarterTurns, planView);
   const corners = (
@@ -310,20 +199,7 @@ export function PalletScene({
       Number.isFinite(pallet.yMm) &&
       Number.isFinite(pallet.zMm ?? 0),
   );
-  const source =
-    sourceFootprint &&
-    validDimensions(sourceFootprint) &&
-    [sourceFootprint.xMm, sourceFootprint.yMm, sourceFootprint.zMm ?? 0].every(
-      Number.isFinite,
-    )
-      ? sourceFootprint
-      : undefined;
-  const cameraHeight = automaticSupports
-    ? Math.max(
-        surface.heightMm,
-        ...automaticSupports.map((s) => s.zMm + footprint.heightMm),
-      )
-    : elevation + footprint.heightMm;
+  const cameraHeight = elevation + footprint.heightMm;
   const extent = Math.max(
     surface.widthMm,
     surface.depthMm,
@@ -333,7 +209,6 @@ export function PalletScene({
   );
   const allPoints = [
     ...corners(0, 0, surface.widthMm, surface.depthMm),
-    // Keep the camera steady while a pallet moves across its supporting surface.
     ...corners(0, 0, surface.widthMm, surface.depthMm, cameraHeight),
     ...corners(
       drawnPlacement.xMm,
@@ -348,15 +223,6 @@ export function PalletScene({
       footprint.depthMm,
       elevation + footprint.heightMm,
     ),
-    ...(source
-      ? corners(
-          source.xMm,
-          source.yMm,
-          source.widthMm,
-          source.depthMm,
-          (source.zMm ?? 0) + source.heightMm,
-        )
-      : []),
     ...validOccupied.flatMap((pallet) =>
       corners(
         pallet.xMm,
@@ -380,8 +246,6 @@ export function PalletScene({
       Math.min(...allPoints.map((p) => p.y)) +
       padding * 2,
   };
-  // Zoom changes only the SVG camera; getScreenCTM below continues to map
-  // pointer coordinates into the same physical placement coordinate system.
   const viewBox = {
     x: fittedViewBox.x + (fittedViewBox.width - fittedViewBox.width / zoom) / 2,
     y:
@@ -396,43 +260,6 @@ export function PalletScene({
       viewBox.width / canvasSize.width,
       viewBox.height / canvasSize.height,
     );
-  const clientPoint = (clientX: number, clientY: number) => {
-    const svg = svgRef.current;
-    const matrix = svg?.getScreenCTM();
-    if (!svg || !matrix) return undefined;
-    const p = svg.createSVGPoint();
-    p.x = clientX;
-    p.y = clientY;
-    return p.matrixTransform(matrix.inverse());
-  };
-  const updatePlacement = (next: PalletPlacement) => {
-    if (canMove && area) {
-      const constrained = constrainPalletPlacement(
-        next,
-        dimensions,
-        area,
-        automaticSupports ? undefined : support,
-      );
-      const resolved =
-        automaticSupports && baseSupport
-          ? resolvePalletSupport(
-              constrained,
-              dimensions,
-              baseSupport,
-              automaticSupports,
-            )
-          : undefined;
-      onPlacementChange?.(
-        resolved ? { ...constrained, zMm: resolved.zMm } : constrained,
-      );
-    }
-  };
-  const finishDrag = (pointerId: number) => {
-    if (drag.current?.pointerId !== pointerId) return;
-    if (svgRef.current?.hasPointerCapture(pointerId))
-      svgRef.current.releasePointerCapture(pointerId);
-    drag.current = undefined;
-  };
   const visibleEdges = [
     {
       indices: [0, 1] as const,
@@ -455,7 +282,6 @@ export function PalletScene({
     colors: readonly [string, string, string],
     stroke: string,
     dashed = false,
-    sourcePosition = false,
   ) => {
     const bottom = corners(x, y, width, depth, z);
     const top = corners(x, y, width, depth, z + height);
@@ -466,7 +292,6 @@ export function PalletScene({
           mode={planView ? "plan" : "3d"}
           kind="package"
           held={dashed}
-          source={sourcePosition}
         />
       );
     }
@@ -503,19 +328,13 @@ export function PalletScene({
       ? 0
       : Math.min(140, footprint.heightMm * 0.12);
   const showStatus = area !== undefined;
-  const proposed = showStatus && status === "PROPOSED";
   const reserved = showStatus && status === "RESERVED";
   const stored = showStatus && status === "STORED";
-  const sourceStatus = showStatus && status === "SOURCE";
   const selectedLabel = !showStatus
     ? t.incoming
-    : sourceStatus
-      ? t.sourcePallet
-      : stored
-        ? t.storedPallet
-        : reserved
-          ? t.reservedPallet
-          : t.proposedPallet;
+    : reserved
+      ? t.reservedPallet
+      : t.storedPallet;
   const incomingStroke = issue
     ? sceneColors.invalid
     : reserved
@@ -525,11 +344,7 @@ export function PalletScene({
         : sceneColors.selected;
   const palletColors = sceneFaces(sceneColors.boundary);
   const cartonColors = sceneFaces(
-    proposed
-      ? sceneColors.free
-      : reserved
-        ? sceneColors.reserved
-        : sceneColors.stored,
+    reserved ? sceneColors.reserved : sceneColors.stored,
   );
   const center = point(
     drawnPlacement.xMm + footprint.widthMm / 2,
@@ -585,13 +400,6 @@ export function PalletScene({
 
   return (
     <figure className="min-w-0 overflow-hidden rounded-lg border border-border bg-background">
-      {measuredAreaPartial && (
-        <p className="border-b border-border p-3 text-sm">
-          {locale === "th"
-            ? "ภาพแสดงเฉพาะสินค้าที่วัดขนาดแล้ว มีสินค้าอื่นในจุดนี้ พื้นที่ว่างคงเหลือไม่ทราบแน่ชัด"
-            : "Preview shows measured units only. Other units occupy this location; remaining space is unknown."}
-        </p>
-      )}
       <figcaption className="border-b border-border px-2">
         <SceneToolbar
           title={label ?? t.title}
@@ -604,25 +412,7 @@ export function PalletScene({
                 label={t.view}
                 planLabel={t.plan}
                 threeDLabel={t.threeD}
-              />{" "}
-              {canMove && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="touch"
-                  className="px-2"
-                  aria-label={t.rotatePallet}
-                  title={t.rotatePallet}
-                  onClick={() =>
-                    updatePlacement({
-                      ...placement,
-                      rotation: placement.rotation === 0 ? 90 : 0,
-                    })
-                  }
-                >
-                  <RotateCw aria-hidden="true" />
-                </Button>
-              )}
+              />
               <div
                 role="group"
                 aria-label={t.zoom}
@@ -707,12 +497,11 @@ export function PalletScene({
           }
         />
       </figcaption>
-      {source && <p className="px-4 pt-2 text-xs text-muted">{source.label}</p>}
       <svg
         ref={svgRef}
         role="group"
         aria-label={
-          showMeasurements
+          dimensionsValid
             ? `${label ?? t.title} · ${t.width} ${metres(safeDimensions.widthMm)} · ${t.depth} ${metres(safeDimensions.depthMm)} · ${t.heightLabel} ${metres(safeDimensions.heightMm)}`
             : (label ?? t.title)
         }
@@ -721,25 +510,6 @@ export function PalletScene({
         data-view={planView ? "2d" : "3d"}
         data-camera-rotation={quarterTurns * 90}
         data-camera-zoom={zoom}
-        onPointerMove={(event) => {
-          const active = drag.current;
-          if (!active || active.pointerId !== event.pointerId) return;
-          const current = clientPoint(event.clientX, event.clientY);
-          if (!current) return;
-          const delta = unprojectPalletDelta(
-            current.x - active.startX,
-            current.y - active.startY,
-            quarterTurns,
-            planView,
-          );
-          updatePlacement({
-            ...active.placement,
-            xMm: active.placement.xMm + delta.x,
-            yMm: active.placement.yMm + delta.y,
-          });
-        }}
-        onPointerUp={(event) => finishDrag(event.pointerId)}
-        onPointerCancel={(event) => finishDrag(event.pointerId)}
       >
         <polygon
           points={pointsAttribute(
@@ -767,7 +537,7 @@ export function PalletScene({
             </g>
           );
         })}
-        {showMeasurements && annotations && area && (
+        {dimensionsValid && annotations && area && (
           <g>
             <circle
               cx={origin.x}
@@ -786,94 +556,17 @@ export function PalletScene({
             </text>
           </g>
         )}
-        {unavailable
-          .filter((rectangle) =>
-            [
-              rectangle.xMm,
-              rectangle.yMm,
-              rectangle.widthMm,
-              rectangle.depthMm,
-            ].every(Number.isFinite),
-          )
-          .map((rectangle, index) => {
-            const color = resolveAreaColor(rectangle.color);
-            const textColor = areaColorText(rectangle.color);
-            const name =
-              rectangle.label ||
-              (locale === "th" ? "พื้นที่ห้ามจัดเก็บ" : "Unavailable area");
-            const center = point(
-              rectangle.xMm + rectangle.widthMm / 2,
-              rectangle.yMm + rectangle.depthMm / 2,
-            );
-            return (
-              <g key={rectangle.id ?? index} data-unavailable-color={color}>
-                <title>{name}</title>
-                <polygon
-                  points={pointsAttribute(
-                    corners(
-                      rectangle.xMm,
-                      rectangle.yMm,
-                      rectangle.widthMm,
-                      rectangle.depthMm,
-                    ),
-                  )}
-                  fill={color}
-                  stroke={textColor}
-                  strokeDasharray="5 4"
-                  vectorEffect="non-scaling-stroke"
-                />
-                {annotations && (
-                  <text
-                    x={center.x}
-                    y={center.y}
-                    textAnchor="middle"
-                    dominantBaseline="middle"
-                    fontSize={fontSize}
-                    fill={textColor}
-                    stroke={color}
-                    strokeWidth={fontSize * 0.25}
-                    paintOrder="stroke"
-                  >
-                    {name}
-                  </text>
-                )}
-              </g>
-            );
-          })}
-        {support &&
-          support.zMm > 0 &&
+        {elevation > 0 &&
           paintBox(
-            support.xMm,
-            support.yMm,
-            support.widthMm,
-            support.depthMm,
-            Math.max(0, support.zMm - extent * 0.015),
-            Math.min(support.zMm, extent * 0.015),
+            drawnPlacement.xMm,
+            drawnPlacement.yMm,
+            footprint.widthMm,
+            footprint.depthMm,
+            Math.max(0, elevation - extent * 0.015),
+            Math.min(elevation, extent * 0.015),
             sceneFaces(sceneColors.stored),
             sceneColors.boundary,
           )}
-        {source && (
-          <g
-            role="group"
-            aria-label={source.label}
-            data-source-footprint="true"
-            pointerEvents="none"
-          >
-            <title>{source.label}</title>
-            {paintBox(
-              source.xMm,
-              source.yMm,
-              source.widthMm,
-              source.depthMm,
-              source.zMm ?? 0,
-              source.heightMm,
-              ["transparent", "transparent", "transparent"],
-              sceneColors.source,
-              true,
-              true,
-            )}
-          </g>
-        )}
         {validOccupied.map((pallet) => {
           const position = point(
             pallet.xMm + pallet.widthMm / 2,
@@ -912,48 +605,9 @@ export function PalletScene({
           );
         })}
         <g
-          role={canMove ? "button" : "group"}
-          tabIndex={canMove ? 0 : undefined}
-          aria-label={canMove ? t.move : selectedLabel}
+          role="group"
+          aria-label={selectedLabel}
           data-pallet-status={showStatus ? status : undefined}
-          aria-describedby={canMove ? hintId : undefined}
-          className={
-            canMove
-              ? "cursor-grab outline-none active:cursor-grabbing focus-visible:[&_polygon]:stroke-text focus-visible:[&_polygon]:[stroke-width:3]"
-              : undefined
-          }
-          style={canMove ? { touchAction: "none" } : undefined}
-          onPointerDown={(event) => {
-            if (!canMove || event.button !== 0) return;
-            const start = clientPoint(event.clientX, event.clientY);
-            if (!start) return;
-            event.preventDefault();
-            event.currentTarget.focus();
-            svgRef.current?.setPointerCapture(event.pointerId);
-            drag.current = {
-              pointerId: event.pointerId,
-              startX: start.x,
-              startY: start.y,
-              placement,
-            };
-          }}
-          onKeyDown={(event) => {
-            if (!canMove) return;
-            const movement: Record<string, readonly [number, number]> = {
-              ArrowLeft: [-100, 0],
-              ArrowRight: [100, 0],
-              ArrowUp: [0, -100],
-              ArrowDown: [0, 100],
-            };
-            const delta = movement[event.key];
-            if (!delta) return;
-            event.preventDefault();
-            updatePlacement({
-              ...placement,
-              xMm: placement.xMm + delta[0],
-              yMm: placement.yMm + delta[1],
-            });
-          }}
         >
           {paintBox(
             drawnPlacement.xMm,
@@ -964,7 +618,7 @@ export function PalletScene({
             bodyBase,
             palletColors,
             incomingStroke,
-            proposed || reserved,
+            reserved,
           )}
           {paintBox(
             drawnPlacement.xMm,
@@ -975,90 +629,89 @@ export function PalletScene({
             footprint.heightMm - bodyBase,
             cartonColors,
             incomingStroke,
-            proposed || reserved,
+            reserved,
           )}
-          {!proposed &&
-            [1 / 3, 2 / 3].map((fraction) => (
-              <g key={fraction} opacity={0.6}>
-                {line(
-                  point(
-                    drawnPlacement.xMm + footprint.widthMm * fraction,
-                    drawnPlacement.yMm,
-                    elevation + footprint.heightMm,
-                  ),
-                  point(
-                    drawnPlacement.xMm + footprint.widthMm * fraction,
-                    drawnPlacement.yMm + footprint.depthMm,
-                    elevation + footprint.heightMm,
-                  ),
-                  "carton-x",
-                  sceneColors.boundary,
-                )}
-                {line(
-                  point(
+          {[1 / 3, 2 / 3].map((fraction) => (
+            <g key={fraction} opacity={0.6}>
+              {line(
+                point(
+                  drawnPlacement.xMm + footprint.widthMm * fraction,
+                  drawnPlacement.yMm,
+                  elevation + footprint.heightMm,
+                ),
+                point(
+                  drawnPlacement.xMm + footprint.widthMm * fraction,
+                  drawnPlacement.yMm + footprint.depthMm,
+                  elevation + footprint.heightMm,
+                ),
+                "carton-x",
+                sceneColors.boundary,
+              )}
+              {line(
+                point(
+                  drawnPlacement.xMm,
+                  drawnPlacement.yMm + footprint.depthMm * fraction,
+                  elevation + footprint.heightMm,
+                ),
+                point(
+                  drawnPlacement.xMm + footprint.widthMm,
+                  drawnPlacement.yMm + footprint.depthMm * fraction,
+                  elevation + footprint.heightMm,
+                ),
+                "carton-y",
+                sceneColors.boundary,
+              )}
+              {!planView &&
+                visibleEdges.map(({ indices }, faceIndex) => {
+                  const band = corners(
                     drawnPlacement.xMm,
-                    drawnPlacement.yMm + footprint.depthMm * fraction,
+                    drawnPlacement.yMm,
+                    footprint.widthMm,
+                    footprint.depthMm,
+                    elevation +
+                      bodyBase +
+                      (footprint.heightMm - bodyBase) * fraction,
+                  );
+                  const bottom = corners(
+                    drawnPlacement.xMm,
+                    drawnPlacement.yMm,
+                    footprint.widthMm,
+                    footprint.depthMm,
+                    elevation + bodyBase,
+                  );
+                  const top = corners(
+                    drawnPlacement.xMm,
+                    drawnPlacement.yMm,
+                    footprint.widthMm,
+                    footprint.depthMm,
                     elevation + footprint.heightMm,
-                  ),
-                  point(
-                    drawnPlacement.xMm + footprint.widthMm,
-                    drawnPlacement.yMm + footprint.depthMm * fraction,
-                    elevation + footprint.heightMm,
-                  ),
-                  "carton-y",
-                  sceneColors.boundary,
-                )}
-                {!planView &&
-                  visibleEdges.map(({ indices }, faceIndex) => {
-                    const band = corners(
-                      drawnPlacement.xMm,
-                      drawnPlacement.yMm,
-                      footprint.widthMm,
-                      footprint.depthMm,
-                      elevation +
-                        bodyBase +
-                        (footprint.heightMm - bodyBase) * fraction,
-                    );
-                    const bottom = corners(
-                      drawnPlacement.xMm,
-                      drawnPlacement.yMm,
-                      footprint.widthMm,
-                      footprint.depthMm,
-                      elevation + bodyBase,
-                    );
-                    const top = corners(
-                      drawnPlacement.xMm,
-                      drawnPlacement.yMm,
-                      footprint.widthMm,
-                      footprint.depthMm,
-                      elevation + footprint.heightMm,
-                    );
-                    const a = indices[0];
-                    const b = indices[1];
-                    return (
-                      <g key={faceIndex}>
-                        {line(band[a]!, band[b]!, "band", sceneColors.boundary)}
-                        {line(
-                          {
-                            x:
-                              bottom[a]!.x +
-                              (bottom[b]!.x - bottom[a]!.x) * fraction,
-                            y:
-                              bottom[a]!.y +
-                              (bottom[b]!.y - bottom[a]!.y) * fraction,
-                          },
-                          {
-                            x: top[a]!.x + (top[b]!.x - top[a]!.x) * fraction,
-                            y: top[a]!.y + (top[b]!.y - top[a]!.y) * fraction,
-                          },
-                          "seam",
-                          sceneColors.boundary,
-                        )}
-                      </g>
-                    );
-                  })}
-              </g>
-            ))}
+                  );
+                  const a = indices[0];
+                  const b = indices[1];
+                  return (
+                    <g key={faceIndex}>
+                      {line(band[a]!, band[b]!, "band", sceneColors.boundary)}
+                      {line(
+                        {
+                          x:
+                            bottom[a]!.x +
+                            (bottom[b]!.x - bottom[a]!.x) * fraction,
+                          y:
+                            bottom[a]!.y +
+                            (bottom[b]!.y - bottom[a]!.y) * fraction,
+                        },
+                        {
+                          x: top[a]!.x + (top[b]!.x - top[a]!.x) * fraction,
+                          y: top[a]!.y + (top[b]!.y - top[a]!.y) * fraction,
+                        },
+                        "seam",
+                        sceneColors.boundary,
+                      )}
+                    </g>
+                  );
+                })}
+            </g>
+          ))}
           <text
             x={center.x}
             y={center.y - fontSize * 1.2}
@@ -1072,7 +725,7 @@ export function PalletScene({
             {selectedLabel}
           </text>
         </g>
-        {showMeasurements && annotations && (
+        {dimensionsValid && annotations && (
           <>
             {dimensionLine(
               point(
@@ -1105,79 +758,44 @@ export function PalletScene({
           </>
         )}
       </svg>
-      {unavailable.length > 0 && (
-        <div className="flex flex-wrap gap-4 border-t border-border px-4 py-3 text-sm">
-          {unavailable.map((rectangle, index) => (
-            <span
-              key={rectangle.id ?? index}
-              className="flex items-center gap-1.5"
-            >
-              <span
-                aria-hidden="true"
-                className="size-3 rounded-sm border border-current"
-                style={{ backgroundColor: resolveAreaColor(rectangle.color) }}
-              />
-              {rectangle.label ||
-                (locale === "th" ? "พื้นที่ห้ามจัดเก็บ" : "Unavailable area")}
-            </span>
-          ))}
-        </div>
-      )}
-      {(showMeasurements || issue || canMove || validOccupied.length > 0) && (
-        <div className="space-y-2 border-t border-border px-4 py-3 text-sm">
-          <p
-            aria-live="polite"
-            className={`flex items-center gap-1.5 ${issue ? "text-destructive" : sourceStatus ? "text-muted" : reserved ? "text-warning" : "text-success"}`}
-          >
-            {stored && !issue && (
-              <CircleCheck className="size-4 shrink-0" aria-hidden="true" />
-            )}
-            {issue
-              ? issue === "blocked"
-                ? issueMessage
-                : t[issue]
-              : area
-                ? sourceStatus
-                  ? t.sourcePosition
-                  : stored
-                    ? t.storedPosition
-                    : reserved
-                      ? t.reservedPosition
-                      : measuredAreaPartial
-                        ? locale === "th"
-                          ? "พื้นที่ว่างคงเหลือไม่ทราบแน่ชัด"
-                          : "Remaining space unknown"
-                        : t.fits
-                : `${t.width} ${metres(dimensions.widthMm)} · ${t.depth} ${metres(dimensions.depthMm)} · ${t.heightLabel} ${metres(dimensions.heightMm)}`}
+      <div className="space-y-2 border-t border-border px-4 py-3 text-sm">
+        <p
+          aria-live="polite"
+          className={`flex items-center gap-1.5 ${issue ? "text-destructive" : reserved ? "text-warning" : "text-success"}`}
+        >
+          {stored && !issue && (
+            <CircleCheck className="size-4 shrink-0" aria-hidden="true" />
+          )}
+          {issue
+            ? t[issue]
+            : area
+              ? reserved
+                ? t.reservedPosition
+                : t.storedPosition
+              : `${t.width} ${metres(dimensions.widthMm)} · ${t.depth} ${metres(dimensions.depthMm)} · ${t.heightLabel} ${metres(dimensions.heightMm)}`}
+        </p>
+        {dimensionsValid && area && (
+          <p className="text-muted tabular-nums">
+            {t.position}: X {metres(drawnPlacement.xMm)} · Y{" "}
+            {metres(drawnPlacement.yMm)} · Z {metres(elevation)} ·{" "}
+            {placement.rotation}° <span className="mx-1">/</span> {t.area}:{" "}
+            {metres(surface.widthMm)} × {metres(surface.depthMm)} ×{" "}
+            {metres(surface.heightMm)}
           </p>
-          {showMeasurements && area && (
-            <p className="text-muted tabular-nums">
-              {t.position}: X {metres(drawnPlacement.xMm)} · Y{" "}
-              {metres(drawnPlacement.yMm)} · Z {metres(elevation)} ·{" "}
-              {placement.rotation}° <span className="mx-1">/</span> {t.area}:{" "}
-              {metres(surface.widthMm)} × {metres(surface.depthMm)} ×{" "}
-              {metres(surface.heightMm)}
-            </p>
-          )}
-          {canMove && (
-            <p id={hintId} className="text-muted">
-              {t.hint}
-            </p>
-          )}
-          {validOccupied.length > 0 && (
-            <div className="flex flex-wrap gap-4 text-muted">
-              <span>
-                <SceneLegendMark kind="package" />
-                {t.stored}
-              </span>
-              <span>
-                <SceneLegendMark kind="package" held />
-                {t.reserved}
-              </span>
-            </div>
-          )}
-        </div>
-      )}
+        )}
+        {validOccupied.length > 0 && (
+          <div className="flex flex-wrap gap-4 text-muted">
+            <span>
+              <SceneLegendMark kind="package" />
+              {t.stored}
+            </span>
+            <span>
+              <SceneLegendMark kind="package" held />
+              {t.reserved}
+            </span>
+          </div>
+        )}
+      </div>
     </figure>
   );
 }
