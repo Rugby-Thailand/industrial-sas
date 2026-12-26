@@ -221,12 +221,10 @@ export async function waitingElsewhere(
 async function mayBeOnLeaveStep(
   ctx: TenantFunctionContext,
   flows: readonly Doc<"hrApprovalFlows">[],
-  decidesForHr: boolean,
 ) {
   const nodes = flows.flatMap((flow) => flow.nodes);
   const uses = new Set(nodes.map((node) => node.type));
   const actor = ctx.tenant.actor._id;
-  if (uses.has("HR") && decidesForHr) return true;
   if (
     nodes.some((node) => node.type === "USERS" && node.userIds.includes(actor))
   )
@@ -280,8 +278,10 @@ async function leaveRanges(
     if (
       counting &&
       flows.length < MAX_LEAVE_FLOWS &&
+      // Any step nobody can take falls to HR, whatever the flow calls it.
+      !scope.admin &&
       (await delegationsToday(ctx, today)).length === 0 &&
-      !(await mayBeOnLeaveStep(ctx, flows, scope.admin))
+      !(await mayBeOnLeaveStep(ctx, flows))
     )
       return [];
   }

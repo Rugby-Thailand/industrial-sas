@@ -408,6 +408,22 @@ describe("what the count reads", () => {
     ]);
   });
 
+  it("counts leave for HR without Team review when a team lead's step falls to them", async () => {
+    const f = await inboxWorld();
+    await saveFlow(f, { type: "SUPERVISOR" });
+    await f.onlyCodes(f.helper.userId, [
+      "hr.self.access",
+      "hr.requests.manage",
+    ]);
+    // Nobody is left to lead this person, so the step is HR's.
+    const id = await f.leaveRequest(await f.employee("E002"), {
+      steps: [{ label: "SUPERVISOR", lane: "HR", approverUserIds: [] }],
+      currentStep: 0,
+    });
+    expect(ids((await f.page(f.helper.subject)).page)).toEqual([id]);
+    expect(await f.waiting(f.helper.subject)).toBe(1);
+  });
+
   it("still lists leave for somebody who has left the post that named them", async () => {
     const f = await inboxWorld();
     await saveFlow(f, { type: "SUPERVISOR" });
