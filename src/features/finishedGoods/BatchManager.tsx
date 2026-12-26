@@ -71,11 +71,14 @@ type Mode = "view" | "edit";
 type EditorState = { dirty: boolean; busy: boolean };
 export function BatchManager({
   warehouseId,
+  crossWarehouseId,
   batchId,
   mode: initialMode,
   onClose,
 }: {
   warehouseId: string;
+  /** The warehouse, when it is not the one in use. */
+  crossWarehouseId?: string | undefined;
   batchId: string;
   mode: Mode;
   onClose: () => void;
@@ -219,6 +222,7 @@ export function BatchManager({
                 key={batchId}
                 data={result.value}
                 warehouseId={warehouseId}
+                crossWarehouseId={crossWarehouseId}
                 onNavigate={guardNavigation}
               />
             </div>
@@ -228,6 +232,7 @@ export function BatchManager({
                   key={batchId}
                   data={result.value}
                   warehouseId={warehouseId}
+                  crossWarehouseId={crossWarehouseId}
                   onStateChange={reportEditorState}
                   onSaved={guard.settle}
                 />
@@ -279,14 +284,17 @@ export function BatchManager({
 function StorageView({
   data,
   warehouseId,
+  crossWarehouseId,
   onNavigate,
 }: {
   data: ManagedBatch;
   warehouseId: string;
+  crossWarehouseId: string | undefined;
   onNavigate: (event: MouseEvent<HTMLAnchorElement>, href: string) => void;
 }) {
   const { t, locale } = useFGText();
   const canManage = useCan("finishedGoodsOperations", "update");
+  const canMove = useCan("stock", "movePallets");
   const [selected, setSelected] = useState(data.units[0]?._id ?? "");
   const unit = data.units.find((p) => p._id === selected) ?? data.units[0];
   const result = useQuery(
@@ -311,7 +319,7 @@ function StorageView({
         : unit.heightMm
           ? t("copy.find-storage")
           : t("copy.measure-unit");
-  const mapHref = mapPalletPath(unit._id);
+  const mapHref = mapPalletPath(unit._id, crossWarehouseId);
   const lockMessages: Record<string, string> = {
     STORED: t(
       "copy.this-unit-is-already-stored-repacking-requires-a-physical-repacking-work",
@@ -463,7 +471,7 @@ function StorageView({
                 href={mapHref}
                 onClick={(event) => onNavigate(event, mapHref)}
               >
-                {canManage && !detail.carriesPallet
+                {canMove && !detail.carriesPallet
                   ? work
                   : t("copy.unit-details")}
                 <ArrowUpRight className="size-4" aria-hidden="true" />
@@ -480,11 +488,13 @@ type EditRow = PackingRow & { originalCode?: string };
 function AvailableEditor({
   data,
   warehouseId,
+  crossWarehouseId,
   onStateChange,
   onSaved,
 }: {
   data: ManagedBatch;
   warehouseId: string;
+  crossWarehouseId: string | undefined;
   onStateChange: (state: EditorState) => void;
   onSaved: () => void;
 }) {
@@ -592,7 +602,9 @@ function AvailableEditor({
             </p>
             {labels.value.replacements.map((unit) => (
               <Button key={unit.id} asChild variant="link">
-                <Link href={mapPalletPath(unit.id)}>{unit.code}</Link>
+                <Link href={mapPalletPath(unit.id, crossWarehouseId)}>
+                  {unit.code}
+                </Link>
               </Button>
             ))}
           </div>

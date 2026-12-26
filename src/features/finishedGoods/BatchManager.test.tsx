@@ -23,6 +23,7 @@ import type { writeSuccess } from "@tests/fixtures/finished-goods-ui";
 
 const mocks = vi.hoisted(() => ({
   canManage: true,
+  canMove: true,
   search: new URLSearchParams(),
   authLoaded: true,
   actorId: "user-a",
@@ -50,7 +51,9 @@ vi.mock("@/components/providers/WorkspaceProvider", async (importOriginal) => {
     useWorkspace: () => ({
       ...finishedGoodsWorkspace,
       navigationPermissions: mocks.canManage
-        ? finishedGoodsWorkspace.navigationPermissions
+        ? finishedGoodsWorkspace.navigationPermissions.filter(
+            (code) => mocks.canMove || code !== "stock.pallets.move",
+          )
         : ["masterData.storageLayout.read"],
     }),
   };
@@ -99,7 +102,11 @@ import {
 import { BatchManager } from "./BatchManager";
 let data: ManagedBatch;
 let place: typeof storedUnitPlace;
-function component(mode: "view" | "edit" = "view", locale = "en") {
+function component(
+  mode: "view" | "edit" = "view",
+  locale = "en",
+  crossWarehouseId?: string,
+) {
   return (
     <NextIntlClientProvider
       locale={locale}
@@ -110,6 +117,7 @@ function component(mode: "view" | "edit" = "view", locale = "en") {
     >
       <BatchManager
         warehouseId="warehouse-a"
+        crossWarehouseId={crossWarehouseId}
         batchId="batch-a"
         mode={mode}
         onClose={mocks.close}
@@ -128,6 +136,7 @@ beforeEach(() => {
     "/en/finished-goods/products/product-a",
   );
   mocks.canManage = true;
+  mocks.canMove = true;
   data = {
     product: finishedGoodProduct,
     batch: {
@@ -384,6 +393,18 @@ it("preserves input on failure and reuses the same request on retry", async () =
   fireEvent.click(screen.getByRole("button", { name: "Confirm repacking" }));
   await screen.findByText("Packing updated");
   expect(mocks.write.mock.calls[0]![1]).toEqual(mocks.write.mock.calls[1]![1]);
+});
+it("names the work on the map only for who may move pallets, and stays in the batch's warehouse", () => {
+  mocks.canMove = false;
+  render(component("view", "en", "warehouse-b"));
+  expect(screen.queryByRole("link", { name: "Move unit" })).toBeNull();
+  expect(screen.getByRole("link", { name: "Unit details" })).toHaveAttribute(
+    "href",
+    expect.stringMatching(/^\/storage-map\?.*&warehouseId=warehouse-b$/),
+  );
+  expect(
+    screen.getByRole("radio", { name: "Edit available units" }),
+  ).toBeVisible();
 });
 it("read-only users can view storage but cannot edit or move", () => {
   mocks.canManage = false;

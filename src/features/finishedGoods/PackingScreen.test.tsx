@@ -1135,10 +1135,9 @@ it("creates simple packages with fullness presets without requiring measurements
   expect(
     screen.getByRole("link", { name: "View package label · pallet 1" }),
   ).toHaveAttribute("href", "/storage-map?at=pallet&id=unit-a");
-  expect(screen.getByRole("link", { name: "Scan Packages" })).toHaveAttribute(
-    "href",
-    "/storage-map?at=todo&tab=put",
-  );
+  expect(
+    screen.getByRole("link", { name: "Put away on the map" }),
+  ).toHaveAttribute("href", "/storage-map?at=todo&tab=put");
   expect(screen.queryByRole("link", { name: /Find storage/ })).toBeNull();
 });
 it("blocks invalid fullness without demanding dimensions for mixed sizes", () => {

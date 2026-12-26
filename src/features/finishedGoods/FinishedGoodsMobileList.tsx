@@ -26,7 +26,7 @@ export function FinishedGoodsMobileList({
   pallets,
   allProducts,
   allPallets,
-  canManage,
+  canMove,
   productSummaries,
 }: {
   tab: "products" | "pallets";
@@ -34,7 +34,8 @@ export function FinishedGoodsMobileList({
   pallets: FinishedGoodsRows["pallets"];
   allProducts: FinishedGoodsRows["products"];
   allPallets: FinishedGoodsRows["pallets"];
-  canManage: boolean;
+  /** May put pallets away and move them on the storage map. */
+  canMove: boolean;
   productSummaries?: Record<string, Parameters<typeof summaryFormatText>[0]>;
 }) {
   const { t, tr } = useFGText();
@@ -83,7 +84,7 @@ export function FinishedGoodsMobileList({
               ("productName" in pallet ? String(pallet.productName) : "—");
             const sku =
               product?.sku ?? ("sku" in pallet ? String(pallet.sku) : "");
-            const action = unitNextAction(pallet, canManage);
+            const action = unitNextAction(pallet, canMove);
             return (
               <ListRow
                 key={pallet._id}

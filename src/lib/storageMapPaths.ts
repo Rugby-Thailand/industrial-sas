@@ -3,8 +3,9 @@ import { ROUTES } from "./navigation";
 /** The storage map with one building open, on the panel page of a record. */
 const mapPath = (fields: {
   readonly building?: string | undefined;
-  readonly at?: "spot" | "pallet" | "product";
+  readonly at?: "spot" | "pallet" | "product" | "todo";
   readonly id?: string;
+  readonly tab?: "put";
   readonly warehouseId?: string | undefined;
 }) => {
   const query = new URLSearchParams();
@@ -31,4 +32,5 @@ export const mapProductPath = (productId: string, warehouseId?: string) =>
   mapPath({ at: "product", id: productId, warehouseId });
 
 /** What waits for a spot. Every page of the map takes a scanned label. */
-export const MAP_SCAN_PATH = `${ROUTES.storageMap}?at=todo&tab=put`;
+export const mapPutAwayPath = (warehouseId?: string) =>
+  mapPath({ at: "todo", tab: "put", warehouseId });

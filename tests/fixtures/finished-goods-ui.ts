@@ -183,6 +183,7 @@ export const finishedGoodsWorkspace: WorkspaceContextValue = {
   navigationPermissions: [
     "masterData.storageLayout.read",
     "finishedGoods.operations.manage",
+    "stock.pallets.move",
   ],
   selectWarehouse: () => {},
 };

@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 import { ROUTES } from "./navigation";
-import { MAP_SCAN_PATH } from "./storageMapPaths";
+import { mapPutAwayPath } from "./storageMapPaths";
 
 type Redirects = Awaited<ReturnType<NonNullable<NextConfig["redirects"]>>>;
 
@@ -42,6 +42,6 @@ export const storageLayoutRedirects = (): Redirects =>
     },
     {
       source: `${LOCALE}/finished-goods/packages/scan`,
-      destination: `/:locale${MAP_SCAN_PATH}`,
+      destination: `/:locale${mapPutAwayPath()}`,
     },
   ].map((rule) => ({ ...rule, permanent: false }));

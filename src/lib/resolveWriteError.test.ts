@@ -26,9 +26,9 @@ describe("resolveWriteError", () => {
     const packing = resolveWriteError("DIMENSIONS_UNCHECKED", en, "packing");
     expect(goods).toContain("actual outside dimensions");
     expect(packing).not.toBe(goods);
-    expect(unitCopy(resolveWriteError("PALLET_ON_HOLD", en), "BOX")).toContain(
-      "This box is on hold",
-    );
+    expect(
+      unitCopy(resolveWriteError("LOCATION_OCCUPIED", en), "BOX"),
+    ).toContain("reserved or stored boxes");
   });
 
   it("resolves specific errors from the real English and Thai catalogues", () => {
@@ -55,8 +55,6 @@ describe("resolveWriteError", () => {
         "SCAN_GROUP_SIZE_INVALID",
         "PLACE_CLOSED",
         "PLACE_BEING_COUNTED",
-        "PALLET_ON_HOLD",
-        "PALLET_BOOKED",
       ];
       const generic = resolveWriteError("NOT_A_REAL_CODE", catalogue);
       const messages = codes.map((code) => resolveWriteError(code, catalogue));

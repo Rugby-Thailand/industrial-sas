@@ -584,6 +584,7 @@ function PackingForm({
         <PackingCompletion
           summary={`${draft.total} ${product.unit} · ${draft.completed.length} ${plural}`}
           simplePacking={draft.simplePacking}
+          warehouseId={crossWarehouseId}
           units={draft.completed.map((id, i) => ({
             id,
             href: mapPalletPath(id, crossWarehouseId),

@@ -26,6 +26,7 @@ it("retains an open filter draft and focus across authoritative row updates", ()
         allProducts={products}
         allPallets={[]}
         canManage
+        canMove
         filterControls={{
           tab: "products",
           filters,
@@ -67,6 +68,7 @@ it("retains the focused row action while its live description changes", () => {
         allProducts={products}
         allPallets={[]}
         canManage
+        canMove
       />
     );
   }

@@ -482,6 +482,37 @@ describe("a pallet the storage map placed", () => {
       { destination: { locationName: "A02" }, carriesPallet: false },
     ]);
   });
+
+  it("names a spot of a rack only while that spot is in use", async () => {
+    const { world, places, pallet } = await setup();
+    const palletId = await pallet({ at: ["A02", 0, 0] });
+    const rackSpot = await world.t.run(async (ctx) => {
+      const { _id, _creationTime, ...own } = (
+        await ctx.db.query("storagePositions").collect()
+      ).find(({ zoneId }) => zoneId === places.A02.zoneId)!;
+      void _id;
+      void _creationTime;
+      const id = await ctx.db.insert("storagePositions", {
+        ...own,
+        code: "A02-L2",
+        isDefault: false,
+      });
+      const { placementId } = (await ctx.db.get(palletId))!;
+      await ctx.db.patch(placementId!, { supportPositionId: id });
+      return id;
+    });
+    const seen = async () =>
+      expectAllowed(
+        await call(world, workflow.getPallet, {
+          warehouseId: world.warehouseId,
+          palletId,
+        }),
+      );
+    expect(await seen()).toHaveProperty("destination.supportCode", "A02-L2");
+    await world.t.run((ctx) => ctx.db.patch(rackSpot, { status: "INACTIVE" }));
+    expect(await seen()).not.toHaveProperty("destination.supportCode");
+    expect(await seen()).toHaveProperty("destination.locationName", "A02");
+  });
 });
 
 describe("the map after things changed", () => {

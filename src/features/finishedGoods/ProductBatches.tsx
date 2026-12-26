@@ -167,7 +167,7 @@ export function ProductBatches({
   const renderUnit = (unit: (typeof legacyUnits)[number]) => (
     <ListRow
       key={unit._id}
-      href={mapPalletPath(unit._id)}
+      href={mapPalletPath(unit._id, crossWarehouseId)}
       title={`${unitNoun(unit.storageFormat ?? product.storageFormat, tr)} · ${unit.code}`}
       facts={`${unit.quantity} ${product.unit} · ${
         unit.lengthMm && unit.widthMm && unit.heightMm
@@ -349,6 +349,7 @@ export function ProductBatches({
           <BatchManager
             key={`${warehouseId}:${product._id}:${manage.id}:${manage.mode}`}
             warehouseId={warehouseId}
+            crossWarehouseId={crossWarehouseId}
             batchId={manage.id}
             mode={manage.mode}
             onClose={() => setManage(undefined)}

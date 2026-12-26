@@ -74,6 +74,7 @@ export function FinishedGoodsTable({
   allProducts,
   allPallets,
   canManage,
+  canMove,
   filterControls,
   productSummaries,
 }: {
@@ -83,6 +84,8 @@ export function FinishedGoodsTable({
   allProducts: FinishedGoodsRows["products"];
   allPallets: FinishedGoodsRows["pallets"];
   canManage: boolean;
+  /** May put pallets away and move them on the storage map. */
+  canMove: boolean;
   filterControls?: FilterControlsProps;
   productSummaries?: Record<string, Parameters<typeof summaryFormatText>[0]>;
 }) {
@@ -101,7 +104,7 @@ export function FinishedGoodsTable({
           pallets,
           allProducts,
           allPallets,
-          canManage,
+          canMove,
         }}
         {...(productSummaries ? { productSummaries } : {})}
       />
@@ -165,7 +168,7 @@ export function FinishedGoodsTable({
                 storageFormat: pallet.storageFormat,
               }
             : undefined);
-        const action = unitNextAction(pallet, canManage);
+        const action = unitNextAction(pallet, canMove);
 
         return {
           id: pallet._id,

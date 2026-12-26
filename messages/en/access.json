@@ -112,7 +112,7 @@
         "alsoGates": "Applying layouts to buildings on the storage map"
       },
       "finishedGoodsOperations": {
-        "alsoGates": "Packing and batches, products, pallet measuring, storing, moving, stacking and shipping, location-label photos and customer linking from scans"
+        "alsoGates": "Packing and batches, products, location-label photos and customer linking from scans"
       }
     },
     "roles": {

@@ -9,11 +9,8 @@ type Action = {
 };
 
 /** The unit on the storage map, named after what waits there for it. */
-export function unitNextAction(
-  unit: CatalogueUnit,
-  canManage: boolean,
-): Action {
-  const label = canManage && !unit.retiredAt ? nextWork(unit) : null;
+export function unitNextAction(unit: CatalogueUnit, canMove: boolean): Action {
+  const label = canMove && !unit.retiredAt ? nextWork(unit) : null;
   return {
     href: mapPalletPath(unit._id),
     label: label ?? ["View details", "ดูรายละเอียด"],

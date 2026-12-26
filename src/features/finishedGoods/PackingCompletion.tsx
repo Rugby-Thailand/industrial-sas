@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/Notice";
 import { Link } from "@/i18n/navigation";
-import { MAP_SCAN_PATH } from "@/lib/storageMapPaths";
+import { mapPutAwayPath } from "@/lib/storageMapPaths";
 import type { changedCompletion } from "./packingDraft";
 
 type UnitAction = { id: string; label: string; href: string };
@@ -43,6 +43,7 @@ export function PackingCompletion({
   summary,
   units,
   simplePacking,
+  warehouseId,
   labelMap,
   productHref,
   onReviewBatch,
@@ -51,6 +52,8 @@ export function PackingCompletion({
   summary: string;
   units: readonly UnitAction[];
   simplePacking: boolean;
+  /** The warehouse, when it is not the one in use. */
+  warehouseId?: string | undefined;
   labelMap?: {
     retired: readonly { id: string; code: string }[];
     replacements: readonly { id: string; code: string }[];
@@ -71,7 +74,7 @@ export function PackingCompletion({
           ? t(
               "copy.scan-a-package-label-on-the-storage-map-then-choose-its-spot",
             )
-          : t("copy.choose-an-exact-storage-position-for-each-unit")}
+          : t("copy.choose-a-spot-for-each-unit-on-the-storage-map")}
       </p>
       {labelMap && labelMap.retired.length > 0 && (
         <div className="space-y-2 text-sm">
@@ -108,7 +111,10 @@ export function PackingCompletion({
       </ul>
       <div className="flex flex-wrap items-center gap-x-4 border-t border-border pt-1">
         {simplePacking ? (
-          <PrimaryLink href={MAP_SCAN_PATH} label={t("copy.scan-packages")} />
+          <PrimaryLink
+            href={mapPutAwayPath(warehouseId)}
+            label={t("copy.put-away-on-the-map")}
+          />
         ) : (
           <Button asChild variant="link" size="sm" className={secondaryAction}>
             <Link href={productHref}>{t("copy.product-and-batches")}</Link>

@@ -262,16 +262,20 @@ async function supportCodeOf(
   ctx: TenantFunctionContext,
   placement: Doc<"finishedGoodsPlacements">,
 ) {
-  const { warehouseId, supportPositionId, supportPalletId } = placement;
-  const support = supportPositionId
-    ? await ctx.tenantDb.get<Doc<"storagePositions">>(
-        "storagePositions",
-        supportPositionId,
-      )
-    : supportPalletId
-      ? await palletOf(ctx, { warehouseId, palletId: supportPalletId })
-      : null;
-  return support?.code;
+  const { warehouseId, zoneId, supportPositionId, supportPalletId } = placement;
+  if (supportPositionId) {
+    const position = await ctx.tenantDb.get<Doc<"storagePositions">>(
+      "storagePositions",
+      supportPositionId,
+    );
+    return position?.zoneId === zoneId && position.status === "ACTIVE"
+      ? position.code
+      : undefined;
+  }
+  const below =
+    supportPalletId &&
+    (await palletOf(ctx, { warehouseId, palletId: supportPalletId }));
+  return below ? below.code : undefined;
 }
 /** The area a measured pallet stands in, with what else stands there. */
 async function destinationOf(
