@@ -285,6 +285,12 @@ describe("Staff LINE rich menus", () => {
 
   it("adds and removes the HR tab when HR settings give and take HR access", async () => {
     const { f, line } = await menuFixture();
+    // B has no employee record, which needs somebody without a limit.
+    await f.t.run((ctx) =>
+      ctx.db.patch("memberships", f.auth.identities.membershipA, {
+        scopeMode: "ORG_WIDE",
+      }),
+    );
     await linkB(f);
     expect(keyOf(line, line.users.get(LINE_B))).toBe("th-1010-today");
     const setAccess = async (granted: boolean) => {

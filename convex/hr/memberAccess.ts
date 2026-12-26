@@ -22,7 +22,13 @@ import { ACCESS_PERMISSION } from "../model/authorization/navigationPermissions"
 import { scopedEmployee } from "./employeeProfile";
 import { activeMembersPage, MAX_MEMBERS } from "./memberLists";
 import { hrListInput, hrPageArgs } from "./pagination";
-import { fail, hrCommand } from "./shared";
+import {
+  fail,
+  hrCommand,
+  siteAllowed,
+  siteScope,
+  type Employee,
+} from "./shared";
 
 /**
  * Both are seeded with basic HR codes only. `setMemberAccess` checks what is
@@ -164,6 +170,8 @@ export const employeeAccess = queryWithOrg({
         : await ctx.members.get(employee.userId);
     if (member === null || !member.active)
       return { ok: true as const, provisioned, account: null };
+    if (!(await worksWhereActorLooks(ctx, member.userId)))
+      return { ok: false as const, code: "NOT_FOUND" };
     const held = [];
     for (const key of GRANTABLE_ROLES) {
       const role = roles.get(key);
@@ -192,6 +200,31 @@ export const employeeAccess = queryWithOrg({
   },
 });
 
+/** More records of one account than a company makes; past it, refused. */
+const MAX_RECORDS = 10;
+
+/**
+ * Whoever looks after some workplaces only gives these roles to the people
+ * employed there. An account without an employee record is of no workplace,
+ * and one with a record elsewhere is not only theirs.
+ */
+async function worksWhereActorLooks(
+  ctx: TenantFunctionContext,
+  userId: string,
+): Promise<boolean> {
+  const scope = await siteScope(ctx);
+  if (scope.all) return true;
+  const records = await ctx.tenantDb
+    .byIndex<Employee>("hrEmployees", "by_orgId_userId", [
+      { field: "userId", value: userId },
+    ])
+    .take(MAX_RECORDS + 1);
+  if (records.length === 0 || records.length > MAX_RECORDS) return false;
+  for (const { warehouseId } of records)
+    if (!(await siteAllowed(ctx, scope, warehouseId))) return false;
+  return true;
+}
+
 export const setMemberAccess = mutationWithOrg({
   args: {
     requestId: v.string(),
@@ -214,6 +247,8 @@ export const setMemberAccess = mutationWithOrg({
           return fail("MEMBER_UNAVAILABLE", "userId");
         if (args.granted && member.userId === ctx.tenant.actor._id)
           return fail("SELF_ESCALATION", "userId");
+        if (!(await worksWhereActorLooks(ctx, member.userId)))
+          return fail("MEMBER_OTHER_WORKPLACE", "userId");
         const role = (await hrRoles(ctx)).get(args.role);
         if (role === undefined || role.status !== "ACTIVE")
           return fail("HR_ROLES_NOT_PROVISIONED");
