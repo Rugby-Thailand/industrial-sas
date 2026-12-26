@@ -16,6 +16,7 @@ import { DayStrip, fitsWeek } from "../parts/DayStrip";
 import { axisOf } from "../parts/dayLine";
 import { TimeBar } from "../parts/TimeBar";
 import { useSignedFile } from "../person/useSignedFile";
+import { AskedFor } from "./AskedFor";
 import { RequestHistory } from "./RequestHistory";
 import { RequestStatus } from "./RequestStatus";
 import { useRequestWords } from "./useRequestWords";
@@ -43,7 +44,11 @@ export function RequestFacts({ story }: { readonly story: Story }) {
         {words.title(item)}
       </h2>
       <RequestStatus item={item} />
-      <Picture story={story} />
+      {item.source === "REQUEST" ? (
+        <AskedFor item={item} today={today} />
+      ) : (
+        <Picture story={story} />
+      )}
       {[item.reason, item.source === "LEAVE" ? item.evidence : undefined].map(
         (text, index) =>
           text ? (

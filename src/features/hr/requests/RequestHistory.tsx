@@ -41,6 +41,7 @@ export function RequestHistory({
           dates.map((date) => words.days({ from: date, to: date })).join(" · "),
         ].join("\n");
   };
+  if (entries.length === 0) return null;
   return (
     <section className="space-y-2">
       <h2 className="text-sm leading-6 font-semibold text-text">

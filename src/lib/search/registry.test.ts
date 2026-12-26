@@ -102,7 +102,7 @@ describe("destination registry", () => {
       "hrSettings",
       "settingsHolidays",
     ]);
-    expect(staticDestination("hr.review").href).toBe("/hr/review");
+    expect(staticDestination("hr.review").href).toBe("/hr/team?view=days");
   });
 
   it("builds typed record URLs only from valid parameters", () => {
@@ -158,14 +158,11 @@ describe("destination registry", () => {
       ),
     ).toEqual({
       selection: { employeeId: "k1", date: "2026-10-08" },
-      tab: "CERTIFIED",
       focus: "decision",
-      invalid: false,
     });
-    expect(readReviewUrl(params("employee=k1&date=nope"))).toMatchObject({
-      invalid: true,
-    });
-    expect(readReviewUrl(params("focus=decision"))).toEqual({ invalid: false });
+    // The page says that it knows no such day.
+    for (const query of ["employee=k1&date=nope", "focus=decision"])
+      expect(readReviewUrl(params(query))).toEqual({});
     expect(readEmployeesUrl(params("mode=new"))).toEqual({ mode: "NEW" });
     // Links from before a person had a page of their own still find it.
     expect(

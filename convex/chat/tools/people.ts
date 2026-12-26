@@ -26,7 +26,7 @@ export async function people(input: Input): Promise<Card[]> {
         {
           title: t("Annual leave", "ลาพักร้อน"),
           lines: [(data.annualAvailable ?? "—") + t(" days", " วัน")],
-          path: "/hr/leave",
+          path: "/hr/requests?kind=leave",
         },
       ];
     }

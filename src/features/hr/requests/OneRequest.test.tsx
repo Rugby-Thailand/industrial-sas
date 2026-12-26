@@ -246,6 +246,77 @@ it("draws a time fix and leads to its day", () => {
   expect(screen.getByRole("button", { name: "Cancel request" })).toBeVisible();
 });
 
+it.each([
+  [
+    "OVERTIME",
+    {
+      date: "2026-12-28",
+      intervals: [{ startTime: "17:00", endTime: "19:00", endsNextDay: false }],
+    },
+    "17:00–19:00",
+  ],
+  ["OFFSITE", { place: "OFFSITE", location: "Rayong port" }, /^Rayong port$/],
+  [
+    "OFFSITE",
+    {
+      place: "HOME",
+      hours: { startTime: "09:00", endTime: "12:00", endsNextDay: false },
+    },
+    "From home · 09:00–12:00",
+  ],
+  [
+    "HOLIDAY_CHANGE",
+    { holidayDate: "2026-12-31", substituteDate: "2027-01-04" },
+    /^31.Dec → 4.Jan.2027$/,
+  ],
+  ["SHIFT_CHANGE", {}, "Night"],
+  ["SHIFT_SWAP", {}, "Napat Boon"],
+  [
+    "EXPENSE",
+    { totalSatang: 125_050, settlement: "PAYROLL", payMonth: "2027-01" },
+    "฿1,250.50 · With Jan pay",
+  ],
+  [
+    "EXPENSE",
+    { totalSatang: 90_000, settlement: "SEPARATE" },
+    "฿900 · Separately",
+  ],
+  [
+    "ADVANCE",
+    { amountSatang: 300_000, installments: 3, firstPayMonth: "2027-01" },
+    "฿3,000 · ฿1,000 × 3 months · Starting Jan",
+  ],
+  [
+    "ADVANCE",
+    { amountSatang: 300_000, installments: 1, firstPayMonth: "2027-01" },
+    "฿3,000 taken once · Jan",
+  ],
+])("says what else a request asks for: %s", (kind, details, words) => {
+  show(
+    story(
+      {
+        source: "REQUEST",
+        id: "request-1",
+        kind,
+        number: "R-1",
+        status: "PENDING",
+        from: "2026-12-28",
+        to: "2026-12-28",
+        details: { kind, ...details },
+        ...(kind === "SHIFT_CHANGE" ? { shiftName: "Night" } : {}),
+        ...(kind === "SHIFT_SWAP" ? { colleagueName: "Napat Boon" } : {}),
+        reason: "Because",
+        submittedAt: at(20),
+        version: 1,
+      },
+      { leave: null, history: [] },
+    ),
+  );
+  expect(screen.getByText(words)).toBeVisible();
+  // Nothing happened to it yet, so nothing says that something did.
+  expect(screen.queryByRole("heading", { name: "What happened" })).toBeNull();
+});
+
 it("says that a request is not there, and reads nothing without access", () => {
   show({ ok: false, code: "NOT_FOUND" });
   expect(screen.getByTestId("hr-error")).toBeVisible();

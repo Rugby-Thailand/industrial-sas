@@ -128,7 +128,7 @@ test("roles HR supervisor reviews team attendance but stays denied for HR admini
     await expectSelfService(page);
     await page.goto("/en/hr/review");
     await expect(
-      page.getByRole("heading", { name: "Review attendance", exact: true }),
+      page.getByRole("heading", { name: "Team today", exact: true }),
     ).toBeVisible();
     await expect(page.getByTestId("hr-denied")).toHaveCount(0);
     const today = (await (await convexAs(page)).query("hr/self:today")).value

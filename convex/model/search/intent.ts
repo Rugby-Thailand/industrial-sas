@@ -48,7 +48,7 @@ export const PAGE_KEYS = [
   "hr.requests",
   "hr.holidays",
   "hr.leave",
-  "hr.leaveReview",
+  "hr.approvals",
   "hr.announcements",
   "hr.notifications",
   "hr.payslips",

@@ -77,10 +77,8 @@ const WORKFLOWS = {
   review: {
     hr: [
       "review",
-      "notifications",
       "pager",
       ...calendar,
-      "sitePicker",
       ...timeFacts,
       "plan",
       "day",
@@ -99,7 +97,10 @@ const WORKFLOWS = {
       "sitePicker",
       "form",
       "write",
+      ...calendar,
+      ...timeFacts,
     ],
+    shared: ["FilterCalendar"],
   },
   employees: {
     hr: [

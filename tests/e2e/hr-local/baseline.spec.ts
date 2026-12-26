@@ -142,7 +142,9 @@ test("dirty employee Back offers Keep and Discard without losing retained values
 test("leave readiness matches the active policy and survives reload", async ({
   page,
 }, info) => {
+  // The address from before leave was asked for with everything else.
   await page.goto("/en/hr/leave");
+  await expect(page).toHaveURL(/\/en\/hr\/requests\?kind=leave$/);
   const api = await convexAs(page);
   const policy = await api.query("hr/policies:current", {
     capability: "LEAVE",
@@ -162,17 +164,15 @@ test("leave readiness matches the active policy and survives reload", async ({
     const latest = await (await convexAs(page)).query("hr/leave:self");
     expect(latest.ok).toBe(true);
     expect(latest.value.gate).toBe(result.value.gate);
-    if (result.value.gate === null) {
-      await expect(page.getByTestId("hr-leave-gate")).toHaveCount(0);
-      await expect(page.getByLabel(/^Start date/)).toBeVisible();
-      await expect(
-        page.getByRole("button", { name: "Submit request", exact: true }),
-      ).toBeVisible();
+    const leave = page.getByRole("combobox", { name: "Type of leave" });
+    if (result.value.gate === "POLICY_NOT_ACTIVE") {
+      await expect(page.getByRole("radio", { name: "Time fix" })).toBeVisible();
+      await expect(leave).toHaveCount(0);
     } else {
-      await expect(page.getByTestId("hr-leave-gate")).toBeVisible();
+      await expect(leave).toBeVisible();
       await expect(
-        page.getByRole("button", { name: "Submit request", exact: true }),
-      ).toHaveCount(0);
+        page.getByRole("button", { name: "Send", exact: true }),
+      ).toBeVisible();
     }
   }
 });

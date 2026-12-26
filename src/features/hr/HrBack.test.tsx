@@ -103,7 +103,7 @@ const SCREENS: readonly (readonly [string, ComponentType])[] = [
   ["/hr/payslips", HrPayslipsScreen],
   ["/hr/payslips/import", HrPayslipImportScreen],
   ["/hr/profile", HrProfileScreen],
-  ["/hr/review", HrReviewScreen],
+  ["/hr/review?employee=e1&date=2026-10-09", HrReviewScreen],
   ["/hr/approvals", ApprovalsScreen],
   ["/hr/employees", HrEmployeesScreen],
   ["/hr/periods", HrPeriodsScreen],
@@ -162,6 +162,12 @@ describe("HR page Back", () => {
     expect(state.back).not.toHaveBeenCalled();
   });
 
+  it("a day opened directly goes back to Team today", () => {
+    open("/hr/review?employee=e1&date=2026-10-09", HrReviewScreen);
+    fireEvent.click(backButton()!);
+    expect(state.replace).toHaveBeenCalledWith("/hr/team");
+  });
+
   it.each(
     SCREENS.filter(
       ([path]) =>
@@ -172,6 +178,7 @@ describe("HR page Back", () => {
           "/hr/time/periods/version-1",
           "/hr/leave/request-1",
           "/hr/leave/review/request-1",
+          "/hr/review?employee=e1&date=2026-10-09",
           "/hr/payslips/statement-1",
           "/hr/payslips/import",
           "/hr/settings/shifts",

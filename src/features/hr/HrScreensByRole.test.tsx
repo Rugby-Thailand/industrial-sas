@@ -270,7 +270,11 @@ const PAGES: Readonly<
     "requests",
     (r) => <HrOneRequestScreen requestId={r.correction} />,
   ],
-  review: ["review", () => <HrReviewScreen />],
+  review: [
+    "review",
+    () => <HrReviewScreen />,
+    (r) => `employee=${r.report}&date=${r.day}`,
+  ],
   roster: null,
   settings: [
     "settings",
@@ -281,7 +285,7 @@ const PAGES: Readonly<
   ],
   "settings/shifts": ["shifts", () => <HrShiftListScreen />],
   shifts: ["shifts", () => <HrShiftsScreen />],
-  team: ["team", () => <TeamTodayScreen />],
+  team: ["team", () => <TeamTodayScreen />, () => "", () => "view=days"],
   time: [
     "history",
     () => <HrHistoryScreen />,

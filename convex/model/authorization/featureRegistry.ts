@@ -285,7 +285,7 @@ export const FEATURE_REGISTRY = {
     cells: { read: "hr.self.access" },
   },
   hrTeamReview: {
-    route: "/hr/review",
+    route: "/hr/team",
     section: "hr",
     scope: "ORG",
     modules: [
@@ -327,7 +327,7 @@ export const FEATURE_REGISTRY = {
     cells: { read: "hr.private.read", update: "hr.private.manage" },
   },
   hrRequests: {
-    route: "/hr/review",
+    route: "/hr/approvals",
     section: "hr",
     scope: "ORG",
     modules: [

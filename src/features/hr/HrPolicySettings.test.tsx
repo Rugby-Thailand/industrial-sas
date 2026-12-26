@@ -3,6 +3,10 @@ import type { ReactNode } from "react";
 import { getFunctionName } from "convex/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import {
+  getTestMutation,
+  registerTestMutation,
+} from "@tests/fixtures/convex-mutation";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { thailandDefaults } from "../../../convex/model/hr/policy";
 
@@ -22,9 +26,7 @@ const state = vi.hoisted(() => ({
 vi.mock("convex/react", () => ({
   useQuery: (ref: Parameters<typeof getFunctionName>[0], args: unknown) =>
     args === "skip" ? undefined : state.query(getFunctionName(ref), args),
-  useMutation:
-    (ref: Parameters<typeof getFunctionName>[0]) => (args: unknown) =>
-      state.mutation(getFunctionName(ref), args),
+  useMutation: getTestMutation,
 }));
 vi.mock("@/components/providers/HrAccessProvider", () => ({
   useHrAccess: () => state.access,
@@ -36,6 +38,7 @@ vi.mock("@/i18n/navigation", () => ({
     <a href={href}>{children}</a>
   ),
 }));
+import { hrRefs } from "@/lib/convex/hrApi";
 import { HrPolicySettings } from "./HrPolicySettings";
 
 const envelope = (value: unknown) => ({ ok: true, value });
@@ -60,6 +63,15 @@ beforeEach(() => {
   window.history.replaceState({ appNavigationIndex: 0 }, "", "/en/hr/settings");
   state.query.mockReset();
   state.mutation.mockReset();
+  for (const ref of [
+    hrRefs.savePolicyDraft,
+    hrRefs.activatePolicy,
+    hrRefs.confirmCarryover,
+    hrRefs.reconcileLeaveOpening,
+  ])
+    registerTestMutation(ref, (args) =>
+      state.mutation(getFunctionName(ref), args),
+    );
   state.access.permissions = [
     "hr.self.access",
     "hr.team.review",

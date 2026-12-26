@@ -10,7 +10,12 @@ import { Notice } from "@/components/ui/Notice";
 import { Link } from "@/i18n/navigation";
 import { useMutation } from "@/lib/convex/react";
 import { hrRefs } from "@/lib/convex/hrApi";
-import { FOCUS_TARGET_IDS, HR_CODES, hrReviewPath } from "@/lib/navigation";
+import {
+  FOCUS_TARGET_IDS,
+  HR_CODES,
+  hrReviewPath,
+  pastDaysPath,
+} from "@/lib/navigation";
 
 import { useHrError, WriteFeedback } from "../HrShared";
 import { useHrWrite } from "../useHrWrite";
@@ -52,14 +57,12 @@ export function CloseControls({
   const firstOpen = rows.find((row) => row.status === "EXCEPTION");
   const reviewHref =
     blocker === "PERIOD_NOT_READY" && canReview
-      ? hrReviewPath(
-          firstOpen === undefined
-            ? {}
-            : {
-                employeeId: firstOpen.employeeId,
-                date: firstOpen.businessDate,
-              },
-        )
+      ? firstOpen === undefined
+        ? pastDaysPath
+        : hrReviewPath({
+            employeeId: firstOpen.employeeId,
+            date: firstOpen.businessDate,
+          })
       : null;
   return (
     <section
@@ -177,11 +180,12 @@ export function CloseFailureNotice({
   const canReview = useHrCan(HR_CODES.review);
   const reviewHref =
     failure.code === "PERIOD_NOT_READY" && canReview
-      ? hrReviewPath(
-          failure.employeeId === undefined || failure.businessDate === undefined
-            ? {}
-            : { employeeId: failure.employeeId, date: failure.businessDate },
-        )
+      ? failure.employeeId === undefined || failure.businessDate === undefined
+        ? pastDaysPath
+        : hrReviewPath({
+            employeeId: failure.employeeId,
+            date: failure.businessDate,
+          })
       : null;
   return (
     <Notice
