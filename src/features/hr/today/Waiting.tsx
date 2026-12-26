@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { ListRow, RowList } from "@/components/ui/ListRow";
 import { Skeleton } from "@/components/ui/skeleton";
 
+import { useLeavers } from "./useLeavers";
 import {
   useApprovals,
   useOpenPeriods,
@@ -33,8 +34,7 @@ const row = ({ key, leading, title, facts, end, href }: WaitingItem) => (
 
 /**
  * Everything that waits for the reader, a row each and only when there is
- * something. Leavers whose access is still open join it once the Access page
- * can list them.
+ * something.
  */
 export function Waiting() {
   const t = useTranslations("Hr.waiting");
@@ -42,9 +42,10 @@ export function Waiting() {
   const standIns = useStandIns();
   const periods = useOpenPeriods();
   const people = usePeopleDue();
+  const leavers = useLeavers();
   const notice = useUnconfirmedNotice();
   const [all, setAll] = useState(false);
-  const sources = [approvals, standIns, periods, people, notice];
+  const sources = [approvals, standIns, periods, people, leavers, notice];
   const loading = sources.some((source) => source.loading);
   const failed = sources.filter((source) => source.failed);
   const rest = people.items.length - FEW;
@@ -54,6 +55,7 @@ export function Waiting() {
     ...standIns.items,
     ...periods.items,
     ...shown,
+    ...leavers.items,
     ...notice.items,
   ].length;
   return (
@@ -77,6 +79,7 @@ export function Waiting() {
               </Button>
             </li>
           ) : null}
+          {leavers.items.map(row)}
           {notice.items.map(row)}
         </RowList>
       ) : null}
@@ -115,10 +118,11 @@ export function Waiting() {
   );
 }
 
-/** For staff only what somebody asked of them, and nothing when nobody did. */
+/** For staff only what they were asked or given to do, and nothing without. */
 export function StaffWaiting() {
   const approvals = useApprovals();
   const standIns = useStandIns();
-  const items = [...approvals.items, ...standIns.items];
+  const leavers = useLeavers();
+  const items = [...approvals.items, ...standIns.items, ...leavers.items];
   return items.length === 0 ? null : <RowList flush>{items.map(row)}</RowList>;
 }

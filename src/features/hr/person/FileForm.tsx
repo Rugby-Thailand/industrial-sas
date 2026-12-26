@@ -18,7 +18,9 @@ import { formatBusinessDate } from "../format";
 import { optionalText, useRefusalFields } from "../HrOrgShared";
 import { WriteFeedback } from "../HrShared";
 import { InlineAsk } from "../parts/InlineAsk";
+import { useUploads, type UploadedFile } from "../parts/useUploads";
 import { useHrWrite, type HrWriteState } from "../useHrWrite";
+import { AddFiles } from "./AddFiles";
 import { FileLinks } from "./FileLinks";
 import {
   FormActions,
@@ -104,6 +106,7 @@ export function FileForm({
   const save = useMutation(hrRefs.saveEmployeeDocument);
   const [file] = useState(opened);
   const sign = useSign(file?.id ?? "");
+  const uploads = useUploads("EMPLOYEE_DOCUMENT");
   const { write, draft, setDraft, errors, setErrors, guard } = useDialogForm(
     `employee-document:${employeeId}:${file?.id ?? "new"}`,
     {
@@ -113,9 +116,11 @@ export function FileForm({
       expiresDate: file?.expiresDate ?? "",
       note: file?.note ?? "",
       visibleToEmployee: file?.visibleToEmployee ?? false,
+      files: [] as readonly UploadedFile[],
     },
     onPending,
     file?.version ?? 0,
+    !uploads.settled,
   );
   const set = (patch: Partial<typeof draft>) =>
     setDraft((current) => ({ ...current, ...patch }));
@@ -128,6 +133,7 @@ export function FileForm({
   };
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
+    if (!uploads.settled) return;
     // An untitled document is called by its kind.
     const title = draft.title.trim() || t(`kinds.${draft.type}`);
     void write
@@ -146,8 +152,8 @@ export function FileForm({
             }),
           ),
           // Saving never drops a file that is already there.
-          attachmentIds: (file?.attachments ?? []).map(
-            (attachment) => attachment.id as never,
+          attachmentIds: [...(file?.attachments ?? []), ...draft.files].map(
+            ({ id }) => id as never,
           ),
           visibleToEmployee: draft.visibleToEmployee,
         }),
@@ -156,9 +162,20 @@ export function FileForm({
   };
   return (
     <form onSubmit={onSubmit} noValidate className="grid gap-5">
-      {file === null ? null : (
-        <FileLinks files={file.attachments} sign={sign} />
-      )}
+      <div>
+        {file === null ? null : (
+          <FileLinks files={file.attachments} sign={sign} />
+        )}
+        <AddFiles
+          files={draft.files}
+          saved={file?.attachments.length ?? 0}
+          uploads={uploads}
+          disabled={write.locked || asking}
+          onChange={(change) =>
+            setDraft((now) => ({ ...now, files: change(now.files) }))
+          }
+        />
+      </div>
       <fieldset
         disabled={write.locked || asking}
         className="grid gap-4 sm:grid-cols-2 sm:items-start"
@@ -243,7 +260,7 @@ export function FileForm({
       )}
       {asking ? null : (
         <FormActions
-          locked={write.locked}
+          locked={write.locked || !uploads.settled}
           pending={write.pending}
           state={write.state}
           onRetry={() => void write.retry().then(finish)}

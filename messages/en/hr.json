@@ -596,20 +596,6 @@
       "removeHoliday": "Remove holiday {name}",
       "dateRequired": "Enter a date",
       "nameRequired": "Enter a name",
-      "access": "HR access",
-      "accessIntro": "Let members record their own time or review their team.",
-      "notProvisioned": "HR roles are not provisioned",
-      "notProvisionedHint": "A deployment administrator must run HR provisioning for this organization.",
-      "role": {
-        "HR_EMPLOYEE": "Staff",
-        "HR_SUPERVISOR": "Team lead",
-        "HR_OFFICER": "HR officer",
-        "HR_ADMIN": "HR manager",
-        "PAYROLL_OFFICER": "Payroll officer",
-        "PAYROLL_APPROVER": "Pay approver",
-        "ORG_ADMIN": "Organization administrator"
-      },
-      "roleFor": "{role}: {name}",
       "policy": "Pilot policy and export format",
       "timezone": "Organization timezone",
       "clockMethod": "Clock method",
@@ -627,11 +613,6 @@
       "allYears": "All years",
       "noHolidaysInYear": "No holidays in this year",
       "holidayPagination": "Holiday pages",
-      "memberSearch": "Search members",
-      "memberSearchHint": "Member name",
-      "noMembers": "No active members",
-      "noMemberMatches": "No active member matches this search",
-      "memberPagination": "Member pages",
       "company": "Company profile",
       "companyIntro": "The legal employer shown on payslips and tax documents.",
       "branches": "Branches",
@@ -976,6 +957,7 @@
       "WARNING_SELF": "You cannot issue or cancel your own letter",
       "WARNING_OUTSIDE_EMPLOYMENT": "They did not work here on that day",
       "ATTACHMENT_INVALID": "One of the files cannot be used",
+      "ATTACHMENT_DENIED": "You cannot add a file here",
       "ATTACHMENT_STORAGE_UNAVAILABLE": "File storage is not set up",
       "FILE_NOT_OPENED": "The file did not open. Try again.",
       "REMIND_NO_ACCOUNT": "This person has no account yet, so there is nobody to remind",
@@ -2146,7 +2128,7 @@
         "reminders": "Clock reminders",
         "documents": "Document numbers",
         "devices": "Fingerprint devices",
-        "access": "Basic roles",
+        "access": "Access",
         "policy": "System facts",
         "money": "Expenses and advances"
       },
@@ -2168,7 +2150,7 @@
       "stepsMoney": "{work} · Money: {money}",
       "stepsDepartments": "{count, plural, one {# department differs} other {# departments differ}}",
       "value": {
-        "access": "Staff and Team lead",
+        "access": "Who can do what",
         "rest": "Holidays, departments, leave, devices",
         "late": "Late after {time}",
         "absent": "absent after {time}",
@@ -2584,6 +2566,7 @@
         "private": "Private",
         "files": "Files",
         "warnings": "Warnings",
+        "pay": "Pay",
         "access": "Access"
       },
       "editJob": "Edit job",
@@ -2781,7 +2764,9 @@
       "team": "Your team today",
       "everybody": "Everybody today",
       "people": "{count, plural, one {# person} other {# people}}",
-      "approvals": "Waiting for your approval"
+      "approvals": "Waiting for your approval",
+      "leavers": "Has left, access still open",
+      "lastDay": "{name}, last day {date}"
     },
     "week": {
       "title": "Hours this week",
@@ -2818,9 +2803,17 @@
       "withHr": "With HR",
       "paid": "Paid {date}"
     },
+    "files": {
+      "attach": "Attach a file",
+      "remove": "Remove {name}",
+      "sending": "Sending",
+      "again": "Send {name} again",
+      "failed": "A file did not arrive. Send it again or remove it."
+    },
     "requestForm": {
       "title": "Requests",
       "correctTitle": "Correct a request",
+      "removeTime": "Remove {name}",
       "tabs": {
         "new": "New request",
         "sent": "Sent"
@@ -2886,8 +2879,6 @@
       "reason": "Reason",
       "reasonOptional": "Reason (optional)",
       "reasonAtLeast": "Reason, {count, plural, one {# letter} other {# letters}} or more",
-      "attach": "Attach a file",
-      "removeFile": "Remove {name}",
       "to": "To",
       "hr": "HR",
       "colleague": "Colleague",

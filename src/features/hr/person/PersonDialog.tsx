@@ -78,6 +78,8 @@ export function useDialogForm<Draft>(
   initial: Draft,
   onPending: (pending: boolean) => void,
   revision: number,
+  /** Files not sent yet: leaving asks first, as for typed changes. */
+  unsent = false,
 ) {
   // The intent is version-free so a COMMITTED write that advances the
   // version stays recoverable after reload; the opened revision is captured
@@ -90,7 +92,7 @@ export function useDialogForm<Draft>(
   const [baseline] = useState(initial);
   const [draft, setDraft] = useState(baseline);
   const [errors, setErrors] = useState<FieldErrors>({});
-  const dirty = JSON.stringify(draft) !== JSON.stringify(baseline);
+  const dirty = unsent || JSON.stringify(draft) !== JSON.stringify(baseline);
   const guard = useDraftGuard(
     write.state.kind !== "SAVED" && dirty,
     () => {

@@ -922,11 +922,6 @@ describe("settings sections", () => {
       requestId: "q",
       value: { ok: true, complete: true, items: [] },
     });
-    state.queries.set(ref(hrRefs.accessMembers), {
-      ok: true,
-      requestId: "q",
-      value: { ok: true, provisioned: true, items: [] },
-    });
   }
 
   it("opens the page its address names, on load and on Back/Forward", () => {

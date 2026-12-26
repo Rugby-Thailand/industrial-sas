@@ -11,10 +11,11 @@ import { cn } from "@/lib/utils";
 
 import { fileLimit } from "../../../../convex/model/hr/files";
 import { useHrError } from "../HrShared";
+import { AttachButton, FileList, UnsentFiles } from "../parts/Files";
 import { baht, satangOf } from "../parts/money";
+import { useUploads } from "../parts/useUploads";
 import { sentOf, type Route, type Sent } from "./Approvers";
 import { EMPTY, type FormKind, type MoneyKind } from "./draft";
-import { AttachButton, FileList } from "./Files";
 import { KindPicker } from "./KindPicker";
 import { FIELD_LINE, type MyRequest } from "./look";
 import {
@@ -31,7 +32,6 @@ import type { Settings } from "./RequestForm";
 import { SendPart } from "./SendPart";
 import { useBrokenRule, useRefusalWords } from "./useRules";
 import { useSend } from "./useSend";
-import { useUploads } from "./useUploads";
 
 /** The most an expense may be called by; the server cuts nothing. */
 const MAX_TITLE = 200;
@@ -70,9 +70,9 @@ export function MoneyForm({
   const reasonOf = useHrError();
   const [draft, setDraft] = useState(typed ?? initial);
   const [baseline] = useState(initial);
-  const [uploadAt, setUploadAt] = useState<string | null>(null);
-  const uploads = useUploads(fileLimit(kind));
-  const filesLeft = fileLimit(kind).most - filesHeld(draft);
+  const limit = fileLimit(kind);
+  const uploads = useUploads("REQUEST", limit);
+  const held = filesHeld(draft);
   const expense = kind === "EXPENSE";
   const setting = settings.find(({ key }) => key === kind);
   const needsFile =
@@ -137,7 +137,7 @@ export function MoneyForm({
   const done = (answer: unknown) =>
     guard.settle(() => onSent(sentOf(answer, route)));
   const submit = async () => {
-    if (hint !== null || locked || uploads.busy) return;
+    if (hint !== null || locked || !uploads.settled) return;
     const answer = await sending.send();
     if (answer !== null) done(answer);
   };
@@ -159,7 +159,7 @@ export function MoneyForm({
         <KindPicker
           kinds={kinds}
           value={kind}
-          disabled={locked || uploads.busy}
+          disabled={locked || !uploads.settled}
           onChange={(next) => {
             sending.clear();
             onKind(next, draft);
@@ -172,26 +172,19 @@ export function MoneyForm({
           categories={categories}
           today={today}
           disabled={locked}
-          errorText={reasonOf}
-          uploads={{
-            busy: uploads.busy,
-            at: uploadAt,
-            error: uploads.error,
-            left: filesLeft,
-            add: (line, files) => {
-              setUploadAt(line.key);
-              void uploads.add(files, filesHeld(draft), (sent) =>
-                setDraft((now) => ({
-                  ...now,
-                  lines: now.lines.map((other) =>
-                    other.key === line.key
-                      ? { ...other, files: [...other.files, ...sent] }
-                      : other,
-                  ),
-                })),
-              );
-            },
-          }}
+          uploads={uploads}
+          held={held}
+          filesLeft={limit.most - held - uploads.unsent.length}
+          onUploaded={(line, sent) =>
+            setDraft((now) => ({
+              ...now,
+              lines: now.lines.map((other) =>
+                other.key === line
+                  ? { ...other, files: [...other.files, ...sent] }
+                  : other,
+              ),
+            }))
+          }
           onChange={change}
         />
       ) : rules === null ? null : (
@@ -217,17 +210,17 @@ export function MoneyForm({
           />
           {needsFile && !expense ? (
             <AttachButton
-              busy={uploads.busy}
               disabled={locked}
-              onFiles={(files) => {
-                setUploadAt(null);
-                void uploads.add(files, filesHeld(draft), (sent) =>
-                  setDraft((now) => ({
-                    ...now,
-                    files: [...now.files, ...sent],
-                  })),
-                );
-              }}
+              onFiles={(files) =>
+                uploads.add(files, {
+                  held,
+                  onUploaded: (sent) =>
+                    setDraft((now) => ({
+                      ...now,
+                      files: [...now.files, ...sent],
+                    })),
+                })
+              }
             />
           ) : null}
         </div>
@@ -238,17 +231,13 @@ export function MoneyForm({
             onChange={(files) => change({ files })}
           />
         ) : null}
-        {uploads.error !== null && uploadAt === null ? (
-          <p role="alert" className="text-sm leading-6 text-danger">
-            {reasonOf(uploads.error)}
-          </p>
-        ) : null}
+        <UnsentFiles uploads={uploads} />
       </div>
       <SendPart
         sending={sending}
         hint={hint}
         refused={over || closed}
-        ready={!uploads.busy}
+        ready={uploads.settled}
         route={route}
         again={returned !== undefined}
         onSent={done}

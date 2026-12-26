@@ -239,7 +239,7 @@ export function KeptHours({
             <Clock aria-hidden="true" className="size-4 shrink-0 text-muted" />
             {t(overtime ? "alsoTime" : "onlyTime", { time })}
             <IconButton
-              label={t("removeFile", { name: time })}
+              label={t("removeTime", { name: time })}
               disabled={disabled}
               onClick={() =>
                 onChange({ kept: draft.kept.filter((one) => one !== range) })

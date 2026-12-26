@@ -46,6 +46,7 @@ describe("Staff LINE self context", () => {
       available: true,
       topics: ["teamLeave"],
       roleNames: ["Fixture MEMBER_B"],
+      roles: [{ name: "Fixture MEMBER_B", seeded: false }],
       status: "none",
       basicId: "@staff",
     });

@@ -12,6 +12,7 @@ import { ErrorNotice, Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel } from "@/components/ui/Panel";
 import { SelectControl } from "@/components/ui/SelectControl";
+import { roleLabel } from "@/features/access";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
 import { staffLineRefs } from "@/lib/convex/staffLineApi";
 
@@ -117,6 +118,7 @@ function LinkPreview({
 }) {
   const t = useTranslations("StaffLine.link");
   const common = useTranslations("StaffLine");
+  const access = useTranslations("Access");
   const outcome = useQuery(staffLineRefs.context, { link: linkRef });
   const confirmLink = useMutation(staffLineRefs.confirmLink);
   const [leaving, setLeaving] = useState(false);
@@ -212,12 +214,14 @@ function LinkPreview({
       <DescriptionList
         items={[
           { id: "person", label: t("person"), value: context.memberName },
-          ...(context.roleNames.length
+          ...(context.roles.length
             ? [
                 {
                   id: "role",
                   label: t("role"),
-                  value: context.roleNames.join(", "),
+                  value: context.roles
+                    .map((role) => roleLabel(role, access))
+                    .join(", "),
                 },
               ]
             : []),

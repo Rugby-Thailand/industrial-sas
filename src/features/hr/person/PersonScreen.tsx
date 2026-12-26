@@ -23,10 +23,12 @@ import {
   PERSON_TABS,
   type PersonTab,
 } from "@/lib/navigation";
+import { PAYROLL_CODES } from "@/lib/navigationHr";
 
 import { EmployeeEditor } from "../EmployeeEditor";
 import { EmploymentStateBadge } from "../EmploymentStateBadge";
 import { HrGate, HrInlineError, HrQueryState, useHrBack } from "../HrShared";
+import { PayTab } from "./PayTab";
 import { answer, type PersonRecord } from "./personData";
 import { PersonAccess } from "./PersonAccess";
 import { PersonFiles } from "./PersonFiles";
@@ -43,6 +45,7 @@ const OPENED_BY: Readonly<Record<PersonTab, string>> = {
   private: HR_CODES.privateRead,
   files: HR_CODES.privateRead,
   warnings: HR_CODES.warnings,
+  pay: PAYROLL_CODES.read,
   access: HR_CODES.basicRoles,
 };
 
@@ -185,7 +188,6 @@ export function HrPersonScreen({
                     value,
                     label: t(`tab.${value}`),
                   }))}
-                  className="flex-wrap gap-y-2.5"
                 />
                 <div
                   // Private details never outlive the member who opened them.
@@ -224,6 +226,8 @@ function Part({
       return (
         <PersonWarnings employeeId={person.id} name={person.displayName} />
       );
+    case "pay":
+      return <PayTab employeeId={person.id} />;
     case "access":
       return <PersonAccess person={person} />;
   }

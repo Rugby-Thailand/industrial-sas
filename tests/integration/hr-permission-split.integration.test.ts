@@ -54,8 +54,6 @@ const PUBLIC_FUNCTIONS = Object.entries(snapshotOf(modules))
   .map(([name]) => name);
 /** Functions that got another name since, and the name they had. */
 const RENAMED: Readonly<Record<string, string>> = {
-  "hr/memberAccess:accessMembers": "hr/setup:accessMembers",
-  "hr/memberAccess:accessMembersPage": "hr/setup:accessMembersPage",
   "hr/memberAccess:setMemberAccess": "hr/setup:setMemberAccess",
 };
 
@@ -162,8 +160,9 @@ const OPENED_BY: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     workRules: "list save voidVersion",
   },
   "access.basicRoles.assign": {
-    memberAccess: "accessMembers accessMembersPage setMemberAccess",
-    // The names from before `memberAccess`, for tabs that are still open.
+    memberAccess: "setMemberAccess",
+    // Names from before `memberAccess` and the person page, for tabs that
+    // are still open.
     setup: "accessMembers accessMembersPage setMemberAccess",
   },
 };
@@ -191,11 +190,7 @@ const SINCE: Readonly<Record<string, readonly string[]>> = {
   "hr/requestForm:swapChoices": ["hr.self.access"],
   "hr/ownStandIns:choices": ["hr.team.review", "hr.requests.manage"],
   "hr/ownStandIns:list": ["hr.self.access"],
-  "hr/settingsOverview:current": [
-    "hr.rules.manage",
-    "hr.schedule.manage",
-    "access.basicRoles.assign",
-  ],
+  "hr/settingsOverview:current": ["hr.rules.manage", "hr.schedule.manage"],
   "hr/settingsOverview:money": ["hr.rules.manage"],
   "hr/settingsOverview:requestTypes": ["hr.rules.manage"],
   "hr/memberAccess:employeeAccess": ["access.basicRoles.assign"],

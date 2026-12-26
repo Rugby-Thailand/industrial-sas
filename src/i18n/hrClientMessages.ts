@@ -61,6 +61,7 @@ const WORKFLOWS = {
     hr: [
       "requests",
       "requestForm",
+      "files",
       "myRequests",
       "leave",
       "write",
@@ -120,6 +121,8 @@ const WORKFLOWS = {
       "pager",
       "write",
       "plan",
+      "pay",
+      "files",
     ],
     shared: ["AuthorizationRefusal"],
   },

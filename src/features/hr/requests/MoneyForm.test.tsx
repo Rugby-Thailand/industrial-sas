@@ -228,8 +228,8 @@ describe("an expense", () => {
     expect(screen.getByText("At most ฿500")).toBeVisible();
     expect(screen.getByText("Attach the receipt first")).toBeVisible();
     attach();
-    expect(await screen.findByText("bill.png")).toBeVisible();
-    expect(screen.getByText("Say what it was for")).toBeVisible();
+    expect(await screen.findByText("Say what it was for")).toBeVisible();
+    expect(screen.getByText("bill.png")).toBeVisible();
     type("What was it for?", "Lunch with ABC");
     const button = send();
     fireEvent.click(button);
@@ -297,20 +297,32 @@ describe("an expense", () => {
     expect(screen.getByText("Attach the receipt first")).toBeVisible();
   });
 
-  it("puts each receipt with its own item, and says when one fails", async () => {
+  it("puts each receipt with its own item, and sends one that failed again", async () => {
     uploads();
     show("?kind=expense");
     type("Amount", "10");
     press("Add an item");
     attach(1);
     const second = screen.getByRole("listitem", { name: "Item 2" });
-    expect(await within(second).findByText("bill.png")).toBeVisible();
+    expect(within(second).getByRole("status")).toHaveAccessibleName("Sending");
+    await waitFor(() =>
+      expect(within(second).queryByRole("status")).not.toBeInTheDocument(),
+    );
+    expect(within(second).getByText("bill.png")).toBeVisible();
     state.upload.mockRejectedValueOnce(new Error("gone"));
     attach(0);
     const first = screen.getByRole("listitem", { name: "Item 1" });
     expect(await within(first).findByRole("alert")).toBeVisible();
-    expect(within(first).queryByText("bill.png")).not.toBeInTheDocument();
     expect(within(second).queryByRole("alert")).not.toBeInTheDocument();
+    // The request cannot leave without a file somebody chose.
+    expect(send()).toBeDisabled();
+    fireEvent.click(
+      within(first).getByRole("button", { name: "Send bill.png again" }),
+    );
+    await waitFor(() =>
+      expect(within(first).queryByRole("alert")).not.toBeInTheDocument(),
+    );
+    expect(within(first).getByText("bill.png")).toBeVisible();
   });
 
   it("counts the receipts of all items together, and says how many are left", async () => {

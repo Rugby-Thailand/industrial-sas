@@ -10,7 +10,9 @@ import { hrRefs } from "@/lib/convex/hrApi";
 import { useMutation } from "@/lib/convex/react";
 
 import { optionalText, RadioFieldset, useRefusalFields } from "../HrOrgShared";
+import { useUploads, type UploadedFile } from "../parts/useUploads";
 import type { HrWriteState } from "../useHrWrite";
+import { AddFiles } from "./AddFiles";
 import {
   FormActions,
   TextField,
@@ -40,6 +42,7 @@ export function WarningForm({
   const issue = useMutation(hrRefs.issueWarning);
   const today = useHrAccess().today ?? "";
   const [firstDay] = useState(today);
+  const uploads = useUploads("WARNING");
   const { write, draft, setDraft, errors, setErrors, guard } = useDialogForm(
     `warning-issue:${employeeId}`,
     {
@@ -50,9 +53,11 @@ export function WarningForm({
       witness: "",
       from: "",
       to: "",
+      files: [] as readonly UploadedFile[],
     },
     onPending,
     0,
+    !uploads.settled,
   );
   const set = (patch: Partial<typeof draft>) =>
     setDraft((current) => ({ ...current, ...patch }));
@@ -67,6 +72,7 @@ export function WarningForm({
   };
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
+    if (!uploads.settled) return;
     const next: Record<string, string> = {};
     if (draft.incidentDate === "") next.incidentDate = required;
     else if (draft.incidentDate > today) next.incidentDate = t("notYet");
@@ -93,7 +99,7 @@ export function WarningForm({
           ...(suspended
             ? { suspension: { from: draft.from, to: draft.to } }
             : {}),
-          attachmentIds: [],
+          attachmentIds: draft.files.map(({ id: file }) => file as never),
         }),
       )
       .then(finish);
@@ -186,9 +192,17 @@ export function WarningForm({
           )}
         </FormField>
       </fieldset>
+      <AddFiles
+        files={draft.files}
+        uploads={uploads}
+        disabled={write.locked}
+        onChange={(change) =>
+          setDraft((now) => ({ ...now, files: change(now.files) }))
+        }
+      />
       <p className="text-xs leading-5 text-muted">{t("sentAtOnce")}</p>
       <FormActions
-        locked={write.locked}
+        locked={write.locked || !uploads.settled}
         pending={write.pending}
         state={forLetter(write.state)}
         onRetry={() => void write.retry().then(finish)}

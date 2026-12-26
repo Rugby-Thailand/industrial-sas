@@ -40,7 +40,6 @@ export const PAYROLL_CODES = Object.freeze({
 export const HR_SETTINGS_CODES: readonly string[] = Object.freeze([
   HR_CODES.rules,
   HR_CODES.schedule,
-  HR_CODES.basicRoles,
 ]);
 
 /**
@@ -105,6 +104,7 @@ export const PERSON_TABS = [
   "private",
   "files",
   "warnings",
+  "pay",
   "access",
 ] as const;
 export type PersonTab = (typeof PERSON_TABS)[number];
@@ -619,7 +619,10 @@ export const HR_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
       "permissions",
       "supervisor role",
     ],
-    permissionCodes: [HR_CODES.basicRoles],
+    // The address leads to the Access page, or to the people for somebody
+    // who gives Staff and Team lead only.
+    permissionCodes: [CODE.accessAdministration.read, HR_CODES.basicRoles],
+    permissionMode: "ANY",
   },
   {
     key: "hr.settings.policy",

@@ -47,6 +47,12 @@ vi.mock("@/components/providers/HrAccessProvider", () => ({
   }),
   useHrCan: (code: string) => state.permissions.includes(code),
 }));
+vi.mock("@/components/providers/EffectiveGrantsContext", async (original) =>
+  (await import("@tests/fixtures/effective-grants")).effectiveGrantsModule(
+    original,
+    () => state.permissions,
+  ),
+);
 // Every area with its own code, as it will be once the browser has them too:
 // a row must follow its own area, not whatever opens the others.
 vi.mock("@/lib/navigation", async (original) => {
@@ -454,6 +460,69 @@ describe("what waits", () => {
       "hr/announcements:progress",
       {},
     );
+  });
+
+  describe("people who left with a role still open", () => {
+    const NAME = getFunctionName(hrRefs.leaversWithRoles);
+    const leaver = (displayName: string, lastWorkingDate: string) => ({
+      displayName,
+      lastWorkingDate,
+    });
+    const row = () => screen.getByRole("link", { name: /Has left/ });
+
+    it("are one row that opens the Access page", async () => {
+      state.permissions = [SELF, "area.rules", "access.roles.read"];
+      answer(hrRefs.leaversWithRoles, {
+        leavers: [leaver("กฤษณ์ สุขใจ", "2026-11-30")],
+      });
+      open();
+      await settled();
+      expect(row()).toHaveAttribute("href", "/access");
+      expect(row()).toHaveTextContent(
+        "Has left, access still open" + "กฤษณ์ ส., last day 30 Nov",
+      );
+      expect(waiting()).not.toHaveTextContent("Nothing is waiting");
+      cleanup();
+      answer(hrRefs.leaversWithRoles, {
+        leavers: [
+          leaver("กฤษณ์ สุขใจ", "2026-11-30"),
+          leaver("นก พรดี", "2026-10-31"),
+        ],
+      });
+      open();
+      await settled();
+      expect(row()).toHaveTextContent("2 people");
+      cleanup();
+      // Also for somebody whose Today is otherwise their own clock.
+      state.permissions = [SELF, "access.roles.read"];
+      open();
+      expect(row()).toHaveAttribute("href", "/access");
+    });
+
+    it("are asked about only for whoever may read roles, and are no row when nobody is left", async () => {
+      open();
+      expect(state.asked).not.toContain(NAME);
+      cleanup();
+      state.permissions = [SELF, "area.peopleRead", "area.basicRoles"];
+      open();
+      await settled();
+      expect(state.asked).not.toContain(NAME);
+      cleanup();
+      state.permissions = [SELF, "area.rules", "access.roles.read"];
+      answer(hrRefs.leaversWithRoles, { leavers: [] });
+      open();
+      await settled();
+      expect(state.asked).toContain(NAME);
+      expect(waiting()).toHaveTextContent("Nothing is waiting for you");
+    });
+
+    it("say so when they do not load", async () => {
+      state.permissions = [SELF, "area.rules", "access.roles.read"];
+      state.queries.set(NAME, { ok: false, requestId: "q" });
+      open();
+      await settled();
+      expect(waiting()).toHaveTextContent("Some of it did not load");
+    });
   });
 
   it("keeps the other rows when one fails, and tries only that one again", async () => {

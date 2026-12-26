@@ -4,9 +4,9 @@ import type { RefValue } from "@/lib/convex/clientRef";
 import type { hrRefs } from "@/lib/convex/hrApi";
 import { amountText, satangOf } from "../parts/money";
 import { addMonths } from "../parts/months";
+import type { UploadedFile } from "../parts/useUploads";
 import type { Details, MoneyKind } from "./draft";
 import type { MyRequest } from "./look";
-import type { UploadedFile } from "./useUploads";
 
 export type Category = RefValue<typeof hrRefs.expenseCategories>[number];
 export type AdvanceRules = NonNullable<RefValue<typeof hrRefs.advanceSettings>>;

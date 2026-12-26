@@ -13,8 +13,9 @@ import type { RefValue } from "@/lib/convex/clientRef";
 import { cn } from "@/lib/utils";
 
 import { minutesAsked } from "../../../../convex/model/hr/requestRules";
-import { useHrError } from "../HrShared";
 import { addDays } from "../format";
+import { AttachButton, FileList, UnsentFiles } from "../parts/Files";
+import { useUploads } from "../parts/useUploads";
 import { sentOf, type Route, type Sent } from "./Approvers";
 import { DayStrip, lacksTime, STRIP_DAYS, stripStart } from "./DayStrip";
 import {
@@ -36,7 +37,6 @@ import {
   ShiftFields,
   SwapFields,
 } from "./fields";
-import { AttachButton, FileList } from "./Files";
 import { fixOf } from "./fix";
 import { KindPicker } from "./KindPicker";
 import { LeaveFields, type SelfLeave } from "./LeaveFields";
@@ -52,7 +52,6 @@ import { SendPart } from "./SendPart";
 import { useSend } from "./useSend";
 import { useBrokenRule, useRefusalWords } from "./useRules";
 import { useSettled } from "./useSettled";
-import { useUploads } from "./useUploads";
 
 export type Settings = RefValue<typeof hrRefs.requestSettings>;
 
@@ -103,7 +102,6 @@ export function RequestForm({
   readonly onSent: (sent: Sent) => void;
 }) {
   const t = useTranslations("Hr.requestForm");
-  const reasonOf = useHrError();
   const { today } = leave;
   const [draft, setDraft] = useState(typed ?? initial);
   const [baseline] = useState(initial);
@@ -331,7 +329,7 @@ export function RequestForm({
   const done = (answer: unknown) =>
     guard.settle(() => onSent(sentOf(answer, route)));
   const submit = async () => {
-    if (hint !== null || !checked || locked || uploads.busy) return;
+    if (hint !== null || !checked || locked || !uploads.settled) return;
     const answer = await sending.send();
     if (answer !== null) done(answer);
   };
@@ -353,7 +351,7 @@ export function RequestForm({
         <KindPicker
           kinds={kinds}
           value={kind}
-          disabled={locked || uploads.busy}
+          disabled={locked || !uploads.settled}
           onChange={(next) => {
             sending.clear();
             if (isMoney(next)) return onKind(next, draft);
@@ -457,15 +455,16 @@ export function RequestForm({
           />
           {canAttach ? (
             <AttachButton
-              busy={uploads.busy}
               disabled={locked}
               onFiles={(files) =>
-                void uploads.add(files, draft.files.length, (sent) =>
-                  setDraft((now) => ({
-                    ...now,
-                    files: [...now.files, ...sent],
-                  })),
-                )
+                uploads.add(files, {
+                  held: draft.files.length,
+                  onUploaded: (sent) =>
+                    setDraft((now) => ({
+                      ...now,
+                      files: [...now.files, ...sent],
+                    })),
+                })
               }
             />
           ) : null}
@@ -477,17 +476,13 @@ export function RequestForm({
             onChange={(files) => change({ files })}
           />
         ) : null}
-        {uploads.error === null ? null : (
-          <p role="alert" className="text-sm leading-6 text-danger">
-            {reasonOf(uploads.error)}
-          </p>
-        )}
+        <UnsentFiles uploads={uploads} />
       </div>
       <SendPart
         sending={sending}
         hint={hint}
         refused={refusal != null && first === null}
-        ready={checked && !uploads.busy}
+        ready={checked && uploads.settled}
         route={route}
         again={returned !== undefined}
         onSent={done}
