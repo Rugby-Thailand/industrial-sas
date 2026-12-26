@@ -1,6 +1,7 @@
 import type { FunctionReturnType } from "convex/server";
 
 import type { api } from "../../../convex/_generated/api";
+import { workplacesOf } from "../../../convex/model/authorization/sensitiveAreas";
 
 type Roles = typeof api.authorization.roles;
 type Reach = typeof api.authorization.reach;
@@ -17,6 +18,10 @@ export type Approval = Value<
 export type HistoryEntry = Value<Roles["listAccessHistory"]>["events"][number];
 export type AreaHolders = Value<Reach["sensitiveHolders"]>["areas"][number];
 export type Leaver = Value<Reach["leaversWithRoles"]>["leavers"][number];
+
+/** Where somebody's roles count, which some areas ask for. */
+export const memberWorkplaces = ({ scopeMode, warehouses }: Member) =>
+  workplacesOf(scopeMode, warehouses.length > 0);
 
 /** The value of a read the member may make, else undefined. */
 export const valueOf = <Result>(

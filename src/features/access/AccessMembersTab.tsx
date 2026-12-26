@@ -10,7 +10,7 @@ import { ListRow, RowList } from "@/components/ui/ListRow";
 import { SearchField } from "@/components/ui/SearchField";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 
-import type { Member, Role } from "./accessData";
+import { memberWorkplaces, type Member, type Role } from "./accessData";
 import { AreaIcons } from "./AreaIcons";
 import { roleLabel } from "./roleLabel";
 
@@ -87,6 +87,7 @@ export function AccessMembersTab({
                     {member.status === "ACTIVE" ? (
                       <AreaIcons
                         codes={active.flatMap((role) => role.permissionCodes)}
+                        workplaces={memberWorkplaces(member)}
                       />
                     ) : (
                       <StatusBadge

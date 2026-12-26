@@ -367,12 +367,50 @@ describe("AccessScreen", () => {
     };
     const some = give("mem-bob");
     expect(some.getByTestId("access-member-payroll-scope")).toBeVisible();
+    expect(some.queryByText(/Opens/u)).toBeNull();
     // It warns; the administrator may still widen the workplaces afterwards.
     expect(some.getByTestId("access-member-save-roles")).toBeEnabled();
     fireEvent.click(some.getByRole("button", { name: "Cancel" }));
-    expect(
-      give("mem-all").queryByTestId("access-member-payroll-scope"),
-    ).toBeNull();
+    const all = give("mem-all");
+    expect(all.queryByTestId("access-member-payroll-scope")).toBeNull();
+    expect(all.getByText(/Opens/u)).toBeVisible();
+  });
+
+  it("marks on a person only what their workplaces let their roles open", () => {
+    const officer = {
+      ...SEEDED_ROLE,
+      _id: "role-officer",
+      key: "PAYROLL_OFFICER",
+      permissionCodes: [CODE.hrPayroll.read, CODE.hrPrivate.read],
+    };
+    const holding = (membershipId: string, more: object) => ({
+      ...BOB,
+      membershipId,
+      roleIds: [officer._id],
+      ...more,
+    });
+    queries.set(
+      getFunctionName(access.listRoles),
+      ok({ roles: [officer], singleAdminOrg: false }),
+    );
+    queries.set(
+      getFunctionName(access.listMembers),
+      ok({
+        members: [
+          holding("mem-all", { scopeMode: "ORG_WIDE", warehouses: [] }),
+          holding("mem-some", {}),
+          holding("mem-none", { warehouses: [] }),
+        ],
+      }),
+    );
+    renderAccessScreen("members");
+    const marks = (membershipId: string) =>
+      within(screen.getByTestId(`access-member-row-${membershipId}`))
+        .queryAllByRole("img")
+        .map((mark) => mark.getAttribute("aria-label"));
+    expect(marks("mem-all")).toEqual(["Salaries", "Private details"]);
+    expect(marks("mem-some")).toEqual(["Private details"]);
+    expect(marks("mem-none")).toEqual([]);
   });
 
   it("keeps Chat and Staff LINE hidden without the entitlement", () => {

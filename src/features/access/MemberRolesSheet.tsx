@@ -21,7 +21,7 @@ import {
   type SheetCompletionHandle,
 } from "@/components/ui/sheet";
 
-import type { Member, Role } from "./accessData";
+import { memberWorkplaces, type Member, type Role } from "./accessData";
 import { AreaIcons } from "./AreaIcons";
 import { OpensNote } from "./OpensNote";
 import { roleHint, roleLabel } from "./roleLabel";
@@ -216,7 +216,11 @@ function MemberRoles({
             />
           ) : null}
           <OpensNote
-            opened={newlyOpened(codesOf(held), codesOf(chosen))}
+            opened={newlyOpened(
+              codesOf(held),
+              codesOf(chosen),
+              memberWorkplaces(member),
+            )}
             secondAdmin={asks}
           />
           {typesPhrase ? (
