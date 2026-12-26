@@ -1,173 +1,222 @@
 "use client";
 
-import { useQuery } from "@/lib/convex/react";
 import { useTranslations } from "next-intl";
-import { useCallback, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { api } from "../../../convex/_generated/api";
+import { CountBadge } from "@/components/ui/CountBadge";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { TabList, tabPanelProps } from "@/components/ui/Tabs";
-import { CountBadge } from "@/components/ui/CountBadge";
-import { useRefusalFormatter } from "@/hooks/useRefusalFormatter";
-import { readDenialReason } from "@/lib/authorization/refusalMessage";
+import { useWorkflowStep } from "@/hooks/useWorkflowStep";
 import { ROUTES } from "@/lib/navigation";
 
 import { AccessApprovalsTab } from "./AccessApprovalsTab";
+import { valueOf, type OpenedPerson } from "./accessData";
 import { AccessHistoryTab } from "./AccessHistoryTab";
 import { AccessMembersTab } from "./AccessMembersTab";
 import { AccessRolesTab } from "./AccessRolesTab";
+import { AccessWhoTab } from "./AccessWhoTab";
+import { ArchiveRoleDialog } from "./ArchiveRoleDialog";
+import { MemberRolesSheet } from "./MemberRolesSheet";
+import { ReadDenied } from "./ReadDenied";
+import { RoleEditor } from "./RoleEditor";
+import { RoleNameDialog } from "./RoleNameDialog";
+import { useSignedInQuery } from "./useSignedInQuery";
+import { PayViewsSection } from "./PayViewsSection";
 
-type AccessTabKey = "roles" | "members" | "approvals" | "history";
+const TABS = ["who", "roles", "members", "approvals", "history"] as const;
+type AccessTabKey = (typeof TABS)[number];
 
-const TABS: readonly AccessTabKey[] = [
-  "roles",
-  "members",
-  "approvals",
-  "history",
-];
 const access = api.authorization.roles;
-
-/** The value of a read the member may make, else undefined. */
-const valueOf = <Value,>(
-  outcome:
-    { readonly ok: true; readonly value: Value } | { ok: false } | undefined,
-) => (outcome?.ok ? outcome.value : undefined);
+const reach = api.authorization.reach;
 
 export interface AccessScreenProps {
-  /** Optional initial active tab. Defaults to `"roles"`. */
+  /** The tab that opens first; who can see what, unless a link says so. */
   readonly initialTab?: AccessTabKey | undefined;
 }
 
 /**
- * Organization-scoped Access administration screen (`/access`) with 4 tabs:
- * Roles, Members, Approvals and History (Q1, E2.1–E2.3, E6.1).
+ * The Access page. It opens on its answer: who sees salaries, private
+ * details and warnings, and who gives access. Roles, people, what waits and
+ * the history are the tabs beside it; one role opens as a step of its own.
  */
-export function AccessScreen({ initialTab = "roles" }: AccessScreenProps = {}) {
+export function AccessScreen({ initialTab = "who" }: AccessScreenProps = {}) {
   const t = useTranslations("Access");
-  const formatRefusal = useRefusalFormatter();
   const tabBaseId = useId();
-  const [activeTab, setActiveTab] = useState<AccessTabKey>(initialTab);
-  const guardTransitionRef = useRef<((action: () => void) => void) | null>(
-    null,
+  const [tab, setTab] = useState<AccessTabKey>(initialTab);
+  const [person, setPerson] = useState<OpenedPerson | null>(null);
+  const [asked, setAsked] = useState(false);
+
+  // Each tab reads what it shows; the count on Waiting is always there.
+  const grantsOutcome = useSignedInQuery(access.getMyEffectiveGrants, {});
+  const rolesOutcome = useSignedInQuery(access.listRoles, {});
+  const approvalsOutcome = useSignedInQuery(access.listPendingApprovals, {});
+  const holdersOutcome = useSignedInQuery(
+    reach.sensitiveHolders,
+    tab === "who" ? {} : "skip",
+  );
+  const leaversOutcome = useSignedInQuery(
+    reach.leaversWithRoles,
+    tab === "who" ? {} : "skip",
+  );
+  const historyOutcome = useSignedInQuery(
+    access.listAccessHistory,
+    tab === "history" ? {} : "skip",
   );
 
-  const grantsOutcome = useQuery(access.getMyEffectiveGrants, {});
-  const rolesOutcome = useQuery(access.listRoles, {});
-  const grants = valueOf(grantsOutcome);
-  const roles = valueOf(rolesOutcome)?.roles ?? [];
-  const members = valueOf(useQuery(access.listMembers, {}))?.members ?? [];
-  const pendingApprovals =
-    valueOf(useQuery(access.listPendingApprovals, {}))?.approvals ?? [];
-  const history = valueOf(useQuery(access.listAccessHistory, {}))?.events ?? [];
-  const denial = [rolesOutcome, grantsOutcome].find(
-    (outcome) => outcome?.ok === false,
+  const list = valueOf(rolesOutcome);
+  const roles = list?.roles ?? [];
+  const singleAdminOrg = list?.singleAdminOrg ?? false;
+  const canManage = valueOf(grantsOutcome)?.canManageAccess ?? false;
+  const approvals = valueOf(approvalsOutcome)?.approvals ?? [];
+  const holders = valueOf(holdersOutcome)?.areas;
+  const history = valueOf(historyOutcome)?.events;
+  const shown = {
+    who: [holdersOutcome],
+    roles: [],
+    members: [],
+    approvals: [approvalsOutcome],
+    history: [historyOutcome],
+  }[tab];
+  const outcomes = [rolesOutcome, grantsOutcome, ...shown];
+  const denial = outcomes.find((outcome) => outcome?.ok === false);
+  const loading = outcomes.some((outcome) => outcome === undefined);
+
+  const [roleId, setRoleId] = useState<string | null>(null);
+  const editing = useWorkflowStep(
+    "accessRole",
+    "access-role",
+    roleId !== null,
+    () => setRoleId(null),
   );
+  const role = roles.find(({ _id }) => _id === roleId);
+  const [dialog, setDialog] = useState<"copy" | "archive" | null>(null);
+  const step = useRef<HTMLDivElement>(null);
+  // A role opens at its own top, wherever in the list it was pressed.
+  useEffect(() => {
+    if (roleId === null) return;
+    step.current?.scrollIntoView?.({ block: "start", behavior: "auto" });
+    step.current?.focus({ preventScroll: true });
+  }, [roleId]);
 
-  const registerGuardTransition = useCallback(
-    (requestTransition: (action: () => void) => void) => {
-      guardTransitionRef.current = requestTransition;
-    },
-    [],
-  );
-
-  const handleTabSelect = (nextTab: AccessTabKey) => {
-    if (nextTab === activeTab) return;
-    const transition = guardTransitionRef.current;
-    if (transition) {
-      transition(() => setActiveTab(nextTab));
-    } else {
-      setActiveTab(nextTab);
-    }
-  };
-
-  const canManage = grants?.canManageAccess ?? false;
-  const singleAdminOrg = valueOf(rolesOutcome)?.singleAdminOrg ?? false;
+  if (roleId !== null)
+    return (
+      <div ref={step} tabIndex={-1} className="scroll-mt-24 outline-none">
+        {role === undefined ? (
+          <>
+            <PageHeader title={t("title")} backFallbackHref={ROUTES.access} />
+            <Notice tone="neutral" title={t("roles.missing")} />
+          </>
+        ) : (
+          <>
+            <RoleEditor
+              key={role._id}
+              role={role}
+              staffLineEnabled={list?.staffLineEnabled ?? false}
+              singleAdminOrg={singleAdminOrg}
+              canManage={canManage}
+              onCopy={() => setDialog("copy")}
+              onArchive={() => setDialog("archive")}
+            />
+            <RoleNameDialog
+              open={dialog === "copy"}
+              source={role}
+              singleAdminOrg={singleAdminOrg}
+              onClose={() => setDialog(null)}
+              // The copy takes the place of its source; Back leads to the list.
+              onDone={setRoleId}
+            />
+            <ArchiveRoleDialog
+              open={dialog === "archive"}
+              role={role}
+              onClose={() => setDialog(null)}
+              onDone={() => editing.back()}
+            />
+          </>
+        )}
+      </div>
+    );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       <PageHeader
         title={t("title")}
+        compact
         helpText={t("summary")}
         backFallbackHref={ROUTES.dashboard}
       />
-
-      {denial?.ok === false ? (
+      <TabList
+        id={tabBaseId}
+        label={t("title")}
+        low
+        value={tab}
+        onValueChange={(next) => {
+          setAsked(false);
+          setTab(next);
+        }}
+        tabs={TABS.map((value) => ({
+          value,
+          label: t(`tabs.${value}`),
+          ...(value === "approvals" && approvals.length > 0
+            ? { badge: <CountBadge tone="accent" count={approvals.length} /> }
+            : {}),
+        }))}
+      />
+      {asked ? (
         <Notice
-          tone="danger"
-          role="alert"
-          title={t("common.deniedTitle")}
-          body={formatRefusal({
-            reason: readDenialReason(denial.denial),
-            requestId: denial.requestId,
-          })}
-          testId="access-screen-denied"
+          tone="pending"
+          title={t("roles.asked")}
+          testId="access-member-pending-approval-banner"
         />
-      ) : grantsOutcome === undefined || rolesOutcome === undefined ? (
-        <Notice
-          tone="neutral"
-          role="status"
-          title={t("common.loading")}
-          testId="access-screen-loading"
-        />
-      ) : (
-        <div className="space-y-5">
-          <TabList
-            id={tabBaseId}
-            label={t("title")}
-            value={activeTab}
-            onValueChange={handleTabSelect}
-            tabs={TABS.map((tab) => ({
-              value: tab,
-              label: t(`tabs.${tab}`),
-              ...(tab === "approvals" && pendingApprovals.length > 0
-                ? {
-                    badge: (
-                      <CountBadge
-                        tone="accent"
-                        count={pendingApprovals.length}
-                      />
-                    ),
-                  }
-                : {}),
-            }))}
+      ) : null}
+      <div {...tabPanelProps(tabBaseId, tab)}>
+        {denial?.ok === false ? (
+          <ReadDenied outcome={denial} />
+        ) : loading ? (
+          <Notice
+            tone="neutral"
+            title={t("common.loading")}
+            testId="access-screen-loading"
           />
-
-          <div {...tabPanelProps(tabBaseId, activeTab)}>
-            {activeTab === "roles" ? (
-              <AccessRolesTab
-                staffLineEnabled={
-                  valueOf(rolesOutcome)?.staffLineEnabled ?? false
-                }
-                roles={roles}
-                singleAdminOrg={singleAdminOrg}
-                canManage={canManage}
-                onRegisterGuardTransition={registerGuardTransition}
-              />
-            ) : null}
-
-            {activeTab === "members" ? (
-              <AccessMembersTab
-                members={members}
-                roles={roles}
-                singleAdminOrg={singleAdminOrg}
-                canManage={canManage}
-              />
-            ) : null}
-
-            {activeTab === "approvals" ? (
-              <AccessApprovalsTab
-                approvals={pendingApprovals}
-                canManage={canManage}
-              />
-            ) : null}
-
-            {activeTab === "history" ? (
-              <AccessHistoryTab history={history} />
-            ) : null}
+        ) : tab === "who" ? (
+          <AccessWhoTab
+            areas={holders ?? []}
+            leavers={leaversOutcome}
+            canManage={canManage}
+            onOpenPerson={setPerson}
+          />
+        ) : tab === "roles" ? (
+          <AccessRolesTab
+            roles={roles}
+            singleAdminOrg={singleAdminOrg}
+            canManage={canManage}
+            onOpenRole={(next) => {
+              setRoleId(next);
+              editing.enter();
+            }}
+          />
+        ) : tab === "members" ? (
+          <AccessMembersTab roles={roles} onOpenPerson={setPerson} />
+        ) : tab === "approvals" ? (
+          <AccessApprovalsTab approvals={approvals} canManage={canManage} />
+        ) : (
+          <div className="space-y-5">
+            <AccessHistoryTab history={history ?? []} />
+            <PayViewsSection />
           </div>
-        </div>
-      )}
+        )}
+      </div>
+      {tab === "who" || tab === "members" ? (
+        <MemberRolesSheet
+          person={person}
+          roles={roles}
+          singleAdminOrg={singleAdminOrg}
+          canManage={canManage}
+          onClose={() => setPerson(null)}
+          onAsked={() => setAsked(true)}
+        />
+      ) : null}
     </div>
   );
 }

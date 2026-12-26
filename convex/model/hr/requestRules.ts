@@ -30,14 +30,30 @@ export interface TimeRange {
   readonly startTime: string;
   readonly endTime: string;
   readonly endsNextDay: boolean;
+  readonly startsNextDay?: boolean;
 }
 /** Length in minutes, or null for a malformed, empty or over-a-day range. */
 export function rangeMinutes(range: TimeRange): number | null {
   const start = parseLocalTime(range.startTime);
   const end = parseLocalTime(range.endTime);
   if (start === null || end === null) return null;
-  const minutes = end - start + (range.endsNextDay ? 1440 : 0);
+  const minutes =
+    end -
+    start +
+    (range.endsNextDay ? 1440 : 0) -
+    (range.startsNextDay === true ? 1440 : 0);
   return minutes > 0 && minutes <= 1440 ? minutes : null;
+}
+
+/** Hours asked for, when the kind has any. */
+export function minutesAsked(details: {
+  readonly kind: string;
+  readonly hours?: TimeRange | undefined;
+  readonly intervals?: readonly TimeRange[];
+}): number | undefined {
+  const ranges =
+    details.intervals ?? (details.hours === undefined ? null : [details.hours]);
+  return ranges?.reduce((sum, range) => sum + (rangeMinutes(range) ?? 0), 0);
 }
 
 /** Monday to Sunday of the date, and its calendar month. */

@@ -13,9 +13,7 @@ vi.mock("convex/react", () => ({
       : {
           ok: true,
           requestId: "query",
-          value: getFunctionName(ref).endsWith(":accessMembers")
-            ? { ok: true, provisioned: true, items: [] }
-            : { ok: true, items: [], complete: true },
+          value: { ok: true, items: [], complete: true },
         },
   useMutation: (ref: Parameters<typeof getFunctionName>[0]) =>
     getFunctionName(ref).endsWith(":saveHoliday") ? writes.save : vi.fn(),
@@ -34,15 +32,16 @@ vi.mock("@/components/providers/EffectiveGrantsContext", async (original) =>
 vi.mock("@/components/providers/HrAccessProvider", () => ({
   useHrAccess: () => ({
     status: "READY",
-    permissions: ["hr.admin.manage"],
+    permissions: ["hr.rules.manage"],
     timezone: "Asia/Bangkok",
     timezoneSupported: true,
     identityKey: "org-a:user-a",
     sites: [{ id: "w1", code: "HQ", name: "Head office" }],
   }),
+  useHrCan: (code: string) => code === "hr.rules.manage",
 }));
 vi.mock("next/navigation", () => ({
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams("section=holidays"),
 }));
 vi.mock("@/i18n/navigation", () => ({
   Link: (props: ComponentProps<"a">) => <a {...props} />,
@@ -57,7 +56,7 @@ import { HrSettingsScreen } from "./SettingsScreen";
 beforeEach(() => {
   vi.clearAllMocks();
   sessionStorage.clear();
-  window.history.replaceState(null, "", "/en/hr/settings");
+  window.history.replaceState(null, "", "/en/hr/settings?section=holidays");
 });
 
 const saved = {

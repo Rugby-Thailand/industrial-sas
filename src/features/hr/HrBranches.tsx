@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery } from "@/lib/convex/react";
-import { MapPinned, Pencil, Plus } from "lucide-react";
+import { Pencil, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   useId,
@@ -27,7 +27,7 @@ import {
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/input";
-import { Panel } from "@/components/ui/Panel";
+import { SectionHeader } from "@/components/ui/SectionHeader";
 import {
   Table,
   TableBody,
@@ -57,7 +57,6 @@ import {
   type FieldErrors,
 } from "./HrOrgShared";
 import { HrQueryState, WriteFeedback } from "./HrShared";
-import { SettingsHeading } from "./HrSettingsHeading";
 import { useHrWrite, type HrWriteState } from "./useHrWrite";
 
 /** The branch an editor is open for; `null` id is a new branch. */
@@ -81,17 +80,16 @@ export function BranchesPanel() {
       ? undefined
       : rows.find((row) => row.id === target.id);
   return (
-    <Panel
+    <section
       id={FOCUS_TARGET_IDS.branches}
       aria-labelledby={`${id}-title`}
-      className="space-y-4 xl:col-span-2"
+      className="min-w-0 space-y-4"
     >
-      <SettingsHeading
+      <SectionHeader
         id={`${id}-title`}
-        icon={<MapPinned aria-hidden="true" className="size-5" />}
         title={t("branches")}
-        description={t("branchesIntro")}
-        action={
+        helpText={t("branchesIntro")}
+        actions={
           <Button
             type="button"
             onClick={() => open({ id: null })}
@@ -123,7 +121,7 @@ export function BranchesPanel() {
         branch={editing}
         onOpenChange={(next) => setTarget(next ? last.current : null)}
       />
-    </Panel>
+    </section>
   );
 }
 

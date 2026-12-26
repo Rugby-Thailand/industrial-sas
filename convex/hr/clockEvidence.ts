@@ -71,7 +71,7 @@ export const sitePlaces = async (
     .all(MAX_SITE_PLACES);
 
 /** An approved day away from the workplace, requested or reviewed by HR. */
-async function worksElsewhere(
+export async function worksElsewhere(
   ctx: TenantFunctionContext,
   employeeId: string,
   date: IsoDate,

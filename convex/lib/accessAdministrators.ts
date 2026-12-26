@@ -2,6 +2,10 @@ import type { GenericDatabaseReader } from "convex/server";
 
 import type { Doc, Id } from "../_generated/dataModel";
 import { CODE } from "../model/authorization/featureRegistry";
+import {
+  sourceGrantsTargets,
+  splitGranting,
+} from "../model/authorization/roleSplits";
 import type { DataModel } from "../schema";
 import type { TenantDocumentAccess } from "./tenantDb";
 
@@ -36,22 +40,27 @@ export function membershipEffective(
 }
 
 /**
- * Every effective active access administrator: an active membership within
- * its effective window holding an active role with `access.roles.manage`,
- * mapped to the roles that make it one. Suspended, revoked, expired and
- * future memberships do not count (E6.2).
+ * Every effective active holder of one permission: an active membership
+ * within its effective window holding an active role with the code, mapped to
+ * the roles that give it, a bridged role of a split included. Suspended,
+ * revoked, expired and future memberships do not count (E6.2).
  */
-export async function accessAdministrators(
+export async function permissionHolders(
   reader: AccessAdministratorReader,
+  code: string,
   now: number,
 ): Promise<ReadonlyMap<Id<"memberships">, ReadonlySet<Id<"roles">>>> {
-  const admins = new Map<Id<"memberships">, Set<Id<"roles">>>();
+  const holders = new Map<Id<"memberships">, Set<Id<"roles">>>();
   const memberships = new Map<string, Doc<"memberships"> | null>();
-  for (const roleId of await reader.rolesGranting(
-    CODE.accessAdministration.update,
-  )) {
+  const split = splitGranting(code);
+  const storing = new Set(await reader.rolesGranting(code));
+  const throughSplit =
+    split === undefined ? [] : await reader.rolesGranting(split.source);
+  for (const roleId of new Set([...storing, ...throughSplit])) {
     const role = await reader.role(roleId);
     if (role === null || role.status !== "ACTIVE") continue;
+    if (!storing.has(roleId) && !(split && sourceGrantsTargets(role, split)))
+      continue;
     for (const holder of await reader.holdersOf(roleId)) {
       let membership = memberships.get(holder.membershipId);
       if (membership === undefined) {
@@ -60,13 +69,19 @@ export async function accessAdministrators(
       }
       if (membership === null || !membershipEffective(membership, now))
         continue;
-      const roles = admins.get(membership._id) ?? new Set();
+      const roles = holders.get(membership._id) ?? new Set();
       roles.add(roleId);
-      admins.set(membership._id, roles);
+      holders.set(membership._id, roles);
     }
   }
-  return admins;
+  return holders;
 }
+
+/** The holders of `access.roles.manage`. */
+export const accessAdministrators = (
+  reader: AccessAdministratorReader,
+  now: number,
+) => permissionHolders(reader, CODE.accessAdministration.update, now);
 
 /**
  * Whether any administrator remains after a change: `keeps` says which of a

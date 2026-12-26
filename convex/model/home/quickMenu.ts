@@ -52,6 +52,8 @@ export const HR_NOTIFICATION_EVENTS = [
   "LEAVE_DECIDED",
   "CORRECTION_DECIDED",
   "PAYSLIP_PUBLISHED",
+  "PAYROLL_SLIP_RELEASED",
+  "PAYROLL_SENT_BACK",
   "REQUEST_UPDATED",
   "REQUEST_WAITING",
   "WARNING_ISSUED",
@@ -61,8 +63,11 @@ export const HR_NOTIFICATION_EVENTS = [
 ] as const;
 export type HrNotificationEvent = (typeof HR_NOTIFICATION_EVENTS)[number];
 
-/** A tile's badge: one event's unread count, or the sum of all of them. */
-type QuickMenuBadge = HrNotificationEvent | "AGGREGATE";
+/**
+ * A tile's badge: one event's unread count, the payslips of both kinds, which
+ * open on one page, or the sum of all events.
+ */
+type QuickMenuBadge = HrNotificationEvent | "PAYSLIPS" | "AGGREGATE";
 
 const STANDARD_QUICK_MENU_KEYS = [
   "planner.storageMap",
@@ -73,23 +78,23 @@ const STANDARD_QUICK_MENU_KEYS = [
   "planner.storageLocations",
   "planner.customers",
   "hr.today",
-  "hr.time",
   "hr.requests",
-  "hr.holidays",
-  "hr.leave",
-  "hr.leaveReview",
-  "hr.announcements",
-  "hr.announcementsManage",
-  "hr.notifications",
   "hr.payslips",
-  "hr.payslipImport",
   "hr.profile",
-  "hr.review",
+  "hr.team",
+  "hr.approvals",
   "hr.employees",
+  "hr.shifts",
+  "hr.announcements",
   "hr.periods",
+  "hr.payroll",
   "hr.settings",
-  "admin.aiUsage",
+  "hr.time",
+  "hr.leave",
+  "hr.holidays",
+  "hr.notifications",
   "admin.access",
+  "admin.aiUsage",
   "admin.staffLine",
 ] as const;
 type StandardQuickMenuKey = (typeof STANDARD_QUICK_MENU_KEYS)[number];
@@ -109,8 +114,8 @@ export type QuickMenuKey = (typeof QUICK_MENU_KEYS)[number];
 interface StandardQuickMenuEntry {
   readonly key: StandardQuickMenuKey;
   readonly module: QuickMenuModule;
-  /** The destination's own permission, beside the module entry permission. */
-  readonly permissionCode: string;
+  /** Any one of these, beside the module entry permission. */
+  readonly permissionCodes: readonly string[];
   readonly badge?: QuickMenuBadge;
 }
 interface PurchasingQuickMenuEntry {
@@ -129,16 +134,16 @@ const planner = (
 ): QuickMenuEntry => ({
   key,
   module: "planner",
-  permissionCode,
+  permissionCodes: [permissionCode],
 });
 const hr = (
   key: StandardQuickMenuKey,
-  permissionCode: string = HR_PERMISSION.selfAccess,
+  permissionCodes: string | readonly string[] = HR_PERMISSION.selfAccess,
   badge?: QuickMenuBadge,
 ): QuickMenuEntry => ({
   key,
   module: "hr",
-  permissionCode,
+  permissionCodes: [permissionCodes].flat(),
   ...(badge === undefined ? {} : { badge }),
 });
 
@@ -153,35 +158,42 @@ export const QUICK_MENU_CATALOG: readonly QuickMenuEntry[] = Object.freeze(
       planner("planner.storageLocations"),
       planner("planner.customers", NAVIGATION_PERMISSION.customers),
       hr("hr.today"),
-      hr("hr.time"),
       hr("hr.requests", undefined, "CORRECTION_DECIDED"),
-      hr("hr.holidays"),
-      hr("hr.leave", undefined, "LEAVE_DECIDED"),
-      hr("hr.leaveReview", HR_PERMISSION.teamReview),
-      hr("hr.announcements", undefined, "ANNOUNCEMENT_PUBLISHED"),
-      hr("hr.announcementsManage", HR_PERMISSION.adminManage),
-      hr("hr.notifications", undefined, "AGGREGATE"),
-      hr("hr.payslips", undefined, "PAYSLIP_PUBLISHED"),
-      hr("hr.payslipImport", HR_PERMISSION.adminManage),
+      hr("hr.payslips", undefined, "PAYSLIPS"),
       hr("hr.profile"),
-      hr("hr.review", HR_PERMISSION.teamReview),
-      hr("hr.employees", HR_PERMISSION.adminManage),
-      hr("hr.periods", HR_PERMISSION.periodClose),
-      hr("hr.settings", HR_PERMISSION.adminManage),
-      {
-        key: "admin.aiUsage",
-        module: "admin",
-        permissionCode: NAVIGATION_PERMISSION.aiUsage,
-      },
+      hr("hr.team", HR_PERMISSION.teamReview),
+      hr("hr.approvals", [
+        HR_PERMISSION.teamReview,
+        HR_PERMISSION.requestsManage,
+      ]),
+      hr("hr.employees", HR_PERMISSION.peopleRead),
+      hr("hr.shifts", HR_PERMISSION.scheduleManage),
+      hr("hr.announcements", undefined, "ANNOUNCEMENT_PUBLISHED"),
+      hr("hr.periods", [HR_PERMISSION.periodClose, HR_PERMISSION.periodExport]),
+      hr("hr.payroll", [CODE.hrPayroll.read, HR_PERMISSION.payslipsManage]),
+      hr("hr.settings", [
+        HR_PERMISSION.rulesManage,
+        HR_PERMISSION.scheduleManage,
+      ]),
+      // Pages without a menu entry of their own that Home still offers.
+      hr("hr.time"),
+      hr("hr.leave", undefined, "LEAVE_DECIDED"),
+      hr("hr.holidays"),
+      hr("hr.notifications", undefined, "AGGREGATE"),
       {
         key: "admin.access",
         module: "admin",
-        permissionCode: CODE.accessAdministration.read,
+        permissionCodes: [CODE.accessAdministration.read],
+      },
+      {
+        key: "admin.aiUsage",
+        module: "admin",
+        permissionCodes: [NAVIGATION_PERMISSION.aiUsage],
       },
       {
         key: "admin.staffLine",
         module: "admin",
-        permissionCode: CODE.staffLine.read,
+        permissionCodes: [CODE.staffLine.read],
       },
       {
         key: NEW_REQUEST_KEY,
@@ -213,11 +225,14 @@ const STANDALONE_QUICK_MENU_KEYS: ReadonlySet<QuickMenuKey> = new Set([
 /** Permissions to examine for a tile, deduplicated. */
 export function quickMenuPermissions(entry: QuickMenuEntry): readonly string[] {
   if (entry.module === "purchasing") return entry.permissionCodes;
-  const entryCode = MODULE_ENTRY_PERMISSION[entry.module];
-  return STANDALONE_QUICK_MENU_KEYS.has(entry.key) ||
-    entryCode === entry.permissionCode
-    ? [entry.permissionCode]
-    : [entryCode, entry.permissionCode];
+  return STANDALONE_QUICK_MENU_KEYS.has(entry.key)
+    ? entry.permissionCodes
+    : [
+        ...new Set([
+          MODULE_ENTRY_PERMISSION[entry.module],
+          ...entry.permissionCodes,
+        ]),
+      ];
 }
 
 /**
@@ -303,6 +318,10 @@ export function isPurchasingQuickMenuKey(
 /** Tiles whose page is gone, and the tile that took its place. */
 const REPLACED_QUICK_MENU_KEYS: Readonly<Record<string, QuickMenuKey>> = {
   "planner.storageLayouts": "planner.storageMap",
+  "hr.review": "hr.team",
+  "hr.leaveReview": "hr.approvals",
+  "hr.payslipImport": "hr.payroll",
+  "hr.announcementsManage": "hr.announcements",
 };
 
 /**
@@ -320,17 +339,19 @@ export function readPinnedKeys(stored: readonly string[]): QuickMenuKey[] {
   ];
 }
 
-/** Keys whose every permission is granted, in catalog order. */
+/** Keys whose page the granted permissions open, in catalog order. */
 export function availableQuickMenuKeys(
   granted: Iterable<string>,
   purchasingEnabled = false,
 ): QuickMenuKey[] {
   const held = new Set(granted);
-  return QUICK_MENU_CATALOG.filter((entry) =>
-    entry.module === "purchasing"
-      ? purchasingEnabled &&
-        entry.permissionCodes.some((code) => held.has(code))
-      : quickMenuPermissions(entry).every((code) => held.has(code)),
+  return QUICK_MENU_CATALOG.filter(
+    (entry) =>
+      (entry.module === "purchasing"
+        ? purchasingEnabled
+        : STANDALONE_QUICK_MENU_KEYS.has(entry.key) ||
+          held.has(MODULE_ENTRY_PERMISSION[entry.module])) &&
+      entry.permissionCodes.some((code) => held.has(code)),
   ).map((entry) => entry.key);
 }
 
@@ -490,6 +511,8 @@ export const ZERO_UNREAD_COUNTS: HrUnreadCounts = Object.freeze({
   LEAVE_DECIDED: 0,
   CORRECTION_DECIDED: 0,
   PAYSLIP_PUBLISHED: 0,
+  PAYROLL_SLIP_RELEASED: 0,
+  PAYROLL_SENT_BACK: 0,
   REQUEST_UPDATED: 0,
   REQUEST_WAITING: 0,
   WARNING_ISSUED: 0,
@@ -504,5 +527,9 @@ export function badgeCount(
   summary: Pick<HrUnreadSummary, "counts" | "total">,
 ): number | undefined {
   if (badge === undefined) return undefined;
-  return badge === "AGGREGATE" ? summary.total : summary.counts[badge];
+  const { counts, total } = summary;
+  if (badge === "AGGREGATE") return total;
+  if (badge === "PAYSLIPS")
+    return counts.PAYSLIP_PUBLISHED + counts.PAYROLL_SLIP_RELEASED;
+  return counts[badge];
 }

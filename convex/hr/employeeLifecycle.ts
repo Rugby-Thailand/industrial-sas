@@ -7,8 +7,9 @@ import {
   planLifecycleTransition,
   type LifecycleCommand,
 } from "../model/hr/lifecycle";
-import { isEmployedOn, openDayDeadline } from "../model/hr/schedule";
+import { isEmployedOn } from "../model/hr/schedule";
 import { validateEmployeeOrgReferences } from "./org";
+import { isRunning } from "./plans";
 import {
   closingPeriodAt,
   employmentDateBounds,
@@ -17,7 +18,6 @@ import {
   fail,
   openDays,
   orgClock,
-  planFromStored,
   type AuditChange,
   type Employee,
   type Refusal,
@@ -86,9 +86,8 @@ export async function planLifecycleChange(
     if (
       opens.some(
         (day) =>
-          day.clockInAt !== undefined &&
-          isEmployedOn(employmentOf(employee), day.businessDate) &&
-          clock.now < openDayDeadline(planFromStored(day.plan), day.clockInAt),
+          isRunning(day, clock.now) &&
+          isEmployedOn(employmentOf(employee), day.businessDate),
       )
     )
       return fail("LIFECYCLE_OPEN_SHIFT", "effectiveDate");

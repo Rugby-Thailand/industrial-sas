@@ -3,9 +3,12 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import * as claimPayments from "../../../convex/hr/claimPayments";
 import * as claims from "../../../convex/hr/claims";
 import * as leaveSettlements from "../../../convex/hr/leaveSettlements";
+import * as myRequests from "../../../convex/hr/myRequests";
 import * as peopleReports from "../../../convex/hr/peopleReports";
 import * as requests from "../../../convex/hr/requests";
+import { MAX_EXPENSE_LINES } from "../../../convex/model/hr/claims";
 import { csvRecords } from "../../../convex/model/hr/employeeCsv";
+import { EXPENSE_FILES } from "../../../convex/model/hr/files";
 import {
   HR_USER,
   hrRequestId,
@@ -13,18 +16,24 @@ import {
   ready,
   saved,
 } from "../../fixtures/hr-backend";
+import { PAY_SETTINGS } from "../../fixtures/hr-payroll";
 
 beforeEach(() => {
+  vi.stubEnv("HR_PAYSLIP_PROVIDER_FRESHNESS_ENABLED", "true");
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(Date.UTC(2026, 11, 19, 3));
 });
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+});
 
 async function fixture() {
   const hr = await hrWorld({
     "hr/requests": requests,
     "hr/claims": claims,
     "hr/claimPayments": claimPayments,
+    "hr/myRequests": myRequests,
     "hr/peopleReports": peopleReports,
     "hr/leaveSettlements": leaveSettlements,
   });
@@ -160,6 +169,105 @@ it("pays an approved expense with salary, split by tax treatment, once", async (
   expect(await f.pay(id)).toMatchObject({
     error: { code: "CLAIM_NOT_PAYABLE" },
   });
+});
+
+it("shows its sender the receipts to correct, and later the day it was paid", async () => {
+  const f = await fixture();
+  const travel = await f.category("Travel", { receiptRequired: true });
+  const receipt = await f.insert("hrAttachments", {
+    objectKey: "k",
+    fileName: "taxi.jpg",
+    contentType: "image/jpeg",
+    size: 10,
+    purpose: "REQUEST",
+    uploadedByUserId: f.staff.userId,
+    createdAt: Date.now(),
+  });
+  const own = async () => {
+    const answer = ready(
+      await f.call(f.staff.subject, myRequests.list, {}),
+    ) as { employeeId: string; items: Record<string, unknown>[] };
+    expect(answer.employeeId).toBe(f.staffId);
+    return answer.items[0]!;
+  };
+  const details = expense(
+    [{ ...line(travel, 12_345), attachmentIds: [receipt] as never[] }],
+    { settlement: "SEPARATE", payMonth: undefined },
+  );
+  const { documentId: id } = saved(await f.submit(details));
+  expect(await own()).not.toHaveProperty("files");
+  saved(
+    await f.call(f.boss.subject, requests.decide, {
+      requestId: hrRequestId(),
+      id: id as Id<"hrRequests">,
+      outcome: "RETURNED",
+      reason: "Which customer?",
+      expectedVersion: 1,
+    }),
+  );
+  expect(await own()).toMatchObject({
+    status: "RETURNED",
+    note: "Which customer?",
+    files: [{ id: receipt, name: "taxi.jpg" }],
+  });
+  saved(
+    await f.call(f.staff.subject, requests.resubmit, {
+      requestId: hrRequestId(),
+      id: id as Id<"hrRequests">,
+      expectedVersion: 2,
+      details: details as never,
+      reason: "ABC",
+    }),
+  );
+  saved(
+    await f.call(f.boss.subject, requests.decide, {
+      requestId: hrRequestId(),
+      id: id as Id<"hrRequests">,
+      outcome: "APPROVED",
+      expectedVersion: 3,
+    }),
+  );
+  expect(await own()).not.toHaveProperty("paidDate");
+  saved(await f.pay(id));
+  expect(await own()).toMatchObject({
+    status: "APPROVED",
+    paidDate: "2026-12-19",
+  });
+});
+
+it("takes a receipt for each of the most lines, and says when there are too many", async () => {
+  const f = await fixture();
+  const travel = await f.category("Travel", { receiptRequired: true });
+  const receipts = await Promise.all(
+    Array.from({ length: EXPENSE_FILES.most + 1 }, (_, index) =>
+      f.insert("hrAttachments", {
+        objectKey: `k${index}`,
+        fileName: `taxi-${index}.jpg`,
+        contentType: "image/jpeg",
+        size: 10,
+        purpose: "REQUEST",
+        uploadedByUserId: f.staff.userId,
+        createdAt: Date.now(),
+      }),
+    ),
+  );
+  const claim = (files: readonly unknown[]) =>
+    f.submit(
+      expense(
+        Array.from({ length: MAX_EXPENSE_LINES }, (_, index) => ({
+          ...line(travel, 1_000),
+          attachmentIds: files.filter(
+            (_id, at) => at % MAX_EXPENSE_LINES === index,
+          ) as never[],
+        })),
+      ),
+    );
+  expect(EXPENSE_FILES.most).toBeGreaterThanOrEqual(MAX_EXPENSE_LINES);
+  expect(await claim(receipts)).toMatchObject({
+    written: false,
+    error: { code: "EXPENSE_FILES_LIMIT" },
+  });
+  saved(await claim(receipts.slice(1)));
 });
 
 it("records a separate expense payment and reports it", async () => {
@@ -312,15 +420,31 @@ it("starts repayments when the advance is paid and tracks what is owed", async (
   await f.world.t.run((ctx) =>
     ctx.db.patch(parts[0]!._id, { status: "CONSUMED" }),
   );
+  const range = {
+    report: "ADVANCES",
+    from: "2026-12-01",
+    to: "2026-12-31",
+  } as const;
+  // The page names who borrowed; what is still owed is in the file only.
+  const page = ready(await f.call(HR_USER, peopleReports.report, range));
+  expect(page.rows).toMatchObject([
+    { employee_code: "E001", installments: 3, status: "APPROVED" },
+  ]);
+  expect(page.totals).toEqual({ rows: 1 });
+  expect(JSON.stringify(page)).not.toMatch(
+    /amount|repaid|outstanding|100000|33334|66666/,
+  );
+  const requestId = hrRequestId();
   expect(
-    ready(
-      await f.call(HR_USER, peopleReports.report, {
-        report: "ADVANCES",
-        from: "2026-12-01",
-        to: "2026-12-31",
-      }),
-    ).rows,
-  ).toMatchObject([{ repaid: 33_334, outstanding: 66_666 }]);
+    await f.call(HR_USER, peopleReports.download, { requestId, ...range }),
+  ).toMatchObject({ error: { code: "REVERIFICATION_REQUIRED" } });
+  const file = await f.look(HR_USER, peopleReports.download, range);
+  const [header, row] = csvRecords(file.content!)!;
+  expect(
+    ["amount", "repaid", "outstanding"].map(
+      (name) => row![header!.indexOf(name)],
+    ),
+  ).toEqual(["1000.00", "333.34", "666.66"]);
   // Payroll already deducted a part, so the payment can no longer be undone.
   expect(
     await f.call(HR_USER, claimPayments.undo, {
@@ -406,6 +530,18 @@ it("pays a leaver's unused annual leave after a second person approves", async (
   );
   expect(await propose(4.5)).toMatchObject({
     error: { code: "LEAVE_INSUFFICIENT" },
+  });
+  // A day of a monthly salary is a share the company has to name.
+  expect(await propose(3.5)).toMatchObject({
+    error: { code: "PAYROLL_SETTINGS_REQUIRED" },
+  });
+  await f.insert("hrPayrollSettings", {
+    ...PAY_SETTINGS,
+    version: 1,
+    createdAt: 0,
+    createdByUserId: f.world.userA,
+    updatedAt: 0,
+    updatedByUserId: f.world.userA,
   });
   const { documentId } = saved(await propose(3.5));
   const settlementId = documentId as Id<"hrLeaveSettlements">;

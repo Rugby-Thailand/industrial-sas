@@ -161,11 +161,15 @@ export const todayReturns = v.union(
     plan,
     clockInAt: v.optional(v.number()),
     clockOutAt: v.optional(v.number()),
+    /** When this day's work ends; absent when nothing is planned. */
+    expectedClockOutAt: v.optional(v.number()),
     nextAction: v.union(
       v.literal("CLOCK_IN"),
       v.literal("CLOCK_OUT"),
       v.literal("NONE"),
     ),
+    /** Approved leave covers the day, so it takes no clock-in. */
+    onLeave: v.optional(v.boolean()),
     openDay: v.optional(
       v.object({
         businessDate: dayFields.businessDate,
@@ -293,6 +297,10 @@ export const dayDetailReturns = v.union(
   }),
 );
 
+const jobName = v.union(
+  v.null(),
+  v.object({ name: v.string(), nameEn: v.optional(v.string()) }),
+);
 export const profileReturns = v.union(
   v.object({ linked: v.literal(false) }),
   v.object({
@@ -301,6 +309,8 @@ export const profileReturns = v.union(
     employed: v.boolean(),
     employee: v.object({
       ...employeeFields,
+      position: jobName,
+      department: jobName,
       supervisorName: nullableName,
       employmentStartDate: v.string(),
       employmentEndDate: v.optional(v.string()),

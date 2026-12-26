@@ -14,7 +14,7 @@ const HANDOFFS: Record<
   "handoff.leave": {
     action: { en: "Request leave", th: "ขอลา" },
     details: { en: "your leave balance", th: "ยอดวันลาของคุณ" },
-    path: () => "/hr/leave",
+    path: () => "/hr/requests?kind=leave",
   },
   "handoff.correction": {
     action: { en: "Ask to correct a time", th: "ขอแก้ไขเวลา" },

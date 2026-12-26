@@ -1,6 +1,7 @@
 /** Immutable policy versions and explicit, audited opening-balance migration. */
 import { v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
+import { roleGrants } from "../lib/navigationGrants";
 import { HR_PERMISSION } from "../lib/permissions";
 import {
   mutationWithOrg,
@@ -32,7 +33,11 @@ import {
   siteScope,
   type Employee,
 } from "./shared";
-const ADMIN = HR_PERMISSION.adminManage;
+/**
+ * Whether somebody lasting can review this employee, for the readiness check.
+ * Leaves out stand-ins and department managers on purpose: a stand-in ends,
+ * and neither counts for leave. Who may review today is `reach.ts`.
+ */
 async function canReviewAs(
   ctx: TenantFunctionContext,
   userId: string,
@@ -70,24 +75,12 @@ async function canReviewAs(
     .take(32);
   for (const permissionCode of [
     HR_PERMISSION.teamReview,
-    ...(requireAdmin ? [ADMIN] : []),
+    ...(requireAdmin ? [HR_PERMISSION.requestsManage] : []),
   ]) {
     let held = false;
     for (const grant of grants) {
       const role = await ctx.tenantDb.get<Doc<"roles">>("roles", grant.roleId);
-      if (role?.status !== "ACTIVE") continue;
-      if (
-        await ctx.tenantDb
-          .byIndex<Doc<"rolePermissions">>(
-            "rolePermissions",
-            "by_orgId_roleId_permissionCode",
-            [
-              { field: "roleId", value: role._id },
-              { field: "permissionCode", value: permissionCode },
-            ],
-          )
-          .unique()
-      ) {
+      if (role && (await roleGrants(ctx.tenantDb, role, permissionCode))) {
         held = true;
         break;
       }
@@ -341,7 +334,7 @@ export const current = queryWithOrg({
     readinessAsOf: v.optional(v.string()),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrPolicyDrafts" },
   handler: async (ctx, args) => {
     const clock = orgClock(ctx);
@@ -384,7 +377,7 @@ export const saveDraft = mutationWithOrg({
     config: policyConfigValidator,
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrPolicyDrafts" },
   handler: async (ctx, args) =>
     hrCommand(ctx, {
@@ -462,7 +455,7 @@ export const activate = mutationWithOrg({
     existingBenefitsReviewed: v.boolean(),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrPolicyVersions" },
   handler: async (ctx, args) =>
     hrCommand(ctx, {
@@ -570,7 +563,7 @@ export const reconcileOpening = mutationWithOrg({
     expectedVersion: v.number(),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrLeaveAccounts" },
   handler: async (ctx, args) =>
     hrCommand(ctx, {
@@ -812,7 +805,7 @@ async function carryoverEmployee(ctx: TenantFunctionContext, id: string) {
 export const carryoverReview = queryWithOrg({
   args: { employeeId: v.id("hrEmployees") },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrEmployees", id: (args) => args.employeeId },
   handler: async (ctx, args) => {
     const employee = await carryoverEmployee(ctx, args.employeeId);
@@ -850,7 +843,7 @@ export const confirmCarryover = mutationWithOrg({
     included: v.boolean(),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrLeaveAccounts", id: (args) => args.accountId },
   handler: async (ctx, args) =>
     hrCommand(ctx, {

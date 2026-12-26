@@ -9,6 +9,10 @@ import {
   convexAs,
   chooseRequiredEmployment,
   expectEmployeeList,
+  editJob,
+  expectPersonPage,
+  openPerson,
+  personRow,
 } from "./fixtures";
 import { readHrFixture } from "./setup";
 
@@ -16,17 +20,13 @@ test("real Clerk identity resolves the seeded HR employee after reload", async (
   page,
 }) => {
   await page.goto("/en/hr/today");
-  await expect(
-    page.getByRole("heading", { name: "My day", exact: true }),
-  ).toBeVisible();
+  await expect(page.getByTestId("hr-today")).toBeVisible();
   const api = await convexAs(page);
   const before = await api.query("hr/self:today");
   expect(before.ok).toBe(true);
   expect(before.value.employee.code).toBe("EMP-DEMO-001");
   await page.reload();
-  await expect(
-    page.getByRole("heading", { name: "My day", exact: true }),
-  ).toBeVisible();
+  await expect(page.getByTestId("hr-today")).toBeVisible();
   expect(
     (await (await convexAs(page)).query("hr/self:today")).value.employee.id,
   ).toBe(before.value.employee.id);
@@ -48,20 +48,18 @@ test("employee create and edit persist through real backend and reload", async (
   await expect(form).toBeHidden();
   await expectEmployeeList(page, code);
   await page.reload();
-  await page
-    .getByRole("button", { name: `Edit Browser ${code}`, exact: true })
-    .click();
+  await openPerson(page, `Browser ${code}`);
+  await editJob(page);
   await expect(form.getByLabel(/^Display name/)).toHaveValue(`Browser ${code}`);
   await form.getByLabel(/^Display name/).fill(`Updated ${code}`);
   await form
     .getByRole("button", { name: "Save employee", exact: true })
     .click();
-  await expect(form).toBeHidden();
+  await expectPersonPage(page, `Updated ${code}`);
+  await page.goBack();
   await expectEmployeeList(page, code);
   await page.reload();
-  await expect(
-    page.getByRole("button", { name: `Edit Updated ${code}`, exact: true }),
-  ).toBeVisible();
+  await expect(personRow(page, `Updated ${code}`)).toBeVisible();
   const api = await convexAs(page);
   const criteria = { search: code, pageSize: 20 };
   let saved = await api.query("hr/setup:employeesPage", criteria);
@@ -99,14 +97,15 @@ test("employee Cancel consumes editor history and preserves locale query and has
   page,
 }) => {
   await page.goto("/en/hr/today?origin=hr-e2e#origin");
-  await page.getByRole("heading", { name: "My day", exact: true }).waitFor();
+  await page.getByTestId("hr-today").waitFor();
   // Real navigation establishes a document origin; no fabricated popstate.
   await page.goto("/en/hr/employees?q=EMP-DEMO-001#list");
-  await page.getByRole("button", { name: /^Edit .*Test account/ }).click();
+  await openPerson(page, /Test account/);
+  await editJob(page);
   const form = page.getByTestId("hr-employee-form");
-  await expect(form).toBeVisible();
   await form.getByRole("button", { name: "Cancel", exact: true }).click();
-  await expect(form).toBeHidden();
+  await expectPersonPage(page, /Test account/);
+  await page.goBack();
   await expect(page).toHaveURL(/\/en\/hr\/employees\?q=EMP-DEMO-001#list$/);
   await page.goBack();
   await expect(page).toHaveURL(/\/en\/hr\/today\?origin=hr-e2e#origin$/);
@@ -116,7 +115,8 @@ test("dirty employee Back offers Keep and Discard without losing retained values
   page,
 }) => {
   await page.goto("/en/hr/employees?q=EMP-DEMO-001#dirty");
-  await page.getByRole("button", { name: /^Edit .*Test account/ }).click();
+  await openPerson(page, /Test account/);
+  await editJob(page);
   const form = page.getByTestId("hr-employee-form");
   const name = form.getByLabel(/^Display name/);
   await name.fill("Unsaved local browser draft");
@@ -130,17 +130,21 @@ test("dirty employee Back offers Keep and Discard without losing retained values
   await page.goBack();
   await expect(dialog).toBeVisible();
   await dialog.getByRole("button", { name: /Discard/ }).click();
-  await expect(form).toBeHidden();
+  await expectPersonPage(page, /Test account/);
+  await page.goBack();
   await expect(page).toHaveURL(/\/en\/hr\/employees\?q=EMP-DEMO-001#dirty$/);
   await page.reload();
-  await page.getByRole("button", { name: /^Edit .*Test account/ }).click();
+  await openPerson(page, /Test account/);
+  await editJob(page);
   await expect(name).not.toHaveValue("Unsaved local browser draft");
 });
 
 test("leave readiness matches the active policy and survives reload", async ({
   page,
 }, info) => {
+  // The address from before leave was asked for with everything else.
   await page.goto("/en/hr/leave");
+  await expect(page).toHaveURL(/\/en\/hr\/requests\?kind=leave$/);
   const api = await convexAs(page);
   const policy = await api.query("hr/policies:current", {
     capability: "LEAVE",
@@ -160,17 +164,15 @@ test("leave readiness matches the active policy and survives reload", async ({
     const latest = await (await convexAs(page)).query("hr/leave:self");
     expect(latest.ok).toBe(true);
     expect(latest.value.gate).toBe(result.value.gate);
-    if (result.value.gate === null) {
-      await expect(page.getByTestId("hr-leave-gate")).toHaveCount(0);
-      await expect(page.getByLabel(/^Start date/)).toBeVisible();
-      await expect(
-        page.getByRole("button", { name: "Submit request", exact: true }),
-      ).toBeVisible();
+    const leave = page.getByRole("combobox", { name: "Type of leave" });
+    if (result.value.gate === "POLICY_NOT_ACTIVE") {
+      await expect(page.getByRole("radio", { name: "Time fix" })).toBeVisible();
+      await expect(leave).toHaveCount(0);
     } else {
-      await expect(page.getByTestId("hr-leave-gate")).toBeVisible();
+      await expect(leave).toBeVisible();
       await expect(
-        page.getByRole("button", { name: "Submit request", exact: true }),
-      ).toHaveCount(0);
+        page.getByRole("button", { name: "Send", exact: true }),
+      ).toBeVisible();
     }
   }
 });
@@ -198,28 +200,27 @@ test("real backend isolates foreign tenant site and denies anonymous HR access",
   ).rejects.toThrow(/ANONYMOUS/);
 });
 
-test("employee selection survives Forward and refresh before header Back closes it", async ({
+test("a person's page and tab survive Forward and refresh before header Back returns to the list", async ({
   page,
 }) => {
   await page.goto("/en/hr/employees?q=EMP-DEMO-001#restore");
-  await page.getByRole("button", { name: /^Edit .*Test account/ }).click();
-  const form = page.getByTestId("hr-employee-form");
-  await expect(form).toBeVisible();
+  await openPerson(page, /Test account/, "Shift");
+  const shift = page.getByTestId("hr-person-shift");
+  await expect(shift).toBeVisible();
   await expect(page).toHaveURL(
-    (url) =>
-      url.searchParams.get("mode") === "edit" &&
-      url.searchParams.has("employee"),
+    (url) => url.searchParams.get("tab") === "shift",
   );
-  const editorUrl = page.url();
+  const personUrl = page.url();
   await page.goBack();
-  await expect(form).toBeHidden();
+  await expect(shift).toBeHidden();
   await expectEmployeeList(page, "EMP-DEMO-001");
   await page.goForward();
-  await expect(page).toHaveURL(editorUrl);
-  await expect(form).toBeVisible();
+  await expect(page).toHaveURL(personUrl);
+  await expect(shift).toBeVisible();
   await page.reload();
-  await expect(form.getByLabel(/^Employee code/)).toHaveValue("EMP-DEMO-001");
+  await expect(shift).toBeVisible();
+  await expectPersonPage(page, /Test account/);
   await page.getByRole("button", { name: "Back", exact: true }).click();
-  await expect(form).toBeHidden();
+  await expect(shift).toBeHidden();
   await expect(page).toHaveURL(/\/en\/hr\/employees\?q=EMP-DEMO-001#restore$/);
 });

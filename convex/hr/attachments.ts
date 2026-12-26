@@ -12,12 +12,18 @@ import {
   mutationWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
-import { fail, type Refusal } from "./shared";
+import { RECORD_FILES, type FileLimit } from "../model/hr/files";
+import { fail, holds, type Refusal } from "./shared";
 
 const TYPES = ["image/jpeg", "image/png", "application/pdf"];
 const MAX_BYTES = 10 * 1024 * 1024;
-export const MAX_RECORD_ATTACHMENTS = 10;
 type Attachment = Doc<"hrAttachments">;
+
+/** Who may write the record a file is for; anybody may add to their own. */
+const WRITER: Partial<Record<Attachment["purpose"], string>> = {
+  EMPLOYEE_DOCUMENT: HR_PERMISSION.privateManage,
+  WARNING: HR_PERMISSION.warningsManage,
+};
 
 /** Sign one upload. Bytes go straight to R2, which enforces type and size. */
 export const beginUpload = mutationWithOrg({
@@ -36,6 +42,9 @@ export const beginUpload = mutationWithOrg({
   permissionCode: HR_PERMISSION.selfAccess,
   target: { table: "hrAttachments" },
   handler: async (ctx, args) => {
+    const writer = WRITER[args.purpose];
+    if (writer !== undefined && !(await holds(ctx, writer)))
+      return fail("ATTACHMENT_DENIED", "purpose");
     const fileName = args.fileName.trim();
     if (fileName.length === 0 || fileName.length > 200)
       return fail("ATTACHMENT_NAME_INVALID", "fileName");
@@ -84,8 +93,10 @@ export async function attachmentRefusal(
   ids: readonly Id<"hrAttachments">[],
   purpose: Attachment["purpose"],
   ownerId?: string,
+  limit: FileLimit = RECORD_FILES,
 ): Promise<Refusal | null> {
-  if (ids.length > MAX_RECORD_ATTACHMENTS || new Set(ids).size !== ids.length)
+  if (ids.length > limit.most) return fail(limit.code, "attachmentIds");
+  if (new Set(ids).size !== ids.length)
     return fail("ATTACHMENT_INVALID", "attachmentIds");
   for (const id of ids) {
     const row = await ctx.tenantDb.get<Attachment>("hrAttachments", id);

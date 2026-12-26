@@ -16,6 +16,7 @@ import { useAuth } from "@clerk/nextjs";
 import { Menu, PanelLeft, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { ApprovalsCount } from "@/components/shell/ApprovalsCount";
 import { WorkspaceAccessBoundary } from "@/components/providers/WorkspaceAccessBoundary";
 import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
@@ -32,7 +33,13 @@ import {
 } from "@/components/shell/ConnectionNotice";
 import { PRIMARY_NAV_ID } from "./useOpenAllMenus";
 import { HrLandingRedirect } from "@/components/shell/HrLandingRedirect";
-import { LocaleSwitcher } from "@/components/shell/LocaleSwitcher";
+import {
+  LocaleButton,
+  LocaleSwitcher,
+  useLocaleSwitch,
+} from "@/components/shell/LocaleSwitcher";
+import { ModulePhoneBar } from "@/components/shell/ModulePhoneBar";
+import { NotificationBell } from "@/components/shell/NotificationBell";
 import { GlobalSearchProvider } from "@/components/shell/search/GlobalSearchProvider";
 import {
   HeaderSearchTrigger,
@@ -90,58 +97,65 @@ export function DesktopShell({
         <NavigationGuardProvider>
           <WorkspaceAccessBoundary>
             <GlobalSearchProvider>
-              {/* One stall answer for the notice and every loading presenter,
+              <ApprovalsCount>
+                {/* One stall answer for the notice and every loading presenter,
                 including the phone drawer's portal. */}
-              <ConnectionStallProvider>
-                <SidebarProvider
-                  defaultOpen={defaultOpen}
-                  className="relative h-dvh min-h-0 w-full overflow-hidden bg-canvas text-text"
-                  style={
-                    {
-                      "--sidebar-width-icon": "4rem",
-                      "--sidebar-width": "15rem",
-                    } as CSSProperties
-                  }
-                >
-                  <SkipToContentLink targetId={MAIN_ID}>
-                    {t("skipToContent")}
-                  </SkipToContentLink>
-                  <HrLandingRedirect />
-                  <AppSidebar menuOpener={menuOpener} />
-                  {/* On a short viewport (a phone in landscape, large text)
+                <ConnectionStallProvider>
+                  <SidebarProvider
+                    defaultOpen={defaultOpen}
+                    className="relative h-dvh min-h-0 w-full overflow-hidden bg-canvas text-text"
+                    style={
+                      {
+                        "--sidebar-width-icon": "4rem",
+                        "--sidebar-width": "15rem",
+                      } as CSSProperties
+                    }
+                  >
+                    <SkipToContentLink targetId={MAIN_ID}>
+                      {t("skipToContent")}
+                    </SkipToContentLink>
+                    <HrLandingRedirect />
+                    <AppSidebar menuOpener={menuOpener} />
+                    {/* On a short viewport (a phone in landscape, large text)
                     the header and page share one scroll flow, so wrapped
                     notices and navigation cannot take all the height. */}
-                  <SidebarInset className="min-w-0 overflow-hidden [@media(max-height:30rem)]:overflow-y-auto">
-                    <header className="shrink-0 border-b border-border bg-surface px-3 py-2 lg:px-6">
-                      <div className="flex items-center gap-1 sm:gap-2">
-                        <MobileNavigationDisclosure menuOpener={menuOpener} />
-                        <HeaderBrand />
-                        <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
-                          <HeaderSearchTrigger />
-                          <LocaleSwitcher />
-                          <ThemeToggle />
+                    <SidebarInset className="min-w-0 overflow-hidden [@media(max-height:30rem)]:overflow-y-auto">
+                      <header className="shrink-0 border-b border-border bg-surface px-3 py-2 lg:px-6">
+                        <div className="flex items-center gap-1 sm:gap-2">
+                          <MobileNavigationDisclosure menuOpener={menuOpener} />
+                          <HeaderBrand />
+                          <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
+                            <HeaderSearchTrigger />
+                            <NotificationBell />
+                            {/* A phone keeps these two in its menu. */}
+                            <div className="hidden items-center gap-2 sm:flex">
+                              <LocaleSwitcher />
+                              <ThemeToggle />
+                            </div>
+                          </div>
                         </div>
-                      </div>
-                      <ConnectionNotice focusFallbackId={MAIN_ID} />
-                    </header>
-                    <main
-                      id={MAIN_ID}
-                      tabIndex={0}
-                      className={cn(
-                        "min-w-0 flex-1 overflow-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring [@media(max-height:30rem)]:flex-none [@media(max-height:30rem)]:overflow-visible",
-                        fills
-                          ? "flex flex-col overflow-hidden p-1.5 *:min-h-0 *:flex-1 sm:p-2 lg:p-3 [@media(max-height:30rem)]:h-dvh"
-                          : usageReport
-                            ? "bg-surface px-3.5 py-5 sm:px-6 sm:py-6 lg:px-9 lg:py-7"
-                            : "p-3 sm:p-4 lg:px-6 lg:py-4",
-                        home && "bg-surface",
-                      )}
-                    >
-                      <NavigationContent>{children}</NavigationContent>
-                    </main>
-                  </SidebarInset>
-                </SidebarProvider>
-              </ConnectionStallProvider>
+                        <ConnectionNotice focusFallbackId={MAIN_ID} />
+                      </header>
+                      <main
+                        id={MAIN_ID}
+                        tabIndex={0}
+                        className={cn(
+                          "min-w-0 flex-1 overflow-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring [@media(max-height:30rem)]:flex-none [@media(max-height:30rem)]:overflow-visible",
+                          fills
+                            ? "flex flex-col overflow-hidden p-1.5 *:min-h-0 *:flex-1 sm:p-2 lg:p-3 [@media(max-height:30rem)]:h-dvh"
+                            : usageReport
+                              ? "bg-surface px-3.5 py-5 sm:px-6 sm:py-6 lg:px-9 lg:py-7"
+                              : "p-3 sm:p-4 lg:px-6 lg:py-4",
+                          home && "bg-surface",
+                        )}
+                      >
+                        <NavigationContent>{children}</NavigationContent>
+                      </main>
+                      <ModulePhoneBar />
+                    </SidebarInset>
+                  </SidebarProvider>
+                </ConnectionStallProvider>
+              </ApprovalsCount>
             </GlobalSearchProvider>
           </WorkspaceAccessBoundary>
         </NavigationGuardProvider>
@@ -261,6 +275,7 @@ function AppSidebar({
   const home = pathname === ROUTES.dashboard;
   const drawer = useRef<SheetCompletionHandle>(null);
   const searchHandoff = useDrawerSearchHandoff(menuOpener, drawer);
+  const localeSwitch = useLocaleSwitch();
   // This router outlives the drawer's links, which unmount as it closes.
   const router = useRouter();
   const workspace = useWorkspace();
@@ -329,15 +344,16 @@ function AppSidebar({
         "absolute h-full border-border",
         home && "[&_[data-slot=sidebar-inner]]:bg-surface",
       )}
-      mobileClassName={home ? "bg-surface" : ""}
+      mobileClassName={cn("max-w-80", home && "bg-surface")}
       mobileTitle={t("primary")}
       mobileCloseLabel={t("closeMenu")}
     >
       <SidebarHeader
         className={cn("gap-2 px-3 pt-2.5 pb-1.5", collapsed && "p-2")}
       >
-        {/* The product name on its own row, beside the toggle; the header
-            names the organization, and the warehouse has its own label. */}
+        {/* The product name on its own row, beside the toggle and, on a
+            phone, the language and the theme; the header names the
+            organization, and the warehouse has its own label. */}
         <div
           className={cn(
             "flex items-center gap-1",
@@ -353,6 +369,20 @@ function AppSidebar({
           >
             {app("name")}
           </p>
+          {isMobile ? (
+            <div
+              className="flex items-center gap-1 sm:hidden"
+              data-testid="drawer-preferences"
+            >
+              <LocaleButton
+                {...localeSwitch}
+                choose={() =>
+                  searchHandoff.afterDrawerClose(localeSwitch.choose)
+                }
+              />
+              <ThemeToggle />
+            </div>
+          ) : null}
           <NavigationDisclosure />
         </div>
         {storageContext ? (

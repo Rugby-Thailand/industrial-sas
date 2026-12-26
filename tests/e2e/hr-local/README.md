@@ -36,6 +36,11 @@ occupied service ports fail closed. Do not copy the original checkout's database
 pnpm test:e2e:hr:local
 # Focus one project or case, still using the same real services:
 pnpm test:e2e:hr:local --project hr-mobile --grep 'Cancel'
+# A run stops after 15 minutes: on a busy machine, run one project at a time.
+pnpm test:e2e:hr:local --project=hr-desktop
+pnpm test:e2e:hr:local --project=hr-mobile
+# Whole specs. Name the project with `=`, or it takes the specs for projects:
+pnpm test:e2e:hr:local roster roles --project=hr-desktop
 # Discovery only: no environment file, services or authentication required.
 pnpm exec playwright test --config playwright.hr-local.config.ts --list
 ```
@@ -70,8 +75,8 @@ company/bank persistence, PNG logo upload/readback/removal, branch persistence a
 completion, pristine Cancel + next Back, nested dirty-dialog Keep/Discard,
 department/position/level creation, employment assignments including branch and
 workplace, employment type/probation edits, and legacy employee compatibility.
-Company header Back uses the real sidebar settings link to establish provenance;
-direct settings hubs have no invented parent. These cases run on both projects.
+The company page is opened from the real sidebar link through both settings lists,
+and header Back returns through each of them to where Settings was opened. These cases run on both projects.
 
 With protocol correction `cfd6dcdf`, `protocols.spec.ts` additionally verifies all
 six employment fields survive an actual old-client mutation and UI reload. Two

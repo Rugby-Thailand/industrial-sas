@@ -1,5 +1,4 @@
 import {
-  HR_PERMISSION,
   NAVIGATION_PERMISSION,
   PROCUREMENT_PERMISSION,
 } from "../../convex/model/authorization/navigationPermissions";
@@ -8,6 +7,17 @@ import type { CustomerWorkspaceUrlState } from "./customerWorkspaceUrl";
 import { MODULE_ENTRY_PERMISSION } from "../../convex/model/home/quickMenu";
 import { isIsoDate } from "../../convex/model/hr/calendar";
 import {
+  HR_CODES,
+  HR_DESTINATIONS,
+  HR_ROUTES,
+  hrDayPath,
+  hrPeriodPath,
+  hrPersonPath,
+  type HrPageKey,
+  isRecordId,
+  type ParamReader,
+} from "./navigationHr";
+import {
   PURCHASING_QUEUES,
   PURCHASING_SETTINGS_PERMISSIONS,
   PURCHASING_VIEWS,
@@ -15,26 +25,46 @@ import {
 } from "../../convex/model/procurement/queues";
 
 export type { PurchasingView } from "../../convex/model/procurement/queues";
+export {
+  HR_CODES,
+  HR_ROOT,
+  HR_SETTINGS_CODES,
+  hrDayPath,
+  hrPeriodPath,
+  hrPersonPath,
+  isHrPath,
+  mePath,
+  myLetterPath,
+  movedEmployeeLink,
+  movedReviewList,
+  PAST_DAYS_KEYS,
+  pastDaysPath,
+  PERSON_TABS,
+  type PersonTab,
+  readEmployeesUrl,
+  readMeView,
+  readPastDays,
+} from "./navigationHr";
 import {
-  SETTINGS_SECTIONS,
   type EmployeeFocus,
   type PageKey,
   type SettingsSection,
 } from "../../convex/model/search/intent";
 
-export const HR_CODES = Object.freeze({
-  self: HR_PERMISSION.selfAccess,
-  review: HR_PERMISSION.teamReview,
-  admin: HR_PERMISSION.adminManage,
-  close: HR_PERMISSION.periodClose,
-  export: HR_PERMISSION.periodExport,
-} as const);
-
 export interface NavigationItem {
+  /** The entry's name in the registry, whatever page it opens. */
+  readonly key: string;
   readonly href: string;
+  /** Other pages that belong to this entry: it is the current one there too. */
+  readonly covers?: readonly string[];
 
   readonly labelKey: string;
-
+  /** A shorter name for the menu, where the module's heading names the area. */
+  readonly menuLabelKey?: string;
+  /** The bottom bar's name, when it is not the entry's own. */
+  readonly barKey?: string;
+  /** The module's entry permission, needed whatever `permissionMode` says. */
+  readonly entryCode?: string;
   readonly permissionCodes: readonly string[];
   readonly permissionMode?: "ALL" | "ANY";
 }
@@ -42,14 +72,6 @@ export interface NavigationItem {
 export interface NavigationSection {
   readonly labelKey: string;
   readonly items: readonly NavigationItem[];
-}
-
-/** The HR module root; every HR page lives under it. */
-export const HR_ROOT = "/hr";
-
-/** A locale-free pathname at or below the HR module root. */
-export function isHrPath(pathname: string): boolean {
-  return pathname === HR_ROOT || pathname.startsWith(`${HR_ROOT}/`);
 }
 
 export const ROUTES = Object.freeze({
@@ -70,26 +92,7 @@ export const ROUTES = Object.freeze({
   inventoryDashboard: "/finished-goods/dashboard",
   setup: "/setup",
   signIn: "/sign-in",
-  hrToday: "/hr/today",
-  hrTime: "/hr/time",
-  hrRequests: "/hr/requests",
-  hrHolidays: "/hr/holidays",
-  hrProfile: "/hr/profile",
-  hrCustomize: "/hr/customize",
-  hrLeave: "/hr/leave",
-  hrLeaveReview: "/hr/leave/review",
-  hrAnnouncements: "/hr/announcements",
-  hrAnnouncementsManage: "/hr/announcements/manage",
-  hrNotifications: "/hr/notifications",
-  hrPayslips: "/hr/payslips",
-  hrPayslipImport: "/hr/payslips/import",
-  hrFrozenPeriods: "/hr/time/periods",
-  hrReview: "/hr/review",
-  hrEmployees: "/hr/employees",
-  hrPeriods: "/hr/periods",
-  hrSettings: "/hr/settings",
-  hrShifts: "/hr/shifts",
-  hrRoster: "/hr/roster",
+  ...HR_ROUTES,
   purchasing: "/purchasing",
   purchasingNewRequest: "/purchasing/requests/new",
   purchasingSettings: "/purchasing/settings",
@@ -145,6 +148,14 @@ export function isPlannerPath(pathname: string): boolean {
   return PLANNER_PATHS.some((root) => isActivePath(path, root));
 }
 
+/** Home, which leads the menu and belongs to no module. */
+export const HOME_ITEM = {
+  key: "home",
+  href: ROUTES.dashboard,
+  labelKey: "home",
+  permissionCodes: [],
+} as const satisfies NavigationItem;
+
 /* Destination registry ----------------------------------------------------
  *
  * One source for the sidebar menu, global search and AI navigation. Static
@@ -160,6 +171,9 @@ export type StaticDestinationKey =
   | "admin.aiUsage"
   | "admin.staffLine"
   | "planner.inventoryDashboard"
+  | "planner.customerReview"
+  | "planner.customerLine"
+  | HrPageKey
   | PageKey
   | `hr.settings.${SettingsSection}`
   | "hr.task.clock"
@@ -175,6 +189,9 @@ export interface StaticDestination {
   readonly module: "planner" | "hr" | "admin";
   readonly href: string;
   readonly labelKey: string;
+  /** See `NavigationItem`. */
+  readonly menuLabelKey?: string;
+  readonly covers?: readonly string[];
   /** Breadcrumb parent; the module section label precedes it. */
   readonly parent?: StaticDestinationKey;
   readonly aliases: readonly string[];
@@ -348,6 +365,33 @@ export const STATIC_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
     menu: true,
   },
   {
+    key: "planner.customerReview",
+    kind: "PAGE",
+    module: "planner",
+    href: ROUTES.customerReview,
+    labelKey: "customerReview",
+    parent: "planner.customers",
+    aliases: [
+      "ลูกค้าที่ต้องตรวจ",
+      "จับคู่ลูกค้า",
+      "customers to check",
+      "unmatched customers",
+    ],
+    permissionCodes: CUSTOMER_READ,
+    menu: true,
+  },
+  {
+    key: "planner.customerLine",
+    kind: "PAGE",
+    module: "planner",
+    href: ROUTES.customerLine,
+    labelKey: "customerLine",
+    parent: "planner.customers",
+    aliases: ["LINE ลูกค้า", "ไลน์ลูกค้า", "customer LINE", "LINE groups"],
+    permissionCodes: [CODE.customerLine.read, ...CUSTOMER_READ],
+    menu: true,
+  },
+  {
     key: "planner.newCustomer",
     kind: "TASK",
     module: "planner",
@@ -378,404 +422,7 @@ export const STATIC_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
     ],
     permissionCodes: STORAGE_READ,
   },
-  {
-    key: "hr.today",
-    kind: "PAGE",
-    module: "hr",
-    href: ROUTES.hrToday,
-    labelKey: "hrToday",
-    aliases: ["วันนี้", "ลงเวลาวันนี้", "today", "attendance today"],
-    permissionCodes: [HR_CODES.self],
-    menu: true,
-  },
-  {
-    key: "hr.task.clock",
-    kind: "TASK",
-    module: "hr",
-    href: ROUTES.hrToday,
-    labelKey: "taskClock",
-    parent: "hr.today",
-    aliases: [
-      "ลงเวลา",
-      "เข้างาน",
-      "ออกงาน",
-      "ตอกบัตร",
-      "สแกนนิ้ว",
-      "clock in",
-      "clock out",
-      "punch",
-      "check in",
-      "check out",
-    ],
-    permissionCodes: [HR_CODES.self],
-  },
-  {
-    key: "hr.time",
-    kind: "PAGE",
-    module: "hr",
-    href: ROUTES.hrTime,
-    labelKey: "hrTime",
-    aliases: [
-      "ประวัติเวลา",
-      "เวลาทำงาน",
-      "time history",
-      "attendance history",
-      "timesheet",
-    ],
-    permissionCodes: [HR_CODES.self],
-    menu: true,
-  },
-  {
-    key: "hr.task.correction",
-    kind: "TASK",
-    module: "hr",
-    href: ROUTES.hrTime,
-    labelKey: "taskCorrection",
-    parent: "hr.time",
-    aliases: [
-      "แก้เวลา",
-      "ขอแก้เวลา",
-      "ลืมลงเวลา",
-      "ลืมตอกบัตร",
-      "ลืมเข้างาน",
-      "ลืมออกงาน",
-      "คำขอแก้เวลา",
-      "correction",
-      "fix time",
-      "forgot to clock",
-      "missed punch",
-      "time correction",
-    ],
-    permissionCodes: [HR_CODES.self],
-    needs: "DATE",
-  },
-  {
-    key: "hr.requests",
-    kind: "PAGE",
-    module: "hr",
-    href: ROUTES.hrRequests,
-    labelKey: "hrRequests",
-    aliases: [
-      "คำขอของฉัน",
-      "คำขอแก้ไขเวลา",
-      "my requests",
-      "attendance requests",
-    ],
-    permissionCodes: [HR_CODES.self],
-    menu: true,
-  },
-  {
-    key: "hr.holidays",
-    kind: "PAGE",
-    module: "hr",
-    href: ROUTES.hrHolidays,
-    labelKey: "hrHolidays",
-    aliases: [
-      "วันหยุดของฉัน",
-      "วันหยุดบริษัท",
-      "company holidays",
-      "my holidays",
-    ],
-    permissionCodes: [HR_CODES.self],
-    menu: true,
-  },
-  {
-    key: "hr.leave",
-    kind: "PAGE",
-    module: "hr",
-    href: ROUTES.hrLeave,
-    labelKey: "hrLeave",
-    aliases: ["leave", "การลา"],
-    permissionCodes: [HR_CODES.self],
-    menu: true,
-  },
-  {
-    key: "hr.leaveReview",
-    kind: "PAGE",
-    module: "hr",
-    href: ROUTES.hrLeaveReview,
-    labelKey: "hrLeaveReview",
-    aliases: ["leave review", "ตรวจคำขอลา"],
-    permissionCodes: [HR_CODES.review],
-    menu: true,
-  },
-  {
-    key: "hr.announcements",
-    kind: "PAGE",
-    module: "hr",
-    href: ROUTES.hrAnnouncements,
-    labelKey: "hrAnnouncements",
-    aliases: ["announcements", "ประกาศ"],
-    permissionCodes: [HR_CODES.self],
-    menu: true,
-  },
-  {
-    key: "hr.announcementsManage",
-    kind: "PAGE",
-    module: "hr",
-    href: ROUTES.hrAnnouncementsManage,
-    labelKey: "hrAnnouncementsManage",
-    aliases: ["manage announcements", "จัดการประกาศ"],
-    permissionCodes: [HR_CODES.admin],
-    menu: true,
-  },
-  {
-    key: "hr.notifications",
-    kind: "PAGE",
-    module: "hr",
-    href: ROUTES.hrNotifications,
-    labelKey: "hrNotifications",
-    aliases: ["notifications", "การแจ้งเตือน"],
-    permissionCodes: [HR_CODES.self],
-    menu: true,
-  },
-  {
-    key: "hr.payslips",
-    kind: "PAGE",
-    module: "hr",
-    href: ROUTES.hrPayslips,
-    labelKey: "hrPayslips",
-    aliases: ["payslips", "สลิปเงินเดือน"],
-    permissionCodes: [HR_CODES.self],
-    menu: true,
-  },
-  {
-    key: "hr.payslipImport",
-    kind: "PAGE",
-    module: "hr",
-    href: ROUTES.hrPayslipImport,
-    labelKey: "hrPayslipImport",
-    aliases: ["import payslips", "นำเข้าสลิปเงินเดือน"],
-    permissionCodes: [HR_CODES.admin],
-    menu: true,
-  },
-  {
-    key: "hr.frozenPeriods",
-    kind: "PAGE",
-    module: "hr",
-    href: ROUTES.hrFrozenPeriods,
-    labelKey: "hrFrozenPeriods",
-    aliases: ["closed attendance periods", "งวดเวลาที่ปิดแล้ว"],
-    permissionCodes: [HR_CODES.self],
-    menu: false,
-  },
-  {
-    key: "hr.profile",
-    kind: "PAGE",
-    module: "hr",
-    href: ROUTES.hrProfile,
-    labelKey: "hrProfile",
-    aliases: [
-      "โปรไฟล์",
-      "ข้อมูลของฉัน",
-      "ตารางงานของฉัน",
-      "profile",
-      "my schedule",
-      "my shift",
-    ],
-    permissionCodes: [HR_CODES.self],
-    menu: true,
-  },
-  {
-    key: "hr.review",
-    kind: "PAGE",
-    module: "hr",
-    href: ROUTES.hrReview,
-    labelKey: "hrReview",
-    aliases: [
-      "ตรวจ",
-      "ตรวจคำขอ",
-      "อนุมัติเวลา",
-      "รับรองเวลา",
-      "ข้อยกเว้น",
-      "review",
-      "approve time",
-      "exceptions",
-      "queue",
-      "certify",
-    ],
-    permissionCodes: [HR_CODES.review],
-    menu: true,
-  },
-  {
-    key: "hr.task.reviewDay",
-    kind: "TASK",
-    module: "hr",
-    href: ROUTES.hrReview,
-    labelKey: "taskReviewDay",
-    parent: "hr.review",
-    aliases: [
-      "ตรวจวัน",
-      "ตรวจคำขอแก้เวลา",
-      "รับรองวัน",
-      "review day",
-      "review employee day",
-      "review request",
-    ],
-    permissionCodes: [HR_CODES.review],
-    needs: "EMPLOYEE_DATE",
-  },
-  {
-    key: "hr.employees",
-    kind: "PAGE",
-    module: "hr",
-    href: ROUTES.hrEmployees,
-    labelKey: "hrEmployees",
-    aliases: [
-      "พนักงาน",
-      "รายชื่อพนักงาน",
-      "ทะเบียนพนักงาน",
-      "employees",
-      "staff",
-      "people",
-      "roster",
-    ],
-    permissionCodes: [HR_CODES.admin],
-    menu: true,
-  },
-  {
-    key: "hr.newEmployee",
-    kind: "TASK",
-    module: "hr",
-    href: `${ROUTES.hrEmployees}?mode=new`,
-    labelKey: "newEmployee",
-    parent: "hr.employees",
-    aliases: [
-      "เพิ่มพนักงาน",
-      "พนักงานใหม่",
-      "add employee",
-      "new employee",
-      "new hire",
-    ],
-    permissionCodes: [HR_CODES.admin],
-  },
-  {
-    key: "hr.task.editSchedule",
-    kind: "TASK",
-    module: "hr",
-    href: ROUTES.hrEmployees,
-    labelKey: "taskEditSchedule",
-    parent: "hr.employees",
-    aliases: [
-      "แก้ตารางงาน",
-      "ตารางงาน",
-      "กะงาน",
-      "เวลาเข้างาน",
-      "edit schedule",
-      "work schedule",
-      "shift",
-    ],
-    permissionCodes: [HR_CODES.admin],
-    needs: "EMPLOYEE",
-  },
-  {
-    key: "hr.periods",
-    kind: "PAGE",
-    module: "hr",
-    href: ROUTES.hrPeriods,
-    labelKey: "hrPeriods",
-    aliases: [
-      "งวด",
-      "ปิดงวด",
-      "งวดเวลา",
-      "periods",
-      "close period",
-      "pay period",
-    ],
-    permissionCodes: [HR_CODES.close],
-    menu: true,
-  },
-  {
-    key: "hr.task.exportPeriod",
-    kind: "TASK",
-    module: "hr",
-    href: ROUTES.hrPeriods,
-    labelKey: "taskExportPeriod",
-    parent: "hr.periods",
-    aliases: [
-      "ส่งออก",
-      "ส่งออกงวด",
-      "ดาวน์โหลด",
-      "csv",
-      "export",
-      "export period",
-      "download",
-    ],
-    permissionCodes: [HR_CODES.close],
-    needs: "DATE_RANGE",
-  },
-  {
-    key: "hr.settings",
-    kind: "PAGE",
-    module: "hr",
-    href: ROUTES.hrSettings,
-    labelKey: "hrSettings",
-    aliases: ["ตั้งค่า hr", "ตั้งค่าบุคคล", "hr settings", "settings"],
-    permissionCodes: [HR_CODES.admin],
-    menu: true,
-  },
-  {
-    key: "hr.settings.holidays",
-    kind: "SECTION",
-    module: "hr",
-    href: `${ROUTES.hrSettings}?section=holidays`,
-    labelKey: "settingsHolidays",
-    parent: "hr.settings",
-    aliases: [
-      "วันหยุด",
-      "ตั้งวันหยุด",
-      "วันหยุดนักขัตฤกษ์",
-      "holidays",
-      "holiday",
-      "public holiday",
-    ],
-    permissionCodes: [HR_CODES.admin],
-  },
-  {
-    key: "hr.settings.access",
-    kind: "SECTION",
-    module: "hr",
-    href: `${ROUTES.hrSettings}?section=access`,
-    labelKey: "settingsAccess",
-    parent: "hr.settings",
-    aliases: [
-      "สิทธิ์",
-      "สิทธิ์ hr",
-      "หัวหน้างาน",
-      "ให้สิทธิ์",
-      "access",
-      "permissions",
-      "supervisor role",
-    ],
-    permissionCodes: [HR_CODES.admin],
-  },
-  {
-    key: "hr.settings.policy",
-    kind: "SECTION",
-    module: "hr",
-    href: `${ROUTES.hrSettings}?section=policy`,
-    labelKey: "settingsPolicy",
-    parent: "hr.settings",
-    aliases: [
-      "นโยบาย",
-      "กฎการลงเวลา",
-      "คอลัมน์ csv",
-      "policy",
-      "rules",
-      "csv columns",
-    ],
-    permissionCodes: [HR_CODES.admin],
-  },
-  {
-    key: "admin.aiUsage",
-    kind: "PAGE",
-    module: "admin",
-    href: ROUTES.aiUsage,
-    labelKey: "aiUsage",
-    aliases: ["AI usage", "AI cost", "ค่า AI", "ต้นทุน AI", "การใช้งาน AI"],
-    permissionCodes: [NAVIGATION_PERMISSION.aiUsage],
-    menu: true,
-  },
+  ...HR_DESTINATIONS,
   {
     key: "admin.access",
     kind: "PAGE",
@@ -792,6 +439,16 @@ export const STATIC_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
       "จัดการสิทธิ์",
     ],
     permissionCodes: [CODE.accessAdministration.read],
+    menu: true,
+  },
+  {
+    key: "admin.aiUsage",
+    kind: "PAGE",
+    module: "admin",
+    href: ROUTES.aiUsage,
+    labelKey: "aiUsage",
+    aliases: ["AI usage", "AI cost", "ค่า AI", "ต้นทุน AI", "การใช้งาน AI"],
+    permissionCodes: [NAVIGATION_PERMISSION.aiUsage],
     menu: true,
   },
   {
@@ -837,28 +494,35 @@ export function destinationTrail(key: StaticDestinationKey): readonly string[] {
   return [section, ...trail];
 }
 
-/** Warehouse and module destinations also require their module’s entry grant. */
-export function effectiveDestinationPermissions(
-  entry: StaticDestination,
-): readonly string[] {
-  const modulePermission = MODULE_ENTRY_PERMISSION[entry.module];
-  return isOrganizationRecordPath(entry.href) ||
-    entry.permissionCodes.includes(modulePermission)
-    ? entry.permissionCodes
-    : [modulePermission, ...entry.permissionCodes];
-}
+/**
+ * The module's entry permission, which its destinations need beside their
+ * own. Organization records are gated by their own grants alone.
+ */
+const entryCodeOf = (entry: StaticDestination): string | undefined =>
+  isOrganizationRecordPath(entry.href)
+    ? undefined
+    : MODULE_ENTRY_PERMISSION[entry.module];
 
 const menuItems = (module: StaticDestination["module"]): NavigationItem[] =>
   STATIC_DESTINATIONS.filter(
     (entry) => entry.module === module && entry.menu === true,
-  ).map((entry) => ({
-    href: entry.href,
-    labelKey: entry.labelKey,
-    permissionCodes: effectiveDestinationPermissions(entry),
-    ...(entry.permissionMode === undefined
-      ? {}
-      : { permissionMode: entry.permissionMode }),
-  }));
+  ).map((entry) => {
+    const entryCode = entryCodeOf(entry);
+    return {
+      key: entry.key,
+      href: entry.href,
+      labelKey: entry.labelKey,
+      permissionCodes: entry.permissionCodes,
+      ...(entryCode === undefined ? {} : { entryCode }),
+      ...(entry.covers === undefined ? {} : { covers: entry.covers }),
+      ...(entry.menuLabelKey === undefined
+        ? {}
+        : { menuLabelKey: entry.menuLabelKey }),
+      ...(entry.permissionMode === undefined
+        ? {}
+        : { permissionMode: entry.permissionMode }),
+    };
+  });
 
 export const DESKTOP_NAVIGATION: readonly NavigationSection[] = Object.freeze([
   { labelKey: "sectionPlanner", items: menuItems("planner") },
@@ -871,7 +535,6 @@ export const DESKTOP_NAVIGATION: readonly NavigationSection[] = Object.freeze([
 export type DayFocus = "correction";
 export type ReviewFocus = "decision";
 type PeriodFocus = "export";
-export type ReviewTab = "OPEN" | "CERTIFIED";
 
 export type DestinationTarget =
   | { readonly key: StaticDestinationKey }
@@ -906,19 +569,11 @@ export const FOCUS_TARGET_IDS = Object.freeze({
   details: "hr-focus-details",
   export: "hr-focus-export",
   holidays: "hr-settings-holidays",
-  access: "hr-settings-access",
   policy: "hr-settings-policy",
   company: "hr-settings-company",
   branches: "hr-settings-branches",
   organization: "hr-settings-organization",
 } as const);
-
-/**
- * A record identifier safe to place in a URL. The server still resolves it
- * through the tenant boundary; this only refuses shapes no ID can have.
- */
-const isRecordId = (value: unknown): value is string =>
-  typeof value === "string" && /^[A-Za-z0-9_;-]{1,64}$/.test(value);
 
 const isVersion = (value: unknown): value is number =>
   typeof value === "number" &&
@@ -934,34 +589,36 @@ function targetPermissions(target: DestinationTarget): readonly string[] {
     case "hr.reviewDay":
       return [HR_CODES.review];
     case "hr.employeeEdit":
-      return [HR_CODES.admin];
+      return [HR_CODES.peopleRead];
     case "hr.period":
-      return target.focus === "export"
-        ? [HR_CODES.close, HR_CODES.export]
-        : [HR_CODES.close];
+      return target.focus === "export" ? [HR_CODES.export] : [];
     default:
       return staticDestination(target.key).permissionCodes;
   }
 }
 
-/** Recheck the module and page grants at the point of dispatch. */
+/** Recheck the module, page and parent page grants at the point of dispatch. */
 export function canOpenTarget(
   target: DestinationTarget,
   granted: readonly string[],
 ): boolean {
   const entry = DESTINATION_BY_KEY.get(target.key as StaticDestinationKey);
-  if (entry)
+  if (entry) {
+    const entryCode = entryCodeOf(entry);
     return (
-      (isOrganizationRecordPath(entry.href) ||
-        granted.includes(MODULE_ENTRY_PERMISSION[entry.module])) &&
+      (entryCode === undefined || granted.includes(entryCode)) &&
       hasNavigationPermission(
         entry.permissionCodes,
         granted,
-        entry.permissionMode ?? "ALL",
-      )
+        entry.permissionMode,
+      ) &&
+      (!entry.parent || canOpenTarget({ key: entry.parent }, granted))
     );
+  }
   return (
     granted.includes(HR_CODES.self) &&
+    (target.key !== "hr.period" ||
+      canOpenTarget({ key: "hr.periods" }, granted)) &&
     hasNavigationPermission(targetPermissions(target), granted)
   );
 }
@@ -990,11 +647,10 @@ export function destinationHref(target: DestinationTarget): string | null {
         : null;
     case "hr.employeeEdit":
       return isRecordId(target.employeeId)
-        ? `${ROUTES.hrEmployees}${query({
-            employee: target.employeeId,
-            mode: "edit",
-            focus: target.focus,
-          })}`
+        ? hrPersonPath(
+            target.employeeId,
+            target.focus === "schedule" ? "shift" : "job",
+          )
         : null;
     case "hr.period":
       if (
@@ -1012,80 +668,36 @@ export function destinationHref(target: DestinationTarget): string | null {
   }
 }
 
-/** The Review URL for a selection, tab and focus (all optional). */
-export function hrReviewPath(
-  state: {
-    readonly employeeId?: string;
-    readonly date?: string;
-    readonly tab?: ReviewTab;
-    readonly focus?: ReviewFocus;
-  } = {},
-): string {
-  const params = new URLSearchParams();
-  if (state.employeeId !== undefined && state.date !== undefined) {
-    params.set("employee", state.employeeId);
-    params.set("date", state.date);
-  }
-  if (state.tab === "CERTIFIED") params.set("tab", "certified");
-  if (state.focus !== undefined) params.set("focus", state.focus);
-  const text = params.toString();
-  return text === "" ? ROUTES.hrReview : `${ROUTES.hrReview}?${text}`;
-}
-
-interface ParamReader {
-  get(name: string): string | null;
+/** One day of one person, to check or decide. */
+export function hrReviewPath({
+  employeeId,
+  date,
+  focus,
+}: {
+  readonly employeeId: string;
+  readonly date: string;
+  readonly focus?: ReviewFocus;
+}): string {
+  const params = new URLSearchParams({ employee: employeeId, date });
+  if (focus !== undefined) params.set("focus", focus);
+  return `${ROUTES.hrReview}?${params}`;
 }
 
 export interface ReviewUrlState {
   readonly selection?: { readonly employeeId: string; readonly date: string };
-  readonly tab?: ReviewTab;
   readonly focus?: ReviewFocus;
-  /** A selection was present but malformed; the page says so. */
-  readonly invalid: boolean;
 }
 
 export function readReviewUrl(params: ParamReader): ReviewUrlState {
   const employeeId = params.get("employee");
   const date = params.get("date");
-  const tab = params.get("tab");
-  const present = employeeId !== null || date !== null;
   const valid = isRecordId(employeeId) && isIsoDate(date);
   return {
     ...(valid ? { selection: { employeeId, date: date as string } } : {}),
-    ...(tab === "certified"
-      ? { tab: "CERTIFIED" as const }
-      : tab === "open"
-        ? { tab: "OPEN" as const }
-        : {}),
     ...(valid && params.get("focus") === "decision"
       ? { focus: "decision" as const }
       : {}),
-    invalid: present && !valid,
   };
-}
-
-export type EmployeesUrlState =
-  | { readonly mode: "LIST"; readonly invalid: boolean }
-  | { readonly mode: "NEW" }
-  | {
-      readonly mode: "EDIT";
-      readonly employeeId: string;
-      readonly focus?: EmployeeFocus;
-    };
-
-export function readEmployeesUrl(params: ParamReader): EmployeesUrlState {
-  const mode = params.get("mode");
-  if (mode === "new") return { mode: "NEW" };
-  const employeeId = params.get("employee");
-  if (mode === "edit" && isRecordId(employeeId)) {
-    const focus = params.get("focus");
-    return {
-      mode: "EDIT",
-      employeeId,
-      ...(focus === "schedule" || focus === "details" ? { focus } : {}),
-    };
-  }
-  return { mode: "LIST", invalid: mode !== null || employeeId !== null };
 }
 
 export interface PeriodUrlState {
@@ -1104,35 +716,8 @@ export function readPeriodUrl(params: ParamReader): PeriodUrlState {
   };
 }
 
-/**
- * Settings panels reachable by `?section=`. The organization panels are
- * deep-linkable but not (yet) search intents, so they extend the AI-search
- * section list here rather than in the shared search contract.
- */
-const HR_SETTINGS_PANELS = [
-  ...SETTINGS_SECTIONS,
-  "company",
-  "branches",
-  "organization",
-] as const;
-export type HrSettingsPanel = (typeof HR_SETTINGS_PANELS)[number];
-
-export function readSettingsSection(
-  params: ParamReader,
-): HrSettingsPanel | null {
-  const section = params.get("section");
-  return (HR_SETTINGS_PANELS as readonly string[]).includes(section ?? "")
-    ? (section as HrSettingsPanel)
-    : null;
-}
-
 export const readDayFocus = (params: ParamReader): DayFocus | null =>
   params.get("focus") === "correction" ? "correction" : null;
-
-export const hrDayPath = (businessDate: string) =>
-  `${ROUTES.hrTime}/${encodeURIComponent(businessDate)}`;
-export const hrPeriodPath = (periodId: string) =>
-  `${ROUTES.hrPeriods}/${encodeURIComponent(periodId)}`;
 
 export const customerPath = (customerId: string): string =>
   `${ROUTES.customers}/${encodeURIComponent(customerId)}`;
@@ -1163,6 +748,7 @@ export const purchasingViewPath = (view: PurchasingView): string =>
 export function purchasingQueueItem(view: PurchasingView) {
   const { labelKey, permissions } = PURCHASING_QUEUES[view];
   return {
+    key: `purchasing.${view}`,
     href: purchasingViewPath(view),
     labelKey,
     permissionCodes: permissions,
@@ -1176,6 +762,7 @@ export const PURCHASING_NAVIGATION = {
 } as const satisfies NavigationSection;
 
 export const PURCHASING_SETTINGS_ITEM = {
+  key: "purchasing.settings",
   href: ROUTES.purchasingSettings,
   labelKey: "purchasingSettings",
   permissionCodes: PURCHASING_SETTINGS_PERMISSIONS,
@@ -1183,6 +770,7 @@ export const PURCHASING_SETTINGS_ITEM = {
 } as const satisfies NavigationItem;
 
 export const PURCHASING_NEW_REQUEST_ITEM = {
+  key: "purchasing.newRequest",
   href: ROUTES.purchasingNewRequest,
   labelKey: "purchasingNewRequest",
   permissionCodes: [PROCUREMENT_PERMISSION.requestOwn],
@@ -1297,6 +885,20 @@ export function activeNavigationHref(
     .sort((a, b) => b.length - a.length)[0];
 }
 
+/**
+ * The entry a page belongs to: the most specific address, among each entry's
+ * own and the ones it covers, that contains the path.
+ */
+export function activeNavigationItem<
+  Item extends Pick<NavigationItem, "href" | "covers">,
+>(pathname: string, items: readonly Item[]): Item | undefined {
+  const addresses = (item: Item) => [item.href, ...(item.covers ?? [])];
+  const active = activeNavigationHref(pathname, items.flatMap(addresses));
+  return active === undefined
+    ? undefined
+    : items.find((item) => addresses(item).includes(active));
+}
+
 export function hasNavigationPermission(
   required: readonly string[] | undefined,
   granted: readonly string[],
@@ -1322,12 +924,14 @@ export function visibleDesktopNavigation(
   const permissionSet = new Set(granted);
   return DESKTOP_NAVIGATION.map((section) => ({
     ...section,
-    items: section.items.filter((item) =>
-      matchesPermissionSet(
-        item.permissionCodes,
-        permissionSet,
-        item.permissionMode ?? "ALL",
-      ),
+    items: section.items.filter(
+      (item) =>
+        (item.entryCode === undefined || permissionSet.has(item.entryCode)) &&
+        matchesPermissionSet(
+          item.permissionCodes,
+          permissionSet,
+          item.permissionMode ?? "ALL",
+        ),
     ),
   })).filter((section) => section.items.length > 0);
 }

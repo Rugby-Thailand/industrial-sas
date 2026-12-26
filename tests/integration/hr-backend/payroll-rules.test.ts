@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import * as payItems from "../../../convex/hr/payItems";
+import * as payments from "../../../convex/hr/payrollPayments";
 import * as reads from "../../../convex/hr/payrollReads";
 import * as runs from "../../../convex/hr/payrollRuns";
 import * as settings from "../../../convex/hr/payrollSettings";
@@ -10,10 +11,14 @@ import { HR_USER, hrRequestId, ready, saved } from "../../fixtures/hr-backend";
 import { FROM, payrollWorld, TO } from "../../fixtures/hr-payroll";
 
 beforeEach(() => {
+  vi.stubEnv("HR_PAYSLIP_PROVIDER_FRESHNESS_ENABLED", "true");
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(Date.UTC(2026, 10, 27, 3));
 });
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+});
 
 const DEFAULTS = {
   frequency: "ONCE" as const,
@@ -44,9 +49,8 @@ const saveSettings = (
     frequency?: "TWICE";
     midCutOffDay?: number;
     cutOffDay?: number;
-    payslipRelease?: "CONFIRMED";
   },
-  expectedVersion = 0,
+  expectedVersion = 1,
 ) =>
   f.call(HR_USER, settings.save, {
     requestId: hrRequestId(),
@@ -269,56 +273,57 @@ it("gives chosen items to their people at their own amount", async () => {
     ).toMatchObject({ error: { code } });
 });
 
-it("publishes slips at confirmation in steps, one notice per run", async () => {
-  const f = await payrollWorld();
-  saved(await saveSettings(f, { payslipRelease: "CONFIRMED" }));
-  const people: string[] = [];
-  const staff = await f.member("staff");
-  for (let index = 0; index < 21; index += 1)
-    people.push(
-      await f.employee(
-        `E${String(index).padStart(3, "0")}`,
-        index === 20 ? { userId: staff.userId } : {},
-      ),
-    );
-  for (const id of people) await f.pay(id, 2_000_000);
-  await f.close(Object.fromEntries(people.map((id) => [id, {}])));
-  const runId = await f.create();
-  const settle = async (first: object) => {
-    let answer = first as { work?: { step: number } | null };
-    while (answer.work)
-      answer = saved(
-        await f.call(HR_USER, runs.advance, {
-          requestId: hrRequestId(),
-          runId,
-          step: answer.work.step,
-        }),
-      );
-    return answer;
-  };
-  for (const round of [1, 2]) {
-    await settle(await f.calculate(runId));
-    expect(await settle(await f.confirm(runId))).toMatchObject({
-      status: "CONFIRMED",
+it("treats a switch stored before both were fixed as if it were not there", async () => {
+  const f = await payrollWorld({}, { payments: true });
+  await f.world.t.run(async (ctx) => {
+    const stored = await ctx.db.query("hrPayrollSettings").unique();
+    await ctx.db.patch("hrPayrollSettings", stored!._id, {
+      requireSeparateApprover: false,
+      payslipRelease: "CONFIRMED",
     });
-    expect(
-      ready(await f.call(staff.subject, slips.self, {})).items,
-    ).toHaveLength(1);
-    expect(await f.all("hrNotifications")).toHaveLength(21);
-    if (round === 1) {
-      await settle(
-        await f.call(f.approver.subject, runs.reopen, {
-          requestId: hrRequestId(),
-          runId,
-          expectedVersion: await f.version(runId),
-          reason: "Correction",
-        }),
-      );
-      expect(
-        ready(await f.call(staff.subject, slips.self, {})).items,
-      ).toHaveLength(0);
-    }
-  }
+  });
+  expect(ready(await f.call(HR_USER, settings.get, {})).settings).toMatchObject(
+    { requireSeparateApprover: true, payslipRelease: "PAID" },
+  );
+  const staff = await f.member("staff");
+  const id = await f.employee("E001", { userId: staff.userId });
+  await f.pay(id, 2_000_000);
+  await f.close({ [id]: {} });
+  const runId = await f.create();
+  await f.calculate(runId);
+  expect(await f.confirm(runId, HR_USER)).toMatchObject({
+    error: { code: "PAYROLL_APPROVER_REQUIRED" },
+  });
+  expect(await f.confirm(runId)).toMatchObject({
+    status: "CONFIRMED",
+    work: null,
+  });
+  const listed = async () =>
+    ready(await f.call(staff.subject, slips.self, {})).items;
+  expect(await listed()).toEqual([]);
+  // An approval from before that was still sending payslips just ends.
+  await f.world.t.run(async (ctx) => {
+    await ctx.db.patch("hrPayrollRuns", runId, {
+      work: { kind: "PUBLISHING", step: 9, actorUserId: f.world.userA },
+    });
+  });
+  saved(
+    await f.call(HR_USER, runs.advance, {
+      requestId: hrRequestId(),
+      runId,
+      step: 9,
+    }),
+  );
+  expect(await listed()).toEqual([]);
+  const [row] = await f.rowsOf(runId);
+  saved(
+    await f.call(HR_USER, payments.record, {
+      requestId: hrRequestId(),
+      runId,
+      results: [{ rowId: row!._id, status: "PAID" }],
+    }),
+  );
+  expect(await listed()).toHaveLength(1);
 });
 
 it("replays commands, and refuses stale versions and bad values", async () => {

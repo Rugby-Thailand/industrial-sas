@@ -1,13 +1,15 @@
 "use client";
 import { TextLink } from "@/components/ui/TextLink";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { CursorPagination } from "@/components/system/CursorPagination";
 import { hrReviewPath } from "@/lib/navigation";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { HrPagedState, useHrPagedQuery } from "./HrPagedList";
 import { HrInlineError } from "./HrShared";
+import { formatBusinessDate } from "./format";
 export function CorrectionAlerts() {
   const t = useTranslations("Hr.notifications");
+  const locale = useLocale();
   const { view, paging } = useHrPagedQuery(
     hrRefs.correctionAlertsPage,
     {},
@@ -32,7 +34,11 @@ export function CorrectionAlerts() {
                         date: item.businessDate,
                       })}
                     >
-                      {item.employeeName} · {item.businessDate}
+                      {item.employeeName} ·{" "}
+                      {formatBusinessDate(item.businessDate, locale, {
+                        weekday: true,
+                        short: true,
+                      })}
                     </TextLink>
                   </li>
                 ))}

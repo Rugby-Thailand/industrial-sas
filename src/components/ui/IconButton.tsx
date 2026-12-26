@@ -22,7 +22,10 @@ type IconButtonProps = Omit<
   tooltip?: ReactNode;
 };
 
-/** One accessible name for the icon action and its hover explanation. */
+/**
+ * One accessible name for the icon action and its hover explanation.
+ * An icon without a word has no edge and no fill.
+ */
 export function IconButton({
   label,
   pending = false,
@@ -31,7 +34,7 @@ export function IconButton({
   onClick,
   children,
   type = "button",
-  variant = "outline",
+  variant = "ghost",
   tooltip,
   asChild = false,
   ...props

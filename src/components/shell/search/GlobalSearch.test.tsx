@@ -142,7 +142,10 @@ beforeEach(() => {
   // Recent destinations are remembered per member; each test starts fresh.
   window.localStorage.clear();
   state.customerGrants = [];
-  state.effectiveGrants = ["finishedGoods.scanRecords.read"];
+  state.effectiveGrants = [
+    "finishedGoods.scanRecords.read",
+    "hr.holidays.read",
+  ];
   state.queries.clear();
   state.queryCalls.length = 0;
   state.action.mockReset();
@@ -153,7 +156,13 @@ beforeEach(() => {
   state.pathname = "/hr/today";
   state.access = {
     status: "READY",
-    permissions: ["hr.self.access", "hr.team.review", "hr.admin.manage"],
+    permissions: [
+      "hr.self.access",
+      "hr.team.review",
+      "hr.people.read",
+      "hr.people.manage",
+      "hr.rules.manage",
+    ],
     today: "2026-10-09",
     timezone: "Asia/Bangkok",
     timezoneSupported: true,
@@ -186,16 +195,16 @@ describe("global search dialog", () => {
     const option = await screen.findByRole("option", { name: /Holidays/ });
     // Its name first, then where it sits: the trail does not repeat the
     // title, and it describes the row rather than starting its name.
-    expect(option).toHaveTextContent(/^HolidaysPeople › HR settings/);
+    expect(option).toHaveTextContent(/^HolidaysHR › HR settings/);
     expect(option).toHaveAccessibleName("Holidays");
-    expect(option).toHaveAccessibleDescription(/^People › HR settings/);
+    expect(option).toHaveAccessibleDescription(/^HR › HR settings/);
     expect(input()).toHaveAttribute("aria-activedescendant", option.id);
     fireEvent.keyDown(input(), { key: "Enter" });
     await waitFor(() =>
       expect(state.push).toHaveBeenCalledWith("/hr/settings?section=holidays"),
     );
     expect(
-      screen.getByText("Opening People › HR settings › Holidays"),
+      screen.getByText("Opening HR › HR settings › Holidays"),
     ).toBeInTheDocument();
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
@@ -376,9 +385,7 @@ describe("global search dialog", () => {
     expect(
       await screen.findByTestId("global-search-records-failed"),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("option", { name: /Employees/ }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "People" })).toBeInTheDocument();
     consoleError.mockRestore();
   });
 
@@ -438,7 +445,7 @@ describe("global search dialog", () => {
         fireEvent.click(screen.getByRole("button", { name: "Open SEARCH" }));
         await screen.findByRole("listbox");
         await type("customers");
-        fireEvent.click(screen.getByRole("option", { name: /Customers/ }));
+        fireEvent.click(screen.getByRole("option", { name: "Customers" }));
         await waitFor(() => expect(held).toBeDefined());
         state.auth[field] = "switched";
         view.rerender(search());
@@ -598,12 +605,12 @@ describe("AI Search", () => {
     const places = within(goTo).getAllByRole("option");
     // The member's own module first, without the page already open.
     expect(places.map((option) => option.textContent)).toEqual([
-      "Attendance historyPeople",
-      "My requestsPeople",
-      "Company holidaysPeople",
-      "LeavePeople",
-      "Review leavePeople",
-      "AnnouncementsPeople",
+      "My requestsHR",
+      "PayslipsHR",
+      "My detailsHR",
+      "Team todayHR",
+      "HR approvalsHR",
+      "PeopleHR",
     ]);
     expect(input()).toHaveAttribute("aria-activedescendant", places[0]!.id);
     const examples = within(
@@ -620,7 +627,9 @@ describe("AI Search", () => {
     // Nothing is queried for the suggestions.
     expect(state.queryCalls).toEqual([]);
     fireEvent.keyDown(input(), { key: "Enter" });
-    await waitFor(() => expect(state.push).toHaveBeenCalledWith("/hr/time"));
+    await waitFor(() =>
+      expect(state.push).toHaveBeenCalledWith("/hr/requests"),
+    );
   });
 
   it("puts the current module's places first and hides suggestions once typing starts", async () => {
@@ -639,10 +648,9 @@ describe("AI Search", () => {
       "Storage mapWarehouse",
       "Finished goodsWarehouse",
       "Scanned recordsWarehouse",
-
       "LocationsWarehouse",
-      "TodayPeople",
-      "Attendance historyPeople",
+      "TodayHR",
+      "My requestsHR",
     ]);
     fireEvent.change(input(), { target: { value: "s" } });
     expect(screen.queryByRole("group", { name: "Go to" })).toBeNull();
@@ -769,7 +777,7 @@ describe("AI Search", () => {
     fireEvent.click(screen.getByRole("button", { name: "Open AI" }));
     await screen.findByRole("listbox");
     expect(screen.getByTestId("global-search-context")).toHaveTextContent(
-      "Using: People › Review › EMP-DEMO-003 › 8 Oct 2026",
+      "Using: HR › Team's past days › EMP-DEMO-003 › 8 Oct 2026",
     );
     fireEvent.change(input(), { target: { value: "fix this one" } });
     fireEvent.click(aiRow());
@@ -1001,9 +1009,7 @@ describe("record results lifecycle", () => {
     ).toEqual(["EMP", "First", "Second", "Third"]);
     fireEvent.click(employees[1]!);
     await waitFor(() =>
-      expect(state.push).toHaveBeenCalledWith(
-        "/hr/employees?employee=e1&mode=edit&focus=details",
-      ),
+      expect(state.push).toHaveBeenCalledWith("/hr/employees/e1"),
     );
   });
 
@@ -1654,7 +1660,7 @@ describe("search guidance", () => {
     // The name leads; the code and site and what opening it does describe
     // it. No trail repeats the heading.
     expect(person).toHaveTextContent(/^สมชาย ใจดี/);
-    expect(person).not.toHaveTextContent("People ›");
+    expect(person).not.toHaveTextContent("HR ›");
     expect(person).toHaveAccessibleDescription(
       "EMP-DEMO-003 · HQ Open the employee form",
     );
@@ -1681,7 +1687,7 @@ describe("search guidance", () => {
     // Another page keeps its trail and no tag.
     const other = screen.getByRole("option", { name: "Holidays" });
     expect(within(other).queryByTestId("global-search-this-page")).toBeNull();
-    expect(other).toHaveAccessibleDescription(/^People › HR settings/);
+    expect(other).toHaveAccessibleDescription(/^HR › HR settings/);
     fireEvent.click(here);
     await waitFor(() =>
       expect(state.push).toHaveBeenCalledWith("/hr/holidays"),
@@ -1828,7 +1834,9 @@ describe("recent destinations", () => {
         (call) => call.name === ref(hrRefs.searchReviewEmployees),
       ),
     ).toBe(false);
-    expect(screen.queryByRole("option", { name: /Review|Periods/ })).toBeNull();
+    expect(
+      screen.queryByRole("option", { name: /past days|Periods/ }),
+    ).toBeNull();
   });
 
   it("offers places opened from search first, newest first, for this member and organization only", async () => {
@@ -1851,7 +1859,7 @@ describe("recent destinations", () => {
     // A record is remembered as the page it opened on; nothing about the
     // person is stored.
     const recent = screen.getByRole("group", { name: "Recent" });
-    expect(names(recent)).toEqual(["ReviewPeople", "Company holidaysPeople"]);
+    expect(names(recent)).toEqual(["Team's past daysHR", "Company holidaysHR"]);
     expect(JSON.stringify({ ...window.localStorage })).not.toMatch(
       /e2|EMP-DEMO|Anan/,
     );
@@ -1861,10 +1869,10 @@ describe("recent destinations", () => {
     );
     // Go to does not repeat them, and the places stay six in all.
     expect(names(screen.getByRole("group", { name: "Go to" }))).toEqual([
-      "Attendance historyPeople",
-      "My requestsPeople",
-      "LeavePeople",
-      "Review leavePeople",
+      "My requestsHR",
+      "PayslipsHR",
+      "My detailsHR",
+      "Team todayHR",
     ]);
     fireEvent.click(screen.getByRole("button", { name: "Close search" }));
     await waitFor(() =>
@@ -1875,7 +1883,7 @@ describe("recent destinations", () => {
     state.access = { ...state.access, permissions: ["hr.self.access"] };
     await open();
     expect(names(screen.getByRole("group", { name: "Recent" }))).toEqual([
-      "Company holidaysPeople",
+      "Company holidaysHR",
     ]);
     fireEvent.click(screen.getByRole("button", { name: "Close search" }));
     await waitFor(() =>

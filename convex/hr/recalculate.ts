@@ -26,8 +26,9 @@ import {
   type IsoDate,
 } from "../model/hr/calendar";
 import { rosterPlanFor, type RosterAssignment } from "../model/hr/roster";
-import { openDayDeadline, type DayPlan } from "../model/hr/schedule";
+import { type DayPlan } from "../model/hr/schedule";
 import { overtimeChange } from "./overtimeEntries";
+import { isRunning } from "./plans";
 import type { HrRequest } from "./requestKinds/types";
 import {
   leaveClaimedDates,
@@ -60,7 +61,6 @@ import {
 } from "./shared";
 import { shiftSnapshot } from "./shiftSnapshots";
 
-const ADMIN = HR_PERMISSION.adminManage;
 const MAX_DAYS = 31;
 const MAX_EMPLOYEES = 50;
 /** Each recorded date re-derives overtime, so a command stays small. */
@@ -162,11 +162,7 @@ function dayLock(day: AttendanceDay, clock: OrgClock): string | null {
     day.certification.disposition !== "WORKED"
   )
     return "DAY_ALREADY_REVIEWED";
-  return day.open &&
-    day.clockInAt !== undefined &&
-    clock.now < openDayDeadline(planFromStored(day.plan), day.clockInAt)
-    ? "DAY_IN_PROGRESS"
-    : null;
+  return day.open && isRunning(day, clock.now) ? "DAY_IN_PROGRESS" : null;
 }
 
 /** Everything the command would do, without writing. */
@@ -338,7 +334,7 @@ async function plan(
 export const preview = queryWithOrg({
   args: { clockRefresh: v.optional(v.number()), ...recalculateArgs },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.scheduleManage,
   target: { table: "hrAttendanceDays" },
   handler: async (ctx, args) => {
     const clock = orgClock(ctx);
@@ -378,7 +374,7 @@ export const apply = mutationWithOrg({
     expectedChanged: v.number(),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.scheduleManage,
   target: { table: "hrAttendanceDays" },
   handler: async (ctx, args) =>
     hrCommand(ctx, {

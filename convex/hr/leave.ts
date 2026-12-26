@@ -46,6 +46,7 @@ import {
 } from "./policies";
 import { deliverNotification } from "./notifications";
 import { hrListInput, hrPageArgs, hrScanPage } from "./pagination";
+import { REVIEW_GATE, leaveScope } from "./reach";
 import { enabledLeaveTypes } from "./requestSettings";
 import {
   periodLockReader,
@@ -57,7 +58,6 @@ import {
   orgClock,
   holds,
   reviewAccess,
-  reviewBlocker,
   reviewScope,
   retainReviewer,
   type Employee,
@@ -247,7 +247,7 @@ export const queue = queryWithOrg({
   permissionCode: REVIEW,
   target: { table: "hrLeaveRequests" },
   handler: async (ctx) => {
-    const scope = await reviewScope(ctx);
+    const scope = await leaveScope(ctx);
     if (!scope.sites.complete)
       return { ok: false as const, code: "LIMIT_EXCEEDED" };
     const items = [];
@@ -265,9 +265,7 @@ export const queue = queryWithOrg({
           request.employeeId,
         );
         const blocker = employee
-          ? request.steps === undefined
-            ? await reviewBlocker(ctx, scope, employee)
-            : await leaveBlocker(ctx, scope, employee, request)
+          ? await leaveBlocker(ctx, scope, employee, request)
           : "NOT_FOUND";
         if (blocker === "LIMIT_EXCEEDED")
           return { ok: false as const, code: "LIMIT_EXCEEDED" };
@@ -299,7 +297,7 @@ export const queuePage = queryWithOrg({
   handler: async (ctx, args) => {
     const input = hrListInput(args);
     if (!input.ok) return input;
-    const scope = await reviewScope(ctx);
+    const scope = await leaveScope(ctx);
     // Exact site authorization: requests at sites beyond the preloaded scope
     // bound stay reachable, and a revoked site's requests disappear.
     const grants = new Map<string, Promise<boolean>>();
@@ -428,7 +426,7 @@ export const preview = queryWithOrg({
         : await sha256Hex(
             `${plan.previewHash}:${args.leaveRequestId}:${revision}`,
           );
-    return { ok: true as const, previewHash, ...plan.fields };
+    return { ok: true as const, previewHash, left: plan.left, ...plan.fields };
   },
 });
 export const submit = mutationWithOrg({
@@ -680,9 +678,10 @@ export const cancel = mutationWithOrg({
 export const decide = mutationWithOrg({
   args: leaveDecisionArgs,
   returns: v.any(),
-  permissionCode: REVIEW,
+  anyPermissionCodes: REVIEW_GATE,
   target: { table: "hrLeaveRequests" },
-  handler: async (ctx, args) => await decideLeaveRequest(ctx, args),
+  handler: async (ctx, args) =>
+    await decideLeaveRequest(ctx, args, { reviewersOnly: true }),
 });
 
 /** New periods derive from captured, reconciled prior periods; never seed initial usage. */
@@ -1004,7 +1003,7 @@ export const adjust = mutationWithOrg({
     reason: v.string(),
   },
   returns: v.any(),
-  permissionCode: HR_PERMISSION.adminManage,
+  permissionCode: HR_PERMISSION.requestsManage,
   target: { table: "hrLeaveRequests" },
   handler: async (ctx, args) =>
     hrCommand(ctx, {
@@ -1030,7 +1029,7 @@ export const adjust = mutationWithOrg({
           employee,
         );
         if (blocker) return fail(blocker);
-        if (!(await holds(ctx, HR_PERMISSION.adminManage)))
+        if (!(await holds(ctx, HR_PERMISSION.requestsManage)))
           return fail("NOT_FOUND");
         if (
           row.version !== args.expectedVersion ||
@@ -1148,7 +1147,7 @@ export const adjust = mutationWithOrg({
     }),
 });
 
-async function requestRevisions(
+export async function requestRevisions(
   ctx: TenantFunctionContext,
   leaveRequestId: string,
 ) {
@@ -1183,7 +1182,7 @@ export const detail = queryWithOrg({
     );
     if (
       !employee ||
-      !(await canReadLeave(ctx, await reviewScope(ctx), employee, request))
+      !(await canReadLeave(ctx, await leaveScope(ctx), employee, request))
     )
       return { ok: false as const, code: "NOT_FOUND" };
     const clock = orgClock(ctx);
@@ -1197,7 +1196,7 @@ export const detail = queryWithOrg({
         request.status === "PENDING" && clock
           ? await pendingConflict(ctx, employee, request, clock.offset)
           : null,
-      canAdjust: await holds(ctx, HR_PERMISSION.adminManage),
+      canAdjust: await holds(ctx, HR_PERMISSION.requestsManage),
       revisions: await requestRevisions(ctx, request._id),
     };
   },

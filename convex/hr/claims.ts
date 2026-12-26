@@ -17,6 +17,7 @@ import {
   splitEvenly,
 } from "../model/hr/claims";
 import { normalizedNameKey } from "../model/hr/org";
+import { payCommand } from "./payAccess";
 import {
   addMonths,
   adjustmentsOf,
@@ -41,7 +42,6 @@ import {
   type Refusal,
 } from "./shared";
 
-const ADMIN = HR_PERMISSION.adminManage;
 const MAX_BULK_EMPLOYEES = 50;
 type Category = Doc<"hrExpenseCategories">;
 type Plan = Doc<"hrInstallmentPlans">;
@@ -65,7 +65,7 @@ export const saveCategory = mutationWithOrg({
     expectedVersion: v.number(),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrExpenseCategories", id: (args) => args.categoryId },
   handler: async (ctx, args) =>
     await hrCommand(ctx, {
@@ -144,7 +144,7 @@ export const saveAdvanceSettings = mutationWithOrg({
     expectedVersion: v.number(),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrAdvanceSettings" },
   handler: async (ctx, args) =>
     await hrCommand(ctx, {
@@ -231,7 +231,7 @@ export const createExpenses = mutationWithOrg({
     reason: v.string(),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.requestsManage,
   target: { table: "hrRequests" },
   handler: async (ctx, args) =>
     await hrCommand(ctx, {
@@ -295,31 +295,48 @@ const planView = async (ctx: TenantFunctionContext, plan: Plan) => {
   };
 };
 
-export const installments = queryWithOrg({
+export const installments = mutationWithOrg({
   args: {
+    requestId: v.string(),
     status: v.optional(v.union(v.literal("ACTIVE"), v.literal("CANCELLED"))),
     cursor: v.optional(v.string()),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.payslipsManage,
   target: { table: "hrInstallmentPlans" },
-  handler: async (ctx, args) => {
-    const scope = await siteScope(ctx);
-    const page = await ctx.tenantDb
-      .byIndex<Plan>("hrInstallmentPlans", "by_orgId_status_createdAt", [
-        { field: "status", value: args.status ?? "ACTIVE" },
-      ])
-      .page({
-        limit: 25,
-        order: "desc",
-        ...(args.cursor ? { cursor: args.cursor } : {}),
-      });
-    const items = [];
-    for (const plan of page.page)
-      if (await siteAllowed(ctx, scope, plan.warehouseId))
-        items.push(await planView(ctx, plan));
-    return { items, nextCursor: page.isDone ? null : page.continueCursor };
-  },
+  handler: async (ctx, { requestId, ...args }) =>
+    await payCommand(ctx, {
+      operation: "hr.installments.open",
+      requestId,
+      payload: args,
+      table: "hrInstallmentPlans",
+      kind: "ADVANCE",
+      reach: "SITES",
+      read: async () => {
+        const scope = await siteScope(ctx);
+        const page = await ctx.tenantDb
+          .byIndex<Plan>("hrInstallmentPlans", "by_orgId_status_createdAt", [
+            { field: "status", value: args.status ?? "ACTIVE" },
+          ])
+          .page({
+            limit: 25,
+            order: "desc",
+            ...(args.cursor ? { cursor: args.cursor } : {}),
+          });
+        const items = [];
+        for (const plan of page.page)
+          if (await siteAllowed(ctx, scope, plan.warehouseId))
+            items.push(await planView(ctx, plan));
+        return {
+          documentId: "plans",
+          employeeIds: items.map((plan) => plan.employeeId),
+          extra: {
+            items,
+            nextCursor: page.isDone ? null : page.continueCursor,
+          },
+        };
+      },
+    }),
 });
 
 export const createInstallments = mutationWithOrg({
@@ -333,7 +350,7 @@ export const createInstallments = mutationWithOrg({
     consentReference: v.string(),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.payslipsManage,
   target: { table: "hrInstallmentPlans" },
   handler: async (ctx, args) =>
     await hrCommand(ctx, {
@@ -414,7 +431,7 @@ export const cancelInstallments = mutationWithOrg({
     expectedVersion: v.number(),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.payslipsManage,
   target: { table: "hrInstallmentPlans", id: (args) => args.planId },
   handler: async (ctx, args) =>
     await hrCommand(ctx, {

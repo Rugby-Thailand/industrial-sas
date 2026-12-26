@@ -26,8 +26,7 @@ import {
 
 type Announcement = Doc<"hrAnnouncements">;
 type Recipient = Doc<"hrAnnouncementRecipients">;
-const ADMIN = HR_PERMISSION.adminManage,
-  SELF = HR_PERMISSION.selfAccess;
+const SELF = HR_PERMISSION.selfAccess;
 const pageArgs = {
   cursor: v.optional(v.string()),
   limit: v.optional(v.number()),
@@ -70,10 +69,24 @@ async function recipientOf(
     )
     .unique();
 }
+/** The caller's receipt for the version that was published to them. */
+async function ownReceipt(
+  ctx: TenantFunctionContext,
+  row: Announcement,
+  employee: Employee,
+) {
+  if (row.publishedVersion === undefined) return null;
+  const receipt = await recipientOf(ctx, row._id, employee._id);
+  return receipt?.contentVersion === row.publishedVersion ? receipt : null;
+}
+const authorOf = async (ctx: TenantFunctionContext, row: Announcement) =>
+  row.publishedAuthorName ??
+  (await memberName(ctx, row.publishedByUserId ?? row.createdByUserId));
+/** Every notice the caller manages, with their own receipt, and those sent to them. */
 export const manage = queryWithOrg({
   args: pageArgs,
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.announcementsManage,
   target: { table: "hrAnnouncements" },
   handler: async (ctx, args) => {
     const clock = orgClock(ctx);
@@ -85,14 +98,130 @@ export const manage = queryWithOrg({
         order: "desc",
         ...(args.cursor ? { cursor: args.cursor } : {}),
       });
-    const accessible = [];
-    for (const row of page.page)
-      if (await canManageAnnouncement(ctx, row)) accessible.push(row);
+    const employee = await linkedEmployee(ctx);
+    const items = [];
+    for (const row of page.page) {
+      const manageable = await canManageAnnouncement(ctx, row);
+      const receipt = employee ? await ownReceipt(ctx, row, employee) : null;
+      // A notice sent to the caller stays readable outside their own scope.
+      if (manageable || receipt)
+        items.push({
+          announcement: row,
+          receipt,
+          authorName: await authorOf(ctx, row),
+          manageable,
+        });
+    }
     return {
       ok: true as const,
-      items: accessible,
+      items,
       nextCursor: page.isDone ? null : page.continueCursor,
       policy: await activePolicy(ctx, "ANNOUNCEMENTS", clock.today),
+    };
+  },
+});
+/** How many of the recipients read and confirmed one notice. Counted on asking, never kept. */
+export const progress = queryWithOrg({
+  /** Without an ID: the newest pinned notice that asks people to confirm. */
+  args: { announcementId: v.optional(v.string()) },
+  returns: v.any(),
+  permissionCode: HR_PERMISSION.announcementsManage,
+  target: { table: "hrAnnouncementRecipients" },
+  handler: async (ctx, args) => {
+    const row = args.announcementId
+      ? await ctx.tenantDb.get<Announcement>(
+          "hrAnnouncements",
+          args.announcementId,
+        )
+      : await newestPinned(ctx);
+    if (!args.announcementId && !row)
+      return { ok: true as const, notice: null };
+    if (
+      !row ||
+      row.publishedVersion === undefined ||
+      !(await canManageAnnouncement(ctx, row))
+    )
+      return { ok: false as const, code: "NOT_FOUND" };
+    const recipients = await completeRows500(
+      ctx.tenantDb.byIndex<Recipient>(
+        "hrAnnouncementRecipients",
+        "by_orgId_announcementId",
+        [{ field: "announcementId", value: row._id }],
+      ),
+    );
+    if (!recipients)
+      return { ok: false as const, code: "ANNOUNCEMENT_AUDIENCE_LIMIT" };
+    const waiting = row.acknowledgmentRequired
+      ? recipients.filter((recipient) => recipient.acknowledgedAt === undefined)
+      : [];
+    return {
+      ok: true as const,
+      notice: { id: row._id, title: row.title },
+      acknowledgmentRequired: row.acknowledgmentRequired,
+      total: recipients.length,
+      read: recipients.filter((recipient) => recipient.readAt !== undefined)
+        .length,
+      confirmed: recipients.filter(
+        (recipient) => recipient.acknowledgedAt !== undefined,
+      ).length,
+      waiting: waiting.slice(0, 50).map((recipient) => ({
+        id: recipient._id,
+        name: recipient.employeeName,
+      })),
+    };
+  },
+});
+async function newestPinned(ctx: TenantFunctionContext) {
+  const newest = await ctx.tenantDb
+    .byIndex<Announcement>("hrAnnouncements", "by_orgId_createdAt")
+    .take(50, "desc");
+  for (const row of newest)
+    if (
+      row.status === "PUBLISHED" &&
+      row.pinned &&
+      row.acknowledgmentRequired &&
+      (await canManageAnnouncement(ctx, row))
+    )
+      return row;
+  return null;
+}
+/** People counted for one Write screen; far above what one notice may reach. */
+const AUDIENCE_READS = 10_000;
+/** What the notice policy allows, and how many people each audience has today. */
+export const audience = queryWithOrg({
+  args: { warehouseIds: v.array(v.string()) },
+  returns: v.any(),
+  permissionCode: HR_PERMISSION.announcementsManage,
+  target: { table: "hrAnnouncements" },
+  handler: async (ctx, args) => {
+    const clock = orgClock(ctx);
+    if (!clock) return { ok: false as const, code: "TIMEZONE_UNSUPPORTED" };
+    if (args.warehouseIds.length > 50)
+      return { ok: false as const, code: "ANNOUNCEMENT_AUDIENCE_INVALID" };
+    const policy = await activePolicy(ctx, "ANNOUNCEMENTS", clock.today);
+    const scope = await siteScope(ctx);
+    // `people: null` is more than the 500 one notice may reach.
+    const count = async (warehouseId?: string) =>
+      (await eligibleEmployees(ctx, clock.today, 500, warehouseId))?.length ??
+      null;
+    const sites = [];
+    let read = 0;
+    for (const id of new Set(args.warehouseIds)) {
+      if (!(await siteAllowed(ctx, scope, id))) continue;
+      const people = read < AUDIENCE_READS ? await count(id) : null;
+      read += people ?? 500;
+      sites.push({ id, people });
+    }
+    return {
+      ok: true as const,
+      policy: policy
+        ? { confirmation: policy.config.announcementAcknowledgment }
+        : null,
+      everyone:
+        scope.all && policy?.config.announcementAudience === "ORGANIZATION"
+          ? { people: await count() }
+          : null,
+      sites,
     };
   },
 });
@@ -137,12 +266,7 @@ export const self = queryWithOrg({
         items.push({
           announcement,
           receipt,
-          authorName:
-            announcement.publishedAuthorName ??
-            (await memberName(
-              ctx,
-              announcement.publishedByUserId ?? announcement.createdByUserId,
-            )),
+          authorName: await authorOf(ctx, announcement),
         });
     }
     return {
@@ -182,12 +306,7 @@ export const detail = queryWithOrg({
       ok: true as const,
       announcement,
       receipt,
-      authorName:
-        announcement.publishedAuthorName ??
-        (await memberName(
-          ctx,
-          announcement.publishedByUserId ?? announcement.createdByUserId,
-        )),
+      authorName: await authorOf(ctx, announcement),
     };
   },
 });
@@ -204,7 +323,7 @@ export const saveDraft = mutationWithOrg({
     replacesId: v.optional(v.string()),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.announcementsManage,
   target: { table: "hrAnnouncements" },
   handler: async (ctx, args) =>
     hrCommand(ctx, {
@@ -318,7 +437,7 @@ export const publish = mutationWithOrg({
     expectedVersion: v.number(),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.announcementsManage,
   target: { table: "hrAnnouncements" },
   handler: async (ctx, args) =>
     hrCommand(ctx, {
@@ -433,7 +552,7 @@ export const archive = mutationWithOrg({
     expectedVersion: v.number(),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.announcementsManage,
   target: { table: "hrAnnouncements" },
   handler: async (ctx, args) =>
     hrCommand(ctx, {
@@ -547,7 +666,7 @@ export const recordReceipt = mutationWithOrg({
 export const receipts = queryWithOrg({
   args: { announcementId: v.string(), ...pageArgs },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.announcementsManage,
   target: { table: "hrAnnouncementRecipients" },
   handler: async (ctx, args) => {
     const announcement = await ctx.tenantDb.get<Announcement>(
@@ -583,7 +702,7 @@ export const setPinned = mutationWithOrg({
     pinned: v.boolean(),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.announcementsManage,
   target: { table: "hrAnnouncements" },
   handler: async (ctx, args) =>
     hrCommand(ctx, {
@@ -644,7 +763,7 @@ export const schedule = mutationWithOrg({
     publishTime: v.string(),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.announcementsManage,
   target: { table: "hrAnnouncements" },
   handler: async (ctx, args) =>
     hrCommand(ctx, {
@@ -729,7 +848,7 @@ export const cancelSchedule = mutationWithOrg({
     expectedVersion: v.number(),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.announcementsManage,
   target: { table: "hrAnnouncements" },
   handler: async (ctx, args) =>
     hrCommand(ctx, {

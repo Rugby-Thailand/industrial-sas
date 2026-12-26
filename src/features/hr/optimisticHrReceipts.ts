@@ -74,31 +74,43 @@ export function optimisticNotificationsAllRead(store: OptimisticLocalStore) {
   }
 }
 
-/** Records an announcement read or acknowledgement on its open detail. */
+interface ReceivedNotice {
+  readonly announcement: {
+    readonly _id: string;
+    readonly status: string;
+    readonly publishedVersion?: number;
+    readonly acknowledgmentRequired: boolean;
+  };
+  readonly receipt: {
+    readonly contentVersion: number;
+    readonly readAt?: number;
+    readonly acknowledgedAt?: number;
+  } | null;
+}
+
+/** Records that a notice was read or confirmed wherever it is on screen. */
 export function optimisticAnnouncementReceipt(
   store: OptimisticLocalStore,
   args: FunctionArgs<typeof hrRefs.recordAnnouncementReceipt>,
 ) {
-  const query = { announcementId: args.announcementId };
-  const outcome = store.getQuery(hrRefs.announcementDetail, query);
-  if (!outcome?.ok || !outcome.value.ok) return;
-  const { announcement, receipt } = outcome.value;
   const acknowledge = args.action === "ACKNOWLEDGE";
-  if (
-    receipt.contentVersion !== args.contentVersion ||
-    announcement.publishedVersion !== args.contentVersion ||
-    (announcement.status !== "PUBLISHED" &&
-      announcement.status !== "ARCHIVED") ||
-    (acknowledge &&
-      (!announcement.acknowledgmentRequired ||
-        announcement.status === "ARCHIVED"))
-  )
-    return;
   const now = Date.now();
-  store.setQuery(hrRefs.announcementDetail, query, {
-    ...outcome,
-    value: {
-      ...outcome.value,
+  const recorded = <Item extends ReceivedNotice>(item: Item): Item => {
+    const { announcement, receipt } = item;
+    if (
+      !receipt ||
+      announcement._id !== args.announcementId ||
+      receipt.contentVersion !== args.contentVersion ||
+      announcement.publishedVersion !== args.contentVersion ||
+      (announcement.status !== "PUBLISHED" &&
+        announcement.status !== "ARCHIVED") ||
+      (acknowledge &&
+        (!announcement.acknowledgmentRequired ||
+          announcement.status === "ARCHIVED"))
+    )
+      return item;
+    return {
+      ...item,
       receipt: {
         ...receipt,
         readAt: receipt.readAt ?? now,
@@ -106,6 +118,29 @@ export function optimisticAnnouncementReceipt(
           ? { acknowledgedAt: receipt.acknowledgedAt ?? now }
           : {}),
       },
-    },
-  });
+    };
+  };
+  const query = { announcementId: args.announcementId };
+  const detail = store.getQuery(hrRefs.announcementDetail, query);
+  if (detail?.ok && detail.value.ok) {
+    const value = recorded(detail.value);
+    if (value !== detail.value)
+      store.setQuery(hrRefs.announcementDetail, query, { ...detail, value });
+  }
+  const has = (items: readonly ReceivedNotice[]) =>
+    items.some((item) => recorded(item) !== item);
+  for (const { args: page, value } of store.getAllQueries(hrRefs.announcements))
+    if (value?.ok && value.value.ok && has(value.value.items))
+      store.setQuery(hrRefs.announcements, page, {
+        ...value,
+        value: { ...value.value, items: value.value.items.map(recorded) },
+      });
+  for (const { args: page, value } of store.getAllQueries(
+    hrRefs.manageAnnouncements,
+  ))
+    if (value?.ok && value.value.ok && has(value.value.items))
+      store.setQuery(hrRefs.manageAnnouncements, page, {
+        ...value,
+        value: { ...value.value, items: value.value.items.map(recorded) },
+      });
 }

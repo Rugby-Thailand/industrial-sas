@@ -48,6 +48,7 @@ import {
   storedPlan,
   type RosterRow,
 } from "./plans";
+import { changeEntries } from "./auditChanges";
 import { staticLanes, type HrLane, type HrLaneSource } from "./pagination";
 
 export { planFromStored, rosterAssignment, storedPlan, type RosterRow };
@@ -71,6 +72,7 @@ export const isRefusal = (value: unknown): value is Refusal =>
 export const localTimeValidator = v.object({
   minute: v.number(),
   nextDay: v.boolean(),
+  previousDay: v.optional(v.boolean()),
 });
 
 /* Organization time -------------------------------------------------------- */
@@ -443,7 +445,7 @@ export async function reviewScope(
   ctx: TenantFunctionContext,
 ): Promise<ReviewScope> {
   return {
-    admin: await holds(ctx, HR_PERMISSION.adminManage),
+    admin: await holds(ctx, HR_PERMISSION.requestsManage),
     sites: await siteScope(ctx),
     actorUserId: ctx.tenant.actor._id,
     identityScanBudget: { remaining: MAX_HR_IDENTITY_SCAN },
@@ -923,16 +925,14 @@ export function recordedDay(
     revision: day.revision,
     clockInAt: day.clockInAt,
     clockOutAt: day.clockOutAt,
-    certification:
-      day.certification === undefined
-        ? undefined
-        : {
-            disposition: day.certification.disposition,
-            startAt: day.certification.startAt,
-            endAt: day.certification.endAt,
-            revision: day.certification.revision,
-            reason: day.certification.reason,
-          },
+    overtimeEndAt: day.overtimeEndAt,
+    certification: day.certification && {
+      disposition: day.certification.disposition,
+      startAt: day.certification.startAt,
+      endAt: day.certification.endAt,
+      revision: day.certification.revision,
+      reason: day.certification.reason,
+    },
   };
 }
 
@@ -1465,13 +1465,6 @@ export const hrRequestFenceOperation = (
   actorUserId: string,
 ) => `hr.request.fence:${actorUserId}:${operation}`;
 
-const compactChanges = (changes: readonly AuditChange[]) =>
-  changes.slice(0, 40).map((change) => ({
-    field: change.field.slice(0, 80),
-    ...(change.from === undefined ? {} : { from: change.from.slice(0, 300) }),
-    ...(change.to === undefined ? {} : { to: change.to.slice(0, 300) }),
-  }));
-
 /**
  * Run one HR write exactly once per (operation, request ID).
  *
@@ -1571,15 +1564,14 @@ export async function hrCommand<Extra extends Record<string, unknown>>(
     return result;
   }
   const warehouseId = result.warehouseId ?? input.warehouseId;
-  await ctx.tenantDb.insert("auditEvents", {
-    ...audit,
-    entityId: result.documentId,
-    ...(warehouseId === undefined ? {} : { warehouseId }),
-    outcome: "ALLOWED",
-    ...(result.changes === undefined || result.changes.length === 0
-      ? {}
-      : { changes: compactChanges(result.changes) }),
-  });
+  for (const entry of changeEntries(result.changes))
+    await ctx.tenantDb.insert("auditEvents", {
+      ...audit,
+      entityId: result.documentId,
+      ...(warehouseId === undefined ? {} : { warehouseId }),
+      outcome: "ALLOWED",
+      ...entry,
+    });
   await writeIdempotencyRecord({
     tenantDb: ctx.tenantDb,
     operation: input.operation,

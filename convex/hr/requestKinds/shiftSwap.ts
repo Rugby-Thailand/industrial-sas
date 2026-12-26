@@ -25,7 +25,7 @@ const colleagueOf = (
 ) => ctx.tenantDb.get<Employee>("hrEmployees", details.colleagueEmployeeId);
 
 /** What an employee works that date, in a form the other can take over. */
-async function heldBy(
+export async function heldBy(
   ctx: TenantFunctionContext,
   employee: Employee,
   date: string,

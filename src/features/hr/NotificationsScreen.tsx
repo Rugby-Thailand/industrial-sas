@@ -17,9 +17,9 @@ import { ListRow, RowList } from "@/components/ui/ListRow";
 import { IconButton } from "@/components/ui/IconButton";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
-import { HR_CODES } from "@/lib/navigation";
+import { HR_CODES, myLetterPath } from "@/lib/navigation";
 import { CorrectionAlerts } from "./CorrectionAlerts";
-import { AnnouncementTime } from "./AnnouncementsScreen";
+import { NoticeTime } from "./news/notice";
 import { HrGate, HrInlineError, useHrBack, WriteFeedback } from "./HrShared";
 import { useHrWrite } from "./useHrWrite";
 import {
@@ -40,12 +40,20 @@ interface NotificationRow {
 }
 export function notificationHref(row: NotificationRow): string | undefined {
   if (row.event === "ANNOUNCEMENT_PUBLISHED" && row.announcementId)
-    return `/hr/announcements/${encodeURIComponent(row.announcementId)}`;
+    return `/hr/announcements?notice=${encodeURIComponent(row.announcementId)}`;
   if (row.event === "LEAVE_DECIDED" && row.resourceId)
     return `/hr/leave/${encodeURIComponent(row.resourceId)}`;
   if (row.event === "CORRECTION_DECIDED" && row.resourceId)
     return `/hr/requests/${encodeURIComponent(row.resourceId)}`;
-  if (row.event === "PAYSLIP_PUBLISHED" && row.resourceId)
+  if (row.event === "WARNING_ISSUED" && row.resourceId)
+    return myLetterPath(row.resourceId);
+  if (row.event === "PAYROLL_SENT_BACK" && row.resourceId)
+    return `/hr/payroll?month=${encodeURIComponent(row.resourceId)}`;
+  if (
+    (row.event === "PAYSLIP_PUBLISHED" ||
+      row.event === "PAYROLL_SLIP_RELEASED") &&
+    row.resourceId
+  )
     return `/hr/payslips/${encodeURIComponent(row.resourceId)}`;
   return undefined;
 }
@@ -193,7 +201,7 @@ function NotificationItem({ row }: { readonly row: NotificationRow }) {
           ? t(`event.${row.event}`)
           : row.title
       }
-      facts={<AnnouncementTime at={row.createdAt} />}
+      facts={<NoticeTime at={row.createdAt} />}
       status={
         <StatusBadge
           tone={row.unread ? "accent" : "muted"}

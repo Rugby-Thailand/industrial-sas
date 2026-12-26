@@ -13,6 +13,8 @@ import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import { useOperationLifecycle } from "@/hooks/useOperationLifecycle";
 import { sessionPreferences } from "@/lib/browser/storage";
 
+import { decodeClockProof, type ClockProof } from "./today/clockProof";
+
 type Send = (requestId: string) => Promise<unknown>;
 type Recovery = {
   readonly operation: string;
@@ -25,7 +27,13 @@ export type HrWriteState<Value> =
   | { readonly kind: "IDLE" }
   | { readonly kind: "PENDING" }
   | { readonly kind: "SAVED"; readonly value: Value }
-  | { readonly kind: "REFUSED"; readonly code: string; readonly field?: string }
+  | {
+      readonly kind: "REFUSED";
+      readonly code: string;
+      readonly field?: string;
+      /** What exactly was refused, such as one day of a roster change. */
+      readonly reason?: string;
+    }
   | { readonly kind: "DENIED" }
   | {
       readonly kind: "UNCERTAIN";
@@ -160,7 +168,10 @@ function errorCode(error: unknown): string | null {
 export function classifyOutcome<Value>(outcome: unknown): HrWriteState<Value> {
   const result = outcome as {
     ok?: boolean;
-    value?: { written?: boolean; error?: { code?: string; field?: string } };
+    value?: {
+      written?: boolean;
+      error?: { code?: string; field?: string; reason?: string };
+    };
   } | null;
   if (result === null || typeof result !== "object")
     return { kind: "UNCERTAIN" };
@@ -175,6 +186,9 @@ export function classifyOutcome<Value>(outcome: unknown): HrWriteState<Value> {
       ...(result.value.error?.field === undefined
         ? {}
         : { field: result.value.error.field }),
+      ...(result.value.error?.reason === undefined
+        ? {}
+        : { reason: result.value.error.reason }),
     };
   return { kind: "UNCERTAIN" };
 }
@@ -182,19 +196,28 @@ export function classifyOutcome<Value>(outcome: unknown): HrWriteState<Value> {
 /** The exact registered operation whose legacy/opaque command needs recovery. */
 function operationFor(intent: string): string | undefined {
   const operations: readonly [string, string][] = [
-    ["shortcut-preferences", "hr.preferences.save"],
     ["employee:", "hr.employee.save"],
     ["employee-profile:", "hr.employee.profile.save"],
     ["employee-payment:", "hr.employee.payment.save"],
     ["employee-lifecycle:", "hr.employee.lifecycle"],
+    ["employee-document-remove:", "hr.employeeDocument.remove"],
+    ["employee-document:", "hr.employeeDocument.save"],
+    ["warning-issue:", "hr.warning.issue"],
+    ["warning-cancel:", "hr.warning.cancel"],
+    ["warning-acknowledge:", "hr.warning.acknowledge"],
     ["holiday:delete:", "hr.holiday.delete"],
     ["holiday:", "hr.holiday.save"],
     ["shift:", "hr.shift.save"],
     ["roster:", "hr.roster.assign"],
+    ["shift-pattern-save:", "hr.shiftPattern.save"],
+    ["shift-pattern-apply:", "hr.shiftPattern.apply"],
+    ["recalculate:", "hr.attendance.recalculate"],
     ["access:", "hr.access.set"],
     ["decision:", "hr.correction.decide"],
     ["dispose:", "hr.attendance.dispose"],
+    ["team-remind:", "hr.teamToday.remind"],
     ["correction:", "hr.correction.submit"],
+    ["correction-withdraw:", "hr.correction.withdraw"],
     ["period:create:", "hr.period.create"],
     ["period:close:", "hr.period.beginClose"],
     ["period:publish:", "hr.period.closeVersion"],
@@ -209,9 +232,17 @@ function operationFor(intent: string): string | undefined {
     ["leave-resubmit:", "hr.leave.resubmit"],
     ["leave-submit:", "hr.leave.submit"],
     ["leave-cancel:", "hr.leave.cancel"],
+    ["request-submit:", "hr.request.submit"],
+    ["request-resubmit:", "hr.request.resubmit"],
+    ["request-cancel:", "hr.request.cancel"],
     ["leave-renewal:", "hr.leave.renewEntitlements"],
     ["leave-review:", "hr.leave.decide"],
     ["leave-adjust:", "hr.leave.adjust"],
+    ["request-decide:", "hr.request.decide"],
+    ["request-cancellation:", "hr.request.decideCancellation"],
+    ["request-move:", "hr.request.reassign"],
+    ["stand-in-set", "hr.approvalDelegation.create"],
+    ["stand-in-end:", "hr.approvalDelegation.revoke"],
     ["announcement-cancel-schedule:", "hr.announcements.cancelSchedule"],
     ["announcement-receipt:", "hr.announcements.recordReceipt"],
     ["notifications-mark-all", "hr.notifications.markAll"],
@@ -219,12 +250,28 @@ function operationFor(intent: string): string | undefined {
     ["payslip-import-stage", "hr.payslip.stage"],
     ["payslip-discard:", "hr.payslip.discard"],
     ["payslip-publish:", "hr.payslip.publish"],
+    ["salary:", "hr.salary.save"],
+    ["salary-remove:", "hr.salary.remove"],
+    ["pay-profile:", "hr.payroll.profile.save"],
+    ["pay-settings", "hr.payroll.settings.save"],
     ["org-company", "hr.org.company.save"],
     ["org-logo", "hr.org.logo.save"],
     ["org-branch:", "hr.org.branch.save"],
     ["org-department:", "hr.org.hrDepartments.save"],
     ["org-position:", "hr.org.hrPositions.save"],
     ["org-level:", "hr.org.hrPositionLevels.save"],
+    ["work-rules:", "hr.workRules.save"],
+    ["work-rules-void:", "hr.workRules.void"],
+    ["approval-flow:", "hr.approvalFlow.save"],
+    ["request-setting:", "hr.requestSettings.save"],
+    ["expense-category:", "hr.expenseCategory.save"],
+    ["advance-settings", "hr.advanceSettings.save"],
+    ["people-policy", "hr.peoplePolicy.save"],
+    ["clock-place:", "hr.clockPlace.save"],
+    ["clock-settings:", "hr.clockSettings.save"],
+    ["document-format:", "hr.documentFormat.save"],
+    ["clock-device:", "hr.clockDevice.save"],
+    ["device-user:", "hr.clockDevice.enroll"],
   ];
   return operations.find(([prefix]) => intent.startsWith(prefix))?.[1];
 }
@@ -449,16 +496,19 @@ export function useHrWrite<Value = Record<string, unknown>, Payload = never>(
 }
 
 /**
- * The only write payload persisted by this module. Clock mutations currently
- * accept {requestId, expectedBusinessDate}; employeeId + scope are replay guards, never
- * substitute for server authorization. Do not widen this to form evidence,
- * salary values, documents or generic mutation callbacks.
+ * The only write payload persisted by this module. Clock mutations accept
+ * {requestId, expectedBusinessDate, proof}; employeeId + scope are replay
+ * guards, never substitute for server authorization. The proof is kept only
+ * until the server answers. Do not widen this to form evidence, salary
+ * values, documents or generic mutation callbacks.
  */
 export interface HrClockCommand {
   readonly kind: "CLOCK_IN" | "CLOCK_OUT";
   readonly employeeId: string;
   readonly expectedBusinessDate: string;
   readonly requestId: string;
+  /** Sent again exactly as it was: another place is another command. */
+  readonly proof?: ClockProof;
 }
 interface StoredClockCommand extends HrClockCommand {
   readonly schema: 1;
@@ -478,8 +528,10 @@ const clockOwners = new Map<string, ClockOwner>();
 
 function decodeClockCommand(value: unknown): StoredClockCommand | null {
   if (typeof value !== "object" || value === null) return null;
-  const row = value as Record<string, unknown>;
+  const { proof: sent, ...row } = value as Record<string, unknown>;
+  const proof = sent === undefined ? undefined : decodeClockProof(sent);
   if (
+    proof === null ||
     Object.keys(row).sort().join(",") !==
       "employeeId,expectedBusinessDate,kind,requestId,schema,scope" ||
     row.schema !== 1 ||
@@ -503,6 +555,7 @@ function decodeClockCommand(value: unknown): StoredClockCommand | null {
     expectedBusinessDate: row.expectedBusinessDate,
     kind: row.kind,
     requestId: row.requestId,
+    ...(proof === undefined ? {} : { proof }),
   };
 }
 function readClockRecord() {
@@ -643,7 +696,10 @@ export function useHrClockWrite<Value = Record<string, unknown>>(
     snapshot,
   ) as HrWriteState<Value>;
   const run = useCallback(
-    async (kind?: HrClockCommand["kind"]): Promise<HrWriteState<Value>> => {
+    async (
+      kind?: HrClockCommand["kind"],
+      proof?: ClockProof,
+    ): Promise<HrWriteState<Value>> => {
       if (clockOwners.get(scope) !== owner || !capture()())
         return { kind: "IDLE" };
       if (owner.state.kind === "PENDING") return { kind: "PENDING" };
@@ -675,6 +731,7 @@ export function useHrClockWrite<Value = Record<string, unknown>>(
           expectedBusinessDate: businessDate,
           kind,
           requestId: crypto.randomUUID(),
+          ...(proof === undefined ? {} : { proof }),
         };
         if (!sessionPreferences.write(CLOCK_STORAGE_KEY, command)) {
           const refused = {
@@ -696,6 +753,7 @@ export function useHrClockWrite<Value = Record<string, unknown>>(
             employeeId: command.employeeId,
             expectedBusinessDate: command.expectedBusinessDate,
             requestId: command.requestId,
+            ...(command.proof === undefined ? {} : { proof: command.proof }),
           }),
         );
       } catch (error) {

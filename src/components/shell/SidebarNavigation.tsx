@@ -10,12 +10,13 @@ import {
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState, type RefObject } from "react";
 
+import { CountPill, useEntryCount } from "@/components/shell/entryCounts";
 import { NavigationPendingIndicator } from "@/components/shell/NavigationPendingIndicator";
 import { SidebarNavigationLink } from "@/components/shell/SidebarNavigationLink";
 import {
-  activePurchasingHref,
+  activeMenuItem,
   groupSidebarItems,
-  navigationLabelKey,
+  menuLabelKey,
   type SidebarEntry,
 } from "@/components/shell/sidebarEntries";
 import { sidebarRowClassName } from "@/components/shell/sidebarRow";
@@ -36,7 +37,7 @@ import {
 import { usePathname } from "@/i18n/navigation";
 import { useQueryParams } from "@/lib/deepLink";
 import {
-  activeNavigationHref,
+  HOME_ITEM,
   isActivePath,
   PURCHASING_NAVIGATION,
   ROUTES,
@@ -48,7 +49,7 @@ import { cn } from "@/lib/utils";
 const MENU_ROW_SELECTOR = "[data-sidebar=menu-item]";
 
 interface RowProps {
-  readonly activeHref: string | undefined;
+  readonly activeKey: string | undefined;
   readonly collapsed: boolean;
   /** The mobile drawer's handoff for a chosen destination (see the link). */
   readonly onNavigate: ((href: string) => void) | undefined;
@@ -83,34 +84,31 @@ export function SidebarNavigation({
   // A stalled connection is announced by the shell's notice; the menu's
   // placeholder then says when it fills, quietly and without motion.
   const waiting = useConnectionStall() !== null;
-  const activeHref = onPurchasing
-    ? activePurchasingHref(pathname, params.get("view"), purchasing.items)
-    : activeNavigationHref(pathname, [
-        ...(showHome ? [ROUTES.dashboard] : []),
-        ...sections.flatMap((section) =>
-          section.items.map((item) => item.href),
-        ),
-      ]);
+  const activeKey = isActivePath(pathname, HOME_ITEM.href)
+    ? HOME_ITEM.key
+    : activeMenuItem(pathname, params.get("view"), sections)?.key;
   // Canonical rows own the current-page marker when a pinned shortcut points to the same page.
-  const quickActiveHref =
-    activeHref === undefined && pathname === ROUTES.purchasingNewRequest
-      ? quickMenus.find((item) => item.href === pathname)?.href
+  const quickActiveKey =
+    activeKey === undefined && pathname === ROUTES.purchasingNewRequest
+      ? quickMenus.find((item) => item.href === pathname)?.key
       : undefined;
   const purchasingLocation =
-    onPurchasing && activeHref === undefined && quickActiveHref === undefined;
-  const row: RowProps = { activeHref, collapsed, onNavigate };
+    onPurchasing && activeKey === undefined && quickActiveKey === undefined;
+  const row: RowProps = { activeKey, collapsed, onNavigate };
   const { isMobile, openMobile } = useSidebar();
   const contentRef = useRef<HTMLDivElement>(null);
-  // Reveal on each opening, including reopening during the closing animation,
-  // once grants settle so the active row and its open submenu are final.
+  const marked =
+    activeKey ??
+    quickActiveKey ??
+    (purchasingLocation ? PURCHASING_NAVIGATION.labelKey : undefined);
+  // Reveal on each opening of the drawer, including reopening during the
+  // closing animation, and beside the page whenever another row becomes the
+  // current one; once grants settle, so that row and its submenu are final.
+  const drawer = openMobile ? "drawer" : undefined;
   useRevealActiveRow(
     contentRef,
-    isMobile && openMobile,
-    settled &&
-      quickMenusSettled &&
-      (activeHref !== undefined ||
-        quickActiveHref !== undefined ||
-        purchasingLocation),
+    isMobile ? drawer : marked,
+    settled && quickMenusSettled && marked !== undefined,
   );
   // Measured against the last destination row, not the padded list box.
   const contentBelow = useContentBelow(contentRef, MENU_ROW_SELECTOR);
@@ -129,22 +127,14 @@ export function SidebarNavigation({
       >
         {showHome && (
           <SidebarMenu aria-label={t("home")}>
-            <NavigationLeaf
-              item={{
-                href: ROUTES.dashboard,
-                labelKey: "home",
-                permissionCodes: [],
-              }}
-              Icon={House}
-              {...row}
-            />
+            <NavigationLeaf item={HOME_ITEM} Icon={House} {...row} />
           </SidebarMenu>
         )}
         {quickMenus.length > 0 && (
           <SidebarMenu aria-label={t("quickMenus")}>
             <NavigationSubmenu
               {...row}
-              activeHref={quickActiveHref}
+              activeKey={quickActiveKey}
               shortcuts
               entry={{
                 kind: "submenu",
@@ -214,9 +204,10 @@ export function SidebarNavigation({
                       />
                     ) : (
                       <NavigationLeaf
-                        key={entry.item.href}
+                        key={entry.item.key}
                         item={entry.item}
                         Icon={entry.Icon}
+                        gap={entry.gap === true}
                         {...row}
                       />
                     ),
@@ -250,27 +241,27 @@ export function SidebarNavigation({
 }
 
 /**
- * Scrolls the current page's row into the drawer's visible area once per
- * opening, after `ready`. It sets only the drawer's own `scrollTop`, so the page
- * behind never scrolls and focus never moves. A row already in view is left
- * where it is, and any wheel, touch, pointer or key input in the drawer
- * before the reveal hands control to the user.
+ * Scrolls the current page's row into the menu's visible area once per
+ * `occasion`, after `ready`; no occasion means the menu is closed. It sets only
+ * the menu's own `scrollTop`, so the page never scrolls and focus never moves.
+ * A row already in view is left where it is, and any wheel, touch, pointer or
+ * key input in the menu before the reveal hands control to the user.
  */
 function useRevealActiveRow(
   containerRef: RefObject<HTMLElement | null>,
-  open: boolean,
+  occasion: string | undefined,
   ready: boolean,
 ) {
-  const done = useRef(false);
+  const done = useRef<string | undefined>(undefined);
   useEffect(() => {
-    if (!open) {
-      done.current = false;
+    if (occasion === undefined) {
+      done.current = undefined;
       return;
     }
     const container = containerRef.current;
-    if (!container || done.current) return;
+    if (!container || done.current === occasion) return;
     const takeOver = () => {
-      done.current = true;
+      done.current = occasion;
     };
     const inputs = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
     for (const type of inputs)
@@ -278,8 +269,8 @@ function useRevealActiveRow(
     let frame: number | undefined;
     if (ready)
       frame = requestAnimationFrame(() => {
-        if (done.current) return;
-        done.current = true;
+        if (done.current === occasion) return;
+        done.current = occasion;
         const row = container.querySelector<HTMLElement>(
           '[aria-current="page"], [aria-current="location"]',
         );
@@ -297,29 +288,33 @@ function useRevealActiveRow(
       if (frame !== undefined) cancelAnimationFrame(frame);
       for (const type of inputs) container.removeEventListener(type, takeOver);
     };
-  }, [containerRef, open, ready]);
+  }, [containerRef, occasion, ready]);
 }
 
 /** A destination row; nested rows sit in a submenu without their own icon. */
 function NavigationLeaf({
   item,
   Icon,
-  activeHref,
+  activeKey,
   collapsed,
   onNavigate,
+  gap = false,
   nested = false,
   shortcut = false,
 }: RowProps & {
   readonly item: NavigationItem;
   readonly Icon?: LucideIcon;
+  readonly gap?: boolean;
   readonly nested?: boolean;
+  /** A pinned row among other modules' rows, so it takes its full name. */
   readonly shortcut?: boolean;
 }) {
   const t = useTranslations("Navigation");
-  const active = item.href === activeHref;
-  const label = t(navigationLabelKey(item, nested && !shortcut));
+  const active = item.key === activeKey;
+  const label = t(shortcut ? item.labelKey : menuLabelKey(item));
+  const count = useEntryCount(item.key);
   return (
-    <SidebarMenuItem>
+    <SidebarMenuItem className={gap ? "mt-3" : undefined}>
       <SidebarMenuButton
         asChild
         isActive={active}
@@ -342,6 +337,19 @@ function NavigationLeaf({
             <Icon aria-hidden="true" className="size-4" />
           )}
           <span className={collapsed ? "sr-only" : "truncate"}>{label}</span>
+          {count === null ? null : (
+            <>
+              <CountPill
+                text={count}
+                {...(collapsed
+                  ? { className: "absolute top-1.5 left-[calc(50%+0.625rem)]" }
+                  : {})}
+              />{" "}
+              <span className="sr-only">
+                {t("waitingCount", { number: count })}
+              </span>
+            </>
+          )}
           <NavigationPendingIndicator />
         </SidebarNavigationLink>
       </SidebarMenuButton>
@@ -355,7 +363,7 @@ function NavigationLeaf({
  */
 function NavigationSubmenu({
   entry,
-  activeHref,
+  activeKey,
   collapsed,
   onNavigate,
   currentLocation = false,
@@ -369,20 +377,20 @@ function NavigationSubmenu({
   const { setOpen, isMobile, openMobile } = useSidebar();
   const submenuId = useId();
   const active =
-    currentLocation || entry.items.some((item) => item.href === activeHref);
+    currentLocation || entry.items.some((item) => item.key === activeKey);
   const [expanded, setExpanded] = useState(active || shortcuts);
   // A search result or browser history can enter a child without a menu click.
   // Reveal that destination on arrival, while still allowing manual collapse.
   const [previousSelection, setPreviousSelection] = useState({
-    activeHref,
+    activeKey,
     currentLocation,
   });
   const [previousMobileOpen, setPreviousMobileOpen] = useState(openMobile);
   if (
-    previousSelection.activeHref !== activeHref ||
+    previousSelection.activeKey !== activeKey ||
     previousSelection.currentLocation !== currentLocation
   ) {
-    setPreviousSelection({ activeHref, currentLocation });
+    setPreviousSelection({ activeKey, currentLocation });
     if (active) setExpanded(true);
   }
   // A rapid reopen can preserve this component through the exit animation.
@@ -433,9 +441,9 @@ function NavigationSubmenu({
       >
         {entry.items.map((item) => (
           <NavigationLeaf
-            key={item.href}
+            key={item.key}
             item={item}
-            activeHref={activeHref}
+            activeKey={activeKey}
             collapsed={false}
             onNavigate={onNavigate}
             nested

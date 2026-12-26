@@ -152,7 +152,7 @@ export async function emitRequestEvent(
 export const switches = queryWithOrg({
   args: {},
   returns: v.any(),
-  permissionCode: HR_PERMISSION.adminManage,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrRequestEventSwitches" },
   handler: async (ctx) =>
     await Promise.all(
@@ -177,7 +177,7 @@ export const saveSwitch = mutationWithOrg({
     expectedVersion: v.number(),
   },
   returns: v.any(),
-  permissionCode: HR_PERMISSION.adminManage,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrRequestEventSwitches" },
   handler: async (ctx, args) =>
     await hrCommand(ctx, {
@@ -209,3 +209,15 @@ export const saveSwitch = mutationWithOrg({
       },
     }),
 });
+
+/** What the sender is told: decided already, or whether HR has it now. */
+export async function sentAnswer(ctx: TenantFunctionContext, id: string) {
+  const row = await ctx.tenantDb.get<Doc<"hrRequests">>("hrRequests", id);
+  return row === null
+    ? null
+    : {
+        number: row.number,
+        status: row.status,
+        hr: row.steps[row.currentStep]?.lane === "HR",
+      };
+}

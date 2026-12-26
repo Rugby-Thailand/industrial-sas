@@ -14,9 +14,6 @@ import {
   type ReactNode,
 } from "react";
 
-import { useAiUsageAccess } from "@/components/providers/AiUsageAccessProvider";
-import { useCustomerNavigationAccess } from "@/components/providers/CustomerNavigationAccessProvider";
-import { useEffectiveGrants } from "@/components/providers/EffectiveGrantsContext";
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import type { DialogCompletionHandle } from "@/components/ui/dialog";
@@ -26,7 +23,6 @@ import {
   canOpenTarget,
   type DestinationTarget,
 } from "@/lib/navigation";
-import { MODULE_ENTRY_PERMISSION } from "../../../../convex/model/home/quickMenu";
 import { canUseAiSearch } from "../../../../convex/model/search/access";
 import { guardedNavigate } from "@/lib/navigationGuard";
 import type { PageSearchContext } from "@/lib/search/resolveIntent";
@@ -35,6 +31,7 @@ import { PageContextSetter } from "./pageContext";
 import { recentStorageKey, rememberRecent } from "./recent";
 import { searchesPeople } from "./searchScope";
 import { preloadSearchResults, SearchDialog } from "./SearchDialog";
+import { useGrantedPermissions } from "./useGrantedPermissions";
 
 export type SearchMode = "SEARCH" | "AI";
 
@@ -50,35 +47,6 @@ interface SearchControls {
 }
 
 const SearchControlsContext = createContext<SearchControls | null>(null);
-
-/** The grants used by the sidebar and global search. */
-export function useGrantedPermissions(): readonly string[] {
-  const workspace = useWorkspace();
-  const hr = useHrAccess();
-  const usage = useAiUsageAccess();
-  const { permissions: customerGrants } = useCustomerNavigationAccess();
-  const effective = useEffectiveGrants();
-  const storage = workspace.permissionsReady
-    ? workspace.navigationPermissions
-    : null;
-  const hrGrants = hr.status === "READY" ? hr.permissions : null;
-  const usageGrants = usage.status === "READY" ? usage.permissions : null;
-  const effectiveGrants = effective?.ready ? effective.grantedCodes : null;
-  return useMemo(
-    () => [
-      ...new Set([
-        ...(storage === null
-          ? []
-          : [MODULE_ENTRY_PERMISSION.planner, ...storage]),
-        ...customerGrants,
-        ...(hrGrants ?? []),
-        ...(usageGrants ?? []),
-        ...(effectiveGrants ?? []),
-      ]),
-    ],
-    [storage, customerGrants, hrGrants, usageGrants, effectiveGrants],
-  );
-}
 
 /**
  * Global search for the shell: the dialog, the ⌘K / Ctrl+K shortcut, the

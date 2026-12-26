@@ -1,14 +1,13 @@
 /**
- * HR administration: employee registry, schedules, site holidays and HR
- * access grants. Each needs `hr.admin.manage`, or a holiday's own cell; every
- * referenced site, member and supervisor is re-validated against the active
- * organization and the administrator's site scope.
+ * Employee registry, schedules and site holidays. Each needs its own code:
+ * people read or manage, or a holiday's cell. Every referenced site,
+ * member and supervisor is re-validated against the active organization and
+ * the administrator's site scope.
  */
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
-import { deleteMemberRole } from "../authorization";
 import { MEMBERSHIP_ROLE_LIMIT } from "../lib/authorization";
-import type { OrganizationMember } from "../lib/memberDirectory";
+import { roleGrants } from "../lib/navigationGrants";
 import { createQueryDocumentReader } from "../lib/queryDocumentReader";
 import { memoizeLookup } from "../lib/tenantContextLookups";
 import {
@@ -17,12 +16,17 @@ import {
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
 import { employeeSaveArgs, planEmployeeSave } from "./employeeSave";
-import { HR_PERMISSION } from "../model/authorization/navigationPermissions";
+import { GRANTABLE_ROLES, hrRoles } from "./memberAccess";
+import {
+  ACCESS_PERMISSION,
+  HR_PERMISSION,
+} from "../model/authorization/navigationPermissions";
 import { CODE } from "../model/authorization/featureRegistry";
 import { isIsoDate } from "../model/hr/calendar";
 import { MAX_NAME_LENGTH } from "../model/hr/employee";
 import { employmentState, type EmploymentState } from "../model/hr/lifecycle";
 import { employmentDateBounds } from "./shared";
+import { activeMembersPage, MAX_MEMBERS } from "./memberLists";
 import {
   HR_MAX_CHUNK,
   containsSearch,
@@ -31,7 +35,6 @@ import {
   hrScanPage,
   staticLanes,
   type HrLaneSource,
-  type HrPageSize,
 } from "./pagination";
 import { MAX_HOLIDAY_YEAR, MIN_HOLIDAY_YEAR } from "./self";
 import {
@@ -54,10 +57,7 @@ import {
   type SiteScope,
 } from "./shared";
 
-const ADMIN = HR_PERMISSION.adminManage;
-const MAX_MEMBERS = 200;
 const MAX_SITE_HOLIDAYS = 99;
-const GRANTABLE_ROLES = ["HR_EMPLOYEE", "HR_SUPERVISOR"] as const;
 
 function employeeItemReaders(ctx: TenantFunctionContext) {
   return {
@@ -106,18 +106,8 @@ async function memberHoldsHr(
       for (const grant of grants) {
         if (grant.membershipId !== member.membershipId) continue;
         const role = await readers.role(grant.roleId);
-        if (role === null || role.status !== "ACTIVE") continue;
-        const row = await ctx.tenantDb
-          .byIndex<Doc<"rolePermissions">>(
-            "rolePermissions",
-            "by_orgId_roleId_permissionCode",
-            [
-              { field: "roleId", value: role._id },
-              { field: "permissionCode", value: code },
-            ],
-          )
-          .unique();
-        if (row?.permissionCode === code) return true;
+        if (role !== null && (await roleGrants(ctx.tenantDb, role, code)))
+          return true;
       }
       return false;
     })();
@@ -208,7 +198,7 @@ export const listEmployees = queryWithOrg({
     departmentId: v.optional(v.id("hrDepartments")),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.peopleRead,
   target: { table: "hrEmployees" },
   handler: async (ctx, args) => {
     const scope = await siteScope(ctx);
@@ -275,7 +265,7 @@ export const employeesPage = queryWithOrg({
     departmentId: v.optional(v.id("hrDepartments")),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.peopleRead,
   target: { table: "hrEmployees" },
   handler: async (ctx, args) => {
     const input = hrListInput(args);
@@ -369,6 +359,44 @@ function statusMatches(
   }
 }
 
+/** How many people still working have this employee as their supervisor. */
+async function reportsOf(
+  ctx: TenantFunctionContext,
+  scope: SiteScope,
+  employee: Employee,
+) {
+  if (employee.userId === undefined) return { count: 0, more: false };
+  const { rows, truncated } = await ctx.tenantDb
+    .byIndex<Employee>("hrEmployees", "by_orgId_supervisorUserId", [
+      { field: "supervisorUserId", value: employee.userId },
+    ])
+    .upTo(MAX_SITE_EMPLOYEES);
+  const siteFor = siteResolver(ctx, scope, true);
+  let count = 0;
+  for (const row of rows)
+    if (statusMatches(undefined, row) && (await siteFor(row.warehouseId)))
+      count += 1;
+  return { count, more: truncated };
+}
+
+/** The supervisor's own page, when the reader may open it. */
+async function supervisorRecord(
+  ctx: TenantFunctionContext,
+  scope: SiteScope,
+  employee: Employee,
+) {
+  if (employee.supervisorUserId === undefined) return {};
+  const row = await ctx.tenantDb
+    .byIndex<Employee>("hrEmployees", "by_orgId_userId", [
+      { field: "userId", value: employee.supervisorUserId },
+    ])
+    .unique();
+  return row !== null &&
+    (await siteResolver(ctx, scope, true)(row.warehouseId)) !== null
+    ? { supervisorEmployeeId: row._id }
+    : {};
+}
+
 /**
  * One employee for the editor by ID, independent of the bounded registry
  * list, so a deep link opens a record beyond its first page. The ID is a
@@ -377,7 +405,7 @@ function statusMatches(
 export const employee = queryWithOrg({
   args: { employeeId: v.string() },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.peopleRead,
   target: { table: "hrEmployees" },
   handler: async (ctx, args) => {
     const record = await ctx.tenantDb.get<Employee>(
@@ -399,6 +427,9 @@ export const employee = queryWithOrg({
       ok: true as const,
       employee: {
         ...(await employeeItem(ctx, record, site, employeeItemReaders(ctx))),
+        siteName: site.name,
+        reports: await reportsOf(ctx, scope, record),
+        ...(await supervisorRecord(ctx, scope, record)),
         employmentIntervals: record.employmentIntervals,
         firstEffectiveDate: bounds.first,
         latestEffectiveDate: bounds.last,
@@ -410,7 +441,7 @@ export const employee = queryWithOrg({
 export const employeeHistory = queryWithOrg({
   args: { employeeId: v.id("hrEmployees") },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.peopleRead,
   target: { table: "hrEmployees" },
   handler: async (ctx, args) => {
     const employee = await ctx.tenantDb.get<Employee>(
@@ -464,7 +495,7 @@ export const employeeHistory = queryWithOrg({
 export const employeeHistoryPage = queryWithOrg({
   args: { ...hrPageArgs, employeeId: v.string() },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.peopleRead,
   target: { table: "hrEmployees" },
   handler: async (ctx, args) => {
     const input = hrListInput(args);
@@ -542,70 +573,11 @@ async function memberOption(
   };
 }
 
-/**
- * Active members for one page of a searchable picker or access list. The
- * membership index is traversed in account order; the display name search
- * covers every active member, not only a first bounded read.
- */
-async function activeMembersPage<Row extends { readonly displayName: string }>(
-  ctx: TenantFunctionContext,
-  args: {
-    readonly cursor?: string | undefined;
-    readonly scanCursor?: string | undefined;
-  },
-  input: { readonly pageSize: HrPageSize; readonly search: string },
-  surface: string,
-  hydrate: (member: OrganizationMember) => Promise<Row>,
-) {
-  const members = new Map<string, OrganizationMember | null>();
-  const memberOf = async (userId: string) => {
-    if (!members.has(userId))
-      members.set(userId, await ctx.members.get(userId));
-    return members.get(userId) ?? null;
-  };
-  const page = await hrScanPage(ctx, {
-    surface,
-    criteria: { search: input.search },
-    pageSize: input.pageSize,
-    cursor: args.cursor,
-    scanCursor: args.scanCursor,
-    table: "memberships",
-    lanes: [
-      {
-        key: "ACTIVE",
-        index: "by_orgId_status_userId",
-        equality: [{ field: "status", value: "ACTIVE" }],
-      },
-    ],
-    chunk: input.search === "" ? input.pageSize : HR_MAX_CHUNK,
-    match: async (membership: Doc<"memberships">) => {
-      if (membership.status !== "ACTIVE") return false;
-      const member = await memberOf(membership.userId);
-      return (
-        member !== null &&
-        member.active &&
-        containsSearch(input.search, member.displayName)
-      );
-    },
-    hydrate: async (membership) => {
-      const member = await memberOf(membership.userId);
-      return member === null ? null : await hydrate(member);
-    },
-  });
-  // Account order across pages; names read alphabetically within a page.
-  return {
-    ...page,
-    page: [...page.page].sort((a, b) =>
-      a.displayName.localeCompare(b.displayName),
-    ),
-  };
-}
-
 /** Account and supervisor choices for the employee editor, searchable and paged. */
 export const memberOptionsPage = queryWithOrg({
   args: { ...hrPageArgs, search: v.optional(v.string()) },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.peopleRead,
   target: { table: "hrEmployees" },
   handler: async (ctx, args) => {
     const input = hrListInput(args);
@@ -626,7 +598,7 @@ export const memberOptionsPage = queryWithOrg({
 export const memberOptions = queryWithOrg({
   args: {},
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.peopleRead,
   target: { table: "hrEmployees" },
   handler: async (ctx) => {
     const members = await ctx.members.listActive(MAX_MEMBERS);
@@ -661,7 +633,7 @@ export const memberOptions = queryWithOrg({
 export const saveEmployee = mutationWithOrg({
   args: { ...employeeSaveArgs, requestId: v.string() },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.peopleManage,
   target: { table: "hrEmployees", id: (args) => args.employeeId },
   handler: async (ctx, args) =>
     hrCommand(ctx, {
@@ -868,23 +840,15 @@ export const deleteHoliday = mutationWithOrg({
     }),
 });
 
-async function hrRoles(ctx: TenantFunctionContext) {
-  const roles = new Map<string, Doc<"roles">>();
-  for (const key of [...GRANTABLE_ROLES, "HR_ADMIN", "ORG_ADMIN"]) {
-    const role = await ctx.tenantDb
-      .byIndex<Doc<"roles">>("roles", "by_orgId_key", [
-        { field: "key", value: key },
-      ])
-      .unique();
-    if (role !== null) roles.set(key, role);
-  }
-  return roles;
-}
+// The list of Staff and Team lead in HR settings went on 2026-12-26: the
+// person page has both switches, in `memberAccess.ts`. These names stay for
+// one release, for tabs opened before that deploy.
+export { setMemberAccess } from "./memberAccess";
 
 export const accessMembers = queryWithOrg({
   args: {},
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: ACCESS_PERMISSION.basicRolesAssign,
   target: { table: "membershipRoles" },
   handler: async (ctx) => {
     const members = await ctx.members.listActive(MAX_MEMBERS);
@@ -929,7 +893,7 @@ export const accessMembers = queryWithOrg({
 export const accessMembersPage = queryWithOrg({
   args: { ...hrPageArgs, search: v.optional(v.string()) },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: ACCESS_PERMISSION.basicRolesAssign,
   target: { table: "membershipRoles" },
   handler: async (ctx, args) => {
     const input = hrListInput(args);
@@ -968,70 +932,4 @@ export const accessMembersPage = queryWithOrg({
       ...page,
     };
   },
-});
-
-export const setMemberAccess = mutationWithOrg({
-  args: {
-    requestId: v.string(),
-    userId: v.id("users"),
-    role: v.union(v.literal("HR_EMPLOYEE"), v.literal("HR_SUPERVISOR")),
-    granted: v.boolean(),
-  },
-  returns: v.any(),
-  permissionCode: ADMIN,
-  target: { table: "membershipRoles" },
-  handler: async (ctx, args) =>
-    hrCommand(ctx, {
-      operation: "hr.access.set",
-      requestId: args.requestId,
-      payload: { userId: args.userId, role: args.role, granted: args.granted },
-      table: "membershipRoles",
-      run: async () => {
-        const member = await ctx.members.get(args.userId);
-        if (member === null || !member.active)
-          return fail("MEMBER_UNAVAILABLE", "userId");
-        const role = (await hrRoles(ctx)).get(args.role);
-        if (role === undefined || role.status !== "ACTIVE")
-          return fail("HR_ROLES_NOT_PROVISIONED");
-        const existing = await ctx.tenantDb
-          .byIndex<Doc<"membershipRoles">>(
-            "membershipRoles",
-            "by_orgId_membershipId_roleId",
-            [
-              { field: "membershipId", value: member.membershipId },
-              { field: "roleId", value: role._id },
-            ],
-          )
-          .unique();
-        if (args.granted && existing === null) {
-          const grants = await ctx.tenantDb
-            .byIndex<Doc<"membershipRoles">>(
-              "membershipRoles",
-              "by_orgId_membershipId_roleId",
-              [{ field: "membershipId", value: member.membershipId }],
-            )
-            .take(MEMBERSHIP_ROLE_LIMIT);
-          if (grants.length >= MEMBERSHIP_ROLE_LIMIT)
-            return fail("ROLE_LIMIT_REACHED");
-          const id = await ctx.tenantDb.insert("membershipRoles", {
-            membershipId: member.membershipId,
-            roleId: role._id,
-            grantedAt: Date.now(),
-            grantedByUserId: ctx.tenant.actor._id,
-          });
-          return {
-            documentId: id,
-            changes: [{ field: args.role, from: "false", to: "true" }],
-          };
-        }
-        if (!args.granted && existing !== null) {
-          await deleteMemberRole(ctx.tenantDb, existing, ctx.scheduler);
-          return {
-            documentId: existing._id,
-            changes: [{ field: args.role, from: "true", to: "false" }],
-          };
-        }
-        return { documentId: existing?._id ?? role._id, changes: [] };
-      },
-    }),
 });

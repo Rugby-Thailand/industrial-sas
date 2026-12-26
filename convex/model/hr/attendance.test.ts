@@ -420,9 +420,9 @@ describe("clockInDateBoundaries", () => {
         early,
       ),
     ).toEqual([
-      at("2026-10-05", "23:30"),
+      at("2026-10-05", "22:00"),
       at("2026-10-05", "06:00"),
-      at("2026-10-05", "23:45"),
+      at("2026-10-05", "22:15"),
       at("2026-10-06", "00:15"),
     ]);
     expect(
@@ -431,6 +431,6 @@ describe("clockInDateBoundaries", () => {
         OFFSET,
         plan("2026-10-04", DAY, "Holiday"),
       ),
-    ).toEqual([at("2026-10-05", "23:30")]);
+    ).toEqual([at("2026-10-05", "22:00")]);
   });
 });

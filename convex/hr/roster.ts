@@ -23,7 +23,13 @@ import {
   queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
-import { isIsoDate, isoWeekday, type IsoDate } from "../model/hr/calendar";
+import {
+  datesInRange,
+  inclusiveDayCount,
+  isIsoDate,
+  isoWeekday,
+  type IsoDate,
+} from "../model/hr/calendar";
 import {
   MAX_ROSTER_CELLS,
   MAX_ROSTER_EMPLOYEES,
@@ -74,7 +80,6 @@ import {
 } from "./shared";
 
 export { rosterCellEligible };
-const ADMIN = HR_PERMISSION.adminManage;
 /** Employees of one roster page hydrated at once (each issues 4 reads). */
 const ROSTER_HYDRATE_CONCURRENCY = 10;
 type Shift = Doc<"hrShifts">;
@@ -130,7 +135,7 @@ export const shifts = queryWithOrg({
     ),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  anyPermissionCodes: [HR_PERMISSION.scheduleManage, HR_PERMISSION.peopleRead],
   target: { table: "hrShifts" },
   handler: async (ctx, args) => {
     const site = await siteOf(ctx, await siteScope(ctx), args.warehouseId);
@@ -166,7 +171,7 @@ export const saveShift = mutationWithOrg({
     ...shiftExtraArgs,
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.scheduleManage,
   target: { table: "hrShifts", id: (args) => args.shiftId },
   handler: async (ctx, args) =>
     hrCommand(ctx, {
@@ -288,18 +293,42 @@ async function rosterSiteFacts(
   return { holidays, catalogue, closed, open };
 }
 
+/** The dates one answer covers: a month, or a run of days such as a week. */
+const MAX_RANGE_DAYS = 31;
+function rosterDates(args: {
+  readonly month?: string | undefined;
+  readonly from?: string | undefined;
+  readonly to?: string | undefined;
+}): readonly IsoDate[] | "MONTH_INVALID" | "DATE_INVALID" {
+  const { month, from, to } = args;
+  if (from === undefined && to === undefined)
+    return monthDates(month ?? "") ?? "MONTH_INVALID";
+  if (
+    month !== undefined ||
+    from === undefined ||
+    to === undefined ||
+    !isIsoDate(from) ||
+    !isIsoDate(to) ||
+    to < from ||
+    inclusiveDayCount(from, to) > MAX_RANGE_DAYS
+  )
+    return "DATE_INVALID";
+  return datesInRange(from, to);
+}
+
 const includes = (value: string, search: string) =>
   value.toLocaleLowerCase().includes(search.toLocaleLowerCase());
 
 /**
- * One site's monthly roster: a page of employee rows × every date of the
- * month, in site employee-code order (`hrScanPage`, one index lane).
+ * One site's roster: a page of employee rows × every date of a month, or of
+ * the days `from`–`to` (a week can cross two months), in site employee-code
+ * order (`hrScanPage`, one index lane).
  *
- * Employment in the month, search and department are matched while
+ * Employment in those dates, search and department are matched while
  * scanning, so a filter narrows pages instead of applying after a cap. A
  * page reads only its own employees' attendance days, roster rows, leave
  * claims and frozen plans (one range read each, ten employees at a time);
- * holidays, the periods that can cover the month and the shift catalogue
+ * holidays, the periods that can cover the dates and the shift catalogue
  * are read once per answered page.
  *
  * Callers that predate paging omit `pageSize`: they get one 50-employee page
@@ -308,13 +337,16 @@ const includes = (value: string, search: string) =>
 export const roster = queryWithOrg({
   args: {
     warehouseId: v.string(),
-    month: v.string(),
+    /** A whole month, or `from` and `to` (at most 31 days) instead. */
+    month: v.optional(v.string()),
+    from: v.optional(v.string()),
+    to: v.optional(v.string()),
     search: v.optional(v.string()),
     departmentId: v.optional(v.string()),
     ...hrPageArgs,
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.scheduleManage,
   target: { table: "hrRosterAssignments" },
   handler: async (ctx, args) => {
     const legacy = args.pageSize === undefined;
@@ -324,8 +356,8 @@ export const roster = queryWithOrg({
     const clock = orgClock(ctx);
     if (clock === null)
       return { ok: false as const, code: "TIMEZONE_UNSUPPORTED" };
-    const dates = monthDates(args.month);
-    if (dates === null) return { ok: false as const, code: "MONTH_INVALID" };
+    const dates = rosterDates(args);
+    if (typeof dates === "string") return { ok: false as const, code: dates };
     const site = await siteOf(ctx, await siteScope(ctx), args.warehouseId);
     if (site === null) return { ok: false as const, code: "SITE_UNAVAILABLE" };
     const first = dates[0]!;
@@ -418,7 +450,8 @@ export const roster = queryWithOrg({
             surface: "roster",
             criteria: {
               site: site._id,
-              month: args.month,
+              from: first,
+              to: last,
               search,
               departmentId,
             },
@@ -446,7 +479,7 @@ export const roster = queryWithOrg({
     return {
       ok: true as const,
       today: clock.today,
-      month: args.month,
+      ...(args.month === undefined ? {} : { month: args.month }),
       site: { id: site._id, code: site.code, name: site.name },
       dates: dates.map((date) => ({
         date,
@@ -464,7 +497,7 @@ export const roster = queryWithOrg({
 });
 
 /**
- * One employee's roster row for the month: per-employee index reads only.
+ * One employee's roster row for the dates: per-employee index reads only.
  * Days and live assignment times count only at this site (a moved
  * employee's old-site rows keep just their global revision).
  */
@@ -580,10 +613,25 @@ const cellValidator = v.object({
   expectedRevision: v.number(),
 });
 
+const writtenRevisions = (
+  cells: readonly {
+    readonly employeeId: string;
+    readonly date: string;
+    readonly expectedRevision: number;
+  }[],
+) =>
+  cells.map(({ employeeId, date, expectedRevision }) => ({
+    employeeId,
+    date,
+    revision: expectedRevision + 1,
+  }));
+
 /**
  * Assign one shift, an explicit OFF or a clear to the selected cells.
  * Every cell is validated before anything is written; one refusal refuses
- * the whole command and writes no assignment and no attendance.
+ * the whole command and writes no assignment and no attendance. The answer
+ * names each written cell with its new revision, so an Undo can tell whether
+ * somebody changed the cell since.
  */
 export const assignRoster = mutationWithOrg({
   args: {
@@ -601,7 +649,7 @@ export const assignRoster = mutationWithOrg({
     cells: v.array(cellValidator),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.scheduleManage,
   target: { table: "hrRosterAssignments" },
   handler: async (ctx, args) =>
     hrCommand(ctx, {
@@ -610,6 +658,12 @@ export const assignRoster = mutationWithOrg({
       payload: { ...args, requestId: undefined },
       table: "hrRosterAssignments",
       warehouseId: args.warehouseId,
+      // A written cell is always one past the revision the editor saw, so a
+      // replay answers the same without storing it.
+      replay: async () =>
+        (await siteOf(ctx, await siteScope(ctx), args.warehouseId)) === null
+          ? fail("SITE_UNAVAILABLE", "warehouseId")
+          : { cells: writtenRevisions(args.cells) },
       run: async () => {
         if (args.cells.length < 1 || args.cells.length > MAX_ROSTER_CELLS)
           return fail("ROSTER_SELECTION_INVALID", "cells");
@@ -672,6 +726,7 @@ export const assignRoster = mutationWithOrg({
         return {
           documentId: written.firstId,
           warehouseId: site._id,
+          extra: { cells: writtenRevisions(args.cells) },
           changes: [
             { field: "action", to: kind },
             { field: "cells", to: String(written.cells.length) },

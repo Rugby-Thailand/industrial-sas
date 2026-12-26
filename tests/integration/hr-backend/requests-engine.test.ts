@@ -125,9 +125,11 @@ it("runs the steps in order and applies the effect once, at the end", async () =
     status: "PENDING",
   });
   expect(effects.approved).toBe(0);
-  const queue = await f.call(f.director.subject, requestReads.queue, {
-    today: "2026-12-19",
-  });
+  const queue = ready(
+    await f.call(f.director.subject, requestReads.queue, {
+      today: "2026-12-19",
+    }),
+  );
   expect(queue.items).toMatchObject([
     { id, number: "WFH-202612-0001", currentStep: 1, purpose: "DECISION" },
   ]);
@@ -136,10 +138,10 @@ it("runs the steps in order and applies the effect once, at the end", async () =
   });
   expect(effects.approved).toBe(1);
   expect(
-    (
+    ready(
       await f.call(f.director.subject, requestReads.queue, {
         today: "2026-12-19",
-      })
+      }),
     ).items,
   ).toEqual([]);
 });
@@ -441,9 +443,9 @@ it("shows a site-scoped HR administrator their site's requests first", async () 
         warehouseId: f.world.warehouses.bravoA,
       });
   });
-  const queue = await f.call(scoped.subject, requestReads.queue, {
-    today: "2026-12-19",
-  });
+  const queue = ready(
+    await f.call(scoped.subject, requestReads.queue, { today: "2026-12-19" }),
+  );
   expect(queue.items).toMatchObject([{ id }]);
 });
 
@@ -480,4 +482,43 @@ it("never lets a money flow skip approval", async () => {
       expectedVersion: 0,
     }),
   ).toMatchObject({ error: { code: "FLOW_APPROVAL_REQUIRED" } });
+});
+
+it("tells the sender what became of the request, also when asked again", async () => {
+  const f = await fixture(false);
+  const send = (requestId = hrRequestId()) =>
+    f.call(f.staff.subject, requests.submit, {
+      requestId,
+      details: offsite,
+      reason: "Visit",
+    });
+  expect(await send()).toMatchObject({ status: "PENDING", hr: false });
+  saved(
+    await f.call(HR_USER, approvalFlows.saveFlow, {
+      requestId: hrRequestId(),
+      kind: "OFFSITE",
+      nodes: [],
+      active: true,
+      expectedVersion: 0,
+    }),
+  );
+  expect(await send()).toMatchObject({ status: "APPROVED" });
+  // A flow without steps, but what was asked for no longer applies.
+  effects.refuse = true;
+  const requestId = hrRequestId();
+  const passed = saved(await send(requestId)).documentId as Id<"hrRequests">;
+  const answer = { written: true, status: "PENDING", hr: true };
+  expect(await send(requestId)).toMatchObject({ ...answer, replayed: true });
+  expect(await f.decide(HR_USER, passed, 1, "RETURNED", "Other day")).toEqual(
+    expect.objectContaining({ status: "RETURNED" }),
+  );
+  expect(
+    await f.call(f.staff.subject, requests.resubmit, {
+      requestId: hrRequestId(),
+      id: passed,
+      expectedVersion: 2,
+      details: offsite,
+      reason: "Visit",
+    }),
+  ).toMatchObject(answer);
 });

@@ -6,8 +6,9 @@
  *
  * Lateness never reduces pay. It can only cost a perfect-attendance item.
  */
-import { datesInRange } from "./calendar";
+import { datesInRange, inclusiveDayCount } from "./calendar";
 import { mulDiv, percentOf, sumSatang } from "./money";
+import type { PayDays } from "./payrollSchedule";
 import { ssoContribution, ssoRuleFor, withholding } from "./payrollStatutory";
 
 interface PaySalary {
@@ -64,12 +65,26 @@ interface PayTotalsToDate {
   readonly sso: number;
   readonly pvd: number;
 }
+/** Days of an earlier pay that nobody paid, taken into this one. */
+export interface PayEarlier extends PayDays {
+  readonly parts: number;
+  /** Which of the days of that pay this one takes. */
+  readonly dates: readonly string[];
+}
+/** The monthly amounts of one pay month, and the days that earn them. */
+export interface PayMonthItems {
+  readonly month: PayDays;
+  readonly items: readonly PayItem[];
+  readonly dates: readonly string[];
+}
 export interface PayInput {
   readonly kind: "REGULAR" | "SUPPLEMENTARY";
   readonly payMonth: string;
   readonly payDate: string;
   readonly from: string;
   readonly to: string;
+  /** See `PayDays`: another day than `from` after a change of cut-off. */
+  readonly usualFrom?: string | undefined;
   readonly part: number;
   readonly parts: number;
   readonly monthDays: number;
@@ -86,11 +101,24 @@ export interface PayInput {
    * Section 76 share of the pay allows.
    */
   readonly laterDeductions?: readonly PayAdjustment[] | undefined;
-  /** First day of the whole pay month; items prorate over it. Default `from`. */
-  readonly monthFrom?: string | undefined;
+  /** The whole pay month; items prorate over it. Absent: this pay is all of it. */
+  readonly month?: PayDays | undefined;
+  /** Days of the month that earn its items. Absent: every employed day. */
+  readonly itemDates?: readonly string[] | undefined;
+  /** Employment ends in this pay, so it is the last one of its month too. */
+  readonly leaves?: boolean | undefined;
+  /** Days of earlier pays, oldest first, that this pay takes along. */
+  readonly earlier?: readonly PayEarlier[] | undefined;
+  /** Items of earlier months that nobody paid. */
+  readonly earlierItems?: readonly PayMonthItems[] | undefined;
   readonly tax:
     | { readonly mode: "AUTOMATIC"; readonly allowances: number }
-    | { readonly mode: "FIXED"; readonly amountSatang: number }
+    | {
+        readonly mode: "FIXED";
+        readonly amountSatang: number;
+        /** What an earlier pay of this month already took of it. */
+        readonly taken?: number | undefined;
+      }
     | { readonly mode: "NONE" };
   readonly ssoMember: boolean;
   /** Wage and contribution already used in this wage month. */
@@ -122,6 +150,9 @@ interface PayLine {
   readonly direction: "EARNING" | "DEDUCTION";
   readonly amountSatang: number;
   readonly note: string;
+  /** How much of it: the overtime worked, or the days a wage counts. */
+  readonly minutes?: number;
+  readonly days?: number;
   readonly sourceId?: string;
 }
 export type PayIssue =
@@ -167,10 +198,10 @@ interface Segment {
 }
 
 /** Consecutive employed dates on the same salary, and gaps without one. */
-function segmentsOf(input: PayInput) {
+function segmentsOf(input: PayInput, dates: readonly string[]) {
   const segments = new Map<PaySalary, Segment>();
   let missing = false;
-  for (const date of datesInRange(input.from, input.to)) {
+  for (const date of dates) {
     if (!input.employedOn(date)) continue;
     const salary = salaryOn(input.salaries, date);
     if (salary === undefined) {
@@ -183,6 +214,27 @@ function segmentsOf(input: PayInput) {
   }
   return { segments: [...segments.values()], missing };
 }
+
+/**
+ * What these days earn of a monthly amount. Days before the usual start are
+ * days a new cut-off added: each is one of the company's days in a month. A
+ * pay that lost days to a new cut-off earns its days out of the usual ones.
+ */
+function monthlyShare(range: PayDays, dates: readonly string[]) {
+  const start = range.usualFrom ?? range.from;
+  const added = dates.filter((date) => date < start).length;
+  return {
+    days: dates.length - added,
+    of: inclusiveDayCount(start, range.to),
+    added,
+  };
+}
+const ofMonth = (
+  amount: number,
+  { days, of }: ReturnType<typeof monthlyShare>,
+  parts = 1,
+) =>
+  days === of ? mulDiv(amount, 1, parts) : mulDiv(amount, days, of * parts);
 
 /** One whole day, fine enough that a minute of leave keeps its exact value. */
 const DAY = 100_000_000;
@@ -200,6 +252,28 @@ function unpaidShare(day: PayDay): number {
     day.plannedMinutes,
   );
 }
+
+/** How the note of a salary for every day of a pay begins. */
+export const WHOLE_SALARY_NOTE = "Monthly salary";
+
+/** A daily wage: planned days less unpaid parts, and public holidays. */
+const paidShare = (day: PayDay) =>
+  // A freelance day nobody worked is planned but not attended.
+  day.scheduled && day.disposition !== "NONWORKING"
+    ? DAY - unpaidShare(day)
+    : day.holiday
+      ? DAY
+      : 0;
+
+/** Whether a day gave any pay; a monthly salary pays days off as well. */
+export const earnsOn = (
+  payType: PaySalary["payType"],
+  /** Absent where its time was not closed. */
+  day: PayDay | undefined,
+) =>
+  payType === "MONTHLY"
+    ? day === undefined || unpaidShare(day) < DAY
+    : day !== undefined && paidShare(day) > 0;
 
 export function calculatePay(input: PayInput): PayResult {
   const lines: PayLine[] = [];
@@ -221,11 +295,16 @@ export function calculatePay(input: PayInput): PayResult {
   const monthlyNow =
     lastSalary?.payType === "MONTHLY" ? lastSalary.amountSatang : 0;
   const regular = input.kind === "REGULAR";
-  const lastPart = !regular || input.part === input.parts;
-  const days = datesInRange(input.from, input.to);
-
-  if (regular) {
-    const { segments, missing } = segmentsOf(input);
+  const leaves = input.leaves === true;
+  const lastPart = !regular || leaves || input.part === input.parts;
+  const earlier = input.earlier ?? [];
+  /* What this pay's own days earn, without days of earlier pays. */
+  let ownSalary = 0;
+  const payDaysOf = (
+    range: PayDays & { readonly parts: number },
+    dates: readonly string[],
+  ) => {
+    const { segments, missing } = segmentsOf(input, dates);
     if (missing) issues.add("SALARY_MISSING");
     for (const { salary, dates } of segments) {
       const { amountSatang: rate } = salary;
@@ -233,20 +312,32 @@ export function calculatePay(input: PayInput): PayResult {
         issues.add("ATTENDANCE_NOT_CLOSED");
       const known = dates.flatMap((date) => input.days.get(date) ?? []);
       if (salary.payType === "MONTHLY") {
-        const whole = dates.length === days.length;
-        const amount = whole
-          ? mulDiv(rate, 1, input.parts)
-          : mulDiv(rate, dates.length, days.length * input.parts);
+        const { parts } = range;
+        const worked = monthlyShare(range, dates);
+        const usual = ofMonth(rate, worked, parts);
+        const added = mulDiv(rate, worked.added, input.monthDays);
+        const amount = usual + added;
+        const whole = worked.days === worked.of;
         salaryBase += amount;
-        add({
+        const salaryLine = {
           category: "SALARY",
           code: "SALARY",
           label: "Salary",
           direction: "EARNING",
-          amountSatang: amount,
+        } as const;
+        add({
+          ...salaryLine,
+          amountSatang: usual,
           note: whole
-            ? `Monthly salary ${baht(rate)}${input.parts > 1 ? ` ÷ ${input.parts}` : ""}`
-            : `${baht(rate)} × ${dates.length}/${days.length} days${input.parts > 1 ? ` ÷ ${input.parts}` : ""}`,
+            ? `${WHOLE_SALARY_NOTE} ${baht(rate)}${parts > 1 ? ` ÷ ${parts}` : ""}`
+            : `${baht(rate)} × ${worked.days}/${worked.of} days${parts > 1 ? ` ÷ ${parts}` : ""}`,
+          ...(whole ? {} : { days: worked.days }),
+        });
+        add({
+          ...salaryLine,
+          amountSatang: added,
+          note: `${baht(rate)} ÷ ${input.monthDays} × ${worked.added} days before the usual start`,
+          days: worked.added,
         });
         let cutSoFar = 0;
         // Grouped by kind so each group rounds once, not once a day.
@@ -275,6 +366,7 @@ export function calculatePay(input: PayInput): PayResult {
             direction: "DEDUCTION",
             amountSatang: cut,
             note: `${baht(rate)} ÷ ${input.monthDays} × ${dayText(share)} days`,
+            days: share / DAY,
           });
         }
         unpaid += cutSoFar;
@@ -282,7 +374,10 @@ export function calculatePay(input: PayInput): PayResult {
         if (member.length === dates.length) pvdBase += amount - cutSoFar;
         else if (member.length > 0) {
           // Part of the segment in the fund: its days, less their unpaid time.
-          const pay = mulDiv(amount, member.length, dates.length);
+          const inFund = monthlyShare(range, member);
+          const pay =
+            mulDiv(usual, inFund.days, Math.max(1, worked.days)) +
+            mulDiv(rate, inFund.added, input.monthDays);
           const share = sumSatang(
             known.filter((day) => memberOn(day.date)).map(unpaidShare),
           );
@@ -290,14 +385,6 @@ export function calculatePay(input: PayInput): PayResult {
             pay - Math.min(mulDiv(rate, share, DAY * input.monthDays), pay);
         }
       } else {
-        // Paid days: planned days less unpaid parts, and public holidays.
-        const paidShare = (day: PayDay) =>
-          // A freelance day nobody worked is planned but not attended.
-          day.scheduled && day.disposition !== "NONWORKING"
-            ? DAY - unpaidShare(day)
-            : day.holiday
-              ? DAY
-              : 0;
         const share = sumSatang(known.map(paidShare));
         const amount = mulDiv(rate, share, DAY);
         salaryBase += amount;
@@ -317,9 +404,16 @@ export function calculatePay(input: PayInput): PayResult {
           direction: "EARNING",
           amountSatang: amount,
           note: `${baht(rate)} × ${dayText(share)} paid days`,
+          days: share / DAY,
         });
       }
     }
+  };
+  if (regular) {
+    for (const pay of earlier) payDaysOf(pay, pay.dates);
+    const before = salaryBase - unpaid;
+    payDaysOf(input, datesInRange(input.from, input.to));
+    ownSalary = salaryBase - unpaid - before;
     const groups = new Map<
       string,
       { entry: PayOvertime; salary: PaySalary; minutes: number }
@@ -357,12 +451,13 @@ export function calculatePay(input: PayInput): PayResult {
         direction: "EARNING",
         amountSatang: amount,
         note: `${baht(salary.amountSatang)} ÷ ${dayHours} h × ${entry.multiplierBasisPoints / 10_000} × ${minutes} min`,
+        minutes,
       });
     }
   }
 
   let regularTaxable = salaryBase - unpaid;
-  let laterTaxable = monthlyNow > 0 ? monthlyNow : regularTaxable * input.parts;
+  let laterTaxable = monthlyNow > 0 ? monthlyNow : ownSalary * input.parts;
   let irregularTaxable = overtimePay;
   let ssoWage = salaryBase - unpaid;
   const signed = (row: { direction: string; amountSatang: number }) =>
@@ -370,36 +465,55 @@ export function calculatePay(input: PayInput): PayResult {
 
   // Items are monthly amounts: a part month earns its employed days, as
   // salary does, unless the item is paid whole.
-  const monthDates = datesInRange(
-    input.monthFrom !== undefined && input.monthFrom < input.from
-      ? input.monthFrom
-      : input.from,
-    input.to,
-  );
-  const employedDays = monthDates.filter(input.employedOn).length;
-  if (regular && lastPart)
-    for (const item of input.items) {
+  const month = input.month ?? {
+    from: input.from,
+    to: input.to,
+    usualFrom: input.usualFrom,
+  };
+  const itemsOf = (
+    { month: range, items, dates }: PayMonthItems,
+    /** Later months get these items too; an earlier month says nothing. */
+    current: boolean,
+  ) => {
+    const monthDays = inclusiveDayCount(range.from, range.to);
+    for (const item of items) {
+      const promised = () => {
+        if (current && item.recurring && item.taxable)
+          laterTaxable += signed(item);
+      };
+      // An item of this month only is not worth more in a longer month.
+      const earned = item.recurring
+        ? monthlyShare(range, dates)
+        : { days: dates.length, of: monthDays, added: 0 };
       const whole =
-        item.fullMonth === true || employedDays === monthDates.length;
-      const amount = whole
-        ? item.amountSatang
-        : mulDiv(item.amountSatang, employedDays, monthDates.length);
+        item.fullMonth === true ||
+        (earned.days === earned.of && earned.added === 0);
+      const amount =
+        dates.length === 0
+          ? 0
+          : whole
+            ? item.amountSatang
+            : ofMonth(item.amountSatang, earned) +
+              mulDiv(item.amountSatang, earned.added, input.monthDays);
       let reason = "";
       if (item.perfectAttendance) {
-        const rows = [...input.days.values()].filter((day) =>
-          input.employedOn(day.date),
+        const known = dates.flatMap((date) => input.days.get(date) ?? []);
+        const lost = known.some(
+          (day) => day.disposition === "ABSENT" || day.late === true,
         );
-        const absent = rows.some((day) => day.disposition === "ABSENT");
-        if (!absent && rows.some((day) => day.late === null))
-          issues.add("ATTENDANCE_RESULT_MISSING");
-        if (absent || rows.length === 0 || rows.some((day) => day.late)) {
-          // The promise of the item still shapes the yearly projection.
-          if (item.recurring && item.taxable) laterTaxable += signed(item);
+        // The promise of the item still shapes the yearly projection.
+        if (lost || known.length === 0) {
+          promised();
           continue;
         }
-        reason = "No lateness or absence in the range";
+        if (known.length < dates.length) issues.add("ATTENDANCE_NOT_CLOSED");
+        if (known.some((day) => day.late === null))
+          issues.add("ATTENDANCE_RESULT_MISSING");
+        reason = "No lateness or absence in the month";
       }
-      const share = whole ? "" : ` × ${employedDays}/${monthDates.length} days`;
+      const share = whole
+        ? ""
+        : ` × ${earned.days}/${earned.of} days${earned.added > 0 ? ` + ${earned.added} days` : ""}`;
       add({
         category: "ITEM",
         code: item.code,
@@ -411,17 +525,29 @@ export function calculatePay(input: PayInput): PayResult {
           share,
         sourceId: item.id,
       });
-      if (item.direction === "EARNING") {
-        if (item.ssoWage) ssoWage += amount;
-        if (item.taxable) {
-          if (item.recurring) {
-            regularTaxable += amount;
-            // Later months are whole months.
-            laterTaxable += item.amountSatang;
-          } else irregularTaxable += amount;
-        }
-      }
+      if (item.direction !== "EARNING") continue;
+      if (item.ssoWage) ssoWage += amount;
+      if (!item.taxable) continue;
+      if (item.recurring) regularTaxable += amount;
+      else irregularTaxable += amount;
+      // Later months are whole months.
+      promised();
     }
+  };
+  if (regular) {
+    for (const one of input.earlierItems ?? []) itemsOf(one, false);
+    if (lastPart)
+      itemsOf(
+        {
+          month,
+          items: input.items,
+          dates:
+            input.itemDates ??
+            datesInRange(month.from, month.to).filter(input.employedOn),
+        },
+        true,
+      );
+  }
   const takenAdjustmentIds: string[] = [];
   /** One-off deductions wait until the net is known; see below. */
   const oneOffDeductions: PayAdjustment[] = [];
@@ -490,8 +616,12 @@ export function calculatePay(input: PayInput): PayResult {
   const taxable = regularTaxable + irregularTaxable;
   let tax = 0;
   let taxNote = "Fixed monthly amount";
-  if (input.tax.mode === "FIXED" && regular && lastPart && taxable > 0)
-    tax = input.tax.amountSatang;
+  if (input.tax.mode === "FIXED" && regular && taxable > 0) {
+    const { amountSatang, taken = 0 } = input.tax;
+    tax =
+      amountSatang * (input.earlierItems?.length ?? 0) +
+      (lastPart ? Math.max(0, amountSatang - taken) : 0);
+  }
   if (input.tax.mode === "AUTOMATIC" && taxable > 0) {
     const month = Number(input.payDate.slice(5, 7));
     let monthsLeft = 0;
@@ -503,7 +633,8 @@ export function calculatePay(input: PayInput): PayResult {
       )
         monthsLeft += 1;
     const paysLeft =
-      monthsLeft * input.parts + (regular ? input.parts - input.part : 0);
+      monthsLeft * input.parts +
+      (regular && !leaves ? input.parts - input.part : 0);
     const { yearToDate: ytd } = input;
     const monthlyLater = Math.max(0, laterTaxable);
     const ssoLater =

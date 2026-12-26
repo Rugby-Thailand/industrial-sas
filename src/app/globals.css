@@ -91,6 +91,8 @@
   /* Drawn height of a phone button; its tap area stays --spacing-touch.
      `large-controls` raises it for everything inside. */
   --spacing-button: var(--button-height, 2.5rem);
+  /* The phone's bottom bar, with the strip a phone keeps for its home line. */
+  --spacing-module-bar: calc(3.25rem + env(safe-area-inset-bottom));
   --spacing-control: 2rem;
   --spacing-row: 1.75rem;
   --spacing-label: 0.125rem;
@@ -344,6 +346,15 @@ html {
 
 body {
   font-family: var(--font-sans);
+}
+
+/* Where the phone's bottom bar shows (see ModulePhoneBar), what is fixed to the
+   bottom of the screen sits on top of it and leaves the home line to it. */
+@media (width < 64rem) and (height > 30rem) {
+  [data-slot="sidebar-inset"]:has(> [data-module-bar]) {
+    --module-bar-height: calc(3.25rem + env(safe-area-inset-bottom));
+    --safe-bottom: 0px;
+  }
 }
 
 /* Shared control utilities must override the fallback focus edge. */

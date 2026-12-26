@@ -24,7 +24,9 @@ const state = vi.hoisted(() => ({
     permissions: [
       "hr.self.access",
       "hr.team.review",
-      "hr.admin.manage",
+      "hr.rules.manage",
+      "hr.schedule.manage",
+      "access.basicRoles.assign",
       "hr.period.close",
       "hr.period.export",
     ],
@@ -39,6 +41,8 @@ const state = vi.hoisted(() => ({
 vi.mock("convex/react", async () => {
   const { getFunctionName: name } = await import("convex/server");
   return {
+    // Today asks once who has not confirmed a notice; it stays unanswered here.
+    useConvex: () => ({ query: () => new Promise(() => undefined) }),
     useQuery: (reference: Parameters<typeof name>[0], args: unknown) =>
       args === "skip" ? undefined : state.queries.get(name(reference)),
     useMutation: (reference: Parameters<typeof name>[0]) => {
@@ -52,7 +56,7 @@ vi.mock("@/components/providers/EffectiveGrantsContext", async (original) =>
   (await import("@tests/fixtures/effective-grants")).effectiveGrantsModule(
     original,
     () =>
-      (state.access.permissions as string[]).includes("hr.admin.manage")
+      (state.access.permissions as string[]).includes("hr.rules.manage")
         ? [
             "hr.holidays.read",
             "hr.holidays.create",
@@ -918,56 +922,69 @@ describe("settings sections", () => {
       requestId: "q",
       value: { ok: true, complete: true, items: [] },
     });
-    state.queries.set(ref(hrRefs.accessMembers), {
-      ok: true,
-      requestId: "q",
-      value: { ok: true, provisioned: true, items: [] },
-    });
   }
-  const policy = () =>
-    screen.getByRole("button", { name: "Pilot policy and export format" });
 
-  it("opens the linked policy section before focus moves to it, on load and on Back/Forward", () => {
+  it("opens the page its address names, on load and on Back/Forward", () => {
     settings();
     state.params = new URLSearchParams("section=policy");
     const view = renderWithIntl(<HrSettingsScreen />, {
       locale: "en",
       preserveProviders: true,
     });
-    expect(policy()).toHaveAttribute("aria-expanded", "true");
+    expect(
+      screen.getByRole("heading", { level: 1, name: "System facts" }),
+    ).toBeVisible();
     expect(screen.getByText("CSV v1 columns")).toBeVisible();
-    const target = document.getElementById("hr-settings-policy");
-    expect(target).toHaveFocus();
-    expect(target).toContainElement(screen.getByText("CSV v1 columns"));
 
-    // Forward to another section, then Back: it opens again by itself.
+    // Forward to another page, then Back: only the named one is there.
     state.params = new URLSearchParams("section=holidays");
     view.rerender(<HrSettingsScreen />);
-    expect(policy()).toHaveAttribute("aria-expanded", "false");
-    expect(document.getElementById("hr-settings-holidays")).toHaveFocus();
+    expect(screen.queryByText("CSV v1 columns")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("textbox", { name: /Name or reason/ }),
+    ).toBeVisible();
     state.params = new URLSearchParams("section=policy");
     view.rerender(<HrSettingsScreen />);
-    expect(policy()).toHaveAttribute("aria-expanded", "true");
-    expect(document.getElementById("hr-settings-policy")).toHaveFocus();
+    expect(screen.getByText("CSV v1 columns")).toBeVisible();
   });
 
-  it("keeps policy detail closed by default without unmounting the holiday form", () => {
+  it("lists every rule and none of the forms when no page is named", () => {
     settings();
     renderWithIntl(<HrSettingsScreen />, { locale: "en" });
-    expect(policy()).toHaveAttribute("aria-expanded", "false");
-    expect(screen.getByText("CSV v1 columns")).not.toBeVisible();
-    const name = screen.getByRole("textbox", { name: /Name or reason/ });
-    fireEvent.change(name, { target: { value: "Founders day" } });
-    fireEvent.click(policy());
-    expect(screen.getByText("CSV v1 columns")).toBeVisible();
-    fireEvent.click(policy());
-    expect(screen.getByRole("textbox", { name: /Name or reason/ })).toBe(name);
-    expect(name).toHaveValue("Founders day");
+    const list = screen.getByRole("list", { name: "Settings" });
+    expect(
+      within(list)
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("href")),
+    ).toEqual(
+      [
+        "late",
+        "approvals",
+        "requests",
+        "places",
+        "overtime",
+        "leavers",
+        "money",
+        "rest",
+      ].map((section) => `/hr/settings?section=${section}`),
+    );
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
   });
 });
 
 describe("today", () => {
   function today(overrides: Record<string, unknown> = {}) {
+    state.queries.set(ref(hrRefs.clockRequirements), {
+      ok: true,
+      requestId: "q",
+      value: {
+        ok: true,
+        placeRequired: false,
+        selfie: "OFF",
+        mobileOnly: false,
+        places: [],
+      },
+    });
     state.queries.set(ref(hrRefs.today), {
       ok: true,
       requestId: "q",
@@ -993,7 +1010,7 @@ describe("today", () => {
     });
   }
 
-  it("leads with the state, recorded times and next action, with the result beside the action", async () => {
+  it("leads with the recorded time and next action, with the result beside the action", async () => {
     today();
     mutation(hrRefs.clockOut).mockRejectedValue(new Error("Connection lost"));
     renderWithIntl(<HrTodayScreen />, { locale: "en" });
@@ -1001,11 +1018,11 @@ describe("today", () => {
     expect(screen.getByTestId("hr-today-state")).toHaveTextContent(
       "Clocked in",
     );
-    expect(screen.getByTestId("hr-today-in")).toHaveTextContent("08:23");
-    expect(screen.getByTestId("hr-today-out")).toHaveTextContent("--:--");
-    expect(follows(screen.getByTestId("hr-today-out"), action)).toBe(true);
-    // Secondary plan detail comes after the action, not before it.
-    expect(follows(action, screen.getByText("Planned shift"))).toBe(true);
+    expect(screen.getByTestId("hr-today-state")).toHaveTextContent("08:23");
+    // What waits comes after the action, not before it.
+    expect(
+      follows(action, screen.getByRole("region", { name: "Waiting for you" })),
+    ).toBe(true);
     fireEvent.click(action);
     const group = screen.getByTestId("hr-today-action");
     expect(
@@ -1033,9 +1050,10 @@ describe("today", () => {
       "link",
       { name: "Request a correction" },
     );
+    // The request form opens with the day filled in.
     expect(link).toHaveAttribute(
       "href",
-      "/hr/time/2026-10-08?focus=correction",
+      "/hr/requests?kind=fix&date=2026-10-08",
     );
     expect(
       within(screen.getByTestId("hr-open-day")).getByText(/08:29/),

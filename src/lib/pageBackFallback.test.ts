@@ -7,12 +7,10 @@ import {
 describe("audited module parent destinations", () => {
   it.each([
     "/hr/today",
-    "/hr/time",
     "/hr/profile",
-    "/hr/settings?section=policy",
-    "/hr/holidays",
+    "/hr/settings",
     "/hr/employees",
-    "/hr/review?tab=certified",
+    "/hr/team?group=FIX&site=site-a",
     "/hr/periods",
     "/hr/requests",
     "/finished-goods",
@@ -22,10 +20,22 @@ describe("audited module parent destinations", () => {
     expect(moduleBackFallback(href)).toBeNull();
   });
   it.each([
-    ["/th/hr/requests/request-a?focus=decision", "/hr/requests"],
+    ["/th/hr/requests/request-a?focus=decision", "/hr/requests?view=sent"],
+    ["/th/hr/leave/request-a", "/hr/requests?view=sent"],
+    ["/en/hr/leave/review/request-a", "/hr/approvals"],
+    ["/th/hr/review?employee=employee-a&date=2026-10-13", "/hr/team"],
+    ["/th/hr/review?employee=employee-a&date=invalid", "/hr/team"],
     ["/en/hr/periods/period-a?version=2", "/hr/periods"],
     ["/th/hr/time/2026-10-13", "/hr/time"],
-    ["/en/hr/customize", "/hr/today"],
+    ["/th/hr/time?month=2026-09", "/hr/profile"],
+    ["/en/hr/holidays", "/hr/profile"],
+    ["/th/hr/profile?view=details", "/hr/profile"],
+    ["/en/hr/profile?view=documents", "/hr/profile"],
+    ["/th/hr/profile?view=letters", "/hr/profile"],
+    ["/th/hr/profile?view=letters&letter=a", "/hr/profile?view=letters"],
+    ["/th/hr/settings?section=late", "/hr/settings"],
+    ["/th/hr/settings?section=rest", "/hr/settings"],
+    ["/en/hr/settings?section=policy", "/hr/settings?section=rest"],
     [
       "/en/finished-goods/products/product-a/packing",
       "/finished-goods/products/product-a",
@@ -36,6 +46,7 @@ describe("audited module parent destinations", () => {
       "/master-data/customers/line",
     ],
     ["/en/master-data/customers/line/settings", "/master-data/customers/line"],
+    ["/th/hr/employees/employee-a?tab=private#top", "/hr/employees"],
     ["/th/purchasing/requests/new", "/purchasing"],
     ["/en/purchasing/requests/pr-1?tab=lines#top", "/purchasing"],
     ["/th/purchasing/orders/po-1?revision=2#copy", "/purchasing"],
@@ -44,9 +55,8 @@ describe("audited module parent destinations", () => {
     expect(moduleBackFallback(href)).toBe(parent);
     expect(resolvePageBackFallback(href, parent)).toBe(parent);
   });
-  it("returns a directly linked employee editor to its filtered list, preserving hash and locale context", () => {
-    const current =
-      "/th/hr/employees?status=active&employee=employee-a&mode=edit&focus=schedule#staff";
+  it("returns a directly linked new-employee form to its filtered list, preserving hash and locale context", () => {
+    const current = "/th/hr/employees?status=active&mode=new#staff";
     expect(moduleBackFallback(current)).toBe(
       "/hr/employees?status=active#staff",
     );
@@ -55,15 +65,27 @@ describe("audited module parent destinations", () => {
     );
     expect(resolvePageBackFallback(current, "/hr/employees")).toBeNull();
   });
-  it("returns selected review to its queue while retaining tab and other query intent", () => {
+  it("returns a settings page to its list without the page's own state", () => {
+    const current =
+      "/th/hr/settings?section=holidays&hyear=2026&from=search#hr-settings-holidays";
+    const parent = "/hr/settings?from=search&section=rest#hr-settings-holidays";
+    expect(moduleBackFallback(current)).toBe(parent);
+    expect(resolvePageBackFallback(current, parent)).toBe(parent);
+    expect(resolvePageBackFallback(current, "/hr/settings")).toBeNull();
+  });
+  it("returns an older link to one day to the past days it was listed in", () => {
     const current =
       "/en/hr/review?employee=employee-a&date=2026-10-13&tab=certified&focus=decision&site=site-a#queue";
     expect(moduleBackFallback(current)).toBe(
-      "/hr/review?tab=certified&site=site-a#queue",
+      "/hr/team?tab=certified&site=site-a&view=days#queue",
     );
-    expect(
-      moduleBackFallback("/hr/review?employee=employee-a&date=invalid"),
-    ).toBeNull();
+  });
+  it("returns the past days to Team today, for the same site", () => {
+    const current = "/en/hr/team?view=days&tab=certified&q=som&site=site-a";
+    expect(moduleBackFallback(current)).toBe("/hr/team?site=site-a");
+    expect(resolvePageBackFallback(current, "/hr/team?site=site-a")).toBe(
+      "/hr/team?site=site-a",
+    );
   });
   it.each([
     "https://example.com/hr/requests",
@@ -91,9 +113,9 @@ describe("audited module parent destinations", () => {
       resolvePageBackFallback("/th/hr/profile?section=details#section", parent),
     ).toBeNull();
   });
-  it("accepts equivalent query encoding when a selected editor returns to its own list", () => {
+  it("accepts equivalent query encoding when the new-employee form returns to its own list", () => {
     const current =
-      "/th/hr/employees?status=active&search=two%20words&employee=employee-a&mode=edit#staff";
+      "/th/hr/employees?status=active&search=two%20words&mode=new#staff";
     expect(
       resolvePageBackFallback(
         current,

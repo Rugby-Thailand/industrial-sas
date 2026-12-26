@@ -97,7 +97,7 @@ describe("representative registered coverage of every shipping public module", (
       ...new Set(PUBLIC_API_EXAMPLES.map(({ name }) => name.split(":")[0])),
     ].sort();
     expect(coveredModules).toEqual(publicModules);
-    expect(coveredModules).toHaveLength(131);
+    expect(coveredModules).toHaveLength(147);
     expect(new Set(PUBLIC_API_EXAMPLES.map(({ kind }) => kind))).toEqual(
       new Set(["query", "mutation", "action"]),
     );
@@ -110,9 +110,9 @@ describe("representative registered coverage of every shipping public module", (
         kind: example.kind,
       });
     }
-    // The inventory covers 148 representative functions, not every public export
+    // The inventory covers 166 representative functions, not every public export
     // or every successful payload hidden behind nested v.any() validators.
-    expect(PUBLIC_API_EXAMPLES).toHaveLength(148);
+    expect(PUBLIC_API_EXAMPLES).toHaveLength(166);
     expect(publicEntries.length).toBeGreaterThan(PUBLIC_API_EXAMPLES.length);
   });
 
@@ -444,6 +444,7 @@ describe("representative registered payloads and safe HR capability gates", () =
         isDone: true,
         sitesComplete: true,
       },
+      "hr/memberAccess:employeeAccess": { ok: false, code: "NOT_FOUND" },
       "hr/preferences:current": { ok: false, code: "HR_NOT_LINKED" },
       "hr/recovery:reconcileRequest": { resolved: true, status: "FENCED" },
       "hr/policies:current": { ok: false, code: "POLICY_ORG_SCOPE_REQUIRED" },
@@ -459,11 +460,18 @@ describe("representative registered payloads and safe HR capability gates", () =
         linked: false,
         total: 0,
       },
+      "hr/payslipOverview:overview": {
+        ok: false,
+        code: "PAYROLL_SCOPE_REQUIRED",
+      },
       "hr/payslips:list": { ok: false, code: "HR_NOT_LINKED" },
       "hr/org:getCompanyProfile": { profile: null },
       "hr/roster:shifts": { ok: true, complete: true, items: [] },
       "hr/employeeProfile:employeeLifecycle": { ok: false, code: "NOT_FOUND" },
       "hr/selfPeriods:list": { ok: false, code: "HR_NOT_LINKED" },
+      // A client may not read with a date of its own.
+      "hr/inbox:page": { ok: false, code: "BUSINESS_DATE_CHANGED" },
+      "hr/ownStandIns:list": { ok: false, code: "BUSINESS_DATE_CHANGED" },
       "hr/requestReads:mine": { ok: false, code: "HR_NOT_LINKED" },
       "hr/requests:submit": {
         written: false,
@@ -474,8 +482,14 @@ describe("representative registered payloads and safe HR capability gates", () =
         expect.objectContaining({ docType: "OVERTIME", prefix: "OT" }),
       ]),
       "hr/attachments:beginUpload": { written: true },
-      "hr/bonuses:list": { ok: false, code: "PAYROLL_SCOPE_REQUIRED" },
-      "hr/claimPayments:awaiting": { items: [], nextCursor: null },
+      "hr/bonuses:list": {
+        written: false,
+        error: { code: "PAYROLL_SCOPE_REQUIRED" },
+      },
+      "hr/claimPayments:awaiting": {
+        written: false,
+        error: { code: "PAYSLIP_CAPABILITY_UNAVAILABLE" },
+      },
       "hr/claims:categories": [],
       "hr/clockDevices:list": { ok: true, items: [] },
       "hr/clockPlaces:requirements": { ok: false, code: "HR_NOT_LINKED" },
@@ -494,10 +508,22 @@ describe("representative registered payloads and safe HR capability gates", () =
       "hr/holidayCalendars:list": { ok: true, items: [] },
       "hr/leaveFlow:queue": { complete: true, items: [] },
       "hr/leavePay:list": { ok: false, code: "PAYROLL_SCOPE_REQUIRED" },
-      "hr/leaveSettlements:list": { ok: false, code: "PAYROLL_SCOPE_REQUIRED" },
+      "hr/leaveSettlements:list": {
+        written: false,
+        error: { code: "PAYROLL_SCOPE_REQUIRED" },
+      },
       "hr/lifecycleSchedules:list": { items: [], nextCursor: null },
       "hr/overtime:mine": { ok: false, code: "HR_NOT_LINKED" },
-      "hr/payItems:list": { ok: false, code: "PAYROLL_SCOPE_REQUIRED" },
+      "hr/payItems:list": {
+        written: false,
+        error: { code: "PAYROLL_SCOPE_REQUIRED" },
+      },
+      "hr/payrollReads:month": { ok: false, code: "PAYROLL_SCOPE_REQUIRED" },
+      "hr/payViews:list": { ok: false, code: "PAYROLL_SCOPE_REQUIRED" },
+      "hr/payrollBankFiles:accounts": {
+        ok: false,
+        code: "PAYROLL_SCOPE_REQUIRED",
+      },
       "hr/payrollFiles:download": {
         written: false,
         error: { code: "PAYROLL_SCOPE_REQUIRED" },
@@ -513,6 +539,7 @@ describe("representative registered payloads and safe HR capability gates", () =
       },
       "hr/payrollSettings:get": { ok: false, code: "PAYROLL_SCOPE_REQUIRED" },
       "hr/payrollSlips:self": { ok: false, code: "HR_NOT_LINKED" },
+      "hr/payrollUnpaid:list": { ok: false, code: "PAYROLL_SCOPE_REQUIRED" },
       "hr/peoplePolicy:get": {
         version: 0,
         probationDays: 119,
@@ -540,8 +567,24 @@ describe("representative registered payloads and safe HR capability gates", () =
       "hr/requestSettings:list": expect.arrayContaining([
         expect.objectContaining({ key: "OVERTIME", enabled: true, version: 0 }),
       ]),
-      "hr/salary:list": { ok: false, code: "PAYROLL_SCOPE_REQUIRED" },
+      "hr/salary:list": {
+        written: false,
+        error: { code: "PAYROLL_SCOPE_REQUIRED" },
+      },
+      "hr/settingsOverview:current": {
+        ok: true,
+        rules: { late: null, requestsOn: 7 },
+        shifts: 0,
+        holiday: null,
+      },
       "hr/shiftPatterns:list": { ok: true, items: [] },
+      "hr/leaveReview:one": { ok: false, code: "BUSINESS_DATE_CHANGED" },
+      "hr/myRequests:list": { ok: false, code: "HR_NOT_LINKED" },
+      "hr/myRequests:one": { ok: false, code: "HR_NOT_LINKED" },
+      "hr/periodReadiness:open": { ok: true, items: expect.any(Array) },
+      "hr/requestForm:route": { ok: false, code: "HR_NOT_LINKED" },
+      "hr/standIns:active": { ok: true, items: [] },
+      "hr/teamToday:groups": { ok: true, groups: expect.any(Object) },
       "hr/timeExport:download": { written: true, rows: 0, nextCursor: null },
       "hr/timeReports:departments": { ok: true, employees: 0, items: [] },
       "hr/timeResults:mine": { ok: false, code: "HR_NOT_LINKED" },
@@ -559,6 +602,20 @@ describe("representative registered payloads and safe HR capability gates", () =
         units: [],
       },
       // The seeded Org admin administers Access.
+      "authorization/members:membersPage": {
+        status: "ready",
+        page: [expect.objectContaining({ isSelf: true, status: "ACTIVE" })],
+        isDone: true,
+        continueCursor: "",
+      },
+      "authorization/reach:sensitiveHolders": {
+        areas: expect.arrayContaining([
+          expect.objectContaining({
+            area: "access",
+            holders: [expect.objectContaining({ isSelf: true })],
+          }),
+        ]),
+      },
       "authorization/roles:getMyEffectiveGrants": { canManageAccess: true },
       "session/bootstrap:current": {
         workspace: { ok: true, value: { organization: { id: world.orgA } } },

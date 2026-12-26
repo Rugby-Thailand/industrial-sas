@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { HR_ADMIN_PERMISSION_CODES } from "../../../convex/lib/permissions";
 import { HR_PERMISSION } from "../../../convex/model/authorization/navigationPermissions";
 import {
   availableQuickMenuKeys,
@@ -14,13 +15,14 @@ import {
   canOpenTarget,
   destinationHref,
   destinationTrail,
+  movedEmployeeLink,
   readEmployeesUrl,
   readPeriodUrl,
   readReviewUrl,
-  readSettingsSection,
   staticDestination,
   visibleDesktopNavigation,
 } from "../navigation";
+import { readSettingsSection } from "../hrSettingsSections";
 import { matchDestinations } from "./matchDestinations";
 import { recordQuery } from "./recordQuery";
 import { messagesFor } from "@/i18n/messages";
@@ -44,43 +46,42 @@ describe("destination registry", () => {
         .map((item) => item.labelKey),
     ).toEqual([
       "hrToday",
-      "hrTime",
       "hrRequests",
-      "hrHolidays",
-      "hrLeave",
-      "hrAnnouncements",
-      "hrNotifications",
       "hrPayslips",
       "hrProfile",
+      "hrAnnouncements",
     ]);
   });
 
   it("keeps Home, the sidebar and final search dispatch on the same grants", () => {
-    const menus = STATIC_DESTINATIONS.filter((entry) => entry.menu);
-    expect(menus.map((entry) => entry.key)).toEqual(
-      QUICK_MENU_CATALOG.filter((entry) => entry.module !== "purchasing").map(
-        (entry) => entry.key,
-      ),
+    const tiles: ReadonlySet<string> = new Set(
+      QUICK_MENU_CATALOG.map((entry) => entry.key),
     );
+    const menus = STATIC_DESTINATIONS.filter((entry) => tiles.has(entry.key));
     for (const granted of [
       [],
       ...QUICK_MENU_PERMISSION_CODES.map((code) => [code]),
       [...QUICK_MENU_PERMISSION_CODES],
     ]) {
-      const home = availableQuickMenuKeys(granted);
+      const home = [...availableQuickMenuKeys(granted)].sort();
       const visible = visibleDesktopNavigation(granted).flatMap((section) =>
-        section.items.map((item) => item.href),
+        section.items.map((item) => item.key),
+      );
+      expect(visible.filter((key) => tiles.has(key)).sort()).toEqual(
+        home.filter((key) =>
+          STATIC_DESTINATIONS.some((entry) => entry.key === key && entry.menu),
+        ),
       );
       expect(
         menus
-          .filter((entry) => visible.includes(entry.href))
-          .map((entry) => entry.key),
-      ).toEqual(home);
-      expect(
-        menus
           .filter((entry) => canOpenTarget({ key: entry.key }, granted))
-          .map((entry) => entry.key),
+          .map((entry) => entry.key)
+          .sort(),
       ).toEqual(home);
+      for (const entry of STATIC_DESTINATIONS.filter(({ menu }) => menu))
+        expect(visible.includes(entry.key)).toBe(
+          canOpenTarget({ key: entry.key }, granted),
+        );
     }
   });
 
@@ -101,7 +102,7 @@ describe("destination registry", () => {
       "hrSettings",
       "settingsHolidays",
     ]);
-    expect(staticDestination("hr.review").href).toBe("/hr/review");
+    expect(staticDestination("hr.review").href).toBe("/hr/team?view=days");
   });
 
   it("builds typed record URLs only from valid parameters", () => {
@@ -126,7 +127,7 @@ describe("destination registry", () => {
         employeeId: "k1",
         focus: "schedule",
       }),
-    ).toBe("/hr/employees?employee=k1&mode=edit&focus=schedule");
+    ).toBe("/hr/employees/k1?tab=shift");
     expect(
       destinationHref({
         key: "hr.period",
@@ -157,22 +158,23 @@ describe("destination registry", () => {
       ),
     ).toEqual({
       selection: { employeeId: "k1", date: "2026-10-08" },
-      tab: "CERTIFIED",
       focus: "decision",
-      invalid: false,
     });
-    expect(readReviewUrl(params("employee=k1&date=nope"))).toMatchObject({
-      invalid: true,
-    });
-    expect(readReviewUrl(params("focus=decision"))).toEqual({ invalid: false });
-    expect(
-      readEmployeesUrl(params("employee=k1&mode=edit&focus=schedule")),
-    ).toEqual({
-      mode: "EDIT",
-      employeeId: "k1",
-      focus: "schedule",
-    });
+    // The page says that it knows no such day.
+    for (const query of ["employee=k1&date=nope", "focus=decision"])
+      expect(readReviewUrl(params(query))).toEqual({});
     expect(readEmployeesUrl(params("mode=new"))).toEqual({ mode: "NEW" });
+    // Links from before a person had a page of their own still find it.
+    expect(
+      movedEmployeeLink(params("employee=k1&mode=edit&focus=schedule")),
+    ).toBe("/hr/employees/k1?tab=shift");
+    expect(
+      movedEmployeeLink(params("q=som&employee=k1&mode=edit&focus=details")),
+    ).toBe("/hr/employees/k1");
+    for (const list of ["", "q=som", "mode=new", "mode=edit", "employee=k1"])
+      expect(movedEmployeeLink(params(list))).toBeNull();
+    // One that names nobody stays on the list, which says so.
+    expect(movedEmployeeLink(params("employee=<x>&mode=edit"))).toBeNull();
     expect(readEmployeesUrl(params("employee=<x>&mode=edit"))).toEqual({
       mode: "LIST",
       invalid: true,
@@ -196,7 +198,7 @@ describe("destination registry", () => {
 
 describe("menu matching", () => {
   const all = [
-    ...Object.values(HR_PERMISSION),
+    ...HR_ADMIN_PERMISSION_CODES,
     "masterData.warehouse.read",
     "masterData.storageLayout.read",
     "masterData.storageLayout.manage",
@@ -234,13 +236,11 @@ describe("menu matching", () => {
 
   it("finds the same EMP tasks in Thai and English while preserving permissions", () => {
     const taskKeys = (locale: string, granted: readonly string[] = all) => {
-      const labels: Readonly<Record<string, string>> =
-        messagesFor(locale).Navigation;
-      return matchDestinations(
-        "EMP",
-        granted,
-        (destination) => labels[destination.labelKey] ?? destination.labelKey,
-      )
+      const labels = messagesFor(locale).Navigation;
+      return matchDestinations("EMP", granted, ({ labelKey }) => {
+        const text: unknown = Reflect.get(labels, labelKey);
+        return typeof text === "string" ? text : labelKey;
+      })
         .filter(({ destination }) => destination.kind === "TASK")
         .map(({ destination }) => destination.key)
         .sort();

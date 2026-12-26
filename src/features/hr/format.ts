@@ -49,7 +49,8 @@ export function parseTimeInput(value: string): number | null {
   return match === null ? null : Number(match[1]) * 60 + Number(match[2]);
 }
 
-function narrowWeekday(isoWeekday: number, locale: string): string {
+/** The shortest weekday people still read: "พฤ", "Thu". */
+export function narrowWeekday(isoWeekday: number, locale: string): string {
   return new Intl.DateTimeFormat(intlLocale(locale), {
     weekday: locale === "th" ? "narrow" : "short",
     timeZone: "UTC",

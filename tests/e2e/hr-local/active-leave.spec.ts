@@ -1,7 +1,16 @@
 import { randomUUID } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { loadHrEnvironment } from "../../../scripts/lib/hr-e2e-env.mjs";
-import { test, expect, convexAs } from "./fixtures";
+import {
+  choosePageWorkplace,
+  convexAs,
+  expect,
+  rosterRow,
+  test,
+} from "./fixtures";
+
+/** Starts the reason of every request this test sends. */
+const TRAINING = "TRAIN active leave";
 
 // Illustrative local policy only. All setup writes use shipping authenticated
 // public handlers; no fake actor, auth, response, or shared policy is used.
@@ -11,7 +20,7 @@ test("active illustrative leave submits in UI and claimed dates lock the real ro
   const env = loadHrEnvironment();
   expect(env.NEXT_PUBLIC_CONVEX_URL).toBe("http://127.0.0.1:3320");
   expect(env.ALLOW_LOCAL_TEST_SEED).toBe("true");
-  await page.goto("/en/hr/leave");
+  await page.goto("/en/hr/requests?kind=leave");
   const api = await convexAs(page);
   const query = async (name: string, args = {}) => {
     const out = await api.query(name, args);
@@ -127,10 +136,19 @@ test("active illustrative leave submits in UI and claimed dates lock the real ro
   }
   self = await query("hr/leave:self");
   expect(self.gate).toBeNull();
+  // The account has six days a year. Take back what earlier runs asked for, or
+  // the seventh run finds no day left.
+  for (const old of self.requests)
+    if (old.status === "PENDING" && old.reason?.startsWith(TRAINING))
+      await write("hr/leave:cancel", {
+        leaveRequestId: old._id,
+        expectedVersion: old.version,
+      });
+  self = await query("hr/leave:self");
   const before = self.accounts.find(
     (a: { type: string }) => a.type === "ANNUAL",
   );
-  const reason = `TRAIN active leave ${randomUUID().slice(0, 8)}`;
+  const reason = `${TRAINING} ${randomUUID().slice(0, 8)}`;
   let date = "";
   for (let offset = 14; offset < 35; offset++) {
     const candidate = new Date(`${today}T00:00:00Z`);
@@ -148,23 +166,14 @@ test("active illustrative leave submits in UI and claimed dates lock the real ro
     }
   }
   expect(date).not.toBe("");
-  await page.reload();
-  await page.getByLabel(/^Start date/).fill(date);
-  await page.getByLabel(/^End date/).fill(date);
-  await page.getByLabel(/^Reason/).fill(reason);
+  await page.goto(`/en/hr/requests?kind=leave&date=${date}`);
   await page
-    .getByRole("button", { name: "Preview leave charges", exact: true })
+    .getByRole("combobox", { name: "Type of leave", exact: true })
     .click();
-  await expect(page.getByTestId("hr-leave-preview")).toContainText(date);
-  await page
-    .getByRole("checkbox", {
-      name: "I checked the charged dates and pay.",
-      exact: true,
-    })
-    .check();
-  await page
-    .getByRole("button", { name: "Submit request", exact: true })
-    .click();
+  await page.getByRole("option", { name: /^Annual leave/ }).click();
+  await expect(page.getByText(/1 day of leave/)).toBeVisible();
+  await page.getByRole("textbox", { name: /^Reason/ }).fill(reason);
+  await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect
     .poll(
       async () =>
@@ -182,34 +191,32 @@ test("active illustrative leave submits in UI and claimed dates lock the real ro
   );
   expect(reserved.used).toBe(before.used);
   expect(reserved.reserved).toBe(before.reserved + 1);
-  const access = (await api.query("hr/access:display")).value;
   const employee = (
     await query("hr/setup:employee", { employeeId: self.employeeId })
   ).employee;
   const warehouseId = employee.siteId;
-  await page.goto("/en/hr/roster");
-  await page.getByRole("combobox", { name: "Workplace", exact: true }).click();
-  const site = access.sites.find((s: { id: string }) => s.id === warehouseId);
-  await page
-    .getByRole("option", { name: `${site.code} · ${site.name}`, exact: true })
-    .click();
-  await page.getByLabel("Month", { exact: true }).fill(date.slice(0, 7));
-  await page
-    .getByLabel("Employee code or name", { exact: true })
-    .fill(employee.code);
-  await page
-    .getByRole("button", { name: "Assign shifts", exact: true })
-    .click();
-  const locked = page.getByRole("button", { name: new RegExp(`${date}:`) });
-  await expect(locked).toBeDisabled();
-  const roster = await query("hr/roster:roster", {
-    warehouseId,
-    month: date.slice(0, 7),
-    search: employee.code,
+  await page.goto(`/en/hr/shifts?week=${date}`);
+  await choosePageWorkplace(page, warehouseId);
+  const part = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat("en-GB", { ...options, timeZone: "UTC" }).format(
+      new Date(`${date}T00:00:00Z`),
+    );
+  const spoken = `${part({ weekday: "long" })} ${part({ day: "numeric", month: "long" })}`;
+  // Not a pattern: the seeded name holds brackets.
+  const locked = page.getByRole("button", {
+    name: `${employee.displayName}, ${spoken}, On leave`,
   });
-  const cell = roster.employees
-    .find((e: { id: string }) => e.id === self.employeeId)
-    .cells.find((c: { date: string }) => c.date === date);
+  await locked.click();
+  await expect(locked).not.toHaveAttribute("aria-pressed");
+  await expect(
+    page.getByText("On leave. Change the leave first.", { exact: true }),
+  ).toBeVisible();
+  const row = await rosterRow(
+    api,
+    { warehouseId, month: date.slice(0, 7), search: employee.code },
+    self.employeeId,
+  );
+  const cell = row.cells.find((c: { date: string }) => c.date === date);
   expect(cell.lock).toBe("LEAVE_CLAIMED");
   const refusal = await api.mutation("hr/roster:assignRoster", {
     requestId: randomUUID(),
@@ -233,7 +240,7 @@ test("active illustrative leave submits in UI and claimed dates lock the real ro
     written: false,
     error: { code: "SELF_REVIEW" },
   });
-  await page.goto("/en/hr/leave");
+  await page.goto("/en/hr/requests?view=sent");
   await page.reload();
   await expect(page.getByText(reason, { exact: true })).toBeVisible();
   const after = await query("hr/leave:self");

@@ -73,18 +73,19 @@
     "jobScan": "Scan job tickets",
     "jobScanRecords": "Scanned records",
     "inventoryDashboard": "Inventory dashboard",
-    "sectionHr": "People",
-    "hrAttendance": "Attendance",
-    "hrAdministration": "HR administration",
-    "hrMyLeave": "My leave",
-    "hrAnnouncementsFeed": "All announcements",
-    "hrMyPayslips": "My payslips",
+    "sectionHr": "HR",
+    "hrTeam": "Team today",
+    "hrApprovals": "HR approvals",
+    "hrShifts": "Shifts",
+    "hrPayslipFiles": "Payslip files",
+    "customerReview": "Customers to check",
+    "customerLine": "Customer LINE",
     "hrToday": "Today",
     "hrTime": "Attendance history",
-    "hrProfile": "Profile",
-    "hrReview": "Review",
-    "hrEmployees": "Employees",
-    "hrPeriods": "Periods",
+    "hrProfile": "My details",
+    "hrReview": "Team's past days",
+    "hrEmployees": "People",
+    "hrPeriods": "Month end",
     "hrSettings": "HR settings",
     "newProduct": "Add finished good",
     "newCustomer": "New customer",
@@ -109,9 +110,7 @@
     "hrRequests": "My requests",
     "hrHolidays": "Company holidays",
     "hrLeave": "Leave",
-    "hrLeaveReview": "Review leave",
     "hrAnnouncements": "Announcements",
-    "hrAnnouncementsManage": "Manage announcements",
     "hrNotifications": "Notifications",
     "hrPayslips": "Payslips",
     "hrPayslipImport": "Import payslips",
@@ -121,10 +120,66 @@
     "accountMenu": "Account",
     "manageAccount": "Manage account",
     "signOut": "Sign out",
-    "currentWarehouse": "Current warehouse"
+    "currentWarehouse": "Current warehouse",
+    "waitingCount": "{number} waiting",
+    "notificationsUnread": "Notifications, {number} unread",
+    "moduleMenu": "{module} menu",
+    "menu": {
+      "requests": "Requests",
+      "pay": "Pay",
+      "me": "Me",
+      "approvals": "Approvals",
+      "news": "News",
+      "settings": "Settings"
+    },
+    "bar": {
+      "hr": {
+        "today": "Today",
+        "requests": "Requests",
+        "payslips": "Pay",
+        "profile": "Me",
+        "team": "Team",
+        "approvals": "Approvals",
+        "employees": "People",
+        "shifts": "Shifts",
+        "announcements": "News",
+        "periods": "Month end",
+        "payroll": "Payroll",
+        "settings": "Settings",
+        "payslipFiles": "Pay files"
+      },
+      "planner": {
+        "storageMap": "Map",
+        "finishedGoods": "Products",
+        "jobScan": "Scan",
+        "jobScanRecords": "Scanned",
+        "inventoryDashboard": "Dashboard",
+        "storageLocations": "Locations",
+        "customers": "Customers",
+        "customerReview": "To check",
+        "customerLine": "LINE"
+      },
+      "purchasing": {
+        "mine": "Requests",
+        "approvals": "Approvals",
+        "orders": "Orders",
+        "receiving": "Receiving",
+        "finance": "Summary",
+        "exceptions": "To review",
+        "settings": "Settings"
+      },
+      "admin": {
+        "access": "Access",
+        "aiUsage": "AI usage",
+        "staffLine": "LINE"
+      }
+    },
+    "hrSalaries": "Employee salaries",
+    "hrPayroll": "Payroll",
+    "hrPayrollSettings": "How you pay"
   },
   "AuthorizationRefusal": {
-    "message": "{reason, select, NO_PERMISSION {{detail, select, both {You don't have {action} on {feature}} other {You don't have permission for this action}}} OUT_OF_WAREHOUSE_SCOPE {{detail, select, both {You can't use {action} on {feature} outside your assigned warehouses} feature {{feature} is outside your assigned warehouses} other {This action is outside your assigned warehouses}}} ENTITLEMENT_DISABLED {{detail, select, none {This module is not enabled for your organization} other {{feature} is not enabled for your organization}}} HR_PERIOD_CLOSING {This HR period is closing and cannot be changed} SELF_APPROVAL {You can't approve a request you created or edited} AUTHORIZATION_DENIED {{detail, select, both {{action} on {feature} was refused} other {The request could not be completed}}} other {The request could not be completed}}"
+    "message": "{reason, select, NO_PERMISSION {{detail, select, both {You don't have {action} on {feature}} other {You don't have permission for this action}}} OUT_OF_WAREHOUSE_SCOPE {{detail, select, both {You can't use {action} on {feature} outside your assigned warehouses} feature {{feature} is outside your assigned warehouses} other {This action is outside your assigned warehouses}}} ENTITLEMENT_DISABLED {{detail, select, none {This module is not enabled for your organization} other {{feature} is not enabled for your organization}}} HR_PERIOD_CLOSING {This HR period is closing and cannot be changed} SELF_APPROVAL {You can't approve a request you created or edited} REQUESTER_HOLDS_ROLE {The administrator who asked now holds this role. Reject the request, or take the role from them first} ACCESS_CHANGED {Somebody else changed this in the meantime. Look at what changed, then try again} AUTHORIZATION_DENIED {{detail, select, both {{action} on {feature} was refused} other {The request could not be completed}}} other {The request could not be completed}}"
   },
   "Workspace": {
     "organization": "Organization",

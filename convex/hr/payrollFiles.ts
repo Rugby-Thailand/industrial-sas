@@ -4,11 +4,12 @@
  * the parts can be checked against the payroll before anyone pays from it.
  */
 import { v } from "convex/values";
-import type { Doc } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
 import {
   mutationWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
+import { HR_PERMISSION } from "../lib/permissions";
 import { CODE } from "../model/authorization/featureRegistry";
 import { sumSatang } from "../model/hr/money";
 import {
@@ -16,11 +17,23 @@ import {
   payrollCsv,
   type PayrollFile,
 } from "../model/hr/payrollFiles";
+import { openPay, type PayAnswer, type PayOpened } from "./payAccess";
 import { isPayMonth } from "./payAdjustments";
-import { employeeOf, MAX_BATCH, scopeBlocker, type Row } from "./payrollShared";
-import { runOf } from "./payrollRuns";
+import {
+  accountChanged,
+  noteBankFile,
+  type BankPart,
+} from "./payrollBankFiles";
+import {
+  employeeOf,
+  MAX_BATCH,
+  paymentsBlocker,
+  scopeBlocker,
+  type Row,
+} from "./payrollShared";
+import { runOf } from "./payrollRunCommand";
 import { providentOf } from "./salary";
-import { fail, hrCommand, isRefusal, type Refusal } from "./shared";
+import { fail, holds, hrCommand, isRefusal, type Refusal } from "./shared";
 
 /** Rows one part of a monthly or yearly file reads before it stops. */
 const PART_ROWS = 600;
@@ -42,18 +55,27 @@ const personOf = async (ctx: TenantFunctionContext, employeeId: string) =>
     )
     .unique();
 
+type LeftOut = {
+  readonly employeeCode: string;
+  readonly employeeName: string;
+  readonly reason: string;
+  readonly net: number;
+};
 /** What every part answers; `runTotals` is there for files of one run. */
 type FilePart = {
   readonly csv: string;
   readonly totals: Readonly<Record<string, number>>;
   /** People missing from the file, or listed with something missing. */
-  readonly leftOut: readonly {
-    readonly employeeCode: string;
-    readonly reason: string;
-    readonly net: number;
-  }[];
+  readonly leftOut: readonly LeftOut[];
   readonly nextCursor: string | null;
   readonly runTotals?: { readonly employees: number; readonly net: number };
+};
+/** A part, and everybody whose pay is in it or among those left out. */
+type ReadPart = {
+  readonly part: FilePart;
+  readonly employeeIds: readonly Id<"hrEmployees">[];
+  /** What is kept of a bank file: who it pays. */
+  readonly bank?: BankPart;
 };
 
 const sum = (
@@ -78,7 +100,7 @@ async function runPart(
   file: "BANK" | "REGISTER",
   runId: string,
   cursor: string | undefined,
-): Promise<FilePart | Refusal> {
+): Promise<ReadPart | Refusal> {
   const run = await runOf(ctx, runId);
   if (run === null) return fail("NOT_FOUND", "period");
   if (run.status !== "CONFIRMED" && run.status !== "PAID")
@@ -100,6 +122,7 @@ async function runPart(
     nextCursor: rows.length === MAX_BATCH ? rows.at(-1)!.employeeCode : null,
     runTotals: { employees: run.totals.employees, net: run.totals.net },
   };
+  const employeeIds = rows.map((row) => row.employeeId);
   if (file === "REGISTER") {
     const departments = new Map<string, string>();
     for (const { departmentId } of rows)
@@ -113,7 +136,7 @@ async function runPart(
             )
           )?.name ?? "",
         );
-    return {
+    const part = {
       ...common,
       csv: payrollCsv(
         file,
@@ -160,10 +183,11 @@ async function runPart(
       },
       leftOut: [],
     };
+    return { part, employeeIds };
   }
   // Only money still to be sent by bank; everyone else is named instead.
   const paid: Row[] = [];
-  const leftOut: { employeeCode: string; reason: string; net: number }[] = [];
+  const leftOut: LeftOut[] = [];
   const lines = [];
   for (const row of rows) {
     const bank = await bankOf(ctx, row.employeeId);
@@ -176,9 +200,16 @@ async function runPart(
             ? "CASH"
             : !bank?.accountNumber
               ? "PAYMENT_DETAILS_MISSING"
-              : null;
+              : accountChanged(run, row, bank)
+                ? "ACCOUNT_CHANGED"
+                : null;
     if (reason !== null) {
-      leftOut.push({ employeeCode: row.employeeCode, reason, net: row.net });
+      leftOut.push({
+        employeeCode: row.employeeCode,
+        employeeName: row.employeeName,
+        reason,
+        net: row.net,
+      });
       continue;
     }
     paid.push(row);
@@ -194,10 +225,14 @@ async function runPart(
     ]);
   }
   return {
-    ...common,
-    csv: payrollCsv(file, lines, cursor === undefined),
-    totals: { rows: paid.length, net: sum(paid, "net") },
-    leftOut,
+    part: {
+      ...common,
+      csv: payrollCsv(file, lines, cursor === undefined),
+      totals: { rows: paid.length, net: sum(paid, "net") },
+      leftOut,
+    },
+    employeeIds,
+    bank: { run, read: rows, paid, cursor, nextCursor: common.nextCursor },
   };
 }
 
@@ -215,7 +250,7 @@ async function periodPart(
   file: keyof typeof PERIOD_INDEX,
   period: string,
   cursor: string | undefined,
-): Promise<FilePart | Refusal> {
+): Promise<ReadPart | Refusal> {
   const [index, field] = PERIOD_INDEX[file];
   if (field === "taxYear" ? !/^20\d\d$/.test(period) : !isPayMonth(period))
     return fail("PERIOD_INVALID", "period");
@@ -255,7 +290,7 @@ async function periodPart(
   const monthly = file === "SSO" || file === "PVD";
   const lines = [];
   const used: Row[] = [];
-  const leftOut: { employeeCode: string; reason: string; net: number }[] = [];
+  const leftOut: LeftOut[] = [];
   for (const [employeeId, rows] of people) {
     const relevant =
       file === "SSO"
@@ -271,6 +306,7 @@ async function periodPart(
     if (file !== "PVD" && !profile?.nationalId)
       leftOut.push({
         employeeCode,
+        employeeName,
         reason: "NATIONAL_ID_MISSING",
         net: 0,
       });
@@ -335,30 +371,91 @@ async function periodPart(
       ]);
   }
   return {
-    csv: payrollCsv(file, lines, cursor === undefined),
-    totals: {
-      rows: lines.length,
-      ...(monthly
-        ? {
-            employee: sum(used, file === "SSO" ? "ssoEmployee" : "pvdEmployee"),
-            employer: sum(used, file === "SSO" ? "ssoEmployer" : "pvdEmployer"),
-          }
-        : { income: sum(used, "taxableIncome"), tax: sum(used, "tax") }),
+    part: {
+      csv: payrollCsv(file, lines, cursor === undefined),
+      totals: {
+        rows: lines.length,
+        ...(monthly
+          ? {
+              employee: sum(
+                used,
+                file === "SSO" ? "ssoEmployee" : "pvdEmployee",
+              ),
+              employer: sum(
+                used,
+                file === "SSO" ? "ssoEmployer" : "pvdEmployer",
+              ),
+            }
+          : { income: sum(used, "taxableIncome"), tax: sum(used, "tax") }),
+      },
+      leftOut,
+      nextCursor: done ? null : after!,
     },
-    leftOut,
-    nextCursor: done ? null : after!,
+    employeeIds: used.map((row) => row.employeeId),
   };
 }
 
-const part = async (
+const TAX_FILE = [CODE.hrPayroll.update, HR_PERMISSION.privateRead] as const;
+/**
+ * What a file needs beyond reading payroll: account numbers go to who pays,
+ * national IDs and addresses to who prepares payroll and may read them.
+ */
+const FILE_CODES: Readonly<Record<PayrollFile, readonly string[]>> = {
+  BANK: [CODE.hrPayroll.recordPayment],
+  SSO: TAX_FILE,
+  PND1: TAX_FILE,
+  PND1KOR: TAX_FILE,
+  TAWI50: TAX_FILE,
+  REGISTER: [],
+  PVD: [],
+};
+
+/**
+ * Permission, a recent sign-in, the part, and a record of whose pay is in
+ * it. Asked again for a repeated request, which is answered without `run`.
+ */
+async function openPart(
   ctx: TenantFunctionContext,
   file: PayrollFile,
   period: string,
   cursor: string | undefined,
-): Promise<FilePart | Refusal> =>
-  file === "BANK" || file === "REGISTER"
-    ? await runPart(ctx, file, period, cursor)
-    : await periodPart(ctx, file, period, cursor);
+  request: Parameters<typeof noteBankFile>[2],
+): Promise<PayAnswer<FilePart & { readonly expiresAt: number }> | Refusal> {
+  const scope = scopeBlocker(ctx);
+  if (scope) return scope;
+  for (const code of FILE_CODES[file])
+    if (!(await holds(ctx, code)))
+      return fail(
+        code === HR_PERMISSION.privateRead
+          ? "PRIVATE_ACCESS_REQUIRED"
+          : "PAYROLL_FILE_ACCESS_REQUIRED",
+        "file",
+      );
+  if (file === "BANK") {
+    const off = await paymentsBlocker(ctx);
+    if (off) return off;
+  }
+  return await openPay(ctx, "FILE", async () => {
+    const read =
+      file === "BANK" || file === "REGISTER"
+        ? await runPart(ctx, file, period, cursor)
+        : await periodPart(ctx, file, period, cursor);
+    if (isRefusal(read)) return read;
+    if (read.bank !== undefined) {
+      const refusal = await noteBankFile(ctx, read.bank, request);
+      if (refusal) return refusal;
+    }
+    return {
+      documentId: period,
+      extra: read.part,
+      employeeIds: read.employeeIds,
+      changes: [
+        { field: "file", to: file },
+        { field: "rows", to: String(read.part.totals.rows ?? 0) },
+      ],
+    };
+  });
+}
 
 export const download = mutationWithOrg({
   args: {
@@ -375,31 +472,39 @@ export const download = mutationWithOrg({
     /** A run ID (BANK, REGISTER), a month (SSO, PVD, PND1) or a year. */
     period: v.string(),
     cursor: v.optional(v.string()),
+    /**
+     * BANK, once a file was made: the newest one the reader knows of. A new
+     * file pays everybody in it again who is not recorded as paid.
+     */
+    afterFileId: v.optional(v.string()),
   },
   returns: v.any(),
   permissionCode: CODE.hrPayroll.read,
   target: { table: "hrPayrollRows" },
-  handler: async (ctx, { requestId, file, period, cursor }) =>
-    await hrCommand(ctx, {
+  handler: async (ctx, { requestId, file, period, cursor, afterFileId }) =>
+    // `replay` and `run` both answer the whole part.
+    (await hrCommand(ctx, {
       operation: "hr.payroll.file.download",
       requestId,
-      payload: { file, period, cursor },
+      payload: { file, period, cursor, afterFileId },
       table: "hrPayrollRuns",
-      replay: async () => await part(ctx, file, period, cursor),
-      run: async () => {
-        const scope = scopeBlocker(ctx);
-        if (scope) return scope;
-        const extra = await part(ctx, file, period, cursor);
-        return isRefusal(extra)
-          ? extra
-          : {
-              documentId: period,
-              extra,
-              changes: [
-                { field: "file", to: file },
-                { field: "rows", to: String(extra.totals.rows ?? 0) },
-              ],
-            };
+      replay: async () => {
+        const opened = await openPart(ctx, file, period, cursor, {
+          id: requestId,
+          repeated: true,
+          afterFileId,
+        });
+        return isRefusal(opened) ? opened : opened.extra;
       },
-    }),
+      run: async () => {
+        const opened = await openPart(ctx, file, period, cursor, {
+          id: requestId,
+          repeated: false,
+          afterFileId,
+        });
+        if (isRefusal(opened)) return opened;
+        const { employeeIds: _people, ...result } = opened;
+        return result;
+      },
+    })) as Refusal | PayOpened<FilePart>,
 });

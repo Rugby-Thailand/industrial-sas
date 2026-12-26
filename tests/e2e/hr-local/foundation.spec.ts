@@ -8,6 +8,9 @@ import {
   convexAs,
   expectEmployeeList,
   chooseWorkplace,
+  editJob,
+  expectPersonPage,
+  openPerson,
 } from "./fixtures";
 
 const PNG = Buffer.from(
@@ -36,16 +39,16 @@ async function choose(
   await page.getByRole("option", { name: option, exact: true }).click();
 }
 
-async function openSettingsLink(page: Page) {
+/** Settings, then the row that holds the company; each list is a page. */
+async function openCompanyThroughSettings(page: Page) {
   const menu = page.getByRole("button", { name: "Open menu", exact: true });
   if ((page.viewportSize()?.width ?? 1280) < 1024) await menu.click();
-  const administration = page.getByRole("button", {
-    name: "HR administration",
-    exact: true,
-  });
-  if ((await administration.getAttribute("aria-expanded")) !== "true")
-    await administration.click();
-  await page.getByRole("link", { name: "HR settings", exact: true }).click();
+  await page
+    .getByRole("navigation", { name: "Primary navigation" })
+    .getByRole("link", { name: "Settings", exact: true })
+    .click();
+  await page.getByTestId("hr-settings-row-rest").click();
+  await page.getByTestId("hr-settings-row-company").click();
   await expect(page.getByTestId("hr-company-form")).toBeVisible();
 }
 
@@ -54,10 +57,10 @@ test("Phase1 company profile and bank accounts persist and dirty header Back pro
 }, info) => {
   const name = `Local company ${randomUUID().slice(0, 8)}`;
   await page.goto("/en/hr/today?origin=company-e2e#origin");
-  await page.getByRole("heading", { name: "My day", exact: true }).waitFor();
+  await page.getByTestId("hr-today").waitFor();
   // A real app link records header-Back provenance. page.goto is a direct
   // entry with no referrer, so a hub correctly has no synthetic Back button.
-  await openSettingsLink(page);
+  await openCompanyThroughSettings(page);
   const form = page.getByTestId("hr-company-form");
   await form.getByLabel(/^Company name( \*)?$/).fill(name);
   await form
@@ -121,6 +124,14 @@ test("Phase1 company profile and bank accounts persist and dirty header Back pro
   await guard
     .getByRole("button", { name: "Discard changes", exact: true })
     .click();
+  // Back goes up one list at a time, to where Settings was opened.
+  await expect(form).toBeHidden();
+  await expect(page).toHaveURL(/\/en\/hr\/settings\?section=rest$/);
+  await expect(page.getByTestId("hr-settings-row-company")).toBeVisible();
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(page).toHaveURL(/\/en\/hr\/settings$/);
+  await expect(page.getByTestId("hr-settings-row-rest")).toBeVisible();
+  await page.getByRole("button", { name: "Back", exact: true }).click();
   await expect(page).toHaveURL(/\/en\/hr\/today\?origin=company-e2e#origin$/);
   expect(
     (await (await convexAs(page)).query("hr/org:getCompanyProfile")).value
@@ -171,7 +182,7 @@ test("Phase1 branch save persists and completion consumes modal history", async 
   const name = `E2E branch ${randomUUID().slice(0, 8)}`;
   const apiOrigin = "/en/hr/today?origin=branch-e2e#origin";
   await page.goto(apiOrigin);
-  await page.getByRole("heading", { name: "My day", exact: true }).waitFor();
+  await page.getByTestId("hr-today").waitFor();
   await page.goto("/en/hr/settings?section=branches#branches");
   const api = await convexAs(page);
   const existing = (await api.query("hr/org:listBranches")).value.items;
@@ -223,7 +234,7 @@ test("Phase1 branch Cancel then next Back and nested dirty dismissal preserve or
   page,
 }) => {
   await page.goto("/en/hr/today?origin=branch-cancel#origin");
-  await page.getByRole("heading", { name: "My day", exact: true }).waitFor();
+  await page.getByTestId("hr-today").waitFor();
   await page.goto("/en/hr/settings?section=branches#cancel");
   await page.getByRole("button", { name: "Add branch", exact: true }).click();
   const editor = page.getByRole("dialog", { name: "Add branch", exact: true });
@@ -344,9 +355,8 @@ test("Phase1 masters and employee employment assignments persist after reload", 
   await expect(form).toBeHidden();
   await expectEmployeeList(page, code);
   await page.reload();
-  await page
-    .getByRole("button", { name: `Edit Org employee ${tag}`, exact: true })
-    .click();
+  await openPerson(page, `Org employee ${tag}`);
+  await editJob(page);
   await expect(
     employment.getByRole("combobox", { name: /^Department/ }),
   ).toHaveText(department);
@@ -378,12 +388,9 @@ test("Phase1 masters and employee employment assignments persist after reload", 
   await form
     .getByRole("button", { name: "Save employee", exact: true })
     .click();
-  await expect(form).toBeHidden();
-  await expectEmployeeList(page, code);
+  await expectPersonPage(page, `Org employee ${tag}`);
   await page.reload();
-  await page
-    .getByRole("button", { name: `Edit Org employee ${tag}`, exact: true })
-    .click();
+  await editJob(page);
   await expect(
     employment.getByRole("radio", { name: "Permanent", exact: true }),
   ).toBeChecked();
@@ -399,7 +406,8 @@ test("Phase1 legacy unassigned employee remains editable after masters exist", a
   page,
 }) => {
   await page.goto("/en/hr/employees?q=EMP-DEMO-002");
-  await page.getByRole("button", { name: /^Edit .*No account/ }).click();
+  await openPerson(page, /No account/);
+  await editJob(page);
   const form = page.getByTestId("hr-employee-form");
   const name = form.getByLabel(/^Display name/);
   const original = await name.inputValue();
@@ -410,10 +418,7 @@ test("Phase1 legacy unassigned employee remains editable after masters exist", a
   await form
     .getByRole("button", { name: "Save employee", exact: true })
     .click();
-  await expect(form).toBeHidden();
-  await expectEmployeeList(page, "EMP-DEMO-002");
+  await expectPersonPage(page, /No account.*\[checked\]/);
   await page.reload();
-  await expect(
-    page.getByRole("button", { name: /^Edit .*No account.*\[checked\]/ }),
-  ).toBeVisible();
+  await expectPersonPage(page, /No account.*\[checked\]/);
 });

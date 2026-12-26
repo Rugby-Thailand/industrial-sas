@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { countRefs } from "@/lib/convex/stockApi";
@@ -217,8 +217,13 @@ describe("starting a count", () => {
   it("takes spots from the map, also empty ones", async () => {
     const start = command(countRefs.start);
     openPage("countStart", { chosen: ["A1"], world: { due: [] } });
+    // The page gives the map its next answer just after it draws, so each tap
+    // waits for that. Without it the next tap can reach the answer before.
     const pick = (code: string) =>
-      now.layer().onPick?.(code, { additive: false, codes: [code] });
+      act(
+        () =>
+          void now.layer().onPick?.(code, { additive: false, codes: [code] }),
+      );
     expect(button("Count 1 spot")).toBeVisible();
     pick("A3");
     await waitFor(() => expect(button("Count 2 spots")).toBeVisible());

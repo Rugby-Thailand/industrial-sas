@@ -324,10 +324,16 @@ describe("scoped HR entity search", () => {
 
   it("denies each search to members without that page's permission", async () => {
     const { world } = await searchWorld();
-    for (const fn of [search.reviewEmployees, search.adminEmployees])
-      expect(await call(world, fn, { text: "สมชาย" }, EMPLOYEE)).toMatchObject({
-        ok: false,
-      });
+    expect(
+      await call(world, search.adminEmployees, { text: "สมชาย" }, EMPLOYEE),
+    ).toMatchObject({ ok: false });
+    // A stand-in may search with self access, so whoever looks after nobody
+    // is let in and finds nobody (`hr/reach.ts`).
+    expect(
+      value(
+        await call(world, search.reviewEmployees, { text: "สมชาย" }, EMPLOYEE),
+      ),
+    ).toEqual({ items: [], complete: true });
     // A supervisor reviews, but may not use the admin registry search.
     expect(
       await call(world, search.adminEmployees, { text: "สมชาย" }, SUPERVISOR),

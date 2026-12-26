@@ -3,8 +3,14 @@ import { v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import { mutationWithOrg } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
-import { MAX_BATCH, scopeBlocker, stamp, type Row } from "./payrollShared";
-import { runOf } from "./payrollRuns";
+import {
+  MAX_BATCH,
+  paymentsBlocker,
+  scopeBlocker,
+  stamp,
+  type Row,
+} from "./payrollShared";
+import { runOf } from "./payrollRunCommand";
 import { releaseSlip } from "./payrollSlips";
 import { definedFields, fail, hrCommand } from "./shared";
 
@@ -12,6 +18,8 @@ import { definedFields, fail, hrCommand } from "./shared";
  * Record transfers that succeeded or failed. A failed one can be recorded
  * again later. A paid row refuses a second payment, but may be marked failed
  * with a reason when the bank returns the money; the run then waits again.
+ * Refused, also for a repeated request, while the organization does not pay
+ * from here.
  */
 export const record = mutationWithOrg({
   args: {
@@ -30,6 +38,8 @@ export const record = mutationWithOrg({
   permissionCode: CODE.hrPayroll.recordPayment,
   target: { table: "hrPayrollRuns" },
   handler: async (ctx, { requestId, runId, results }) => {
+    const blocker = async () =>
+      scopeBlocker(ctx) ?? (await paymentsBlocker(ctx));
     const answer = async () => {
       const run = await runOf(ctx, runId);
       return run === null
@@ -45,10 +55,10 @@ export const record = mutationWithOrg({
       requestId,
       payload: { runId, results },
       table: "hrPayrollRuns",
-      replay: answer,
+      replay: async () => (await blocker()) ?? (await answer()),
       run: async () => {
-        const scope = scopeBlocker(ctx);
-        if (scope) return scope;
+        const blocked = await blocker();
+        if (blocked) return blocked;
         const run = await runOf(ctx, runId);
         if (run === null) return fail("NOT_FOUND", "runId");
         if (run.work !== undefined) return fail("PAYROLL_BUSY");

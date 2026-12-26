@@ -14,13 +14,17 @@ const LANGUAGE_NAMES: Readonly<Record<AppLocale, string>> = {
   en: "English",
 };
 
+interface LocaleSwitch {
+  readonly next: AppLocale;
+  readonly isPending: boolean;
+  readonly choose: () => void;
+}
+
 /**
- * There are two languages, so one button switches to the other. It shows
- * that language's own name (marked with its `lang`) after a hidden
- * "switch language to" in the current one.
+ * The switch to the other language, held by whatever stays mounted while it
+ * happens: the phone drawer closes before the page changes.
  */
-export function LocaleSwitcher() {
-  const t = useTranslations("Locale");
+export function useLocaleSwitch(): LocaleSwitch {
   const locale = useLocale() as AppLocale;
   const next = LOCALES.find((candidate) => candidate !== locale) ?? locale;
   const pathname = usePathname();
@@ -61,6 +65,16 @@ export function LocaleSwitcher() {
     );
   };
 
+  return { next, isPending, choose };
+}
+
+/**
+ * There are two languages, so one button switches to the other. It shows
+ * that language's own name (marked with its `lang`) after a hidden
+ * "switch language to" in the current one.
+ */
+export function LocaleButton({ next, isPending, choose }: LocaleSwitch) {
+  const t = useTranslations("Locale");
   return (
     <Button
       type="button"
@@ -74,4 +88,8 @@ export function LocaleSwitcher() {
       <span lang={next}>{LANGUAGE_NAMES[next]}</span>
     </Button>
   );
+}
+
+export function LocaleSwitcher() {
+  return <LocaleButton {...useLocaleSwitch()} />;
 }

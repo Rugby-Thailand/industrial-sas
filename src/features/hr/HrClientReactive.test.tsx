@@ -23,7 +23,8 @@ vi.mock("@/components/providers/HrAccessProvider", () => ({
     permissions: [
       "hr.self.access",
       "hr.team.review",
-      "hr.admin.manage",
+      "hr.people.read",
+      "hr.people.manage",
       "hr.period.close",
       "hr.period.export",
     ],
@@ -71,7 +72,7 @@ vi.mock("@/i18n/navigation", () => {
 import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { trackAppHistory } from "@/lib/browser/appHistory";
 import { hrRefs } from "@/lib/convex/hrApi";
-import { HrEmployeesScreen } from "@/features/hr/EmployeesScreen";
+import { HrPersonScreen } from "@/features/hr/person/PersonScreen";
 import { HrPeriodDetailScreen } from "@/features/hr/PeriodDetailScreen";
 
 const employee = (version: number, supervisorName?: string) => ({
@@ -99,16 +100,6 @@ beforeEach(() => {
 });
 
 it("KIRO-10 an unsaved employee edit survives another admin's save of the same record", async () => {
-  state.queries.set(getFunctionName(hrRefs.employeesPage), {
-    ok: true,
-    value: {
-      ok: true,
-      status: "ready",
-      page: [employee(4)],
-      continueCursor: "",
-      isDone: true,
-    },
-  });
   state.queries.set(getFunctionName(hrRefs.employee), {
     ok: true,
     value: { ok: true, employee: employee(4) },
@@ -123,11 +114,11 @@ it("KIRO-10 an unsaved employee edit survives another admin's save of the same r
       isDone: true,
     },
   });
-  window.history.pushState({}, "", "/en/hr/employees");
+  window.history.pushState({}, "", "/en/hr/employees/e7");
   const page = () => (
     <NavigationGuardProvider>
       <main>
-        <HrEmployeesScreen />
+        <HrPersonScreen employeeId="e7" />
       </main>
     </NavigationGuardProvider>
   );
@@ -136,7 +127,7 @@ it("KIRO-10 an unsaved employee edit survives another admin's save of the same r
     workspace: false,
     preserveProviders: true,
   });
-  fireEvent.click(screen.getAllByRole("button", { name: /Edit.*Somsak/ })[0]!);
+  fireEvent.click(screen.getByRole("button", { name: "Edit job" }));
   const form = await screen.findByTestId("hr-employee-form");
   const name = within(form).getByDisplayValue("Somsak");
   fireEvent.change(name, {
@@ -292,11 +283,11 @@ it("a clean employee editor adopts a newer version without remounting and saves 
       isDone: true,
     },
   });
-  window.history.pushState({}, "", "/en/hr/employees?employee=e7&mode=edit");
+  window.history.pushState({}, "", "/en/hr/employees/e7");
   const page = () => (
     <NavigationGuardProvider>
       <main>
-        <HrEmployeesScreen />
+        <HrPersonScreen employeeId="e7" />
       </main>
     </NavigationGuardProvider>
   );
@@ -305,6 +296,7 @@ it("a clean employee editor adopts a newer version without remounting and saves 
     workspace: false,
     preserveProviders: true,
   });
+  fireEvent.click(screen.getByRole("button", { name: "Edit job" }));
   const originalForm = await screen.findByTestId("hr-employee-form");
   state.queries.set(getFunctionName(hrRefs.employee), {
     ok: true,

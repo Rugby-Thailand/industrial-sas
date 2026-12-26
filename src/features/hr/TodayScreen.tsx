@@ -1,482 +1,151 @@
 "use client";
 
-import { TextLink } from "@/components/ui/TextLink";
-import { useMutation } from "convex/react";
-import { DescriptionList } from "@/components/ui/DescriptionList";
-import { SectionCard } from "@/components/ui/SectionCard";
-import { useHrQuery } from "@/hooks/useHrQuery";
-import { ArrowRight, CheckCircle2, Clock } from "lucide-react";
+import { MapPin } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
-import { usePendingGuard } from "@/components/providers/draftGuard";
-import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { Panel } from "@/components/ui/Panel";
-import { EntityAvatar } from "@/components/ui/EntityAvatar";
-import { StatusBadge } from "@/components/ui/StatusBadge";
-import { Link } from "@/i18n/navigation";
-import type { RefValue } from "@/lib/convex/clientRef";
+import { useHrQuery } from "@/hooks/useHrQuery";
 import { hrRefs } from "@/lib/convex/hrApi";
-import { HR_CODES, ROUTES, destinationHref, hrDayPath } from "@/lib/navigation";
+import { HR_CODES } from "@/lib/navigation";
+import { PAYROLL_CODES } from "@/lib/navigationHr";
 
-import { formatBusinessDate, formatTime } from "./format";
-import {
-  CorrectionBadge,
-  HrGate,
-  HrQueryState,
-  PlanText,
-  type PlanLike,
-  useHrBack,
-  WriteFeedback,
-} from "./HrShared";
-import { HrTimeCell } from "./HrUi";
-import { HrShortcuts } from "./HrShortcuts";
-import { HrHomeUpdates } from "./HrHomeUpdates";
-import { HrUpcomingHoliday } from "./HolidaysScreen";
-import {
-  clearHrClockRecoveryExcept,
-  useHrClockWrite,
-  type HrWriteState,
-  type HrClockCommand,
-} from "./useHrWrite";
+import { HrGate, HrQueryState, useHrBack } from "./HrShared";
+import { shortDate } from "./parts/shortDate";
+import { ClockPanel } from "./today/ClockPanel";
+import { OwnRequests } from "./today/OwnRequests";
+import { TeamStrip } from "./today/TeamStrip";
+import type { TodayValue } from "./today/useClock";
+import { StaffWaiting, Waiting } from "./today/Waiting";
+import { WeekBars } from "./today/WeekBars";
+import { clearHrClockRecoveryExcept } from "./useHrWrite";
 
-interface ClockResult {
-  readonly occurredAt?: number;
-  readonly businessDate?: string;
-  readonly kind?: "CLOCK_IN" | "CLOCK_OUT";
-}
+/** Codes that give somebody work to do for others. */
+const WIDER = new Set<string>([
+  ...Object.values(HR_CODES).filter((code) => code !== HR_CODES.self),
+  PAYROLL_CODES.read,
+]);
 
+/**
+ * The page everybody opens: the clock, the team for whoever leads one, and
+ * what waits for the reader. Somebody with only their own time gets a large
+ * clock, this week and their requests instead.
+ */
 export function HrTodayScreen() {
   const t = useTranslations("Hr.today");
+  const locale = useLocale();
   const back = useHrBack();
   const access = useHrAccess();
-  const identity =
-    access.status === "READY" ? (access.identityKey ?? "anonymous") : undefined;
+  const ready = access.status === "READY";
+  const identity = ready ? (access.identityKey ?? "anonymous") : undefined;
   useEffect(() => {
     // Loading is not logout: keep recovery until access resolves, including
     // the first authenticated page load and temporary access refreshes.
     if (access.status === "LOADING") return;
     clearHrClockRecoveryExcept(identity);
   }, [access.status, identity]);
+  const outcome = useHrQuery(
+    hrRefs.today,
+    ready &&
+      access.timezoneSupported &&
+      access.permissions.includes(HR_CODES.self)
+      ? {}
+      : "skip",
+  );
+  const today = outcome?.ok ? outcome.value : undefined;
+  const date = (today && "today" in today && today.today) || access.today;
+  const site =
+    today && "employee" in today ? today.employee.site?.name : undefined;
+  const wider = access.permissions.some((code) => WIDER.has(code));
   return (
-    <>
-      <PageHeader title={t("title")} helpText={t("summary")} {...back} />
+    // Past this width a row is too long to read from its name to its end.
+    <div className="max-w-4xl" data-testid="hr-today">
+      <PageHeader
+        compact
+        title={
+          date === undefined
+            ? t("title")
+            : shortDate(date, locale, { weekday: true })
+        }
+        {...back}
+      >
+        {site === undefined ? null : (
+          <span className="flex items-center gap-1 text-sm leading-6 text-muted">
+            <MapPin aria-hidden="true" className="size-4 shrink-0" />
+            {site}
+          </span>
+        )}
+      </PageHeader>
       <HrGate code={HR_CODES.self}>
-        <TodayContent />
+        <HrQueryState outcome={outcome}>
+          {() =>
+            today === undefined ? null : (
+              <TodayView
+                key={`${access.identityKey}:${"employee" in today ? today.employee.id : "unlinked"}`}
+                today={today}
+                wider={wider}
+                leads={access.permissions.includes(HR_CODES.review)}
+              />
+            )
+          }
+        </HrQueryState>
       </HrGate>
-    </>
+    </div>
   );
 }
 
-function TodayContent() {
-  const identity = useHrAccess().identityKey;
-  const outcome = useHrQuery(hrRefs.today, {});
-  return (
-    <HrQueryState outcome={outcome}>
-      {() =>
-        outcome?.ok ? (
-          <TodayView
-            key={`${identity}:${"employee" in outcome.value ? outcome.value.employee.id : "unlinked"}`}
-            today={outcome.value}
-          />
-        ) : null
-      }
-    </HrQueryState>
-  );
-}
-
-type TodayValue = RefValue<typeof hrRefs.today>;
-
-function TodayView({ today }: { readonly today: TodayValue }) {
+function TodayView({
+  today,
+  wider,
+  leads,
+}: {
+  readonly today: TodayValue;
+  readonly wider: boolean;
+  readonly leads: boolean;
+}) {
   const t = useTranslations("Hr.today");
-  const locale = useLocale();
-  const clockIn = useMutation(hrRefs.clockIn);
-  const clockOut = useMutation(hrRefs.clockOut);
-  const liveAction =
-    "nextAction" in today && today.nextAction !== "NONE"
-      ? today.nextAction
-      : undefined;
-  const employeeKey = "employee" in today ? today.employee.id : "";
-  async function sendClock(command: HrClockCommand) {
-    const outcome =
-      command.kind === "CLOCK_IN"
-        ? await clockIn({
-            requestId: command.requestId,
-            expectedBusinessDate: command.expectedBusinessDate,
-          })
-        : await clockOut({
-            requestId: command.requestId,
-            expectedBusinessDate: command.expectedBusinessDate,
-          });
-    if (
-      outcome.ok &&
-      outcome.value.written === true &&
-      (outcome.value.kind !== command.kind ||
-        outcome.value.businessDate !== command.expectedBusinessDate ||
-        typeof outcome.value.occurredAt !== "number" ||
-        !Number.isFinite(outcome.value.occurredAt))
-    )
-      return undefined;
-    return outcome;
-  }
-  const clock = useHrClockWrite<ClockResult>(
-    employeeKey,
-    "businessDate" in today ? today.businessDate : "",
-    sendClock,
-  );
-  const action = clock.command?.kind ?? liveAction;
-  // Leaving cannot cancel a clock write: hold search, AI and links until
-  // the server answers, like every other HR write.
-  usePendingGuard(clock.pending);
-  const [receipt, setReceipt] = useState<{
-    readonly employee: string;
-    readonly result: ClockResult;
-  } | null>(null);
-  // A shared command can settle after remount, without this view's submit callback.
-  const ownReceipt = clock.pending
-    ? null
-    : clock.state.kind === "SAVED"
-      ? clock.state.value
-      : receipt?.employee === employeeKey
-        ? receipt.result
-        : null;
-  const saved =
-    ownReceipt?.businessDate ===
-    ("businessDate" in today ? today.businessDate : undefined)
-      ? ownReceipt
-      : null;
-
   if (today.state === "TIMEZONE_UNSUPPORTED")
     return (
       <Notice tone="warning" role="alert" title={t("timezoneUnsupported")} />
     );
-  const timezone = today.timezone;
-  if (today.state === "NOT_LINKED")
-    return (
-      <Notice
-        tone="neutral"
-        title={t("notLinked")}
-        body={t("notLinkedHint")}
-        testId="hr-not-linked"
-      />
-    );
-  if (today.state === "INACTIVE")
-    return (
-      <Notice
-        tone="neutral"
-        title={t("inactive")}
-        body={t("inactiveHint")}
-        testId="hr-inactive"
-      />
-    );
-
-  const submit = async () => {
-    if (action === undefined || clock.locked) return;
-    if (
-      action === "CLOCK_OUT" &&
-      !clock.command &&
-      today.clockInAt !== undefined &&
-      today.now - today.clockInAt < 60_000 &&
-      !window.confirm(t("confirmShortClockOut"))
-    )
-      return;
-    const command = action;
-    const employee = employeeKey;
-    setReceipt(null);
-    finish(employee, await clock.submit(command));
-  };
-  function finish(employee: string, result: HrWriteState<ClockResult>) {
-    if (result.kind === "PENDING") return;
-
-    if (result.kind === "SAVED") setReceipt({ employee, result: result.value });
-  }
-
-  const stateLabel = t(`state.${today.state}`);
-  const plan = today.plan as PlanLike;
-  const done = today.state === "CLOCKED_OUT";
   return (
     <div className="space-y-6">
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,22rem)]">
-        <Panel
-          aria-labelledby="hr-today-heading"
-          className="min-w-0 space-y-4 p-4 sm:p-6"
-        >
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-3">
-              <EntityAvatar name={today.employee.displayName} />
-              <div className="min-w-0">
-                <h2
-                  id="hr-today-heading"
-                  className="text-lg leading-7 font-semibold text-text sm:text-xl"
-                >
-                  {formatBusinessDate(today.businessDate, locale, {
-                    weekday: true,
-                  })}
-                </h2>
-                <p className="text-sm wrap-anywhere text-muted">
-                  {today.employee.displayName} · {today.employee.code}
-                </p>
-              </div>
-            </div>
-            <span data-testid="hr-today-state">
-              <StatusBadge
-                tone={STATE_TONES[today.state] ?? "neutral"}
-                label={stateLabel}
-              />
-            </span>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <HrTimeCell
-              label={t("clockInLabel")}
-              recorded={today.clockInAt !== undefined}
-              value={
-                today.clockInAt === undefined
-                  ? "--:--"
-                  : formatTime(today.clockInAt, locale, timezone)
-              }
-              hint={
-                today.clockInAt === undefined ? t("notRecorded") : undefined
-              }
-              testId="hr-today-in"
-            />
-            <HrTimeCell
-              label={t("clockOutLabel")}
-              recorded={today.clockOutAt !== undefined}
-              value={
-                today.clockOutAt === undefined
-                  ? "--:--"
-                  : formatTime(today.clockOutAt, locale, timezone)
-              }
-              hint={
-                today.clockOutAt === undefined ? t("notRecorded") : undefined
-              }
-              testId="hr-today-out"
-            />
-          </div>
-
-          {/* The next step and its result sit together, ahead of the plan. */}
-          <div className="space-y-3" data-testid="hr-today-action">
-            {action === undefined ? null : (
-              <Button
-                type="button"
-                className="min-h-14 w-full text-base sm:w-auto sm:min-w-56 md:min-h-14"
-                disabled={clock.locked}
-                onClick={() => void submit()}
-                data-testid="hr-clock-action"
-              >
-                <Clock aria-hidden="true" className="size-5" />
-                {clock.pending
-                  ? t("submitting")
-                  : t(action === "CLOCK_IN" ? "clockIn" : "clockOut")}
-              </Button>
-            )}
-            {saved?.occurredAt !== undefined ? (
-              <SavedClock result={saved} timezone={timezone} />
-            ) : ownReceipt?.businessDate &&
-              ownReceipt.occurredAt !== undefined ? (
-              <Notice
-                tone="neutral"
-                role="status"
-                title={t("recoveredEarlier", {
-                  date: formatBusinessDate(ownReceipt.businessDate, locale, {
-                    weekday: true,
-                  }),
-                })}
-              />
-            ) : (
-              <WriteFeedback
-                state={clock.state}
-                onRetry={() => {
-                  const employee = employeeKey;
-                  void clock.retry().then((result) => finish(employee, result));
-                }}
-              />
-            )}
-            {done && !today.openDay && saved?.occurredAt === undefined ? (
-              <p
-                role="status"
-                className="flex items-center gap-2 text-sm font-semibold text-success"
-              >
-                <CheckCircle2 aria-hidden="true" className="size-5" />
-                {t("doneHint")}
-              </p>
-            ) : (
-              <StateNotice today={today} timezone={timezone} />
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-border pt-3">
-            <DescriptionList
-              layout="columns"
-              className="flex-1 basis-60"
-              items={[
-                {
-                  id: "planned",
-                  label: t("planned"),
-                  value: <PlanText plan={plan} />,
-                },
-                {
-                  id: "site",
-                  label: t("site"),
-                  value: today.employee.site?.name ?? "—",
-                },
-              ]}
-            />
-            <TextLink href={hrDayPath(today.businessDate)}>
-              {t("dayDetail")}
-            </TextLink>
-          </div>
-        </Panel>
-
-        <div className="space-y-6">
-          <HrUpcomingHoliday today={today.today} />
-          <SectionCard
-            title={t("requests")}
-            actions={
-              <TextLink href={ROUTES.hrRequests}>{t("allRequests")}</TextLink>
-            }
-            className="h-fit"
-          >
-            {today.corrections.length === 0 ? (
-              <p className="text-sm text-muted">{t("noRequests")}</p>
-            ) : (
-              <ul className="-mx-2 divide-y divide-border">
-                {today.corrections.map((item) => (
-                  <li key={item.id}>
-                    <Link
-                      href={hrDayPath(item.businessDate)}
-                      className="flex min-h-touch items-center justify-between gap-3 rounded-md px-2 py-2 text-sm hover:bg-raised focus-visible:outline-2 focus-visible:outline-ring"
-                    >
-                      <span className="font-medium text-text">
-                        {formatBusinessDate(item.businessDate, locale, {
-                          weekday: true,
-                          short: true,
-                        })}
-                      </span>
-                      <CorrectionBadge status={item.status} />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </SectionCard>
-        </div>
-      </div>
-      <HrHomeUpdates />
-      <HrShortcuts />
-    </div>
-  );
-}
-
-const STATE_TONES: Readonly<
-  Record<string, "neutral" | "accent" | "success" | "warning">
-> = {
-  NOT_CLOCKED_IN: "neutral",
-  CLOCKED_IN: "accent",
-  CLOCKED_OUT: "success",
-  NONWORKING: "neutral",
-  UNRESOLVED_OPEN: "warning",
-  OUTSIDE_EMPLOYMENT: "neutral",
-};
-
-function SavedClock({
-  result,
-  timezone,
-}: {
-  readonly result: ClockResult;
-  readonly timezone: string;
-}) {
-  const t = useTranslations("Hr.today");
-  const locale = useLocale();
-  return (
-    <div
-      className="min-w-0 rounded-lg border border-border bg-success-surface px-3 py-0.5 text-sm"
-      data-testid="hr-clock-saved"
-    >
-      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-        <div
-          role="status"
-          className="flex min-w-0 flex-[1_1_10rem] items-start gap-2"
-        >
-          <CheckCircle2
-            aria-hidden="true"
-            className="mt-0.5 size-5 shrink-0 text-success"
+      {today.state === "NOT_LINKED" ? (
+        // Whoever looks after others needs no record of their own.
+        wider ? null : (
+          <Notice
+            tone="neutral"
+            title={t("notLinked")}
+            body={t("notLinkedHint")}
+            testId="hr-not-linked"
           />
-          <div className="min-w-0 wrap-anywhere">
-            <p className="leading-5 font-semibold text-success">
-              {t(result.kind === "CLOCK_OUT" ? "savedOut" : "savedIn", {
-                time: formatTime(result.occurredAt, locale, timezone),
-              })}
-            </p>
-            {result.businessDate ? (
-              <p className="leading-5 text-text">
-                {formatBusinessDate(result.businessDate, locale, {
-                  weekday: true,
-                })}
-              </p>
-            ) : null}
-          </div>
-        </div>
-        <TextLink href={ROUTES.hrTime}>{t("viewHistory")}</TextLink>
-      </div>
+        )
+      ) : today.state === "INACTIVE" ? (
+        <Notice
+          tone="neutral"
+          title={t("inactive")}
+          body={t("inactiveHint")}
+          testId="hr-inactive"
+        />
+      ) : (
+        <ClockPanel
+          today={today}
+          big={!wider}
+          beside={
+            wider ? undefined : (
+              <div className="max-w-xl space-y-5">
+                <WeekBars today={today.today} />
+                <StaffWaiting />
+                <OwnRequests today={today.today} />
+              </div>
+            )
+          }
+        />
+      )}
+      {leads ? <TeamStrip /> : null}
+      {wider ? <Waiting /> : null}
     </div>
   );
-}
-
-function StateNotice({
-  today,
-  timezone,
-}: {
-  readonly today: TodayValue;
-  readonly timezone: string;
-}) {
-  const t = useTranslations("Hr.today");
-  const locale = useLocale();
-  if ("openDay" in today && today.openDay)
-    return (
-      <Notice
-        tone="warning"
-        role="alert"
-        title={t("openDay", {
-          date: formatBusinessDate(today.openDay.businessDate, locale, {
-            short: true,
-          }),
-          time: formatTime(today.openDay.clockInAt, locale, timezone),
-        })}
-        body={t(
-          today.openDay.pendingCorrection
-            ? "openDayPendingHint"
-            : "openDayHint",
-        )}
-        testId="hr-open-day"
-        action={
-          today.openDay.pendingCorrection ? null : (
-            <Button asChild>
-              <Link
-                href={
-                  destinationHref({
-                    key: "hr.selfDay",
-                    date: today.openDay.businessDate,
-                    focus: "correction",
-                  }) ?? hrDayPath(today.openDay.businessDate)
-                }
-                data-testid="hr-open-day-correct"
-              >
-                {t("requestCorrection")}
-                <ArrowRight aria-hidden="true" />
-              </Link>
-            </Button>
-          )
-        }
-      />
-    );
-  if (today.state === "OUTSIDE_EMPLOYMENT")
-    return <Notice tone="neutral" title={t("outsideEmployment")} />;
-  if (today.state === "NONWORKING")
-    return <Notice tone="neutral" title={t("nonworkingHint")} />;
-  return null;
 }

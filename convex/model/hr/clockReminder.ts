@@ -12,6 +12,8 @@ export function clockReminder(input: {
   readonly plan: DayPlan;
   readonly clockInAt?: number | undefined;
   readonly clockOutAt?: number | undefined;
+  /** End of the day's approved overtime. */
+  readonly overtimeEndAt?: number | undefined;
   readonly reminders: WorkRuleConfig["reminders"];
   readonly leave?: LeaveFact | undefined;
   readonly now: number;
@@ -36,7 +38,8 @@ export function clockReminder(input: {
   if (clockOutAt !== undefined || wait === undefined) return null;
   const endAt =
     plannedSpan(plan, { startAt: clockInAt, endAt: now })?.endAt ?? plan.endAt;
-  const due = Math.max(endAt, clockInAt) + wait * MS_PER_MINUTE;
+  const due =
+    Math.max(endAt, clockInAt, input.overtimeEndAt ?? 0) + wait * MS_PER_MINUTE;
   return now >= due && now < due + STOP_AFTER_MINUTES * MS_PER_MINUTE
     ? "CLOCK_OUT_MISSING"
     : null;

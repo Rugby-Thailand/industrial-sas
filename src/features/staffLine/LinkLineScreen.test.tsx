@@ -4,8 +4,15 @@ import {
 } from "@tests/fixtures/convex-mutation";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { chooseOption } from "@tests/fixtures/select-control";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { getFunctionName } from "convex/server";
+import { NextIntlClientProvider } from "next-intl";
 import {
   isValidElement,
   type ComponentProps,
@@ -16,12 +23,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import LinkPage from "@/app/[locale]/(line)/line/link/page";
 import LineLayout from "@/app/[locale]/(line)/layout";
+import type * as RouteMessagesModule from "@/i18n/RouteMessages";
 import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import {
   staffLineRefs,
   type StaffLineContext,
 } from "@/lib/convex/staffLineApi";
 
+import { messagesFor } from "@/i18n/messages";
+
+import { LinkLineScreen } from "./LinkLineScreen";
 import { OpenInBrowser } from "./OpenInBrowser";
 import {
   externalBrowserHref,
@@ -82,7 +93,11 @@ const base: StaffLineContext = {
   available: true,
   topics: ["myHr"],
   memberName: "Somchai Jaidee",
-  roleNames: ["Supervisor", "Buyer"],
+  roleNames: ["HR Officer", "Night clerks"],
+  roles: [
+    { key: "HR_OFFICER", name: "HR Officer", seeded: true },
+    { key: "custom_1", name: "Night clerks", seeded: false },
+  ],
   status: "none",
   basicId: "@yongstaff",
   link: { ok: true, organizationName: "Siam Industrial", replacesOther: false },
@@ -130,7 +145,7 @@ describe("LINE link page", () => {
     expect(mocks.contextArgs.at(-1)).toEqual({ link: REF });
     const preview = screen.getByTestId("line-link-preview");
     expect(preview).toHaveTextContent("Somchai Jaidee");
-    expect(preview).toHaveTextContent("Supervisor, Buyer");
+    expect(preview).toHaveTextContent("HR officer, Night clerks");
     expect(preview).toHaveTextContent("Siam Industrial");
     expect(preview).toHaveTextContent(
       "Chat text is kept 30 days and sent to the AI provider to answer.",
@@ -138,6 +153,30 @@ describe("LINE link page", () => {
     expect(button("Link")).toBeVisible();
     expect(button("Cancel")).toBeVisible();
   });
+
+  it.each([
+    ["th", "เจ้าหน้าที่บุคคล, Night clerks"],
+    ["en", "HR officer, Night clerks"],
+  ] as const)(
+    "names the roles in the reader's language, with the texts of this route (%s)",
+    async (locale, roles) => {
+      const { pickRouteScopeMessages } = await vi.importActual<
+        typeof RouteMessagesModule
+      >("@/i18n/RouteMessages");
+      render(
+        <NextIntlClientProvider
+          locale={locale}
+          messages={pickRouteScopeMessages(messagesFor(locale), "(line)")}
+          onError={(error) => {
+            throw error;
+          }}
+        >
+          <LinkLineScreen linkRef={REF} />
+        </NextIntlClientProvider>,
+      );
+      expect(screen.getByTestId("line-link-preview")).toHaveTextContent(roles);
+    },
+  );
 
   it("links and leaves for LINE without leaving a Back step to the used link", async () => {
     const confirm = vi.fn(async () => ok({ ok: true, redirectUrl: LINE_URL }));

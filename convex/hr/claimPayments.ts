@@ -7,11 +7,11 @@ import type { Doc } from "../_generated/dataModel";
 import { CODE } from "../model/authorization/featureRegistry";
 import {
   mutationWithOrg,
-  queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
 import { isIsoDate } from "../model/hr/calendar";
 import { splitEvenly } from "../model/hr/claims";
+import { payCommand } from "./payAccess";
 import {
   addMonths,
   schedulePayAdjustments,
@@ -67,50 +67,69 @@ async function scopedClaim(ctx: TenantFunctionContext, id: string) {
 }
 
 /** Approved claims nobody has paid yet, a page at a time. */
-export const awaiting = queryWithOrg({
+export const awaiting = mutationWithOrg({
   args: {
+    requestId: v.string(),
     kind: v.union(v.literal("EXPENSE"), v.literal("ADVANCE")),
     cursor: v.optional(v.string()),
   },
   returns: v.any(),
   permissionCode: PAY,
   target: { table: "hrClaimPayments" },
-  handler: async (ctx, args) => {
-    const scope = await siteScope(ctx);
-    const page = await ctx.tenantDb
-      .byIndex<Request>("hrRequests", "by_orgId_kind_status_fromDate", [
-        { field: "kind", value: args.kind },
-        { field: "status", value: "APPROVED" },
-      ])
-      .page({
-        limit: 50,
-        order: "desc",
-        ...(args.cursor ? { cursor: args.cursor } : {}),
-      });
-    const items = [];
-    for (const request of page.page) {
-      const due = dueOf(request);
-      if (
-        due === null ||
-        !(await siteAllowed(ctx, scope, request.warehouseId)) ||
-        (await paymentOf(ctx, request._id))?.status === "PAID"
-      )
-        continue;
-      const employee = await ctx.tenantDb.get<Employee>(
-        "hrEmployees",
-        request.employeeId,
-      );
-      items.push({
-        requestId: request._id,
-        number: request.number,
-        employeeCode: employee?.code ?? "",
-        employeeName: employee?.displayName ?? "",
-        ...due,
-        approvedDate: request.fromDate,
-      });
-    }
-    return { items, nextCursor: page.isDone ? null : page.continueCursor };
-  },
+  handler: async (ctx, { requestId, ...args }) =>
+    await payCommand(ctx, {
+      operation: "hr.claimPayment.awaiting",
+      requestId,
+      payload: args,
+      table: "hrClaimPayments",
+      kind: "ADVANCE",
+      reach: "SITES",
+      read: async () => {
+        const scope = await siteScope(ctx);
+        const page = await ctx.tenantDb
+          .byIndex<Request>("hrRequests", "by_orgId_kind_status_fromDate", [
+            { field: "kind", value: args.kind },
+            { field: "status", value: "APPROVED" },
+          ])
+          .page({
+            limit: 50,
+            order: "desc",
+            ...(args.cursor ? { cursor: args.cursor } : {}),
+          });
+        const items = [];
+        const employeeIds = [];
+        for (const request of page.page) {
+          const due = dueOf(request);
+          if (
+            due === null ||
+            !(await siteAllowed(ctx, scope, request.warehouseId)) ||
+            (await paymentOf(ctx, request._id))?.status === "PAID"
+          )
+            continue;
+          const employee = await ctx.tenantDb.get<Employee>(
+            "hrEmployees",
+            request.employeeId,
+          );
+          employeeIds.push(request.employeeId);
+          items.push({
+            claimId: request._id,
+            number: request.number,
+            employeeCode: employee?.code ?? "",
+            employeeName: employee?.displayName ?? "",
+            ...due,
+            approvedDate: request.fromDate,
+          });
+        }
+        return {
+          documentId: args.kind,
+          employeeIds,
+          extra: {
+            items,
+            nextCursor: page.isDone ? null : page.continueCursor,
+          },
+        };
+      },
+    }),
 });
 
 export const record = mutationWithOrg({

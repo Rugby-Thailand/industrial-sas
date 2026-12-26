@@ -32,7 +32,16 @@ import {
   type Employee,
 } from "./shared";
 
-const ADMIN = HR_PERMISSION.adminManage;
+/**
+ * The pick lists of branches, departments, positions and levels, for forms and
+ * filters of employees, rosters and policies.
+ */
+const ORG_OPTIONS = [
+  HR_PERMISSION.peopleRead,
+  HR_PERMISSION.scheduleManage,
+  HR_PERMISSION.rulesManage,
+] as const;
+
 type MasterTable = "hrDepartments" | "hrPositions" | "hrPositionLevels";
 type AssignmentTable = MasterTable | "hrBranches";
 type OrgDocument<T extends AssignmentTable> = Doc<T> & {
@@ -104,7 +113,7 @@ export async function companyProfile(ctx: TenantFunctionContext) {
 export const getCompanyProfile = queryWithOrg({
   args: {},
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrCompanyProfiles" },
   handler: async (ctx) => {
     const profile = await companyProfile(ctx);
@@ -121,7 +130,7 @@ async function companyLogo(ctx: TenantFunctionContext) {
 export const getCompanyLogo = queryWithOrg({
   args: {},
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrCompanyLogos" },
   handler: async (ctx) => {
     const logo = await companyLogo(ctx);
@@ -155,7 +164,7 @@ export const saveCompanyLogo = mutationWithOrg({
     ),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrCompanyLogos" },
   handler: async (ctx, args) =>
     hrCommand(ctx, {
@@ -234,7 +243,7 @@ export const saveCompanyProfile = mutationWithOrg({
     ...companyFields,
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrCompanyProfiles" },
   handler: async (ctx, args) =>
     hrCommand(ctx, {
@@ -306,8 +315,9 @@ async function options<T extends AssignmentTable>(
   ctx: TenantFunctionContext,
   table: T,
   currentId?: string,
+  includeInactive = false,
 ) {
-  const active = await rows(ctx, table, true);
+  const active = await rows(ctx, table, !includeInactive);
   const current =
     currentId === undefined
       ? null
@@ -325,7 +335,7 @@ const sortedLevels = <T extends Doc<"hrPositionLevels">>(list: readonly T[]) =>
 export const listBranches = queryWithOrg({
   args: {},
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrBranches" },
   handler: async (ctx) => ({
     items: (await rows(ctx, "hrBranches")).map(item),
@@ -334,30 +344,35 @@ export const listBranches = queryWithOrg({
 export const branchOptions = queryWithOrg({
   args: { currentId: v.optional(v.id("hrBranches")) },
   returns: v.any(),
-  permissionCode: ADMIN,
+  anyPermissionCodes: ORG_OPTIONS,
   target: { table: "hrBranches" },
   handler: async (ctx, args) => options(ctx, "hrBranches", args.currentId),
 });
 export const listDepartments = queryWithOrg({
   args: {},
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrDepartments" },
   handler: async (ctx) => ({
     items: (await rows(ctx, "hrDepartments")).map(item),
   }),
 });
 export const departmentOptions = queryWithOrg({
-  args: { currentId: v.optional(v.id("hrDepartments")) },
+  args: {
+    currentId: v.optional(v.id("hrDepartments")),
+    /** A filter also offers departments that are no longer used. */
+    includeInactive: v.optional(v.boolean()),
+  },
   returns: v.any(),
-  permissionCode: ADMIN,
+  anyPermissionCodes: ORG_OPTIONS,
   target: { table: "hrDepartments" },
-  handler: async (ctx, args) => options(ctx, "hrDepartments", args.currentId),
+  handler: async (ctx, args) =>
+    options(ctx, "hrDepartments", args.currentId, args.includeInactive),
 });
 export const listPositions = queryWithOrg({
   args: {},
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrPositions" },
   handler: async (ctx) => ({
     items: (await rows(ctx, "hrPositions")).map(item),
@@ -366,14 +381,14 @@ export const listPositions = queryWithOrg({
 export const positionOptions = queryWithOrg({
   args: { currentId: v.optional(v.id("hrPositions")) },
   returns: v.any(),
-  permissionCode: ADMIN,
+  anyPermissionCodes: ORG_OPTIONS,
   target: { table: "hrPositions" },
   handler: async (ctx, args) => options(ctx, "hrPositions", args.currentId),
 });
 export const listLevels = queryWithOrg({
   args: {},
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrPositionLevels" },
   handler: async (ctx) => ({
     items: sortedLevels(await rows(ctx, "hrPositionLevels")).map(item),
@@ -382,7 +397,7 @@ export const listLevels = queryWithOrg({
 export const levelOptions = queryWithOrg({
   args: { currentId: v.optional(v.id("hrPositionLevels")) },
   returns: v.any(),
-  permissionCode: ADMIN,
+  anyPermissionCodes: ORG_OPTIONS,
   target: { table: "hrPositionLevels" },
   handler: async (ctx, args) => {
     const result = await options(ctx, "hrPositionLevels", args.currentId);
@@ -400,7 +415,7 @@ export const saveBranch = mutationWithOrg({
     ...branchFields,
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrBranches", id: (args) => args.branchId },
   handler: async (ctx, args) =>
     hrCommand(ctx, {
@@ -551,7 +566,7 @@ export const saveDepartment = mutationWithOrg({
     managerEmployeeId: v.optional(v.id("hrEmployees")),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrDepartments", id: (args) => args.departmentId },
   handler: async (ctx, { departmentId, ...args }) =>
     saveMaster(ctx, "hrDepartments", { ...args, id: departmentId }),
@@ -563,7 +578,7 @@ export const savePosition = mutationWithOrg({
     ...masterFields,
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrPositions", id: (args) => args.positionId },
   handler: async (ctx, { positionId, ...args }) =>
     saveMaster(ctx, "hrPositions", { ...args, id: positionId }),
@@ -577,7 +592,7 @@ export const saveLevel = mutationWithOrg({
     sortOrder: v.number(),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrPositionLevels", id: (args) => args.levelId },
   handler: async (ctx, { levelId, ...args }) =>
     saveMaster(ctx, "hrPositionLevels", { ...args, id: levelId }),
@@ -638,10 +653,14 @@ export async function validateEmployeeOrgReferences(
   return null;
 }
 
+/**
+ * Who a manager looks after, for the employee page. Whether that person may
+ * really review those records is decided in `reach.ts`, not here.
+ */
 export const managementView = queryWithOrg({
   args: { employeeId: v.id("hrEmployees") },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.peopleRead,
   target: { table: "hrEmployees", id: (args) => args.employeeId },
   handler: async (ctx, args) => {
     const manager = await ctx.tenantDb.get<Employee>(
@@ -693,7 +712,7 @@ export const managementView = queryWithOrg({
 export const suggestEmployeeCode = queryWithOrg({
   args: {},
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.peopleManage,
   target: { table: "hrEmployees" },
   handler: async (ctx) => {
     const now = Date.now();

@@ -14,12 +14,13 @@ import {
 } from "react";
 
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
+import { useEntryLabel } from "@/components/shell/useEntryLabel";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { formatBusinessDate } from "@/lib/dateFormat";
 import {
   HR_CODES,
   STATIC_DESTINATIONS,
-  activeNavigationHref,
+  activeNavigationItem,
   canOpenTarget,
   destinationTrail,
   hasNavigationPermission,
@@ -27,6 +28,7 @@ import {
   type StaticDestination,
   type StaticDestinationKey,
 } from "@/lib/navigation";
+import { HR_PERIOD_CODES } from "@/lib/navigationHr";
 import { matchDestinations } from "@/lib/search/matchDestinations";
 import { recordQuery, type RecordQuery } from "@/lib/search/recordQuery";
 import {
@@ -81,6 +83,7 @@ export interface SearchResult {
 /** Label helpers shared by normal results and AI choices. */
 export function useResultLabels() {
   const nav = useTranslations("Navigation");
+  const label = useEntryLabel();
   const t = useTranslations("Search");
   const locale = useLocale();
   return useMemo(() => {
@@ -93,7 +96,6 @@ export function useResultLabels() {
       formatBusinessDate(value, locale, { weekday: true, short: true });
     const range = (from: string, to: string) =>
       `${formatBusinessDate(from, locale, { short: true })} – ${formatBusinessDate(to, locale, { short: true })}`;
-    const label = (destination: StaticDestination) => nav(destination.labelKey);
     const employeeDetail = (employee: EmployeeHit) =>
       [employee.code, employee.siteCode, employee.active ? null : t("inactive")]
         .filter(Boolean)
@@ -211,7 +213,7 @@ export function useResultLabels() {
       periodDetail,
       choiceResult,
     };
-  }, [locale, nav, t]);
+  }, [label, locale, nav, t]);
 }
 
 const SCHEDULE_WORDS = ["ตารางงาน", "กะ", "schedule", "shift"];
@@ -241,12 +243,11 @@ export function usePlaceResults(
     const menu = STATIC_DESTINATIONS.filter(
       (destination) => destination.menu === true && permitted(destination),
     );
-    const activeHref = activeNavigationHref(
+    const current = activeNavigationItem(
       pathname,
-      menu.map((destination) => destination.href),
-    );
-    const current = menu.find(
-      (destination) => destination.href === activeHref,
+      STATIC_DESTINATIONS.filter(
+        (destination) => destination.kind === "PAGE" && permitted(destination),
+      ),
     )?.module;
     const ordered = [
       ...menu.filter((destination) => destination.module === current),
@@ -390,8 +391,8 @@ function RecordQueries({
   const t = useTranslations("Search");
   const labels = useResultLabels();
   const canReview = hasNavigationPermission([HR_CODES.review], granted);
-  const canAdmin = hasNavigationPermission([HR_CODES.admin], granted);
-  const canClose = hasNavigationPermission([HR_CODES.close], granted);
+  const canAdmin = hasNavigationPermission([HR_CODES.peopleRead], granted);
+  const canPeriods = hasNavigationPermission(HR_PERIOD_CODES, granted, "ANY");
   const canExport = hasNavigationPermission([HR_CODES.export], granted);
   const text = query.text;
   const codeKey = query.codes.join(" ");
@@ -419,14 +420,14 @@ function RecordQueries({
   );
   const periods = useQuery(
     hrRefs.searchPeriodsByRange,
-    canClose && from !== null && to !== null ? { from, to } : "skip",
+    canPeriods && from !== null && to !== null ? { from, to } : "skip",
   );
 
   const state = useMemo<RecordState>(() => {
     const waiting =
       (canReview && lookup !== null && review === undefined) ||
       (canAdmin && lookup !== null && admin === undefined) ||
-      (canClose && from !== null && periods === undefined);
+      (canPeriods && from !== null && periods === undefined);
     const reviewItems = review?.ok === true ? review.value.items : [];
     const adminItems = admin?.ok === true ? admin.value.items : [];
     const employees = new Map<string, (typeof reviewItems)[number]>();
@@ -534,7 +535,7 @@ function RecordQueries({
   }, [
     admin,
     canAdmin,
-    canClose,
+    canPeriods,
     canExport,
     canReview,
     dayDate,
@@ -596,7 +597,7 @@ export function useRecordResults(
     granted.includes(HR_CODES.self) &&
     (query.text !== null || query.codes.length > 0 || query.range !== null) &&
     hasNavigationPermission(
-      [HR_CODES.review, HR_CODES.admin, HR_CODES.close],
+      [HR_CODES.review, HR_CODES.peopleRead, ...HR_PERIOD_CODES],
       granted,
       "ANY",
     );

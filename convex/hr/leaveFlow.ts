@@ -14,18 +14,17 @@ import {
   attachmentRefusal,
   attachmentViews,
   claimAttachments,
-  MAX_RECORD_ATTACHMENTS,
   signAttachment,
 } from "./attachments";
 import { canReadLeave, leaveBlocker } from "./leaveApproval";
 import { decideLeaveRequest, leaveDecisionArgs } from "./leaveDecisions";
 import type { LeaveRequest } from "./leaveLedger";
+import { leaveScope } from "./reach";
 import {
   fail,
   hrCommand,
   linkedEmployee,
   orgClock,
-  reviewScope,
   type Employee,
 } from "./shared";
 
@@ -43,7 +42,7 @@ export const queue = queryWithOrg({
   permissionCode: SELF,
   target: { table: "hrLeaveRequests" },
   handler: async (ctx) => {
-    const scope = await reviewScope(ctx);
+    const scope = await leaveScope(ctx);
     const items = [];
     let complete = true;
     for (const status of ["PENDING", "CANCELLATION_REQUESTED"] as const) {
@@ -125,10 +124,7 @@ export const addAttachments = mutationWithOrg({
         const clock = orgClock(ctx);
         if (clock === null) return fail("TIMEZONE_UNSUPPORTED");
         const files = [...(row.attachmentIds ?? []), ...args.attachmentIds];
-        if (
-          args.attachmentIds.length === 0 ||
-          files.length > MAX_RECORD_ATTACHMENTS
-        )
+        if (args.attachmentIds.length === 0)
           return fail("ATTACHMENT_INVALID", "attachmentIds");
         const refused = await attachmentRefusal(ctx, files, "REQUEST", row._id);
         if (refused) return refused;
@@ -175,7 +171,7 @@ export const openAttachment = mutationWithOrg({
     const own = await linkedEmployee(ctx);
     if (
       own?._id !== employee._id &&
-      !(await canReadLeave(ctx, await reviewScope(ctx), employee, row))
+      !(await canReadLeave(ctx, await leaveScope(ctx), employee, row))
     )
       return fail("NOT_FOUND", "leaveRequestId");
     return await signAttachment(

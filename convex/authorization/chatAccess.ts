@@ -49,7 +49,9 @@ function chatRolesReader(db: Tdb) {
           )
           .all(CHAT_TOPIC_KEYS.length);
     return {
+      key: role.key,
       name: role.name,
+      seeded: role.seeded,
       permissionCodes,
       levels: Object.fromEntries(rows.map((r) => [r.topic, r.level])),
     };
@@ -60,7 +62,6 @@ function chatRolesReader(db: Tdb) {
     const assignments = await membershipRoleRows(db, membershipId);
     if (assignments.length > MEMBERSHIP_ROLE_LIMIT)
       return {
-        roleNames: [],
         topics: [] as ChatTopic[],
         roles: [],
         procurement: false,
@@ -75,7 +76,6 @@ function chatRolesReader(db: Tdb) {
     return {
       roles: active,
       procurement,
-      roleNames: active.map((role) => role.name),
       topics: chatTopics(active, { staffLine: true, procurement }),
     };
   };
@@ -130,7 +130,7 @@ export function chatAccessReader(db: Tdb) {
 }
 
 /**
- * The signed-in member's role names and chat topics; no topics unless the
+ * The signed-in member's roles and chat topics; no topics unless the
  * membership is theirs and in effect. Call only inside a Staff LINE
  * entitlement gate.
  */
@@ -141,10 +141,11 @@ export async function memberChat(
   now: number,
 ) {
   const member = await db.get<Doc<"memberships">>("memberships", membershipId);
-  const { roleNames, topics } = await chatRolesReader(db)(membershipId);
+  const { roles: held, topics } = await chatRolesReader(db)(membershipId);
+  const roles = held.map(({ key, name, seeded }) => ({ key, name, seeded }));
   return member?.userId === userId && membershipEffective(member, now)
-    ? { roleNames, topics }
-    : { roleNames, topics: [] as ChatTopic[] };
+    ? { roles, topics }
+    : { roles, topics: [] as ChatTopic[] };
 }
 
 /** Call only inside a Staff LINE entitlement gate. */

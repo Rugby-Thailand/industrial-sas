@@ -71,6 +71,7 @@ export const ROUTE_NAMESPACES = {
     "App",
     "Access",
     "AuthorizationRefusal",
+    "Pagination",
     "Panel",
     "Table",
   ],

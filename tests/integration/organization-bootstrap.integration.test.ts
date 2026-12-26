@@ -122,6 +122,87 @@ describe("built-in roles list their own cells (E2.1)", () => {
       return grants;
     });
 
+  it("gives an organization from before them the new HR and payroll roles, and changes no role it has", async () => {
+    const world = await createConvexTenantWorld({
+      "../convex/authorization/builtinRoles.ts": () =>
+        import("../../convex/authorization/builtinRoles"),
+    });
+    const NEW = ["HR_OFFICER", "PAYROLL_OFFICER", "PAYROLL_APPROVER"];
+    await seedConvexAuthorization(world);
+    // The organization as it was: without the three, and with roles somebody
+    // edited, archived and gave to people.
+    await world.t.run(async (ctx) => {
+      for (const role of await ctx.db
+        .query("roles")
+        .withIndex("by_orgId_key", (q) => q.eq("orgId", world.orgA))
+        .collect()) {
+        const grants = await ctx.db
+          .query("rolePermissions")
+          .withIndex("by_orgId_roleId_permissionCode", (q) =>
+            q.eq("orgId", world.orgA).eq("roleId", role._id),
+          )
+          .collect();
+        if (NEW.includes(role.key)) {
+          for (const { _id } of grants) await ctx.db.delete(_id);
+          await ctx.db.delete(role._id);
+        }
+        if (role.key === "HR_SUPERVISOR")
+          for (const { _id } of grants) await ctx.db.delete(_id);
+        if (role.key === "HR_EMPLOYEE")
+          await ctx.db.patch(role._id, { status: "ARCHIVED" });
+      }
+    });
+    const stored = () =>
+      world.t.run(async (ctx) => ({
+        roles: await ctx.db.query("roles").collect(),
+        given: await ctx.db.query("membershipRoles").collect(),
+      }));
+    const before = await stored();
+    const cellsBefore = await grantsByRole(world, world.orgA);
+
+    const run = (args: { cursor?: string }) =>
+      world.t.mutation(internal.authorization.builtinRoles.seed, args);
+    expect(await run({})).toMatchObject({
+      organizations: before.roles.length === 0 ? 0 : 2,
+      rolesInserted: 3,
+      isDone: true,
+    });
+
+    const after = await stored();
+    const known = new Set(before.roles.map(({ _id }) => _id));
+    expect(after.roles.filter(({ _id }) => known.has(_id))).toEqual(
+      before.roles,
+    );
+    expect(
+      after.roles
+        .filter(({ _id }) => !known.has(_id))
+        .map(({ key, orgId, seeded, status }) => ({
+          key,
+          orgId,
+          seeded,
+          status,
+        })),
+    ).toEqual(
+      NEW.map((key) => ({
+        key,
+        orgId: world.orgA,
+        seeded: true,
+        status: "ACTIVE",
+      })),
+    );
+    // Nobody was given anything.
+    expect(after.given).toEqual(before.given);
+    const cells = await grantsByRole(world, world.orgA);
+    expect(cells).toMatchObject(cellsBefore);
+    for (const key of NEW)
+      expect(cells[key]).toEqual(
+        [
+          ...DEFAULT_ROLES.find((role) => role.key === key)!.permissionCodes,
+        ].sort(),
+      );
+    expect(await run({})).toMatchObject({ rolesInserted: 0 });
+  });
+
   it("gives the first admin Access administration and every seeded role the same cells as an existing organization", async () => {
     const world = await createConvexTenantWorld(MODULES);
     // An existing organization seeded directly.
@@ -191,13 +272,25 @@ describe("built-in roles list their own cells (E2.1)", () => {
     const hrAdmin = [
       "hr.self.access",
       "hr.team.review",
-      "hr.admin.manage",
+      "hr.people.read",
+      "hr.people.manage",
+      "hr.private.read",
+      "hr.private.manage",
+      "hr.requests.manage",
+      "hr.schedule.manage",
+      "hr.warnings.manage",
+      "hr.announcements.manage",
+      "hr.payslips.manage",
+      "hr.rules.manage",
       "hr.period.close",
       "hr.period.export",
       "hr.holidays.read",
       "hr.holidays.create",
       "hr.holidays.update",
       "hr.holidays.delete",
+      "access.basicRoles.assign",
+      // Stored beside all of the above, so undoing the split keeps access.
+      "hr.admin.manage",
     ];
     const expected: Record<string, string[]> = {
       ORG_ADMIN: [

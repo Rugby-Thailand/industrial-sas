@@ -28,7 +28,7 @@ const state = vi.hoisted(() => ({
   auth: { sessionId: "session-a", isSignedIn: true },
   access: {
     status: "READY",
-    permissions: ["hr.self.access", "hr.admin.manage"],
+    permissions: ["hr.self.access", "hr.payslips.manage"],
     timezone: "Asia/Bangkok",
     timezoneSupported: true,
     today: "2026-10-12",
@@ -37,8 +37,13 @@ const state = vi.hoisted(() => ({
   },
 }));
 vi.mock("convex/react", () => ({
+  // Payslips calculated here are in `payslips/OwnSlips.test.tsx`.
   useQuery: (ref: Parameters<typeof getFunctionName>[0], args: unknown) =>
-    state.query(getFunctionName(ref), args),
+    args === "skip"
+      ? undefined
+      : getFunctionName(ref) === "hr/payrollSlips:self"
+        ? { ok: true, value: { ok: true, items: [], nextCursor: null } }
+        : state.query(getFunctionName(ref), args),
   useMutation:
     (ref: Parameters<typeof getFunctionName>[0]) => (args: unknown) =>
       state.mutation(getFunctionName(ref), args),
@@ -125,6 +130,12 @@ const render = (ui: ReactElement) =>
     workspace: false,
     preserveProviders: true,
   });
+const month = () => screen.getByRole("button", { name: /^September/ });
+/** Opens the month and asks for its amounts. */
+const show = () => {
+  fireEvent.click(month());
+  fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+};
 beforeEach(() => {
   vi.stubGlobal("crypto", webcrypto);
   state.query.mockReset();
@@ -134,7 +145,7 @@ beforeEach(() => {
   state.getToken.mockReset().mockResolvedValue("fresh-provider-token");
   state.reverify.mockReset();
   state.clearAuth.mockReset();
-  state.access.permissions = ["hr.self.access", "hr.admin.manage"];
+  state.access.permissions = ["hr.self.access", "hr.payslips.manage"];
   state.auth.sessionId = "session-a";
   state.auth.isSignedIn = true;
   state.query.mockReturnValue(envelope(list()));
@@ -148,7 +159,8 @@ afterEach(() => {
 });
 it("initially reads metadata only and never requests sensitive amounts", () => {
   render(<HrPayslipsScreen />);
-  expect(screen.getByText("Amounts hidden")).toBeInTheDocument();
+  fireEvent.click(month());
+  expect(screen.getByText("Sign in again to see amounts")).toBeInTheDocument();
   expect(screen.queryByText(/30,000/)).not.toBeInTheDocument();
   expect(state.httpQuery).not.toHaveBeenCalled();
   expect(state.httpMutation).not.toHaveBeenCalled();
@@ -163,9 +175,7 @@ it("uses provider reverification and a fresh signed token, then clears amounts o
     )
     .mockReturnValue(envelope(detail()));
   render(<HrPayslipsScreen />);
-  fireEvent.click(
-    screen.getByRole("button", { name: "Verify and show amounts" }),
-  );
+  show();
   await screen.findByText(/30,000/);
   expect(state.reverify).toHaveBeenCalledWith({
     clerk_error: {
@@ -182,8 +192,13 @@ it("uses provider reverification and a fresh signed token, then clears amounts o
     state.httpMutation.mock.calls[1]?.[1],
   );
   expect(state.clearAuth).toHaveBeenCalledTimes(2);
-  fireEvent.click(screen.getByRole("button", { name: "Hide amounts" }));
+  fireEvent.click(month());
   expect(screen.queryByText(/30,000/)).not.toBeInTheDocument();
+  // Opening it once more asks the server again and shows no kept answer.
+  fireEvent.click(month());
+  expect(screen.queryByText(/30,000/)).not.toBeInTheDocument();
+  expect(await screen.findByText(/30,000/)).toBeInTheDocument();
+  expect(state.httpMutation).toHaveBeenCalledTimes(3);
 });
 it("discards a late sensitive response after the document becomes hidden", async () => {
   let resolve: (value: unknown) => void = () => {};
@@ -193,9 +208,7 @@ it("discards a late sensitive response after the document becomes hidden", async
     }),
   );
   render(<HrPayslipsScreen />);
-  fireEvent.click(
-    screen.getByRole("button", { name: "Verify and show amounts" }),
-  );
+  show();
   await waitFor(() => expect(state.httpMutation).toHaveBeenCalledTimes(1));
   Object.defineProperty(document, "visibilityState", {
     configurable: true,
@@ -209,7 +222,7 @@ it("discards a late sensitive response after the document becomes hidden", async
     value: "visible",
   });
   fireEvent(document, new Event("visibilitychange"));
-  expect(screen.getByText("Amounts hidden")).toBeInTheDocument();
+  expect(screen.getByText("Sign in again to see amounts")).toBeInTheDocument();
 });
 it("hides sensitive amounts only once a programmatic navigation is permitted", async () => {
   vi.spyOn(window.history, "back").mockImplementation(() => {});
@@ -223,9 +236,7 @@ it("hides sensitive amounts only once a programmatic navigation is permitted", a
       <HrPayslipsScreen />
     </NavigationGuardProvider>,
   );
-  fireEvent.click(
-    screen.getByRole("button", { name: "Verify and show amounts" }),
-  );
+  show();
   await screen.findByText(/30,000/);
   const navigate = vi.fn();
   act(() => guardedNavigate(navigate));
@@ -245,9 +256,7 @@ it("hides sensitive amounts only once a programmatic navigation is permitted", a
 });
 it("hides sensitive amounts immediately on a policy or account-session change", async () => {
   const view = render(<HrPayslipsScreen />);
-  fireEvent.click(
-    screen.getByRole("button", { name: "Verify and show amounts" }),
-  );
+  show();
   await screen.findByText(/30,000/);
   state.query.mockReturnValue(
     envelope({ ...list(), policyVersionId: "policy-2" }),
@@ -256,7 +265,9 @@ it("hides sensitive amounts immediately on a policy or account-session change", 
   expect(screen.queryByText(/30,000/)).not.toBeInTheDocument();
   state.auth.sessionId = "session-b";
   view.rerender(<HrPayslipsScreen />);
-  expect(screen.getByText("Amounts hidden")).toBeInTheDocument();
+  expect(screen.queryByText(/30,000/)).not.toBeInTheDocument();
+  // Another session starts with every month closed.
+  expect(screen.queryByTestId("hr-payslip-open")).not.toBeInTheDocument();
 });
 it("expires exposed amounts at a future policy boundary even without another database update", async () => {
   vi.useFakeTimers();
@@ -264,10 +275,9 @@ it("expires exposed amounts at a future policy boundary even without another dat
     envelope({ ...metadata(), policyChangesAt: Date.now() + 2000 }),
   );
   render(<HrPayslipsScreen />);
+  fireEvent.click(month());
   await act(async () => {
-    fireEvent.click(
-      screen.getByRole("button", { name: "Verify and show amounts" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
     await Promise.resolve();
     await Promise.resolve();
   });
@@ -275,19 +285,23 @@ it("expires exposed amounts at a future policy boundary even without another dat
   act(() => vi.advanceTimersByTime(2001));
   expect(screen.queryByText(/30,000/)).not.toBeInTheDocument();
 });
-it("does not offer sensitive actions on a superseded statement", () => {
+it("leaves out a superseded statement, whose amounts nobody can open", () => {
   state.query.mockReturnValue(
     envelope({ ...list(), items: [{ ...row, superseded: true }] }),
   );
   render(<HrPayslipsScreen />);
-  expect(screen.getByText("Replaced by a newer version")).toBeInTheDocument();
-  expect(
-    screen.queryByRole("button", { name: "Verify and show amounts" }),
-  ).not.toBeInTheDocument();
+  expect(screen.queryByTestId("hr-payslip")).not.toBeInTheDocument();
+  expect(screen.getByText("No payslips yet")).toBeInTheDocument();
 });
 it("uses exact metadata for a notification-linked statement", () => {
-  state.query.mockReturnValue(envelope(metadata()));
+  // It is not on the page of the list that is read.
+  state.query.mockImplementation((name) =>
+    envelope(
+      name === "hr/payslips:metadata" ? metadata() : { ...list(), items: [] },
+    ),
+  );
   render(<HrPayslipsScreen rowId="statement" />);
+  expect(month()).toHaveAttribute("aria-expanded", "true");
   expect(state.query).toHaveBeenCalledWith("hr/payslips:metadata", {
     rowId: "statement",
   });
@@ -369,8 +383,9 @@ it("shows the employer block from the company profile after a verified download"
   );
   render(<HrPayslipsScreen />);
   expect(screen.queryByRole("region", { name: "Employer" })).toBeNull();
+  fireEvent.click(month());
   fireEvent.click(
-    screen.getByRole("button", { name: "Verify and download PDF" }),
+    screen.getByRole("button", { name: "Download PDF September" }),
   );
   const employer = await screen.findByRole("region", { name: "Employer" });
   expect(employer).toHaveTextContent("Siam Industrial");
@@ -749,6 +764,60 @@ it("retains excluded source rows and reasons in the staged batch review", () => 
   expect(screen.getByText("Row 3 · EMP-2 · excluded")).toBeVisible();
   expect(screen.getByText("Await payroll correction")).toBeVisible();
 });
+it("lists a published batch without amounts until a recent sign-in opens them", async () => {
+  state.query.mockReturnValue(
+    envelope({
+      ok: true,
+      items: [
+        {
+          id: "batch",
+          from: row.from,
+          to: row.to,
+          sourceName: "Payroll September",
+          sourceHash: "hash",
+          status: "PUBLISHED",
+          rowCount: 1,
+          rows: [
+            {
+              id: "row-1",
+              employeeId: "employee-1",
+              employeeCode: "EMP-1",
+              employeeName: "Somying",
+              fileName: "EMP-1.pdf",
+            },
+          ],
+          exclusions: [],
+        },
+      ],
+      isDone: true,
+      continueCursor: "",
+      hashRequired: true,
+    }),
+  );
+  state.httpMutation.mockReturnValue(
+    envelope({
+      written: true,
+      documentId: "batch",
+      expiresAt: Date.now() + 60_000,
+      rows: [{ id: "row-1", gross: 3000000, deductions: 150000, net: 2850000 }],
+    }),
+  );
+  render(<HrPayslipImportScreen />);
+  fireEvent.click(
+    screen.getByText("Review employee amounts and source fingerprints"),
+  );
+  expect(screen.getByText(/EMP-1 · /)).toBeInTheDocument();
+  expect(screen.queryByText(/28,500/)).not.toBeInTheDocument();
+  expect(state.httpMutation).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByTestId("hr-pay-open"));
+  await screen.findAllByText(/28,500/);
+  expect(state.httpMutation).toHaveBeenCalledWith("hr/payslips:importAmounts", {
+    importId: "batch",
+    requestId: expect.any(String),
+  });
+  fireEvent(window, new Event("pagehide"));
+  expect(screen.queryByText(/28,500/)).not.toBeInTheDocument();
+});
 it("refuses a selection that excludes every original row", async () => {
   await expect(
     preparePayslipImport(file("source.csv", csv), [], row.from, row.to, [
@@ -774,12 +843,14 @@ it("keeps employee pagination usable through an empty unpublished page and resto
   render(<HrPayslipsScreen />);
   const next = screen.getByRole("button", { name: "Next page" });
   expect(next).toBeEnabled();
-  expect(screen.queryByText("Amounts hidden")).not.toBeInTheDocument();
+  expect(screen.queryByTestId("hr-payslip")).not.toBeInTheDocument();
+  // There is more, so the page does not say that there is none.
+  expect(screen.queryByText("No payslips yet")).not.toBeInTheDocument();
   fireEvent.click(next);
-  expect(screen.getByText("Amounts hidden")).toBeInTheDocument();
+  expect(month()).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
   fireEvent.click(screen.getByRole("button", { name: "Previous page" }));
-  expect(screen.queryByText("Amounts hidden")).not.toBeInTheDocument();
+  expect(screen.queryByTestId("hr-payslip")).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Next page" })).toBeEnabled();
   expect(screen.getByRole("button", { name: "Previous page" })).toBeDisabled();
 });

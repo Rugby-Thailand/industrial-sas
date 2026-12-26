@@ -94,7 +94,10 @@ vi.mock("@/i18n/navigation", () => ({
 vi.mock("convex/react", () => ({
   useQuery: () => undefined,
   useQuery_experimental: ({ args }: { args: unknown }) =>
-    args !== "skip" && route.purchasing.length > 0
+    // Purchasing access and pins; the bell's counts stay loading.
+    args !== "skip" &&
+    route.purchasing.length > 0 &&
+    !(args !== null && typeof args === "object" && "expectedClerkScope" in args)
       ? {
           status: "success",
           data: { ok: true, value: { permissions: route.purchasing } },
@@ -126,9 +129,7 @@ vi.mock("@/components/providers/AiUsageAccessProvider", () => ({
 vi.mock("@/components/providers/HrAccessProvider", () => ({
   useHrAccess: () => ({
     status: "READY",
-    permissions: route.aiUsageOnly
-      ? []
-      : ["hr.self.access", "hr.team.review", "hr.admin.manage"],
+    permissions: route.aiUsageOnly ? [] : [...HR_ADMIN_PERMISSION_CODES],
     identityKey: route.aiUsageOnly ? null : "org-a:user-a",
     organizationName: "Demo Co",
     today: "2026-10-13",
@@ -170,6 +171,7 @@ vi.mock("@/components/shell/NavigationPendingIndicator", () => ({
 }));
 
 import { useDraftGuard } from "@/components/providers/draftGuard";
+import { HR_ADMIN_PERMISSION_CODES } from "../../convex/lib/permissions";
 
 function initialRouteTree(
   requestKey: AppRouterState["root"]["tree"]["requestKey"],

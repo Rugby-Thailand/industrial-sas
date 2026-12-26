@@ -20,19 +20,20 @@ import {
 import { nextDocumentNumber } from "./documentNumbers";
 import { scopedEmployee } from "./employeeProfile";
 import { deliverNotification } from "./notifications";
+import { recordedRead } from "./recordedRead";
 import { warningFields } from "./schema/people";
 import {
   employeeReviewIdentities,
   employmentOf,
   fail,
   hrCommand,
+  isRefusal,
   linkedEmployee,
   memberName,
   orgClock,
   type Employee,
 } from "./shared";
 
-const ADMIN = HR_PERMISSION.adminManage;
 const SELF = HR_PERMISSION.selfAccess;
 type Letter = Doc<"hrWarningLetters">;
 
@@ -91,7 +92,7 @@ export const list = queryWithOrg({
     cursor: v.optional(v.string()),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.warningsManage,
   target: { table: "hrWarningLetters" },
   handler: async (ctx, args) => {
     const range =
@@ -148,7 +149,7 @@ export const list = queryWithOrg({
 export const detail = queryWithOrg({
   args: { warningId: v.id("hrWarningLetters") },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.warningsManage,
   target: { table: "hrWarningLetters" },
   handler: async (ctx, args) => {
     const row = await letterOf(ctx, args.warningId);
@@ -182,7 +183,7 @@ export const detail = queryWithOrg({
 export const penaltyPoints = queryWithOrg({
   args: { employeeId: v.id("hrEmployees"), from: v.string(), to: v.string() },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.warningsManage,
   target: { table: "hrPeriodRows" },
   handler: async (ctx, args) => {
     const days = inclusiveDayCount(args.from, args.to);
@@ -247,7 +248,7 @@ export const issue = mutationWithOrg({
     ...warningFields,
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.warningsManage,
   target: { table: "hrWarningLetters" },
   handler: async (ctx, args) =>
     await hrCommand(ctx, {
@@ -361,7 +362,7 @@ export const cancel = mutationWithOrg({
     reason: v.string(),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.warningsManage,
   target: { table: "hrWarningLetters", id: (args) => args.warningId },
   handler: async (ctx, args) =>
     await hrCommand(ctx, {
@@ -472,17 +473,34 @@ const openArgs = {
   warningId: v.id("hrWarningLetters"),
   attachmentId: v.id("hrAttachments"),
 };
+/** Opening a letter's file records which letter it was, and whose. */
 export const openFile = mutationWithOrg({
-  args: openArgs,
+  args: { ...openArgs, requestId: v.string() },
   returns: v.any(),
-  permissionCode: ADMIN,
-  target: { table: "hrAttachments" },
-  handler: async (ctx, args) => {
-    const row = await letterOf(ctx, args.warningId);
-    return row !== null && (await scopedEmployee(ctx, row.employeeId)) !== null
-      ? await signAttachment(ctx, args.attachmentId, row._id, row.attachmentIds)
-      : fail("NOT_FOUND", "warningId");
-  },
+  permissionCode: HR_PERMISSION.warningsManage,
+  target: { table: "hrWarningLetters", id: (args) => args.warningId },
+  handler: async (ctx, { requestId, warningId, attachmentId }) =>
+    await recordedRead(ctx, {
+      operation: "hr.warning.openFile",
+      requestId,
+      payload: { warningId, attachmentId },
+      table: "hrWarningLetters",
+      read: async () => {
+        const row = await letterOf(ctx, warningId);
+        const employee = row && (await scopedEmployee(ctx, row.employeeId));
+        if (row === null || employee === null)
+          return fail("NOT_FOUND", "warningId");
+        const file = await signAttachment(
+          ctx,
+          attachmentId,
+          row._id,
+          row.attachmentIds,
+        );
+        return isRefusal(file)
+          ? file
+          : { documentId: row._id, employee, extra: file };
+      },
+    }),
 });
 export const openOwnFile = mutationWithOrg({
   args: openArgs,

@@ -49,6 +49,13 @@ import {
   versionNumbered,
   scopedPeriod,
 } from "./periodData";
+import {
+  PERIOD_READ,
+  periodFor,
+  periodItem,
+  readablePeriod,
+  readsDrafts,
+} from "./periodReading";
 import { revisionReason } from "./payrollPeriodLock";
 import {
   HR_MAX_CHUNK,
@@ -124,7 +131,7 @@ const versionSummary = (version: Version) => ({
 export const list = queryWithOrg({
   args: { warehouseId: v.optional(v.id("warehouses")) },
   returns: v.any(),
-  permissionCode: CLOSE,
+  anyPermissionCodes: PERIOD_READ,
   target: { table: "hrPeriods" },
   handler: async (ctx, args) => {
     const scope = await siteScope(ctx);
@@ -132,21 +139,12 @@ export const list = queryWithOrg({
     const sites = list.sites.filter(
       (site) => args.warehouseId === undefined || site._id === args.warehouseId,
     );
+    const drafts = await readsDrafts(ctx);
     const items = [];
     for (const site of sites) {
       for (const period of await sitePeriods(ctx, site._id)) {
-        items.push({
-          id: period._id,
-          siteId: site._id,
-          siteCode: site.code,
-          siteName: site.name,
-          siteActive: site.status === "ACTIVE",
-          startDate: period.startDate,
-          endDate: period.endDate,
-          status: period.status,
-          draftVersion: period.draftVersion,
-          latestClosedVersion: period.latestClosedVersion,
-        });
+        const shown = periodFor(period, drafts);
+        if (shown !== null) items.push(periodItem(shown, site));
       }
     }
     items.sort((a, b) => (a.startDate < b.startDate ? 1 : -1));
@@ -179,7 +177,7 @@ export const listPage = queryWithOrg({
     ),
   },
   returns: v.any(),
-  permissionCode: CLOSE,
+  anyPermissionCodes: PERIOD_READ,
   target: { table: "hrPeriods" },
   handler: async (ctx, args) => {
     const input = hrListInput(args);
@@ -207,38 +205,35 @@ export const listPage = queryWithOrg({
             equality: [{ field: "warehouseId", value: args.warehouseId }],
             order: "desc",
           };
+    const drafts = await readsDrafts(ctx);
+    const shows = (period: Period | null) =>
+      period !== null &&
+      (args.status === undefined || period.status === args.status);
     const page = await hrScanPage(ctx, {
       surface: "periods",
-      criteria: { site: args.warehouseId ?? null, status: args.status ?? null },
+      criteria: {
+        site: args.warehouseId ?? null,
+        status: args.status ?? null,
+        ...(drafts ? {} : { published: true }),
+      },
       pageSize: input.pageSize,
       cursor: args.cursor,
       scanCursor: args.scanCursor,
       table: "hrPeriods",
       lanes: [lane],
       chunk:
-        args.status === undefined && args.warehouseId !== undefined
+        drafts && args.status === undefined && args.warehouseId !== undefined
           ? input.pageSize
           : HR_MAX_CHUNK,
       match: async (period: Period) =>
         (args.warehouseId === undefined ||
           period.warehouseId === args.warehouseId) &&
-        (args.status === undefined || period.status === args.status) &&
+        shows(periodFor(period, drafts)) &&
         (await siteFor(period.warehouseId)) !== null,
       hydrate: async (period) => {
         const site = await siteFor(period.warehouseId);
-        if (site === null) return null;
-        return {
-          id: period._id,
-          siteId: site._id,
-          siteCode: site.code,
-          siteName: site.name,
-          siteActive: site.status === "ACTIVE",
-          startDate: period.startDate,
-          endDate: period.endDate,
-          status: period.status,
-          draftVersion: period.draftVersion,
-          latestClosedVersion: period.latestClosedVersion,
-        };
+        const shown = periodFor(period, drafts);
+        return site === null || shown === null ? null : periodItem(shown, site);
       },
     });
     return { ok: true as const, ...page, sitesComplete: true };
@@ -253,12 +248,12 @@ export const listPage = queryWithOrg({
 export const versionsPage = queryWithOrg({
   args: { ...hrPageArgs, periodId: v.string() },
   returns: v.any(),
-  permissionCode: CLOSE,
+  anyPermissionCodes: PERIOD_READ,
   target: { table: "hrPeriods" },
   handler: async (ctx, args) => {
     const input = hrListInput(args);
     if (!input.ok) return input;
-    const period = await scopedPeriod(ctx, args.periodId);
+    const period = await readablePeriod(ctx, args.periodId);
     if (period === null) return { ok: false as const, code: "NOT_FOUND" };
     const page = await hrScanPage(ctx, {
       surface: "period-versions",
@@ -375,7 +370,7 @@ export const preview = queryWithOrg({
     clockFree: v.optional(v.boolean()),
   },
   returns: v.any(),
-  permissionCode: CLOSE,
+  anyPermissionCodes: PERIOD_READ,
   target: { table: "hrPeriods" },
   handler: async (ctx, args) => {
     // Closed versions carry their own frozen timezone, so history stays
@@ -386,7 +381,7 @@ export const preview = queryWithOrg({
     const timezoneSupported = timezoneOffsetMinutes(
       ctx.tenant.organization.settings.timezone,
     ).ok;
-    const period = await scopedPeriod(ctx, args.periodId);
+    const period = await readablePeriod(ctx, args.periodId);
     if (period === null) return { ok: false as const, code: "NOT_FOUND" };
     const site = await ctx.tenantDb.get<Doc<"warehouses">>(
       "warehouses",
@@ -627,7 +622,7 @@ export const draftEmployeesPage = queryWithOrg({
 export const versionRowsPage = queryWithOrg({
   args: { ...hrPageArgs, versionId: v.string() },
   returns: v.any(),
-  permissionCode: CLOSE,
+  anyPermissionCodes: PERIOD_READ,
   target: { table: "hrPeriodVersions" },
   handler: async (ctx, args) => {
     const input = hrListInput(args);

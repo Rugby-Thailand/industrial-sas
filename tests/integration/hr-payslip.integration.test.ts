@@ -760,8 +760,21 @@ it("records deliberate excluded source rows and publishes only the validated inc
           reason: "Source amounts missing; payroll must correct",
         },
       ],
-      rows: [{ employeeCode: "E1", net: 2900000 }],
+      rows: [{ employeeCode: "E1" }],
     },
+  ]);
+  // The list names people; what each was paid only comes after a fresh sign-in.
+  expect(JSON.stringify(imports)).not.toContain("2900000");
+  const amounts = result(
+    await call(
+      world,
+      payslips.importAmounts,
+      { requestId: rid(), importId: staged.documentId },
+      fresh(),
+    ),
+  );
+  expect(amounts.rows).toMatchObject([
+    { gross: 3000000, deductions: 100000, net: 2900000 },
   ]);
   const saved = await world.t.run((ctx) =>
     ctx.db.get(String(staged.documentId) as Id<"hrPayslipImports">),

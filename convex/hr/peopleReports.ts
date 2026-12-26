@@ -1,10 +1,12 @@
 /**
  * Expense, salary-advance and warning-letter reports. A page holds rows and
  * their totals; `download` answers the same page as one part of a CSV file.
+ * What somebody borrowed from their salary is a pay figure: the page of
+ * advances leaves the amounts out, and its file asks for a recent sign-in.
  */
 import { v, type Infer } from "convex/values";
-import type { Doc } from "../_generated/dataModel";
-import { HR_PERMISSION } from "../lib/permissions";
+import type { Doc, Id } from "../_generated/dataModel";
+import { HR_PERMISSION, type HrPermissionCode } from "../lib/permissions";
 import {
   mutationWithOrg,
   queryWithOrg,
@@ -18,19 +20,21 @@ import {
 } from "../model/hr/calendar";
 import { csvFile } from "../model/hr/csv";
 import { bahtText, sumSatang } from "../model/hr/money";
+import { openPay } from "./payAccess";
 import { adjustmentsOf } from "./payAdjustments";
 import { paymentOf } from "./requestKinds/payments";
 import { requestStatusValidator } from "./schema/requests";
 import {
   fail,
+  holds,
   hrCommand,
+  isRefusal,
   siteAllowed,
   siteScope,
   type Employee,
   type Refusal,
 } from "./shared";
 
-const ADMIN = HR_PERMISSION.adminManage;
 const PAGE = 50;
 type Request = Doc<"hrRequests">;
 
@@ -58,6 +62,19 @@ type Args = {
   readonly cursor?: string | undefined;
 };
 type Row = Readonly<Record<string, string | number>>;
+
+/** Each report opens with the code of the area whose records it lists. */
+const REPORT_PERMISSION = {
+  EXPENSES: HR_PERMISSION.requestsManage,
+  WARNINGS: HR_PERMISSION.warningsManage,
+  ADVANCES: HR_PERMISSION.payslipsManage,
+} as const satisfies Record<Args["report"], HrPermissionCode>;
+/** Any of them reaches the function; `reportPage` checks the one asked for. */
+const REPORT_CODES = [
+  HR_PERMISSION.requestsManage,
+  HR_PERMISSION.warningsManage,
+  HR_PERMISSION.payslipsManage,
+] as const;
 
 const PERSON = ["employee_code", "employee_name"] as const;
 const COLUMNS = {
@@ -103,6 +120,11 @@ const COLUMNS = {
 } as const satisfies Record<Args["report"], readonly string[]>;
 /** Satang in rows and totals, baht in files. */
 const MONEY: ReadonlySet<string> = new Set(["amount", "repaid", "outstanding"]);
+/** The columns of a report's page, without what only its file may show. */
+const pageColumns = (report: Args["report"]): readonly string[] =>
+  report === "ADVANCES"
+    ? COLUMNS[report].filter((column) => !MONEY.has(column))
+    : COLUMNS[report];
 
 const orgOffset = (ctx: TenantFunctionContext) => {
   const offset = timezoneOffsetMinutes(
@@ -176,10 +198,21 @@ async function claimRow(
   };
 }
 
+/** Every way to a report's rows comes through here, a repeated download too. */
 async function reportPage(
   ctx: TenantFunctionContext,
   args: Args,
-): Promise<Refusal | { rows: Row[]; totals: Row; nextCursor: string | null }> {
+): Promise<
+  | Refusal
+  | {
+      rows: Row[];
+      totals: Row;
+      nextCursor: string | null;
+      employeeIds: Id<"hrEmployees">[];
+    }
+> {
+  if (!(await holds(ctx, REPORT_PERMISSION[args.report])))
+    return fail("REPORT_ACCESS_REQUIRED", "report");
   if (!isIsoDate(args.from) || !isIsoDate(args.to) || args.from > args.to)
     return fail("DATE_RANGE_INVALID", "from");
   const scope = await siteScope(ctx);
@@ -199,6 +232,7 @@ async function reportPage(
     ...(args.cursor ? { cursor: args.cursor } : {}),
   };
   const rows: Row[] = [];
+  const employeeIds: Id<"hrEmployees">[] = [];
   let nextCursor: string | null;
   if (args.report === "WARNINGS") {
     const page = await ctx.tenantDb
@@ -259,7 +293,9 @@ async function reportPage(
     for (const request of page.page) {
       if (args.status !== undefined && request.status !== args.status) continue;
       const who = await person(request.employeeId);
-      if (who !== null) rows.push(await claimRow(ctx, request, who));
+      if (who === null) continue;
+      employeeIds.push(request.employeeId);
+      rows.push(await claimRow(ctx, request, who));
     }
     nextCursor = page.isDone ? null : page.continueCursor;
   }
@@ -267,26 +303,60 @@ async function reportPage(
   for (const column of COLUMNS[args.report])
     if (MONEY.has(column))
       totals[column] = sumSatang(rows.map((row) => Number(row[column])));
-  return { rows, totals, nextCursor };
+  return { rows, totals, nextCursor, employeeIds };
 }
 
 /** One page, with totals of that page only. Amounts are in satang. */
 export const report = queryWithOrg({
   args: reportArgs,
   returns: v.any(),
-  permissionCode: ADMIN,
+  anyPermissionCodes: REPORT_CODES,
   target: { table: "hrRequests" },
   handler: async (ctx, args) => {
     const page = await reportPage(ctx, args);
-    return "written" in page
-      ? { ok: false as const, code: page.error.code }
-      : { ok: true as const, columns: COLUMNS[args.report], ...page };
+    if ("written" in page) return { ok: false as const, code: page.error.code };
+    const columns = pageColumns(args.report);
+    const shown = (row: Row, extra: readonly string[] = []): Row =>
+      Object.fromEntries(
+        Object.entries(row).filter(
+          ([column]) => columns.includes(column) || extra.includes(column),
+        ),
+      );
+    return {
+      ok: true as const,
+      columns,
+      rows: page.rows.map((row) => shown(row)),
+      totals: shown(page.totals, ["rows"]),
+      nextCursor: page.nextCursor,
+    };
   },
 });
 
 async function reportFile(ctx: TenantFunctionContext, args: Args) {
-  const page = await reportPage(ctx, args);
-  if ("written" in page) return page;
+  if (args.report !== "ADVANCES") {
+    const page = await reportPage(ctx, args);
+    return "written" in page ? page : fileOf(args, page);
+  }
+  // Who may not open the report hears that before being asked to sign in.
+  if (!(await holds(ctx, REPORT_PERMISSION.ADVANCES)))
+    return fail("REPORT_ACCESS_REQUIRED", "report");
+  const opened = await openPay(ctx, "FILE", async () => {
+    const page = await reportPage(ctx, args);
+    return "written" in page
+      ? page
+      : {
+          documentId: args.report,
+          extra: fileOf(args, page),
+          employeeIds: page.employeeIds,
+        };
+  });
+  return isRefusal(opened) ? opened : opened.extra;
+}
+
+function fileOf(
+  args: Args,
+  page: { readonly rows: readonly Row[]; readonly nextCursor: string | null },
+) {
   const columns: readonly string[] = COLUMNS[args.report];
   return {
     fileName: `${args.report.toLowerCase()}_${args.from}_${args.to}.csv`,
@@ -310,7 +380,7 @@ async function reportFile(ctx: TenantFunctionContext, args: Args) {
 export const download = mutationWithOrg({
   args: { requestId: v.string(), ...reportArgs },
   returns: v.any(),
-  permissionCode: ADMIN,
+  anyPermissionCodes: REPORT_CODES,
   target: { table: "hrRequests" },
   handler: async (ctx, { requestId, ...args }) =>
     await hrCommand(ctx, {

@@ -89,11 +89,17 @@ function SelectContent({
 function SelectItem({
   className,
   children,
+  detail,
   ...props
-}: React.ComponentProps<typeof SelectPrimitive.Item>) {
+}: React.ComponentProps<typeof SelectPrimitive.Item> & {
+  /** A fact beside the name in the open list; the closed field leaves it out. */
+  detail?: string | undefined;
+}) {
+  const detailId = React.useId();
   return (
     <SelectPrimitive.Item
       data-slot="select-item"
+      aria-describedby={detail === undefined ? undefined : detailId}
       className={cn(
         "relative flex min-h-touch w-full min-w-0 cursor-default items-center gap-2 rounded-md py-2 pr-9 pl-3 text-sm outline-hidden select-none dense:min-h-control dense:py-1.5",
 
@@ -110,6 +116,11 @@ function SelectItem({
         </SelectPrimitive.ItemIndicator>
       </span>
       <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
+      {detail === undefined ? null : (
+        <span id={detailId} className="ml-auto shrink-0 tabular-nums">
+          {detail}
+        </span>
+      )}
     </SelectPrimitive.Item>
   );
 }

@@ -13,8 +13,6 @@ import { CheckboxControl } from "@/components/ui/CheckboxControl";
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/Notice";
-import { Panel } from "@/components/ui/Panel";
-import { SectionHeader } from "@/components/ui/SectionHeader";
 import { SelectControl } from "@/components/ui/SelectControl";
 import { Disclosure } from "@/components/ui/Disclosure";
 import type { RefValue } from "@/lib/convex/clientRef";
@@ -45,33 +43,15 @@ const LEAVE_FIELDS = [
   "militaryPaidDays",
 ] as const;
 
-/** Company settings are drafts until HR explicitly activates the saved version. */
-export function HrPolicySettings() {
-  const t = useTranslations("Hr.policy");
-  const [capability, setCapability] = useState<PolicyCapability>("LEAVE");
-  const id = useId();
+/** A policy is a draft until HR explicitly activates the saved version. */
+export function HrPolicySettings({
+  capability = "LEAVE",
+}: {
+  readonly capability?: PolicyCapability;
+}) {
   const outcome = useQuery(hrRefs.policyCurrent, { capability });
   return (
-    <Panel className="space-y-4 xl:col-span-2">
-      <SectionHeader title={t("title")} helpText={t("summary")} />
-      <FormField id={id} label={t("capability")}>
-        {(field) => (
-          <SelectControl
-            id={field.id}
-            value={capability}
-            options={["LEAVE", "ANNOUNCEMENTS", "PAYSLIPS"].map((value) => ({
-              value,
-              label: t(value),
-            }))}
-            placeholder={t("capability")}
-            emptyLabel={t("capability")}
-            onValueChange={(value) =>
-              guardedNavigate(() => setCapability(value as PolicyCapability))
-            }
-            className="sm:max-w-sm"
-          />
-        )}
-      </FormField>
+    <div className="max-w-3xl">
       <HrQueryState outcome={outcome}>
         {() =>
           outcome?.ok ? (
@@ -87,7 +67,7 @@ export function HrPolicySettings() {
           ) : null
         }
       </HrQueryState>
-    </Panel>
+    </div>
   );
 }
 
@@ -169,12 +149,6 @@ function PolicyEditor({
             : t("inactive")
         }
       />
-      <p className="max-w-prose text-sm text-muted">
-        {t(capability === "LEAVE" ? "legalHint" : "companyHint")}
-      </p>
-      {capability === "LEAVE" ? (
-        <p className="max-w-prose text-xs text-muted">{t("countingHint")}</p>
-      ) : null}
       <form
         onSubmit={(event) => {
           event.preventDefault();

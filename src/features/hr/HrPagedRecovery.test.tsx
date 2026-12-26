@@ -31,7 +31,9 @@ const state = vi.hoisted(() => ({
     permissions: [
       "hr.self.access",
       "hr.team.review",
-      "hr.admin.manage",
+      "hr.people.read",
+      "hr.people.manage",
+      "hr.announcements.manage",
       "hr.period.close",
     ],
     timezone: "Asia/Bangkok",
@@ -50,6 +52,7 @@ vi.mock("convex/react", () => ({
   useQuery: (ref: Parameters<typeof getFunctionName>[0], args: unknown) =>
     args === "skip" ? undefined : state.query(getFunctionName(ref), args),
   useMutation: getTestMutation,
+  useConvex: () => ({ query: vi.fn() }),
 }));
 vi.mock("@/components/providers/HrAccessProvider", () => ({
   useHrAccess: () => state.access,
@@ -76,7 +79,6 @@ import { EmployeeForm } from "./EmployeeForm";
 import { HrEmployeesScreen } from "./EmployeesScreen";
 import { useHrCursorStack } from "./HrPagedList";
 import { HrNotificationsScreen } from "./NotificationsScreen";
-import { HrReviewScreen } from "./ReviewScreen";
 
 const envelope = (value: unknown) => ({ ok: true, requestId: "q", value });
 const ready = (page: unknown[], continueCursor = "") => ({
@@ -292,7 +294,7 @@ describe("rows of the previous page while the next loads", () => {
     expect(screen.queryAllByText("Employee 0")).toHaveLength(0);
   });
 
-  it("keeps employee rows visible but inert and their actions disabled", () => {
+  it("keeps employee rows visible but inert", () => {
     let pending = false;
     state.query.mockImplementation((name: string, args: Args) => {
       if (name !== EMPLOYEES) return undefined;
@@ -307,9 +309,8 @@ describe("rows of the previous page while the next loads", () => {
       locale: "en",
       preserveProviders: true,
     });
-    const edit = () =>
-      screen.getAllByRole("button", { name: "Edit Employee 0" })[0]!;
-    expect(edit()).toBeEnabled();
+    const row = () => screen.getByRole("link", { name: /Employee 0/ });
+    expect(row().closest("[inert]")).toBeNull();
 
     pending = true;
     fireEvent.click(screen.getByRole("button", { name: "Next page" }));
@@ -317,12 +318,7 @@ describe("rows of the previous page while the next loads", () => {
     expect(busy).toHaveAttribute("aria-busy", "true");
     expect(busy).toHaveAttribute("inert");
     // Still shown for footprint, but not actionable.
-    for (const button of screen.getAllByRole("button", {
-      name: "Edit Employee 0",
-    }))
-      expect(button).toBeDisabled();
-    fireEvent.click(edit());
-    expect(state.push).not.toHaveBeenCalled();
+    expect(busy).toContainElement(row());
     // Filters stay usable while the page loads.
     expect(screen.getByLabelText("Search employees")).toBeEnabled();
 
@@ -330,8 +326,8 @@ describe("rows of the previous page while the next loads", () => {
     view.rerender(<HrEmployeesScreen />);
     expect(screen.queryByTestId("hr-paged-updating")).toBeNull();
     expect(
-      screen.getAllByRole("button", { name: "Edit Employee 2" })[0],
-    ).toBeEnabled();
+      screen.getByRole("link", { name: /Employee 2/ }).closest("[inert]"),
+    ).toBeNull();
   });
 
   it("keeps the last rows dimmed and inert, not a skeleton, while a new search loads", () => {
@@ -345,8 +341,8 @@ describe("rows of the previous page while the next loads", () => {
       preserveProviders: true,
     });
     expect(
-      screen.getAllByRole("button", { name: "Edit Employee 0" })[0],
-    ).toBeEnabled();
+      screen.getByRole("link", { name: /Employee 0/ }).closest("[inert]"),
+    ).toBeNull();
 
     fireEvent.change(screen.getByLabelText("Search employees"), {
       target: { value: "Employee 9" },
@@ -360,57 +356,6 @@ describe("rows of the previous page while the next loads", () => {
     expect(busy).toHaveAttribute("inert");
     expect(within(busy).getAllByText("Employee 0").length).toBeGreaterThan(0);
     expect(screen.queryByText("Loading records…")).toBeNull();
-  });
-
-  it("does not let a retained review queue item be selected", () => {
-    let pending = false;
-    const group = (id: string) => ({
-      employeeId: id,
-      employeeCode: `EMP-${id}`,
-      employeeName: `Employee ${id}`,
-      siteCode: "HQ",
-      items: [
-        {
-          businessDate: "2026-10-08",
-          status: "EXCEPTION",
-          issue: "MISSING_RECORD",
-          disposition: null,
-          revision: 0,
-          certified: false,
-        },
-      ],
-    });
-    state.query.mockImplementation((name: string, args: Args) => {
-      if (name !== "hr/review:queuePage") return undefined;
-      if (args.cursor !== undefined && pending) return undefined;
-      return envelope({
-        ...(args.cursor === undefined
-          ? ready([group("A")], "next")
-          : ready([group("B")])),
-        today: "2026-10-09",
-        tab: "OPEN",
-      });
-    });
-    window.history.replaceState(null, "", "/en/hr/review");
-    const view = renderWithIntl(<HrReviewScreen />, {
-      locale: "en",
-      preserveProviders: true,
-    });
-    const item = () => screen.getByRole("button", { name: /Employee A/ });
-    expect(item()).toBeEnabled();
-    pending = true;
-    fireEvent.click(
-      within(
-        screen.getByRole("navigation", { name: "Review queue pages" }),
-      ).getByRole("button", { name: "Next page" }),
-    );
-    expect(item()).toBeDisabled();
-    expect(screen.getByTestId("hr-paged-updating")).toHaveAttribute("inert");
-    fireEvent.click(item());
-    expect(state.push).not.toHaveBeenCalled();
-    pending = false;
-    view.rerender(<HrReviewScreen />);
-    expect(screen.getByRole("button", { name: /Employee B/ })).toBeEnabled();
   });
 
   it("keeps a member selector pending until the next page of choices is ready", () => {
@@ -488,69 +433,38 @@ describe("filter flags restored with their pages", () => {
       acknowledgmentRequired: false,
       audience: { mode: "ORGANIZATION", warehouseIds: [] },
     },
-    receipt: { _id: `r-${id}`, contentVersion: 1 },
+    receipt: { _id: `r-${id}`, contentVersion: 1, readAt: 5 },
     authorName: "HR",
   });
-  const FEED = "hr/announcements:self";
+  const FEED = "hr/announcements:manage";
 
-  it("restores Pinned only and its second page after Back, reload and history traversal", () => {
-    state.query.mockImplementation((name: string, args: Args) => {
-      if (name !== FEED) return undefined;
-      const prefix = args.pinnedOnly ? "pinned" : "all";
-      return envelope({
-        ok: true,
-        items: [notice(`${prefix}-${String(args.cursor ?? "1")}`, true)],
-        nextCursor: args.cursor ? null : `${prefix}-2`,
-        gate: null,
-      });
-    });
+  it("restores the second page of News, with its open notice, after a remount or reload", () => {
+    state.query.mockImplementation((name: string, args: Args) =>
+      name === FEED
+        ? envelope({
+            ok: true,
+            items: [notice(String(args.cursor ?? "page-1"), true)],
+            nextCursor: args.cursor ? null : "page-2",
+            policy: null,
+          })
+        : undefined,
+    );
     window.history.replaceState(null, "", "/en/hr/announcements");
     const first = renderWithIntl(<HrAnnouncementsScreen />, { locale: "en" });
-    const pinned = () => screen.getByLabelText("Pinned announcements only");
-    fireEvent.click(pinned());
-    expect(window.location.search).toBe("?pinned=1");
-    expect(callsOf(FEED).at(-1)).toEqual({ limit: 20, pinnedOnly: true });
     fireEvent.click(screen.getByRole("button", { name: "Next page" }));
-    expect(callsOf(FEED).at(-1)).toEqual({
-      limit: 20,
-      pinnedOnly: true,
-      cursor: "pinned-2",
-    });
-    const filtered = {
-      url: window.location.href,
-      state: window.history.state,
-    };
-    // Open an announcement and come Back (remount, same entry): the flag
-    // and the page come back together. A reload reads the same state.
+    expect(callsOf(FEED).at(-1)).toEqual({ limit: 20, cursor: "page-2" });
+    fireEvent.click(screen.getByRole("button", { name: /^Notice page-2/ }));
+    expect(window.location.search).toBe("?notice=page-2");
+    // Follow a link away and come Back (remount, same entry): the page and
+    // the open notice come back together. A reload reads the same state.
     first.unmount();
     state.query.mockClear();
     renderWithIntl(<HrAnnouncementsScreen />, { locale: "en" });
-    expect(pinned()).toBeChecked();
-    expect(callsOf(FEED)[0]).toEqual({
-      limit: 20,
-      pinnedOnly: true,
-      cursor: "pinned-2",
-    });
+    expect(callsOf(FEED)[0]).toEqual({ limit: 20, cursor: "page-2" });
+    expect(
+      screen.getByRole("button", { name: /^Notice page-2/ }),
+    ).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByText("Page 2")).toBeInTheDocument();
-
-    // Clearing the flag is a new entry at page 1 ...
-    fireEvent.click(pinned());
-    expect(window.location.search).toBe("");
-    expect(callsOf(FEED).at(-1)).toEqual({ limit: 20, pinnedOnly: false });
-    expect(pinned()).not.toBeChecked();
-    // ... and Back to the filtered entry restores its flag and page.
-    act(() => {
-      window.history.replaceState(filtered.state, "", filtered.url);
-      window.dispatchEvent(
-        new PopStateEvent("popstate", { state: filtered.state }),
-      );
-    });
-    expect(pinned()).toBeChecked();
-    expect(callsOf(FEED).at(-1)).toEqual({
-      limit: 20,
-      pinnedOnly: true,
-      cursor: "pinned-2",
-    });
   });
 
   it("restores Unread only and its page for notifications", () => {
@@ -681,44 +595,6 @@ describe("bounded cursor stack floor", () => {
   });
 });
 
-it("Review holds an invalid date draft locally and applies a preset without removing other criteria", () => {
-  window.history.replaceState(
-    null,
-    "",
-    "/en/hr/review?from=2026-10-01&to=2026-10-09&site=w2&q=Som#queue",
-  );
-  state.query.mockImplementation((name: string) =>
-    name === "hr/review:queuePage"
-      ? envelope({ ...ready([]), today: "2026-10-09", tab: "OPEN" })
-      : undefined,
-  );
-  renderWithIntl(<HrReviewScreen />, { locale: "en" });
-  expect(callsOf("hr/review:queuePage").at(-1)).toMatchObject({
-    from: "2026-10-01",
-    to: "2026-10-09",
-    warehouseId: "w2",
-    search: "Som",
-  });
-  fireEvent.change(screen.getByLabelText("To"), {
-    target: { value: "2026-09-30" },
-  });
-  expect(
-    screen.getByText("The end date must be on or after the start date."),
-  ).toHaveAttribute("role", "status");
-  expect(callsOf("hr/review:queuePage").at(-1)).toMatchObject({
-    to: "2026-10-09",
-  });
-  fireEvent.click(screen.getByRole("button", { name: "Last 7 days" }));
-  expect(callsOf("hr/review:queuePage").at(-1)).toMatchObject({
-    from: "2026-10-03",
-    to: "2026-10-09",
-    warehouseId: "w2",
-    search: "Som",
-  });
-  expect(screen.getByLabelText("To")).toHaveValue("2026-10-09");
-  expect(window.location.hash).toBe("#queue");
-});
-
 describe("site choices beyond the preloaded list", () => {
   it("pages the employee site filter and keeps a late site's label", async () => {
     vi.useRealTimers();
@@ -773,7 +649,7 @@ describe("site choices beyond the preloaded list", () => {
 });
 
 describe("older day corrections", () => {
-  it("links an employee's day to every request for that date", () => {
+  it("links an employee's day to every request they sent", () => {
     const detail = {
       employeeId: "e1",
       businessDate: "2026-10-08",
@@ -792,13 +668,13 @@ describe("older day corrections", () => {
       locale: "en",
     });
     expect(
-      screen.getByRole("link", { name: "See every request for this date" }),
-    ).toHaveAttribute("href", "/hr/requests?from=2026-10-08&to=2026-10-08");
+      screen.getByRole("link", { name: "See every request you sent" }),
+    ).toHaveAttribute("href", "/hr/requests?view=sent");
   });
 });
 
-describe("employee editor and the list's page", () => {
-  it("carries the list page into the editor entry and back on Close, so reload keeps it", async () => {
+describe("new-employee form and the list's page", () => {
+  it("carries the list page into the form's entry and back on Close, so reload keeps it", async () => {
     vi.useRealTimers();
     const all = Array.from({ length: 45 }, (_, index) => employee(index));
     state.query.mockImplementation((name: string, args: Args) => {
@@ -835,15 +711,14 @@ describe("employee editor and the list's page", () => {
     const position = window.history.state.cataloguePaginationScopes;
     expect(position).toBeDefined();
 
-    fireEvent.click(
-      screen.getAllByRole("button", { name: "Edit Employee 20" })[0]!,
-    );
+    fireEvent.click(screen.getByTestId("hr-employee-add"));
     view.rerender(<HrEmployeesScreen />);
-    expect(window.location.search).toBe("?employee=e20&mode=edit");
-    // The editor entry carries the list's position.
+    expect(window.location.search).toBe("?mode=new");
+    // The form's entry carries the list's position.
     expect(window.history.state.cataloguePaginationScopes).toEqual(position);
 
-    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    await screen.findByTestId("hr-employee-form");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     view.rerender(<HrEmployeesScreen />);
     expect(state.replace).toHaveBeenCalledWith("/hr/employees", {
       scroll: false,

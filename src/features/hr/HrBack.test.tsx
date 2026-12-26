@@ -50,40 +50,34 @@ vi.mock("@/i18n/navigation", () => ({
   usePathname: () => window.location.pathname.replace(/^\/(en|th)/, ""),
 }));
 
-import { HrAnnouncementManageScreen } from "./AnnouncementManageScreen";
-import {
-  HrAnnouncementsScreen,
-  HrAnnouncementDetailScreen,
-} from "./AnnouncementsScreen";
+import { HrAnnouncementsScreen } from "./AnnouncementsScreen";
 import { HrPayslipsScreen } from "./EmployeePayslipsScreen";
 import { HrEmployeesScreen } from "./EmployeesScreen";
+import { ApprovalsScreen } from "./approvals/ApprovalsScreen";
 import { HrHistoryScreen } from "./HistoryScreen";
 import { HrHolidaysScreen } from "./HolidaysScreen";
-import {
-  HrLeaveReviewScreen,
-  HrLeaveReviewDetailScreen,
-} from "./LeaveReviewScreen";
-import { HrLeaveDetailScreen } from "./LeaveDetailScreen";
+import { HrLeaveReviewScreen } from "./approvals/LeaveReview";
+import { HrOneRequestScreen } from "./requests/OneRequest";
 import {
   HrFrozenPeriodsScreen,
   HrFrozenPeriodDetailScreen,
 } from "./FrozenPeriodsScreen";
-import { HrLeaveScreen } from "./LeaveScreen";
 import { HrNotificationsScreen } from "./NotificationsScreen";
 import { HrPayslipImportScreen } from "./PayslipImportScreen";
 import { HrPeriodsScreen } from "./PeriodsScreen";
 import { HrProfileScreen } from "./ProfileScreen";
-import { HrRequestsScreen } from "./RequestsScreen";
+import { HrRequestsScreen } from "./requests/RequestsPage";
 import { HrReviewScreen } from "./ReviewScreen";
 import { HrSettingsScreen } from "./SettingsScreen";
-import { HrRosterScreen, HrShiftsScreen } from "./ShiftsRoster";
+import { HrShiftListScreen } from "./shifts/ShiftListScreen";
+import { HrShiftsScreen } from "./shifts/ShiftsScreen";
 import { HrTodayScreen } from "./TodayScreen";
 
 const SELF = "hr.self.access";
 const ALL = [
   SELF,
   "hr.team.review",
-  "hr.admin.manage",
+  "hr.requests.manage",
   "hr.period.close",
   "hr.period.export",
 ];
@@ -104,33 +98,27 @@ const SCREENS: readonly (readonly [string, ComponentType])[] = [
   ["/hr/time", HrHistoryScreen],
   ["/hr/requests", HrRequestsScreen],
   ["/hr/holidays", HrHolidaysScreen],
-  ["/hr/leave", HrLeaveScreen],
-  ["/hr/leave/review", HrLeaveReviewScreen],
   ["/hr/announcements", HrAnnouncementsScreen],
-  ["/hr/announcements/manage", HrAnnouncementManageScreen],
   ["/hr/notifications", HrNotificationsScreen],
   ["/hr/payslips", HrPayslipsScreen],
   ["/hr/payslips/import", HrPayslipImportScreen],
   ["/hr/profile", HrProfileScreen],
-  ["/hr/review", HrReviewScreen],
+  ["/hr/review?employee=e1&date=2026-10-09", HrReviewScreen],
+  ["/hr/approvals", ApprovalsScreen],
   ["/hr/employees", HrEmployeesScreen],
   ["/hr/periods", HrPeriodsScreen],
   ["/hr/settings", HrSettingsScreen],
   ["/hr/shifts", HrShiftsScreen],
-  ["/hr/roster", HrRosterScreen],
+  ["/hr/settings/shifts", HrShiftListScreen],
   ["/hr/time/periods", HrFrozenPeriodsScreen],
   [
     "/hr/time/periods/version-1",
     () => <HrFrozenPeriodDetailScreen versionId="version-1" />,
   ],
-  [
-    "/hr/announcements/notice-1",
-    () => <HrAnnouncementDetailScreen announcementId="notice-1" />,
-  ],
-  ["/hr/leave/request-1", () => <HrLeaveDetailScreen requestId="request-1" />],
+  ["/hr/leave/request-1", () => <HrOneRequestScreen requestId="request-1" />],
   [
     "/hr/leave/review/request-1",
-    () => <HrLeaveReviewDetailScreen requestId="request-1" />,
+    () => <HrLeaveReviewScreen requestId="request-1" />,
   ],
   ["/hr/payslips/statement-1", () => <HrPayslipsScreen rowId="statement-1" />],
 ];
@@ -162,21 +150,38 @@ describe("HR page Back", () => {
     },
   );
 
+  it.each([
+    ["/hr/time", HrHistoryScreen],
+    ["/hr/holidays", HrHolidaysScreen],
+    ["/hr/profile?view=details", HrProfileScreen],
+    ["/hr/profile?view=documents", HrProfileScreen],
+  ] as const)("%s opened directly goes back to Me", (path, Screen) => {
+    open(path, Screen);
+    fireEvent.click(backButton()!);
+    expect(state.replace).toHaveBeenCalledWith("/hr/profile");
+    expect(state.back).not.toHaveBeenCalled();
+  });
+
+  it("a day opened directly goes back to Team today", () => {
+    open("/hr/review?employee=e1&date=2026-10-09", HrReviewScreen);
+    fireEvent.click(backButton()!);
+    expect(state.replace).toHaveBeenCalledWith("/hr/team");
+  });
+
   it.each(
     SCREENS.filter(
       ([path]) =>
         ![
-          "/hr/leave/review",
-          "/hr/announcements/manage",
-          "/hr/payslips/import",
+          "/hr/time",
+          "/hr/holidays",
           "/hr/time/periods",
           "/hr/time/periods/version-1",
-          "/hr/announcements/notice-1",
           "/hr/leave/request-1",
           "/hr/leave/review/request-1",
+          "/hr/review?employee=e1&date=2026-10-09",
           "/hr/payslips/statement-1",
-          "/hr/shifts",
-          "/hr/roster",
+          "/hr/payslips/import",
+          "/hr/settings/shifts",
         ].includes(path),
     ),
   )(
@@ -190,15 +195,8 @@ describe("HR page Back", () => {
   );
 
   it.each([
-    ["/hr/shifts", HrShiftsScreen, "/hr/settings"],
-    ["/hr/roster", HrRosterScreen, "/hr/settings"],
-    ["/hr/leave/review", HrLeaveReviewScreen, "/hr/leave"],
-    [
-      "/hr/announcements/manage",
-      HrAnnouncementManageScreen,
-      "/hr/announcements",
-    ],
-    ["/hr/payslips/import", HrPayslipImportScreen, "/hr/payslips"],
+    ["/hr/settings/shifts", HrShiftListScreen, "/hr/shifts"],
+    ["/hr/payslips/import", HrPayslipImportScreen, "/hr/payroll"],
     ["/hr/time/periods", HrFrozenPeriodsScreen, "/hr/time"],
     [
       "/hr/time/periods/version-1",
@@ -206,19 +204,14 @@ describe("HR page Back", () => {
       "/hr/time/periods",
     ],
     [
-      "/hr/announcements/notice-1",
-      () => <HrAnnouncementDetailScreen announcementId="notice-1" />,
-      "/hr/announcements",
-    ],
-    [
       "/hr/leave/request-1",
-      () => <HrLeaveDetailScreen requestId="request-1" />,
-      "/hr/leave",
+      () => <HrOneRequestScreen requestId="request-1" />,
+      "/hr/requests?view=sent",
     ],
     [
       "/hr/leave/review/request-1",
-      () => <HrLeaveReviewDetailScreen requestId="request-1" />,
-      "/hr/leave/review",
+      () => <HrLeaveReviewScreen requestId="request-1" />,
+      "/hr/approvals",
     ],
     [
       "/hr/payslips/statement-1",

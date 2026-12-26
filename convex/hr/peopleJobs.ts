@@ -9,6 +9,7 @@ import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
 import { internalMutation } from "../_generated/server";
 import { createMemberDirectory } from "../lib/memberDirectory";
+import { HR_PERMISSION } from "../lib/permissions";
 import { createTenantDocumentAccess } from "../lib/tenantDb";
 import { createMutationTenantStorage } from "../lib/tenantStorage";
 import { addDays } from "../model/hr/calendar";
@@ -185,6 +186,7 @@ export const applyChange = internalMutation({
     const ctx = await jobContext(raw, {
       orgId: row.orgId,
       userId: row.createdByUserId,
+      permissionCode: HR_PERMISSION.peopleManage,
       source: "hr-people-job",
       requestId,
     });

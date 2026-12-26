@@ -26,7 +26,7 @@ const SEND_TIMEOUT_MS = 10_000;
 export const channels = queryWithOrg({
   args: {},
   returns: v.any(),
-  permissionCode: HR_PERMISSION.adminManage,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrNotificationChannels" },
   handler: async (ctx) => ({
     items: (
@@ -57,7 +57,7 @@ export const saveChannel = mutationWithOrg({
     expectedVersion: v.number(),
   },
   returns: v.any(),
-  permissionCode: HR_PERMISSION.adminManage,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrNotificationChannels", id: (args) => args.channelId },
   handler: async (ctx, args) =>
     await hrCommand(ctx, {
@@ -129,7 +129,7 @@ export const saveChannel = mutationWithOrg({
 export const failures = queryWithOrg({
   args: {},
   returns: v.any(),
-  permissionCode: HR_PERMISSION.adminManage,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrNotificationOutbox" },
   handler: async (ctx) =>
     await ctx.tenantDb

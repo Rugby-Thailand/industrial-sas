@@ -1,19 +1,17 @@
 import type { ComponentProps } from "react";
 
-import { EmployeeForm, type EmployeeRecord } from "./EmployeeForm";
-import { EmployeeProfileSections } from "./EmployeeProfileSections";
+import { HR_CODES } from "@/lib/navigation";
 
-export function EmployeeEditingContent({
-  employee,
-  ...formProps
-}: Omit<ComponentProps<typeof EmployeeForm>, "employee"> & {
-  readonly employee: EmployeeRecord | null;
-}) {
-  if (employee === null) return <EmployeeForm {...formProps} />;
+import { EmployeeForm } from "./EmployeeForm";
+import { HrGate } from "./HrShared";
+
+/** The form that adds or changes an employee, for people who manage them. */
+export function EmployeeEditingContent(
+  props: ComponentProps<typeof EmployeeForm>,
+) {
   return (
-    <div className="space-y-4">
-      <EmployeeForm employee={employee} {...formProps} />
-      <EmployeeProfileSections employeeId={employee.id} />
-    </div>
+    <HrGate code={HR_CODES.peopleManage}>
+      <EmployeeForm {...props} />
+    </HrGate>
   );
 }

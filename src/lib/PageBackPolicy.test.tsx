@@ -7,7 +7,6 @@ import { HrTodayScreen } from "@/features/hr/TodayScreen";
 import { HrHistoryScreen } from "@/features/hr/HistoryScreen";
 import { HrHolidaysScreen } from "@/features/hr/HolidaysScreen";
 import { HrSettingsScreen } from "@/features/hr/SettingsScreen";
-import { HrShortcutCustomizeScreen } from "@/features/hr/ShortcutCustomizeScreen";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { trackAppHistory } from "@/lib/browser/appHistory";
 import { useWorkflowStep } from "@/hooks/useWorkflowStep";
@@ -25,7 +24,7 @@ vi.mock("@/i18n/navigation", () => ({
   useRouter: () => router,
 }));
 vi.mock("@/components/providers/HrAccessProvider", () => ({
-  useHrAccess: () => ({ status: "LOADING" }),
+  useHrAccess: () => ({ status: "LOADING", permissions: [] }),
   useHrCan: () => false,
 }));
 vi.mock("next/navigation", () => ({
@@ -43,7 +42,7 @@ describe("module Back policy at actual callers", () => {
     ["Today", HrTodayScreen, "/en/hr/today"],
     ["History", HrHistoryScreen, "/en/hr/time"],
     ["Holidays", HrHolidaysScreen, "/en/hr/holidays"],
-    ["Settings", HrSettingsScreen, "/en/hr/settings?section=policy"],
+    ["Settings", HrSettingsScreen, "/en/hr/settings"],
   ] as const)(
     "direct %s hub avoids a synthetic self or cross-module Back",
     (_name, Caller, path) => {
@@ -116,19 +115,6 @@ describe("module Back policy at actual callers", () => {
     );
     expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
   });
-  it("returns direct shortcut customization to its explicit Today parent", () => {
-    window.history.replaceState(
-      { appNavigationIndex: 0 },
-      "",
-      "/en/hr/customize",
-    );
-    renderWithIntl(<HrShortcutCustomizeScreen />, {
-      locale: "en",
-      workspace: false,
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Back" }));
-    expect(router.replace).toHaveBeenCalledWith("/hr/today");
-  });
   it("keeps actual native origin locale, query and hash when returning from a hub", async () => {
     window.history.replaceState(
       { appNavigationIndex: 0 },
@@ -197,11 +183,11 @@ describe("module Back policy at actual callers", () => {
     expect(router.back).not.toHaveBeenCalled();
     expect(router.replace).not.toHaveBeenCalled();
   });
-  it("applies conditional direct-editor parent without dropping list filters or fragment", () => {
+  it("applies the conditional parent of a form in the address without dropping list filters or fragment", () => {
     window.history.replaceState(
       { appNavigationIndex: 0 },
       "",
-      "/th/hr/employees?status=active&employee=employee-a&mode=edit&focus=schedule#staff",
+      "/th/hr/employees?status=active&mode=new#staff",
     );
     renderWithIntl(
       <PageHeader

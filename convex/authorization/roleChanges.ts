@@ -3,7 +3,7 @@
  * the second-administrator route (Q4), approvals and history rows.
  */
 import { recheckRoleChat } from "./chatAccess";
-import { v } from "convex/values";
+import { v, type Infer } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
 import { MEMBERSHIP_ROLE_LIMIT } from "../lib/authorization";
@@ -11,6 +11,7 @@ import { kickMenuSync } from "../lib/staffLineBindings";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { CHAT_TOPIC_KEYS, webLevel } from "../model/chat/topics";
 import { sensitiveCodesAmong } from "../model/authorization/featureRegistry";
+import { missingMarkers, withMirrors } from "../model/authorization/roleSplits";
 import {
   administrators,
   applied,
@@ -30,7 +31,6 @@ import {
 
 type RoleId = Id<"roles">;
 type MembershipId = Id<"memberships">;
-export const HISTORY_LIMIT = 50;
 /** Pending changes wait this long for a second administrator (Q4). */
 export const ROLE_CHANGE_APPROVAL_TTL_MS = 48 * 60 * 60 * 1000;
 export const confirmArg = { confirmSingleAdmin: v.optional(v.boolean()) };
@@ -50,16 +50,6 @@ export function pendingByRole(rows: readonly Doc<"roleChangeApprovals">[]) {
     }
   }
   return { edits, assignments };
-}
-
-export function historyFor(ctx: TenantFunctionContext, entityTable: string) {
-  return ctx.tenantDb
-    .byIndex<Doc<"auditEvents">>(
-      "auditEvents",
-      "by_orgId_entityTable_entityId_occurredAt",
-      [{ field: "entityTable", value: entityTable }],
-    )
-    .take(HISTORY_LIMIT, "desc");
 }
 
 interface ChangePlan {
@@ -138,7 +128,8 @@ export function roleChatRows(ctx: TenantFunctionContext, roleId: RoleId) {
 
 /**
  * Stores exactly `after`; rows outside it, unknown codes too, are deleted.
- * The saved cells are explicit, so the role leaves the #353 bridge.
+ * The saved cells are explicit, so the role leaves the bridge of every split.
+ * A mirrored source stays only while `after` holds the whole split.
  */
 export async function writeRoleCodes(
   ctx: TenantFunctionContext,
@@ -146,11 +137,10 @@ export async function writeRoleCodes(
   after: readonly string[],
 ) {
   const role = await ctx.tenantDb.get<Doc<"roles">>("roles", roleId);
-  if (role !== null && role.operationsSplitAt === undefined)
-    await ctx.tenantDb.patch("roles", roleId, {
-      operationsSplitAt: Date.now(),
-    });
-  const keep = new Set(after);
+  const markers = role === null ? {} : missingMarkers(Date.now(), role);
+  if (Object.keys(markers).length > 0)
+    await ctx.tenantDb.patch("roles", roleId, { ...markers });
+  const keep = new Set(withMirrors(after));
   const rows = await rolePermissionRows(ctx.tenantDb, roleId);
   for (const row of rows)
     if (!keep.has(row.permissionCode))
@@ -218,7 +208,7 @@ export async function createCustomRole(
     ...(text.description ? { description: text.description } : {}),
     status: "ACTIVE" as const,
     seeded: false,
-    operationsSplitAt: now,
+    ...missingMarkers(now),
   })) as RoleId;
   await writeRoleCodes(ctx, roleId, grantedNow);
   await auditAccessChange(ctx, {
@@ -268,10 +258,46 @@ export async function editableRole(
 export const isOutcome = (value: unknown): value is RoleWriteOutcome =>
   typeof value === "object" && value !== null && "ok" in value;
 
-export async function actorHolds(ctx: TenantFunctionContext, roleId: RoleId) {
-  return (
-    await membershipRoleRows(ctx.tenantDb, ctx.tenant.membership._id)
-  ).some((row) => row.roleId === roleId);
+const memberHolds = async (
+  ctx: TenantFunctionContext,
+  membershipId: MembershipId,
+  roleId: RoleId,
+) =>
+  (await membershipRoleRows(ctx.tenantDb, membershipId)).some(
+    (row) => row.roleId === roleId,
+  );
+
+export const actorHolds = (ctx: TenantFunctionContext, roleId: RoleId) =>
+  memberHolds(ctx, ctx.tenant.membership._id, roleId);
+
+/** Why a pending change waits for another administrator than the reader. */
+export const approvalBlocker = v.union(
+  v.literal("SELF_APPROVAL"),
+  v.literal("SELF_ESCALATION"),
+  v.literal("REQUESTER_HOLDS_ROLE"),
+);
+
+/**
+ * What stops this administrator approving a change, or null. The waiting
+ * list shows it, and a decision checks it again.
+ */
+export async function approvalBlockedBy(
+  ctx: TenantFunctionContext,
+  approval: Doc<"roleChangeApprovals">,
+): Promise<Infer<typeof approvalBlocker> | null> {
+  if (approval.requestedByUserId === ctx.tenant.actor._id)
+    return "SELF_APPROVAL";
+  if (approval.kind === "ROLE_ASSIGNMENT")
+    return approval.targetMembershipId === ctx.tenant.membership._id
+      ? "SELF_ESCALATION"
+      : null;
+  if (await actorHolds(ctx, approval.roleId)) return "SELF_ESCALATION";
+  // They did not hold it when they asked. By now it would raise their own.
+  const requester = await ctx.members.get(approval.requestedByUserId);
+  return requester !== null &&
+    (await memberHolds(ctx, requester.membershipId, approval.roleId))
+    ? "REQUESTER_HOLDS_ROLE"
+    : null;
 }
 
 export async function applyApproval(
@@ -281,9 +307,9 @@ export async function applyApproval(
   const role = await ctx.tenantDb.get<Doc<"roles">>("roles", approval.roleId);
   if (role === null || role.status !== "ACTIVE")
     return refuse("ROLE_ARCHIVED", "approvalId");
+  const blocker = await approvalBlockedBy(ctx, approval);
+  if (blocker !== null) return refuse(blocker, "approvalId");
   if (approval.kind === "ROLE_EDIT") {
-    if (await actorHolds(ctx, role._id))
-      return refuse("SELF_ESCALATION", "approvalId");
     const before = await roleCodes(ctx.tenantDb, role);
     const after = [...new Set([...before, ...approval.addedCodes])].sort();
     const selection = checkSelection(after);
@@ -304,8 +330,6 @@ export async function applyApproval(
       ? null
       : await ctx.tenantDb.get<Doc<"memberships">>("memberships", membershipId);
   if (membership === null) return refuse("MEMBERSHIP_NOT_FOUND", "approvalId");
-  if (membership._id === ctx.tenant.membership._id)
-    return refuse("SELF_ESCALATION", "approvalId");
   const rows = await membershipRoleRows(ctx.tenantDb, membership._id);
   const held = rows.map((row) => row.roleId);
   if (!held.includes(role._id)) {

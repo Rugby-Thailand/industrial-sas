@@ -1,7 +1,8 @@
 /** Rules every payroll module shares: scope, settings, stamps, salaries. */
 import type { Doc } from "../_generated/dataModel";
+import { entitlementEnabled } from "../authorization";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
-import type { PayrollCalendar } from "../model/hr/payrollSchedule";
+import { PAYROLL_PAYMENTS_ENTITLEMENT } from "../model/authorization/navigationPermissions";
 import { fail, type Employee } from "./shared";
 
 export type Run = Doc<"hrPayrollRuns">;
@@ -21,6 +22,12 @@ export const readBlocked = (ctx: TenantFunctionContext) =>
     ? null
     : { ok: false as const, code: "PAYROLL_SCOPE_REQUIRED" };
 
+/** Whether the organization pays from here at all; off unless switched on. */
+export const paymentsOn = async (ctx: TenantFunctionContext) =>
+  await entitlementEnabled(ctx.tenantDb, PAYROLL_PAYMENTS_ENTITLEMENT);
+export const paymentsBlocker = async (ctx: TenantFunctionContext) =>
+  (await paymentsOn(ctx)) ? null : fail("PAYROLL_PAYMENTS_OFF");
+
 export const stamp = (
   ctx: TenantFunctionContext,
   before: { readonly version: number } | null,
@@ -37,30 +44,27 @@ export const created = (ctx: TenantFunctionContext) => ({
   createdByUserId: ctx.tenant.actor._id,
 });
 
-const DEFAULT_SETTINGS = {
-  frequency: "ONCE" as const,
-  cutOffDay: 25,
-  payDate: { rule: "LAST_WORKING_DAY" as const },
-  monthDays: 30,
-  hoursPerDay: 8,
+export type Settings = Doc<"hrPayrollSettings">;
+/**
+ * Not the company's to answer: two people decide pay, and staff see a payslip
+ * once it is paid. The fields stay for what was stored before that was fixed.
+ */
+export const FIXED_SETTINGS = {
   requireSeparateApprover: true,
-  payslipRelease: "PAID" as const,
-  pvdEmployeeBasisPoints: 0,
-  pvdEmployerBasisPoints: 0,
-};
-export const settingsRow = async (ctx: TenantFunctionContext) =>
-  await ctx.tenantDb
-    .byIndex<Doc<"hrPayrollSettings">>("hrPayrollSettings", "by_orgId", [])
-    .unique();
-export type Settings = PayrollCalendar &
-  Omit<
-    typeof DEFAULT_SETTINGS,
-    "frequency" | "payDate" | "payslipRelease" | "cutOffDay"
-  > & { readonly payslipRelease: "CONFIRMED" | "PAID" };
-/** The saved settings, or the defaults while nothing is saved. */
+  payslipRelease: "PAID",
+} as const;
+/**
+ * How the company pays, or null until somebody says so. There is no default:
+ * a guessed cut-off date or divisor would become somebody's pay.
+ */
 export const settingsOf = async (
   ctx: TenantFunctionContext,
-): Promise<Settings> => (await settingsRow(ctx)) ?? DEFAULT_SETTINGS;
+): Promise<Settings | null> => {
+  const settings = await ctx.tenantDb
+    .byIndex<Settings>("hrPayrollSettings", "by_orgId", [])
+    .unique();
+  return settings && { ...settings, ...FIXED_SETTINGS };
+};
 
 export const employeeOf = async (ctx: TenantFunctionContext, id: string) =>
   await ctx.tenantDb.get<Employee>("hrEmployees", id);
@@ -77,8 +81,8 @@ export const salariesOf = async (
     .all(MAX_SALARY_CHANGES);
 
 /**
- * Nobody decides their own pay while a separate approver is required: the
- * actor is, or was, the account of this employee.
+ * Nobody decides their own pay: the actor is, or was, the account of this
+ * employee.
  */
 export const ownRecord = (ctx: TenantFunctionContext, employee: Employee) =>
   employee.userId === ctx.tenant.actor._id ||

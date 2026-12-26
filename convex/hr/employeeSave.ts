@@ -5,7 +5,12 @@
  */
 import { v, type ObjectType } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
+import {
+  permissionHolders,
+  tenantAccessAdministratorReader,
+} from "../lib/accessAdministrators";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
+import { HR_PERMISSION } from "../model/authorization/navigationPermissions";
 import { validateEmployeeDraft } from "../model/hr/employee";
 import {
   replaceEmploymentBounds,
@@ -16,6 +21,7 @@ import { annualPeriod } from "../model/hr/policy";
 import { validateSchedule } from "../model/hr/schedule";
 import { foreignOpenBlocker } from "./intervalIntegrity";
 import { validateEmployeeOrgReferences } from "./org";
+import { planRequestMoves } from "./requestMoves";
 import { employeeOrgFields } from "./schema/org";
 import {
   closingPeriodAt,
@@ -66,6 +72,24 @@ export interface PlannedSave {
     warehouseId: Id<"warehouses">;
     changes: AuditChange[];
   }>;
+}
+
+/**
+ * Whether anybody besides the caller can save employee records. A record
+ * opens its payslips and warnings to the linked account, and imports find it
+ * by its code. So while a colleague can do it for them, nobody links a record
+ * to themselves, new or existing, or changes the code of their own. A sole HR
+ * administrator still can, and the change is in the record's history.
+ */
+async function othersManageEmployees(
+  ctx: TenantFunctionContext,
+): Promise<boolean> {
+  const holders = await permissionHolders(
+    tenantAccessAdministratorReader(ctx.tenantDb),
+    HR_PERMISSION.peopleManage,
+    Date.now(),
+  );
+  return [...holders.keys()].some((id) => id !== ctx.tenant.membership._id);
 }
 
 export async function planEmployeeSave(
@@ -246,6 +270,14 @@ export async function planEmployeeSave(
     if (reviewed === null) return fail("LIMIT_EXCEEDED", "userId");
     if (reviewed) return fail("EMPLOYEE_SELF_LINK_REVIEWED", "userId");
   }
+  if (args.userId === ctx.tenant.actor._id) {
+    const links = before?.userId !== args.userId;
+    const recodes = before !== null && before.code !== draft.value.code;
+    if ((links || recodes) && (await othersManageEmployees(ctx)))
+      return links
+        ? fail("EMPLOYEE_SELF_LINK_NOT_ALONE", "userId")
+        : fail("EMPLOYEE_OWN_CODE_NOT_ALONE", "code");
+  }
   if (args.userId !== undefined) identities.add(args.userId);
 
   let leaveServiceStartDate = before?.leaveServiceStartDate;
@@ -294,6 +326,11 @@ export async function planEmployeeSave(
       leaveServiceStartDate = before.employmentStartDate;
     }
   }
+  const requestMoves =
+    before === null || before.warehouseId === site._id
+      ? null
+      : await planRequestMoves(ctx, before._id, site._id);
+  if (requestMoves !== null && !("write" in requestMoves)) return requestMoves;
   const fields = {
     warehouseId: site._id,
     code: draft.value.code,
@@ -339,6 +376,7 @@ export async function planEmployeeSave(
           updatedAt: now,
           updatedByUserId: actor,
         });
+        await requestMoves?.write();
       }
       return {
         documentId: id,

@@ -235,6 +235,8 @@ function example<K extends Kind>(
 export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   example("aiUsage/reports:summary", "query", () => ({})),
   example("aiUsage/dimensions:warehouseOptions", "query", () => ({})),
+  example("authorization/members:membersPage", "query", () => ({})),
+  example("authorization/reach:sensitiveHolders", "query", () => ({})),
   example("authorization/roles:getMyEffectiveGrants", "query", () => ({})),
   example("search/ai:interpret", "action", () => ({
     query: "",
@@ -481,6 +483,9 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   example("hr/self:profile", "query", () => ({})),
   example("hr/setup:listEmployees", "query", () => ({})),
   example("hr/setup:employeesPage", "query", () => ({ search: "fixture" })),
+  example("hr/memberAccess:employeeAccess", "query", () => ({
+    employeeId: "nobody",
+  })),
   example("hr/preferences:current", "query", () => ({})),
   example("hr/recovery:reconcileRequest", "mutation", () => ({
     operation: "hr.preferences.save",
@@ -494,6 +499,7 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   example("hr/announcements:self", "query", () => ({})),
   example("hr/notifications:list", "query", () => ({})),
   example("hr/notifications:unreadSummary", "query", () => ({})),
+  example("hr/payslipOverview:overview", "query", () => ({})),
   example("hr/payslips:list", "query", () => ({})),
   example("hr/org:getCompanyProfile", "query", () => ({})),
   example("hr/roster:shifts", "query", (world) => ({
@@ -503,6 +509,8 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
     employeeId: "missing",
   })),
   example("hr/requestReads:mine", "query", () => ({})),
+  example("hr/inbox:page", "query", () => ({ today: "2000-01-01" })),
+  example("hr/ownStandIns:list", "query", () => ({ today: "2000-01-01" })),
   example("hr/requests:submit", "mutation", () => ({
     requestId: "coverage-hr-request-submit",
     details: {
@@ -521,8 +529,13 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
     size: 1,
     purpose: "REQUEST",
   })),
-  example("hr/bonuses:list", "query", () => ({})),
-  example("hr/claimPayments:awaiting", "query", () => ({ kind: "EXPENSE" })),
+  example("hr/bonuses:list", "mutation", () => ({
+    requestId: "coverage-hr-bonus-list",
+  })),
+  example("hr/claimPayments:awaiting", "mutation", () => ({
+    requestId: "coverage-hr-claims-due",
+    kind: "EXPENSE",
+  })),
   example("hr/claims:categories", "query", () => ({})),
   example("hr/clockDevices:list", "query", (w) => ({
     warehouseId: w.warehouses.alphaA,
@@ -544,13 +557,22 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
     from: "2026-12-01",
     to: "2026-12-31",
   })),
-  example("hr/leaveSettlements:list", "query", () => ({ status: "PROPOSED" })),
+  example("hr/leaveSettlements:list", "mutation", () => ({
+    requestId: "coverage-hr-settlements",
+    status: "PROPOSED",
+  })),
   example("hr/lifecycleSchedules:list", "query", () => ({})),
   example("hr/overtime:mine", "query", () => ({
     from: "2026-12-01",
     to: "2026-12-31",
   })),
-  example("hr/payItems:list", "query", () => ({})),
+  example("hr/payItems:list", "mutation", () => ({
+    requestId: "coverage-hr-pay-items",
+  })),
+  example("hr/payViews:list", "query", () => ({})),
+  example("hr/payrollBankFiles:accounts", "query", () => ({
+    runId: "missing",
+  })),
   example("hr/payrollFiles:download", "mutation", () => ({
     requestId: "coverage-hr-payroll-file",
     file: "BANK",
@@ -561,6 +583,7 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
     runId: "missing",
     results: [{ rowId: "missing", status: "PAID" }],
   })),
+  example("hr/payrollReads:month", "query", () => ({ fallback: "2026-12" })),
   example("hr/payrollReads:runs", "query", () => ({})),
   example("hr/payrollRuns:create", "mutation", () => ({
     requestId: "coverage-hr-payroll-run",
@@ -570,6 +593,7 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   })),
   example("hr/payrollSettings:get", "query", () => ({})),
   example("hr/payrollSlips:self", "query", () => ({})),
+  example("hr/payrollUnpaid:list", "query", () => ({ runId: "missing" })),
   example("hr/peoplePolicy:get", "query", () => ({})),
   example("hr/peopleReports:report", "query", () => ({
     report: "EXPENSES",
@@ -586,10 +610,26 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   example("hr/requestEvents:switches", "query", () => ({})),
   example("hr/requestOutbox:channels", "query", () => ({})),
   example("hr/requestSettings:list", "query", () => ({})),
-  example("hr/salary:list", "query", () => ({ date: "2026-12-31" })),
+  example("hr/salary:list", "mutation", () => ({
+    requestId: "coverage-hr-salary-list",
+    date: "2026-12-31",
+  })),
+  example("hr/settingsOverview:current", "query", () => ({
+    today: "2026-12-10",
+  })),
   example("hr/shiftPatterns:list", "query", (w) => ({
     warehouseId: w.warehouses.alphaA,
   })),
+  example("hr/leaveReview:one", "query", () => ({
+    today: "2026-12-22",
+    id: "missing",
+  })),
+  example("hr/myRequests:list", "query", () => ({})),
+  example("hr/myRequests:one", "query", () => ({ id: "missing" })),
+  example("hr/periodReadiness:open", "query", () => ({})),
+  example("hr/requestForm:route", "query", () => ({ kind: "TIME_FIX" })),
+  example("hr/standIns:active", "query", () => ({})),
+  example("hr/teamToday:groups", "query", () => ({})),
   example("hr/timeExport:download", "mutation", () => ({
     requestId: "coverage-hr-time-export",
     report: "TIME",

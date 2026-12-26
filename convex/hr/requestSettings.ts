@@ -168,18 +168,21 @@ export async function overlappingRequests(
   return rows.filter((row) => row.toDate >= from);
 }
 
+/** Every kind and leave type with its rules; the defaults where none are saved. */
+export const requestSettingRows = async (ctx: TenantFunctionContext) =>
+  await Promise.all(
+    SETTING_KEYS.map(async (key) => {
+      const row = await settingRow(ctx, key);
+      return { ...defaults(key), ...row, key };
+    }),
+  );
+
 export const list = queryWithOrg({
   args: {},
   returns: v.any(),
   permissionCode: HR_PERMISSION.selfAccess,
   target: { table: "hrRequestSettings" },
-  handler: async (ctx) =>
-    await Promise.all(
-      SETTING_KEYS.map(async (key) => {
-        const row = await settingRow(ctx, key);
-        return { ...defaults(key), ...row, key };
-      }),
-    ),
+  handler: requestSettingRows,
 });
 
 const WINDOW_FIELDS = [
@@ -198,7 +201,7 @@ export const save = mutationWithOrg({
     expectedVersion: v.number(),
   },
   returns: v.any(),
-  permissionCode: HR_PERMISSION.adminManage,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrRequestSettings" },
   handler: async (ctx, args) =>
     await hrCommand(ctx, {

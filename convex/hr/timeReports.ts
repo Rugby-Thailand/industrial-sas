@@ -21,6 +21,7 @@ import {
   type OvertimeEntry,
 } from "./overtimeEntries";
 import { hrPageArgs, isHrPageSize } from "./pagination";
+import { leaveReader, timeReviewQuery, type TimeScope } from "./reach";
 import {
   dayOf,
   livePlan,
@@ -29,6 +30,7 @@ import {
   reviewScope,
   type Employee,
   type OrgClock,
+  type ReviewScope,
 } from "./shared";
 import {
   employeeLabels,
@@ -42,7 +44,6 @@ import {
   type TimeFilter,
 } from "./timeRows";
 
-const REVIEW = HR_PERMISSION.teamReview;
 const refused = (code: string) => ({ ok: false as const, code });
 
 /* Whole-set reports -------------------------------------------------------- */
@@ -50,12 +51,19 @@ const refused = (code: string) => ({ ok: false as const, code });
 /** Everyone the filter names with their days, or null when too many. */
 export async function reportPeople(
   ctx: TenantFunctionContext,
+  scope: ReviewScope | TimeScope,
   filter: TimeFilter,
   clock: OrgClock,
 ) {
-  const employees = await wholeSet(ctx, await reviewScope(ctx), filter);
+  const employees = await wholeSet(ctx, scope, filter);
   if (employees === null) return null;
-  const reader = timeDayReader(ctx, filter.from, filter.to, clock);
+  const reader = timeDayReader(
+    ctx,
+    filter.from,
+    filter.to,
+    clock,
+    leaveReader(ctx, scope),
+  );
   const labelOf = employeeLabels(ctx);
   return await Promise.all(
     employees.map(async (employee) => ({
@@ -89,6 +97,7 @@ export function departmentRows(people: People) {
 
 async function wholeReport(
   ctx: TenantFunctionContext,
+  scope: TimeScope,
   args: TimeFilter,
 ): Promise<
   ReturnType<typeof refused> | { readonly ok: true; readonly people: People }
@@ -99,19 +108,18 @@ async function wholeReport(
   if (!range.ok) return refused(range.code);
   const people = await reportPeople(
     ctx,
+    scope,
     { ...args, from: range.from, to: range.to },
     clock,
   );
   return people === null ? refused("LIMIT_EXCEEDED") : { ok: true, people };
 }
 
-export const departments = queryWithOrg({
+export const departments = timeReviewQuery({
   args: timeFilterArgs,
-  returns: v.any(),
-  permissionCode: REVIEW,
   target: { table: "hrAttendanceDays" },
-  handler: async (ctx, args) => {
-    const report = await wholeReport(ctx, args);
+  handler: async (ctx, args, scope) => {
+    const report = await wholeReport(ctx, scope, args);
     if (!report.ok) return report;
     return {
       ok: true as const,
@@ -123,13 +131,11 @@ export const departments = queryWithOrg({
 });
 
 /** Every issue with everyone who has it, worst first. */
-export const problems = queryWithOrg({
+export const problems = timeReviewQuery({
   args: timeFilterArgs,
-  returns: v.any(),
-  permissionCode: REVIEW,
   target: { table: "hrAttendanceDays" },
-  handler: async (ctx, args) => {
-    const report = await wholeReport(ctx, args);
+  handler: async (ctx, args, scope) => {
+    const report = await wholeReport(ctx, scope, args);
     if (!report.ok) return report;
     return {
       ok: true as const,
@@ -357,7 +363,7 @@ export async function overtimeRows(
 }
 
 /** Requested, worked and payable overtime, a page of employees at a time. */
-export const overtime = queryWithOrg({
+export const overtime = timeReviewQuery({
   args: {
     ...timeFilterArgs,
     /** Report what this payroll run paid instead of a range of work dates. */
@@ -365,10 +371,8 @@ export const overtime = queryWithOrg({
     mismatchOnly: v.optional(v.boolean()),
     ...hrPageArgs,
   },
-  returns: v.any(),
-  permissionCode: REVIEW,
   target: { table: "hrOvertimeEntries" },
-  handler: async (ctx, args) => {
+  handler: async (ctx, args, scope) => {
     const pageSize = args.pageSize ?? 20;
     if (!isHrPageSize(pageSize)) return refused("PAGE_SIZE_INVALID");
     const clock = orgClock(ctx);
@@ -378,7 +382,7 @@ export const overtime = queryWithOrg({
     const labelOf = employeeLabels(ctx);
     return await timePage(
       ctx,
-      await reviewScope(ctx),
+      scope,
       { ...args, from: basis.from, to: basis.to },
       {
         surface: "time-overtime",
@@ -492,10 +496,14 @@ export async function leaveRows(
   });
 }
 
+/**
+ * Sick and maternity days per person: only for Team review itself, over the
+ * own team. A stand-in for time or a department manager stays out.
+ */
 export const leave = queryWithOrg({
   args: { ...timeFilterArgs, ...hrPageArgs },
   returns: v.any(),
-  permissionCode: REVIEW,
+  permissionCode: HR_PERMISSION.teamReview,
   target: { table: "hrLeaveAccounts" },
   handler: async (ctx, args) => {
     const pageSize = args.pageSize ?? 20;
@@ -520,12 +528,10 @@ export const leave = queryWithOrg({
 
 /* Punch history ------------------------------------------------------------ */
 
-export const history = queryWithOrg({
+export const history = timeReviewQuery({
   args: { ...timeFilterArgs, ...hrPageArgs },
-  returns: v.any(),
-  permissionCode: REVIEW,
   target: { table: "hrAttendanceEvents" },
-  handler: async (ctx, args) => {
+  handler: async (ctx, args, scope) => {
     const pageSize = args.pageSize ?? 20;
     if (!isHrPageSize(pageSize)) return refused("PAGE_SIZE_INVALID");
     const clock = orgClock(ctx);
@@ -536,7 +542,7 @@ export const history = queryWithOrg({
     const punchesOf = punchReader(ctx, range.from, range.to);
     return await timePage(
       ctx,
-      await reviewScope(ctx),
+      scope,
       { ...args, from: range.from, to: range.to },
       {
         surface: "time-history",

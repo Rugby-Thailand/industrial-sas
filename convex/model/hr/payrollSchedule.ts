@@ -67,6 +67,82 @@ export function payRange(
   return part === 1 ? { from, to: middle } : { from: addDays(middle, 1), to };
 }
 
+/** A range of days a monthly amount is worked out over. */
+export interface PayDays {
+  readonly from: string;
+  readonly to: string;
+  /**
+   * Where a pay of the usual length would have begun, when that is another
+   * day: the cut-off changed since the last pay.
+   */
+  readonly usualFrom?: string | undefined;
+}
+/** The days of one pay, and of the whole month it is a part of. */
+export interface PayDates extends PayDays {
+  readonly month: PayDays;
+}
+/** An approved pay, as the one after it needs to know it. */
+export interface PayBefore extends PayDays {
+  readonly payMonth: string;
+  readonly part: number;
+  readonly parts: number;
+}
+
+/** What comes after an approved pay, or null when a half has to follow. */
+export function payAfter(
+  before: PayBefore,
+  frequency: PayrollCalendar["frequency"],
+): { readonly payMonth: string; readonly part: 1 | 2 } | null {
+  if (before.part === before.parts)
+    return { payMonth: shift(before.payMonth, 1), part: 1 };
+  return frequency === "TWICE" ? { payMonth: before.payMonth, part: 2 } : null;
+}
+
+const usual = (range: PayDays, usualFrom: string): PayDays =>
+  usualFrom === range.from
+    ? { from: range.from, to: range.to }
+    : { from: range.from, to: range.to, usualFrom };
+
+/**
+ * The days of one pay. It starts the day after the approved pay just before
+ * it, so a new cut-off day leaves no day out and pays none twice, and ends on
+ * the cut-off day of today's settings. Null when that leaves no day at all.
+ * After a month without an approved pay the settings give the whole range.
+ */
+export function payDates(
+  calendar: PayrollCalendar,
+  payMonth: string,
+  part: 1 | 2,
+  before: PayBefore | null,
+): PayDates | null {
+  const once = { ...calendar, frequency: "ONCE" } as const;
+  const month = payRange(once, payMonth, 1);
+  const own =
+    calendar.frequency === "ONCE" ? month : payRange(calendar, payMonth, part);
+  const sameMonth =
+    part === 2 && before?.payMonth === payMonth && before.part === 1;
+  const monthBefore =
+    part === 1 &&
+    before?.payMonth === shift(payMonth, -1) &&
+    before.part === before.parts;
+  if (before === null || !(sameMonth || monthBefore)) return { ...own, month };
+  const from = addDays(before.to, 1);
+  if (from > own.to) return null;
+  if (monthBefore)
+    return {
+      ...usual({ from, to: own.to }, month.from),
+      month: usual({ from, to: month.to }, month.from),
+    };
+  // The first half was worked out for a month that began on `began`. Whatever
+  // the start of the month moved since is made up for in the second half.
+  const began = before.usualFrom ?? before.from;
+  const moved = inclusiveDayCount(began, month.from) - 1;
+  return {
+    ...usual({ from, to: own.to }, addDays(from, moved)),
+    month: usual({ from: before.from, to: month.to }, month.from),
+  };
+}
+
 /** The pay date. A working day is Monday to Friday; holidays are HR's call. */
 export function payDateOf(calendar: PayrollCalendar, payMonth: string): string {
   const { payDate } = calendar;

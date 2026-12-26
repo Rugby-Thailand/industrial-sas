@@ -18,13 +18,11 @@ function StatefulRoleGrid({
   initialCodes = [],
   pendingApprovalCodes,
   readOnly,
-  singleAdminMode,
   onCodesChange,
 }: {
   readonly initialCodes?: readonly string[];
   readonly pendingApprovalCodes?: readonly string[];
   readonly readOnly?: boolean;
-  readonly singleAdminMode?: boolean;
   readonly onCodesChange?: (codes: readonly string[]) => void;
 }) {
   const [codes, setCodes] = useState<readonly string[]>(initialCodes);
@@ -37,7 +35,6 @@ function StatefulRoleGrid({
       }}
       {...(pendingApprovalCodes === undefined ? {} : { pendingApprovalCodes })}
       {...(readOnly === undefined ? {} : { readOnly })}
-      {...(singleAdminMode === undefined ? {} : { singleAdminMode })}
     />
   );
 }
@@ -55,13 +52,15 @@ describe("RoleGrid", () => {
     renderWithIntl(
       <RoleGrid
         selectedCodes={["staffLine.read", "staffLine.manage"]}
-        staffLineEnabled
         readOnly
-        chatLevels={[
-          { topic: "stock", level: "ask", max: "ask" },
-          { topic: "teamLeave", level: "askAndDo", max: "askAndDo" },
-          { topic: "today", level: "off", max: "ask" },
-        ]}
+        chat={{
+          disabled: false,
+          levels: [
+            { topic: "stock", level: "ask", max: "ask" },
+            { topic: "teamLeave", level: "askAndDo", max: "askAndDo" },
+            { topic: "today", level: "off", max: "ask" },
+          ],
+        }}
       />,
       { locale: "th" },
     );
@@ -235,7 +234,7 @@ describe("RoleGrid", () => {
     expect(buildingsRead).toHaveAttribute("aria-disabled", "true");
   });
 
-  it("Q4: marks cells awaiting second-administrator approval and shows single-admin warning when enabled", () => {
+  it("Q4: marks cells awaiting second-administrator approval", () => {
     renderWithIntl(
       <StatefulRoleGrid
         initialCodes={[
@@ -243,7 +242,6 @@ describe("RoleGrid", () => {
           "finishedGoods.scanRecords.delete",
         ]}
         pendingApprovalCodes={["finishedGoods.scanRecords.delete"]}
-        singleAdminMode
       />,
       { locale: "en" },
     );
@@ -257,9 +255,6 @@ describe("RoleGrid", () => {
         name: /Delete on Scanned records \(pending 2nd admin approval\)/i,
       }),
     ).toBeChecked();
-    expect(
-      screen.getByTestId("role-grid-single-admin-warning"),
-    ).toHaveTextContent(/only 1 active access administrator/i);
   });
 
   it("E2.2: renders seeded built-in roles in readOnly mode with disabled controls", async () => {
@@ -274,9 +269,6 @@ describe("RoleGrid", () => {
       { locale: "en" },
     );
 
-    expect(screen.getByTestId("role-grid-readonly-notice")).toHaveTextContent(
-      /Built-in roles are fixed templates/i,
-    );
     const checkboxes = screen.getAllByRole("checkbox");
     for (const checkbox of checkboxes) expect(checkbox).toBeDisabled();
     await user.click(checkboxes[0]!);

@@ -25,6 +25,7 @@ import {
   fail,
   holidayOn,
   livePlan,
+  orgClock,
   recordedDay,
   type Employee,
   type OrgClock,
@@ -81,6 +82,46 @@ export const requestSpans = (
   );
   return resolved.ok ? resolved.value.spans : [];
 };
+
+const lastEnd = (
+  requests: readonly HrRequest[],
+  offset: number,
+): number | undefined => {
+  const ends = requests.flatMap((request) =>
+    requestSpans(request, offset).map((span) => span.endAt),
+  );
+  return ends.length === 0 ? undefined : Math.max(...ends);
+};
+
+/** When the approved overtime of a date ends. */
+export async function overtimeEnd(
+  ctx: TenantFunctionContext,
+  employeeId: string,
+  date: IsoDate,
+): Promise<number | undefined> {
+  const clock = orgClock(ctx);
+  return clock === null
+    ? undefined
+    : lastEnd(
+        await overtimeRequests(ctx, employeeId, date, date),
+        clock.offset,
+      );
+}
+
+/**
+ * When somebody's day is expected to end: the planned end or the end of
+ * approved overtime, whichever is later. Undefined when neither exists.
+ */
+export async function dayEnd(
+  ctx: TenantFunctionContext,
+  employee: Employee,
+  date: IsoDate,
+  { plan }: { readonly plan: DayPlan },
+): Promise<number | undefined> {
+  const overtime = await overtimeEnd(ctx, employee._id, date);
+  if (plan.kind !== "SCHEDULED") return overtime;
+  return Math.max(plan.endAt, overtime ?? 0);
+}
 
 /** Department, position and level as the rules name excluded groups. */
 export const overtimeGroupKeys = (employee: Employee): readonly string[] => [
@@ -256,11 +297,11 @@ export async function overtimeChange(
     dayEntries(ctx, employee._id, date),
     overtimeRequests(ctx, employee._id, date, date),
   ]);
-  let day = input.day;
-  if (day === undefined) {
-    const saved = await dayOf(ctx, employee._id, date);
-    day = saved === null ? undefined : recordedDay(saved, clock.offset);
-  }
+  const saved =
+    input.day === undefined ? await dayOf(ctx, employee._id, date) : null;
+  const day =
+    input.day ??
+    (saved === null ? undefined : recordedDay(saved, clock.offset));
   const plan = day?.plan ?? (await livePlan(ctx, employee, date, clock.offset));
   const requests = [
     ...approved.filter((request) => request._id !== input.approving?._id),
@@ -279,8 +320,15 @@ export async function overtimeChange(
     wanted.delete(entryKey(entry));
   }
   const ready = entries.filter((entry) => entry.status === "READY");
+  const overtimeEndAt = lastEnd(requests, clock.offset);
   return async () => {
     const now = Date.now();
+    // Somebody at work may clock out later, or no longer that late.
+    if (saved?.open && saved.overtimeEndAt !== overtimeEndAt)
+      await ctx.tenantDb.patch("hrAttendanceDays", saved._id, {
+        overtimeEndAt,
+        updatedAt: now,
+      });
     for (const entry of ready) {
       const key = entryKey(entry);
       const fields = wanted.get(key);

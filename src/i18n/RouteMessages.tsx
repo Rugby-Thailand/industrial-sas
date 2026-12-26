@@ -90,6 +90,11 @@ export function pickRouteScopeMessages(
       ),
     };
   }
+  // The link page names the member's roles, and nothing else of Access.
+  if (scope === "(line)") {
+    const { Access } = pickMessages(messages, ["Access"]);
+    return { ...picked, Access: { builtinRoles: Access.builtinRoles } };
+  }
   return picked;
 }
 

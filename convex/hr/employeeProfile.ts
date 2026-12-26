@@ -2,11 +2,13 @@
  * Employee profile (personal, contact, emergency contact), private payment
  * details and the effective-dated employment lifecycle.
  *
- * Every function requires `hr.admin.manage` and re-checks the employee's site
- * against the administrator's scope; a record outside it answers NOT_FOUND.
- * Profile and payment details are only returned by these per-employee reads:
- * the registry list, search and self-service never include them, and audit
- * events record which fields changed, never their values.
+ * Profile and payment details need the private details permission, lifecycle
+ * the employees one. Every function re-checks the employee's site against the
+ * administrator's scope; a record outside it answers NOT_FOUND.
+ * Profile and payment details are only returned by these per-employee reads,
+ * and what identifies or reaches the person only as dots: `reveal` shows one
+ * value and records who looked. The registry list, search and self-service
+ * never include them, and audit events name fields, never their values.
  */
 import { v, type ObjectType } from "convex/values";
 
@@ -25,17 +27,23 @@ import {
   separationType,
 } from "./schema/employeeProfile";
 import {
-  maskAccountNumber,
+  MASKED_PAYMENT_FIELDS,
+  MASKED_PROFILE_FIELDS,
+  maskedFieldIn,
+  maskValue,
   mergeUpdate,
   type PaymentDraft,
   type ProfileDraft,
   validatePayment,
   validateProfile,
 } from "../model/hr/profile";
+import { ACCOUNT_SAVED } from "./accountEditors";
 import { planLifecycleChange } from "./employeeLifecycle";
+import { recordedRead } from "./recordedRead";
 import {
   employmentDateBounds,
   fail,
+  holds,
   hrCommand,
   memberName,
   type MemberNameCache,
@@ -45,7 +53,6 @@ import {
   type Employee,
 } from "./shared";
 
-const ADMIN = HR_PERMISSION.adminManage;
 const MAX_EVENTS = 100;
 
 type Profile = Doc<"hrEmployeeProfiles">;
@@ -103,20 +110,40 @@ function pick<Key extends string>(
   return out;
 }
 
+/** Stored details as a query may answer them, and which of them are dots. */
+function masked<Key extends string, Hidden extends Key>(
+  row: Record<string, unknown> | null,
+  keys: readonly Key[],
+  hidden: readonly Hidden[],
+  mask: (field: Hidden, value: string) => string,
+) {
+  const values = pick(row, keys);
+  const dots = hidden.filter((key) => values[key] !== undefined);
+  for (const key of dots) values[key] = mask(key, values[key] as string);
+  return { values, masked: dots };
+}
+
 /* Profile ----------------------------------------------------------------- */
 
 export const employeeProfile = queryWithOrg({
   args: { employeeId: v.string() },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.privateRead,
   target: { table: "hrEmployeeProfiles" },
   handler: async (ctx, args) => {
     const employee = await scopedEmployee(ctx, args.employeeId);
     if (employee === null) return { ok: false as const, code: "NOT_FOUND" };
     const row = await onePer<Profile>(ctx, "hrEmployeeProfiles", employee._id);
+    const { values, masked: dots } = masked(
+      row as Record<string, unknown> | null,
+      PROFILE_KEYS,
+      MASKED_PROFILE_FIELDS,
+      maskValue,
+    );
     return {
       ok: true as const,
-      profile: pick(row as Record<string, unknown> | null, PROFILE_KEYS),
+      profile: values,
+      masked: dots,
       version: row?.version ?? 0,
     };
   },
@@ -136,6 +163,8 @@ export async function planProfileSave(
 ) {
   const clock = orgClock(ctx);
   if (clock === null) return fail("TIMEZONE_UNSUPPORTED");
+  const dots = maskedFieldIn(PROFILE_KEYS, args);
+  if (dots !== undefined) return fail("MASKED_VALUE", dots);
   const before =
     employee === null
       ? null
@@ -202,7 +231,7 @@ export const saveEmployeeProfile = mutationWithOrg({
     expectedVersion: v.number(),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.privateManage,
   target: { table: "hrEmployeeProfiles" },
   handler: async (ctx, args) => {
     const employee = await scopedEmployee(ctx, args.employeeId);
@@ -226,23 +255,22 @@ export const saveEmployeeProfile = mutationWithOrg({
 export const employeePayment = queryWithOrg({
   args: { employeeId: v.string() },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.privateRead,
   target: { table: "hrEmployeePayments" },
   handler: async (ctx, args) => {
     const employee = await scopedEmployee(ctx, args.employeeId);
     if (employee === null) return { ok: false as const, code: "NOT_FOUND" };
     const row = await onePer<Payment>(ctx, "hrEmployeePayments", employee._id);
+    const { values, masked: dots } = masked(
+      row as Record<string, unknown> | null,
+      PAYMENT_KEYS,
+      MASKED_PAYMENT_FIELDS,
+      maskValue,
+    );
     return {
       ok: true as const,
-      payment:
-        row === null
-          ? null
-          : {
-              ...pick(row as Record<string, unknown>, PAYMENT_KEYS),
-              ...(row.accountNumber === undefined
-                ? {}
-                : { accountMasked: maskAccountNumber(row.accountNumber) }),
-            },
+      payment: row === null ? null : values,
+      masked: dots,
       version: row?.version ?? 0,
     };
   },
@@ -256,18 +284,20 @@ export const saveEmployeePayment = mutationWithOrg({
     expectedVersion: v.number(),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.privateManage,
   target: { table: "hrEmployeePayments" },
   handler: async (ctx, args) => {
     const employee = await scopedEmployee(ctx, args.employeeId);
     return hrCommand(ctx, {
-      operation: "hr.employee.payment.save",
+      operation: ACCOUNT_SAVED,
       requestId: args.requestId,
       payload: { ...args, requestId: undefined },
       table: "hrEmployeePayments",
       warehouseId: employee?.warehouseId,
       run: async () => {
         if (employee === null) return fail("NOT_FOUND", "employeeId");
+        const dots = maskedFieldIn(PAYMENT_KEYS, args);
+        if (dots !== undefined) return fail("MASKED_VALUE", dots);
         const before = await onePer<Payment>(
           ctx,
           "hrEmployeePayments",
@@ -325,12 +355,59 @@ export const saveEmployeePayment = mutationWithOrg({
   },
 });
 
+/* One value ---------------------------------------------------------------- */
+
+const [firstMasked, ...otherMasked] = [
+  ...MASKED_PROFILE_FIELDS,
+  ...MASKED_PAYMENT_FIELDS,
+];
+const isPaymentField = (field: string) =>
+  MASKED_PAYMENT_FIELDS.some((key) => key === field);
+
+/**
+ * Show one masked value. It leaves only through this recorded command, never
+ * a subscription; the record names the field and the employee, not the value.
+ */
+export const reveal = mutationWithOrg({
+  args: {
+    requestId: v.string(),
+    employeeId: v.string(),
+    field: v.union(
+      v.literal(firstMasked!),
+      ...otherMasked.map((field) => v.literal(field)),
+    ),
+  },
+  returns: v.any(),
+  permissionCode: HR_PERMISSION.privateRead,
+  target: { table: "hrEmployeeProfiles" },
+  handler: async (ctx, { requestId, employeeId, field }) => {
+    const table = isPaymentField(field)
+      ? "hrEmployeePayments"
+      : "hrEmployeeProfiles";
+    return await recordedRead(ctx, {
+      operation: "hr.employee.private.reveal",
+      requestId,
+      payload: { employeeId, field },
+      table,
+      read: async () => {
+        const employee = await scopedEmployee(ctx, employeeId);
+        if (employee === null) return fail("NOT_FOUND", "employeeId");
+        const row = await onePer<Profile | Payment>(ctx, table, employee._id);
+        const value = (row as Record<string, unknown> | null)?.[field];
+        return row === null || typeof value !== "string"
+          ? fail("NOT_FOUND", field)
+          : { documentId: row._id, employee, field, extra: { field, value } };
+      },
+    });
+  },
+});
+
 /* Lifecycle --------------------------------------------------------------- */
 
 export const employeeLifecycle = queryWithOrg({
   args: { employeeId: v.string() },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.peopleRead,
   target: { table: "hrEmploymentEvents" },
   handler: async (ctx, args) => {
     const employee = await scopedEmployee(ctx, args.employeeId);
@@ -345,6 +422,10 @@ export const employeeLifecycle = queryWithOrg({
       .page({ limit: MAX_EVENTS, order: "desc" });
     const bounds = await employmentDateBounds(ctx, employee);
     const names: MemberNameCache = new Map();
+    // Why somebody left is for those who manage people; the employee list
+    // leaves it out too.
+    const reasons = await holds(ctx, HR_PERMISSION.peopleManage);
+    const { separation } = employee;
     return {
       ok: true as const,
       today: clock?.today ?? null,
@@ -356,14 +437,17 @@ export const employeeLifecycle = queryWithOrg({
       employmentIntervals: employee.employmentIntervals,
       probationEndDate: employee.probationEndDate,
       probationConfirmedDate: employee.probationConfirmedDate,
-      separation: employee.separation,
+      separation:
+        separation === undefined || reasons
+          ? separation
+          : { ...separation, reason: undefined },
       complete: rows.isDone,
       events: await Promise.all(
         rows.page.map(async (row) => ({
           id: row._id,
           type: row.type,
           effectiveDate: row.effectiveDate,
-          reason: row.reason,
+          reason: reasons ? row.reason : undefined,
           fromState: row.fromState,
           toState: row.toState,
           recordedAt: row.recordedAt,
@@ -389,7 +473,7 @@ export const recordEmploymentEvent = mutationWithOrg({
     reason: v.optional(v.string()),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.peopleManage,
   target: { table: "hrEmployees", id: (args) => args.employeeId },
   handler: async (ctx, args) => {
     const employee = await scopedEmployee(ctx, args.employeeId);

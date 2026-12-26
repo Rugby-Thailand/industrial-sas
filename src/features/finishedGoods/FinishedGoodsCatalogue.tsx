@@ -91,7 +91,6 @@ export function FinishedGoodsCatalogue() {
         {canMove && (
           <IconButton
             asChild
-            variant="outline"
             label={t("copy.put-away-on-the-map")}
             tooltip={t("copy.put-away-on-the-map")}
           >

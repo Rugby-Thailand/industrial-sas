@@ -103,6 +103,44 @@ export function timeStatus(
   };
 }
 
+/** Where a person stands today, in the order that decides between them. */
+export const TIME_GROUPS = Object.freeze([
+  "FIX",
+  "AWAY",
+  "LATE",
+  "IN",
+  "LATER",
+  /** Nothing planned: listed with everybody, never counted on its own. */
+  "OFF",
+] as const);
+export type TimeGroup = (typeof TIME_GROUPS)[number];
+
+/** Every chip has a group, so a new chip cannot vanish from the counts. */
+const GROUP_OF_CHIP: Readonly<Record<TimeChip, TimeGroup>> = Object.freeze({
+  MISSING_END: "FIX",
+  MISSING_RECORD: "FIX",
+  NOT_CLOCKED_IN: "FIX",
+  UNPLANNED_WORK: "FIX",
+  NEEDS_REVIEW: "FIX",
+  PENDING_CORRECTION: "FIX",
+  LEAVE: "AWAY",
+  ABSENT: "AWAY",
+  LATE: "LATE",
+  VERY_LATE: "LATE",
+  ON_TIME: "IN",
+  WORKING: "IN",
+  WORKED: "IN",
+  EARLY_LEAVE: "IN",
+  UPCOMING: "LATER",
+  NONWORKING: "OFF",
+});
+
+/** A day can be late and left early at once; it counts in one group only. */
+export function groupOf(chips: readonly TimeChip[]): TimeGroup {
+  const found = new Set(chips.map((chip) => GROUP_OF_CHIP[chip]));
+  return TIME_GROUPS.find((group) => found.has(group)) ?? "OFF";
+}
+
 /** What a manager looks for, in the order the problem report lists it. */
 export const TIME_ISSUES = Object.freeze([
   "LATE",
@@ -120,7 +158,7 @@ export type TimeIssue = (typeof TIME_ISSUES)[number];
 
 export interface IssueDay extends TimeStatus {
   readonly leaveMinutes: number;
-  /** Absent when the date has no approved leave. */
+  /** Absent without approved leave, and for who may not read the leave. */
   readonly leavePayPercent?: number | undefined;
 }
 
@@ -129,7 +167,9 @@ export function issueMinutes(day: IssueDay, issue: TimeIssue): number | null {
   if (issue === "UNPAID_LEAVE")
     return day.leavePayPercent === 0 ? day.leaveMinutes : null;
   if (issue === "LEAVE")
-    return day.leavePayPercent !== undefined || day.chips.includes("LEAVE")
+    return day.leaveMinutes > 0 ||
+      day.leavePayPercent !== undefined ||
+      day.chips.includes("LEAVE")
       ? day.leaveMinutes
       : null;
   if (!day.chips.includes(issue)) return null;

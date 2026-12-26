@@ -1,7 +1,8 @@
 /**
  * A tenant context for work HR planned and a job carries out. The planner is
- * the actor: their membership and HR administration are resolved again when
- * the job runs, so someone who lost access can no longer act through it.
+ * the actor: their membership and the permission the plan needed are resolved
+ * again when the job runs, so someone who lost access can no longer act
+ * through it.
  */
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
@@ -12,7 +13,7 @@ import {
 } from "../lib/authorization";
 import { createConvexAuthorizationLookups } from "../lib/authorizationLookupsConvex";
 import { createMemberDirectory } from "../lib/memberDirectory";
-import { HR_PERMISSION, PERMISSIONS_BY_CODE } from "../lib/permissions";
+import { PERMISSIONS_BY_CODE, type HrPermissionCode } from "../lib/permissions";
 import { resolveTenantContext } from "../lib/tenantContext";
 import { createConvexTenantContextLookups } from "../lib/tenantContextLookups";
 import { createTenantDocumentAccess } from "../lib/tenantDb";
@@ -33,6 +34,8 @@ export async function jobContext(
     readonly orgId: Id<"organizations">;
     /** Who planned the work; their access is checked again now. */
     readonly userId: Id<"users"> | undefined;
+    /** What the planner must still hold: the gate of the planning command. */
+    readonly permissionCode: HrPermissionCode;
     readonly source: string;
     readonly requestId: string;
   },
@@ -54,7 +57,7 @@ export async function jobContext(
     lookups: createConvexTenantContextLookups(raw, requestId),
   });
   if (!resolved.ok || resolved.context.organization._id !== orgId) return null;
-  const permission = PERMISSIONS_BY_CODE.get(HR_PERMISSION.adminManage);
+  const permission = PERMISSIONS_BY_CODE.get(job.permissionCode);
   if (!permission || permission.requiresStepUp) return null;
   const tenant = resolved.context;
   const facts = await resolveAuthorizationFacts({

@@ -1,14 +1,17 @@
-/** Recurring and one-month earnings and deductions, and who gets them. */
+/**
+ * Recurring and one-month earnings and deductions, and who gets them. What
+ * an item pays is read through an audited command (`payAccess.ts`).
+ */
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import {
   mutationWithOrg,
-  queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
 import { isSatang } from "../model/hr/money";
 import type { PayItem } from "../model/hr/payrollCalc";
+import { payCommand } from "./payAccess";
 import { isPayMonth } from "./payAdjustments";
 import {
   created,
@@ -16,9 +19,7 @@ import {
   MAX_BATCH,
   ownRecord,
   pageArgs,
-  readBlocked,
   scopeBlocker,
-  settingsOf,
   stamp,
 } from "./payrollShared";
 import { payItemFields } from "./schema/payroll";
@@ -76,46 +77,70 @@ export async function itemsFor(
     }));
 }
 
-export const list = queryWithOrg({
-  args: {},
+export const list = mutationWithOrg({
+  args: { requestId: v.string() },
   returns: v.any(),
   permissionCode: CODE.hrPayroll.read,
   target: ITEMS,
-  handler: async (ctx) =>
-    readBlocked(ctx) ?? { ok: true as const, items: await allItems(ctx) },
+  handler: async (ctx, { requestId }) =>
+    await payCommand(ctx, {
+      operation: "hr.payroll.items.open",
+      requestId,
+      payload: {},
+      table: ITEMS.table,
+      kind: "SALARY",
+      read: async () => ({
+        documentId: "items",
+        employeeIds: [],
+        extra: { items: await allItems(ctx) },
+      }),
+    }),
 });
 
-export const employees = queryWithOrg({
-  args: { itemId: v.string(), cursor: v.optional(v.string()) },
+export const employees = mutationWithOrg({
+  args: {
+    requestId: v.string(),
+    itemId: v.string(),
+    cursor: v.optional(v.string()),
+  },
   returns: v.any(),
   permissionCode: CODE.hrPayroll.read,
   target: { table: "hrPayItemEmployees" },
-  handler: async (ctx, { itemId, cursor }) => {
-    const blocked = readBlocked(ctx);
-    if (blocked) return blocked;
-    const page = await ctx.tenantDb
-      .byIndex<ItemEmployee>(
-        "hrPayItemEmployees",
-        "by_orgId_itemId_employeeId",
-        [{ field: "itemId", value: itemId }],
-      )
-      .page(pageArgs(cursor));
-    return {
-      ok: true as const,
-      items: await Promise.all(
-        page.page.map(async (row) => {
-          const employee = await employeeOf(ctx, row.employeeId);
-          return {
-            employeeId: row.employeeId,
-            code: employee?.code ?? "",
-            name: employee?.displayName ?? "",
-            amountSatang: row.amountSatang ?? null,
-          };
-        }),
-      ),
-      nextCursor: page.isDone ? null : page.continueCursor,
-    };
-  },
+  handler: async (ctx, { requestId, ...args }) =>
+    await payCommand(ctx, {
+      operation: "hr.payroll.item.employees.open",
+      requestId,
+      payload: args,
+      table: "hrPayItemEmployees",
+      kind: "SALARY",
+      read: async () => {
+        const page = await ctx.tenantDb
+          .byIndex<ItemEmployee>(
+            "hrPayItemEmployees",
+            "by_orgId_itemId_employeeId",
+            [{ field: "itemId", value: args.itemId }],
+          )
+          .page(pageArgs(args.cursor));
+        return {
+          documentId: args.itemId,
+          employeeIds: page.page.map((row) => row.employeeId),
+          extra: {
+            items: await Promise.all(
+              page.page.map(async (row) => {
+                const employee = await employeeOf(ctx, row.employeeId);
+                return {
+                  employeeId: row.employeeId,
+                  code: employee?.code ?? "",
+                  name: employee?.displayName ?? "",
+                  amountSatang: row.amountSatang ?? null,
+                };
+              }),
+            ),
+            nextCursor: page.isDone ? null : page.continueCursor,
+          },
+        };
+      },
+    }),
 });
 
 export const save = mutationWithOrg({
@@ -231,7 +256,6 @@ export const setEmployees = mutationWithOrg({
           new Set(ids).size !== ids.length
         )
           return fail("PAY_ITEM_EMPLOYEES_INVALID", "set");
-        const { requireSeparateApprover } = await settingsOf(ctx);
         const plans: {
           employeeId: Id<"hrEmployees">;
           before: ItemEmployee | null;
@@ -239,7 +263,7 @@ export const setEmployees = mutationWithOrg({
         for (const [index, employeeId] of ids.entries()) {
           const employee = await employeeOf(ctx, employeeId);
           if (employee === null) return fail("NOT_FOUND", `employees.${index}`);
-          if (requireSeparateApprover && ownRecord(ctx, employee))
+          if (ownRecord(ctx, employee))
             return fail("OWN_PAY_FORBIDDEN", `employees.${index}`);
           const amount = args.set[index]?.amountSatang;
           if (amount !== undefined && (!isSatang(amount) || amount === 0))

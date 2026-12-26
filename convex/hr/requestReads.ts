@@ -7,7 +7,10 @@ import {
   queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
+import { delegationCovers } from "../model/hr/requests";
+import { delegationsToday } from "./approvalFlows";
 import { attachmentViews, signAttachment } from "./attachments";
+import { HR_LANE } from "./requests";
 import {
   requestKindValidator,
   requestStatusValidator,
@@ -25,13 +28,12 @@ import {
 
 type Request = Doc<"hrRequests">;
 type Assignment = Doc<"hrRequestAssignments">;
-const HR_LANE = "HR";
 const getRequest = (ctx: TenantFunctionContext, id: string) =>
   ctx.tenantDb.get<Request>("hrRequests", id);
 const getEmployee = (ctx: TenantFunctionContext, id: string) =>
   ctx.tenantDb.get<Employee>("hrEmployees", id);
 
-async function summary(ctx: TenantFunctionContext, request: Request) {
+export async function summary(ctx: TenantFunctionContext, request: Request) {
   const employee = await getEmployee(ctx, request.employeeId);
   return {
     id: request._id,
@@ -165,10 +167,24 @@ export const mine = queryWithOrg({
   },
 });
 
+/**
+ * The organization's date, when it is the one the client asked with. The
+ * client sends its date only to ask again after midnight. Trusting it would
+ * let a former stand-in go on reading with an old one.
+ */
+export function businessToday(ctx: TenantFunctionContext, asked: string) {
+  const clock = orgClock(ctx);
+  if (clock === null)
+    return { ok: false as const, code: "TIMEZONE_UNSUPPORTED" };
+  return clock.today === asked
+    ? { ok: true as const, today: clock.today, now: clock.now }
+    : { ok: false as const, code: "BUSINESS_DATE_CHANGED" };
+}
+
 /** Waiting for the actor, for people they stand in for, or for HR. */
 export const queue = queryWithOrg({
   args: {
-    /** The caller's business date; the query itself never reads the clock. */
+    /** See `businessToday`. */
     today: v.string(),
     kind: v.optional(requestKindValidator),
     ...filterArgs,
@@ -178,20 +194,12 @@ export const queue = queryWithOrg({
   permissionCode: HR_PERMISSION.selfAccess,
   target: { table: "hrRequestAssignments" },
   handler: async (ctx, args) => {
+    const day = businessToday(ctx, args.today);
+    if (!day.ok) return day;
     const limit = pageLimit(args.limit);
-    const hr = await holds(ctx, HR_PERMISSION.adminManage);
+    const hr = await holds(ctx, HR_PERMISSION.requestsManage);
     const scope = hr ? await siteScope(ctx) : null;
-    const delegations = await ctx.tenantDb
-      .byIndex<Doc<"hrApprovalDelegations">>(
-        "hrApprovalDelegations",
-        "by_orgId_delegateUserId_toDate",
-        [{ field: "delegateUserId", value: ctx.tenant.actor._id }],
-        { field: "toDate", lower: { value: args.today, inclusive: true } },
-      )
-      .take(50);
-    const active = delegations.filter(
-      (row) => row.revokedAt === undefined && row.fromDate <= args.today,
-    );
+    const active = await delegationsToday(ctx, day.today);
     const keys = [
       ctx.tenant.actor._id as string,
       ...new Set(active.map((row) => row.delegatorUserId as string)),
@@ -242,7 +250,7 @@ export const queue = queryWithOrg({
           !active.some(
             (item) =>
               item.delegatorUserId === key &&
-              (item.kinds === undefined || item.kinds.includes(row.kind)),
+              delegationCovers(item, day.today, row.kind),
           )
         )
           continue;
@@ -265,6 +273,7 @@ export const queue = queryWithOrg({
     }
     items.sort((a, b) => a.submittedAt - b.submittedAt);
     return {
+      ok: true as const,
       items: items.slice(0, limit),
       total: items.length,
       complete: complete && items.length <= limit,
@@ -323,7 +332,7 @@ export const team = queryWithOrg({
  * The employee, their supervisor or department manager, anyone on the chain
  * or standing in, or HR in scope.
  */
-async function canRead(ctx: TenantFunctionContext, request: Request) {
+export async function canRead(ctx: TenantFunctionContext, request: Request) {
   const actor = ctx.tenant.actor._id;
   const own = await linkedEmployee(ctx);
   if (own?._id === request.employeeId || request.submittedByUserId === actor)
@@ -331,29 +340,18 @@ async function canRead(ctx: TenantFunctionContext, request: Request) {
   if (request.steps.some((step) => step.approverUserIds.includes(actor)))
     return true;
   if (
-    (await holds(ctx, HR_PERMISSION.adminManage)) &&
+    (await holds(ctx, HR_PERMISSION.requestsManage)) &&
     (await siteAllowed(ctx, await siteScope(ctx), request.warehouseId))
   )
     return true;
   const employee = await getEmployee(ctx, request.employeeId);
   if (employee !== null && (await relationsTo(ctx, employee, own)).length > 0)
     return true;
-  // Reading accepts a stand-in that has started or is still running.
   const today = orgClock(ctx)?.today;
   if (today === undefined) return false;
-  const delegations = await ctx.tenantDb
-    .byIndex<Doc<"hrApprovalDelegations">>(
-      "hrApprovalDelegations",
-      "by_orgId_delegateUserId_toDate",
-      [{ field: "delegateUserId", value: actor }],
-      { field: "toDate", lower: { value: today, inclusive: true } },
-    )
-    .take(50, "desc");
-  return delegations.some(
+  return (await delegationsToday(ctx, today)).some(
     (row) =>
-      row.revokedAt === undefined &&
-      row.fromDate <= today &&
-      (row.kinds === undefined || row.kinds.includes(request.kind)) &&
+      delegationCovers(row, today, request.kind) &&
       request.steps.some((step) =>
         step.approverUserIds.includes(row.delegatorUserId),
       ),
@@ -423,7 +421,7 @@ export const list = queryWithOrg({
     ...filterArgs,
   },
   returns: v.any(),
-  permissionCode: HR_PERMISSION.adminManage,
+  permissionCode: HR_PERMISSION.requestsManage,
   target: { table: "hrRequests" },
   handler: async (ctx, args) => {
     const scope = await siteScope(ctx);

@@ -9,6 +9,7 @@ import {
   mutationWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
+import { CODE } from "../model/authorization/featureRegistry";
 import { toLocal } from "../model/hr/calendar";
 import {
   duration,
@@ -17,14 +18,17 @@ import {
   type TimeUnit,
 } from "../model/hr/timeCsv";
 import { TIME_ISSUES, issueMinutes, rankIssues } from "../model/hr/timeStatus";
+import { leaveReader } from "./reach";
 import {
   fail,
+  holds,
   hrCommand,
   isRefusal,
   orgClock,
   reviewScope,
   type Employee,
   type Refusal,
+  type ReviewScope,
 } from "./shared";
 import {
   departmentRows,
@@ -69,13 +73,31 @@ type Label = Awaited<ReturnType<ReturnType<typeof employeeLabels>>>;
 const who = (label: Label) =>
   [label.siteCode, label.departmentName, label.code, label.name] as const;
 
+/**
+ * Whose time a file may hold: everybody at the member's workplaces for who
+ * handles requests or reads payroll, otherwise only the member's own team.
+ * For files alone; the screens keep `reviewScope`.
+ */
+async function exportScope(ctx: TenantFunctionContext): Promise<ReviewScope> {
+  const scope = await reviewScope(ctx);
+  return {
+    ...scope,
+    admin: scope.admin || (await holds(ctx, CODE.hrPayroll.read)),
+  };
+}
+
 async function wholePart(
   ctx: TenantFunctionContext,
   options: Options,
 ): Promise<Refusal | Part> {
   const clock = orgClock(ctx);
   if (clock === null) return fail("TIMEZONE_UNSUPPORTED");
-  const people = await reportPeople(ctx, options, clock);
+  const people = await reportPeople(
+    ctx,
+    await exportScope(ctx),
+    options,
+    clock,
+  );
   if (people === null) return fail("LIMIT_EXCEEDED");
   const time = (minutes: number) => duration(minutes, options.unit);
   const rows: Cells[] =
@@ -144,6 +166,7 @@ async function pagedPart(
   let filter: TimeFilter = options;
   const time = (minutes: number) => duration(minutes, unit);
   const labelOf = employeeLabels(ctx);
+  const scope = await exportScope(ctx);
   let cellsOf: (employee: Employee, label: Label) => Promise<readonly Cells[]>;
   if (report === "OVERTIME") {
     const basis = await overtimeBasis(ctx, options);
@@ -195,7 +218,13 @@ async function pagedPart(
         punch.hasSelfie ? "yes" : "no",
       ]);
   } else {
-    const reader = timeDayReader(ctx, filter.from, filter.to, clock);
+    const reader = timeDayReader(
+      ctx,
+      filter.from,
+      filter.to,
+      clock,
+      leaveReader(ctx, scope),
+    );
     cellsOf = async (employee, label) =>
       (await reader.daysOf(employee)).map((day) => [
         ...who(label),
@@ -222,7 +251,7 @@ async function pagedPart(
     options.cursor === undefined
       ? ["", undefined]
       : [options.cursor.slice(0, 2), options.cursor.slice(2)];
-  const page = await timePage(ctx, await reviewScope(ctx), filter, {
+  const page = await timePage(ctx, scope, filter, {
     surface: "time-export",
     criteria: { report, run: options.runId ?? null },
     pageSize: PART_EMPLOYEES,

@@ -67,9 +67,9 @@ export function DayDetailView({
           detail={detail}
           timezone={timezone}
           older={
-            // Every request of this date, in the employee's full history.
+            // Every request of the employee, newest first.
             <TextLink
-              href={`${ROUTES.hrRequests}?from=${detail.businessDate}&to=${detail.businessDate}`}
+              href={`${ROUTES.hrRequests}?view=sent`}
               data-testid="hr-corrections-all"
             >
               {t("allRequests")}

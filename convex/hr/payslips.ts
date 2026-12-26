@@ -21,6 +21,7 @@ import {
 } from "../model/hr/payslip";
 import { deliverNotification } from "./notifications";
 import { companyProfile } from "./org";
+import { payCommand } from "./payAccess";
 import { activePolicy, policyVersions } from "./policies";
 import {
   fail,
@@ -34,7 +35,6 @@ import {
 
 type Statement = Doc<"hrPayslipRows">;
 type Payload = Doc<"hrPayslipPayloads">;
-const ADMIN = HR_PERMISSION.adminManage;
 const SELF = HR_PERMISSION.selfAccess;
 const capabilities = () =>
   process.env.HR_PAYSLIP_PROVIDER_FRESHNESS_ENABLED === "true" &&
@@ -196,7 +196,7 @@ export const metadata = queryWithOrg({
 export const imports = queryWithOrg({
   args: { cursor: v.optional(v.string()) },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.payslipsManage,
   target: { table: "hrPayslipImports" },
   handler: async (ctx, args) => {
     // Import batches can contain several sites; only org-wide publishers may
@@ -244,9 +244,6 @@ export const imports = queryWithOrg({
           ...rowMetadata(row),
           employeeCode: row.employeeCode,
           employeeName: row.employeeName,
-          gross: row.gross,
-          deductions: row.deductions,
-          net: row.net,
           sourceHash: row.sourceHash,
         })),
       });
@@ -259,6 +256,46 @@ export const imports = queryWithOrg({
       hashRequired: policy.config.requireFileHash,
     };
   },
+});
+
+/** The amounts of one upload, to compare with the source before sending. */
+export const importAmounts = mutationWithOrg({
+  args: { requestId: v.string(), importId: v.string() },
+  returns: v.any(),
+  permissionCode: HR_PERMISSION.payslipsManage,
+  target: { table: "hrPayslipImports" },
+  handler: async (ctx, { requestId, importId }) =>
+    await payCommand(ctx, {
+      operation: "hr.payslip.import.open",
+      requestId,
+      payload: { importId },
+      table: "hrPayslipImports",
+      kind: "PAYSLIP",
+      read: async () => {
+        const batch = await ctx.tenantDb.get<Doc<"hrPayslipImports">>(
+          "hrPayslipImports",
+          importId,
+        );
+        if (batch === null) return fail("NOT_FOUND", "importId");
+        const rows = await ctx.tenantDb
+          .byIndex<Statement>("hrPayslipRows", "by_orgId_importId", [
+            { field: "importId", value: batch._id },
+          ])
+          .take(MAX_IMPORT_ROWS + 1);
+        return {
+          documentId: batch._id,
+          employeeIds: rows.map((row) => row.employeeId),
+          extra: {
+            rows: rows.map((row) => ({
+              id: row._id,
+              gross: row.gross,
+              deductions: row.deductions,
+              net: row.net,
+            })),
+          },
+        };
+      },
+    }),
 });
 
 export const stage = mutationWithOrg({
@@ -281,7 +318,7 @@ export const stage = mutationWithOrg({
     ),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.payslipsManage,
   target: { table: "hrPayslipImports" },
   handler: async (ctx, args) =>
     hrCommand(ctx, {
@@ -450,7 +487,7 @@ export const stage = mutationWithOrg({
 export const discard = mutationWithOrg({
   args: { importId: v.string(), requestId: v.string() },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.payslipsManage,
   target: { table: "hrPayslipImports" },
   handler: async (ctx, args) => {
     if (ctx.tenant.membership.scopeMode !== "ORG_WIDE")
@@ -488,7 +525,7 @@ export const publish = mutationWithOrg({
     replacementConfirmed: v.boolean(),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.payslipsManage,
   target: { table: "hrPayslipImports" },
   handler: async (ctx, args) =>
     hrCommand(ctx, {

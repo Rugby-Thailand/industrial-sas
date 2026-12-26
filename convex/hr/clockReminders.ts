@@ -117,6 +117,7 @@ export const runOrg = internalMutation({
             }),
           clockInAt: day?.clockInAt,
           clockOutAt: day?.clockOutAt,
+          overtimeEndAt: day?.overtimeEndAt,
           reminders: rulesOn(versions, date)?.reminders,
           leave: leave.get(date),
           now,

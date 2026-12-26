@@ -108,7 +108,7 @@ describe("AI navigation evaluation set (mocked model, local pipeline)", () => {
       if (target.key === "hr.reviewDay")
         expect(granted, test.id).toContain("hr.team.review");
       if (target.key === "hr.employeeEdit")
-        expect(granted, test.id).toContain("hr.admin.manage");
+        expect(granted, test.id).toContain("hr.people.read");
       if (target.key === "hr.selfDay")
         expect(granted, test.id).toContain("hr.self.access");
     }

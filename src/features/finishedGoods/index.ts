@@ -1,1 +1,1 @@
-export { CodeCameraButton } from "./CodeCamera";
+export { CodeCameraButton, CodeCameraDialog } from "./CodeCamera";

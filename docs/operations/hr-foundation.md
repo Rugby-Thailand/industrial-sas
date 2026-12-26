@@ -21,13 +21,23 @@ The research specs are archived in [`docs/plans/hr-parity/`](https://github.com/
   (resignation/termination with reason and last working day) and
   reinstatement as dated employment intervals with an event history.
 - **Fixed shifts and dated roster (S04).** Up to 99 named fixed shifts per
-  workplace, and a monthly roster of SHIFT/OFF/Clear for up to 50 employees ×
-  31 days (1,550 cells) in one atomic, revision-checked save. Assigned dates
-  snapshot the shift version. Live plans (Today, period preview, paged draft
-  view, staged close) use: recorded day, then site holiday, then dated
-  assignment, then the weekly schedule. The 50-employee bound applies to all
-  eligible employees at the workplace before search or department filtering;
-  larger workplaces are refused rather than shown partially.
+  workplace, and a dated roster of SHIFT/OFF/Clear for up to 50 employees ×
+  31 days (1,550 cells) in one atomic, revision-checked save. A save holds the
+  days of one month. Assigned dates snapshot the shift version. Live plans
+  (Today, period preview, paged draft view, staged close) use: recorded day,
+  then site holiday, then dated assignment, then the weekly schedule. The
+  roster is read 50 people at a time; a read without a page size refuses a
+  workplace with more than 50 eligible employees.
+- **Shifts page.** `/hr/shifts` shows one week. HR taps days, a name (that
+  person's working days) or a date (everybody), then a shift, Off or Usual.
+  Usual clears the day back to the weekly hours. Each change is saved at once
+  and has an Undo. A week that touches two months is saved as one command per
+  month. A locked day says why when it is tapped, and a worked day opens its
+  correction, which previews and then recalculates. People per shift are
+  counted only when everybody in the department is on the page. The Repeat
+  view applies a cycle to at most 50 people and 62 days, skips locked days and
+  has no Undo. `/hr/roster` redirects here; the shift list is on
+  `/hr/settings/shifts`.
 
 ## Implemented without screens
 
@@ -64,14 +74,116 @@ commands, from clocking to an opened payslip. Start there.
   so later corrections go into the next payroll as one-off pay.
 - Leave marked by hand has no request to say whether it is paid. It blocks that
   employee (`LEAVE_PAY_UNKNOWN`) until `leavePay.save` states the percentage.
+- A pay figure leaves the server only through an audited command built on
+  `convex/hr/payAccess.ts`: it checks for a recent sign-in, reads, and records
+  who opened whose pay in `hrPayViews`, also when a request is repeated. A
+  query answers states and counts and may not answer an amount. A new command
+  that shows pay belongs on `payCommand`, and its screen on `useFreshAccess`
+  (`src/features/hr/useFreshAccess.ts`), which keeps nothing in the live query
+  cache and hides amounts when the page is left.
+- Access administrators read `hrPayViews` under History on the Access page. One
+  look at a person counts once in ten minutes for each kind of figure.
+
+- `/hr/payroll` shows one month and drives its run: the server works in short
+  steps and the page asks for the next one, so an interrupted calculation goes
+  on from where it stopped. It opens on the month in hand: the newest one until
+  every half of it is paid, or approved while the company does not pay from here.
+  `payrollReads.month` answers where the run stands, `payrollReads.changes` whose
+  pay differs from last month. The comparison is worked out while the run
+  calculates (`convex/hr/payrollCompare.ts`). It names the first 200 people who
+  are not in the run any more and the first 100 who still owe money, and counts
+  the others.
+- How the company pays is `hrPayrollSettings`, on `/hr/payroll/settings`. No
+  answer has a default: until it is saved, nothing calculates
+  (`PAYROLL_SETTINGS_REQUIRED`). Two answers are fixed, also in the server
+  (`FIXED_SETTINGS`): whoever calculates cannot approve, and staff see a payslip
+  once it is recorded as paid. Saving anything else is refused
+  (`PAYROLL_SETTING_INVALID`), and what was stored before counts as the fixed
+  answer.
+- A run starts the day after the last approved run for everybody and ends on the
+  cut-off (`convex/hr/payrollDates.ts`, `payDates`). A new cut-off therefore
+  makes one month longer or shorter and leaves no day out. The settings page
+  shows the dates before they are saved, and refuses a cut-off that leaves no
+  day to pay (`PAY_DAYS_NONE`). A run that is not approved moves to the new
+  dates when somebody calculates it again; it stays the same run, with the same
+  people left out.
+- The pay day comes from the settings too, and a new one reaches a run when it is
+  calculated again. Whoever prepares the run can set its own day
+  (`payrollRuns.update`, `ownPayDate`), which then stays; setting the company's
+  day again makes the run follow the settings. Tax goes by this day.
+- Employed days that no approved run paid stand on the next run by name
+  (`convex/hr/payrollUnpaidDays.ts`, `hrUnpaidDays`), from the first day the
+  company's payroll here covers. The run is not approved (`PAYROLL_DAYS_OPEN`)
+  before whoever prepares pay has settled each of them (`payrollUnpaid.settle`):
+  paid in this run, paid in a run of their own, or nothing owed with a reason
+  that is kept. Somebody left out again is not asked about; the days come up in
+  the next run that covers the person. A run for chosen people takes the dates of
+  the company's own run of that month and is a page inside its month
+  (`?month=…&run=…`).
+- An approver confirms a calculated run or gives it back with a reason
+  (`payrollRuns.sendBack`). The reason stands on the payroll page and in the
+  history, not in the notice (`PAYROLL_SENT_BACK`), and opens without a recent
+  sign-in: the form asks to write no amount. `reopen` does the same for a
+  confirmed run until somebody is paid or a run approved since was worked out on
+  it (`laterApproved` in `convex/hr/payrollDates.ts`): a later half or month, or
+  an earlier month's own run for some of the same people in the same tax year.
+- Pay for days after somebody's last day, because that day was entered too late,
+  is not taken back. The next company run names the person and the days
+  (`convex/hr/payrollPastEnd.ts`, `paidPastEnd`), without an amount.
+- A downloaded bank file is kept with its run (`hrBankFiles`,
+  `convex/hr/payrollBankFiles.ts`): who made it, when and for how many people. A
+  person keeps every file they stand in (`bankFileIds`), so payments are recorded
+  by file. Another file is refused (`PAYROLL_BANK_FILE_EXISTS`) until the request
+  names the newest one it comes after (`afterFileId`). A repeated request gives
+  the same file, or none when other people would stand in it now.
+  Until somebody states that the bank did not pay it, the run cannot be opened
+  again (`PAYROLL_BANK_FILE_MADE`). The statement, its reason and who made it stay
+  with the file, which then counts as withdrawn; the next approver sees it.
+- An account changed after the approval stands on the run by name. The bank file
+  leaves that person out until an approver approves it again
+  (`payrollBankFiles.approveAccounts`), with the version of the account they saw.
+  Nobody approves it who calculated the run or saved the account since the
+  approval, last or not (`convex/hr/accountEditors.ts`, from the audit history).
+- Payments are recorded by how people are paid: those in the bank file, then
+  cash, people without an account and people with nothing to pay, by name.
+- The files of a confirmed run are read in parts. The page saves the bank file
+  and the register only when the parts add up to the run (`runFile.ts`).
+- Staff find every payslip of their own at `/hr/payslips`: those calculated here
+  (`payrollSlips.self`, `open`) and the imported files (`payslips`), one row a
+  month. Neither list holds an amount. Import stays, for old months and as the
+  way back.
+- Without `hr.payroll.read`, a member with `hr.payslips.manage` finds the same
+  address as "Payslip files" (`payslipOverview.overview`, counts only): the
+  people sent theirs and those still waiting, over every file of a month.
 
 ### Turning it on
 
-- No default role carries `hr.payroll.*`. Create a custom role on the Access page
-  and assign it. Seeded roles cannot be edited and nobody can assign a role to
+- `hr.payroll.*` comes with the built-in roles Payroll officer and Pay approver,
+  or a custom role. Seeded roles cannot be edited and nobody can assign a role to
   themselves, so this needs a second access administrator.
-- Payslips open only with `HR_PAYSLIP_PROVIDER_FRESHNESS_ENABLED=true` and a
-  recent sign-in. Clock QR codes need `HR_CLOCK_CODE_KEY` (32 characters or more).
+- Salaries, payroll and payslips open only with
+  `HR_PAYSLIP_PROVIDER_FRESHNESS_ENABLED=true` and a recent sign-in. The server
+  reads that from Clerk's token: its `convex` JWT template must carry the claims
+  `fva` and `sid`. Without them every amount stays locked
+  (`REVERIFICATION_REQUIRED`), also right after somebody signed in again. Check
+  the template before turning the switch on. Clock QR codes need `HR_CLOCK_CODE_KEY` (32 characters or more).
+- Paying from here is off for every organization: the bank file and
+  `payrollPayments.record` refuse with `PAYROLL_PAYMENTS_OFF`, also for a repeated
+  request. Compare two whole months with the payroll that pays people now, outside
+  the app, and write a reason for every difference. Confirm the first month
+  before calculating the second, because tax builds on the confirmed months.
+  Once whoever runs payroll accepts both and an accountant has gone through
+  [their list](payroll-accountant-check.md), an operator switches it on for that
+  organization, and off again with `"enabled": false`:
+
+  ```sh
+  npx convex run hr/payrollProvision:setPayments '{"orgId":"<organization>","enabled":true}'
+  ```
+
+  The register, the social security and tax files and the fund file stay open:
+  the comparison and the accountant need them. While payments are off a run ends
+  at "confirmed", and nobody gets a payslip from it.
+
 - External request notifications stay off unless `HR_EXTERNAL_NOTIFICATIONS=on`.
   A channel names a deployment variable `HR_NOTIFY_<ORG ID>_<NAME>`, with the
   organization ID in capitals, so a tenant can only use its own credentials.
@@ -80,11 +192,38 @@ commands, from clocking to an opened payslip. Start there.
 - Two crons run: `peopleJobs.dispatch` daily at 00:30 Bangkok and
   `clockReminders.dispatch` every 15 minutes. Both do nothing for a tenant
   until it saves the matching settings.
-- The daily job ends a leaver's HR access only once HR saves
-  `leaverAccessFrom` in `peoplePolicy`. It then removes the HR employee and
+- The daily job ends a leaver's HR access only once HR turns on "When people
+  leave" in settings, which saves `leaverAccessFrom` in `peoplePolicy`. It then removes the HR employee and
   supervisor roles of people offboarded with a last working day on or after
-  that date, after `leaverAccessDays`. It never removes HR_ADMIN or custom
-  roles, including payroll roles: remove those on the Access page.
+  that date, after `leaverAccessDays`. It never removes HR officer, HR manager,
+  the two payroll roles or custom roles: remove those on the Access page.
+- An organization from before the built-in roles HR officer, Payroll officer and
+  Pay approver gets them with its next identity sync, or at once from
+  `authorization/builtinRoles:seed`, run after `authorization/hrSplit:backfill`
+  and a clean `verify`. Nobody holds a new role until somebody gives it.
+
+## Settings
+
+`/hr/settings` lists every rule with its value now; `?section=<key>` opens the
+page behind a row ([hrSettingsSections.ts](../../src/lib/hrSettingsSections.ts)
+names them). The list opens for whoever keeps the rules, the shifts or the two
+basic roles, and shows each of them only the pages they may use. Its values
+come from one query, `settingsOverview.current`.
+
+- **Dated rules.** Lateness, overtime rates and clock reminders are one record
+  per start date (`workRules`). A page changes only its own part and sends the
+  rest back unchanged, with the version it loaded
+  ([DatedRules.tsx](../../src/features/hr/settings/DatedRules.tsx)). The usual
+  start is the first of next month. A past date asks first, and closed periods
+  keep what they had. Overtime and reminders need lateness set first, because a
+  record cannot exist without it.
+- **Approval steps** have no date: a request keeps the steps it was sent with.
+- **Clock places.** "Only at these places" is refused while no place is on.
+  A QR place shows a code that changes every 30 seconds, so it needs a screen at
+  the gate; a printed code stops working within a minute. "Use where I am" needs
+  `geolocation=(self)` in the `Permissions-Policy` header.
+- **Fingerprint devices** are a register and the numbers people have on them.
+  Punches still arrive through `clockDevices.importPunches`, which has no screen.
 
 ## Locks and integrity rules
 
@@ -110,9 +249,22 @@ not scope HR, so the shell hides it on `/hr` routes.
   without lifecycle fields keep their stored status and stay editable, and
   callers that omit new fields never erase them (only an explicit empty value
   clears).
-- HR admin functions require `hr.admin.manage` and the actor's site scope;
-  other tenants and out-of-scope sites read as not found. Payment details
-  never reach registry lists or audit payloads.
+- HR admin functions require the permission of their area (`HR_PERMISSION` in
+  `convex/model/authorization/navigationPermissions.ts`) and the actor's site
+  scope; other tenants and out-of-scope sites read as not found. Personal and
+  payment details need `hr.private.read` and never reach registry lists or
+  audit payloads.
+- `hr.admin.manage` was split into those permissions. No function asks for it.
+  A role without `hrSplitAt` that stores it holds all of them
+  (`convex/model/authorization/roleSplits.ts`).
+- No built-in role that can give roles holds a payroll permission. Payroll
+  functions refuse a member who is limited to some workplaces, and each payroll
+  file needs the permissions of what it shows (`FILE_CODES` in
+  `convex/hr/payrollFiles.ts`).
+- `hr.period.export` without `hr.period.close` reads published period versions
+  only (`convex/hr/periodReading.ts`).
+- Built-in roles are named on screen from their key (`roleLabel` in
+  `src/features/access`); the stored name is not shown and stays as it was.
 - Employee editor writes recover by request ID after reload without
   replaying private drafts; an expired write shows as unconfirmed (FENCED).
 - `staging/hrDemo` local-test mutations are internal and refuse outside the

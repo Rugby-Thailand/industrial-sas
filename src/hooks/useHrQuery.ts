@@ -104,15 +104,19 @@ export function answerRefreshAt(answer: unknown): number | undefined {
  * replacement answers. A minute tick must not unmount a dirty editor.
  * Both subscriptions always use the caller's current args and Convex auth; no
  * cached result survives an identity, permission, filter or record change.
+ *
+ * A screen that shows several answers side by side passes them one clock of
+ * its own as `refreshClock`, so that they are always of the same moment.
  */
 export function useHrQuery<Query extends FunctionReference<"query">>(
   query: Query,
   args: FunctionArgs<Query> | "skip",
-  refreshClock = true,
+  refreshClock: boolean | number = true,
 ): FunctionReturnType<Query> | undefined {
-  const enabled = refreshClock && args !== "skip";
+  const enabled = refreshClock !== false && args !== "skip";
   const [refreshAt, setRefreshAt] = useState<number>();
-  const token = useHrClockRefresh(enabled, refreshAt);
+  const own = useHrClockRefresh(enabled && refreshClock === true, refreshAt);
+  const token = typeof refreshClock === "number" ? refreshClock : own;
   const [settledToken, setSettledToken] = useState(token);
   const previousArgs =
     args === "skip"

@@ -4,9 +4,9 @@ import type { GenericId } from "convex/values";
 import type { DataModel } from "../schema";
 import { AUTHORIZATION_DENIAL_CODE } from "../model/authorization/denialCodes";
 import {
-  bridgedSourceOf,
-  isBridgedRole,
-} from "../model/authorization/operationsBridge";
+  sourceGrantsTargets,
+  splitGranting,
+} from "../model/authorization/roleSplits";
 import {
   PERMISSIONS_BY_CODE,
   evaluateAuthorization,
@@ -433,10 +433,10 @@ export async function resolveAuthorizationFacts(
       }),
     ),
   }));
-  // A role saved before the Finished Goods operations split also grants it
-  // through its old layout grant (#353, `operationsBridge.ts`). Read only
-  // for such a role, so split roles cost nothing extra.
-  const bridgedCode = bridgedSourceOf(permission.code);
+  // A role saved before a split also grants the split's codes through its
+  // source code (`roleSplits.ts`). Read only for such a role, so split roles
+  // cost nothing extra.
+  const split = splitGranting(permission.code);
   const scopeRead =
     targetWarehouseId !== undefined &&
     membership.scopeMode === "WAREHOUSE_SCOPED"
@@ -489,15 +489,15 @@ export async function resolveAuthorizationFacts(
       let expectedCode = permission.code;
       if (
         grantRow === null &&
-        bridgedCode !== undefined &&
-        isBridgedRole(role)
+        split !== undefined &&
+        sourceGrantsTargets(role, split)
       ) {
         grantRow = await lookups.findRolePermission({
           orgId,
           roleId: role._id,
-          permissionCode: bridgedCode,
+          permissionCode: split.source,
         });
-        expectedCode = bridgedCode;
+        expectedCode = split.source;
       }
       if (grantRow === null) continue;
       if (

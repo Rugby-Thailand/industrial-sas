@@ -17,7 +17,6 @@ import { resolveProposedInterval } from "../model/hr/attendance";
 import {
   addDays,
   nextRefreshAt,
-  toLocal,
   compareDates,
   inclusiveDayCount,
   isIsoDate,
@@ -29,11 +28,10 @@ import {
   clockInDateBoundaries,
   isEmployedOn,
   openDayDeadline,
-  EARLY_ARRIVAL_MINUTES,
-  startBelongsToDate,
   resolveClockInDate,
   type DayPlan,
 } from "../model/hr/schedule";
+import { startBelongsToDate } from "../model/hr/typedTime";
 import {
   clerkScope,
   homeStatusReturns,
@@ -45,6 +43,7 @@ import {
   dayDetailReturns,
   profileReturns,
 } from "./selfReturns";
+import { comingPlan } from "./arrivals";
 import { clockEvidence } from "./clockEvidence";
 import {
   clockArgs,
@@ -53,6 +52,10 @@ import {
   clockReplay,
   recordClock,
 } from "./clockRecord";
+import { dayEnd } from "./overtimeEntries";
+import { isRunning } from "./plans";
+import { ownJob } from "./ownJob";
+import { clockOffer, type SelfState } from "./selfClock";
 import { hrCorrectionStatus } from "./schema/attendance";
 import { closedEmployeeRows } from "./periodData";
 import { yearHolidays } from "./yearHolidays";
@@ -79,7 +82,6 @@ import {
   linkedEmployee,
   livePlan,
   localTimeValidator,
-  memberName,
   openDays,
   orgClock,
   planFromStored,
@@ -99,40 +101,6 @@ export const MAX_HOLIDAY_YEAR = 2200;
 const MAX_REQUEST_PAGE_SIZE = 50;
 const REQUEST_DATE_CURSOR_PREFIX = "date-range:";
 
-type SelfState =
-  | {
-      readonly kind: "CLOCKED_IN";
-      readonly openDay?: AttendanceDay | undefined;
-      readonly day: AttendanceDay;
-      readonly plan: DayPlan;
-    }
-  | {
-      readonly kind: "UNRESOLVED_OPEN";
-      readonly currentArrivalAllowed: boolean;
-      readonly openDay: AttendanceDay;
-      readonly date: IsoDate;
-      readonly plan: DayPlan;
-      readonly day: AttendanceDay | null;
-    }
-  | {
-      readonly kind: "OUTSIDE_EMPLOYMENT";
-      readonly date: IsoDate;
-      readonly plan: DayPlan;
-      readonly day: AttendanceDay | null;
-      /**
-       * True when `day` is a still-open clock-in whose business date HR has
-       * since moved outside employment: it may not be clocked out.
-       */
-      readonly openClockIn: boolean;
-    }
-  | {
-      readonly kind: "CLOCKED_OUT" | "NONWORKING" | "NOT_CLOCKED_IN";
-      readonly openDay?: AttendanceDay | undefined;
-      readonly date: IsoDate;
-      readonly plan: DayPlan;
-      readonly day: AttendanceDay | null;
-    };
-
 /** The authoritative attendance state the next clock command acts on;
  * `boundaries` collects when it can change with the clock alone. */
 async function selfState(
@@ -145,11 +113,8 @@ async function selfState(
   for (const day of opens) {
     const plan = planFromStored(day.plan);
     if (day.clockInAt !== undefined)
-      boundaries.push(openDayDeadline(plan, day.clockInAt));
-    if (
-      day.clockInAt !== undefined &&
-      clock.now < openDayDeadline(plan, day.clockInAt)
-    )
+      boundaries.push(openDayDeadline(plan, day.clockInAt, day.overtimeEndAt));
+    if (isRunning(day, clock.now))
       // Employment is checked against the OPEN day's business date, not
       // today's: a final-day overnight shift still clocks out after midnight.
       return isEmployedOn(employmentOf(employee), day.businessDate)
@@ -191,19 +156,15 @@ async function selfState(
     return entry;
   };
   const [, current] = await Promise.all([load(yesterday), load(today)]);
-  const tomorrow = addDays(today, 1);
-  let upcoming: DayPlan | undefined;
-  if (
-    toLocal(clock.now, clock.offset).minute >= 1440 - EARLY_ARRIVAL_MINUTES &&
-    isEmployedOn(employmentOf(employee), tomorrow) &&
-    (current.plan.kind === "NONWORKING" ||
-      current.day?.clockOutAt !== undefined ||
-      (current.day?.certification &&
-        current.day.certification.revision === current.day.revision) ||
-      !isEmployedOn(employmentOf(employee), today))
-  ) {
-    upcoming = (await load(tomorrow)).plan;
-  }
+  const upcoming = await comingPlan(
+    ctx,
+    employee,
+    clock.now,
+    clock.offset,
+    current,
+    load,
+    boundaries,
+  );
   const previous = known.get(yesterday)!.plan;
   boundaries.push(
     ...clockInDateBoundaries(today, clock.offset, previous, upcoming),
@@ -329,10 +290,8 @@ export const today = queryWithOrg({
       return { ...base, state: "INACTIVE" as const, employee: summary };
 
     const state = await selfState(ctx, employee, clock);
-    const current = state.kind === "CLOCKED_IN" ? state.day : state.day;
     const date =
       state.kind === "CLOCKED_IN" ? state.day.businessDate : state.date;
-    const corrections = await recentCorrections(ctx, employee, clock);
     return {
       ...base,
       state: state.kind,
@@ -340,29 +299,12 @@ export const today = queryWithOrg({
       businessDate: date,
       plan: planView(state.plan),
       ...definedFields({
-        clockInAt: current?.clockInAt,
-        clockOutAt: current?.clockOutAt,
+        clockInAt: state.day?.clockInAt,
+        clockOutAt: state.day?.clockOutAt,
+        expectedClockOutAt: await dayEnd(ctx, employee, date, state),
       }),
-      nextAction:
-        state.kind === "CLOCKED_IN"
-          ? ("CLOCK_OUT" as const)
-          : (state.kind === "UNRESOLVED_OPEN" && state.currentArrivalAllowed) ||
-              state.kind === "NOT_CLOCKED_IN" ||
-              state.kind === "NONWORKING"
-            ? ("CLOCK_IN" as const)
-            : ("NONE" as const),
-      ...definedFields({
-        openDay:
-          "openDay" in state && state.openDay
-            ? {
-                businessDate: state.openDay.businessDate,
-                ...definedFields({ clockInAt: state.openDay.clockInAt }),
-                pendingCorrection:
-                  state.openDay.pendingCorrectionId !== undefined,
-              }
-            : undefined,
-      }),
-      corrections,
+      ...clockOffer(state),
+      corrections: await recentCorrections(ctx, employee, clock),
     };
   },
 });
@@ -948,12 +890,7 @@ export const profile = queryWithOrg({
           : isEmployedOn(employmentOf(employee), clock.today),
       employee: {
         ...(await employeeSummary(ctx, employee)),
-        supervisorName: await memberName(ctx, employee.supervisorUserId),
-        employmentStartDate: employee.employmentStartDate,
-        ...definedFields({
-          employmentEndDate: employee.employmentEndDate,
-          schedule: employee.schedule,
-        }),
+        ...(await ownJob(ctx, employee)),
       },
     };
   },

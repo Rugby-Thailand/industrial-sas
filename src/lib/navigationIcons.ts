@@ -1,0 +1,88 @@
+import {
+  Banknote,
+  Bell,
+  Boxes,
+  CalendarCheck,
+  CalendarDays,
+  CalendarOff,
+  CalendarRange,
+  ChartNoAxesCombined,
+  CircleAlert,
+  ClipboardList,
+  Clock3,
+  Contact,
+  FilePlus2,
+  FileText,
+  Gauge,
+  History,
+  KeyRound,
+  ListChecks,
+  Map as MapIcon,
+  MapPin,
+  Megaphone,
+  MessageCircle,
+  MessagesSquare,
+  PackageCheck,
+  ReceiptText,
+  SearchCheck,
+  Send,
+  Settings,
+  Settings2,
+  ShoppingCart,
+  UserCheck,
+  UserRound,
+  Users,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react";
+
+import { ScanIcon } from "@/components/ui/ScanIcon";
+
+/**
+ * One icon per place, by its registry key, wherever it is shown: the menu,
+ * the bottom bar and Home. On the narrow menu and in the bar the icon does
+ * most of the telling apart, so places shown side by side never share one.
+ */
+const ICONS = {
+  "planner.storageMap": MapIcon,
+  "planner.finishedGoods": Boxes,
+  "planner.jobScan": ScanIcon,
+  "planner.jobScanRecords": ClipboardList,
+  "planner.inventoryDashboard": Gauge,
+  "planner.storageLocations": MapPin,
+  "planner.customers": Contact,
+  "planner.customerReview": SearchCheck,
+  "planner.customerLine": MessagesSquare,
+  "hr.today": Clock3,
+  "hr.requests": Send,
+  "hr.payslips": Wallet,
+  "hr.profile": UserRound,
+  "hr.team": UserCheck,
+  "hr.approvals": ListChecks,
+  "hr.employees": Users,
+  "hr.shifts": CalendarRange,
+  "hr.announcements": Megaphone,
+  "hr.periods": CalendarCheck,
+  "hr.payroll": Banknote,
+  "hr.settings": Settings,
+  "hr.time": History,
+  "hr.leave": CalendarOff,
+  "hr.holidays": CalendarDays,
+  "hr.notifications": Bell,
+  "admin.access": KeyRound,
+  "admin.aiUsage": ChartNoAxesCombined,
+  "admin.staffLine": MessageCircle,
+  "purchasing.newRequest": FilePlus2,
+  "purchasing.mine": FileText,
+  "purchasing.approvals": ListChecks,
+  "purchasing.orders": ShoppingCart,
+  "purchasing.receiving": PackageCheck,
+  "purchasing.finance": ReceiptText,
+  "purchasing.exceptions": CircleAlert,
+  "purchasing.settings": Settings2,
+} as const satisfies Readonly<Record<string, LucideIcon>>;
+
+/** The place's icon, or a generic one for a place that has none yet. */
+export function navigationIcon(key: string): LucideIcon {
+  return Object.hasOwn(ICONS, key) ? ICONS[key as keyof typeof ICONS] : Boxes;
+}

@@ -9,7 +9,8 @@ import {
   type TimeChip,
 } from "../model/hr/timeStatus";
 import { hrPageArgs, isHrPageSize } from "./pagination";
-import { linkedEmployee, orgClock, reviewScope } from "./shared";
+import { leaveReader, timeReviewQuery } from "./reach";
+import { linkedEmployee, orgClock } from "./shared";
 import {
   employeeLabels,
   punchReader,
@@ -20,7 +21,6 @@ import {
   wholeSet,
 } from "./timeRows";
 
-const REVIEW = HR_PERMISSION.teamReview;
 /** Names shown per ranking tab; the problem report lists everyone. */
 const RANKING_ROWS = 20;
 
@@ -32,12 +32,10 @@ const isChip = (value: string): value is TimeChip =>
  * One entry per employee with a row per date, in site and code order. A chip
  * filter keeps only matching dates and leaves out employees with none.
  */
-export const board = queryWithOrg({
+export const board = timeReviewQuery({
   args: { ...timeFilterArgs, chips: chipArg, ...hrPageArgs },
-  returns: v.any(),
-  permissionCode: REVIEW,
   target: { table: "hrAttendanceDays" },
-  handler: async (ctx, args) => {
+  handler: async (ctx, args, scope) => {
     const pageSize = args.pageSize ?? 20;
     if (!isHrPageSize(pageSize))
       return { ok: false as const, code: "PAGE_SIZE_INVALID" };
@@ -50,8 +48,13 @@ export const board = queryWithOrg({
     if (!wanted.every(isChip))
       return { ok: false as const, code: "CHIP_INVALID" };
     const filter = { ...args, from: range.from, to: range.to };
-    const scope = await reviewScope(ctx);
-    const reader = timeDayReader(ctx, range.from, range.to, clock);
+    const reader = timeDayReader(
+      ctx,
+      range.from,
+      range.to,
+      clock,
+      leaveReader(ctx, scope),
+    );
     const punches = punchReader(ctx, range.from, range.to);
     const labelOf = employeeLabels(ctx);
     const page = await timePage(ctx, scope, filter, {
@@ -96,22 +99,26 @@ export const board = queryWithOrg({
  * absent and the rest). Refuses, rather than undercounts, a set too large
  * for one answer.
  */
-export const summary = queryWithOrg({
+export const summary = timeReviewQuery({
   args: timeFilterArgs,
-  returns: v.any(),
-  permissionCode: REVIEW,
   target: { table: "hrAttendanceDays" },
-  handler: async (ctx, args) => {
+  handler: async (ctx, args, scope) => {
     const clock = orgClock(ctx);
     if (clock === null)
       return { ok: false as const, code: "TIMEZONE_UNSUPPORTED" };
     const range = timeRange(args.from, args.to, clock.today);
     if (!range.ok) return range;
     const filter = { ...args, from: range.from, to: range.to };
-    const employees = await wholeSet(ctx, await reviewScope(ctx), filter);
+    const employees = await wholeSet(ctx, scope, filter);
     if (employees === null)
       return { ok: false as const, code: "LIMIT_EXCEEDED" };
-    const reader = timeDayReader(ctx, range.from, range.to, clock);
+    const reader = timeDayReader(
+      ctx,
+      range.from,
+      range.to,
+      clock,
+      leaveReader(ctx, scope),
+    );
     const labelOf = employeeLabels(ctx);
     const people = await Promise.all(
       employees.map(async (employee) => ({
@@ -162,9 +169,14 @@ export const mine = queryWithOrg({
       return { ok: false as const, code: "CHIP_INVALID" };
     const employee = await linkedEmployee(ctx);
     if (employee === null) return { ok: false as const, code: "HR_NOT_LINKED" };
-    const days = await timeDayReader(ctx, range.from, range.to, clock).daysOf(
-      employee,
-    );
+    const days = await timeDayReader(
+      ctx,
+      range.from,
+      range.to,
+      clock,
+      // Their own leave.
+      async () => true,
+    ).daysOf(employee);
     return {
       ok: true as const,
       today: clock.today,

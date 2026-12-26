@@ -10,9 +10,15 @@ import {
 } from "react";
 import { cn } from "@/lib/utils";
 
-/** The strip under a page's tabs. */
-const tabStripClassName =
-  "flex max-w-full min-w-0 gap-1 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_var(--color-border)] [scrollbar-width:none]";
+/** The strip under a page's tabs. It fades where more tabs follow. */
+const tabStripClassName = cn(
+  "flex max-w-full min-w-0 gap-1 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_var(--color-border)] [scrollbar-width:none]",
+  "data-[more=start]:[mask-image:linear-gradient(to_right,transparent,black_1.5rem)]",
+  "data-[more=end]:[mask-image:linear-gradient(to_left,transparent,black_1.5rem)]",
+  "data-[more=both]:[mask-image:linear-gradient(to_right,transparent,black_1.5rem,black_calc(100%-1.5rem),transparent)]",
+);
+/** The width of that fade; the open tab stays clear of it. */
+const FADE = 24;
 
 export const tabClassName = (selected: boolean) =>
   cn(
@@ -29,6 +35,14 @@ export interface TabItem<Value extends string> {
   readonly badge?: ReactNode;
 }
 
+function markMore(bar: HTMLElement) {
+  const before = bar.scrollLeft > 1;
+  const after = bar.scrollLeft + bar.clientWidth < bar.scrollWidth - 1;
+  if (before || after)
+    bar.dataset.more = before && after ? "both" : before ? "start" : "end";
+  else delete bar.dataset.more;
+}
+
 function revealSelectedTab(bar: HTMLElement) {
   const tab = bar.querySelector<HTMLElement>(
     '[aria-selected="true"], [aria-current="page"]',
@@ -37,9 +51,12 @@ function revealSelectedTab(bar: HTMLElement) {
   // A positioned strip is its tabs' own origin; else both share one.
   const start =
     tab.offsetParent === bar ? tab.offsetLeft : tab.offsetLeft - bar.offsetLeft;
-  if (start < bar.scrollLeft) bar.scrollLeft = start;
-  else if (start + tab.offsetWidth > bar.scrollLeft + bar.clientWidth)
-    bar.scrollLeft = start + tab.offsetWidth - bar.clientWidth;
+  const left = start > 0 ? start - FADE : 0;
+  const end = start + tab.offsetWidth;
+  const right = end < bar.scrollWidth ? end + FADE : end;
+  if (left < bar.scrollLeft) bar.scrollLeft = left;
+  else if (right > bar.scrollLeft + bar.clientWidth)
+    bar.scrollLeft = right - bar.clientWidth;
 }
 
 /**
@@ -52,13 +69,25 @@ function useTabInView<Strip extends HTMLElement>(value: string, count: number) {
     const bar = strip.current;
     if (!bar) return;
     revealSelectedTab(bar);
+    markMore(bar);
   }, [value, count]);
   useEffect(() => {
     const bar = strip.current;
-    if (!bar || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(() => revealSelectedTab(bar));
-    observer.observe(bar);
-    return () => observer.disconnect();
+    if (!bar) return;
+    const mark = () => markMore(bar);
+    bar.addEventListener("scroll", mark, { passive: true });
+    const observer =
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(() => {
+            revealSelectedTab(bar);
+            mark();
+          });
+    observer?.observe(bar);
+    return () => {
+      bar.removeEventListener("scroll", mark);
+      observer?.disconnect();
+    };
   }, []);
   return strip;
 }
@@ -136,7 +165,7 @@ export function TabList<Value extends string>({
       onValueChange(target.value);
   }
 
-  return (
+  const list = (
     <div
       ref={strip}
       role="tablist"
@@ -176,6 +205,9 @@ export function TabList<Value extends string>({
       })}
     </div>
   );
+  // Its own box keeps that extra room inside. On the strip itself the negative
+  // margin would replace the space a page leaves between its parts.
+  return low ? <div className="flow-root min-w-0">{list}</div> : list;
 }
 
 const panelId = (id: string, value: string | undefined) =>

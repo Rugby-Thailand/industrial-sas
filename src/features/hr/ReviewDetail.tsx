@@ -18,7 +18,6 @@ import {
 import { CursorPagination } from "@/components/system/CursorPagination";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/Notice";
-import { Panel } from "@/components/ui/Panel";
 import { SelectControl } from "@/components/ui/SelectControl";
 import { Label } from "@/components/ui/label";
 import { Disclosure } from "@/components/ui/Disclosure";
@@ -103,7 +102,7 @@ export function ReviewDetail({
           (correction) => correction.id === detail.pendingCorrectionId,
         );
         return (
-          <Panel aria-labelledby="hr-day-summary" className="space-y-4">
+          <section aria-labelledby="hr-day-summary" className="space-y-4">
             <DayHeading
               detail={detail}
               heading={`${employee.displayName} · ${employee.code}`}
@@ -160,7 +159,7 @@ export function ReviewDetail({
                 />
               </section>
             </Disclosure>
-          </Panel>
+          </section>
         );
       }}
     </HrQueryState>

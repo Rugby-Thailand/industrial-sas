@@ -3,6 +3,7 @@
 import { History } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRecentDestinations } from "@/components/shell/search/recent";
+import { useEntryLabel } from "@/components/shell/useEntryLabel";
 import { Link } from "@/i18n/navigation";
 import { quickMenuTile } from "@/lib/quickMenuCatalog";
 import {
@@ -16,7 +17,7 @@ export function DashboardRecent({
   readonly availableKeys: readonly QuickMenuKey[];
 }) {
   const t = useTranslations("Home.recent");
-  const nav = useTranslations("Navigation");
+  const label = useEntryLabel();
   const recent = useRecentDestinations().flatMap((key) =>
     isQuickMenuKey(key) && availableKeys.includes(key) ? [key] : [],
   );
@@ -36,7 +37,8 @@ export function DashboardRecent({
       </h2>
       <ul className="flex flex-wrap gap-2">
         {recent.map((key) => {
-          const { href, labelKey, Icon } = quickMenuTile(key);
+          const tile = quickMenuTile(key);
+          const { href, Icon } = tile;
           return (
             <li key={key}>
               <Link
@@ -44,7 +46,7 @@ export function DashboardRecent({
                 className="inline-flex min-h-touch items-center gap-2 rounded-full border border-border bg-surface px-3 text-sm font-medium text-text focus-ring hover:border-link"
               >
                 <Icon aria-hidden className="size-4 text-muted" />
-                {nav(labelKey)}
+                {label(tile)}
               </Link>
             </li>
           );

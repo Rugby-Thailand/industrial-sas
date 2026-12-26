@@ -1,12 +1,11 @@
 "use client";
 
-import { TextLink } from "@/components/ui/TextLink";
 import { CursorPagination } from "@/components/system/CursorPagination";
 import { FilterRadios } from "@/components/system/FilterRadios";
 import { useQuery } from "@/lib/convex/react";
 import { Plus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { appHistoryIndex } from "@/lib/browser/appHistory";
 import { updateHistoryMetadata } from "@/lib/browser/history";
 import { traverseBack } from "@/lib/navigationGuard";
@@ -25,50 +24,31 @@ import { Label } from "@/components/ui/label";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectControl } from "@/components/ui/SelectControl";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { TableScroller } from "@/components/ui/TableScroller";
 import { Toolbar } from "@/components/ui/Toolbar";
 import { EntityAvatar } from "@/components/ui/EntityAvatar";
 import { ListRow, RowList } from "@/components/ui/ListRow";
 import { Segmented } from "@/components/ui/Segmented";
-import { usePageSearchContext } from "@/components/shell/search/pageContext";
 import { hrRefs } from "@/lib/convex/hrApi";
 import {
-  useDeepLinkFocus,
   useGuardedUrl,
   useQueryParams,
   useUrlBackedState,
 } from "@/lib/deepLink";
 import {
-  FOCUS_TARGET_IDS,
   HR_CODES,
+  hrPersonPath,
   ROUTES,
-  destinationHref,
   readEmployeesUrl,
-  type EmployeesUrlState,
 } from "@/lib/navigation";
 
-import type { EmployeeRecord } from "./EmployeeForm";
+import { EmployeeEditor } from "./EmployeeEditor";
 import {
   EmploymentStateBadge,
   type EmploymentState,
 } from "./EmploymentStateBadge";
-import { loadEmployeeEditingContent } from "./loadEmployeeEditingContent";
-import { formatBusinessDate, workDaysLabel } from "./format";
-import {
-  HrGate,
-  HrInlineError,
-  HrQueryState,
-  PlanText,
-  useHrBack,
-} from "./HrShared";
+import { EmployeeSavedReceipt } from "./EmployeeSavedReceipt";
+import { formatBusinessDate } from "./format";
+import { HrGate, HrInlineError, useHrBack } from "./HrShared";
 import {
   navigationKey,
   useCarriedListState,
@@ -95,25 +75,23 @@ type EmployeeRow = {
   readonly supervisorReviewAccess?: boolean | undefined;
   readonly departmentName?: string | undefined;
   readonly positionName?: string | undefined;
-  readonly schedule?: EmployeeRecord["schedule"];
 };
 
-type Editing = Exclude<EmployeesUrlState, { mode: "LIST" }>;
 type Saved = { readonly employeeId: string };
 
+/** The people one works with, to search; each row opens that person's page. */
 export function HrEmployeesScreen() {
   const t = useTranslations("Hr.employees");
   const back = useHrBack();
-  const canManage = useHrCan(HR_CODES.admin);
+  const canManage = useHrCan(HR_CODES.peopleManage);
   const params = useQueryParams();
   const url = readEmployeesUrl(params);
   const navigate = useGuardedUrl();
   const openedFrom = useRef<{ url: string; index: number } | null>(null);
-  // The open editor follows the URL (`?employee=<id>&mode=edit`), so a link
-  // opens any employee by ID, beyond the bounded registry list.
-  const [editing, setEditing] = useUrlBackedState<Editing | undefined>(
+  // The form for a new person follows the URL (`?mode=new`).
+  const [adding, setAdding] = useUrlBackedState(
     navigationKey(params, LIST_KEYS),
-    url.mode === "LIST" ? undefined : url,
+    url.mode === "NEW",
   );
   // The list criteria travel with the editor URL, so closing or Back
   // returns to the same filtered list.
@@ -127,16 +105,8 @@ export function HrEmployeesScreen() {
   // it into the editor entry and back into the list entry on Close, so a
   // reload of either keeps the list's page.
   const carry = useCarriedListState();
-  const open = (next: Editing, criteria: ListCriteria = listCriteria) => {
-    const href = withCriteria(
-      next.mode === "NEW"
-        ? `${ROUTES.hrEmployees}?mode=new`
-        : (destinationHref({
-            key: "hr.employeeEdit",
-            employeeId: next.employeeId,
-          }) ?? ROUTES.hrEmployees),
-      criteria,
-    );
+  const add = () => {
+    const href = withCriteria(`${ROUTES.hrEmployees}?mode=new`, listCriteria);
     navigate(`${href}${window.location.hash}`, () => {
       const index = appHistoryIndex();
       openedFrom.current =
@@ -152,7 +122,7 @@ export function HrEmployeesScreen() {
             }
           : null;
       carry(href);
-      setEditing(next);
+      setAdding(true);
     });
   };
   useLayoutEffect(() => {
@@ -172,7 +142,7 @@ export function HrEmployeesScreen() {
   // a save has already persisted it), so leaving the editor URL afterwards
   // passes the unsaved-work guard without a prompt.
   const close = (criteria: ListCriteria = listCriteria) => {
-    flushSync(() => setEditing(undefined));
+    flushSync(() => setAdding(false));
     const origin: unknown = window.history.state?.hrEmployeeEditorOrigin;
     if (
       origin &&
@@ -211,8 +181,8 @@ export function HrEmployeesScreen() {
         {canManage ? (
           <Button
             type="button"
-            onClick={() => open({ mode: "NEW" })}
-            disabled={editing !== undefined}
+            onClick={add}
+            disabled={adding}
             data-testid="hr-employee-add"
           >
             <Plus aria-hidden="true" />
@@ -220,18 +190,13 @@ export function HrEmployeesScreen() {
           </Button>
         ) : null}
       </PageHeader>
-      <HrGate code={HR_CODES.admin}>
+      <HrGate code={HR_CODES.peopleRead}>
         <EmployeesContent
-          editing={editing}
-          editorCommitted={editorUrlCommitted(editing, url)}
+          adding={adding}
+          // The form renders only once its URL exists, so a foreground opened
+          // from it builds on that entry instead of superseding the push.
+          formReady={adding && url.mode === "NEW"}
           invalidLink={url.mode === "LIST" && url.invalid}
-          linkFocus={
-            url.mode === "EDIT" && url.focus !== undefined ? url.focus : null
-          }
-          linkToken={navigationKey(params, LIST_KEYS)}
-          onEdit={(employeeId, criteria) =>
-            open({ mode: "EDIT", employeeId }, criteria)
-          }
           onClose={close}
         />
       </HrGate>
@@ -250,21 +215,6 @@ const STATUS_FILTERS = [
 const LIST_DEFAULTS = { q: "", site: "", status: "", dept: "" } as const;
 const LIST_KEYS = Object.keys(LIST_DEFAULTS);
 type ListCriteria = Readonly<Record<keyof typeof LIST_DEFAULTS, string>>;
-
-/**
- * Whether the router has committed the open editor's URL. Opening sets the
- * editor locally (locking the list) before its router push commits; the
- * editor renders only once its URL exists, so a foreground opened from it
- * builds on the editor entry instead of superseding the pending push.
- */
-function editorUrlCommitted(
-  editing: Editing | undefined,
-  url: EmployeesUrlState,
-): boolean {
-  if (editing === undefined) return false;
-  if (editing.mode === "NEW") return url.mode === "NEW";
-  return url.mode === "EDIT" && url.employeeId === editing.employeeId;
-}
 
 /** The list URL with its criteria, without an open editor. */
 function listHref(criteria: ListCriteria, search: string): string {
@@ -289,20 +239,14 @@ function withCriteria(href: string, criteria: ListCriteria): string {
 }
 
 function EmployeesContent({
-  editing,
-  editorCommitted,
+  adding,
+  formReady,
   invalidLink,
-  linkFocus,
-  linkToken,
-  onEdit,
   onClose,
 }: {
-  readonly editing: Editing | undefined;
-  readonly editorCommitted: boolean;
+  readonly adding: boolean;
+  readonly formReady: boolean;
   readonly invalidLink: boolean;
-  readonly linkFocus: "schedule" | "details" | null;
-  readonly linkToken: string;
-  readonly onEdit: (employeeId: string, criteria: ListCriteria) => void;
   readonly onClose: (criteria: ListCriteria) => void;
 }) {
   const t = useTranslations("Hr.employees");
@@ -314,7 +258,9 @@ function EmployeesContent({
   );
   // Empty lists current employees (everyone not offboarded).
   const status = STATUS_FILTERS.find((value) => value === criteria.status);
-  const departmentsOutcome = useQuery(hrRefs.listDepartments, {});
+  const departmentsOutcome = useQuery(hrRefs.departmentOptions, {
+    includeInactive: true,
+  });
   const departments = orgItems<MasterRow>(departmentsOutcome);
   const department = criteria.dept === "" ? undefined : criteria.dept;
   // A department filter waits for the department list, so the page never
@@ -354,9 +300,9 @@ function EmployeesContent({
   const clearFilters = () => setCriteria({ status: "", site: "", dept: "" });
   const clearSearch = () => setCriteria({ q: "" });
   // The last save's receipt on the list it returns to. It is not a history
-  // entry: opening an editor (or Forward to one) replaces it.
+  // entry: opening the form (or Forward to it) replaces it.
   const [receipt, setReceipt] = useState<Saved | null>(null);
-  if (editing !== undefined && receipt !== null) setReceipt(null);
+  if (adding && receipt !== null) setReceipt(null);
   const done = (saved?: Saved) => {
     if (saved !== undefined) setReceipt(saved);
     onClose(criteria);
@@ -372,15 +318,7 @@ function EmployeesContent({
           onDismiss={() => setReceipt(null)}
         />
       )}
-      {editing === undefined || !editorCommitted ? null : (
-        <EmployeeEditor
-          key={editing.mode === "NEW" ? "new" : `edit:${editing.employeeId}`}
-          editing={editing}
-          focus={linkFocus}
-          token={linkToken}
-          onDone={done}
-        />
-      )}
+      {formReady ? <EmployeeEditor onDone={done} /> : null}
       {access.sites.length === 0 ? (
         <Notice tone="warning" title={t("noSites")} body={t("noSitesHint")} />
       ) : (
@@ -389,7 +327,7 @@ function EmployeesContent({
             criteria={criteria}
             setCriteria={setCriteria}
             departments={departments}
-            disabled={editing !== undefined}
+            disabled={adding}
           />
           {departmentProblem === null ? null : (
             <HrInlineError code={departmentProblem} />
@@ -399,10 +337,6 @@ function EmployeesContent({
             refused={(code) => <HrInlineError code={code} />}
           >
             {(value, items, { busy }) => {
-              const edit = (employee: EmployeeRow) =>
-                onEdit(employee.id, criteria);
-              // Rows of the previous page are inert while the next loads.
-              const locked = editing !== undefined || busy;
               return (
                 <div className="space-y-3">
                   {value.sitesComplete ? null : (
@@ -439,31 +373,19 @@ function EmployeesContent({
                       <EmptyState title={t("empty")} body={t("emptyHint")} />
                     )
                   ) : (
-                    <>
-                      <p className="text-sm text-muted" role="status">
+                    <div
+                      // Rows wait while the form is open or a page loads.
+                      inert={adding || busy}
+                    >
+                      <p className="pb-1 text-sm text-muted" role="status">
                         {t("pageCount", { count: items.length })}
                       </p>
-                      <div className="hidden lg:block">
-                        <EmployeeTable
-                          items={items}
-                          onEdit={edit}
-                          disabled={locked}
-                        />
-                      </div>
-                      <RowList
-                        className="lg:hidden"
-                        aria-label={t("tableLabel")}
-                      >
+                      <RowList flush aria-label={t("tableLabel")}>
                         {items.map((employee) => (
-                          <EmployeeListRow
-                            key={employee.id}
-                            employee={employee}
-                            onEdit={edit}
-                            disabled={locked}
-                          />
+                          <PersonRow key={employee.id} employee={employee} />
                         ))}
                       </RowList>
-                    </>
+                    </div>
                   )}
                 </div>
               );
@@ -540,7 +462,7 @@ function EmployeeFilters({
     (option) => option.value === criteria.dept,
   );
   const quickStatuses = statuses.filter((option) =>
-    ["", "ACTIVE", "INACTIVE", criteria.status].includes(option.value),
+    ["", "INACTIVE", criteria.status].includes(option.value),
   );
   const fields = [
     {
@@ -578,7 +500,7 @@ function EmployeeFilters({
           pause={filtersOpen || disabled}
           value={criteria.q}
           onSettled={(q) => setCriteria({ q }, q !== "")}
-          className="min-w-0 flex-1 sm:max-w-72"
+          className="min-w-48 flex-1 sm:max-w-72"
         />
         <div className="flex items-center gap-1">
           <HrFilterSheet
@@ -684,412 +606,88 @@ function EmployeeFilters({
   );
 }
 
-/** On a phone the whole row opens the editor. */
-function EmployeeListRow({
-  employee,
-  onEdit,
-  disabled,
-}: {
-  readonly employee: EmployeeRow;
-  readonly onEdit: (employee: EmployeeRow) => void;
-  readonly disabled: boolean;
-}) {
+/** One person; the row opens their page. */
+function PersonRow({ employee }: { readonly employee: EmployeeRow }) {
   const t = useTranslations("Hr.employees");
-  const active = (employee.employmentState ?? employee.status) === "ACTIVE";
+  const access = useHrAccess();
+  const state = employee.employmentState ?? employee.status;
   return (
     <ListRow
-      onOpen={() => onEdit(employee)}
-      disabled={disabled}
-      aria-label={t("editLabel", { name: employee.displayName })}
+      href={hrPersonPath(employee.id)}
+      prefetch={false}
       leading={<EntityAvatar name={employee.displayName} size="sm" />}
       title={employee.displayName}
       facts={[
         employee.code,
-        employee.siteCode,
         employee.positionName ?? employee.departmentName,
+        // With one workplace it would say the same on every row.
+        access.sites.length > 1 || access.sitesComplete === false
+          ? employee.siteCode
+          : undefined,
         employee.linkedUserId ? undefined : t("unlinked"),
       ]
         .filter(Boolean)
         .join(" · ")}
       // Working is the normal case, so only another state is named.
       status={
-        active && !employee.separation ? undefined : (
-          <EmployeeStatus employee={employee} />
+        state === "ACTIVE" && !employee.separation ? undefined : (
+          <PersonStatus state={state} lastDay={employee.separation} />
         )
       }
     >
-      <AccountNote employee={employee} />
+      <PersonProblems employee={employee} />
     </ListRow>
   );
 }
 
-/** The editor for one employee, loaded by ID rather than from the list. */
-function EmployeeEditor({
-  editing,
-  focus,
-  token,
-  onDone,
+/** The employment state, with the last working day of somebody who left. */
+function PersonStatus({
+  state,
+  lastDay,
 }: {
-  readonly editing: Editing;
-  readonly focus: "schedule" | "details" | null;
-  readonly token: string;
-  readonly onDone: (saved?: Saved) => void;
+  readonly state: EmploymentState;
+  readonly lastDay: EmployeeRow["separation"];
 }) {
-  const t = useTranslations("Hr.employees");
-  const panel = useTranslations("Panel");
-  const access = useHrAccess();
-  const outcome = useQuery(
-    hrRefs.employee,
-    editing.mode === "EDIT" ? { employeeId: editing.employeeId } : "skip",
-  );
-  const loaded =
-    outcome?.ok === true && outcome.value.ok ? outcome.value.employee : null;
-  // Start the chunk alongside the record read. A known refusal needs no editor.
-  const canLoad = outcome === undefined || loaded !== null;
-  const [content, setContent] = useState<
-    Awaited<ReturnType<typeof loadEmployeeEditingContent>> | "failed" | null
-  >(null);
-
-  useEffect(() => {
-    if (!canLoad) return;
-    let active = true;
-    void loadEmployeeEditingContent().then(
-      (module) => {
-        if (active) setContent(module);
-      },
-      () => {
-        if (active) setContent("failed");
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [canLoad]);
-
-  useDeepLinkFocus(
-    focus === null ? null : FOCUS_TARGET_IDS[focus],
-    loaded !== null && content !== null && content !== "failed",
-    token,
-  );
-  usePageSearchContext(
-    loaded === null
-      ? null
-      : {
-          page: "hr.employees",
-          employee: {
-            id: loaded.id,
-            code: loaded.code,
-            name: loaded.displayName,
-          },
-        },
-  );
-
-  const backToList = (
-    <Button type="button" variant="outline" onClick={() => onDone()}>
-      {t("backToList")}
-    </Button>
-  );
-  const renderContent = () => {
-    if (content === null || content === "failed")
-      return (
-        <div className="space-y-3">
-          {content === "failed" ? (
-            <Notice tone="danger" role="alert" title={panel("error")} />
-          ) : (
-            <p role="status">{panel("loading")}</p>
-          )}
-          {backToList}
-        </div>
-      );
-    const { EmployeeEditingContent } = content;
-    return (
-      <EmployeeEditingContent
-        key={access.identityKey}
-        employee={loaded === null ? null : (loaded as EmployeeRecord)}
-        sites={access.sites}
-        today={access.today ?? ""}
-        onDone={onDone}
-      />
-    );
-  };
-
-  if (editing.mode === "NEW") return renderContent();
-  return (
-    <HrQueryState outcome={outcome}>
-      {() => {
-        if (!outcome?.ok) return null;
-        const result = outcome.value;
-        if (!result.ok)
-          return (
-            <div className="space-y-3">
-              <HrInlineError code={result.code} />
-              {backToList}
-            </div>
-          );
-        return renderContent();
-      }}
-    </HrQueryState>
-  );
-}
-
-function EmployeeTable({
-  items,
-  onEdit,
-  disabled,
-}: {
-  readonly items: readonly EmployeeRow[];
-  readonly onEdit: (employee: EmployeeRow) => void;
-  readonly disabled: boolean;
-}) {
-  const t = useTranslations("Hr.employees");
-  return (
-    <TableScroller label={t("tableLabel")}>
-      <Table scroll={false} className="table-fixed">
-        <colgroup>
-          <col className="w-[26%]" />
-          <col className="w-[18%]" />
-          <col className="w-[15%]" />
-          <col className="w-[20%]" />
-          <col className="w-[12%]" />
-          <col className="w-[9%]" />
-        </colgroup>
-        <TableHeader>
-          <TableRow>
-            <TableHead>{t("employee")}</TableHead>
-            <TableHead>{t("position")}</TableHead>
-            <TableHead>{t("supervisor")}</TableHead>
-            <TableHead>{t("schedule")}</TableHead>
-            <TableHead>{t("status")}</TableHead>
-            <TableHead>
-              <span className="sr-only">{t("actions")}</span>
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {items.map((employee) => (
-            <TableRow key={employee.id}>
-              <TableCell>
-                <div className="flex min-w-0 items-center gap-3">
-                  <EntityAvatar name={employee.displayName} size="sm" />
-                  <div className="min-w-0">
-                    <span className="block truncate font-semibold text-text">
-                      {employee.displayName}
-                    </span>
-                    <span className="block truncate text-xs text-muted">
-                      {employee.code} · {employee.siteCode}
-                      {employee.linkedUserId ? "" : ` · ${t("unlinked")}`}
-                    </span>
-                    <AccountNote employee={employee} />
-                  </div>
-                </div>
-              </TableCell>
-              <TableCell className="break-words whitespace-normal">
-                <span className="block text-text">
-                  {employee.positionName ?? "—"}
-                </span>
-                {employee.departmentName ? (
-                  <span className="block text-xs text-muted">
-                    {employee.departmentName}
-                  </span>
-                ) : null}
-              </TableCell>
-              <TableCell className="break-words whitespace-normal">
-                <SupervisorCell employee={employee} />
-              </TableCell>
-              <TableCell className="whitespace-normal">
-                <ScheduleCell employee={employee} />
-              </TableCell>
-              <TableCell>
-                <EmployeeStatus employee={employee} />
-              </TableCell>
-              <TableCell className="px-2 text-right">
-                <EditButton
-                  employee={employee}
-                  onEdit={onEdit}
-                  disabled={disabled}
-                />
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </TableScroller>
-  );
-}
-
-/** The derived employment state, with the last working day once offboarded. */
-function EmployeeStatus({ employee }: { readonly employee: EmployeeRow }) {
   const t = useTranslations("Hr.employees");
   const locale = useLocale();
   return (
-    <span className="inline-grid justify-items-start gap-1">
-      <EmploymentStateBadge
-        state={employee.employmentState ?? employee.status}
-      />
-      {employee.separation ? (
+    <>
+      <EmploymentStateBadge state={state} />
+      {lastDay === undefined ? null : (
         <span className="text-xs text-muted">
           {t("lastDay", {
-            date: formatBusinessDate(
-              employee.separation.lastWorkingDate,
-              locale,
-            ),
+            date: formatBusinessDate(lastDay.lastWorkingDate, locale, {
+              short: true,
+            }),
           })}
         </span>
-      ) : null}
-    </span>
-  );
-}
-
-/** The linked account, only when its name differs or it can't be used yet. */
-function AccountNote({ employee }: { readonly employee: EmployeeRow }) {
-  const t = useTranslations("Hr.employees");
-  if (!employee.linkedUserId) return null;
-  const problem = !employee.linkedActive
-    ? t("memberInactive")
-    : employee.linkedSelfAccess === false
-      ? t("noSelfAccess")
-      : null;
-  const name = employee.linkedName ?? t("unknownMember");
-  return (
-    <>
-      {name === employee.displayName ? null : (
-        <span className="block text-xs leading-4 wrap-anywhere text-muted">
-          {t("account")}: {name}
-        </span>
-      )}
-      {problem === null ? null : (
-        <span className="block text-xs leading-4 text-warning">{problem}</span>
       )}
     </>
   );
 }
 
-function SupervisorCell({ employee }: { readonly employee: EmployeeRow }) {
+/** What keeps the person, or their supervisor, from using their account. */
+function PersonProblems({ employee }: { readonly employee: EmployeeRow }) {
   const t = useTranslations("Hr.employees");
-  return (
-    <span className="text-text">
-      {employee.supervisorName ?? "—"}
-      {employee.supervisorReviewAccess === false ? (
-        <span className="block text-xs text-warning">
-          {t("noReviewAccess")}
-        </span>
-      ) : null}
-    </span>
-  );
-}
-
-/** The HR access step a member still needs, as a link to Settings. */
-function accessHref(name: string): string {
-  const query = new URLSearchParams({ section: "access", mq: name });
-  return `${ROUTES.hrSettings}?${query.toString()}`;
-}
-
-/**
- * The saved employee, read again so the receipt names the record and any
- * linked member who still lacks HR access. Linking never grants a role; the
- * administrator grants it explicitly in Settings > HR access.
- */
-function EmployeeSavedReceipt({
-  employeeId,
-  onDismiss,
-}: {
-  readonly employeeId: string;
-  readonly onDismiss: () => void;
-}) {
-  const t = useTranslations("Hr.employees");
-  const outcome = useQuery(hrRefs.employee, { employeeId });
-  const saved =
-    outcome?.ok === true && outcome.value.ok
-      ? (outcome.value.employee as EmployeeRecord)
+  const own = !employee.linkedUserId
+    ? null
+    : !employee.linkedActive
+      ? t("memberInactive")
+      : employee.linkedSelfAccess === false
+        ? t("noSelfAccess")
+        : null;
+  const supervisor =
+    employee.supervisorReviewAccess === false && employee.supervisorName
+      ? `${employee.supervisorName} · ${t("noReviewAccess")}`
       : null;
-  // Linked members who still need the role this link depends on.
-  const missing: { key: string; name: string; text: string }[] = [];
-  if (saved?.linkedSelfAccess === false && saved.linkedName)
-    missing.push({
-      key: "self",
-      name: saved.linkedName,
-      text: t("accessMissingSelf", { name: saved.linkedName }),
-    });
-  if (saved?.supervisorReviewAccess === false && saved.supervisorName)
-    missing.push({
-      key: "review",
-      name: saved.supervisorName,
-      text: t("accessMissingReview", { name: saved.supervisorName }),
-    });
-  return (
-    <div className="space-y-3" data-testid="hr-employee-saved">
-      <Notice
-        tone="success"
-        title={t("savedTitle")}
-        {...(saved === null
-          ? {}
-          : { body: `${saved.displayName} · ${saved.code}` })}
-        action={
-          <Button type="button" variant="outline" onClick={onDismiss}>
-            {t("dismiss")}
-          </Button>
-        }
-      />
-      {missing.length === 0 ? null : (
-        <Notice
-          layout="panel"
-          tone="warning"
-          title={t("accessMissingTitle")}
-          testId="hr-employee-access-missing"
-        >
-          <ul className="space-y-3 text-sm">
-            {missing.map((entry) => (
-              <li key={entry.key} className="space-y-1">
-                <p className="text-text">{entry.text}</p>
-                <TextLink href={accessHref(entry.name)}>
-                  {t("grantAccess", { name: entry.name })}
-                </TextLink>
-              </li>
-            ))}
-          </ul>
-        </Notice>
-      )}
-    </div>
-  );
-}
-
-function ScheduleCell({ employee }: { readonly employee: EmployeeRow }) {
-  const t = useTranslations("Hr.employees");
-  const locale = useLocale();
-  if (!employee.schedule)
-    return <span className="text-muted">{t("noSchedule")}</span>;
-  return (
-    <span className="block text-sm">
-      <span className="block font-medium text-text">
-        {workDaysLabel(employee.schedule.workDays, locale, t("everyDay"))}
+  return [own, supervisor].map((problem) =>
+    problem === null ? null : (
+      <span
+        key={problem}
+        className="block text-xs leading-5 wrap-anywhere text-warning"
+      >
+        {problem}
       </span>
-      <span className="block text-xs text-muted">
-        <PlanText plan={{ kind: "SCHEDULED", ...employee.schedule }} />
-      </span>
-    </span>
-  );
-}
-
-function EditButton({
-  employee,
-  onEdit,
-  disabled,
-}: {
-  readonly employee: EmployeeRow;
-  readonly onEdit: (employee: EmployeeRow) => void;
-  readonly disabled: boolean;
-}) {
-  const t = useTranslations("Hr.employees");
-  return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="sm"
-      onClick={() => onEdit(employee)}
-      disabled={disabled}
-      aria-label={t("editLabel", { name: employee.displayName })}
-    >
-      {t("edit")}
-    </Button>
+    ),
   );
 }

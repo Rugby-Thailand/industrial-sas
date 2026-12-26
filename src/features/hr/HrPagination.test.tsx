@@ -27,7 +27,8 @@ const state = vi.hoisted(() => ({
     permissions: [
       "hr.self.access",
       "hr.team.review",
-      "hr.admin.manage",
+      "hr.people.read",
+      "hr.people.manage",
       "hr.period.close",
       "hr.period.export",
     ],
@@ -238,7 +239,7 @@ describe("employee registry pages", () => {
     expect(screen.getByText("Page 2")).toBeInTheDocument();
   });
 
-  it("keeps the list criteria in the editor URL and on close", () => {
+  it("keeps the list criteria in the new-employee URL", () => {
     registry();
     window.history.replaceState(
       null,
@@ -249,11 +250,9 @@ describe("employee registry pages", () => {
       hrWorkflow: "employees",
       locale: "en",
     });
-    fireEvent.click(
-      screen.getAllByRole("button", { name: "Edit Employee 1" })[0]!,
-    );
+    fireEvent.click(screen.getByTestId("hr-employee-add"));
     expect(state.push).toHaveBeenCalledWith(
-      "/hr/employees?employee=e1&mode=edit&q=employee+1&site=w1",
+      "/hr/employees?mode=new&q=employee+1&site=w1",
       { scroll: false },
     );
   });

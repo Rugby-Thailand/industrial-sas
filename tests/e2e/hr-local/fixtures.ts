@@ -121,6 +121,37 @@ export async function expectEmployeeList(page: Page, code: string) {
   );
 }
 
+/** One person's row on the People list; it opens their page. */
+export const personRow = (page: Page, name: string | RegExp) =>
+  page.getByRole("link", { name });
+
+/** One person's page, through the People list. */
+export async function openPerson(
+  page: Page,
+  name: string | RegExp,
+  tab: "Job" | "Shift" | "Private" = "Job",
+) {
+  await personRow(page, name).click();
+  const chosen = page.getByRole("tab", { name: tab, exact: true });
+  await chosen.click();
+  await expect(chosen).toHaveAttribute("aria-selected", "true");
+}
+
+/** The job form on a person's page, which stays on that page. */
+export async function editJob(page: Page) {
+  await page.getByRole("button", { name: "Edit job", exact: true }).click();
+  await expect(page.getByTestId("hr-employee-form")).toBeVisible();
+}
+
+/** Back on the page of one person, with nothing open over it. */
+export async function expectPersonPage(page: Page, name: string | RegExp) {
+  await expect(page.getByTestId("hr-employee-form")).toBeHidden();
+  await expect(page).toHaveURL((url) =>
+    /^\/en\/hr\/employees\/[^/]+$/.test(url.pathname),
+  );
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+}
+
 /** Retained roster fixtures can add workplaces; never rely on a single-site default. */
 export async function chooseWorkplace(
   page: Page,
@@ -137,6 +168,32 @@ export async function chooseWorkplace(
     name: "Workplace",
     exact: true,
   });
+  await control.click();
+  await page.getByRole("option", { name: label, exact: true }).click();
+  await expect(control).toHaveText(label);
+}
+
+/**
+ * The workplace a whole page is about. A page offers the choice only when there
+ * is one: with a single workplace it must be the wanted one, and no control.
+ */
+export async function choosePageWorkplace(page: Page, warehouseId: string) {
+  const access = await (await convexAs(page)).query("hr/access:display");
+  expect(access.ok).toBe(true);
+  const sites: { id: string; code: string; name: string }[] =
+    access.value.sites;
+  const chosen = sites.find((site) => site.id === warehouseId);
+  expect(chosen).toBeDefined();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  const control = page.getByRole("combobox", {
+    name: "Workplace",
+    exact: true,
+  });
+  if (sites.length === 1) {
+    await expect(control).toHaveCount(0);
+    return;
+  }
+  const label = `${chosen!.code} · ${chosen!.name}`;
   await control.click();
   await page.getByRole("option", { name: label, exact: true }).click();
   await expect(control).toHaveText(label);
@@ -185,6 +242,33 @@ export async function convexAs(page: Page) {
     mutation: (name: string, args: Record<string, unknown>) =>
       client.mutation(makeFunctionReference<"mutation">(name), args),
   };
+}
+
+/**
+ * One person's row of the shift list. Reads on while the server is still
+ * searching, as the screen does: every run leaves people behind, and the one
+ * asked for can come after more of them than one request looks at.
+ */
+export async function rosterRow(
+  api: Awaited<ReturnType<typeof convexAs>>,
+  args: { warehouseId: string; month: string; search: string },
+  employeeId: string,
+) {
+  let scanCursor: string | undefined;
+  for (let request = 0; request < 50; request += 1) {
+    const { value } = await api.query("hr/roster:roster", {
+      ...args,
+      pageSize: 20,
+      ...(scanCursor ? { scanCursor } : {}),
+    });
+    const row = value.page?.find(
+      (entry: { id: string }) => entry.id === employeeId,
+    );
+    if (row) return row;
+    if (value.status !== "scanning") break;
+    scanCursor = value.scanCursor;
+  }
+  throw new Error("HR_E2E_ROSTER_ROW_NOT_FOUND");
 }
 
 /** Private metadata only: no cookies, JWTs, request URLs or unrelated sessions. */

@@ -82,9 +82,7 @@ async function expectSelfService(page: Page) {
   await authCheckpoint(page, "after-local-role-change");
   await page.goto("/en/hr/today");
   await authCheckpoint(page, "after-self-navigation");
-  await expect(
-    page.getByRole("heading", { name: "My day", exact: true }),
-  ).toBeVisible();
+  await expect(page.getByTestId("hr-today")).toBeVisible();
   await expect(page.getByTestId("hr-denied")).toHaveCount(0);
   const today = await (await convexAs(page)).query("hr/self:today");
   expect(today.ok).toBe(true);
@@ -110,12 +108,24 @@ test("roles HR employee keeps self-service while real backend denies admin reads
   await asLocalRoles(["HR_EMPLOYEE"], async () => {
     await expectSelfService(page);
     const api = await convexAs(page);
+    // A stand-in needs no review role, so the gate lets staff in and the reach
+    // refuses whoever looks after nobody, before any day is read.
     expect(
-      await denial(
-        api.query("hr/review:queue", { from: "2026-01-01", to: "2026-01-02" }),
-      ),
-    ).toBe("AUTHORIZATION_DENIED");
+      await api.query("hr/review:queue", {
+        from: "2026-01-01",
+        to: "2026-01-02",
+      }),
+    ).toMatchObject({
+      ok: true,
+      value: { ok: false, code: "REVIEW_REACH_REQUIRED" },
+    });
     await page.goto("/en/hr/review");
+    await expect(page).toHaveURL(/\/en\/hr\/team$/);
+    await expect(page.getByTestId("hr-denied")).toBeVisible();
+    const own = (await api.query("hr/self:today")).value;
+    await page.goto(
+      `/en/hr/review?employee=${own.employee.id}&date=${own.today}`,
+    );
     await expect(page.getByTestId("hr-denied")).toBeVisible();
     denied = await expectAdminDenied(page);
   });
@@ -130,7 +140,7 @@ test("roles HR supervisor reviews team attendance but stays denied for HR admini
     await expectSelfService(page);
     await page.goto("/en/hr/review");
     await expect(
-      page.getByRole("heading", { name: "Review attendance", exact: true }),
+      page.getByRole("heading", { name: "Team today", exact: true }),
     ).toBeVisible();
     await expect(page.getByTestId("hr-denied")).toHaveCount(0);
     const today = (await (await convexAs(page)).query("hr/self:today")).value

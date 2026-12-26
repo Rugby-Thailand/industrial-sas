@@ -23,7 +23,8 @@ const state = vi.hoisted(() => ({
     permissions: [
       "hr.self.access",
       "hr.team.review",
-      "hr.admin.manage",
+      "hr.people.read",
+      "hr.people.manage",
       "hr.period.close",
       "hr.period.export",
     ],
@@ -67,7 +68,6 @@ import { NavigationGuardProvider } from "@/components/navigation/NavigationGuard
 import { hrRefs } from "@/lib/convex/hrApi";
 import { EmployeeForm } from "./EmployeeForm";
 import { HrPeriodDetailScreen } from "./PeriodDetailScreen";
-import { rangeFor } from "./ReviewScreen";
 import { ReviewDetail } from "./ReviewDetail";
 import { useHrWrite } from "./useHrWrite";
 
@@ -559,95 +559,5 @@ describe("write intent isolation (HR-022, HR-023)", () => {
       await result;
     });
     expect((await result!).kind).toBe("IDLE");
-  });
-});
-
-describe("review queue tabs (round 2 polish)", () => {
-  it("lists the chosen tab from the server and drops a selection absent from the new tab", async () => {
-    const { HrReviewScreen } = await import("./ReviewScreen");
-    const group = (employeeId: string, certified: boolean) => ({
-      employeeId,
-      employeeCode: `EMP-${employeeId}`,
-      employeeName: `Employee ${employeeId}`,
-      siteCode: "HQ",
-      items: [
-        {
-          businessDate: "2026-10-08",
-          status: certified ? "READY" : "EXCEPTION",
-          issue: certified ? undefined : "MISSING_RECORD",
-          disposition: certified ? "ABSENT" : null,
-          revision: certified ? 1 : 0,
-          certified,
-        },
-      ],
-    });
-    const calls: { tab?: string; cursor?: string }[] = [];
-    state.queries.set(
-      ref(hrRefs.queuePage),
-      (args: { tab?: string; cursor?: string }) => {
-        calls.push(args);
-        return {
-          ok: true,
-          requestId: "q",
-          value: {
-            ...page(
-              args.tab === "CERTIFIED"
-                ? [group("C", true)]
-                : [group("A", false), group("B", false)],
-            ),
-            today: "2026-10-09",
-            tab: args.tab,
-          },
-        };
-      },
-    );
-    renderWithIntl(<HrReviewScreen />, { locale: "en" });
-    expect(calls.at(-1)).toMatchObject({ tab: "OPEN", pageSize: 20 });
-    expect(
-      screen.getByText("2 items need review on this page"),
-    ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Employee A/ }));
-    expect(
-      screen.getByRole("button", { name: /Employee A/, current: true }),
-    ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("radio", { name: /Certified/ }));
-    expect(calls.at(-1)).toMatchObject({ tab: "CERTIFIED" });
-    expect(
-      screen.getByText("1 certified item on this page"),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByText("2 items need review on this page"),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: /Back to the list/ }),
-    ).not.toBeInTheDocument();
-    // The employee code stays fully visible in a queue card.
-    expect(screen.getByText(/EMP-C/)).toBeInTheDocument();
-  });
-});
-
-describe("review window for a linked day", () => {
-  it("never builds an inverted queue range, even for a future linked date", () => {
-    const today = "2026-10-09";
-    expect(rangeFor(today, undefined)).toEqual({
-      from: "2026-09-26",
-      to: today,
-    });
-    // Inside the default window: unchanged.
-    expect(rangeFor(today, "2026-10-01")).toEqual({
-      from: "2026-09-26",
-      to: today,
-    });
-    // Earlier: the window moves back to contain it.
-    expect(rangeFor(today, "2026-08-01")).toEqual({
-      from: "2026-08-01",
-      to: "2026-08-14",
-    });
-    // Future (a hand-edited link): the default window, never from > to.
-    for (const date of ["2026-10-10", "2027-01-01"]) {
-      const range = rangeFor(today, date);
-      expect(range).toEqual({ from: "2026-09-26", to: today });
-      expect(range.from <= range.to).toBe(true);
-    }
   });
 });

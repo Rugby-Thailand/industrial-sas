@@ -16,11 +16,14 @@
 import { v } from "convex/values";
 
 import type { Doc } from "../_generated/dataModel";
-import { HR_PERMISSION } from "../lib/permissions";
+import { grantedPermissionsAmong } from "../lib/navigationGrants";
+import { ACCESS_PERMISSION, HR_PERMISSION } from "../lib/permissions";
 import {
   queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
+import { CODE } from "../model/authorization/featureRegistry";
+import { withRetiredHrAdmin } from "../model/authorization/navigationPermissions";
 import { timezoneOffsetMinutes } from "../model/hr/calendar";
 import {
   HR_MAX_CHUNK,
@@ -42,6 +45,15 @@ export const HR_ACCESS_GATE = Object.freeze({
   target: { table: "hrEmployees" },
 } as const);
 
+/** Held beside the HR areas: the basic roles, and what payroll consists of. */
+const OTHER_HR_CODES: readonly string[] = Object.freeze([
+  ACCESS_PERMISSION.basicRolesAssign,
+  CODE.hrPayroll.read,
+  CODE.hrPayroll.update,
+  CODE.hrPayroll.approve,
+  CODE.hrPayroll.recordPayment,
+]);
+
 /** The clock-free access facts `display` answers. */
 export async function accessFacts(ctx: TenantFunctionContext) {
   const permissions = await heldHrPermissions(ctx);
@@ -55,7 +67,11 @@ export async function accessFacts(ctx: TenantFunctionContext) {
     : { sites: [], complete: true };
   const employee = await linkedEmployee(ctx);
   return {
-    permissions,
+    permissions: [
+      ...withRetiredHrAdmin(permissions),
+      // These open pages of their own, but nobody's workplace list.
+      ...(await grantedPermissionsAmong(ctx, OTHER_HR_CODES)),
+    ],
     organizationName: ctx.tenant.organization.name,
     timezone,
     timezoneSupported: offset.ok,

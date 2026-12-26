@@ -298,7 +298,13 @@ describe("HR roles and the shell boundary (HR-002, A15)", () => {
     ).toMatchObject({ navigationPermissions: expect.any(Array) });
     expect(
       value(await call(world, access.display, {}, HR_ADMIN)).permissions,
-    ).toEqual(HR_PERMISSION_CODES);
+      // The older name too, for screens that still ask for it, and the code
+      // that opens the app access section of HR settings.
+    ).toEqual([
+      ...HR_PERMISSION_CODES,
+      "hr.admin.manage",
+      "access.basicRoles.assign",
+    ]);
   });
 
   it("provisions HR for an existing organization without broadening customized roles", async () => {
@@ -355,7 +361,9 @@ describe("HR roles and the shell boundary (HR-002, A15)", () => {
     expect(grants.filter((g) => g.roleId === roleIds.legacy)).toHaveLength(
       PLANNER_PERMISSION_CODES.length +
         ACCESS_PERMISSION_CODES.length +
-        HR_ADMIN_PERMISSION_CODES.length,
+        HR_ADMIN_PERMISSION_CODES.length +
+        // `hr.admin.manage`, stored beside the codes it became.
+        1,
     );
     const managers = await world.t.run((ctx) =>
       ctx.db
@@ -1010,10 +1018,12 @@ describe("corrections and review (HR-030 – HR-034)", () => {
       await decide(SUPERVISOR, { expectedVersion: 7, reason: "Old screen" }),
       "DECISION_STALE",
     );
-    // The employee holds no review permission, so forged review is denied outright.
-    expect(await decide(EMPLOYEE, { reason: "Approve myself" })).toMatchObject({
-      ok: false,
-    });
+    // The employee looks after nobody, so a forged review is refused before
+    // anything is read. A stand-in passes the same gate (`hr/reach.ts`).
+    refused(
+      await decide(EMPLOYEE, { reason: "Approve myself" }),
+      "REVIEW_REACH_REQUIRED",
+    );
     written(
       await decide(SUPERVISOR, { reason: "Please give the real end time" }),
     );
@@ -1888,7 +1898,8 @@ it.each([true, false])(
         await call(world, self.clockOut, { requestId: rid("first-out") }),
       );
     }
-    setNow("2026-10-12", "23:29");
+    // Two hours before the shift an arrival becomes early for it.
+    setNow("2026-10-12", "21:59");
     expect(value(await call(world, self.today, {})).businessDate).toBe(
       "2026-10-12",
     );

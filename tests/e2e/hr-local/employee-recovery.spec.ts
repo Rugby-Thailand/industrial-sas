@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
-import { test, expect, convexAs } from "./fixtures";
+import { test, expect, convexAs, openPerson } from "./fixtures";
 import { readHrFixture } from "./setup";
 
 const PROFILE = "hr/employeeProfile:employeeProfile";
@@ -8,7 +8,7 @@ const SAVE_PROFILE = "hr/employeeProfile:saveEmployeeProfile";
 const LIFE = "hr/employeeProfile:employeeLifecycle";
 const EVENT = "hr/employeeProfile:recordEmploymentEvent";
 
-async function subject(page: Page) {
+async function subject(page: Page, tab: "Job" | "Private") {
   await page.goto("/en/hr/employees");
   await expect(
     page.getByRole("button", { name: "Add employee", exact: true }),
@@ -37,8 +37,7 @@ async function subject(page: Page) {
   });
   expect(created.ok && created.value.written).toBe(true);
   await page.goto(`/en/hr/employees?q=${code}&status=ALL#recovery`);
-  await page.getByRole("button", { name: `Edit ${code}`, exact: true }).click();
-  await expect(page.getByTestId("hr-employee-profile")).toBeVisible();
+  await openPerson(page, code, tab);
   return { api, id: created.value.documentId as string };
 }
 
@@ -98,7 +97,7 @@ for (const section of ["personal", "contact"] as const) {
     page,
   }) => {
     const gate = await holdResponse(page, SAVE_PROFILE);
-    const { api, id } = await subject(page);
+    const { api, id } = await subject(page, "Private");
     const label =
       section === "personal" ? "Edit personal details" : "Edit contact details";
     const title =
@@ -134,7 +133,8 @@ for (const section of ["personal", "contact"] as const) {
             ? "hr-employee-personal"
             : "hr-employee-contact",
         ),
-      ).toContainText(privateValue);
+        // How to reach somebody comes back as dots.
+      ).toContainText(section === "personal" ? privateValue : "••••");
       await page.getByRole("button", { name: label, exact: true }).click();
       await expect(
         dialog.getByRole("button", {
@@ -168,7 +168,7 @@ test("employee committed offboard response loss exposes recovery after its origi
   page,
 }) => {
   const gate = await holdResponse(page, EVENT);
-  const { api, id } = await subject(page);
+  const { api, id } = await subject(page, "Job");
   const reason = "Synthetic recovery exit";
   try {
     await page
@@ -193,6 +193,7 @@ test("employee committed offboard response loss exposes recovery after its origi
     const requestId = await retainedId(page, reason, 1);
     gate.abandon();
     await page.reload();
+    await page.getByRole("button", { name: /^Lifecycle history/ }).click();
     await expect(page.getByTestId("hr-employee-lifecycle")).toContainText(
       reason,
     );
@@ -233,8 +234,8 @@ for (const kind of ["profile", "payment", "lifecycle"] as const) {
     page,
     context,
   }) => {
-    const { api, id } = await subject(page);
     const life = kind === "lifecycle";
+    const { api, id } = await subject(page, life ? "Job" : "Private");
     const payment = kind === "payment";
     const query = life
       ? LIFE
@@ -263,12 +264,8 @@ for (const kind of ["profile", "payment", "lifecycle"] as const) {
         .fill("2026-09-30");
       await dialog.getByLabel(/^Reason/).fill("Private unsent exit");
     } else if (payment) {
-      await dialog
-        .getByLabel("Bank", { exact: true })
-        .fill("Private unsent bank");
-      await dialog
-        .getByLabel("Account number", { exact: true })
-        .fill("4567890123");
+      await dialog.getByLabel(/^Bank( \*)?$/).fill("Private unsent bank");
+      await dialog.getByLabel(/^Account number( \*)?$/).fill("4567890123");
     } else
       await dialog
         .getByLabel("Nickname", { exact: true })

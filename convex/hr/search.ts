@@ -4,7 +4,7 @@
  *
  * Each query is bound to the permission of the page it opens and returns
  * only what that page may show: reviewers see their reviewable employees
- * (direct reports, or the HR site scope) and never themselves; HR admins see
+ * (whoever `reach.ts` gives them) and never themselves; HR admins see
  * their site scope on active sites, as the editor does. Explicit codes of
  * any schema-valid length (`A`, `12`, `NIGHT`) use the org/code index, one
  * exact read each; a name of two or more characters is a bounded,
@@ -31,11 +31,11 @@ import {
   MAX_SEARCH_TEXT,
   normalizeSearchText,
 } from "../model/search/text";
+import { PERIOD_READ, periodFor, readsDrafts } from "./periodReading";
+import { REVIEW_GATE, reachLanes, timeReviewAccess, timeScope } from "./reach";
 import {
   MAX_SITE_EMPLOYEES,
   inScope,
-  reviewBlocker,
-  reviewScope,
   scopedSites,
   scopedSitesAnyStatus,
   siteScope,
@@ -244,17 +244,19 @@ async function search(
 }
 
 /**
- * Employees the actor may review: direct reports for a supervisor, the site
- * scope for HR. The actor's own record is excluded (no self-review). The
- * review page opens any of them (`review.dayDetail` applies the same rule).
+ * Employees whose time the actor may review: their team, their departments
+ * and whom they stand in for, or the site scope for HR. The actor's own record
+ * is excluded (no self-review). The review page opens any of them
+ * (`review.dayDetail` applies the same rule).
  */
 export const reviewEmployees = queryWithOrg({
   args: searchArgs,
   returns: v.any(),
-  permissionCode: HR_PERMISSION.teamReview,
+  anyPermissionCodes: REVIEW_GATE,
   target: { table: "hrEmployees" },
   handler: async (ctx, args): Promise<EmployeeSearchResult> => {
-    const scope = await reviewScope(ctx);
+    const scope = await timeScope(ctx);
+    if (scope === null) return { items: [], complete: true };
     let identitiesComplete = true;
     const result = await search(
       ctx,
@@ -262,7 +264,7 @@ export const reviewEmployees = queryWithOrg({
       async (employees) => {
         const visible: Employee[] = [];
         for (const employee of employees) {
-          const blocker = await reviewBlocker(ctx, scope, employee);
+          const blocker = await timeReviewAccess(ctx, scope, employee);
           if (blocker === "LIMIT_EXCEEDED") identitiesComplete = false;
           if (blocker === null) visible.push(employee);
         }
@@ -270,15 +272,17 @@ export const reviewEmployees = queryWithOrg({
       },
       async () => {
         if (scope.admin) return await adminCandidates(ctx, scope.sites);
-        const rows = await ctx.tenantDb
-          .byIndex<Employee>("hrEmployees", "by_orgId_supervisorUserId", [
-            { field: "supervisorUserId", value: scope.actorUserId },
-          ])
-          .take(MAX_SITE_EMPLOYEES + 1);
-        return {
-          employees: rows.slice(0, MAX_SITE_EMPLOYEES),
-          complete: rows.length <= MAX_SITE_EMPLOYEES && scope.sites.complete,
-        };
+        const found = new Map<string, Employee>();
+        let complete = scope.sites.complete;
+        for (const { index, equality } of reachLanes(scope)) {
+          const rows = await ctx.tenantDb
+            .byIndex<Employee>("hrEmployees", index, equality)
+            .take(MAX_SITE_EMPLOYEES + 1);
+          if (rows.length > MAX_SITE_EMPLOYEES) complete = false;
+          for (const row of rows.slice(0, MAX_SITE_EMPLOYEES))
+            found.set(row._id, row);
+        }
+        return { employees: [...found.values()], complete };
       },
     );
     return { ...result, complete: result.complete && identitiesComplete };
@@ -292,7 +296,7 @@ export const reviewEmployees = queryWithOrg({
 export const adminEmployees = queryWithOrg({
   args: searchArgs,
   returns: v.any(),
-  permissionCode: HR_PERMISSION.adminManage,
+  permissionCode: HR_PERMISSION.peopleRead,
   target: { table: "hrEmployees" },
   handler: async (ctx, args): Promise<EmployeeSearchResult> => {
     const scope = await siteScope(ctx);
@@ -317,12 +321,13 @@ export const adminEmployees = queryWithOrg({
 export const periodsByRange = queryWithOrg({
   args: { from: v.string(), to: v.string() },
   returns: v.any(),
-  permissionCode: HR_PERMISSION.periodClose,
+  anyPermissionCodes: PERIOD_READ,
   target: { table: "hrPeriods" },
   handler: async (ctx, args) => {
     if (!isIsoDate(args.from) || !isIsoDate(args.to))
       return { items: [], complete: true };
     const list = await scopedSitesAnyStatus(ctx, await siteScope(ctx));
+    const drafts = await readsDrafts(ctx);
     let complete = list.complete;
     const items = [];
     for (const site of list.sites) {
@@ -340,8 +345,9 @@ export const periodsByRange = queryWithOrg({
         // invariant broke and the answer is reported incomplete.
         .take(2);
       if (periods.length > 1) complete = false;
-      for (const period of periods)
-        if (period.endDate === args.to)
+      for (const stored of periods) {
+        const period = periodFor(stored, drafts);
+        if (period?.endDate === args.to)
           items.push({
             id: period._id,
             siteCode: site.code,
@@ -351,6 +357,7 @@ export const periodsByRange = queryWithOrg({
             status: period.status,
             latestClosedVersion: period.latestClosedVersion,
           });
+      }
     }
     return { items, complete };
   },

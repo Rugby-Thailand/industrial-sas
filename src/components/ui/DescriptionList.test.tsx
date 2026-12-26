@@ -89,4 +89,21 @@ describe("DescriptionList", () => {
       "@max-md:grid-cols-2",
     );
   });
+
+  it("gives each fact a ruled line, its value at the end, in lines layout", () => {
+    const { container } = render(
+      <DescriptionList
+        layout="lines"
+        items={[
+          { id: "code", label: "Code", value: "EMP-01" },
+          { id: "site", label: "Workplace", value: "HQ" },
+        ]}
+      />,
+    );
+    const list = container.querySelector("dl")!;
+    expect(list).toHaveClass("divide-y");
+    expect(list).not.toHaveClass("grid");
+    expect(screen.getByText("Code")).toHaveClass("shrink-0");
+    expect(screen.getByText("EMP-01")).toHaveClass("ml-auto", "text-right");
+  });
 });

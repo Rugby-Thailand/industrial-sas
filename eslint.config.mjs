@@ -98,10 +98,7 @@ const frontendImports = ({
 
 // Each list names today's exact offenders. Migrate a file, then delete its
 // entry; ui-reuse-lint.integration.test.ts fails while an entry is stale.
-export const legacyRawTables = [
-  // Roster matrix: separated borders, a sticky first column and roving cell focus.
-  "src/features/hr/ShiftsRoster.tsx",
-];
+export const legacyRawTables = [];
 export const legacyFeaturePagers = [];
 // Reviewed raw colours that stay, each with its reason in docs/design/colors.md.
 export const rawColourExceptions = [
@@ -163,6 +160,7 @@ export const rawListExceptions = [
   "src/components/ui/DescriptionList.tsx",
   "src/components/ui/StatStrip.tsx",
   "src/features/customers/CustomerTable.tsx",
+  "src/features/hr/person/FactRows.tsx",
   "src/features/inventoryDashboard/widgets/stats.tsx",
   "src/features/purchasing/PurchaseOrderDetail.tsx",
 ];

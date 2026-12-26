@@ -314,16 +314,19 @@ it("independent annual opening after reinstatement keeps the original hire anniv
 });
 
 it.each([
-  "hr.employee.profile.save",
-  "hr.employee.payment.save",
-  "hr.employee.lifecycle",
+  ["hr.employee.profile.save", "hr.private.manage"],
+  ["hr.employee.payment.save", "hr.private.manage"],
+  ["hr.employee.lifecycle", "hr.people.manage"],
 ])(
-  "independent recovery %s rechecks current admin permission even while self permission remains",
-  async (operation) => {
+  "independent recovery %s rechecks %s even while every other permission remains",
+  async (operation, permissionCode) => {
     const w = await fixture();
+    // As a save on the Access page does: the older code, stored beside a
+    // complete set only, goes with the first permission taken away.
+    const taken = [permissionCode, "hr.admin.manage"];
     await w.t.run(async (ctx) => {
       for (const p of await ctx.db.query("rolePermissions").collect())
-        if (p.orgId === w.orgA && p.permissionCode === "hr.admin.manage")
+        if (p.orgId === w.orgA && taken.includes(p.permissionCode))
           await ctx.db.delete(p._id);
     });
     expect(

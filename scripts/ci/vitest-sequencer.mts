@@ -18,7 +18,7 @@ const secondsByFile: Readonly<Record<string, number>> = {
   "src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx": 13,
   "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx": 8,
   "src/features/finishedGoods/jobScan/LocationPicker.ai.test.tsx": 6,
-  "src/features/hr/EmployeeProfileSections.test.tsx": 12,
+  "src/features/hr/person/PersonPage.test.tsx": 12,
   "src/features/hr/HrOrgSettings.test.tsx": 7,
   "tests/integration/catalogue-search-budget.integration.test.ts": 4,
   "tests/integration/ci-codegen-isolation.integration.test.ts": 8,

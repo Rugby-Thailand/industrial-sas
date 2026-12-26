@@ -1,13 +1,18 @@
-import { HrAnnouncementManageScreen } from "@/features/hr/AnnouncementManageScreen";
-import { RouteMessages } from "@/i18n/RouteMessages";
-export default function Page({
+import { redirect } from "next/navigation";
+
+import { ROUTES } from "@/lib/navigation";
+import { withQuery, type SearchParams } from "@/lib/withQuery";
+
+/** Managing moved onto the News page. Old links keep working. */
+export default async function Page({
   params,
+  searchParams,
 }: {
   readonly params: Promise<{ locale: string }>;
+  readonly searchParams: Promise<SearchParams>;
 }) {
-  return (
-    <RouteMessages hrWorkflow="announcementManage" params={params}>
-      <HrAnnouncementManageScreen />
-    </RouteMessages>
+  const { locale } = await params;
+  redirect(
+    withQuery(`/${locale}${ROUTES.hrAnnouncements}`, await searchParams),
   );
 }

@@ -4,6 +4,8 @@ import * as approvalFlows from "../../../convex/hr/approvalFlows";
 import * as corrections from "../../../convex/hr/corrections";
 import * as leave from "../../../convex/hr/leave";
 import * as leaveFlow from "../../../convex/hr/leaveFlow";
+import * as leaveReview from "../../../convex/hr/leaveReview";
+import * as myRequests from "../../../convex/hr/myRequests";
 import * as requestEvents from "../../../convex/hr/requestEvents";
 import * as requestSettings from "../../../convex/hr/requestSettings";
 import { thailandDefaults } from "../../../convex/model/hr/policy";
@@ -26,6 +28,8 @@ async function fixture() {
   const hr = await hrWorld({
     "hr/leave": leave,
     "hr/leaveFlow": leaveFlow,
+    "hr/leaveReview": leaveReview,
+    "hr/myRequests": myRequests,
     "hr/corrections": corrections,
     "hr/approvalFlows": approvalFlows,
     "hr/requestSettings": requestSettings,
@@ -364,4 +368,145 @@ it("lets an employee withdraw an undecided correction", async () => {
   );
   expect(day).not.toHaveProperty("pendingCorrectionId");
   expect(correction).toMatchObject({ status: "RETURNED", version: 2 });
+});
+
+const TODAY = "2026-12-19";
+type Review = {
+  readonly item: Record<string, unknown>;
+  readonly waiting: Record<string, unknown> | null;
+  readonly [key: string]: unknown;
+};
+const review = async (
+  f: Awaited<ReturnType<typeof fixture>>,
+  subject: string,
+  id: string,
+) =>
+  (await f.call(subject, leaveReview.one, { id, today: TODAY })) as
+    | (Review & { readonly ok: true })
+    | { readonly ok: false; readonly code: string };
+
+it("opens one leave request for whoever decides it, with the row they decide", async () => {
+  const f = await fixture();
+  await f.twoSteps();
+  const { documentId } = saved(await f.submit());
+  const id = String(documentId);
+  expect(await review(f, f.boss.subject, id)).toMatchObject({
+    ok: true,
+    employee: { code: "E001" },
+    item: { status: "PENDING", reason: "Family matter" },
+    leave: { dates: [MONDAY], paidDays: 1 },
+    waiting: { id, version: 1, hasSteps: true, canDecline: true },
+    conflict: null,
+    canGiveBack: false,
+  });
+  // Named in a later step: may read it, and has nothing to decide yet.
+  const director = await review(f, f.director.subject, id);
+  expect(director).toMatchObject({ ok: true, waiting: null });
+  // Its sender reads it on their own page, and anybody else learns nothing.
+  for (const subject of [f.staff.subject, (await f.member("other")).subject])
+    expect(await review(f, subject, id)).toEqual({
+      ok: false,
+      code: "NOT_FOUND",
+    });
+  expect(await review(f, f.boss.subject, "not-an-id")).toEqual({
+    ok: false,
+    code: "NOT_FOUND",
+  });
+
+  saved(await f.decide(f.boss.subject, id, "APPROVE", leaveFlow.decide));
+  expect(await review(f, f.boss.subject, id)).toMatchObject({
+    ok: true,
+    waiting: null,
+    history: [{ action: "SUBMITTED" }, { action: "STEP_APPROVED" }],
+  });
+  expect(await review(f, f.director.subject, id)).toMatchObject({
+    waiting: { id, currentStep: 1 },
+  });
+});
+
+it("lets leave the law gives go back once it no longer fits the day", async () => {
+  const f = await fixture();
+  const { documentId } = saved(await f.submit({ type: "SICK" }));
+  const id = String(documentId);
+  expect(await review(f, f.boss.subject, id)).toMatchObject({
+    // Whoever reads it is the one it waits for, and is named all the same.
+    item: { waitingFor: { hr: false, names: ["boss"] } },
+    waiting: { canDecline: false },
+    conflict: null,
+  });
+  await f.world.t.run(async (ctx) => {
+    await ctx.db.patch(f.staffId, { employmentEndDate: "2026-12-20" });
+  });
+  expect(await review(f, f.boss.subject, id)).toMatchObject({
+    waiting: { canDecline: true },
+    conflict: "LEAVE_EMPLOYMENT_CHANGED",
+  });
+});
+
+it("offers HR to give days back once leave is approved, and shows its sender what happened", async () => {
+  const f = await fixture();
+  const { documentId } = saved(await f.submit({ to: "2026-12-22" }));
+  const id = String(documentId);
+  saved(await f.decide(f.boss.subject, id));
+  expect(await review(f, f.boss.subject, id)).toMatchObject({
+    canGiveBack: false,
+  });
+  expect(await review(f, HR_USER, id)).toMatchObject({ canGiveBack: true });
+  saved(
+    await f.call(HR_USER, leave.adjust, {
+      requestId: hrRequestId(),
+      leaveRequestId: id,
+      expectedVersion: 2,
+      restoreDates: ["2026-12-22"],
+      reason: "Came in to work",
+    }),
+  );
+  const own = await f.call(f.staff.subject, myRequests.one, { id });
+  expect(own).toMatchObject({
+    ok: true,
+    item: { source: "LEAVE", status: "APPROVED", days: 1 },
+    leave: { dates: [MONDAY] },
+    history: [
+      { action: "SUBMITTED" },
+      { action: "APPROVED" },
+      {
+        action: "HR_ADJUSTMENT",
+        reason: "Came in to work; restored dates 2026-12-22",
+      },
+    ],
+    earlier: [],
+  });
+  expect(await f.call(f.boss.subject, myRequests.one, { id })).toMatchObject({
+    ok: false,
+  });
+});
+
+it("keeps what leave was before it was corrected", async () => {
+  const f = await fixture();
+  const { documentId } = saved(await f.submit());
+  const id = String(documentId);
+  saved(await f.decide(f.boss.subject, id, "RETURN"));
+  const again = {
+    type: "ANNUAL" as const,
+    from: "2026-12-22",
+    to: "2026-12-22",
+    reason: "Another day",
+    leaveRequestId: id,
+    expectedVersion: 2,
+  };
+  const prepared = await f.call(f.staff.subject, leave.preview, again);
+  saved(
+    await f.call(f.staff.subject, leave.resubmit, {
+      requestId: hrRequestId(),
+      ...again,
+      expectedPreviewHash:
+        ("previewHash" in prepared && prepared.previewHash) || "x",
+    }),
+  );
+  expect(await f.call(f.staff.subject, myRequests.one, { id })).toMatchObject({
+    item: { from: "2026-12-22", reason: "Another day" },
+    earlier: [
+      { type: "ANNUAL", from: MONDAY, days: 1, reason: "Family matter" },
+    ],
+  });
 });

@@ -74,17 +74,18 @@
     "jobScanRecords": "รายการที่สแกนแล้ว",
     "inventoryDashboard": "แดชบอร์ดสินค้าคงคลัง",
     "sectionHr": "บุคลากร",
-    "hrAttendance": "การลงเวลา",
-    "hrAdministration": "จัดการบุคคล",
-    "hrMyLeave": "การลาของฉัน",
-    "hrAnnouncementsFeed": "ประกาศทั้งหมด",
-    "hrMyPayslips": "สลิปเงินเดือนของฉัน",
+    "hrTeam": "ทีมวันนี้",
+    "hrApprovals": "HR รออนุมัติ",
+    "hrShifts": "กะการทำงาน",
+    "hrPayslipFiles": "ไฟล์สลิป",
+    "customerReview": "ลูกค้าที่ต้องตรวจ",
+    "customerLine": "LINE ลูกค้า",
     "hrToday": "วันนี้",
     "hrTime": "ประวัติการลงเวลา",
-    "hrProfile": "โปรไฟล์",
-    "hrReview": "ตรวจคำขอ",
+    "hrProfile": "ข้อมูลของฉัน",
+    "hrReview": "วันที่ผ่านมาของทีม",
     "hrEmployees": "พนักงาน",
-    "hrPeriods": "งวดเวลา",
+    "hrPeriods": "ปิดงวด",
     "hrSettings": "ตั้งค่า HR",
     "newProduct": "เพิ่มสินค้าสำเร็จรูป",
     "newCustomer": "เพิ่มลูกค้า",
@@ -109,9 +110,7 @@
     "hrRequests": "คำขอของฉัน",
     "hrHolidays": "วันหยุดบริษัท",
     "hrLeave": "การลา",
-    "hrLeaveReview": "ตรวจคำขอลา",
     "hrAnnouncements": "ประกาศ",
-    "hrAnnouncementsManage": "จัดการประกาศ",
     "hrNotifications": "การแจ้งเตือน",
     "hrPayslips": "สลิปเงินเดือน",
     "hrPayslipImport": "นำเข้าสลิปเงินเดือน",
@@ -121,10 +120,66 @@
     "accountMenu": "บัญชี",
     "manageAccount": "จัดการบัญชี",
     "signOut": "ออกจากระบบ",
-    "currentWarehouse": "คลังที่ใช้งาน"
+    "currentWarehouse": "คลังที่ใช้งาน",
+    "waitingCount": "รอ {number} รายการ",
+    "notificationsUnread": "การแจ้งเตือน ยังไม่อ่าน {number} รายการ",
+    "moduleMenu": "เมนู{module}",
+    "menu": {
+      "requests": "คำขอ",
+      "pay": "สลิปเงินเดือน",
+      "me": "ข้อมูลของฉัน",
+      "approvals": "รออนุมัติ",
+      "news": "ประกาศ",
+      "settings": "ตั้งค่า"
+    },
+    "bar": {
+      "hr": {
+        "today": "วันนี้",
+        "requests": "คำขอ",
+        "payslips": "สลิป",
+        "profile": "ของฉัน",
+        "team": "ทีม",
+        "approvals": "รออนุมัติ",
+        "employees": "พนักงาน",
+        "shifts": "กะ",
+        "announcements": "ประกาศ",
+        "periods": "ปิดงวด",
+        "payroll": "เงินเดือน",
+        "settings": "ตั้งค่า",
+        "payslipFiles": "ไฟล์สลิป"
+      },
+      "planner": {
+        "storageMap": "ผังคลัง",
+        "finishedGoods": "สินค้า",
+        "jobScan": "สแกน",
+        "jobScanRecords": "สแกนแล้ว",
+        "inventoryDashboard": "ภาพรวม",
+        "storageLocations": "จุดเก็บ",
+        "customers": "ลูกค้า",
+        "customerReview": "ต้องตรวจ",
+        "customerLine": "LINE ลูกค้า"
+      },
+      "purchasing": {
+        "mine": "คำขอ",
+        "approvals": "รออนุมัติ",
+        "orders": "ใบสั่งซื้อ",
+        "receiving": "รับของ",
+        "finance": "สรุป",
+        "exceptions": "ต้องตรวจ",
+        "settings": "ตั้งค่า"
+      },
+      "admin": {
+        "access": "สิทธิ์",
+        "aiUsage": "การใช้ AI",
+        "staffLine": "LINE พนักงาน"
+      }
+    },
+    "hrSalaries": "เงินเดือนพนักงาน",
+    "hrPayroll": "เงินเดือน",
+    "hrPayrollSettings": "วิธีจ่ายเงินเดือน"
   },
   "AuthorizationRefusal": {
-    "message": "{reason, select, NO_PERMISSION {{detail, select, both {คุณไม่มีสิทธิ์{action}ใน{feature}} other {คุณไม่มีสิทธิ์ทำรายการนี้}}} OUT_OF_WAREHOUSE_SCOPE {{detail, select, both {คุณไม่สามารถ{action}ใน{feature}นอกคลังสินค้าที่ได้รับสิทธิ์} feature {{feature}อยู่นอกคลังสินค้าที่คุณได้รับสิทธิ์} other {รายการนี้อยู่นอกคลังสินค้าที่คุณได้รับสิทธิ์}}} ENTITLEMENT_DISABLED {{detail, select, none {โมดูลนี้ไม่ได้เปิดใช้งานสำหรับองค์กรของคุณ} other {{feature}ไม่ได้เปิดใช้งานสำหรับองค์กรของคุณ}}} HR_PERIOD_CLOSING {งวดเวลา HR นี้กำลังปิดงวด จึงไม่สามารถแก้ไขได้} SELF_APPROVAL {คุณไม่สามารถอนุมัติคำขอที่คุณสร้างหรือแก้ไขเองได้} AUTHORIZATION_DENIED {{detail, select, both {ระบบปฏิเสธการ{action}ใน{feature}} other {ไม่สามารถดำเนินการตามคำขอนี้ได้}}} other {ไม่สามารถดำเนินการตามคำขอนี้ได้}}"
+    "message": "{reason, select, NO_PERMISSION {{detail, select, both {คุณไม่มีสิทธิ์{action}ใน{feature}} other {คุณไม่มีสิทธิ์ทำรายการนี้}}} OUT_OF_WAREHOUSE_SCOPE {{detail, select, both {คุณไม่สามารถ{action}ใน{feature}นอกคลังสินค้าที่ได้รับสิทธิ์} feature {{feature}อยู่นอกคลังสินค้าที่คุณได้รับสิทธิ์} other {รายการนี้อยู่นอกคลังสินค้าที่คุณได้รับสิทธิ์}}} ENTITLEMENT_DISABLED {{detail, select, none {โมดูลนี้ไม่ได้เปิดใช้งานสำหรับองค์กรของคุณ} other {{feature}ไม่ได้เปิดใช้งานสำหรับองค์กรของคุณ}}} HR_PERIOD_CLOSING {งวดเวลา HR นี้กำลังปิดงวด จึงไม่สามารถแก้ไขได้} SELF_APPROVAL {คุณไม่สามารถอนุมัติคำขอที่คุณสร้างหรือแก้ไขเองได้} REQUESTER_HOLDS_ROLE {ผู้ขอมีบทบาทนี้แล้ว ให้ปฏิเสธคำขอ หรือถอดบทบาทนี้จากผู้ขอก่อน} ACCESS_CHANGED {มีคนอื่นแก้ไปแล้วระหว่างนี้ ดูว่าอะไรเปลี่ยน แล้วลองใหม่} AUTHORIZATION_DENIED {{detail, select, both {ระบบปฏิเสธการ{action}ใน{feature}} other {ไม่สามารถดำเนินการตามคำขอนี้ได้}}} other {ไม่สามารถดำเนินการตามคำขอนี้ได้}}"
   },
   "Workspace": {
     "organization": "องค์กร",

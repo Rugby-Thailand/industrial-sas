@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { test, expect, convexAs } from "./fixtures";
+import { test, expect, convexAs, editJob, expectPersonPage } from "./fixtures";
 import { readHrFixture } from "./setup";
 
 const BLUE =
@@ -92,14 +92,18 @@ test("protocol legacy employee save retains all six org fields through registere
     .employee;
   expect(after).toMatchObject(orgFields);
   expect(after.version).toBe(before.version + 1);
+  // An address saved before people had pages of their own.
   await page.goto(
     `/en/hr/employees?employee=${employeeId}&mode=edit&q=${code}`,
   );
+  await expectPersonPage(page, `Legacy preserved ${tag}`);
+  await editJob(page);
   const form = page.getByTestId("hr-employee-form");
   await expect(form.getByLabel(/^Display name/)).toHaveValue(
     `Legacy preserved ${tag}`,
   );
   await page.reload();
+  await editJob(page);
   await expect(
     form.getByRole("combobox", { name: "Department", exact: true }),
   ).toHaveText(`Protocol department ${tag}`);

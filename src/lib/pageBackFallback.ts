@@ -1,5 +1,17 @@
 import { LOCALES } from "@/i18n/routing";
-import { readEmployeesUrl, readReviewUrl, ROUTES } from "./navigation";
+import {
+  readSettingsSection,
+  SETTINGS_LIST_DEFAULTS,
+  settingsParent,
+} from "./hrSettingsSections";
+import {
+  movedReviewList,
+  PAST_DAYS_KEYS,
+  readEmployeesUrl,
+  readMeView,
+  readPastDays,
+  ROUTES,
+} from "./navigation";
 
 const internalOrigin = "https://page-back.invalid";
 
@@ -40,18 +52,33 @@ function relativeHref(url: URL): string {
   return url.pathname + url.search + url.hash;
 }
 
+/** A settings page is one row of its list; the list drops the row's own state. */
+function settingsListParent(url: URL): string | null {
+  const section = readSettingsSection(url.searchParams);
+  if (section === null) return null;
+  const parent = new URL(url);
+  for (const key of ["section", ...Object.keys(SETTINGS_LIST_DEFAULTS)])
+    parent.searchParams.delete(key);
+  const list = settingsParent(section);
+  if (list !== null) parent.searchParams.set("section", list);
+  return relativeHref(parent);
+}
+
 function selectedListParent(url: URL): string | null {
+  if (url.pathname === ROUTES.hrSettings) return settingsListParent(url);
   let owned: readonly string[];
   if (
     url.pathname === ROUTES.hrEmployees &&
     readEmployeesUrl(url.searchParams).mode !== "LIST"
   )
-    owned = ["employee", "mode", "focus"];
+    owned = ["mode"];
+  else if (url.pathname === ROUTES.hrTeam && readPastDays(url.searchParams))
+    owned = ["view", ...PAST_DAYS_KEYS];
   else if (
-    url.pathname === ROUTES.hrReview &&
-    readReviewUrl(url.searchParams).selection
+    url.pathname === ROUTES.hrProfile &&
+    readMeView(url.searchParams) !== null
   )
-    owned = ["employee", "date", "focus"];
+    owned = url.searchParams.has("letter") ? ["letter"] : ["view"];
   else return null;
   const parent = new URL(url);
   for (const key of owned) parent.searchParams.delete(key);
@@ -65,25 +92,32 @@ export function moduleBackFallback(currentHref: string): string | null {
   const selectedParent = selectedListParent(current);
   if (selectedParent) return selectedParent;
   const path = current.pathname;
+  if (path === ROUTES.hrReview) {
+    const list = new URL(current);
+    list.pathname = movedReviewList(list.searchParams);
+    return relativeHref(list);
+  }
   for (const [child, parent] of [
     [ROUTES.hrAnnouncementsManage, ROUTES.hrAnnouncements],
-    [ROUTES.hrLeaveReview, ROUTES.hrLeave],
-    [ROUTES.hrPayslipImport, ROUTES.hrPayslips],
+    [ROUTES.hrTime, ROUTES.hrProfile],
+    [ROUTES.hrHolidays, ROUTES.hrProfile],
     [ROUTES.hrFrozenPeriods, ROUTES.hrTime],
-    [ROUTES.hrShifts, ROUTES.hrSettings],
-    [ROUTES.hrRoster, ROUTES.hrSettings],
+    [ROUTES.hrRoster, ROUTES.hrShifts],
+    [ROUTES.hrPayslipImport, ROUTES.hrPayroll],
+    [ROUTES.hrSalaries, ROUTES.hrPayroll],
+    [ROUTES.hrPayrollSettings, ROUTES.hrPayroll],
   ])
     if (path === child) return parent!;
+  if (path.startsWith(`${ROUTES.hrLeaveReview}/`)) return ROUTES.hrApprovals;
+  if (/^\/hr\/(leave|requests)\/[^/]+$/.test(path))
+    return `${ROUTES.hrRequests}?view=sent`;
   for (const parent of [
     ROUTES.hrAnnouncements,
-    ROUTES.hrLeaveReview,
-    ROUTES.hrLeave,
     ROUTES.hrPayslips,
     ROUTES.hrFrozenPeriods,
   ])
     if (path.startsWith(`${parent}/`)) return parent;
-  if (path === ROUTES.hrCustomize) return ROUTES.hrToday;
-  if (/^\/hr\/requests\/[^/]+$/.test(path)) return ROUTES.hrRequests;
+  if (/^\/hr\/employees\/[^/]+$/.test(path)) return ROUTES.hrEmployees;
   if (/^\/hr\/periods\/[^/]+$/.test(path)) return ROUTES.hrPeriods;
   if (/^\/hr\/time\/[^/]+$/.test(path)) return ROUTES.hrTime;
   if (path.startsWith(`${ROUTES.customers}/`)) {

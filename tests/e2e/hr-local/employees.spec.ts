@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Page, Locator } from "@playwright/test";
-import { test, expect, convexAs } from "./fixtures";
+import { test, expect, convexAs, openPerson } from "./fixtures";
 import { readHrFixture } from "./setup";
 
 const PROFILE = "hr/employeeProfile:employeeProfile";
@@ -8,6 +8,7 @@ const SAVE_PROFILE = "hr/employeeProfile:saveEmployeeProfile";
 const PAYMENT = "hr/employeeProfile:employeePayment";
 const SAVE_PAYMENT = "hr/employeeProfile:saveEmployeePayment";
 const LIFE = "hr/employeeProfile:employeeLifecycle";
+const REVEAL = "hr/employeeProfile:reveal";
 
 async function employee(page: Page, extra: Record<string, unknown> = {}) {
   await page.goto("/en/hr/employees");
@@ -41,7 +42,7 @@ async function employee(page: Page, extra: Record<string, unknown> = {}) {
   expect(saved.value.written).toBe(true);
   const id = saved.value.documentId as string;
   await page.goto(`/en/hr/employees?q=${code}#acceptance`);
-  await page.getByRole("button", { name: `Edit ${code}`, exact: true }).click();
+  await openPerson(page, code, "Private");
   await expect(page.getByTestId("hr-employee-profile")).toBeVisible();
   return { api, id, code, args };
 }
@@ -60,6 +61,17 @@ async function open(page: Page, kind: "personal" | "contact" | "payment") {
   const dialog = page.getByRole("dialog", { name: title[kind], exact: true });
   await expect(dialog).toBeVisible();
   return dialog;
+}
+/** The whole label; a required field carries a star behind it. */
+const labelled = (label: string) => new RegExp(`^${label}( \\*)?$`);
+/** A value shown as dots is left out of the form until somebody changes it. */
+async function fillPrivate(scope: Locator, label: string, value: string) {
+  const change = scope.getByRole("button", {
+    name: `Change ${label}`,
+    exact: true,
+  });
+  if ((await change.count()) > 0) await change.click();
+  await scope.getByLabel(labelled(label)).fill(value);
 }
 async function save(dialog: Locator) {
   await dialog.getByRole("button", { name: "Save", exact: true }).click();
@@ -89,34 +101,29 @@ test("employee personal contact emergency and private payment create edit and re
     await d.getByLabel("Nickname", { exact: true }).fill(`Nick ${suffix}`);
     await save(d);
     d = await open(page, "contact");
-    await d
-      .getByLabel("Email", { exact: true })
-      .fill(`${suffix}@example.invalid`);
-    await d
-      .getByLabel("Address", { exact: true })
-      .fill(`Disposable ${suffix} address`);
+    await fillPrivate(d, "Email", `${suffix}@example.invalid`);
+    await fillPrivate(d, "Address", `Disposable ${suffix} address`);
     const emergency = d.getByRole("group", {
       name: "Emergency contact",
       exact: true,
     });
-    await emergency
-      .getByLabel("Name", { exact: true })
-      .fill(`Contact ${suffix}`);
+    await fillPrivate(emergency, "Name", `Contact ${suffix}`);
     await emergency.getByLabel("Relationship", { exact: true }).fill("Sibling");
-    await emergency.getByLabel("Phone", { exact: true }).fill("0812345678");
+    await fillPrivate(emergency, "Phone", "0812345678");
     await save(d);
     d = await open(page, "payment");
-    await d.getByLabel("Bank", { exact: true }).fill(`Test bank ${suffix}`);
+    await d.getByLabel(labelled("Bank")).fill(`Test bank ${suffix}`);
     const account = suffix === "created" ? "1234567890" : "2345678901";
-    await d.getByLabel("Account number", { exact: true }).fill(account);
-    await d.getByLabel("Account name", { exact: true }).fill(`Payee ${suffix}`);
+    await fillPrivate(d, "Account number", account);
+    await fillPrivate(d, "Account name", `Payee ${suffix}`);
     await save(d);
     await page.reload();
     const personal = page.getByTestId("hr-employee-personal");
     await expect(personal).toContainText(`Acceptance ${suffix}`);
-    await expect(page.getByTestId("hr-employee-contact")).toContainText(
-      `Contact ${suffix}`,
-    );
+    const contact = page.getByTestId("hr-employee-contact");
+    await expect(contact).toContainText("Sibling");
+    await expect(contact).toContainText("08•-•••-••78");
+    await expect(contact).not.toContainText(`Contact ${suffix}`);
     const payment = page.getByTestId("hr-employee-payment");
     await expect(payment).toContainText(account.slice(-4));
     await expect(payment).not.toContainText(account);
@@ -124,46 +131,67 @@ test("employee personal contact emergency and private payment create edit and re
       (await api.query(PROFILE, { employeeId: id })).value.profile,
     ).toMatchObject({
       firstName: `Acceptance ${suffix}`,
-      email: `${suffix}@example.invalid`,
-      emergencyName: `Contact ${suffix}`,
-      emergencyPhone: "0812345678",
+      email: "••••",
+      emergencyName: "••••",
+      emergencyPhone: "08•-•••-••78",
     });
     expect(
       (await api.query(PAYMENT, { employeeId: id })).value.payment,
-    ).toMatchObject({ accountNumber: account, accountName: `Payee ${suffix}` });
+    ).toMatchObject({
+      accountNumber: `•••• ${account.slice(-4)}`,
+      accountName: "••••",
+    });
+    for (const [field, value] of [
+      ["email", `${suffix}@example.invalid`],
+      ["emergencyName", `Contact ${suffix}`],
+      ["emergencyPhone", "0812345678"],
+      ["accountNumber", account],
+      ["accountName", `Payee ${suffix}`],
+    ])
+      expect(
+        (
+          await api.mutation(REVEAL, {
+            employeeId: id,
+            field,
+            requestId: randomUUID(),
+          })
+        ).value,
+      ).toMatchObject({ written: true, value });
+    await payment
+      .getByRole("button", {
+        name: "Show Account number and record it",
+        exact: true,
+      })
+      .click();
+    await expect(payment).toContainText(account);
     d = await open(page, "payment");
-    await expect(d.getByLabel("Account number", { exact: true })).toHaveValue(
-      account,
-    );
+    await expect(d).toContainText(account.slice(-4));
+    await expect(d.getByLabel(labelled("Account number"))).toHaveCount(0);
     await d.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(d).toBeHidden();
   }
 });
 
-test("employee foreground opened while the editor URL commit is delayed keeps the editor and its URL", async ({
+test("employee foreground opened while the person page arrives slowly keeps that page and its URL", async ({
   page,
 }) => {
-  // A slow editor RSC response (dev compile, slow network) once let the
-  // optimistic editor accept a foreground before its URL existed; the
-  // foreground's history entry then superseded the router push and closed it.
+  // A slow RSC response (dev compile, slow network) once let the optimistic
+  // editor accept a foreground before its URL existed; the foreground's
+  // history entry then superseded the router push and closed it.
   await page.route(
-    (url) =>
-      url.pathname.endsWith("/hr/employees") &&
-      url.searchParams.get("mode") === "edit",
+    (url) => /\/hr\/employees\/[^/]+$/.test(url.pathname),
     async (route) => {
       if (route.request().headers()["rsc"] === "1")
         await new Promise((resolve) => setTimeout(resolve, 4_000));
       await route.continue();
     },
   );
-  const { code } = await employee(page);
+  const { id } = await employee(page);
   const d = await open(page, "personal");
   await expect(page).toHaveURL(
     (url) =>
-      url.searchParams.get("mode") === "edit" &&
-      url.searchParams.has("employee") &&
-      url.searchParams.get("q") === code &&
-      url.hash === "#acceptance",
+      url.pathname === `/en/hr/employees/${id}` &&
+      url.searchParams.get("tab") === "private",
   );
   await d.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(d).toBeHidden();
@@ -323,8 +351,8 @@ test("employee committed ID-only real reload recovers without sensitive payload 
   const gate = await responseGate(page, SAVE_PAYMENT);
   const { api, id } = await employee(page);
   const d = await open(page, "payment");
-  await d.getByLabel("Bank", { exact: true }).fill("Private acceptance bank");
-  await d.getByLabel("Account number", { exact: true }).fill("3456789012");
+  await d.getByLabel(labelled("Bank")).fill("Private acceptance bank");
+  await d.getByLabel(labelled("Account number")).fill("3456789012");
   await d.getByRole("button", { name: "Save", exact: true }).click();
   await expect.poll(gate.held).toBe(true);
   await expect
@@ -333,7 +361,7 @@ test("employee committed ID-only real reload recovers without sensitive payload 
         (await api.query(PAYMENT, { employeeId: id })).value.payment
           ?.accountNumber,
     )
-    .toBe("3456789012");
+    .toBe("•••• 9012");
   const stored = await page.evaluate(() =>
     Object.entries(sessionStorage).filter(([key]) =>
       key.startsWith("hr-request:"),

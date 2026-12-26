@@ -16,6 +16,7 @@ import {
 } from "./leaveLedger";
 import { pendingConflict } from "./leavePlan";
 import { deliverNotification } from "./notifications";
+import { leaveScope, noReach } from "./reach";
 import {
   dayOf,
   ensureDay,
@@ -25,7 +26,6 @@ import {
   periodLockReader,
   retainReviewer,
   reviewAccess,
-  reviewScope,
   type Employee,
 } from "./shared";
 
@@ -51,27 +51,44 @@ export async function reviewReceipt(ctx: TenantFunctionContext, id: string) {
     ? await ctx.tenantDb.get<Employee>("hrEmployees", row.employeeId)
     : null;
   if (!row || !employee) return fail("NOT_FOUND");
-  const scope = await reviewScope(ctx);
-  const blocker =
-    row.steps === undefined
+  const scope = await leaveScope(ctx);
+  if (await canReadLeave(ctx, scope, employee, row))
+    return { version: row.version, status: row.status };
+  return fail(
+    (row.steps === undefined
       ? await reviewAccess(ctx, scope, employee)
-      : (await canReadLeave(ctx, scope, employee, row))
-        ? null
-        : "NOT_FOUND";
-  return blocker ? fail(blocker) : { version: row.version, status: row.status };
+      : null) ?? "NOT_FOUND",
+  );
+}
+
+/**
+ * What somebody decided stays theirs to hear again. A receipt is found only
+ * for the person who saved it, so a stand-in who has ended since, or a lead
+ * who lost the role, still learns that their decision went through.
+ */
+async function decisionReceipt(ctx: TenantFunctionContext, id: string) {
+  const row = await ctx.tenantDb.get<Request>("hrLeaveRequests", id);
+  return row === null
+    ? fail("NOT_FOUND")
+    : { version: row.version, status: row.status };
 }
 
 export const decideLeaveRequest = async (
   ctx: TenantFunctionContext,
   args: DecisionArgs,
+  /** Holds Team review, or stands in for somebody who does. */
+  { reviewersOnly = false }: { readonly reviewersOnly?: boolean } = {},
 ) =>
   hrCommand(ctx, {
     operation: "hr.leave.decide",
     requestId: args.requestId,
     payload: args,
     table: "hrLeaveRequests",
-    replay: async (id) => reviewReceipt(ctx, id),
+    replay: async (id) => decisionReceipt(ctx, id),
     run: async () => {
+      const scope = await leaveScope(ctx);
+      if (reviewersOnly && !scope.reviews && scope.standIns.length === 0)
+        return noReach();
       const row = await ctx.tenantDb.get<Request>(
         "hrLeaveRequests",
         args.leaveRequestId,
@@ -82,12 +99,7 @@ export const decideLeaveRequest = async (
         row.employeeId,
       );
       if (!employee) return fail("NOT_FOUND");
-      const blocker = await leaveBlocker(
-        ctx,
-        await reviewScope(ctx),
-        employee,
-        row,
-      );
+      const blocker = await leaveBlocker(ctx, scope, employee, row);
       if (blocker) return fail(blocker);
       if (row.version !== args.expectedVersion) return fail("LEAVE_STALE");
       const clock = orgClock(ctx);

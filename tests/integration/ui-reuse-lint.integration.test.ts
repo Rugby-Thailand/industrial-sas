@@ -75,7 +75,7 @@ const rawTable = "export const View = () => <table><tbody /></table>;";
 const nativeSelect = "export const Pick = () => <select />;";
 
 describe("UI reuse lint guardrails", () => {
-  it("rejects a raw <table> anywhere in src except the Table primitive and legacy files", async () => {
+  it("rejects a raw <table> anywhere in src except the Table primitive", async () => {
     for (const file of [feature, component, route]) {
       expect(await guards(rawTable, file), file).toEqual(["table"]);
     }
@@ -90,21 +90,11 @@ describe("UI reuse lint guardrails", () => {
         feature,
       ),
     ).toEqual([]);
-
-    // Allowlisted files keep the other selectors that apply to them.
-    const legacyFeature = "src/features/hr/ShiftsRoster.tsx";
-    const all = `${rawTable}\n${nativeSelect}\nexport function ReviewPager() { return null; }`;
-    expect(await guards(all, legacyFeature)).toEqual(["select", "pager"]);
   });
 
   it("rejects a raw <textarea> and a hand-made tab bar except in their primitives", async () => {
     const text = `export const View = () => <><textarea /><div role="tablist" /></>;`;
-    for (const file of [
-      feature,
-      component,
-      route,
-      "src/features/hr/ShiftsRoster.tsx",
-    ]) {
+    for (const file of [feature, component, route]) {
       expect(await guards(text, file), file).toEqual(["textarea", "tabs"]);
     }
     expect(await guards(text, "src/components/ui/textarea.tsx")).toEqual([
@@ -331,12 +321,6 @@ describe("UI reuse lint guardrails", () => {
     expect(await guards(all, "src/app/global-error.tsx")).toEqual([
       "table",
       "select",
-    ]);
-    // A raw-table entry still gets the colour guard.
-    expect(await guards(all, "src/features/hr/ShiftsRoster.tsx")).toEqual([
-      "colour",
-      "select",
-      "pager",
     ]);
   });
 

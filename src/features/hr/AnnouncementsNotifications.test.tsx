@@ -4,7 +4,9 @@ import {
   fireEvent,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { getFunctionName } from "convex/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -20,20 +22,31 @@ import { guardedNavigate } from "@/lib/navigationGuard";
 
 const state = vi.hoisted(() => ({
   query: vi.fn(),
+  /** Reads asked once: the audience numbers and who has confirmed. */
+  once: vi.fn(),
   mutation: vi.fn(),
   access: {
     status: "READY",
-    permissions: ["hr.self.access", "hr.admin.manage"],
+    permissions: ["hr.self.access", "hr.announcements.manage"],
     timezone: "Asia/Bangkok",
     timezoneSupported: true,
     identityKey: "org:user",
     sites: [{ id: "warehouse-1", code: "WH-1", name: "Factory" }],
   },
 }));
+const client = vi.hoisted(() => ({
+  query: (ref: Parameters<typeof getFunctionName>[0], args: unknown) =>
+    Promise.resolve(state.once(getFunctionName(ref), args)),
+}));
 vi.mock("convex/react", () => ({
   useQuery: (ref: Parameters<typeof getFunctionName>[0], args: unknown) =>
     state.query(getFunctionName(ref), args),
   useMutation: getTestMutation,
+  useConvex: () => client,
+}));
+vi.mock("next/navigation", async (original) => ({
+  ...((await original()) as object),
+  useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 vi.mock("@/components/providers/HrAccessProvider", () => ({
   useHrAccess: () => state.access,
@@ -46,11 +59,7 @@ vi.mock("@/i18n/navigation", () => ({
     <a href={href}>{children}</a>
   ),
 }));
-import {
-  HrAnnouncementDetailScreen,
-  HrAnnouncementsScreen,
-} from "./AnnouncementsScreen";
-import { HrAnnouncementManageScreen } from "./AnnouncementManageScreen";
+import { HrAnnouncementsScreen } from "./AnnouncementsScreen";
 import { HrNotificationsScreen, notificationHref } from "./NotificationsScreen";
 const envelope = (value: unknown) => ({ ok: true, value });
 const announcement = () => ({
@@ -65,33 +74,114 @@ const announcement = () => ({
   acknowledgmentRequired: true,
   audience: { mode: "SITES", warehouseIds: ["warehouse-1"] },
 });
-const detail = () => ({
-  ok: true,
-  announcement: announcement(),
-  receipt: { _id: "receipt-1", contentVersion: 2 },
-  authorName: "HR Manager",
+type Announcement = ReturnType<typeof announcement> & Record<string, unknown>;
+const receipt = (over: Record<string, unknown> = {}) => ({
+  _id: "receipt-1",
+  contentVersion: 2,
+  ...over,
 });
-const manage = (items: unknown[] = [], active = true) => ({
+const item = (
+  over: { [Key in keyof Announcement]?: Announcement[Key] | undefined } = {},
+  own: ReturnType<typeof receipt> | null = null,
+) => ({
+  announcement: { ...announcement(), ...over },
+  receipt: own,
+  authorName: "HR Manager",
+  manageable: true,
+});
+/** A notice as somebody without the permission receives it. */
+const mine = (...args: Parameters<typeof item>) => ({
+  ...item(...args),
+  manageable: undefined,
+});
+const draft = (over: Partial<Announcement> = {}) =>
+  item({ status: "DRAFT", version: 3, ...over });
+const feed = (items: unknown[] = [], active = true) => ({
   ok: true,
   items,
-  nextCursor: null,
+  nextCursor: null as string | null,
   policy: active
     ? {
         config: {
-          announcementAudience: "SITE",
+          announcementAudience: "ORGANIZATION",
           announcementAcknowledgment: false,
         },
       }
     : null,
 });
+const audience = (over: Record<string, unknown> = {}) => ({
+  ok: true,
+  policy: { confirmation: false },
+  everyone: { people: 175 },
+  sites: [{ id: "warehouse-1", people: 46 }],
+  ...over,
+});
+const progress = (over: Record<string, unknown> = {}) => ({
+  ok: true,
+  notice: { id: "notice-1", title: "Safety briefing" },
+  acknowledgmentRequired: true,
+  total: 46,
+  read: 40,
+  confirmed: 34,
+  waiting: [{ id: "r1", name: "Somchai Jaidee" }],
+  ...over,
+});
+/** Answers the one-shot reads: the audience numbers and who has confirmed. */
+const answerOnce = (answers: { audience?: unknown; progress?: unknown } = {}) =>
+  state.once.mockImplementation((name: string) =>
+    envelope(
+      name === "hr/announcements:audience"
+        ? (answers.audience ?? audience())
+        : (answers.progress ?? progress()),
+    ),
+  );
+const written = (documentId: string, version: number, more = {}) =>
+  envelope({ written: true, documentId, version, ...more });
+const calls = (name: string) =>
+  state.mutation.mock.calls
+    .filter(([called]) => called === `hr/announcements:${name}`)
+    .map(([, args]) => args as Record<string, unknown>);
+const button = (name: string | RegExp) => screen.getByRole("button", { name });
+const type = (label: string, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const chooseFromMenu = async (name: string) => {
+  const user = userEvent.setup();
+  await user.click(button("Manage Safety briefing"));
+  await user.click(screen.getByRole("menuitem", { name }));
+};
+/** Press Send, then answer the one question with its number of people. */
+const sendTo = async (people: number) => {
+  fireEvent.click(
+    await screen.findByRole("button", { name: `Send to ${people} people` }),
+  );
+  expect(
+    screen.getByText(`Send to ${people} people? It can’t be edited after.`),
+  ).toBeVisible();
+  fireEvent.click(button("Send"));
+};
+/** The list, and the one notice a link or a sending opens. */
+const showFeed = (items: unknown[] = []) =>
+  state.query.mockImplementation(
+    (name: string, args: { announcementId?: string }) =>
+      envelope(
+        name === "hr/announcements:detail"
+          ? {
+              ok: true,
+              ...item({ _id: args.announcementId!, title: "Sent" }, receipt()),
+            }
+          : feed(items),
+      ),
+  );
+const address = () =>
+  window.location.pathname + window.location.search + window.location.hash;
 beforeEach(() => {
   window.history.replaceState({ appNavigationIndex: 0 }, "", "/en/hr/leave");
   state.query.mockReset();
+  state.once.mockReset();
+  answerOnce();
   state.mutation.mockReset();
-  state.access.permissions = ["hr.self.access", "hr.admin.manage"];
-  state.mutation.mockResolvedValue(
-    envelope({ written: true, documentId: "notice-new", version: 1 }),
-  );
+  state.access.permissions = ["hr.self.access", "hr.announcements.manage"];
+  state.mutation.mockResolvedValue(written("notice-new", 1));
   // The writes these screens may issue; each records its function name.
   for (const ref of [
     hrRefs.markNotification,
@@ -110,133 +200,6 @@ beforeEach(() => {
   sessionStorage.clear();
 });
 afterEach(cleanup);
-it("loads plain text without recording a receipt, then acknowledges the exact published version", async () => {
-  state.query.mockReturnValue(envelope(detail()));
-  const { container } = renderWithIntl(
-    <HrAnnouncementDetailScreen announcementId="notice-1" />,
-    { locale: "en" },
-  );
-  expect(screen.getByText(announcement().body)).toBeInTheDocument();
-  expect(container.querySelector("script")).toBeNull();
-  expect(state.mutation).not.toHaveBeenCalled();
-  fireEvent.click(
-    screen.getByRole("button", { name: "Acknowledge this version" }),
-  );
-  await waitFor(() => expect(state.mutation).toHaveBeenCalledTimes(1));
-  expect(state.mutation.mock.calls[0]).toEqual([
-    "hr/announcements:recordReceipt",
-    expect.objectContaining({
-      announcementId: "notice-1",
-      contentVersion: 2,
-      action: "ACKNOWLEDGE",
-    }),
-  ]);
-});
-it("archives retain readable history while formal acknowledgment is unavailable", () => {
-  state.query.mockReturnValue(
-    envelope({
-      ...detail(),
-      announcement: { ...announcement(), status: "ARCHIVED" },
-    }),
-  );
-  renderWithIntl(<HrAnnouncementDetailScreen announcementId="notice-1" />, {
-    locale: "en",
-  });
-  expect(screen.getByText(announcement().body)).toBeInTheDocument();
-  expect(
-    screen.queryByRole("button", { name: "Acknowledge this version" }),
-  ).not.toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Mark read" })).toBeEnabled();
-});
-it("pinned filtering resets the server cursor and retains loaded notices when the policy is inactive", () => {
-  state.query.mockReturnValue(
-    envelope({
-      ok: true,
-      items: [
-        {
-          announcement: announcement(),
-          receipt: { _id: "receipt-1", contentVersion: 2 },
-          authorName: "HR",
-        },
-      ],
-      nextCursor: "next-page",
-      gate: "POLICY_NOT_ACTIVE",
-    }),
-  );
-  renderWithIntl(<HrAnnouncementsScreen />, { locale: "en" });
-  fireEvent.click(screen.getByRole("button", { name: "Next page" }));
-  expect(state.query).toHaveBeenLastCalledWith(
-    "hr/announcements:self",
-    expect.objectContaining({ cursor: "next-page" }),
-  );
-  fireEvent.click(screen.getByLabelText("Pinned announcements only"));
-  expect(state.query).toHaveBeenLastCalledWith("hr/announcements:self", {
-    limit: 20,
-    pinnedOnly: true,
-  });
-  expect(screen.getByText("Safety briefing")).toBeInTheDocument();
-});
-it("allows drafts without policy activation but refuses publication", async () => {
-  state.query.mockReturnValue(envelope(manage([], false)));
-  renderWithIntl(<HrAnnouncementManageScreen />, { locale: "en" });
-  fireEvent.click(screen.getByRole("button", { name: "New draft" }));
-  fireEvent.change(screen.getByLabelText("Title", { exact: false }), {
-    target: { value: "Holiday notice" },
-  });
-  fireEvent.change(screen.getByLabelText("Message", { exact: false }), {
-    target: { value: "Office will close." },
-  });
-  fireEvent.click(screen.getByLabelText("WH-1 · Factory"));
-  fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
-  await waitFor(() => expect(state.mutation).toHaveBeenCalledTimes(1));
-  expect(state.mutation.mock.calls[0]?.[0]).toBe("hr/announcements:saveDraft");
-  expect(
-    screen.getByRole("button", { name: "Publish saved draft" }),
-  ).toBeDisabled();
-});
-it("revising published content creates another draft and preserves the original identifier", async () => {
-  state.query.mockReturnValue(envelope(manage([announcement()])));
-  renderWithIntl(<HrAnnouncementManageScreen />, { locale: "en" });
-  fireEvent.click(screen.getByRole("button", { name: "Create revised draft" }));
-  fireEvent.change(screen.getByLabelText("Title", { exact: false }), {
-    target: { value: "Updated safety briefing" },
-  });
-  fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
-  await waitFor(() => expect(state.mutation).toHaveBeenCalledTimes(1));
-  expect(state.mutation.mock.calls[0]?.[1]).toEqual(
-    expect.objectContaining({
-      replacesId: "notice-1",
-      expectedVersion: 0,
-      title: "Updated safety briefing",
-    }),
-  );
-  expect(state.mutation.mock.calls[0]?.[1]).not.toHaveProperty(
-    "announcementId",
-  );
-});
-it("retries an uncertain publish verbatim and closes the draft only after confirmation", async () => {
-  state.query.mockReturnValue(
-    envelope(manage([{ ...announcement(), status: "DRAFT", version: 3 }])),
-  );
-  state.mutation
-    .mockRejectedValueOnce(new Error("connection lost"))
-    .mockResolvedValueOnce(
-      envelope({ written: true, documentId: "notice-1", version: 4 }),
-    );
-  renderWithIntl(<HrAnnouncementManageScreen />, { locale: "en" });
-  fireEvent.click(screen.getByRole("button", { name: "Edit draft" }));
-  fireEvent.click(screen.getByRole("button", { name: "Publish saved draft" }));
-  await screen.findByTestId("hr-write-uncertain");
-  expect(screen.getByLabelText("Title", { exact: false })).toBeDisabled();
-  fireEvent.click(screen.getByRole("button", { name: "Try again safely" }));
-  await waitFor(() => expect(state.mutation).toHaveBeenCalledTimes(2));
-  expect(state.mutation.mock.calls[1]).toEqual(state.mutation.mock.calls[0]);
-  await waitFor(() =>
-    expect(
-      screen.queryByRole("button", { name: "Publish saved draft" }),
-    ).not.toBeInTheDocument(),
-  );
-});
 it("shows bounded unread counts and offers another explicit batch without acknowledging notices", async () => {
   state.query.mockReturnValue(
     envelope({
@@ -265,7 +228,7 @@ it("notification links stay within known employee records and encode resource id
       event: "ANNOUNCEMENT_PUBLISHED",
       announcementId: "x/y",
     }),
-  ).toBe("/hr/announcements/x%2Fy");
+  ).toBe("/hr/announcements?notice=x%2Fy");
   expect(
     notificationHref({
       ...base,
@@ -273,6 +236,9 @@ it("notification links stay within known employee records and encode resource id
       resourceId: "request-1",
     }),
   ).toBe("/hr/requests/request-1");
+  expect(
+    notificationHref({ ...base, event: "WARNING_ISSUED", resourceId: "x/y" }),
+  ).toBe("/hr/profile?view=letters&letter=x%2Fy");
   expect(
     notificationHref({
       ...base,
@@ -285,7 +251,7 @@ it("business read refusals remain visible instead of an empty announcement list"
   state.query.mockReturnValue(envelope({ ok: false, code: "HR_NOT_LINKED" }));
   renderWithIntl(<HrAnnouncementsScreen />, { locale: "en" });
   expect(screen.getByTestId("hr-error")).toBeInTheDocument();
-  expect(screen.queryByText("No announcements")).not.toBeInTheDocument();
+  expect(screen.queryByText("No news yet")).not.toBeInTheDocument();
 });
 it("reading one notification records only notification status and keeps a safe link to its notice", async () => {
   state.query.mockReturnValue(
@@ -309,7 +275,7 @@ it("reading one notification records only notification status and keeps a safe l
   renderWithIntl(<HrNotificationsScreen />, { locale: "en" });
   expect(screen.getByRole("link", { name: /Safety briefing/ })).toHaveAttribute(
     "href",
-    "/hr/announcements/notice-1",
+    "/hr/announcements?notice=notice-1",
   );
   fireEvent.click(screen.getByRole("button", { name: "Mark read" }));
   await waitFor(() => expect(state.mutation).toHaveBeenCalledTimes(1));
@@ -347,54 +313,304 @@ it("a failed read keeps the notification and shows the write's failure", async (
   expect(screen.getByText("Unread")).toBeVisible();
 });
 
-it("publication uses the newly saved version and an edited revision keeps its original link", async () => {
-  const draft = {
-    ...announcement(),
-    status: "DRAFT",
-    version: 3,
-    replacesId: "previous-notice",
-  };
-  state.query.mockReturnValue(envelope(manage([draft])));
-  state.mutation
-    .mockResolvedValueOnce(
-      envelope({ written: true, documentId: "notice-1", version: 4 }),
-    )
-    .mockResolvedValueOnce(
-      envelope({ written: true, documentId: "notice-1", version: 5 }),
-    );
-  renderWithIntl(<HrAnnouncementManageScreen />, { locale: "en" });
-  fireEvent.click(screen.getByRole("button", { name: "Edit draft" }));
-  fireEvent.change(screen.getByLabelText("Message", { exact: false }), {
-    target: { value: "Please read the updated instructions." },
+it("opening shows plain text and records one reading, and Confirm is a separate act", async () => {
+  state.access.permissions = ["hr.self.access"];
+  state.query.mockReturnValue(envelope(feed([mine({}, receipt())])));
+  const { container } = renderWithIntl(<HrAnnouncementsScreen />, {
+    locale: "en",
   });
-  expect(
-    screen.getByRole("button", { name: "Publish saved draft" }),
-  ).toBeDisabled();
-  fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
-  await waitFor(() =>
-    expect(
-      screen.getByRole("button", { name: "Publish saved draft" }),
-    ).toBeEnabled(),
+  expect(state.query).toHaveBeenCalledWith("hr/announcements:self", {
+    limit: 20,
+  });
+  expect(screen.queryByText(announcement().body)).toBeNull();
+  expect(state.mutation).not.toHaveBeenCalled();
+  const row = button(/Safety briefing/);
+  expect(within(row).getByRole("img", { name: "Unread" })).toBeVisible();
+  fireEvent.click(row);
+  expect(row).toHaveAttribute("aria-expanded", "true");
+  expect(screen.getByText(announcement().body)).toBeInTheDocument();
+  expect(container.querySelector("script")).toBeNull();
+  await waitFor(() => expect(calls("recordReceipt")).toHaveLength(1));
+  expect(calls("recordReceipt")[0]).toMatchObject({
+    announcementId: "notice-1",
+    contentVersion: 2,
+    action: "READ",
+  });
+  fireEvent.click(button("I have read this"));
+  await waitFor(() => expect(calls("recordReceipt")).toHaveLength(2));
+  expect(calls("recordReceipt")[1]).toMatchObject({
+    announcementId: "notice-1",
+    contentVersion: 2,
+    action: "ACKNOWLEDGE",
+  });
+  // Somebody without the permission sees neither Write nor who confirmed.
+  expect(screen.queryByRole("button", { name: "Write" })).toBeNull();
+  expect(screen.queryByRole("button", { name: /^Manage/ })).toBeNull();
+  expect(state.once).not.toHaveBeenCalled();
+});
+
+it("a notice that asks for nothing has no Confirm, and a read one records nothing", () => {
+  state.access.permissions = ["hr.self.access"];
+  state.query.mockReturnValue(
+    envelope(
+      feed([mine({ acknowledgmentRequired: false }, receipt({ readAt: 5 }))]),
+    ),
   );
-  expect(state.mutation.mock.calls[0]?.[1]).toEqual(
+  renderWithIntl(<HrAnnouncementsScreen />, { locale: "en" });
+  fireEvent.click(button(/Safety briefing/));
+  expect(screen.getByText(announcement().body)).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "I have read this" })).toBeNull();
+  expect(state.mutation).not.toHaveBeenCalled();
+});
+
+it("shows one's own confirmation, and an archived notice stays readable without Confirm", () => {
+  state.access.permissions = ["hr.self.access"];
+  state.query.mockReturnValue(
+    envelope(
+      feed([
+        mine({}, receipt({ readAt: 5, acknowledgedAt: 6 })),
+        mine(
+          { _id: "notice-2", title: "Old rules", status: "ARCHIVED" },
+          receipt({ readAt: 5 }),
+        ),
+      ]),
+    ),
+  );
+  renderWithIntl(<HrAnnouncementsScreen />, { locale: "en" });
+  fireEvent.click(button(/Safety briefing/));
+  expect(screen.getByRole("status")).toHaveTextContent("You confirmed");
+  fireEvent.click(button(/Old rules/));
+  expect(screen.getByText(announcement().body)).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "I have read this" })).toBeNull();
+});
+
+it("keeps the open notice in the address without a history step, and opens a linked notice that is not listed", async () => {
+  state.access.permissions = ["hr.self.access"];
+  state.query.mockImplementation((name: string) =>
+    envelope(
+      name === "hr/announcements:detail"
+        ? {
+            ok: true,
+            ...mine({ _id: "notice-9", title: "From a link" }, receipt()),
+          }
+        : feed([mine({}, receipt({ readAt: 5 }))]),
+    ),
+  );
+  window.history.replaceState(null, "", "/en/hr/announcements?notice=notice-9");
+  renderWithIntl(<HrAnnouncementsScreen />, { locale: "en" });
+  expect(button(/From a link/)).toHaveAttribute("aria-expanded", "true");
+  await waitFor(() => expect(calls("recordReceipt")).toHaveLength(1));
+  const steps = window.history.length;
+  fireEvent.click(button(/Safety briefing/));
+  expect(address()).toBe("/en/hr/announcements?notice=notice-1");
+  fireEvent.click(button(/Safety briefing/));
+  expect(address()).toBe("/en/hr/announcements");
+  expect(window.history.length).toBe(steps);
+});
+
+it("shows who has confirmed when a notice opens, and asks again only when asked", async () => {
+  state.query.mockReturnValue(envelope(feed([item()])));
+  renderWithIntl(<HrAnnouncementsScreen />, { locale: "en" });
+  expect(state.once).not.toHaveBeenCalled();
+  fireEvent.click(button(/^Safety briefing/));
+  expect(await screen.findByText("34 of 46 confirmed")).toBeVisible();
+  expect(state.once).toHaveBeenCalledExactlyOnceWith(
+    "hr/announcements:progress",
+    { announcementId: "notice-1" },
+  );
+  expect(screen.queryByText("Somchai Jaidee")).toBeNull();
+  fireEvent.click(button("12 not yet"));
+  // Spoken in full, drawn short.
+  expect(screen.getByText("Somchai Jaidee")).toBeInTheDocument();
+  expect(screen.getByText("Somchai J.")).toBeVisible();
+  expect(screen.getByText("and 11 more")).toBeVisible();
+});
+
+it("Today's link opens the notice with the names of those who have not confirmed", async () => {
+  state.query.mockReturnValue(envelope(feed([item()])));
+  window.history.replaceState(
+    null,
+    "",
+    "/en/hr/announcements?notice=notice-1&waiting=1",
+  );
+  renderWithIntl(<HrAnnouncementsScreen />, { locale: "en" });
+  expect(await screen.findByText("Somchai Jaidee")).toBeInTheDocument();
+  fireEvent.click(button(/^Safety briefing/));
+  expect(address()).toBe("/en/hr/announcements");
+});
+
+it("a failed count says so and is asked again", async () => {
+  state.query.mockReturnValue(envelope(feed([item()])));
+  state.once.mockRejectedValueOnce(new Error("offline"));
+  renderWithIntl(<HrAnnouncementsScreen />, { locale: "en" });
+  fireEvent.click(button(/^Safety briefing/));
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "The count did not load",
+  );
+  fireEvent.click(button("Try again"));
+  expect(await screen.findByText("34 of 46 confirmed")).toBeVisible();
+});
+
+it("without active notice rules Write is off and links to them, and a draft cannot be sent", async () => {
+  state.access.permissions.push("hr.rules.manage");
+  state.query.mockReturnValue(envelope(feed([draft()], false)));
+  answerOnce({ audience: audience({ policy: null, everyone: null }) });
+  renderWithIntl(<HrAnnouncementsScreen />, { locale: "en" });
+  expect(button("Write")).toBeDisabled();
+  expect(
+    screen.getByText("The notice rules are not switched on"),
+  ).toBeVisible();
+  expect(screen.getByRole("link", { name: "Open Settings" })).toHaveAttribute(
+    "href",
+    "/hr/settings?section=notices",
+  );
+  fireEvent.click(button(/^Safety briefing/));
+  expect(
+    await screen.findByText("The notice rules are not switched on"),
+  ).toBeVisible();
+  expect(button("Send to 46 people")).toBeDisabled();
+  // Its text can still be kept.
+  type("Message", "Office will close.");
+  fireEvent.click(button("Save draft"));
+  await waitFor(() => expect(calls("saveDraft")).toHaveLength(1));
+  expect(calls("publish")).toHaveLength(0);
+});
+
+it("writes to everybody, asks once with the number, saves, sends, and shows the sent notice", async () => {
+  showFeed();
+  state.mutation
+    .mockResolvedValueOnce(written("notice-new", 1))
+    .mockResolvedValueOnce(written("notice-new", 2, { recipientCount: 175 }));
+  renderWithIntl(<HrAnnouncementsScreen />, { locale: "en" });
+  fireEvent.click(button("Write"));
+  expect(screen.getByText("Add a title and a message first")).toBeVisible();
+  type("Title", "Holiday notice");
+  type("Message", "Office will close.");
+  await screen.findByRole("button", { name: "Everyone 175", pressed: true });
+  fireEvent.click(
+    screen.getByRole("switch", { name: "Ask people to confirm" }),
+  );
+  await sendTo(175);
+  await waitFor(() => expect(calls("publish")).toHaveLength(1));
+  expect(calls("saveDraft")).toHaveLength(1);
+  expect(calls("saveDraft")[0]).toMatchObject({
+    expectedVersion: 0,
+    title: "Holiday notice",
+    body: "Office will close.",
+    audience: { mode: "ORGANIZATION", warehouseIds: [] },
+    acknowledgmentRequired: true,
+    pinned: false,
+  });
+  expect(calls("publish")[0]).toMatchObject({
+    announcementId: "notice-new",
+    expectedVersion: 1,
+  });
+  expect(await screen.findByText("Sent to 175 people")).toBeVisible();
+  expect(window.location.search).toBe("?notice=notice-new");
+});
+
+it("the rules decide: no Everyone for a workplace-only policy, and a required confirmation is on and locked", async () => {
+  state.query.mockReturnValue(envelope(feed()));
+  answerOnce({
+    audience: audience({ policy: { confirmation: true }, everyone: null }),
+  });
+  renderWithIntl(<HrAnnouncementsScreen />, { locale: "en" });
+  fireEvent.click(button("Write"));
+  // The only workplace is chosen already.
+  await screen.findByRole("button", { name: "Factory 46", pressed: true });
+  expect(screen.queryByRole("button", { name: /Everyone/ })).toBeNull();
+  const confirm = screen.getByRole("switch", { name: "Ask people to confirm" });
+  expect(confirm).toBeChecked();
+  expect(confirm).toBeDisabled();
+  fireEvent.click(button("Factory 46"));
+  type("Title", "A");
+  type("Message", "B");
+  expect(screen.getByText("Choose who gets it")).toBeVisible();
+  expect(button("Send")).toBeDisabled();
+});
+
+it("a refused sending leaves the saved draft and says so, and sending again does not save again", async () => {
+  showFeed();
+  state.mutation
+    .mockResolvedValueOnce(written("notice-new", 1))
+    .mockResolvedValueOnce(
+      envelope({ written: false, error: { code: "POLICY_NOT_ACTIVE" } }),
+    )
+    .mockResolvedValueOnce(written("notice-new", 2, { recipientCount: 175 }));
+  renderWithIntl(<HrAnnouncementsScreen />, { locale: "en" });
+  fireEvent.click(button("Write"));
+  type("Title", "Holiday notice");
+  type("Message", "Office will close.");
+  await sendTo(175);
+  expect(
+    await screen.findByText("Not sent. It is kept as a draft."),
+  ).toBeVisible();
+  expect(screen.getByLabelText("Title")).toHaveValue("Holiday notice");
+  await sendTo(175);
+  await waitFor(() => expect(calls("publish")).toHaveLength(2));
+  expect(calls("saveDraft")).toHaveLength(1);
+  expect(await screen.findByText("Sent to 175 people")).toBeVisible();
+});
+
+it("correcting a sent notice starts a new draft that names the original", async () => {
+  state.query.mockReturnValue(envelope(feed([item()])));
+  renderWithIntl(<HrAnnouncementsScreen />, { locale: "en" });
+  await chooseFromMenu("Write a correction");
+  type("Title", "Updated safety briefing");
+  fireEvent.click(button("Save draft"));
+  await waitFor(() => expect(calls("saveDraft")).toHaveLength(1));
+  expect(calls("saveDraft")[0]).toMatchObject({
+    replacesId: "notice-1",
+    expectedVersion: 0,
+    title: "Updated safety briefing",
+  });
+  expect(calls("saveDraft")[0]).not.toHaveProperty("announcementId");
+});
+
+it("an edited correction keeps its original link, and sending uses the newly saved version", async () => {
+  state.query.mockReturnValue(
+    envelope(feed([draft({ replacesId: "previous-notice" })])),
+  );
+  state.mutation
+    .mockResolvedValueOnce(written("notice-1", 4))
+    .mockResolvedValueOnce(written("notice-1", 5, { recipientCount: 46 }));
+  renderWithIntl(<HrAnnouncementsScreen />, { locale: "en" });
+  fireEvent.click(button(/^Safety briefing/));
+  type("Message", "Please read the updated instructions.");
+  await sendTo(46);
+  await waitFor(() => expect(calls("publish")).toHaveLength(1));
+  expect(calls("saveDraft")).toEqual([
     expect.objectContaining({
       announcementId: "notice-1",
       replacesId: "previous-notice",
       expectedVersion: 3,
     }),
-  );
-  fireEvent.click(screen.getByRole("button", { name: "Publish saved draft" }));
-  await waitFor(() => expect(state.mutation).toHaveBeenCalledTimes(2));
-  expect(state.mutation.mock.calls[1]).toEqual([
-    "hr/announcements:publish",
-    expect.objectContaining({ announcementId: "notice-1", expectedVersion: 4 }),
   ]);
+  expect(calls("publish")[0]).toMatchObject({
+    announcementId: "notice-1",
+    expectedVersion: 4,
+  });
 });
 
-it("guards an in-flight publication but allows navigation after an uncertain result while preserving retry", async () => {
-  state.query.mockReturnValue(
-    envelope(manage([{ ...announcement(), status: "DRAFT", version: 3 }])),
-  );
+it("retries an uncertain sending verbatim and closes only after confirmation", async () => {
+  state.query.mockReturnValue(envelope(feed([draft()])));
+  state.mutation
+    .mockRejectedValueOnce(new Error("connection lost"))
+    .mockResolvedValueOnce(written("notice-1", 4, { recipientCount: 46 }));
+  renderWithIntl(<HrAnnouncementsScreen />, { locale: "en" });
+  fireEvent.click(button(/^Safety briefing/));
+  await sendTo(46);
+  await screen.findByTestId("hr-write-uncertain");
+  expect(screen.getByLabelText("Title")).toBeDisabled();
+  fireEvent.click(button("Try again safely"));
+  await waitFor(() => expect(calls("publish")).toHaveLength(2));
+  expect(calls("publish")[1]).toEqual(calls("publish")[0]);
+  expect(await screen.findByText("Sent to 46 people")).toBeVisible();
+  expect(screen.queryByLabelText("Title")).toBeNull();
+});
+
+it("guards a sending in flight but allows leaving after an uncertain answer, keeping the retry", async () => {
+  state.query.mockReturnValue(envelope(feed([draft()])));
   let reject: ((reason: Error) => void) | undefined;
   state.mutation.mockReturnValueOnce(
     new Promise((_resolve, refuse) => {
@@ -403,118 +619,55 @@ it("guards an in-flight publication but allows navigation after an uncertain res
   );
   renderWithIntl(
     <NavigationGuardProvider>
-      <HrAnnouncementManageScreen />
+      <HrAnnouncementsScreen />
     </NavigationGuardProvider>,
     { locale: "en" },
   );
-  fireEvent.click(screen.getByRole("button", { name: "Edit draft" }));
-  fireEvent.click(screen.getByRole("button", { name: "Publish saved draft" }));
-  await waitFor(() => expect(state.mutation).toHaveBeenCalledTimes(1));
+  fireEvent.click(button(/^Safety briefing/));
+  await sendTo(46);
+  await waitFor(() => expect(calls("publish")).toHaveLength(1));
   const navigate = vi.fn();
   act(() => guardedNavigate(navigate));
   expect(navigate).not.toHaveBeenCalled();
   expect(await screen.findByTestId("navigation-guard-pending")).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+  fireEvent.click(button("Keep editing"));
   await act(async () => {
     reject?.(new Error("connection lost"));
   });
   await screen.findByTestId("hr-write-uncertain");
-  expect(screen.getByLabelText("Title", { exact: false })).toBeDisabled();
+  expect(screen.getByLabelText("Title")).toBeDisabled();
   act(() => guardedNavigate(navigate));
   act(() => {
     window.dispatchEvent(new PopStateEvent("popstate", { state: null }));
   });
   expect(navigate).toHaveBeenCalledTimes(1);
-  expect(
-    screen.getByRole("button", { name: "Try again safely" }),
-  ).toBeEnabled();
+  expect(button("Try again safely")).toBeEnabled();
 });
 
-it("schedules only saved content and sends Bangkok calendar inputs without browser conversion", async () => {
-  state.query.mockReturnValue(
-    envelope(manage([{ ...announcement(), status: "DRAFT", version: 3 }])),
-  );
-  renderWithIntl(<HrAnnouncementManageScreen />, { locale: "en" });
-  fireEvent.click(screen.getByRole("button", { name: "Edit draft" }));
-  fireEvent.change(screen.getByLabelText("Publish date (Asia/Bangkok)"), {
-    target: { value: "2026-11-03" },
-  });
-  fireEvent.change(screen.getByLabelText("Publish time (Asia/Bangkok)"), {
-    target: { value: "08:45" },
-  });
-  fireEvent.change(screen.getByLabelText("Message", { exact: false }), {
-    target: { value: "Updated message" },
-  });
+it("plans a saved draft with Bangkok calendar inputs, without browser conversion", async () => {
+  state.query.mockReturnValue(envelope(feed([draft()])));
+  renderWithIntl(<HrAnnouncementsScreen />, { locale: "en" });
+  await chooseFromMenu("Send later");
+  const dialog = await screen.findByRole("dialog");
   expect(
-    screen.getByRole("button", { name: "Schedule saved draft" }),
+    within(dialog).getByRole("button", { name: "Set the time" }),
   ).toBeDisabled();
-  state.mutation.mockResolvedValueOnce(
-    envelope({ written: true, documentId: "notice-1", version: 4 }),
-  );
-  fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
-  await waitFor(() =>
-    expect(
-      screen.getByRole("button", { name: "Schedule saved draft" }),
-    ).toBeEnabled(),
-  );
-  fireEvent.click(screen.getByRole("button", { name: "Schedule saved draft" }));
-  await waitFor(() => expect(state.mutation).toHaveBeenCalledTimes(2));
-  expect(state.mutation.mock.calls[1]).toEqual([
-    "hr/announcements:schedule",
-    expect.objectContaining({
-      announcementId: "notice-1",
-      expectedVersion: 4,
-      publishDate: "2026-11-03",
-      publishTime: "08:45",
-    }),
-  ]);
-  await waitFor(() =>
-    expect(
-      screen.queryByRole("button", { name: "Schedule saved draft" }),
-    ).not.toBeInTheDocument(),
-  );
+  type("Date", "2026-11-03");
+  type("Time", "08:45");
+  state.mutation.mockResolvedValueOnce(written("notice-1", 4));
+  fireEvent.click(button("Set the time"));
+  await waitFor(() => expect(calls("schedule")).toHaveLength(1));
+  expect(calls("schedule")[0]).toMatchObject({
+    announcementId: "notice-1",
+    expectedVersion: 3,
+    publishDate: "2026-11-03",
+    publishTime: "08:45",
+  });
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });
-it("keeps a failed scheduled notice out of editing and receipts, with explicit return-to-draft recovery", async () => {
-  state.query.mockReturnValue(
-    envelope(
-      manage([
-        {
-          ...announcement(),
-          status: "SCHEDULED",
-          version: 6,
-          publishAt: Date.UTC(2026, 10, 3, 1, 45),
-          scheduleError: "POLICY_NOT_ACTIVE",
-          scheduleFailedAt: Date.UTC(2026, 10, 3, 1, 46),
-        },
-      ]),
-    ),
-  );
-  renderWithIntl(<HrAnnouncementManageScreen />, { locale: "en" });
-  expect(
-    screen.getByText("Scheduled publication did not complete"),
-  ).toBeInTheDocument();
-  expect(
-    screen.queryByRole("button", { name: "Create revised draft" }),
-  ).not.toBeInTheDocument();
-  expect(
-    screen.queryByRole("button", { name: "Edit draft" }),
-  ).not.toBeInTheDocument();
-  expect(
-    screen.queryByRole("button", { name: "Recipient receipts" }),
-  ).not.toBeInTheDocument();
-  fireEvent.click(
-    screen.getByRole("button", { name: "Cancel schedule and return to draft" }),
-  );
-  await waitFor(() => expect(state.mutation).toHaveBeenCalledTimes(1));
-  expect(state.mutation.mock.calls[0]).toEqual([
-    "hr/announcements:cancelSchedule",
-    expect.objectContaining({ announcementId: "notice-1", expectedVersion: 6 }),
-  ]);
-});
-it("guards pending scheduling and retries the exact uncertain command before closing the editor", async () => {
-  state.query.mockReturnValue(
-    envelope(manage([{ ...announcement(), status: "DRAFT", version: 3 }])),
-  );
+
+it("guards a pending plan and retries the exact uncertain command before closing", async () => {
+  state.query.mockReturnValue(envelope(feed([draft()])));
   let reject: ((reason: Error) => void) | undefined;
   state.mutation
     .mockReturnValueOnce(
@@ -522,62 +675,94 @@ it("guards pending scheduling and retries the exact uncertain command before clo
         reject = refuse;
       }),
     )
-    .mockResolvedValueOnce(
-      envelope({ written: true, documentId: "notice-1", version: 4 }),
-    );
+    .mockResolvedValueOnce(written("notice-1", 4));
   renderWithIntl(
     <NavigationGuardProvider>
-      <HrAnnouncementManageScreen />
+      <HrAnnouncementsScreen />
     </NavigationGuardProvider>,
     { locale: "en" },
   );
-  fireEvent.click(screen.getByRole("button", { name: "Edit draft" }));
-  fireEvent.change(screen.getByLabelText("Publish date (Asia/Bangkok)"), {
-    target: { value: "2026-11-03" },
-  });
-  fireEvent.click(screen.getByRole("button", { name: "Schedule saved draft" }));
-  await waitFor(() => expect(state.mutation).toHaveBeenCalledTimes(1));
+  await chooseFromMenu("Send later");
+  await screen.findByRole("dialog");
+  type("Date", "2026-11-03");
+  fireEvent.click(button("Set the time"));
+  await waitFor(() => expect(calls("schedule")).toHaveLength(1));
   const navigate = vi.fn();
   act(() => guardedNavigate(navigate));
   expect(navigate).not.toHaveBeenCalled();
   expect(await screen.findByTestId("navigation-guard-pending")).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+  fireEvent.click(button("Keep editing"));
   await act(async () => {
     reject?.(new Error("connection lost"));
   });
   await screen.findByTestId("hr-write-uncertain");
-  expect(screen.getByLabelText("Publish date (Asia/Bangkok)")).toBeDisabled();
-  act(() => guardedNavigate(navigate));
-  act(() =>
-    window.dispatchEvent(new PopStateEvent("popstate", { state: null })),
-  );
-  expect(navigate).toHaveBeenCalledTimes(1);
-  fireEvent.click(screen.getByRole("button", { name: "Try again safely" }));
-  await waitFor(() => expect(state.mutation).toHaveBeenCalledTimes(2));
-  expect(state.mutation.mock.calls[1]).toEqual(state.mutation.mock.calls[0]);
-  await waitFor(() =>
-    expect(
-      screen.queryByRole("button", { name: "Schedule saved draft" }),
-    ).not.toBeInTheDocument(),
-  );
-});
-it("does not schedule a new or unsaved draft without an activated policy", () => {
-  state.query.mockReturnValue(envelope(manage([], false)));
-  renderWithIntl(<HrAnnouncementManageScreen />, { locale: "en" });
-  fireEvent.click(screen.getByRole("button", { name: "New draft" }));
-  fireEvent.change(screen.getByLabelText("Publish date (Asia/Bangkok)"), {
-    target: { value: "2026-11-03" },
-  });
-  expect(
-    screen.getByRole("button", { name: "Schedule saved draft" }),
-  ).toBeDisabled();
-  expect(state.mutation).not.toHaveBeenCalled();
+  expect(screen.getByLabelText("Date")).toBeDisabled();
+  fireEvent.click(button("Try again safely"));
+  await waitFor(() => expect(calls("schedule")).toHaveLength(2));
+  expect(calls("schedule")[1]).toEqual(calls("schedule")[0]);
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });
 
-it.each(["native", "explicit"] as const)(
-  "%s close consumes announcement editing before the next Back restores the originating page",
+it("a planned notice that did not go out says why and returns to draft", async () => {
+  state.query.mockReturnValue(
+    envelope(
+      feed([
+        item({
+          status: "SCHEDULED",
+          version: 6,
+          publishedVersion: undefined,
+          publishedAt: undefined,
+          publishAt: Date.UTC(2026, 10, 3, 1, 45),
+          scheduleError: "POLICY_NOT_ACTIVE",
+          scheduleFailedAt: Date.UTC(2026, 10, 3, 1, 46),
+        }),
+      ]),
+    ),
+  );
+  renderWithIntl(<HrAnnouncementsScreen />, { locale: "en" });
+  const user = userEvent.setup();
+  await user.click(button("Manage Safety briefing"));
+  // It can be neither edited nor asked about before it returns to a draft.
+  expect(screen.getAllByRole("menuitem").map((one) => one.textContent)).toEqual(
+    ["Cancel sending"],
+  );
+  await user.keyboard("{Escape}");
+  fireEvent.click(button(/^Safety briefing/));
+  expect(screen.getByText("It was not sent on time")).toBeVisible();
+  expect(state.once).not.toHaveBeenCalled();
+  fireEvent.click(button("Back to draft"));
+  await waitFor(() => expect(calls("cancelSchedule")).toHaveLength(1));
+  expect(calls("cancelSchedule")[0]).toMatchObject({
+    announcementId: "notice-1",
+    expectedVersion: 6,
+  });
+});
+
+it("pins at once from the menu, and archiving asks first", async () => {
+  state.query.mockReturnValue(envelope(feed([item()])));
+  renderWithIntl(<HrAnnouncementsScreen />, { locale: "en" });
+  await chooseFromMenu("Pin");
+  await waitFor(() => expect(calls("setPinned")).toHaveLength(1));
+  expect(calls("setPinned")[0]).toMatchObject({
+    announcementId: "notice-1",
+    expectedVersion: 5,
+    pinned: true,
+  });
+  await chooseFromMenu("Archive");
+  await screen.findByText("Archive this notice?");
+  expect(calls("archive")).toHaveLength(0);
+  fireEvent.click(button("Archive"));
+  await waitFor(() => expect(calls("archive")).toHaveLength(1));
+  expect(calls("archive")[0]).toMatchObject({
+    announcementId: "notice-1",
+    expectedVersion: 5,
+  });
+});
+
+it.each(["native", "header"] as const)(
+  "%s Back leaves Write first and then the page",
   async (method) => {
-    state.query.mockReturnValue(envelope(manage()));
+    state.query.mockReturnValue(envelope(feed()));
     window.history.replaceState(
       { appNavigationIndex: 0 },
       "",
@@ -585,126 +770,127 @@ it.each(["native", "explicit"] as const)(
     );
     const stop = trackAppHistory();
     try {
-      window.history.pushState(
-        {},
-        "",
-        "/en/hr/announcements/manage?kept=yes#list",
-      );
+      window.history.pushState({}, "", "/en/hr/announcements?kept=yes#list");
       renderWithIntl(
         <NavigationGuardProvider>
-          <HrAnnouncementManageScreen />
+          <HrAnnouncementsScreen />
         </NavigationGuardProvider>,
         { locale: "en" },
       );
-      fireEvent.click(screen.getByRole("button", { name: "New draft" }));
-      expect(screen.getByLabelText(/Title/)).toBeInTheDocument();
+      fireEvent.click(button("Write"));
+      expect(screen.getByLabelText("Title")).toBeInTheDocument();
       await act(async () => {
         if (method === "native") window.history.back();
-        else
-          fireEvent.click(
-            screen.getByRole("button", { name: "Cancel editing" }),
-          );
+        else fireEvent.click(button("Back"));
       });
-      await waitFor(() => expect(screen.queryByLabelText(/Title/)).toBeNull());
-      expect(
-        window.location.pathname +
-          window.location.search +
-          window.location.hash,
-      ).toBe("/en/hr/announcements/manage?kept=yes#list");
+      await waitFor(() => expect(screen.queryByLabelText("Title")).toBeNull());
+      expect(address()).toBe("/en/hr/announcements?kept=yes#list");
       await act(async () => {
         window.history.back();
       });
-      await waitFor(() =>
-        expect(
-          window.location.pathname +
-            window.location.search +
-            window.location.hash,
-        ).toBe("/th/hr/today?q=kept#origin"),
-      );
+      await waitFor(() => expect(address()).toBe("/th/hr/today?q=kept#origin"));
     } finally {
       stop();
     }
   },
 );
 
-it("nested receipt Back retains the announcement draft, while editor Back still requires discard", async () => {
-  state.query.mockImplementation((name: string) =>
-    name === "hr/announcements:receipts"
-      ? envelope({ ok: true, items: [], recipientCount: 0, nextCursor: null })
-      : envelope(manage([announcement()])),
-  );
+it("Back from unsaved text asks, and Save keeps it as a draft", async () => {
+  state.query.mockReturnValue(envelope(feed()));
   window.history.replaceState(
     { appNavigationIndex: 0 },
     "",
-    "/en/hr/announcements/manage?kept=yes#list",
+    "/en/hr/announcements?kept=yes#list",
   );
   const stop = trackAppHistory();
   try {
     renderWithIntl(
       <NavigationGuardProvider>
-        <HrAnnouncementManageScreen />
+        <HrAnnouncementsScreen />
       </NavigationGuardProvider>,
       { locale: "en" },
     );
-    fireEvent.click(screen.getByRole("button", { name: "New draft" }));
-    fireEvent.change(screen.getByLabelText(/Title/), {
-      target: { value: "Unsent safety notice" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Recipient receipts" }));
-    expect(
-      screen.getByRole("button", { name: "Close receipts" }),
-    ).toBeInTheDocument();
-    await act(async () => {
-      window.history.back();
-    });
-    await waitFor(() =>
-      expect(
-        screen.queryByRole("button", { name: "Close receipts" }),
-      ).toBeNull(),
-    );
-    expect(screen.getByLabelText(/Title/)).toHaveValue("Unsent safety notice");
-    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(button("Write"));
+    type("Title", "Unsent safety notice");
+    type("Message", "Wear a helmet.");
+    await screen.findByRole("button", { name: "Send to 175 people" });
     await act(async () => {
       window.history.back();
     });
     fireEvent.click(
       await screen.findByRole("button", { name: "Keep editing" }),
     );
-    expect(screen.getByLabelText(/Title/)).toHaveValue("Unsent safety notice");
+    expect(screen.getByLabelText("Title")).toHaveValue("Unsent safety notice");
+    await act(async () => {
+      window.history.back();
+    });
+    fireEvent.click(await screen.findByRole("button", { name: /^Save/ }));
+    await waitFor(() => expect(calls("saveDraft")).toHaveLength(1));
+    expect(calls("saveDraft")[0]).toMatchObject({
+      title: "Unsent safety notice",
+      body: "Wear a helmet.",
+    });
+    expect(calls("publish")).toHaveLength(0);
+    await waitFor(() => expect(screen.queryByLabelText("Title")).toBeNull());
+    expect(address()).toBe("/en/hr/announcements?kept=yes#list");
   } finally {
     stop();
   }
 });
 
-it("removes a closed workplace from a site-only announcement draft", async () => {
+it("Back from everybody who got the notice returns to the open notice", async () => {
+  state.query.mockImplementation((name: string) =>
+    name === "hr/announcements:receipts"
+      ? envelope({ ok: true, items: [], recipientCount: 0, nextCursor: null })
+      : envelope(feed([item()])),
+  );
+  window.history.replaceState(
+    { appNavigationIndex: 0 },
+    "",
+    "/en/hr/announcements?notice=notice-1",
+  );
+  const stop = trackAppHistory();
+  try {
+    renderWithIntl(
+      <NavigationGuardProvider>
+        <HrAnnouncementsScreen />
+      </NavigationGuardProvider>,
+      { locale: "en" },
+    );
+    await chooseFromMenu("See everybody");
+    expect(await screen.findByRole("dialog")).toBeVisible();
+    await act(async () => {
+      window.history.back();
+    });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByText(announcement().body)).toBeVisible();
+    expect(address()).toBe("/en/hr/announcements?notice=notice-1");
+  } finally {
+    stop();
+  }
+});
+
+it("removes a closed workplace from a draft", async () => {
   state.query.mockReturnValue(
     envelope(
-      manage([
-        {
-          ...announcement(),
-          status: "DRAFT",
+      feed([
+        draft({
           audience: {
             mode: "SITES",
             warehouseIds: ["warehouse-1", "closed-id"],
           },
-        },
+        }),
       ]),
     ),
   );
-  renderWithIntl(<HrAnnouncementManageScreen />, { locale: "en" });
-  fireEvent.click(screen.getByRole("button", { name: "Edit draft" }));
-  fireEvent.click(
-    screen.getByRole("checkbox", { name: /Unavailable workplace/ }),
-  );
-  fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
-  await waitFor(() =>
-    expect(state.mutation).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({
-        audience: { mode: "SITES", warehouseIds: ["warehouse-1"] },
-      }),
-    ),
-  );
+  renderWithIntl(<HrAnnouncementsScreen />, { locale: "en" });
+  fireEvent.click(button(/^Safety briefing/));
+  fireEvent.click(button(/Unavailable workplace/));
+  fireEvent.click(button("Save draft"));
+  await waitFor(() => expect(calls("saveDraft")).toHaveLength(1));
+  expect(calls("saveDraft")[0]).toMatchObject({
+    audience: { mode: "SITES", warehouseIds: ["warehouse-1"] },
+  });
 });
 
 it.each([HrAnnouncementsScreen, HrNotificationsScreen])(
@@ -747,34 +933,38 @@ it.each([HrAnnouncementsScreen, HrNotificationsScreen])(
   },
 );
 
-it("notifies a reviewer with no linked employee and opens the authorized correction day", async () => {
-  state.access.permissions = ["hr.team.review"];
-  state.query.mockImplementation((name: string) =>
-    name === "hr/review:correctionAlertsPage"
-      ? envelope({
-          ok: true,
-          status: "ready",
-          page: [
-            {
-              id: "c1",
-              employeeId: "e1",
-              employeeName: "Worker One",
-              businessDate: "2026-10-08",
-            },
-          ],
-          scanned: 1,
-          isDone: true,
-          continueCursor: "",
-        })
-      : undefined,
-  );
-  renderWithIntl(<HrNotificationsScreen />, { locale: "en" });
-  const link = await screen.findByRole("link", {
-    name: "Worker One · 2026-10-08",
-  });
-  expect(link).toHaveAttribute(
-    "href",
-    "/hr/review?employee=e1&date=2026-10-08",
-  );
-  expect(state.mutation).not.toHaveBeenCalled();
-});
+it.each([
+  ["en", "Worker One · Thu, 8 Oct 2026"],
+  ["th", "Worker One · พฤหัส 8 ต.ค. 2569"],
+] as const)(
+  "notifies a reviewer with no linked employee in %s and opens the authorized correction day",
+  async (locale, name) => {
+    state.access.permissions = ["hr.team.review"];
+    state.query.mockImplementation((name: string) =>
+      name === "hr/review:correctionAlertsPage"
+        ? envelope({
+            ok: true,
+            status: "ready",
+            page: [
+              {
+                id: "c1",
+                employeeId: "e1",
+                employeeName: "Worker One",
+                businessDate: "2026-10-08",
+              },
+            ],
+            scanned: 1,
+            isDone: true,
+            continueCursor: "",
+          })
+        : undefined,
+    );
+    renderWithIntl(<HrNotificationsScreen />, { locale });
+    const link = await screen.findByRole("link", { name });
+    expect(link).toHaveAttribute(
+      "href",
+      "/hr/review?employee=e1&date=2026-10-08",
+    );
+    expect(state.mutation).not.toHaveBeenCalled();
+  },
+);

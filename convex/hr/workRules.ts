@@ -24,8 +24,6 @@ import {
 import { workRuleConfig } from "./schema/workRules";
 import { diff, fail, hrCommand, orgClock } from "./shared";
 
-const ADMIN = HR_PERMISSION.adminManage;
-
 const versionView = (row: RuleVersion) => ({
   id: row._id,
   effectiveFrom: row.effectiveFrom,
@@ -40,7 +38,7 @@ const versionView = (row: RuleVersion) => ({
 export const list = queryWithOrg({
   args: { clockRefresh: v.optional(v.number()) },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrWorkRuleVersions" },
   handler: async (ctx) => {
     const clock = orgClock(ctx);
@@ -69,7 +67,7 @@ export const save = mutationWithOrg({
     confirmRetroactive: v.optional(v.boolean()),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrWorkRuleVersions" },
   handler: async (ctx, args) =>
     hrCommand(ctx, {
@@ -142,7 +140,7 @@ export const voidVersion = mutationWithOrg({
     confirmRetroactive: v.optional(v.boolean()),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrWorkRuleVersions", id: (args) => args.versionId },
   handler: async (ctx, args) =>
     hrCommand(ctx, {

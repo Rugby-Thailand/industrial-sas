@@ -32,9 +32,11 @@ import {
   resolveClockInDate,
   type DayPlan,
 } from "../model/hr/schedule";
+import { comingPlan } from "./arrivals";
 import { workRulesOn } from "./dayResults";
 import { clockOutOvertime, recordClock } from "./clockRecord";
 import { workedIntervalBlocker } from "./intervalIntegrity";
+import { isRunning } from "./plans";
 import { clockActiveStatus } from "./schema/clock";
 import {
   dayOf,
@@ -57,7 +59,6 @@ import {
   type OrgClock,
 } from "./shared";
 
-const ADMIN = HR_PERMISSION.adminManage;
 type Device = Doc<"hrClockDevices">;
 type Punch = Doc<"hrDevicePunches">;
 export const MAX_SITE_DEVICES = 99;
@@ -99,7 +100,7 @@ const enrollmentsOf = async (ctx: TenantFunctionContext, deviceId: string) =>
 export const list = queryWithOrg({
   args: { warehouseId: v.string() },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrClockDevices" },
   handler: async (ctx, args) => {
     const site = await siteOf(ctx, await siteScope(ctx), args.warehouseId);
@@ -136,7 +137,7 @@ export const saveDevice = mutationWithOrg({
     status: clockActiveStatus,
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrClockDevices", id: (args) => args.deviceId },
   handler: async (ctx, args) =>
     hrCommand(ctx, {
@@ -218,7 +219,7 @@ export const saveDevice = mutationWithOrg({
 export const enrollments = queryWithOrg({
   args: { deviceId: v.string() },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrDeviceEnrollments" },
   handler: async (ctx, args) => {
     const device = await scopedDevice(ctx, args.deviceId);
@@ -254,7 +255,7 @@ export const enroll = mutationWithOrg({
     employeeId: v.optional(v.id("hrEmployees")),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrClockDevices", id: (args) => args.deviceId },
   handler: async (ctx, args) =>
     hrCommand(ctx, {
@@ -362,26 +363,23 @@ async function startOf(
       (await livePlan(ctx, employee, date, offset));
     return { day, plan };
   };
-  const [previous, current, next] = await Promise.all([
-    load(yesterday),
-    load(today),
-    load(addDays(today, 1)),
-  ]);
+  const [previous, current] = await Promise.all([load(yesterday), load(today)]);
+  const upcoming = await comingPlan(ctx, employee, at, offset, current, load);
   const date = resolveClockInDate({
     now: at,
     offsetMinutes: offset,
     planOf: (date) => (date === today ? current.plan : previous.plan),
     hasClockIn: (date) =>
       (date === today ? current.day : previous.day)?.clockInAt !== undefined,
-    upcoming: next.plan,
+    upcoming,
   });
   const own =
     date === today
       ? current.plan
       : date === yesterday
         ? previous.plan
-        : next.plan;
-  if (own.kind === "SCHEDULED" && at >= own.endAt)
+        : upcoming;
+  if (own?.kind === "SCHEDULED" && at >= own.endAt)
     return { date, unmatched: true };
   const before = previous.plan;
   if (
@@ -390,7 +388,7 @@ async function startOf(
     previous.day?.clockOutAt === undefined &&
     before.endAt <= at &&
     // The same allowance after the planned end as an open day gets.
-    at < openDayDeadline(before, before.startAt) &&
+    at < openDayDeadline(before, before.startAt, undefined) &&
     isEmployedOn(employmentOf(employee), yesterday) &&
     !(current.plan.kind === "SCHEDULED" && at >= earliestStart(current.plan))
   )
@@ -416,7 +414,7 @@ async function dayToEnd(
     const plan = planFromStored(day.plan);
     if (
       day.clockInAt < at &&
-      at < openDayDeadline(plan, day.clockInAt) &&
+      isRunning(day, at) &&
       (plan.kind !== "SCHEDULED" || day.clockInAt >= earliestStart(plan))
     )
       return day;
@@ -527,7 +525,7 @@ export const importPunches = mutationWithOrg({
     ),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.requestsManage,
   target: { table: "hrClockDevices", id: (args) => args.deviceId },
   handler: async (ctx, args) =>
     hrCommand(ctx, {
@@ -658,7 +656,7 @@ export const importPunches = mutationWithOrg({
 export const punches = queryWithOrg({
   args: { deviceId: v.string(), cursor: v.optional(v.string()) },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.requestsManage,
   target: { table: "hrDevicePunches" },
   handler: async (ctx, args) => {
     const device = await scopedDevice(ctx, args.deviceId);

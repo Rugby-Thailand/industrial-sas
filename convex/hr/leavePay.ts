@@ -17,7 +17,6 @@ import {
   ownRecord,
   readBlocked,
   scopeBlocker,
-  settingsOf,
   type Row,
 } from "./payrollShared";
 import { dayOf, fail, hrCommand } from "./shared";
@@ -118,8 +117,7 @@ export const save = mutationWithOrg({
           return fail("DATE_INVALID", "dates");
         const employee = await employeeOf(ctx, args.employeeId);
         if (employee === null) return fail("NOT_FOUND", "employeeId");
-        const { requireSeparateApprover } = await settingsOf(ctx);
-        if (requireSeparateApprover && ownRecord(ctx, employee))
+        if (ownRecord(ctx, employee))
           return fail("OWN_PAY_FORBIDDEN", "employeeId");
         const first = [...dates].sort()[0]!;
         const paid = await ctx.tenantDb

@@ -162,7 +162,11 @@ export const context = queryWithOrg({
     /** The member's chat topics; My LINE and linking need at least one. */
     topics: v.array(chatTopic),
     memberName: v.string(),
+    /** For older tabs; the labels come from `roles`. */
     roleNames: v.array(v.string()),
+    roles: v.array(
+      v.object({ key: v.string(), name: v.string(), seeded: v.boolean() }),
+    ),
     linkedAt: v.optional(v.number()),
     reachable: v.optional(v.boolean()),
     status: v.union(
@@ -193,12 +197,7 @@ export const context = queryWithOrg({
     const actor = ctx.tenant.actor._id;
     const membershipId = ctx.tenant.membership._id;
     const connection = await connectionOf(tdb);
-    const { roleNames, topics } = await memberChat(
-      tdb,
-      membershipId,
-      actor,
-      now,
-    );
+    const { roles, topics } = await memberChat(tdb, membershipId, actor, now);
     const available = usable(connection) && topics.length > 0;
     const linked = await memberBinding(tdb, membershipId);
     const latest = await latestForMember(tdb, membershipId);
@@ -227,7 +226,8 @@ export const context = queryWithOrg({
       available,
       topics,
       memberName: (await ctx.members.displayName(actor)) ?? "",
-      roleNames,
+      roleNames: roles.map(({ name }) => name),
+      roles,
       ...(linked
         ? { linkedAt: linked.linkedAt, reachable: linked.reachable }
         : {}),

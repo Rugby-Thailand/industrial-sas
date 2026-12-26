@@ -117,14 +117,17 @@ export function useHrPagedQuery<Ref extends PageQuery>(
   surface: string,
   /** The history entry of URL criteria (`useHrListCriteria`), if any. */
   entry: string | null = null,
-  timeDependent = false,
+  /** Whether time alone changes it, or the clock it shares; `useHrQuery`. */
+  timeDependent: boolean | number = false,
+  /** A page that needs everybody it can get, with no size to choose. */
+  fixedSize?: HrPageSize,
 ): { readonly view: HrPagedView<Ref>; readonly paging: HrPaging } {
   const t = useTranslations("Hr.pager");
   const access = useHrAccess();
   const scope = `hr:${surface}:${access.identityKey ?? "anonymous"}`;
   const criteria = args === "skip" ? null : { args, entry };
   const paging = useCursorPagination({ scope, criteria });
-  const pageSize: HrPageSize = paging.pageSize === 50 ? 50 : 20;
+  const pageSize: HrPageSize = fixedSize ?? (paging.pageSize === 50 ? 50 : 20);
   const fingerprint = JSON.stringify([scope, criteria, pageSize]);
   const recovery = useScanRecovery(
     JSON.stringify([fingerprint, paging.cursor]),
@@ -272,9 +275,13 @@ export function useHrPagedQuery<Ref extends PageQuery>(
     view,
     paging: {
       page: paging.page,
-      pageSize,
-      pageSizes: HR_PAGE_SIZES,
-      onPageSizeChange: paging.setPageSize,
+      ...(fixedSize === undefined
+        ? {
+            pageSize,
+            pageSizes: HR_PAGE_SIZES,
+            onPageSizeChange: paging.setPageSize,
+          }
+        : {}),
       canPrevious: paging.canPrevious,
       canNext: current !== null && !current.isDone,
       loading: current === null && !interrupted,

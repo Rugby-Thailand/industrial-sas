@@ -1,0 +1,93 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+
+import { useHrCan } from "@/components/providers/HrAccessProvider";
+import { Button } from "@/components/ui/button";
+import { Notice } from "@/components/ui/Notice";
+import { TextLink } from "@/components/ui/TextLink";
+import { hrRefs } from "@/lib/convex/hrApi";
+import { useQuery } from "@/lib/convex/react";
+import { HR_CODES, hrPersonPath } from "@/lib/navigation";
+
+import type { PersonRecord } from "./person/personData";
+
+/**
+ * The saved employee, read again so the receipt names the record and any
+ * linked member who still lacks HR access. Linking never grants a role; the
+ * administrator grants it on that person's own page.
+ */
+export function EmployeeSavedReceipt({
+  employeeId,
+  onDismiss,
+}: {
+  readonly employeeId: string;
+  readonly onDismiss: () => void;
+}) {
+  const t = useTranslations("Hr.employees");
+  const canGrant = useHrCan(HR_CODES.basicRoles);
+  const outcome = useQuery(hrRefs.employee, { employeeId });
+  const saved =
+    outcome?.ok === true && outcome.value.ok
+      ? (outcome.value.employee as PersonRecord)
+      : null;
+  // Linked members who still need the role this link depends on.
+  const missing: {
+    key: string;
+    name: string;
+    text: string;
+    /** Whose page has the switch, when the reader may open it. */
+    personId: string | undefined;
+  }[] = [];
+  if (saved?.linkedSelfAccess === false && saved.linkedName)
+    missing.push({
+      key: "self",
+      name: saved.linkedName,
+      text: t("accessMissingSelf", { name: saved.linkedName }),
+      personId: saved.id,
+    });
+  if (saved?.supervisorReviewAccess === false && saved.supervisorName)
+    missing.push({
+      key: "review",
+      name: saved.supervisorName,
+      text: t("accessMissingReview", { name: saved.supervisorName }),
+      personId: saved.supervisorEmployeeId,
+    });
+  return (
+    <div className="space-y-3" data-testid="hr-employee-saved">
+      <Notice
+        tone="success"
+        title={t("savedTitle")}
+        {...(saved === null
+          ? {}
+          : { body: `${saved.displayName} · ${saved.code}` })}
+        action={
+          <Button type="button" variant="outline" onClick={onDismiss}>
+            {t("dismiss")}
+          </Button>
+        }
+      />
+      {missing.length === 0 ? null : (
+        <Notice
+          layout="panel"
+          tone="warning"
+          title={t("accessMissingTitle")}
+          testId="hr-employee-access-missing"
+        >
+          <ul className="space-y-3 text-sm">
+            {missing.map((entry) => (
+              <li key={entry.key} className="space-y-1">
+                <p className="text-text">{entry.text}</p>
+                {canGrant && entry.personId !== undefined ? (
+                  <TextLink href={hrPersonPath(entry.personId, "access")}>
+                    {t("grantAccess", { name: entry.name })}
+                  </TextLink>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </Notice>
+      )}
+    </div>
+  );
+}

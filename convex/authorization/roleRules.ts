@@ -25,7 +25,11 @@ import {
   validateRoleCellSelection,
   type RoleCellSelectionProblem,
 } from "../model/authorization/featureRegistry";
-import { withBridgedOperations } from "../model/authorization/operationsBridge";
+import { isBuiltinRoleName } from "../model/authorization/builtinRoleNames";
+import {
+  withBridgedCodes,
+  type SplitMarkers,
+} from "../model/authorization/roleSplits";
 
 const MAX_ROLE_NAME_LENGTH = 80;
 const MAX_ROLE_DESCRIPTION_LENGTH = 500;
@@ -153,6 +157,24 @@ export type AuditChange = Infer<typeof auditChange>;
 export const codesText = (codes: Iterable<string>) =>
   [...codes].sort().join(",");
 
+/**
+ * What the page showed when the change was made. A save replaces the whole
+ * list, so one made from an older list would put back what another
+ * administrator just took away. A tab from before this argument sends none
+ * and is refused as well: nothing tells its additions from such leftovers.
+ */
+export const fromArg = v.optional(v.array(v.string()));
+
+/** The refusal when the list is no longer the one the change started from. */
+export const changedSince = (
+  from: readonly string[] | undefined,
+  now: Iterable<string>,
+  field: string,
+): RoleWriteFailure | null =>
+  from !== undefined && codesText(new Set(from)) === codesText(now)
+    ? null
+    : refuse("ACCESS_CHANGED", field);
+
 /** One domain row per role, assignment or approval change (E4.2). */
 export async function auditAccessChange(
   ctx: TenantFunctionContext,
@@ -210,20 +232,22 @@ export function rolePermissionRows(
 /**
  * The role's registry codes as it grants them. A stored code the registry
  * no longer lists (a removed feature) is never shown or granted, and the
- * next save drops it. A role saved before #353 also shows the Finished Goods
- * operations it still does through its layout grant, so the grid, copies
- * and the next save keep that access.
+ * next save drops it. A role saved before a split also shows the codes it
+ * still grants through the split's source, so the grid, copies and the next
+ * save keep that access. The bridge comes first: the source can itself be a
+ * code the registry no longer lists.
  */
 export async function roleCodes(
   tenantDb: TenantDocumentAccess,
-  role: Pick<Doc<"roles">, "_id" | "operationsSplitAt">,
+  role: Pick<Doc<"roles">, "_id" | keyof SplitMarkers>,
 ): Promise<string[]> {
-  return withBridgedOperations(
-    (await rolePermissionRows(tenantDb, role._id))
-      .map((row) => row.permissionCode)
-      .filter(isTenantCode),
+  const rows = await rolePermissionRows(tenantDb, role._id);
+  return withBridgedCodes(
+    rows.map((row) => row.permissionCode),
     role,
-  ).sort();
+  )
+    .filter(isTenantCode)
+    .sort();
 }
 
 export async function roleHolders(
@@ -294,16 +318,22 @@ export function normalizeRoleText(input: {
   };
 }
 
-/** Active role names are unique in an organization, ignoring case (E2.1). */
+/**
+ * Active role names are unique in an organization, ignoring case (E2.1), and
+ * no custom role may be called what a built-in role is called on screen. A
+ * role may keep the name it has, also when a built-in one came after it.
+ */
 export async function nameTaken(
   tenantDb: TenantDocumentAccess,
   name: string,
-  exceptRoleId?: Id<"roles">,
+  except?: Doc<"roles">,
 ): Promise<boolean> {
+  if (name === except?.name) return false;
+  if (isBuiltinRoleName(name)) return true;
   const wanted = name.toLocaleLowerCase();
   return (await listOrgRoles(tenantDb)).some(
     (role) =>
-      role._id !== exceptRoleId &&
+      role._id !== except?._id &&
       role.status === "ACTIVE" &&
       role.name.trim().toLocaleLowerCase() === wanted,
   );

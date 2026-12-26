@@ -8,6 +8,7 @@ import { hrOrgTables } from "./org";
 import { hrPayInputTables } from "./payInputs";
 import { hrPayrollTables } from "./payroll";
 import { hrPayslipTables } from "./payslip";
+import { hrPayViewTables } from "./payViews";
 import { hrPeopleTables } from "./people";
 import { hrPolicyTables } from "./policy";
 import { hrRequestTables } from "./requests";
@@ -29,6 +30,7 @@ export const hrTables = {
   ...hrRequestTables,
   ...hrPayInputTables,
   ...hrPayrollTables,
+  ...hrPayViewTables,
   ...hrExpenseTables,
   ...hrRequestSettingTables,
   ...hrPeopleTables,

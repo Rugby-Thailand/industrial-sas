@@ -121,6 +121,7 @@ export const hrAttendanceTables = {
     .index("by_orgId_userId", byOrg("userId"))
     .index("by_orgId_warehouseId_code", byOrg("warehouseId", "code"))
     .index("by_orgId_supervisorUserId", byOrg("supervisorUserId"))
+    .index("by_orgId_departmentId", byOrg("departmentId"))
     .index("by_orgId_levelId", byOrg("levelId"))
     .index("by_orgId_positionId", byOrg("positionId")),
   hrShortcutPreferences: defineTable(
@@ -152,6 +153,8 @@ export const hrAttendanceTables = {
       plan: hrPlan,
       clockInAt: v.optional(v.number()),
       clockOutAt: v.optional(v.number()),
+      /** End of the approved overtime while clocked in: how long the day stays open. */
+      overtimeEndAt: v.optional(v.number()),
       /** Person who supplied this record, retained internally across account links. */
       attendanceUserId: v.optional(v.id("users")),
       /** Clocked in, not clocked out and not yet resolved by a decision. */
@@ -294,6 +297,10 @@ export const hrAttendanceTables = {
     .index(
       "by_orgId_employeeId_status_businessDate",
       byOrg("employeeId", "status", "businessDate"),
+    )
+    .index(
+      "by_orgId_employeeId_submittedAt",
+      byOrg("employeeId", "submittedAt"),
     ),
   /** One period identity per site range; versions record each close. */
   hrPeriods: defineTable(

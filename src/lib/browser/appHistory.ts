@@ -94,10 +94,8 @@ function replacementMetadata(
   const editor: unknown = previous?.hrEmployeeEditorOrigin;
   if (
     routePath(destination) === "/hr/employees" &&
-    ["edit", "new"].includes(destination.searchParams.get("mode") ?? "") &&
-    ["mode", "employee"].every((key) =>
-      unchangedQuery(current, destination, key),
-    ) &&
+    destination.searchParams.get("mode") === "new" &&
+    unchangedQuery(current, destination, "mode") &&
     editor &&
     typeof editor === "object" &&
     "url" in editor &&
@@ -109,26 +107,6 @@ function replacementMetadata(
     const source = internalSource(editor.url, current);
     if (source && routePath(source) === "/hr/employees")
       kept.hrEmployeeEditorOrigin = editor;
-  }
-  const review: unknown = previous?.hrReviewSelectionOrigin;
-  if (
-    routePath(destination) === "/hr/review" &&
-    destination.searchParams.has("employee") &&
-    destination.searchParams.has("date") &&
-    ["employee", "date", "tab"].every((key) =>
-      unchangedQuery(current, destination, key),
-    ) &&
-    review &&
-    typeof review === "object" &&
-    "pathname" in review &&
-    typeof review.pathname === "string" &&
-    "index" in review &&
-    review.index === index &&
-    index > 0
-  ) {
-    const source = internalSource(review.pathname, current);
-    if (source && routePath(source) === "/hr/review")
-      kept.hrReviewSelectionOrigin = review;
   }
   return kept;
 }
