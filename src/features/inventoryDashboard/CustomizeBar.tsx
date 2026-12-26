@@ -4,6 +4,7 @@ import { Check, RotateCcw, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { IconButton } from "@/components/ui/IconButton";
+import { cn } from "@/lib/utils";
 import { toolbarIcon } from "./FilterBar";
 import type { LayoutTab } from "./layout";
 import { TabsSheet } from "./TabsSheet";
@@ -74,8 +75,7 @@ export function CustomizeBar({
       />
       <IconButton
         label={t(editor.pending ? "saving" : editor.dirty ? "save" : "done")}
-        variant="default"
-        className={toolbarIcon}
+        className={cn(toolbarIcon, "text-link")}
         pending={editor.pending}
         keepFocusWhilePending
         onClick={() => void editor.done()}
