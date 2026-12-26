@@ -90,8 +90,8 @@ commands, from clocking to an opened payslip. Start there.
 - Two crons run: `peopleJobs.dispatch` daily at 00:30 Bangkok and
   `clockReminders.dispatch` every 15 minutes. Both do nothing for a tenant
   until it saves the matching settings.
-- The daily job ends a leaver's HR access only once HR saves
-  `leaverAccessFrom` in `peoplePolicy`. It then removes the HR employee and
+- The daily job ends a leaver's HR access only once HR turns on "When people
+  leave" in settings, which saves `leaverAccessFrom` in `peoplePolicy`. It then removes the HR employee and
   supervisor roles of people offboarded with a last working day on or after
   that date, after `leaverAccessDays`. It never removes HR officer, HR manager,
   the two payroll roles or custom roles: remove those on the Access page.
@@ -99,6 +99,29 @@ commands, from clocking to an opened payslip. Start there.
   Pay approver gets them with its next identity sync, or at once from
   `authorization/builtinRoles:seed`, run after `authorization/hrSplit:backfill`
   and a clean `verify`. Nobody holds a new role until somebody gives it.
+
+## Settings
+
+`/hr/settings` lists every rule with its value now; `?section=<key>` opens the
+page behind a row ([hrSettingsSections.ts](../../src/lib/hrSettingsSections.ts)
+names them). The list opens for whoever keeps the rules, the shifts or the two
+basic roles, and shows each of them only the pages they may use. Its values
+come from one query, `settingsOverview.current`.
+
+- **Dated rules.** Lateness, overtime rates and clock reminders are one record
+  per start date (`workRules`). A page changes only its own part and sends the
+  rest back unchanged, with the version it loaded
+  ([DatedRules.tsx](../../src/features/hr/settings/DatedRules.tsx)). The usual
+  start is the first of next month. A past date asks first, and closed periods
+  keep what they had. Overtime and reminders need lateness set first, because a
+  record cannot exist without it.
+- **Approval steps** have no date: a request keeps the steps it was sent with.
+- **Clock places.** "Only at these places" is refused while no place is on.
+  A QR place shows a code that changes every 30 seconds, so it needs a screen at
+  the gate; a printed code stops working within a minute. "Use where I am" needs
+  `geolocation=(self)` in the `Permissions-Policy` header.
+- **Fingerprint devices** are a register and the numbers people have on them.
+  Punches still arrive through `clockDevices.importPunches`, which has no screen.
 
 ## Locks and integrity rules
 

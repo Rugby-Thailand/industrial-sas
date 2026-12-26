@@ -199,7 +199,7 @@ function PolicyOff() {
         ? {
             action: (
               <Button asChild variant="ghost">
-                <Link href={`${ROUTES.hrSettings}?policy=ANNOUNCEMENTS`}>
+                <Link href={`${ROUTES.hrSettings}?section=notices`}>
                   {t("open")}
                 </Link>
               </Button>

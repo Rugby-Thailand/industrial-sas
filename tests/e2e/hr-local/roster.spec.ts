@@ -28,9 +28,9 @@ test("roster fixed shift UI saves and reloads while pristine Cancel consumes its
   page,
 }) => {
   const code = `QA-${randomUUID().slice(0, 8)}`.toUpperCase();
-  const origin = "/en/hr/settings?section=organization#shift-origin";
+  const origin = "/en/hr/settings?section=rest#shift-origin";
   await page.goto(origin);
-  await page.getByRole("link", { name: "Shift list", exact: true }).click();
+  await page.getByTestId("hr-settings-row-shifts").click();
   const { api, warehouseId } = await site(page);
   await page.getByRole("button", { name: "Add shift", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Add shift", exact: true });

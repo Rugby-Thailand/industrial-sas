@@ -18,10 +18,10 @@ import {
   readEmployeesUrl,
   readPeriodUrl,
   readReviewUrl,
-  readSettingsSection,
   staticDestination,
   visibleDesktopNavigation,
 } from "../navigation";
+import { readSettingsSection } from "../hrSettingsSections";
 import { matchDestinations } from "./matchDestinations";
 import { recordQuery } from "./recordQuery";
 import { messagesFor } from "@/i18n/messages";

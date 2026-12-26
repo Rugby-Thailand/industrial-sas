@@ -178,6 +178,12 @@ const SINCE: Readonly<Record<string, readonly string[]>> = {
   "hr/announcements:progress": ["hr.announcements.manage"],
   "hr/inbox:count": ["hr.self.access"],
   "hr/inbox:page": ["hr.self.access"],
+  "hr/settingsOverview:current": [
+    "hr.rules.manage",
+    "hr.schedule.manage",
+    "access.basicRoles.assign",
+  ],
+  "hr/settingsOverview:requestTypes": ["hr.rules.manage"],
 };
 
 const OPENS: Readonly<Record<string, readonly string[]>> = {
@@ -272,10 +278,13 @@ async function tenant() {
    * The public HR functions that let this member in. A handler that fails
    * after its gate still let them in. Nothing it writes stays.
    */
-  const opened = async (subject: string) => {
+  const opened = async (
+    subject: string,
+    functions: readonly string[] = PUBLIC_FUNCTIONS,
+  ) => {
     const client = world.t.withIdentity({ subject, org_id: "org_fixture_a" });
     const names: string[] = [];
-    for (const name of PUBLIC_FUNCTIONS) {
+    for (const name of functions) {
       const [path, key] = name.split(":") as [string, string];
       const fn = modules[path]![key] as RuntimeFunction;
       // These two look further before they refuse: at the date, to choose
@@ -440,8 +449,12 @@ describe("every public HR function answers as it did before the split", () => {
 
 describe("each new code on its own", () => {
   it("covers every function that asked for HR administration, once unless shared", () => {
-    const all = NEW_CODES.flatMap(openedBy);
-    expect([...new Set(all)].sort()).toEqual(openedBefore(ADMIN_ONLY).sort());
+    const recordedOnly = (names: readonly string[]) =>
+      names.filter((name) => !(name in SINCE));
+    const all = recordedOnly(NEW_CODES.flatMap(openedBy));
+    expect([...new Set(all)].sort()).toEqual(
+      recordedOnly(openedBefore(ADMIN_ONLY)).sort(),
+    );
     const shared = [
       ...new Set(all.filter((name, index) => all.indexOf(name) !== index)),
     ];

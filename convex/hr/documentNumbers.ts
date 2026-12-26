@@ -48,13 +48,19 @@ const formatOf = (
 ): Format =>
   row ?? { prefix: DEFAULT_PREFIX[docType]!, period: "MONTH", digits: 4 };
 
+/** How numbers of this document type look now. */
+export const documentFormat = async (
+  ctx: TenantFunctionContext,
+  docType: HrDocumentType,
+): Promise<Format> => formatOf(await formatRow(ctx, docType), docType);
+
 /** Take the next number in the caller's transaction, so gaps need a rollback. */
 export async function nextDocumentNumber(
   ctx: TenantFunctionContext,
   docType: HrDocumentType,
   date: string,
 ): Promise<string> {
-  const format = formatOf(await formatRow(ctx, docType), docType);
+  const format = await documentFormat(ctx, docType);
   const series = `${format.prefix}:${documentPeriodKey(format.period, date)}`;
   const row = await ctx.tenantDb
     .byIndex<Doc<"hrDocumentSequences">>(

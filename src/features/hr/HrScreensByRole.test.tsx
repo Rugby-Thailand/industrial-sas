@@ -5,7 +5,13 @@
  */
 import { globSync } from "node:fs";
 
-import { act, fireEvent, screen, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  within,
+} from "@testing-library/react";
 import {
   Component,
   Suspense,
@@ -94,7 +100,8 @@ import { HrAccessProvider } from "@/components/providers/HrAccessProvider";
 import type { HrMessageWorkflow } from "@/i18n/hrClientMessages";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { useQuery } from "@/lib/convex/react";
-import { canOpenTarget, FOCUS_TARGET_IDS } from "@/lib/navigation";
+import { SETTINGS_RULES } from "@/lib/hrSettingsSections";
+import { canOpenTarget } from "@/lib/navigation";
 import { HR_DESTINATIONS } from "@/lib/navigationHr";
 import { DEFAULT_ROLES } from "../../../convex/lib/permissions";
 import { addDays } from "../../../convex/model/hr/calendar";
@@ -573,26 +580,62 @@ describe.each(ROLES)("as %s", (role) => {
   );
 });
 
-const SETTINGS = [
+const REST_ROWS =
+  "company organization holidays shifts leave notices payslips reminders documents devices access policy";
+it.each([
+  ["HR_OFFICER", "holidays shifts access policy"],
+  ["HR_ADMIN", REST_ROWS],
+])("%s finds only their own rows in HR settings", async (role, own) => {
+  await changeRole(role);
+  await open("/hr/settings", "section=rest", <HrSettingsScreen />, "settings");
+  expect(
+    screen
+      .getAllByTestId(/^hr-settings-row-/)
+      .map((row) => row.dataset.testid?.replace("hr-settings-row-", ""))
+      .join(" "),
+  ).toBe(own);
+});
+
+const SETTINGS_PAGES = [
+  ...SETTINGS_RULES,
+  "company",
+  "organization",
   "holidays",
+  "leave",
+  "notices",
+  "payslips",
+  "reminders",
+  "documents",
+  "devices",
   "access",
   "policy",
-  "company",
-  "branches",
-  "organization",
 ] as const;
 it.each([
-  ["HR_OFFICER", ["holidays", "access"]],
-  ["HR_ADMIN", SETTINGS],
-])("%s finds only their own sections in HR settings", async (role, own) => {
-  await changeRole(role);
-  await open("/hr/settings", "", <HrSettingsScreen />, "settings");
-  expect(
-    SETTINGS.filter(
-      (section) => document.getElementById(FOCUS_TARGET_IDS[section]) !== null,
-    ),
-  ).toEqual(own);
-});
+  ["HR_EMPLOYEE", []],
+  ["HR_OFFICER", ["holidays", "access", "policy"]],
+  ["HR_ADMIN", SETTINGS_PAGES],
+  ["PAYROLL_OFFICER", []],
+] as const)(
+  "%s opens only their own settings pages, and none asks for more",
+  async (role, own) => {
+    await changeRole(role);
+    const opened: string[] = [];
+    for (const section of SETTINGS_PAGES) {
+      await open(
+        "/hr/settings",
+        `section=${section}`,
+        <HrSettingsScreen />,
+        "settings",
+      );
+      if (screen.queryByTestId("hr-denied") === null) opened.push(section);
+      expect(screen.queryByTestId("page-error")).toBeNull();
+      cleanup();
+    }
+    expect(refused).toEqual([]);
+    expect(opened).toEqual(own);
+  },
+  30_000,
+);
 
 it.each([
   ["PAYROLL_APPROVER", { form: false, facts: true, bank: false }],

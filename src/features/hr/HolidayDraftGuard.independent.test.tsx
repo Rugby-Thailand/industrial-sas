@@ -43,7 +43,7 @@ vi.mock("@/components/providers/HrAccessProvider", () => ({
   useHrCan: (code: string) => code === "hr.rules.manage",
 }));
 vi.mock("next/navigation", () => ({
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams("section=holidays"),
 }));
 vi.mock("@/i18n/navigation", () => ({
   Link: (props: ComponentProps<"a">) => <a {...props} />,
@@ -57,7 +57,7 @@ import { HrSettingsScreen } from "./SettingsScreen";
 beforeEach(() => {
   vi.clearAllMocks();
   sessionStorage.clear();
-  window.history.replaceState(null, "", "/en/hr/settings");
+  window.history.replaceState(null, "", "/en/hr/settings?section=holidays");
 });
 
 it("protects a second holiday draft after the previous holiday saved successfully", async () => {

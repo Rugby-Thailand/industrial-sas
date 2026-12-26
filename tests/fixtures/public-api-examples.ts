@@ -591,6 +591,9 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   example("hr/requestOutbox:channels", "query", () => ({})),
   example("hr/requestSettings:list", "query", () => ({})),
   example("hr/salary:list", "query", () => ({ date: "2026-12-31" })),
+  example("hr/settingsOverview:current", "query", () => ({
+    today: "2026-12-10",
+  })),
   example("hr/shiftPatterns:list", "query", (w) => ({
     warehouseId: w.warehouses.alphaA,
   })),

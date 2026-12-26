@@ -97,7 +97,7 @@ describe("representative registered coverage of every shipping public module", (
       ...new Set(PUBLIC_API_EXAMPLES.map(({ name }) => name.split(":")[0])),
     ].sort();
     expect(coveredModules).toEqual(publicModules);
-    expect(coveredModules).toHaveLength(133);
+    expect(coveredModules).toHaveLength(134);
     expect(new Set(PUBLIC_API_EXAMPLES.map(({ kind }) => kind))).toEqual(
       new Set(["query", "mutation", "action"]),
     );
@@ -110,9 +110,9 @@ describe("representative registered coverage of every shipping public module", (
         kind: example.kind,
       });
     }
-    // The inventory covers 150 representative functions, not every public export
+    // The inventory covers 151 representative functions, not every public export
     // or every successful payload hidden behind nested v.any() validators.
-    expect(PUBLIC_API_EXAMPLES).toHaveLength(150);
+    expect(PUBLIC_API_EXAMPLES).toHaveLength(151);
     expect(publicEntries.length).toBeGreaterThan(PUBLIC_API_EXAMPLES.length);
   });
 
@@ -544,6 +544,12 @@ describe("representative registered payloads and safe HR capability gates", () =
         expect.objectContaining({ key: "OVERTIME", enabled: true, version: 0 }),
       ]),
       "hr/salary:list": { ok: false, code: "PAYROLL_SCOPE_REQUIRED" },
+      "hr/settingsOverview:current": {
+        ok: true,
+        rules: { late: null, requestsOn: 7 },
+        shifts: 0,
+        holiday: null,
+      },
       "hr/shiftPatterns:list": { ok: true, items: [] },
       "hr/timeExport:download": { written: true, rows: 0, nextCursor: null },
       "hr/timeReports:departments": { ok: true, employees: 0, items: [] },

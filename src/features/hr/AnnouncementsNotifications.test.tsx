@@ -459,7 +459,7 @@ it("without active notice rules Write is off and links to them, and a draft cann
   ).toBeVisible();
   expect(screen.getByRole("link", { name: "Open Settings" })).toHaveAttribute(
     "href",
-    "/hr/settings?policy=ANNOUNCEMENTS",
+    "/hr/settings?section=notices",
   );
   fireEvent.click(button(/^Safety briefing/));
   expect(

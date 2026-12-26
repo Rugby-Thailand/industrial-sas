@@ -1,4 +1,9 @@
 import { LOCALES } from "@/i18n/routing";
+import {
+  readSettingsSection,
+  SETTINGS_LIST_DEFAULTS,
+  settingsParent,
+} from "./hrSettingsSections";
 import { readEmployeesUrl, readReviewUrl, ROUTES } from "./navigation";
 
 const internalOrigin = "https://page-back.invalid";
@@ -40,7 +45,20 @@ function relativeHref(url: URL): string {
   return url.pathname + url.search + url.hash;
 }
 
+/** A settings page is one row of its list; the list drops the row's own state. */
+function settingsListParent(url: URL): string | null {
+  const section = readSettingsSection(url.searchParams);
+  if (section === null) return null;
+  const parent = new URL(url);
+  for (const key of ["section", ...Object.keys(SETTINGS_LIST_DEFAULTS)])
+    parent.searchParams.delete(key);
+  const list = settingsParent(section);
+  if (list !== null) parent.searchParams.set("section", list);
+  return relativeHref(parent);
+}
+
 function selectedListParent(url: URL): string | null {
+  if (url.pathname === ROUTES.hrSettings) return settingsListParent(url);
   let owned: readonly string[];
   if (
     url.pathname === ROUTES.hrEmployees &&
