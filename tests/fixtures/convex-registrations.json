@@ -323,6 +323,8 @@
   "hr/holidayCalendars:save": "public",
   "hr/holidayCalendars:saveDetails": "public",
   "hr/holidayCalendars:siteHolidays": "public",
+  "hr/inbox:count": "public",
+  "hr/inbox:page": "public",
   "hr/leave:adjust": "public",
   "hr/leave:cancel": "public",
   "hr/leave:decide": "public",

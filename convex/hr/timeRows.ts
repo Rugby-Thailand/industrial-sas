@@ -30,6 +30,7 @@ import {
   periodEmployee,
   periodPending,
 } from "./periodData";
+import { reachLanes, timeReview, type TimeScope } from "./reach";
 import {
   MAX_HR_EMPLOYEE_SCAN,
   authorizedSiteLanes,
@@ -42,7 +43,6 @@ import {
   planFromStored,
   planView,
   recordedDay,
-  reviewAccess,
   scopedSites,
   siteAllowed,
   siteEmployeesInRange,
@@ -340,18 +340,23 @@ function timeDay(
 
 /* Who is included ---------------------------------------------------------- */
 
+/** A `TimeScope` for time; leave and exports pass the plain review scope. */
+type Scope = ReviewScope | TimeScope;
+
 /**
  * Whether the actor may see this employee's attendance. HR also sees their
  * own row: reading it decides nothing, and a total without it is wrong.
  */
 async function visibility(
   ctx: TenantFunctionContext,
-  scope: ReviewScope,
+  scope: Scope,
   employee: Employee,
   grants: Map<string, Promise<boolean>>,
+  laneKey?: string,
 ): Promise<boolean | "LIMIT_EXCEEDED"> {
-  const blocker = await reviewAccess(ctx, scope, employee, grants);
+  const { blocker, lane } = await timeReview(ctx, scope, employee, grants);
   if (blocker === "LIMIT_EXCEEDED") return blocker;
+  if (lane !== null && laneKey !== undefined && lane !== laneKey) return false;
   return (
     blocker === null ||
     (blocker === "SELF_REVIEW" &&
@@ -381,7 +386,7 @@ const searchOf = (filter: TimeFilter) => {
  */
 export async function wholeSet(
   ctx: TenantFunctionContext,
-  scope: ReviewScope,
+  scope: Scope,
   filter: TimeFilter,
 ): Promise<readonly Employee[] | null> {
   if (compareDates(filter.from, filter.to) > 0) return [];
@@ -392,11 +397,13 @@ export async function wholeSet(
   const search = searchOf(filter);
   if (search === null) return null;
   const budget = { remaining: MAX_HR_EMPLOYEE_SCAN };
-  const found: Employee[] = [];
+  // By ID: somebody may be in a team and in a department of the actor.
+  const found = new Map<string, Employee>();
   const add = (rows: readonly Employee[] | null) => {
     if (rows === null) return false;
-    found.push(...rows.filter((row) => matches(row, filter, search)));
-    return found.length <= max;
+    for (const row of rows)
+      if (matches(row, filter, search)) found.set(row._id, row);
+    return found.size <= max;
   };
   if (filter.employeeId !== undefined) {
     const one = await ctx.tenantDb.get<Employee>(
@@ -405,22 +412,23 @@ export async function wholeSet(
     );
     add(one === null ? [] : [one]);
   } else if (!scope.admin) {
-    if (
-      !add(
-        await employeesInRange(
-          ctx.tenantDb.byIndex<Employee>(
-            "hrEmployees",
-            "by_orgId_supervisorUserId",
-            [{ field: "supervisorUserId", value: scope.actorUserId }],
+    for (const lane of reachLanes(scope))
+      if (
+        !add(
+          await employeesInRange(
+            ctx.tenantDb.byIndex<Employee>(
+              "hrEmployees",
+              lane.index,
+              lane.equality,
+            ),
+            filter.from,
+            filter.to,
+            budget.remaining,
+            budget,
           ),
-          filter.from,
-          filter.to,
-          budget.remaining,
-          budget,
-        ),
+        )
       )
-    )
-      return null;
+        return null;
   } else {
     const sites = [];
     if (filter.warehouseId !== undefined) sites.push(filter.warehouseId);
@@ -446,7 +454,7 @@ export async function wholeSet(
   }
   const grants = new Map<string, Promise<boolean>>();
   const visible: Employee[] = [];
-  for (const employee of found) {
+  for (const employee of found.values()) {
     const seen = await visibility(ctx, scope, employee, grants);
     if (seen === "LIMIT_EXCEEDED") return null;
     if (seen) visible.push(employee);
@@ -462,7 +470,7 @@ export async function wholeSet(
  */
 export async function timePage<Row>(
   ctx: TenantFunctionContext,
-  scope: ReviewScope,
+  scope: Scope,
   filter: TimeFilter,
   input: {
     readonly surface: string;
@@ -478,14 +486,8 @@ export async function timePage<Row>(
     if ((await siteOf(ctx, scope.sites, filter.warehouseId)) === null)
       return refused("SITE_UNAVAILABLE");
   }
-  if (!scope.admin)
-    lanes = staticLanes([
-      {
-        key: "reports",
-        index: "by_orgId_supervisorUserId",
-        equality: [{ field: "supervisorUserId", value: scope.actorUserId }],
-      },
-    ]);
+  const reach = scope.admin ? null : reachLanes(scope);
+  if (reach !== null) lanes = staticLanes(reach);
   else if (filter.warehouseId !== undefined)
     lanes = staticLanes([
       {
@@ -527,6 +529,8 @@ export async function timePage<Row>(
       department: filter.departmentId ?? null,
       employee: filter.employeeId ?? null,
       search,
+      // A stand-in that began or ended starts the list again.
+      reach: reach?.map((lane) => lane.key) ?? null,
     },
     pageSize: input.pageSize,
     cursor: input.cursor,
@@ -535,9 +539,9 @@ export async function timePage<Row>(
     lanes: compareDates(filter.from, filter.to) > 0 ? [] : lanes,
     chunk: input.pageSize,
     peekLanes: 0,
-    match: async (employee: Employee) => {
+    match: async (employee: Employee, lane) => {
       if (!matches(employee, filter, search)) return false;
-      const seen = await visibility(ctx, scope, employee, grants);
+      const seen = await visibility(ctx, scope, employee, grants, lane?.key);
       if (seen === "LIMIT_EXCEEDED") complete = false;
       return seen === true && (await rowOf(employee)) !== null;
     },

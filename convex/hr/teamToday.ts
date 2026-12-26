@@ -5,10 +5,8 @@
  */
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
-import { HR_PERMISSION } from "../lib/permissions";
 import {
   mutationWithOrg,
-  queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
 import { addDays, isIsoDate, type IsoDate } from "../model/hr/calendar";
@@ -21,11 +19,17 @@ import {
 import { deliverNotification } from "./notifications";
 import { hrPageArgs, isHrPageSize } from "./pagination";
 import {
+  REVIEW_GATE,
+  noReach,
+  timeReviewAccess,
+  timeReviewQuery,
+  timeScope,
+} from "./reach";
+import {
   fail,
   hrCommand,
   orgClock,
   reviewAccess,
-  reviewScope,
   type Employee,
   type OrgClock,
   type ReviewScope,
@@ -38,7 +42,6 @@ import {
   type TimeDay,
 } from "./timeRows";
 
-const REVIEW = HR_PERMISSION.teamReview;
 /** Problems stay on top this many days, or until somebody fixes them. */
 const OPEN_DAYS = 7;
 /** Without a punch the answer still changes; this is how late it may be. */
@@ -97,17 +100,15 @@ const siteArgs = {
  * How many people are in each group. Refuses a set too large for one answer:
  * the screen then shows the list without numbers, never a wrong number.
  */
-export const groups = queryWithOrg({
+export const groups = timeReviewQuery({
   args: siteArgs,
-  returns: v.any(),
-  permissionCode: REVIEW,
   target: { table: "hrAttendanceDays" },
-  handler: async (ctx, args) => {
+  handler: async (ctx, args, scope) => {
     const clock = orgClock(ctx);
     if (clock === null)
       return { ok: false as const, code: "TIMEZONE_UNSUPPORTED" };
     const { from, to } = windowOf(clock);
-    const employees = await wholeSet(ctx, await reviewScope(ctx), {
+    const employees = await wholeSet(ctx, scope, {
       warehouseId: args.warehouseId,
       departmentId: args.departmentId,
       from,
@@ -201,12 +202,10 @@ async function waitingOn(
 }
 
 /** The people of one part, a page at a time, in site and code order. */
-export const page = queryWithOrg({
+export const page = timeReviewQuery({
   args: { ...siteArgs, part: v.string(), ...hrPageArgs },
-  returns: v.any(),
-  permissionCode: REVIEW,
   target: { table: "hrAttendanceDays" },
-  handler: async (ctx, args) => {
+  handler: async (ctx, args, scope) => {
     const pageSize = args.pageSize ?? 20;
     if (!isHrPageSize(pageSize))
       return { ok: false as const, code: "PAGE_SIZE_INVALID" };
@@ -216,7 +215,6 @@ export const page = queryWithOrg({
     if (clock === null)
       return { ok: false as const, code: "TIMEZONE_UNSUPPORTED" };
     const { from, to } = windowOf(clock);
-    const scope = await reviewScope(ctx);
     const reader = timeDayReader(ctx, from, to, clock);
     const labelOf = employeeLabels(ctx);
     const read: TimeDay[] = [];
@@ -313,16 +311,18 @@ export const remind = mutationWithOrg({
     businessDate: v.string(),
   },
   returns: v.any(),
-  permissionCode: REVIEW,
+  anyPermissionCodes: REVIEW_GATE,
   target: { table: "hrNotifications" },
   handler: async (ctx, args) => {
     const target = async () => {
+      const scope = await timeScope(ctx);
+      if (scope === null) return noReach();
       const employee = await ctx.tenantDb.get<Employee>(
         "hrEmployees",
         args.employeeId,
       );
       if (employee === null) return fail("NOT_FOUND");
-      const blocker = await reviewAccess(ctx, await reviewScope(ctx), employee);
+      const blocker = await timeReviewAccess(ctx, scope, employee);
       return blocker === null ? employee : fail(blocker);
     };
     return await hrCommand(ctx, {

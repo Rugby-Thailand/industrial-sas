@@ -11,10 +11,8 @@ import { v } from "convex/values";
 import { workedIntervalBlocker } from "./intervalIntegrity";
 
 import type { Doc } from "../_generated/dataModel";
-import { HR_PERMISSION } from "../lib/permissions";
 import {
   mutationWithOrg,
-  queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
 import {
@@ -46,6 +44,16 @@ import { historyFull, retainedCertification } from "./certificationHistory";
 export { MAX_CERTIFICATION_HISTORY } from "./certificationHistory";
 import { certifiedOvertime } from "./overtimeEntries";
 import {
+  REVIEW_GATE,
+  timeReviewQuery,
+  noReach,
+  reachLanes,
+  timeReview,
+  timeReviewAccess,
+  timeScope,
+  type TimeScope,
+} from "./reach";
+import {
   hasCapturedPlan,
   storedPlan,
   MAX_SITE_EMPLOYEES,
@@ -74,30 +82,25 @@ import {
   planFromStored,
   recordedDay,
   authorizedSiteLanes,
-  reviewAccess,
-  reviewBlocker,
-  reviewScope,
   scopedSites,
   siteOf,
   type Employee,
   type MemberNameCache,
   type SiteOrder,
-  type ReviewScope,
 } from "./shared";
 
-const REVIEW = HR_PERMISSION.teamReview;
 const MAX_QUEUE_DAYS = 31;
 const MAX_QUEUE_EMPLOYEES = 200;
 const MAX_QUEUE_ITEMS = 500;
 
 async function reviewableEmployees(
   ctx: TenantFunctionContext,
-  scope: ReviewScope,
+  scope: TimeScope,
   warehouseId: string | undefined,
   from: string,
   to: string,
 ): Promise<readonly Employee[] | null> {
-  let candidates: Employee[] = [];
+  const candidates = new Map<string, Employee>();
   // An incomplete site scope could hide reports: refuse visibly instead.
   if (!scope.sites.complete) return null;
   const budget = { remaining: MAX_HR_EMPLOYEE_SCAN };
@@ -115,46 +118,40 @@ async function reviewableEmployees(
         budget,
       );
       if (rows === null) return null;
-      candidates.push(...rows);
+      for (const row of rows) candidates.set(row._id, row);
     }
-  } else {
-    const rows = await employeesInRange(
-      ctx.tenantDb.byIndex<Employee>(
-        "hrEmployees",
-        "by_orgId_supervisorUserId",
-        [{ field: "supervisorUserId", value: scope.actorUserId }],
-      ),
-      from,
-      to,
-      MAX_SITE_EMPLOYEES,
-      budget,
-    );
-    if (rows === null) return null;
-    candidates = rows.filter(
-      (employee) =>
-        warehouseId === undefined || employee.warehouseId === warehouseId,
-    );
-  }
+  } else
+    for (const { index, equality } of reachLanes(scope)) {
+      const rows = await employeesInRange(
+        ctx.tenantDb.byIndex<Employee>("hrEmployees", index, equality),
+        from,
+        to,
+        MAX_SITE_EMPLOYEES,
+        budget,
+      );
+      if (rows === null) return null;
+      for (const row of rows)
+        if (warehouseId === undefined || row.warehouseId === warehouseId)
+          candidates.set(row._id, row);
+    }
   const visible: Employee[] = [];
-  for (const employee of candidates) {
-    const blocker = await reviewBlocker(ctx, scope, employee);
+  for (const employee of candidates.values()) {
+    const blocker = await timeReviewAccess(ctx, scope, employee);
     if (blocker === "LIMIT_EXCEEDED") return null;
     if (blocker === null) visible.push(employee);
   }
   return visible.length > MAX_QUEUE_EMPLOYEES ? null : visible;
 }
 
-export const queue = queryWithOrg({
+export const queue = timeReviewQuery({
   args: {
     clockRefresh: v.optional(v.number()),
     from: v.string(),
     to: v.string(),
     warehouseId: v.optional(v.id("warehouses")),
   },
-  returns: v.any(),
-  permissionCode: REVIEW,
   target: { table: "hrAttendanceDays" },
-  handler: async (ctx, args) => {
+  handler: async (ctx, args, scope) => {
     const clock = orgClock(ctx);
     if (clock === null)
       return { ok: false as const, code: "TIMEZONE_UNSUPPORTED" };
@@ -165,7 +162,6 @@ export const queue = queryWithOrg({
     if (count > MAX_QUEUE_DAYS)
       return { ok: false as const, code: "RANGE_TOO_LARGE" };
     const to = compareDates(args.to, clock.today) > 0 ? clock.today : args.to;
-    const scope = await reviewScope(ctx);
     const employees = await reviewableEmployees(
       ctx,
       scope,
@@ -268,7 +264,7 @@ const REVIEW_PAGE_CHUNK = 20;
  * evaluated only for the employees read by this request (point reads per
  * employee day), never for a whole site.
  */
-export const queuePage = queryWithOrg({
+export const queuePage = timeReviewQuery({
   args: {
     clockRefresh: v.optional(v.number()),
     ...hrPageArgs,
@@ -279,10 +275,8 @@ export const queuePage = queryWithOrg({
     tab: v.optional(v.union(v.literal("OPEN"), v.literal("CERTIFIED"))),
     search: v.optional(v.string()),
   },
-  returns: v.any(),
-  permissionCode: REVIEW,
   target: { table: "hrAttendanceDays" },
-  handler: async (ctx, args) => {
+  handler: async (ctx, args, scope) => {
     const input = hrListInput(args);
     if (!input.ok) return input;
     const clock = orgClock(ctx);
@@ -296,16 +290,15 @@ export const queuePage = queryWithOrg({
       return { ok: false as const, code: "RANGE_TOO_LARGE" };
     const to = compareDates(args.to, clock.today) > 0 ? clock.today : args.to;
     const tab = args.tab ?? "OPEN";
-    const scope = await reviewScope(ctx);
     // Exact site authorization, so a site beyond the preloaded scope bound
     // stays reviewable and a revoked one does not.
     const grants = new Map<string, Promise<boolean>>();
-    const byCode = (site: Doc<"warehouses">) => ({
+    const byCode = (warehouseId: string) => ({
       index: "by_orgId_warehouseId_code",
-      equality: [{ field: "warehouseId", value: site._id }],
+      equality: [{ field: "warehouseId", value: warehouseId }],
     });
     let lanes: HrLaneSource;
-    let order: SiteOrder | "site" | "reports" = "site";
+    let order: SiteOrder | "site" | readonly string[] = "site";
     if (args.warehouseId !== undefined) {
       const site = await siteOf(ctx, scope.sites, args.warehouseId);
       if (site === null)
@@ -313,28 +306,20 @@ export const queuePage = queryWithOrg({
     }
     if (scope.admin && args.warehouseId !== undefined) {
       lanes = staticLanes([
-        {
-          key: args.warehouseId,
-          index: "by_orgId_warehouseId_code",
-          equality: [{ field: "warehouseId", value: args.warehouseId }],
-        },
+        { key: args.warehouseId, ...byCode(args.warehouseId) },
       ]);
     } else if (scope.admin) {
       const all = await authorizedSiteLanes(ctx, scope.sites, {
         activeOnly: true,
-        lane: byCode,
+        lane: (site) => byCode(site._id),
       });
       lanes = all.source;
       order = all.order;
     } else {
-      order = "reports";
-      lanes = staticLanes([
-        {
-          key: "reports",
-          index: "by_orgId_supervisorUserId",
-          equality: [{ field: "supervisorUserId", value: scope.actorUserId }],
-        },
-      ]);
+      const reach = reachLanes(scope);
+      // A stand-in that began or ended starts the list again.
+      order = reach.map((lane) => lane.key);
+      lanes = staticLanes(reach);
     }
     const empty = compareDates(args.from, to) > 0;
     const dates = empty ? [] : datesInRange(args.from, to);
@@ -407,7 +392,7 @@ export const queuePage = queryWithOrg({
       // Each candidate costs its range's day reads: never more per request.
       peekLanes: 0,
       // Authorization, site and search before any day is read.
-      match: async (employee: Employee) => {
+      match: async (employee: Employee, laneRead) => {
         if (
           (args.warehouseId !== undefined &&
             employee.warehouseId !== args.warehouseId) ||
@@ -415,9 +400,12 @@ export const queuePage = queryWithOrg({
           !employedInRange(employee, args.from, to)
         )
           return false;
-        const blocker = await reviewAccess(ctx, scope, employee, grants);
-        if (blocker === "LIMIT_EXCEEDED") identitiesComplete = false;
-        return blocker === null && (await daysOf(employee)).length > 0;
+        const own = await timeReview(ctx, scope, employee, grants);
+        if (own.blocker === "LIMIT_EXCEEDED") identitiesComplete = false;
+        // In a team and in a department: listed once, in the first lane.
+        if (own.lane !== null && laneRead && own.lane !== laneRead.key)
+          return false;
+        return own.blocker === null && (await daysOf(employee)).length > 0;
       },
       hydrate: async (employee) => ({
         employeeId: employee._id,
@@ -516,17 +504,15 @@ async function evaluateEmployee(
   return items.sort((a, b) => compareDates(b.businessDate, a.businessDate));
 }
 
-export const dayDetail = queryWithOrg({
+export const dayDetail = timeReviewQuery({
   // A string, so a malformed deep link answers NOT_FOUND instead of throwing.
   args: {
     clockRefresh: v.optional(v.number()),
     employeeId: v.string(),
     businessDate: v.string(),
   },
-  returns: v.any(),
-  permissionCode: REVIEW,
   target: { table: "hrAttendanceDays" },
-  handler: async (ctx, args) => {
+  handler: async (ctx, args, scope) => {
     const clock = orgClock(ctx);
     if (clock === null)
       return { ok: false as const, code: "TIMEZONE_UNSUPPORTED" };
@@ -536,11 +522,10 @@ export const dayDetail = queryWithOrg({
       "hrEmployees",
       args.employeeId,
     );
-    const scope = await reviewScope(ctx);
     // Self and foreign employees answer identically, so a guess reveals nothing.
     if (
       employee === null ||
-      (await reviewAccess(ctx, scope, employee)) !== null
+      (await timeReviewAccess(ctx, scope, employee)) !== null
     )
       return { ok: false as const, code: "NOT_FOUND" };
     const site = await ctx.tenantDb.get<Doc<"warehouses">>(
@@ -578,12 +563,10 @@ export const dayDetail = queryWithOrg({
  * `MAX_DAY_CORRECTIONS`; this keeps older ones reachable for reviewers
  * (employees use their filtered request history instead).
  */
-export const dayCorrectionsPage = queryWithOrg({
+export const dayCorrectionsPage = timeReviewQuery({
   args: { ...hrPageArgs, employeeId: v.string(), businessDate: v.string() },
-  returns: v.any(),
-  permissionCode: REVIEW,
   target: { table: "hrCorrectionRequests" },
-  handler: async (ctx, args) => {
+  handler: async (ctx, args, scope) => {
     const input = hrListInput(args);
     if (!input.ok) return input;
     if (!isIsoDate(args.businessDate))
@@ -594,7 +577,7 @@ export const dayCorrectionsPage = queryWithOrg({
     );
     if (
       employee === null ||
-      (await reviewAccess(ctx, await reviewScope(ctx), employee)) !== null
+      (await timeReviewAccess(ctx, scope, employee)) !== null
     )
       return { ok: false as const, code: "NOT_FOUND" };
     const day = await dayOf(ctx, employee._id, args.businessDate);
@@ -632,10 +615,14 @@ export const dayCorrectionsPage = queryWithOrg({
   },
 });
 
-async function reviewTarget(ctx: TenantFunctionContext, employeeId: string) {
+async function reviewTarget(
+  ctx: TenantFunctionContext,
+  scope: TimeScope,
+  employeeId: string,
+) {
   const employee = await ctx.tenantDb.get<Employee>("hrEmployees", employeeId);
   if (employee === null) return fail("NOT_FOUND", "employeeId");
-  const blocker = await reviewAccess(ctx, await reviewScope(ctx), employee);
+  const blocker = await timeReviewAccess(ctx, scope, employee);
   if (blocker === "SELF_REVIEW") return fail("SELF_REVIEW");
   if (blocker === "LIMIT_EXCEEDED") return fail("LIMIT_EXCEEDED");
   if (blocker !== null) return fail("NOT_FOUND", "employeeId");
@@ -643,16 +630,13 @@ async function reviewTarget(ctx: TenantFunctionContext, employeeId: string) {
 }
 
 /** Each pending correction is its review alert. Re-check access on every delivery and retained page. */
-export const correctionAlertsPage = queryWithOrg({
+export const correctionAlertsPage = timeReviewQuery({
   args: hrPageArgs,
-  returns: v.any(),
-  permissionCode: REVIEW,
   target: { table: "hrCorrectionRequests" },
-  handler: async (ctx, args) => {
+  handler: async (ctx, args, scope) => {
     const input = hrListInput(args);
     if (!input.ok) return input;
-    const scope = await reviewScope(ctx),
-      grants = new Map<string, Promise<boolean>>();
+    const grants = new Map<string, Promise<boolean>>();
     const employees = new Map<string, Employee>();
     let complete = true;
     const page = await hrScanPage(ctx, {
@@ -677,7 +661,7 @@ export const correctionAlertsPage = queryWithOrg({
           (await ctx.tenantDb.get<Employee>("hrEmployees", row.employeeId));
         if (!employee) return false;
         employees.set(employee._id, employee);
-        const blocker = await reviewAccess(ctx, scope, employee, grants);
+        const blocker = await timeReviewAccess(ctx, scope, employee, grants);
         if (blocker === "LIMIT_EXCEEDED") complete = false;
         return blocker === null;
       },
@@ -714,7 +698,7 @@ export const decideCorrection = mutationWithOrg({
     reason: v.optional(v.string()),
   },
   returns: v.any(),
-  permissionCode: REVIEW,
+  anyPermissionCodes: REVIEW_GATE,
   target: { table: "hrCorrectionRequests", id: (args) => args.correctionId },
   handler: async (ctx, args) =>
     hrCommand(ctx, {
@@ -728,6 +712,8 @@ export const decideCorrection = mutationWithOrg({
       },
       table: "hrCorrectionRequests",
       run: async () => {
+        const scope = await timeScope(ctx);
+        if (scope === null) return noReach();
         const clock = orgClock(ctx);
         if (clock === null) return fail("TIMEZONE_UNSUPPORTED");
         const correction = await ctx.tenantDb.get<Doc<"hrCorrectionRequests">>(
@@ -735,7 +721,7 @@ export const decideCorrection = mutationWithOrg({
           args.correctionId,
         );
         if (correction === null) return fail("NOT_FOUND", "correctionId");
-        const employee = await reviewTarget(ctx, correction.employeeId);
+        const employee = await reviewTarget(ctx, scope, correction.employeeId);
         if ("written" in employee) return employee;
         if (
           correction.status !== "PENDING" ||
@@ -913,7 +899,7 @@ export const disposeDay = mutationWithOrg({
     reason: v.string(),
   },
   returns: v.any(),
-  permissionCode: REVIEW,
+  anyPermissionCodes: REVIEW_GATE,
   target: { table: "hrAttendanceDays" },
   handler: async (ctx, args) =>
     hrCommand(ctx, {
@@ -931,9 +917,11 @@ export const disposeDay = mutationWithOrg({
       },
       table: "hrAttendanceDays",
       run: async () => {
+        const scope = await timeScope(ctx);
+        if (scope === null) return noReach();
         const clock = orgClock(ctx);
         if (clock === null) return fail("TIMEZONE_UNSUPPORTED");
-        const employee = await reviewTarget(ctx, args.employeeId);
+        const employee = await reviewTarget(ctx, scope, args.employeeId);
         if ("written" in employee) return employee;
         const date = args.businessDate;
         if (!isIsoDate(date)) return fail("DATE_INVALID", "businessDate");

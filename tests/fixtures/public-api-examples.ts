@@ -503,6 +503,7 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
     employeeId: "missing",
   })),
   example("hr/requestReads:mine", "query", () => ({})),
+  example("hr/inbox:page", "query", () => ({ today: "2000-01-01" })),
   example("hr/requests:submit", "mutation", () => ({
     requestId: "coverage-hr-request-submit",
     details: {

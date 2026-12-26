@@ -125,9 +125,11 @@ it("runs the steps in order and applies the effect once, at the end", async () =
     status: "PENDING",
   });
   expect(effects.approved).toBe(0);
-  const queue = await f.call(f.director.subject, requestReads.queue, {
-    today: "2026-12-19",
-  });
+  const queue = ready(
+    await f.call(f.director.subject, requestReads.queue, {
+      today: "2026-12-19",
+    }),
+  );
   expect(queue.items).toMatchObject([
     { id, number: "WFH-202612-0001", currentStep: 1, purpose: "DECISION" },
   ]);
@@ -136,10 +138,10 @@ it("runs the steps in order and applies the effect once, at the end", async () =
   });
   expect(effects.approved).toBe(1);
   expect(
-    (
+    ready(
       await f.call(f.director.subject, requestReads.queue, {
         today: "2026-12-19",
-      })
+      }),
     ).items,
   ).toEqual([]);
 });
@@ -441,9 +443,9 @@ it("shows a site-scoped HR administrator their site's requests first", async () 
         warehouseId: f.world.warehouses.bravoA,
       });
   });
-  const queue = await f.call(scoped.subject, requestReads.queue, {
-    today: "2026-12-19",
-  });
+  const queue = ready(
+    await f.call(scoped.subject, requestReads.queue, { today: "2026-12-19" }),
+  );
   expect(queue.items).toMatchObject([{ id }]);
 });
 

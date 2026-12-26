@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
+import * as approvalFlows from "../../../convex/hr/approvalFlows";
 import * as clockReminders from "../../../convex/hr/clockReminders";
 import * as leave from "../../../convex/hr/leave";
 import * as review from "../../../convex/hr/review";
@@ -45,6 +46,7 @@ type Person = {
 async function fixture(people = 3) {
   const hr = await timeWorld(
     {
+      "hr/approvalFlows": approvalFlows,
       "hr/teamToday": teamToday,
       "hr/review": review,
       "hr/clockReminders": clockReminders,
@@ -223,9 +225,89 @@ describe("whose team", () => {
       written: false,
       error: { code: "NOT_FOUND" },
     });
-    await expect(hr.groups(hr.person("E001").subject)).rejects.toThrow(
-      "DENIED",
+  });
+
+  it("answers somebody who looks after nobody with a reason, not a list", async () => {
+    const hr = await fixture(2);
+    const { subject } = hr.person("E001");
+    const refusal = { ok: false, code: "REVIEW_REACH_REQUIRED" };
+    vi.setSystemTime(at(TODAY, 9));
+    expect(await hr.call(subject, teamToday.groups, {})).toMatchObject(refusal);
+    expect(
+      await hr.call(subject, teamToday.page, { part: "FIX" }),
+    ).toMatchObject(refusal);
+    expect(await hr.remind("E002", subject)).toMatchObject({
+      written: false,
+      error: { code: "REVIEW_REACH_REQUIRED" },
+    });
+  });
+
+  it("opens the team to somebody standing in, for the days of it only", async () => {
+    const hr = await fixture(3);
+    const boss = await hr.member("boss", "HR_SUPERVISOR");
+    const helper = hr.person("E003");
+    await hr.world.t.run((ctx) =>
+      ctx.db.patch(hr.person("E001").id, { supervisorUserId: boss.userId }),
     );
+    vi.setSystemTime(at(TODAY, 9));
+    saved(
+      await hr.call(boss.subject, approvalFlows.createDelegation, {
+        requestId: hrRequestId(),
+        delegateUserId: helper.userId,
+        fromDate: dec(TODAY),
+        toDate: dec(TODAY),
+        reason: "Away",
+        kinds: ["TIME"],
+      }),
+    );
+    expect(await hr.groups(helper.subject)).toMatchObject({ total: 1 });
+    expect(
+      (await hr.part("FIX", helper.subject)).map((row) => row.code),
+    ).toEqual(["E001"]);
+    expect(await hr.remind("E001", helper.subject)).toMatchObject({
+      written: true,
+    });
+    expect(await hr.remind("E002", helper.subject)).toMatchObject({
+      written: false,
+    });
+    vi.setSystemTime(at(TODAY + 1, 9));
+    expect(await hr.call(helper.subject, teamToday.groups, {})).toMatchObject({
+      ok: false,
+      code: "REVIEW_REACH_REQUIRED",
+    });
+  });
+
+  it("opens a department to the person who manages it", async () => {
+    const hr = await fixture(3);
+    const manager = await hr.member("manager", "HR_SUPERVISOR");
+    const managerEmployeeId = await hr.employee("M001", {
+      userId: manager.userId,
+    });
+    await hr.world.t.run(async (ctx) => {
+      const departmentId = await ctx.db.insert("hrDepartments", {
+        orgId: hr.world.orgA,
+        name: "Packing",
+        nameKey: "packing",
+        status: "ACTIVE",
+        managerEmployeeId,
+        version: 1,
+        createdAt: 0,
+        createdByUserId: hr.world.userA,
+        updatedAt: 0,
+        updatedByUserId: hr.world.userA,
+      } as never);
+      await ctx.db.patch(hr.person("E002").id, { departmentId } as never);
+    });
+    vi.setSystemTime(at(TODAY, 9));
+    expect(
+      (await hr.part("FIX", manager.subject)).map((row) => row.code),
+    ).toEqual(["E002"]);
+    expect(await hr.remind("E002", manager.subject)).toMatchObject({
+      written: true,
+    });
+    expect(await hr.remind("E001", manager.subject)).toMatchObject({
+      written: false,
+    });
   });
 
   it("marks HR's own row, which HR may not decide", async () => {

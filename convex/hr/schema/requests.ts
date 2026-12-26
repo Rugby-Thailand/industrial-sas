@@ -2,7 +2,11 @@ import { defineTable } from "convex/server";
 import { v, type Infer } from "convex/values";
 import { byOrg, tenantFields } from "../../lib/tenantTable";
 import { rosterShiftSnapshot } from "./rosterSnapshot";
-import type { HrFlowKind, HrRequestKind } from "../../model/hr/requests";
+import type {
+  HrDelegationKind,
+  HrFlowKind,
+  HrRequestKind,
+} from "../../model/hr/requests";
 
 export const requestKindValidator = v.union(
   v.literal("OVERTIME"),
@@ -17,11 +21,17 @@ export const flowKindValidator = v.union(
   requestKindValidator,
   v.literal("LEAVE"),
 );
+/** Separate from the flow kinds: time never becomes an approval flow. */
+export const delegationKindValidator = v.union(
+  flowKindValidator,
+  v.literal("TIME"),
+);
 type Assert<Condition extends true> = Condition;
 type Equal<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
 export type RequestKindsMatch = [
   Assert<Equal<Infer<typeof requestKindValidator>, HrRequestKind>>,
   Assert<Equal<Infer<typeof flowKindValidator>, HrFlowKind>>,
+  Assert<Equal<Infer<typeof delegationKindValidator>, HrDelegationKind>>,
 ];
 
 export const requestStatusValidator = v.union(
@@ -235,7 +245,8 @@ export const hrRequestTables = {
       delegateUserId: v.id("users"),
       fromDate: v.string(),
       toDate: v.string(),
-      kinds: v.optional(v.array(flowKindValidator)),
+      /** Absent: everything, time included. */
+      kinds: v.optional(v.array(delegationKindValidator)),
       reason: v.string(),
       createdAt: v.number(),
       createdByUserId: v.id("users"),

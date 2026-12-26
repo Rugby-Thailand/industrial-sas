@@ -10,6 +10,7 @@ import {
   HR_USER,
   hrRequestId,
   hrWorld,
+  ready,
   saved,
 } from "../../fixtures/hr-backend";
 
@@ -388,8 +389,13 @@ it("filters the queue and shows a supervisor their people's requests", async () 
   const f = await fixture();
   saved(await f.submit(offsite()));
   saved(await f.submit(offsite(TUESDAY), f.mate.subject));
-  const queue = (filter: object) =>
-    f.call(f.boss.subject, requestReads.queue, { today: TODAY, ...filter });
+  const queue = async (filter: object) =>
+    ready(
+      await f.call(f.boss.subject, requestReads.queue, {
+        today: TODAY,
+        ...filter,
+      }),
+    );
   expect((await queue({})).items).toHaveLength(2);
   expect((await queue({ search: "e002" })).items).toMatchObject([
     { employee: { code: "E002" } },

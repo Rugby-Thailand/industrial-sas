@@ -4,6 +4,7 @@ import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { PERMISSIONS_BY_CODE } from "../../lib/permissions";
+import { REVIEW_GATE } from "../../hr/reach";
 import { DRAFT_EDITOR, REQUEST_CREATOR } from "../../procurement/shared";
 import { HOME_ELIGIBILITY_PERMISSIONS } from "../home/quickMenu";
 import { AI_SEARCH_PERMISSION_CODES } from "../search/access";
@@ -459,6 +460,17 @@ const ENTRY_GATES: Readonly<Record<string, readonly string[]>> = {
   PROCUREMENT_ENTRY_PERMISSION_CODES: codes.PROCUREMENT_ENTRY_PERMISSION_CODES,
 };
 
+/**
+ * Any-of gates of a page two areas share: every code gates it, so each area
+ * lists the module. A factory registers its caller's function with the gate.
+ */
+const SHARED_GATES: Readonly<Record<string, readonly string[]>> = {
+  REVIEW_GATE,
+};
+const GATED_FACTORIES: Readonly<Record<string, readonly string[]>> = {
+  timeReviewQuery: REVIEW_GATE,
+};
+
 function sourceFiles(directory: string): string[] {
   return readdirSync(directory).flatMap((name) => {
     const path = join(directory, name);
@@ -499,7 +511,14 @@ function scanHandlerGates() {
     const modulePath = relative(ROOT, path).split("\\").join("/");
     if (modulePath.startsWith("convex/lib/")) continue;
     const source = readFileSync(path, "utf8");
-    if (!/\b(?:query|mutation|action)WithOrg\(/.test(source)) continue;
+    const factories = Object.keys(GATED_FACTORIES).filter((name) =>
+      source.includes(` = ${name}({`),
+    );
+    if (
+      factories.length === 0 &&
+      !/\b(?:query|mutation|action)WithOrg\(/.test(source)
+    )
+      continue;
 
     // `const READ = "…";`, `const SELF = HR_PERMISSION.x, REVIEW = …;` and
     // `const MANAGE = CODE.feature.action;`.
@@ -537,7 +556,9 @@ function scanHandlerGates() {
       ),
     );
 
-    const gates = new Set<string>();
+    const gates = new Set<string>(
+      factories.flatMap((name) => GATED_FACTORIES[name]!),
+    );
     const named = [
       ...source.matchAll(
         /\b(?:permissionCode|anyPermissionCodes)\s*:\s*([A-Za-z_][\w.]*|"[^"]+")/g,
@@ -554,7 +575,7 @@ function scanHandlerGates() {
         entryGateCodes.push(...entryGate);
         continue;
       }
-      const resolved = resolve(expression);
+      const resolved = SHARED_GATES[expression] ?? resolve(expression);
       if (resolved === null) unresolved.push(`${modulePath}: ${expression}`);
       else resolved.forEach((code) => gates.add(code));
     }

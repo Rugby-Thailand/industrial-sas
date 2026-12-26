@@ -36,7 +36,7 @@ import {
   createConvexTenantWorld,
   seedConvexAuthorization,
 } from "../fixtures/convex-tenant-world";
-import { hrRequestId, hrWorld, saved } from "../fixtures/hr-backend";
+import { hrRequestId, hrWorld, ready, saved } from "../fixtures/hr-backend";
 import recorded from "../fixtures/hr-gates-before-split.json";
 import { snapshotOf } from "../fixtures/public-contract";
 
@@ -72,6 +72,21 @@ interface RuntimeFunction {
   ) => Promise<unknown>;
 }
 type Answer = { ok: boolean; value?: unknown; denial?: { code: string } };
+
+/**
+ * Time, and leave without steps, opened to stand-ins since (`hr/reach.ts`).
+ * Self access now passes their gate, and the handler refuses whoever looks
+ * after nobody: for a member without Team review that is still a refusal.
+ */
+const refusedInside = (name: string, answer: Answer | undefined) => {
+  const value = answer?.value as
+    { code?: string; error?: { code: string }; items?: unknown[] } | undefined;
+  return (
+    (value?.code ?? value?.error?.code) === "REVIEW_REACH_REQUIRED" ||
+    // A search answers nobody. With a reach, the missing text fails instead.
+    (name === "hr/search:reviewEmployees" && value?.items?.length === 0)
+  );
+};
 
 /**
  * What each new code opens, by module: the plan's table of all 118 functions.
@@ -161,6 +176,8 @@ const NEW_CODES = Object.keys(OPENED_BY);
 const SINCE: Readonly<Record<string, readonly string[]>> = {
   "hr/announcements:audience": ["hr.announcements.manage"],
   "hr/announcements:progress": ["hr.announcements.manage"],
+  "hr/inbox:count": ["hr.self.access"],
+  "hr/inbox:page": ["hr.self.access"],
   "hr/myRequests:list": ["hr.self.access"],
   "hr/periodReadiness:open": ["hr.period.close"],
   "hr/standIns:active": ["hr.self.access"],
@@ -267,10 +284,13 @@ async function tenant() {
     for (const name of PUBLIC_FUNCTIONS) {
       const [path, key] = name.split(":") as [string, string];
       const fn = modules[path]![key] as RuntimeFunction;
-      // This one looks at the date to choose between Create and Update.
+      // These two look further before they refuse: at the date, to choose
+      // between Create and Update, and at the team the caller looks after.
       const args = name.endsWith(":saveHoliday")
         ? { warehouseId: world.warehouses.alphaA, date: "2026-01-01" }
-        : {};
+        : name.startsWith("hr/review:") || name === "hr/teamToday:remind"
+          ? { requestId: hrRequestId() }
+          : {};
       let answer: Answer | undefined;
       const rolledBack = new Error("roll back");
       await client
@@ -283,7 +303,11 @@ async function tenant() {
         .catch((error: unknown) => {
           if (error !== rolledBack) throw error;
         });
-      if (answer?.denial?.code !== "AUTHORIZATION_DENIED") names.push(name);
+      if (
+        answer?.denial?.code !== "AUTHORIZATION_DENIED" &&
+        !refusedInside(name, answer)
+      )
+        names.push(name);
     }
     return names;
   };
@@ -863,7 +887,7 @@ async function reachOverOthers(codes: readonly string[]) {
       await ask(me, search.reviewEmployees, { text: "", codes: ["E001"] })
     ).items.length,
     readsTheirRequest: (await ask(me, requestReads.detail, { id: ofStaff })).ok,
-    seesHrLane: (await ask(me, requestReads.queue, { today: TODAY })).items
+    seesHrLane: ready(await ask(me, requestReads.queue, { today: TODAY })).items
       .length,
     decidesInHrLane: (
       await ask(me, requests.decide, {
