@@ -30,13 +30,14 @@ import { packJobRefs, type PackJob } from "@/lib/convex/stockApi";
 import { ROUTES } from "@/lib/navigation";
 import { JOB_TICKET_CODE_LIMITS } from "../../../convex/model/finishedGoods/jobTicketCodes";
 import { countsWhole } from "../../../convex/model/stock/amounts";
-import { palletCount } from "../../../convex/model/stock/receiving";
+import { palletsToMake } from "../../../convex/model/stock/packJobs";
 import { JobBlocks } from "./JobBlocks";
 import {
   draftOf,
   EMPTY_JOB,
   filled,
   sameDraft,
+  type FilledJob,
   type JobDraft,
 } from "./jobDraft";
 
@@ -44,7 +45,7 @@ export interface JobFormProps {
   readonly warehouseId: string;
   /** The job to change; without one a new job is added. */
   readonly job: PackJob | undefined;
-  readonly onDone: (jobId: string, number: string) => void;
+  readonly onDone: (jobId: string, saved: FilledJob) => void;
   /** The number is taken: goes to the job that has it. */
   readonly onOpenJob: (jobId: string) => void;
 }
@@ -153,7 +154,13 @@ function JobForm({
     draft.productId === null ? undefined : products.get(draft.productId);
   const unit = product?.unit ?? "";
   const whole = countsWhole(unit);
-  const pallets = palletCount(draft.ordered ?? 0, draft.perPallet ?? 0);
+  /** Shown, not asked: the pallets have it on them, or no right to choose. */
+  const fixed: { readonly [Field in keyof JobDraft]?: string } = {
+    ...(job?.started
+      ? { number: job.number, productId: job.product.name }
+      : {}),
+    ...(job && !mayReadCustomers ? { customerId: job.customer.name } : {}),
+  };
   const taken = failure?.code === "JOB_EXISTS" && failure.values?.jobId;
 
   function submit() {
@@ -162,9 +169,8 @@ function JobForm({
       setMissing(result.missing);
       return;
     }
-    const { number } = result.job;
     const done = (jobId: string) => {
-      then.current = () => onDone(jobId, number);
+      then.current = () => onDone(jobId, result.job);
       leave();
     };
     if (job)
@@ -187,14 +193,18 @@ function JobForm({
         submit();
       }}
     >
-      <TextLine
-        code
-        label={t("number")}
-        value={draft.number}
-        maxLength={JOB_TICKET_CODE_LIMITS.factoryOrder}
-        error={errorOf("number")}
-        onValueChange={(number) => set({ number })}
-      />
+      {fixed.number ? (
+        <Fixed label={t("number")}>{fixed.number}</Fixed>
+      ) : (
+        <TextLine
+          code
+          label={t("number")}
+          value={draft.number}
+          maxLength={JOB_TICKET_CODE_LIMITS.factoryOrder}
+          error={errorOf("number")}
+          onValueChange={(number) => set({ number })}
+        />
+      )}
       {typeof taken === "string" ? (
         <Button
           type="button"
@@ -209,7 +219,9 @@ function JobForm({
           {t("openIt")}
         </Button>
       ) : null}
-      {mayReadCustomers ? (
+      {fixed.customerId ? (
+        <Fixed label={t("customer")}>{fixed.customerId}</Fixed>
+      ) : mayReadCustomers ? (
         <div>
           <CustomerPicker
             label={t("customer")}
@@ -224,30 +236,37 @@ function JobForm({
       ) : (
         <Notice tone="warning" title={t("noCustomers")} />
       )}
-      <ProductPicker
-        label={t("product")}
-        products={products}
-        loading={loading}
-        value={draft.productId}
-        error={errorOf("productId")}
-        disabled={busy}
-        onValueChange={(productId) => {
-          const usual =
-            productId === null ? undefined : products.get(productId)?.perPallet;
-          set({
-            productId,
-            // What usually goes on a pallet, until somebody types a number.
-            ...(draft.perPallet === null && usual !== undefined
-              ? { perPallet: usual }
-              : {}),
-          });
-        }}
-        missing={
-          <TextLink href={`${ROUTES.finishedGoods}/new`}>
-            {t("addProduct")}
-          </TextLink>
-        }
-      />
+      {fixed.productId ? (
+        <Fixed label={t("product")}>{fixed.productId}</Fixed>
+      ) : (
+        <ProductPicker
+          label={t("product")}
+          products={products}
+          loading={loading}
+          value={draft.productId}
+          only={({ inactive }) => !inactive}
+          error={errorOf("productId")}
+          disabled={busy}
+          onValueChange={(productId) => {
+            const usual =
+              productId === null
+                ? undefined
+                : products.get(productId)?.perPallet;
+            set({
+              productId,
+              // What usually goes on a pallet, until somebody types a number.
+              ...(draft.perPallet === null && usual !== undefined
+                ? { perPallet: usual }
+                : {}),
+            });
+          }}
+          missing={
+            <TextLink href={`${ROUTES.finishedGoods}/new`}>
+              {t("addProduct")}
+            </TextLink>
+          }
+        />
+      )}
       <div className={PAIR}>
         <NumberBox
           label={t("ordered")}
@@ -268,7 +287,18 @@ function JobForm({
           onChange={(perPallet) => set({ perPallet })}
         />
       </div>
-      <JobBlocks counts={{ left: 0, here: 0, make: pallets }} />
+      <JobBlocks
+        counts={{
+          left: job?.palletsLeft ?? 0,
+          here: job?.palletsHere ?? 0,
+          make: palletsToMake({
+            ordered: draft.ordered ?? 0,
+            perPallet: draft.perPallet ?? 0,
+            left: job?.left ?? 0,
+            here: job?.here ?? 0,
+          }),
+        }}
+      />
       <DayField
         label={t("leaves")}
         value={draft.deliveryOn}
@@ -277,16 +307,41 @@ function JobForm({
       />
       <ErrorNotice
         message={
-          failure && !(failure.field && failure.field in draft)
+          failure &&
+          !(
+            failure.field &&
+            failure.field in draft &&
+            !(failure.field in fixed)
+          )
             ? failure.message
             : null
         }
       />
       <DialogFooter>
-        <Button type="submit" pending={busy} disabled={!mayReadCustomers}>
+        <Button
+          type="submit"
+          pending={busy}
+          disabled={!job && !mayReadCustomers}
+        >
           {t(job ? "save" : "add")}
         </Button>
       </DialogFooter>
     </form>
+  );
+}
+
+/** What cannot be changed, where its field would be. */
+function Fixed({
+  label,
+  children,
+}: {
+  readonly label: string;
+  readonly children: string;
+}) {
+  return (
+    <div>
+      <p className="text-xs leading-[1.125rem] font-medium">{label}</p>
+      <p className="text-sm leading-6 wrap-anywhere">{children}</p>
+    </div>
   );
 }

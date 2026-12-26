@@ -30,7 +30,7 @@ import { JobRow } from "./JobRow";
 import { OpenJob } from "./OpenJob";
 import { SaidBar } from "./SaidBar";
 import { useDayWords } from "./useDayWords";
-import { useJobActions, type Said } from "./useJobActions";
+import { useJobActions, useOldStickers, type Said } from "./useJobActions";
 import { useJobInAddress } from "./useJobInAddress";
 
 /** The form that is open: a new job, or the job as it was when it opened. */
@@ -90,6 +90,7 @@ function Jobs({
   const arriving = useRef(false);
   const [said, setSaid] = useState<Said | null>(null);
   const actions = useJobActions(warehouseId, setSaid, () => setOpenId(null));
+  const oldStickers = useOldStickers();
   // The words stay in the form while it closes.
   const [last, setLast] = useState<Form>(null);
   if (form && form !== last) setLast(form);
@@ -169,9 +170,14 @@ function Jobs({
           if (arriving.current) event.preventDefault();
           arriving.current = false;
         }}
-        onDone={(jobId, number) => {
-          if (!last?.job) show(jobId);
-          setSaid({ text: t(last?.job ? "changed" : "added", { number }) });
+        onDone={(jobId, { number, deliveryOn }) => {
+          const was = last?.job;
+          if (!was) show(jobId);
+          setSaid({
+            text: was
+              ? t("changed", { number }) + oldStickers(was, deliveryOn)
+              : t("added", { number }),
+          });
         }}
         onOpenJob={show}
       />

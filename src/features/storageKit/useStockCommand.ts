@@ -34,6 +34,8 @@ export interface StockDone {
   readonly documentId: string;
   /** For Undo. Missing when nothing of the stock changed. */
   readonly historyId?: string | undefined;
+  /** The revision after this change. Only jobs on pallets have it. */
+  readonly rev?: number | undefined;
   /** What left, for its delivery note. Only a shipment that was sent has it. */
   readonly dispatchId?: string | undefined;
   /** New pallets that wait for a place, after goods came in. */

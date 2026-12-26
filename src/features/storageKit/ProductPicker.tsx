@@ -65,6 +65,12 @@ export function ProductPicker({
   };
   const chosen = value === null ? undefined : products.get(value);
   const line = (product: BoardProduct) => factsOf?.(product) ?? product.sku;
+  // Also of the product that is chosen: it may be refused.
+  const problem = error ? (
+    <p role="alert" className="text-xs leading-relaxed text-danger">
+      {error}
+    </p>
+  ) : null;
   if (chosen)
     return (
       <div ref={area} className="space-y-1">
@@ -89,6 +95,7 @@ export function ProductPicker({
             }
           />
         </RowList>
+        {problem}
       </div>
     );
   const wanted = text.trim().toLowerCase();
@@ -110,11 +117,7 @@ export function ProductPicker({
         onValueChange={setText}
         disabled={disabled}
       />
-      {error ? (
-        <p role="alert" className="text-xs leading-relaxed text-danger">
-          {error}
-        </p>
-      ) : null}
+      {problem}
       {found.length ? (
         <RowList>
           {found.slice(0, SHOWN).map((product) => (

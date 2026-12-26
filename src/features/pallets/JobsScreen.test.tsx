@@ -369,6 +369,146 @@ it("tells a planner who may not see customers why nothing can be added", async (
   ).toBeDisabled();
 });
 
+it("lets that planner change a job, all but its customer", async () => {
+  who.rights.delete("customers.read");
+  await job("FO-1", 0);
+  show();
+  fireEvent.click(await row("FO-1"));
+  press("Change");
+  const form = await screen.findByRole("dialog", { name: "Change the job" });
+  expect(within(form).getByText("Siam Print")).toBeVisible();
+  expect(within(form).queryByRole("combobox")).toBeNull();
+  expect(within(form).queryByText(/right to see customers/)).toBeNull();
+  type("Job number", "FO-1B");
+  type("Pieces", "1200");
+  press("Save", form);
+  expect(await screen.findByText("FO-1B is changed.")).toBeVisible();
+  expect(await row("FO-1B")).toHaveTextContent("0 of 1,200 packed");
+});
+
+it("shows why a product is refused, and offers only those in use", async () => {
+  const known = await job("FO-1", 0);
+  const { productId, customerId } = (await world.t.run((ctx) =>
+    ctx.db.get(known),
+  ))!;
+  const old = await job("FO-OLD", 0, { status: "CLOSED", customerId });
+  const set = (id: typeof productId, change: object) =>
+    world.t.run((ctx) => ctx.db.patch(id, change));
+  const other = (await world.t.run((ctx) => ctx.db.get(old)))!.productId;
+  await set(other, { name: "Print box, old", status: "ARCHIVED" });
+  show();
+  await row("FO-1");
+  const form = await fillForm();
+  type("Job number", "FO-2");
+  // The product goes out of use while the form is open.
+  await set(productId, { status: "DRAFT" });
+  press("Add a job", form);
+  const why = "This product is not in use in this warehouse.";
+  expect(await within(form).findByText(why)).toBeVisible();
+  await act(refresh);
+  fireEvent.click(within(form).getByRole("button", { name: "Change" }));
+  expect(await within(form).findByText("No product matches")).toBeVisible();
+  expect(within(form).queryByRole("button", { name: /Print box/ })).toBeNull();
+});
+
+it("shows that a job was packed while somebody chose another product", async () => {
+  const jobId = await job("FO-1", 0);
+  const other = await insertPackJob(world, "FO-OTHER", { status: "CLOSED" });
+  await world.t.run(async (ctx) => {
+    const { productId } = (await ctx.db.get(other))!;
+    await ctx.db.patch(productId, { name: "Label roll" });
+  });
+  show();
+  fireEvent.click(await row("FO-1"));
+  press("Change");
+  const form = await screen.findByRole("dialog", { name: "Change the job" });
+  fireEvent.click(await within(form).findByRole("button", { name: "Change" }));
+  fireEvent.click(
+    await within(form).findByRole("button", { name: /Label roll/ }),
+  );
+  await world.t.run((ctx) => ctx.db.patch(jobId, { lastNo: 1 }));
+  press("Save", form);
+  expect(
+    await within(form).findByText(
+      "Pallets of FO-1 are packed already, so its number and product cannot change.",
+    ),
+  ).toBeVisible();
+});
+
+it("changes a job with pallets: what is packed stays, and the old day is on its stickers", async () => {
+  await job("FO-1", 0, {
+    ordered: 1500,
+    left: 300,
+    palletsLeft: 1,
+    here: 600,
+    palletsHere: 2,
+    lastNo: 3,
+  });
+  show();
+  fireEvent.click(await row("FO-1"));
+  press("Change");
+  const form = await screen.findByRole("dialog", { name: "Change the job" });
+  const blocks = (name: string) => within(form).getByRole("img", { name });
+  expect(blocks("1 left, 2 here, and 2 to make")).toBeVisible();
+  // Its pallets say the number and the product.
+  expect(within(form).getByText("FO-1")).toBeVisible();
+  expect(within(form).getByText("Print box")).toBeVisible();
+  expect(within(form).queryByLabelText("Job number")).toBeNull();
+  expect(within(form).queryByRole("button", { name: "Change" })).toBeNull();
+  type("Pieces", "1800");
+  expect(blocks("1 left, 2 here, and 3 to make")).toBeVisible();
+  type("Leaves on", inDays(2));
+  press("Save", form);
+  expect(
+    await screen.findByText("FO-1 is changed. 2 stickers show the old day."),
+  ).toBeVisible();
+  // Without another day there is nothing to say about stickers.
+  press("Change");
+  const again = await screen.findByRole("dialog", { name: "Change the job" });
+  type("Pieces", "1500");
+  press("Save", again);
+  expect(await screen.findByText("FO-1 is changed.")).toBeVisible();
+});
+
+it("does not undo what somebody else did since, and offers Undo again for the next change", async () => {
+  const jobId = await job("FO-1", 0);
+  await job("FO-2", 0);
+  show();
+  const move = async (number: string) => {
+    fireEvent.click(await row(number));
+    press("Move the day");
+    press(dayText(inDays(2)).full);
+    const said = `${number} leaves ${dayText(inDays(2)).full} now.`;
+    expect(await screen.findByText(said)).toBeVisible();
+  };
+  await move("FO-1");
+  // Somebody else cancels it, and this page has heard of it.
+  await world.t.run(async (ctx) => {
+    const { updatedAt } = (await ctx.db.get(jobId))!;
+    await ctx.db.patch(jobId, {
+      status: "CLOSED",
+      closedBecause: "CANCELLED",
+      closedAt: Date.now(),
+      numberKey: undefined,
+      updatedAt: updatedAt + 1,
+    });
+  });
+  await act(refresh);
+  press("Undo");
+  const refusal = "Somebody changed FO-1 just now. Look at it again.";
+  expect(await screen.findByText(refusal)).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+  expect(await world.t.run((ctx) => ctx.db.get(jobId))).toMatchObject({
+    status: "CLOSED",
+    deliveryOn: inDays(2),
+  });
+
+  await move("FO-2");
+  expect(screen.queryByText(refusal)).toBeNull();
+  press("Undo");
+  expect(await screen.findByText("FO-2 is as it was.")).toBeVisible();
+});
+
 it("opens the job of a link, also when it is closed or gone", async () => {
   const closed = await job("FO-OLD", 0, {
     status: "CLOSED",

@@ -2,12 +2,11 @@
 
 import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useRef } from "react";
+import { useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/IconButton";
 import { StickyActionBar } from "@/components/ui/StickyActionBar";
-import { useStockCommand, valueOf } from "@/features/storageKit";
-import { useQuery } from "@/lib/convex/react";
+import { useStockCommand } from "@/features/storageKit";
 import { packJobRefs } from "@/lib/convex/stockApi";
 import type { Said } from "./useJobActions";
 
@@ -19,19 +18,15 @@ export function SaidBar({
 }: {
   readonly warehouseId: string;
   readonly said: Said | null;
-  readonly say: (said: Said | null) => void;
+  readonly say: Dispatch<SetStateAction<Said | null>>;
 }) {
   const t = useTranslations("PalletsOffice");
   const bar = useRef<HTMLParagraphElement>(null);
   const undo = useStockCommand(packJobRefs.change);
   const back = said?.undo;
-  // Undo changes the job as it is now, not as it was when the row was tapped.
-  const job = valueOf(
-    useQuery(
-      packJobRefs.get,
-      back ? { warehouseId, jobId: back.jobId } : "skip",
-    ),
-  );
+  // Why Undo was refused is about what was said then, not about what came next.
+  const [undone, setUndone] = useState<Said>();
+  const refusal = undone === said ? undo.failure?.message : undefined;
   return (
     // Not a box of its own, or the bar could not stick to the screen.
     <div role="status" className="contents">
@@ -42,34 +37,37 @@ export function SaidBar({
             tabIndex={-1}
             className="min-w-0 flex-1 wrap-anywhere outline-none"
           >
-            {undo.failure?.message ?? said.text}
+            {refusal ?? said.text}
           </p>
-          {back && !undo.failure ? (
+          {back && !refusal ? (
             <Button
               variant="ghost"
               size="sm"
               pending={undo.busy}
-              disabled={!job}
               onClick={() => {
-                if (!job) return;
                 // This button goes away; what comes next is said here.
                 bar.current?.focus();
+                setUndone(said);
                 undo.run(
-                  { warehouseId, jobId: job.id, rev: job.rev, ...back.set },
-                  () => say({ text: t("undone", { number: job.number }) }),
+                  {
+                    warehouseId,
+                    jobId: back.jobId,
+                    rev: back.rev,
+                    ...back.set,
+                  },
+                  () =>
+                    say((now) =>
+                      now === said
+                        ? { text: t("undone", { number: back.number }) }
+                        : now,
+                    ),
                 );
               }}
             >
               {t("undo")}
             </Button>
           ) : null}
-          <IconButton
-            label={t("close")}
-            onClick={() => {
-              undo.clear();
-              say(null);
-            }}
-          >
+          <IconButton label={t("close")} onClick={() => say(null)}>
             <X aria-hidden="true" />
           </IconButton>
         </StickyActionBar>
