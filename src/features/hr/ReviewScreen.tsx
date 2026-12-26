@@ -4,10 +4,11 @@ import { useTranslations } from "next-intl";
 
 import { PageHeader } from "@/components/ui/PageHeader";
 import { useQueryParams } from "@/lib/deepLink";
-import { HR_CODES, readReviewUrl } from "@/lib/navigation";
+import { readReviewUrl } from "@/lib/navigation";
 
-import { HrGate, HrInlineError, useHrBack } from "./HrShared";
+import { HrInlineError, useHrBack } from "./HrShared";
 import { ReviewDetail } from "./ReviewDetail";
+import { ReviewGate } from "./ReviewGate";
 
 /**
  * One day of one person: what was planned and recorded, and the decision it
@@ -21,7 +22,7 @@ export function HrReviewScreen() {
   return (
     <div className="max-w-3xl">
       <PageHeader compact title={t("title")} {...back} />
-      <HrGate code={HR_CODES.review}>
+      <ReviewGate>
         {selection === undefined ? (
           <HrInlineError code="NOT_FOUND" />
         ) : (
@@ -32,7 +33,7 @@ export function HrReviewScreen() {
             {...(focus === undefined ? {} : { focus })}
           />
         )}
-      </HrGate>
+      </ReviewGate>
     </div>
   );
 }

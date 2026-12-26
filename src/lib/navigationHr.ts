@@ -182,6 +182,8 @@ export const myLetterPath = (id: string) =>
  * page's address keeps working either way.
  */
 const STAND_INS = Object.freeze({
+  // Shown to somebody who looks after another's team too, while that person is
+  // away (`useVisibleNavigation`).
   "hr.team": {
     href: HR_ROUTES.hrTeam,
     labelKey: "hrTeam",

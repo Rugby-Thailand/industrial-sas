@@ -20,8 +20,9 @@ import { HR_CODES, pastDaysPath, readPastDays } from "@/lib/navigation";
 import { TIME_GROUPS } from "../../../../convex/model/hr/timeStatus";
 import { useHrListCriteria } from "../HrListCriteria";
 import { HrPagedState, useHrPagedQuery } from "../HrPagedList";
-import { HrGate, HrInlineError, useHrBack } from "../HrShared";
+import { HrInlineError, useHrBack } from "../HrShared";
 import { HrSiteSelect } from "../HrSiteSelect";
+import { ReviewGate, useReviewsTime } from "../ReviewGate";
 import { axisOf, dayMarks } from "../parts/dayLine";
 import {
   COUNTED_GROUPS,
@@ -50,10 +51,9 @@ export function TeamTodayScreen() {
   const past = readPastDays(useQueryParams());
   const access = useHrAccess();
   const id = useId();
+  const reviews = useReviewsTime() === true;
   const allowed =
-    access.status === "READY" &&
-    access.timezoneSupported &&
-    access.permissions.includes(HR_CODES.review);
+    access.status === "READY" && access.timezoneSupported && reviews;
   // HR sees everybody at their sites, a lead sees who reports to them.
   const everybody = access.permissions.includes(HR_CODES.requests);
   const [criteria, setCriteria, entry] = useHrListCriteria(CRITERIA, "team");
@@ -99,7 +99,7 @@ export function TeamTodayScreen() {
           </IconButton>
         ) : null}
       </PageHeader>
-      <HrGate code={HR_CODES.review}>
+      <ReviewGate>
         {past ? (
           <PastDays site={criteria.site} />
         ) : (
@@ -115,7 +115,7 @@ export function TeamTodayScreen() {
             }
           />
         )}
-      </HrGate>
+      </ReviewGate>
     </>
   );
 }

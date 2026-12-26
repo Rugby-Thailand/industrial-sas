@@ -92,6 +92,7 @@ vi.mock("@clerk/nextjs", () => ({
 import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { ConvexEffectiveGrantsProvider } from "@/components/providers/ConvexEffectiveGrantsProvider";
 import { HrAccessProvider } from "@/components/providers/HrAccessProvider";
+import { ApprovalsCount } from "@/components/shell/ApprovalsCount";
 import type { HrMessageWorkflow } from "@/i18n/hrClientMessages";
 import { messagesFor } from "@/i18n/messages";
 import type { AppLocale } from "@/i18n/routing";
@@ -658,6 +659,7 @@ describe.each(ROLES)("as %s", (role) => {
       // Approvals opens for all staff. Without a permission of their own they
       // get it in the menu while something waits (`useVisibleNavigation`).
       if (path === "/hr/approvals" && !isOffered) expect(opens).toBe(true);
+      // Team today and its days open for a stand-in too; see the last test.
       else if (offered.length > 0) expect(opens).toBe(isOffered);
       await openEveryPart();
       expect(refused).toEqual([]);
@@ -793,3 +795,88 @@ it.each(["th", "en"] as const)(
   },
   30_000,
 );
+
+/** Somebody with a team who is away; the reader, with no role of theirs, stands in. */
+const leaveTeamToReader = () =>
+  world.t.run(async (ctx) => {
+    const userId = await ctx.db.insert("users", {
+      clerkUserId: "user_away",
+      displayName: "Away",
+      status: "ACTIVE",
+    });
+    const membershipId = await ctx.db.insert("memberships", {
+      orgId: world.orgA,
+      userId,
+      clerkMembershipId: "orgmem_away",
+      status: "ACTIVE",
+      scopeMode: "ORG_WIDE",
+      effectiveFrom: 0,
+    });
+    const roles = await ctx.db.query("roles").collect();
+    await ctx.db.insert("membershipRoles", {
+      orgId: world.orgA,
+      membershipId,
+      roleId: roles.find(
+        ({ orgId, key }) => orgId === world.orgA && key === "HR_SUPERVISOR",
+      )!._id,
+      grantedAt: 0,
+    });
+    await ctx.db.patch("hrEmployees", records.report as never, {
+      supervisorUserId: userId,
+    });
+    await ctx.db.insert("hrApprovalDelegations", {
+      orgId: world.orgA,
+      delegatorUserId: userId,
+      delegateUserId: world.userA,
+      fromDate: "2020-01-01",
+      toDate: "2099-12-31",
+      kinds: ["TIME"],
+      reason: "Away",
+      createdAt: 0,
+      createdByUserId: userId,
+    });
+  });
+
+it("a stand-in finds the team of whoever is away, its past days and one day, and nothing more", async () => {
+  for (const reference of Object.values(hrRefs))
+    registerTestMutation(reference, () => new Promise(() => undefined));
+  await changeRole("HR_EMPLOYEE");
+  const team = async (query: string) => {
+    await open(
+      "/hr/team",
+      query,
+      <ApprovalsCount>
+        <TeamTodayScreen />
+      </ApprovalsCount>,
+      "team",
+    );
+  };
+  await team("");
+  expect(screen.getByTestId("hr-denied")).toBeVisible();
+  cleanup();
+
+  await leaveTeamToReader();
+  await team("");
+  expect(screen.queryByTestId("hr-denied")).toBeNull();
+  expect(screen.getAllByTestId("team-line")).not.toEqual([]);
+  await openEveryPart();
+  cleanup();
+  await team("view=days");
+  expect(screen.queryByTestId("hr-denied")).toBeNull();
+  expect(screen.queryByTestId("hr-error")).toBeNull();
+  await openEveryPart();
+  cleanup();
+  await open(
+    "/hr/review",
+    `employee=${records.report}&date=${records.day}`,
+    <ApprovalsCount>
+      <HrReviewScreen />
+    </ApprovalsCount>,
+    "review",
+  );
+  expect(screen.queryByTestId("hr-denied")).toBeNull();
+  expect(screen.queryByTestId("hr-error")).toBeNull();
+  await openEveryPart();
+  expect(refused).toEqual([]);
+  expect(screen.queryByTestId("page-error")).toBeNull();
+}, 30_000);

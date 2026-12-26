@@ -4,7 +4,7 @@ import { useAiUsageAccess } from "@/components/providers/AiUsageAccessProvider";
 import { useCustomerNavigationAccess } from "@/components/providers/CustomerNavigationAccessProvider";
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
-import { EntryCounts } from "@/components/shell/entryCounts";
+import { EntryCounts, StandsInForTime } from "@/components/shell/entryCounts";
 import { useGrantedPermissions } from "@/components/shell/search/useGrantedPermissions";
 import { usePurchasingAccess } from "@/features/purchasing/PurchasingGate";
 import { usePathname } from "@/i18n/navigation";
@@ -23,25 +23,27 @@ import {
 import { HOME_ELIGIBILITY_PERMISSIONS } from "../../../convex/model/home/quickMenu";
 
 const APPROVALS = "hr.approvals";
+const TEAM = "hr.team";
 
 /**
- * Approvals belongs to whoever reviews a team or HR's requests. Somebody who
- * stands in for one, or is named on a flow, needs no permission of their own:
- * they get the entry while something waits, and while they are on its page.
+ * Approvals and Team today belong to whoever reviews a team or HR's requests.
+ * Somebody who stands in for one, or is named on a flow, needs no permission
+ * of their own: they get Approvals while something waits and while they are on
+ * its page, and Team today while they look after somebody else's team.
  */
-function withApprovals(
+function withEntries(
   sections: readonly NavigationSection[],
+  keys: readonly string[],
 ): readonly NavigationSection[] {
-  const isApprovals = (item: NavigationItem) => item.key === APPROVALS;
-  const hr = DESKTOP_NAVIGATION.find((section) =>
-    section.items.some(isApprovals),
-  );
+  if (keys.length === 0) return sections;
+  const isEntry = (item: NavigationItem) => keys.includes(item.key);
+  const hr = DESKTOP_NAVIGATION.find((section) => section.items.some(isEntry));
   return sections.map((section) =>
     section.labelKey === hr?.labelKey
       ? {
           ...section,
           items: hr.items.filter(
-            (item) => isApprovals(item) || section.items.includes(item),
+            (item) => isEntry(item) || section.items.includes(item),
           ),
         }
       : section,
@@ -76,11 +78,13 @@ export function useVisibleNavigation(): {
   );
   const waiting = useContext(EntryCounts)[APPROVALS] ?? 0;
   const pathname = usePathname();
-  const permitted = visibleDesktopNavigation(granted);
-  const standard =
-    waiting > 0 || isActivePath(pathname, ROUTES.hrApprovals)
-      ? withApprovals(permitted)
-      : permitted;
+  const standsIn = useContext(StandsInForTime) === true;
+  const standard = withEntries(visibleDesktopNavigation(granted), [
+    ...(waiting > 0 || isActivePath(pathname, ROUTES.hrApprovals)
+      ? [APPROVALS]
+      : []),
+    ...(standsIn ? [TEAM] : []),
+  ]);
   // Customers are a module of their own in the menu.
   const ofCustomers = (item: NavigationItem) =>
     isActivePath(item.href, ROUTES.customers);

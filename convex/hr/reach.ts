@@ -80,18 +80,18 @@ export interface LeaveScope extends StandInScope {
   readonly reviews: boolean;
 }
 
-async function standInScope(
+/** Everybody who is away today, holds Team review and left this to the actor. */
+async function standInsOf(
   ctx: TenantFunctionContext,
   kind: HrDelegationKind,
-  scope: ReviewScope,
-): Promise<StandInScope> {
+): Promise<readonly StandIn[]> {
   const standIns: StandIn[] = [];
   // Most people stand in for nobody; then the answer never reads the clock.
   const any = await ctx.tenantDb
     .byIndex<Doc<"hrApprovalDelegations">>(
       "hrApprovalDelegations",
       "by_orgId_delegateUserId_toDate",
-      [{ field: "delegateUserId", value: scope.actorUserId }],
+      [{ field: "delegateUserId", value: ctx.tenant.actor._id }],
     )
     .first();
   const clock = any === null ? null : orgClock(ctx);
@@ -112,9 +112,25 @@ async function standInScope(
           createdByUserId: row.createdByUserId,
         });
     }
+  return standIns;
+}
+
+/**
+ * Whether the actor looks after somebody else's team today, for the menu: it
+ * opens Team today without Team review of their own.
+ */
+export const standsInForTime = async (
+  ctx: TenantFunctionContext,
+): Promise<boolean> => (await standInsOf(ctx, "TIME")).length > 0;
+
+async function standInScope(
+  ctx: TenantFunctionContext,
+  kind: HrDelegationKind,
+  scope: ReviewScope,
+): Promise<StandInScope> {
   return {
     ...scope,
-    standIns,
+    standIns: await standInsOf(ctx, kind),
     delegatorReaches: ownerCanAct(ctx, HR_PERMISSION.teamReview),
   };
 }
