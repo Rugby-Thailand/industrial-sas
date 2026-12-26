@@ -101,7 +101,8 @@
         "CLOCKED_OUT": "Clocked out",
         "NONWORKING": "Nonworking day",
         "UNRESOLVED_OPEN": "Earlier day unresolved",
-        "OUTSIDE_EMPLOYMENT": "Outside employment"
+        "OUTSIDE_EMPLOYMENT": "Outside employment",
+        "ON_LEAVE": "On leave today"
       },
       "clockIn": "Clock in",
       "clockOut": "Clock out",
@@ -111,10 +112,12 @@
       "openDay": "{date}: in at {time} with no clock-out",
       "requestCorrection": "Request a correction",
       "nonworkingHint": "No shift today. If you clock in, your lead reviews it.",
+      "onLeaveHint": "If you work today, tell HR.",
       "recoveredEarlier": "Recovered the clock for {date}. Today still needs its own clock.",
       "clock": "Clock",
       "early": "The day ends at {time}. Clock out now?",
       "justIn": "You have just clocked in. Clock out now?",
+      "sinceBefore": "You clocked in {date} at {time}. Clock out now?",
       "stay": "Not yet",
       "openDayPending": "Fix requested",
       "proof": {

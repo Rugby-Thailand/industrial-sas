@@ -287,3 +287,26 @@ describe("approved overtime long after the shift", () => {
     expect(await hr.minutes()).toEqual([300]);
   });
 });
+
+it("takes the fix of a day without a shift while it still runs into the next", async () => {
+  const f = await fixture({ ...MIDNIGHT, workDays: [] });
+  saved(await f.clockIn("E001", at(21, 13)));
+  expect(await f.today(at(22, 4))).toMatchObject({
+    state: "CLOCKED_IN",
+    businessDate: dec(21),
+    nextAction: "CLOCK_OUT",
+  });
+  saved(
+    await f.call(f.person().subject, self.submitCorrection, {
+      requestId: hrRequestId(),
+      businessDate: dec(21),
+      end: { minute: 18 * 60, nextDay: false },
+      reason: "Forgot to clock out",
+    }),
+  );
+  expect(await f.today(at(22, 8))).toMatchObject({
+    nextAction: "CLOCK_IN",
+    businessDate: dec(22),
+    openDay: { businessDate: dec(21), pendingCorrection: true },
+  });
+});

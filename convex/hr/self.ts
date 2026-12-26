@@ -56,6 +56,7 @@ import {
 import { dayEnd } from "./overtimeEntries";
 import { isRunning } from "./plans";
 import { ownJob } from "./ownJob";
+import { clockOffer, type SelfState } from "./selfClock";
 import { hrCorrectionStatus } from "./schema/attendance";
 import { closedEmployeeRows } from "./periodData";
 import { yearHolidays } from "./yearHolidays";
@@ -100,40 +101,6 @@ export const MIN_HOLIDAY_YEAR = 1900;
 export const MAX_HOLIDAY_YEAR = 2200;
 const MAX_REQUEST_PAGE_SIZE = 50;
 const REQUEST_DATE_CURSOR_PREFIX = "date-range:";
-
-type SelfState =
-  | {
-      readonly kind: "CLOCKED_IN";
-      readonly openDay?: AttendanceDay | undefined;
-      readonly day: AttendanceDay;
-      readonly plan: DayPlan;
-    }
-  | {
-      readonly kind: "UNRESOLVED_OPEN";
-      readonly currentArrivalAllowed: boolean;
-      readonly openDay: AttendanceDay;
-      readonly date: IsoDate;
-      readonly plan: DayPlan;
-      readonly day: AttendanceDay | null;
-    }
-  | {
-      readonly kind: "OUTSIDE_EMPLOYMENT";
-      readonly date: IsoDate;
-      readonly plan: DayPlan;
-      readonly day: AttendanceDay | null;
-      /**
-       * True when `day` is a still-open clock-in whose business date HR has
-       * since moved outside employment: it may not be clocked out.
-       */
-      readonly openClockIn: boolean;
-    }
-  | {
-      readonly kind: "CLOCKED_OUT" | "NONWORKING" | "NOT_CLOCKED_IN";
-      readonly openDay?: AttendanceDay | undefined;
-      readonly date: IsoDate;
-      readonly plan: DayPlan;
-      readonly day: AttendanceDay | null;
-    };
 
 /** The authoritative attendance state the next clock command acts on;
  * `boundaries` collects when it can change with the clock alone. */
@@ -348,25 +315,7 @@ export const today = queryWithOrg({
         clockOutAt: state.day?.clockOutAt,
         expectedClockOutAt: await dayEnd(ctx, employee, date, state),
       }),
-      nextAction:
-        state.kind === "CLOCKED_IN"
-          ? ("CLOCK_OUT" as const)
-          : (state.kind === "UNRESOLVED_OPEN" && state.currentArrivalAllowed) ||
-              state.kind === "NOT_CLOCKED_IN" ||
-              state.kind === "NONWORKING"
-            ? ("CLOCK_IN" as const)
-            : ("NONE" as const),
-      ...definedFields({
-        openDay:
-          "openDay" in state && state.openDay
-            ? {
-                businessDate: state.openDay.businessDate,
-                ...definedFields({ clockInAt: state.openDay.clockInAt }),
-                pendingCorrection:
-                  state.openDay.pendingCorrectionId !== undefined,
-              }
-            : undefined,
-      }),
+      ...clockOffer(state),
       corrections: await recentCorrections(ctx, employee, clock),
     };
   },
