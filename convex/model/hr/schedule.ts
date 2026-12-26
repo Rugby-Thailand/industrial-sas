@@ -24,8 +24,13 @@ import type { ShiftOptions } from "./shiftOptions";
 export const MAX_PLAUSIBLE_MINUTES = 16 * 60;
 /** An open day becomes an exception this long after its planned end. */
 const OPEN_DAY_GRACE_MINUTES = 4 * 60;
-/** Early arrivals can cross midnight into the next scheduled shift. */
-export const EARLY_ARRIVAL_MINUTES = 30;
+/**
+ * Early arrivals can cross midnight into the next scheduled shift. Buses and
+ * the change of clothes bring people an hour or so before it; whoever comes
+ * earlier than this was called in for something else, and may well leave again
+ * before the shift.
+ */
+export const EARLY_ARRIVAL_MINUTES = 2 * 60;
 
 /** A schedule as callers supply it and as it is stored. */
 export interface Schedule {

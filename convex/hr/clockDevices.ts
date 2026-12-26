@@ -32,6 +32,7 @@ import {
   resolveClockInDate,
   type DayPlan,
 } from "../model/hr/schedule";
+import { comingPlan } from "./arrivals";
 import { workRulesOn } from "./dayResults";
 import { clockOutOvertime, recordClock } from "./clockRecord";
 import { workedIntervalBlocker } from "./intervalIntegrity";
@@ -362,26 +363,23 @@ async function startOf(
       (await livePlan(ctx, employee, date, offset));
     return { day, plan };
   };
-  const [previous, current, next] = await Promise.all([
-    load(yesterday),
-    load(today),
-    load(addDays(today, 1)),
-  ]);
+  const [previous, current] = await Promise.all([load(yesterday), load(today)]);
+  const upcoming = await comingPlan(ctx, employee, at, offset, current, load);
   const date = resolveClockInDate({
     now: at,
     offsetMinutes: offset,
     planOf: (date) => (date === today ? current.plan : previous.plan),
     hasClockIn: (date) =>
       (date === today ? current.day : previous.day)?.clockInAt !== undefined,
-    upcoming: next.plan,
+    upcoming,
   });
   const own =
     date === today
       ? current.plan
       : date === yesterday
         ? previous.plan
-        : next.plan;
-  if (own.kind === "SCHEDULED" && at >= own.endAt)
+        : upcoming;
+  if (own?.kind === "SCHEDULED" && at >= own.endAt)
     return { date, unmatched: true };
   const before = previous.plan;
   if (

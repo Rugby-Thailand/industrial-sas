@@ -26,6 +26,7 @@ import {
 } from "./approvalFlows";
 import { attachmentRefusal, claimAttachments } from "./attachments";
 import { nextDocumentNumber } from "./documentNumbers";
+import { hrDeciders } from "./hrPeople";
 import { emitRequestEvent, sentAnswer } from "./requestEvents";
 import { REQUEST_HANDLERS } from "./requestKinds";
 import { liveRequests, settingsRefusal } from "./requestSettings";
@@ -129,10 +130,10 @@ async function assignmentsOf(ctx: TenantFunctionContext, requestId: string) {
     .take(50);
 }
 
-/** Replace the open assignments with the given step's approvers. */
+/** Replace the open assignments; answers who is to be told, HR by name. */
 async function assign(
   ctx: TenantFunctionContext,
-  request: Pick<Request, "_id" | "kind" | "submittedAt" | "warehouseId">,
+  request: Request,
   step: ResolvedStep | null,
   purpose: Assignment["purpose"],
 ): Promise<readonly Id<"users">[]> {
@@ -149,7 +150,12 @@ async function assign(
       submittedAt: request.submittedAt,
       warehouseId: request.warehouseId,
     });
-  return step.approverUserIds as readonly Id<"users">[];
+  if (step.lane !== "HR") return step.approverUserIds as readonly Id<"users">[];
+  const employee = await getEmployee(ctx, request.employeeId);
+  const conflicts = employee && (await movingConflicts(ctx, request, employee));
+  return employee && conflicts
+    ? await hrDeciders(ctx, employee.warehouseId, conflicts)
+    : [];
 }
 
 /** Save the new state, then tell the people it concerns. */

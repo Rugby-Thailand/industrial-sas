@@ -534,6 +534,7 @@ export const FEATURE_REGISTRY = {
     scope: "ORG",
     modules: [
       "convex/authorization/roles.ts",
+      "convex/authorization/members.ts",
       "convex/authorization/reach.ts",
       hr("payViews"),
     ],

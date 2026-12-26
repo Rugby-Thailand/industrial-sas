@@ -1898,7 +1898,8 @@ it.each([true, false])(
         await call(world, self.clockOut, { requestId: rid("first-out") }),
       );
     }
-    setNow("2026-10-12", "23:29");
+    // Two hours before the shift an arrival becomes early for it.
+    setNow("2026-10-12", "21:59");
     expect(value(await call(world, self.today, {})).businessDate).toBe(
       "2026-10-12",
     );

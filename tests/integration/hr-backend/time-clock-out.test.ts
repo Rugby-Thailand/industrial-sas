@@ -96,7 +96,45 @@ async function fixture(schedule?: object) {
     )
       .filter((entry) => entry.status !== "VOID")
       .map((entry) => entry.payableMinutes);
-  return { ...hr, today, overtime, cancelled, minutes };
+  /** A reader at the gate that knows E001 as "1". */
+  const device = async () => {
+    const deviceId = saved(
+      await hr.call(HR_USER, clockDevices.saveDevice, {
+        requestId: hrRequestId(),
+        warehouseId: hr.siteId,
+        expectedVersion: 0,
+        name: "Gate reader",
+        serial: "zk-01",
+        status: "ACTIVE",
+      }),
+    ).documentId as Id<"hrClockDevices">;
+    saved(
+      await hr.call(HR_USER, clockDevices.enroll, {
+        requestId: hrRequestId(),
+        deviceId,
+        deviceUserCode: "1",
+        employeeId: hr.person().id,
+      }),
+    );
+    return deviceId;
+  };
+  const punches = async (
+    deviceId: Id<"hrClockDevices">,
+    times: readonly number[],
+  ) =>
+    (
+      saved(
+        await hr.call(HR_USER, clockDevices.importPunches, {
+          requestId: hrRequestId(),
+          deviceId,
+          rows: times.map((occurredAt) => ({
+            deviceUserCode: "1",
+            occurredAt,
+          })),
+        }),
+      ) as unknown as { summary: object }
+    ).summary;
+  return { ...hr, today, overtime, cancelled, minutes, device, punches };
 }
 
 describe("a shift that starts at midnight", () => {
@@ -137,6 +175,83 @@ describe("a shift that starts at midnight", () => {
     expect(saved(await hr.clockOut("E001", at(22, 8, 5)))).toMatchObject({
       businessDate: dec(22),
     });
+  });
+
+  it("takes an arrival of the evening, whatever became of the night before", async () => {
+    const nights = {
+      missed: async () => {},
+      worked: (hr: Awaited<ReturnType<typeof fixture>>) =>
+        hr.work("E001", at(20, 23, 45), at(21, 8, 5)),
+      open: async (hr: Awaited<ReturnType<typeof fixture>>) => {
+        saved(await hr.clockIn("E001", at(21, 0, 5)));
+      },
+    };
+    for (const night of Object.values(nights)) {
+      const hr = await fixture(MIDNIGHT);
+      await night(hr);
+      expect(await hr.today(at(21, 23, 20))).toMatchObject({
+        businessDate: dec(22),
+        nextAction: "CLOCK_IN",
+      });
+      saved(
+        await hr.clockIn("E001", at(21, 23, 20), {
+          expectedBusinessDate: dec(22),
+        }),
+      );
+      expect(saved(await hr.clockOut("E001", at(22, 8, 5)))).toMatchObject({
+        businessDate: dec(22),
+      });
+    }
+  });
+
+  it("takes it on the evening of a day off", async () => {
+    // Off on the Sunday, the 20th.
+    const hr = await fixture({ ...MIDNIGHT, workDays: [1, 2, 3, 4, 5, 6] });
+    expect(saved(await hr.clockIn("E001", at(20, 22, 5)))).toMatchObject({
+      businessDate: dec(21),
+    });
+  });
+
+  it("leaves somebody called in earlier in the evening on the day itself", async () => {
+    const hr = await fixture(MIDNIGHT);
+    expect(saved(await hr.clockIn("E001", at(21, 21, 30)))).toMatchObject({
+      businessDate: dec(21),
+    });
+    saved(await hr.clockOut("E001", at(21, 23, 10)));
+    // Their own shift is still ahead of them.
+    expect(saved(await hr.clockIn("E001", at(21, 23, 30)))).toMatchObject({
+      businessDate: dec(22),
+    });
+    saved(await hr.clockOut("E001", at(22, 8, 5)));
+  });
+
+  it("leaves somebody who comes for approved overtime on its day", async () => {
+    // Off on the Monday, the 21st, with overtime that evening.
+    const hr = await fixture({ ...MIDNIGHT, workDays: [2, 3, 4, 5, 6, 7] });
+    await hr.overtime("22:30", "23:30");
+    expect(await hr.today(at(21, 22, 20))).toMatchObject({
+      businessDate: dec(21),
+      nextAction: "CLOCK_IN",
+    });
+    await hr.work("E001", at(21, 22, 20), at(21, 23, 31));
+    expect(await hr.minutes()).toEqual([60]);
+    expect(saved(await hr.clockIn("E001", at(21, 23, 40)))).toMatchObject({
+      businessDate: dec(22),
+    });
+  });
+
+  it("reads the punches of a device by the same rule", async () => {
+    const hr = await fixture(MIDNIGHT);
+    const deviceId = await hr.device();
+    vi.setSystemTime(at(22, 9));
+    expect(
+      await hr.punches(deviceId, [at(21, 23, 20), at(22, 8, 5)]),
+    ).toMatchObject({ clockIn: 1, clockOut: 1, refused: 0 });
+    expect(
+      (await hr.rows<{ businessDate: string }>("hrAttendanceDays")).map(
+        ({ businessDate }) => businessDate,
+      ),
+    ).toEqual([dec(22)]);
   });
 
   it("leaves a shift that is still running on its own date", async () => {
@@ -254,36 +369,11 @@ describe("approved overtime long after the shift", () => {
   it("ends the day with a punch read from a device", async () => {
     const hr = await fixture();
     await hr.overtime("17:00", "22:00");
-    const deviceId = saved(
-      await hr.call(HR_USER, clockDevices.saveDevice, {
-        requestId: hrRequestId(),
-        warehouseId: hr.siteId,
-        expectedVersion: 0,
-        name: "Gate reader",
-        serial: "zk-01",
-        status: "ACTIVE",
-      }),
-    ).documentId as Id<"hrClockDevices">;
-    saved(
-      await hr.call(HR_USER, clockDevices.enroll, {
-        requestId: hrRequestId(),
-        deviceId,
-        deviceUserCode: "1",
-        employeeId: hr.person().id,
-      }),
-    );
+    const deviceId = await hr.device();
     vi.setSystemTime(at(22, 9));
-    const sent = saved(
-      await hr.call(HR_USER, clockDevices.importPunches, {
-        requestId: hrRequestId(),
-        deviceId,
-        rows: [
-          { deviceUserCode: "1", occurredAt: at(21, 8) },
-          { deviceUserCode: "1", occurredAt: at(21, 22, 10) },
-        ],
-      }),
-    ) as unknown as { summary: object };
-    expect(sent.summary).toMatchObject({ clockIn: 1, clockOut: 1, refused: 0 });
+    expect(
+      await hr.punches(deviceId, [at(21, 8), at(21, 22, 10)]),
+    ).toMatchObject({ clockIn: 1, clockOut: 1, refused: 0 });
     expect(await hr.minutes()).toEqual([300]);
   });
 });
