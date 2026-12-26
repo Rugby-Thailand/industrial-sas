@@ -100,7 +100,9 @@ function Place({
           <CountPill text={count} className="absolute top-0 left-full ml-0.5" />
         )}
       </span>
-      <span className="max-w-full truncate">{t(`bar.${item.key}`)}</span>
+      <span className="max-w-full truncate">
+        {t(`bar.${item.barKey ?? item.key}`)}
+      </span>
       {count === null ? null : (
         <>
           {" "}

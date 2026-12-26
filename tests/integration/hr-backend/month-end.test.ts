@@ -14,10 +14,12 @@ import * as reads from "../../../convex/hr/payrollReads";
 import * as requests from "../../../convex/hr/requests";
 import * as review from "../../../convex/hr/review";
 import * as runs from "../../../convex/hr/payrollRuns";
+import * as payrollSettings from "../../../convex/hr/payrollSettings";
 import * as salary from "../../../convex/hr/salary";
 import * as slips from "../../../convex/hr/payrollSlips";
 import { thailandDefaults } from "../../../convex/model/hr/policy";
 import { HR_USER, hrRequestId, ready, saved } from "../../fixtures/hr-backend";
+import { PAY_SETTINGS } from "../../fixtures/hr-payroll";
 import { at, dec, timeWorld } from "../../fixtures/hr-time";
 
 const MONTH = "2026-12";
@@ -45,6 +47,7 @@ it("turns a month of clocking into correct, paid salaries", async () => {
       "hr/payrollPayments": payments,
       "hr/payrollReads": reads,
       "hr/payrollRuns": runs,
+      "hr/payrollSettings": payrollSettings,
       "hr/payrollSlips": slips,
       "hr/requests": requests,
       "hr/review": review,
@@ -280,6 +283,13 @@ it("turns a month of clocking into correct, paid salaries", async () => {
     }),
   );
 
+  saved(
+    await f.call(HR_USER, payrollSettings.save, {
+      ...command(),
+      expectedVersion: 0,
+      settings: PAY_SETTINGS,
+    }),
+  );
   const runId = saved(
     await f.call(HR_USER, runs.create, {
       ...command(),
@@ -333,7 +343,7 @@ it("turns a month of clocking into correct, paid salaries", async () => {
   ).toMatchObject({ error: { code: "LEAVE_DAY_REQUIRED" } });
   saved(await paperLeave());
   expect(await calculate()).toMatchObject({ employees: 3, blocked: 0 });
-  const rows = ready(await f.call(HR_USER, reads.rows, { runId })).items;
+  const rows = (await f.look(HR_USER, reads.rows, { runId })).items!;
   expect(
     rows.map((row) => [
       row.employeeCode,
@@ -374,14 +384,15 @@ it("turns a month of clocking into correct, paid salaries", async () => {
   saved(await revise());
   await calculate();
   expect(
-    ready(await f.call(HR_USER, reads.rows, { runId })).items[0]!.issues,
+    (await f.look(HR_USER, reads.rows, { runId })).items![0]!.issues,
   ).toContain("ATTENDANCE_NOT_CLOSED");
   await f.publish(periodId);
   expect(await calculate()).toMatchObject({ employees: 3, blocked: 0 });
   expect(await confirm()).toMatchObject({ status: "CONFIRMED" });
 
+  await insert("entitlements", { key: "hr.payrollPayments", enabled: true });
   const file = saved(
-    await f.call(HR_USER, files.download, {
+    await f.freshCall(HR_USER, files.download, {
       ...command(),
       file: "BANK",
       period: runId,
@@ -389,7 +400,7 @@ it("turns a month of clocking into correct, paid salaries", async () => {
   );
   for (const amount of ["19850.00", "16245.00", "16825.00"])
     expect(file.csv).toContain(amount);
-  const paid = ready(await f.call(HR_USER, reads.rows, { runId })).items;
+  const paid = (await f.look(HR_USER, reads.rows, { runId })).items!;
   expect(
     await f.call(HR_USER, payments.record, {
       ...command(),

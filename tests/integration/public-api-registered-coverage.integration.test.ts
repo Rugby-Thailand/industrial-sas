@@ -97,7 +97,7 @@ describe("representative registered coverage of every shipping public module", (
       ...new Set(PUBLIC_API_EXAMPLES.map(({ name }) => name.split(":")[0])),
     ].sort();
     expect(coveredModules).toEqual(publicModules);
-    expect(coveredModules).toHaveLength(141);
+    expect(coveredModules).toHaveLength(143);
     expect(new Set(PUBLIC_API_EXAMPLES.map(({ kind }) => kind))).toEqual(
       new Set(["query", "mutation", "action"]),
     );
@@ -110,9 +110,9 @@ describe("representative registered coverage of every shipping public module", (
         kind: example.kind,
       });
     }
-    // The inventory covers 158 representative functions, not every public export
+    // The inventory covers 161 representative functions, not every public export
     // or every successful payload hidden behind nested v.any() validators.
-    expect(PUBLIC_API_EXAMPLES).toHaveLength(158);
+    expect(PUBLIC_API_EXAMPLES).toHaveLength(161);
     expect(publicEntries.length).toBeGreaterThan(PUBLIC_API_EXAMPLES.length);
   });
 
@@ -460,6 +460,10 @@ describe("representative registered payloads and safe HR capability gates", () =
         linked: false,
         total: 0,
       },
+      "hr/payslipOverview:overview": {
+        ok: false,
+        code: "PAYROLL_SCOPE_REQUIRED",
+      },
       "hr/payslips:list": { ok: false, code: "HR_NOT_LINKED" },
       "hr/org:getCompanyProfile": { profile: null },
       "hr/roster:shifts": { ok: true, complete: true, items: [] },
@@ -478,8 +482,14 @@ describe("representative registered payloads and safe HR capability gates", () =
         expect.objectContaining({ docType: "OVERTIME", prefix: "OT" }),
       ]),
       "hr/attachments:beginUpload": { written: true },
-      "hr/bonuses:list": { ok: false, code: "PAYROLL_SCOPE_REQUIRED" },
-      "hr/claimPayments:awaiting": { items: [], nextCursor: null },
+      "hr/bonuses:list": {
+        written: false,
+        error: { code: "PAYROLL_SCOPE_REQUIRED" },
+      },
+      "hr/claimPayments:awaiting": {
+        written: false,
+        error: { code: "PAYSLIP_CAPABILITY_UNAVAILABLE" },
+      },
       "hr/claims:categories": [],
       "hr/clockDevices:list": { ok: true, items: [] },
       "hr/clockPlaces:requirements": { ok: false, code: "HR_NOT_LINKED" },
@@ -498,10 +508,18 @@ describe("representative registered payloads and safe HR capability gates", () =
       "hr/holidayCalendars:list": { ok: true, items: [] },
       "hr/leaveFlow:queue": { complete: true, items: [] },
       "hr/leavePay:list": { ok: false, code: "PAYROLL_SCOPE_REQUIRED" },
-      "hr/leaveSettlements:list": { ok: false, code: "PAYROLL_SCOPE_REQUIRED" },
+      "hr/leaveSettlements:list": {
+        written: false,
+        error: { code: "PAYROLL_SCOPE_REQUIRED" },
+      },
       "hr/lifecycleSchedules:list": { items: [], nextCursor: null },
       "hr/overtime:mine": { ok: false, code: "HR_NOT_LINKED" },
-      "hr/payItems:list": { ok: false, code: "PAYROLL_SCOPE_REQUIRED" },
+      "hr/payItems:list": {
+        written: false,
+        error: { code: "PAYROLL_SCOPE_REQUIRED" },
+      },
+      "hr/payrollReads:month": { ok: false, code: "PAYROLL_SCOPE_REQUIRED" },
+      "hr/payViews:list": { ok: false, code: "PAYROLL_SCOPE_REQUIRED" },
       "hr/payrollFiles:download": {
         written: false,
         error: { code: "PAYROLL_SCOPE_REQUIRED" },
@@ -544,7 +562,10 @@ describe("representative registered payloads and safe HR capability gates", () =
       "hr/requestSettings:list": expect.arrayContaining([
         expect.objectContaining({ key: "OVERTIME", enabled: true, version: 0 }),
       ]),
-      "hr/salary:list": { ok: false, code: "PAYROLL_SCOPE_REQUIRED" },
+      "hr/salary:list": {
+        written: false,
+        error: { code: "PAYROLL_SCOPE_REQUIRED" },
+      },
       "hr/settingsOverview:current": {
         ok: true,
         rules: { late: null, requestsOn: 7 },

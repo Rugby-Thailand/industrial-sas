@@ -137,6 +137,14 @@ describe("worked examples", () => {
       ["SSO", 87_500],
     ]);
     expect(pay.net).toBe(1_930_000);
+    // The payslip says how many hours each of them pays.
+    expect(pay.lines.map((row) => row.minutes)).toEqual([
+      undefined,
+      600,
+      480,
+      120,
+      undefined,
+    ]);
   });
 });
 

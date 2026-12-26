@@ -133,6 +133,9 @@ import {
 } from "./LeaveReviewScreen";
 import { HrLeaveScreen } from "./LeaveScreen";
 import { HrNotificationsScreen } from "./NotificationsScreen";
+import { HrPayrollScreen } from "./payroll/PayrollScreen";
+import { HrPayrollSettingsScreen } from "./payroll/PayrollSettingsScreen";
+import { HrSalariesScreen } from "./payroll/SalariesScreen";
 import { HrPayslipImportScreen } from "./PayslipImportScreen";
 import { HrPeriodDetailScreen } from "./PeriodDetailScreen";
 import { HrPeriodsScreen } from "./PeriodsScreen";
@@ -227,6 +230,9 @@ const PAGES: Readonly<
   ],
   approvals: ["approvals", () => <ApprovalsScreen />],
   notifications: ["notifications", () => <HrNotificationsScreen />],
+  payroll: ["payroll", () => <HrPayrollScreen />],
+  "payroll/salaries": ["salaries", () => <HrSalariesScreen />],
+  "payroll/settings": ["payrollSettings", () => <HrPayrollSettingsScreen />],
   payslips: ["payslips", () => <HrPayslipsScreen />],
   "payslips/[rowId]": [
     "payslips",

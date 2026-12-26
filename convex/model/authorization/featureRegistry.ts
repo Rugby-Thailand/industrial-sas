@@ -368,7 +368,7 @@ export const FEATURE_REGISTRY = {
     route: "/hr/payslips/import",
     section: "hr",
     scope: "ORG",
-    modules: [hr("payslips"), hr("claims")],
+    modules: [hr("payslips"), hr("payslipOverview"), hr("claims")],
     cells: { update: "hr.payslips.manage" },
     alsoGates: { update: [hr("peopleReports")] },
   },
@@ -532,7 +532,11 @@ export const FEATURE_REGISTRY = {
     route: "/access",
     section: "admin",
     scope: "ORG",
-    modules: ["convex/authorization/roles.ts", "convex/authorization/reach.ts"],
+    modules: [
+      "convex/authorization/roles.ts",
+      "convex/authorization/reach.ts",
+      hr("payViews"),
+    ],
     cells: { read: "access.roles.read", update: "access.roles.manage" },
   },
 } as const satisfies Readonly<Record<string, FeatureRow>>;

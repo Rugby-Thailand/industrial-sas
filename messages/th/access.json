@@ -342,6 +342,19 @@
       "PROCUREMENT_BUYER": "หาผู้ขายและส่งใบสั่งซื้อ",
       "PROCUREMENT_RECEIVER": "ตรวจรับของตามใบสั่งซื้อ",
       "PROCUREMENT_FINANCE": "ดูใบสั่งซื้อและของที่ได้รับ"
+    },
+    "payViews": {
+      "heading": "ใครเปิดดูเงินเดือน",
+      "row": "{viewer} ดูของ {employee}",
+      "unknown": "ไม่ทราบชื่อ",
+      "kind": {
+        "SALARY": "เงินเดือน",
+        "PAYROLL": "รอบจ่าย",
+        "EXTRA": "โบนัสและเงินพิเศษ",
+        "ADVANCE": "เงินเบิกและค่าใช้จ่าย",
+        "FILE": "ไฟล์",
+        "PAYSLIP": "สลิป"
+      }
     }
   }
 }

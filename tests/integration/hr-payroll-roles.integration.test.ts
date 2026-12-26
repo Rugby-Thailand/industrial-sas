@@ -102,7 +102,7 @@ type File = (typeof FILES)[number];
 
 /** A confirmed payroll with an account number, a national ID and an address. */
 async function confirmedPayroll() {
-  const f = await payrollWorld();
+  const f = await payrollWorld({}, { payments: true });
   const id = await f.employee("E001");
   await f.pay(id, 6_000_000);
   await f.profile(id);
@@ -130,7 +130,7 @@ async function confirmedPayroll() {
         ? "2026"
         : "2026-11";
   const download = (subject: string, file: File, requestId = hrRequestId()) =>
-    f.call(subject, payrollFiles.download, {
+    f.freshCall(subject, payrollFiles.download, {
       requestId,
       file,
       period: periodOf(file),
@@ -148,6 +148,11 @@ async function confirmedPayroll() {
 }
 
 describe("payroll files", () => {
+  beforeEach(() => {
+    vi.stubEnv("HR_PAYSLIP_PROVIDER_FRESHNESS_ENABLED", "true");
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
   it("give a Pay approver the register and the fund only, never an account or a national ID", async () => {
     const f = await confirmedPayroll();
     const { subject } = await f.member("payApprover", "PAYROLL_APPROVER");

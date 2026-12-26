@@ -195,10 +195,9 @@ describe("HR's bar follows the job", () => {
       "PAYROLL_OFFICER",
       "hr.today hr.employees hr.periods hr.payroll hr.profile",
     ],
-    // No payroll page opens for them before the payroll runs are built.
     [
       "PAYROLL_APPROVER",
-      "hr.today hr.employees hr.announcements hr.requests hr.payslips",
+      "hr.today hr.employees hr.payroll hr.profile hr.requests",
     ],
     ["ORG_ADMIN", "hr.today hr.approvals hr.employees hr.payroll admin.access"],
   ])("gives the built-in role %s its places", (key, places) => {
@@ -216,7 +215,7 @@ describe("HR's bar follows the job", () => {
     ],
     [
       "PAYROLL_APPROVER",
-      "announcements employees payslips profile requests today",
+      "announcements employees payroll payslips profile requests today",
     ],
   ])("lists in the menu for %s only what it may open", (key, entries) => {
     const { permissionCodes } = DEFAULT_ROLES.find((role) => role.key === key)!;

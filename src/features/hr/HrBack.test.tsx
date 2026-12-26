@@ -179,6 +179,7 @@ describe("HR page Back", () => {
           "/hr/leave/request-1",
           "/hr/leave/review/request-1",
           "/hr/payslips/statement-1",
+          "/hr/payslips/import",
           "/hr/settings/shifts",
         ].includes(path),
     ),
@@ -194,6 +195,7 @@ describe("HR page Back", () => {
 
   it.each([
     ["/hr/settings/shifts", HrShiftListScreen, "/hr/shifts"],
+    ["/hr/payslips/import", HrPayslipImportScreen, "/hr/payroll"],
     ["/hr/time/periods", HrFrozenPeriodsScreen, "/hr/time"],
     [
       "/hr/time/periods/version-1",

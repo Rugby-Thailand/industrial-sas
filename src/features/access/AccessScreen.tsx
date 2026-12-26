@@ -24,6 +24,7 @@ import { MemberRolesSheet } from "./MemberRolesSheet";
 import { RoleEditor } from "./RoleEditor";
 import { RoleNameDialog } from "./RoleNameDialog";
 import { useSignedInQuery } from "./useSignedInQuery";
+import { PayViewsSection } from "./PayViewsSection";
 
 const TABS = ["who", "roles", "members", "approvals", "history"] as const;
 type AccessTabKey = (typeof TABS)[number];
@@ -225,7 +226,10 @@ export function AccessScreen({ initialTab = "who" }: AccessScreenProps = {}) {
         ) : tab === "approvals" ? (
           <AccessApprovalsTab approvals={approvals} canManage={canManage} />
         ) : (
-          <AccessHistoryTab history={history ?? []} />
+          <div className="space-y-5">
+            <AccessHistoryTab history={history ?? []} />
+            <PayViewsSection />
+          </div>
         )}
       </div>
       {people ? (

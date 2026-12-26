@@ -22,6 +22,7 @@ import {
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import { useConnectionStall } from "@/components/system/connectionStall";
 import { HR_CODES } from "@/lib/navigation";
+import { useEntryLabel } from "@/components/shell/useEntryLabel";
 import { useOpenAllMenus } from "@/components/shell/useOpenAllMenus";
 import { Notice } from "@/components/ui/Notice";
 import { Button } from "@/components/ui/button";
@@ -135,7 +136,7 @@ export function DashboardLiveContent({
   readonly initialQuickMenu?: Snapshot | undefined;
 } = {}) {
   const t = useTranslations("Home");
-  const labels = useTranslations("Navigation");
+  const label = useEntryLabel();
   const { isLoaded, userId, orgId } = useAuth();
   const { isAuthenticated, isLoading } = useConvexAuth();
   const hr = useHrAccess();
@@ -724,7 +725,7 @@ export function DashboardLiveContent({
                   ? (badgeCount(quickMenuTile(key).badge, unreadSummary) ?? 0)
                   : 0
               }
-              label={(key) => labels(quickMenuTile(key).labelKey)}
+              label={(key) => label(quickMenuTile(key))}
             />
             <UnreadBadgeStatus state={badgeStatus} onRetry={retryRead} />
             <div className="flex items-center justify-start">

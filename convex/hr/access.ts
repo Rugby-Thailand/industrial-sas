@@ -16,11 +16,13 @@
 import { v } from "convex/values";
 
 import type { Doc } from "../_generated/dataModel";
+import { grantedPermissionsAmong } from "../lib/navigationGrants";
 import { ACCESS_PERMISSION, HR_PERMISSION } from "../lib/permissions";
 import {
   queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
+import { CODE } from "../model/authorization/featureRegistry";
 import { withRetiredHrAdmin } from "../model/authorization/navigationPermissions";
 import { timezoneOffsetMinutes } from "../model/hr/calendar";
 import {
@@ -32,7 +34,6 @@ import {
 } from "./pagination";
 import {
   heldHrPermissions,
-  holds,
   linkedEmployee,
   scopedSites,
   siteResolver,
@@ -43,6 +44,15 @@ export const HR_ACCESS_GATE = Object.freeze({
   permissionCode: HR_PERMISSION.selfAccess,
   target: { table: "hrEmployees" },
 } as const);
+
+/** Held beside the HR areas: the basic roles, and what payroll consists of. */
+const OTHER_HR_CODES: readonly string[] = Object.freeze([
+  ACCESS_PERMISSION.basicRolesAssign,
+  CODE.hrPayroll.read,
+  CODE.hrPayroll.update,
+  CODE.hrPayroll.approve,
+  CODE.hrPayroll.recordPayment,
+]);
 
 /** The clock-free access facts `display` answers. */
 export async function accessFacts(ctx: TenantFunctionContext) {
@@ -56,12 +66,11 @@ export async function accessFacts(ctx: TenantFunctionContext) {
     ? await scopedSites(ctx, await siteScope(ctx))
     : { sites: [], complete: true };
   const employee = await linkedEmployee(ctx);
-  const basicRoles = await holds(ctx, ACCESS_PERMISSION.basicRolesAssign);
   return {
     permissions: [
       ...withRetiredHrAdmin(permissions),
-      // Opens a section of HR settings, but no person's data or workplace.
-      ...(basicRoles ? [ACCESS_PERMISSION.basicRolesAssign] : []),
+      // These open pages of their own, but nobody's workplace list.
+      ...(await grantedPermissionsAmong(ctx, OTHER_HR_CODES)),
     ],
     organizationName: ctx.tenant.organization.name,
     timezone,

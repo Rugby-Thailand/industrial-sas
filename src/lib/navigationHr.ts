@@ -25,6 +25,17 @@ export const HR_CODES = Object.freeze({
   basicRoles: ACCESS_PERMISSION.basicRolesAssign,
 } as const);
 
+/**
+ * Who reads, prepares, approves and pays payroll. Kept out of `HR_CODES`:
+ * no other HR area gives any of them.
+ */
+export const PAYROLL_CODES = Object.freeze({
+  read: CODE.hrPayroll.read,
+  manage: CODE.hrPayroll.update,
+  approve: CODE.hrPayroll.approve,
+  pay: CODE.hrPayroll.recordPayment,
+} as const);
+
 /** Any one of these opens HR settings, which shows each its own sections. */
 export const HR_SETTINGS_CODES: readonly string[] = Object.freeze([
   HR_CODES.rules,
@@ -41,6 +52,10 @@ export const HR_PERIOD_CODES: readonly string[] = Object.freeze([
   HR_CODES.export,
 ]);
 
+/** HR pages the search assistant does not know by name. */
+export type HrPageKey =
+  "hr.team" | "hr.approvals" | "hr.shifts" | "hr.payroll" | "hr.salaries";
+
 /** Every HR page's address; `ROUTES` includes them. */
 export const HR_ROUTES = Object.freeze({
   hrToday: "/hr/today",
@@ -56,6 +71,9 @@ export const HR_ROUTES = Object.freeze({
   hrNotifications: "/hr/notifications",
   hrPayslips: "/hr/payslips",
   hrPayslipImport: "/hr/payslips/import",
+  hrPayroll: "/hr/payroll",
+  hrSalaries: "/hr/payroll/salaries",
+  hrPayrollSettings: "/hr/payroll/settings",
   hrFrozenPeriods: "/hr/time/periods",
   hrTeam: "/hr/team",
   hrApprovals: "/hr/approvals",
@@ -156,12 +174,6 @@ const STAND_INS = Object.freeze({
     labelKey: "hrApprovals",
     permissionCodes: [HR_CODES.review, HR_CODES.requests],
     permissionMode: "ANY",
-  },
-  // PR 24: /hr/payroll, called "Payroll" for people who may read salaries
-  "hr.payroll": {
-    href: HR_ROUTES.hrPayslipImport,
-    labelKey: "hrPayslipFiles",
-    permissionCodes: [HR_CODES.payslips],
   },
 } as const);
 
@@ -325,8 +337,20 @@ export const HR_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
     key: "hr.payroll",
     kind: "PAGE",
     module: "hr",
-    ...STAND_INS["hr.payroll"],
-    aliases: ["ไฟล์สลิป", "เงินเดือนพนักงาน", "payslip files", "payroll"],
+    // "Payslip files" for whoever may not read pay: `entryNames.ts`.
+    href: HR_ROUTES.hrPayroll,
+    labelKey: "hrPayroll",
+    covers: [HR_ROUTES.hrPayslipImport],
+    aliases: [
+      "เงินเดือน",
+      "ทำเงินเดือน",
+      "ไฟล์สลิป",
+      "payroll",
+      "pay run",
+      "payslip files",
+    ],
+    permissionCodes: [PAYROLL_CODES.read, HR_CODES.payslips],
+    permissionMode: "ANY",
     menu: true,
   },
   {
@@ -497,6 +521,15 @@ export const HR_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
     labelKey: "hrPayslipImport",
     aliases: ["import payslips", "นำเข้าสลิปเงินเดือน"],
     permissionCodes: [HR_CODES.payslips],
+  },
+  {
+    key: "hr.salaries",
+    kind: "PAGE",
+    module: "hr",
+    href: HR_ROUTES.hrSalaries,
+    labelKey: "hrSalaries",
+    aliases: ["เงินเดือน", "ฐานเงินเดือน", "salaries", "salary", "wages"],
+    permissionCodes: [PAYROLL_CODES.read],
   },
   {
     key: "hr.newEmployee",

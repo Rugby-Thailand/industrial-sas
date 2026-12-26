@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/sheet";
 import { IconButton } from "@/components/ui/IconButton";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { useEntryLabel } from "@/components/shell/useEntryLabel";
 import { quickMenuTile } from "@/lib/quickMenuCatalog";
 import type { QuickMenuKey as MenuKey } from "../../../convex/model/home/quickMenu";
 
@@ -73,7 +74,7 @@ function QuickMenuEditor({
   resetInvalid,
 }: QuickMenuEditorProps) {
   const t = useTranslations("Home");
-  const labels = useTranslations("Navigation");
+  const labelOf = useEntryLabel();
   useNavigationDraft({
     dirty,
     pending,
@@ -108,7 +109,7 @@ function QuickMenuEditor({
     index: number,
     action: "up" | "down" | "pin" | "unpin",
   ) {
-    const label = labels(quickMenuTile(key).labelKey);
+    const label = labelOf(quickMenuTile(key));
     if (action === "pin") {
       const next = unpinned[index + 1] ?? unpinned[index - 1];
       focusId.current = next ? `pin:${next}` : `unpin:${key}`;
@@ -139,7 +140,7 @@ function QuickMenuEditor({
     action: "up" | "down" | "pin" | "unpin",
     disabled = false,
   ) {
-    const label = labels(quickMenuTile(key).labelKey);
+    const label = labelOf(quickMenuTile(key));
     const actionKey = {
       up: "moveUp",
       down: "moveDown",
@@ -167,7 +168,8 @@ function QuickMenuEditor({
   }
 
   function row(key: MenuKey, actions: ReactNode) {
-    const { Icon, labelKey } = quickMenuTile(key);
+    const tile = quickMenuTile(key);
+    const { Icon } = tile;
     return (
       <li
         key={key}
@@ -175,7 +177,7 @@ function QuickMenuEditor({
       >
         <Icon aria-hidden className="size-4 shrink-0" />
         <span className="min-w-0 flex-1 font-medium break-words">
-          {labels(labelKey)}
+          {labelOf(tile)}
         </span>
         <div className="flex shrink-0">{actions}</div>
       </li>

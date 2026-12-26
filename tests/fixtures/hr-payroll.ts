@@ -1,8 +1,10 @@
+import { internal } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import * as bonuses from "../../convex/hr/bonuses";
 import * as payItems from "../../convex/hr/payItems";
 import * as files from "../../convex/hr/payrollFiles";
 import * as payments from "../../convex/hr/payrollPayments";
+import * as provision from "../../convex/hr/payrollProvision";
 import * as reads from "../../convex/hr/payrollReads";
 import * as runs from "../../convex/hr/payrollRuns";
 import * as settings from "../../convex/hr/payrollSettings";
@@ -11,10 +13,23 @@ import * as salary from "../../convex/hr/salary";
 import { datesInRange, isoWeekday } from "../../convex/model/hr/calendar";
 import { HR_USER, hrRequestId, hrWorld, ready, saved } from "./hr-backend";
 
-/** The November 2026 pay range of the default settings. */
+/** The November 2026 pay range of the settings below. */
 export const FROM = "2026-10-26";
 export const TO = "2026-11-25";
 const HOUR = 3_600_000;
+
+/** What the test company answered. */
+export const PAY_SETTINGS = {
+  frequency: "ONCE" as const,
+  cutOffDay: 25,
+  payDate: { rule: "LAST_WORKING_DAY" as const },
+  monthDays: 30,
+  hoursPerDay: 8,
+  requireSeparateApprover: true,
+  payslipRelease: "PAID" as const,
+  pvdEmployeeBasisPoints: 0,
+  pvdEmployerBasisPoints: 0,
+};
 
 type Day = { disposition?: string; result?: Record<string, unknown> };
 
@@ -22,12 +37,21 @@ type Day = { disposition?: string; result?: Record<string, unknown> };
  * `hrWorld` with every payroll module, a second payroll administrator who may
  * approve, and shortcuts for closed attendance, pay and runs of the range.
  */
-export async function payrollWorld() {
+export async function payrollWorld(
+  modules: Parameters<typeof hrWorld>[0] = {},
+  options: {
+    readonly settings?: false;
+    /** Let the company pay from here, as an operator does. */
+    readonly payments?: true;
+  } = {},
+) {
   const hr = await hrWorld({
+    ...modules,
     "hr/bonuses": bonuses,
     "hr/payItems": payItems,
     "hr/payrollFiles": files,
     "hr/payrollPayments": payments,
+    "hr/payrollProvision": provision,
     "hr/payrollReads": reads,
     "hr/payrollRuns": runs,
     "hr/payrollSettings": settings,
@@ -36,6 +60,21 @@ export async function payrollWorld() {
   });
   const { world, call } = hr;
   const approver = await hr.member("approver", "ORG_ADMIN");
+  // Nothing calculates before the company has said how it pays.
+  if (options.settings !== false)
+    saved(
+      await call(HR_USER, settings.save, {
+        requestId: hrRequestId(),
+        expectedVersion: 0,
+        settings: PAY_SETTINGS,
+      }),
+    );
+  const payFromHere = (enabled: boolean) =>
+    world.t.mutation(internal.hr.payrollProvision.setPayments, {
+      orgId: world.orgA,
+      enabled,
+    });
+  if (options.payments) await payFromHere(true);
   const insert = (table: string, fields: Record<string, unknown>) =>
     world.t.run((ctx) =>
       ctx.db.insert(table as never, { orgId: world.orgA, ...fields } as never),
@@ -52,13 +91,14 @@ export async function payrollWorld() {
     people: Record<string, Record<string, Day>>,
     version = 1,
     period?: string,
+    [from, to]: readonly [string, string] = [FROM, TO],
   ) => {
     const periodId =
       period ??
       (await insert("hrPeriods", {
         warehouseId: world.warehouses.alphaA,
-        startDate: FROM,
-        endDate: TO,
+        startDate: from,
+        endDate: to,
         status: "CLOSED",
         draftVersion: version + 1,
         latestClosedVersion: version,
@@ -69,8 +109,8 @@ export async function payrollWorld() {
       periodId,
       warehouseId: world.warehouses.alphaA,
       version,
-      startDate: FROM,
-      endDate: TO,
+      startDate: from,
+      endDate: to,
       timezone: "Asia/Bangkok",
       siteCode: "A",
       siteName: "Alpha",
@@ -88,7 +128,7 @@ export async function payrollWorld() {
       closedAt: version,
     });
     for (const [employeeId, days] of Object.entries(people))
-      for (const date of datesInRange(FROM, TO)) {
+      for (const date of datesInRange(from, to)) {
         const scheduled = isoWeekday(date) <= 5;
         const startAt = Date.parse(`${date}T01:00:00Z`);
         await insert("hrPeriodRows", {
@@ -208,7 +248,7 @@ export async function payrollWorld() {
       expectedVersion: await version(runId),
     });
   const rowsOf = async (runId: string) =>
-    ready(await call(HR_USER, reads.rows, { runId })).items;
+    (await hr.look(HR_USER, reads.rows, { runId })).items!;
   const all = (table: string) =>
     world.t.run((ctx) =>
       ctx.db.query(table as never).collect(),
@@ -216,6 +256,7 @@ export async function payrollWorld() {
   return {
     ...hr,
     approver,
+    payFromHere,
     insert,
     close,
     pay,

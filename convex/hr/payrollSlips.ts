@@ -10,20 +10,23 @@ import {
   queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
-import { freshUntil } from "../model/hr/payslip";
 import { deliverNotification } from "./notifications";
 import { companyProfile } from "./org";
+import { paySignIn, type PayOpened } from "./payAccess";
 import { pageArgs, type Row, type Run } from "./payrollShared";
-import { activePolicy } from "./policies";
-import { fail, hrCommand, isRefusal, linkedEmployee, orgClock } from "./shared";
+import {
+  fail,
+  hrCommand,
+  isRefusal,
+  linkedEmployee,
+  type Refusal,
+} from "./shared";
 
 const ROWS = { table: "hrPayrollRows" } as const;
-const DEFAULT_VERIFICATION_MINUTES = 10;
 
 /**
  * Let the employee see this row and tell them once per run. Its own event:
- * PAYSLIP_PUBLISHED names an imported payslip, which opens elsewhere and
- * which the Home payslip badge counts.
+ * PAYSLIP_PUBLISHED names an imported payslip, whose row is in another table.
  */
 export async function releaseSlip(ctx: TenantFunctionContext, row: Row) {
   if (row.releasedAt !== undefined) return;
@@ -47,6 +50,8 @@ const metadata = (row: Row) => ({
   to: row.to,
   payDate: row.payDate,
   releasedAt: row.releasedAt,
+  /** The transfer is recorded; a payslip may be out before that. */
+  paid: row.payment.status === "PAID",
 });
 
 export const self = queryWithOrg({
@@ -86,21 +91,12 @@ async function opened(ctx: TenantFunctionContext, rowId: string) {
   const run = await ctx.tenantDb.get<Run>("hrPayrollRuns", row.runId);
   if (run?.status !== "CONFIRMED" && run?.status !== "PAID")
     return fail("NOT_FOUND");
-  if (process.env.HR_PAYSLIP_PROVIDER_FRESHNESS_ENABLED !== "true")
-    return fail("PAYSLIP_CAPABILITY_UNAVAILABLE");
-  const clock = orgClock(ctx);
-  if (clock === null) return fail("TIMEZONE_INVALID");
-  const policy = await activePolicy(ctx, "PAYSLIPS", clock.today);
-  const expiresAt = freshUntil(
-    ctx.identity,
-    policy?.config.verificationMinutes ?? DEFAULT_VERIFICATION_MINUTES,
-    clock.now,
-  );
-  if (expiresAt === null) return fail("REVERIFICATION_REQUIRED");
+  const signIn = await paySignIn(ctx);
+  if (isRefusal(signIn)) return signIn;
   const company = await companyProfile(ctx);
   return {
     ...metadata(row),
-    expiresAt,
+    expiresAt: signIn.expiresAt,
     company: company && { name: company.name, taxId: company.taxId },
     employee: { code: row.employeeCode, name: row.employeeName },
     lines: row.lines.map(({ sourceId: _source, ...line }) => line),
@@ -115,6 +111,8 @@ async function opened(ctx: TenantFunctionContext, rowId: string) {
   };
 }
 
+type Opened = Awaited<ReturnType<typeof opened>>;
+
 /** Amounts leave only through this audited command, never a subscription. */
 export const open = mutationWithOrg({
   args: { requestId: v.string(), rowId: v.string() },
@@ -122,7 +120,8 @@ export const open = mutationWithOrg({
   permissionCode: HR_PERMISSION.selfAccess,
   target: ROWS,
   handler: async (ctx, { requestId, rowId }) =>
-    await hrCommand(ctx, {
+    // `replay` and `run` both answer everything `opened` found.
+    (await hrCommand(ctx, {
       operation: "hr.payroll.payslip.open",
       requestId,
       payload: { rowId },
@@ -132,5 +131,5 @@ export const open = mutationWithOrg({
         const extra = await opened(ctx, rowId);
         return isRefusal(extra) ? extra : { documentId: rowId, extra };
       },
-    }),
+    })) as Refusal | PayOpened<Exclude<Opened, Refusal>>,
 });

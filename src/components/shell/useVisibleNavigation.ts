@@ -5,9 +5,10 @@ import { useCustomerNavigationAccess } from "@/components/providers/CustomerNavi
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { EntryCounts } from "@/components/shell/entryCounts";
-import { useGrantedPermissions } from "@/components/shell/search/GlobalSearchProvider";
+import { useGrantedPermissions } from "@/components/shell/search/useGrantedPermissions";
 import { usePurchasingAccess } from "@/features/purchasing/PurchasingGate";
 import { usePathname } from "@/i18n/navigation";
+import { namedFor } from "@/lib/entryNames";
 import {
   DESKTOP_NAVIGATION,
   hasNavigationPermission,
@@ -86,6 +87,7 @@ export function useVisibleNavigation(): {
   const customers = standard.flatMap((section) =>
     section.items.filter(ofCustomers),
   );
+  const named = (item: NavigationItem) => namedFor(item, granted);
   const sections: NavigationSection[] = [
     { labelKey: "customers", items: customers },
     {
@@ -94,7 +96,7 @@ export function useVisibleNavigation(): {
     },
     ...standard.map((section) => ({
       ...section,
-      items: section.items.filter((item) => !ofCustomers(item)),
+      items: section.items.filter((item) => !ofCustomers(item)).map(named),
     })),
   ];
   const showHome = HOME_ELIGIBILITY_PERMISSIONS.some(

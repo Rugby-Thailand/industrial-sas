@@ -1,6 +1,10 @@
 /** Company payroll rules: pay calendar, divisors, approval and fund rates. */
 import { v } from "convex/values";
-import { mutationWithOrg, queryWithOrg } from "../lib/tenantFunctions";
+import {
+  mutationWithOrg,
+  queryWithOrg,
+  type TenantFunctionContext,
+} from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
 import { BASIS_POINTS } from "../model/hr/money";
 import {
@@ -9,17 +13,26 @@ import {
   payRange,
 } from "../model/hr/payrollSchedule";
 import { ssoRuleFor } from "../model/hr/payrollStatutory";
+import { rulesOn } from "../model/hr/workRuleConfig";
+import { ruleVersions } from "./dayResults";
 import { isPayMonth } from "./payAdjustments";
 import {
   created,
   readBlocked,
   scopeBlocker,
   settingsOf,
-  settingsRow,
   stamp,
 } from "./payrollShared";
 import { payrollSettingsFields } from "./schema/payroll";
-import { diff, fail, holds, hrCommand, sitePeriodsEndingFrom } from "./shared";
+import {
+  diff,
+  fail,
+  holds,
+  hrCommand,
+  orgClock,
+  sitePeriodsEndingFrom,
+  type Employee,
+} from "./shared";
 import type { Doc } from "../_generated/dataModel";
 
 const TABLE = { table: "hrPayrollSettings" } as const;
@@ -33,14 +46,36 @@ export const get = queryWithOrg({
   handler: async (ctx) => {
     const blocked = readBlocked(ctx);
     if (blocked) return blocked;
-    const row = await settingsRow(ctx);
+    const settings = await settingsOf(ctx);
+    const clock = orgClock(ctx);
     return {
       ok: true as const,
-      settings: row ?? (await settingsOf(ctx)),
-      version: row?.version ?? 0,
+      /** Null until somebody answers how the company pays. */
+      settings,
+      version: settings?.version ?? 0,
+      // How overtime and lateness count is an HR rule with its own dates.
+      workRulesFrom:
+        clock === null ? null : await workRulesFrom(ctx, clock.today),
     };
   },
 });
+
+/** From when the rules in force on a date count, or null without any. */
+async function workRulesFrom(ctx: TenantFunctionContext, date: string) {
+  const versions = await ruleVersions(ctx);
+  const rules = rulesOn(versions, date);
+  return versions.find((row) => row.rules === rules)?.effectiveFrom ?? null;
+}
+
+/** Whether anybody works, or worked, at a site. */
+const hasPeople = async (ctx: TenantFunctionContext, siteId: string) =>
+  (
+    await ctx.tenantDb
+      .byIndex<Employee>("hrEmployees", "by_orgId_warehouseId_code", [
+        { field: "warehouseId", value: siteId },
+      ])
+      .take(1)
+  ).length > 0;
 
 const basisPoints = (value: number, max: number) =>
   Number.isInteger(value) && value >= 0 && value <= max;
@@ -63,7 +98,7 @@ export const save = mutationWithOrg({
       run: async () => {
         const scope = scopeBlocker(ctx);
         if (scope) return scope;
-        const before = await settingsRow(ctx);
+        const before = await settingsOf(ctx);
         if ((before?.version ?? 0) !== expectedVersion)
           return fail("VERSION_CONFLICT");
         const field =
@@ -86,10 +121,9 @@ export const save = mutationWithOrg({
             ? null
             : "pvdEmployerBasisPoints");
         if (field !== null) return fail("PAYROLL_SETTING_INVALID", field);
-        const current = await settingsOf(ctx);
         // Dropping the second pair of eyes is the approver's decision.
         if (
-          current.requireSeparateApprover &&
+          (before?.requireSeparateApprover ?? true) &&
           !settings.requireSeparateApprover &&
           !(await holds(ctx, CODE.hrPayroll.approve))
         )
@@ -114,8 +148,8 @@ export const save = mutationWithOrg({
 });
 
 /**
- * The dates a new run would get, and whether every active site's closed
- * attendance covers them. The run itself checks each employee again.
+ * The dates a new run would get, and the periods that cover them at every
+ * active site with people. The run itself checks each employee again.
  */
 export const proposal = queryWithOrg({
   args: { payMonth: v.string(), part: v.optional(v.number()) },
@@ -128,10 +162,18 @@ export const proposal = queryWithOrg({
     if (!isPayMonth(args.payMonth))
       return { ok: false as const, code: "PAY_MONTH_INVALID" };
     const settings = await settingsOf(ctx);
+    if (settings === null)
+      return { ok: false as const, code: "PAYROLL_SETTINGS_REQUIRED" };
     const range = payRange(settings, args.payMonth, args.part === 2 ? 2 : 1);
-    const sites = await ctx.tenantDb
-      .byIndex<Doc<"warehouses">>("warehouses", "by_orgId_code", [])
-      .all(MAX_SITES);
+    const active = (
+      await ctx.tenantDb
+        .byIndex<Doc<"warehouses">>("warehouses", "by_orgId_code", [])
+        .all(MAX_SITES)
+    ).filter((site) => site.status === "ACTIVE");
+    const people = await Promise.all(
+      active.map((site) => hasPeople(ctx, site._id)),
+    );
+    const sites = active.filter((_, index) => people[index]);
     return {
       ok: true as const,
       ...range,
@@ -139,20 +181,18 @@ export const proposal = queryWithOrg({
       parts: settings.frequency === "TWICE" ? 2 : 1,
       ratesKnown: ssoRuleFor(args.payMonth) !== null,
       sites: await Promise.all(
-        sites
-          .filter((site) => site.status === "ACTIVE")
-          .map(async (site) => ({
-            id: site._id,
-            name: site.name,
-            periods: (await sitePeriodsEndingFrom(ctx, site._id, range.from))
-              .filter((period) => period.startDate <= range.to)
-              .map((period) => ({
-                id: period._id,
-                from: period.startDate,
-                to: period.endDate,
-                status: period.status,
-              })),
-          })),
+        sites.map(async (site) => ({
+          id: site._id,
+          name: site.name,
+          periods: (await sitePeriodsEndingFrom(ctx, site._id, range.from))
+            .filter((period) => period.startDate <= range.to)
+            .map((period) => ({
+              id: period._id,
+              from: period.startDate,
+              to: period.endDate,
+              status: period.status,
+            })),
+        })),
       ),
     };
   },

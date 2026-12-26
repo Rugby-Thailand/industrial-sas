@@ -13,6 +13,7 @@ import {
   hrDayPath,
   hrPeriodPath,
   hrPersonPath,
+  type HrPageKey,
   isRecordId,
   type ParamReader,
 } from "./navigationHr";
@@ -55,7 +56,8 @@ export interface NavigationItem {
   readonly labelKey: string;
   /** A shorter name for the menu, where the module's heading names the area. */
   readonly menuLabelKey?: string;
-
+  /** The bottom bar's name, when it is not the entry's own. */
+  readonly barKey?: string;
   /** The module's entry permission, needed whatever `permissionMode` says. */
   readonly entryCode?: string;
   readonly permissionCodes: readonly string[];
@@ -166,10 +168,7 @@ export type StaticDestinationKey =
   | "planner.inventoryDashboard"
   | "planner.customerReview"
   | "planner.customerLine"
-  | "hr.team"
-  | "hr.approvals"
-  | "hr.shifts"
-  | "hr.payroll"
+  | HrPageKey
   | PageKey
   | `hr.settings.${SettingsSection}`
   | "hr.task.clock"

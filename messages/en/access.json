@@ -342,6 +342,19 @@
       "PROCUREMENT_BUYER": "Finds suppliers and sends purchase orders.",
       "PROCUREMENT_RECEIVER": "Checks deliveries against purchase orders.",
       "PROCUREMENT_FINANCE": "Sees purchase orders and what arrived."
+    },
+    "payViews": {
+      "heading": "Who looked at pay",
+      "row": "{viewer} looked at {employee}",
+      "unknown": "Unknown",
+      "kind": {
+        "SALARY": "Salary",
+        "PAYROLL": "Pay run",
+        "EXTRA": "Bonus and extra pay",
+        "ADVANCE": "Advances and expenses",
+        "FILE": "File",
+        "PAYSLIP": "Payslip"
+      }
     }
   }
 }

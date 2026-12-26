@@ -14,12 +14,17 @@ import {
   ready,
   saved,
 } from "../../fixtures/hr-backend";
+import { PAY_SETTINGS } from "../../fixtures/hr-payroll";
 
 beforeEach(() => {
+  vi.stubEnv("HR_PAYSLIP_PROVIDER_FRESHNESS_ENABLED", "true");
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(Date.UTC(2026, 11, 19, 3));
 });
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+});
 
 async function fixture() {
   const hr = await hrWorld({
@@ -378,15 +383,31 @@ it("starts repayments when the advance is paid and tracks what is owed", async (
   await f.world.t.run((ctx) =>
     ctx.db.patch(parts[0]!._id, { status: "CONSUMED" }),
   );
+  const range = {
+    report: "ADVANCES",
+    from: "2026-12-01",
+    to: "2026-12-31",
+  } as const;
+  // The page names who borrowed; what is still owed is in the file only.
+  const page = ready(await f.call(HR_USER, peopleReports.report, range));
+  expect(page.rows).toMatchObject([
+    { employee_code: "E001", installments: 3, status: "APPROVED" },
+  ]);
+  expect(page.totals).toEqual({ rows: 1 });
+  expect(JSON.stringify(page)).not.toMatch(
+    /amount|repaid|outstanding|100000|33334|66666/,
+  );
+  const requestId = hrRequestId();
   expect(
-    ready(
-      await f.call(HR_USER, peopleReports.report, {
-        report: "ADVANCES",
-        from: "2026-12-01",
-        to: "2026-12-31",
-      }),
-    ).rows,
-  ).toMatchObject([{ repaid: 33_334, outstanding: 66_666 }]);
+    await f.call(HR_USER, peopleReports.download, { requestId, ...range }),
+  ).toMatchObject({ error: { code: "REVERIFICATION_REQUIRED" } });
+  const file = await f.look(HR_USER, peopleReports.download, range);
+  const [header, row] = csvRecords(file.content!)!;
+  expect(
+    ["amount", "repaid", "outstanding"].map(
+      (name) => row![header!.indexOf(name)],
+    ),
+  ).toEqual(["1000.00", "333.34", "666.66"]);
   // Payroll already deducted a part, so the payment can no longer be undone.
   expect(
     await f.call(HR_USER, claimPayments.undo, {
@@ -472,6 +493,18 @@ it("pays a leaver's unused annual leave after a second person approves", async (
   );
   expect(await propose(4.5)).toMatchObject({
     error: { code: "LEAVE_INSUFFICIENT" },
+  });
+  // A day of a monthly salary is a share the company has to name.
+  expect(await propose(3.5)).toMatchObject({
+    error: { code: "PAYROLL_SETTINGS_REQUIRED" },
+  });
+  await f.insert("hrPayrollSettings", {
+    ...PAY_SETTINGS,
+    version: 1,
+    createdAt: 0,
+    createdByUserId: f.world.userA,
+    updatedAt: 0,
+    updatedByUserId: f.world.userA,
   });
   const { documentId } = saved(await propose(3.5));
   const settlementId = documentId as Id<"hrLeaveSettlements">;

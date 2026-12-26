@@ -13,6 +13,7 @@ import { HR_CODES } from "@/lib/navigation";
 
 import { HrGate, HrQueryState, useHrBack } from "./HrShared";
 import { shortDate } from "./parts/shortDate";
+import { PayrollToday } from "./payroll/PayrollToday";
 import { ClockPanel } from "./today/ClockPanel";
 import { OwnRequests } from "./today/OwnRequests";
 import { TeamStrip } from "./today/TeamStrip";
@@ -143,6 +144,7 @@ function TodayView({
         />
       )}
       {leads ? <TeamStrip /> : null}
+      <PayrollToday />
       {wider ? <Waiting /> : null}
     </div>
   );

@@ -33,6 +33,7 @@ import { TableScroller } from "@/components/ui/TableScroller";
 import { Disclosure } from "@/components/ui/Disclosure";
 import type { RefValue } from "@/lib/convex/clientRef";
 import { hrRefs } from "@/lib/convex/hrApi";
+import { payrollRefs } from "@/lib/convex/payrollApi";
 import { HR_CODES } from "@/lib/navigation";
 import { guardedNavigate } from "@/lib/navigationGuard";
 import {
@@ -56,7 +57,9 @@ import {
   preparePayslipImport,
   type PreparedPayslipImport,
 } from "./payslipImport";
+import { PayLock } from "./parts/PayLock";
 import { PayslipAccessError } from "./payslipClient";
+import { useFreshAccess } from "./useFreshAccess";
 import { useHrWrite } from "./useHrWrite";
 import { HrStackFirst, useHrCursorStack } from "./HrPagedList";
 
@@ -599,7 +602,7 @@ function ImportBatch({ batch }: { readonly batch: Batch }) {
         {t("fingerprint")}: {batch.sourceHash}
       </p>
       <Disclosure plain keepMounted label={t("review")}>
-        <SourceRows rows={batch.rows} />
+        <BatchRows batch={batch} />
         <ExcludedSourceRows exclusions={batch.exclusions ?? []} />
       </Disclosure>
       {batch.status === "STAGED" ? (
@@ -649,6 +652,35 @@ function ImportBatch({ batch }: { readonly batch: Batch }) {
     </article>
   );
 }
+type Amounts = Extract<
+  RefValue<typeof payrollRefs.importAmounts>,
+  { written: true }
+>["rows"];
+/** The batch without its amounts, until a recent sign-in opens them. */
+function BatchRows({ batch }: { readonly batch: Batch }) {
+  const access = useFreshAccess<Amounts>(`import:${batch.id}`);
+  const amounts = new Map(access.shown?.value.map((row) => [row.id, row]));
+  return (
+    <div className="space-y-3">
+      {access.shown === null ? (
+        <PayLock
+          access={access}
+          onOpen={() =>
+            void access.open(async ({ ask }) => {
+              const { rows, expiresAt } = await ask(payrollRefs.importAmounts, {
+                importId: batch.id,
+              });
+              return { value: rows, until: expiresAt };
+            })
+          }
+        />
+      ) : null}
+      <SourceRows
+        rows={batch.rows.map((row) => ({ ...row, ...amounts.get(row.id) }))}
+      />
+    </div>
+  );
+}
 function ExcludedSourceRows({
   exclusions,
 }: {
@@ -689,9 +721,10 @@ function SourceRows({
   readonly rows: readonly {
     employeeCode: string;
     employeeName: string;
-    gross: number;
-    deductions: number;
-    net: number;
+    /** Absent while the amounts are locked. */
+    gross?: number;
+    deductions?: number;
+    net?: number;
     sourceHash: string;
   }[];
 }) {
@@ -701,14 +734,12 @@ function SourceRows({
     style: "currency",
     currency: "THB",
   });
-  const totals = rows.reduce(
-    (sum, row) => ({
-      gross: sum.gross + row.gross,
-      deductions: sum.deductions + row.deductions,
-      net: sum.net + row.net,
-    }),
-    { gross: 0, deductions: 0, net: 0 },
+  const columns = (["gross", "deductions", "net"] as const).filter(
+    (column) =>
+      rows.length > 0 && rows.every((row) => row[column] !== undefined),
   );
+  const total = (column: (typeof columns)[number]) =>
+    rows.reduce((sum, row) => sum + (row[column] ?? 0), 0);
   return (
     <div className="space-y-3">
       <TableScroller label={t("review")}>
@@ -716,9 +747,11 @@ function SourceRows({
           <TableHeader>
             <TableRow>
               <TableHead>{t("employee")}</TableHead>
-              <TableHead className="text-right">{t("gross")}</TableHead>
-              <TableHead className="text-right">{t("deductions")}</TableHead>
-              <TableHead className="text-right">{t("net")}</TableHead>
+              {columns.map((column) => (
+                <TableHead key={column} className="text-right">
+                  {t(column)}
+                </TableHead>
+              ))}
               <TableHead>{t("fingerprint")}</TableHead>
             </TableRow>
           </TableHeader>
@@ -729,15 +762,11 @@ function SourceRows({
                   {row.employeeCode}
                   {row.employeeName ? ` · ${row.employeeName}` : ""}
                 </TableCell>
-                <TableCell className="text-right tabular-nums">
-                  {money.format(row.gross / 100)}
-                </TableCell>
-                <TableCell className="text-right tabular-nums">
-                  {money.format(row.deductions / 100)}
-                </TableCell>
-                <TableCell className="text-right tabular-nums">
-                  {money.format(row.net / 100)}
-                </TableCell>
+                {columns.map((column) => (
+                  <TableCell key={column} className="text-right tabular-nums">
+                    {money.format((row[column] ?? 0) / 100)}
+                  </TableCell>
+                ))}
                 <TableCell className="max-w-48 font-mono text-xs break-all">
                   {row.sourceHash}
                 </TableCell>
@@ -746,17 +775,15 @@ function SourceRows({
           </TableBody>
         </Table>
       </TableScroller>
-      <Facts
-        dense
-        items={[
-          { label: t("gross"), value: money.format(totals.gross / 100) },
-          {
-            label: t("deductions"),
-            value: money.format(totals.deductions / 100),
-          },
-          { label: t("net"), value: money.format(totals.net / 100) },
-        ]}
-      />
+      {columns.length > 0 ? (
+        <Facts
+          dense
+          items={columns.map((column) => ({
+            label: t(column),
+            value: money.format(total(column) / 100),
+          }))}
+        />
+      ) : null}
     </div>
   );
 }

@@ -29,6 +29,7 @@ const WORKFLOWS = {
       "groups",
       "dayLine",
       "ring",
+      "payRun",
       "news",
       "leave",
       "status",
@@ -171,10 +172,13 @@ const WORKFLOWS = {
     hr: ["leave", "write", "pager"],
   },
   payslips: {
-    hr: ["payslips", "pager"],
+    hr: ["payslips", "pay", "payRun", "pager"],
   },
+  salaries: { hr: ["pay", "write"] },
+  payroll: { hr: ["pay", "payRun", "payFiles", "write"] },
+  payrollSettings: { hr: ["payRules", "write"] },
   payslipImport: {
-    hr: ["payslips", "pager", "write"],
+    hr: ["payslips", "pay", "pager", "write"],
     shared: ["AuthorizationRefusal", "Table"],
   },
   holidays: { hr: ["holidays"], shared: ["AuthorizationRefusal"] },

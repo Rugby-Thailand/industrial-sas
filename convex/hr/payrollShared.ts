@@ -1,7 +1,8 @@
 /** Rules every payroll module shares: scope, settings, stamps, salaries. */
 import type { Doc } from "../_generated/dataModel";
+import { entitlementEnabled } from "../authorization";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
-import type { PayrollCalendar } from "../model/hr/payrollSchedule";
+import { PAYROLL_PAYMENTS_ENTITLEMENT } from "../model/authorization/navigationPermissions";
 import { fail, type Employee } from "./shared";
 
 export type Run = Doc<"hrPayrollRuns">;
@@ -21,6 +22,12 @@ export const readBlocked = (ctx: TenantFunctionContext) =>
     ? null
     : { ok: false as const, code: "PAYROLL_SCOPE_REQUIRED" };
 
+/** Whether the organization pays from here at all; off unless switched on. */
+export const paymentsOn = async (ctx: TenantFunctionContext) =>
+  await entitlementEnabled(ctx.tenantDb, PAYROLL_PAYMENTS_ENTITLEMENT);
+export const paymentsBlocker = async (ctx: TenantFunctionContext) =>
+  (await paymentsOn(ctx)) ? null : fail("PAYROLL_PAYMENTS_OFF");
+
 export const stamp = (
   ctx: TenantFunctionContext,
   before: { readonly version: number } | null,
@@ -37,30 +44,20 @@ export const created = (ctx: TenantFunctionContext) => ({
   createdByUserId: ctx.tenant.actor._id,
 });
 
-const DEFAULT_SETTINGS = {
-  frequency: "ONCE" as const,
-  cutOffDay: 25,
-  payDate: { rule: "LAST_WORKING_DAY" as const },
-  monthDays: 30,
-  hoursPerDay: 8,
-  requireSeparateApprover: true,
-  payslipRelease: "PAID" as const,
-  pvdEmployeeBasisPoints: 0,
-  pvdEmployerBasisPoints: 0,
-};
-export const settingsRow = async (ctx: TenantFunctionContext) =>
-  await ctx.tenantDb
-    .byIndex<Doc<"hrPayrollSettings">>("hrPayrollSettings", "by_orgId", [])
-    .unique();
-export type Settings = PayrollCalendar &
-  Omit<
-    typeof DEFAULT_SETTINGS,
-    "frequency" | "payDate" | "payslipRelease" | "cutOffDay"
-  > & { readonly payslipRelease: "CONFIRMED" | "PAID" };
-/** The saved settings, or the defaults while nothing is saved. */
+export type Settings = Doc<"hrPayrollSettings">;
+/**
+ * How the company pays, or null until somebody says so. There is no default:
+ * a guessed cut-off date or divisor would become somebody's pay.
+ */
 export const settingsOf = async (
   ctx: TenantFunctionContext,
-): Promise<Settings> => (await settingsRow(ctx)) ?? DEFAULT_SETTINGS;
+): Promise<Settings | null> =>
+  await ctx.tenantDb
+    .byIndex<Settings>("hrPayrollSettings", "by_orgId", [])
+    .unique();
+/** Two people decide pay, also before anything is saved. */
+export const needsSeparateApprover = async (ctx: TenantFunctionContext) =>
+  (await settingsOf(ctx))?.requireSeparateApprover ?? true;
 
 export const employeeOf = async (ctx: TenantFunctionContext, id: string) =>
   await ctx.tenantDb.get<Employee>("hrEmployees", id);

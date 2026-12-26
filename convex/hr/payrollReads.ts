@@ -1,12 +1,22 @@
-/** Payroll screens: runs, rows, waiting one-offs and the year's totals. */
+/**
+ * Payroll screens. Queries answer where a run stands and how many people it
+ * covers; every amount comes from an audited command (`payAccess.ts`).
+ */
 import { v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
-import { mutationWithOrg, queryWithOrg } from "../lib/tenantFunctions";
+import {
+  mutationWithOrg,
+  queryWithOrg,
+  type TenantFunctionContext,
+} from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
-import { isPayMonth } from "./payAdjustments";
+import { payCommand } from "./payAccess";
+import { addMonths, isPayMonth } from "./payAdjustments";
 import {
   employeeOf,
+  MAX_BATCH,
   pageArgs,
+  paymentsOn,
   readBlocked,
   scopeBlocker,
   type Row,
@@ -19,6 +29,35 @@ import { fail, hrCommand, memberName } from "./shared";
 type Adjustment = Doc<"hrPayAdjustments">;
 const RUNS = { table: "hrPayrollRuns" } as const;
 const MAX_YEAR_RUNS = 500;
+
+/** A run as a query may answer it: states, dates and counts, no amount. */
+function runView({
+  totals,
+  notices,
+  work,
+  employeeIds,
+  excludedEmployeeIds,
+  sentBack: _sentBack,
+  ...run
+}: Run) {
+  return {
+    ...run,
+    totals: {
+      employees: totals.employees,
+      blocked: totals.blocked,
+      warned: totals.warned,
+      paid: totals.paid,
+    },
+    notices: (notices ?? []).map(({ employeeId, employeeCode, code }) => ({
+      employeeId,
+      employeeCode,
+      code,
+    })),
+    work: work ? { kind: work.kind, step: work.step } : null,
+    chosen: employeeIds?.length ?? null,
+    excluded: excludedEmployeeIds.length,
+  };
+}
 
 export const runs = queryWithOrg({
   args: {
@@ -40,11 +79,7 @@ export const runs = queryWithOrg({
     ).page({ ...pageArgs(cursor), order: "desc" });
     return {
       ok: true as const,
-      items: page.page.map(({ employeeIds, excludedEmployeeIds, ...run }) => ({
-        ...run,
-        chosen: employeeIds?.length ?? null,
-        excluded: excludedEmployeeIds.length,
-      })),
+      items: page.page.map(runView),
       nextCursor: page.isDone ? null : page.continueCursor,
     };
   },
@@ -63,7 +98,7 @@ export const run = queryWithOrg({
     return {
       ok: true as const,
       run: {
-        ...found,
+        ...runView(found),
         calculatedBy: await memberName(ctx, found.calculatedByUserId),
         confirmedBy: await memberName(ctx, found.confirmedByUserId),
       },
@@ -71,68 +106,260 @@ export const run = queryWithOrg({
   },
 });
 
-export const rows = queryWithOrg({
-  args: { runId: v.string(), cursor: v.optional(v.string()) },
+const monthAfter = ({ payMonth, status }: Run) =>
+  status === "PAID" ? addMonths(payMonth, 1) : payMonth;
+
+/**
+ * One month's regular runs for the whole company, first half first. Without a
+ * month it is the one to work on: the newest that is not paid, or the month
+ * after it, or `fallback` where nothing was ever calculated.
+ */
+export const month = queryWithOrg({
+  args: { payMonth: v.optional(v.string()), fallback: v.string() },
   returns: v.any(),
   permissionCode: CODE.hrPayroll.read,
-  target: { table: "hrPayrollRows" },
-  handler: async (ctx, { runId, cursor }) => {
+  target: RUNS,
+  handler: async (ctx, { payMonth: asked, fallback }) => {
     const blocked = readBlocked(ctx);
     if (blocked) return blocked;
-    const page = await ctx.tenantDb
-      .byIndex<Row>("hrPayrollRows", "by_orgId_runId_employeeCode", [
-        { field: "runId", value: runId },
+    if (!isPayMonth(asked ?? fallback))
+      return { ok: false as const, code: "PAY_MONTH_INVALID" };
+    const wholeCompany = (run: Run) =>
+      run.kind === "REGULAR" &&
+      run.status !== "CANCELLED" &&
+      run.employeeIds === undefined;
+    const newest =
+      asked === undefined
+        ? (
+            await ctx.tenantDb
+              .byIndex<Run>(RUNS.table, "by_orgId_payMonth", [])
+              .take(MAX_BATCH, "desc")
+          ).find(wholeCompany)
+        : undefined;
+    const payMonth = asked ?? (newest ? monthAfter(newest) : fallback);
+    const found = await ctx.tenantDb
+      .byIndex<Run>(RUNS.table, "by_orgId_payMonth", [
+        { field: "payMonth", value: payMonth },
       ])
-      .page(pageArgs(cursor));
+      .all(MAX_YEAR_RUNS);
     return {
       ok: true as const,
-      items: page.page,
-      nextCursor: page.isDone ? null : page.continueCursor,
+      payMonth,
+      paymentsOn: await paymentsOn(ctx),
+      runs: await Promise.all(
+        found
+          .filter(wholeCompany)
+          .sort((a, b) => a.part - b.part)
+          .map(async (run) => ({
+            ...runView(run),
+            calculatedBy: await memberName(ctx, run.calculatedByUserId),
+            confirmedBy: await memberName(ctx, run.confirmedByUserId),
+            /** Why the approver gave it back, until it is calculated again. */
+            sentBack: run.sentBack
+              ? {
+                  reason: run.sentBack.reason,
+                  by: await memberName(ctx, run.sentBack.byUserId),
+                  byMe: run.sentBack.byUserId === ctx.tenant.actor._id,
+                }
+              : null,
+            /** The reader calculated it, so somebody else approves it. */
+            calculatedByMe: run.calculatedByUserId === ctx.tenant.actor._id,
+            confirmedByMe: run.confirmedByUserId === ctx.tenant.actor._id,
+            leftOut: await Promise.all(
+              run.excludedEmployeeIds.map(async (id) => {
+                const employee = await employeeOf(ctx, id);
+                return {
+                  employeeId: id,
+                  code: employee?.code ?? "",
+                  name: employee?.displayName ?? "",
+                };
+              }),
+            ),
+          })),
+      ),
     };
   },
 });
 
+/** Whose pay a run's total is: a total of one person is that person's pay. */
+async function onlyPerson(ctx: TenantFunctionContext, run: Run) {
+  if (run.totals.employees !== 1) return [];
+  const rows = await ctx.tenantDb
+    .byIndex<Row>("hrPayrollRows", "by_orgId_runId_employeeCode", [
+      { field: "runId", value: run._id },
+    ])
+    .take(1);
+  return rows.map((row) => row.employeeId);
+}
+
+/** What a run costs in total, and what people it does not pay still owe. */
+export const totals = mutationWithOrg({
+  args: { requestId: v.string(), runId: v.string() },
+  returns: v.any(),
+  permissionCode: CODE.hrPayroll.read,
+  target: RUNS,
+  handler: async (ctx, { requestId, runId }) =>
+    await payCommand(ctx, {
+      operation: "hr.payroll.totals.open",
+      requestId,
+      payload: { runId },
+      table: RUNS.table,
+      kind: "PAYROLL",
+      read: async () => {
+        const found = await runOf(ctx, runId);
+        if (found === null) return fail("NOT_FOUND", "runId");
+        const notices = found.notices ?? [];
+        return {
+          documentId: found._id,
+          employeeIds: [
+            ...(await onlyPerson(ctx, found)),
+            ...notices.map((notice) => notice.employeeId),
+          ],
+          extra: { totals: found.totals, notices },
+        };
+      },
+    }),
+});
+
+export const rows = mutationWithOrg({
+  args: {
+    requestId: v.string(),
+    runId: v.string(),
+    cursor: v.optional(v.string()),
+  },
+  returns: v.any(),
+  permissionCode: CODE.hrPayroll.read,
+  target: { table: "hrPayrollRows" },
+  handler: async (ctx, { requestId, ...args }) =>
+    await payCommand(ctx, {
+      operation: "hr.payroll.rows.open",
+      requestId,
+      payload: args,
+      table: "hrPayrollRows",
+      kind: "PAYROLL",
+      read: async () => {
+        const page = await ctx.tenantDb
+          .byIndex<Row>("hrPayrollRows", "by_orgId_runId_employeeCode", [
+            { field: "runId", value: args.runId },
+          ])
+          .page(pageArgs(args.cursor));
+        return {
+          documentId: args.runId,
+          employeeIds: page.page.map((row) => row.employeeId),
+          extra: {
+            items: page.page,
+            nextCursor: page.isDone ? null : page.continueCursor,
+          },
+        };
+      },
+    }),
+});
+
+/**
+ * The people a check looks at, with every amount: those who cannot be paid
+ * yet, then those whose pay changed since last month. The others are a count.
+ */
+export const changes = mutationWithOrg({
+  args: {
+    requestId: v.string(),
+    runId: v.string(),
+    cursor: v.optional(v.string()),
+  },
+  returns: v.any(),
+  permissionCode: CODE.hrPayroll.read,
+  target: { table: "hrPayrollRows" },
+  handler: async (ctx, { requestId, ...args }) =>
+    await payCommand(ctx, {
+      operation: "hr.payroll.changes.open",
+      requestId,
+      payload: args,
+      table: "hrPayrollRows",
+      kind: "PAYROLL",
+      read: async () => {
+        const page = await ctx.tenantDb
+          .byIndex<Row>(
+            "hrPayrollRows",
+            "by_orgId_runId_attention_employeeCode",
+            [{ field: "runId", value: args.runId }],
+            {
+              field: "attention",
+              lower: { value: "BLOCKED", inclusive: true },
+              upper: { value: "CHANGED", inclusive: true },
+            },
+          )
+          .page(pageArgs(args.cursor));
+        return {
+          documentId: args.runId,
+          employeeIds: page.page.map((row) => row.employeeId),
+          extra: {
+            items: page.page,
+            nextCursor: page.isDone ? null : page.continueCursor,
+          },
+        };
+      },
+    }),
+});
+
 /** One-offs no payroll has taken yet, up to and including a pay month. */
-export const waiting = queryWithOrg({
-  args: { payMonth: v.string(), cursor: v.optional(v.string()) },
+export const waiting = mutationWithOrg({
+  args: {
+    requestId: v.string(),
+    payMonth: v.string(),
+    cursor: v.optional(v.string()),
+  },
   returns: v.any(),
   permissionCode: CODE.hrPayroll.read,
   target: { table: "hrPayAdjustments" },
-  handler: async (ctx, { payMonth, cursor }) => {
-    const blocked = readBlocked(ctx);
-    if (blocked) return blocked;
-    if (!isPayMonth(payMonth))
-      return { ok: false as const, code: "PAY_MONTH_INVALID" };
-    const page = await ctx.tenantDb
-      .byIndex<Adjustment>("hrPayAdjustments", "by_orgId_payMonth_kind", [], {
-        field: "payMonth",
-        upper: { value: payMonth, inclusive: true },
-      })
-      .page({ ...pageArgs(cursor, 100), order: "desc" });
-    return {
-      ok: true as const,
-      items: await Promise.all(
-        page.page
-          .filter((row) => row.status === "READY")
-          .map(async (row) => {
-            const employee = await employeeOf(ctx, row.employeeId);
-            return {
-              id: row._id,
-              employeeId: row.employeeId,
-              code: employee?.code ?? "",
-              name: employee?.displayName ?? "",
-              payMonth: row.payMonth,
-              kind: row.kind,
-              label: row.label,
-              direction: row.direction,
-              amountSatang: row.amountSatang,
-              updatedAt: row.updatedAt,
-            };
-          }),
-      ),
-      nextCursor: page.isDone ? null : page.continueCursor,
-    };
-  },
+  handler: async (ctx, { requestId, ...args }) =>
+    await payCommand(ctx, {
+      operation: "hr.payroll.waiting.open",
+      requestId,
+      payload: args,
+      table: "hrPayAdjustments",
+      kind: "EXTRA",
+      read: async () => {
+        if (!isPayMonth(args.payMonth))
+          return fail("PAY_MONTH_INVALID", "payMonth");
+        const page = await ctx.tenantDb
+          .byIndex<Adjustment>(
+            "hrPayAdjustments",
+            "by_orgId_payMonth_kind",
+            [],
+            {
+              field: "payMonth",
+              upper: { value: args.payMonth, inclusive: true },
+            },
+          )
+          .page({ ...pageArgs(args.cursor, 100), order: "desc" });
+        const items = await Promise.all(
+          page.page
+            .filter((row) => row.status === "READY")
+            .map(async (row) => {
+              const employee = await employeeOf(ctx, row.employeeId);
+              return {
+                id: row._id,
+                employeeId: row.employeeId,
+                code: employee?.code ?? "",
+                name: employee?.displayName ?? "",
+                payMonth: row.payMonth,
+                kind: row.kind,
+                label: row.label,
+                direction: row.direction,
+                amountSatang: row.amountSatang,
+                updatedAt: row.updatedAt,
+              };
+            }),
+        );
+        return {
+          documentId: args.payMonth,
+          employeeIds: items.map((item) => item.employeeId),
+          extra: {
+            items,
+            nextCursor: page.isDone ? null : page.continueCursor,
+          },
+        };
+      },
+    }),
 });
 
 /** Move a waiting one-off to another month, such as a repayment too large
@@ -181,48 +408,60 @@ export const defer = mutationWithOrg({
 });
 
 /** Confirmed and paid payroll cost per month of a year, from run totals. */
-export const yearSummary = queryWithOrg({
-  args: { year: v.string() },
+export const yearSummary = mutationWithOrg({
+  args: { requestId: v.string(), year: v.string() },
   returns: v.any(),
   permissionCode: CODE.hrPayroll.read,
   target: RUNS,
-  handler: async (ctx, { year }) => {
-    const blocked = readBlocked(ctx);
-    if (blocked) return blocked;
-    if (!/^20\d\d$/.test(year))
-      return { ok: false as const, code: "TAX_YEAR_INVALID" };
-    const found = await ctx.tenantDb
-      .byIndex<Run>(RUNS.table, "by_orgId_payMonth", [], {
-        field: "payMonth",
-        lower: { value: `${year}-01`, inclusive: true },
-        upper: { value: `${year}-12`, inclusive: true },
-      })
-      .all(MAX_YEAR_RUNS);
-    const months = new Map<string, Run["totals"] & { runs: number }>();
-    for (const { status, payMonth, totals } of found) {
-      if (status !== "CONFIRMED" && status !== "PAID") continue;
-      const sum = months.get(payMonth);
-      months.set(
-        payMonth,
-        sum === undefined
-          ? { ...totals, runs: 1 }
-          : (Object.fromEntries(
-              Object.entries(sum).map(([key, value]) => [
-                key,
-                value +
-                  (key === "runs" ? 1 : totals[key as keyof typeof totals]),
-              ]),
-            ) as typeof sum),
-      );
-    }
-    return {
-      ok: true as const,
-      months: [...months].map(([payMonth, totals]) => ({
-        payMonth,
-        ...totals,
-        // What the company spends: pay plus its own contributions.
-        companyCost: totals.earnings + totals.ssoEmployer + totals.pvdEmployer,
-      })),
-    };
-  },
+  handler: async (ctx, { requestId, year }) =>
+    await payCommand(ctx, {
+      operation: "hr.payroll.year.open",
+      requestId,
+      payload: { year },
+      table: RUNS.table,
+      kind: "PAYROLL",
+      read: async () => {
+        if (!/^20\d\d$/.test(year)) return fail("TAX_YEAR_INVALID", "year");
+        const found = await ctx.tenantDb
+          .byIndex<Run>(RUNS.table, "by_orgId_payMonth", [], {
+            field: "payMonth",
+            lower: { value: `${year}-01`, inclusive: true },
+            upper: { value: `${year}-12`, inclusive: true },
+          })
+          .all(MAX_YEAR_RUNS);
+        const months = new Map<string, Run["totals"] & { runs: number }>();
+        const employeeIds: Row["employeeId"][] = [];
+        for (const run of found) {
+          const { status, payMonth, totals } = run;
+          if (status !== "CONFIRMED" && status !== "PAID") continue;
+          employeeIds.push(...(await onlyPerson(ctx, run)));
+          const sum = months.get(payMonth);
+          months.set(
+            payMonth,
+            sum === undefined
+              ? { ...totals, runs: 1 }
+              : (Object.fromEntries(
+                  Object.entries(sum).map(([key, value]) => [
+                    key,
+                    value +
+                      (key === "runs" ? 1 : totals[key as keyof typeof totals]),
+                  ]),
+                ) as typeof sum),
+          );
+        }
+        return {
+          documentId: year,
+          employeeIds,
+          extra: {
+            months: [...months].map(([payMonth, totals]) => ({
+              payMonth,
+              ...totals,
+              // What the company spends: pay plus its own contributions.
+              companyCost:
+                totals.earnings + totals.ssoEmployer + totals.pvdEmployer,
+            })),
+          },
+        };
+      },
+    }),
 });

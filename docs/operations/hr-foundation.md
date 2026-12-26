@@ -74,14 +74,69 @@ commands, from clocking to an opened payslip. Start there.
   so later corrections go into the next payroll as one-off pay.
 - Leave marked by hand has no request to say whether it is paid. It blocks that
   employee (`LEAVE_PAY_UNKNOWN`) until `leavePay.save` states the percentage.
+- A pay figure leaves the server only through an audited command built on
+  `convex/hr/payAccess.ts`: it checks for a recent sign-in, reads, and records
+  who opened whose pay in `hrPayViews`, also when a request is repeated. A
+  query answers states and counts and may not answer an amount. A new command
+  that shows pay belongs on `payCommand`, and its screen on `useFreshAccess`
+  (`src/features/hr/useFreshAccess.ts`), which keeps nothing in the live query
+  cache and hides amounts when the page is left.
+- Access administrators read `hrPayViews` under History on the Access page. One
+  look at a person counts once in ten minutes for each kind of figure.
+
+- `/hr/payroll` shows one month and drives its run: the server works in short
+  steps and the page asks for the next one, so an interrupted calculation goes
+  on from where it stopped. `payrollReads.month` answers where the run stands,
+  `payrollReads.changes` whose pay differs from last month. The comparison is
+  worked out while the run calculates (`convex/hr/payrollCompare.ts`).
+- How the company pays is `hrPayrollSettings`, on `/hr/payroll/settings`. No
+  answer has a default: until it is saved, nothing calculates
+  (`PAYROLL_SETTINGS_REQUIRED`). Two answers are fixed on that page: whoever
+  calculates cannot approve, and staff see a payslip once it is recorded as
+  paid. Changing the cut-off moves an unconfirmed run to the new dates only when
+  somebody calculates again.
+- An approver confirms a calculated run or gives it back with a reason
+  (`payrollRuns.sendBack`). The reason stands on the payroll page and in the
+  history, not in the notice (`PAYROLL_SENT_BACK`), and opens without a recent
+  sign-in: the form asks to write no amount. `reopen` does the same for a
+  confirmed run until somebody is paid or a later month is confirmed.
+- The files of a confirmed run are read in parts. The page saves the bank file
+  and the register only when the parts add up to the run (`runFile.ts`).
+- Staff find every payslip of their own at `/hr/payslips`: those calculated here
+  (`payrollSlips.self`, `open`) and the imported files (`payslips`), one row a
+  month. Neither list holds an amount. Import stays, for old months and as the
+  way back.
+- Without `hr.payroll.read`, a member with `hr.payslips.manage` finds the same
+  address as "Payslip files" (`payslipOverview.overview`, counts only).
 
 ### Turning it on
 
-- No default role carries `hr.payroll.*`. Create a custom role on the Access page
-  and assign it. Seeded roles cannot be edited and nobody can assign a role to
+- `hr.payroll.*` comes with the built-in roles Payroll officer and Pay approver,
+  or a custom role. Seeded roles cannot be edited and nobody can assign a role to
   themselves, so this needs a second access administrator.
-- Payslips open only with `HR_PAYSLIP_PROVIDER_FRESHNESS_ENABLED=true` and a
-  recent sign-in. Clock QR codes need `HR_CLOCK_CODE_KEY` (32 characters or more).
+- Salaries, payroll and payslips open only with
+  `HR_PAYSLIP_PROVIDER_FRESHNESS_ENABLED=true` and a recent sign-in. The server
+  reads that from Clerk's token: its `convex` JWT template must carry the claims
+  `fva` and `sid`. Without them every amount stays locked
+  (`REVERIFICATION_REQUIRED`), also right after somebody signed in again. Check
+  the template before turning the switch on. Clock QR codes need `HR_CLOCK_CODE_KEY` (32 characters or more).
+- Paying from here is off for every organization: the bank file and
+  `payrollPayments.record` refuse with `PAYROLL_PAYMENTS_OFF`, also for a repeated
+  request. Compare two whole months with the payroll that pays people now, outside
+  the app, and write a reason for every difference. Confirm the first month
+  before calculating the second, because tax builds on the confirmed months.
+  Once whoever runs payroll accepts both and an accountant has gone through
+  [their list](payroll-accountant-check.md), an operator switches it on for that
+  organization, and off again with `"enabled": false`:
+
+  ```sh
+  npx convex run hr/payrollProvision:setPayments '{"orgId":"<organization>","enabled":true}'
+  ```
+
+  The register, the social security and tax files and the fund file stay open:
+  the comparison and the accountant need them. While payments are off a run ends
+  at "confirmed", and nobody gets a payslip from it.
+
 - External request notifications stay off unless `HR_EXTERNAL_NOTIFICATIONS=on`.
   A channel names a deployment variable `HR_NOTIFY_<ORG ID>_<NAME>`, with the
   organization ID in capitals, so a tenant can only use its own credentials.

@@ -7,7 +7,6 @@ import { v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import {
   mutationWithOrg,
-  queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
@@ -15,6 +14,7 @@ import { accountPeriod } from "../model/hr/policy";
 import { isSatang, mulDiv } from "../model/hr/money";
 import { advanceSalary } from "./advanceSalary";
 import { settleLeave } from "./leaveLedger";
+import { payCommand } from "./payAccess";
 import {
   isPayMonth,
   schedulePayAdjustments,
@@ -22,8 +22,8 @@ import {
 } from "./payAdjustments";
 import {
   employeeOf,
+  needsSeparateApprover,
   ownRecord,
-  readBlocked,
   scopeBlocker,
   settingsOf,
 } from "./payrollShared";
@@ -85,39 +85,50 @@ async function dailyRate(
   date: string,
 ) {
   const pay = await advanceSalary(ctx, employee._id, date);
-  if (pay === null) return null;
-  return pay.payType === "DAILY"
-    ? pay.amountSatang
-    : mulDiv(pay.amountSatang, 1, (await settingsOf(ctx)).monthDays);
+  if (pay === null) return fail("SALARY_MISSING", "employeeId");
+  if (pay.payType === "DAILY") return pay.amountSatang;
+  const settings = await settingsOf(ctx);
+  return settings === null
+    ? fail("PAYROLL_SETTINGS_REQUIRED")
+    : mulDiv(pay.amountSatang, 1, settings.monthDays);
 }
 
 /** The balance and rate a proposal starts from. */
-export const preview = queryWithOrg({
-  args: { employeeId: v.id("hrEmployees") },
+export const preview = mutationWithOrg({
+  args: { requestId: v.string(), employeeId: v.id("hrEmployees") },
   returns: v.any(),
   permissionCode: CODE.hrPayroll.update,
   target: { table: "hrLeaveSettlements" },
-  handler: async (ctx, args) => {
-    const blocked = readBlocked(ctx);
-    if (blocked) return blocked;
-    const employee = await employeeOf(ctx, args.employeeId);
-    if (employee === null) return { ok: false as const, code: "NOT_FOUND" };
-    const balance = await finalBalance(ctx, employee);
-    if ("error" in balance)
-      return { ok: false as const, code: balance.error.code };
-    const saved = await settlementOf(ctx, employee._id, balance.last);
-    return {
-      ok: true as const,
-      lastWorkingDate: balance.last,
-      separationType: employee.separation!.type,
-      remainingDays: balance.remaining,
-      /** Days from earlier years, owed however the employment ended. */
-      carriedOverDays: balance.carriedOver,
-      reservedDays: balance.account.reserved,
-      dailySatang: await dailyRate(ctx, employee, balance.last),
-      settlement: saved,
-    };
-  },
+  handler: async (ctx, { requestId, employeeId }) =>
+    await payCommand(ctx, {
+      operation: "hr.leaveSettlement.preview",
+      requestId,
+      payload: { employeeId },
+      table: "hrLeaveSettlements",
+      kind: "EXTRA",
+      read: async () => {
+        const employee = await employeeOf(ctx, employeeId);
+        if (employee === null) return fail("NOT_FOUND", "employeeId");
+        const balance = await finalBalance(ctx, employee);
+        if ("error" in balance) return balance;
+        const saved = await settlementOf(ctx, employee._id, balance.last);
+        const daily = await dailyRate(ctx, employee, balance.last);
+        return {
+          documentId: employee._id,
+          employeeIds: [employee._id],
+          extra: {
+            lastWorkingDate: balance.last,
+            separationType: employee.separation!.type,
+            remainingDays: balance.remaining,
+            /** Days from earlier years, owed however the employment ended. */
+            carriedOverDays: balance.carriedOver,
+            reservedDays: balance.account.reserved,
+            dailySatang: typeof daily === "number" ? daily : null,
+            settlement: saved,
+          },
+        };
+      },
+    }),
 });
 
 export const propose = mutationWithOrg({
@@ -155,7 +166,7 @@ export const propose = mutationWithOrg({
         )
           return fail("PAY_MONTH_INVALID", "payMonth");
         const dailySatang = await dailyRate(ctx, employee, balance.last);
-        if (dailySatang === null) return fail("SALARY_MISSING", "employeeId");
+        if (typeof dailySatang !== "number") return dailySatang;
         const amountSatang = mulDiv(dailySatang, units, DAY_UNITS);
         if (!isSatang(amountSatang) || amountSatang === 0)
           return fail("AMOUNT_INVALID", "days");
@@ -228,7 +239,7 @@ export const approve = mutationWithOrg({
         if (row.status !== "PROPOSED") return fail("SETTLEMENT_NOT_PROPOSED");
         const actor = ctx.tenant.actor._id;
         if (
-          (await settingsOf(ctx)).requireSeparateApprover &&
+          (await needsSeparateApprover(ctx)) &&
           (row.createdByUserId === actor || ownRecord(ctx, employee))
         )
           return fail("SEPARATE_APPROVER_REQUIRED");
@@ -331,8 +342,9 @@ export const cancel = mutationWithOrg({
     }),
 });
 
-export const list = queryWithOrg({
+export const list = mutationWithOrg({
   args: {
+    requestId: v.string(),
     status: v.union(
       v.literal("PROPOSED"),
       v.literal("APPROVED"),
@@ -343,31 +355,42 @@ export const list = queryWithOrg({
   returns: v.any(),
   permissionCode: CODE.hrPayroll.read,
   target: { table: "hrLeaveSettlements" },
-  handler: async (ctx, args) => {
-    const blocked = readBlocked(ctx);
-    if (blocked) return blocked;
-    const page = await ctx.tenantDb
-      .byIndex<Settlement>("hrLeaveSettlements", "by_orgId_status_createdAt", [
-        { field: "status", value: args.status },
-      ])
-      .page({
-        limit: 50,
-        order: "desc",
-        ...(args.cursor ? { cursor: args.cursor } : {}),
-      });
-    return {
-      ok: true as const,
-      items: await Promise.all(
-        page.page.map(async (row) => {
-          const employee = await employeeOf(ctx, row.employeeId);
-          return {
-            ...row,
-            employeeCode: employee?.code ?? "",
-            employeeName: employee?.displayName ?? "",
-          };
-        }),
-      ),
-      nextCursor: page.isDone ? null : page.continueCursor,
-    };
-  },
+  handler: async (ctx, { requestId, ...args }) =>
+    await payCommand(ctx, {
+      operation: "hr.leaveSettlement.list",
+      requestId,
+      payload: args,
+      table: "hrLeaveSettlements",
+      kind: "EXTRA",
+      read: async () => {
+        const page = await ctx.tenantDb
+          .byIndex<Settlement>(
+            "hrLeaveSettlements",
+            "by_orgId_status_createdAt",
+            [{ field: "status", value: args.status }],
+          )
+          .page({
+            limit: 50,
+            order: "desc",
+            ...(args.cursor ? { cursor: args.cursor } : {}),
+          });
+        return {
+          documentId: args.status,
+          employeeIds: page.page.map((row) => row.employeeId),
+          extra: {
+            items: await Promise.all(
+              page.page.map(async (row) => {
+                const employee = await employeeOf(ctx, row.employeeId);
+                return {
+                  ...row,
+                  employeeCode: employee?.code ?? "",
+                  employeeName: employee?.displayName ?? "",
+                };
+              }),
+            ),
+            nextCursor: page.isDone ? null : page.continueCursor,
+          },
+        };
+      },
+    }),
 });

@@ -122,5 +122,6 @@ export const hrPayInputTables = {
       byOrg("sourceTable", "sourceId", "part"),
     )
     .index("by_orgId_runId", byOrg("runId"))
-    .index("by_orgId_payMonth_kind", byOrg("payMonth", "kind")),
+    .index("by_orgId_payMonth_kind", byOrg("payMonth", "kind"))
+    .index("by_orgId_kind_status", byOrg("kind", "status")),
 };

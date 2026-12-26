@@ -99,11 +99,13 @@ export function moduleBackFallback(currentHref: string): string | null {
     [ROUTES.hrHolidays, ROUTES.hrProfile],
     [ROUTES.hrFrozenPeriods, ROUTES.hrTime],
     [ROUTES.hrRoster, ROUTES.hrShifts],
+    [ROUTES.hrPayslipImport, ROUTES.hrPayroll],
+    [ROUTES.hrSalaries, ROUTES.hrPayroll],
+    [ROUTES.hrPayrollSettings, ROUTES.hrPayroll],
   ])
     if (path === child) return parent!;
-  // Menu entries of their own, though their address sits under another page.
-  if (path === ROUTES.hrLeaveReview || path === ROUTES.hrPayslipImport)
-    return null;
+  // A menu entry of its own, though its address sits under another page.
+  if (path === ROUTES.hrLeaveReview) return null;
   for (const parent of [
     ROUTES.hrAnnouncements,
     ROUTES.hrLeaveReview,

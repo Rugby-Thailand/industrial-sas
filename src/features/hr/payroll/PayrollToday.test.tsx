@@ -1,0 +1,134 @@
+import { cleanup, screen, waitFor } from "@testing-library/react";
+import { getFunctionName } from "convex/server";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+import { renderWithIntl } from "@tests/fixtures/intl-render";
+
+const state = vi.hoisted(() => ({
+  answers: {} as Record<string, unknown>,
+  asked: [] as string[],
+  permissions: [] as string[],
+  client: {} as { query?: unknown },
+}));
+vi.mock("convex/react", () => ({ useConvex: () => state.client }));
+vi.mock("@/components/providers/HrAccessProvider", () => ({
+  useHrAccess: () => ({ today: "2026-12-26" }),
+  useHrCan: (code: string) => state.permissions.includes(code),
+}));
+vi.mock("@/i18n/navigation", () => ({
+  Link: ({ children, ...props }: React.ComponentProps<"a">) => (
+    <a {...props}>{children}</a>
+  ),
+}));
+import { PayrollToday } from "./PayrollToday";
+
+const MONTH = "hr/payrollReads:month";
+const PLACES = "hr/payrollSettings:proposal";
+const answer = (value: object) => ({ ok: true, value: { ok: true, ...value } });
+const month = (...runs: object[]) => answer({ payMonth: "2026-12", runs });
+const run = (extra: object = {}) => ({
+  part: 1,
+  status: "CALCULATED",
+  totals: { employees: 64, blocked: 0, warned: 0, paid: 0 },
+  changes: { since: "2026-11", changed: 3, gone: [] },
+  ...extra,
+});
+const places = (to: string, status: string) =>
+  answer({
+    from: "2026-11-26",
+    to,
+    sites: [{ periods: [{ from: "2026-11-26", to, status }] }],
+  });
+const show = () => renderWithIntl(<PayrollToday />, { locale: "en" });
+const answered = (count: number) =>
+  waitFor(() => expect(state.asked).toHaveLength(count));
+
+beforeEach(() => {
+  state.permissions = ["hr.payroll.read"];
+  state.asked = [];
+  state.client = {
+    query: async (ref: Parameters<typeof getFunctionName>[0]) => {
+      const name = getFunctionName(ref);
+      state.asked.push(name);
+      const value = state.answers[name];
+      if (value === undefined) throw new Error(name);
+      return value;
+    },
+  };
+});
+afterEach(cleanup);
+
+it("counts whose pay changed and who cannot be paid, without an amount", async () => {
+  state.answers = {
+    [MONTH]: month(run({ totals: { employees: 64, blocked: 2 } })),
+  };
+  show();
+  const row = await screen.findByRole("link");
+  expect(row).toHaveTextContent("Payroll for December");
+  expect(row).toHaveTextContent("2 people to fix · 3 changes since Nov");
+  expect(row).toHaveAttribute("href", "/hr/payroll?month=2026-12");
+  expect(state.asked).toEqual([MONTH]);
+});
+
+it("tells the approver that it waits for them", async () => {
+  state.answers = { [MONTH]: month(run()) };
+  state.permissions.push("hr.payroll.approve");
+  show();
+  expect(await screen.findByRole("link")).toHaveTextContent(
+    "Waiting for you to approve · 3 changes since Nov",
+  );
+});
+
+it("does not ask an approver to approve what they calculated", async () => {
+  state.answers = { [MONTH]: month(run({ calculatedByMe: true })) };
+  state.permissions.push("hr.payroll.approve");
+  show();
+  expect(await screen.findByRole("link")).not.toHaveTextContent("Waiting");
+});
+
+it("says that a run came back", async () => {
+  state.answers = {
+    [MONTH]: month(run({ status: "DRAFT", sentBack: { reason: "Overtime" } })),
+  };
+  show();
+  const row = await screen.findByRole("link");
+  expect(row).toHaveTextContent("Sent back to fix");
+  // The reason stays on the payroll page.
+  expect(row).not.toHaveTextContent("Overtime");
+});
+
+it("names the open workplaces once the last day of the month has passed", async () => {
+  state.answers = {
+    [MONTH]: month(),
+    [PLACES]: places("2026-12-25", "DRAFT"),
+  };
+  show();
+  expect(await screen.findByRole("link")).toHaveTextContent(
+    "1 workplace not closed",
+  );
+});
+
+it.each([
+  ["the last day is still to come", places("2026-12-31", "DRAFT")],
+  ["every workplace is closed", places("2026-12-25", "CLOSED")],
+  ["the company has not said how it pays", { ok: true, value: { ok: false } }],
+])("shows nothing while %s", async (_, proposal) => {
+  state.answers = { [MONTH]: month(), [PLACES]: proposal };
+  const { container } = show();
+  await answered(2);
+  expect(container).toBeEmptyDOMElement();
+});
+
+it("shows nothing for a run that only waits for its payment", async () => {
+  state.answers = { [MONTH]: month(run({ status: "CONFIRMED" })) };
+  const { container } = show();
+  await answered(1);
+  expect(container).toBeEmptyDOMElement();
+});
+
+it("asks nothing of a member who may not read pay", () => {
+  state.permissions = ["hr.payslips.manage", "hr.self.access"];
+  const { container } = show();
+  expect(container).toBeEmptyDOMElement();
+  expect(state.asked).toEqual([]);
+});

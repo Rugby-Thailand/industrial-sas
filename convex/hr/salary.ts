@@ -1,28 +1,29 @@
 /**
  * What each employee is paid: salary history, tax and Social Security
- * choices, and provident fund membership. Audit rows name the changed
- * fields and dates, never an amount.
+ * choices, and provident fund membership. Reading any of it is an audited
+ * command (`payAccess.ts`); audit rows name the changed fields and dates,
+ * never an amount.
  */
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import {
   mutationWithOrg,
-  queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
 import { isIsoDate } from "../model/hr/calendar";
 import { BASIS_POINTS, isSatang, sumSatang } from "../model/hr/money";
+import { payCommand } from "./payAccess";
+import { itemsFor, itemsOfMonth } from "./payItems";
 import {
   created,
   employeeOf,
   MAX_BATCH,
+  needsSeparateApprover,
   ownRecord,
   pageArgs,
-  readBlocked,
   salariesOf,
   scopeBlocker,
-  settingsOf,
   stamp,
   type Row,
   type Salary,
@@ -32,7 +33,13 @@ import {
   payTypeValidator,
   providentFields,
 } from "./schema/payroll";
-import { fail, hrCommand, type Employee, type Refusal } from "./shared";
+import {
+  fail,
+  hrCommand,
+  orgClock,
+  type Employee,
+  type Refusal,
+} from "./shared";
 
 /** Posted pays of one employee read for fund balances: twenty years. */
 const MAX_POSTED = 600;
@@ -83,99 +90,137 @@ async function editable(
     : { employee };
 }
 
-export const employeePay = queryWithOrg({
-  args: { employeeId: v.string() },
+/** Everything one person is paid from, opened for the person who asks. */
+export const employeePay = mutationWithOrg({
+  args: { requestId: v.string(), employeeId: v.string() },
   returns: v.any(),
   permissionCode: CODE.hrPayroll.read,
   target: { table: "hrSalaries" },
-  handler: async (ctx, { employeeId }) => {
-    const blocked = readBlocked(ctx);
-    if (blocked) return blocked;
-    const employee = await employeeOf(ctx, employeeId);
-    if (employee === null) return { ok: false as const, code: "NOT_FOUND" };
-    const provident = await providentOf(ctx, employeeId);
-    const posted =
-      provident === null
-        ? []
-        : await ctx.tenantDb
-            .byIndex<Row>("hrPayrollRows", "by_orgId_employeeId_posted_to", [
-              { field: "employeeId", value: employeeId },
-              { field: "posted", value: true },
-            ])
-            .all(MAX_POSTED);
-    return {
-      ok: true as const,
-      employee: {
-        id: employee._id,
-        code: employee.code,
-        name: employee.displayName,
+  handler: async (ctx, { requestId, employeeId }) =>
+    await payCommand(ctx, {
+      operation: "hr.salary.open",
+      requestId,
+      payload: { employeeId },
+      table: "hrSalaries",
+      kind: "SALARY",
+      read: async () => {
+        const employee = await employeeOf(ctx, employeeId);
+        if (employee === null) return fail("NOT_FOUND", "employeeId");
+        const clock = orgClock(ctx);
+        if (clock === null) return fail("TIMEZONE_INVALID");
+        const provident = await providentOf(ctx, employeeId);
+        const posted =
+          provident === null
+            ? []
+            : await ctx.tenantDb
+                .byIndex<Row>(
+                  "hrPayrollRows",
+                  "by_orgId_employeeId_posted_to",
+                  [
+                    { field: "employeeId", value: employeeId },
+                    { field: "posted", value: true },
+                  ],
+                )
+                .all(MAX_POSTED);
+        return {
+          documentId: employee._id,
+          employeeIds: [employee._id],
+          extra: {
+            employee: {
+              id: employee._id,
+              code: employee.code,
+              name: employee.displayName,
+            },
+            salaries: await salariesOf(ctx, employeeId),
+            /** Earnings and deductions of this month beside the salary. */
+            items: await itemsFor(
+              ctx,
+              await itemsOfMonth(ctx, clock.today.slice(0, 7)),
+              employeeId,
+            ),
+            profile: await profileOf(ctx, employeeId),
+            provident: provident && {
+              ...provident,
+              balance: {
+                employeeSatang: sumSatang([
+                  provident.openingEmployeeSatang,
+                  ...posted.map((row) => row.pvdEmployee),
+                ]),
+                employerSatang: sumSatang([
+                  provident.openingEmployerSatang,
+                  ...posted.map((row) => row.pvdEmployer),
+                ]),
+              },
+            },
+            paidThrough: await paidThrough(ctx, employeeId),
+          },
+        };
       },
-      salaries: await salariesOf(ctx, employeeId),
-      profile: await profileOf(ctx, employeeId),
-      provident: provident && {
-        ...provident,
-        balance: {
-          employeeSatang: sumSatang([
-            provident.openingEmployeeSatang,
-            ...posted.map((row) => row.pvdEmployee),
-          ]),
-          employerSatang: sumSatang([
-            provident.openingEmployerSatang,
-            ...posted.map((row) => row.pvdEmployer),
-          ]),
-        },
-      },
-      paidThrough: await paidThrough(ctx, employeeId),
-    };
-  },
+    }),
 });
 
 /** Employees in code order with the salary in force on a date, or null. */
-export const list = queryWithOrg({
-  args: { date: v.string(), cursor: v.optional(v.string()) },
+export const list = mutationWithOrg({
+  args: {
+    requestId: v.string(),
+    date: v.string(),
+    cursor: v.optional(v.string()),
+  },
   returns: v.any(),
   permissionCode: CODE.hrPayroll.read,
   target: { table: "hrSalaries" },
-  handler: async (ctx, { date, cursor }) => {
-    const blocked = readBlocked(ctx);
-    if (blocked) return blocked;
-    if (!isIsoDate(date)) return { ok: false as const, code: "DATE_INVALID" };
-    const page = await ctx.tenantDb
-      .byIndex<Employee>("hrEmployees", "by_orgId_code", [])
-      .page(pageArgs(cursor));
-    return {
-      ok: true as const,
-      items: await Promise.all(
-        page.page.map(async (employee) => {
-          const [salary] = await ctx.tenantDb
-            .byIndex<Salary>(
-              "hrSalaries",
-              "by_orgId_employeeId_effectiveDate",
-              [{ field: "employeeId", value: employee._id }],
-              {
-                field: "effectiveDate",
-                upper: { value: date, inclusive: true },
-              },
-            )
-            .take(1, "desc");
-          return {
-            employeeId: employee._id,
-            code: employee.code,
-            name: employee.displayName,
-            status: employee.status,
-            salary: salary
-              ? {
-                  payType: salary.payType,
-                  amountSatang: salary.amountSatang,
-                  effectiveDate: salary.effectiveDate,
-                }
-              : null,
-          };
-        }),
-      ),
-      nextCursor: page.isDone ? null : page.continueCursor,
-    };
-  },
+  handler: async (ctx, { requestId, ...args }) =>
+    await payCommand(ctx, {
+      operation: "hr.salary.list",
+      requestId,
+      payload: args,
+      table: "hrSalaries",
+      kind: "SALARY",
+      read: async () => {
+        if (!isIsoDate(args.date)) return fail("DATE_INVALID", "date");
+        const page = await ctx.tenantDb
+          .byIndex<Employee>("hrEmployees", "by_orgId_code", [])
+          .page(pageArgs(args.cursor));
+        const items = await Promise.all(
+          page.page.map(async (employee) => {
+            const [salary] = await ctx.tenantDb
+              .byIndex<Salary>(
+                "hrSalaries",
+                "by_orgId_employeeId_effectiveDate",
+                [{ field: "employeeId", value: employee._id }],
+                {
+                  field: "effectiveDate",
+                  upper: { value: args.date, inclusive: true },
+                },
+              )
+              .take(1, "desc");
+            return {
+              employeeId: employee._id,
+              code: employee.code,
+              name: employee.displayName,
+              status: employee.status,
+              salary: salary
+                ? {
+                    payType: salary.payType,
+                    amountSatang: salary.amountSatang,
+                    effectiveDate: salary.effectiveDate,
+                  }
+                : null,
+            };
+          }),
+        );
+        return {
+          documentId: args.date,
+          employeeIds: items
+            .filter((item) => item.salary !== null)
+            .map((item) => item.employeeId),
+          extra: {
+            items,
+            nextCursor: page.isDone ? null : page.continueCursor,
+          },
+        };
+      },
+    }),
 });
 
 /**
@@ -216,7 +261,7 @@ export const saveMany = mutationWithOrg({
         );
         if (new Set(keys).size !== keys.length)
           return fail("SALARY_ROWS_DUPLICATE", "rows");
-        const { requireSeparateApprover } = await settingsOf(ctx);
+        const requireSeparateApprover = await needsSeparateApprover(ctx);
         const plans: { employee: Employee; before: Salary | null }[] = [];
         for (const [index, row] of rows.entries()) {
           const at = (field: string) => `rows.${index}.${field}`;
@@ -292,7 +337,7 @@ export const remove = mutationWithOrg({
         const salary = await ctx.tenantDb.get<Salary>("hrSalaries", id);
         if (salary === null) return fail("NOT_FOUND", "id");
         if (salary.version !== expectedVersion) return fail("VERSION_CONFLICT");
-        const { requireSeparateApprover } = await settingsOf(ctx);
+        const requireSeparateApprover = await needsSeparateApprover(ctx);
         const found = await editable(
           ctx,
           salary.employeeId,
@@ -366,7 +411,7 @@ export const saveProfile = mutationWithOrg({
       run: async () => {
         const scope = scopeBlocker(ctx);
         if (scope) return scope;
-        const { requireSeparateApprover } = await settingsOf(ctx);
+        const requireSeparateApprover = await needsSeparateApprover(ctx);
         const found = await editable(
           ctx,
           args.employeeId,
@@ -421,7 +466,7 @@ export const saveProvident = mutationWithOrg({
       run: async () => {
         const scope = scopeBlocker(ctx);
         if (scope) return scope;
-        const { requireSeparateApprover } = await settingsOf(ctx);
+        const requireSeparateApprover = await needsSeparateApprover(ctx);
         const found = await editable(
           ctx,
           args.employeeId,

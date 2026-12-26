@@ -69,6 +69,8 @@ export const STATIC_ROUTE_SEGMENTS: ReadonlySet<string> = new Set([
   "announcements",
   "notifications",
   "payslips",
+  "payroll",
+  "salaries",
   "manage",
   "import",
   "shifts",

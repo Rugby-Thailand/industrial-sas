@@ -14,10 +14,10 @@ import { CODE } from "../model/authorization/featureRegistry";
 import { inclusiveDayCount, isIsoDate } from "../model/hr/calendar";
 import {
   employeeOf,
+  needsSeparateApprover,
   ownRecord,
   readBlocked,
   scopeBlocker,
-  settingsOf,
   type Row,
 } from "./payrollShared";
 import { dayOf, fail, hrCommand } from "./shared";
@@ -118,7 +118,7 @@ export const save = mutationWithOrg({
           return fail("DATE_INVALID", "dates");
         const employee = await employeeOf(ctx, args.employeeId);
         if (employee === null) return fail("NOT_FOUND", "employeeId");
-        const { requireSeparateApprover } = await settingsOf(ctx);
+        const requireSeparateApprover = await needsSeparateApprover(ctx);
         if (requireSeparateApprover && ownRecord(ctx, employee))
           return fail("OWN_PAY_FORBIDDEN", "employeeId");
         const first = [...dates].sort()[0]!;

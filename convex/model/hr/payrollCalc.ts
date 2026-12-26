@@ -122,6 +122,9 @@ interface PayLine {
   readonly direction: "EARNING" | "DEDUCTION";
   readonly amountSatang: number;
   readonly note: string;
+  /** How much of it: the overtime worked, or the days a wage counts. */
+  readonly minutes?: number;
+  readonly days?: number;
   readonly sourceId?: string;
 }
 export type PayIssue =
@@ -247,6 +250,7 @@ export function calculatePay(input: PayInput): PayResult {
           note: whole
             ? `Monthly salary ${baht(rate)}${input.parts > 1 ? ` ÷ ${input.parts}` : ""}`
             : `${baht(rate)} × ${dates.length}/${days.length} days${input.parts > 1 ? ` ÷ ${input.parts}` : ""}`,
+          ...(whole ? {} : { days: dates.length }),
         });
         let cutSoFar = 0;
         // Grouped by kind so each group rounds once, not once a day.
@@ -275,6 +279,7 @@ export function calculatePay(input: PayInput): PayResult {
             direction: "DEDUCTION",
             amountSatang: cut,
             note: `${baht(rate)} ÷ ${input.monthDays} × ${dayText(share)} days`,
+            days: share / DAY,
           });
         }
         unpaid += cutSoFar;
@@ -317,6 +322,7 @@ export function calculatePay(input: PayInput): PayResult {
           direction: "EARNING",
           amountSatang: amount,
           note: `${baht(rate)} × ${dayText(share)} paid days`,
+          days: share / DAY,
         });
       }
     }
@@ -357,6 +363,7 @@ export function calculatePay(input: PayInput): PayResult {
         direction: "EARNING",
         amountSatang: amount,
         note: `${baht(salary.amountSatang)} ÷ ${dayHours} h × ${entry.multiplierBasisPoints / 10_000} × ${minutes} min`,
+        minutes,
       });
     }
   }

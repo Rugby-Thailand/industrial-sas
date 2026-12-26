@@ -44,7 +44,7 @@ vi.mock("@/components/providers/CustomerNavigationAccessProvider", () => ({
 vi.mock("@/features/purchasing/PurchasingGate", () => ({
   usePurchasingAccess: () => undefined,
 }));
-vi.mock("@/components/shell/search/GlobalSearchProvider", () => ({
+vi.mock("@/components/shell/search/useGrantedPermissions", () => ({
   useGrantedPermissions: () => state.granted,
 }));
 
