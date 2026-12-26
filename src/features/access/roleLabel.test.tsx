@@ -6,7 +6,7 @@ import { messagesFor } from "@/i18n/messages";
 import { DEFAULT_ROLES } from "../../../convex/lib/permissions";
 import { BUILTIN_ROLE_NAMES } from "../../../convex/model/authorization/builtinRoleNames";
 import { PROCUREMENT_ROLES } from "../../../convex/procurement/provision";
-import { roleLabel } from "./roleLabel";
+import { roleHint, roleLabel } from "./roleLabel";
 
 const SEEDED = [
   ...DEFAULT_ROLES.map(({ key, name }) => ({ key, name, seeded: true })),
@@ -36,6 +36,20 @@ describe.each(["th", "en"] as const)("role labels in %s", (locale) => {
     );
     expect(new Set(Object.values(messages.Access.builtinRoles)).size).toBe(
       SEEDED.length,
+    );
+  });
+
+  it.each(SEEDED)("says in this language what $key is for", (role) => {
+    const stored = { ...role, description: "Stored English description" };
+    const hint = roleHint(stored, t as never)!;
+    expect(hint).not.toContain("Stored");
+    if (locale === "th") expect(hint).toMatch(/[\u0E00-\u0E7F]/u);
+    // An organization's own role has only its own description.
+    expect(roleHint({ ...stored, seeded: false }, t as never)).toBe(
+      "Stored English description",
+    );
+    expect(Object.keys(messages.Access.builtinRoleHints).sort()).toEqual(
+      SEEDED.map(({ key }) => key).sort(),
     );
   });
 

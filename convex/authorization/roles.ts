@@ -216,6 +216,9 @@ export const getRoleChatLevels = queryWithOrg({
   },
 });
 
+/** Active members come first. */
+const MEMBERS_SHOWN = 100;
+
 /** Members with warehouse scope and active role IDs. */
 export const listMembers = queryWithOrg({
   ...readAccess,
@@ -240,6 +243,8 @@ export const listMembers = queryWithOrg({
       }),
     ),
     roles: v.array(memberRole),
+    /** There are more members than this list shows. */
+    more: v.boolean(),
   },
   target: { table: "memberships" },
   handler: async (ctx) => {
@@ -250,7 +255,7 @@ export const listMembers = queryWithOrg({
           "by_orgId_status_userId",
           [],
         )
-        .take(100),
+        .upTo(MEMBERS_SHOWN),
       listOrgRoles(ctx.tenantDb),
       pendingApprovals(ctx.tenantDb, Date.now()),
     ]);
@@ -269,7 +274,7 @@ export const listMembers = queryWithOrg({
     );
     const { assignments } = pendingByRole(pending);
     const members = await Promise.all(
-      memberships.map(async (membership) => {
+      memberships.rows.map(async (membership) => {
         const scope =
           membership.scopeMode === "ORG_WIDE"
             ? []
@@ -318,7 +323,11 @@ export const listMembers = queryWithOrg({
       }),
     );
     // Older tabs use this compact role lookup instead of listRoles.
-    return { members, roles: [...activeRoles.values()] };
+    return {
+      members,
+      roles: [...activeRoles.values()],
+      more: memberships.truncated,
+    };
   },
 });
 

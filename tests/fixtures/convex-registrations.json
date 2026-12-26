@@ -24,6 +24,8 @@
   "authorization/hrSplit:verify": "internal",
   "authorization/operationsSplit:backfill": "internal",
   "authorization/operationsSplit:verify": "internal",
+  "authorization/reach:leaversWithRoles": "public",
+  "authorization/reach:sensitiveHolders": "public",
   "authorization/roles:archiveRole": "public",
   "authorization/roles:assignMemberRoles": "public",
   "authorization/roles:createRole": "public",

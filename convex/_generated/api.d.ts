@@ -24,6 +24,7 @@ import type * as authorization_chatAccess from "../authorization/chatAccess.js";
 import type * as authorization_hrSplit from "../authorization/hrSplit.js";
 import type * as authorization_index from "../authorization/index.js";
 import type * as authorization_operationsSplit from "../authorization/operationsSplit.js";
+import type * as authorization_reach from "../authorization/reach.js";
 import type * as authorization_roleChanges from "../authorization/roleChanges.js";
 import type * as authorization_roleRules from "../authorization/roleRules.js";
 import type * as authorization_roles from "../authorization/roles.js";
@@ -330,6 +331,7 @@ import type * as model_authorization_denialCodes from "../model/authorization/de
 import type * as model_authorization_featureRegistry from "../model/authorization/featureRegistry.js";
 import type * as model_authorization_navigationPermissions from "../model/authorization/navigationPermissions.js";
 import type * as model_authorization_roleSplits from "../model/authorization/roleSplits.js";
+import type * as model_authorization_sensitiveAreas from "../model/authorization/sensitiveAreas.js";
 import type * as model_chat_actions from "../model/chat/actions.js";
 import type * as model_chat_agents from "../model/chat/agents.js";
 import type * as model_chat_intent from "../model/chat/intent.js";
@@ -587,6 +589,7 @@ declare const fullApi: ApiFromModules<{
   "authorization/hrSplit": typeof authorization_hrSplit;
   "authorization/index": typeof authorization_index;
   "authorization/operationsSplit": typeof authorization_operationsSplit;
+  "authorization/reach": typeof authorization_reach;
   "authorization/roleChanges": typeof authorization_roleChanges;
   "authorization/roleRules": typeof authorization_roleRules;
   "authorization/roles": typeof authorization_roles;
@@ -893,6 +896,7 @@ declare const fullApi: ApiFromModules<{
   "model/authorization/featureRegistry": typeof model_authorization_featureRegistry;
   "model/authorization/navigationPermissions": typeof model_authorization_navigationPermissions;
   "model/authorization/roleSplits": typeof model_authorization_roleSplits;
+  "model/authorization/sensitiveAreas": typeof model_authorization_sensitiveAreas;
   "model/chat/actions": typeof model_chat_actions;
   "model/chat/agents": typeof model_chat_agents;
   "model/chat/intent": typeof model_chat_intent;

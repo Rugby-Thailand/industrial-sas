@@ -2,13 +2,10 @@
 
 import { Lock } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState } from "react";
 
 import { CheckboxControl } from "@/components/ui/CheckboxControl";
 import { Notice } from "@/components/ui/Notice";
-import { Panel } from "@/components/ui/Panel";
-import { SectionHeader } from "@/components/ui/SectionHeader";
-import { SelectControl } from "@/components/ui/SelectControl";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import {
   Table,
@@ -29,12 +26,7 @@ import {
   type FeatureKey,
   type FeatureScope,
 } from "../../../convex/model/authorization/featureRegistry";
-import {
-  CHAT_LEVELS,
-  CHAT_TOPICS,
-  type ChatLevel,
-  type ChatTopic,
-} from "../../../convex/model/chat/topics";
+import { RoleChatLevel, type RoleChat } from "./RoleChatLevel";
 
 const COLUMNS = [...STANDARD_ACTIONS, "extra"] as const;
 type Column = (typeof COLUMNS)[number];
@@ -87,46 +79,33 @@ const readLocked = (selected: ReadonlySet<string>, readCode: string) =>
   );
 
 export interface RoleGridProps {
-  readonly staffLineEnabled?: boolean;
+  /** The features to list; every one by default. */
+  readonly features?: readonly FeatureKey[];
+  /** Undefined where the organization has no Staff LINE. */
+  readonly chat?: RoleChat | undefined;
   readonly pending?: boolean;
-  readonly chatDisabled?: boolean;
-  readonly chatLevels?: readonly {
-    topic: ChatTopic;
-    level: ChatLevel;
-    max: ChatLevel;
-  }[];
-  readonly onChatChange?: (topic: ChatTopic, level: ChatLevel) => void;
   readonly selectedCodes: readonly string[];
   readonly onChange?: (nextCodes: readonly string[]) => void;
   readonly pendingApprovalCodes?: readonly string[];
   readonly readOnly?: boolean;
-  readonly singleAdminMode?: boolean;
-  readonly title?: string;
-  readonly description?: ReactNode;
-  readonly headerActions?: ReactNode;
 }
 
 /** The role grid, built from the feature registry. */
 export function RoleGrid({
-  staffLineEnabled = false,
+  features = FEATURE_KEYS,
+  chat,
   pending: writing = false,
-  chatDisabled = false,
-  chatLevels,
-  onChatChange,
   selectedCodes,
   onChange,
   pendingApprovalCodes = [],
   readOnly = false,
-  singleAdminMode = false,
-  title,
-  description,
-  headerActions,
 }: RoleGridProps) {
   const t = useTranslations("Access");
   const gridId = useId();
   const [blockedRowId, setBlockedRowId] = useState<string | null>(null);
   const selected = new Set(selectedCodes);
   const pending = new Set(pendingApprovalCodes);
+  const staffLineEnabled = chat !== undefined;
 
   function toggle(row: GridRow, cell: FeatureCell) {
     if (readOnly || writing) return;
@@ -156,38 +135,10 @@ export function RoleGrid({
   };
 
   return (
-    <Panel as="section" className="space-y-4">
-      {title === undefined ? null : (
-        <SectionHeader
-          title={title}
-          helpText={description}
-          actions={headerActions}
-        />
-      )}
-
-      {readOnly ? (
-        <Notice
-          tone="neutral"
-          title={t("grid.readOnlyNotice")}
-          testId="role-grid-readonly-notice"
-        />
-      ) : null}
-
-      {!readOnly && singleAdminMode ? (
-        <Notice
-          tone="warning"
-          title={t("grid.singleAdminWarning")}
-          testId="role-grid-single-admin-warning"
-        />
-      ) : null}
-
-      {staffLineEnabled && chatLevels === undefined ? (
+    <div className="space-y-3">
+      {chat !== undefined && chat.levels === undefined ? (
         <p role="status" className="text-sm text-muted">
           {t("common.loading")}
-        </p>
-      ) : staffLineEnabled && !readOnly ? (
-        <p className="text-sm text-muted">
-          {t(chatDisabled ? "grid.chat.saveWebFirst" : "grid.chat.hint")}
         </p>
       ) : null}
       <TableScroller label={t("grid.regionLabel")} testId="role-grid-scroller">
@@ -212,12 +163,12 @@ export function RoleGrid({
           </TableHeader>
           <TableBody>
             {GRID_ROWS.map((row) => {
-              if (!staffLineEnabled && row.featureKey === "staffLine")
+              if (
+                !features.includes(row.featureKey) ||
+                (!staffLineEnabled && row.featureKey === "staffLine")
+              )
                 return null;
               const label = rowLabel(row);
-              const chat = chatLevels?.find(
-                ({ topic }) => CHAT_TOPICS[topic].row === row.id,
-              );
               const read = row.cells.read;
               const locked =
                 read !== undefined && readLocked(selected, read.code);
@@ -296,52 +247,24 @@ export function RoleGrid({
                       </TableCell>
                     );
                   })}
-                  {staffLineEnabled ? (
+                  {chat === undefined ? null : (
                     <TableCell className="align-top">
-                      {chatLevels === undefined ? (
-                        "—"
-                      ) : !chat ? (
-                        <span className="text-sm text-muted">
-                          {t("grid.chat.none")}
-                        </span>
-                      ) : readOnly || chat.max === "off" ? (
-                        t(`grid.chat.${chat.level}`)
-                      ) : (
-                        <SelectControl
-                          size="compact"
-                          label={t("grid.cellAriaLabel", {
-                            action: t("grid.columns.chat"),
-                            feature: label,
-                          })}
-                          value={chat.level}
-                          pending={writing}
-                          disabled={chatDisabled}
-                          placeholder={t("grid.columns.chat")}
-                          emptyLabel={t("grid.chat.none")}
-                          options={CHAT_LEVELS.slice(
-                            0,
-                            CHAT_LEVELS.indexOf(chat.max) + 1,
-                          ).map((value) => ({
-                            value,
-                            label: t(`grid.chat.${value}`),
-                          }))}
-                          onValueChange={(value) => {
-                            const level = CHAT_LEVELS.find(
-                              (item) => item === value,
-                            );
-                            if (level) onChatChange?.(chat.topic, level);
-                          }}
-                        />
-                      )}
+                      <RoleChatLevel
+                        chat={chat}
+                        rowId={row.id}
+                        feature={label}
+                        readOnly={readOnly}
+                        pending={writing}
+                      />
                     </TableCell>
-                  ) : null}
+                  )}
                 </TableRow>
               );
             })}
           </TableBody>
         </Table>
       </TableScroller>
-    </Panel>
+    </div>
   );
 }
 
