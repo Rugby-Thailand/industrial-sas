@@ -1,6 +1,6 @@
 /**
  * Writes one step of a layout. Every write goes through the inventory writer
- * of the calling mutation, so occupancy, surfaces and search follow.
+ * of the calling mutation, so occupancy and search follow.
  *
  * A place is a `locations` row: its id is inside the printed label. Rows are
  * therefore patched in place, archived instead of deleted, and an archived row
@@ -24,9 +24,8 @@ import { MAX_RESEATED, openPlaces, reseatPlace } from "../stock";
 import { exactPositions, type PlanAssessment } from "./plansState";
 
 /**
- * Places written by one call. The derived zone rows of a mutation are kept
- * exact up to 60 zones (`SURFACE_REFRESH_ZONE_BUDGET`); above that the whole
- * warehouse would wait for a rebuild.
+ * Places written by one call. Convex gives a mutation one second of computing
+ * time, and every place also updates its occupancy and search rows.
  */
 const PLACES_PER_STEP = 60;
 
