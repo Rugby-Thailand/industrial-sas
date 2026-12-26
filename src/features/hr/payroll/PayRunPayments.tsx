@@ -16,9 +16,10 @@ import { PayMark } from "../parts/PayMark";
 import { shortName } from "../parts/shortName";
 import type { FreshAccess, Shown } from "../useFreshAccess";
 import { openEverybody, type RunAmounts } from "./amounts";
+import { useMoment } from "./BankFiles";
 import { PayPeople } from "./PayPeople";
 import { PayReason } from "./PayReason";
-import type { PayRow, PayRun } from "./payRun";
+import { wholeFiles, type PayRow, type PayRun } from "./payRun";
 import type { PaymentResult, RunWork } from "./useRunWork";
 
 /** How many were paid, or that nobody is paid from here yet. */
@@ -62,24 +63,66 @@ export function PaymentCount({
   );
 }
 
-const VIAS = ["FILE", "BANK", "CASH", "NO_ACCOUNT", "NOTHING"] as const;
+type BankFile = PayRun["bankFiles"][number];
 interface Group {
-  readonly key: (typeof VIAS)[number] | "NOT_IN_FILE";
+  readonly key: string;
+  readonly how:
+    | { readonly file: BankFile }
+    | { readonly via: "FILE" | "BANK" | "NOT_IN_FILE" | "CASH" }
+    | { readonly via: "NO_ACCOUNT" | "NOTHING" };
   readonly rows: readonly PayRow[];
+  /** Whom it names; everybody else is only counted. */
+  readonly names: readonly PayRow[];
 }
 /**
  * People still to be paid, by how they get it: what the bank did with its file
- * says nothing about cash or about somebody the file left out. A transfer that
+ * says nothing about cash or about somebody the file left out. With more than
+ * one file each is a line of its own, because only the reader knows which one
+ * the bank was given; somebody in two of them stands on both. A transfer that
  * failed is settled on its own, never with the others.
  */
-function groupsOf(everybody: readonly PayRow[]): readonly Group[] {
-  const fileMade = everybody.some((row) => row.via === "FILE");
-  return VIAS.map((via) => ({
-    key: via === "BANK" && fileMade ? ("NOT_IN_FILE" as const) : via,
-    rows: everybody.filter(
-      (row) => row.via === via && row.payment.status === "UNPAID",
-    ),
-  })).filter(({ rows }) => rows.length > 0);
+function groupsOf(
+  everybody: readonly PayRow[],
+  files: readonly BankFile[],
+): readonly Group[] {
+  const waiting = everybody.filter((row) => row.payment.status === "UNPAID");
+  const isIn = (row: PayRow, file: BankFile) =>
+    row.files?.includes(file.id) ?? false;
+  const groups: Group[] = [];
+  const seen = new Set<string>();
+  for (const file of files) {
+    const rows = waiting.filter((row) => isIn(row, file));
+    // A file with the same people as a newer one says nothing more.
+    const who = rows.map((row) => row._id).join();
+    if (rows.length === 0 || seen.has(who)) continue;
+    seen.add(who);
+    groups.push({
+      key: `FILE:${file.id}`,
+      how: files.length === 1 ? { via: "FILE" } : { file },
+      rows,
+      names: rows.filter((row) => files.some((other) => !isIn(row, other))),
+    });
+  }
+  const others = waiting.filter(
+    (row) => !files.some((file) => isIn(row, file)),
+  );
+  const byBank = files.length === 0 ? "BANK" : "NOT_IN_FILE";
+  for (const via of [byBank, "CASH", "NO_ACCOUNT", "NOTHING"] as const) {
+    const rows = others.filter((row) =>
+      // One that broke off halfway put nobody into a file.
+      via === byBank
+        ? row.via === "BANK" || row.via === "FILE"
+        : row.via === via,
+    );
+    if (rows.length > 0)
+      groups.push({
+        key: via,
+        how: { via },
+        rows,
+        names: via === "BANK" ? [] : rows,
+      });
+  }
+  return groups;
 }
 
 /** Names a group shows before it only counts. */
@@ -98,6 +141,7 @@ function Groups({
   readonly onClose: () => void;
 }) {
   const t = useTranslations("Hr.payRun.payments");
+  const moment = useMoment();
   return (
     <section aria-label={t("record")}>
       <div className="flex min-h-9 items-center justify-between gap-3">
@@ -112,16 +156,22 @@ function Groups({
           <X aria-hidden="true" />
         </IconButton>
       </div>
+      {groups.filter(({ how }) => "file" in how).length > 0 ? (
+        <p className="text-xs leading-5 text-muted">{t("whichFile")}</p>
+      ) : null}
       <RowList flush>
-        {groups.map(({ key, rows }) => {
+        {groups.map(({ key, how, rows, names }) => {
           const what = t("group", {
-            how: t(`via.${key}`),
+            how:
+              "file" in how
+                ? t("fileAt", { when: moment(how.file.at) })
+                : t(`via.${how.via}`),
             count: rows.length,
           });
-          const names =
-            key === "FILE" || key === "BANK"
-              ? []
-              : rows.slice(0, NAMES).map((row) => shortName(row.employeeName));
+          const named = names
+            .slice(0, NAMES)
+            .map((row) => shortName(row.employeeName))
+            .join(", ");
           return (
             <ListRow
               key={key}
@@ -146,10 +196,8 @@ function Groups({
             >
               {names.length === 0 ? null : (
                 <span className="block text-xs leading-5 text-muted">
-                  {names.join(", ")}
-                  {rows.length > names.length
-                    ? ` +${rows.length - names.length}`
-                    : null}
+                  {"file" in how ? t("someFiles", { names: named }) : named}
+                  {names.length > NAMES ? ` +${names.length - NAMES}` : null}
                 </span>
               )}
             </ListRow>
@@ -180,11 +228,14 @@ export function RecordPayments({
   const canPay = useHrCan(PAYROLL_CODES.pay);
   const [asking, setAsking] = useState(false);
   const [listed, setListed] = useState(false);
+  /* Which files there were when everybody was last read. */
+  const now = run.bankFiles.map((file) => file.id).join();
+  const [readWith, setReadWith] = useState<string | null>(null);
   if (!canPay || run.work !== null) return null;
   const { everybody } = shown.value;
-  const read = () => access.open(openEverybody(run._id, shown), { keep: true });
-  const needed = () => {
-    if (everybody === null) void read();
+  const read = () => {
+    setReadWith(now);
+    return access.open(openEverybody(run._id, shown), { keep: true });
   };
   const record = async (results: readonly PaymentResult[]) => {
     const done = (await work.recordPayments(run, results)).kind === "SAVED";
@@ -193,7 +244,11 @@ export function RecordPayments({
     return done;
   };
   const left = run.totals.employees - run.totals.paid;
-  const groups = everybody === null ? null : groupsOf(everybody);
+  // Read before the newest file, they would stand in the wrong one.
+  const groups =
+    everybody === null || readWith !== now
+      ? null
+      : groupsOf(everybody, wholeFiles(run));
   return (
     <div className="space-y-2" data-testid="hr-pay-payments">
       {asking && groups !== null && groups.length > 0 ? (
@@ -211,7 +266,7 @@ export function RecordPayments({
           disabled={work.locked}
           onClick={() => {
             setAsking(true);
-            needed();
+            if (groups === null) void read();
           }}
           data-testid="hr-pay-all-paid"
         >
@@ -225,7 +280,7 @@ export function RecordPayments({
         open={listed}
         onToggle={(open) => {
           setListed(open);
-          if (open) needed();
+          if (open && everybody === null) void read();
         }}
         testId="hr-pay-each"
       >

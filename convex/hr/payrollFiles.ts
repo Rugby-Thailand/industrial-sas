@@ -19,14 +19,17 @@ import {
 } from "../model/hr/payrollFiles";
 import { openPay, type PayAnswer, type PayOpened } from "./payAccess";
 import { isPayMonth } from "./payAdjustments";
-import { accountChanged, noteBankFile } from "./payrollBankFiles";
+import {
+  accountChanged,
+  noteBankFile,
+  type BankPart,
+} from "./payrollBankFiles";
 import {
   employeeOf,
   MAX_BATCH,
   paymentsBlocker,
   scopeBlocker,
   type Row,
-  type Run,
 } from "./payrollShared";
 import { runOf } from "./payrollRunCommand";
 import { providentOf } from "./salary";
@@ -71,8 +74,8 @@ type FilePart = {
 type ReadPart = {
   readonly part: FilePart;
   readonly employeeIds: readonly Id<"hrEmployees">[];
-  /** The run and the people a bank file pays, to be kept with it. */
-  readonly bank?: { readonly run: Run; readonly rows: readonly Row[] };
+  /** What is kept of a bank file: who it pays. */
+  readonly bank?: BankPart;
 };
 
 const sum = (
@@ -229,7 +232,7 @@ async function runPart(
       leftOut,
     },
     employeeIds,
-    bank: { run, rows: paid },
+    bank: { run, read: rows, paid, cursor, nextCursor: common.nextCursor },
   };
 }
 
@@ -416,7 +419,7 @@ async function openPart(
   file: PayrollFile,
   period: string,
   cursor: string | undefined,
-  repeated: boolean,
+  request: Parameters<typeof noteBankFile>[2],
 ): Promise<PayAnswer<FilePart & { readonly expiresAt: number }> | Refusal> {
   const scope = scopeBlocker(ctx);
   if (scope) return scope;
@@ -438,13 +441,10 @@ async function openPart(
         ? await runPart(ctx, file, period, cursor)
         : await periodPart(ctx, file, period, cursor);
     if (isRefusal(read)) return read;
-    if (read.bank !== undefined)
-      await noteBankFile(
-        ctx,
-        read.bank.run,
-        read.bank.rows,
-        repeated ? "REPEATED" : cursor === undefined ? "FIRST" : "NEXT",
-      );
+    if (read.bank !== undefined) {
+      const refusal = await noteBankFile(ctx, read.bank, request);
+      if (refusal) return refusal;
+    }
     return {
       documentId: period,
       extra: read.part,
@@ -472,23 +472,36 @@ export const download = mutationWithOrg({
     /** A run ID (BANK, REGISTER), a month (SSO, PVD, PND1) or a year. */
     period: v.string(),
     cursor: v.optional(v.string()),
+    /**
+     * BANK, once a file was made: the newest one the reader knows of. A new
+     * file pays everybody in it again who is not recorded as paid.
+     */
+    afterFileId: v.optional(v.string()),
   },
   returns: v.any(),
   permissionCode: CODE.hrPayroll.read,
   target: { table: "hrPayrollRows" },
-  handler: async (ctx, { requestId, file, period, cursor }) =>
+  handler: async (ctx, { requestId, file, period, cursor, afterFileId }) =>
     // `replay` and `run` both answer the whole part.
     (await hrCommand(ctx, {
       operation: "hr.payroll.file.download",
       requestId,
-      payload: { file, period, cursor },
+      payload: { file, period, cursor, afterFileId },
       table: "hrPayrollRuns",
       replay: async () => {
-        const opened = await openPart(ctx, file, period, cursor, true);
+        const opened = await openPart(ctx, file, period, cursor, {
+          id: requestId,
+          repeated: true,
+          afterFileId,
+        });
         return isRefusal(opened) ? opened : opened.extra;
       },
       run: async () => {
-        const opened = await openPart(ctx, file, period, cursor, false);
+        const opened = await openPart(ctx, file, period, cursor, {
+          id: requestId,
+          repeated: false,
+          afterFileId,
+        });
         if (isRefusal(opened)) return opened;
         const { employeeIds: _people, ...result } = opened;
         return result;

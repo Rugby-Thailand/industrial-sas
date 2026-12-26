@@ -203,11 +203,17 @@ export function useRunWork(
         : submit("sendBack", (requestId) =>
             sendBack({ requestId, ...seen(run), reason }),
           ),
-    /** Approve accounts that changed after the run was approved. */
-    approveAccounts: (run: PayRun, employeeIds: readonly string[]) =>
+    /** Approve accounts that changed after the approval, as they were seen. */
+    approveAccounts: (
+      run: PayRun,
+      changed: readonly {
+        readonly employeeId: string;
+        readonly version: number;
+      }[],
+    ) =>
       write.submit(
         (requestId) =>
-          accounts({ requestId, ...seen(run), employeeIds: [...employeeIds] }),
+          accounts({ requestId, ...seen(run), accounts: [...changed] }),
         undefined,
         "hr.payroll.accounts.approve",
       ),

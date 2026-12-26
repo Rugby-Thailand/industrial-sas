@@ -87,6 +87,7 @@ export function PayRunCheck({
       )}
       {approved ? null : <WithdrawnBankFile files={run.bankFiles} />}
       {approved ? null : <UnpaidDays run={run} work={work} />}
+      <PaidPastEnd run={run} />
       {access.shown === null ? (
         <PayLock
           access={access}
@@ -113,6 +114,45 @@ export function PayRunCheck({
       {approved ? <UnpaidDays run={run} work={work} /> : null}
       {run.status === "CALCULATED" ? <Again run={run} work={work} /> : null}
     </div>
+  );
+}
+
+/**
+ * People an earlier run paid for days after their last one, because that was
+ * entered too late. Days only, so it needs no recent sign-in.
+ */
+function PaidPastEnd({ run }: { readonly run: PayRun }) {
+  const t = useTranslations("Hr.payRun.pastEnd");
+  const others = useTranslations("Hr.payRun");
+  const { people, more } = run.paidPastEnd;
+  if (people.length === 0) return null;
+  return (
+    <section
+      aria-label={t("title")}
+      className="space-y-1 text-sm leading-6 text-text"
+      data-testid="hr-pay-past-end"
+    >
+      <h2 className="flex items-center gap-2 font-semibold">
+        <CircleAlert
+          aria-hidden="true"
+          className="size-4 shrink-0 text-warning"
+        />
+        {t("title")}
+      </h2>
+      <p className="flex flex-wrap gap-x-4">
+        {people.map((one) => (
+          <span key={one.employeeId}>
+            {t("person", { name: shortName(one.name), count: one.days })}
+          </span>
+        ))}
+        {more === 0 ? null : (
+          <span className="text-muted">
+            {others("others", { count: more })}
+          </span>
+        )}
+      </p>
+      <p className="text-xs leading-5 text-muted">{t("hint")}</p>
+    </section>
   );
 }
 

@@ -21,7 +21,12 @@ import {
   type Row,
   type Run,
 } from "./payrollShared";
-import { bankFilesView, payVia, type BankDetails } from "./payrollBankFiles";
+import {
+  bankFilesView,
+  fileIdsOf,
+  payVia,
+  type BankDetails,
+} from "./payrollBankFiles";
 import { isApproved, isWholeCompany, runsOfMonth } from "./payrollDates";
 import { runOf } from "./payrollRunCommand";
 import { anyDaysOpen } from "./payrollUnpaidDays";
@@ -207,6 +212,8 @@ async function monthRun(ctx: TenantFunctionContext, run: Run) {
       ),
       more: Math.max(0, owing.length - MAX_BATCH) + (run.noticesMore ?? 0),
     },
+    /** Paid for days after their last one by an earlier run. */
+    paidPastEnd: run.paidPastEnd ?? { people: [], more: 0 },
     /** The first of the people a run is for; `chosen` counts them all. */
     people: await named(run.employeeIds?.slice(0, MAX_BATCH) ?? []),
   };
@@ -342,6 +349,8 @@ export const rows = mutationWithOrg({
                     )
                     .unique(),
                 ),
+                /** Every bank file they are in; see the run's `bankFiles`. */
+                files: fileIdsOf(row),
               })),
             ),
             nextCursor: page.isDone ? null : page.continueCursor,

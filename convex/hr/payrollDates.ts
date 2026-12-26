@@ -12,11 +12,13 @@ import {
   type PayrollCalendar,
 } from "../model/hr/payrollSchedule";
 import { addMonths } from "./payAdjustments";
-import { MAX_BATCH, type Run, type Settings } from "./payrollShared";
+import { MAX_BATCH, type Row, type Run, type Settings } from "./payrollShared";
 import { fail, isRefusal, type Refusal } from "./shared";
 
 /** Runs of one month: two halves, own runs and supplementary ones. */
 export const MAX_MONTH_RUNS = 200;
+/** How long after its month a run for chosen people may still pay. */
+export const MAX_PAY_DELAY_MONTHS = 24;
 type PayType = Run["payType"];
 
 export const isApproved = ({ status }: Pick<Run, "status">) =>
@@ -106,39 +108,94 @@ async function approvedBefore(
   );
 }
 
+const approvedAfter = (one: Run, run: Run) =>
+  (one.confirmedAt ?? 0) > (run.confirmedAt ?? 0);
+
+/** Approved runs of these pay months, looked through together. */
+const MAX_APPROVED = 500;
+async function someApproved(
+  ctx: TenantFunctionContext,
+  payMonths: {
+    readonly lower: { readonly value: string; readonly inclusive: boolean };
+    readonly upper?: { readonly value: string; readonly inclusive: boolean };
+  },
+  counts: (one: Run) => boolean | Promise<boolean>,
+): Promise<boolean> {
+  for (const status of ["CONFIRMED", "PAID"] as const) {
+    const { rows, truncated } = await ctx.tenantDb
+      .byIndex<Run>(
+        "hrPayrollRuns",
+        "by_orgId_status_payMonth",
+        [{ field: "status", value: status }],
+        { field: "payMonth", ...payMonths },
+      )
+      .upTo(MAX_APPROVED);
+    // What was not looked at may count on the run, so it stays closed.
+    if (truncated) return true;
+    for (const one of rows) if (await counts(one)) return true;
+  }
+  return false;
+}
+
+/** Whether a run pays anybody this one pays; one for everybody does. */
+async function sharesPeople(ctx: TenantFunctionContext, one: Run, run: Run) {
+  if (one.employeeIds === undefined) return true;
+  for (const employeeId of one.employeeIds) {
+    const row = await ctx.tenantDb
+      .byIndex<Row>("hrPayrollRows", "by_orgId_runId_employeeId", [
+        { field: "runId", value: run._id },
+        { field: "employeeId", value: employeeId },
+      ])
+      .first();
+    if (row !== null) return true;
+  }
+  return false;
+}
+
 /**
  * Whether pay approved since was worked out on top of this run: its tax and
  * social security count what this run paid. That is the other half of the
- * month, whatever was approved in the month since, and every later month.
+ * month, whatever was approved in the month since, and every later month;
+ * also an earlier month's run for some of the same people, approved since and
+ * paid in the same tax year. A run for chosen people comes after the months
+ * it was approved behind, so only what was approved since counts on it.
  */
 export async function laterApproved(
   ctx: TenantFunctionContext,
   run: Run,
 ): Promise<boolean> {
+  const whole = isWholeCompany(run);
   const sameMonth = (await runsOfMonth(ctx, run.payMonth)).some(
     (one) =>
       one._id !== run._id &&
       isApproved(one) &&
       sharePayType(one.payType, run.payType) &&
-      ((isWholeCompany(one) && one.part > run.part) ||
-        (one.confirmedAt ?? 0) > (run.confirmedAt ?? 0)),
+      ((whole && isWholeCompany(one) && one.part > run.part) ||
+        approvedAfter(one, run)),
   );
   if (sameMonth) return true;
-  for (const status of ["CONFIRMED", "PAID"] as const) {
-    const [later] = await ctx.tenantDb
-      .byIndex<Run>(
-        "hrPayrollRuns",
-        "by_orgId_status_payMonth",
-        [{ field: "status", value: status }],
-        {
-          field: "payMonth",
-          lower: { value: run.payMonth, inclusive: false },
-        },
-      )
-      .take(1);
-    if (later !== undefined) return true;
-  }
-  return false;
+  const later = await someApproved(
+    ctx,
+    { lower: { value: run.payMonth, inclusive: false } },
+    (one) => whole || approvedAfter(one, run),
+  );
+  if (later) return true;
+  const taxYear = run.payDate.slice(0, 4);
+  return await someApproved(
+    ctx,
+    {
+      lower: {
+        value: addMonths(`${taxYear}-01`, -MAX_PAY_DELAY_MONTHS),
+        inclusive: true,
+      },
+      upper: { value: run.payMonth, inclusive: false },
+    },
+    async (one) =>
+      approvedAfter(one, run) &&
+      one.payDate.slice(0, 4) === taxYear &&
+      sharePayType(one.payType, run.payType) &&
+      (await sharesPeople(ctx, one, run)),
+  );
 }
 
 /** The day a run pays: one somebody set for it, else what the settings say. */

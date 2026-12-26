@@ -175,12 +175,18 @@ describe("payroll files", () => {
   it("give a Payroll officer every file, with what the bank and the state need", async () => {
     const f = await confirmedPayroll();
     const { subject } = await f.member("payOfficer", "PAYROLL_OFFICER");
-    expect(new Set(Object.values(await f.answers(subject)))).toEqual(
-      new Set(["OK"]),
-    );
-    expect(saved(await f.download(subject, "BANK")).csv).toContain(ACCOUNT);
-    for (const file of ["SSO", "PND1", "PND1KOR", "TAWI50"] as const)
-      expect(saved(await f.download(subject, file)).csv).toContain(NATIONAL_ID);
+    for (const file of FILES) {
+      const { csv } = saved(await f.download(subject, file));
+      expect([
+        file,
+        csv!.includes(ACCOUNT),
+        csv!.includes(NATIONAL_ID),
+      ]).toEqual([
+        file,
+        file === "BANK",
+        ["SSO", "PND1", "PND1KOR", "TAWI50"].includes(file),
+      ]);
+    }
   });
 
   it("are closed to the HR roles", async () => {

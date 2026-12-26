@@ -65,6 +65,9 @@ arithmetic is `convex/model/hr/payrollCalc.ts`. A change needs a deploy.
   they belong to. Tax follows the pay day in both. Check which of the two is right
   for social security, and whether the return of the earlier month needs a
   correction.
+- A last day entered after days past it were paid takes nothing back by itself. The
+  next run names the person and the number of days. Decide how the company
+  recovers that money, with the tax and social security already sent for it.
 - Overtime rates come from the approved overtime. Check which hours count as
   workday overtime, holiday work and holiday overtime, and at which rate.
 - Lateness takes nothing from the salary. It only ends an allowance that is for

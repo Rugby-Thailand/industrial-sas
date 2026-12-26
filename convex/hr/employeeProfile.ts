@@ -37,6 +37,7 @@ import {
   validatePayment,
   validateProfile,
 } from "../model/hr/profile";
+import { ACCOUNT_SAVED } from "./accountEditors";
 import { planLifecycleChange } from "./employeeLifecycle";
 import { recordedRead } from "./recordedRead";
 import {
@@ -288,7 +289,7 @@ export const saveEmployeePayment = mutationWithOrg({
   handler: async (ctx, args) => {
     const employee = await scopedEmployee(ctx, args.employeeId);
     return hrCommand(ctx, {
-      operation: "hr.employee.payment.save",
+      operation: ACCOUNT_SAVED,
       requestId: args.requestId,
       payload: { ...args, requestId: undefined },
       table: "hrEmployeePayments",

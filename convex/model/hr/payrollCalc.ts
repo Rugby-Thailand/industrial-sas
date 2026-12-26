@@ -253,6 +253,28 @@ function unpaidShare(day: PayDay): number {
   );
 }
 
+/** How the note of a salary for every day of a pay begins. */
+export const WHOLE_SALARY_NOTE = "Monthly salary";
+
+/** A daily wage: planned days less unpaid parts, and public holidays. */
+const paidShare = (day: PayDay) =>
+  // A freelance day nobody worked is planned but not attended.
+  day.scheduled && day.disposition !== "NONWORKING"
+    ? DAY - unpaidShare(day)
+    : day.holiday
+      ? DAY
+      : 0;
+
+/** Whether a day gave any pay; a monthly salary pays days off as well. */
+export const earnsOn = (
+  payType: PaySalary["payType"],
+  /** Absent where its time was not closed. */
+  day: PayDay | undefined,
+) =>
+  payType === "MONTHLY"
+    ? day === undefined || unpaidShare(day) < DAY
+    : day !== undefined && paidShare(day) > 0;
+
 export function calculatePay(input: PayInput): PayResult {
   const lines: PayLine[] = [];
   const issues = new Set<PayIssue>();
@@ -307,7 +329,7 @@ export function calculatePay(input: PayInput): PayResult {
           ...salaryLine,
           amountSatang: usual,
           note: whole
-            ? `Monthly salary ${baht(rate)}${parts > 1 ? ` ÷ ${parts}` : ""}`
+            ? `${WHOLE_SALARY_NOTE} ${baht(rate)}${parts > 1 ? ` ÷ ${parts}` : ""}`
             : `${baht(rate)} × ${worked.days}/${worked.of} days${parts > 1 ? ` ÷ ${parts}` : ""}`,
           ...(whole ? {} : { days: worked.days }),
         });
@@ -363,14 +385,6 @@ export function calculatePay(input: PayInput): PayResult {
             pay - Math.min(mulDiv(rate, share, DAY * input.monthDays), pay);
         }
       } else {
-        // Paid days: planned days less unpaid parts, and public holidays.
-        const paidShare = (day: PayDay) =>
-          // A freelance day nobody worked is planned but not attended.
-          day.scheduled && day.disposition !== "NONWORKING"
-            ? DAY - unpaidShare(day)
-            : day.holiday
-              ? DAY
-              : 0;
         const share = sumSatang(known.map(paidShare));
         const amount = mulDiv(rate, share, DAY);
         salaryBase += amount;

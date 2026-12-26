@@ -52,7 +52,12 @@ export function filePeriod(
  * otherwise nothing is saved.
  */
 export const readFile =
-  (file: PayFile, run: Pick<PayRun, "_id" | "payMonth" | "payDate">) =>
+  (
+    file: PayFile,
+    run: Pick<PayRun, "_id" | "payMonth" | "payDate">,
+    /** The bank file the reader was told about, and wants another beside. */
+    afterFileId?: string,
+  ) =>
   async ({ ask }: FreshClient): Promise<WholeFile> => {
     const period = filePeriod(file, run);
     const leftOut: Part["leftOut"][number][] = [];
@@ -65,7 +70,11 @@ export const readFile =
       const answer: Part = await ask(payrollRefs.downloadFile, {
         file,
         period,
-        ...(cursor === null ? {} : { cursor }),
+        ...(cursor === null
+          ? afterFileId === undefined
+            ? {}
+            : { afterFileId }
+          : { cursor }),
       });
       csv += answer.csv;
       people += answer.totals.rows ?? 0;

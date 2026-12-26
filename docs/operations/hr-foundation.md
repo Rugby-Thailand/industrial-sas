@@ -124,15 +124,26 @@ commands, from clocking to an opened payslip. Start there.
   (`payrollRuns.sendBack`). The reason stands on the payroll page and in the
   history, not in the notice (`PAYROLL_SENT_BACK`), and opens without a recent
   sign-in: the form asks to write no amount. `reopen` does the same for a
-  confirmed run until somebody is paid or a later month is confirmed.
+  confirmed run until somebody is paid or a run approved since was worked out on
+  it (`laterApproved` in `convex/hr/payrollDates.ts`): a later half or month, or
+  an earlier month's own run for some of the same people in the same tax year.
+- Pay for days after somebody's last day, because that day was entered too late,
+  is not taken back. The next company run names the person and the days
+  (`convex/hr/payrollPastEnd.ts`, `paidPastEnd`), without an amount.
 - A downloaded bank file is kept with its run (`hrBankFiles`,
-  `convex/hr/payrollBankFiles.ts`): who made it, when and for how many people.
+  `convex/hr/payrollBankFiles.ts`): who made it, when and for how many people. A
+  person keeps every file they stand in (`bankFileIds`), so payments are recorded
+  by file. Another file is refused (`PAYROLL_BANK_FILE_EXISTS`) until the request
+  names the newest one it comes after (`afterFileId`). A repeated request gives
+  the same file, or none when other people would stand in it now.
   Until somebody states that the bank did not pay it, the run cannot be opened
   again (`PAYROLL_BANK_FILE_MADE`). The statement, its reason and who made it stay
   with the file, which then counts as withdrawn; the next approver sees it.
 - An account changed after the approval stands on the run by name. The bank file
-  leaves that person out until an approver, who neither calculated the run nor
-  changed the account, approves it again (`payrollBankFiles.approveAccounts`).
+  leaves that person out until an approver approves it again
+  (`payrollBankFiles.approveAccounts`), with the version of the account they saw.
+  Nobody approves it who calculated the run or saved the account since the
+  approval, last or not (`convex/hr/accountEditors.ts`, from the audit history).
 - Payments are recorded by how people are paid: those in the bank file, then
   cash, people without an account and people with nothing to pay, by name.
 - The files of a confirmed run are read in parts. The page saves the bank file
