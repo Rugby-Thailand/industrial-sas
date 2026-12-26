@@ -15,7 +15,7 @@ import { HR_CODES, ROUTES } from "@/lib/navigation";
 import { PAYROLL_CODES } from "@/lib/navigationHr";
 
 import { WriteFeedback } from "../HrShared";
-import { PayLock, ShownUntil } from "../parts/PayLock";
+import { PayLock } from "../parts/PayLock";
 import { shortName } from "../parts/shortName";
 import {
   useFreshAccess,
@@ -24,8 +24,9 @@ import {
 } from "../useFreshAccess";
 import { openEverybody, openRun, type RunAmounts } from "./amounts";
 import { ChangedPeople, type Choice } from "./ChangedPeople";
-import { formatBaht } from "./money";
 import { PayPeople, RowBars } from "./PayPeople";
+import { Standing, TotalAndApproval } from "./PayRunApproval";
+import { PaymentCount, RecordPayments } from "./PayRunPayments";
 import {
   payRangeText,
   payStep,
@@ -34,6 +35,7 @@ import {
   type PayRun,
 } from "./payRun";
 import { PaySteps, Working } from "./PayRunPrepare";
+import { RunFiles } from "./RunFiles";
 import type { RunWork } from "./useRunWork";
 
 /** What a check lets somebody do with the people it lists. */
@@ -41,20 +43,36 @@ interface People {
   readonly run: PayRun;
   readonly work: RunWork;
 }
+interface Paying {
+  /** The company pays from here; off until its months were compared. */
+  readonly paymentsOn: boolean;
+}
 
 /**
  * A calculated run. Before a recent sign-in it shows only where it stands;
  * then the total, whose pay changed since last month, and one person's
- * amounts as bars.
+ * amounts as bars. Once approved it has its files and its payments.
  */
-export function PayRunCheck({ run, work }: People) {
+export function PayRunCheck({
+  run,
+  work,
+  paymentsOn,
+  hasFund,
+}: People & Paying & { readonly hasFund: boolean }) {
+  // The amounts change with a calculation only, so they stay on the page
+  // while the run is approved and paid.
   const access = useFreshAccess<RunAmounts>(
-    `pay-run:${run._id}:${run.version}`,
+    `pay-run:${run._id}:${run.calculations ?? 0}`,
   );
+  const approved = run.status === "CONFIRMED" || run.status === "PAID";
   return (
     <div className="space-y-5">
       <PaySteps current={payStep(run, true)} />
-      {run.work ? <Working run={run} work={work} /> : null}
+      <div className="space-y-1 empty:hidden">
+        {run.work ? <Working run={run} work={work} /> : null}
+        <Standing run={run} work={work} />
+        {approved ? <PaymentCount run={run} paymentsOn={paymentsOn} /> : null}
+      </div>
       {work.pending ? null : (
         <WriteFeedback
           state={work.state}
@@ -68,8 +86,17 @@ export function PayRunCheck({ run, work }: People) {
           onOpen={() => void access.open(openRun(run))}
         />
       ) : (
-        <Amounts run={run} work={work} access={access} shown={access.shown} />
+        <Amounts
+          run={run}
+          work={work}
+          paymentsOn={paymentsOn}
+          access={access}
+          shown={access.shown}
+        />
       )}
+      {approved ? (
+        <RunFiles run={run} paymentsOn={paymentsOn} hasFund={hasFund} />
+      ) : null}
       {run.status === "CALCULATED" ? <Again run={run} work={work} /> : null}
     </div>
   );
@@ -115,13 +142,14 @@ function Again({ run, work }: People) {
 function Amounts({
   run,
   work,
+  paymentsOn,
   access,
   shown,
-}: People & {
-  readonly access: FreshAccess<RunAmounts>;
-  readonly shown: Shown<RunAmounts>;
-}) {
-  const locale = useLocale();
+}: People &
+  Paying & {
+    readonly access: FreshAccess<RunAmounts>;
+    readonly shown: Shown<RunAmounts>;
+  }) {
   const { totals, looked, everybody } = shown.value;
   const blocked = looked.filter((row) => row.attention === "BLOCKED");
   const changed = looked.filter((row) => row.attention === "CHANGED");
@@ -154,14 +182,15 @@ function Amounts({
     choice?.kind === "CHANGED" ? changed : (everybody?.filter(wanted) ?? null);
   return (
     <div className="space-y-5" data-testid="hr-pay-amounts">
-      <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span className="text-xl leading-7 font-semibold text-text tabular-nums">
-          {formatBaht(totals.net, locale)}
-        </span>
-        <span className="ml-auto">
-          <ShownUntil until={shown.until} />
-        </span>
-      </p>
+      <TotalAndApproval
+        run={run}
+        work={work}
+        net={totals.net}
+        until={shown.until}
+      />
+      {paymentsOn && (run.status === "CONFIRMED" || run.status === "PAID") ? (
+        <RecordPayments run={run} work={work} access={access} shown={shown} />
+      ) : null}
       {blocked.length > 0 ? (
         <Blocked run={run} work={work} rows={blocked} />
       ) : null}

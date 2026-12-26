@@ -43,6 +43,7 @@ function PayRunRow({ today }: { readonly today: string }) {
     return <CheckRow month={month} run={run} today={today} />;
   // Confirmed and only waiting for its payment: nothing to look at here.
   if (run?.status === "CONFIRMED") return null;
+  if (run?.sentBack) return <SentBackRow month={month} today={today} />;
   return (
     <OpenPlacesRow
       payMonth={month.payMonth}
@@ -77,6 +78,17 @@ function Row({
   );
 }
 
+function SentBackRow({
+  month,
+  today,
+}: {
+  readonly month: PayMonth;
+  readonly today: string;
+}) {
+  const t = useTranslations("Hr.payRun.today");
+  return <Row payMonth={month.payMonth} today={today} facts={t("sentBack")} />;
+}
+
 function CheckRow({
   month,
   run,
@@ -88,8 +100,12 @@ function CheckRow({
 }) {
   const t = useTranslations("Hr.payRun.today");
   const locale = useLocale();
+  const canApprove = useHrCan(PAYROLL_CODES.approve);
   const { changes } = run;
   const facts = [
+    canApprove && !run.calculatedByMe && run.totals.blocked === 0
+      ? t("approve")
+      : null,
     run.totals.blocked > 0 ? t("blocked", { count: run.totals.blocked }) : null,
     changes !== undefined && changes.changed > 0
       ? t("changed", {

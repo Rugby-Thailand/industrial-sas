@@ -28,4 +28,9 @@ export const payrollRefs = Object.freeze({
   calculateRun: clientRef(api.hr.payrollRuns.calculate),
   advanceRun: clientRef(api.hr.payrollRuns.advance),
   cancelRun: clientRef(api.hr.payrollRuns.cancel),
+  confirmRun: clientRef(api.hr.payrollRuns.confirm),
+  sendBackRun: clientRef(api.hr.payrollRuns.sendBack),
+  reopenRun: clientRef(api.hr.payrollRuns.reopen),
+  recordPayments: clientRef(api.hr.payrollPayments.record),
+  downloadFile: clientRef(api.hr.payrollFiles.download),
 });

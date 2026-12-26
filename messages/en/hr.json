@@ -896,7 +896,14 @@
       "PAY_RANGE_INVALID": "The dates are not valid",
       "PAY_DATE_INVALID": "The pay date is not valid",
       "SALARY_MISSING": "No salary is set",
-      "SEPARATE_APPROVER_REQUIRED": "Somebody else has to approve this"
+      "SEPARATE_APPROVER_REQUIRED": "Somebody else has to approve this",
+      "PAYROLL_ALREADY_PAID": "Somebody was already paid. It cannot be opened again",
+      "PAYROLL_LATER_RUN_CONFIRMED": "A later month is approved. This one cannot be opened again",
+      "PAYROLL_PAYMENTS_OFF": "The company does not pay from here yet",
+      "PAYROLL_FILE_INCOMPLETE": "The file does not match this pay run, so it was not saved. Try again",
+      "PAYMENT_ROWS_INVALID": "Check the people paid",
+      "PAYMENT_ALREADY_RECORDED": "Somebody already recorded this payment",
+      "PAYMENT_TEXT_INVALID": "This is too long"
     },
     "selfService": {
       "title": "Your tasks",
@@ -1362,7 +1369,8 @@
         "WARNING_ISSUED": "You received a warning letter",
         "DOCUMENT_EXPIRING": "A document is about to expire",
         "CLOCK_IN_MISSING": "You have not clocked in yet",
-        "CLOCK_OUT_MISSING": "You have not clocked out yet"
+        "CLOCK_OUT_MISSING": "You have not clocked out yet",
+        "PAYROLL_SENT_BACK": "A pay run came back to you to fix"
       },
       "unreadCountIncomplete": "{count, plural, other {#+ unread}}"
     },
@@ -2189,7 +2197,75 @@
         "changed": "{count, plural, one {# change} other {# changes}} since {month}",
         "blocked": "{count, plural, one {# person} other {# people}} to fix",
         "open": "{count, plural, one {# workplace} other {# workplaces}} not closed",
-        "check": "To check"
+        "check": "To check",
+        "approve": "Waiting for you to approve",
+        "sentBack": "Sent back to fix"
+      },
+      "sentBack": "{name} sent it back to fix",
+      "youSentBack": "You sent it back to {name}",
+      "approval": {
+        "waiting": "Waiting for the approver",
+        "notYourOwn": "Whoever calculates cannot approve",
+        "approve": "Approve",
+        "ask": "Approve {amount} for {count, plural, one {# person} other {# people}}?",
+        "notNow": "Not now",
+        "back": "Send back to fix",
+        "backWhy": "What needs fixing",
+        "yes": "Yes, approve",
+        "approved": "Approved",
+        "by": "{name} approved",
+        "byYou": "You approved",
+        "reopen": "Open to fix",
+        "reopenWhy": "Why open it again"
+      },
+      "reason": {
+        "noAmounts": "Write no amounts here",
+        "needed": "Write at least 3 characters",
+        "cancel": "Cancel"
+      },
+      "files": {
+        "title": "Files",
+        "year": "Whole year {year}",
+        "plain": "CSV tables, not the forms of a bank or an authority",
+        "download": "Download {name}",
+        "failed": "It could not be downloaded. Try again",
+        "saved": "{count, plural, one {Saved # person} other {Saved # people}}",
+        "empty": "Nobody is in this file",
+        "name": {
+          "BANK": "Bank transfer file",
+          "REGISTER": "Everybody’s pay",
+          "SSO": "Social security",
+          "PND1": "Tax, PND 1",
+          "PVD": "Provident fund",
+          "PND1KOR": "Tax, PND 1 Kor",
+          "TAWI50": "Tax certificate, 50 Tawi"
+        },
+        "why": {
+          "CASH": "Paid in cash",
+          "PAYMENT_DETAILS_MISSING": "No bank account",
+          "NATIONAL_ID_MISSING": "No national ID",
+          "NOTHING_TO_PAY": "Nothing to pay",
+          "OTHER": "Needs a look"
+        },
+        "gap": "{why}: {count, plural, one {# person} other {# people}}"
+      },
+      "payments": {
+        "off": "Not paid from here yet",
+        "offHint": "Pay the usual way until two months match",
+        "count": "{paid} of {count, plural, one {# person} other {# people}} paid",
+        "allPaid": "Everybody is paid",
+        "record": "Record as paid",
+        "ask": "Record {count, plural, one {# person} other {# people}} as paid?",
+        "yes": "Yes, paid",
+        "cancel": "Cancel",
+        "each": "One by one",
+        "paid": "Paid",
+        "failed": "Transfer failed",
+        "didNotGo": "Transfer failed",
+        "returned": "Money came back",
+        "failedWhy": "Why the transfer failed",
+        "returnedWhy": "Why the money came back",
+        "save": "Save"
       }
     },
     "payRules": {

@@ -181,6 +181,11 @@ function Runs({ month }: { readonly month: PayMonth }) {
         payMonth={month.payMonth}
         part={part}
         run={month.runs.find((one) => one.part === part)}
+        paymentsOn={month.paymentsOn}
+        hasFund={
+          settings != null &&
+          settings.pvdEmployeeBasisPoints + settings.pvdEmployerBasisPoints > 0
+        }
         timeRulesFrom={
           rules?.ok && rules.value.ok ? rules.value.workRulesFrom : undefined
         }
@@ -195,11 +200,15 @@ function OneRun({
   part,
   run,
   timeRulesFrom,
+  paymentsOn,
+  hasFund,
 }: {
   readonly payMonth: string;
   readonly part: number;
   readonly run: PayRun | undefined;
   readonly timeRulesFrom: string | null | undefined;
+  readonly paymentsOn: boolean;
+  readonly hasFund: boolean;
 }) {
   const work = useRunWork(payMonth, part);
   return run === undefined || run.status === "DRAFT" ? (
@@ -211,7 +220,13 @@ function OneRun({
       timeRulesFrom={timeRulesFrom}
     />
   ) : (
-    <PayRunCheck key={run._id} run={run} work={work} />
+    <PayRunCheck
+      key={run._id}
+      run={run}
+      work={work}
+      paymentsOn={paymentsOn}
+      hasFund={hasFund}
+    />
   );
 }
 

@@ -7,6 +7,14 @@ import {
   written,
 } from "@tests/fixtures/pay-screen";
 import {
+  liveMonth,
+  monthWith,
+  openedRun,
+  PLACES,
+  RUN,
+  SETTINGS,
+} from "@tests/fixtures/pay-run";
+import {
   cleanup,
   fireEvent,
   screen,
@@ -21,104 +29,9 @@ import { payrollRefs } from "@/lib/convex/payrollApi";
 
 import { HrPayrollScreen } from "./PayrollScreen";
 
-const RUN = {
-  _id: "run-dec",
-  kind: "REGULAR",
-  status: "CALCULATED",
-  payMonth: "2026-12",
-  part: 1,
-  parts: 1,
-  from: "2026-11-26",
-  to: "2026-12-25",
-  payDate: "2026-12-31",
-  version: 3,
-  totals: { employees: 5, blocked: 1, warned: 1, paid: 0 },
-  changes: {
-    since: "2026-11",
-    changed: 2,
-    gone: [{ employeeId: "e9", code: "E9", name: "Suda Meechai" }],
-  },
-  cautions: [{ code: "PAYMENT_DETAILS_MISSING", people: 1 }],
-  leftOut: [],
-  notices: [],
-  work: null,
-  calculatedByMe: true,
-};
-const line = (
-  category: string,
-  code: string,
-  amountSatang: number,
-  extra: object = {},
-) => ({
-  category,
-  code,
-  label: code,
-  direction: ["SSO", "TAX", "UNPAID"].includes(category)
-    ? "DEDUCTION"
-    : "EARNING",
-  amountSatang,
-  note: "",
-  ...extra,
-});
-const row = (
-  id: string,
-  name: string,
-  attention: string,
-  net: number,
-  extra: object = {},
-) => ({
-  _id: `row-${id}`,
-  employeeId: id,
-  employeeCode: id.toUpperCase(),
-  employeeName: name,
-  attention,
-  salaries: [{ payType: "MONTHLY" }],
-  lines: [line("SALARY", "SALARY", 1_800_000), line("SSO", "SSO", 87_500)],
-  issues: [],
-  warnings: [],
-  net,
-  ...extra,
-});
-const BLOCKED = row("e1", "Anan Deemak", "BLOCKED", 0, {
-  issues: ["SALARY_MISSING"],
-  lines: [],
-});
-const MORE = row("e2", "Somchai Jaidee", "CHANGED", 1_825_000, {
-  lines: [
-    line("SALARY", "SALARY", 1_800_000),
-    line("OVERTIME", "WORKDAY_OT", 112_500, { minutes: 600 }),
-    line("SSO", "SSO", 87_500),
-  ],
-  change: { netBefore: 1_712_500, cause: { category: "OVERTIME", label: "x" } },
-});
-const NEW = row("e3", "Thana Kadee", "CHANGED", 850_000, {
-  change: { startedOn: "2026-12-16" },
-});
-const SAME = [
-  row("e4", "Mali Saelim", "SAME", 1_712_500, {
-    warnings: ["PAYMENT_DETAILS_MISSING"],
-  }),
-  row("e5", "Wichai Promma", "SAME", 1_712_500),
-];
-const SETTINGS = { frequency: "ONCE", cutOffDay: 25 };
-const PLACES = {
-  from: RUN.from,
-  to: RUN.to,
-  payDate: RUN.payDate,
-  parts: 1,
-  ratesKnown: true,
-  sites: [
-    {
-      id: "site-a",
-      name: "Bang Na",
-      periods: [{ id: "p1", from: RUN.from, to: RUN.to, status: "CLOSED" }],
-    },
-  ],
-};
-
 /** What live queries answer; a case replaces what it is about. */
 let live: Record<string, unknown>;
-const month = (...runs: object[]) => ready({ payMonth: "2026-12", runs });
+const month = (...runs: object[]) => monthWith(runs);
 const signIn = async () => {
   fireEvent.click(screen.getByTestId("hr-pay-open"));
   return await screen.findByTestId("hr-pay-amounts");
@@ -129,34 +42,12 @@ const names = () => pay.opened.mock.calls.map(([name]) => name);
 beforeEach(() => {
   signInWith("hr.payroll.read", "hr.payroll.manage");
   window.history.replaceState({}, "", "/hr/payroll");
-  live = {
-    "hr/payrollReads:month": month(RUN),
-    "hr/payrollSettings:get": ready({
-      settings: SETTINGS,
-      version: 1,
-      workRulesFrom: "2026-01-01",
-    }),
-    "hr/payrollSettings:proposal": ready(PLACES),
-  };
+  live = liveMonth(month(RUN));
   pay.query.mockImplementation((name) => {
     if (!(name in live)) throw new Error(`Unexpected ${name}`);
     return live[name];
   });
-  pay.opened.mockImplementation((name) => {
-    switch (name) {
-      case "hr/payrollReads:totals":
-        return written({ totals: { ...RUN.totals, net: 6_100_000 } });
-      case "hr/payrollReads:changes":
-        return written({ items: [BLOCKED, MORE, NEW], nextCursor: null });
-      case "hr/payrollReads:rows":
-        return written({
-          items: [BLOCKED, MORE, NEW, ...SAME],
-          nextCursor: null,
-        });
-      default:
-        throw new Error(`Unexpected ${name}`);
-    }
-  });
+  pay.opened.mockImplementation(openedRun);
 });
 afterEach(() => {
   cleanup();

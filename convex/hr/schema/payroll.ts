@@ -270,6 +270,14 @@ export const hrPayrollTables = {
         }),
       ),
       reopenReason: v.optional(v.string()),
+      /** Why an approver gave the run back; gone once it is calculated again. */
+      sentBack: v.optional(
+        v.object({
+          reason: v.string(),
+          at: v.number(),
+          byUserId: v.id("users"),
+        }),
+      ),
       calculatedAt: v.optional(v.number()),
       calculatedByUserId: v.optional(v.id("users")),
       confirmedAt: v.optional(v.number()),

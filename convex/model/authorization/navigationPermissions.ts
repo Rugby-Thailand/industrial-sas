@@ -161,3 +161,9 @@ export const PROCUREMENT_ENTITLEMENT = "procurement";
 
 /** Gates Staff LINE and the Chat column, separately from Customer LINE. */
 export const STAFF_LINE_ENTITLEMENT = "staffLine";
+
+/**
+ * Gates paying from here: the bank file and recording a payment. Off until
+ * the organization has compared this payroll with the one it pays from now.
+ */
+export const PAYROLL_PAYMENTS_ENTITLEMENT = "hr.payrollPayments";

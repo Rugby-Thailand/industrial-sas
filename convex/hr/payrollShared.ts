@@ -1,6 +1,8 @@
 /** Rules every payroll module shares: scope, settings, stamps, salaries. */
 import type { Doc } from "../_generated/dataModel";
+import { entitlementEnabled } from "../authorization";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
+import { PAYROLL_PAYMENTS_ENTITLEMENT } from "../model/authorization/navigationPermissions";
 import { fail, type Employee } from "./shared";
 
 export type Run = Doc<"hrPayrollRuns">;
@@ -19,6 +21,12 @@ export const readBlocked = (ctx: TenantFunctionContext) =>
   scopeBlocker(ctx) === null
     ? null
     : { ok: false as const, code: "PAYROLL_SCOPE_REQUIRED" };
+
+/** Whether the organization pays from here at all; off unless switched on. */
+export const paymentsOn = async (ctx: TenantFunctionContext) =>
+  await entitlementEnabled(ctx.tenantDb, PAYROLL_PAYMENTS_ENTITLEMENT);
+export const paymentsBlocker = async (ctx: TenantFunctionContext) =>
+  (await paymentsOn(ctx)) ? null : fail("PAYROLL_PAYMENTS_OFF");
 
 export const stamp = (
   ctx: TenantFunctionContext,

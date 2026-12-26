@@ -17,9 +17,15 @@ import {
   payrollCsv,
   type PayrollFile,
 } from "../model/hr/payrollFiles";
-import { openPay, type PayAnswer } from "./payAccess";
+import { openPay, type PayAnswer, type PayOpened } from "./payAccess";
 import { isPayMonth } from "./payAdjustments";
-import { employeeOf, MAX_BATCH, scopeBlocker, type Row } from "./payrollShared";
+import {
+  employeeOf,
+  MAX_BATCH,
+  paymentsBlocker,
+  scopeBlocker,
+  type Row,
+} from "./payrollShared";
 import { runOf } from "./payrollRuns";
 import { providentOf } from "./salary";
 import { fail, holds, hrCommand, isRefusal, type Refusal } from "./shared";
@@ -44,16 +50,18 @@ const personOf = async (ctx: TenantFunctionContext, employeeId: string) =>
     )
     .unique();
 
+type LeftOut = {
+  readonly employeeCode: string;
+  readonly employeeName: string;
+  readonly reason: string;
+  readonly net: number;
+};
 /** What every part answers; `runTotals` is there for files of one run. */
 type FilePart = {
   readonly csv: string;
   readonly totals: Readonly<Record<string, number>>;
   /** People missing from the file, or listed with something missing. */
-  readonly leftOut: readonly {
-    readonly employeeCode: string;
-    readonly reason: string;
-    readonly net: number;
-  }[];
+  readonly leftOut: readonly LeftOut[];
   readonly nextCursor: string | null;
   readonly runTotals?: { readonly employees: number; readonly net: number };
 };
@@ -172,7 +180,7 @@ async function runPart(
   }
   // Only money still to be sent by bank; everyone else is named instead.
   const paid: Row[] = [];
-  const leftOut: { employeeCode: string; reason: string; net: number }[] = [];
+  const leftOut: LeftOut[] = [];
   const lines = [];
   for (const row of rows) {
     const bank = await bankOf(ctx, row.employeeId);
@@ -187,7 +195,12 @@ async function runPart(
               ? "PAYMENT_DETAILS_MISSING"
               : null;
     if (reason !== null) {
-      leftOut.push({ employeeCode: row.employeeCode, reason, net: row.net });
+      leftOut.push({
+        employeeCode: row.employeeCode,
+        employeeName: row.employeeName,
+        reason,
+        net: row.net,
+      });
       continue;
     }
     paid.push(row);
@@ -267,7 +280,7 @@ async function periodPart(
   const monthly = file === "SSO" || file === "PVD";
   const lines = [];
   const used: Row[] = [];
-  const leftOut: { employeeCode: string; reason: string; net: number }[] = [];
+  const leftOut: LeftOut[] = [];
   for (const [employeeId, rows] of people) {
     const relevant =
       file === "SSO"
@@ -283,6 +296,7 @@ async function periodPart(
     if (file !== "PVD" && !profile?.nationalId)
       leftOut.push({
         employeeCode,
+        employeeName,
         reason: "NATIONAL_ID_MISSING",
         net: 0,
       });
@@ -406,6 +420,10 @@ async function openPart(
           : "PAYROLL_FILE_ACCESS_REQUIRED",
         "file",
       );
+  if (file === "BANK") {
+    const off = await paymentsBlocker(ctx);
+    if (off) return off;
+  }
   return await openPay(ctx, "FILE", async () => {
     const read =
       file === "BANK" || file === "REGISTER"
@@ -445,7 +463,8 @@ export const download = mutationWithOrg({
   permissionCode: CODE.hrPayroll.read,
   target: { table: "hrPayrollRows" },
   handler: async (ctx, { requestId, file, period, cursor }) =>
-    await hrCommand(ctx, {
+    // `replay` and `run` both answer the whole part.
+    (await hrCommand(ctx, {
       operation: "hr.payroll.file.download",
       requestId,
       payload: { file, period, cursor },
@@ -460,5 +479,5 @@ export const download = mutationWithOrg({
         const { employeeIds: _people, ...result } = opened;
         return result;
       },
-    }),
+    })) as Refusal | PayOpened<FilePart>,
 });

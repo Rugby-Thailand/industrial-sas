@@ -95,6 +95,13 @@ commands, from clocking to an opened payslip. Start there.
   calculates cannot approve, and staff see a payslip once it is recorded as
   paid. Changing the cut-off moves an unconfirmed run to the new dates only when
   somebody calculates again.
+- An approver confirms a calculated run or gives it back with a reason
+  (`payrollRuns.sendBack`). The reason stands on the payroll page and in the
+  history, not in the notice (`PAYROLL_SENT_BACK`), and opens without a recent
+  sign-in: the form asks to write no amount. `reopen` does the same for a
+  confirmed run until somebody is paid or a later month is confirmed.
+- The files of a confirmed run are read in parts. The page saves the bank file
+  and the register only when the parts add up to the run (`runFile.ts`).
 - Without `hr.payroll.read`, a member with `hr.payslips.manage` finds the same
   address as "Payslip files" (`payslipOverview.overview`, counts only).
 
@@ -109,6 +116,22 @@ commands, from clocking to an opened payslip. Start there.
   `fva` and `sid`. Without them every amount stays locked
   (`REVERIFICATION_REQUIRED`), also right after somebody signed in again. Check
   the template before turning the switch on. Clock QR codes need `HR_CLOCK_CODE_KEY` (32 characters or more).
+- Paying from here is off for every organization: the bank file and
+  `payrollPayments.record` refuse with `PAYROLL_PAYMENTS_OFF`, also for a repeated
+  request. Compare two whole months with the payroll that pays people now, outside
+  the app, and write a reason for every difference. Confirm the first month
+  before calculating the second, because tax builds on the confirmed months.
+  Once whoever runs payroll accepts both, an operator switches it on for that
+  organization, and off again with `"enabled": false`:
+
+  ```sh
+  npx convex run hr/payrollProvision:setPayments '{"orgId":"<organization>","enabled":true}'
+  ```
+
+  The register, the social security and tax files and the fund file stay open:
+  the comparison and the accountant need them. While payments are off a run ends
+  at "confirmed", and nobody gets a payslip from it.
+
 - External request notifications stay off unless `HR_EXTERNAL_NOTIFICATIONS=on`.
   A channel names a deployment variable `HR_NOTIFY_<ORG ID>_<NAME>`, with the
   organization ID in capitals, so a tenant can only use its own credentials.

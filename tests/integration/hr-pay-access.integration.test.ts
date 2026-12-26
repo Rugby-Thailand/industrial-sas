@@ -61,7 +61,7 @@ const DAILY = 91_237;
 
 /** One confirmed payroll and one row of everything that shows pay. */
 async function seeded() {
-  const f = await payrollWorld(modules);
+  const f = await payrollWorld(modules, { payments: true });
   const id = await f.employee("E001");
   const second = await f.employee("E002");
   await f.pay(id, SALARY);

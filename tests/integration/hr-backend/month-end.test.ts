@@ -390,6 +390,7 @@ it("turns a month of clocking into correct, paid salaries", async () => {
   expect(await calculate()).toMatchObject({ employees: 3, blocked: 0 });
   expect(await confirm()).toMatchObject({ status: "CONFIRMED" });
 
+  await insert("entitlements", { key: "hr.payrollPayments", enabled: true });
   const file = saved(
     await f.freshCall(HR_USER, files.download, {
       ...command(),

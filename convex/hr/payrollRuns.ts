@@ -33,6 +33,7 @@ import {
 import { nextDocumentNumber } from "./documentNumbers";
 import { addMonths, isPayMonth } from "./payAdjustments";
 import { addGone, compareRow, lastMonthOf, noChanges } from "./payrollCompare";
+import { deliverNotification } from "./notifications";
 import { evaluateEmployee, stepReads, type PayNotice } from "./payrollInputs";
 import { setPayrollLock } from "./payrollPeriodLock";
 import {
@@ -441,6 +442,7 @@ async function begin(
     readonly calculations?: number;
     readonly failure?: undefined;
     readonly reopenReason?: string;
+    readonly sentBack?: Run["sentBack"];
   } = {},
 ) {
   const work: Work = {
@@ -693,6 +695,7 @@ export const calculate = mutationWithOrg({
         cautions: undefined,
         calculations: (run.calculations ?? 0) + 1,
         failure: undefined,
+        sentBack: undefined,
       });
       return { documentId: run._id };
     }),
@@ -744,6 +747,74 @@ export const confirm = mutationWithOrg({
     }),
 });
 
+const reasonOf = (text: string): string | Refusal => {
+  const reason = text.trim();
+  return !reason || reason.length > 300
+    ? fail("REASON_REQUIRED", "reason")
+    : reason;
+};
+const sentBack = (ctx: TenantFunctionContext, reason: string) => ({
+  reason,
+  at: Date.now(),
+  byUserId: ctx.tenant.actor._id,
+});
+
+/**
+ * Tell whoever calculated that the run is back with them. The notice names
+ * the month only: the reason may speak of somebody's pay, and stays on the
+ * payroll page.
+ */
+async function tellWhoCalculated(ctx: TenantFunctionContext, run: Run) {
+  const userId = run.calculatedByUserId;
+  if (userId === undefined || userId === ctx.tenant.actor._id) return;
+  const employee = await ctx.tenantDb
+    .byIndex<Employee>("hrEmployees", "by_orgId_userId", [
+      { field: "userId", value: userId },
+    ])
+    .unique();
+  // Without an employee record there is nowhere to deliver a notice.
+  if (employee === null) return;
+  await deliverNotification(ctx, {
+    employeeId: employee._id,
+    event: "PAYROLL_SENT_BACK",
+    title: run.payMonth,
+    resourceId: run.payMonth,
+    eventKey: `payroll-sent-back:${run._id}:${run.version}`,
+  });
+}
+
+/** Give a calculated run back to whoever prepares pay, with the reason. */
+export const sendBack = mutationWithOrg({
+  args: {
+    requestId: v.string(),
+    runId: v.string(),
+    expectedVersion: v.number(),
+    reason: v.string(),
+  },
+  returns: v.any(),
+  permissionCode: CODE.hrPayroll.approve,
+  target: RUNS,
+  handler: async (ctx, args) =>
+    await runCommand(ctx, "hr.payroll.run.sendBack", args, async () => {
+      const run = await idleRun(ctx, args.runId, args.expectedVersion, [
+        "CALCULATED",
+      ]);
+      if (refused(run)) return run;
+      const reason = reasonOf(args.reason);
+      if (isRefusal(reason)) return reason;
+      await ctx.tenantDb.patch("hrPayrollRuns", run._id, {
+        status: "DRAFT",
+        sentBack: sentBack(ctx, reason),
+        ...stamp(ctx, run),
+      });
+      await tellWhoCalculated(ctx, run);
+      return {
+        documentId: run._id,
+        changes: [{ field: "reason", to: reason }],
+      };
+    }),
+});
+
 /** Undo a confirmed run nobody was paid from, giving its inputs back. */
 export const reopen = mutationWithOrg({
   args: {
@@ -761,9 +832,8 @@ export const reopen = mutationWithOrg({
         "CONFIRMED",
       ]);
       if (refused(run)) return run;
-      const reason = args.reason.trim();
-      if (!reason || reason.length > 300)
-        return fail("REASON_REQUIRED", "reason");
+      const reason = reasonOf(args.reason);
+      if (isRefusal(reason)) return reason;
       if (run.totals.paid > 0) return fail("PAYROLL_ALREADY_PAID");
       // Later payrolls were taxed on top of this one's year-to-date totals.
       for (const status of ["CONFIRMED", "PAID"] as const) {
@@ -780,7 +850,11 @@ export const reopen = mutationWithOrg({
           .take(1);
         if (later !== undefined) return fail("PAYROLL_LATER_RUN_CONFIRMED");
       }
-      await begin(ctx, run, "RELEASING", { reopenReason: reason });
+      await begin(ctx, run, "RELEASING", {
+        reopenReason: reason,
+        sentBack: sentBack(ctx, reason),
+      });
+      await tellWhoCalculated(ctx, run);
       return {
         documentId: run._id,
         changes: [{ field: "reason", to: reason }],

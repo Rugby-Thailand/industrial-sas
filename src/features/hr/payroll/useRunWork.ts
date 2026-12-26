@@ -26,6 +26,15 @@ const went = (outcome: Outcome): Going | null =>
   outcome.ok && outcome.value.written ? outcome.value : null;
 const newId = () => crypto.randomUUID();
 
+/** One person's payment, by the row of the run it pays. */
+export interface PaymentResult {
+  readonly rowId: string;
+  readonly status: "PAID" | "FAILED";
+  readonly reason?: string;
+}
+/** As many as the server takes in one command. */
+const PAYMENTS_AT_ONCE = 100;
+
 /**
  * Starts work on a pay run and follows it to its end. The server works in
  * small steps; this page asks for the next one while it is open. Work that
@@ -37,7 +46,11 @@ export function useRunWork(payMonth: string, part: number) {
   const calculate = useMutation(payrollRefs.calculateRun);
   const advance = useMutation(payrollRefs.advanceRun);
   const cancel = useMutation(payrollRefs.cancelRun);
-  const write = useHrWrite<Going>(`pay-run:${payMonth}:${part}`);
+  const confirm = useMutation(payrollRefs.confirmRun);
+  const sendBack = useMutation(payrollRefs.sendBackRun);
+  const reopen = useMutation(payrollRefs.reopenRun);
+  const record = useMutation(payrollRefs.recordPayments);
+  const write = useHrWrite(`pay-run:${payMonth}:${part}`);
   const open = useRef(true);
   useEffect(() => {
     open.current = true;
@@ -78,9 +91,21 @@ export function useRunWork(payMonth: string, part: number) {
   };
   /** The first command is the one a lost answer is looked up by. */
   const submit = (
-    first: "create" | "calculate" | "cancel" | "update" | "advance",
+    first:
+      | "create"
+      | "calculate"
+      | "cancel"
+      | "update"
+      | "advance"
+      | "confirm"
+      | "sendBack"
+      | "reopen",
     send: (requestId: string) => Promise<Outcome>,
   ) => write.submit(send, undefined, `hr.payroll.run.${first}`);
+  const seen = (run: PayRun) => ({
+    runId: run._id,
+    expectedVersion: run.version,
+  });
   const begin = (requestId: string) =>
     create({ requestId, kind: "REGULAR", payMonth, payType: "ALL", part });
 
@@ -101,8 +126,7 @@ export function useRunWork(payMonth: string, part: number) {
       submit("cancel", async (requestId) => {
         const gone = await cancel({
           requestId,
-          runId: run._id,
-          expectedVersion: run.version,
+          ...seen(run),
         });
         return went(gone) === null
           ? gone
@@ -116,12 +140,43 @@ export function useRunWork(payMonth: string, part: number) {
           await recalculate(
             await update({
               requestId,
-              runId: run._id,
-              expectedVersion: run.version,
+              ...seen(run),
               payDate: run.payDate,
               excludedEmployeeIds: [...excludedEmployeeIds],
             }),
           ),
+      ),
+    /** Approve what is on the page: the server checks every row again. */
+    approve: (run: PayRun) =>
+      submit("confirm", async (requestId) =>
+        follow(await confirm({ requestId, ...seen(run) })),
+      ),
+    /** Give the run back to whoever calculated it, approved or not yet. */
+    giveBack: (run: PayRun, reason: string) =>
+      run.status === "CONFIRMED"
+        ? submit("reopen", async (requestId) =>
+            follow(await reopen({ requestId, ...seen(run), reason })),
+          )
+        : submit("sendBack", (requestId) =>
+            sendBack({ requestId, ...seen(run), reason }),
+          ),
+    /** Write down who was paid, or whose transfer failed and why. */
+    recordPayments: (run: PayRun, results: readonly PaymentResult[]) =>
+      write.submit(
+        async (requestId) => {
+          let last: Awaited<ReturnType<typeof record>> | undefined;
+          for (let at = 0; at < results.length; at += PAYMENTS_AT_ONCE) {
+            last = await record({
+              requestId: at === 0 ? requestId : newId(),
+              runId: run._id,
+              results: results.slice(at, at + PAYMENTS_AT_ONCE),
+            });
+            if (!last.ok || !last.value.written) break;
+          }
+          return last;
+        },
+        undefined,
+        "hr.payroll.payment.record",
       ),
     /** Go on with work that stopped half way. */
     goOn: (run: PayRun) =>

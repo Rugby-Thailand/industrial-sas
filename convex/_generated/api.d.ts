@@ -185,6 +185,7 @@ import type * as hr_payrollFiles from "../hr/payrollFiles.js";
 import type * as hr_payrollInputs from "../hr/payrollInputs.js";
 import type * as hr_payrollPayments from "../hr/payrollPayments.js";
 import type * as hr_payrollPeriodLock from "../hr/payrollPeriodLock.js";
+import type * as hr_payrollProvision from "../hr/payrollProvision.js";
 import type * as hr_payrollReads from "../hr/payrollReads.js";
 import type * as hr_payrollRuns from "../hr/payrollRuns.js";
 import type * as hr_payrollSettings from "../hr/payrollSettings.js";
@@ -753,6 +754,7 @@ declare const fullApi: ApiFromModules<{
   "hr/payrollInputs": typeof hr_payrollInputs;
   "hr/payrollPayments": typeof hr_payrollPayments;
   "hr/payrollPeriodLock": typeof hr_payrollPeriodLock;
+  "hr/payrollProvision": typeof hr_payrollProvision;
   "hr/payrollReads": typeof hr_payrollReads;
   "hr/payrollRuns": typeof hr_payrollRuns;
   "hr/payrollSettings": typeof hr_payrollSettings;

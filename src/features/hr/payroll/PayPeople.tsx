@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { LocalPagination } from "@/components/system/LocalPagination";
 import { ListRow, RowList } from "@/components/ui/ListRow";
@@ -37,12 +37,17 @@ export function PayPeople({
   rows,
   pending,
   total,
+  statusOf,
+  footerOf,
 }: {
   /** Null until they are asked for. */
   readonly rows: readonly PayRow[] | null;
   readonly pending: boolean;
   /** How many there should be, when it is everybody. */
   readonly total: number | undefined;
+  readonly statusOf?: (row: PayRow) => ReactNode;
+  /** Under one person's amounts, such as what can be done with them. */
+  readonly footerOf?: (row: PayRow) => ReactNode;
 }) {
   const t = useTranslations("Hr.payRun");
   const pay = useTranslations("Hr.pay");
@@ -92,10 +97,18 @@ export function PayPeople({
                   : `${row.employeeCode} · ${change(row).by} ${change(row).why}`
               }
               value={formatBaht(row.net, locale)}
+              status={statusOf?.(row)}
               onOpen={() => setOpenId(open ? null : row.employeeId)}
               selected={open}
               testId="hr-pay-person"
-              footer={open ? <RowBars row={row} /> : null}
+              footer={
+                open ? (
+                  <div className="space-y-2 pb-2">
+                    <RowBars row={row} />
+                    {footerOf?.(row)}
+                  </div>
+                ) : null
+              }
             />
           );
         })}

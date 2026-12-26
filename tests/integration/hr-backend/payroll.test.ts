@@ -24,7 +24,7 @@ afterEach(() => {
 });
 
 it("pays the 18,000 example from salary to slip, once", async () => {
-  const f = await payrollWorld();
+  const f = await payrollWorld({}, { payments: true });
   const staff = await f.member("staff");
   const id = await f.employee("E001", { userId: staff.userId });
   await f.pay(id, 1_800_000);
@@ -453,7 +453,7 @@ it("pays a bonus on its own with a supplementary run", async () => {
 });
 
 it("keeps a run confirmed until every transfer succeeds", async () => {
-  const f = await payrollWorld();
+  const f = await payrollWorld({}, { payments: true });
   const people = [await f.employee("E001"), await f.employee("E002")];
   for (const id of people) await f.pay(id, 2_000_000);
   await f.close(Object.fromEntries(people.map((id) => [id, {}])));

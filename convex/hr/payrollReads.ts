@@ -16,6 +16,7 @@ import {
   employeeOf,
   MAX_BATCH,
   pageArgs,
+  paymentsOn,
   readBlocked,
   scopeBlocker,
   type Row,
@@ -36,6 +37,7 @@ function runView({
   work,
   employeeIds,
   excludedEmployeeIds,
+  sentBack: _sentBack,
   ...run
 }: Run) {
   return {
@@ -143,6 +145,7 @@ export const month = queryWithOrg({
     return {
       ok: true as const,
       payMonth,
+      paymentsOn: await paymentsOn(ctx),
       runs: await Promise.all(
         found
           .filter(wholeCompany)
@@ -151,8 +154,17 @@ export const month = queryWithOrg({
             ...runView(run),
             calculatedBy: await memberName(ctx, run.calculatedByUserId),
             confirmedBy: await memberName(ctx, run.confirmedByUserId),
+            /** Why the approver gave it back, until it is calculated again. */
+            sentBack: run.sentBack
+              ? {
+                  reason: run.sentBack.reason,
+                  by: await memberName(ctx, run.sentBack.byUserId),
+                  byMe: run.sentBack.byUserId === ctx.tenant.actor._id,
+                }
+              : null,
             /** The reader calculated it, so somebody else approves it. */
             calculatedByMe: run.calculatedByUserId === ctx.tenant.actor._id,
+            confirmedByMe: run.confirmedByUserId === ctx.tenant.actor._id,
             leftOut: await Promise.all(
               run.excludedEmployeeIds.map(async (id) => {
                 const employee = await employeeOf(ctx, id);

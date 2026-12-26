@@ -168,6 +168,9 @@ export function PayRunPrepare({
                 )}
               </NextStep>
             )}
+            {run?.sentBack && run.work === null ? (
+              <SentBack run={run} sentBack={run.sentBack} />
+            ) : null}
             {run?.failure ? (
               <Notice
                 tone="warning"
@@ -192,6 +195,31 @@ export function PayRunPrepare({
         );
       }}
     </HrQueryState>
+  );
+}
+
+/** Why an approver gave the run back; a warning for whoever has to fix it. */
+function SentBack({
+  run,
+  sentBack,
+}: {
+  readonly run: PayRun;
+  readonly sentBack: NonNullable<PayRun["sentBack"]>;
+}) {
+  const t = useTranslations("Hr.payRun");
+  const mine = sentBack.byMe && !run.calculatedByMe;
+  return (
+    <Notice
+      tone={mine ? "neutral" : "warning"}
+      role="status"
+      title={
+        mine
+          ? t("youSentBack", { name: run.calculatedBy ?? "" })
+          : t("sentBack", { name: sentBack.by ?? "" })
+      }
+      body={sentBack.reason}
+      testId="hr-pay-sent-back"
+    />
   );
 }
 

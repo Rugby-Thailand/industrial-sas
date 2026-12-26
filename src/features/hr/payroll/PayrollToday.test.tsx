@@ -70,6 +70,33 @@ it("counts whose pay changed and who cannot be paid, without an amount", async (
   expect(state.asked).toEqual([MONTH]);
 });
 
+it("tells the approver that it waits for them", async () => {
+  state.answers = { [MONTH]: month(run()) };
+  state.permissions.push("hr.payroll.approve");
+  show();
+  expect(await screen.findByRole("link")).toHaveTextContent(
+    "Waiting for you to approve · 3 changes since Nov",
+  );
+});
+
+it("does not ask an approver to approve what they calculated", async () => {
+  state.answers = { [MONTH]: month(run({ calculatedByMe: true })) };
+  state.permissions.push("hr.payroll.approve");
+  show();
+  expect(await screen.findByRole("link")).not.toHaveTextContent("Waiting");
+});
+
+it("says that a run came back", async () => {
+  state.answers = {
+    [MONTH]: month(run({ status: "DRAFT", sentBack: { reason: "Overtime" } })),
+  };
+  show();
+  const row = await screen.findByRole("link");
+  expect(row).toHaveTextContent("Sent back to fix");
+  // The reason stays on the payroll page.
+  expect(row).not.toHaveTextContent("Overtime");
+});
+
 it("names the open workplaces once the last day of the month has passed", async () => {
   state.answers = {
     [MONTH]: month(),

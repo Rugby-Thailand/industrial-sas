@@ -102,7 +102,7 @@ type File = (typeof FILES)[number];
 
 /** A confirmed payroll with an account number, a national ID and an address. */
 async function confirmedPayroll() {
-  const f = await payrollWorld();
+  const f = await payrollWorld({}, { payments: true });
   const id = await f.employee("E001");
   await f.pay(id, 6_000_000);
   await f.profile(id);

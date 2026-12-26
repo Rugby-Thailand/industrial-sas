@@ -80,6 +80,8 @@ export const hrAnnouncementTables = {
         v.literal("PAYSLIP_PUBLISHED"),
         /** A calculated payroll slip; not an imported payslip. */
         v.literal("PAYROLL_SLIP_RELEASED"),
+        /** An approver gave a pay run back to whoever calculated it. */
+        v.literal("PAYROLL_SENT_BACK"),
         v.literal("REQUEST_UPDATED"),
         v.literal("REQUEST_WAITING"),
         v.literal("WARNING_ISSUED"),

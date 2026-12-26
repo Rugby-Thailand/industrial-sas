@@ -1,8 +1,10 @@
+import { internal } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import * as bonuses from "../../convex/hr/bonuses";
 import * as payItems from "../../convex/hr/payItems";
 import * as files from "../../convex/hr/payrollFiles";
 import * as payments from "../../convex/hr/payrollPayments";
+import * as provision from "../../convex/hr/payrollProvision";
 import * as reads from "../../convex/hr/payrollReads";
 import * as runs from "../../convex/hr/payrollRuns";
 import * as settings from "../../convex/hr/payrollSettings";
@@ -37,7 +39,11 @@ type Day = { disposition?: string; result?: Record<string, unknown> };
  */
 export async function payrollWorld(
   modules: Parameters<typeof hrWorld>[0] = {},
-  options: { readonly settings?: false } = {},
+  options: {
+    readonly settings?: false;
+    /** Let the company pay from here, as an operator does. */
+    readonly payments?: true;
+  } = {},
 ) {
   const hr = await hrWorld({
     ...modules,
@@ -45,6 +51,7 @@ export async function payrollWorld(
     "hr/payItems": payItems,
     "hr/payrollFiles": files,
     "hr/payrollPayments": payments,
+    "hr/payrollProvision": provision,
     "hr/payrollReads": reads,
     "hr/payrollRuns": runs,
     "hr/payrollSettings": settings,
@@ -62,6 +69,12 @@ export async function payrollWorld(
         settings: PAY_SETTINGS,
       }),
     );
+  const payFromHere = (enabled: boolean) =>
+    world.t.mutation(internal.hr.payrollProvision.setPayments, {
+      orgId: world.orgA,
+      enabled,
+    });
+  if (options.payments) await payFromHere(true);
   const insert = (table: string, fields: Record<string, unknown>) =>
     world.t.run((ctx) =>
       ctx.db.insert(table as never, { orgId: world.orgA, ...fields } as never),
@@ -243,6 +256,7 @@ export async function payrollWorld(
   return {
     ...hr,
     approver,
+    payFromHere,
     insert,
     close,
     pay,

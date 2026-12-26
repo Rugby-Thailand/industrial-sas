@@ -123,7 +123,7 @@ it("takes the fund on salary less unpaid days, for the membership days", async (
 });
 
 it("keeps run totals equal to its rows when people change mid-calculation", async () => {
-  const f = await payrollWorld();
+  const f = await payrollWorld({}, { payments: true });
   const people: Id<"hrEmployees">[] = [];
   for (let index = 0; index < 21; index += 1)
     people.push(await f.employee(`E${String(index).padStart(3, "0")}`));
@@ -343,7 +343,7 @@ it("prorates a fixed allowance for someone who joined late in the range", async 
 });
 
 it("tells the employee about a payroll slip with its own notice", async () => {
-  const f = await payrollWorld();
+  const f = await payrollWorld({}, { payments: true });
   const staff = await f.member("staff");
   const id = await f.employee("E001", { userId: staff.userId });
   await f.pay(id, 2_000_000);
