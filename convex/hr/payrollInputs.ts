@@ -6,7 +6,7 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import { sha256Hex } from "../lib/idempotency";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
-import { MS_PER_MINUTE } from "../model/hr/calendar";
+import { addDays, datesInRange, MS_PER_MINUTE } from "../model/hr/calendar";
 import type { LeaveFact } from "../model/hr/dayResult";
 import { sumSatang } from "../model/hr/money";
 import {
@@ -99,7 +99,7 @@ function currentVersion(
 async function frozenRows(
   ctx: TenantFunctionContext,
   reads: StepReads,
-  run: Run,
+  range: { readonly from: string; readonly to: string },
   employeeId: string,
 ) {
   const rows = await ctx.tenantDb
@@ -109,8 +109,8 @@ async function frozenRows(
       [{ field: "employeeId", value: employeeId }],
       {
         field: "businessDate",
-        lower: { value: run.from, inclusive: true },
-        upper: { value: run.to, inclusive: true },
+        lower: { value: range.from, inclusive: true },
+        upper: { value: range.to, inclusive: true },
       },
     )
     .all(MAX_FROZEN);
@@ -192,6 +192,23 @@ const postedRows = async (
       .all(MAX_POSTED)
   ).filter((row) => row.runId !== run._id);
 
+/**
+ * What an earlier half of the month already settled. Whoever leaves in the
+ * first half gets the whole month with it; if that is entered late, or taken
+ * back, the second half pays what is left and nothing twice.
+ */
+function monthSoFar(rows: readonly Row[], run: Run) {
+  const halves =
+    run.parts === 1 ? [] : rows.filter((row) => row.kind === "REGULAR");
+  const final = halves.find((row) => row.final === true);
+  return {
+    paidBefore: halves.length > 0,
+    final,
+    tax: sumSatang(halves.map((row) => row.tax)),
+    itemIds: new Set(final?.lines.map((line) => line.sourceId)),
+  };
+}
+
 /** Repayments a final pay may bring forward from later months. */
 const DEBT_KINDS: readonly string[] = ["ADVANCE_REPAYMENT", "INSTALLMENT"];
 
@@ -221,12 +238,33 @@ export async function evaluateEmployee(
     return null;
   const regular = run.kind === "REGULAR";
   const inEmployment = employedInRange(employee, run.from, run.to);
-  const employed = regular && inEmployment;
   const ready = [
     { field: "employeeId", value: employee._id },
     { field: "status", value: "READY" },
   ];
-  const lastPart = !regular || run.part === run.parts;
+  // Employment ends by the end of the range: this is the final pay.
+  const leaves =
+    employee.employmentEndDate !== undefined &&
+    employee.employmentEndDate <= run.to;
+  const lastPart = !regular || run.part === run.parts || leaves;
+  const wholeMonth = run.month ?? { from: run.from, to: run.to };
+  const month = await postedRows(
+    ctx,
+    run,
+    employee._id,
+    "by_orgId_employeeId_posted_payMonth",
+    "payMonth",
+    run.payMonth,
+  );
+  const soFar = monthSoFar(month, run);
+  /* Left in the first half, which was paid as if more would follow. */
+  const closing =
+    lastPart &&
+    !inEmployment &&
+    soFar.paidBefore &&
+    soFar.final === undefined &&
+    employedInRange(employee, wholeMonth.from, run.from);
+  const employed = regular && (inEmployment || closing);
   const readyAdjustments = (range: "DUE" | "LATER" | "ALL") =>
     ctx.tenantDb
       .byIndex<Doc<"hrPayAdjustments">>(
@@ -283,25 +321,34 @@ export async function evaluateEmployee(
       } satisfies PayNotice,
     };
   }
-  // The final pay: employment ends by the end of the range.
   const later =
-    lastPart &&
-    employee.employmentEndDate !== undefined &&
-    employee.employmentEndDate <= run.to
+    lastPart && leaves
       ? (await readyAdjustments("LATER")).filter(
           (row) =>
             row.direction === "DEDUCTION" && DEBT_KINDS.includes(row.kind),
         )
       : [];
 
-  const [frozen, leave, profile, provident, items, bank] = await Promise.all([
-    employed ? frozenRows(ctx, reads, run, employee._id) : [],
+  const items =
+    employed && lastPart
+      ? (await itemsFor(ctx, reads.items, employee._id)).filter(
+          // Paid whole with the final pay of an earlier half.
+          (item) => !(item.fullMonth && soFar.itemIds.has(item.id)),
+        )
+      : [];
+  // The promise of no absence or lateness is for the month, not for a half.
+  const daysFrom = items.some((item) => item.perfectAttendance)
+    ? wholeMonth.from
+    : run.from;
+  const [frozen, leave, profile, provident, bank] = await Promise.all([
+    employed
+      ? frozenRows(ctx, reads, { from: daysFrom, to: run.to }, employee._id)
+      : [],
     employed
       ? leaveFacts(ctx, employee._id, run.from, run.to, reads.offset)
       : new Map<string, LeaveFact>(),
     profileOf(ctx, employee._id),
     providentOf(ctx, employee._id),
-    employed ? itemsFor(ctx, reads.items, employee._id) : [],
     ctx.tenantDb
       .byIndex<Doc<"hrEmployeePayments">>(
         "hrEmployeePayments",
@@ -311,7 +358,7 @@ export async function evaluateEmployee(
       .unique(),
   ]);
   const taxYear = run.payDate.slice(0, 4);
-  const [year, month, overlap] = await Promise.all([
+  const [year, overlap] = await Promise.all([
     postedRows(
       ctx,
       run,
@@ -319,14 +366,6 @@ export async function evaluateEmployee(
       "by_orgId_employeeId_posted_taxYear",
       "taxYear",
       taxYear,
-    ),
-    postedRows(
-      ctx,
-      run,
-      employee._id,
-      "by_orgId_employeeId_posted_payMonth",
-      "payMonth",
-      run.payMonth,
     ),
     regular
       ? ctx.tenantDb
@@ -354,12 +393,13 @@ export async function evaluateEmployee(
   for (const row of frozen) {
     const stated =
       leave.get(row.businessDate) ??
-      (row.disposition === "LEAVE"
+      (row.disposition === "LEAVE" && row.businessDate >= run.from
         ? await manualLeavePay(ctx, employee._id, row.businessDate)
         : undefined);
     const { day, unknownLeave } = payDay(row, stated);
     days.set(day.date, day);
-    if (unknownLeave) issues.add("LEAVE_PAY_UNKNOWN");
+    // A day of the first half was settled with it, whatever it was.
+    if (unknownLeave && day.date >= run.from) issues.add("LEAVE_PAY_UNKNOWN");
   }
   if (
     overlap.some(
@@ -407,6 +447,16 @@ export async function evaluateEmployee(
     part: run.part,
     parts: run.parts,
     month: run.month,
+    leaves,
+    // What the final pay of an earlier half already gave is not given again.
+    ...(soFar.final === undefined
+      ? {}
+      : {
+          itemDates: datesInRange(
+            addDays(soFar.final.to, 1),
+            wholeMonth.to,
+          ).filter((date) => isEmployedOn(employment, date)),
+        }),
     monthDays: settings.monthDays,
     hoursPerDay: settings.hoursPerDay,
     salaries,
@@ -434,7 +484,9 @@ export async function evaluateEmployee(
             mode: tax.mode,
             allowances: tax.allowancesSatang ?? DEFAULT_ALLOWANCES,
           }
-        : tax,
+        : tax.mode === "FIXED"
+          ? { ...tax, taken: soFar.tax }
+          : tax,
     ssoMember: profile?.ssoMember ?? true,
     ssoMonth: {
       wage: total(month, "ssoWage"),
@@ -503,6 +555,7 @@ export async function evaluateEmployee(
   const row = {
     runId: run._id,
     kind: run.kind,
+    ...(regular && leaves && run.part < run.parts ? { final: true } : {}),
     employeeId: employee._id,
     employeeCode: employee.code,
     employeeName: employee.displayName,

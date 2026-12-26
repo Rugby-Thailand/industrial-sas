@@ -303,6 +303,8 @@ export const hrPayrollTables = {
     tenantFields({
       runId: v.id("hrPayrollRuns"),
       kind: v.union(v.literal("REGULAR"), v.literal("SUPPLEMENTARY")),
+      /** The final pay of a leaver, before the last half of the month. */
+      final: v.optional(v.boolean()),
       employeeId: v.id("hrEmployees"),
       employeeCode: v.string(),
       employeeName: v.string(),
