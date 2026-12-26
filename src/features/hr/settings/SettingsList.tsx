@@ -154,7 +154,7 @@ export function SettingsList({ rest = false }: { readonly rest?: boolean }) {
 }
 
 function useRowValues(overview: SettingsOverview | undefined) {
-  const { t, minutes, date, times, steps } = useSettingsWords();
+  const { t, date, times, late, reminders, steps } = useSettingsWords();
   const { timezone } = useHrAccess();
   const rules = overview?.rules;
   const from = (day: string | null | undefined): RowValue =>
@@ -187,16 +187,7 @@ function useRowValues(overview: SettingsOverview | undefined) {
         return rules.late === null
           ? { text: t("notOn"), set: false }
           : {
-              text: [
-                t("value.late", { time: minutes(rules.late.after) }),
-                ...(rules.late.absentAfter === null
-                  ? []
-                  : [
-                      t("value.absent", {
-                        time: minutes(rules.late.absentAfter),
-                      }),
-                    ]),
-              ].join(" · "),
+              text: late(rules.late.after, rules.late.absentAfter),
               set: true,
             };
       case "approvals":
@@ -261,18 +252,8 @@ function useRowValues(overview: SettingsOverview | undefined) {
         return from(rules.policies?.notices);
       case "payslips":
         return from(rules.policies?.payslips);
-      case "reminders": {
-        const { in: start, out: end } = rules.reminders;
-        const parts = [
-          ...(start === null
-            ? []
-            : [t("value.remindIn", { time: minutes(start) })]),
-          ...(end === null
-            ? []
-            : [t("value.remindOut", { time: minutes(end) })]),
-        ];
-        return { text: parts.join(" · ") || t("off") };
-      }
+      case "reminders":
+        return { text: reminders(rules.reminders.in, rules.reminders.out) };
       case "documents":
         return { text: rules.documentExample };
       case "devices":

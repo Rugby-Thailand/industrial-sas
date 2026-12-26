@@ -149,9 +149,6 @@
   "hr/warnings:openFile": "HR backend built before its screens (2026-12-19); the HR UI phase adds the caller.",
   "hr/warnings:openOwnFile": "HR backend built before its screens (2026-12-19); the HR UI phase adds the caller.",
   "hr/warnings:penaltyPoints": "HR backend built before its screens (2026-12-19); the HR UI phase adds the caller.",
-  "hr/workRules:list": "HR backend built before its screens (2026-12-19); the HR UI phase adds the caller.",
-  "hr/workRules:save": "HR backend built before its screens (2026-12-19); the HR UI phase adds the caller.",
-  "hr/workRules:voidVersion": "HR backend built before its screens (2026-12-19); the HR UI phase adds the caller.",
   "procurement/policy:createDelegation": "no caller on 2026-12-05; review",
   "procurement/policy:revokeDelegation": "no caller on 2026-12-05; review",
   "workspace/current:readCurrent": "Superseded by session/bootstrap:current on 2026-12-19; kept for tabs opened before that deploy. Remove after one release."

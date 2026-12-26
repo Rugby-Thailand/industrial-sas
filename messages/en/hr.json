@@ -864,7 +864,10 @@
       "PERIOD_CLOSE_NOT_IN_PROGRESS": "No close is in progress for this period",
       "PERIOD_CLOSE_UNAVAILABLE": "The close in progress cannot be read. Contact the administrator",
       "PERIOD_PREVIEW_INCOMPLETE": "This period is too large for a single review. Close it from the paged view",
-      "PERIOD_NOT_DRAFT": "This period is no longer a draft"
+      "PERIOD_NOT_DRAFT": "This period is no longer a draft",
+      "WORK_RULES_INVALID": "These values cannot be used. Check them and save again.",
+      "WORK_RULES_STALE": "These rules changed while you were editing. Check them and save again.",
+      "RETROACTIVE_CONFIRMATION_REQUIRED": "This day has passed. Confirm before past days change."
     },
     "selfService": {
       "title": "Your tasks",
@@ -1954,7 +1957,37 @@
         "remindOut": "no clock-out for {time}",
         "devices": "{count, plural, =0 {None} one {# device} other {# devices}}"
       },
-      "title": "Settings"
+      "title": "Settings",
+      "save": "Save",
+      "from": "From",
+      "now": "Now",
+      "coming": "Coming up",
+      "unchanged": "Nothing changed yet",
+      "dateMissing": "Choose the day it starts",
+      "lateFirst": "Set lateness first:",
+      "startNote": "Not on yet. Save to start.",
+      "until": "Until {date}, then: {value}",
+      "pastQuestion": "Change past days from {date} too? Closed periods stay as they are.",
+      "pastSave": "Change past days",
+      "undoChange": "Undo: {change}",
+      "lateAfter": "Late after",
+      "veryLateAfter": "Very late after",
+      "absentAfter": "Absent after",
+      "notCounted": "Not counted",
+      "noClockIn": "No clock-in",
+      "noClockOut": "No clock-out",
+      "after": "After {time}",
+      "bar": {
+        "onTime": "on time",
+        "late": "late",
+        "veryLate": "very late",
+        "absent": "absent",
+        "spokenLate": "Late after {time}",
+        "spokenVeryLate": "very late after {time}",
+        "spokenAbsent": "absent after {time}",
+        "hours": "{count, plural, one {# hour} other {# hours}}",
+        "minutes": "{count, plural, one {# minute} other {# minutes}}"
+      }
     }
   }
 }

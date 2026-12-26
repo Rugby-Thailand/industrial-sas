@@ -3,9 +3,11 @@
 import { useLocale, useTranslations } from "next-intl";
 
 import type { FlowChoice } from "../../../../convex/model/hr/flowChoice";
-import { MONEY_KINDS } from "../../../../convex/model/hr/requests";
 import { formatBusinessDate } from "../format";
 import type { SettingsRules } from "./overview";
+
+/** What a person asks to be paid; overtime counts as work here. */
+const MONEY: readonly string[] = ["EXPENSE", "ADVANCE"];
 
 /** Basis points as people say them: 15000 is 1.5. */
 export const timesOf = (basisPoints: number) => basisPoints / 10_000;
@@ -29,12 +31,30 @@ export function useSettingsWords() {
     t("times", { rate: String(timesOf(basisPoints)) });
   const choice = (value: FlowChoice | "CUSTOM") => t(`choice.${value}`);
 
+  /** "Late after 5 min · absent after 4 h", for the row and the dates. */
+  const late = (after: number, absentAfter: number | null) =>
+    [
+      t("value.late", { time: minutes(after) }),
+      ...(absentAfter === null
+        ? []
+        : [t("value.absent", { time: minutes(absentAfter) })]),
+    ].join(" · ");
+  const reminders = (clockIn: number | null, clockOut: number | null) =>
+    [
+      ...(clockIn === null
+        ? []
+        : [t("value.remindIn", { time: minutes(clockIn) })]),
+      ...(clockOut === null
+        ? []
+        : [t("value.remindOut", { time: minutes(clockOut) })]),
+    ].join(" · ") || t("off");
+
   /** "Team lead", or "Team lead · Money: Lead, then HR" where money differs. */
   const steps = ({ kinds, departments }: SettingsRules["approvals"]) => {
     const of = (money: boolean) => [
       ...new Set(
         kinds
-          .filter(({ kind }) => MONEY_KINDS.has(kind) === money)
+          .filter(({ kind }) => MONEY.includes(kind) === money)
           .map((row) => row.choice),
       ),
     ];
@@ -49,5 +69,15 @@ export function useSettingsWords() {
       ? text
       : `${text} · ${t("stepsDepartments", { count: departments })}`;
   };
-  return { t, locale, minutes, date, times, choice, steps };
+  return {
+    t,
+    locale,
+    minutes,
+    date,
+    times,
+    late,
+    reminders,
+    choice,
+    steps,
+  };
 }

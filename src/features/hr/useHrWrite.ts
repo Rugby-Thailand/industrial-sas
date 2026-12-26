@@ -240,6 +240,8 @@ function operationFor(intent: string): string | undefined {
     ["org-department:", "hr.org.hrDepartments.save"],
     ["org-position:", "hr.org.hrPositions.save"],
     ["org-level:", "hr.org.hrPositionLevels.save"],
+    ["work-rules:", "hr.workRules.save"],
+    ["work-rules-void:", "hr.workRules.void"],
   ];
   return operations.find(([prefix]) => intent.startsWith(prefix))?.[1];
 }
