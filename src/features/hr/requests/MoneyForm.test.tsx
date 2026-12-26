@@ -162,10 +162,17 @@ const pick = (name: string | RegExp, at = 0) =>
 const press = (name: string | RegExp) =>
   fireEvent.click(screen.getByRole("button", { name }));
 const send = () => screen.getByRole("button", { name: "Send" });
-const attach = (at = 0) =>
+const attach = (at = 0, count = 1) =>
   fireEvent.change(
     document.querySelectorAll<HTMLInputElement>('input[type="file"]')[at]!,
-    { target: { files: [new File(["x"], "bill.png", { type: "image/png" })] } },
+    {
+      target: {
+        files: Array.from(
+          { length: count },
+          () => new File(["x"], "bill.png", { type: "image/png" }),
+        ),
+      },
+    },
   );
 const uploads = () => {
   let made = 0;
@@ -304,6 +311,34 @@ describe("an expense", () => {
     expect(await within(first).findByRole("alert")).toBeVisible();
     expect(within(first).queryByText("bill.png")).not.toBeInTheDocument();
     expect(within(second).queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("counts the receipts of all items together, and says how many are left", async () => {
+    const begin = uploads();
+    show("?kind=expense");
+    type("Amount", "10");
+    press("Add an item");
+    attach(0, 20);
+    const first = screen.getByRole("listitem", { name: "Item 1" });
+    await waitFor(() =>
+      expect(within(first).getAllByText("bill.png")).toHaveLength(20),
+    );
+    expect(screen.queryByText(/more file/u)).not.toBeInTheDocument();
+    attach(1, 7);
+    expect(await screen.findByText("3 more files")).toBeVisible();
+    begin.mockClear();
+    attach(1, 4);
+    const second = screen.getByRole("listitem", { name: "Item 2" });
+    expect(within(second).getByRole("alert")).toHaveTextContent(
+      "At most 30 files in one claim",
+    );
+    expect(begin).not.toHaveBeenCalled();
+    attach(1, 3);
+    expect(await screen.findByText("No more files fit")).toBeVisible();
+    for (const button of screen.getAllByRole("button", {
+      name: "Attach receipt",
+    }))
+      expect(button).toBeDisabled();
   });
 
   it("keeps the amount and the reason through another kind and back", () => {

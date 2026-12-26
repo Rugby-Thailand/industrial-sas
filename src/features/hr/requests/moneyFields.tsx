@@ -37,6 +37,8 @@ export interface LineUploads {
   /** The line the last upload was for. */
   readonly at: string | null;
   readonly error: string | null;
+  /** How many more files the whole request takes. */
+  readonly left: number;
   readonly add: (line: ExpenseLine, files: readonly File[]) => void;
 }
 
@@ -76,6 +78,8 @@ function Amount({
 }
 
 const FEW = 5;
+/** The files left are worth a line only when they are running out. */
+const FILES_FEW = 5;
 function CategoryChoice({
   categories,
   value,
@@ -241,7 +245,7 @@ export function ExpenseFields({
               <AttachButton
                 text={t("receipt")}
                 busy={uploads.busy && uploads.at === line.key}
-                disabled={disabled || uploads.busy}
+                disabled={disabled || uploads.busy || uploads.left <= 0}
                 onFiles={(files) => uploads.add(line, files)}
               />
               {several ? null : more}
@@ -259,6 +263,11 @@ export function ExpenseFields({
           </li>
         ))}
       </ul>
+      {uploads.left > FILES_FEW ? null : (
+        <p role="status" className="text-sm leading-6 text-muted">
+          {t("filesLeft", { count: Math.max(0, uploads.left) })}
+        </p>
+      )}
       {several ? (
         <div className="flex flex-wrap items-center justify-between gap-x-4">
           {more}

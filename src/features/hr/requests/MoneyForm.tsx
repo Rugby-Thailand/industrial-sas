@@ -9,6 +9,7 @@ import { hrRefs } from "@/lib/convex/hrApi";
 import { useQuery } from "@/lib/convex/react";
 import { cn } from "@/lib/utils";
 
+import { fileLimit } from "../../../../convex/model/hr/files";
 import { useHrError } from "../HrShared";
 import { baht } from "../parts/money";
 import type { Route } from "./Approvers";
@@ -17,6 +18,7 @@ import { AttachButton, FileList } from "./Files";
 import { KindPicker } from "./KindPicker";
 import { FIELD_LINE, type MyRequest } from "./look";
 import {
+  filesHeld,
   hasMoneyWork,
   moneyDetails,
   moneyMissing,
@@ -68,7 +70,8 @@ export function MoneyForm({
   const [draft, setDraft] = useState(typed ?? initial);
   const [baseline] = useState(initial);
   const [uploadAt, setUploadAt] = useState<string | null>(null);
-  const uploads = useUploads();
+  const uploads = useUploads(fileLimit(kind));
+  const filesLeft = fileLimit(kind).most - filesHeld(draft);
   const expense = kind === "EXPENSE";
   const setting = settings.find(({ key }) => key === kind);
   const needsFile =
@@ -157,9 +160,10 @@ export function MoneyForm({
             busy: uploads.busy,
             at: uploadAt,
             error: uploads.error,
+            left: filesLeft,
             add: (line, files) => {
               setUploadAt(line.key);
-              void uploads.add(files, line.files.length, (sent) =>
+              void uploads.add(files, filesHeld(draft), (sent) =>
                 setDraft((now) => ({
                   ...now,
                   lines: now.lines.map((other) =>
@@ -200,7 +204,7 @@ export function MoneyForm({
               disabled={locked}
               onFiles={(files) => {
                 setUploadAt(null);
-                void uploads.add(files, draft.files.length, (sent) =>
+                void uploads.add(files, filesHeld(draft), (sent) =>
                   setDraft((now) => ({
                     ...now,
                     files: [...now.files, ...sent],

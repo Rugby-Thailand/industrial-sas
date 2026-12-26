@@ -14,7 +14,6 @@ import {
   attachmentRefusal,
   attachmentViews,
   claimAttachments,
-  MAX_RECORD_ATTACHMENTS,
   signAttachment,
 } from "./attachments";
 import { canReadLeave, leaveBlocker } from "./leaveApproval";
@@ -125,10 +124,7 @@ export const addAttachments = mutationWithOrg({
         const clock = orgClock(ctx);
         if (clock === null) return fail("TIMEZONE_UNSUPPORTED");
         const files = [...(row.attachmentIds ?? []), ...args.attachmentIds];
-        if (
-          args.attachmentIds.length === 0 ||
-          files.length > MAX_RECORD_ATTACHMENTS
-        )
+        if (args.attachmentIds.length === 0)
           return fail("ATTACHMENT_INVALID", "attachmentIds");
         const refused = await attachmentRefusal(ctx, files, "REQUEST", row._id);
         if (refused) return refused;

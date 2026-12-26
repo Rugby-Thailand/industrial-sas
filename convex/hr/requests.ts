@@ -10,6 +10,7 @@ import {
   mutationWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
+import { fileLimit } from "../model/hr/files";
 import {
   authorizeStep,
   MAX_REQUEST_REASON,
@@ -267,6 +268,7 @@ export async function prepareRequest(
       attachmentIds,
       "REQUEST",
       input.currentRequestId,
+      fileLimit(details.kind),
     ));
   if (refused) return refused;
   const other = await counterpartyOf(ctx, valid.details);

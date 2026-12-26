@@ -5,6 +5,10 @@ import { useEffect, useRef, useState } from "react";
 import { useMutation } from "@/lib/convex/react";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { uploadSignedFile } from "@/lib/uploadSignedFile";
+import {
+  RECORD_FILES,
+  type FileLimit,
+} from "../../../../convex/model/hr/files";
 
 export interface UploadedFile {
   readonly id: string;
@@ -12,13 +16,12 @@ export interface UploadedFile {
 }
 export const FILE_TYPES = ["image/jpeg", "image/png", "application/pdf"];
 const MAX_BYTES = 10 * 1024 * 1024;
-const MAX_FILES = 10;
 
 /**
  * Send files before the request that needs them. A file belongs to its
  * uploader alone until the request is saved.
  */
-export function useUploads() {
+export function useUploads(limit: FileLimit = RECORD_FILES) {
   const begin = useMutation(hrRefs.beginUpload);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -26,7 +29,7 @@ export function useUploads() {
   useEffect(() => () => running.current?.abort(), []);
   const add = async (
     files: readonly File[],
-    /** How many files are in the same place already. */
+    /** How many files the record has already. */
     held: number,
     onUploaded: (files: readonly UploadedFile[]) => void,
   ) => {
@@ -35,8 +38,8 @@ export function useUploads() {
       ? "ATTACHMENT_TYPE_INVALID"
       : files.some((file) => file.size === 0 || file.size > MAX_BYTES)
         ? "ATTACHMENT_SIZE_INVALID"
-        : held + files.length > MAX_FILES
-          ? "ATTACHMENT_LIMIT"
+        : held + files.length > limit.most
+          ? limit.code
           : null;
     setError(wrong);
     if (wrong !== null) return;
