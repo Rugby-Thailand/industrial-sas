@@ -149,7 +149,7 @@ it("says what was decided, by whom and why, and lets it be taken back", async ()
     { ...OTHER, status: "NOTHING", by: "Wipa Kanda", reason: "Unpaid trial" },
   ]);
   expect(rows()[0]).toHaveTextContent("Paid here");
-  expect(rows()[1]).toHaveTextContent("Unpaid trial · Wipa KandaNothing owed");
+  expect(rows()[1]).toHaveTextContent("Unpaid trialWipa KandaNothing owed");
   fireEvent.click(
     screen.getByRole("button", { name: "Choose again for Mali Saelim" }),
   );

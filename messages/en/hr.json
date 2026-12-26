@@ -3331,7 +3331,8 @@
         "save": "Save",
         "cancel": "Cancel"
       },
-      "owing": "Still owe money, and are not paid in this run"
+      "owing": "Still owe money, and are not paid in this run",
+      "time": "Time {range}"
     },
     "payRules": {
       "title": "How you pay",

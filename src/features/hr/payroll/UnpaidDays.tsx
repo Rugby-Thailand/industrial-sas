@@ -227,7 +227,10 @@ function Person({
     >
       {one.reason === null ? null : (
         <span className="block text-xs leading-5 wrap-anywhere text-text">
-          {one.by === null ? one.reason : `${one.reason} · ${one.by}`}
+          {one.reason}
+          {one.by === null ? null : (
+            <span className="block text-muted">{one.by}</span>
+          )}
         </span>
       )}
     </ListRow>

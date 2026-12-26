@@ -171,9 +171,12 @@ export function PayRunPrepare({
                   ) : undefined
                 }
               >
-                <span className="inline-flex max-w-full items-center gap-1">
-                  {t("range", {
-                    range: payRangeText(from, to, locale),
+                {t("time", { range: payRangeText(from, to, locale) })}
+                {run !== undefined && hasOwnDates(run) ? null : (
+                  <DaysNote days={value.days} usual={value.usual} />
+                )}
+                <span className="flex items-center gap-1">
+                  {t("payDay.on", {
                     date: dayInPeriod(value.payDate, locale),
                   })}
                   <PayDayButton
@@ -181,9 +184,6 @@ export function PayRunPrepare({
                     onOpen={() => setSettingDay(true)}
                   />
                 </span>
-                {run !== undefined && hasOwnDates(run) ? null : (
-                  <DaysNote days={value.days} usual={value.usual} />
-                )}
                 {canManage ? null : (
                   <span className="block text-muted">{t("notCalculated")}</span>
                 )}
