@@ -12,6 +12,7 @@ import {
   comparableCodes,
   isBridged,
   missingMarkers,
+  sourceGrantsTargets,
   splitGranting,
   withBridgedCodes,
   withMirrors,
@@ -29,13 +30,20 @@ describe("every split", () => {
       expect(new Set(pick).size).toBe(pick.length);
   });
 
-  it("gives a bridged role its targets, a split one nothing, and neither the source", () => {
+  it("gives a bridged role its targets, and a split one only through a source that left the registry", () => {
     for (const split of ROLE_SPLITS) {
-      const { marker, source, targets } = split;
+      const { marker, source, targets, mirrored } = split;
       expect(isBridged({}, split)).toBe(true);
       expect(isBridged({ [marker]: 1 }, split)).toBe(false);
       expect(withBridgedCodes([source], {})).toEqual([source, ...targets]);
-      expect(withBridgedCodes([source], { [marker]: 1 })).toEqual([source]);
+      // Only the version before the split stores such a source on its own.
+      expect(withBridgedCodes([source], { [marker]: 1 })).toEqual(
+        mirrored === true ? [source, ...targets] : [source],
+      );
+      expect(sourceGrantsTargets({}, split)).toBe(true);
+      expect(sourceGrantsTargets({ [marker]: 1 }, split)).toBe(
+        mirrored === true,
+      );
       expect(withBridgedCodes(targets, {})).toEqual(targets);
       // Never listed twice, whichever targets a role already stores.
       expect(withBridgedCodes([targets[0]!, source], {})).toEqual([

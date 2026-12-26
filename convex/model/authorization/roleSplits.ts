@@ -5,7 +5,8 @@
  * marker. Until it is split it still does everything the source used to
  * allow, so nobody loses access on deploy. A role gets the marker when it is
  * created, when an Access page change saves it, and when the backfill of the
- * split gives it the new codes. From then on it grants exactly its own codes.
+ * split gives it the new codes. From then on it grants exactly its own codes,
+ * except through a source that left the registry (`mirrored`).
  *
  * Bridge a role on its codes **as stored**, and drop the codes the registry
  * does not list only after that: a source can be such a code.
@@ -34,8 +35,9 @@ export interface RoleSplit {
   /**
    * The source left the registry, and stays stored beside a complete set of
    * targets. The version before the split reads only the source, so undoing
-   * the split keeps the access of whoever has all of it. It grants nothing
-   * to a role that is already split.
+   * the split keeps the access of whoever has all of it. A role saved while
+   * the split is undone stores the source alone and keeps its marker, so a
+   * stored source grants every target whatever the marker says.
    */
   readonly mirrored?: true;
 }
@@ -78,11 +80,22 @@ export const RETIRED_CODES: readonly string[] = [RETIRED_HR_ADMIN];
 /** Most rows a default role can hold on top of today's default codes. */
 export const UNLISTED_CODE_LIMIT = HR_SPLIT_CODES.length + RETIRED_CODES.length;
 
-/** Whether a role still gets the split's targets from its source code. */
+/** Whether a role is not split yet: its backfill and `verify` ask this. */
 export const isBridged = (role: SplitMarkers, split: RoleSplit): boolean =>
   role[split.marker] === undefined;
 
-/** The split whose source also grants `code` to a bridged role, if any. */
+/**
+ * Whether the split's source, when the role stores it, grants the targets.
+ * Every reader of a role's codes asks this. A mirrored source always does:
+ * this version stores it only beside all of them (`withMirrors`), so it adds
+ * nothing to a role saved here.
+ */
+export const sourceGrantsTargets = (
+  role: SplitMarkers,
+  split: RoleSplit,
+): boolean => split.mirrored === true || isBridged(role, split);
+
+/** The split whose source can also grant `code`, if any. */
 export const splitGranting = (code: string): RoleSplit | undefined =>
   ROLE_SPLITS.find(({ targets }) => targets.includes(code));
 
@@ -93,7 +106,7 @@ export function withBridgedCodes(
 ): string[] {
   const codes = new Set(storedCodes);
   const bridged = ROLE_SPLITS.filter(
-    (split) => isBridged(role, split) && codes.has(split.source),
+    (split) => sourceGrantsTargets(role, split) && codes.has(split.source),
   ).flatMap(({ targets }) => targets.filter((code) => !codes.has(code)));
   return [...storedCodes, ...bridged];
 }

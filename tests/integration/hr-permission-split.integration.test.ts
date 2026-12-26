@@ -591,17 +591,38 @@ describe("the backfill", () => {
     expect(await t.storedCodes(plain)).toEqual(["hr.self.access"]);
   });
 
-  it("repairs a role that was saved while the split was undone", async () => {
+  /** That version kept the marker and stored the older code alone. */
+  const savedWhileUndone = async (codes: readonly string[]) => {
     const t = await tenant();
-    // That version kept the marker and stored the older code alone.
-    const roleId = await t.storedRole("custom", HR_LEAD);
+    const roleId = await t.storedRole("custom", codes);
     await t.world.t.run((ctx) => ctx.db.patch(roleId, { hrSplitAt: 1 }));
-    const holder = await t.member("holder", [roleId]);
-    expect(await t.opened(holder.subject)).toEqual(openedBefore(REVIEWER));
+    return { t, roleId, holder: await t.member("holder", [roleId]) };
+  };
+
+  it("completes a role that was saved while the split was undone, which worked all along", async () => {
+    const { t, roleId, holder } = await savedWhileUndone(HR_LEAD);
+    expect(await t.opened(holder.subject)).toEqual(openedBefore(HR_LEAD));
     expect(await t.unfinished()).toEqual([roleId]);
     expect(await t.backfill()).toMatchObject({ granted: 11, marked: 0 });
     expect(await t.unfinished()).toEqual([]);
     expect(await t.opened(holder.subject)).toEqual(openedBefore(HR_LEAD));
+  });
+
+  it("finds nothing left to do for one that was renamed first", async () => {
+    const { t, roleId, holder } = await savedWhileUndone(HR_LEAD);
+    const shown = await t.listed(roleId);
+    expect(shown).toEqual([...REVIEWER, ...NEW_CODES].sort());
+    await t.access(roles.updateRoleCells, {
+      roleId,
+      name: "Renamed",
+      permissionCodes: shown,
+    });
+    expect(await t.opened(holder.subject)).toEqual(openedBefore(HR_LEAD));
+    expect(await t.storedCodes(roleId)).toEqual(
+      [...HR_LEAD, ...NEW_CODES].sort(),
+    );
+    expect(await t.unfinished()).toEqual([]);
+    expect(await t.backfill()).toMatchObject({ granted: 0, marked: 0 });
   });
 
   it("covers every organization, a page at a time", async () => {

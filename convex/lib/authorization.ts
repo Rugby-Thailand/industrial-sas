@@ -3,7 +3,10 @@ import type { GenericId } from "convex/values";
 
 import type { DataModel } from "../schema";
 import { AUTHORIZATION_DENIAL_CODE } from "../model/authorization/denialCodes";
-import { isBridged, splitGranting } from "../model/authorization/roleSplits";
+import {
+  sourceGrantsTargets,
+  splitGranting,
+} from "../model/authorization/roleSplits";
 import {
   PERMISSIONS_BY_CODE,
   evaluateAuthorization,
@@ -484,7 +487,11 @@ export async function resolveAuthorizationFacts(
       // Read with `grant.roleId`, which the check above proved is `role._id`.
       let grantRow = await read.rolePermission;
       let expectedCode = permission.code;
-      if (grantRow === null && split !== undefined && isBridged(role, split)) {
+      if (
+        grantRow === null &&
+        split !== undefined &&
+        sourceGrantsTargets(role, split)
+      ) {
         grantRow = await lookups.findRolePermission({
           orgId,
           roleId: role._id,
