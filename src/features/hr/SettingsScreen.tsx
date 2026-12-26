@@ -2,7 +2,7 @@
 
 import { useMutation } from "convex/react";
 import { useTranslations } from "next-intl";
-import { useId, type ReactNode } from "react";
+import { useId, type ReactElement, type ReactNode } from "react";
 
 import { CursorPagination } from "@/components/system/CursorPagination";
 import { usePendingGuard } from "@/components/providers/draftGuard";
@@ -27,7 +27,9 @@ import { HrPagedState, HrSearchField, useHrPagedQuery } from "./HrPagedList";
 import { HrPolicySettings } from "./HrPolicySettings";
 import { HrInlineError, useHrBack, WriteFeedback } from "./HrShared";
 import { ApprovalSteps } from "./settings/ApprovalSteps";
+import { ClockDevices } from "./settings/ClockDevices";
 import { ClockPlaces } from "./settings/ClockPlaces";
+import { DocumentNumbers } from "./settings/DocumentNumbers";
 import { HolidaysSettings } from "./settings/HolidaysSettings";
 import { LateRules } from "./settings/LateRules";
 import { LeaverRules } from "./settings/LeaverRules";
@@ -91,7 +93,12 @@ function useSettingsHelp(section: HrSettingsSection | null): ReactNode {
   }
 }
 
-function SettingsPage({ section }: { readonly section: HrSettingsSection }) {
+/** Every section has its page; the return type fails the build without one. */
+function SettingsPage({
+  section,
+}: {
+  readonly section: HrSettingsSection;
+}): ReactElement {
   switch (section) {
     case "rest":
       return <SettingsList rest />;
@@ -122,12 +129,14 @@ function SettingsPage({ section }: { readonly section: HrSettingsSection }) {
       return <LeaverRules />;
     case "reminders":
       return <ReminderRules />;
+    case "documents":
+      return <DocumentNumbers />;
+    case "devices":
+      return <ClockDevices />;
     case "access":
       return <AccessPanel />;
     case "policy":
       return <SystemFacts />;
-    default:
-      return null;
   }
 }
 

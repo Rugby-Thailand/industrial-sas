@@ -1,34 +1,19 @@
 "use client";
 
 import { LocateFixed } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useId, useState } from "react";
 
-import { useDraftGuard } from "@/components/providers/draftGuard";
 import AnimatedToggle from "@/components/ui/animated-toggle";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  type DialogCompletionHandle,
-} from "@/components/ui/dialog";
 import { FormField } from "@/components/ui/FormField";
 import { IconButton } from "@/components/ui/IconButton";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Segmented } from "@/components/ui/Segmented";
 import { SelectControl } from "@/components/ui/SelectControl";
-import { useAsyncOperation } from "@/hooks/useAsyncOperation";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { useMutation } from "@/lib/convex/react";
 
-import { useDialogCompletion, useRefusalFields } from "../HrOrgShared";
-import { useHrError, WriteFeedback } from "../HrShared";
-import { useHrWrite, type HrWriteState } from "../useHrWrite";
+import { useHrError } from "../HrShared";
 import { PlacePicture } from "./PlacePicture";
 import {
   PLACE_TYPES,
@@ -39,6 +24,12 @@ import {
   type PlaceRow,
 } from "./places";
 import { RangeControl } from "./RangeControl";
+import {
+  RecordActions,
+  RecordDialog,
+  useRecordForm,
+  type RecordSettle,
+} from "./RecordEditor";
 import { sameValue } from "./ruleVersions";
 import type { usePosition } from "./usePosition";
 import { useSettingsWords } from "./useSettingsWords";
@@ -55,7 +46,7 @@ interface EditorProps {
   readonly last: boolean;
 }
 
-/** One Back-aware Dialog for a new place and for a saved one. */
+/** One Dialog for a new place and for a saved one. */
 export function PlaceEditor({
   open,
   onOpenChange,
@@ -65,29 +56,14 @@ export function PlaceEditor({
   readonly onOpenChange: (open: boolean) => void;
 }) {
   const { t } = useSettingsWords();
-  const dialog = useRef<DialogCompletionHandle>(null);
-  const [pending, setPending] = useState(false);
-  const completed = useDialogCompletion(pending, dialog, () =>
-    onOpenChange(false),
-  );
   return (
-    <Dialog
+    <RecordDialog
       open={open}
       onOpenChange={onOpenChange}
-      backPending={pending}
-      completionRef={dialog}
+      title={t(form.row === undefined ? "places.add" : "places.edit")}
     >
-      <DialogContent closeLabel={t("close")} size="sm">
-        <DialogHeader>
-          <DialogTitle>
-            {t(form.row === undefined ? "places.add" : "places.edit")}
-          </DialogTitle>
-        </DialogHeader>
-        {open ? (
-          <PlaceForm {...form} onPending={setPending} onSaved={completed} />
-        ) : null}
-      </DialogContent>
-    </Dialog>
+      {(settle) => <PlaceForm {...form} {...settle} />}
+    </RecordDialog>
   );
 }
 
@@ -97,32 +73,14 @@ function PlaceForm({
   position: { fix, find },
   qrAvailable,
   last,
-  onPending,
-  onSaved,
-}: EditorProps & {
-  readonly onPending: (pending: boolean) => void;
-  readonly onSaved: () => void;
-}) {
+  ...settle
+}: EditorProps & RecordSettle) {
   const { t, distance } = useSettingsWords();
-  const form = useTranslations("Hr.form");
   const message = useHrError();
-  const refusal = useRefusalFields();
   const id = useId();
   const save = useMutation(hrRefs.saveClockPlace);
   // The version this editor opened; a change made meanwhile is refused.
   const [row] = useState(opened);
-  const target = `clock-place:${siteId}:${row?.id ?? "new"}`;
-  const op = useAsyncOperation({
-    scope: target,
-    describeError: () => "",
-    navigation: "owned",
-  });
-  const write = useHrWrite(target, undefined, row?.version ?? 0);
-  useLayoutEffect(() => {
-    onPending(write.pending);
-    return () => onPending(false);
-  }, [onPending, write.pending]);
-
   const [initial] = useState(() => ({
     name: row?.name ?? "",
     method: row?.method ?? ("GPS" as const),
@@ -136,18 +94,19 @@ function PlaceForm({
   const [byHand, setByHand] = useState(false);
   const draft =
     fix.kind === "FOUND" && !byHand ? { ...typed, position: fix.text } : typed;
-  const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
-  const guard = useDraftGuard(
-    write.state.kind !== "SAVED" && !sameValue(draft, initial),
-    () => {
+  const form = useRecordForm({
+    ...settle,
+    target: `clock-place:${siteId}:${row?.id ?? "new"}`,
+    version: row?.version ?? 0,
+    dirty: !sameValue(draft, initial),
+    discard: () => {
       setTyped(initial);
       setByHand(true);
-      setErrors({});
     },
-    write.pending,
-  );
+  });
+  const { errors, setErrors, write } = form;
   const change = (next: Partial<typeof initial>) => {
-    if (write.state.kind !== "IDLE") write.reset();
+    form.touch();
     setTyped({ ...draft, ...next });
     // Nothing is lost while the device is still looking.
     if (next.position !== undefined || fix.kind === "FOUND") setByHand(true);
@@ -155,10 +114,6 @@ function PlaceForm({
 
   const gps = draft.method === "GPS";
   const finding = fix.kind === "FINDING";
-  const finish = (result: HrWriteState<unknown>) => {
-    setErrors(refusal(result));
-    if (result.kind === "SAVED") guard.settle(() => op.complete(onSaved));
-  };
   const submit = () => {
     const point = readPosition(draft.position);
     const missing = {
@@ -174,24 +129,20 @@ function PlaceForm({
         ?.focus();
       return;
     }
-    void op.run(
-      () =>
-        write.submit((requestId) =>
-          save({
-            requestId,
-            warehouseId: siteId,
-            ...(row === undefined ? {} : { placeId: row.id }),
-            expectedVersion: row?.version ?? 0,
-            name: draft.name.trim(),
-            method: draft.method,
-            placeType: draft.placeType,
-            status: draft.on ? "ACTIVE" : "INACTIVE",
-            ...(gps && point !== null
-              ? { ...point, radiusMeters: draft.radius }
-              : {}),
-          } as never),
-        ),
-      finish,
+    form.send((requestId) =>
+      save({
+        requestId,
+        warehouseId: siteId,
+        ...(row === undefined ? {} : { placeId: row.id }),
+        expectedVersion: row?.version ?? 0,
+        name: draft.name.trim(),
+        method: draft.method,
+        placeType: draft.placeType,
+        status: draft.on ? "ACTIVE" : "INACTIVE",
+        ...(gps && point !== null
+          ? { ...point, radiusMeters: draft.radius }
+          : {}),
+      } as never),
     );
   };
 
@@ -358,24 +309,7 @@ function PlaceForm({
           ) : null}
         </div>
       )}
-      <WriteFeedback
-        state={write.state}
-        onRetry={() => void op.run(() => write.retry(), finish)}
-      />
-      <DialogFooter>
-        <DialogClose asChild>
-          <Button type="button" variant="outline" disabled={write.pending}>
-            {form("cancel")}
-          </Button>
-        </DialogClose>
-        <Button
-          type="submit"
-          disabled={write.locked || finding}
-          pending={write.pending}
-        >
-          {t("save")}
-        </Button>
-      </DialogFooter>
+      <RecordActions form={form} disabled={finding} />
     </form>
   );
 }

@@ -2122,6 +2122,43 @@
         "showCode": "Show the code",
         "codeOf": "Code for {name}",
         "codeHint": "Keep this open on a screen at the gate. The code changes by itself."
+      },
+      "document": {
+        "example": "Example number",
+        "prefix": "Starts with",
+        "restart": "Counts from 1 again",
+        "period": {
+          "MONTH": "Every month",
+          "YEAR": "Every year",
+          "NONE": "Never"
+        },
+        "digits": "Digits",
+        "digitCount": "{amount} digits",
+        "newOnly": "New documents only. Numbers already given stay.",
+        "WARNING": "Warning letter",
+        "PAYROLL_RUN": "Payroll run"
+      },
+      "device": {
+        "none": "No fingerprint device yet",
+        "add": "Add a device",
+        "edit": "Edit device",
+        "name": "Name",
+        "serial": "Serial number",
+        "serialHint": "It is on the label at the back",
+        "on": "In use",
+        "off": "Off",
+        "lastRead": "Last read {date}",
+        "people": "People on {name}",
+        "noPeople": "Adding people needs the right to see employees.",
+        "nobody": "Nobody on this device yet",
+        "number": "Number on the device",
+        "numberMissing": "Enter the number on the device first",
+        "numberTaken": "This number belongs to {name}",
+        "search": "Search for a person, then choose",
+        "noMatch": "Nobody found at this workplace",
+        "has": "Number {number}",
+        "unlink": "Take {name} off this device",
+        "notYourself": "You cannot add your own number. Ask somebody else who keeps the rules."
       }
     }
   }
