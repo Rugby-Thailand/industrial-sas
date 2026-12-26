@@ -11,7 +11,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { hrRefs } from "@/lib/convex/hrApi";
 import { HR_CODES } from "@/lib/navigation";
-import { PAYROLL_CODES } from "@/lib/navigationHr";
+import { PAYROLL_CODES, PERSON_TABS } from "@/lib/navigationHr";
 
 import { HrPersonScreen } from "./PersonScreen";
 
@@ -65,7 +65,10 @@ beforeEach(() => {
     }),
   );
 });
-afterEach(() => void vi.unstubAllGlobals());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 async function openPay() {
   fireEvent.click(tab("Pay"));
@@ -114,8 +117,43 @@ it.each<[string, () => string]>([
 });
 
 it("has no Pay tab for a member who may not read payroll", () => {
-  signInWith(HR_CODES.peopleRead, HR_CODES.privateRead, HR_CODES.warnings);
+  pay.access.permissions = [
+    HR_CODES.peopleRead,
+    HR_CODES.privateRead,
+    HR_CODES.warnings,
+  ];
   renderPay(screenOf("e1"));
+  expect(tab("Warnings")).toBeVisible();
   expect(screen.queryByRole("tab", { name: "Pay" })).toBeNull();
   expect(screen.queryByTestId("hr-pay-open")).toBeNull();
+});
+
+it("keeps seven tabs on one row, with the open one scrolled into view", () => {
+  pay.access.permissions = [
+    HR_CODES.peopleRead,
+    HR_CODES.privateRead,
+    HR_CODES.warnings,
+    HR_CODES.basicRoles,
+    PAYROLL_CODES.read,
+  ];
+  // Each tab is 90 px wide on a phone 320 px wide.
+  const size = (name: "offsetLeft" | "offsetWidth" | "clientWidth") =>
+    vi.spyOn(HTMLElement.prototype, name as "offsetLeft", "get");
+  size("clientWidth").mockReturnValue(288);
+  size("offsetWidth").mockReturnValue(90);
+  size("offsetLeft").mockImplementation(function (this: HTMLElement) {
+    return this.role === "tab"
+      ? 90 * [...this.parentElement!.children].indexOf(this)
+      : 0;
+  });
+  renderPay(screenOf("e1"));
+  const row = screen.getByRole("tablist");
+  expect(screen.getAllByRole("tab")).toHaveLength(PERSON_TABS.length);
+  expect(row).toHaveClass("overflow-x-auto");
+  expect(row).not.toHaveClass("flex-wrap");
+  expect(row.scrollLeft).toBe(0);
+  fireEvent.click(tab("Pay"));
+  expect(row.scrollLeft).toBe(6 * 90 - 288);
+  fireEvent.click(tab("Job"));
+  expect(row.scrollLeft).toBe(0);
 });

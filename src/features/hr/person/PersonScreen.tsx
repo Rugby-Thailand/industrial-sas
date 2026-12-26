@@ -188,7 +188,6 @@ export function HrPersonScreen({
                     value,
                     label: t(`tab.${value}`),
                   }))}
-                  className="flex-wrap gap-y-2.5"
                 />
                 <div
                   // Private details never outlive the member who opened them.
