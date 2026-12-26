@@ -32,6 +32,7 @@ import { TabList, tabPanelProps } from "@/components/ui/Tabs";
 import { ListRow, RowList } from "@/components/ui/ListRow";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Link } from "@/i18n/navigation";
+import { cn } from "@/lib/utils";
 import { failureCodeOf } from "@/lib/convex/ledgerState";
 import { useGuardedUrl, useQueryParams } from "@/lib/deepLink";
 import {
@@ -53,6 +54,13 @@ import { RequestStatusBadge } from "./RequestStatusBadge";
 import { moneyText } from "./purchaseDraft";
 
 type Queue = FunctionReturnType<typeof api.procurement.requests.listMine>;
+
+/*
+ * On a phone the bottom bar has these places, so the page shows only the name
+ * of the open one. The sizes are those of the bar's own row in `globals.css`.
+ */
+const NOT_WITH_BAR = "[@media(width<64rem)_and_(height>30rem)]:hidden";
+const WITH_BAR = "hidden [@media(width<64rem)_and_(height>30rem)]:block";
 
 export function PurchasingHub() {
   const { authenticated, readiness } = useWorkspace();
@@ -283,6 +291,8 @@ function HubContent({ authenticated }: { authenticated: boolean }) {
   const choose = (next: PurchasingView) =>
     openUrl(purchasingViewPath(next), undefined, "replace");
   const tabbed = views.length > 1;
+  // The bar needs two places and leaves the exceptions to the menu.
+  const barred = views.filter((name) => name !== "exceptions").length > 1;
   const mine = queueOutcome(mineRead);
   const assigned = queueOutcome(assignedRead);
   const orders = queueOutcome(ordersRead);
@@ -361,13 +371,20 @@ function HubContent({ authenticated }: { authenticated: boolean }) {
               value={view}
               onValueChange={choose}
               onePanel
+              {...(barred ? { className: NOT_WITH_BAR } : {})}
               tabs={views.map((candidate) => ({
                 value: candidate,
                 label: navigation(PURCHASING_QUEUES[candidate].labelKey),
               }))}
             />
-          ) : (
-            <h2 className="text-base font-semibold text-text">
+          ) : null}
+          {tabbed && !barred ? null : (
+            <h2
+              className={cn(
+                "text-base font-semibold text-text",
+                tabbed && WITH_BAR,
+              )}
+            >
               {navigation(PURCHASING_QUEUES[view].labelKey)}
             </h2>
           )}
