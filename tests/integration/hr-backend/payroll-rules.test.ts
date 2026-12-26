@@ -50,7 +50,7 @@ const saveSettings = (
     cutOffDay?: number;
     payslipRelease?: "CONFIRMED";
   },
-  expectedVersion = 0,
+  expectedVersion = 1,
 ) =>
   f.call(HR_USER, settings.save, {
     requestId: hrRequestId(),

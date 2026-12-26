@@ -494,6 +494,7 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   example("hr/announcements:self", "query", () => ({})),
   example("hr/notifications:list", "query", () => ({})),
   example("hr/notifications:unreadSummary", "query", () => ({})),
+  example("hr/payslipOverview:overview", "query", () => ({})),
   example("hr/payslips:list", "query", () => ({})),
   example("hr/org:getCompanyProfile", "query", () => ({})),
   example("hr/roster:shifts", "query", (world) => ({
@@ -573,6 +574,7 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
     runId: "missing",
     results: [{ rowId: "missing", status: "PAID" }],
   })),
+  example("hr/payrollReads:month", "query", () => ({ fallback: "2026-12" })),
   example("hr/payrollReads:runs", "query", () => ({})),
   example("hr/payrollRuns:create", "mutation", () => ({
     requestId: "coverage-hr-payroll-run",

@@ -14,6 +14,7 @@ import {
 } from "react";
 
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
+import { useEntryLabel } from "@/components/shell/useEntryLabel";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { formatBusinessDate } from "@/lib/dateFormat";
 import {
@@ -82,6 +83,7 @@ export interface SearchResult {
 /** Label helpers shared by normal results and AI choices. */
 export function useResultLabels() {
   const nav = useTranslations("Navigation");
+  const label = useEntryLabel();
   const t = useTranslations("Search");
   const locale = useLocale();
   return useMemo(() => {
@@ -94,7 +96,6 @@ export function useResultLabels() {
       formatBusinessDate(value, locale, { weekday: true, short: true });
     const range = (from: string, to: string) =>
       `${formatBusinessDate(from, locale, { short: true })} – ${formatBusinessDate(to, locale, { short: true })}`;
-    const label = (destination: StaticDestination) => nav(destination.labelKey);
     const employeeDetail = (employee: EmployeeHit) =>
       [employee.code, employee.siteCode, employee.active ? null : t("inactive")]
         .filter(Boolean)
@@ -212,7 +213,7 @@ export function useResultLabels() {
       periodDetail,
       choiceResult,
     };
-  }, [locale, nav, t]);
+  }, [label, locale, nav, t]);
 }
 
 const SCHEDULE_WORDS = ["ตารางงาน", "กะ", "schedule", "shift"];

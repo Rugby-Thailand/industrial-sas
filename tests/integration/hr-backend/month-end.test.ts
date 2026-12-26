@@ -14,10 +14,12 @@ import * as reads from "../../../convex/hr/payrollReads";
 import * as requests from "../../../convex/hr/requests";
 import * as review from "../../../convex/hr/review";
 import * as runs from "../../../convex/hr/payrollRuns";
+import * as payrollSettings from "../../../convex/hr/payrollSettings";
 import * as salary from "../../../convex/hr/salary";
 import * as slips from "../../../convex/hr/payrollSlips";
 import { thailandDefaults } from "../../../convex/model/hr/policy";
 import { HR_USER, hrRequestId, ready, saved } from "../../fixtures/hr-backend";
+import { PAY_SETTINGS } from "../../fixtures/hr-payroll";
 import { at, dec, timeWorld } from "../../fixtures/hr-time";
 
 const MONTH = "2026-12";
@@ -45,6 +47,7 @@ it("turns a month of clocking into correct, paid salaries", async () => {
       "hr/payrollPayments": payments,
       "hr/payrollReads": reads,
       "hr/payrollRuns": runs,
+      "hr/payrollSettings": payrollSettings,
       "hr/payrollSlips": slips,
       "hr/requests": requests,
       "hr/review": review,
@@ -280,6 +283,13 @@ it("turns a month of clocking into correct, paid salaries", async () => {
     }),
   );
 
+  saved(
+    await f.call(HR_USER, payrollSettings.save, {
+      ...command(),
+      expectedVersion: 0,
+      settings: PAY_SETTINGS,
+    }),
+  );
   const runId = saved(
     await f.call(HR_USER, runs.create, {
       ...command(),

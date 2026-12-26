@@ -84,6 +84,20 @@ commands, from clocking to an opened payslip. Start there.
 - Access administrators read `hrPayViews` under History on the Access page. One
   look at a person counts once in ten minutes for each kind of figure.
 
+- `/hr/payroll` shows one month and drives its run: the server works in short
+  steps and the page asks for the next one, so an interrupted calculation goes
+  on from where it stopped. `payrollReads.month` answers where the run stands,
+  `payrollReads.changes` whose pay differs from last month. The comparison is
+  worked out while the run calculates (`convex/hr/payrollCompare.ts`).
+- How the company pays is `hrPayrollSettings`, on `/hr/payroll/settings`. No
+  answer has a default: until it is saved, nothing calculates
+  (`PAYROLL_SETTINGS_REQUIRED`). Two answers are fixed on that page: whoever
+  calculates cannot approve, and staff see a payslip once it is recorded as
+  paid. Changing the cut-off moves an unconfirmed run to the new dates only when
+  somebody calculates again.
+- Without `hr.payroll.read`, a member with `hr.payslips.manage` finds the same
+  address as "Payslip files" (`payslipOverview.overview`, counts only).
+
 ### Turning it on
 
 - `hr.payroll.*` comes with the built-in roles Payroll officer and Pay approver,

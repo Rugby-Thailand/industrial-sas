@@ -163,7 +163,7 @@ export const QUICK_MENU_CATALOG: readonly QuickMenuEntry[] = Object.freeze(
       hr("hr.shifts", HR_PERMISSION.scheduleManage),
       hr("hr.announcements", undefined, "ANNOUNCEMENT_PUBLISHED"),
       hr("hr.periods", [HR_PERMISSION.periodClose, HR_PERMISSION.periodExport]),
-      hr("hr.payroll", HR_PERMISSION.payslipsManage),
+      hr("hr.payroll", [CODE.hrPayroll.read, HR_PERMISSION.payslipsManage]),
       hr("hr.settings", [
         HR_PERMISSION.rulesManage,
         HR_PERMISSION.scheduleManage,

@@ -37,6 +37,7 @@ import { HrShortcuts } from "./HrShortcuts";
 import { HrHomeUpdates } from "./HrHomeUpdates";
 import { HrUpcomingHoliday } from "./HolidaysScreen";
 import { NoticeWaiting } from "./news/NoticeWaiting";
+import { PayrollToday } from "./payroll/PayrollToday";
 import {
   clearHrClockRecoveryExcept,
   useHrClockWrite,
@@ -68,6 +69,7 @@ export function HrTodayScreen() {
       <HrGate code={HR_CODES.self}>
         <TodayContent />
         <NoticeWaiting />
+        <PayrollToday />
       </HrGate>
     </>
   );

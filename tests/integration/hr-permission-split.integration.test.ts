@@ -178,7 +178,10 @@ const SINCE: Readonly<Record<string, readonly string[]>> = {
   "hr/announcements:progress": ["hr.announcements.manage"],
   "hr/inbox:count": ["hr.self.access"],
   "hr/inbox:page": ["hr.self.access"],
+  "hr/payrollReads:changes": ["hr.payroll.read"],
+  "hr/payrollReads:month": ["hr.payroll.read"],
   "hr/payrollReads:totals": ["hr.payroll.read"],
+  "hr/payslipOverview:overview": ["hr.payslips.manage"],
   "hr/payslips:importAmounts": ["hr.payslips.manage"],
   "hr/payViews:list": ["access.roles.read"],
 };

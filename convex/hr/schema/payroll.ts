@@ -37,6 +37,16 @@ const runTotals = v.object({
   pvdEmployee: v.number(),
   pvdEmployer: v.number(),
 });
+const lineCategory = v.union(
+  v.literal("SALARY"),
+  v.literal("OVERTIME"),
+  v.literal("ITEM"),
+  v.literal("ADJUSTMENT"),
+  v.literal("UNPAID"),
+  v.literal("SSO"),
+  v.literal("TAX"),
+  v.literal("PVD"),
+);
 const versioned = {
   version: v.number(),
   createdAt: v.number(),
@@ -231,6 +241,26 @@ export const hrPayrollTables = {
           }),
         ),
       ),
+      /** Against last month's pay; absent when there is no such month here. */
+      changes: v.optional(
+        v.object({
+          /** The pay month compared with. */
+          since: v.string(),
+          changed: v.number(),
+          /** Paid then and not in this run. */
+          gone: v.array(
+            v.object({
+              employeeId: v.id("hrEmployees"),
+              code: v.string(),
+              name: v.string(),
+            }),
+          ),
+        }),
+      ),
+      /** How many rows carry each warning; no name and no amount. */
+      cautions: v.optional(
+        v.array(v.object({ code: v.string(), people: v.number() })),
+      ),
       /** Why the last confirm was discarded. */
       failure: v.optional(
         v.object({
@@ -279,26 +309,37 @@ export const hrPayrollTables = {
       adjustmentIds: v.array(v.id("hrPayAdjustments")),
       lines: v.array(
         v.object({
-          category: v.union(
-            v.literal("SALARY"),
-            v.literal("OVERTIME"),
-            v.literal("ITEM"),
-            v.literal("ADJUSTMENT"),
-            v.literal("UNPAID"),
-            v.literal("SSO"),
-            v.literal("TAX"),
-            v.literal("PVD"),
-          ),
+          category: lineCategory,
           code: v.string(),
           label: v.string(),
           direction: directionValidator,
           amountSatang: v.number(),
           note: v.string(),
+          /** How much of it: overtime minutes, or the days that count. */
+          minutes: v.optional(v.number()),
+          days: v.optional(v.number()),
           sourceId: v.optional(v.string()),
         }),
       ),
       issues: v.array(v.string()),
       warnings: v.array(v.string()),
+      /** Who the check looks at. In this order, the index lists them first. */
+      attention: v.optional(
+        v.union(v.literal("BLOCKED"), v.literal("CHANGED"), v.literal("SAME")),
+      ),
+      /** What is different from last month's pay. */
+      change: v.optional(
+        v.object({
+          /** Absent for a first pay. */
+          netBefore: v.optional(v.number()),
+          /** The line that moved most. */
+          cause: v.optional(
+            v.object({ category: lineCategory, label: v.string() }),
+          ),
+          startedOn: v.optional(v.string()),
+          leftOn: v.optional(v.string()),
+        }),
+      ),
       earnings: v.number(),
       deductions: v.number(),
       net: v.number(),
@@ -335,6 +376,10 @@ export const hrPayrollTables = {
   )
     .index("by_orgId_runId_employeeCode", byOrg("runId", "employeeCode"))
     .index("by_orgId_runId_employeeId", byOrg("runId", "employeeId"))
+    .index(
+      "by_orgId_runId_attention_employeeCode",
+      byOrg("runId", "attention", "employeeCode"),
+    )
     .index("by_orgId_employeeId_posted_to", byOrg("employeeId", "posted", "to"))
     .index(
       "by_orgId_employeeId_posted_taxYear",

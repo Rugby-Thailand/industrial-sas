@@ -17,10 +17,10 @@ import {
   created,
   employeeOf,
   MAX_BATCH,
+  needsSeparateApprover,
   ownRecord,
   pageArgs,
   scopeBlocker,
-  settingsOf,
   stamp,
 } from "./payrollShared";
 import { payItemFields } from "./schema/payroll";
@@ -257,7 +257,7 @@ export const setEmployees = mutationWithOrg({
           new Set(ids).size !== ids.length
         )
           return fail("PAY_ITEM_EMPLOYEES_INVALID", "set");
-        const { requireSeparateApprover } = await settingsOf(ctx);
+        const requireSeparateApprover = await needsSeparateApprover(ctx);
         const plans: {
           employeeId: Id<"hrEmployees">;
           before: ItemEmployee | null;

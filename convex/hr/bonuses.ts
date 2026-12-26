@@ -24,11 +24,11 @@ import {
   created,
   employeeOf,
   MAX_BATCH,
+  needsSeparateApprover,
   ownRecord,
   pageArgs,
   salariesOf,
   scopeBlocker,
-  settingsOf,
   stamp,
 } from "./payrollShared";
 import { payBatchFields } from "./schema/payroll";
@@ -195,7 +195,7 @@ export const decide = mutationWithOrg({
           return fail("REASON_REQUIRED", "reason");
         const lines = await linesOf(ctx, batch._id);
         if (args.outcome === "APPROVED") {
-          const { requireSeparateApprover } = await settingsOf(ctx);
+          const requireSeparateApprover = await needsSeparateApprover(ctx);
           if (requireSeparateApprover) {
             if (batch.createdByUserId === ctx.tenant.actor._id)
               return fail("PAYROLL_APPROVER_REQUIRED");

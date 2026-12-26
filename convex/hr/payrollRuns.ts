@@ -32,6 +32,7 @@ import {
 } from "../model/hr/payrollSchedule";
 import { nextDocumentNumber } from "./documentNumbers";
 import { addMonths, isPayMonth } from "./payAdjustments";
+import { addGone, compareRow, lastMonthOf, noChanges } from "./payrollCompare";
 import { evaluateEmployee, stepReads, type PayNotice } from "./payrollInputs";
 import { setPayrollLock } from "./payrollPeriodLock";
 import {
@@ -180,6 +181,15 @@ const AMOUNTS = [
   "pvdEmployer",
 ] as const;
 type Counted = Pick<Row, "issues" | "warnings" | (typeof AMOUNTS)[number]>;
+/** Count a row's warnings, or take them out again with `sign` -1. */
+function countCautions(
+  cautions: Map<string, number>,
+  row: Pick<Row, "warnings">,
+  sign: 1 | -1 = 1,
+) {
+  for (const code of row.warnings)
+    cautions.set(code, (cautions.get(code) ?? 0) + sign);
+}
 /** Add a row to the totals, or take it out again with `sign` -1. */
 function count(totals: Run["totals"], row: Counted, sign: 1 | -1 = 1) {
   totals.employees += sign;
@@ -193,6 +203,12 @@ async function calculateStep(ctx: TenantFunctionContext, run: Run, work: Work) {
   const reads = await stepReads(ctx, run);
   const totals = { ...run.totals };
   const notices: PayNotice[] = [...(run.notices ?? [])];
+  const cautions = new Map(
+    (run.cautions ?? []).map(({ code, people }) => [code, people]),
+  );
+  const last = await lastMonthOf(ctx, run);
+  const known = run.changes ?? (last === null ? undefined : noChanges(last));
+  const changes = known && { ...known, gone: [...known.gone] };
   let examined = 0;
   let evaluated = 0;
   for (const employee of employees) {
@@ -204,20 +220,30 @@ async function calculateStep(ctx: TenantFunctionContext, run: Run, work: Work) {
       if (
         run.calculations !== undefined &&
         old.calculation === run.calculations
-      )
+      ) {
         count(totals, old, -1);
+        countCautions(cautions, old, -1);
+        if (changes !== undefined && old.attention === "CHANGED")
+          changes.changed -= 1;
+      }
       await ctx.tenantDb.delete("hrPayrollRows", old._id);
     }
     const result = await evaluateEmployee(ctx, run, reads, employee);
-    if (result === null) continue;
-    if (result.notice !== undefined) {
-      if (notices.length < MAX_NOTICES) notices.push(result.notice);
+    if (result === null || result.notice !== undefined) {
+      await addGone(ctx, last, changes, employee);
+      if (result?.notice !== undefined && notices.length < MAX_NOTICES)
+        notices.push(result.notice);
       continue;
     }
     const { row } = result;
     evaluated += 1;
+    const compared = await compareRow(ctx, last, employee, row);
+    if (changes !== undefined && compared.attention === "CHANGED")
+      changes.changed += 1;
+    countCautions(cautions, row);
     await ctx.tenantDb.insert("hrPayrollRows", {
       ...row,
+      ...compared,
       calculation: run.calculations,
       posted: false,
       payment: { status: "UNPAID", attempts: 0 },
@@ -225,10 +251,14 @@ async function calculateStep(ctx: TenantFunctionContext, run: Run, work: Work) {
     count(totals, row);
   }
   const done = examined === employees.length && !more;
-  const last = employees[examined - 1];
+  const reached = employees[examined - 1];
   await ctx.tenantDb.patch("hrPayrollRuns", run._id, {
     totals,
     notices,
+    changes,
+    cautions: [...cautions]
+      .filter(([, people]) => people > 0)
+      .map(([code, people]) => ({ code, people })),
     ...(done
       ? {
           status: "CALCULATED" as const,
@@ -238,7 +268,10 @@ async function calculateStep(ctx: TenantFunctionContext, run: Run, work: Work) {
           ...stamp(ctx, run),
         }
       : {
-          work: next(work, last === undefined ? work.cursor : cursorOf(last)),
+          work: next(
+            work,
+            reached === undefined ? work.cursor : cursorOf(reached),
+          ),
         }),
   });
 }
@@ -403,6 +436,8 @@ async function begin(
     readonly status?: "DRAFT";
     readonly totals?: Run["totals"];
     readonly notices?: Run["notices"];
+    readonly changes?: undefined;
+    readonly cautions?: undefined;
     readonly calculations?: number;
     readonly failure?: undefined;
     readonly reopenReason?: string;
@@ -512,6 +547,7 @@ export const create = mutationWithOrg({
       if (!isPayMonth(args.payMonth))
         return fail("PAY_MONTH_INVALID", "payMonth");
       const settings = await settingsOf(ctx);
+      if (settings === null) return fail("PAYROLL_SETTINGS_REQUIRED");
       const regular = args.kind === "REGULAR";
       const parts = regular && settings.frequency === "TWICE" ? 2 : 1;
       const part = args.part ?? parts;
@@ -644,6 +680,8 @@ export const calculate = mutationWithOrg({
       if (run === null) return fail("NOT_FOUND", "runId");
       if (run.status !== "DRAFT" && run.status !== "CALCULATED")
         return fail("PAYROLL_STATUS_INVALID");
+      if ((await settingsOf(ctx)) === null)
+        return fail("PAYROLL_SETTINGS_REQUIRED");
       // An abandoned calculation may be started over; nothing else may.
       if (run.work !== undefined && run.work.kind !== "CALCULATING")
         return fail("PAYROLL_BUSY");
@@ -651,6 +689,8 @@ export const calculate = mutationWithOrg({
         status: "DRAFT",
         totals: NO_TOTALS,
         notices: [],
+        changes: undefined,
+        cautions: undefined,
         calculations: (run.calculations ?? 0) + 1,
         failure: undefined,
       });
@@ -691,6 +731,7 @@ export const confirm = mutationWithOrg({
       ]);
       if (refused(run)) return run;
       const settings = await settingsOf(ctx);
+      if (settings === null) return fail("PAYROLL_SETTINGS_REQUIRED");
       if (
         settings.requireSeparateApprover &&
         run.calculatedByUserId === ctx.tenant.actor._id

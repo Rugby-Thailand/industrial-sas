@@ -19,11 +19,11 @@ import {
   created,
   employeeOf,
   MAX_BATCH,
+  needsSeparateApprover,
   ownRecord,
   pageArgs,
   salariesOf,
   scopeBlocker,
-  settingsOf,
   stamp,
   type Row,
   type Salary,
@@ -261,7 +261,7 @@ export const saveMany = mutationWithOrg({
         );
         if (new Set(keys).size !== keys.length)
           return fail("SALARY_ROWS_DUPLICATE", "rows");
-        const { requireSeparateApprover } = await settingsOf(ctx);
+        const requireSeparateApprover = await needsSeparateApprover(ctx);
         const plans: { employee: Employee; before: Salary | null }[] = [];
         for (const [index, row] of rows.entries()) {
           const at = (field: string) => `rows.${index}.${field}`;
@@ -337,7 +337,7 @@ export const remove = mutationWithOrg({
         const salary = await ctx.tenantDb.get<Salary>("hrSalaries", id);
         if (salary === null) return fail("NOT_FOUND", "id");
         if (salary.version !== expectedVersion) return fail("VERSION_CONFLICT");
-        const { requireSeparateApprover } = await settingsOf(ctx);
+        const requireSeparateApprover = await needsSeparateApprover(ctx);
         const found = await editable(
           ctx,
           salary.employeeId,
@@ -411,7 +411,7 @@ export const saveProfile = mutationWithOrg({
       run: async () => {
         const scope = scopeBlocker(ctx);
         if (scope) return scope;
-        const { requireSeparateApprover } = await settingsOf(ctx);
+        const requireSeparateApprover = await needsSeparateApprover(ctx);
         const found = await editable(
           ctx,
           args.employeeId,
@@ -466,7 +466,7 @@ export const saveProvident = mutationWithOrg({
       run: async () => {
         const scope = scopeBlocker(ctx);
         if (scope) return scope;
-        const { requireSeparateApprover } = await settingsOf(ctx);
+        const requireSeparateApprover = await needsSeparateApprover(ctx);
         const found = await editable(
           ctx,
           args.employeeId,

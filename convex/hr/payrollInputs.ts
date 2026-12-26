@@ -47,7 +47,7 @@ const MAX_ADJUSTMENTS = 300;
 const MAX_POSTED = 200;
 
 /** Reads every employee of a step shares. */
-interface StepReads {
+export interface StepReads {
   readonly offset: number;
   readonly settings: Settings;
   readonly items: readonly Doc<"hrPayItems">[];
@@ -56,12 +56,17 @@ interface StepReads {
 export const stepReads = async (
   ctx: TenantFunctionContext,
   run: Run,
-): Promise<StepReads> => ({
-  offset: orgClock(ctx)?.offset ?? 0,
-  settings: await settingsOf(ctx),
-  items: await itemsOfMonth(ctx, run.payMonth),
-  versions: new Map(),
-});
+): Promise<StepReads> => {
+  const settings = await settingsOf(ctx);
+  // Every stage starts behind the same check, and settings are never deleted.
+  if (settings === null) throw new Error("Payroll settings are missing");
+  return {
+    offset: orgClock(ctx)?.offset ?? 0,
+    settings,
+    items: await itemsOfMonth(ctx, run.payMonth),
+    versions: new Map(),
+  };
+};
 
 /** The version when it is its period's current closed one, else null. */
 function currentVersion(

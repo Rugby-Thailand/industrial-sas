@@ -611,6 +611,7 @@ describe("queries", () => {
       versionId: [version!._id],
       warehouseId: [f.world.warehouses.alphaA],
       payMonth: ["2026-11", "2026-12"],
+      fallback: ["2026-11"],
       year: ["2026"],
       month: ["2026-11"],
       date: ["2026-11-25"],
@@ -672,6 +673,7 @@ describe("queries", () => {
     // The scan reached what it is about, and most of the module with it.
     expect(answered).toEqual(
       expect.arrayContaining([
+        "hr/payrollReads:month",
         "hr/payrollReads:run",
         "hr/payrollReads:runs",
         "hr/payrollSettings:get",

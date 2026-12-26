@@ -11,10 +11,23 @@ import * as salary from "../../convex/hr/salary";
 import { datesInRange, isoWeekday } from "../../convex/model/hr/calendar";
 import { HR_USER, hrRequestId, hrWorld, ready, saved } from "./hr-backend";
 
-/** The November 2026 pay range of the default settings. */
+/** The November 2026 pay range of the settings below. */
 export const FROM = "2026-10-26";
 export const TO = "2026-11-25";
 const HOUR = 3_600_000;
+
+/** What the test company answered. */
+export const PAY_SETTINGS = {
+  frequency: "ONCE" as const,
+  cutOffDay: 25,
+  payDate: { rule: "LAST_WORKING_DAY" as const },
+  monthDays: 30,
+  hoursPerDay: 8,
+  requireSeparateApprover: true,
+  payslipRelease: "PAID" as const,
+  pvdEmployeeBasisPoints: 0,
+  pvdEmployerBasisPoints: 0,
+};
 
 type Day = { disposition?: string; result?: Record<string, unknown> };
 
@@ -24,6 +37,7 @@ type Day = { disposition?: string; result?: Record<string, unknown> };
  */
 export async function payrollWorld(
   modules: Parameters<typeof hrWorld>[0] = {},
+  options: { readonly settings?: false } = {},
 ) {
   const hr = await hrWorld({
     ...modules,
@@ -39,6 +53,15 @@ export async function payrollWorld(
   });
   const { world, call } = hr;
   const approver = await hr.member("approver", "ORG_ADMIN");
+  // Nothing calculates before the company has said how it pays.
+  if (options.settings !== false)
+    saved(
+      await call(HR_USER, settings.save, {
+        requestId: hrRequestId(),
+        expectedVersion: 0,
+        settings: PAY_SETTINGS,
+      }),
+    );
   const insert = (table: string, fields: Record<string, unknown>) =>
     world.t.run((ctx) =>
       ctx.db.insert(table as never, { orgId: world.orgA, ...fields } as never),
@@ -55,13 +78,14 @@ export async function payrollWorld(
     people: Record<string, Record<string, Day>>,
     version = 1,
     period?: string,
+    [from, to]: readonly [string, string] = [FROM, TO],
   ) => {
     const periodId =
       period ??
       (await insert("hrPeriods", {
         warehouseId: world.warehouses.alphaA,
-        startDate: FROM,
-        endDate: TO,
+        startDate: from,
+        endDate: to,
         status: "CLOSED",
         draftVersion: version + 1,
         latestClosedVersion: version,
@@ -72,8 +96,8 @@ export async function payrollWorld(
       periodId,
       warehouseId: world.warehouses.alphaA,
       version,
-      startDate: FROM,
-      endDate: TO,
+      startDate: from,
+      endDate: to,
       timezone: "Asia/Bangkok",
       siteCode: "A",
       siteName: "Alpha",
@@ -91,7 +115,7 @@ export async function payrollWorld(
       closedAt: version,
     });
     for (const [employeeId, days] of Object.entries(people))
-      for (const date of datesInRange(FROM, TO)) {
+      for (const date of datesInRange(from, to)) {
         const scheduled = isoWeekday(date) <= 5;
         const startAt = Date.parse(`${date}T01:00:00Z`);
         await insert("hrPeriodRows", {

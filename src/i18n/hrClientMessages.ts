@@ -18,6 +18,7 @@ const WORKFLOWS = {
   today: {
     hr: [
       "today",
+      "payRun",
       "news",
       "plan",
       "holidays",
@@ -121,6 +122,8 @@ const WORKFLOWS = {
     hr: ["payslips", "pager"],
   },
   salaries: { hr: ["pay", "write"] },
+  payroll: { hr: ["pay", "payRun", "payFiles", "write"] },
+  payrollSettings: { hr: ["payRules", "write"] },
   payslipImport: {
     hr: ["payslips", "pay", "pager", "write"],
     shared: ["AuthorizationRefusal", "Table"],

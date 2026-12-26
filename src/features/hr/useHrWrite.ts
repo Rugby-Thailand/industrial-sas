@@ -237,6 +237,7 @@ function operationFor(intent: string): string | undefined {
     ["salary:", "hr.salary.save"],
     ["salary-remove:", "hr.salary.remove"],
     ["pay-profile:", "hr.payroll.profile.save"],
+    ["pay-settings", "hr.payroll.settings.save"],
     ["org-company", "hr.org.company.save"],
     ["org-logo", "hr.org.logo.save"],
     ["org-branch:", "hr.org.branch.save"],

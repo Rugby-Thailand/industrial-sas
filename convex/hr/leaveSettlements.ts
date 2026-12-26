@@ -22,6 +22,7 @@ import {
 } from "./payAdjustments";
 import {
   employeeOf,
+  needsSeparateApprover,
   ownRecord,
   scopeBlocker,
   settingsOf,
@@ -84,10 +85,12 @@ async function dailyRate(
   date: string,
 ) {
   const pay = await advanceSalary(ctx, employee._id, date);
-  if (pay === null) return null;
-  return pay.payType === "DAILY"
-    ? pay.amountSatang
-    : mulDiv(pay.amountSatang, 1, (await settingsOf(ctx)).monthDays);
+  if (pay === null) return fail("SALARY_MISSING", "employeeId");
+  if (pay.payType === "DAILY") return pay.amountSatang;
+  const settings = await settingsOf(ctx);
+  return settings === null
+    ? fail("PAYROLL_SETTINGS_REQUIRED")
+    : mulDiv(pay.amountSatang, 1, settings.monthDays);
 }
 
 /** The balance and rate a proposal starts from. */
@@ -109,6 +112,7 @@ export const preview = mutationWithOrg({
         const balance = await finalBalance(ctx, employee);
         if ("error" in balance) return balance;
         const saved = await settlementOf(ctx, employee._id, balance.last);
+        const daily = await dailyRate(ctx, employee, balance.last);
         return {
           documentId: employee._id,
           employeeIds: [employee._id],
@@ -119,7 +123,7 @@ export const preview = mutationWithOrg({
             /** Days from earlier years, owed however the employment ended. */
             carriedOverDays: balance.carriedOver,
             reservedDays: balance.account.reserved,
-            dailySatang: await dailyRate(ctx, employee, balance.last),
+            dailySatang: typeof daily === "number" ? daily : null,
             settlement: saved,
           },
         };
@@ -162,7 +166,7 @@ export const propose = mutationWithOrg({
         )
           return fail("PAY_MONTH_INVALID", "payMonth");
         const dailySatang = await dailyRate(ctx, employee, balance.last);
-        if (dailySatang === null) return fail("SALARY_MISSING", "employeeId");
+        if (typeof dailySatang !== "number") return dailySatang;
         const amountSatang = mulDiv(dailySatang, units, DAY_UNITS);
         if (!isSatang(amountSatang) || amountSatang === 0)
           return fail("AMOUNT_INVALID", "days");
@@ -235,7 +239,7 @@ export const approve = mutationWithOrg({
         if (row.status !== "PROPOSED") return fail("SETTLEMENT_NOT_PROPOSED");
         const actor = ctx.tenant.actor._id;
         if (
-          (await settingsOf(ctx)).requireSeparateApprover &&
+          (await needsSeparateApprover(ctx)) &&
           (row.createdByUserId === actor || ownRecord(ctx, employee))
         )
           return fail("SEPARATE_APPROVER_REQUIRED");

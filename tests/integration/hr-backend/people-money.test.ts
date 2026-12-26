@@ -13,6 +13,7 @@ import {
   ready,
   saved,
 } from "../../fixtures/hr-backend";
+import { PAY_SETTINGS } from "../../fixtures/hr-payroll";
 
 beforeEach(() => {
   vi.stubEnv("HR_PAYSLIP_PROVIDER_FRESHNESS_ENABLED", "true");
@@ -426,6 +427,18 @@ it("pays a leaver's unused annual leave after a second person approves", async (
   );
   expect(await propose(4.5)).toMatchObject({
     error: { code: "LEAVE_INSUFFICIENT" },
+  });
+  // A day of a monthly salary is a share the company has to name.
+  expect(await propose(3.5)).toMatchObject({
+    error: { code: "PAYROLL_SETTINGS_REQUIRED" },
+  });
+  await f.insert("hrPayrollSettings", {
+    ...PAY_SETTINGS,
+    version: 1,
+    createdAt: 0,
+    createdByUserId: f.world.userA,
+    updatedAt: 0,
+    updatedByUserId: f.world.userA,
   });
   const { documentId } = saved(await propose(3.5));
   const settlementId = documentId as Id<"hrLeaveSettlements">;

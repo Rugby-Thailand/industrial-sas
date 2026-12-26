@@ -130,7 +130,7 @@ it("opens a slip only for its owner with a fresh sign-in", async () => {
   saved(
     await f.call(HR_USER, settings.save, {
       requestId: hrRequestId(),
-      expectedVersion: 0,
+      expectedVersion: 1,
       settings: {
         frequency: "ONCE",
         cutOffDay: 25,

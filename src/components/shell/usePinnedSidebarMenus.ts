@@ -2,7 +2,9 @@ import { useAuth } from "@clerk/nextjs";
 import { useQuery_experimental } from "convex/react";
 
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
+import { useGrantedPermissions } from "@/components/shell/search/useGrantedPermissions";
 import { clientRef } from "@/lib/convex/clientRef";
+import { namedFor } from "@/lib/entryNames";
 import { quickMenuTile } from "@/lib/quickMenuCatalog";
 import { api } from "../../../convex/_generated/api";
 import {
@@ -17,6 +19,7 @@ const SIDEBAR_PIN_LIMIT = 3;
 export function usePinnedSidebarMenus(eligible: boolean) {
   const { isLoaded, userId, orgId } = useAuth();
   const { authenticated } = useWorkspace();
+  const granted = useGrantedPermissions();
   const scope =
     isLoaded && userId && orgId && authenticated && eligible
       ? { clerkUserId: userId, clerkOrgId: orgId }
@@ -37,7 +40,7 @@ export function usePinnedSidebarMenus(eligible: boolean) {
     items: current.data.value.pinnedKeys
       .filter(isQuickMenuKey)
       .slice(0, SIDEBAR_PIN_LIMIT)
-      .map(quickMenuTile),
+      .map((key) => namedFor(quickMenuTile(key), granted)),
     settled,
   };
 }
