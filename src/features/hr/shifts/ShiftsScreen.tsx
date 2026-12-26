@@ -91,7 +91,12 @@ export function HrShiftsScreen() {
   if (usable) return <ShiftsWeek today={access.today} />;
   return (
     <>
-      <PageHeader title={t("title")} {...back} backFallbackHref={null} />
+      <PageHeader
+        title={t("title")}
+        compact
+        {...back}
+        backFallbackHref={null}
+      />
       <HrGate code={HR_CODES.schedule}>{null}</HrGate>
     </>
   );
@@ -416,7 +421,7 @@ function ShiftsWeek({ today }: { readonly today: string }) {
 
   return (
     <>
-      <PageHeader title={t("title")} {...back} backFallbackHref={null}>
+      <PageHeader title={t("title")} compact {...back} backFallbackHref={null}>
         {/* A team that fits on one page needs no search. */}
         {partial && criteria.q === "" && !searching ? (
           <IconButton
