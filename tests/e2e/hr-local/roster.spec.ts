@@ -30,7 +30,7 @@ test("roster fixed shift UI saves and reloads while pristine Cancel consumes its
   const code = `QA-${randomUUID().slice(0, 8)}`.toUpperCase();
   const origin = "/en/hr/settings?section=organization#shift-origin";
   await page.goto(origin);
-  await page.getByRole("link", { name: "Shifts", exact: true }).click();
+  await page.getByRole("link", { name: "Shift list", exact: true }).click();
   const { api, warehouseId } = await site(page);
   await page.getByRole("button", { name: "Add shift", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Add shift", exact: true });
@@ -47,7 +47,7 @@ test("roster fixed shift UI saves and reloads while pristine Cancel consumes its
   await expect(dialog).toBeHidden();
   await page.reload();
   await expect(
-    page.getByRole("button", { name: `Edit shift ${code}`, exact: true }),
+    page.getByRole("button", { name: new RegExp(`^Edit shift ${code} `) }),
   ).toBeVisible();
   const shifts = (await api.query("hr/roster:shifts", { warehouseId })).value
     .items;
@@ -66,7 +66,7 @@ test("roster fixed shift UI saves and reloads while pristine Cancel consumes its
   await expect(page).toHaveURL(new RegExp(`${origin.replace(/[?]/g, "\\?")}$`));
 });
 
-test("roster real batch SHIFT OFF Clear persists and selected newly recorded cell can be removed", async ({
+test("the week sets a shift, Off and Usual, undoes one, and lets go of a day that was recorded meanwhile", async ({
   page,
 }, info) => {
   // The real roster intentionally refuses sites above 50 employees before
@@ -84,7 +84,11 @@ test("roster real batch SHIFT OFF Clear persists and selected newly recorded cel
     }),
     contentType: "application/json",
   });
-  await page.goto("/en/hr/roster?qa=baseline#grid");
+  // The old address keeps its query and lands on the week.
+  await page.goto("/en/hr/roster?qa=baseline&week=2026-10-19");
+  await expect(page).toHaveURL(
+    /\/en\/hr\/shifts\?qa=baseline&week=2026-10-19$/,
+  );
   const { api, warehouseId } = await site(page, isolated.warehouseId);
   const code = `GRID-${randomUUID().slice(0, 8)}`;
   const assignments: Record<string, string> = {};
@@ -130,21 +134,19 @@ test("roster real batch SHIFT OFF Clear persists and selected newly recorded cel
   });
   expect(shift.value.written).toBe(true);
   const prepare = async () => {
-    // The site's documented view filter resets to the first site on remount.
-    await site(page, warehouseId);
-    await page.getByLabel("Month", { exact: true }).fill("2026-10");
-    await page.getByLabel("Employee code or name", { exact: true }).fill(code);
-    await expect(
-      page.getByRole("rowheader", { name: new RegExp(code) }),
-    ).toBeVisible();
+    // The site is part of the address; only the first visit has to choose it.
+    if (!new URL(page.url()).searchParams.has("site"))
+      await site(page, warehouseId);
+    await expect(name).toBeVisible();
   };
-  await prepare();
-  const bar = page.getByRole("form", {
-    name: "Assign shifts to selected dates",
+  const name = page.getByRole("button", {
+    name: `Choose the working days of ${code}`,
     exact: true,
   });
-  const cell = (date: string) =>
-    page.getByRole("button", { name: new RegExp(`^${code}, ${date}:`) });
+  await prepare();
+  const bar = page.getByRole("group", { name: "Set the shift", exact: true });
+  const cell = (day: string) =>
+    page.getByRole("button", { name: new RegExp(`^${code}, \\w+ ${day},`) });
   const read = async (date: string) => {
     const roster = (
       await api.query("hr/roster:roster", {
@@ -159,11 +161,11 @@ test("roster real batch SHIFT OFF Clear persists and selected newly recorded cel
   };
   for (const [choice, expected] of [
     [
-      `${shiftCode} · 08:00–17:00`,
+      "Synthetic roster shift",
       { assignment: { kind: "SHIFT", code: shiftCode }, revision: 1 },
     ],
     [
-      "OFF",
+      "Off",
       {
         assignment: { kind: "OFF" },
         plan: { kind: "NONWORKING", reason: "OFF" },
@@ -171,7 +173,7 @@ test("roster real batch SHIFT OFF Clear persists and selected newly recorded cel
       },
     ],
     [
-      "Clear (use weekly schedule)",
+      "Usual",
       {
         assignment: null,
         plan: { kind: "SCHEDULED", startTime: "09:00" },
@@ -179,27 +181,26 @@ test("roster real batch SHIFT OFF Clear persists and selected newly recorded cel
       },
     ],
   ] as const) {
-    await page
-      .getByRole("button", { name: "Assign shifts", exact: true })
-      .click();
-    for (const date of ["2026-10-21", "2026-10-22"]) await cell(date).click();
-    await expect(bar.getByRole("status")).toHaveText("2 dates selected");
-    await bar.getByRole("combobox", { name: "Assign", exact: true }).click();
-    await page.getByRole("option", { name: choice, exact: true }).click();
-    await bar
-      .getByRole("button", { name: "Save assignment", exact: true })
-      .click();
+    for (const day of ["21 October", "22 October"]) await cell(day).click();
+    await expect(bar.getByRole("status")).toHaveText("2 days");
+    await bar.getByRole("button", { name: choice, exact: true }).click();
+    await expect(page.getByText("1 person planned")).toBeVisible();
     await expect(bar).toBeHidden();
     for (const date of ["2026-10-21", "2026-10-22"])
       expect(await read(date)).toMatchObject(expected);
     await page.reload();
     await prepare();
   }
-  await page
-    .getByRole("button", { name: "Assign shifts", exact: true })
-    .click();
-  await cell("2026-10-21").click();
-  await cell("2026-10-22").click();
+  await cell("22 October").click();
+  await bar.getByRole("button", { name: "Off", exact: true }).click();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(page.getByText("Undone", { exact: true })).toBeVisible();
+  expect(await read("2026-10-22")).toMatchObject({
+    assignment: null,
+    revision: 5,
+  });
+  await cell("21 October").click();
+  await cell("22 October").click();
   const recorded = await api.mutation("hr/review:disposeDay", {
     requestId: randomUUID(),
     employeeId,
@@ -209,19 +210,11 @@ test("roster real batch SHIFT OFF Clear persists and selected newly recorded cel
     reason: "Synthetic locked selection acceptance",
   });
   expect(recorded.value.written).toBe(true);
-  await expect(cell("2026-10-21")).toHaveAttribute(
-    "title",
-    "Attendance recorded; the plan is fixed",
+  await expect(cell("21 October")).toHaveAccessibleName(
+    /Already worked\. Tap to correct it\.$/,
   );
-  await expect(cell("2026-10-21")).toBeEnabled();
-  await cell("2026-10-21").click();
-  await expect(cell("2026-10-21")).toBeDisabled();
-  await expect(bar.getByRole("status")).toHaveText("1 date selected");
-  await bar.getByRole("combobox", { name: "Assign", exact: true }).click();
-  await page.getByRole("option", { name: "OFF", exact: true }).click();
-  await bar
-    .getByRole("button", { name: "Save assignment", exact: true })
-    .click();
+  await expect(bar.getByRole("status")).toHaveText("1 day");
+  await bar.getByRole("button", { name: "Off", exact: true }).click();
   await expect(bar).toBeHidden();
   expect(await read("2026-10-21")).toMatchObject({
     revision: 3,
@@ -229,7 +222,7 @@ test("roster real batch SHIFT OFF Clear persists and selected newly recorded cel
     assignment: null,
   });
   expect(await read("2026-10-22")).toMatchObject({
-    revision: 4,
+    revision: 6,
     assignment: { kind: "OFF" },
   });
 });
