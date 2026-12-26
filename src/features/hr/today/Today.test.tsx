@@ -150,6 +150,13 @@ beforeEach(() => {
   clockedIn();
   answer(hrRefs.standIns, { ok: true, today: "2026-12-26", items: [] });
   answer(hrRefs.inboxCount, { ok: true, waiting: 0 });
+  answer(hrRefs.clockRequirements, {
+    ok: true,
+    placeRequired: false,
+    selfie: "OFF",
+    mobileOnly: false,
+    places: [],
+  });
   answer(hrRefs.teamGroups, {
     ok: true,
     total: 9,

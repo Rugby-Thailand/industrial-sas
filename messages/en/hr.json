@@ -116,7 +116,35 @@
       "early": "The day ends at {time}. Clock out now?",
       "justIn": "You have just clocked in. Clock out now?",
       "stay": "Not yet",
-      "openDayPending": "Fix requested"
+      "openDayPending": "Fix requested",
+      "proof": {
+        "places": "{count, plural, one {# clock-in place} other {# clock-in places}}",
+        "scan": "Scan QR",
+        "scanAt": "Point at the code shown at {places}",
+        "photo": "Photo",
+        "addPhoto": "Add photo",
+        "dropPhoto": "Remove photo",
+        "photoLost": "Time saved, but the photo was not sent",
+        "outside": "Not at {place} yet. Go closer and tap again.",
+        "step": {
+          "RULES": "One moment…",
+          "LOCATING": "Locating…",
+          "PHOTO": "Photo…",
+          "SENDING_PHOTO": "Sending photo…",
+          "SCANNING": "Scan QR…"
+        }
+      },
+      "camera": {
+        "title": "Take a photo of your face",
+        "preview": "Front camera",
+        "starting": "Opening camera…",
+        "shoot": "Take photo",
+        "close": "Close camera",
+        "denied": "The browser blocks the camera. Allow it, or use the phone’s camera app.",
+        "failed": "The camera did not open. Try again, or use the phone’s camera app.",
+        "retry": "Try again",
+        "app": "Use camera app"
+      }
     },
     "history": {
       "title": "Attendance history",
@@ -929,7 +957,19 @@
       "DEVICE_SERIAL_TAKEN": "A device with this serial number already exists",
       "DEVICE_STALE": "This device changed while you were editing. Check it, then save again.",
       "DEVICE_USER_INVALID": "Use letters A to Z, digits and _ . : - in the number, up to 60",
-      "DEVICE_EMPLOYEE_TAKEN": "This person already has a number on this device"
+      "DEVICE_EMPLOYEE_TAKEN": "This person already has a number on this device",
+      "CLOCK_MOBILE_ONLY": "Clock in from a phone here",
+      "CLOCK_REPEATED": "You just tapped. Wait a moment, then tap again.",
+      "CLOCK_QR_INVALID": "This code has expired or belongs elsewhere. Scan the code shown now.",
+      "CLOCK_LOCATION_INVALID": "Your position could not be read. Tap again.",
+      "CLOCK_LOCATION_INACCURATE": "Your position is not exact enough. Go into the open and tap again.",
+      "CLOCK_OUTSIDE_PLACE": "You are outside the clock-in place. Go closer and tap again.",
+      "CLOCK_PLACE_REQUIRED": "You have to be at the clock-in place. Tap again to find your position.",
+      "CLOCK_SELFIE_REQUIRED": "A photo is needed here. Tap again.",
+      "CLOCK_NO_WAY": "No clock-in place is open yet. Tell HR, and ask for a time fix for now.",
+      "CLOCK_PHOTO_NOT_SENT": "The photo was not sent. It is still here; tap again.",
+      "LOCATION_DENIED": "The phone blocks your position. Allow it for this site, then tap again.",
+      "LOCATION_NOT_FOUND": "Your position was not found. Turn on GPS or go into the open, then tap again."
     },
     "selfService": {
       "title": "Your tasks",

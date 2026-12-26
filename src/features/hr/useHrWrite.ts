@@ -13,6 +13,8 @@ import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import { useOperationLifecycle } from "@/hooks/useOperationLifecycle";
 import { sessionPreferences } from "@/lib/browser/storage";
 
+import { decodeClockProof, type ClockProof } from "./today/clockProof";
+
 type Send = (requestId: string) => Promise<unknown>;
 type Recovery = {
   readonly operation: string;
@@ -477,16 +479,19 @@ export function useHrWrite<Value = Record<string, unknown>, Payload = never>(
 }
 
 /**
- * The only write payload persisted by this module. Clock mutations currently
- * accept {requestId, expectedBusinessDate}; employeeId + scope are replay guards, never
- * substitute for server authorization. Do not widen this to form evidence,
- * salary values, documents or generic mutation callbacks.
+ * The only write payload persisted by this module. Clock mutations accept
+ * {requestId, expectedBusinessDate, proof}; employeeId + scope are replay
+ * guards, never substitute for server authorization. The proof is kept only
+ * until the server answers. Do not widen this to form evidence, salary
+ * values, documents or generic mutation callbacks.
  */
 export interface HrClockCommand {
   readonly kind: "CLOCK_IN" | "CLOCK_OUT";
   readonly employeeId: string;
   readonly expectedBusinessDate: string;
   readonly requestId: string;
+  /** Sent again exactly as it was: another place is another command. */
+  readonly proof?: ClockProof;
 }
 interface StoredClockCommand extends HrClockCommand {
   readonly schema: 1;
@@ -506,8 +511,10 @@ const clockOwners = new Map<string, ClockOwner>();
 
 function decodeClockCommand(value: unknown): StoredClockCommand | null {
   if (typeof value !== "object" || value === null) return null;
-  const row = value as Record<string, unknown>;
+  const { proof: sent, ...row } = value as Record<string, unknown>;
+  const proof = sent === undefined ? undefined : decodeClockProof(sent);
   if (
+    proof === null ||
     Object.keys(row).sort().join(",") !==
       "employeeId,expectedBusinessDate,kind,requestId,schema,scope" ||
     row.schema !== 1 ||
@@ -531,6 +538,7 @@ function decodeClockCommand(value: unknown): StoredClockCommand | null {
     expectedBusinessDate: row.expectedBusinessDate,
     kind: row.kind,
     requestId: row.requestId,
+    ...(proof === undefined ? {} : { proof }),
   };
 }
 function readClockRecord() {
@@ -671,7 +679,10 @@ export function useHrClockWrite<Value = Record<string, unknown>>(
     snapshot,
   ) as HrWriteState<Value>;
   const run = useCallback(
-    async (kind?: HrClockCommand["kind"]): Promise<HrWriteState<Value>> => {
+    async (
+      kind?: HrClockCommand["kind"],
+      proof?: ClockProof,
+    ): Promise<HrWriteState<Value>> => {
       if (clockOwners.get(scope) !== owner || !capture()())
         return { kind: "IDLE" };
       if (owner.state.kind === "PENDING") return { kind: "PENDING" };
@@ -703,6 +714,7 @@ export function useHrClockWrite<Value = Record<string, unknown>>(
           expectedBusinessDate: businessDate,
           kind,
           requestId: crypto.randomUUID(),
+          ...(proof === undefined ? {} : { proof }),
         };
         if (!sessionPreferences.write(CLOCK_STORAGE_KEY, command)) {
           const refused = {
@@ -724,6 +736,7 @@ export function useHrClockWrite<Value = Record<string, unknown>>(
             employeeId: command.employeeId,
             expectedBusinessDate: command.expectedBusinessDate,
             requestId: command.requestId,
+            ...(command.proof === undefined ? {} : { proof: command.proof }),
           }),
         );
       } catch (error) {

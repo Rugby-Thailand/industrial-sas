@@ -35,6 +35,8 @@ vi.mock("convex/react", async () => {
           return state.reconcile;
         case "hr/preferences:save":
           return state.savePreferences;
+        case "hr/attachments:beginUpload":
+          return vi.fn();
         default:
           throw new Error(`Unexpected mutation: ${name(reference)}`);
       }
@@ -113,6 +115,17 @@ beforeEach(() => {
   // Freeze the actual backend clock without changing asynchronous RTL timers.
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-10-12T02:00:00Z"));
+  // A workplace without rules of its own, as the backend answers for one.
+  state.queries[getFunctionName(hrRefs.clockRequirements)] = {
+    ok: true,
+    value: {
+      ok: true,
+      placeRequired: false,
+      selfie: "OFF",
+      mobileOnly: false,
+      places: [],
+    },
+  };
 });
 afterEach(() => {
   vi.useRealTimers();

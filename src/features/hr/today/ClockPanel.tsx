@@ -30,7 +30,9 @@ import { shortDate } from "../parts/shortDate";
 import { TimeBar } from "../parts/TimeBar";
 import { useDayWords } from "../parts/useDayWords";
 import { fixHref } from "../requests/look";
+import { ProofCameras, ProofLine, ProofTrouble, refusalOf } from "./ProofParts";
 import { useClock, type Clock, type LiveToday } from "./useClock";
+import { useProof, type Proof } from "./useProof";
 
 /** Somebody who has just clocked in and taps again did not mean to leave. */
 const JUST_IN_MS = 60_000;
@@ -71,6 +73,7 @@ export function ClockPanel({
 }) {
   const t = useTranslations("Hr.today");
   const clock = useClock(today);
+  const proof = useProof(today, clock);
   const words = useDayWords(today.timezone);
   const [asking, setAsking] = useState(false);
   const end = today.expectedClockOutAt;
@@ -84,11 +87,13 @@ export function ClockPanel({
           today.now - today.clockInAt < JUST_IN_MS))
     )
       setAsking(true);
-    else void clock.submit();
+    else void proof.start();
   };
   const after = (
     <>
-      <Outcome clock={clock} />
+      <ProofLine clock={clock} proof={proof} centred={big} />
+      <ProofTrouble today={today} clock={clock} proof={proof} centred={big} />
+      <Outcome clock={clock} proof={proof} />
       <Remarks today={today} centred={big} />
     </>
   );
@@ -106,7 +111,7 @@ export function ClockPanel({
           )}
         >
           <div className="grid content-start justify-items-center gap-2 sm:max-w-60 sm:px-4">
-            <BigButton today={today} clock={clock} onTap={tap} />
+            <BigButton today={today} clock={clock} proof={proof} onTap={tap} />
             <State today={today} clock={clock} />
             {after}
           </div>
@@ -114,7 +119,7 @@ export function ClockPanel({
         </div>
       ) : (
         <>
-          <SmallClock today={today} clock={clock} onTap={tap} />
+          <SmallClock today={today} clock={clock} proof={proof} onTap={tap} />
           {after}
         </>
       )}
@@ -127,32 +132,39 @@ export function ClockPanel({
         pendingLabel={t("submitting")}
         onConfirm={() => {
           setAsking(false);
-          void clock.submit();
+          void proof.start();
         }}
         testId="hr-clock-early"
       />
+      <ProofCameras proof={proof} />
     </section>
   );
 }
 
 function ButtonFace({
   clock,
+  proof,
   labelled,
 }: {
   readonly clock: Clock;
+  readonly proof: Proof;
   readonly labelled: boolean;
 }) {
   const t = useTranslations("Hr.today");
   const { icon: Icon, label } = ACTIONS[clock.action ?? "CLOCK_IN"];
   return (
     <>
-      {clock.pending ? (
+      {clock.pending || proof.step !== null ? (
         <Spinner aria-hidden="true" className="size-6" />
       ) : (
         <Icon aria-hidden="true" className="size-6" />
       )}
       <span className={labelled ? undefined : "sr-only"}>
-        {clock.pending ? t("submitting") : t(label)}
+        {proof.step !== null
+          ? t(`proof.step.${proof.step}`)
+          : clock.pending
+            ? t("submitting")
+            : t(label)}
       </span>
     </>
   );
@@ -175,10 +187,12 @@ function shiftShare(today: LiveToday): number | null {
 function BigButton({
   today,
   clock,
+  proof,
   onTap,
 }: {
   readonly today: LiveToday;
   readonly clock: Clock;
+  readonly proof: Proof;
   readonly onTap: () => void;
 }) {
   const t = useTranslations("Hr.today");
@@ -223,7 +237,9 @@ function BigButton({
       ) : (
         <button
           type="button"
-          disabled={clock.locked}
+          disabled={
+            clock.locked || proof.step !== null || proof.blocked !== null
+          }
           onClick={onTap}
           data-testid="hr-clock-action"
           className={cn(
@@ -231,7 +247,7 @@ function BigButton({
             "cursor-pointer bg-primary text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-default disabled:opacity-60",
           )}
         >
-          <ButtonFace clock={clock} labelled />
+          <ButtonFace clock={clock} proof={proof} labelled />
         </button>
       )}
     </div>
@@ -294,10 +310,12 @@ function State({
 function SmallClock({
   today,
   clock,
+  proof,
   onTap,
 }: {
   readonly today: LiveToday;
   readonly clock: Clock;
+  readonly proof: Proof;
   readonly onTap: () => void;
 }) {
   const t = useTranslations("Hr.today");
@@ -325,7 +343,9 @@ function SmallClock({
       ) : (
         <button
           type="button"
-          disabled={clock.locked}
+          disabled={
+            clock.locked || proof.step !== null || proof.blocked !== null
+          }
           onClick={onTap}
           title={t(ACTIONS[clock.action].label)}
           data-testid="hr-clock-action"
@@ -337,7 +357,7 @@ function SmallClock({
               : "bg-accent-surface text-link hover:bg-selected",
           )}
         >
-          <ButtonFace clock={clock} labelled={false} />
+          <ButtonFace clock={clock} proof={proof} labelled={false} />
         </button>
       )}
       <div className="min-w-0 flex-1 space-y-0.5">
@@ -373,7 +393,13 @@ function SmallClock({
 }
 
 /** What became of the last tap, when it did not simply work. */
-function Outcome({ clock }: { readonly clock: Clock }) {
+function Outcome({
+  clock,
+  proof,
+}: {
+  readonly clock: Clock;
+  readonly proof: Proof;
+}) {
   const t = useTranslations("Hr.today");
   const locale = useLocale();
   if (clock.recovered?.businessDate !== undefined)
@@ -390,11 +416,13 @@ function Outcome({ clock }: { readonly clock: Clock }) {
     );
   // The button says that it is sending, and the line beside it what was saved.
   if (clock.saved !== null || clock.pending) return null;
+  // What is missing at this place has its own line, with what to do next.
+  if (proof.step !== null || refusalOf(clock, proof) !== null) return null;
   return (
     <WriteFeedback
       state={clock.state}
       saved={null}
-      onRetry={() => void clock.retry()}
+      onRetry={() => void proof.retry()}
     />
   );
 }

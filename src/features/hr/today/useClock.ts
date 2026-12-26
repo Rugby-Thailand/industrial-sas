@@ -12,6 +12,7 @@ import {
   type HrClockCommand,
   type HrWriteState,
 } from "../useHrWrite";
+import type { ClockProof } from "./clockProof";
 
 export type TodayValue = RefValue<typeof hrRefs.today>;
 /** A day the person may work on: linked, active and in a known timezone. */
@@ -22,6 +23,8 @@ export interface ClockReceipt {
   readonly businessDate?: string;
   readonly kind?: "CLOCK_IN" | "CLOCK_OUT";
 }
+
+type ClockResult = HrWriteState<ClockReceipt>;
 
 /**
  * One tap on the clock: sent once, and after a lost connection checked again
@@ -35,6 +38,7 @@ export function useClock(today: LiveToday) {
     const outcome = await (command.kind === "CLOCK_IN" ? clockIn : clockOut)({
       requestId: command.requestId,
       expectedBusinessDate: command.expectedBusinessDate,
+      ...(command.proof === undefined ? {} : { proof: command.proof }),
     });
     if (
       outcome.ok &&
@@ -67,8 +71,9 @@ export function useClock(today: LiveToday) {
       : kept?.employee === employee
         ? kept.receipt
         : null;
-  const finish = (result: HrWriteState<ClockReceipt>) => {
+  const finish = (result: ClockResult) => {
     if (result.kind === "SAVED") setKept({ employee, receipt: result.value });
+    return result;
   };
   const action =
     clock.command?.kind ??
@@ -84,12 +89,12 @@ export function useClock(today: LiveToday) {
     /** A tap of an earlier day that was only now confirmed. */
     recovered:
       own !== null && own.businessDate !== today.businessDate ? own : null,
-    submit: async () => {
-      if (action === undefined || clock.locked) return;
+    submit: async (proof?: ClockProof): Promise<ClockResult> => {
+      if (action === undefined || clock.locked) return { kind: "IDLE" };
       setKept(null);
-      finish(await clock.submit(action));
+      return finish(await clock.submit(action, proof));
     },
-    retry: async () => finish(await clock.retry()),
+    retry: async (): Promise<ClockResult> => finish(await clock.retry()),
   };
 }
 

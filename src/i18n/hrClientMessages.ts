@@ -1,4 +1,5 @@
 import { pickMessages, type MessageNamespace } from "./clientMessages";
+import { barcodeScannerKeys } from "./finishedGoodsClientMessages";
 import type { MessageCatalogue } from "./messages";
 
 type HrMessageGroup = keyof MessageCatalogue["Hr"];
@@ -10,6 +11,8 @@ const timeFacts = ["duration", "noRecord", "status"] as const;
 type WorkflowMessages = {
   readonly hr: readonly HrMessageGroup[];
   readonly shared?: readonly Exclude<MessageNamespace, "Hr">[];
+  /** Opens the shared code scanner, which brings its own words. */
+  readonly scanner?: true;
 };
 
 // Include groups used by the whole workflow, including its dialogs and
@@ -29,6 +32,7 @@ const WORKFLOWS = {
       "status",
       "write",
     ],
+    scanner: true,
   },
   history: {
     hr: ["history", "historySummary", ...calendar, ...timeFacts, "plan"],
@@ -158,15 +162,23 @@ export function pickHrRouteMessages(
   catalogue: Readonly<Record<string, unknown>>,
   workflow: HrMessageWorkflow,
 ) {
-  const { hr, shared = [] }: WorkflowMessages = WORKFLOWS[workflow];
+  const { hr, shared = [], scanner }: WorkflowMessages = WORKFLOWS[workflow];
   // Errors are keyed by the server response. Keep the complete shared error
   // group so a known code never falls through to UNKNOWN due to route scoping.
   const groups = ["gate", "errors", ...hr] as const;
   const { Hr } = pickMessages(catalogue, ["Hr"]);
   // Paged HR lists render the shared page controls.
   const paged = hr.includes("pager") ? (["Pagination"] as const) : [];
+  const { JobScan } = scanner ? pickMessages(catalogue, ["JobScan"]) : {};
   return {
     ...pickMessages(catalogue, ["App", "Panel", ...paged, ...shared]),
+    ...(JobScan === undefined
+      ? {}
+      : {
+          JobScan: Object.fromEntries(
+            barcodeScannerKeys.map((key) => [key, JobScan[key]]),
+          ),
+        }),
     Hr: Object.fromEntries(groups.map((group) => [group, Hr[group]])),
   };
 }

@@ -55,6 +55,7 @@ export const hrRefs = Object.freeze({
   saveClockPlace: clientRef(api.hr.clockPlaces.savePlace),
   saveClockSettings: clientRef(api.hr.clockPlaces.saveSettings),
   clockPlaceCode: clientRef(api.hr.clockPlaces.qrCode),
+  clockRequirements: clientRef(api.hr.clockPlaces.requirements),
   documentFormats: clientRef(api.hr.documentNumbers.formats),
   saveDocumentFormat: clientRef(api.hr.documentNumbers.saveFormat),
   clockDevices: clientRef(api.hr.clockDevices.list),

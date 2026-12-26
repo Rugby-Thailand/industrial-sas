@@ -85,6 +85,17 @@ const plan = {
 };
 
 function today(overrides: Record<string, unknown> = {}) {
+  state.queries.set(ref(hrRefs.clockRequirements), {
+    ok: true,
+    requestId: "q",
+    value: {
+      ok: true,
+      placeRequired: false,
+      selfie: "OFF",
+      mobileOnly: false,
+      places: [],
+    },
+  });
   state.queries.set(ref(hrRefs.today), {
     ok: true,
     requestId: "q",
