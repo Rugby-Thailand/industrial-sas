@@ -115,6 +115,16 @@ commands, from clocking to an opened payslip. Start there.
   history, not in the notice (`PAYROLL_SENT_BACK`), and opens without a recent
   sign-in: the form asks to write no amount. `reopen` does the same for a
   confirmed run until somebody is paid or a later month is confirmed.
+- A downloaded bank file is kept with its run (`hrBankFiles`,
+  `convex/hr/payrollBankFiles.ts`): who made it, when and for how many people.
+  Until somebody states that the bank did not pay it, the run cannot be opened
+  again (`PAYROLL_BANK_FILE_MADE`). The statement, its reason and who made it stay
+  with the file, which then counts as withdrawn; the next approver sees it.
+- An account changed after the approval stands on the run by name. The bank file
+  leaves that person out until an approver, who neither calculated the run nor
+  changed the account, approves it again (`payrollBankFiles.approveAccounts`).
+- Payments are recorded by how people are paid: those in the bank file, then
+  cash, people without an account and people with nothing to pay, by name.
 - The files of a confirmed run are read in parts. The page saves the bank file
   and the register only when the parts add up to the run (`runFile.ts`).
 - Staff find every payslip of their own at `/hr/payslips`: those calculated here

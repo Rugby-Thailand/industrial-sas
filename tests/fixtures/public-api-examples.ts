@@ -569,6 +569,9 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
     requestId: "coverage-hr-pay-items",
   })),
   example("hr/payViews:list", "query", () => ({})),
+  example("hr/payrollBankFiles:accounts", "query", () => ({
+    runId: "missing",
+  })),
   example("hr/payrollFiles:download", "mutation", () => ({
     requestId: "coverage-hr-payroll-file",
     file: "BANK",

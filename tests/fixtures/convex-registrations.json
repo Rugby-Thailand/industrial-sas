@@ -365,6 +365,8 @@
   "hr/payItems:list": "public",
   "hr/payItems:save": "public",
   "hr/payItems:setEmployees": "public",
+  "hr/payrollBankFiles:accounts": "public",
+  "hr/payrollBankFiles:approveAccounts": "public",
   "hr/payrollFiles:download": "public",
   "hr/payrollPayments:record": "public",
   "hr/payrollProvision:setPayments": "internal",

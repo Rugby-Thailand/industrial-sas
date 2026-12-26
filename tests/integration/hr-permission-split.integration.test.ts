@@ -202,6 +202,8 @@ const SINCE: Readonly<Record<string, readonly string[]>> = {
   "hr/teamToday:groups": ["hr.team.review"],
   "hr/teamToday:page": ["hr.team.review"],
   "hr/teamToday:remind": ["hr.team.review"],
+  "hr/payrollBankFiles:accounts": ["hr.payroll.read"],
+  "hr/payrollBankFiles:approveAccounts": ["hr.payroll.approve"],
   "hr/payrollReads:changes": ["hr.payroll.read"],
   "hr/payrollReads:month": ["hr.payroll.read"],
   "hr/payrollReads:totals": ["hr.payroll.read"],

@@ -23,6 +23,7 @@ import {
   type Shown,
 } from "../useFreshAccess";
 import { openEverybody, openRun, type RunAmounts } from "./amounts";
+import { WithdrawnBankFile } from "./BankFiles";
 import { ChangedPeople, type Choice } from "./ChangedPeople";
 import { PayPeople, RowBars } from "./PayPeople";
 import { Standing, TotalAndApproval } from "./PayRunApproval";
@@ -82,6 +83,7 @@ export function PayRunCheck({
           onRetry={() => void work.retry()}
         />
       )}
+      {approved ? null : <WithdrawnBankFile files={run.bankFiles} />}
       <UnpaidDays run={run} work={work} />
       {access.shown === null ? (
         <PayLock
@@ -98,7 +100,12 @@ export function PayRunCheck({
         />
       )}
       {approved ? (
-        <RunFiles run={run} paymentsOn={paymentsOn} hasFund={hasFund} />
+        <RunFiles
+          run={run}
+          work={work}
+          paymentsOn={paymentsOn}
+          hasFund={hasFund}
+        />
       ) : null}
       {run.status === "CALCULATED" ? <Again run={run} work={work} /> : null}
     </div>

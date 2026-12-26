@@ -10,10 +10,14 @@ export type PayMonth = Extract<
   { ok: true }
 >;
 export type PayRun = PayMonth["runs"][number];
-export type PayRow = Extract<
+type EveryRow = Extract<
   RefValue<typeof payrollRefs.rows>,
   { written: true }
 >["items"][number];
+/** `via` comes with everybody's rows only, which payments are recorded from. */
+export type PayRow = Omit<EveryRow, "via"> & {
+  readonly via?: EveryRow["via"];
+};
 export type PayLine = Pick<
   PayRow["lines"][number],
   "category" | "code" | "label" | "direction" | "amountSatang"
@@ -115,6 +119,10 @@ export const payRangeText = (from: string, to: string, locale: string) =>
     month: "short",
     timeZone: "UTC",
   }).formatRange(new Date(`${from}T00:00:00Z`), new Date(`${to}T00:00:00Z`));
+
+/** A bank file somebody has, which the bank may still pay. */
+export const bankFileOut = (run: Pick<PayRun, "bankFiles">) =>
+  run.bankFiles.some((file) => file.withdrawn === null);
 
 /** Dates of its own: somebody gave them, or an earlier run had them. */
 export const hasOwnDates = (run: Pick<PayRun, "ownDates" | "chosen">) =>

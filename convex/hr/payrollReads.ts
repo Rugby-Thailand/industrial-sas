@@ -22,6 +22,7 @@ import {
   type Row,
   type Run,
 } from "./payrollShared";
+import { bankFilesView, payVia, type BankDetails } from "./payrollBankFiles";
 import { isWholeCompany, runsOfMonth } from "./payrollDates";
 import { runOf } from "./payrollRunCommand";
 import { anyDaysOpen } from "./payrollUnpaidDays";
@@ -179,6 +180,8 @@ async function monthRun(ctx: TenantFunctionContext, run: Run) {
     confirmedByMe: run.confirmedByUserId === ctx.tenant.actor._id,
     /** Somebody has to say what becomes of days nobody paid. */
     daysOpen: await anyDaysOpen(ctx, run._id),
+    /** Files the bank was given, or may have been; newest first. */
+    bankFiles: await bankFilesView(ctx, run._id),
     leftOut: await named(run.excludedEmployeeIds),
     /** The first of the people a run is for; `chosen` counts them all. */
     people: await named(run.employeeIds?.slice(0, MAX_BATCH) ?? []),
@@ -295,7 +298,22 @@ export const rows = mutationWithOrg({
           documentId: args.runId,
           employeeIds: page.page.map((row) => row.employeeId),
           extra: {
-            items: page.page,
+            items: await Promise.all(
+              page.page.map(async (row) => ({
+                ...row,
+                /** By the bank file, or another way. */
+                via: payVia(
+                  row,
+                  await ctx.tenantDb
+                    .byIndex<BankDetails>(
+                      "hrEmployeePayments",
+                      "by_orgId_employeeId",
+                      [{ field: "employeeId", value: row.employeeId }],
+                    )
+                    .unique(),
+                ),
+              })),
+            ),
             nextCursor: page.isDone ? null : page.continueCursor,
           },
         };

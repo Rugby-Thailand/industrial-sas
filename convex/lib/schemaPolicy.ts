@@ -169,6 +169,7 @@ export const TENANT_TABLES = [
   "hrPayrollRuns",
   "hrPayrollRows",
   "hrUnpaidDays",
+  "hrBankFiles",
   "hrPayrollSettings",
   "hrSalaries",
   "hrPayrollProfiles",

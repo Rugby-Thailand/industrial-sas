@@ -183,6 +183,7 @@ import type * as hr_payAccess from "../hr/payAccess.js";
 import type * as hr_payAdjustments from "../hr/payAdjustments.js";
 import type * as hr_payItems from "../hr/payItems.js";
 import type * as hr_payViews from "../hr/payViews.js";
+import type * as hr_payrollBankFiles from "../hr/payrollBankFiles.js";
 import type * as hr_payrollCompare from "../hr/payrollCompare.js";
 import type * as hr_payrollDates from "../hr/payrollDates.js";
 import type * as hr_payrollFiles from "../hr/payrollFiles.js";
@@ -764,6 +765,7 @@ declare const fullApi: ApiFromModules<{
   "hr/payAdjustments": typeof hr_payAdjustments;
   "hr/payItems": typeof hr_payItems;
   "hr/payViews": typeof hr_payViews;
+  "hr/payrollBankFiles": typeof hr_payrollBankFiles;
   "hr/payrollCompare": typeof hr_payrollCompare;
   "hr/payrollDates": typeof hr_payrollDates;
   "hr/payrollFiles": typeof hr_payrollFiles;

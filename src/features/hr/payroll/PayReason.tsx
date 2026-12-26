@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState } from "react";
 
 import { useDraftGuard } from "@/components/providers/draftGuard";
 import { Button } from "@/components/ui/button";
+import { CheckboxField } from "@/components/ui/CheckboxControl";
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/input";
 
@@ -22,12 +23,15 @@ export function PayReason({
   label,
   action,
   work,
+  confirm,
   onSend,
   onCancel,
 }: {
   readonly label: string;
   readonly action: string;
   readonly work: RunWork;
+  /** Something the reader has to state before it goes on. */
+  readonly confirm?: { readonly label: string; readonly missing: string };
   /** Answers whether it was written; the text stays when it was not. */
   readonly onSend: (reason: string) => Promise<boolean>;
   readonly onCancel: () => void;
@@ -36,6 +40,8 @@ export function PayReason({
   const id = useId();
   const [text, setText] = useState("");
   const [missing, setMissing] = useState(false);
+  const [stated, setStated] = useState(false);
+  const [unstated, setUnstated] = useState(false);
   const field = useRef<HTMLInputElement>(null);
   useDraftGuard(text.trim() !== "", () => setText(""));
   // The field replaces the button that asked for it.
@@ -45,6 +51,10 @@ export function PayReason({
     if (reason.length < MIN) {
       setMissing(true);
       field.current?.focus();
+      return;
+    }
+    if (confirm !== undefined && !stated) {
+      setUnstated(true);
       return;
     }
     // The page stays, and so do the amounts on it.
@@ -82,6 +92,24 @@ export function PayReason({
           />
         )}
       </FormField>
+      {confirm === undefined ? null : (
+        <div className="space-y-1">
+          <CheckboxField
+            label={confirm.label}
+            checked={stated}
+            disabled={work.locked}
+            onChange={(event) => {
+              setStated(event.target.checked);
+              setUnstated(false);
+            }}
+          />
+          {unstated ? (
+            <p role="alert" className="text-sm leading-6 text-danger">
+              {confirm.missing}
+            </p>
+          ) : null}
+        </div>
+      )}
       <div className="flex justify-end gap-2">
         <Button
           type="button"

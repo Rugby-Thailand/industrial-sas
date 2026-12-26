@@ -8,7 +8,7 @@ import { payrollRefs } from "@/lib/convex/payrollApi";
 import { useMutation } from "@/lib/convex/react";
 
 import { useHrWrite } from "../useHrWrite";
-import type { PayRun } from "./payRun";
+import { bankFileOut, type PayRun } from "./payRun";
 
 /** What every run command answers. */
 type Outcome =
@@ -62,6 +62,7 @@ export function useRunWork(
   const sendBack = useMutation(payrollRefs.sendBackRun);
   const reopen = useMutation(payrollRefs.reopenRun);
   const record = useMutation(payrollRefs.recordPayments);
+  const accounts = useMutation(payrollRefs.approveAccounts);
   const settle = useMutation(payrollRefs.settleDays);
   const cancel = useMutation(payrollRefs.cancelRun);
   const write = useHrWrite(`pay-run:${ownRunId ?? `${payMonth}:${part}`}`);
@@ -176,11 +177,27 @@ export function useRunWork(
     giveBack: (run: PayRun, reason: string) =>
       run.status === "CONFIRMED"
         ? submit("reopen", async (requestId) =>
-            follow(await reopen({ requestId, ...seen(run), reason })),
+            follow(
+              await reopen({
+                requestId,
+                ...seen(run),
+                reason,
+                // The page let nobody come this far without saying so.
+                ...(bankFileOut(run) ? { bankDidNotPay: true } : {}),
+              }),
+            ),
           )
         : submit("sendBack", (requestId) =>
             sendBack({ requestId, ...seen(run), reason }),
           ),
+    /** Approve accounts that changed after the run was approved. */
+    approveAccounts: (run: PayRun, employeeIds: readonly string[]) =>
+      write.submit(
+        (requestId) =>
+          accounts({ requestId, ...seen(run), employeeIds: [...employeeIds] }),
+        undefined,
+        "hr.payroll.accounts.approve",
+      ),
     /** Write down who was paid, or whose transfer failed and why. */
     recordPayments: (run: PayRun, results: readonly PaymentResult[]) =>
       write.submit(

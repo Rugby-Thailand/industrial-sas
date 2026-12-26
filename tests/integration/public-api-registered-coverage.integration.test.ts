@@ -97,7 +97,7 @@ describe("representative registered coverage of every shipping public module", (
       ...new Set(PUBLIC_API_EXAMPLES.map(({ name }) => name.split(":")[0])),
     ].sort();
     expect(coveredModules).toEqual(publicModules);
-    expect(coveredModules).toHaveLength(144);
+    expect(coveredModules).toHaveLength(145);
     expect(new Set(PUBLIC_API_EXAMPLES.map(({ kind }) => kind))).toEqual(
       new Set(["query", "mutation", "action"]),
     );
@@ -110,9 +110,9 @@ describe("representative registered coverage of every shipping public module", (
         kind: example.kind,
       });
     }
-    // The inventory covers 162 representative functions, not every public export
+    // The inventory covers 163 representative functions, not every public export
     // or every successful payload hidden behind nested v.any() validators.
-    expect(PUBLIC_API_EXAMPLES).toHaveLength(162);
+    expect(PUBLIC_API_EXAMPLES).toHaveLength(163);
     expect(publicEntries.length).toBeGreaterThan(PUBLIC_API_EXAMPLES.length);
   });
 
@@ -520,6 +520,10 @@ describe("representative registered payloads and safe HR capability gates", () =
       },
       "hr/payrollReads:month": { ok: false, code: "PAYROLL_SCOPE_REQUIRED" },
       "hr/payViews:list": { ok: false, code: "PAYROLL_SCOPE_REQUIRED" },
+      "hr/payrollBankFiles:accounts": {
+        ok: false,
+        code: "PAYROLL_SCOPE_REQUIRED",
+      },
       "hr/payrollFiles:download": {
         written: false,
         error: { code: "PAYROLL_SCOPE_REQUIRED" },

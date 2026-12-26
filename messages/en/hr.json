@@ -1065,7 +1065,9 @@
       "PAY_DAYS_NONE": "This cut-off leaves no days to pay, because they are already paid. Choose another day",
       "PAY_MONTH_HALF_DONE": "The first half of the month is approved. Approve the second half, then change to once a month",
       "PAYROLL_DAYS_OPEN": "Some days are not paid yet, and nobody has said what becomes of them",
-      "PAYROLL_DAYS_MANY": "More than 93 days. Use a separate run"
+      "PAYROLL_DAYS_MANY": "More than 93 days. Use a separate run",
+      "PAYROLL_BANK_FILE_MADE": "The bank file was downloaded. State first that the bank did not pay it",
+      "PAY_ACCOUNT_OWN_CHANGE": "You changed this account yourself, so somebody else has to approve it"
     },
     "selfService": {
       "title": "Your tasks",
@@ -3209,7 +3211,9 @@
         "by": "{name} approved",
         "byYou": "You approved",
         "reopen": "Open to fix",
-        "reopenWhy": "Why open it again"
+        "reopenWhy": "Why open it again",
+        "bankDidNotPay": "The bank did not pay the downloaded file",
+        "bankDidPay": "If the bank paid it, this cannot be opened again. Record the payment instead"
       },
       "reason": {
         "noAmounts": "Write no amounts here",
@@ -3238,7 +3242,8 @@
           "PAYMENT_DETAILS_MISSING": "No bank account",
           "NATIONAL_ID_MISSING": "No national ID",
           "NOTHING_TO_PAY": "Nothing to pay",
-          "OTHER": "Needs a look"
+          "OTHER": "Needs a look",
+          "ACCOUNT_CHANGED": "Account changed since the approval"
         },
         "gap": "{why}: {count, plural, one {# person} other {# people}}"
       },
@@ -3248,9 +3253,6 @@
         "count": "{paid} of {count, plural, one {# person} other {# people}} paid",
         "allPaid": "Everybody is paid",
         "record": "Record as paid",
-        "ask": "Record {count, plural, one {# person} other {# people}} as paid?",
-        "yes": "Yes, paid",
-        "cancel": "Cancel",
         "each": "One by one",
         "paid": "Paid",
         "failed": "Transfer failed",
@@ -3258,7 +3260,18 @@
         "returned": "Money came back",
         "failedWhy": "Why the transfer failed",
         "returnedWhy": "Why the money came back",
-        "save": "Save"
+        "save": "Save",
+        "close": "Close",
+        "group": "{how} · {count, plural, one {# person} other {# people}}",
+        "paidGroup": "Record as paid: {what}",
+        "via": {
+          "FILE": "In the bank file",
+          "BANK": "By bank transfer",
+          "NOT_IN_FILE": "Has an account, not in the file",
+          "CASH": "Cash",
+          "NO_ACCOUNT": "No bank account",
+          "NOTHING": "Nothing to pay"
+        }
       },
       "dates": {
         "more": "{count, plural, one {# day} other {# days}} more than usual, because the cut-off changed",
@@ -3296,6 +3309,17 @@
           "CONFIRMED": "Approved",
           "PAID": "Paid"
         }
+      },
+      "bankFile": {
+        "made": "Bank files downloaded",
+        "people": "{count, plural, one {# person} other {# people}}",
+        "withdrawn": "File withdrawn, the bank did not pay it",
+        "changed": "Accounts changed since the approval",
+        "changedHint": "The bank file leaves these people out until the approver approves them again",
+        "changedBy": "Changed by {name}",
+        "changedMore": "There may be more. Approve these and look again",
+        "approve": "Approve account",
+        "approveName": "Approve the new account of {name}"
       }
     },
     "payRules": {

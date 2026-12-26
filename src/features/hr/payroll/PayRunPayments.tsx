@@ -1,17 +1,19 @@
 "use client";
 
-import { CircleCheck, Info } from "lucide-react";
+import { CircleCheck, Info, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { useHrCan } from "@/components/providers/HrAccessProvider";
 import { Button } from "@/components/ui/button";
 import { Disclosure } from "@/components/ui/Disclosure";
+import { IconButton } from "@/components/ui/IconButton";
+import { ListRow, RowList } from "@/components/ui/ListRow";
 import { PAYROLL_CODES } from "@/lib/navigationHr";
 
-import { InlineAsk } from "../parts/InlineAsk";
 import { keepWords } from "../parts/keepWords";
 import { PayMark } from "../parts/PayMark";
+import { shortName } from "../parts/shortName";
 import type { FreshAccess, Shown } from "../useFreshAccess";
 import { openEverybody, type RunAmounts } from "./amounts";
 import { PayPeople } from "./PayPeople";
@@ -60,9 +62,108 @@ export function PaymentCount({
   );
 }
 
+const VIAS = ["FILE", "BANK", "CASH", "NO_ACCOUNT", "NOTHING"] as const;
+interface Group {
+  readonly key: (typeof VIAS)[number] | "NOT_IN_FILE";
+  readonly rows: readonly PayRow[];
+}
 /**
- * Writing down what the bank did, for whoever records payments: everybody at
- * once, or one person whose transfer failed or came back.
+ * People still to be paid, by how they get it: what the bank did with its file
+ * says nothing about cash or about somebody the file left out. A transfer that
+ * failed is settled on its own, never with the others.
+ */
+function groupsOf(everybody: readonly PayRow[]): readonly Group[] {
+  const fileMade = everybody.some((row) => row.via === "FILE");
+  return VIAS.map((via) => ({
+    key: via === "BANK" && fileMade ? ("NOT_IN_FILE" as const) : via,
+    rows: everybody.filter(
+      (row) => row.via === via && row.payment.status === "UNPAID",
+    ),
+  })).filter(({ rows }) => rows.length > 0);
+}
+
+/** Names a group shows before it only counts. */
+const NAMES = 12;
+
+/** One line for each way of paying, each recorded with a tap of its own. */
+function Groups({
+  groups,
+  work,
+  onRecord,
+  onClose,
+}: {
+  readonly groups: readonly Group[];
+  readonly work: RunWork;
+  readonly onRecord: (results: readonly PaymentResult[]) => Promise<boolean>;
+  readonly onClose: () => void;
+}) {
+  const t = useTranslations("Hr.payRun.payments");
+  return (
+    <section aria-label={t("record")}>
+      <div className="flex min-h-9 items-center justify-between gap-3">
+        <h2 className="text-sm leading-6 font-semibold text-text">
+          {t("record")}
+        </h2>
+        <IconButton
+          label={t("close")}
+          disabled={work.pending}
+          onClick={onClose}
+        >
+          <X aria-hidden="true" />
+        </IconButton>
+      </div>
+      <RowList flush>
+        {groups.map(({ key, rows }) => {
+          const what = t("group", {
+            how: t(`via.${key}`),
+            count: rows.length,
+          });
+          const names =
+            key === "FILE" || key === "BANK"
+              ? []
+              : rows.slice(0, NAMES).map((row) => shortName(row.employeeName));
+          return (
+            <ListRow
+              key={key}
+              title={<span className="font-normal">{what}</span>}
+              actions={
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={work.locked}
+                  aria-label={t("paidGroup", { what })}
+                  onClick={() =>
+                    void onRecord(
+                      rows.map((row) => ({ rowId: row._id, status: "PAID" })),
+                    )
+                  }
+                  data-testid={`hr-pay-paid-${key}`}
+                >
+                  {t("paid")}
+                </Button>
+              }
+            >
+              {names.length === 0 ? null : (
+                <span className="block text-xs leading-5 text-muted">
+                  {names.join(", ")}
+                  {rows.length > names.length
+                    ? ` +${rows.length - names.length}`
+                    : null}
+                </span>
+              )}
+            </ListRow>
+          );
+        })}
+      </RowList>
+    </section>
+  );
+}
+
+/**
+ * Writing down who was paid, for whoever records payments: the people of the
+ * bank file, then everybody it left out by name, or one person whose transfer
+ * failed or came back.
  */
 export function RecordPayments({
   run,
@@ -91,38 +192,18 @@ export function RecordPayments({
     void read();
     return done;
   };
-  // A transfer that failed is settled on its own, never with the others.
-  const unpaid = everybody?.filter((row) => row.payment.status === "UNPAID");
   const left = run.totals.employees - run.totals.paid;
+  const groups = everybody === null ? null : groupsOf(everybody);
   return (
     <div className="space-y-2" data-testid="hr-pay-payments">
-      {asking && unpaid !== undefined && unpaid.length > 0 ? (
-        <div className="border-y border-border py-2">
-          <InlineAsk question={t("ask", { count: unpaid.length })}>
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={work.pending}
-              onClick={() => setAsking(false)}
-            >
-              {t("cancel")}
-            </Button>
-            <Button
-              type="button"
-              pending={work.pending}
-              disabled={work.locked}
-              onClick={() =>
-                void record(
-                  unpaid.map((row) => ({ rowId: row._id, status: "PAID" })),
-                ).then(() => setAsking(false))
-              }
-              data-testid="hr-pay-all-paid-yes"
-            >
-              {t("yes")}
-            </Button>
-          </InlineAsk>
-        </div>
-      ) : left > 0 && (unpaid === undefined || unpaid.length > 0) ? (
+      {asking && groups !== null && groups.length > 0 ? (
+        <Groups
+          groups={groups}
+          work={work}
+          onRecord={record}
+          onClose={() => setAsking(false)}
+        />
+      ) : left > 0 && groups?.length !== 0 ? (
         <Button
           type="button"
           variant="outline"

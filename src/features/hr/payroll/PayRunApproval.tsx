@@ -13,7 +13,7 @@ import { InlineAsk } from "../parts/InlineAsk";
 import { ShownUntil } from "../parts/PayLock";
 import { formatBaht } from "./money";
 import { PayReason } from "./PayReason";
-import { waitsForApproval, type PayRun } from "./payRun";
+import { bankFileOut, waitsForApproval, type PayRun } from "./payRun";
 import type { RunWork } from "./useRunWork";
 
 const isApproved = (run: PayRun) =>
@@ -53,6 +53,14 @@ export function Standing({
         label={t("reopenWhy")}
         action={t("reopen")}
         work={work}
+        {...(bankFileOut(run)
+          ? {
+              confirm: {
+                label: t("bankDidNotPay"),
+                missing: t("bankDidPay"),
+              },
+            }
+          : {})}
         onSend={async (reason) =>
           (await work.giveBack(run, reason)).kind === "SAVED"
         }

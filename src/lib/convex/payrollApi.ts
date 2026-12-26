@@ -35,6 +35,8 @@ export const payrollRefs = Object.freeze({
   sendBackRun: clientRef(api.hr.payrollRuns.sendBack),
   reopenRun: clientRef(api.hr.payrollRuns.reopen),
   recordPayments: clientRef(api.hr.payrollPayments.record),
+  changedAccounts: clientRef(api.hr.payrollBankFiles.accounts),
+  approveAccounts: clientRef(api.hr.payrollBankFiles.approveAccounts),
   downloadFile: clientRef(api.hr.payrollFiles.download),
   ownSlips: clientRef(api.hr.payrollSlips.self),
   openSlip: clientRef(api.hr.payrollSlips.open),

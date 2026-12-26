@@ -5,7 +5,10 @@ import type { FreshClient, Shown } from "../useFreshAccess";
 import type { PayRow, PayRun } from "./payRun";
 
 type Totals = Extract<RefValue<typeof payrollRefs.totals>, { written: true }>;
-type Page = Extract<RefValue<typeof payrollRefs.rows>, { written: true }>;
+type Page = Extract<
+  RefValue<typeof payrollRefs.rows | typeof payrollRefs.changes>,
+  { written: true }
+>;
 /** The amounts of one run, as far as they were asked for. */
 export interface RunAmounts {
   readonly totals: Totals["totals"];

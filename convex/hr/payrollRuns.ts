@@ -24,6 +24,7 @@ import {
 } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
 import { addGone, compareRow, lastMonthOf, noChanges } from "./payrollCompare";
+import { bankFileOut, withdrawBankFiles } from "./payrollBankFiles";
 import { laterApproved } from "./payrollDates";
 import { evaluateEmployee, stepReads, type PayNotice } from "./payrollInputs";
 import { setPayrollLock } from "./payrollPeriodLock";
@@ -366,6 +367,9 @@ async function releaseStep(ctx: TenantFunctionContext, run: Run, work: Work) {
     await ctx.tenantDb.patch("hrPayrollRows", row._id, {
       posted: false,
       releasedAt: undefined,
+      bankFileId: undefined,
+      accountApprovedAt: undefined,
+      accountApprovedByUserId: undefined,
       payment: { status: "UNPAID", attempts: 0 },
     });
   }
@@ -620,13 +624,19 @@ export const sendBack = mutationWithOrg({
     }),
 });
 
-/** Undo a confirmed run nobody was paid from, giving its inputs back. */
+/**
+ * Undo a confirmed run nobody was paid from, giving its inputs back. Once a
+ * bank file was made the bank may have paid it, whatever is recorded here, so
+ * the reader has to say that it did not.
+ */
 export const reopen = mutationWithOrg({
   args: {
     requestId: v.string(),
     runId: v.string(),
     expectedVersion: v.number(),
     reason: v.string(),
+    /** “The bank did not pay the file”; needed once there is one. */
+    bankDidNotPay: v.optional(v.boolean()),
   },
   returns: v.any(),
   permissionCode: CODE.hrPayroll.approve,
@@ -642,6 +652,10 @@ export const reopen = mutationWithOrg({
       if (run.totals.paid > 0) return fail("PAYROLL_ALREADY_PAID");
       if (await laterApproved(ctx, run))
         return fail("PAYROLL_LATER_RUN_CONFIRMED");
+      const fileOut = await bankFileOut(ctx, run._id);
+      if (fileOut && args.bankDidNotPay !== true)
+        return fail("PAYROLL_BANK_FILE_MADE", "bankDidNotPay");
+      if (fileOut) await withdrawBankFiles(ctx, run, reason);
       await begin(ctx, run, "RELEASING", {
         reopenReason: reason,
         sentBack: sentBack(ctx, reason),
@@ -649,7 +663,10 @@ export const reopen = mutationWithOrg({
       await tellWhoCalculated(ctx, run);
       return {
         documentId: run._id,
-        changes: [{ field: "reason", to: reason }],
+        changes: [
+          { field: "reason", to: reason },
+          ...(fileOut ? [{ field: "bankDidNotPay", to: "true" }] : []),
+        ],
       };
     }),
 });

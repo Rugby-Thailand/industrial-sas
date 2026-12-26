@@ -392,6 +392,11 @@ export const hrPayrollTables = {
         reason: v.optional(v.string()),
       }),
       releasedAt: v.optional(v.number()),
+      /** The bank file this person is in; absent for cash and the like. */
+      bankFileId: v.optional(v.id("hrBankFiles")),
+      /** An account changed after the approval was approved again then. */
+      accountApprovedAt: v.optional(v.number()),
+      accountApprovedByUserId: v.optional(v.id("users")),
     }),
   )
     .index("by_orgId_runId_employeeCode", byOrg("runId", "employeeCode"))
@@ -454,6 +459,26 @@ export const hrPayrollTables = {
       "by_orgId_employeeId_status_to",
       byOrg("employeeId", "status", "to"),
     ),
+  /**
+   * Bank files made from an approved run. A file somebody has may still be
+   * paid, so opening the run again needs their word that the bank did not pay
+   * it, which stays here with the file.
+   */
+  hrBankFiles: defineTable(
+    tenantFields({
+      runId: v.id("hrPayrollRuns"),
+      madeAt: v.number(),
+      madeByUserId: v.id("users"),
+      people: v.number(),
+      withdrawn: v.optional(
+        v.object({
+          at: v.number(),
+          byUserId: v.id("users"),
+          reason: v.string(),
+        }),
+      ),
+    }),
+  ).index("by_orgId_runId_madeAt", byOrg("runId", "madeAt")),
   /** Bonus, commission or other one-off pay for many people, approved once. */
   hrPayBatches: defineTable(
     tenantFields({
