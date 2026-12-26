@@ -130,6 +130,7 @@ import type * as hr_announcementSchedule from "../hr/announcementSchedule.js";
 import type * as hr_announcements from "../hr/announcements.js";
 import type * as hr_approvalFlows from "../hr/approvalFlows.js";
 import type * as hr_attachments from "../hr/attachments.js";
+import type * as hr_auditChanges from "../hr/auditChanges.js";
 import type * as hr_bonuses from "../hr/bonuses.js";
 import type * as hr_certificationHistory from "../hr/certificationHistory.js";
 import type * as hr_claimPayments from "../hr/claimPayments.js";
@@ -712,6 +713,7 @@ declare const fullApi: ApiFromModules<{
   "hr/announcements": typeof hr_announcements;
   "hr/approvalFlows": typeof hr_approvalFlows;
   "hr/attachments": typeof hr_attachments;
+  "hr/auditChanges": typeof hr_auditChanges;
   "hr/bonuses": typeof hr_bonuses;
   "hr/certificationHistory": typeof hr_certificationHistory;
   "hr/claimPayments": typeof hr_claimPayments;
