@@ -23,7 +23,7 @@ import {
   type Run,
 } from "./payrollShared";
 import { bankFilesView, payVia, type BankDetails } from "./payrollBankFiles";
-import { isWholeCompany, runsOfMonth } from "./payrollDates";
+import { isApproved, isWholeCompany, runsOfMonth } from "./payrollDates";
 import { runOf } from "./payrollRunCommand";
 import { anyDaysOpen } from "./payrollUnpaidDays";
 import { payrollRunStatus } from "./schema/payroll";
@@ -109,8 +109,25 @@ export const run = queryWithOrg({
   },
 });
 
-const monthAfter = ({ payMonth, status }: Run) =>
-  status === "PAID" ? addMonths(payMonth, 1) : payMonth;
+/**
+ * The month to work on after the newest one with a run: the same one until
+ * every part of it is finished. A run is finished once everybody is paid, or
+ * once it is approved while the company does not pay from here.
+ */
+async function monthInHand(
+  ctx: TenantFunctionContext,
+  payMonth: string,
+  payments: boolean,
+) {
+  const runs = (await runsOfMonth(ctx, payMonth)).filter(isWholeCompany);
+  const parts = Math.max(...runs.map((run) => run.parts));
+  const finished =
+    runs.every((run) => (payments ? run.status === "PAID" : isApproved(run))) &&
+    Array.from({ length: parts }, (_, index) => index + 1).every((part) =>
+      runs.some((run) => run.part === part),
+    );
+  return finished ? addMonths(payMonth, 1) : payMonth;
+}
 
 const isOwnRun = (run: Run) =>
   run.kind === "REGULAR" &&
@@ -191,8 +208,8 @@ async function monthRun(ctx: TenantFunctionContext, run: Run) {
 /**
  * One month's regular runs: those for the whole company, first half first,
  * and those for chosen people, with the ones earlier months still wait for.
- * Without a month it is the one to work on: the newest that is not paid, or
- * the month after it, or `fallback` where nothing was ever calculated.
+ * Without a month it is the one to work on (`monthInHand`), or `fallback`
+ * where nothing was ever calculated.
  */
 export const month = queryWithOrg({
   args: { payMonth: v.optional(v.string()), fallback: v.string() },
@@ -212,9 +229,11 @@ export const month = queryWithOrg({
               .take(MAX_BATCH, "desc")
           ).find(isWholeCompany)
         : undefined;
-    const payMonth = asked ?? (newest ? monthAfter(newest) : fallback);
-    const found = await runsOfMonth(ctx, payMonth);
     const payments = await paymentsOn(ctx);
+    const payMonth =
+      asked ??
+      (newest ? await monthInHand(ctx, newest.payMonth, payments) : fallback);
+    const found = await runsOfMonth(ctx, payMonth);
     const view = async (runs: readonly Run[]) =>
       await Promise.all(
         [...runs].sort(byPart).map(async (run) => await monthRun(ctx, run)),

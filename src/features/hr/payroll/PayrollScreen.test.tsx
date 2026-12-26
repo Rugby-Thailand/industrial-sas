@@ -70,6 +70,29 @@ it("shows where the run stands and asks for no amount before a sign-in", () => {
   expect(pay.opened).not.toHaveBeenCalled();
 });
 
+it("opens the half that is not finished, and no half an approved month never had", () => {
+  live = liveMonth(
+    monthWith([
+      { ...RUN, parts: 2, status: "CONFIRMED", confirmedBy: "Anong Suk" },
+    ]),
+  );
+  renderPay(<HrPayrollScreen />);
+  // Nobody is paid from here, so approved is as far as the first half goes.
+  expect(screen.getByRole("radio", { name: "Second half" })).toBeChecked();
+  expect(screen.getByTestId("hr-pay-calculate")).toBeInTheDocument();
+  cleanup();
+  live = {
+    ...liveMonth(monthWith([{ ...RUN, status: "CONFIRMED" }])),
+    "hr/payrollSettings:get": ready({
+      settings: { ...SETTINGS, frequency: "TWICE" },
+      version: 2,
+      workRulesFrom: null,
+    }),
+  };
+  renderPay(<HrPayrollScreen />);
+  expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+});
+
 it("shows whose pay changed, why, and one person’s amounts as bars", async () => {
   renderPay(<HrPayrollScreen />);
   const amounts = await signIn();

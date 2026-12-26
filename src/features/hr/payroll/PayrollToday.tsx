@@ -12,6 +12,7 @@ import { PAYROLL_CODES } from "@/lib/navigationHr";
 
 import { namesOf, ownRunHref } from "./OwnRuns";
 import {
+  isFinished,
   payMonthName,
   placeClosed,
   shortMonth,
@@ -90,7 +91,10 @@ function CompanyRun({
   readonly month: PayMonth;
   readonly today: string;
 }) {
-  const run = month.runs.find((one) => one.status !== "PAID");
+  // The second half may wait for approval while the first is being paid.
+  const run =
+    month.runs.find((one) => one.status === "CALCULATED") ??
+    month.runs.find((one) => !isFinished(one, month.paymentsOn));
   if (run?.status === "CALCULATED")
     return <CheckRow month={month} run={run} today={today} />;
   // Confirmed and only waiting for its payment: nothing to look at here.

@@ -21,6 +21,8 @@ import { PAYROLL_CODES } from "@/lib/navigationHr";
 import { HrGate, HrInlineError, HrQueryState, useHrBack } from "../HrShared";
 import { OwnRunHead, OwnRuns } from "./OwnRuns";
 import {
+  isFinished,
+  partsOf,
   payMonthName,
   readPayMonth,
   shiftMonth,
@@ -181,15 +183,13 @@ function Runs({
   const rules = useQuery(payrollRefs.settings, {});
   const settings =
     rules?.ok && rules.value.ok ? rules.value.settings : undefined;
-  const parts = Math.max(
-    settings?.frequency === "TWICE" ? 2 : 1,
-    ...month.runs.map((run) => run.parts),
-  );
-  const unpaid = [1, 2].find(
-    (part) => month.runs.find((run) => run.part === part)?.status !== "PAID",
-  );
+  const parts = partsOf(month.runs, settings?.frequency);
+  const unfinished = [1, 2].find((part) => {
+    const run = month.runs.find((one) => one.part === part);
+    return run === undefined || !isFinished(run, month.paymentsOn);
+  });
   // Paying the last person of a half must not turn the page to the other.
-  const [opened] = useState(unpaid ?? 1);
+  const [opened] = useState(unfinished ?? 1);
   const [picked, setPicked] = useState<number | null>(null);
   const part = Math.min(picked ?? opened, parts);
   const shared = {

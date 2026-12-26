@@ -62,6 +62,24 @@ export const waitsForApproval = (run: PayRun) =>
   run.totals.employees > 0 &&
   !run.daysOpen;
 
+const isApproved = ({ status }: Pick<PayRun, "status">) =>
+  status === "CONFIRMED" || status === "PAID";
+/** Everybody is paid; while nobody is paid from here, approved is the end. */
+export const isFinished = (run: Pick<PayRun, "status">, paymentsOn: boolean) =>
+  paymentsOn ? run.status === "PAID" : isApproved(run);
+
+/** How many pays the month has: as approved, else as the settings say now. */
+export const partsOf = (
+  runs: readonly PayRun[],
+  frequency: "ONCE" | "TWICE" | undefined,
+): number =>
+  runs.find(isApproved)?.parts ??
+  (frequency === undefined
+    ? Math.max(1, ...runs.map((run) => run.parts))
+    : frequency === "TWICE"
+      ? 2
+      : 1);
+
 /** Closed attendance covers every day from `from` to `to`. */
 export function placeClosed(
   { periods }: Pick<PaySite, "periods">,

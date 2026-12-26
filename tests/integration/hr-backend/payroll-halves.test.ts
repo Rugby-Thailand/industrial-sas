@@ -252,3 +252,29 @@ it("stays on the month until every half of it is paid", async () => {
   await paid(second.runId);
   expect(await opens()).toBe("2026-12");
 });
+
+it("goes to the next part and month after approval while nobody is paid from here", async () => {
+  const f = await halves();
+  const id = await f.employee("E001");
+  await f.pay(id, 3_100_000);
+  await f.close({ [id]: {} });
+  const page = async (payMonth?: string) =>
+    ready(
+      await f.call(HR_USER, reads.month, {
+        fallback: "2026-09",
+        ...(payMonth === undefined ? {} : { payMonth }),
+      }),
+    );
+  await f.half(1);
+  expect((await page()).payMonth).toBe("2026-11");
+  await f.half(2);
+  expect((await page()).payMonth).toBe("2026-12");
+  // One step back it is still there, with both halves approved.
+  expect((await page("2026-11")).runs).toMatchObject([
+    { part: 1, status: "CONFIRMED" },
+    { part: 2, status: "CONFIRMED" },
+  ]);
+  // Paying from here is turned on later: what nobody recorded comes back.
+  await f.payFromHere(true);
+  expect((await page()).payMonth).toBe("2026-11");
+});

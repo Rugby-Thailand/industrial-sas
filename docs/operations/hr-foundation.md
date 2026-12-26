@@ -86,7 +86,8 @@ commands, from clocking to an opened payslip. Start there.
 
 - `/hr/payroll` shows one month and drives its run: the server works in short
   steps and the page asks for the next one, so an interrupted calculation goes
-  on from where it stopped. `payrollReads.month` answers where the run stands,
+  on from where it stopped. It opens on the month in hand: the newest one until
+  every half of it is paid, or approved while the company does not pay from here. `payrollReads.month` answers where the run stands,
   `payrollReads.changes` whose pay differs from last month. The comparison is
   worked out while the run calculates (`convex/hr/payrollCompare.ts`).
 - How the company pays is `hrPayrollSettings`, on `/hr/payroll/settings`. No

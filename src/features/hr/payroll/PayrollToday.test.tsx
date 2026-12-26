@@ -164,6 +164,30 @@ it("shows nothing for a run that only waits for its payment", async () => {
   expect(container).toBeEmptyDOMElement();
 });
 
+it("asks about the second half while the first is being paid", async () => {
+  const first = run({ status: "CONFIRMED", parts: 2 });
+  const second = run({ part: 2, parts: 2, changes: undefined });
+  state.answers = { [MONTH]: month(first, second) };
+  show();
+  expect(await screen.findByRole("link")).toHaveTextContent("To check");
+});
+
+it("goes on to the second half after approval while nobody is paid from here", async () => {
+  state.answers = {
+    [MONTH]: answer({
+      payMonth: "2026-12",
+      paymentsOn: false,
+      runs: [run({ status: "CONFIRMED", parts: 2 })],
+      own: [],
+    }),
+    [PLACES]: places("2026-12-25", "DRAFT"),
+  };
+  show();
+  expect(await screen.findByRole("link")).toHaveTextContent(
+    "1 workplace not closed",
+  );
+});
+
 it("asks nothing of a member who may not read pay", () => {
   state.permissions = ["hr.payslips.manage", "hr.self.access"];
   const { container } = show();
