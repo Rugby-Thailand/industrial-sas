@@ -17,7 +17,7 @@ const MAX_STAND_INS = 50;
  * The actor's stand-ins that run today or start later, given and received,
  * with names. One counts only while the person who is away is a member.
  */
-export const mine = queryWithOrg({
+export const list = queryWithOrg({
   args: {
     /** Only makes the client ask again after midnight; see `businessToday`. */
     today: v.string(),

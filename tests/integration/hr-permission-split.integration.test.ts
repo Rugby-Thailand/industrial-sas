@@ -180,8 +180,8 @@ const SINCE: Readonly<Record<string, readonly string[]>> = {
   "hr/inbox:elsewhere": ["hr.requests.manage"],
   "hr/inbox:outcome": ["hr.self.access"],
   "hr/inbox:page": ["hr.self.access"],
-  "hr/standIns:choices": ["hr.team.review", "hr.requests.manage"],
-  "hr/standIns:mine": ["hr.self.access"],
+  "hr/ownStandIns:choices": ["hr.team.review", "hr.requests.manage"],
+  "hr/ownStandIns:list": ["hr.self.access"],
 };
 
 const OPENS: Readonly<Record<string, readonly string[]>> = {

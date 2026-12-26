@@ -266,7 +266,7 @@ export const FEATURE_REGISTRY = {
       hr("requests"),
       hr("requestReads"),
       hr("inbox"),
-      hr("standIns"),
+      hr("ownStandIns"),
       hr("attachments"),
       hr("approvalFlows"),
       hr("requestSettings"),
@@ -299,7 +299,7 @@ export const FEATURE_REGISTRY = {
     ],
     cells: { reviewTeam: "hr.team.review" },
     alsoGates: {
-      reviewTeam: [hr("search"), hr("clockPlaces"), hr("standIns")],
+      reviewTeam: [hr("search"), hr("clockPlaces"), hr("ownStandIns")],
     },
   },
   // HR administration, split by what it opens (`roleSplits.ts`). A pick list
@@ -335,7 +335,7 @@ export const FEATURE_REGISTRY = {
       hr("requests"),
       hr("requestReads"),
       hr("inbox"),
-      hr("standIns"),
+      hr("ownStandIns"),
       hr("leave"),
       hr("claims"),
       hr("clockDevices"),

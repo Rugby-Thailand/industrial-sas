@@ -7,7 +7,7 @@ import * as inbox from "../../convex/hr/inbox";
 import * as leave from "../../convex/hr/leave";
 import * as requestReads from "../../convex/hr/requestReads";
 import * as requests from "../../convex/hr/requests";
-import * as standIns from "../../convex/hr/standIns";
+import * as ownStandIns from "../../convex/hr/ownStandIns";
 import { thailandDefaults } from "../../convex/model/hr/policy";
 import { hrRequestId, hrWorld, ready, saved } from "./hr-backend";
 import { memberChanges } from "./hr-members";
@@ -42,7 +42,7 @@ export async function inboxWorld() {
     "hr/leave": leave,
     "hr/requestReads": requestReads,
     "hr/requests": requests,
-    "hr/standIns": standIns,
+    "hr/ownStandIns": ownStandIns,
   });
   const { world, call } = hr;
   const boss = await hr.member("boss", "HR_SUPERVISOR");

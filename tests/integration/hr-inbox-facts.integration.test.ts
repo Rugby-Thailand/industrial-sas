@@ -1,7 +1,7 @@
 /**
  * What the Approvals screen shows beside a row (`convex/hr/inboxFacts.ts`),
  * who decided first (`inboxOutcome.ts`), what waits for others, and who
- * stands in (`convex/hr/standIns.ts`).
+ * stands in (`convex/hr/ownStandIns.ts`).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -9,7 +9,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 import * as approvalFlows from "../../convex/hr/approvalFlows";
 import * as inbox from "../../convex/hr/inbox";
 import * as requests from "../../convex/hr/requests";
-import * as standIns from "../../convex/hr/standIns";
+import * as ownStandIns from "../../convex/hr/ownStandIns";
 import { hrRequestId, saved } from "../fixtures/hr-backend";
 import { inboxClock, inboxWorld, TODAY } from "../fixtures/hr-inbox";
 import { at, dec } from "../fixtures/hr-time";
@@ -313,7 +313,7 @@ describe("what waits for others", () => {
 
 describe("stand-ins", () => {
   const mine = (f: World, subject: string, today = TODAY) =>
-    f.call(subject, standIns.mine, { today }) as Promise<unknown>;
+    f.call(subject, ownStandIns.list, { today }) as Promise<unknown>;
 
   it("names both sides until it ends, is taken back or the person leaves", async () => {
     const f = await inboxWorld();
@@ -349,7 +349,7 @@ describe("stand-ins", () => {
   it("offers members who can open HR, by name, and never the reader", async () => {
     const f = await inboxWorld();
     await f.onlyCodes(f.staff.userId, ["inventory.read"]);
-    const answer = (await f.call(f.boss.subject, standIns.choices, {
+    const answer = (await f.call(f.boss.subject, ownStandIns.choices, {
       pageSize: 50,
     })) as { page: { displayName: string }[] };
     const names = answer.page.map((row) => row.displayName);
@@ -361,7 +361,7 @@ describe("stand-ins", () => {
       "userId",
     ]);
     await expect(
-      f.call(f.helper.subject, standIns.choices, {}),
+      f.call(f.helper.subject, ownStandIns.choices, {}),
     ).rejects.toThrow("DENIED");
   });
 });

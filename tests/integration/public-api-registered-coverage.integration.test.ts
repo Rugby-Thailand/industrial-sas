@@ -461,7 +461,7 @@ describe("representative registered payloads and safe HR capability gates", () =
       "hr/selfPeriods:list": { ok: false, code: "HR_NOT_LINKED" },
       // A client may not read with a date of its own.
       "hr/inbox:page": { ok: false, code: "BUSINESS_DATE_CHANGED" },
-      "hr/standIns:mine": { ok: false, code: "BUSINESS_DATE_CHANGED" },
+      "hr/ownStandIns:list": { ok: false, code: "BUSINESS_DATE_CHANGED" },
       "hr/requestReads:mine": { ok: false, code: "HR_NOT_LINKED" },
       "hr/requests:submit": {
         written: false,
