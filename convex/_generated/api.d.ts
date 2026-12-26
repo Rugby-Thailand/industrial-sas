@@ -244,6 +244,7 @@ import type * as hr_setup from "../hr/setup.js";
 import type * as hr_shared from "../hr/shared.js";
 import type * as hr_shiftPatterns from "../hr/shiftPatterns.js";
 import type * as hr_shiftSnapshots from "../hr/shiftSnapshots.js";
+import type * as hr_teamToday from "../hr/teamToday.js";
 import type * as hr_timeExport from "../hr/timeExport.js";
 import type * as hr_timeReports from "../hr/timeReports.js";
 import type * as hr_timeResults from "../hr/timeResults.js";
@@ -801,6 +802,7 @@ declare const fullApi: ApiFromModules<{
   "hr/shared": typeof hr_shared;
   "hr/shiftPatterns": typeof hr_shiftPatterns;
   "hr/shiftSnapshots": typeof hr_shiftSnapshots;
+  "hr/teamToday": typeof hr_teamToday;
   "hr/timeExport": typeof hr_timeExport;
   "hr/timeReports": typeof hr_timeReports;
   "hr/timeResults": typeof hr_timeResults;
