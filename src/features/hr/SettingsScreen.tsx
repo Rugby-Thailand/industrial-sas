@@ -516,8 +516,9 @@ function MemberAccessRow({
   };
 }) {
   const t = useTranslations("Hr.settings");
+  // The two below have a switch. Every other HR role is only named.
   const fixed = member.roles.filter(
-    (role) => role === "HR_ADMIN" || role === "ORG_ADMIN",
+    (role) => role !== "HR_EMPLOYEE" && role !== "HR_SUPERVISOR",
   );
   return (
     <li className="space-y-1 px-3 py-2">

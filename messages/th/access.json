@@ -202,6 +202,7 @@
       "pendingRoleBadge": "รออนุมัติ 48 ชม.",
       "pendingAssignmentBanner": "ส่งคำขอกำหนดบทบาทให้ผู้ดูแลคนที่ 2 อนุมัติแล้ว (หมดอายุใน 48 ชั่วโมง)",
       "noRoles": "ไม่มีบทบาทที่ใช้งาน",
+      "payrollScope": "บทบาทเงินเดือนใช้ได้เฉพาะสมาชิกที่เห็นทุกที่ทำงาน สมาชิกคนนี้เห็นแค่บางที่",
       "emptyTitle": "ไม่พบสมาชิก",
       "emptyBody": "รายชื่อสมาชิกในองค์กรจะแสดงที่นี่เมื่อเปิดใช้งาน",
       "status": {
@@ -245,6 +246,22 @@
       "rejectDialogDescription": "ปฏิเสธ{kind}สำหรับ {role} หรือไม่? สิทธิ์ที่รออนุมัติจะไม่ถูกนำไปใช้",
       "rejectConfirm": "ปฏิเสธคำขอ",
       "rejecting": "กำลังปฏิเสธ..."
+    },
+    "builtinRoles": {
+      "ORG_ADMIN": "ผู้ดูแลองค์กร",
+      "WAREHOUSE_MANAGER": "ผู้จัดการคลังสินค้า",
+      "SUPERVISOR": "ผู้ดูข้อมูลคลังสินค้า",
+      "HR_EMPLOYEE": "พนักงาน",
+      "HR_SUPERVISOR": "หัวหน้างาน",
+      "HR_OFFICER": "เจ้าหน้าที่บุคคล",
+      "HR_ADMIN": "ผู้จัดการบุคคล",
+      "PAYROLL_OFFICER": "เจ้าหน้าที่เงินเดือน",
+      "PAYROLL_APPROVER": "ผู้อนุมัติเงินเดือน",
+      "PROCUREMENT_REQUESTER": "ผู้ขอซื้อ",
+      "PROCUREMENT_APPROVER": "ผู้อนุมัติจัดซื้อ",
+      "PROCUREMENT_BUYER": "เจ้าหน้าที่จัดซื้อ",
+      "PROCUREMENT_RECEIVER": "ผู้รับของจัดซื้อ",
+      "PROCUREMENT_FINANCE": "การเงินจัดซื้อ"
     },
     "history": {
       "heading": "ประวัติสิทธิ์การเข้าถึง",

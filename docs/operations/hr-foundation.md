@@ -93,8 +93,12 @@ commands, from clocking to an opened payslip. Start there.
 - The daily job ends a leaver's HR access only once HR saves
   `leaverAccessFrom` in `peoplePolicy`. It then removes the HR employee and
   supervisor roles of people offboarded with a last working day on or after
-  that date, after `leaverAccessDays`. It never removes HR_ADMIN or custom
-  roles, including payroll roles: remove those on the Access page.
+  that date, after `leaverAccessDays`. It never removes HR officer, HR manager,
+  the two payroll roles or custom roles: remove those on the Access page.
+- An organization from before the built-in roles HR officer, Payroll officer and
+  Pay approver gets them with its next identity sync, or at once from
+  `authorization/builtinRoles:seed`, run after `authorization/hrSplit:backfill`
+  and a clean `verify`. Nobody holds a new role until somebody gives it.
 
 ## Locks and integrity rules
 
@@ -128,6 +132,14 @@ not scope HR, so the shell hides it on `/hr` routes.
 - `hr.admin.manage` was split into those permissions. No function asks for it.
   A role without `hrSplitAt` that stores it holds all of them
   (`convex/model/authorization/roleSplits.ts`).
+- No built-in role that can give roles holds a payroll permission. Payroll
+  functions refuse a member who is limited to some workplaces, and each payroll
+  file needs the permissions of what it shows (`FILE_CODES` in
+  `convex/hr/payrollFiles.ts`).
+- `hr.period.export` without `hr.period.close` reads published period versions
+  only (`convex/hr/periodReading.ts`).
+- Built-in roles are named on screen from their key (`roleLabel` in
+  `src/features/access`); the stored name is not shown and stays as it was.
 - Employee editor writes recover by request ID after reload without
   replaying private drafts; an expired write shows as unconfirmed (FENCED).
 - `staging/hrDemo` local-test mutations are internal and refuse outside the
