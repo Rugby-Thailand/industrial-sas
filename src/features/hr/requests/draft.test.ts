@@ -119,6 +119,43 @@ describe("a time fix", () => {
       fixOf({ timeIn: "00:30", timeOut: null }, night(), ZONE).start,
     ).toEqual({ minute: 30, nextDay: true });
   });
+  describe("on a shift that starts at midnight", () => {
+    const midnight = (fields: object = {}) =>
+      day({
+        startTime: "00:00",
+        endTime: "08:00",
+        startAt: at("2026-12-24", "00:00"),
+        endAt: at("2026-12-24", "08:00"),
+        ...fields,
+      });
+    const early = { workedFromAt: at("2026-12-23", "23:45") };
+
+    it("ends the morning after an arrival before midnight", () => {
+      const fix = fixOf(
+        EMPTY,
+        midnight({ ...early, clockInAt: early.workedFromAt }),
+        ZONE,
+      );
+      expect(fix).toMatchObject({
+        timeIn: "23:45",
+        timeOut: "08:00",
+        inDayBefore: true,
+        outNextDay: false,
+        end: { minute: 480, nextDay: false },
+      });
+      expect(fix).not.toHaveProperty("start");
+      expect(fix.marks.at(-1)).toEqual({ kind: "ADDED", from: -15, to: 480 });
+    });
+    it("takes a typed arrival before midnight as the evening before", () => {
+      expect(
+        fixOf({ timeIn: "23:50", timeOut: null }, midnight(), ZONE),
+      ).toMatchObject({
+        inDayBefore: true,
+        start: { minute: 1430, nextDay: false, previousDay: true },
+        end: { minute: 480, nextDay: false },
+      });
+    });
+  });
   it("is not ready while nothing changes", () => {
     const full = day({
       workedFromAt: at("2026-12-24", "08:00"),

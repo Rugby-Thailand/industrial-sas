@@ -106,6 +106,7 @@ export function FixFields({
             fix.marks.some((mark) => mark.kind === "ADDED")
               ? t("striped")
               : null,
+            fix.inDayBefore ? t("inDayBefore") : null,
             fix.outNextDay ? t("outNextDay") : null,
           ]
             .filter((word) => word !== null)

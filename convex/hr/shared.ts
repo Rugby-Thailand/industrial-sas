@@ -71,6 +71,7 @@ export const isRefusal = (value: unknown): value is Refusal =>
 export const localTimeValidator = v.object({
   minute: v.number(),
   nextDay: v.boolean(),
+  previousDay: v.optional(v.boolean()),
 });
 
 /* Organization time -------------------------------------------------------- */

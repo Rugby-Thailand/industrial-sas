@@ -153,6 +153,63 @@ describe("a shift that starts at midnight", () => {
   });
 });
 
+describe("typed times of a shift that starts at midnight", () => {
+  const early = { minute: 1425, nextDay: false, previousDay: true };
+  const end = { minute: 480, nextDay: false };
+
+  it("takes the evening before from the person and from a reviewer", async () => {
+    const hr = await fixture(MIDNIGHT);
+    vi.setSystemTime(at(23, 12));
+    const ask = (start: object | undefined) =>
+      hr.call(hr.person().subject, self.submitCorrection, {
+        requestId: hrRequestId(),
+        businessDate: dec(22),
+        ...(start === undefined ? {} : { start: start as never }),
+        end,
+        reason: "Forgot to clock",
+      });
+    expect(await ask({ ...early, minute: 1140 })).toMatchObject({
+      written: false,
+      error: { code: "CORRECTION_DATE_INVALID" },
+    });
+    expect(await ask({ ...early, nextDay: true })).toMatchObject({
+      written: false,
+      error: { code: "CORRECTION_TIME_INVALID" },
+    });
+    saved(await ask(early));
+    const [sent] = await hr.rows<{ proposedStartAt: number }>(
+      "hrCorrectionRequests",
+    );
+    expect(sent!.proposedStartAt).toBe(at(21, 23, 45));
+    saved(
+      await hr.call(HR_USER, review.disposeDay, {
+        requestId: hrRequestId(),
+        employeeId: hr.person().id,
+        businessDate: dec(21),
+        expectedRevision: 0,
+        disposition: "WORKED",
+        start: early,
+        end,
+        reason: "Forgot to clock",
+      }),
+    );
+  });
+
+  it("ends a day that began before midnight", async () => {
+    const hr = await fixture(MIDNIGHT);
+    saved(await hr.clockIn("E001", at(21, 23, 45)));
+    vi.setSystemTime(at(22, 13));
+    saved(
+      await hr.call(hr.person().subject, self.submitCorrection, {
+        requestId: hrRequestId(),
+        businessDate: dec(22),
+        end,
+        reason: "Forgot to clock out",
+      }),
+    );
+  });
+});
+
 describe("approved overtime long after the shift", () => {
   it("keeps the day open until its end, whenever it was approved", async () => {
     for (const before of [true, false]) {

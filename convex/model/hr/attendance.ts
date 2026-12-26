@@ -8,13 +8,14 @@
  * attendance figures, not pay, overtime entitlement or lateness judgements.
  */
 import { fail, ok, type Result } from "../result";
-import { MS_PER_MINUTE, fromLocal, isIsoDate, type IsoDate } from "./calendar";
+import { MS_PER_MINUTE, isIsoDate, type IsoDate } from "./calendar";
 import {
   MAX_PLAUSIBLE_MINUTES,
   openDayDeadline,
   type DayPlan,
 } from "./schedule";
 import { breakMinutesWithin } from "./shiftOptions";
+import { typedInstant, type TypedTime } from "./typedTime";
 
 export type Disposition = "WORKED" | "ABSENT" | "LEAVE" | "NONWORKING";
 export const DISPOSITIONS: readonly Disposition[] = Object.freeze([
@@ -288,12 +289,6 @@ export function evaluateDay(input: DayInput): DayEvaluation {
   });
 }
 
-/** One side of a proposed correction: a local time on the business date or the next day. */
-interface LocalTimeInput {
-  readonly minute: number;
-  readonly nextDay: boolean;
-}
-
 type IntervalError =
   | { readonly code: "CORRECTION_INCOMPLETE" }
   | { readonly code: "CORRECTION_ORDER_INVALID" }
@@ -310,8 +305,8 @@ export function resolveProposedInterval(input: {
   readonly businessDate: IsoDate;
   readonly offsetMinutes: number;
   readonly now: number;
-  readonly start?: LocalTimeInput | undefined;
-  readonly end?: LocalTimeInput | undefined;
+  readonly start?: TypedTime | undefined;
+  readonly end?: TypedTime | undefined;
   readonly originalStartAt?: number | undefined;
   readonly originalEndAt?: number | undefined;
 }): Result<
@@ -327,25 +322,10 @@ export function resolveProposedInterval(input: {
     !Number.isSafeInteger(input.now)
   )
     return fail({ code: "CORRECTION_TIME_INVALID" });
-  const instant = (
-    side: LocalTimeInput | undefined,
-  ): number | undefined | null => {
-    if (side === undefined) return undefined;
-    if (
-      side === null ||
-      typeof side !== "object" ||
-      !Number.isInteger(side.minute) ||
-      side.minute < 0 ||
-      side.minute >= 1440 ||
-      typeof side.nextDay !== "boolean"
-    )
-      return null;
-    return fromLocal(
-      input.businessDate,
-      side.minute + (side.nextDay ? 1440 : 0),
-      input.offsetMinutes,
-    );
-  };
+  const instant = (side: TypedTime | undefined) =>
+    side === undefined
+      ? undefined
+      : typedInstant(side, input.businessDate, input.offsetMinutes);
   const start = instant(input.start);
   const end = instant(input.end);
   if (start === null || end === null)

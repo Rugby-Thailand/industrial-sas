@@ -30,10 +30,10 @@ import {
   isEmployedOn,
   openDayDeadline,
   EARLY_ARRIVAL_MINUTES,
-  startBelongsToDate,
   resolveClockInDate,
   type DayPlan,
 } from "../model/hr/schedule";
+import { startBelongsToDate } from "../model/hr/typedTime";
 import {
   clerkScope,
   homeStatusReturns,

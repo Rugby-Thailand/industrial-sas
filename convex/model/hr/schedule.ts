@@ -297,19 +297,3 @@ export function openDayDeadline(
       OPEN_DAY_GRACE_MINUTES * MS_PER_MINUTE,
   );
 }
-
-/**
- * A proposed start belongs to the business date when it is on that date, or
- * — for an overnight shift only — after midnight but before the planned end
- * (a late arrival). A day shift's next-day events belong to the next date.
- */
-export function startBelongsToDate(
-  plan: DayPlan,
-  date: IsoDate,
-  offset: number,
-  start: { readonly minute: number; readonly nextDay: boolean } | undefined,
-): boolean {
-  if (start === undefined || !start.nextDay) return true;
-  if (plan.kind !== "SCHEDULED" || !plan.endsNextDay) return false;
-  return fromLocal(date, start.minute + 1440, offset) < plan.endAt;
-}

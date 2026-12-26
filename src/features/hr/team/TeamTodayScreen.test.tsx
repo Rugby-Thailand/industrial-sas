@@ -340,6 +340,58 @@ describe("adding a missing clock-out", () => {
     expect(screen.queryByLabelText("เวลาออก")).not.toBeInTheDocument();
   });
 
+  it.each([
+    [
+      "night shift",
+      ["20:00", "05:00", true],
+      ["01:00", "05:00"],
+      { minute: 60, nextDay: true },
+      { minute: 300, nextDay: true },
+    ],
+    [
+      "shift from midnight",
+      ["00:00", "08:00", false],
+      ["23:50", "08:00"],
+      { minute: 1430, nextDay: false, previousDay: true },
+      { minute: 480, nextDay: false },
+    ],
+  ] as const)(
+    "puts typed times of a %s on the right day",
+    async (_name, [startTime, endTime, endsNextDay], typed, start, end) => {
+      const arthit = person("a1", "Arthit Wongdee", [
+        line(FRIDAY, {
+          group: "FIX",
+          chips: ["MISSING_RECORD"],
+          startAt: null,
+          plan: {
+            kind: "SCHEDULED",
+            startAt: at(FRIDAY, startTime),
+            endAt: at(endsNextDay ? TODAY : FRIDAY, endTime),
+            startTime,
+            endTime,
+            endsNextDay,
+            breakMinutes: 60,
+          },
+        }),
+      ]);
+      people([arthit]);
+      dayOf(arthit);
+      const save = mutation(hrRefs.disposeDay).mockResolvedValue(written());
+      show();
+      fireEvent.click(
+        screen.getByRole("button", { name: "Add times for Arthit Wongdee" }),
+      );
+      for (const [index, label] of ["Clock-in", "Clock-out"].entries())
+        fireEvent.change(screen.getByLabelText(label), {
+          target: { value: typed[index] },
+        });
+      fireEvent.click(screen.getByRole("button", { name: "Forgot" }));
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Save time" }));
+      });
+      expect(save.mock.calls[0]![0]).toMatchObject({ start, end });
+    },
+  );
   it("does not send a reason of two letters, and says why", async () => {
     people([ARTHIT]);
     dayOf(ARTHIT);

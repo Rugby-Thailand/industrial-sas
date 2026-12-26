@@ -2851,6 +2851,7 @@
       "timeIn": "In",
       "timeOut": "Out",
       "striped": "Striped: the time you add",
+      "inDayBefore": "In the evening before",
       "outNextDay": "Out the next day",
       "nextDay": "next day",
       "otStart": "OT starts",
