@@ -23,6 +23,7 @@ import {
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
+import { payDateOf } from "../model/hr/payrollSchedule";
 import { addGone, compareRow, lastMonthOf, noChanges } from "./payrollCompare";
 import { bankFileOut, withdrawBankFiles } from "./payrollBankFiles";
 import { laterApproved } from "./payrollDates";
@@ -439,14 +440,17 @@ export const create = mutationWithOrg({
     ),
 });
 
-/** Change the pay date or who is left out; the run must be recalculated. */
+/**
+ * Set the pay day or who is left out, or both; what is absent stays. The run
+ * must be calculated again. The company's own day makes it follow that again.
+ */
 export const update = mutationWithOrg({
   args: {
     requestId: v.string(),
     runId: v.string(),
     expectedVersion: v.number(),
-    payDate: v.string(),
-    excludedEmployeeIds: v.array(v.string()),
+    payDate: v.optional(v.string()),
+    excludedEmployeeIds: v.optional(v.array(v.string())),
   },
   returns: v.any(),
   permissionCode: CODE.hrPayroll.update,
@@ -458,26 +462,35 @@ export const update = mutationWithOrg({
         "CALCULATED",
       ]);
       if (refused(run)) return run;
-      if (
-        !validPayDate(args.payDate, run.payMonth, run.employeeIds !== undefined)
-      )
+      const { payDate = run.payDate } = args;
+      if (!validPayDate(payDate, run.payMonth, run.employeeIds !== undefined))
         return fail("PAY_DATE_INVALID", "payDate");
+      const settings = await settingsOf(ctx);
+      if (settings === null) return fail("PAYROLL_SETTINGS_REQUIRED");
       const excluded = await chosenIds(
         ctx,
-        args.excludedEmployeeIds,
+        args.excludedEmployeeIds ?? run.excludedEmployeeIds,
         "excludedEmployeeIds",
       );
       if (isRefusal(excluded)) return excluded;
       await ctx.tenantDb.patch("hrPayrollRuns", run._id, {
         status: "DRAFT",
-        payDate: args.payDate,
+        payDate,
+        ...(args.payDate === undefined
+          ? {}
+          : {
+              ownPayDate:
+                payDate === payDateOf(settings, run.payMonth)
+                  ? undefined
+                  : true,
+            }),
         excludedEmployeeIds: [...excluded],
         ...stamp(ctx, run),
       });
       return {
         documentId: run._id,
         changes: [
-          { field: "payDate", from: run.payDate, to: args.payDate },
+          { field: "payDate", from: run.payDate, to: payDate },
           { field: "excluded", to: String(excluded.length) },
         ],
       };
@@ -516,17 +529,14 @@ export const calculate = mutationWithOrg({
       });
       return {
         documentId: run._id,
-        ...(dates !== null && (dates.from !== run.from || dates.to !== run.to)
-          ? {
-              changes: [
-                {
-                  field: "range",
-                  from: `${run.from}..${run.to}`,
-                  to: `${dates.from}..${dates.to}`,
-                },
-              ],
-            }
-          : {}),
+        changes: [
+          {
+            field: "range",
+            from: `${run.from}..${run.to}`,
+            to: `${dates.from}..${dates.to}`,
+          },
+          { field: "payDate", from: run.payDate, to: dates.payDate },
+        ].filter((change) => change.from !== change.to),
       };
     }),
 });

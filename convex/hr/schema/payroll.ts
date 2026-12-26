@@ -217,6 +217,8 @@ export const hrPayrollTables = {
       /** Somebody gave these dates; no other run or setting moves them. */
       ownDates: v.optional(v.boolean()),
       payDate: v.string(),
+      /** Somebody set the pay day; the settings no longer move it. */
+      ownPayDate: v.optional(v.boolean()),
       /** Only these employees; absent means everyone the run covers. */
       employeeIds: v.optional(v.array(v.id("hrEmployees"))),
       excludedEmployeeIds: v.array(v.id("hrEmployees")),

@@ -17,6 +17,7 @@ import { PAYROLL_CODES } from "@/lib/navigationHr";
 import { WriteFeedback } from "../HrShared";
 import { PayLock } from "../parts/PayLock";
 import { shortName } from "../parts/shortName";
+import { dayInPeriod } from "../periods/month";
 import {
   useFreshAccess,
   type FreshAccess,
@@ -25,11 +26,11 @@ import {
 import { openEverybody, openRun, type RunAmounts } from "./amounts";
 import { WithdrawnBankFile } from "./BankFiles";
 import { ChangedPeople, type Choice } from "./ChangedPeople";
+import { PayDay } from "./PayDay";
 import { PayPeople, RowBars } from "./PayPeople";
 import { Standing, TotalAndApproval } from "./PayRunApproval";
 import { PaymentCount, RecordPayments } from "./PayRunPayments";
 import {
-  hasOwnDates,
   payRangeText,
   payStep,
   shortMonth,
@@ -83,6 +84,7 @@ export function PayRunCheck({
           onRetry={() => void work.retry()}
         />
       )}
+      <PayDay run={run} work={work} />
       {approved ? null : <WithdrawnBankFile files={run.bankFiles} />}
       <UnpaidDays run={run} work={work} />
       {access.shown === null ? (
@@ -119,14 +121,31 @@ function Again({ run, work }: People) {
   const canManage = useHrCan(PAYROLL_CODES.manage);
   const outcome = useQuery(
     payrollRefs.proposal,
-    canManage && !hasOwnDates(run)
-      ? { payMonth: run.payMonth, part: run.part }
+    canManage
+      ? { payMonth: run.payMonth, part: run.part, runId: run._id }
       : "skip",
   );
   if (!canManage) return null;
   const dates = outcome?.ok && outcome.value.ok ? outcome.value : undefined;
-  const moved =
-    dates !== undefined && (dates.from !== run.from || dates.to !== run.to);
+  const news =
+    dates === undefined
+      ? []
+      : [
+          ...(dates.from === run.from && dates.to === run.to
+            ? []
+            : [
+                t("datesChanged", {
+                  range: payRangeText(dates.from, dates.to, locale),
+                }),
+              ]),
+          ...(dates.payDate === run.payDate
+            ? []
+            : [
+                t("payDay.changed", {
+                  date: dayInPeriod(dates.payDate, locale),
+                }),
+              ]),
+        ];
   return (
     <div className="-ml-2 space-y-1">
       <Button
@@ -140,13 +159,11 @@ function Again({ run, work }: People) {
         <RefreshCw aria-hidden="true" />
         {t("again")}
       </Button>
-      {moved ? (
-        <p className="px-3 text-xs leading-5 text-muted">
-          {t("datesChanged", {
-            range: payRangeText(dates.from, dates.to, locale),
-          })}
+      {news.map((line) => (
+        <p key={line} className="px-3 text-xs leading-5 text-muted">
+          {line}
         </p>
-      ) : null}
+      ))}
     </div>
   );
 }

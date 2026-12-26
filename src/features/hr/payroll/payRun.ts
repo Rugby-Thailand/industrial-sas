@@ -118,7 +118,7 @@ export const payMonthName = (
   periodName(
     {
       startDate: `${payMonth}-01`,
-      endDate: addDays(`${shiftMonth(payMonth, 1)}-01`, -1),
+      endDate: monthEnd(payMonth),
     },
     locale,
     today,
@@ -129,6 +129,16 @@ export const shortMonth = (payMonth: string, locale: string) =>
   dateFormat(intlLocale(locale), { month: "short", timeZone: "UTC" }).format(
     new Date(`${payMonth}-01T00:00:00Z`),
   );
+
+/** “2569” in Thai, “2026” in English. */
+export const yearOf = (date: string, locale: string) =>
+  dateFormat(intlLocale(locale), { year: "numeric", timeZone: "UTC" })
+    .formatToParts(new Date(`${date}T00:00:00Z`))
+    .find(({ type }) => type === "year")!.value;
+
+/** The last day of a pay month. */
+export const monthEnd = (payMonth: string) =>
+  addDays(`${shiftMonth(payMonth, 1)}-01`, -1);
 
 /** “26 พ.ย. – 25 ธ.ค.”. */
 export const payRangeText = (from: string, to: string, locale: string) =>

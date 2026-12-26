@@ -150,6 +150,7 @@ async function ownRuns(
       usualFrom: pay.usualFrom,
       month: pay.month,
       payDate: run.payDate,
+      ownPayDate: true,
       employeeIds: [...people],
       excludedEmployeeIds: [],
     });

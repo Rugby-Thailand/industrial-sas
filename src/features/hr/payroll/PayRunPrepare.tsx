@@ -2,7 +2,7 @@
 
 import { CircleAlert, CircleCheck, Clock } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { useHrCan } from "@/components/providers/HrAccessProvider";
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,7 @@ import { keepWords } from "../parts/keepWords";
 import { StepTrack } from "../parts/StepTrack";
 import { dayInPeriod } from "../periods/month";
 import { DaysNote } from "./PayDates";
+import { PayDayButton, PayDayForm } from "./PayDay";
 import {
   hasOwnDates,
   PAY_STEPS,
@@ -119,12 +120,12 @@ export function PayRunPrepare({
   const t = useTranslations("Hr.payRun");
   const locale = useLocale();
   const canManage = useHrCan(PAYROLL_CODES.manage);
+  const [settingDay, setSettingDay] = useState(false);
   // Dates of its own stay; all others follow the settings.
-  const own = run !== undefined && hasOwnDates(run) ? run : undefined;
   const outcome = useQuery(payrollRefs.proposal, {
     payMonth,
     part,
-    ...(own === undefined ? {} : { runId: own._id }),
+    ...(run === undefined ? {} : { runId: run._id }),
   });
   return (
     <HrQueryState outcome={outcome}>
@@ -146,6 +147,14 @@ export function PayRunPrepare({
             />
             {run?.work ? (
               <Working run={run} work={work} />
+            ) : settingDay ? (
+              <PayDayForm
+                payMonth={payMonth}
+                payDate={value.payDate}
+                run={run}
+                work={work}
+                onDone={() => setSettingDay(false)}
+              />
             ) : (
               <NextStep
                 action={
@@ -162,11 +171,17 @@ export function PayRunPrepare({
                   ) : undefined
                 }
               >
-                {t("range", {
-                  range: payRangeText(from, to, locale),
-                  date: dayInPeriod(run?.payDate ?? value.payDate, locale),
-                })}
-                {own ? null : (
+                <span className="inline-flex max-w-full items-center gap-1">
+                  {t("range", {
+                    range: payRangeText(from, to, locale),
+                    date: dayInPeriod(value.payDate, locale),
+                  })}
+                  <PayDayButton
+                    work={work}
+                    onOpen={() => setSettingDay(true)}
+                  />
+                </span>
+                {run !== undefined && hasOwnDates(run) ? null : (
                   <DaysNote days={value.days} usual={value.usual} />
                 )}
                 {canManage ? null : (

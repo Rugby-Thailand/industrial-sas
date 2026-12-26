@@ -141,6 +141,12 @@ export async function laterApproved(
   return false;
 }
 
+/** The day a run pays: one somebody set for it, else what the settings say. */
+export const currentPayDate = (
+  run: Pick<Run, "payMonth" | "payDate" | "ownPayDate">,
+  settings: PayrollCalendar,
+) => (run.ownPayDate ? run.payDate : payDateOf(settings, run.payMonth));
+
 /** The dates of a run as they are today, or why it has none. */
 export async function datesOf(
   ctx: TenantFunctionContext,

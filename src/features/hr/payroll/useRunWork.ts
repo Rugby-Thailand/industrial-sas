@@ -121,8 +121,15 @@ export function useRunWork(
     runId: run._id,
     expectedVersion: run.version,
   });
-  const begin = (requestId: string) =>
-    create({ requestId, kind: "REGULAR", payMonth, payType: "ALL", part });
+  const begin = (requestId: string, payDate?: string) =>
+    create({
+      requestId,
+      kind: "REGULAR",
+      payMonth,
+      payType: "ALL",
+      part,
+      ...(payDate === undefined ? {} : { payDate }),
+    });
 
   return {
     pending: write.pending,
@@ -136,6 +143,13 @@ export function useRunWork(
           ? await recalculate(await begin(requestId))
           : await follow(await calculate({ requestId, runId: run._id })),
       ),
+    /** Set the day the run pays; amounts there are, are worked out again. */
+    payOn: (run: PayRun | undefined, payDate: string) =>
+      submit(run === undefined ? "create" : "update", async (requestId) => {
+        if (run === undefined) return await begin(requestId, payDate);
+        const set = await update({ requestId, ...seen(run), payDate });
+        return run.status === "CALCULATED" ? await recalculate(set) : set;
+      }),
     /** Change who the run leaves out, then calculate again. */
     leaveOut: (run: PayRun, excludedEmployeeIds: readonly string[]) =>
       submit(
@@ -145,7 +159,6 @@ export function useRunWork(
             await update({
               requestId,
               ...seen(run),
-              payDate: run.payDate,
               excludedEmployeeIds: [...excludedEmployeeIds],
             }),
           ),

@@ -10,6 +10,7 @@ import {
 import { nextDocumentNumber } from "./documentNumbers";
 import { addMonths, isPayMonth } from "./payAdjustments";
 import {
+  currentPayDate,
   isWholeCompany,
   regularDates,
   runsOfMonth,
@@ -98,7 +99,8 @@ export async function createRun(ctx: TenantFunctionContext, args: NewRun) {
           ...payRange({ ...settings, frequency: "ONCE" }, args.payMonth, 1),
         };
   if (isRefusal(range)) return range;
-  const payDate = args.payDate ?? payDateOf(settings, args.payMonth);
+  const usual = payDateOf(settings, args.payMonth);
+  const payDate = args.payDate ?? usual;
   if (!validPayDate(payDate, args.payMonth, args.employeeIds !== undefined))
     return fail("PAY_DATE_INVALID", "payDate");
   const chosen =
@@ -132,6 +134,7 @@ export async function createRun(ctx: TenantFunctionContext, args: NewRun) {
     ...range,
     ...(ownDates ? { ownDates } : {}),
     payDate,
+    ...(payDate === usual ? {} : { ownPayDate: true }),
     ...(chosen === undefined ? {} : { employeeIds: [...chosen] }),
     excludedEmployeeIds: [...excluded],
   });
@@ -158,6 +161,7 @@ export const insertRun = async (
     | "to"
     | "ownDates"
     | "payDate"
+    | "ownPayDate"
     | "employeeIds"
     | "excludedEmployeeIds"
   > &
@@ -176,11 +180,17 @@ export const insertRun = async (
  * The dates a run gets when it is calculated: where the last approved run
  * ended and what the settings say now. Dates somebody gave the run stay.
  */
-export const currentDates = async (
+export async function currentDates(
   ctx: TenantFunctionContext,
   run: Run,
   settings: Settings,
-) =>
-  run.ownDates || run.kind !== "REGULAR"
-    ? null
-    : await regularDates(ctx, settings, run, run.employeeIds !== undefined);
+) {
+  const { from, to } = run;
+  const range =
+    run.ownDates || run.kind !== "REGULAR"
+      ? { from, to }
+      : await regularDates(ctx, settings, run, run.employeeIds !== undefined);
+  return isRefusal(range)
+    ? range
+    : { ...range, payDate: currentPayDate(run, settings) };
+}

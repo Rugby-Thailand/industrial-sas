@@ -104,6 +104,10 @@ commands, from clocking to an opened payslip. Start there.
   day to pay (`PAY_DAYS_NONE`). A run that is not approved moves to the new
   dates when somebody calculates it again; it stays the same run, with the same
   people left out.
+- The pay day comes from the settings too, and a new one reaches a run when it is
+  calculated again. Whoever prepares the run can set its own day
+  (`payrollRuns.update`, `ownPayDate`), which then stays; setting the company's
+  day again makes the run follow the settings. Tax goes by this day.
 - Employed days that no approved run paid stand on the next run by name
   (`convex/hr/payrollUnpaidDays.ts`, `hrUnpaidDays`), from the first day the
   company's payroll here covers. The run is not approved (`PAYROLL_DAYS_OPEN`)

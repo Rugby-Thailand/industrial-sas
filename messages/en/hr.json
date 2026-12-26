@@ -3320,6 +3320,16 @@
         "changedMore": "There may be more. Approve these and look again",
         "approve": "Approve account",
         "approveName": "Approve the new account of {name}"
+      },
+      "payDay": {
+        "label": "Pay day",
+        "on": "Pays {date}",
+        "change": "Change the pay day",
+        "changed": "The pay day changed. Calculating again pays on {date}",
+        "taxYear": "Tax counts in {year}",
+        "outside": "{count, plural, one {Choose a day this month or next month} other {Choose a day this month or in the next # months}}",
+        "save": "Save",
+        "cancel": "Cancel"
       }
     },
     "payRules": {

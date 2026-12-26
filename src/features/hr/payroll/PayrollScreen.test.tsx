@@ -195,11 +195,94 @@ it("calculates the same run again on the new dates after a cut-off change", asyn
     requestId: expect.any(String),
     runId: "run-dec",
   });
-  cleanup();
-  // A run on dates somebody chose does not follow the company's cut-off.
-  live["hr/payrollReads:month"] = month({ ...RUN, ownDates: true });
+  // The dates are asked for this run: some have their own.
+  expect(pay.query).toHaveBeenCalledWith("hr/payrollSettings:proposal", {
+    payMonth: "2026-12",
+    part: 1,
+    runId: "run-dec",
+  });
+  expect(screen.queryByText(/^The pay day changed/)).not.toBeInTheDocument();
+});
+
+it("says that the company's pay day changed since the run was calculated", () => {
+  live["hr/payrollSettings:proposal"] = ready({
+    ...PLACES,
+    payDate: "2027-01-05",
+  });
   renderPay(<HrPayrollScreen />);
+  expect(screen.getByTestId("hr-pay-day")).toHaveTextContent("Pays 31 Dec");
+  expect(screen.getByText(/^The pay day changed/)).toHaveTextContent("5 Jan");
   expect(screen.queryByText(/^The cut-off changed/)).not.toBeInTheDocument();
+});
+
+it("sets the day a calculated run pays, and works the amounts out again", async () => {
+  const sent = registerTestMutation(
+    payrollRefs.updateRun,
+    vi.fn(() => written({ documentId: "run-dec", work: null })),
+  );
+  const again = registerTestMutation(
+    payrollRefs.calculateRun,
+    vi.fn(() => written({ documentId: "run-dec", work: null })),
+  );
+  renderPay(<HrPayrollScreen />);
+  fireEvent.click(screen.getByRole("button", { name: "Change the pay day" }));
+  const field = screen.getByLabelText(/^Pay day/);
+  expect(field).toHaveFocus();
+  const save = screen.getByRole("button", { name: "Save" });
+  fireEvent.change(field, { target: { value: "2026-11-30" } });
+  fireEvent.click(save);
+  expect(
+    screen.getByText("Choose a day this month or in the next 2 months"),
+  ).toBeInTheDocument();
+  expect(sent).not.toHaveBeenCalled();
+  // Paid in January, so taxed in the new year: said before it is saved.
+  fireEvent.change(field, { target: { value: "2027-01-04" } });
+  expect(screen.getByText("Tax counts in 2027")).toBeInTheDocument();
+  fireEvent.click(save);
+  await waitFor(() => expect(again).toHaveBeenCalledOnce());
+  expect(sent).toHaveBeenCalledWith({
+    requestId: expect.any(String),
+    runId: "run-dec",
+    expectedVersion: 3,
+    payDate: "2027-01-04",
+  });
+  await waitFor(() =>
+    expect(screen.queryByTestId("hr-pay-day-form")).not.toBeInTheDocument(),
+  );
+});
+
+it("makes the run with the day somebody sets before anything is calculated", async () => {
+  live["hr/payrollReads:month"] = month();
+  const sent = registerTestMutation(
+    payrollRefs.createRun,
+    vi.fn(() => written({ documentId: "run-dec", work: null })),
+  );
+  renderPay(<HrPayrollScreen />);
+  fireEvent.click(screen.getByRole("button", { name: "Change the pay day" }));
+  // One thing at a time: nothing calculates while the day is open.
+  expect(screen.queryByTestId("hr-pay-calculate")).not.toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText(/^Pay day/), {
+    target: { value: "2026-12-29" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(sent).toHaveBeenCalledOnce());
+  expect(sent).toHaveBeenCalledWith(
+    expect.objectContaining({ payMonth: "2026-12", payDate: "2026-12-29" }),
+  );
+});
+
+it("shows the pay day without a way to change it once somebody approved, or to a reader", () => {
+  live["hr/payrollReads:month"] = month({ ...RUN, status: "CONFIRMED" });
+  renderPay(<HrPayrollScreen />);
+  expect(screen.getByTestId("hr-pay-day")).toHaveTextContent("Pays 31 Dec");
+  const change = { name: "Change the pay day" };
+  expect(screen.queryByRole("button", change)).not.toBeInTheDocument();
+  cleanup();
+  pay.access.permissions = ["hr.payroll.read"];
+  live["hr/payrollReads:month"] = month(RUN);
+  renderPay(<HrPayrollScreen />);
+  expect(screen.getByTestId("hr-pay-day")).toBeInTheDocument();
+  expect(screen.queryByRole("button", change)).not.toBeInTheDocument();
 });
 
 it("gives a reader of pay no way to change the run", async () => {

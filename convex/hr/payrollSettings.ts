@@ -15,6 +15,7 @@ import { ruleVersions } from "./dayResults";
 import { isPayMonth } from "./payAdjustments";
 import { datesOf, nextDates } from "./payrollDates";
 import { runOf } from "./payrollRunCommand";
+import { currentDates } from "./payrollRunCreate";
 import {
   created,
   FIXED_SETTINGS,
@@ -199,7 +200,7 @@ export const proposal = queryWithOrg({
   args: {
     payMonth: v.string(),
     part: v.optional(v.number()),
-    /** A run whose dates are its own, such as one for chosen people. */
+    /** A run that is there already: the dates it gets when calculated. */
     runId: v.optional(v.string()),
   },
   returns: v.any(),
@@ -213,14 +214,17 @@ export const proposal = queryWithOrg({
     const settings = await settingsOf(ctx);
     if (settings === null)
       return { ok: false as const, code: "PAYROLL_SETTINGS_REQUIRED" };
-    const range =
-      (args.runId === undefined ? null : await runOf(ctx, args.runId)) ??
-      (await datesOf(ctx, settings, {
-        payMonth: args.payMonth,
-        payType: "ALL",
-        part: args.part === 2 ? 2 : 1,
-      }));
-    if (isRefusal(range)) return { ok: false as const, code: range.error.code };
+    const run = args.runId === undefined ? null : await runOf(ctx, args.runId);
+    const dates =
+      run === null
+        ? await datesOf(ctx, settings, {
+            payMonth: args.payMonth,
+            payType: "ALL",
+            part: args.part === 2 ? 2 : 1,
+          })
+        : await currentDates(ctx, run, settings);
+    if (isRefusal(dates)) return { ok: false as const, code: dates.error.code };
+    const range = { usualFrom: run?.usualFrom, ...dates };
     const active = (
       await ctx.tenantDb
         .byIndex<Doc<"warehouses">>("warehouses", "by_orgId_code", [])

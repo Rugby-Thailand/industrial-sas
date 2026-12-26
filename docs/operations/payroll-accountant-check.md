@@ -27,7 +27,12 @@ arithmetic is `convex/model/hr/payrollCalc.ts`. A change needs a deploy.
   allowances are saved.
 - The year's salary is projected and its tax spread over the pays that are left.
   Overtime and bonuses carry their whole extra tax in the month they are paid.
-- The tax month and year follow the pay day, not the days worked.
+- The tax month and year follow the pay day, not the days worked. December paid
+  in January is income of the new year. Whoever prepares a run can set its pay
+  day until it is approved, and the page says when that changes the tax year.
+- Paid twice a month, both halves carry the company's one pay day until somebody
+  sets another for the first half. Check that each run shows the day the money
+  really goes out.
 - Income, tax, social security and fund savings from before the first month here
   must be entered for each person, else the projection starts from zero.
 - A person without saved details is taxed automatically.
