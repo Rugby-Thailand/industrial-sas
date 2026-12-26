@@ -102,6 +102,24 @@ const counterpartyOf = async (
   details: RequestDetails,
 ) => (await handlerOf(details.kind)?.counterparty?.(ctx, details)) ?? null;
 
+/**
+ * Who may neither move a request to another person nor receive it: the
+ * employee's every account, a swap's colleague and whoever sent it.
+ */
+export const movingConflicts = async (
+  ctx: TenantFunctionContext,
+  request: Request,
+  employee: Employee,
+  identitiesOf?: Parameters<typeof conflictsOf>[4],
+) =>
+  await conflictsOf(
+    ctx,
+    employee,
+    request.submittedByUserId,
+    await counterpartyOf(ctx, request.details),
+    identitiesOf,
+  );
+
 /** Hours asked for, when the kind has any. */
 function minutesOf(details: RequestDetails): number | undefined {
   if (details.kind === "OFFSITE")
@@ -923,12 +941,7 @@ export const reassign = mutationWithOrg({
         const reason = args.reason.trim();
         if (reason === "" || reason.length > MAX_REQUEST_REASON)
           return fail("REASON_REQUIRED", "reason");
-        const conflicts = await conflictsOf(
-          ctx,
-          employee,
-          request.submittedByUserId,
-          await counterpartyOf(ctx, request.details),
-        );
+        const conflicts = await movingConflicts(ctx, request, employee);
         if (conflicts === null) return fail("LIMIT_EXCEEDED");
         // Nobody routes their own request, or a colleague's swap with them.
         if (conflicts.has(ctx.tenant.actor._id)) return fail("SELF_REVIEW");
