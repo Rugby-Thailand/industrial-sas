@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { DEFAULT_ROLES } from "../../convex/lib/permissions";
+import { asAccessPage } from "../fixtures/access-page";
 import {
   createConvexTenantWorld,
   seedConvexAuthorization,
@@ -101,10 +102,12 @@ async function reachWorld() {
       }),
     );
   const as = (name: string) =>
-    world.t.withIdentity({
-      subject: name.startsWith("user_") ? name : `user_${name}`,
-      org_id: "org_fixture_a",
-    });
+    asAccessPage(
+      world.t.withIdentity({
+        subject: name.startsWith("user_") ? name : `user_${name}`,
+        org_id: "org_fixture_a",
+      }),
+    );
   const read = async <T>(answer: Promise<unknown>) => {
     const outcome = (await answer) as
       { ok: true; value: T } | { ok: false; denial: { code: string } };

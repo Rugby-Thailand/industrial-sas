@@ -157,6 +157,24 @@ export type AuditChange = Infer<typeof auditChange>;
 export const codesText = (codes: Iterable<string>) =>
   [...codes].sort().join(",");
 
+/**
+ * What the page showed when the change was made. A save replaces the whole
+ * list, so one made from an older list would put back what another
+ * administrator just took away. A tab from before this argument sends none
+ * and is refused as well: nothing tells its additions from such leftovers.
+ */
+export const fromArg = v.optional(v.array(v.string()));
+
+/** The refusal when the list is no longer the one the change started from. */
+export const changedSince = (
+  from: readonly string[] | undefined,
+  now: Iterable<string>,
+  field: string,
+): RoleWriteFailure | null =>
+  from !== undefined && codesText(new Set(from)) === codesText(now)
+    ? null
+    : refuse("ACCESS_CHANGED", field);
+
 /** One domain row per role, assignment or approval change (E4.2). */
 export async function auditAccessChange(
   ctx: TenantFunctionContext,

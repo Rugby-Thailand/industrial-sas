@@ -67,9 +67,11 @@ import {
   applied,
   auditAccessChange,
   auditChange,
+  changedSince,
   checkSelection,
   codesText,
   entitlementEnabled,
+  fromArg,
   isStaffLineCode,
   visibleCodes,
   listOrgRoles,
@@ -504,6 +506,8 @@ export const updateRoleCells = mutationWithOrg({
     name: v.optional(v.string()),
     description: v.optional(v.string()),
     permissionCodes: v.array(v.string()),
+    /** The codes the page showed when the change was made. */
+    fromCodes: fromArg,
     ...confirmArg,
   },
   target: { table: "roles", id: (args) => args.roleId },
@@ -522,6 +526,12 @@ export const updateRoleCells = mutationWithOrg({
         return refuse("ROLE_NAME_TAKEN", "name");
 
       const before = await roleCodes(ctx.tenantDb, role);
+      const changed = changedSince(
+        args.fromCodes,
+        await visibleCodes(ctx.tenantDb, before),
+        "permissionCodes",
+      );
+      if (changed !== null) return changed;
       // Hidden grants survive unrelated edits while the module is disabled.
       const requested = [...args.permissionCodes];
       if (
@@ -702,6 +712,8 @@ export const assignMemberRoles = mutationWithOrg({
     requestId: v.string(),
     membershipId: v.string(),
     roleIds: v.array(v.string()),
+    /** The roles the page showed when the change was made. */
+    fromRoleIds: fromArg,
     ...confirmArg,
   },
   target: { table: "memberships", id: (args) => args.membershipId },
@@ -720,6 +732,18 @@ export const assignMemberRoles = mutationWithOrg({
         return refuse("MEMBERSHIP_ROLE_LIMIT", "roleIds");
       const rows = await membershipRoleRows(ctx.tenantDb, membership._id);
       const held = new Set(rows.map((row) => row.roleId));
+      const heldRoles = await Promise.all(
+        [...held].map((id) => ctx.tenantDb.get<Doc<"roles">>("roles", id)),
+      );
+      // The page lists active roles only.
+      const changed = changedSince(
+        args.fromRoleIds,
+        heldRoles.flatMap((role) =>
+          role?.status === "ACTIVE" ? [role._id] : [],
+        ),
+        "roleIds",
+      );
+      if (changed !== null) return changed;
       const added = [...wanted].filter((roleId) => !held.has(roleId));
       const removed = rows.filter((row) => !wanted.has(row.roleId));
       if (added.length > 0 && membership._id === ctx.tenant.membership._id)

@@ -287,6 +287,10 @@ function StillIn({
                   {
                     membershipId: leaver.membershipId,
                     roleIds: [...leaver.keptRoleIds],
+                    fromRoleIds: [
+                      ...leaver.roles.map(({ _id }) => _id),
+                      ...leaver.keptRoleIds,
+                    ],
                   },
                   onRemoved,
                 )

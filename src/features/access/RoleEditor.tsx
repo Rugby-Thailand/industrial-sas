@@ -27,9 +27,17 @@ import { readDenialReason } from "@/lib/authorization/refusalMessage";
 import { ROUTES } from "@/lib/navigation";
 
 import type { Role } from "./accessData";
+import { ChangedMeanwhile } from "./ChangedMeanwhile";
+import { codeLabels } from "./codeLabels";
 import { HrAreaGrid } from "./HrAreaGrid";
 import { HR_AREAS } from "./hrAreas";
 import { OpensNote } from "./OpensNote";
+import {
+  changedTo,
+  codesLaidOver,
+  difference,
+  type OwnChanges,
+} from "./ownChanges";
 import type { RoleChat } from "./RoleChatLevel";
 import { RoleGrid } from "./RoleGrid";
 import { roleHint, roleLabel } from "./roleLabel";
@@ -51,7 +59,8 @@ function sameCodes(one: readonly string[], other: readonly string[]) {
 /**
  * One role as a page of its own, a step of the Access page: what it opens,
  * and for a role the organization made, the choices. It says what a change
- * opens before it is saved. A built-in role is copied, then changed.
+ * opens before it is saved. A built-in role is copied, then changed. Another
+ * administrator may change the role meanwhile: own changes stay over theirs.
  */
 export function RoleEditor({
   role,
@@ -71,11 +80,10 @@ export function RoleEditor({
   const t = useTranslations("Access");
   const formatRefusal = useRefusalFormatter();
   const editable = canManage && !role.seeded && role.status === "ACTIVE";
-  const [chosen, setChosen] = useState<readonly string[] | null>(null);
+  const [own, setOwn] = useState<OwnChanges | null>(null);
   const [answer, setAnswer] = useState<"saved" | "asked" | null>(null);
-  const codes = chosen ?? role.permissionCodes;
-  const dirty =
-    editable && chosen !== null && !sameCodes(role.permissionCodes, chosen);
+  const codes = codesLaidOver(editable ? own : null, role.permissionCodes);
+  const dirty = !sameCodes(role.permissionCodes, codes);
 
   const save = useAccessWrite(
     api.authorization.roles.updateRoleCells,
@@ -97,7 +105,7 @@ export function RoleEditor({
     dirty,
     pending: save.busy || chatWrite.busy,
     discard: () => {
-      setChosen(null);
+      setOwn(null);
       save.setError("");
     },
     discardDescription: t("roles.discardPrompt"),
@@ -107,8 +115,13 @@ export function RoleEditor({
   const change = (next: readonly string[]) => {
     save.setError("");
     setAnswer(null);
-    setChosen(next);
+    setOwn(changedTo(own, role.permissionCodes, next));
   };
+  // While a save is under way the list may already show one's own change.
+  const others =
+    dirty && own !== null && !busy
+      ? difference(own.start, role.permissionCodes)
+      : null;
   const chat: RoleChat | undefined =
     staffLineEnabled && levels?.ok !== false
       ? {
@@ -132,12 +145,13 @@ export function RoleEditor({
     void save.send(
       {
         roleId: role._id,
-        permissionCodes: [...codes],
+        permissionCodes: codes,
+        fromCodes: role.permissionCodes,
         ...(confirmSingleAdmin ? { confirmSingleAdmin } : {}),
       },
       (value) => {
         setAnswer(value.status === "PENDING_APPROVAL" ? "asked" : "saved");
-        draft.settle(() => setChosen(null));
+        draft.settle(() => setOwn(null));
         if (confirmSingleAdmin)
           save.complete(() =>
             confirmation.current?.complete(() => setConfirming(false)),
@@ -146,7 +160,7 @@ export function RoleEditor({
     );
   };
 
-  const others = OTHER_FEATURES.filter(
+  const otherParts = OTHER_FEATURES.filter(
     (key) => staffLineEnabled || key !== "staffLine",
   );
   const label = roleLabel(role, t);
@@ -249,7 +263,7 @@ export function RoleEditor({
           testId="access-role-others"
         >
           <RoleGrid
-            features={others}
+            features={otherParts}
             chat={chat}
             pending={busy}
             selectedCodes={codes}
@@ -262,6 +276,13 @@ export function RoleEditor({
 
       {editable ? (
         <StickyActionBar className="space-y-2">
+          {others === null ? null : (
+            <ChangedMeanwhile
+              what="role"
+              added={codeLabels(others.added, t)}
+              removed={codeLabels(others.removed, t)}
+            />
+          )}
           <ErrorNotice message={confirming ? null : save.error || null} />
           <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
             <div className="min-w-0 flex-[1_1_14rem]">
@@ -283,7 +304,7 @@ export function RoleEditor({
                   variant="ghost"
                   disabled={busy}
                   onClick={() => {
-                    setChosen(null);
+                    setOwn(null);
                     save.setError("");
                   }}
                 >

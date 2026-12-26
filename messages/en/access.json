@@ -322,6 +322,10 @@
       "other": "Everything else",
       "nothing": "No HR access"
     },
+    "meanwhile": {
+      "role": "Somebody else just changed this role. Your own changes are still here.",
+      "member": "Somebody else just changed these roles. Your own changes are still here."
+    },
     "opens": {
       "salaries": "Opens every salary.",
       "payslipFiles": "Opens payslip files, which show pay.",

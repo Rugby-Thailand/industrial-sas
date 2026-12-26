@@ -23,7 +23,9 @@ import {
 
 import { memberWorkplaces, type Member, type Role } from "./accessData";
 import { AreaIcons } from "./AreaIcons";
+import { ChangedMeanwhile } from "./ChangedMeanwhile";
 import { OpensNote } from "./OpensNote";
+import { changedTo, difference, laidOver, type OwnChanges } from "./ownChanges";
 import { roleHint, roleLabel } from "./roleLabel";
 import { SingleAdminPhrase } from "./SingleAdminPhrase";
 import { useAccessWrite } from "./useAccessWrite";
@@ -94,6 +96,7 @@ export function MemberRolesSheet({
                 {
                   membershipId: member.membershipId,
                   roleIds,
+                  fromRoleIds: member.roleIds,
                   ...(confirmSingleAdmin ? { confirmSingleAdmin } : {}),
                 },
                 (value) => {
@@ -126,25 +129,27 @@ function MemberRoles({
   readonly busy: boolean;
   readonly error: string;
   readonly onCancel: () => void;
-  readonly onSave: (
-    roleIds: Role["_id"][],
-    confirmSingleAdmin: boolean,
-  ) => void;
+  readonly onSave: (roleIds: string[], confirmSingleAdmin: boolean) => void;
 }) {
   const t = useTranslations("Access");
-  const [chosen, setChosen] = useState<readonly Role["_id"][]>(member.roleIds);
+  const [own, setOwn] = useState<OwnChanges | null>(null);
   const [phrase, setPhrase] = useState("");
   const held = new Set<string>(member.roleIds);
+  const roleById = new Map<string, Role>(roles.map((role) => [role._id, role]));
+  // Another administrator may change or archive one meanwhile: one's own
+  // changes lie over what is there now.
+  const chosen = laidOver(own, member.roleIds).filter(
+    (id) => roleById.get(id)?.status === "ACTIVE",
+  );
   const waiting = new Set<string>(member.pendingRoleIds);
   const shown = roles.filter(
     (role) => role.status === "ACTIVE" && (canManage || held.has(role._id)),
   );
-  const codesOf = (ids: Iterable<string>) => {
-    const wanted = new Set(ids);
-    return roles
-      .filter((role) => role.status === "ACTIVE" && wanted.has(role._id))
-      .flatMap((role) => role.permissionCodes);
-  };
+  const codesOf = (ids: Iterable<string>) =>
+    [...ids].flatMap((id) => {
+      const role = roleById.get(id);
+      return role?.status === "ACTIVE" ? role.permissionCodes : [];
+    });
   const sensitive = codesOf(chosen.filter((id) => !held.has(id))).some((code) =>
     SENSITIVE_PERMISSION_CODES.has(code),
   );
@@ -156,6 +161,16 @@ function MemberRoles({
   const asks = !singleAdminOrg && sensitive;
   const changed =
     chosen.length !== held.size || chosen.some((id) => !held.has(id));
+  // While a save is under way the list may already show one's own change.
+  const others =
+    changed && own !== null && !busy
+      ? difference(own.start, member.roleIds)
+      : null;
+  const labels = (ids: readonly string[]) =>
+    ids.flatMap((id) => {
+      const role = roleById.get(id);
+      return role === undefined ? [] : [roleLabel(role, t)];
+    });
 
   return (
     <>
@@ -177,10 +192,14 @@ function MemberRoles({
                     disabled={busy}
                     aria-label={label}
                     onChange={() =>
-                      setChosen((now) =>
-                        now.includes(role._id)
-                          ? now.filter((id) => id !== role._id)
-                          : [...now, role._id],
+                      setOwn(
+                        changedTo(
+                          own,
+                          member.roleIds,
+                          chosen.includes(role._id)
+                            ? chosen.filter((id) => id !== role._id)
+                            : [...chosen, role._id],
+                        ),
                       )
                     }
                   />
@@ -208,6 +227,13 @@ function MemberRoles({
       </ul>
       {canManage ? (
         <div className="space-y-3 border-t border-border px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          {others === null ? null : (
+            <ChangedMeanwhile
+              what="member"
+              added={labels(others.added)}
+              removed={labels(others.removed)}
+            />
+          )}
           {payrollNeedsEveryWorkplace ? (
             <Notice
               tone="warning"
@@ -251,7 +277,7 @@ function MemberRoles({
                 (typesPhrase &&
                   phrase.trim() !== t("roles.singleAdminConfirmPhrase"))
               }
-              onClick={() => onSave([...chosen], typesPhrase)}
+              onClick={() => onSave(chosen, typesPhrase)}
               data-testid="access-member-save-roles"
             >
               {t(asks ? "roles.ask" : "roles.save")}

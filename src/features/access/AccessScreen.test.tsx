@@ -660,6 +660,7 @@ describe("AccessScreen", () => {
           roleId: CUSTOM_ROLE._id,
           permissionCodes: expect.arrayContaining([CODE.customers.create]),
           requestId: expect.any(String),
+          fromCodes: CUSTOM_ROLE.permissionCodes,
         }),
       );
 
@@ -736,6 +737,7 @@ describe("AccessScreen", () => {
         roleId: CUSTOM_ROLE._id,
         permissionCodes: expect.arrayContaining([CODE.scanRecords.delete]),
         requestId: expect.any(String),
+        fromCodes: CUSTOM_ROLE.permissionCodes,
       });
     });
 
@@ -775,6 +777,7 @@ describe("AccessScreen", () => {
           permissionCodes: expect.arrayContaining([CODE.scanRecords.delete]),
           confirmSingleAdmin: true,
           requestId: expect.any(String),
+          fromCodes: CUSTOM_ROLE.permissionCodes,
         }),
       );
       await waitFor(() =>
@@ -845,6 +848,7 @@ describe("AccessScreen", () => {
             CODE.hrPayroll.update,
           ],
           requestId: expect.any(String),
+          fromCodes: CUSTOM_ROLE.permissionCodes,
         }),
       );
     });
@@ -1041,6 +1045,7 @@ describe("AccessScreen", () => {
       expect(assign).toHaveBeenCalledExactlyOnceWith({
         membershipId: "mem-suda",
         roleIds: ["role-staff"],
+        fromRoleIds: [CUSTOM_ROLE._id, "role-staff"],
         requestId: expect.any(String),
       });
       await expectBackLeavesAccess();
@@ -1154,6 +1159,7 @@ describe("AccessScreen", () => {
           membershipId: "mem-bob",
           roleIds: [CUSTOM_ROLE._id, SEEDED_ROLE._id],
           requestId: expect.any(String),
+          fromRoleIds: [CUSTOM_ROLE._id],
         }),
       );
       await waitFor(() =>
@@ -1196,6 +1202,7 @@ describe("AccessScreen", () => {
         membershipId: "mem-bob",
         roleIds: [CUSTOM_ROLE._id, SEEDED_ROLE._id],
         requestId: expect.any(String),
+        fromRoleIds: [CUSTOM_ROLE._id],
       });
     });
 
@@ -1219,6 +1226,7 @@ describe("AccessScreen", () => {
           roleIds: [CUSTOM_ROLE._id, SEEDED_ROLE._id],
           confirmSingleAdmin: true,
           requestId: expect.any(String),
+          fromRoleIds: [CUSTOM_ROLE._id],
         }),
       );
     });
