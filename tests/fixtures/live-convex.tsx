@@ -118,6 +118,24 @@ vi.mock("convex/react", async (importOriginal) => {
       if (known.state === "FAILED") throw known.error;
       return known.state === "READY" ? known.value : undefined;
     },
+    useQueries: (
+      requests: Record<string, { query: Reference; args: unknown }>,
+    ) => {
+      useSyncExternalStore(subscribe, () => live.version);
+      return Object.fromEntries(
+        Object.entries(requests).map(([key, { query, args }]) => {
+          const known = live.read(getFunctionName(query), args) as Answer;
+          return [
+            key,
+            known.state === "READY"
+              ? known.value
+              : known.state === "FAILED"
+                ? known.error
+                : undefined,
+          ];
+        }),
+      );
+    },
     useQuery_experimental: (options: { query: Reference; args: unknown }) => {
       const known = useAnswer(options.query, options.args);
       if (known.state === "FAILED")
@@ -164,6 +182,31 @@ export function signIn(
       makeFunctionReference<"query">(name) as FunctionReference<"query">,
       args,
     )) as unknown;
+}
+
+/**
+ * Asks everything again after a write, as Convex does before it answers the
+ * write. The screens keep the last answers until the new ones are here.
+ */
+export async function refresh(): Promise<void> {
+  const mine = answers;
+  await Promise.all(
+    [...mine.keys()].map(async (key) => {
+      const space = key.indexOf(" ");
+      mine.set(
+        key,
+        await answer(
+          key.slice(0, space),
+          JSON.parse(key.slice(space + 1)) as Args,
+        ).then(
+          (value) => ({ state: "READY", value }) as const,
+          (error: Error) => ({ state: "FAILED", error }) as const,
+        ),
+      );
+    }),
+  );
+  live.version += 1;
+  for (const listener of live.listeners) listener();
 }
 
 /** Waits until no screen has a question open, however many follow each other. */

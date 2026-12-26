@@ -136,7 +136,8 @@ export const list = queryWithOrg({
 });
 
 export const get = queryWithOrg({
-  args: { ...warehouseArgs, jobId: v.id("stockPackJobs") },
+  // From the address of the page: a damaged link finds no job.
+  args: { ...warehouseArgs, jobId: v.string() },
   returns: v.any(),
   permissionCode: CODE.buildings.read,
   target: { table: "stockPackJobs", id: (args) => args.jobId },

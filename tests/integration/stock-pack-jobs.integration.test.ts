@@ -392,6 +392,16 @@ describe("a paper sheet for a job on pallets", () => {
 });
 
 describe("who sees and changes jobs", () => {
+  it("finds nothing for a damaged link", async () => {
+    const { world } = await jobWorld();
+    const { warehouseId } = world;
+    expect(
+      expectAllowed(
+        await call(world, jobs.get, { warehouseId, jobId: "none" }),
+      ),
+    ).toBeNull();
+  });
+
   it("shows nothing to another warehouse", async () => {
     const { create, ask, world, row, typed } = await jobWorld();
     const jobId = expectWritten(await create());
