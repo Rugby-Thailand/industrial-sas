@@ -19,6 +19,7 @@ const MODULES = {
     import("../../convex/customers/writes"),
   "../convex/finishedGoods/jobScans.ts": () =>
     import("../../convex/finishedGoods/jobScans"),
+  "../convex/hr/memberAccess.ts": () => import("../../convex/hr/memberAccess"),
   "../convex/hr/setup.ts": () => import("../../convex/hr/setup"),
   "../convex/lib/identityMirrorConvex.ts": () =>
     import("../../convex/lib/identityMirrorConvex"),
@@ -550,6 +551,60 @@ describe("Permanent Delete and Access administration need a second administrator
       ),
     ).toMatchObject({ ok: true, status: "APPLIED", approvalIds: [] });
     expect(await env.codesOf(holidays)).not.toContain("hr.holidays.delete");
+  });
+
+  it("does not approve an edit of a role that the administrator who asked holds by now", async () => {
+    const env = await accessWorld({ secondAdmin: true });
+    const { adminA } = env;
+    const adminB = env.secondAdmin!;
+    const holidays = await env.customRole("HOLIDAYS", ["hr.holidays.read"]);
+    const edit = value(
+      await adminA.actor.mutation(roles.updateRoleCells, {
+        requestId: requestId("add-delete"),
+        roleId: holidays,
+        permissionCodes: ["hr.holidays.read", "hr.holidays.delete"],
+      }),
+    );
+    if (!edit.ok) throw new Error("edit failed");
+    const own = await env.rolesHeld(adminA.membershipId);
+    const giveA = async (roleIds: readonly Id<"roles">[]) =>
+      expect(
+        value(
+          await adminB.actor.mutation(roles.assignMemberRoles, {
+            requestId: requestId("give-requester"),
+            membershipId: adminA.membershipId,
+            roleIds: [...roleIds],
+          }),
+        ),
+      ).toMatchObject({ ok: true, status: "APPLIED" });
+    const approve = async () =>
+      value(
+        await adminB.actor.mutation(roles.decideApproval, {
+          requestId: requestId("approve"),
+          approvalId: edit.approvalIds[0]!,
+          decision: "APPROVE",
+        }),
+      );
+    // Without its sensitive code the role is an ordinary one to give.
+    await giveA([...own, holidays]);
+    const refusal = {
+      ok: false,
+      code: "REQUESTER_HOLDS_ROLE",
+      field: "approvalId",
+    };
+    expect(await approve()).toEqual(refusal);
+    // A suspended member has the role again on their return.
+    const suspend = (status: "ACTIVE" | "SUSPENDED") =>
+      env.world.t.run((ctx) => ctx.db.patch(adminA.membershipId, { status }));
+    await suspend("SUSPENDED");
+    expect(await approve()).toEqual(refusal);
+    await suspend("ACTIVE");
+    expect(await env.codesOf(holidays)).toEqual(["hr.holidays.read"]);
+
+    // The request still waits, and goes through once they no longer hold it.
+    await giveA(own);
+    expect(await approve()).toMatchObject({ ok: true, status: "APPLIED" });
+    expect(await env.codesOf(holidays)).toContain("hr.holidays.delete");
   });
 
   it("expires a pending change after 48 hours without granting access", async () => {
