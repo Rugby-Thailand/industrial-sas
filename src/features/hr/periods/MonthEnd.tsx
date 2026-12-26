@@ -95,7 +95,7 @@ export function MonthEnd({ onStep, returnedFrom }: StepProps) {
   const draft =
     shown?.kind === "DRAFT" || shown?.kind === "PAGED" ? shown : undefined;
   const [counts] = useState<LargeCounts>(() => new Map());
-  const place = usePlaceCount(chosen ?? NO_PERIOD, preview, counts);
+  const place = usePlaceCount(chosen ?? NO_PERIOD, preview, counts, true);
   const left = place.count?.left ?? [];
   // A large workplace that could not be counted may still be closed: the
   // staged close checks every person itself.

@@ -139,7 +139,7 @@ export function ApprovalRow({
             onClick={() => setOpen(!open)}
             className="block max-w-full rounded-sm text-left text-sm leading-6 font-semibold wrap-anywhere text-text focus-ring after:absolute after:inset-x-0 after:-inset-y-2"
           >
-            {shortName(words.person(item))}
+            {words.shortPerson(item)}
           </button>
           <div className="text-[0.8125rem] leading-5 text-muted">
             {phase.kind === "OPEN" || direct ? (

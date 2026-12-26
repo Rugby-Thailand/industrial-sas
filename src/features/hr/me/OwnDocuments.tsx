@@ -86,7 +86,10 @@ function DocumentRows({ items }: { readonly items: Documents }) {
     );
     const value = signed.flat();
     const opened = new Set(value.map(({ documentId }) => documentId));
-    setFailed(due.filter((id) => !opened.has(id)));
+    setFailed((before) => [
+      ...before.filter((id) => !due.includes(id)),
+      ...due.filter((id) => !opened.has(id)),
+    ]);
     return { ok: true, value };
   });
   return (

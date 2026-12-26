@@ -374,6 +374,53 @@ it("ends no one's HR access until HR sets a start date, and never past leavers o
   expect(await f.rolesOf(earlier.userId)).toEqual(["HR_EMPLOYEE"]);
 });
 
+it("takes no access once the leavers switch is off again", async () => {
+  const f = await fixture();
+  const policy = {
+    probationDays: 119,
+    maleRetirementAge: 60,
+    femaleRetirementAge: 55,
+    socialSecurityAge: 60,
+    noticeDays: 30,
+    leaverAccessDays: 0,
+  };
+  await f.world.t.run((ctx) =>
+    ctx.db.patch(f.staffId, {
+      status: "INACTIVE",
+      employmentEndDate: "2026-12-10",
+      separation: {
+        type: "RESIGNATION",
+        lastWorkingDate: "2026-12-10",
+        reason: "New job",
+      },
+    }),
+  );
+  saved(
+    await f.call(HR_USER, peoplePolicy.save, {
+      requestId: hrRequestId(),
+      ...policy,
+      leaverAccessFrom: "2026-12-01",
+      expectedVersion: 0,
+    }),
+  );
+  // Off is the settings page leaving the date out.
+  saved(
+    await f.call(HR_USER, peoplePolicy.save, {
+      requestId: hrRequestId(),
+      ...policy,
+      expectedVersion: 1,
+    }),
+  );
+
+  await f.run("LEAVERS");
+
+  expect(await f.rolesOf(f.staff.userId)).toEqual(["HR_EMPLOYEE"]);
+  expect(await f.call(HR_USER, peoplePolicy.get, {})).toMatchObject({
+    leaverAccessFrom: null,
+    version: 2,
+  });
+});
+
 it("lists probation and retirement that fall due", async () => {
   const f = await fixture();
   const starter = await f.employee("E002", {

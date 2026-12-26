@@ -61,17 +61,34 @@ export async function reviewReceipt(ctx: TenantFunctionContext, id: string) {
   );
 }
 
+/**
+ * What somebody decided stays theirs to hear again. A receipt is found only
+ * for the person who saved it, so a stand-in who has ended since, or a lead
+ * who lost the role, still learns that their decision went through.
+ */
+async function decisionReceipt(ctx: TenantFunctionContext, id: string) {
+  const row = await ctx.tenantDb.get<Request>("hrLeaveRequests", id);
+  return row === null
+    ? fail("NOT_FOUND")
+    : { version: row.version, status: row.status };
+}
+
 export const decideLeaveRequest = async (
   ctx: TenantFunctionContext,
   args: DecisionArgs,
+  /** Holds Team review, or stands in for somebody who does. */
+  { reviewersOnly = false }: { readonly reviewersOnly?: boolean } = {},
 ) =>
   hrCommand(ctx, {
     operation: "hr.leave.decide",
     requestId: args.requestId,
     payload: args,
     table: "hrLeaveRequests",
-    replay: async (id) => reviewReceipt(ctx, id),
+    replay: async (id) => decisionReceipt(ctx, id),
     run: async () => {
+      const scope = await leaveScope(ctx);
+      if (reviewersOnly && !scope.reviews && scope.standIns.length === 0)
+        return noReach();
       const row = await ctx.tenantDb.get<Request>(
         "hrLeaveRequests",
         args.leaveRequestId,
@@ -82,12 +99,7 @@ export const decideLeaveRequest = async (
         row.employeeId,
       );
       if (!employee) return fail("NOT_FOUND");
-      const blocker = await leaveBlocker(
-        ctx,
-        await leaveScope(ctx),
-        employee,
-        row,
-      );
+      const blocker = await leaveBlocker(ctx, scope, employee, row);
       if (blocker) return fail(blocker);
       if (row.version !== args.expectedVersion) return fail("LEAVE_STALE");
       const clock = orgClock(ctx);
@@ -247,14 +259,3 @@ export const decideLeaveRequest = async (
       };
     },
   });
-
-/** For whoever holds Team review, or stands in for somebody who does. */
-export const decideReviewedLeave = async (
-  ctx: TenantFunctionContext,
-  args: DecisionArgs,
-) => {
-  const scope = await leaveScope(ctx);
-  return scope.reviews || scope.standIns.length > 0
-    ? await decideLeaveRequest(ctx, args)
-    : noReach();
-};

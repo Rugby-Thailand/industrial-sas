@@ -296,7 +296,10 @@ describe("what waits for others", () => {
     await f.request("HR");
     await f.request([f.helper.userId]);
     await f.request([f.boss.userId], { employeeId: helperId });
-    await f.request([f.boss.userId], { warehouseId: f.siteB });
+    await f.request([f.boss.userId], {
+      employeeId: await f.employee("X001", { warehouseId: f.siteB }),
+      warehouseId: f.siteB,
+    });
     await f.request([f.boss.userId], { label: "COLLEAGUE" });
     expect(
       await f.call(f.helper.subject, inbox.elsewhere, { today: TODAY }),
@@ -308,6 +311,48 @@ describe("what waits for others", () => {
     await expect(
       f.call(f.boss.subject, inbox.elsewhere, { today: TODAY }),
     ).rejects.toThrow("DENIED");
+  });
+
+  it("leaves out what the reader may not move: once their record, or a swap with them", async () => {
+    const f = await inboxWorld();
+    await f.onlyCodes(f.helper.userId, [
+      "hr.self.access",
+      "hr.requests.manage",
+    ]);
+    // Their account was on this record before, and no longer is.
+    const earlier = await f.employee("E009", {
+      reviewExcludedUserIds: [f.helper.userId],
+    });
+    const once = await f.request([f.boss.userId], { employeeId: earlier });
+    const helperId = await f.world.t.run(
+      async (ctx) =>
+        (await ctx.db
+          .query("hrEmployees")
+          .filter((q) => q.eq(q.field("userId"), f.helper.userId))
+          .unique())!._id,
+    );
+    const swap = await f.request([f.boss.userId], {
+      details: {
+        kind: "SHIFT_SWAP",
+        date: dec(28),
+        colleagueEmployeeId: helperId,
+      },
+    });
+    const move = (id: Id<"hrRequests">) =>
+      f.call(f.helper.subject, requests.reassign, {
+        requestId: hrRequestId(),
+        id,
+        userId: f.world.userA,
+        reason: "Away",
+        expectedVersion: 1,
+      });
+    for (const id of [once, swap])
+      expect(await move(id)).toMatchObject({ error: { code: "SELF_REVIEW" } });
+    const movable = await f.request([f.boss.userId]);
+    expect(
+      await f.call(f.helper.subject, inbox.elsewhere, { today: TODAY }),
+    ).toMatchObject({ complete: true, items: [{ id: movable }] });
+    saved(await move(movable));
   });
 });
 

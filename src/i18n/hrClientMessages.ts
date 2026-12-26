@@ -69,7 +69,7 @@ const WORKFLOWS = {
   },
   approvals: {
     hr: ["approvals", "leave", "form", "filterControls", "pager", "write"],
-    access: ["features", "actions", "approvals"],
+    access: ["features", "actions", "approvals", "builtinRoles"],
   },
   review: {
     hr: [

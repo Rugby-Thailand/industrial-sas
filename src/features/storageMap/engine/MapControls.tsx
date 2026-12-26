@@ -40,14 +40,11 @@ const ALL_FLOORS = "all";
 const SCROLL_ROW =
   "-my-[5px] flex items-center overflow-x-auto py-[5px] [scrollbar-width:none]";
 
-/**
- * Icon buttons on one shared surface, so they stand out beside the map.
- * 32 px wide on a phone so the row fits.
- */
-const JOINED =
-  "flex shrink-0 rounded-md border border-border-strong/40 bg-surface *:-my-px *:focus-visible:z-10 max-sm:*:min-w-8";
-/** On the narrowest phones the choices move closer together. */
-const CLOSE = "@max-[23.5rem]:[&_label]:px-2";
+/** Bare icon buttons side by side. 32 px wide on a phone so the row fits. */
+const JOINED = "flex shrink-0 max-sm:*:min-w-8";
+/** On the narrowest phones everything moves closer together. */
+const CLOSE =
+  "@max-[23.5rem]:[&_label]:px-2 @max-[20rem]:gap-1 @max-[20rem]:[&_label]:px-1.5";
 const TOOL =
   "aria-pressed:bg-selected aria-pressed:text-link aria-pressed:hover:bg-selected";
 

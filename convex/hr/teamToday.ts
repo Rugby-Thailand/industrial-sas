@@ -20,6 +20,7 @@ import { deliverNotification } from "./notifications";
 import { hrPageArgs, isHrPageSize } from "./pagination";
 import {
   REVIEW_GATE,
+  leaveReader,
   noReach,
   timeReviewAccess,
   timeReviewQuery,
@@ -32,7 +33,6 @@ import {
   reviewAccess,
   type Employee,
   type OrgClock,
-  type ReviewScope,
 } from "./shared";
 import {
   employeeLabels,
@@ -90,6 +90,9 @@ const refreshAt = (days: readonly TimeDay[], now: number) =>
     now + STALE_MS,
   );
 
+/** Nothing here says what leave pays, so nobody needs to be asked. */
+const noLeavePay = async () => false;
+
 const siteArgs = {
   clockRefresh: v.optional(v.number()),
   warehouseId: v.optional(v.string()),
@@ -116,7 +119,7 @@ export const groups = timeReviewQuery({
     });
     if (employees === null)
       return { ok: false as const, code: "LIMIT_EXCEEDED" };
-    const reader = timeDayReader(ctx, from, to, clock);
+    const reader = timeDayReader(ctx, from, to, clock, noLeavePay);
     const days = await Promise.all(employees.map(reader.daysOf));
     const counts: Record<TimeGroup, number> = {
       FIX: 0,
@@ -165,7 +168,7 @@ const noticeOf = (
 /** What waits for a decision on one date: leave, or a time fix. */
 async function waitingOn(
   ctx: TenantFunctionContext,
-  scope: ReviewScope,
+  mayReadLeave: ReturnType<typeof leaveReader>,
   employee: Employee,
   date: IsoDate,
 ) {
@@ -189,13 +192,13 @@ async function waitingOn(
       request?.status !== "CANCELLATION_REQUESTED"
     )
       continue;
-    // Why somebody is away is for whoever reviews their leave, whatever else
-    // lets a person see their time.
-    const blocker = await reviewAccess(ctx, scope, employee);
-    const reads = blocker === null || blocker === "SELF_REVIEW";
+    // Why somebody is away is for who may read their leave, whatever else lets
+    // a person see their time.
     return {
       kind: "LEAVE" as const,
-      ...(reads ? { leaveType: request.type, requestId: request._id } : {}),
+      ...((await mayReadLeave(employee))
+        ? { leaveType: request.type, requestId: request._id }
+        : {}),
     };
   }
   return { kind: "CORRECTION" as const };
@@ -215,7 +218,8 @@ export const page = timeReviewQuery({
     if (clock === null)
       return { ok: false as const, code: "TIMEZONE_UNSUPPORTED" };
     const { from, to } = windowOf(clock);
-    const reader = timeDayReader(ctx, from, to, clock);
+    const reader = timeDayReader(ctx, from, to, clock, noLeavePay);
+    const mayReadLeave = leaveReader(ctx, scope);
     const labelOf = employeeLabels(ctx);
     const read: TimeDay[] = [];
     const lineOf = async (employee: Employee, day: TimeDay) => ({
@@ -229,7 +233,7 @@ export const page = timeReviewQuery({
       lateMinutes: day.lateMinutes,
       earlyLeaveMinutes: day.earlyLeaveMinutes,
       ...(day.chips.includes("PENDING_CORRECTION")
-        ? { waiting: await waitingOn(ctx, scope, employee, day.date) }
+        ? { waiting: await waitingOn(ctx, mayReadLeave, employee, day.date) }
         : {}),
       ...(day.chips.includes("NOT_CLOCKED_IN")
         ? await reminderOf(ctx, employee, day.date)
@@ -356,9 +360,13 @@ export const remind = mutationWithOrg({
           (date !== clock.today && date !== addDays(clock.today, -1))
         )
           return fail("REMIND_NOT_NEEDED");
-        const [day] = await timeDayReader(ctx, date, date, clock).daysOf(
-          employee,
-        );
+        const [day] = await timeDayReader(
+          ctx,
+          date,
+          date,
+          clock,
+          noLeavePay,
+        ).daysOf(employee);
         if (!day?.chips.includes("NOT_CLOCKED_IN"))
           return fail("REMIND_NOT_NEEDED");
         const documentId = await deliverNotification(ctx, {

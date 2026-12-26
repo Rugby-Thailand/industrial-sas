@@ -21,7 +21,7 @@ import {
   type OvertimeEntry,
 } from "./overtimeEntries";
 import { hrPageArgs, isHrPageSize } from "./pagination";
-import { timeReviewQuery, type TimeScope } from "./reach";
+import { leaveReader, timeReviewQuery, type TimeScope } from "./reach";
 import {
   dayOf,
   livePlan,
@@ -57,7 +57,13 @@ export async function reportPeople(
 ) {
   const employees = await wholeSet(ctx, scope, filter);
   if (employees === null) return null;
-  const reader = timeDayReader(ctx, filter.from, filter.to, clock);
+  const reader = timeDayReader(
+    ctx,
+    filter.from,
+    filter.to,
+    clock,
+    leaveReader(ctx, scope),
+  );
   const labelOf = employeeLabels(ctx);
   return await Promise.all(
     employees.map(async (employee) => ({

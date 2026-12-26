@@ -216,7 +216,7 @@ export const accessChange = (id: string, over: Over = {}) =>
     id,
     submittedAt: NOW - HOUR,
     kind: "ROLE_ASSIGNMENT",
-    roleName: "Payroll officer",
+    role: { key: "PAYROLL_OFFICER", name: "Payroll Officer", seeded: true },
     targetName: "Nok Dee",
     requestedByName: "Wipa Jai",
     expiresAt: NOW + 5 * HOUR,
@@ -233,6 +233,8 @@ export class ApprovalsServer {
   readonly outcomes = new Map<string, Outcome>();
   /** Why the next command for a row is not carried out. */
   readonly refusals = new Map<string, string>();
+  /** Files the server refuses, or fails, to make a link for. */
+  readonly closedFiles = new Map<string, "REFUSED" | "BROKEN">();
   people = [
     { userId: "u-ann", displayName: "Ann Wong" },
     { userId: "u-boon", displayName: "Boon Sak" },
@@ -278,13 +280,20 @@ export class ApprovalsServer {
       hrRefs.openRequestAttachment,
       hrRefs.openLeaveAttachment,
     ])
-      registerTestMutation(reference, async (args: Args) => ({
-        ok: true,
-        value: {
-          written: true,
-          url: `https://files.test/${args.attachmentId}`,
-        },
-      }));
+      registerTestMutation(reference, async (args: Args) => {
+        const closed = this.closedFiles.get(String(args.attachmentId));
+        if (closed === "BROKEN") throw new Error("No answer");
+        return {
+          ok: true,
+          value:
+            closed === "REFUSED"
+              ? { written: false, error: { code: "NOT_FOUND" } }
+              : {
+                  written: true,
+                  url: `https://files.test/${args.attachmentId}`,
+                },
+        };
+      });
     this.accept("standIn", hrRefs.createStandIn, (args) => {
       this.given.push({
         id: "d1",

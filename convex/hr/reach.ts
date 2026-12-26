@@ -198,6 +198,26 @@ export async function standInBlocker(
     : "NOT_FOUND";
 }
 
+/**
+ * Whether the actor may read the leave, such as what it pays, of somebody
+ * whose time they may see: HR, their Team lead, or who stands in for leave.
+ * A stand-in for time or a department manager sees that a day is leave and
+ * how long it is, and no more.
+ */
+export function leaveReader(ctx: TenantFunctionContext, time: ReviewScope) {
+  const grants = new Map<string, Promise<boolean>>();
+  let scope: Promise<LeaveScope> | undefined;
+  return async (employee: Employee): Promise<boolean> => {
+    if (time.admin) return true;
+    const leave = await (scope ??= leaveScope(ctx));
+    return (
+      ((leave.reviews || leave.admin) &&
+        (await reviewAccess(ctx, leave, employee, grants)) === null) ||
+      (await standInBlocker(ctx, leave, employee, grants)) === null
+    );
+  };
+}
+
 const teamLane = (userId: string): HrLane => ({
   key: `team:${userId}`,
   index: "by_orgId_supervisorUserId",

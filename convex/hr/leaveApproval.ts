@@ -90,7 +90,11 @@ export async function leaveBlocker(
   return standsIn ? null : "NOT_CURRENT_APPROVER";
 }
 
-/** Anyone who decides, decided or supervises may read the request. */
+/**
+ * Whoever decides or decided may read the request, and so may HR and a Team
+ * lead for their people. Being named as the supervisor is not enough alone:
+ * its files may be medical.
+ */
 export async function canReadLeave(
   ctx: TenantFunctionContext,
   scope: LeaveScope,
@@ -98,7 +102,8 @@ export async function canReadLeave(
   row: LeaveRequest,
 ): Promise<boolean> {
   return (
-    (await reviewAccess(ctx, scope, employee)) === null ||
+    ((scope.reviews || scope.admin) &&
+      (await reviewAccess(ctx, scope, employee)) === null) ||
     (row.steps?.some((step) =>
       step.approverUserIds.includes(ctx.tenant.actor._id),
     ) ??
