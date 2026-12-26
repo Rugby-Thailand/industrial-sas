@@ -39,13 +39,10 @@ async function choose(
 async function openSettingsLink(page: Page) {
   const menu = page.getByRole("button", { name: "Open menu", exact: true });
   if ((page.viewportSize()?.width ?? 1280) < 1024) await menu.click();
-  const administration = page.getByRole("button", {
-    name: "HR administration",
-    exact: true,
-  });
-  if ((await administration.getAttribute("aria-expanded")) !== "true")
-    await administration.click();
-  await page.getByRole("link", { name: "HR settings", exact: true }).click();
+  await page
+    .getByRole("navigation", { name: "Primary navigation" })
+    .getByRole("link", { name: "Settings", exact: true })
+    .click();
   await expect(page.getByTestId("hr-company-form")).toBeVisible();
 }
 

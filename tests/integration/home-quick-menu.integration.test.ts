@@ -35,14 +35,14 @@ const SCOPE = { clerkOrgId: "org_fixture_a", clerkUserId: "user_fixture_a" };
 
 const HR_SELF_KEYS = [
   "hr.today",
-  "hr.time",
   "hr.requests",
-  "hr.holidays",
-  "hr.leave",
-  "hr.announcements",
-  "hr.notifications",
   "hr.payslips",
   "hr.profile",
+  "hr.announcements",
+  "hr.time",
+  "hr.leave",
+  "hr.holidays",
+  "hr.notifications",
 ];
 
 function value<T>(outcome: unknown): T {
@@ -208,7 +208,7 @@ describe("workspace/quickMenus:current", () => {
         "hr.payslips",
         "hr.notifications",
         "hr.today",
-        "hr.time",
+        "hr.requests",
       ],
       customized: false,
       version: 0,
