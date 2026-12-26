@@ -41,7 +41,7 @@ them. If they exist, they are a few lines in `layouts/mainHall.ts` and come back
 
 ## 2. Leftovers without a caller
 
-- `convex/storageLayouts/replaceOld.ts` and its test, after step 1. `member` and `asMember` in `plans.ts` become private.
+- `convex/storageLayouts/replaceOld.ts`, its test and its line in `featureRegistry.ts`, after step 1. `member` and `asMember` in `plans.ts` become private.
 - `convex/model/storageLayout/{fg1ApprovedPlan,pdApprovedPlan}.ts` with their tests. Only a comparison in
   `language.test.ts` reads them.
 - `renameOld`, `renamePlace`, `oldCode` and `CODE_ON_OLD_SPOT` (`plans*.ts`, `planChange.ts`, `LayoutsPage.tsx`,
