@@ -443,7 +443,7 @@ export async function reviewScope(
   ctx: TenantFunctionContext,
 ): Promise<ReviewScope> {
   return {
-    admin: await holds(ctx, HR_PERMISSION.adminManage),
+    admin: await holds(ctx, HR_PERMISSION.requestsManage),
     sites: await siteScope(ctx),
     actorUserId: ctx.tenant.actor._id,
     identityScanBudget: { remaining: MAX_HR_IDENTITY_SCAN },

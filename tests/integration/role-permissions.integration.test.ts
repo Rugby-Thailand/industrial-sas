@@ -663,6 +663,279 @@ describe("Permanent Delete and Access administration need a second administrator
   });
 });
 
+describe("private employee details need a second administrator too", () => {
+  it("holds them on a role, and the HR administrator role for somebody, but not the basic roles", async () => {
+    const env = await accessWorld({ secondAdmin: true });
+    const { adminA } = env;
+    const role = await env.customRole("PEOPLE", ["hr.people.read"]);
+    expect(
+      value(
+        await adminA.actor.mutation(roles.updateRoleCells, {
+          requestId: requestId("add-private"),
+          roleId: role,
+          permissionCodes: [
+            "hr.people.read",
+            "hr.people.manage",
+            "hr.private.read",
+            "hr.private.manage",
+          ],
+        }),
+      ),
+    ).toMatchObject({ ok: true, status: "PENDING_APPROVAL" });
+    // The ordinary code of the same save applies at once.
+    expect(await env.codesOf(role)).toEqual([
+      "hr.people.manage",
+      "hr.people.read",
+    ]);
+
+    const person = await env.addMember("person", []);
+    const give = async (...keys: string[]) =>
+      value(
+        await adminA.actor.mutation(roles.assignMemberRoles, {
+          requestId: requestId("give"),
+          membershipId: person.membershipId,
+          roleIds: keys.map(env.roleId),
+        }),
+      );
+    expect(await give("HR_EMPLOYEE", "HR_SUPERVISOR")).toMatchObject({
+      ok: true,
+      status: "APPLIED",
+    });
+    expect(
+      await give("HR_EMPLOYEE", "HR_SUPERVISOR", "HR_ADMIN"),
+    ).toMatchObject({ ok: true, status: "PENDING_APPROVAL" });
+    expect((await env.rolesHeld(person.membershipId)).sort()).toEqual(
+      [env.roleId("HR_EMPLOYEE"), env.roleId("HR_SUPERVISOR")].sort(),
+    );
+  });
+
+  it("keeps the older name beside a complete set only, and never shows it", async () => {
+    const env = await accessWorld({ secondAdmin: true });
+    const { adminA } = env;
+    const source = await env.customRole("HR_ALL", ["hr.admin.manage"]);
+    const shown = async () => {
+      const list = value(await adminA.actor.query(roles.listRoles, {}));
+      return list.roles.find(({ _id }) => _id === source)!.permissionCodes;
+    };
+    const all = await shown();
+    expect(all).toHaveLength(11);
+    expect(all).not.toContain("hr.admin.manage");
+    const save = async (permissionCodes: string[]) =>
+      value(
+        await adminA.actor.mutation(roles.updateRoleCells, {
+          requestId: requestId("save"),
+          roleId: source,
+          permissionCodes,
+        }),
+      );
+    // Nothing is added, so nothing waits for a second administrator.
+    expect(await save(all)).toMatchObject({ ok: true, status: "APPLIED" });
+    expect(await env.codesOf(source)).toEqual(
+      [...all, "hr.admin.manage"].sort(),
+    );
+
+    const fewer = all.filter((code) => !code.startsWith("hr.private."));
+    expect(await save(fewer)).toMatchObject({ ok: true, status: "APPLIED" });
+    expect(await env.codesOf(source)).toEqual([...fewer].sort());
+    expect(await shown()).toEqual(fewer);
+    // Nobody can ask for the retired code itself.
+    expect(await save([...fewer, "hr.admin.manage"])).toMatchObject({
+      ok: false,
+      code: "INVALID_PERMISSION_SELECTION",
+    });
+  });
+});
+
+describe("payroll needs a second administrator too", () => {
+  const PAYROLL = [
+    "hr.payroll.approve",
+    "hr.payroll.manage",
+    "hr.payroll.pay",
+    "hr.payroll.read",
+  ];
+
+  it("holds payroll added to a role, and a payroll role given to somebody, in a 2-admin org", async () => {
+    const env = await accessWorld({ secondAdmin: true });
+    const { adminA } = env;
+    const role = await env.customRole("TEAM", ["hr.team.review"]);
+    const holder = await env.addMember("holder", [role]);
+    for (const code of PAYROLL) {
+      const edit = value(
+        await adminA.actor.mutation(roles.updateRoleCells, {
+          requestId: requestId("add-payroll"),
+          roleId: role,
+          permissionCodes: [
+            ...new Set(["hr.team.review", "hr.payroll.read", code]),
+          ],
+        }),
+      );
+      expect(edit, code).toMatchObject({
+        ok: true,
+        status: "PENDING_APPROVAL",
+      });
+      expect(await env.codesOf(role), code).toEqual(["hr.team.review"]);
+      if (!edit.ok) throw new Error("edit failed");
+      value(
+        await env.secondAdmin!.actor.mutation(roles.decideApproval, {
+          requestId: requestId("reject-payroll"),
+          approvalId: edit.approvalIds[0]!,
+          decision: "REJECT",
+        }),
+      );
+    }
+
+    const payroll = await env.customRole("PAYROLL", PAYROLL);
+    const assignment = value(
+      await adminA.actor.mutation(roles.assignMemberRoles, {
+        requestId: requestId("assign-payroll"),
+        membershipId: holder.membershipId,
+        roleIds: [role, payroll],
+      }),
+    );
+    expect(assignment).toMatchObject({ ok: true, status: "PENDING_APPROVAL" });
+    if (!assignment.ok) throw new Error("assignment failed");
+    expect(await env.rolesHeld(holder.membershipId)).toEqual([role]);
+    value(
+      await env.secondAdmin!.actor.mutation(roles.decideApproval, {
+        requestId: requestId("approve-payroll"),
+        approvalId: assignment.approvalIds[0]!,
+        decision: "APPROVE",
+      }),
+    );
+    expect((await env.rolesHeld(holder.membershipId)).sort()).toEqual(
+      [role, payroll].sort(),
+    );
+  });
+
+  it("asks a sole administrator to confirm, and records the bypass", async () => {
+    const env = await accessWorld();
+    const payroll = await env.customRole("PAYROLL", PAYROLL);
+    const clerk = await env.addMember("clerk", []);
+    const assign = (confirmSingleAdmin?: boolean) =>
+      env.adminA.actor
+        .mutation(roles.assignMemberRoles, {
+          requestId: requestId("assign-payroll"),
+          membershipId: clerk.membershipId,
+          roleIds: [payroll],
+          ...(confirmSingleAdmin === undefined ? {} : { confirmSingleAdmin }),
+        })
+        .then(value);
+    expect(await assign()).toMatchObject({
+      ok: false,
+      code: "SINGLE_ADMIN_CONFIRMATION_REQUIRED",
+    });
+    expect(await env.rolesHeld(clerk.membershipId)).toEqual([]);
+    expect(await assign(true)).toMatchObject({ ok: true, status: "APPLIED" });
+    expect(await env.rolesHeld(clerk.membershipId)).toEqual([payroll]);
+    expect(
+      (await env.audit()).find(({ action }) => action.endsWith("assign")),
+    ).toMatchObject({
+      approvalBypassReason: "SINGLE_ADMIN_ORG",
+      severity: "HIGH",
+      entityId: clerk.membershipId,
+    });
+  });
+
+  it("refuses payroll for oneself, with one administrator and with two", async () => {
+    for (const secondAdmin of [false, true]) {
+      const env = await accessWorld({ secondAdmin });
+      const payroll = await env.customRole("PAYROLL", PAYROLL);
+      expect(
+        value(
+          await env.adminA.actor.mutation(roles.assignMemberRoles, {
+            requestId: requestId("self-payroll"),
+            membershipId: env.adminA.membershipId,
+            roleIds: [
+              ...(await env.rolesHeld(env.adminA.membershipId)),
+              payroll,
+            ],
+            confirmSingleAdmin: true,
+          }),
+        ),
+      ).toMatchObject({ ok: false, code: "SELF_ESCALATION" });
+      // Nor through a role they already hold.
+      const own = await env.customRole("OWN", ["hr.self.access"]);
+      await env.world.t.run((ctx) =>
+        ctx.db.insert("membershipRoles", {
+          orgId: env.world.orgA,
+          membershipId: env.adminA.membershipId,
+          roleId: own,
+          grantedAt: 0,
+        }),
+      );
+      expect(
+        value(
+          await env.adminA.actor.mutation(roles.updateRoleCells, {
+            requestId: requestId("self-payroll-edit"),
+            roleId: own,
+            permissionCodes: ["hr.self.access", "hr.payroll.read"],
+            confirmSingleAdmin: true,
+          }),
+        ),
+      ).toMatchObject({ ok: false, code: "SELF_ESCALATION" });
+      expect(await env.codesOf(own)).toEqual(["hr.self.access"]);
+    }
+  });
+});
+
+describe("the History tab reads the newest changes", () => {
+  it("reads past rows without a change, orders by time and names the member", async () => {
+    const env = await accessWorld();
+    const clerk = await env.addMember("clerk", []);
+    const base = Date.now() - 1_000_000;
+    await env.world.t.run(async (ctx) => {
+      const row = (
+        occurredAt: number,
+        extra: {
+          readonly entityTable?: string;
+          readonly entityId?: string;
+          readonly action?: string;
+          readonly changes?: { field: string; from?: string; to?: string }[];
+        } = {},
+      ) =>
+        ctx.db.insert("auditEvents", {
+          orgId: env.world.orgA,
+          occurredAt,
+          actorKind: "USER",
+          actorUserId: env.adminA.userId,
+          action: "access.role.update",
+          entityTable: "roles",
+          outcome: "ALLOWED",
+          requestId: `history-${occurredAt}`,
+          ...extra,
+        });
+      const change = [{ field: "name", to: "x" }];
+      // The oldest rows sort last by entity: the previous index showed them.
+      for (let index = 0; index < 60; index += 1)
+        await row(base + index, { entityId: `z-${index}`, changes: change });
+      await row(base + 1_000, { entityId: "a-newest", changes: change });
+      // The authorization row of every command, all in one millisecond.
+      for (let index = 0; index < 150; index += 1) await row(base + 2_000);
+      await row(base + 3_000, {
+        entityTable: "membershipRoles",
+        entityId: "grant",
+        action: "hr.access.set",
+        changes: [
+          { field: "targetMembershipId", to: clerk.membershipId },
+          { field: "HR_EMPLOYEE", from: "false", to: "true" },
+        ],
+      });
+    });
+    const { events } = value(
+      await env.adminA.actor.query(roles.listAccessHistory, {}),
+    );
+    expect(events).toHaveLength(50);
+    expect(events[0]).toMatchObject({
+      action: "hr.access.set",
+      entityTable: "membershipRoles",
+      memberName: "Member clerk",
+    });
+    expect(events[1]).toMatchObject({ entityId: "a-newest", memberName: null });
+    expect(events[2]).toMatchObject({ entityId: "z-59" });
+    expect(events.at(-1)).toMatchObject({ entityId: "z-12" });
+  });
+});
+
 describe("nobody raises their own access, and someone can always administer (E6.2)", () => {
   it("refuses self-escalation, allows self-removal and Access-only delegation", async () => {
     const env = await accessWorld({ roleA: "SUPERVISOR" });
@@ -714,17 +987,19 @@ describe("nobody raises their own access, and someone can always administer (E6.
     ).toMatchObject({ ok: true, status: "APPLIED" });
     // An Access-only administrator delegates an HR role to another member.
     const member = await env.addMember("hr_member", []);
-    const hrAdmin = await env.customRole("HR_COPY", ["hr.admin.manage"]);
+    const requests = await env.customRole("HR_REQUESTS", [
+      "hr.requests.manage",
+    ]);
     expect(
       value(
         await env.adminA.actor.mutation(roles.assignMemberRoles, {
           requestId: requestId("delegate"),
           membershipId: member.membershipId,
-          roleIds: [hrAdmin],
+          roleIds: [requests],
         }),
       ),
     ).toMatchObject({ ok: true, status: "APPLIED" });
-    expect(await env.rolesHeld(member.membershipId)).toEqual([hrAdmin]);
+    expect(await env.rolesHeld(member.membershipId)).toEqual([requests]);
   });
 
   it("refuses to strip the last effective active access administrator; suspended and expired admins do not count", async () => {

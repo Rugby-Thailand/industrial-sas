@@ -21,6 +21,7 @@ import {
   queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
+import { withRetiredHrAdmin } from "../model/authorization/navigationPermissions";
 import { timezoneOffsetMinutes } from "../model/hr/calendar";
 import {
   HR_MAX_CHUNK,
@@ -55,7 +56,7 @@ export async function accessFacts(ctx: TenantFunctionContext) {
     : { sites: [], complete: true };
   const employee = await linkedEmployee(ctx);
   return {
-    permissions,
+    permissions: withRetiredHrAdmin(permissions),
     organizationName: ctx.tenant.organization.name,
     timezone,
     timezoneSupported: offset.ok,

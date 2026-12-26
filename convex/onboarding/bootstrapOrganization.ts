@@ -9,8 +9,12 @@ import { DEFAULT_ROLES, withoutStockRights } from "../lib/permissions";
 import { membershipScopeMode } from "../lib/validators";
 import {
   seedAuthorizationForOrganization,
-  splitOperationsGrants,
+  splitRoleGrants,
 } from "../lib/authorizationSeedConvex";
+import {
+  UNLISTED_CODE_LIMIT,
+  comparableCodes,
+} from "../model/authorization/roleSplits";
 
 const warehouseInput = v.object({
   code: v.string(),
@@ -313,8 +317,8 @@ export const setMemberAccess = internalMutation({
         );
       if (!existing && change.granted) {
         // A familiar role name must not silently grant customized privileges.
-        // A seeded role saved before #353 first gets its operations code.
-        await splitOperationsGrants(ctx, orgId);
+        // A seeded role saved before a split first gets the split's codes.
+        await splitRoleGrants(ctx, orgId);
         const seeded = DEFAULT_ROLES.find(
           ({ key }) => key === change.role,
         )!.permissionCodes;
@@ -323,8 +327,10 @@ export const setMemberAccess = internalMutation({
           .withIndex("by_orgId_roleId_permissionCode", (q) =>
             q.eq("orgId", orgId).eq("roleId", role._id),
           )
-          .take(seeded.length + 1);
-        const held = permissions.map((row) => row.permissionCode);
+          .take(seeded.length + UNLISTED_CODE_LIMIT + 1);
+        const held = comparableCodes(
+          permissions.map((row) => row.permissionCode),
+        );
         const codes = new Set(held);
         // One saved before the storage map may still wait for its stock
         // rights (authorization/stockRights:grant). It then holds none.
@@ -333,7 +339,7 @@ export const setMemberAccess = internalMutation({
             ? withoutStockRights(seeded)
             : seeded;
         if (
-          permissions.length !== expected.length ||
+          held.length !== expected.length ||
           !expected.every((code) => codes.has(code))
         )
           throw new Error("ROLE_CUSTOMIZED");

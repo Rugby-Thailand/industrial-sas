@@ -179,7 +179,7 @@ export const queue = queryWithOrg({
   target: { table: "hrRequestAssignments" },
   handler: async (ctx, args) => {
     const limit = pageLimit(args.limit);
-    const hr = await holds(ctx, HR_PERMISSION.adminManage);
+    const hr = await holds(ctx, HR_PERMISSION.requestsManage);
     const scope = hr ? await siteScope(ctx) : null;
     const delegations = await ctx.tenantDb
       .byIndex<Doc<"hrApprovalDelegations">>(
@@ -331,7 +331,7 @@ async function canRead(ctx: TenantFunctionContext, request: Request) {
   if (request.steps.some((step) => step.approverUserIds.includes(actor)))
     return true;
   if (
-    (await holds(ctx, HR_PERMISSION.adminManage)) &&
+    (await holds(ctx, HR_PERMISSION.requestsManage)) &&
     (await siteAllowed(ctx, await siteScope(ctx), request.warehouseId))
   )
     return true;
@@ -423,7 +423,7 @@ export const list = queryWithOrg({
     ...filterArgs,
   },
   returns: v.any(),
-  permissionCode: HR_PERMISSION.adminManage,
+  permissionCode: HR_PERMISSION.requestsManage,
   target: { table: "hrRequests" },
   handler: async (ctx, args) => {
     const scope = await siteScope(ctx);

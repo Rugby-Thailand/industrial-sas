@@ -1,0 +1,195 @@
+/**
+ * Giving and removing the two basic HR roles, Staff and Team lead, from the
+ * HR settings. Every other role is given on the Access page, where a
+ * sensitive one waits for a second administrator.
+ */
+import { v } from "convex/values";
+import type { Doc } from "../_generated/dataModel";
+import { deleteMemberRole, recheckMemberChat } from "../authorization";
+import { MEMBERSHIP_ROLE_LIMIT } from "../lib/authorization";
+import { kickMenuSync } from "../lib/staffLineBindings";
+import {
+  mutationWithOrg,
+  queryWithOrg,
+  type TenantFunctionContext,
+} from "../lib/tenantFunctions";
+import { ACCESS_PERMISSION } from "../model/authorization/navigationPermissions";
+import { activeMembersPage, MAX_MEMBERS } from "./memberLists";
+import { hrListInput, hrPageArgs } from "./pagination";
+import { fail, hrCommand } from "./shared";
+
+/** Both hold only basic HR codes, so this never gives a sensitive one. */
+const GRANTABLE_ROLES = ["HR_EMPLOYEE", "HR_SUPERVISOR"] as const;
+
+async function hrRoles(ctx: TenantFunctionContext) {
+  const roles = new Map<string, Doc<"roles">>();
+  for (const key of [...GRANTABLE_ROLES, "HR_ADMIN", "ORG_ADMIN"]) {
+    const role = await ctx.tenantDb
+      .byIndex<Doc<"roles">>("roles", "by_orgId_key", [
+        { field: "key", value: key },
+      ])
+      .unique();
+    if (role !== null) roles.set(key, role);
+  }
+  return roles;
+}
+
+export const accessMembers = queryWithOrg({
+  args: {},
+  returns: v.any(),
+  permissionCode: ACCESS_PERMISSION.basicRolesAssign,
+  target: { table: "membershipRoles" },
+  handler: async (ctx) => {
+    const members = await ctx.members.listActive(MAX_MEMBERS);
+    if (members === null) return { ok: false as const, code: "LIMIT_EXCEEDED" };
+    const roles = await hrRoles(ctx);
+    const byId = new Map(
+      [...roles.values()].map((role) => [role._id, role.key]),
+    );
+    const items = [];
+    for (const member of members) {
+      const grants = await ctx.tenantDb
+        .byIndex<Doc<"membershipRoles">>(
+          "membershipRoles",
+          "by_orgId_membershipId_roleId",
+          [{ field: "membershipId", value: member.membershipId }],
+        )
+        .take(MEMBERSHIP_ROLE_LIMIT);
+      const keys = grants
+        .map((grant) => byId.get(grant.roleId))
+        .filter((key): key is string => key !== undefined);
+      items.push({
+        userId: member.userId,
+        displayName: member.displayName,
+        roles: keys,
+      });
+    }
+    items.sort((a, b) => a.displayName.localeCompare(b.displayName));
+    return {
+      ok: true as const,
+      provisioned: GRANTABLE_ROLES.every(
+        (key) => roles.get(key)?.status === "ACTIVE",
+      ),
+      items,
+    };
+  },
+});
+
+/**
+ * HR access for every active member, searchable and a page at a time. Each
+ * toggle still re-validates the member and role in `setMemberAccess`.
+ */
+export const accessMembersPage = queryWithOrg({
+  args: { ...hrPageArgs, search: v.optional(v.string()) },
+  returns: v.any(),
+  permissionCode: ACCESS_PERMISSION.basicRolesAssign,
+  target: { table: "membershipRoles" },
+  handler: async (ctx, args) => {
+    const input = hrListInput(args);
+    if (!input.ok) return input;
+    const roles = await hrRoles(ctx);
+    const byId = new Map(
+      [...roles.values()].map((role) => [role._id as string, role.key]),
+    );
+    const page = await activeMembersPage(
+      ctx,
+      args,
+      input,
+      "access-members",
+      async (member) => {
+        const grants = await ctx.tenantDb
+          .byIndex<Doc<"membershipRoles">>(
+            "membershipRoles",
+            "by_orgId_membershipId_roleId",
+            [{ field: "membershipId", value: member.membershipId }],
+          )
+          .take(MEMBERSHIP_ROLE_LIMIT);
+        return {
+          userId: member.userId,
+          displayName: member.displayName,
+          roles: grants
+            .map((grant) => byId.get(grant.roleId))
+            .filter((key): key is string => key !== undefined),
+        };
+      },
+    );
+    return {
+      ok: true as const,
+      provisioned: GRANTABLE_ROLES.every(
+        (key) => roles.get(key)?.status === "ACTIVE",
+      ),
+      ...page,
+    };
+  },
+});
+
+export const setMemberAccess = mutationWithOrg({
+  args: {
+    requestId: v.string(),
+    userId: v.id("users"),
+    role: v.union(v.literal("HR_EMPLOYEE"), v.literal("HR_SUPERVISOR")),
+    granted: v.boolean(),
+  },
+  returns: v.any(),
+  permissionCode: ACCESS_PERMISSION.basicRolesAssign,
+  target: { table: "membershipRoles" },
+  handler: async (ctx, args) =>
+    hrCommand(ctx, {
+      operation: "hr.access.set",
+      requestId: args.requestId,
+      payload: { userId: args.userId, role: args.role, granted: args.granted },
+      table: "membershipRoles",
+      run: async () => {
+        const member = await ctx.members.get(args.userId);
+        if (member === null || !member.active)
+          return fail("MEMBER_UNAVAILABLE", "userId");
+        if (args.granted && member.userId === ctx.tenant.actor._id)
+          return fail("SELF_ESCALATION", "userId");
+        const role = (await hrRoles(ctx)).get(args.role);
+        if (role === undefined || role.status !== "ACTIVE")
+          return fail("HR_ROLES_NOT_PROVISIONED");
+        const existing = await ctx.tenantDb
+          .byIndex<Doc<"membershipRoles">>(
+            "membershipRoles",
+            "by_orgId_membershipId_roleId",
+            [
+              { field: "membershipId", value: member.membershipId },
+              { field: "roleId", value: role._id },
+            ],
+          )
+          .unique();
+        const changes = (from: string, to: string) => [
+          { field: "targetMembershipId", to: member.membershipId },
+          { field: args.role, from, to },
+        ];
+        if (args.granted && existing === null) {
+          const grants = await ctx.tenantDb
+            .byIndex<Doc<"membershipRoles">>(
+              "membershipRoles",
+              "by_orgId_membershipId_roleId",
+              [{ field: "membershipId", value: member.membershipId }],
+            )
+            .take(MEMBERSHIP_ROLE_LIMIT);
+          if (grants.length >= MEMBERSHIP_ROLE_LIMIT)
+            return fail("ROLE_LIMIT_REACHED");
+          const id = await ctx.tenantDb.insert("membershipRoles", {
+            membershipId: member.membershipId,
+            roleId: role._id,
+            grantedAt: Date.now(),
+            grantedByUserId: ctx.tenant.actor._id,
+          });
+          await recheckMemberChat(ctx.tenantDb, member.membershipId);
+          await kickMenuSync(ctx.scheduler, ctx.tenantDb);
+          return { documentId: id, changes: changes("false", "true") };
+        }
+        if (!args.granted && existing !== null) {
+          await deleteMemberRole(ctx.tenantDb, existing, ctx.scheduler);
+          return {
+            documentId: existing._id,
+            changes: changes("true", "false"),
+          };
+        }
+        return { documentId: existing?._id ?? role._id, changes: [] };
+      },
+    }),
+});

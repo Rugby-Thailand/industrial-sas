@@ -2,8 +2,9 @@
  * Employee profile (personal, contact, emergency contact), private payment
  * details and the effective-dated employment lifecycle.
  *
- * Every function requires `hr.admin.manage` and re-checks the employee's site
- * against the administrator's scope; a record outside it answers NOT_FOUND.
+ * Profile and payment details need the private details permission, lifecycle
+ * the employees one. Every function re-checks the employee's site against the
+ * administrator's scope; a record outside it answers NOT_FOUND.
  * Profile and payment details are only returned by these per-employee reads:
  * the registry list, search and self-service never include them, and audit
  * events record which fields changed, never their values.
@@ -36,6 +37,7 @@ import { planLifecycleChange } from "./employeeLifecycle";
 import {
   employmentDateBounds,
   fail,
+  holds,
   hrCommand,
   memberName,
   type MemberNameCache,
@@ -45,7 +47,6 @@ import {
   type Employee,
 } from "./shared";
 
-const ADMIN = HR_PERMISSION.adminManage;
 const MAX_EVENTS = 100;
 
 type Profile = Doc<"hrEmployeeProfiles">;
@@ -108,7 +109,7 @@ function pick<Key extends string>(
 export const employeeProfile = queryWithOrg({
   args: { employeeId: v.string() },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.privateRead,
   target: { table: "hrEmployeeProfiles" },
   handler: async (ctx, args) => {
     const employee = await scopedEmployee(ctx, args.employeeId);
@@ -202,7 +203,7 @@ export const saveEmployeeProfile = mutationWithOrg({
     expectedVersion: v.number(),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.privateManage,
   target: { table: "hrEmployeeProfiles" },
   handler: async (ctx, args) => {
     const employee = await scopedEmployee(ctx, args.employeeId);
@@ -226,7 +227,7 @@ export const saveEmployeeProfile = mutationWithOrg({
 export const employeePayment = queryWithOrg({
   args: { employeeId: v.string() },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.privateRead,
   target: { table: "hrEmployeePayments" },
   handler: async (ctx, args) => {
     const employee = await scopedEmployee(ctx, args.employeeId);
@@ -256,7 +257,7 @@ export const saveEmployeePayment = mutationWithOrg({
     expectedVersion: v.number(),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.privateManage,
   target: { table: "hrEmployeePayments" },
   handler: async (ctx, args) => {
     const employee = await scopedEmployee(ctx, args.employeeId);
@@ -330,7 +331,7 @@ export const saveEmployeePayment = mutationWithOrg({
 export const employeeLifecycle = queryWithOrg({
   args: { employeeId: v.string() },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.peopleRead,
   target: { table: "hrEmploymentEvents" },
   handler: async (ctx, args) => {
     const employee = await scopedEmployee(ctx, args.employeeId);
@@ -345,6 +346,10 @@ export const employeeLifecycle = queryWithOrg({
       .page({ limit: MAX_EVENTS, order: "desc" });
     const bounds = await employmentDateBounds(ctx, employee);
     const names: MemberNameCache = new Map();
+    // Why somebody left is for those who manage people; the employee list
+    // leaves it out too.
+    const reasons = await holds(ctx, HR_PERMISSION.peopleManage);
+    const { separation } = employee;
     return {
       ok: true as const,
       today: clock?.today ?? null,
@@ -356,14 +361,17 @@ export const employeeLifecycle = queryWithOrg({
       employmentIntervals: employee.employmentIntervals,
       probationEndDate: employee.probationEndDate,
       probationConfirmedDate: employee.probationConfirmedDate,
-      separation: employee.separation,
+      separation:
+        separation === undefined || reasons
+          ? separation
+          : { ...separation, reason: undefined },
       complete: rows.isDone,
       events: await Promise.all(
         rows.page.map(async (row) => ({
           id: row._id,
           type: row.type,
           effectiveDate: row.effectiveDate,
-          reason: row.reason,
+          reason: reasons ? row.reason : undefined,
           fromState: row.fromState,
           toState: row.toState,
           recordedAt: row.recordedAt,
@@ -389,7 +397,7 @@ export const recordEmploymentEvent = mutationWithOrg({
     reason: v.optional(v.string()),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.peopleManage,
   target: { table: "hrEmployees", id: (args) => args.employeeId },
   handler: async (ctx, args) => {
     const employee = await scopedEmployee(ctx, args.employeeId);

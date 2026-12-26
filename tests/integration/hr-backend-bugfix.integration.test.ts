@@ -84,6 +84,45 @@ async function dispose(w: ConvexTenantWorld, employeeId: Id<"hrEmployees">) {
   });
 }
 
+/** Another member with the same role as the fixture actor. */
+async function secondHolder(w: ConvexTenantWorld) {
+  const subject = "user_second_holder";
+  return await w.t.run(async (ctx) => {
+    const userId = await ctx.db.insert("users", {
+      clerkUserId: subject,
+      displayName: "Second holder",
+      status: "ACTIVE",
+    });
+    const membershipId = await ctx.db.insert("memberships", {
+      orgId: w.orgA,
+      userId,
+      clerkMembershipId: "orgmem_second_holder",
+      status: "ACTIVE",
+      scopeMode: "ORG_WIDE",
+      effectiveFrom: 0,
+    });
+    const own = await ctx.db
+      .query("memberships")
+      .withIndex("by_orgId_userId", (q) =>
+        q.eq("orgId", w.orgA).eq("userId", w.userA),
+      )
+      .unique();
+    for (const grant of await ctx.db
+      .query("membershipRoles")
+      .withIndex("by_orgId_membershipId_roleId", (q) =>
+        q.eq("orgId", w.orgA).eq("membershipId", own!._id),
+      )
+      .collect())
+      await ctx.db.insert("membershipRoles", {
+        orgId: w.orgA,
+        membershipId,
+        roleId: grant.roleId,
+        grantedAt: 0,
+      });
+    return { subject, userId, membershipId };
+  });
+}
+
 async function formerWorkers(w: ConvexTenantWorld, count: number) {
   await w.t.run(async (ctx) => {
     for (let index = 0; index < count; index += 1) {
@@ -208,7 +247,7 @@ describe("HR self-review identity regressions", () => {
     });
   });
 
-  it("allows a legitimate first self-link on a legacy unlinked employee without prior review", async () => {
+  it("lets a sole HR administrator link a legacy unlinked employee to themselves without prior review", async () => {
     const w = await world();
     const id = await employee(w, false);
     await w.t.run((ctx) =>
@@ -228,6 +267,71 @@ describe("HR self-review identity regressions", () => {
       userId: w.userA,
       reviewExcludedUserIds: [w.userA],
     });
+  });
+
+  it("refuses to link an existing employee to oneself while somebody else manages employees too", async () => {
+    const w = await world();
+    const id = await employee(w, false);
+    const other = await secondHolder(w);
+    const link = async (requestId: string) =>
+      actor(w).mutation(api.hr.setup.saveEmployee, {
+        requestId,
+        ...(await savedDraft(w, id)),
+        userId: w.userA,
+      });
+    expect(await link("self-link-two-holders")).toMatchObject({
+      ok: true,
+      value: {
+        written: false,
+        error: { code: "EMPLOYEE_SELF_LINK_NOT_ALONE", field: "userId" },
+      },
+    });
+    expect((await w.t.run((ctx) => ctx.db.get(id)))!.userId).toBeUndefined();
+
+    // A record linked to a colleague cannot be taken over either.
+    await w.t.run((ctx) => ctx.db.patch(id, { userId: other.userId }));
+    expect(await link("self-link-colleague")).toMatchObject({
+      ok: true,
+      value: {
+        written: false,
+        error: { code: "EMPLOYEE_SELF_LINK_NOT_ALONE" },
+      },
+    });
+
+    // The other holder links it, and saving it again keeps the link.
+    expect(
+      await w.t
+        .withIdentity({ subject: other.subject, org_id: "org_fixture_a" })
+        .mutation(api.hr.setup.saveEmployee, {
+          requestId: "colleague-links",
+          ...(await savedDraft(w, id)),
+          userId: w.userA,
+        }),
+    ).toMatchObject({ ok: true, value: { written: true } });
+    expect(
+      await actor(w).mutation(api.hr.setup.saveEmployee, {
+        requestId: "own-record-renamed",
+        ...(await savedDraft(w, id)),
+        displayName: "Renamed",
+      }),
+    ).toMatchObject({ ok: true, value: { written: true } });
+
+    // A suspended holder no longer counts: a sole one may link themselves.
+    await w.t.run(async (ctx) => {
+      await ctx.db.patch(id, { userId: undefined });
+      await ctx.db.patch(other.membershipId, { status: "SUSPENDED" });
+    });
+    expect(await link("self-link-sole-again")).toMatchObject({
+      ok: true,
+      value: { written: true },
+    });
+    const history = await actor(w).query(api.hr.setup.employeeHistory, {
+      employeeId: id,
+    });
+    expect(history).toMatchObject({ ok: true });
+    expect(JSON.stringify(history)).toContain(
+      JSON.stringify(JSON.stringify(w.userA)).slice(1, -1),
+    );
   });
 
   it("refuses review and linkage and reports incomplete search when legacy identity history exceeds its bounded scan", async () => {

@@ -25,6 +25,12 @@ export function AccessHistoryTab({
 }) {
   const t = useTranslations("Access");
   const locale = useLocale();
+  // A code this version has no words for is still shown, as it is stored.
+  const actionLabel = (action: string) => {
+    const key =
+      `history.actions.${action}` as "history.actions.access.role.update";
+    return t.has(key) ? t(key) : action;
+  };
 
   return (
     <Panel as="section" className="space-y-4">
@@ -48,7 +54,9 @@ export function AccessHistoryTab({
             time: formatDateTime(entry.occurredAt, locale, DEFAULT_TIME_ZONE),
             title: (
               <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                {entry.action}
+                {[actionLabel(entry.action), entry.memberName?.trim()]
+                  .filter(Boolean)
+                  .join(" · ")}
                 <StatusBadge
                   tone={entry.outcome === "ALLOWED" ? "success" : "danger"}
                   label={t(`history.outcome.${entry.outcome}`)}

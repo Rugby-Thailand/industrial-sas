@@ -11,6 +11,7 @@ import { kickMenuSync } from "../lib/staffLineBindings";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { CHAT_TOPIC_KEYS, webLevel } from "../model/chat/topics";
 import { sensitiveCodesAmong } from "../model/authorization/featureRegistry";
+import { missingMarkers, withMirrors } from "../model/authorization/roleSplits";
 import {
   administrators,
   applied,
@@ -30,7 +31,6 @@ import {
 
 type RoleId = Id<"roles">;
 type MembershipId = Id<"memberships">;
-export const HISTORY_LIMIT = 50;
 /** Pending changes wait this long for a second administrator (Q4). */
 export const ROLE_CHANGE_APPROVAL_TTL_MS = 48 * 60 * 60 * 1000;
 export const confirmArg = { confirmSingleAdmin: v.optional(v.boolean()) };
@@ -50,16 +50,6 @@ export function pendingByRole(rows: readonly Doc<"roleChangeApprovals">[]) {
     }
   }
   return { edits, assignments };
-}
-
-export function historyFor(ctx: TenantFunctionContext, entityTable: string) {
-  return ctx.tenantDb
-    .byIndex<Doc<"auditEvents">>(
-      "auditEvents",
-      "by_orgId_entityTable_entityId_occurredAt",
-      [{ field: "entityTable", value: entityTable }],
-    )
-    .take(HISTORY_LIMIT, "desc");
 }
 
 interface ChangePlan {
@@ -138,7 +128,8 @@ export function roleChatRows(ctx: TenantFunctionContext, roleId: RoleId) {
 
 /**
  * Stores exactly `after`; rows outside it, unknown codes too, are deleted.
- * The saved cells are explicit, so the role leaves the #353 bridge.
+ * The saved cells are explicit, so the role leaves the bridge of every split.
+ * A mirrored source stays only while `after` holds the whole split.
  */
 export async function writeRoleCodes(
   ctx: TenantFunctionContext,
@@ -146,11 +137,10 @@ export async function writeRoleCodes(
   after: readonly string[],
 ) {
   const role = await ctx.tenantDb.get<Doc<"roles">>("roles", roleId);
-  if (role !== null && role.operationsSplitAt === undefined)
-    await ctx.tenantDb.patch("roles", roleId, {
-      operationsSplitAt: Date.now(),
-    });
-  const keep = new Set(after);
+  const markers = role === null ? {} : missingMarkers(Date.now(), role);
+  if (Object.keys(markers).length > 0)
+    await ctx.tenantDb.patch("roles", roleId, { ...markers });
+  const keep = new Set(withMirrors(after));
   const rows = await rolePermissionRows(ctx.tenantDb, roleId);
   for (const row of rows)
     if (!keep.has(row.permissionCode))
@@ -218,7 +208,7 @@ export async function createCustomRole(
     ...(text.description ? { description: text.description } : {}),
     status: "ACTIVE" as const,
     seeded: false,
-    operationsSplitAt: now,
+    ...missingMarkers(now),
   })) as RoleId;
   await writeRoleCodes(ctx, roleId, grantedNow);
   await auditAccessChange(ctx, {

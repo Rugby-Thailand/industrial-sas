@@ -11,6 +11,7 @@ import {
   PROCUREMENT_ENTITLEMENT,
   PROCUREMENT_ENTRY_PERMISSION_CODES,
   PROCUREMENT_PERMISSION,
+  RETIRED_HR_ADMIN,
 } from "../authorization/navigationPermissions";
 import { CODE } from "../authorization/featureRegistry";
 import {
@@ -159,15 +160,15 @@ export const QUICK_MENU_CATALOG: readonly QuickMenuEntry[] = Object.freeze(
       hr("hr.leave", undefined, "LEAVE_DECIDED"),
       hr("hr.leaveReview", HR_PERMISSION.teamReview),
       hr("hr.announcements", undefined, "ANNOUNCEMENT_PUBLISHED"),
-      hr("hr.announcementsManage", HR_PERMISSION.adminManage),
+      hr("hr.announcementsManage", RETIRED_HR_ADMIN),
       hr("hr.notifications", undefined, "AGGREGATE"),
       hr("hr.payslips", undefined, "PAYSLIP_PUBLISHED"),
-      hr("hr.payslipImport", HR_PERMISSION.adminManage),
+      hr("hr.payslipImport", RETIRED_HR_ADMIN),
       hr("hr.profile"),
       hr("hr.review", HR_PERMISSION.teamReview),
-      hr("hr.employees", HR_PERMISSION.adminManage),
+      hr("hr.employees", RETIRED_HR_ADMIN),
       hr("hr.periods", HR_PERMISSION.periodClose),
-      hr("hr.settings", HR_PERMISSION.adminManage),
+      hr("hr.settings", RETIRED_HR_ADMIN),
       {
         key: "admin.aiUsage",
         module: "admin",

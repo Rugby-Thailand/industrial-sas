@@ -40,7 +40,6 @@ import {
   type Employee,
 } from "./shared";
 
-const ADMIN = HR_PERMISSION.adminManage;
 const MAX_NAME = 120;
 
 const placeView = (place: ClockPlace) => ({
@@ -61,7 +60,7 @@ const placeView = (place: ClockPlace) => ({
 export const list = queryWithOrg({
   args: { warehouseId: v.string() },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrClockPlaces" },
   handler: async (ctx, args) => {
     const site = await siteOf(ctx, await siteScope(ctx), args.warehouseId);
@@ -138,7 +137,7 @@ export const savePlace = mutationWithOrg({
     renewQr: v.optional(v.boolean()),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrClockPlaces", id: (args) => args.placeId },
   handler: async (ctx, args) =>
     hrCommand(ctx, {
@@ -242,7 +241,7 @@ export const saveSettings = mutationWithOrg({
     selfie: selfieRule,
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrClockSettings" },
   handler: async (ctx, args) =>
     hrCommand(ctx, {
@@ -308,7 +307,7 @@ async function scopedPlace(
 export const qrCode = queryWithOrg({
   args: { placeId: v.string(), clockRefresh: v.optional(v.number()) },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrClockPlaces" },
   handler: async (ctx, args) => {
     const place = await scopedPlace(ctx, args.placeId);

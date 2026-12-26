@@ -18,7 +18,6 @@ import { scopedEmployee } from "./employeeProfile";
 import { documentFields } from "./schema/people";
 import { fail, hrCommand, linkedEmployee } from "./shared";
 
-const ADMIN = HR_PERMISSION.adminManage;
 const MAX_DOCUMENTS = 100;
 type Document = Doc<"hrEmployeeDocuments">;
 
@@ -42,7 +41,7 @@ const view = async (ctx: TenantFunctionContext, row: Document) => ({
 export const list = queryWithOrg({
   args: { employeeId: v.id("hrEmployees") },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.privateRead,
   target: { table: "hrEmployeeDocuments" },
   handler: async (ctx, args) => {
     const employee = await scopedEmployee(ctx, args.employeeId);
@@ -70,7 +69,7 @@ export const save = mutationWithOrg({
     ...documentFields,
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.privateManage,
   target: { table: "hrEmployeeDocuments", id: (args) => args.documentId },
   handler: async (ctx, args) =>
     await hrCommand(ctx, {
@@ -162,7 +161,7 @@ export const remove = mutationWithOrg({
     expectedVersion: v.number(),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.privateManage,
   target: { table: "hrEmployeeDocuments", id: (args) => args.documentId },
   handler: async (ctx, args) =>
     await hrCommand(ctx, {
@@ -197,7 +196,7 @@ export const remove = mutationWithOrg({
 export const expiring = queryWithOrg({
   args: { until: v.string(), cursor: v.optional(v.string()) },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.privateRead,
   target: { table: "hrEmployeeDocuments" },
   handler: async (ctx, args) => {
     const page = await ctx.tenantDb
@@ -271,7 +270,7 @@ const openArgs = {
 export const openFile = mutationWithOrg({
   args: openArgs,
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.privateRead,
   target: { table: "hrAttachments" },
   handler: async (ctx, args) =>
     await open(

@@ -192,7 +192,7 @@ export async function activeDelegators(
 export const flows = queryWithOrg({
   args: { kind: flowKindValidator },
   returns: v.any(),
-  permissionCode: HR_PERMISSION.adminManage,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrApprovalFlows" },
   handler: async (ctx, args) =>
     await ctx.tenantDb
@@ -237,7 +237,7 @@ export const saveFlow = mutationWithOrg({
     expectedVersion: v.number(),
   },
   returns: v.any(),
-  permissionCode: HR_PERMISSION.adminManage,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrApprovalFlows" },
   handler: async (ctx, args) =>
     await hrCommand(ctx, {
@@ -296,7 +296,7 @@ export const delegations = queryWithOrg({
     const userId = args.userId ?? ctx.tenant.actor._id;
     if (
       userId !== ctx.tenant.actor._id &&
-      !(await holds(ctx, HR_PERMISSION.adminManage))
+      !(await holds(ctx, HR_PERMISSION.requestsManage))
     )
       return { given: [], received: [] };
     const read = (index: string, field: string) =>
@@ -342,7 +342,7 @@ export const createDelegation = mutationWithOrg({
         if (
           delegatorUserId !== ctx.tenant.actor._id &&
           (ctx.tenant.membership.scopeMode !== "ORG_WIDE" ||
-            !(await holds(ctx, HR_PERMISSION.adminManage)))
+            !(await holds(ctx, HR_PERMISSION.requestsManage)))
         )
           return fail("NOT_FOUND", "delegatorUserId");
         if (
@@ -403,7 +403,7 @@ export const revokeDelegation = mutationWithOrg({
         if (
           row === null ||
           (row.delegatorUserId !== ctx.tenant.actor._id &&
-            !(await holds(ctx, HR_PERMISSION.adminManage)))
+            !(await holds(ctx, HR_PERMISSION.requestsManage)))
         )
           return fail("NOT_FOUND", "delegationId");
         if (row.revokedAt === undefined)

@@ -1,4 +1,7 @@
-import { HR_PERMISSION } from "../../convex/model/authorization/navigationPermissions";
+import {
+  HR_PERMISSION,
+  RETIRED_HR_ADMIN,
+} from "../../convex/model/authorization/navigationPermissions";
 
 /**
  * What a person may do in HR, one name per area. Until HR administration is
@@ -7,17 +10,17 @@ import { HR_PERMISSION } from "../../convex/model/authorization/navigationPermis
 export const HR_CODES = Object.freeze({
   self: HR_PERMISSION.selfAccess,
   review: HR_PERMISSION.teamReview,
-  admin: HR_PERMISSION.adminManage,
+  admin: RETIRED_HR_ADMIN,
   close: HR_PERMISSION.periodClose,
   export: HR_PERMISSION.periodExport,
-  peopleRead: HR_PERMISSION.adminManage,
-  peopleManage: HR_PERMISSION.adminManage,
-  privateRead: HR_PERMISSION.adminManage,
-  privateManage: HR_PERMISSION.adminManage,
-  requests: HR_PERMISSION.adminManage,
-  schedule: HR_PERMISSION.adminManage,
-  warnings: HR_PERMISSION.adminManage,
-  announcements: HR_PERMISSION.adminManage,
-  payslips: HR_PERMISSION.adminManage,
-  rules: HR_PERMISSION.adminManage,
+  peopleRead: RETIRED_HR_ADMIN,
+  peopleManage: RETIRED_HR_ADMIN,
+  privateRead: RETIRED_HR_ADMIN,
+  privateManage: RETIRED_HR_ADMIN,
+  requests: RETIRED_HR_ADMIN,
+  schedule: RETIRED_HR_ADMIN,
+  warnings: RETIRED_HR_ADMIN,
+  announcements: RETIRED_HR_ADMIN,
+  payslips: RETIRED_HR_ADMIN,
+  rules: RETIRED_HR_ADMIN,
 } as const);

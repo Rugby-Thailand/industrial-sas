@@ -283,6 +283,28 @@ describe("Staff LINE rich menus", () => {
     expect(line.users.has(LINE_B)).toBe(false);
   });
 
+  it("adds and removes the HR tab when HR settings give and take HR access", async () => {
+    const { f, line } = await menuFixture();
+    await linkB(f);
+    expect(keyOf(line, line.users.get(LINE_B))).toBe("th-1010-today");
+    const setAccess = async (granted: boolean) => {
+      const saved = await f.t
+        .withIdentity(ADMIN)
+        .mutation(publicApi.hr.memberAccess.setMemberAccess, {
+          requestId: `hr-access-${granted}`,
+          userId: f.b.userId,
+          role: "HR_EMPLOYEE",
+          granted,
+        });
+      expect(saved).toMatchObject({ ok: true, value: { written: true } });
+      await f.drain();
+    };
+    await setAccess(true);
+    expect(keyOf(line, line.users.get(LINE_B))).toBe("th-1011-today");
+    await setAccess(false);
+    expect(keyOf(line, line.users.get(LINE_B))).toBe("th-1010-today");
+  });
+
   it("retries after LINE fails or limits rich menu creation", async () => {
     const { f, line } = await menuFixture();
     line.createStatus = [500];

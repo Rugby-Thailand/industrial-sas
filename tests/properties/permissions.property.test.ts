@@ -26,8 +26,8 @@ import type {
 import {
   LAYOUT_EDIT_CODE,
   OPERATIONS_CODE,
-  withBridgedOperations,
-} from "../../convex/model/authorization/operationsBridge";
+  withBridgedCodes,
+} from "../../convex/model/authorization/roleSplits";
 
 const warehouseId = fc.stringMatching(/^wh_[a-z]{1,8}$/);
 
@@ -200,10 +200,7 @@ describe("roles add up (E2.4)", () => {
           // A role saved before #353 also does daily work through layout editing.
           const union = new Set(
             held.flatMap(({ codes, split: isSplit }) =>
-              withBridgedOperations(
-                codes,
-                isSplit ? { operationsSplitAt: 1 } : {},
-              ),
+              withBridgedCodes(codes, isSplit ? { operationsSplitAt: 1 } : {}),
             ),
           );
           const grants = await createPermissionGrants(

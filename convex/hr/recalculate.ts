@@ -60,7 +60,6 @@ import {
 } from "./shared";
 import { shiftSnapshot } from "./shiftSnapshots";
 
-const ADMIN = HR_PERMISSION.adminManage;
 const MAX_DAYS = 31;
 const MAX_EMPLOYEES = 50;
 /** Each recorded date re-derives overtime, so a command stays small. */
@@ -338,7 +337,7 @@ async function plan(
 export const preview = queryWithOrg({
   args: { clockRefresh: v.optional(v.number()), ...recalculateArgs },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.scheduleManage,
   target: { table: "hrAttendanceDays" },
   handler: async (ctx, args) => {
     const clock = orgClock(ctx);
@@ -378,7 +377,7 @@ export const apply = mutationWithOrg({
     expectedChanged: v.number(),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.scheduleManage,
   target: { table: "hrAttendanceDays" },
   handler: async (ctx, args) =>
     hrCommand(ctx, {

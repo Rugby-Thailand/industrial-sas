@@ -1506,6 +1506,8 @@ describe("customer authorization upgrade", () => {
         cases.map(({ key, codes }) => [key, codes]),
       );
       const checked = new Set<string>();
+      /** HR provisioning stores the retired HR code beside a full set. */
+      const mirrored = new Set<string>();
       for (const step of order) {
         if (step === "customers") {
           const eligibleNow = new Set(eligible);
@@ -1572,6 +1574,7 @@ describe("customer authorization upgrade", () => {
                   key,
                   step === "hr" ? plannerHr : preCustomers,
                 );
+              if (step === "hr") mirrored.add(key);
             }
             if (key === "ai-stripped" && step === "ai") {
               expected = "UPGRADED";
@@ -1604,7 +1607,12 @@ describe("customer authorization upgrade", () => {
         expect(
           grants.map(({ permissionCode }) => permissionCode).sort(),
           key,
-        ).toEqual([...expectedCodes.get(key)!].sort());
+        ).toEqual(
+          [
+            ...expectedCodes.get(key)!,
+            ...(mirrored.has(key) ? ["hr.admin.manage"] : []),
+          ].sort(),
+        );
       }
     },
   );

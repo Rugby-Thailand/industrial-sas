@@ -38,11 +38,13 @@ import { CHAT_TOPIC_KEYS, topicEnabled, webLevel } from "../model/chat/topics";
 import {
   PROCUREMENT_ENTITLEMENT,
   STAFF_LINE_ENTITLEMENT,
+  withRetiredHrAdmin,
 } from "../model/authorization/navigationPermissions";
 import {
   HOME_ELIGIBILITY_PERMISSIONS,
   HOME_ENTITLEMENTS_BY_PERMISSION,
 } from "../model/home/quickMenu";
+import { accessHistory, affectedMembers } from "./accessHistory";
 import {
   actorHolds,
   applyApproval,
@@ -50,8 +52,6 @@ import {
   createCustomRole,
   editableRole,
   expiry,
-  historyFor,
-  HISTORY_LIMIT,
   isOutcome,
   pendingByRole,
   planOf,
@@ -131,7 +131,7 @@ export async function effectiveGrantsOf(ctx: TenantFunctionContext) {
     await grantedPermissionsAmong(ctx, TENANT_CODES),
   );
   return {
-    grantedCodes: [...grantedCodes].sort(),
+    grantedCodes: withRetiredHrAdmin(grantedCodes).sort(),
     canManageAccess: grantedCodes.includes(ROLES_MANAGE),
   };
 }
@@ -383,6 +383,8 @@ export const listAccessHistory = queryWithOrg({
         _id: v.id("auditEvents"),
         occurredAt: v.number(),
         actorName: v.nullable(v.string()),
+        /** The member the change is about, when it is about one. */
+        memberName: v.nullable(v.string()),
         channel: v.optional(v.literal("LINE")),
         action: v.string(),
         entityTable: v.string(),
@@ -396,23 +398,8 @@ export const listAccessHistory = queryWithOrg({
   },
   target: { table: "auditEvents" },
   handler: async (ctx) => {
-    const rows = (
-      await Promise.all(
-        (
-          [
-            "roles",
-            "memberships",
-            "roleChangeApprovals",
-            "featureSwitches",
-          ] as const
-        ).map((table) => historyFor(ctx, table)),
-      )
-    )
-      .flat()
-      // Authorization rows of reads and refusals carry no change.
-      .filter((row) => row.changes !== undefined || row.severity !== undefined)
-      .sort((left, right) => right.occurredAt - left.occurredAt)
-      .slice(0, HISTORY_LIMIT);
+    const rows = await accessHistory(ctx);
+    const memberOf = affectedMembers(ctx);
     const events = await Promise.all(
       rows.map(async (row) => ({
         _id: row._id,
@@ -422,6 +409,7 @@ export const listAccessHistory = queryWithOrg({
           row.actorUserId === undefined
             ? null
             : await ctx.members.displayName(row.actorUserId),
+        memberName: await memberOf(row),
         action: row.action,
         entityTable: row.entityTable,
         entityId: row.entityId ?? null,

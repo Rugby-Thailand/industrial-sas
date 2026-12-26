@@ -34,7 +34,6 @@ import {
 
 type Statement = Doc<"hrPayslipRows">;
 type Payload = Doc<"hrPayslipPayloads">;
-const ADMIN = HR_PERMISSION.adminManage;
 const SELF = HR_PERMISSION.selfAccess;
 const capabilities = () =>
   process.env.HR_PAYSLIP_PROVIDER_FRESHNESS_ENABLED === "true" &&
@@ -196,7 +195,7 @@ export const metadata = queryWithOrg({
 export const imports = queryWithOrg({
   args: { cursor: v.optional(v.string()) },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.payslipsManage,
   target: { table: "hrPayslipImports" },
   handler: async (ctx, args) => {
     // Import batches can contain several sites; only org-wide publishers may
@@ -281,7 +280,7 @@ export const stage = mutationWithOrg({
     ),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.payslipsManage,
   target: { table: "hrPayslipImports" },
   handler: async (ctx, args) =>
     hrCommand(ctx, {
@@ -450,7 +449,7 @@ export const stage = mutationWithOrg({
 export const discard = mutationWithOrg({
   args: { importId: v.string(), requestId: v.string() },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.payslipsManage,
   target: { table: "hrPayslipImports" },
   handler: async (ctx, args) => {
     if (ctx.tenant.membership.scopeMode !== "ORG_WIDE")
@@ -488,7 +487,7 @@ export const publish = mutationWithOrg({
     replacementConfirmed: v.boolean(),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.payslipsManage,
   target: { table: "hrPayslipImports" },
   handler: async (ctx, args) =>
     hrCommand(ctx, {

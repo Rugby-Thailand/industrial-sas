@@ -81,7 +81,15 @@
       "customerLine": "Customer LINE",
       "hrSelfService": "HR self-service",
       "hrTeamReview": "HR team review",
-      "hrAdministration": "HR administration",
+      "hrPeople": "Employees",
+      "hrPrivate": "Private employee details",
+      "hrRequests": "HR requests and time",
+      "hrSchedule": "Shifts and rosters",
+      "hrWarnings": "Warnings",
+      "hrAnnouncements": "Announcements",
+      "hrPayslipFiles": "Uploaded payslips and advances",
+      "hrRules": "HR rules and settings",
+      "hrBasicRoles": "Give basic HR roles",
       "hrPeriods": "HR periods",
       "hrPayroll": "Payroll",
       "companyHolidays": "Company holidays",
@@ -158,9 +166,9 @@
       "discardChanges": "Discard changes",
       "unsavedNotice": "You have unsaved permission changes for {name}.",
       "pendingBannerTitle": "Pending second administrator approval (48h)",
-      "pendingBannerBody": "Added Permanent Delete or Access administration grants do not take effect until a different administrator approves within 48 hours.",
+      "pendingBannerBody": "Added Permanent Delete, payroll, private employee details or Access administration grants do not take effect until a different administrator approves within 48 hours.",
       "singleAdminConfirmTitle": "Confirm sensitive permissions",
-      "singleAdminConfirmDescription": "This organization has only 1 active access administrator. Adding Permanent Delete or Access administration applies immediately and writes a high-severity audit entry.",
+      "singleAdminConfirmDescription": "This organization has only 1 active access administrator. Adding Permanent Delete, payroll, private employee details or Access administration applies immediately and writes a high-severity audit entry.",
       "singleAdminConfirmPrompt": "Type {phrase} to confirm.",
       "singleAdminConfirmPhrase": "CONFIRM",
       "singleAdminConfirmInputLabel": "Confirmation phrase",
@@ -248,7 +256,45 @@
       "afterLabel": "After",
       "emptyValue": "None",
       "actorViaLine": "{name} via LINE",
-      "unknownActor": "System"
+      "unknownActor": "System",
+      "actions": {
+        "access": {
+          "role": {
+            "create": "Created a role",
+            "duplicate": "Duplicated a role",
+            "update": "Changed a role's permissions",
+            "chat": "Changed a role's chat levels",
+            "archive": "Archived a role",
+            "backfill": "Updated a role to new permissions"
+          },
+          "member": {
+            "assign": "Changed a member's roles"
+          },
+          "approval": {
+            "request": "Asked for a second administrator's approval",
+            "approve": "Approved a sensitive change",
+            "reject": "Rejected a sensitive change",
+            "expire": "A sensitive change expired without approval"
+          },
+          "administration": {
+            "orphaned": "No access administrator is left"
+          },
+          "switch": {
+            "set": "Changed a feature switch"
+          }
+        },
+        "hr": {
+          "access": {
+            "set": "Changed HR access from HR settings"
+          },
+          "provision": "Set up the HR roles"
+        },
+        "membership": {
+          "access": {
+            "set": "Changed a member's access during onboarding"
+          }
+        }
+      }
     },
     "common": {
       "loading": "Loading access data...",

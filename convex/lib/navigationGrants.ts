@@ -3,7 +3,11 @@ import {
   NAVIGATION_PERMISSION_CODES,
   type NavigationPermissionCode,
 } from "../model/authorization/navigationPermissions";
-import { withBridgedOperations } from "../model/authorization/operationsBridge";
+import {
+  isBridged,
+  splitGranting,
+  withBridgedCodes,
+} from "../model/authorization/roleSplits";
 
 import {
   MEMBERSHIP_ROLE_LIMIT,
@@ -28,8 +32,7 @@ export async function grantedNavigationPermissions(
  * The requested codes any active role grants: one bounded range read per
  * role, so the read count follows the roles held, never the codes asked
  * about (E4.5). A role with more rows than the limit grants nothing. A role
- * saved before the Finished Goods operations split still grants it through
- * its layout grant (#353).
+ * saved before a split still grants its codes through the split's source.
  */
 async function resolveActiveRoleGrants<Code extends string>(
   codes: readonly Code[],
@@ -45,7 +48,7 @@ async function resolveActiveRoleGrants<Code extends string>(
       const rows = await listPermissions(role._id);
       return rows.length > ROLE_PERMISSION_LIMIT
         ? []
-        : withBridgedOperations(
+        : withBridgedCodes(
             rows
               .filter((row) => row.roleId === role._id)
               .map((row) => row.permissionCode),
@@ -91,6 +94,39 @@ export function createPermissionGrants(
       }),
     );
   };
+}
+
+/**
+ * Whether one role the caller already loaded grants a code. Every reader of
+ * single `rolePermissions` rows goes through here, so none misses a role
+ * that still grants the code through a split's source.
+ */
+export async function roleGrants(
+  tenantDb: TenantDocumentAccess,
+  role: RoleDocument,
+  code: string,
+): Promise<boolean> {
+  const stores = async (permissionCode: string) => {
+    const row = await tenantDb
+      .byIndex<RolePermissionDocument>(
+        "rolePermissions",
+        "by_orgId_roleId_permissionCode",
+        [
+          { field: "roleId", value: role._id },
+          { field: "permissionCode", value: permissionCode },
+        ],
+      )
+      .unique();
+    return row?.permissionCode === permissionCode;
+  };
+  if (role.status !== "ACTIVE") return false;
+  if (await stores(code)) return true;
+  const split = splitGranting(code);
+  return (
+    split !== undefined &&
+    isBridged(role, split) &&
+    (await stores(split.source))
+  );
 }
 
 /** The subset of `codes` the actor holds through an active role. */

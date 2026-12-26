@@ -298,7 +298,8 @@ describe("HR roles and the shell boundary (HR-002, A15)", () => {
     ).toMatchObject({ navigationPermissions: expect.any(Array) });
     expect(
       value(await call(world, access.display, {}, HR_ADMIN)).permissions,
-    ).toEqual(HR_PERMISSION_CODES);
+      // The older name too, for screens that still ask for it.
+    ).toEqual([...HR_PERMISSION_CODES, "hr.admin.manage"]);
   });
 
   it("provisions HR for an existing organization without broadening customized roles", async () => {
@@ -355,7 +356,9 @@ describe("HR roles and the shell boundary (HR-002, A15)", () => {
     expect(grants.filter((g) => g.roleId === roleIds.legacy)).toHaveLength(
       PLANNER_PERMISSION_CODES.length +
         ACCESS_PERMISSION_CODES.length +
-        HR_ADMIN_PERMISSION_CODES.length,
+        HR_ADMIN_PERMISSION_CODES.length +
+        // `hr.admin.manage`, stored beside the codes it became.
+        1,
     );
     const managers = await world.t.run((ctx) =>
       ctx.db

@@ -74,7 +74,6 @@ import {
 } from "./shared";
 
 export { rosterCellEligible };
-const ADMIN = HR_PERMISSION.adminManage;
 /** Employees of one roster page hydrated at once (each issues 4 reads). */
 const ROSTER_HYDRATE_CONCURRENCY = 10;
 type Shift = Doc<"hrShifts">;
@@ -130,7 +129,7 @@ export const shifts = queryWithOrg({
     ),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  anyPermissionCodes: [HR_PERMISSION.scheduleManage, HR_PERMISSION.peopleRead],
   target: { table: "hrShifts" },
   handler: async (ctx, args) => {
     const site = await siteOf(ctx, await siteScope(ctx), args.warehouseId);
@@ -166,7 +165,7 @@ export const saveShift = mutationWithOrg({
     ...shiftExtraArgs,
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.scheduleManage,
   target: { table: "hrShifts", id: (args) => args.shiftId },
   handler: async (ctx, args) =>
     hrCommand(ctx, {
@@ -314,7 +313,7 @@ export const roster = queryWithOrg({
     ...hrPageArgs,
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.scheduleManage,
   target: { table: "hrRosterAssignments" },
   handler: async (ctx, args) => {
     const legacy = args.pageSize === undefined;
@@ -601,7 +600,7 @@ export const assignRoster = mutationWithOrg({
     cells: v.array(cellValidator),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.scheduleManage,
   target: { table: "hrRosterAssignments" },
   handler: async (ctx, args) =>
     hrCommand(ctx, {
