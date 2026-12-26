@@ -33,6 +33,11 @@ import {
   siteScope,
   type Employee,
 } from "./shared";
+/**
+ * Whether somebody lasting can review this employee, for the readiness check.
+ * Leaves out stand-ins and department managers on purpose: a stand-in ends,
+ * and neither counts for leave. Who may review today is `reach.ts`.
+ */
 async function canReviewAs(
   ctx: TenantFunctionContext,
   userId: string,

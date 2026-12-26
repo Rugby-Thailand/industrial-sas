@@ -1013,10 +1013,12 @@ describe("corrections and review (HR-030 – HR-034)", () => {
       await decide(SUPERVISOR, { expectedVersion: 7, reason: "Old screen" }),
       "DECISION_STALE",
     );
-    // The employee holds no review permission, so forged review is denied outright.
-    expect(await decide(EMPLOYEE, { reason: "Approve myself" })).toMatchObject({
-      ok: false,
-    });
+    // The employee looks after nobody, so a forged review is refused before
+    // anything is read. A stand-in passes the same gate (`hr/reach.ts`).
+    refused(
+      await decide(EMPLOYEE, { reason: "Approve myself" }),
+      "REVIEW_REACH_REQUIRED",
+    );
     written(
       await decide(SUPERVISOR, { reason: "Please give the real end time" }),
     );

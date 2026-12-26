@@ -14,10 +14,15 @@ import {
   MAX_FLOW_STEPS,
   MAX_STEP_APPROVERS,
   MONEY_KINDS,
+  type HrDelegationKind,
   type HrFlowKind,
   type ResolvedStep,
 } from "../model/hr/requests";
-import { flowKindValidator, flowNodeValidator } from "./schema/requests";
+import {
+  delegationKindValidator,
+  flowKindValidator,
+  flowNodeValidator,
+} from "./schema/requests";
 import {
   fail,
   hrCommand,
@@ -160,16 +165,14 @@ export async function resolveSteps(
 }
 
 /**
- * People whose approvals the actor may decide today for this kind. A stand-in
- * counts only while the person it stands in for is still an active member,
- * and never on a request whose employee or submitter set it up.
+ * The actor's stand-ins that cover this kind today. One counts only while the
+ * person it stands in for is still an active member.
  */
-export async function activeDelegators(
+export async function activeDelegations(
   ctx: TenantFunctionContext,
-  kind: HrFlowKind,
+  kind: HrDelegationKind,
   today: string,
-  conflictedUserIds: ReadonlySet<string>,
-): Promise<readonly Id<"users">[]> {
+): Promise<readonly Doc<"hrApprovalDelegations">[]> {
   const rows = await ctx.tenantDb
     .byIndex<Doc<"hrApprovalDelegations">>(
       "hrApprovalDelegations",
@@ -178,15 +181,29 @@ export async function activeDelegators(
       { field: "toDate", lower: { value: today, inclusive: true } },
     )
     .take(MAX_OCCUPANTS);
-  const delegators: Id<"users">[] = [];
+  const active: Doc<"hrApprovalDelegations">[] = [];
   for (const row of rows)
     if (
       delegationCovers(row, today, kind) &&
-      !conflictedUserIds.has(row.createdByUserId) &&
       (await ctx.members.get(row.delegatorUserId))?.active === true
     )
-      delegators.push(row.delegatorUserId);
-  return delegators;
+      active.push(row);
+  return active;
+}
+
+/**
+ * People whose approvals the actor may decide today for this kind, never on a
+ * request whose employee or submitter set the stand-in up.
+ */
+export async function activeDelegators(
+  ctx: TenantFunctionContext,
+  kind: HrFlowKind,
+  today: string,
+  conflictedUserIds: ReadonlySet<string>,
+): Promise<readonly Id<"users">[]> {
+  return (await activeDelegations(ctx, kind, today))
+    .filter((row) => !conflictedUserIds.has(row.createdByUserId))
+    .map((row) => row.delegatorUserId);
 }
 
 export const flows = queryWithOrg({
@@ -320,7 +337,7 @@ export const createDelegation = mutationWithOrg({
     delegateUserId: v.id("users"),
     fromDate: v.string(),
     toDate: v.string(),
-    kinds: v.optional(v.array(flowKindValidator)),
+    kinds: v.optional(v.array(delegationKindValidator)),
     reason: v.string(),
   },
   returns: v.any(),

@@ -75,6 +75,21 @@ interface RuntimeFunction {
 type Answer = { ok: boolean; value?: unknown; denial?: { code: string } };
 
 /**
+ * Time, and leave without steps, opened to stand-ins since (`hr/reach.ts`).
+ * Self access now passes their gate, and the handler refuses whoever looks
+ * after nobody: for a member without Team review that is still a refusal.
+ */
+const refusedInside = (name: string, answer: Answer | undefined) => {
+  const value = answer?.value as
+    { code?: string; error?: { code: string }; items?: unknown[] } | undefined;
+  return (
+    (value?.code ?? value?.error?.code) === "REVIEW_REACH_REQUIRED" ||
+    // A search answers nobody. With a reach, the missing text fails instead.
+    (name === "hr/search:reviewEmployees" && value?.items?.length === 0)
+  );
+};
+
+/**
  * What each new code opens, by module: the plan's table of all 118 functions.
  * A pick list or a report that several areas share stands under each of them.
  */
@@ -238,10 +253,13 @@ async function tenant() {
     for (const name of PUBLIC_FUNCTIONS) {
       const [path, key] = name.split(":") as [string, string];
       const fn = modules[path]![key] as RuntimeFunction;
-      // This one looks at the date to choose between Create and Update.
+      // These two look further before they refuse: at the date, to choose
+      // between Create and Update, and at the team the caller looks after.
       const args = name.endsWith(":saveHoliday")
         ? { warehouseId: world.warehouses.alphaA, date: "2026-01-01" }
-        : {};
+        : name.startsWith("hr/review:")
+          ? { requestId: hrRequestId() }
+          : {};
       let answer: Answer | undefined;
       const rolledBack = new Error("roll back");
       await client
@@ -254,7 +272,11 @@ async function tenant() {
         .catch((error: unknown) => {
           if (error !== rolledBack) throw error;
         });
-      if (answer?.denial?.code !== "AUTHORIZATION_DENIED") names.push(name);
+      if (
+        answer?.denial?.code !== "AUTHORIZATION_DENIED" &&
+        !refusedInside(name, answer)
+      )
+        names.push(name);
     }
     return names;
   };

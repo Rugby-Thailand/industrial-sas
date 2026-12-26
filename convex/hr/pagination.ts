@@ -181,8 +181,15 @@ export async function hrScanPage<
      * evaluates more than `chunk` rows.
      */
     readonly peekLanes?: number;
-    /** Authorization and criteria; must hold for retained IDs too. */
-    readonly match: (document: Document) => boolean | Promise<boolean>;
+    /**
+     * Authorization and criteria; must hold for retained IDs too. `lane` is
+     * the one being read, so a list whose lanes overlap can keep each row to
+     * one of them; a retained ID was already kept, and names none.
+     */
+    readonly match: (
+      document: Document,
+      lane?: HrLane,
+    ) => boolean | Promise<boolean>;
     /** True when this and every later row of its lane cannot match. */
     readonly beyond?: (document: Document) => boolean;
     /** Presentation of a matched row; null drops it. */
@@ -225,14 +232,14 @@ export async function hrScanPage<
   const loaded = new Map<string, Document>();
   let scanned = 0;
 
-  const consider = async (rows: readonly Document[]) => {
+  const consider = async (rows: readonly Document[], lane: HrLane) => {
     let ended = false;
     for (const row of rows) {
       if (options.beyond?.(row)) {
         ended = true;
         break;
       }
-      if (seen.has(row._id) || !(await options.match(row))) continue;
+      if (seen.has(row._id) || !(await options.match(row, lane))) continue;
       seen.add(row._id);
       ids.push(row._id);
       loaded.set(row._id, row);
@@ -296,7 +303,7 @@ export async function hrScanPage<
             scanned,
           );
         scanned += answer.page.length;
-        const ended = await consider(answer.page);
+        const ended = await consider(answer.page, current);
         if (step.exhausted || ended) {
           lastFinished = current.key;
           continueAfter = true;
@@ -358,7 +365,7 @@ export async function hrScanPage<
                 finishedAll = false;
                 break;
               }
-              await consider(window);
+              await consider(window, lane);
             }
             position = {
               lane: lane.key,
