@@ -770,6 +770,7 @@
       "SEARCH_INVALID": "Use a search of up to 100 characters",
       "YEAR_INVALID": "Enter a year between 1900 and 2200",
       "EMPLOYEE_SELF_LINK_NOT_ALONE": "Ask another HR administrator to link your account to this employee",
+      "EMPLOYEE_OWN_CODE_NOT_ALONE": "Ask another HR administrator to change your own employee code",
       "PRIVATE_ACCESS_REQUIRED": "You need the permission for private employee details",
       "REPORT_ACCESS_REQUIRED": "You need the permission for these records to open this report",
       "SELF_ESCALATION": "You can't give yourself HR access. Ask another administrator.",

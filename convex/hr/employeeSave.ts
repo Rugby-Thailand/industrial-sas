@@ -75,9 +75,10 @@ export interface PlannedSave {
 
 /**
  * Whether anybody besides the caller can save employee records. A record
- * opens its payslips and warnings to the linked account, so nobody links an
- * existing one to themselves while a colleague can do it for them. A sole HR
- * administrator still can, and the link is in the record's history.
+ * opens its payslips and warnings to the linked account, and imports find it
+ * by its code. So while a colleague can do it for them, nobody links a record
+ * to themselves, new or existing, or changes the code of their own. A sole HR
+ * administrator still can, and the change is in the record's history.
  */
 async function othersManageEmployees(
   ctx: TenantFunctionContext,
@@ -268,13 +269,14 @@ export async function planEmployeeSave(
     if (reviewed === null) return fail("LIMIT_EXCEEDED", "userId");
     if (reviewed) return fail("EMPLOYEE_SELF_LINK_REVIEWED", "userId");
   }
-  if (
-    before !== null &&
-    args.userId === ctx.tenant.actor._id &&
-    before.userId !== args.userId &&
-    (await othersManageEmployees(ctx))
-  )
-    return fail("EMPLOYEE_SELF_LINK_NOT_ALONE", "userId");
+  if (args.userId === ctx.tenant.actor._id) {
+    const links = before?.userId !== args.userId;
+    const recodes = before !== null && before.code !== draft.value.code;
+    if ((links || recodes) && (await othersManageEmployees(ctx)))
+      return links
+        ? fail("EMPLOYEE_SELF_LINK_NOT_ALONE", "userId")
+        : fail("EMPLOYEE_OWN_CODE_NOT_ALONE", "code");
+  }
   if (args.userId !== undefined) identities.add(args.userId);
 
   let leaveServiceStartDate = before?.leaveServiceStartDate;
