@@ -1126,6 +1126,30 @@ describe("phone drawer reopening", () => {
     scrollTo.mockRestore();
   });
 
+  it("scrolls the desktop menu to the current page once, and again when another page is current", () => {
+    state.mobile = false;
+    const view = renderWithIntl(shell(), {
+      locale: "en",
+      preserveProviders: true,
+    });
+    const content = list(view.container);
+    const focused = document.activeElement;
+    frame();
+    expect(content.scrollTop).toBe(720);
+    expect(document.activeElement).toBe(focused);
+
+    // Someone who scrolls away stays there while the page is the same one.
+    content.scrollTop = 0;
+    view.rerender(shell());
+    frame();
+    expect(content.scrollTop).toBe(0);
+
+    state.pathname = "/hr/employees";
+    view.rerender(shell());
+    frame();
+    expect(content.scrollTop).toBe(720);
+  });
+
   it("reveals the mobile current page after late pins insert rows above it", async () => {
     state.quickPins = null;
     const view = renderWithIntl(shell(), {

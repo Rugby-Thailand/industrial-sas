@@ -97,16 +97,18 @@ export function SidebarNavigation({
   const row: RowProps = { activeKey, collapsed, onNavigate };
   const { isMobile, openMobile } = useSidebar();
   const contentRef = useRef<HTMLDivElement>(null);
-  // Reveal on each opening, including reopening during the closing animation,
-  // once grants settle so the active row and its open submenu are final.
+  const marked =
+    activeKey ??
+    quickActiveKey ??
+    (purchasingLocation ? PURCHASING_NAVIGATION.labelKey : undefined);
+  // Reveal on each opening of the drawer, including reopening during the
+  // closing animation, and beside the page whenever another row becomes the
+  // current one; once grants settle, so that row and its submenu are final.
+  const drawer = openMobile ? "drawer" : undefined;
   useRevealActiveRow(
     contentRef,
-    isMobile && openMobile,
-    settled &&
-      quickMenusSettled &&
-      (activeKey !== undefined ||
-        quickActiveKey !== undefined ||
-        purchasingLocation),
+    isMobile ? drawer : marked,
+    settled && quickMenusSettled && marked !== undefined,
   );
   // Measured against the last destination row, not the padded list box.
   const contentBelow = useContentBelow(contentRef, MENU_ROW_SELECTOR);
@@ -239,27 +241,27 @@ export function SidebarNavigation({
 }
 
 /**
- * Scrolls the current page's row into the drawer's visible area once per
- * opening, after `ready`. It sets only the drawer's own `scrollTop`, so the page
- * behind never scrolls and focus never moves. A row already in view is left
- * where it is, and any wheel, touch, pointer or key input in the drawer
- * before the reveal hands control to the user.
+ * Scrolls the current page's row into the menu's visible area once per
+ * `occasion`, after `ready`; no occasion means the menu is closed. It sets only
+ * the menu's own `scrollTop`, so the page never scrolls and focus never moves.
+ * A row already in view is left where it is, and any wheel, touch, pointer or
+ * key input in the menu before the reveal hands control to the user.
  */
 function useRevealActiveRow(
   containerRef: RefObject<HTMLElement | null>,
-  open: boolean,
+  occasion: string | undefined,
   ready: boolean,
 ) {
-  const done = useRef(false);
+  const done = useRef<string | undefined>(undefined);
   useEffect(() => {
-    if (!open) {
-      done.current = false;
+    if (occasion === undefined) {
+      done.current = undefined;
       return;
     }
     const container = containerRef.current;
-    if (!container || done.current) return;
+    if (!container || done.current === occasion) return;
     const takeOver = () => {
-      done.current = true;
+      done.current = occasion;
     };
     const inputs = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
     for (const type of inputs)
@@ -267,8 +269,8 @@ function useRevealActiveRow(
     let frame: number | undefined;
     if (ready)
       frame = requestAnimationFrame(() => {
-        if (done.current) return;
-        done.current = true;
+        if (done.current === occasion) return;
+        done.current = occasion;
         const row = container.querySelector<HTMLElement>(
           '[aria-current="page"], [aria-current="location"]',
         );
@@ -286,7 +288,7 @@ function useRevealActiveRow(
       if (frame !== undefined) cancelAnimationFrame(frame);
       for (const type of inputs) container.removeEventListener(type, takeOver);
     };
-  }, [containerRef, open, ready]);
+  }, [containerRef, occasion, ready]);
 }
 
 /** A destination row; nested rows sit in a submenu without their own icon. */
