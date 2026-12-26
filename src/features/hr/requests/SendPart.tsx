@@ -30,8 +30,8 @@ export function SendPart({
   readonly route: Route | undefined;
   /** The request was sent back before. */
   readonly again: boolean;
-  /** A retry found that the request arrived. */
-  readonly onSent: () => void;
+  /** A retry found that the request arrived, with the server's answer. */
+  readonly onSent: (answer: unknown) => void;
 }) {
   const t = useTranslations("Hr.requestForm");
   const reasonOf = useHrError();
@@ -53,7 +53,7 @@ export function SendPart({
           state={write.state}
           onRetry={() =>
             void write.retry().then((result) => {
-              if (result.kind === "SAVED") onSent();
+              if (result.kind === "SAVED") onSent(result.value);
             })
           }
         />

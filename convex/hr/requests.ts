@@ -26,7 +26,7 @@ import {
 } from "./approvalFlows";
 import { attachmentRefusal, claimAttachments } from "./attachments";
 import { nextDocumentNumber } from "./documentNumbers";
-import { emitRequestEvent } from "./requestEvents";
+import { emitRequestEvent, sentAnswer } from "./requestEvents";
 import { REQUEST_HANDLERS } from "./requestKinds";
 import { liveRequests, settingsRefusal } from "./requestSettings";
 import { rangeMinutes, type RequestEvent } from "../model/hr/requestRules";
@@ -423,13 +423,10 @@ export const submit = mutationWithOrg({
         return {
           documentId: saved.id,
           warehouseId: employee.warehouseId,
-          extra: { number: saved.number },
+          extra: (await sentAnswer(ctx, saved.id))!,
         };
       },
-      replay: async (id) => {
-        const row = await getRequest(ctx, id);
-        return row === null ? null : { number: row.number };
-      },
+      replay: async (id) => await sentAnswer(ctx, id),
     }),
 });
 
@@ -508,8 +505,10 @@ export const resubmit = mutationWithOrg({
           subject.employee,
           ready.handler,
         );
-        return { documentId: _id, warehouseId };
+        const extra = (await sentAnswer(ctx, _id))!;
+        return { documentId: _id, warehouseId, extra };
       },
+      replay: async (id) => await sentAnswer(ctx, id),
     }),
 });
 

@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 
 import { useHrError } from "../HrShared";
 import { addDays } from "../format";
-import type { Route } from "./Approvers";
+import { sentOf, type Route, type Sent } from "./Approvers";
 import { DayStrip, lacksTime, STRIP_DAYS, stripStart } from "./DayStrip";
 import {
   carried,
@@ -91,7 +91,7 @@ export function RequestForm({
   /** A request that was sent back, to correct and send again. */
   readonly returned?: MyRequest | undefined;
   readonly onKind: (kind: FormKind, draft: Draft) => void;
-  readonly onSent: (kind: FormKind, route: Route) => void;
+  readonly onSent: (sent: Sent) => void;
 }) {
   const t = useTranslations("Hr.requestForm");
   const reasonOf = useHrError();
@@ -310,10 +310,12 @@ export function RequestForm({
     setDraft((now) => ({ ...now, ...patch }));
     sending.clear();
   };
-  const done = () => guard.settle(() => onSent(kind, route ?? []));
+  const done = (answer: unknown) =>
+    guard.settle(() => onSent(sentOf(answer, route)));
   const submit = async () => {
     if (hint !== null || !checked || locked || uploads.busy) return;
-    if (await sending.send()) done();
+    const answer = await sending.send();
+    if (answer !== null) done(answer);
   };
   const canAttach =
     kind === "LEAVE" ||

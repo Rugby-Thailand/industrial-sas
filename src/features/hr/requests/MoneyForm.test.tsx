@@ -326,13 +326,12 @@ describe("an expense", () => {
     expect(screen.queryByText(/more file/u)).not.toBeInTheDocument();
     attach(1, 7);
     expect(await screen.findByText("3 more files")).toBeVisible();
-    begin.mockClear();
     attach(1, 4);
     const second = screen.getByRole("listitem", { name: "Item 2" });
     expect(within(second).getByRole("alert")).toHaveTextContent(
       "At most 30 files in one claim",
     );
-    expect(begin).not.toHaveBeenCalled();
+    expect(begin).toHaveBeenCalledTimes(27);
     attach(1, 3);
     expect(await screen.findByText("No more files fit")).toBeVisible();
     for (const button of screen.getAllByRole("button", {

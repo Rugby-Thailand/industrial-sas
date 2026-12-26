@@ -259,6 +259,48 @@ describe("choosing", () => {
   });
 });
 
+describe("what is said once it is sent", () => {
+  const sendPlace = (answerOfServer: object) => {
+    const submit = registerTestMutation(
+      hrRefs.submitRequest,
+      vi.fn(() =>
+        Promise.resolve(
+          ok({ written: true, documentId: "new", ...answerOfServer }),
+        ),
+      ),
+    );
+    show("?kind=site");
+    tap(/28 Dec/);
+    write("Customer visit");
+    fireEvent.change(screen.getByRole("textbox", { name: "Place" }), {
+      target: { value: "ABC" },
+    });
+    fireEvent.click(send());
+    return submit;
+  };
+  const steps = (...route: object[]) =>
+    answer("hr/requestForm:route", () => ({ ok: true, steps: route }));
+
+  it("never calls it approved because the approvers are not known yet", async () => {
+    state.answers.delete("hr/requestForm:route");
+    sendPlace({ status: "PENDING", hr: false });
+    expect(await screen.findByText("Sent. Waiting for approval")).toBeVisible();
+  });
+
+  it("names HR when the server passed it on, whatever the flow said", async () => {
+    steps();
+    sendPlace({ status: "PENDING", hr: true });
+    expect(await screen.findByText("Sent. Waiting for HR")).toBeVisible();
+  });
+
+  it("says approved when the server approved it", async () => {
+    // The flow changed after the form opened.
+    steps(supervisor);
+    sendPlace({ status: "APPROVED", hr: false });
+    expect(await screen.findByText("Sent and approved")).toBeVisible();
+  });
+});
+
 describe("leave", () => {
   it("does not count a day off inside the range, and sends once", async () => {
     const submit = registerTestMutation(hrRefs.submitLeave, saved());

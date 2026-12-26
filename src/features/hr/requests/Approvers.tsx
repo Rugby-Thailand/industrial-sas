@@ -15,6 +15,30 @@ export type Route = Extract<
   { readonly ok: true }
 >["steps"];
 
+/** What became of a request once the server has it. */
+export interface Sent {
+  readonly approved: boolean;
+  /** Who has it now and next; empty when that is not known here. */
+  readonly route: Route;
+}
+
+const HR_STEP: Route[number] = { label: "HR", hr: true, names: [], more: 0 };
+
+/**
+ * The server's answer decides, not the approvers the form showed: they may
+ * not have arrived, or the flow may have changed. Leave and time fixes answer
+ * without a status that matters here; they always wait.
+ */
+export function sentOf(answer: unknown, route: Route | undefined): Sent {
+  const { status, hr } = (answer ?? {}) as { status?: string; hr?: boolean };
+  if (status === "APPROVED") return { approved: true, route: [] };
+  const shown = route ?? [];
+  return {
+    approved: false,
+    route: hr === true && shown[0]?.hr !== true ? [HR_STEP] : shown,
+  };
+}
+
 /** Who decides, one after the other, in words. */
 export function useRouteWords() {
   const t = useTranslations("Hr.requestForm");

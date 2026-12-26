@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { fileLimit } from "../../../../convex/model/hr/files";
 import { useHrError } from "../HrShared";
 import { baht } from "../parts/money";
-import type { Route } from "./Approvers";
+import { sentOf, type Route, type Sent } from "./Approvers";
 import { EMPTY, type FormKind, type MoneyKind } from "./draft";
 import { AttachButton, FileList } from "./Files";
 import { KindPicker } from "./KindPicker";
@@ -63,7 +63,7 @@ export function MoneyForm({
   /** A request that was sent back, to correct and send again. */
   readonly returned?: MyRequest | undefined;
   readonly onKind: (kind: FormKind, draft: MoneyDraft) => void;
-  readonly onSent: (kind: FormKind, route: Route) => void;
+  readonly onSent: (sent: Sent) => void;
 }) {
   const t = useTranslations("Hr.requestForm");
   const reasonOf = useHrError();
@@ -119,10 +119,12 @@ export function MoneyForm({
     setDraft((now) => ({ ...now, ...patch }));
     sending.clear();
   };
-  const done = () => guard.settle(() => onSent(kind, route ?? []));
+  const done = (answer: unknown) =>
+    guard.settle(() => onSent(sentOf(answer, route)));
   const submit = async () => {
     if (hint !== null || locked || uploads.busy) return;
-    if (await sending.send()) done();
+    const answer = await sending.send();
+    if (answer !== null) done(answer);
   };
   const words = expense
     ? t("money.what")

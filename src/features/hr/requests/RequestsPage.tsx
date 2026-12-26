@@ -21,7 +21,7 @@ import { isIsoDate } from "../../../../convex/model/hr/calendar";
 import { formatTime } from "../format";
 import { HrGate, HrInlineError, useHrBack } from "../HrShared";
 import { RowIcon } from "../parts/RowIcon";
-import { ApproverFaces, useRouteWords, type Route } from "./Approvers";
+import { ApproverFaces, useRouteWords, type Sent } from "./Approvers";
 import {
   addressOf,
   carried,
@@ -177,7 +177,7 @@ function NewRequest({ onSeeSent }: { readonly onSeeSent: () => void }) {
   const asked = query.get("kind");
   const date = query.get("date");
   const [chosen, setChosen] = useUrlBackedState(asked ?? "", kindOf(asked));
-  const [sent, setSent] = useState<Route | null>(null);
+  const [sent, setSent] = useState<Sent | null>(null);
   // Days and money have forms of their own; each keeps what was typed.
   const [typed, setTyped] = useState<{
     readonly time?: { readonly kind: TimeKind; readonly draft: Draft };
@@ -186,7 +186,7 @@ function NewRequest({ onSeeSent }: { readonly onSeeSent: () => void }) {
   if (sent !== null)
     return (
       <SentNow
-        route={sent}
+        sent={sent}
         onAgain={() => setSent(null)}
         onSeeSent={() => {
           setSent(null);
@@ -219,13 +219,13 @@ function NewRequest({ onSeeSent }: { readonly onSeeSent: () => void }) {
             { mode: "replace" },
           );
         };
-        const onSent = (_: FormKind, route: Route) => {
+        const onSent = (answer: Sent) => {
           // The next request starts empty, not with the day of this one.
           updateBrowserQuery((search) => search.delete("date"), {
             mode: "replace",
           });
           setTyped({});
-          setSent(route);
+          setSent(answer);
         };
         return isMoney(kind) ? (
           <MoneyForm
@@ -289,13 +289,13 @@ function CorrectRequest({ id }: { readonly id: string }) {
   const words = useRequestWords();
   const outcome = useHrQuery(hrRefs.myRequests, { limit: MOST }, false);
   const [opened, setOpened] = useState<MyRequest | null>(null);
-  const [sent, setSent] = useState<Route | null>(null);
+  const [sent, setSent] = useState<Sent | null>(null);
   const list = outcome?.ok && outcome.value.ok ? outcome.value : undefined;
   const found = list?.items.find((item) => item.id === id);
   // What is being corrected stays, whatever happens to the list meanwhile.
   if (opened === null && found !== undefined && takesCorrection(found))
     setOpened(found);
-  if (sent !== null) return <SentNow route={sent} />;
+  if (sent !== null) return <SentNow sent={sent} />;
   return (
     <OutcomeGate outcome={outcome}>
       {({ value }) =>
@@ -336,7 +336,7 @@ function CorrectRequest({ id }: { readonly id: string }) {
                     employeeId={leave.employeeId}
                     returned={opened}
                     onKind={() => undefined}
-                    onSent={(_, route) => setSent(route)}
+                    onSent={setSent}
                   />
                 ) : (
                   <RequestForm
@@ -349,7 +349,7 @@ function CorrectRequest({ id }: { readonly id: string }) {
                     leave={leave}
                     returned={opened}
                     onKind={() => undefined}
-                    onSent={(_, route) => setSent(route)}
+                    onSent={setSent}
                   />
                 )
               }
@@ -363,11 +363,11 @@ function CorrectRequest({ id }: { readonly id: string }) {
 
 /** Sent: a small picture of who has it now, and where to go from here. */
 function SentNow({
-  route,
+  sent: { approved, route },
   onAgain,
   onSeeSent,
 }: {
-  readonly route: Route;
+  readonly sent: Sent;
   readonly onAgain?: () => void;
   readonly onSeeSent?: () => void;
 }) {
@@ -383,13 +383,17 @@ function SentNow({
         >
           <Send className="size-[18px]" />
         </span>
-        <ArrowRight aria-hidden="true" className="size-4 text-muted" />
+        {first === undefined ? null : (
+          <ArrowRight aria-hidden="true" className="size-4 text-muted" />
+        )}
         <ApproverFaces route={route} />
       </span>
       <p role="status" className="text-lg leading-8 font-semibold text-text">
-        {first === undefined
+        {approved
           ? t("sentApproved")
-          : t("sent", { name: words(first) })}
+          : first === undefined
+            ? t("sentWaiting")
+            : t("sent", { name: words(first) })}
       </p>
       <div className="flex flex-wrap justify-center gap-2">
         {onSeeSent === undefined ? (
