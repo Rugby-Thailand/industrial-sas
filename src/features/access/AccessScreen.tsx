@@ -8,19 +8,18 @@ import { CountBadge } from "@/components/ui/CountBadge";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { TabList, tabPanelProps } from "@/components/ui/Tabs";
-import { useRefusalFormatter } from "@/hooks/useRefusalFormatter";
 import { useWorkflowStep } from "@/hooks/useWorkflowStep";
-import { readDenialReason } from "@/lib/authorization/refusalMessage";
 import { ROUTES } from "@/lib/navigation";
 
 import { AccessApprovalsTab } from "./AccessApprovalsTab";
-import { valueOf } from "./accessData";
+import { valueOf, type OpenedPerson } from "./accessData";
 import { AccessHistoryTab } from "./AccessHistoryTab";
 import { AccessMembersTab } from "./AccessMembersTab";
 import { AccessRolesTab } from "./AccessRolesTab";
 import { AccessWhoTab } from "./AccessWhoTab";
 import { ArchiveRoleDialog } from "./ArchiveRoleDialog";
 import { MemberRolesSheet } from "./MemberRolesSheet";
+import { ReadDenied } from "./ReadDenied";
 import { RoleEditor } from "./RoleEditor";
 import { RoleNameDialog } from "./RoleNameDialog";
 import { useSignedInQuery } from "./useSignedInQuery";
@@ -44,21 +43,15 @@ export interface AccessScreenProps {
  */
 export function AccessScreen({ initialTab = "who" }: AccessScreenProps = {}) {
   const t = useTranslations("Access");
-  const formatRefusal = useRefusalFormatter();
   const tabBaseId = useId();
   const [tab, setTab] = useState<AccessTabKey>(initialTab);
-  const [personId, setPersonId] = useState<string | null>(null);
+  const [person, setPerson] = useState<OpenedPerson | null>(null);
   const [asked, setAsked] = useState(false);
 
   // Each tab reads what it shows; the count on Waiting is always there.
   const grantsOutcome = useSignedInQuery(access.getMyEffectiveGrants, {});
   const rolesOutcome = useSignedInQuery(access.listRoles, {});
   const approvalsOutcome = useSignedInQuery(access.listPendingApprovals, {});
-  const people = tab === "who" || tab === "members";
-  const membersOutcome = useSignedInQuery(
-    access.listMembers,
-    people ? {} : "skip",
-  );
   const holdersOutcome = useSignedInQuery(
     reach.sensitiveHolders,
     tab === "who" ? {} : "skip",
@@ -77,13 +70,12 @@ export function AccessScreen({ initialTab = "who" }: AccessScreenProps = {}) {
   const singleAdminOrg = list?.singleAdminOrg ?? false;
   const canManage = valueOf(grantsOutcome)?.canManageAccess ?? false;
   const approvals = valueOf(approvalsOutcome)?.approvals ?? [];
-  const members = valueOf(membersOutcome)?.members ?? [];
   const holders = valueOf(holdersOutcome)?.areas;
   const history = valueOf(historyOutcome)?.events;
   const shown = {
-    who: [holdersOutcome, membersOutcome],
+    who: [holdersOutcome],
     roles: [],
-    members: [membersOutcome],
+    members: [],
     approvals: [approvalsOutcome],
     history: [historyOutcome],
   }[tab];
@@ -180,16 +172,7 @@ export function AccessScreen({ initialTab = "who" }: AccessScreenProps = {}) {
       ) : null}
       <div {...tabPanelProps(tabBaseId, tab)}>
         {denial?.ok === false ? (
-          <Notice
-            tone="danger"
-            role="alert"
-            title={t("common.deniedTitle")}
-            body={formatRefusal({
-              reason: readDenialReason(denial.denial),
-              requestId: denial.requestId,
-            })}
-            testId="access-screen-denied"
-          />
+          <ReadDenied outcome={denial} />
         ) : loading ? (
           <Notice
             tone="neutral"
@@ -201,10 +184,7 @@ export function AccessScreen({ initialTab = "who" }: AccessScreenProps = {}) {
             areas={holders ?? []}
             leavers={leaversOutcome}
             canManage={canManage}
-            canOpen={(id) =>
-              members.some(({ membershipId }) => membershipId === id)
-            }
-            onOpenPerson={setPersonId}
+            onOpenPerson={setPerson}
           />
         ) : tab === "roles" ? (
           <AccessRolesTab
@@ -217,12 +197,7 @@ export function AccessScreen({ initialTab = "who" }: AccessScreenProps = {}) {
             }}
           />
         ) : tab === "members" ? (
-          <AccessMembersTab
-            members={members}
-            more={valueOf(membersOutcome)?.more ?? false}
-            roles={roles}
-            onOpenPerson={setPersonId}
-          />
+          <AccessMembersTab roles={roles} onOpenPerson={setPerson} />
         ) : tab === "approvals" ? (
           <AccessApprovalsTab approvals={approvals} canManage={canManage} />
         ) : (
@@ -232,16 +207,13 @@ export function AccessScreen({ initialTab = "who" }: AccessScreenProps = {}) {
           </div>
         )}
       </div>
-      {people ? (
+      {tab === "who" || tab === "members" ? (
         <MemberRolesSheet
-          member={
-            members.find(({ membershipId }) => membershipId === personId) ??
-            null
-          }
+          person={person}
           roles={roles}
           singleAdminOrg={singleAdminOrg}
           canManage={canManage}
-          onClose={() => setPersonId(null)}
+          onClose={() => setPerson(null)}
           onAsked={() => setAsked(true)}
         />
       ) : null}

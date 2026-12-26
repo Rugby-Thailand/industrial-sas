@@ -22,7 +22,8 @@ vi.mock("convex/react", () => ({
     if (args === "skip") return undefined;
     // What the server does with a read that carries no sign-in token.
     if (!auth.isAuthenticated) throw new Error("UNAUTHENTICATED");
-    return queries.get(getFunctionName(ref));
+    const answer = queries.get(getFunctionName(ref));
+    return typeof answer === "function" ? answer(args) : answer;
   },
 }));
 
@@ -55,6 +56,7 @@ import { AccessScreen } from "./AccessScreen";
 
 const access = api.authorization.roles;
 const reach = api.authorization.reach;
+const people = api.authorization.members;
 const ok = (value: unknown) => ({ ok: true, requestId: "req-q", value });
 const applied = (extra: object = {}) => ({
   ok: true,
@@ -213,6 +215,22 @@ const AREAS = [
   },
 ];
 
+/** The list of everybody, and each of them on their own. */
+function serveMembers(members: readonly (typeof MEMBERS)[number][]) {
+  queries.set(
+    getFunctionName(people.membersPage),
+    ok({ status: "ready", page: members, isDone: true, continueCursor: "" }),
+  );
+  queries.set(
+    getFunctionName(people.member),
+    ({ membershipId }: { membershipId: string }) =>
+      ok({
+        member:
+          members.find((one) => one.membershipId === membershipId) ?? null,
+      }),
+  );
+}
+
 function serve({ singleAdminOrg = false } = {}) {
   queries.set(getFunctionName(reach.sensitiveHolders), ok({ areas: AREAS }));
   queries.set(
@@ -233,7 +251,7 @@ function serve({ singleAdminOrg = false } = {}) {
     getFunctionName(access.listRoles),
     ok({ roles: [SEEDED_ROLE, CUSTOM_ROLE], singleAdminOrg }),
   );
-  queries.set(getFunctionName(access.listMembers), ok({ members: MEMBERS }));
+  serveMembers(MEMBERS);
   queries.set(
     getFunctionName(access.listPendingApprovals),
     ok({ approvals: APPROVALS }),
@@ -337,26 +355,20 @@ describe("AccessScreen", () => {
       key: "PAYROLL_APPROVER",
       permissionCodes: [CODE.hrPayroll.read, CODE.hrPayroll.approve],
     };
-    const [self, bob] = MEMBERS;
     queries.set(
       getFunctionName(access.listRoles),
       ok({ roles: [CUSTOM_ROLE, approver], singleAdminOrg: false }),
     );
-    queries.set(
-      getFunctionName(access.listMembers),
-      ok({
-        members: [
-          self,
-          bob,
-          {
-            ...bob,
-            membershipId: "mem-all",
-            scopeMode: "ORG_WIDE",
-            warehouses: [],
-          },
-        ],
-      }),
-    );
+    serveMembers([
+      ALICE,
+      BOB,
+      {
+        ...BOB,
+        membershipId: "mem-all",
+        scopeMode: "ORG_WIDE",
+        warehouses: [],
+      },
+    ]);
     renderAccessScreen("members");
     const give = (membershipId: string) => {
       const sheet = openMember(membershipId);
@@ -396,16 +408,11 @@ describe("AccessScreen", () => {
       getFunctionName(access.listRoles),
       ok({ roles: [officer], singleAdminOrg: false }),
     );
-    queries.set(
-      getFunctionName(access.listMembers),
-      ok({
-        members: [
-          holding("mem-all", { scopeMode: "ORG_WIDE", warehouses: [] }),
-          holding("mem-some", {}),
-          holding("mem-none", { warehouses: [] }),
-        ],
-      }),
-    );
+    serveMembers([
+      holding("mem-all", { scopeMode: "ORG_WIDE", warehouses: [] }),
+      holding("mem-some", {}),
+      holding("mem-none", { warehouses: [] }),
+    ]);
     renderAccessScreen("members");
     const marks = (membershipId: string) =>
       within(screen.getByTestId(`access-member-row-${membershipId}`))

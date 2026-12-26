@@ -181,7 +181,9 @@
       },
       "search": "Find a person",
       "clearSearch": "Clear the search",
-      "more": "{count, plural, one {Only # person is} other {The first # people are}} shown.",
+      "changed": "The list changed while you were looking at it",
+      "startOver": "Start again",
+      "gone": "This person is no longer a member",
       "noMatch": "Nobody by that name",
       "selfRoles": "Another administrator changes your roles."
     },

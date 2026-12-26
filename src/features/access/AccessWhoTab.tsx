@@ -20,6 +20,7 @@ import {
   type AreaHolders,
   type Leaver,
   type LeaversAnswer,
+  type OpenedPerson,
 } from "./accessData";
 import { AREA_ICONS } from "./AreaIcons";
 import { roleLabel } from "./roleLabel";
@@ -36,15 +37,12 @@ export function AccessWhoTab({
   areas,
   leavers: answer,
   canManage,
-  canOpen,
   onOpenPerson,
 }: {
   readonly areas: readonly AreaHolders[];
   readonly leavers: LeaversAnswer;
   readonly canManage: boolean;
-  /** Whether this page has read the person's roles. */
-  readonly canOpen: (membershipId: string) => boolean;
-  readonly onOpenPerson: (membershipId: string) => void;
+  readonly onOpenPerson: (person: OpenedPerson) => void;
 }) {
   // Kept after the list drops them, so the answer stays where it was asked.
   const [removed, setRemoved] = useState<readonly Leaver[]>([]);
@@ -57,12 +55,7 @@ export function AccessWhoTab({
     <div className="max-w-2xl">
       <ul className="divide-y divide-border">
         {areas.map((area) => (
-          <Area
-            key={area.area}
-            area={area}
-            canOpen={canOpen}
-            onOpenPerson={onOpenPerson}
-          />
+          <Area key={area.area} area={area} onOpenPerson={onOpenPerson} />
         ))}
       </ul>
       <div className="mt-3 border-t border-border" data-testid="access-leavers">
@@ -124,12 +117,10 @@ function LeaversState({
 
 function Area({
   area: { area, holders, basicRolesOnly },
-  canOpen,
   onOpenPerson,
 }: {
   readonly area: AreaHolders;
-  readonly canOpen: (membershipId: string) => boolean;
-  readonly onOpenPerson: (membershipId: string) => void;
+  readonly onOpenPerson: (person: OpenedPerson) => void;
 }) {
   const t = useTranslations("Access");
   const { open, panelId, toggle } = useDisclosure();
@@ -195,9 +186,12 @@ function Area({
                 ]
                   .filter(Boolean)
                   .join(" · ")}
-                {...(canOpen(one.membershipId)
-                  ? { onOpen: () => onOpenPerson(one.membershipId) }
-                  : {})}
+                onOpen={() =>
+                  onOpenPerson({
+                    membershipId: one.membershipId,
+                    displayName: one.displayName,
+                  })
+                }
               />
             ))}
           </RowList>

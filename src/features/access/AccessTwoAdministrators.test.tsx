@@ -13,10 +13,14 @@ import {
 import { useState, type ComponentProps } from "react";
 import { describe, expect, it, vi } from "vitest";
 
+const answers = vi.hoisted(() => ({ member: undefined as unknown }));
 vi.mock("convex/react", () => ({
   useMutation: getTestMutation,
   useConvexAuth: () => ({ isLoading: false, isAuthenticated: true }),
-  useQuery: () => undefined,
+  useQuery: (_ref: unknown, args: unknown) =>
+    args === "skip"
+      ? undefined
+      : { ok: true, requestId: "R-Q", value: { member: answers.member } },
 }));
 vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ back: vi.fn(), push: vi.fn(), replace: vi.fn() }),
@@ -187,19 +191,24 @@ describe("another administrator changes the roles of the person that is open", (
     pendingRoleIds: [],
   });
 
+  const BOB = { membershipId: "mem-bob", displayName: "Clerk Bob" };
+
   it("shows what they changed and never puts back what they took away", async () => {
     const save = vi.fn(async (_args: unknown) => applied);
     registerTestMutation(access.assignMemberRoles, save);
-    const change = live(person("one"), (member) => (
-      <MemberRolesSheet
-        member={member}
-        roles={ROLES}
-        singleAdminOrg={false}
-        canManage
-        onClose={() => undefined}
-        onAsked={() => undefined}
-      />
-    ));
+    const change = live(person("one"), (member) => {
+      answers.member = member;
+      return (
+        <MemberRolesSheet
+          person={BOB}
+          roles={ROLES}
+          singleAdminOrg={false}
+          canManage
+          onClose={() => undefined}
+          onAsked={() => undefined}
+        />
+      );
+    });
     fireEvent.click(screen.getByRole("checkbox", { name: "Two" }));
     change(person("three"));
     const note = screen.getByTestId("access-changed-meanwhile");

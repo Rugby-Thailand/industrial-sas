@@ -21,14 +21,22 @@ import {
   type SheetCompletionHandle,
 } from "@/components/ui/sheet";
 
-import { memberWorkplaces, type Member, type Role } from "./accessData";
+import {
+  memberWorkplaces,
+  valueOf,
+  type Member,
+  type OpenedPerson,
+  type Role,
+} from "./accessData";
 import { AreaIcons } from "./AreaIcons";
 import { ChangedMeanwhile } from "./ChangedMeanwhile";
 import { OpensNote } from "./OpensNote";
 import { changedTo, difference, laidOver, type OwnChanges } from "./ownChanges";
 import { roleHint, roleLabel } from "./roleLabel";
+import { ReadDenied } from "./ReadDenied";
 import { SingleAdminPhrase } from "./SingleAdminPhrase";
 import { useAccessWrite } from "./useAccessWrite";
+import { useSignedInQuery } from "./useSignedInQuery";
 
 const PAYROLL_CODES: ReadonlySet<string> = new Set(
   Object.values(CODE.hrPayroll),
@@ -36,10 +44,11 @@ const PAYROLL_CODES: ReadonlySet<string> = new Set(
 
 /**
  * The roles of one person, opened from the people behind an area and from
- * the list of everybody. Nobody changes their own roles.
+ * the list of everybody. It reads the person itself, so anybody can be
+ * opened wherever they are in the list. Nobody changes their own roles.
  */
 export function MemberRolesSheet({
-  member,
+  person,
   roles,
   singleAdminOrg,
   canManage,
@@ -47,7 +56,7 @@ export function MemberRolesSheet({
   onAsked,
 }: {
   /** The person whose roles are open; null keeps the sheet closed. */
-  readonly member: Member | null;
+  readonly person: OpenedPerson | null;
   readonly roles: readonly Role[];
   readonly singleAdminOrg: boolean;
   readonly canManage: boolean;
@@ -61,13 +70,19 @@ export function MemberRolesSheet({
     api.authorization.roles.assignMemberRoles,
     "member-roles",
   );
+  const outcome = useSignedInQuery(
+    api.authorization.members.member,
+    person === null ? "skip" : { membershipId: person.membershipId },
+  );
+  // Until the answer is there, what the list knew of them.
+  const member = outcome === undefined ? person?.row : valueOf(outcome)?.member;
   const close = () => {
     assign.setError("");
     onClose();
   };
   return (
     <Sheet
-      open={member !== null}
+      open={person !== null}
       onOpenChange={(next) => {
         if (!next && !assign.busy) close();
       }}
@@ -106,6 +121,27 @@ export function MemberRolesSheet({
               );
             }}
           />
+        ) : person ? (
+          <>
+            <SheetHeader className="border-b border-border pr-14">
+              <SheetTitle>{person.displayName}</SheetTitle>
+              <SheetDescription className="sr-only">
+                {t("tabs.members")}
+              </SheetDescription>
+            </SheetHeader>
+            <div className="p-4">
+              {outcome?.ok === false ? (
+                <ReadDenied outcome={outcome} />
+              ) : (
+                <Notice
+                  tone="neutral"
+                  title={t(
+                    outcome === undefined ? "common.loading" : "members.gone",
+                  )}
+                />
+              )}
+            </div>
+          </>
         ) : null}
       </SheetContent>
     </Sheet>

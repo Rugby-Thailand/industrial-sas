@@ -5,13 +5,19 @@ import { workplacesOf } from "../../../convex/model/authorization/sensitiveAreas
 
 type Roles = typeof api.authorization.roles;
 type Reach = typeof api.authorization.reach;
-type Value<Ref extends Roles[keyof Roles] | Reach[keyof Reach]> = Extract<
-  FunctionReturnType<Ref>,
-  { ok: true }
->["value"];
+type Members = typeof api.authorization.members;
+type Value<
+  Ref extends Roles[keyof Roles] | Reach[keyof Reach] | Members[keyof Members],
+> = Extract<FunctionReturnType<Ref>, { ok: true }>["value"];
 
 export type Role = Value<Roles["listRoles"]>["roles"][number];
-export type Member = Value<Roles["listMembers"]>["members"][number];
+export type Member = Value<Members["membersPage"]>["page"][number];
+/** Whose roles are opened, with what the page already knows of them. */
+export interface OpenedPerson {
+  readonly membershipId: string;
+  readonly displayName: string;
+  readonly row?: Member;
+}
 export type Approval = Value<
   Roles["listPendingApprovals"]
 >["approvals"][number];
