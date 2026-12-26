@@ -2959,6 +2959,13 @@
           "reason": "Say why",
           "file": "Attach the document first"
         }
+      },
+      "allowance": {
+        "working": "Getting your leave days ready…",
+        "lost": "Your leave days could not be prepared",
+        "retry": "Try again",
+        "hr": "Your leave days for this time are not ready. Ask HR to add them.",
+        "approver": "A leave request from the year before is still waiting. Ask your approver to answer it first, then try again."
       }
     },
     "month": {

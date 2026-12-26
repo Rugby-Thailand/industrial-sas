@@ -2449,6 +2449,15 @@ it("keeps the reconciled service year and its charges when HR confirms a hire-da
   vi.setSystemTime(new Date("2026-12-01T03:00:00Z"));
   const january = { requestId: rid(), asOf: "2027-01-04" };
   written(await call(world, leave.renewEntitlements, january, EMPLOYEE));
+  // The form shows the days of the year asked for, not of today.
+  expect(
+    await preview(world, {
+      type: "ANNUAL",
+      from: january.asOf,
+      to: january.asOf,
+      reason: "Family trip",
+    }),
+  ).toMatchObject({ left: { available: 6, paidAvailable: 6 } });
   written(await submit(world, "ANNUAL", january.asOf));
   expect(await account(world)).toMatchObject({
     periodStart: "2026-01-01",

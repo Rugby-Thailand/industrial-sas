@@ -41,6 +41,7 @@ import { LeaveFields, type SelfLeave } from "./LeaveFields";
 import { FIELD_LINE, type MyRequest } from "./look";
 import { detailsOf, leavePayload, missingOf, SHORT_REASON } from "./payload";
 import { SendPart } from "./SendPart";
+import { useAllowance } from "./useAllowance";
 import { useSend } from "./useSend";
 import { useSettled } from "./useSettled";
 import { useUploads } from "./useUploads";
@@ -178,6 +179,13 @@ export function RequestForm({
     countKey,
   );
 
+  const noYear = counts && counted.refusal === "OPENING_BALANCE_REQUIRED";
+  const allowance = useAllowance(
+    leave,
+    kind === "LEAVE",
+    noYear ? settledCount.from : null,
+  );
+
   const otArgs = {
     date: current.from,
     intervals: details?.kind === "OVERTIME" ? details.intervals : ([] as const),
@@ -245,7 +253,10 @@ export function RequestForm({
   const refusal =
     noFix ??
     (kind === "LEAVE" && counts
-      ? counted.refusal
+      ? // The form is still getting that leave year ready, or says it could not.
+        noYear && allowance.kind !== "REFUSED"
+        ? undefined
+        : counted.refusal
       : kind === "OVERTIME"
         ? overtime.refusal
         : kind === "SHIFT_SWAP"
@@ -273,11 +284,13 @@ export function RequestForm({
   const hint =
     first !== null
       ? t(`need.${first}`)
-      : refusal !== undefined && refusal !== null
-        ? reasonOf(refusal)
-        : missing === null
-          ? null
-          : t(`need.${missing}`);
+      : kind === "LEAVE" && allowance.kind === "REFUSED"
+        ? t(`allowance.${allowance.who}`)
+        : refusal !== undefined && refusal !== null
+          ? reasonOf(refusal)
+          : missing === null
+            ? null
+            : t(`need.${missing}`);
   const checked =
     kind === "LEAVE"
       ? countLive !== undefined
@@ -367,7 +380,7 @@ export function RequestForm({
           draft={current}
           count={counts ? count.data : undefined}
           stale={count.stale}
-          refusal={counted.refusal}
+          allowance={allowance}
           disabled={locked}
           onChange={change}
         />

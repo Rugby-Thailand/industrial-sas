@@ -121,7 +121,15 @@ beforeEach(() => {
     today: TODAY,
     gate: null,
     types: ["ANNUAL", "SICK"],
-    accounts: [{ type: "ANNUAL", available: 6, paidAvailable: 6 }],
+    accounts: [
+      {
+        type: "ANNUAL",
+        periodStart: "2026-01-01",
+        periodEnd: "2026-12-31",
+        available: 6,
+        paidAvailable: 6,
+      },
+    ],
     requests: [],
   }));
   answer("hr/requestForm:days", ({ from, to }) => {
@@ -289,6 +297,121 @@ describe("leave", () => {
         expectedPreviewHash: "2026-12-26:2026-12-28",
       }),
     );
+  });
+
+  /** Leave in 2027 has no leave year until `renew` has run. */
+  const nextYear = (renew: (args: Args) => Promise<unknown>) => {
+    let ready = false;
+    const count = state.answers.get("hr/leave:preview")!;
+    state.answers.set("hr/leave:preview", (args) =>
+      String(args.from) < "2027" || ready
+        ? ok({
+            ...(count(args) as { value: object }).value,
+            type: args.type,
+            left: { available: 9, paidAvailable: 9 },
+          })
+        : ok({ ok: false, code: "OPENING_BALANCE_REQUIRED" }),
+    );
+    const run = vi.fn(async (args: Args) => {
+      const answer = await renew(args);
+      ready = (answer as { value: { written: boolean } }).value.written;
+      return answer;
+    });
+    registerTestMutation(hrRefs.renewLeaveEntitlements, run as never);
+    return run;
+  };
+
+  it("gets the next leave year ready by itself, once, and shows its days", async () => {
+    let finish = (_: unknown) => {};
+    const renew = nextYear(() => new Promise((resolve) => (finish = resolve)));
+    show("?kind=leave&date=2027-01-04");
+    expect(
+      await screen.findByText("Getting your leave days ready…"),
+    ).toBeVisible();
+    expect(send()).toBeDisabled();
+    // The days of this year say nothing about the next.
+    expect(screen.queryByText(/6 days/)).toBeNull();
+    await act(async () => finish(ok({ written: true, documentId: "a" })));
+    expect(
+      await screen.findByText("1 day of leave · 8 of 9 days left after this"),
+    ).toBeVisible();
+    tap(/6 Jan/);
+    expect(
+      await screen.findByText("3 days of leave · 6 of 9 days left after this"),
+    ).toBeVisible();
+    expect(renew).toHaveBeenCalledTimes(1);
+    expect(renew).toHaveBeenCalledWith({
+      requestId: expect.any(String),
+      asOf: "2027-01-04",
+    });
+    expect(document.body.textContent).not.toMatch(/\d{4}-\d{2}-\d{2}/);
+  });
+
+  it.each([
+    [
+      "ANNUAL_ROLLOVER_PENDING_RESERVATIONS",
+      /Ask your approver to answer it first/,
+    ],
+    ["OPENING_BALANCE_REQUIRED", /Ask HR to add them/],
+  ])(
+    "says who can help when the server refuses with %s",
+    async (code, words) => {
+      const renew = nextYear(() =>
+        Promise.resolve(ok({ written: false, error: { code } })),
+      );
+      show("?kind=leave&date=2027-01-04");
+      write("Family trip");
+      expect(await screen.findByText(words)).toBeVisible();
+      expect(send()).toBeDisabled();
+      expect(renew).toHaveBeenCalledTimes(1);
+      expect(document.body.textContent).not.toMatch(/\d{4}-\d{2}-\d{2}/);
+    },
+  );
+
+  it("offers another try with the same command when the answer is lost", async () => {
+    let lost = true;
+    const renew = nextYear(() =>
+      lost
+        ? Promise.reject(new Error("offline"))
+        : Promise.resolve(ok({ written: true, documentId: "a" })),
+    );
+    show("?kind=leave&date=2027-01-04");
+    expect(
+      await screen.findByText("Your leave days could not be prepared"),
+    ).toBeVisible();
+    lost = false;
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(
+      await screen.findByText("1 day of leave · 8 of 9 days left after this"),
+    ).toBeVisible();
+    expect(renew).toHaveBeenCalledTimes(2);
+    expect(renew.mock.calls[1]).toEqual(renew.mock.calls[0]);
+  });
+
+  it("brings over what is left of the last leave year when the form opens", async () => {
+    const renew = registerTestMutation(
+      hrRefs.renewLeaveEntitlements,
+      vi.fn(async () => ok({ written: true, documentId: "a" })) as never,
+    );
+    answer("hr/leave:self", () => ({
+      ok: true,
+      employeeId: "me",
+      today: TODAY,
+      gate: null,
+      types: ["ANNUAL"],
+      accounts: [
+        {
+          type: "ANNUAL",
+          available: 6,
+          paidAvailable: 6,
+          rolloverPending: true,
+        },
+      ],
+      requests: [],
+    }));
+    show();
+    await waitFor(() => expect(renew).toHaveBeenCalledTimes(1));
+    expect(renew).toHaveBeenCalledWith({ requestId: expect.any(String) });
   });
 
   it("does not send when the days changed since they were shown", async () => {

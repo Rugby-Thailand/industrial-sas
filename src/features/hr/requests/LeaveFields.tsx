@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useId } from "react";
 
+import { Button } from "@/components/ui/button";
 import { CheckboxField } from "@/components/ui/CheckboxControl";
 import { Input } from "@/components/ui/input";
 import { SelectControl } from "@/components/ui/SelectControl";
@@ -12,7 +13,6 @@ import { cn } from "@/lib/utils";
 
 import type { LeaveType } from "../../../../convex/model/hr/policy";
 import { inclusiveDayCount } from "../../../../convex/model/hr/calendar";
-import { RenewEntitlements } from "../LeaveScreen";
 import { FIELD_LINE } from "./look";
 import type { Draft } from "./draft";
 import {
@@ -21,6 +21,7 @@ import {
   needsEvent,
   takesCertificate,
 } from "./leaveRules";
+import type { Allowance } from "./useAllowance";
 
 export type SelfLeave = Extract<
   RefValue<typeof hrRefs.leaveSelf>,
@@ -31,13 +32,26 @@ export type LeaveCount = Extract<
   { readonly ok: true }
 >;
 
-/** The days left of one type: for sick leave, those that are paid. */
-export function leftOf(leave: SelfLeave, type: LeaveType): number | null {
-  const account = leave.accounts.find((found) => found.type === type);
-  if (account === undefined) return null;
+/**
+ * The days left in the leave year of the chosen dates: for sick leave, those
+ * that are paid. Null while that is not known, or when the type has no limit.
+ */
+function leftOf(
+  leave: SelfLeave,
+  { leaveType: type, from }: Draft,
+  count: LeaveCount | undefined,
+): number | null {
+  const now = leave.accounts.find((found) => found.type === type);
+  const year =
+    count?.type === type && count.left
+      ? count.left
+      : now === undefined || from > now.periodEnd || from < now.periodStart
+        ? undefined
+        : now;
+  if (year === undefined) return null;
   return Math.max(
     0,
-    countsPaidDays(type) ? account.paidAvailable : account.available,
+    countsPaidDays(type) ? year.paidAvailable : year.available,
   );
 }
 
@@ -47,7 +61,7 @@ export function LeaveFields({
   draft,
   count,
   stale,
-  refusal,
+  allowance,
   disabled,
   onChange,
 }: {
@@ -56,14 +70,14 @@ export function LeaveFields({
   /** The working days the server counted; undefined until it answers. */
   readonly count: LeaveCount | undefined;
   readonly stale: boolean;
-  readonly refusal: string | undefined;
+  readonly allowance: Allowance;
   readonly disabled: boolean;
   readonly onChange: (patch: Partial<Draft>) => void;
 }) {
   const t = useTranslations("Hr.requestForm");
   const types = useTranslations("Hr.leave.types");
   const id = useId();
-  const left = leftOf(leave, draft.leaveType);
+  const left = leftOf(leave, draft, count);
   const days = count?.days ?? 0;
   const skipped =
     count === undefined
@@ -129,6 +143,9 @@ export function LeaveFields({
           )}
         >
           {[
+            allowance.kind === "WORKING" && left === null
+              ? t("allowance.working")
+              : null,
             days > 0 ? t("leaveDays", { days }) : null,
             skipped > 0 && days > 0 ? t("skipped", { days: skipped }) : null,
             left === null
@@ -144,6 +161,23 @@ export function LeaveFields({
             .filter((word) => word !== null)
             .join(" · ")}
         </p>
+        {allowance.kind === "LOST" ? (
+          <p
+            role="alert"
+            className="flex flex-wrap items-center gap-x-2 text-sm leading-6 text-text"
+          >
+            {t("allowance.lost")}
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="text-link"
+              onClick={allowance.retry}
+            >
+              {t("allowance.retry")}
+            </Button>
+          </p>
+        ) : null}
       </div>
       {takesCertificate(draft.leaveType) &&
       days >= CERTIFICATE_DAYS &&
@@ -155,13 +189,6 @@ export function LeaveFields({
           onChange={(event) =>
             onChange({ certificateLater: event.target.checked })
           }
-        />
-      ) : null}
-      {refusal === "OPENING_BALANCE_REQUIRED" ? (
-        <RenewEntitlements
-          brief
-          employeeId={leave.employeeId}
-          asOf={draft.from}
         />
       ) : null}
     </div>
