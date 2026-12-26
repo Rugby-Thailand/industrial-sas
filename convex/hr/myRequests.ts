@@ -10,6 +10,7 @@ import {
   queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
+import { paymentOf } from "./requestKinds/payments";
 import {
   linkedEmployee,
   memberName,
@@ -58,10 +59,11 @@ const noteOf = (
 async function filesOf(
   ctx: TenantFunctionContext,
   row: Pick<Request | Leave, "status" | "attachmentIds">,
+  receipts: Request["attachmentIds"] = [],
 ) {
   if (row.status !== "RETURNED") return undefined;
   const files = await Promise.all(
-    (row.attachmentIds ?? []).map((id) =>
+    [...(row.attachmentIds ?? []), ...receipts].map((id) =>
       ctx.tenantDb.get<Doc<"hrAttachments">>("hrAttachments", id),
     ),
   );
@@ -70,18 +72,31 @@ async function filesOf(
   );
 }
 
+/** Taken back by its sender: kept as sent back, by the person themselves. */
+const takenBack = (row: Correction) =>
+  row.status === "RETURNED" &&
+  row.history.filter(({ action }) => action === "RETURNED").at(-1)
+    ?.actorUserId === row.submittedByUserId;
+
 const correctionItem = (row: Correction) => ({
   source: "CORRECTION" as const,
   id: row._id,
   kind: "TIME_FIX" as const,
   // A certified fix is an approved request to whoever sent it.
-  status: row.status === "CERTIFIED" ? ("APPROVED" as const) : row.status,
+  status: takenBack(row)
+    ? ("WITHDRAWN" as const)
+    : row.status === "CERTIFIED"
+      ? ("APPROVED" as const)
+      : row.status,
   from: row.businessDate,
   to: row.businessDate,
   startAt: row.proposedStartAt,
   endAt: row.proposedEndAt,
   reason: row.reason,
-  note: row.status === "RETURNED" ? row.decisionReason : undefined,
+  note:
+    row.status === "RETURNED" && !takenBack(row)
+      ? row.decisionReason
+      : undefined,
   submittedAt: row.submittedAt,
   version: row.version,
 });
@@ -116,6 +131,17 @@ async function leaveItem(
   };
 }
 
+/** The day money was handed over outside the payroll, once it was. */
+async function paidDate(ctx: TenantFunctionContext, row: Request) {
+  if (
+    row.status !== "APPROVED" ||
+    (row.kind !== "EXPENSE" && row.kind !== "ADVANCE")
+  )
+    return undefined;
+  const payment = await paymentOf(ctx, row._id);
+  return payment?.status === "PAID" ? payment.paidDate : undefined;
+}
+
 async function requestItem(
   ctx: TenantFunctionContext,
   row: Request,
@@ -144,7 +170,14 @@ async function requestItem(
     details,
     shiftName: shift?.name,
     colleagueName: colleague?.displayName,
-    files: await filesOf(ctx, row),
+    files: await filesOf(
+      ctx,
+      row,
+      details.kind === "EXPENSE"
+        ? details.lines.flatMap((line) => line.attachmentIds)
+        : [],
+    ),
+    paidDate: await paidDate(ctx, row),
     reason: row.reason,
     note: noteOf(row.status, row.history),
     submittedAt: row.submittedAt,
@@ -200,6 +233,8 @@ export const list = queryWithOrg({
     const names: MemberNameCache = new Map();
     return {
       ok: true as const,
+      // Names a command's target, so its answer is found again after a reload.
+      employeeId: employee._id,
       today: clock.today,
       timezone: clock.timezone,
       items: await Promise.all(

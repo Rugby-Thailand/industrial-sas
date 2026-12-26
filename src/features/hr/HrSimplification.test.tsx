@@ -969,6 +969,7 @@ describe("settings sections", () => {
         "places",
         "overtime",
         "leavers",
+        "money",
         "rest",
       ].map((section) => `/hr/settings?section=${section}`),
     );

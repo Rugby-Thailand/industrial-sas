@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
 import * as approvalFlows from "../../../convex/hr/approvalFlows";
+import * as corrections from "../../../convex/hr/corrections";
 import * as leave from "../../../convex/hr/leave";
 import * as myRequests from "../../../convex/hr/myRequests";
 import * as periodReadiness from "../../../convex/hr/periodReadiness";
@@ -36,6 +37,7 @@ async function fixture(people = 3) {
   const f = await timeWorld(
     {
       "hr/approvalFlows": approvalFlows,
+      "hr/corrections": corrections,
       "hr/leave": leave,
       "hr/myRequests": myRequests,
       "hr/periodReadiness": periodReadiness,
@@ -370,6 +372,33 @@ describe("own requests", () => {
       note: "Which order?",
       files: [{ id: fileId, name: "order.pdf" }],
     });
+  });
+
+  it("calls a time fix its sender took back cancelled, not sent back", async () => {
+    const f = await fixture(1);
+    saved(await f.clockIn("E001", at(21, 8)));
+    vi.setSystemTime(at(22, 9));
+    const sent = async (reason: string) =>
+      saved(
+        await f.call(f.person().subject, self.submitCorrection, {
+          requestId: hrRequestId(),
+          businessDate: dec(21),
+          end: { minute: 17 * 60, nextDay: false },
+          reason,
+        }),
+      );
+    await sent("Forgot");
+    const [first] = (await f.list()).items;
+    saved(
+      await f.call(f.person().subject, corrections.withdraw, {
+        requestId: hrRequestId(),
+        correctionId: String(first!.id),
+        expectedVersion: Number(first!.version),
+      }),
+    );
+    const [taken] = (await f.list()).items;
+    expect(taken).toMatchObject({ kind: "TIME_FIX", status: "WITHDRAWN" });
+    expect(taken).not.toHaveProperty("note");
   });
 
   it("names the approver who has it now", async () => {

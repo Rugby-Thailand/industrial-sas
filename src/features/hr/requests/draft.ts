@@ -24,8 +24,15 @@ export const FORM_KINDS = [
   ["SHIFT_SWAP", "swap"],
   ["SHIFT_CHANGE", "shift"],
   ["HOLIDAY_CHANGE", "holiday"],
+  ["EXPENSE", "expense"],
+  ["ADVANCE", "advance"],
 ] as const satisfies readonly (readonly [RequestKind, string])[];
 export type FormKind = (typeof FORM_KINDS)[number][0];
+/** Kinds about money have a form without days. */
+export type MoneyKind = "EXPENSE" | "ADVANCE";
+export type TimeKind = Exclude<FormKind, MoneyKind>;
+export const isMoney = (kind: FormKind): kind is MoneyKind =>
+  kind === "EXPENSE" || kind === "ADVANCE";
 export const kindOf = (name: string | null): FormKind | undefined =>
   FORM_KINDS.find(([, address]) => address === name)?.[0];
 export const addressOf = (kind: FormKind): string =>
@@ -75,7 +82,7 @@ export const EMPTY: Draft = {
 };
 
 /** Several days in one request. Hours, a swap and a fix are about one day. */
-export const takesRange = (kind: FormKind): boolean =>
+export const takesRange = (kind: TimeKind): boolean =>
   kind === "LEAVE" || kind === "OFFSITE" || kind === "SHIFT_CHANGE";
 
 /** Entered work worth asking about before it is thrown away. A day is a tap. */
@@ -92,7 +99,7 @@ export const hasWork = (draft: Draft): boolean =>
  * Another kind keeps the reason, the files and the days. A time fix is about
  * days gone by, so its days do not carry over.
  */
-export function carried(draft: Draft, from: FormKind, to: FormKind): Draft {
+export function carried(draft: Draft, from: TimeKind, to: TimeKind): Draft {
   const days =
     (from === "TIME_FIX") === (to === "TIME_FIX")
       ? { from: draft.from, to: takesRange(to) ? draft.to : draft.from }

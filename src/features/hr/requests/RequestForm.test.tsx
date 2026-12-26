@@ -113,6 +113,8 @@ beforeEach(() => {
       enabled,
     ),
   );
+  answer("hr/claims:categories", () => []);
+  answer("hr/claims:getAdvanceSettings", () => null);
   answer("hr/leave:self", () => ({
     ok: true,
     employeeId: "me",

@@ -1,29 +1,18 @@
 "use client";
 
-import { Pencil } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { OutcomeGate } from "@/components/system/DataGate";
 import { Button } from "@/components/ui/button";
-import { ListRow, RowList } from "@/components/ui/ListRow";
+import { RowList } from "@/components/ui/ListRow";
 import { useHrQuery } from "@/hooks/useHrQuery";
 import { useKeptResult } from "@/hooks/useKeptResult";
-import { Link } from "@/i18n/navigation";
 import { updateBrowserQuery } from "@/lib/browser/history";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { useQueryParams, useUrlBackedState } from "@/lib/deepLink";
 
 import { HrInlineError } from "../HrShared";
-import { RowIcon } from "../parts/RowIcon";
-import {
-  correctHref,
-  KIND_ICON,
-  requestHref,
-  takesCorrection,
-  type MyRequest,
-} from "./look";
-import { RequestStatus } from "./RequestStatus";
-import { useRequestWords } from "./useRequestWords";
+import { SentRow } from "./SentRow";
 
 const PAGE = 20;
 /** The most the server gives in one answer. */
@@ -52,7 +41,12 @@ export function SentRequests() {
           <div className="max-w-3xl space-y-2">
             <RowList flush className="[--row-height:2.75rem]">
               {value.items.map((item) => (
-                <SentRow key={item.id} item={item} />
+                <SentRow
+                  key={item.id}
+                  item={item}
+                  employeeId={value.employeeId}
+                  today={value.today}
+                />
               ))}
             </RowList>
             {!value.complete && limit < MOST ? (
@@ -79,39 +73,5 @@ export function SentRequests() {
         )
       }
     </OutcomeGate>
-  );
-}
-
-function SentRow({ item }: { readonly item: MyRequest }) {
-  const t = useTranslations("Hr.requestForm");
-  const words = useRequestWords();
-  const href = requestHref(item);
-  return (
-    <ListRow
-      leading={<RowIcon icon={KIND_ICON[item.kind]} />}
-      title={words.title(item)}
-      facts={item.reason || undefined}
-      status={<RequestStatus item={item} />}
-      {...(href === null ? {} : { href })}
-      footer={
-        item.note !== undefined || takesCorrection(item) ? (
-          <div className="flex flex-wrap items-center gap-x-4 pb-1 pl-11 text-sm leading-6">
-            {item.note === undefined ? null : (
-              <p className="min-w-0 flex-1 basis-48 wrap-anywhere text-text">
-                “{item.note}”
-              </p>
-            )}
-            {takesCorrection(item) ? (
-              <Button asChild variant="ghost" className="-ml-3 text-link">
-                <Link href={correctHref(item)}>
-                  <Pencil aria-hidden="true" />
-                  {t("correct")}
-                </Link>
-              </Button>
-            ) : null}
-          </div>
-        ) : undefined
-      }
-    />
   );
 }

@@ -18,17 +18,18 @@ const MAX_FILES = 10;
  * Send files before the request that needs them. A file belongs to its
  * uploader alone until the request is saved.
  */
-export function useUploads(
-  /** How many files the request has already. */
-  held: number,
-  onUploaded: (files: readonly UploadedFile[]) => void,
-) {
+export function useUploads() {
   const begin = useMutation(hrRefs.beginUpload);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const running = useRef<AbortController | null>(null);
   useEffect(() => () => running.current?.abort(), []);
-  const add = async (files: readonly File[]) => {
+  const add = async (
+    files: readonly File[],
+    /** How many files are in the same place already. */
+    held: number,
+    onUploaded: (files: readonly UploadedFile[]) => void,
+  ) => {
     if (running.current !== null || files.length === 0) return;
     const wrong = files.some((file) => !FILE_TYPES.includes(file.type))
       ? "ATTACHMENT_TYPE_INVALID"

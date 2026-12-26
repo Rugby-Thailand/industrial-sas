@@ -31,6 +31,8 @@ function intentOf(
     : `request-submit:${kind}`;
 }
 
+export type Sending = ReturnType<typeof useSend>;
+
 /** Send a request through the command of its kind, once. */
 export function useSend({
   kind,

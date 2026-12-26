@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Banknote,
   BellRing,
   Building2,
   CalendarDays,
@@ -49,6 +50,7 @@ const ICONS: Readonly<Record<RowKey, LucideIcon>> = {
   places: MapPin,
   overtime: ClockPlus,
   leavers: LogOut,
+  money: Banknote,
   rest: Layers,
   company: Building2,
   organization: UsersRound,
@@ -63,7 +65,6 @@ const ICONS: Readonly<Record<RowKey, LucideIcon>> = {
   access: ShieldCheck,
   policy: Info,
 };
-// The row "Expenses and advances" goes after "leavers" once its page exists.
 const REST: readonly RowKey[] = [
   "company",
   "organization",
@@ -229,6 +230,16 @@ function useRowValues(overview: SettingsOverview | undefined) {
                   : t("value.leavers", { count: rules.leavers.days }),
               set: true,
             };
+      case "money":
+        // Both are a choice: a company may pay neither through the app.
+        return {
+          text: [
+            rules.money.expenseTypes === 0
+              ? t("value.noExpense")
+              : t("value.expenseTypes", { count: rules.money.expenseTypes }),
+            t(rules.money.advances ? "value.advanceOn" : "value.advanceOff"),
+          ].join(" · "),
+        };
       case "company":
         return rules.company === null
           ? { text: t("value.noCompany"), set: false }

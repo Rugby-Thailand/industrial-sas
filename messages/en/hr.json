@@ -980,14 +980,31 @@
       "ADVANCE_NOT_CONFIGURED": "Pay advances are not switched on.",
       "ADVANCE_OVER_LIMIT": "This is more than the advance limit.",
       "ADVANCE_SALARY_UNKNOWN": "The limit is unknown because no salary is set.",
-      "ADVANCE_WORKED_DAYS_REQUIRED": "They have not worked enough days yet.",
+      "ADVANCE_WORKED_DAYS_REQUIRED": "Not enough days worked yet.",
       "CLAIM_ALREADY_PAID": "This has already been paid.",
       "PAY_MONTH_INVALID": "The payroll month can no longer be used.",
       "REQUESTER_HOLDS_ROLE": "The person who asked now holds this role. Do not approve it, or take the role from them first.",
       "ROLE_ARCHIVED": "This role is no longer in use.",
       "MEMBERSHIP_NOT_FOUND": "This person is no longer in the organization.",
       "MEMBERSHIP_ROLE_LIMIT": "This person has as many roles as allowed. Take another role away first.",
-      "APPROVAL_STALE": "The role changed after this was asked. Ask for the change again."
+      "APPROVAL_STALE": "The role changed after this was asked. Ask for the change again.",
+      "AMOUNT_INVALID": "This amount is not valid.",
+      "TITLE_INVALID": "Enter a name of up to 200 characters.",
+      "DESCRIPTION_INVALID": "The description is too long.",
+      "EXPENSE_CATEGORY_INVALID": "This type can no longer be used.",
+      "EXPENSE_OVER_CATEGORY_LIMIT": "This is more than the type allows.",
+      "EXPENSE_LINES_INVALID": "Enter 1 to 20 items.",
+      "EXPENSE_TOTAL_MISMATCH": "The total does not match the items.",
+      "RECEIPT_REQUIRED": "This type needs a receipt.",
+      "COST_CENTRE_INVALID": "The cost centre is too long.",
+      "ADVANCE_SETTING_INVALID": "This value is outside what can be set.",
+      "ADVANCE_LIMIT_REQUIRED": "Set a limit before turning this on.",
+      "INSTALLMENTS_INVALID": "This number of months cannot be used.",
+      "REQUEST_NOT_CANCELLABLE": "This request can no longer be cancelled.",
+      "CORRECTION_NOT_PENDING": "This request was already decided.",
+      "REQUEST_KIND_FIXED": "A request cannot change its type.",
+      "NAME_INVALID": "Enter a name of up to 80 characters.",
+      "NAME_TAKEN": "This name is already used."
     },
     "selfService": {
       "title": "Your tasks",
@@ -2173,7 +2190,8 @@
         "CANCELLED": "Cancelled"
       },
       "with": "With {name}",
-      "withHr": "With HR"
+      "withHr": "With HR",
+      "paid": "Paid {date}"
     },
     "requestForm": {
       "title": "Requests",
@@ -2190,7 +2208,9 @@
         "OFFSITE": "Off-site",
         "SHIFT_SWAP": "Swap shift",
         "SHIFT_CHANGE": "Change shift",
-        "HOLIDAY_CHANGE": "Move holiday"
+        "HOLIDAY_CHANGE": "Move holiday",
+        "EXPENSE": "Expense",
+        "ADVANCE": "Pay |advance"
       },
       "days": "Days",
       "earlier": "Two weeks earlier",
@@ -2272,6 +2292,55 @@
         "reasonShort": "Give a reason",
         "certificate": "Attach a medical certificate or explain more",
         "file": "Attach a file first"
+      },
+      "cancelRow": "Cancel {name}",
+      "keepRow": "Keep {name} after all",
+      "cancelAsk": {
+        "WITHDRAW": "Cancel this request?",
+        "ASK": "Ask to cancel it? It needs approval again.",
+        "KEEP": "Keep this request as it was?"
+      },
+      "cancelNo": {
+        "rest": "Don’t cancel",
+        "KEEP": "Still cancel"
+      },
+      "cancelYes": {
+        "WITHDRAW": "Cancel request",
+        "ASK": "Ask to cancel",
+        "KEEP": "Keep it"
+      },
+      "money": {
+        "what": "What was it for?",
+        "amount": "Amount",
+        "line": "Item {number}",
+        "lineAmount": "Amount of item {number}",
+        "removeLine": "Remove item {number}",
+        "addLine": "Add an item",
+        "date": "Day paid",
+        "category": "Type",
+        "receipt": "Attach receipt",
+        "most": "At most {amount}",
+        "mostShare": "At most {share}% of the salary",
+        "total": "Total",
+        "refund": "Money back",
+        "withPay": "With {month} pay",
+        "separately": "Separately",
+        "installments": "Months to pay it back",
+        "months": "{count, plural, one {# month} other {# months}}",
+        "deduct": "{amount} × {count, plural, one {# month} other {# months}}",
+        "deductAbout": "About {amount} × {count, plural, one {# month} other {# months}}",
+        "deductOnce": "{amount} taken once",
+        "firstMonth": "Starting",
+        "need": {
+          "amount": "Enter the amount",
+          "lineLimit": "More than this type allows",
+          "category": "Choose the type",
+          "receipt": "Attach the receipt first",
+          "date": "Choose the day paid, today or before",
+          "title": "Say what it was for",
+          "reason": "Say why",
+          "file": "Attach the document first"
+        }
       }
     },
     "settingsPages": {
@@ -2295,7 +2364,8 @@
         "documents": "Document numbers",
         "devices": "Fingerprint devices",
         "access": "Basic roles",
-        "policy": "System facts"
+        "policy": "System facts",
+        "money": "Expenses and advances"
       },
       "set": "Set",
       "todo": "To do",
@@ -2336,7 +2406,11 @@
         "noHoliday": "No holiday ahead",
         "remindIn": "No clock-in for {time}",
         "remindOut": "no clock-out for {time}",
-        "devices": "{count, plural, =0 {None} one {# device} other {# devices}}"
+        "devices": "{count, plural, =0 {None} one {# device} other {# devices}}",
+        "expenseTypes": "{count, plural, one {# expense type} other {# expense types}}",
+        "noExpense": "No expense types yet",
+        "advanceOn": "Advances on",
+        "advanceOff": "Advances off"
       },
       "title": "Settings",
       "save": "Save",
@@ -2514,6 +2588,34 @@
         "has": "Number {number}",
         "unlink": "Take {name} off this device",
         "notYourself": "You cannot add your own number. Ask somebody else who keeps the rules."
+      },
+      "money": {
+        "expenses": "Expense types",
+        "noCategory": "No types yet, so nobody can claim an expense",
+        "addCategory": "Add a type",
+        "editCategory": "Edit type",
+        "name": "Name",
+        "nameEn": "English name",
+        "nameExample": "Such as Travel",
+        "mostPerItem": "Limit per item (baht)",
+        "emptyIsAny": "Leave empty for no limit",
+        "most": "At most {amount} per item",
+        "receipt": "Receipt needed",
+        "taxed": "Taxed as income",
+        "inUse": "Can be claimed",
+        "advances": "Pay advances",
+        "advancesOn": "Staff can ask for an advance",
+        "mostOwed": "Owed at most",
+        "any": "No limit",
+        "share": "At most this part of a month’s pay",
+        "percent": "{value}% of a month",
+        "payBack": "Paid back within",
+        "months": "{count, plural, one {# month} other {# months}}",
+        "worked": "Worked at least",
+        "days": "{count, plural, one {# day} other {# days}}",
+        "atOnce": "Not needed",
+        "amountWrong": "This amount is not valid",
+        "limitMissing": "Set an amount or a part of the pay"
       }
     },
     "approvals": {

@@ -168,6 +168,7 @@ it("lists everything sent, says what came back, and shows more on request", () =
           source: "REQUEST",
           id: "swap",
           kind: "SHIFT_SWAP",
+          details: { kind: "SHIFT_SWAP" },
           status: "PENDING",
           note: undefined,
           reason: "Doctor",

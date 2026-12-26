@@ -24,14 +24,26 @@ import { RowIcon } from "../parts/RowIcon";
 import { ApproverFaces, useRouteWords, type Route } from "./Approvers";
 import {
   addressOf,
+  carried,
   draftOf,
   EMPTY,
   FORM_KINDS,
+  isMoney,
   kindOf,
+  type Draft,
   type FormKind,
+  type TimeKind,
 } from "./draft";
 import type { SelfLeave } from "./LeaveFields";
 import { KIND_ICON, SENT_HREF, takesCorrection, type MyRequest } from "./look";
+import {
+  emptyMoney,
+  moneyDraftOf,
+  type AdvanceRules,
+  type Category,
+  type MoneyDraft,
+} from "./money";
+import { MoneyForm } from "./MoneyForm";
 import { RequestForm, type Settings } from "./RequestForm";
 import { MOST, SentRequests } from "./SentRequests";
 import { useRequestWords } from "./useRequestWords";
@@ -101,24 +113,42 @@ function Tabs() {
   );
 }
 
+interface Rules {
+  readonly settings: Settings;
+  readonly leave: SelfLeave;
+  /** What an expense can be for; without one there is nothing to claim. */
+  readonly categories: readonly Category[];
+  readonly advance: AdvanceRules | null;
+}
+
 /** What every form needs first: the kinds in use and the person's leave. */
 function WithRules({
   children,
 }: {
-  readonly children: (rules: {
-    readonly settings: Settings;
-    readonly leave: SelfLeave;
-  }) => React.ReactNode;
+  readonly children: (rules: Rules) => React.ReactNode;
 }) {
   const settings = useQuery(hrRefs.requestSettings, {});
   const leave = useQuery(hrRefs.leaveSelf, {});
+  const categories = useQuery(hrRefs.expenseCategories, {});
+  const advance = useQuery(hrRefs.advanceSettings, {});
   return (
-    <OutcomeGate outcome={leave?.ok === false ? leave : settings && leave}>
+    <OutcomeGate
+      outcome={
+        leave?.ok === false ? leave : settings && categories && advance && leave
+      }
+    >
       {({ value }) =>
         !settings?.ok ? null : !value.ok ? (
           <HrInlineError code={value.code} />
         ) : (
-          children({ settings: settings.value, leave: value })
+          children({
+            settings: settings.value,
+            leave: value,
+            categories: categories?.ok
+              ? categories.value.filter((category) => category.active)
+              : [],
+            advance: advance?.ok ? advance.value : null,
+          })
         )
       }
     </OutcomeGate>
@@ -126,13 +156,20 @@ function WithRules({
 }
 
 /** Kinds this organization uses. A time fix has no switch. */
-const kindsIn = (settings: Settings, leave: SelfLeave): readonly FormKind[] =>
+const kindsIn = ({
+  settings,
+  leave,
+  categories,
+  advance,
+}: Rules): readonly FormKind[] =>
   FORM_KINDS.map(([kind]) => kind).filter((kind) =>
     kind === "TIME_FIX"
       ? true
       : kind === "LEAVE"
         ? leave.gate !== "POLICY_NOT_ACTIVE" && leave.types.length > 0
-        : settings.some(({ key, enabled }) => key === kind && enabled),
+        : settings.some(({ key, enabled }) => key === kind && enabled) &&
+          (kind !== "EXPENSE" || categories.length > 0) &&
+          (kind !== "ADVANCE" || advance?.enabled === true),
   );
 
 function NewRequest({ onSeeSent }: { readonly onSeeSent: () => void }) {
@@ -141,6 +178,11 @@ function NewRequest({ onSeeSent }: { readonly onSeeSent: () => void }) {
   const date = query.get("date");
   const [chosen, setChosen] = useUrlBackedState(asked ?? "", kindOf(asked));
   const [sent, setSent] = useState<Route | null>(null);
+  // Days and money have forms of their own; each keeps what was typed.
+  const [typed, setTyped] = useState<{
+    readonly time?: { readonly kind: TimeKind; readonly draft: Draft };
+    readonly money?: MoneyDraft;
+  }>({});
   if (sent !== null)
     return (
       <SentNow
@@ -154,40 +196,86 @@ function NewRequest({ onSeeSent }: { readonly onSeeSent: () => void }) {
     );
   return (
     <WithRules>
-      {({ settings, leave }) => {
-        const kinds = kindsIn(settings, leave);
+      {(rules) => {
+        const { settings, leave, categories, advance } = rules;
+        const kinds = kindsIn(rules);
         const kind =
           chosen !== undefined && kinds.includes(chosen) ? chosen : kinds[0]!;
         const day = date !== null && isIsoDate(date) ? date : "";
-        return (
+        const initial: Draft = {
+          ...EMPTY,
+          leaveType: leave.types[0] ?? EMPTY.leaveType,
+          from: day,
+          to: day,
+        };
+        const noMoney = emptyMoney(leave.today, categories, advance);
+        const show = (next: FormKind) => {
+          setChosen(next);
+          updateBrowserQuery(
+            (search) => {
+              search.set("kind", addressOf(next));
+              search.delete("date");
+            },
+            { mode: "replace" },
+          );
+        };
+        const onSent = (_: FormKind, route: Route) => {
+          // The next request starts empty, not with the day of this one.
+          updateBrowserQuery((search) => search.delete("date"), {
+            mode: "replace",
+          });
+          setTyped({});
+          setSent(route);
+        };
+        return isMoney(kind) ? (
+          <MoneyForm
+            kinds={kinds}
+            kind={kind}
+            initial={noMoney}
+            typed={typed.money}
+            categories={categories}
+            rules={advance}
+            settings={settings}
+            today={leave.today}
+            employeeId={leave.employeeId}
+            onKind={(next, money) => {
+              if (!isMoney(next)) {
+                const { kind: before, draft } = typed.time ?? {
+                  kind: next,
+                  draft: initial,
+                };
+                setTyped({
+                  money,
+                  time: {
+                    kind: next,
+                    draft: {
+                      ...carried(draft, before, next),
+                      reason: money.reason,
+                    },
+                  },
+                });
+              }
+              show(next);
+            }}
+            onSent={onSent}
+          />
+        ) : (
           <RequestForm
             kinds={kinds}
             kind={kind}
-            initial={{
-              ...EMPTY,
-              leaveType: leave.types[0] ?? EMPTY.leaveType,
-              from: day,
-              to: day,
-            }}
+            initial={initial}
+            typed={typed.time?.draft}
             settings={settings}
             leave={leave}
-            onKind={(next) => {
-              setChosen(next);
-              updateBrowserQuery(
-                (search) => {
-                  search.set("kind", addressOf(next));
-                  search.delete("date");
-                },
-                { mode: "replace" },
-              );
+            onKind={(next, draft) => {
+              if (isMoney(next))
+                setTyped({
+                  time: { kind, draft },
+                  money: { ...(typed.money ?? noMoney), reason: draft.reason },
+                });
+              show(next);
             }}
-            onSent={(_, route) => {
-              // The next request starts empty, not with the day of this one.
-              updateBrowserQuery((search) => search.delete("date"), {
-                mode: "replace",
-              });
-              setSent(route);
-            }}
+            onSent={onSent}
           />
         );
       }}
@@ -235,20 +323,36 @@ function CorrectRequest({ id }: { readonly id: string }) {
               </div>
             </div>
             <WithRules>
-              {({ settings, leave }) => (
-                <RequestForm
-                  kinds={[]}
-                  kind={opened.kind as FormKind}
-                  initial={draftOf(opened, (at) =>
-                    formatTime(at, "en", value.timezone),
-                  )}
-                  settings={settings}
-                  leave={leave}
-                  returned={opened}
-                  onKind={() => undefined}
-                  onSent={(_, route) => setSent(route)}
-                />
-              )}
+              {({ settings, leave, categories, advance }) =>
+                isMoney(opened.kind) ? (
+                  <MoneyForm
+                    kinds={[]}
+                    kind={opened.kind}
+                    initial={moneyDraftOf(opened, leave.today, advance)}
+                    categories={categories}
+                    rules={advance}
+                    settings={settings}
+                    today={leave.today}
+                    employeeId={leave.employeeId}
+                    returned={opened}
+                    onKind={() => undefined}
+                    onSent={(_, route) => setSent(route)}
+                  />
+                ) : (
+                  <RequestForm
+                    kinds={[]}
+                    kind={opened.kind}
+                    initial={draftOf(opened, (at) =>
+                      formatTime(at, "en", value.timezone),
+                    )}
+                    settings={settings}
+                    leave={leave}
+                    returned={opened}
+                    onKind={() => undefined}
+                    onSent={(_, route) => setSent(route)}
+                  />
+                )
+              }
             </WithRules>
           </div>
         )

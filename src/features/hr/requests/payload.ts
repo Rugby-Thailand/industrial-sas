@@ -6,8 +6,8 @@ import {
   overtimeOf,
   type Details,
   type Draft,
-  type FormKind,
   type OwnDay,
+  type TimeKind,
 } from "./draft";
 import { CERTIFICATE_DAYS, needsEvent, takesCertificate } from "./leaveRules";
 
@@ -45,7 +45,7 @@ export function leavePayload(draft: Draft, counting = false): LeavePayload {
 
 /** The record of a request engine kind; null while a choice is open. */
 export function detailsOf(
-  kind: FormKind,
+  kind: TimeKind,
   draft: Draft,
   day: OwnDay | undefined,
 ): Details | null {
@@ -106,7 +106,7 @@ export type Missing =
 
 /** What to fill in next, in the order of the form. */
 export function missingOf(
-  kind: FormKind,
+  kind: TimeKind,
   draft: Draft,
   facts: {
     readonly day: OwnDay | undefined;

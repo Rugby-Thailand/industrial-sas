@@ -25,6 +25,7 @@ import { documentFormat } from "./documentNumbers";
 import { companyProfile } from "./org";
 import { policyRow } from "./peoplePolicy";
 import { activePolicy } from "./policies";
+import { advanceSettings } from "./requestKinds/advance";
 import { requestSetting, requestSettingRows } from "./requestSettings";
 import { scopedSites, siteScope } from "./shared";
 
@@ -41,6 +42,15 @@ const active = async (
       ])
       .all(TENANT_INDEX_MAX_BATCH_SIZE)
   ).length;
+
+const expenseCategories = async (ctx: TenantFunctionContext) =>
+  await ctx.tenantDb
+    .byIndex<Doc<"hrExpenseCategories">>(
+      "hrExpenseCategories",
+      "by_orgId_nameKey",
+      [],
+    )
+    .all(1000);
 
 /** Steps for everybody, and how many departments decide for themselves. */
 async function approvals(ctx: TenantFunctionContext) {
@@ -87,6 +97,8 @@ async function rulesPart(
     leave,
     notices,
     payslips,
+    categories,
+    advances,
   ] = await Promise.all([
     ruleVersions(ctx),
     approvals(ctx),
@@ -120,6 +132,8 @@ async function rulesPart(
     policy("LEAVE"),
     policy("ANNOUNCEMENTS"),
     policy("PAYSLIPS"),
+    expenseCategories(ctx),
+    advanceSettings(ctx),
   ]);
   const rules = rulesOn(versions, today);
   return {
@@ -143,6 +157,10 @@ async function rulesPart(
     leavers: {
       from: people?.leaverAccessFrom ?? null,
       days: people?.leaverAccessDays ?? 0,
+    },
+    money: {
+      expenseTypes: categories.filter((row) => row.active).length,
+      advances: advances?.enabled === true,
     },
     company: company?.name ?? null,
     branches,
@@ -240,5 +258,21 @@ export const requestTypes = queryWithOrg({
   handler: async (ctx) => ({
     ok: true as const,
     items: await requestSettingRows(ctx),
+  }),
+});
+
+/**
+ * What staff may claim and borrow, to change it. The person asking reads the
+ * same from `claims.categories` and `claims.getAdvanceSettings`.
+ */
+export const money = queryWithOrg({
+  args: {},
+  returns: v.any(),
+  permissionCode: HR_PERMISSION.rulesManage,
+  target: { table: "hrExpenseCategories" },
+  handler: async (ctx) => ({
+    ok: true as const,
+    categories: await expenseCategories(ctx),
+    advances: await advanceSettings(ctx),
   }),
 });

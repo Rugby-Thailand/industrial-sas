@@ -980,14 +980,31 @@
       "ADVANCE_NOT_CONFIGURED": "ยังไม่ได้เปิดให้เบิกเงินล่วงหน้า",
       "ADVANCE_OVER_LIMIT": "ยอดเบิกล่วงหน้าเกินวงเงิน",
       "ADVANCE_SALARY_UNKNOWN": "ยังไม่มีข้อมูลเงินเดือน จึงคิดวงเงินไม่ได้",
-      "ADVANCE_WORKED_DAYS_REQUIRED": "พนักงานทำงานยังไม่ครบวันที่กำหนด",
+      "ADVANCE_WORKED_DAYS_REQUIRED": "ทำงานยังไม่ครบวันที่กำหนด",
       "CLAIM_ALREADY_PAID": "รายการนี้จ่ายเงินไปแล้ว",
       "PAY_MONTH_INVALID": "เดือนที่จ่ายใช้ไม่ได้แล้ว",
       "REQUESTER_HOLDS_ROLE": "ผู้ขอมีบทบาทนี้แล้ว ไม่อนุมัติคำขอนี้ หรือถอดบทบาทจากผู้ขอก่อน",
       "ROLE_ARCHIVED": "บทบาทนี้เลิกใช้แล้ว",
       "MEMBERSHIP_NOT_FOUND": "คนนี้ไม่ได้อยู่ในองค์กรแล้ว",
       "MEMBERSHIP_ROLE_LIMIT": "คนนี้มีบทบาทครบจำนวนแล้ว ถอดบทบาทอื่นก่อน",
-      "APPROVAL_STALE": "บทบาทนี้เปลี่ยนไปหลังจากมีคำขอ ให้ขอใหม่"
+      "APPROVAL_STALE": "บทบาทนี้เปลี่ยนไปหลังจากมีคำขอ ให้ขอใหม่",
+      "AMOUNT_INVALID": "จำนวนเงินไม่ถูกต้อง",
+      "TITLE_INVALID": "ใส่ชื่อรายการ ไม่เกิน 200 ตัวอักษร",
+      "DESCRIPTION_INVALID": "รายละเอียดยาวเกินไป",
+      "EXPENSE_CATEGORY_INVALID": "ประเภทนี้ใช้ไม่ได้แล้ว",
+      "EXPENSE_OVER_CATEGORY_LIMIT": "เกินวงเงินของประเภทนี้",
+      "EXPENSE_LINES_INVALID": "ใส่ได้ 1 ถึง 20 รายการ",
+      "EXPENSE_TOTAL_MISMATCH": "ยอดรวมไม่ตรงกับรายการ",
+      "RECEIPT_REQUIRED": "ประเภทนี้ต้องมีใบเสร็จ",
+      "COST_CENTRE_INVALID": "รหัสศูนย์ต้นทุนยาวเกินไป",
+      "ADVANCE_SETTING_INVALID": "ค่านี้อยู่นอกช่วงที่ตั้งได้",
+      "ADVANCE_LIMIT_REQUIRED": "กำหนดวงเงินก่อนเปิดใช้",
+      "INSTALLMENTS_INVALID": "จำนวนเดือนนี้ใช้ไม่ได้",
+      "REQUEST_NOT_CANCELLABLE": "คำขอนี้ยกเลิกไม่ได้แล้ว",
+      "CORRECTION_NOT_PENDING": "คำขอนี้มีคนตัดสินแล้ว",
+      "REQUEST_KIND_FIXED": "เปลี่ยนประเภทของคำขอเดิมไม่ได้",
+      "NAME_INVALID": "ใส่ชื่อ ไม่เกิน 80 ตัวอักษร",
+      "NAME_TAKEN": "มีชื่อนี้อยู่แล้ว"
     },
     "selfService": {
       "title": "งานของคุณ",
@@ -2173,7 +2190,8 @@
         "CANCELLED": "ยกเลิกแล้ว"
       },
       "with": "รอ {name}",
-      "withHr": "รอฝ่ายบุคคล"
+      "withHr": "รอฝ่ายบุคคล",
+      "paid": "จ่ายแล้ว {date}"
     },
     "requestForm": {
       "title": "คำขอ",
@@ -2190,7 +2208,9 @@
         "OFFSITE": "นอก|สถานที่",
         "SHIFT_SWAP": "สลับกะ",
         "SHIFT_CHANGE": "เปลี่ยนกะ",
-        "HOLIDAY_CHANGE": "เลื่อน|วันหยุด"
+        "HOLIDAY_CHANGE": "เลื่อน|วันหยุด",
+        "EXPENSE": "เบิก|ค่าใช้จ่าย",
+        "ADVANCE": "เบิกเงิน|ล่วงหน้า"
       },
       "days": "วันที่",
       "earlier": "สองสัปดาห์ก่อนหน้า",
@@ -2272,6 +2292,55 @@
         "reasonShort": "บอกเหตุผล",
         "certificate": "แนบใบรับรองแพทย์ หรือบอกเหตุผลให้ละเอียดขึ้น",
         "file": "แนบไฟล์ก่อน"
+      },
+      "cancelRow": "ยกเลิก {name}",
+      "keepRow": "ไม่ยกเลิก {name} แล้ว",
+      "cancelAsk": {
+        "WITHDRAW": "ยกเลิกคำขอนี้ใช่ไหม",
+        "ASK": "ขอยกเลิกใช่ไหม ต้องรออนุมัติ",
+        "KEEP": "กลับไปใช้คำขอนี้ตามเดิมใช่ไหม"
+      },
+      "cancelNo": {
+        "rest": "ไม่ยกเลิก",
+        "KEEP": "รอยกเลิกต่อ"
+      },
+      "cancelYes": {
+        "WITHDRAW": "ยกเลิกคำขอ",
+        "ASK": "ขอยกเลิก",
+        "KEEP": "ใช้ตามเดิม"
+      },
+      "money": {
+        "what": "ค่าอะไร",
+        "amount": "จำนวนเงิน",
+        "line": "รายการที่ {number}",
+        "lineAmount": "จำนวนเงินรายการที่ {number}",
+        "removeLine": "เอารายการที่ {number} ออก",
+        "addLine": "เพิ่มรายการ",
+        "date": "วันที่จ่าย",
+        "category": "ประเภท",
+        "receipt": "แนบใบเสร็จ",
+        "most": "ไม่เกิน {amount}",
+        "mostShare": "ไม่เกิน {share}% ของเงินเดือน",
+        "total": "รวม",
+        "refund": "รับเงินคืน",
+        "withPay": "เงินเดือน {month}",
+        "separately": "จ่ายแยก",
+        "installments": "จำนวนเดือนที่หัก",
+        "months": "{count} เดือน",
+        "deduct": "หัก {amount} × {count} เดือน",
+        "deductAbout": "หักราว {amount} × {count} เดือน",
+        "deductOnce": "หัก {amount} ครั้งเดียว",
+        "firstMonth": "เริ่มหัก",
+        "need": {
+          "amount": "ใส่จำนวนเงิน",
+          "lineLimit": "เกินวงเงินของประเภทนี้",
+          "category": "เลือกประเภท",
+          "receipt": "แนบใบเสร็จก่อน",
+          "date": "เลือกวันที่จ่าย ไม่เกินวันนี้",
+          "title": "บอกว่าค่าอะไร",
+          "reason": "บอกเหตุผล",
+          "file": "แนบเอกสารก่อน"
+        }
       }
     },
     "settingsPages": {
@@ -2295,7 +2364,8 @@
         "documents": "เลขที่เอกสาร",
         "devices": "เครื่องสแกนนิ้ว",
         "access": "บทบาทพื้นฐาน",
-        "policy": "ข้อกำหนดของระบบ"
+        "policy": "ข้อกำหนดของระบบ",
+        "money": "ค่าใช้จ่ายและเงินล่วงหน้า"
       },
       "set": "ตั้งแล้ว",
       "todo": "ต้องทำ",
@@ -2336,7 +2406,11 @@
         "noHoliday": "ยังไม่มีวันหยุดข้างหน้า",
         "remindIn": "ไม่ลงเวลาเข้า {time}",
         "remindOut": "ไม่ลงเวลาออก {time}",
-        "devices": "{count} เครื่อง"
+        "devices": "{count} เครื่อง",
+        "expenseTypes": "ค่าใช้จ่าย {count} ประเภท",
+        "noExpense": "ยังไม่มีประเภทค่าใช้จ่าย",
+        "advanceOn": "เปิดเงินล่วงหน้า",
+        "advanceOff": "ปิดเงินล่วงหน้า"
       },
       "title": "ตั้งค่า",
       "save": "บันทึก",
@@ -2514,6 +2588,34 @@
         "has": "รหัส {number}",
         "unlink": "เอา {name} ออกจากเครื่องนี้",
         "notYourself": "เพิ่มรหัสของตัวเองไม่ได้ ให้คนอื่นที่ดูแลกฎเพิ่มให้"
+      },
+      "money": {
+        "expenses": "ประเภทค่าใช้จ่าย",
+        "noCategory": "ยังไม่มีประเภท พนักงานจึงยังเบิกค่าใช้จ่ายไม่ได้",
+        "addCategory": "เพิ่มประเภท",
+        "editCategory": "แก้ประเภท",
+        "name": "ชื่อ",
+        "nameEn": "ชื่อภาษาอังกฤษ",
+        "nameExample": "เช่น ค่าเดินทาง",
+        "mostPerItem": "วงเงินต่อรายการ (บาท)",
+        "emptyIsAny": "เว้นว่างไว้ถ้าไม่จำกัด",
+        "most": "ไม่เกิน {amount} ต่อรายการ",
+        "receipt": "ต้องมีใบเสร็จ",
+        "taxed": "คิดภาษีเป็นรายได้",
+        "inUse": "เปิดให้เบิก",
+        "advances": "เงินล่วงหน้า",
+        "advancesOn": "ให้ขอเบิกเงินล่วงหน้าได้",
+        "mostOwed": "ค้างได้ไม่เกิน",
+        "any": "ไม่จำกัด",
+        "share": "ไม่เกินส่วนของเงินเดือน",
+        "percent": "{value}% ของเดือน",
+        "payBack": "ผ่อนคืนได้ไม่เกิน",
+        "months": "{count} เดือน",
+        "worked": "ทำงานมาแล้วอย่างน้อย",
+        "days": "{count} วัน",
+        "atOnce": "ไม่กำหนด",
+        "amountWrong": "จำนวนเงินไม่ถูกต้อง",
+        "limitMissing": "กำหนดวงเงินหรือส่วนของเงินเดือน"
       }
     },
     "approvals": {

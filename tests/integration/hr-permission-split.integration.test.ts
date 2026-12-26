@@ -194,6 +194,7 @@ const SINCE: Readonly<Record<string, readonly string[]>> = {
     "hr.schedule.manage",
     "access.basicRoles.assign",
   ],
+  "hr/settingsOverview:money": ["hr.rules.manage"],
   "hr/settingsOverview:requestTypes": ["hr.rules.manage"],
   "hr/standIns:active": ["hr.self.access"],
   "hr/teamToday:groups": ["hr.team.review"],

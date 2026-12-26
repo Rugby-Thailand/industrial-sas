@@ -3,6 +3,7 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import * as claimPayments from "../../../convex/hr/claimPayments";
 import * as claims from "../../../convex/hr/claims";
 import * as leaveSettlements from "../../../convex/hr/leaveSettlements";
+import * as myRequests from "../../../convex/hr/myRequests";
 import * as peopleReports from "../../../convex/hr/peopleReports";
 import * as requests from "../../../convex/hr/requests";
 import { csvRecords } from "../../../convex/model/hr/employeeCsv";
@@ -25,6 +26,7 @@ async function fixture() {
     "hr/requests": requests,
     "hr/claims": claims,
     "hr/claimPayments": claimPayments,
+    "hr/myRequests": myRequests,
     "hr/peopleReports": peopleReports,
     "hr/leaveSettlements": leaveSettlements,
   });
@@ -159,6 +161,70 @@ it("pays an approved expense with salary, split by tax treatment, once", async (
   // Payroll pays it, so a separate payment is refused.
   expect(await f.pay(id)).toMatchObject({
     error: { code: "CLAIM_NOT_PAYABLE" },
+  });
+});
+
+it("shows its sender the receipts to correct, and later the day it was paid", async () => {
+  const f = await fixture();
+  const travel = await f.category("Travel", { receiptRequired: true });
+  const receipt = await f.insert("hrAttachments", {
+    objectKey: "k",
+    fileName: "taxi.jpg",
+    contentType: "image/jpeg",
+    size: 10,
+    purpose: "REQUEST",
+    uploadedByUserId: f.staff.userId,
+    createdAt: Date.now(),
+  });
+  const own = async () => {
+    const answer = ready(
+      await f.call(f.staff.subject, myRequests.list, {}),
+    ) as { employeeId: string; items: Record<string, unknown>[] };
+    expect(answer.employeeId).toBe(f.staffId);
+    return answer.items[0]!;
+  };
+  const details = expense(
+    [{ ...line(travel, 12_345), attachmentIds: [receipt] as never[] }],
+    { settlement: "SEPARATE", payMonth: undefined },
+  );
+  const { documentId: id } = saved(await f.submit(details));
+  expect(await own()).not.toHaveProperty("files");
+  saved(
+    await f.call(f.boss.subject, requests.decide, {
+      requestId: hrRequestId(),
+      id: id as Id<"hrRequests">,
+      outcome: "RETURNED",
+      reason: "Which customer?",
+      expectedVersion: 1,
+    }),
+  );
+  expect(await own()).toMatchObject({
+    status: "RETURNED",
+    note: "Which customer?",
+    files: [{ id: receipt, name: "taxi.jpg" }],
+  });
+  saved(
+    await f.call(f.staff.subject, requests.resubmit, {
+      requestId: hrRequestId(),
+      id: id as Id<"hrRequests">,
+      expectedVersion: 2,
+      details: details as never,
+      reason: "ABC",
+    }),
+  );
+  saved(
+    await f.call(f.boss.subject, requests.decide, {
+      requestId: hrRequestId(),
+      id: id as Id<"hrRequests">,
+      outcome: "APPROVED",
+      expectedVersion: 3,
+    }),
+  );
+  expect(await own()).not.toHaveProperty("paidDate");
+  saved(await f.pay(id));
+  expect(await own()).toMatchObject({
+    status: "APPROVED",
+    paidDate: "2026-12-19",
   });
 });
 

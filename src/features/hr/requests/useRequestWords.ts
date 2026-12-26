@@ -11,10 +11,11 @@ export function useRequestWords() {
   const t = useTranslations("Hr.myRequests");
   const types = useTranslations("Hr.leave.types");
   const locale = useLocale();
+  // A day and its month stay on one line.
+  const date = (value: string) =>
+    shortDate(value, locale).replaceAll(" ", "\u00a0");
   const days = ({ from, to }: Pick<MyRequest, "from" | "to">) =>
-    from === to
-      ? shortDate(from, locale)
-      : `${shortDate(from, locale)} – ${shortDate(to, locale)}`;
+    from === to ? date(from) : `${date(from)} – ${date(to)}`;
   return {
     days,
     title(item: MyRequest): string {
@@ -25,6 +26,8 @@ export function useRequestWords() {
       return `${name} ${days(item)}`;
     },
     status(item: MyRequest): string {
+      if (item.source === "REQUEST" && item.paidDate !== undefined)
+        return t("paid", { date: date(item.paidDate) });
       if (item.status !== "PENDING" || item.source === "CORRECTION")
         return t(`status.${item.status}`);
       const waiting = item.waitingFor;

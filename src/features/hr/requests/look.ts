@@ -1,23 +1,10 @@
-import {
-  ArrowLeftRight,
-  CalendarDays,
-  CalendarSync,
-  CircleCheck,
-  Clock,
-  ClockAlert,
-  ClockPlus,
-  HandCoins,
-  MapPin,
-  Receipt,
-  TreePalm,
-  Undo2,
-  X,
-  type LucideIcon,
-} from "lucide-react";
+import { CircleCheck, Clock, Undo2, X, type LucideIcon } from "lucide-react";
 
 import type { RefValue } from "@/lib/convex/clientRef";
 import type { hrRefs } from "@/lib/convex/hrApi";
 import { ROUTES } from "@/lib/navigation";
+
+export { KIND_ICON } from "../parts/requestKinds";
 
 type MyRequests = Extract<
   RefValue<typeof hrRefs.myRequests>,
@@ -26,19 +13,6 @@ type MyRequests = Extract<
 export type MyRequest = MyRequests["items"][number];
 export type RequestKind = MyRequest["kind"];
 export type RequestStatus = MyRequest["status"];
-
-/** The picture of each kind, the same on Today, in the form and in lists. */
-export const KIND_ICON: Readonly<Record<RequestKind, LucideIcon>> = {
-  LEAVE: TreePalm,
-  TIME_FIX: ClockAlert,
-  OVERTIME: ClockPlus,
-  OFFSITE: MapPin,
-  SHIFT_SWAP: ArrowLeftRight,
-  SHIFT_CHANGE: CalendarSync,
-  HOLIDAY_CHANGE: CalendarDays,
-  EXPENSE: Receipt,
-  ADVANCE: HandCoins,
-};
 
 export const STATUS_LOOK: Readonly<
   Record<RequestStatus, { readonly icon: LucideIcon; readonly ink: string }>
@@ -61,9 +35,7 @@ export const isOpen = ({ status }: Pick<MyRequest, "status">): boolean =>
 /** Sent back, so whoever sent it may correct it and send it again. */
 export const takesCorrection = ({
   status,
-  kind,
-}: Pick<MyRequest, "status" | "kind">): boolean =>
-  status === "RETURNED" && kind !== "EXPENSE" && kind !== "ADVANCE";
+}: Pick<MyRequest, "status">): boolean => status === "RETURNED";
 export const correctHref = (item: Pick<MyRequest, "id">): string =>
   `${ROUTES.hrRequests}?edit=${encodeURIComponent(item.id)}`;
 

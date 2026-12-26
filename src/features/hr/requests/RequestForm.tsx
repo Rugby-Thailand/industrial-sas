@@ -1,13 +1,9 @@
 "use client";
 
-import { FileText, Paperclip, Send, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useId, useRef, useState } from "react";
+import { useState } from "react";
 
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
-import { Button } from "@/components/ui/button";
-import { IconButton } from "@/components/ui/IconButton";
-import { Notice } from "@/components/ui/Notice";
 import { Textarea } from "@/components/ui/textarea";
 import { useHrQuery } from "@/hooks/useHrQuery";
 import { useKeptResult } from "@/hooks/useKeptResult";
@@ -16,17 +12,19 @@ import { hrRefs } from "@/lib/convex/hrApi";
 import type { RefValue } from "@/lib/convex/clientRef";
 import { cn } from "@/lib/utils";
 
-import { useHrError, WriteFeedback } from "../HrShared";
+import { useHrError } from "../HrShared";
 import { addDays } from "../format";
-import { Approvers, type Route } from "./Approvers";
+import type { Route } from "./Approvers";
 import { DayStrip, lacksTime, STRIP_DAYS, stripStart } from "./DayStrip";
 import {
   carried,
   hasWork,
+  isMoney,
   takesRange,
   type Draft,
   type FormKind,
   type OwnDay,
+  type TimeKind,
 } from "./draft";
 import {
   FixFields,
@@ -36,14 +34,16 @@ import {
   ShiftFields,
   SwapFields,
 } from "./fields";
+import { AttachButton, FileList } from "./Files";
 import { fixOf } from "./fix";
 import { KindPicker } from "./KindPicker";
 import { LeaveFields, type SelfLeave } from "./LeaveFields";
 import { FIELD_LINE, type MyRequest } from "./look";
 import { detailsOf, leavePayload, missingOf, SHORT_REASON } from "./payload";
+import { SendPart } from "./SendPart";
 import { useSend } from "./useSend";
 import { useSettled } from "./useSettled";
-import { FILE_TYPES, useUploads } from "./useUploads";
+import { useUploads } from "./useUploads";
 
 export type Settings = RefValue<typeof hrRefs.requestSettings>;
 
@@ -74,6 +74,7 @@ export function RequestForm({
   kinds,
   kind,
   initial,
+  typed,
   settings,
   leave,
   returned,
@@ -81,21 +82,21 @@ export function RequestForm({
   onSent,
 }: {
   readonly kinds: readonly FormKind[];
-  readonly kind: FormKind;
+  readonly kind: TimeKind;
   readonly initial: Draft;
+  /** Already filled in before another kind was looked at. */
+  readonly typed?: Draft | undefined;
   readonly settings: Settings;
   readonly leave: SelfLeave;
   /** A request that was sent back, to correct and send again. */
   readonly returned?: MyRequest | undefined;
-  readonly onKind: (kind: FormKind) => void;
+  readonly onKind: (kind: FormKind, draft: Draft) => void;
   readonly onSent: (kind: FormKind, route: Route) => void;
 }) {
   const t = useTranslations("Hr.requestForm");
   const reasonOf = useHrError();
-  const id = useId();
-  const picker = useRef<HTMLInputElement>(null);
   const { today } = leave;
-  const [draft, setDraft] = useState(initial);
+  const [draft, setDraft] = useState(typed ?? initial);
   const [baseline] = useState(initial);
   const past = kind === "TIME_FIX";
   const base = past ? addDays(today, 1 - STRIP_DAYS) : today;
@@ -294,9 +295,7 @@ export function RequestForm({
     returned,
   });
   const { write } = sending;
-  const uploads = useUploads(draft.files.length, (files) =>
-    setDraft((now) => ({ ...now, files: [...now.files, ...files] })),
-  );
+  const uploads = useUploads();
   const locked = write.locked || sending.pending;
   const guard = useNavigationDraft({
     dirty:
@@ -320,7 +319,6 @@ export function RequestForm({
     kind === "LEAVE" ||
     kind === "OFFSITE" ||
     (!past && setting?.attachmentRequired === true);
-  const problem = sending.problem;
 
   return (
     <form
@@ -335,11 +333,13 @@ export function RequestForm({
         <KindPicker
           kinds={kinds}
           value={kind}
-          disabled={locked}
+          disabled={locked || uploads.busy}
           onChange={(next) => {
-            setDraft(carried(current, kind, next));
             sending.clear();
-            onKind(next);
+            if (isMoney(next)) return onKind(next, draft);
+            const moved = carried(current, kind, next);
+            setDraft(moved);
+            onKind(next, moved);
           }}
         />
       ) : null}
@@ -430,60 +430,26 @@ export function RequestForm({
             onChange={(event) => change({ reason: event.target.value })}
           />
           {canAttach ? (
-            <>
-              <input
-                ref={picker}
-                id={`${id}-file`}
-                type="file"
-                multiple
-                accept={FILE_TYPES.join(",")}
-                className="sr-only"
-                tabIndex={-1}
-                aria-label={t("attach")}
-                disabled={locked || uploads.busy}
-                onChange={(event) => {
-                  const files = [...(event.target.files ?? [])];
-                  event.target.value = "";
-                  void uploads.add(files);
-                }}
-              />
-              <IconButton
-                label={t("attach")}
-                pending={uploads.busy}
-                disabled={locked}
-                onClick={() => picker.current?.click()}
-              >
-                <Paperclip aria-hidden="true" />
-              </IconButton>
-            </>
+            <AttachButton
+              busy={uploads.busy}
+              disabled={locked}
+              onFiles={(files) =>
+                void uploads.add(files, draft.files.length, (sent) =>
+                  setDraft((now) => ({
+                    ...now,
+                    files: [...now.files, ...sent],
+                  })),
+                )
+              }
+            />
           ) : null}
         </div>
-        {canAttach && draft.files.length > 0 ? (
-          <ul className="flex flex-wrap gap-x-4">
-            {draft.files.map((file) => (
-              <li
-                key={file.id}
-                className="flex max-w-full min-w-0 items-center gap-1.5 text-sm leading-6 text-text"
-              >
-                <FileText
-                  aria-hidden="true"
-                  className="size-4 shrink-0 text-muted"
-                />
-                <span className="min-w-0 wrap-anywhere">{file.name}</span>
-                <IconButton
-                  label={t("removeFile", { name: file.name })}
-                  disabled={locked}
-                  onClick={() =>
-                    change({
-                      files: draft.files.filter(({ id }) => id !== file.id),
-                    })
-                  }
-                >
-                  <X aria-hidden="true" />
-                </IconButton>
-              </li>
-            ))}
-          </ul>
+        {canAttach ? (
+          <FileList
+            files={draft.files}
+            disabled={locked}
+            onChange={(files) => change({ files })}
+          />
         ) : null}
         {uploads.error === null ? null : (
           <p role="alert" className="text-sm leading-6 text-danger">
@@ -491,54 +457,15 @@ export function RequestForm({
           </p>
         )}
       </div>
-      {problem !== null ? (
-        <Notice
-          tone="danger"
-          role="alert"
-          title={problem === "OFFLINE" ? t("offline") : reasonOf(problem)}
-          body={t("kept")}
-        />
-      ) : write.state.kind === "IDLE" ||
-        write.state.kind === "SAVED" ||
-        write.state.kind === "PENDING" ? null : (
-        <WriteFeedback
-          state={write.state}
-          onRetry={() =>
-            void write.retry().then((result) => {
-              if (result.kind === "SAVED") done();
-            })
-          }
-        />
-      )}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <div className="min-w-0 flex-1 basis-44">
-          {hint !== null ? (
-            <p
-              id={`${id}-hint`}
-              role="status"
-              className={cn(
-                "text-sm leading-6",
-                refusal != null && first === null
-                  ? "text-danger"
-                  : "text-muted",
-              )}
-            >
-              {hint}
-            </p>
-          ) : null}
-          {route === undefined ? null : <Approvers route={route} />}
-        </div>
-        <Button
-          type="submit"
-          pending={sending.pending}
-          pendingLabel={t("sending")}
-          disabled={hint !== null || !checked || locked || uploads.busy}
-          aria-describedby={hint === null ? undefined : `${id}-hint`}
-        >
-          <Send aria-hidden="true" />
-          {t(returned === undefined ? "send" : "sendAgain")}
-        </Button>
-      </div>
+      <SendPart
+        sending={sending}
+        hint={hint}
+        refused={refusal != null && first === null}
+        ready={checked && !uploads.busy}
+        route={route}
+        again={returned !== undefined}
+        onSent={done}
+      />
     </form>
   );
 }
