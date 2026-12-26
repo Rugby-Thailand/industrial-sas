@@ -177,6 +177,8 @@ const SINCE: Readonly<Record<string, readonly string[]>> = {
   "hr/announcements:audience": ["hr.announcements.manage"],
   "hr/announcements:progress": ["hr.announcements.manage"],
   "hr/inbox:count": ["hr.self.access"],
+  "hr/inbox:elsewhere": ["hr.requests.manage"],
+  "hr/inbox:outcome": ["hr.self.access"],
   "hr/inbox:page": ["hr.self.access"],
   "hr/myRequests:list": ["hr.self.access"],
   "hr/periodReadiness:open": ["hr.period.close"],
@@ -185,6 +187,8 @@ const SINCE: Readonly<Record<string, readonly string[]>> = {
   "hr/requestForm:route": ["hr.self.access"],
   "hr/requestForm:shiftChoices": ["hr.self.access"],
   "hr/requestForm:swapChoices": ["hr.self.access"],
+  "hr/ownStandIns:choices": ["hr.team.review", "hr.requests.manage"],
+  "hr/ownStandIns:list": ["hr.self.access"],
   "hr/settingsOverview:current": [
     "hr.rules.manage",
     "hr.schedule.manage",

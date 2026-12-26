@@ -45,7 +45,7 @@ export async function leaveSteps(
 }
 
 /** Cancelling an approved request goes back to its final approver. */
-const stepOf = (row: LeaveRequest) =>
+export const stepOf = (row: LeaveRequest) =>
   row.status === "PENDING"
     ? row.steps?.[row.currentStep ?? 0]
     : row.steps?.at(-1);

@@ -299,7 +299,7 @@ describe("each role sees only what it can act on", () => {
       name: /^Waiting for your approval/u,
     });
     expect(row).toHaveTextContent(shown);
-    expect(row).toHaveAttribute("href", "/hr/leave/review");
+    expect(row).toHaveAttribute("href", "/hr/approvals");
   });
 
   it("shows no number it does not know, and does not say that nothing waits", async () => {

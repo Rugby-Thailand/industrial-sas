@@ -4,21 +4,31 @@
  * the command that decides, so a listed row is one the actor may act on.
  */
 import type { Doc } from "../_generated/dataModel";
+import { approvalBlockedBy } from "../authorization";
 import { grantedPermissionsAmong } from "../lib/navigationGrants";
 import { ACCESS_PERMISSION } from "../lib/permissions";
 import type { TenantTableName } from "../lib/schemaPolicy";
 import type { TenantIndexEquality } from "../lib/tenantDb";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
+import { DISCRETIONARY_LEAVE_TYPES } from "../model/hr/policy";
+import { REQUEST_KINDS } from "../model/hr/requests";
 import { delegationsToday } from "./approvalFlows";
-import { leaveBlocker } from "./leaveApproval";
-import { leaveScope, timeReviewAccess, timeScope } from "./reach";
+import { attachmentViews } from "./attachments";
+import {
+  inboxReaders,
+  leaveLeft,
+  requestFacts,
+  type InboxReaders,
+} from "./inboxFacts";
+import { leaveBlocker, stepOf } from "./leaveApproval";
+import { leaveScope, timeReview, timeScope } from "./reach";
 import { summary } from "./requestReads";
-import { decidableUnder, decidingActor, HR_LANE } from "./requests";
+import { COLLEAGUE, decidableUnder, decidingActor, HR_LANE } from "./requests";
 import {
   employeeReviewIdentities,
   linkedEmployee,
-  memberName,
   reviewScope,
+  siteAllowed,
   type Employee,
 } from "./shared";
 
@@ -59,29 +69,12 @@ const personOf = (employee: Employee) => ({
   displayName: employee.displayName,
 });
 
-function readers(ctx: TenantFunctionContext) {
-  const employees = new Map<string, Promise<Employee | null>>();
-  const names = new Map<string, Promise<string | null>>();
-  return {
-    employee: (id: string) => {
-      let entry = employees.get(id);
-      if (entry === undefined) {
-        entry = ctx.tenantDb.get<Employee>("hrEmployees", id);
-        employees.set(id, entry);
-      }
-      return entry;
-    },
-    name: (id: string | undefined) => memberName(ctx, id, names),
-  };
-}
-type Readers = ReturnType<typeof readers>;
-
 /* Requests ----------------------------------------------------------------- */
 
 async function requestRanges(
   ctx: TenantFunctionContext,
   today: string,
-  read: Readers,
+  read: InboxReaders,
 ) {
   const { identityCache, identityScanBudget } = await reviewScope(ctx);
   const actor = {
@@ -101,15 +94,11 @@ async function requestRanges(
     key: string,
   ) => ({
     ...(await summary(ctx, request)),
+    ...(await requestFacts(ctx, request, read)),
     source: "REQUEST" as const,
     purpose: row.purpose,
-    details: request.details,
-    attachments: request.attachmentIds.length,
-    /** The person who is away, when the actor decides for them. */
-    onBehalfOf:
-      key === HR_LANE || key === ctx.tenant.actor._id
-        ? null
-        : await read.name(key),
+    standsInFor:
+      key === HR_LANE ? null : await read.standsInFor(request.kind, [key]),
   });
   const range = (key: string, warehouseId?: string) =>
     ({
@@ -155,6 +144,71 @@ async function requestRanges(
         : // Site by site, so other sites' requests never crowd theirs out.
           [...hrSites.ids].map((id) => range(HR_LANE, id))),
   ];
+}
+
+/** Requests of each kind looked through, and how many of them are listed. */
+const ELSEWHERE_SCAN = 100;
+const ELSEWHERE_ROWS = 50;
+
+/**
+ * Requests at HR's sites that wait for somebody else, longest waiting first,
+ * with the names they wait for. HR may move one, such as when its approver
+ * has left, but never decides it.
+ */
+export async function waitingElsewhere(
+  ctx: TenantFunctionContext,
+  today: string,
+) {
+  const read = inboxReaders(ctx, today);
+  const [actor, own, scans] = await Promise.all([
+    decidingActor(ctx, today),
+    linkedEmployee(ctx),
+    Promise.all(
+      REQUEST_KINDS.map((kind) =>
+        ctx.tenantDb
+          .byIndex<Request>("hrRequests", "by_orgId_kind_status_fromDate", [
+            { field: "kind", value: kind },
+            { field: "status", value: "PENDING" },
+          ])
+          .take(ELSEWHERE_SCAN),
+      ),
+    ),
+  ]);
+  const { hrSites } = actor;
+  const waiting: Request[] = [];
+  for (const row of scans.flat()) {
+    const step = row.steps[row.currentStep];
+    if (
+      step?.lane === "USERS" &&
+      // A colleague's own agreement cannot move to another person.
+      step.label !== COLLEAGUE &&
+      !step.approverUserIds.includes(ctx.tenant.actor._id) &&
+      // Nobody moves their own request.
+      row.employeeId !== own?._id &&
+      row.submittedByUserId !== ctx.tenant.actor._id &&
+      hrSites !== null &&
+      (await siteAllowed(ctx, hrSites, row.warehouseId))
+    )
+      waiting.push(row);
+  }
+  waiting.sort((left, right) => left.submittedAt - right.submittedAt);
+  return {
+    items: await Promise.all(
+      waiting.slice(0, ELSEWHERE_ROWS).map(async (row) => ({
+        ...(await summary(ctx, row)),
+        ...(await requestFacts(ctx, row, read)),
+        source: "REQUEST" as const,
+        purpose: "DECISION" as const,
+        standsInFor: null,
+        waitsFor: await Promise.all(
+          row.steps[row.currentStep]!.approverUserIds.map(read.name),
+        ),
+      })),
+    ),
+    complete:
+      waiting.length <= ELSEWHERE_ROWS &&
+      scans.every((rows) => rows.length < ELSEWHERE_SCAN),
+  };
 }
 
 /* Leave -------------------------------------------------------------------- */
@@ -208,7 +262,7 @@ async function mayBeOnLeaveStep(
 async function leaveRanges(
   ctx: TenantFunctionContext,
   today: string,
-  read: Readers,
+  read: InboxReaders,
   counting: boolean,
 ) {
   const scope = await leaveScope(ctx);
@@ -232,6 +286,13 @@ async function leaveRanges(
       return [];
   }
   const grants = new Map<string, Promise<boolean>>();
+  const away = async (row: Leave, employee: Employee) => {
+    const step = stepOf(row);
+    return await read.standsInFor(
+      "LEAVE",
+      step === undefined ? [employee.supervisorUserId] : step.approverUserIds,
+    );
+  };
   const show = async (row: Leave, employee: Employee) => ({
     source: "LEAVE" as const,
     id: row._id,
@@ -242,7 +303,10 @@ async function leaveRanges(
     type: row.type,
     fromDate: row.from,
     toDate: row.to,
+    /** The working days it takes; the range may hold days off too. */
+    dates: row.dates,
     days: row.days,
+    left: await leaveLeft(ctx, employee, row),
     partial: row.partial ?? null,
     purpose:
       row.status === "PENDING"
@@ -252,7 +316,17 @@ async function leaveRanges(
     hasSteps: row.steps !== undefined,
     currentStep: row.currentStep ?? 0,
     stepCount: row.steps?.length ?? 1,
-    attachments: row.attachmentIds?.length ?? 0,
+    approvedBy:
+      row.status === "PENDING"
+        ? await read.name(
+            row.steps?.[(row.currentStep ?? 0) - 1]?.decidedByUserId,
+          )
+        : null,
+    /** Leave the law gives can go back only when it no longer fits. */
+    canDecline: DISCRETIONARY_LEAVE_TYPES.has(row.type),
+    standsInFor:
+      scope.reviews && scope.admin ? null : await away(row, employee),
+    attachments: await attachmentViews(ctx, row.attachmentIds ?? []),
   });
   return WAITING_LEAVE.map(
     (status) =>
@@ -276,11 +350,18 @@ async function leaveRanges(
 
 /* Time corrections --------------------------------------------------------- */
 
-async function correctionRanges(ctx: TenantFunctionContext, read: Readers) {
+async function correctionRanges(
+  ctx: TenantFunctionContext,
+  read: InboxReaders,
+) {
   const scope = await timeScope(ctx);
   if (scope === null) return [];
   const grants = new Map<string, Promise<boolean>>();
-  const show = async (row: Correction, employee: Employee) => {
+  const show = async (
+    row: Correction,
+    employee: Employee,
+    lane: string | null,
+  ) => {
     const day = await ctx.tenantDb.get<Doc<"hrAttendanceDays">>(
       "hrAttendanceDays",
       row.dayId,
@@ -303,6 +384,10 @@ async function correctionRanges(ctx: TenantFunctionContext, read: Readers) {
         startAt: day?.plan.startAt ?? null,
         endAt: day?.plan.endAt ?? null,
       },
+      // Their own team, a department and everybody at a site are the actor's.
+      standsInFor: lane?.startsWith("team:")
+        ? await read.standsInFor("TIME", [employee.supervisorUserId])
+        : null,
     };
   };
   return [
@@ -316,9 +401,14 @@ async function correctionRanges(ctx: TenantFunctionContext, read: Readers) {
       check: async (row) => {
         const employee = await read.employee(row.employeeId);
         if (employee === null) return null;
-        const blocker = await timeReviewAccess(ctx, scope, employee, grants);
+        const { blocker, lane } = await timeReview(
+          ctx,
+          scope,
+          employee,
+          grants,
+        );
         if (blocker === "LIMIT_EXCEEDED") return blocker;
-        return blocker === null ? () => show(row, employee) : null;
+        return blocker === null ? () => show(row, employee, lane) : null;
       },
     } satisfies InboxRange<Correction>,
   ];
@@ -329,14 +419,15 @@ async function correctionRanges(ctx: TenantFunctionContext, read: Readers) {
 async function accessRanges(
   ctx: TenantFunctionContext,
   now: number,
-  read: Readers,
+  read: InboxReaders,
 ) {
   const manages = await grantedPermissionsAmong(ctx, [
     ACCESS_PERMISSION.rolesManage,
   ]);
   if (manages.length === 0) return [];
   const show = async (row: AccessChange) => {
-    const [role, target] = await Promise.all([
+    const [blockedBy, role, target] = await Promise.all([
+      approvalBlockedBy(ctx, row),
       ctx.tenantDb.get<Doc<"roles">>("roles", row.roleId),
       row.targetMembershipId === undefined
         ? null
@@ -355,6 +446,8 @@ async function accessRanges(
       requestedByName: await read.name(row.requestedByUserId),
       expiresAt: row.expiresAt,
       addedCodes: row.addedCodes,
+      /** Why the actor can only turn it down, or null. */
+      blockedBy,
     };
   };
   return [
@@ -381,7 +474,7 @@ export async function inboxRanges(
   day: { readonly today: string; readonly now: number },
   counting: boolean,
 ) {
-  const read = readers(ctx);
+  const read = inboxReaders(ctx, day.today);
   return [
     ...(await requestRanges(ctx, day.today, read)),
     ...(await leaveRanges(ctx, day.today, read, counting)),

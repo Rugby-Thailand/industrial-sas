@@ -170,7 +170,7 @@ describe("desktop page error boundary", () => {
 
   it.each([
     ["/finished-goods/scan", "/finished-goods", "Finished goods"],
-    ["/hr/leave/review/request-1", "/hr/leave/review", "HR approvals"],
+    ["/hr/leave/review/request-1", "/hr/approvals", "HR approvals"],
     ["/hr/today", "/dashboard", "Home"],
   ])(
     "sends a failure at %s to %s, never to the failed page itself",

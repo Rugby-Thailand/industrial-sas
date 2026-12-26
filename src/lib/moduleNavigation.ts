@@ -115,6 +115,17 @@ const HR_BARS: readonly {
       "hr.profile",
     ],
   },
+  // Staff who decide for somebody else, or are named on a flow
+  {
+    when: ["hr.approvals"],
+    places: [
+      "hr.today",
+      "hr.approvals",
+      "hr.requests",
+      "hr.payslips",
+      "hr.profile",
+    ],
+  },
   // Staff
   {
     when: [],

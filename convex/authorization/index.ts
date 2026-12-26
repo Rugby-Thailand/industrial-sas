@@ -9,4 +9,5 @@ export {
   staffEnabled,
 } from "./chatAccess";
 export { entitlementEnabled, roleCodes, visibleCodes } from "./roleRules";
+export { approvalBlockedBy } from "./roleChanges";
 export { effectiveGrantsOf } from "./roles";

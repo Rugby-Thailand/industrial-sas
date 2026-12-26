@@ -53,6 +53,7 @@ vi.mock("@/i18n/navigation", () => ({
 import { HrAnnouncementsScreen } from "./AnnouncementsScreen";
 import { HrPayslipsScreen } from "./EmployeePayslipsScreen";
 import { HrEmployeesScreen } from "./EmployeesScreen";
+import { ApprovalsScreen } from "./approvals/ApprovalsScreen";
 import { HrHistoryScreen } from "./HistoryScreen";
 import { HrHolidaysScreen } from "./HolidaysScreen";
 import {
@@ -109,6 +110,7 @@ const SCREENS: readonly (readonly [string, ComponentType])[] = [
   ["/hr/payslips/import", HrPayslipImportScreen],
   ["/hr/profile", HrProfileScreen],
   ["/hr/review", HrReviewScreen],
+  ["/hr/approvals", ApprovalsScreen],
   ["/hr/employees", HrEmployeesScreen],
   ["/hr/periods", HrPeriodsScreen],
   ["/hr/settings", HrSettingsScreen],

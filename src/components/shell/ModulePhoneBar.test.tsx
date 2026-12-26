@@ -11,6 +11,7 @@ const state = vi.hoisted(() => ({
   pathname: "/hr/today",
   search: "",
   granted: [] as string[],
+  standsIn: false,
 }));
 
 vi.mock("@/components/ui/sidebar", () => ({
@@ -36,7 +37,21 @@ vi.mock("@/components/shell/useVisibleNavigation", async () => {
       settled: state.settled,
       showHome: true,
       sections: [
-        ...navigation.visibleDesktopNavigation(state.granted),
+        ...navigation.visibleDesktopNavigation(state.granted).map((section) =>
+          // `useVisibleNavigation` adds it while something waits for them.
+          state.standsIn && section.labelKey === "sectionHr"
+            ? {
+                ...section,
+                items: navigation.DESKTOP_NAVIGATION.flatMap((all) =>
+                  all.items.filter(
+                    (item) =>
+                      item.key === "hr.approvals" ||
+                      section.items.includes(item),
+                  ),
+                ),
+              }
+            : section,
+        ),
         {
           ...navigation.PURCHASING_NAVIGATION,
           items: navigation.PURCHASING_NAVIGATION.items.filter((item) =>
@@ -86,6 +101,7 @@ beforeEach(() => {
     pathname: "/hr/today",
     search: "",
     granted: [...HR, ...PURCHASING],
+    standsIn: false,
   });
 });
 afterEach(() => vi.restoreAllMocks());
@@ -158,6 +174,19 @@ describe("the phone's bottom bar", () => {
     expect(
       screen.getByRole("link", { name: /^Approvals/ }),
     ).toHaveAccessibleName("Approvals 3 waiting");
+  });
+
+  it("gives staff who decide for somebody else a place for it", () => {
+    state.granted = ["hr.self.access"];
+    state.standsIn = true;
+    show({ "hr.approvals": 1 });
+    expect(names()).toEqual([
+      "Today",
+      "1Approvals 1 waiting",
+      "Requests",
+      "Pay",
+      "Me",
+    ]);
   });
 
   it("draws no number while nothing supplies one", () => {

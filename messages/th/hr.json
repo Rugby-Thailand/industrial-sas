@@ -312,7 +312,8 @@
       "openOnPage": "{count} รายการรอตรวจสอบในหน้านี้",
       "certifiedOnPage": "{count} รายการรับรองแล้วในหน้านี้",
       "disposed": "บันทึกผลแล้ว",
-      "returnedHint": "พนักงานแก้ไขคำขอและส่งใหม่ได้"
+      "returnedHint": "พนักงานแก้ไขคำขอและส่งใหม่ได้",
+      "seeAll": "ดูทุกอย่างที่รอคุณ"
     },
     "employees": {
       "title": "พนักงาน",
@@ -885,26 +886,26 @@
       "RECALCULATION_TOO_LARGE": "เลือกวันมากเกินไปในครั้งเดียว",
       "RECALCULATION_STALE": "ข้อมูลเปลี่ยนไประหว่างที่ดู ดูผลอีกครั้งแล้วยืนยัน",
       "RECALCULATION_NOTHING_TO_DO": "วันนี้แก้ไม่ได้ หรือไม่มีอะไรต้องคำนวณ",
-      "REQUEST_OVERLAP": "วันนั้นมีคำขอเรื่องนี้อยู่แล้ว",
-      "REQUEST_DAY_USED": "วันนั้นมีการเปลี่ยนตารางไปแล้ว",
-      "SWAP_SHIFT_REQUIRED": "วันนั้นคุณไม่ได้อยู่ในกะที่มีชื่อ จึงสลับไม่ได้",
+      "REQUEST_OVERLAP": "วันนั้นมีคำขออื่นอยู่แล้ว",
+      "REQUEST_DAY_USED": "วันนั้นมีการลงเวลาหรือคำขออื่นแล้ว",
+      "SWAP_SHIFT_REQUIRED": "ทั้งสองคนต้องมีกะที่มีชื่อในวันนั้น",
       "SWAP_DATE_NOT_WORKABLE": "วันนั้นสลับกะไม่ได้",
       "SWAP_DATE_PAST": "สลับกะย้อนหลังไม่ได้",
-      "SWAP_SAME_SHIFT": "คุณสองคนอยู่กะเดียวกันในวันนั้น",
-      "SWAP_STALE": "ตารางกะเปลี่ยนไปแล้ว เลือกใหม่อีกครั้ง",
+      "SWAP_SAME_SHIFT": "ทั้งสองคนอยู่กะเดียวกันแล้ว",
+      "SWAP_STALE": "กะของคนใดคนหนึ่งเปลี่ยนไปแล้ว ต้องขอใหม่",
       "COLLEAGUE_NOT_LINKED": "คนนี้ยังตกลงในระบบไม่ได้ เลือกคนอื่น",
-      "COLLEAGUE_INVALID": "เลือกคนอื่นที่จะสลับ",
-      "SHIFT_CHANGE_NO_DATES": "วันที่เลือกไม่มีวันที่เปลี่ยนกะได้",
-      "SHIFT_UNAVAILABLE": "กะนี้ใช้ไม่ได้แล้ว เลือกกะอื่น",
+      "COLLEAGUE_INVALID": "สลับกะกับคนนี้ไม่ได้แล้ว",
+      "SHIFT_CHANGE_NO_DATES": "ไม่มีวันทำงานให้เปลี่ยนกะในช่วงนี้",
+      "SHIFT_UNAVAILABLE": "กะนี้ใช้ไม่ได้แล้ว",
       "NOT_A_HOLIDAY": "วันนั้นไม่ใช่วันหยุดบริษัท",
-      "HOLIDAY_NOT_ON_WORKDAY": "วันหยุดนี้ไม่ตรงกับวันทำงานของคุณ",
+      "HOLIDAY_NOT_ON_WORKDAY": "วันหยุดนี้ไม่ตรงกับวันทำงาน",
       "SUBSTITUTE_NOT_WORKDAY": "วันใหม่ต้องเป็นวันทำงาน",
       "LOCATION_REQUIRED": "บอกสถานที่ที่จะไป",
       "LOCATION_INVALID": "ชื่อสถานที่ยาวเกินไป",
       "HOURS_INVALID": "ตรวจเวลาที่กรอกอีกครั้ง",
       "HOURS_SINGLE_DATE": "ใส่เวลาได้เมื่อเลือกวันเดียว",
-      "DATE_RANGE_INVALID": "เลือกช่วงวันที่ใหม่",
-      "OT_INSIDE_SHIFT": "เวลานี้อยู่ในกะปกติ เลือกเวลานอกกะ",
+      "DATE_RANGE_INVALID": "วันสุดท้ายต้องไม่ก่อนวันแรกและไม่ก่อนวันนี้",
+      "OT_INSIDE_SHIFT": "เวลาโอทีอยู่ในเวลากะแล้ว",
       "OT_NO_SCHEDULE": "วันนั้นยังไม่มีตารางทำงาน",
       "OT_FREELANCE": "คนทำงานอิสระขอโอทีไม่ได้",
       "OT_INTERVALS_INVALID": "ตรวจเวลาโอทีอีกครั้ง",
@@ -913,7 +914,7 @@
       "OT_TENURE": "อายุงานยังไม่ถึงกำหนดขอโอที",
       "OT_GROUP_EXCLUDED": "กลุ่มงานของคุณไม่มีโอที",
       "REQUEST_KIND_DISABLED": "บริษัทปิดคำขอเรื่องนี้อยู่",
-      "REQUEST_KIND_UNAVAILABLE": "ยังส่งคำขอเรื่องนี้ไม่ได้",
+      "REQUEST_KIND_UNAVAILABLE": "ยังใช้คำขอแบบนี้ไม่ได้",
       "REQUEST_ATTACHMENT_REQUIRED": "แนบไฟล์ก่อนส่ง",
       "REQUEST_GENDER_NOT_ELIGIBLE": "คำขอนี้ใช้กับคุณไม่ได้",
       "REQUEST_TOO_SHORT": "เวลาที่ขอน้อยกว่าที่บริษัทกำหนด",
@@ -969,7 +970,24 @@
       "CLOCK_NO_WAY": "ยังไม่มีจุดลงเวลาที่เปิดอยู่ แจ้ง HR แล้วขอแก้เวลาไว้ก่อน",
       "CLOCK_PHOTO_NOT_SENT": "ส่งรูปไม่สำเร็จ รูปยังอยู่ แตะใหม่อีกครั้ง",
       "LOCATION_DENIED": "โทรศัพท์ไม่ให้ใช้ตำแหน่ง เปิดสิทธิ์ตำแหน่งของเว็บนี้แล้วแตะใหม่",
-      "LOCATION_NOT_FOUND": "หาตำแหน่งไม่เจอ เปิด GPS หรือออกไปที่โล่งแล้วแตะใหม่"
+      "LOCATION_NOT_FOUND": "หาตำแหน่งไม่เจอ เปิด GPS หรือออกไปที่โล่งแล้วแตะใหม่",
+      "REQUEST_NOT_PENDING": "คำขอนี้ไม่ได้รออนุมัติแล้ว",
+      "NOT_CURRENT_APPROVER": "ตอนนี้คำขอนี้ไม่ได้รอคุณ",
+      "APPROVER_INVALID": "ให้คนนี้อนุมัติคำขอนี้ไม่ได้",
+      "DELEGATE_INVALID": "ให้คนนี้ทำแทนไม่ได้",
+      "APPROVAL_EXPIRED": "คำขอนี้หมดเวลาแล้ว",
+      "SELF_APPROVAL": "ผู้ดูแลอีกคนต้องเป็นผู้อนุมัติคำขอของคุณ",
+      "ADVANCE_NOT_CONFIGURED": "ยังไม่ได้เปิดให้เบิกเงินล่วงหน้า",
+      "ADVANCE_OVER_LIMIT": "ยอดเบิกล่วงหน้าเกินวงเงิน",
+      "ADVANCE_SALARY_UNKNOWN": "ยังไม่มีข้อมูลเงินเดือน จึงคิดวงเงินไม่ได้",
+      "ADVANCE_WORKED_DAYS_REQUIRED": "พนักงานทำงานยังไม่ครบวันที่กำหนด",
+      "CLAIM_ALREADY_PAID": "รายการนี้จ่ายเงินไปแล้ว",
+      "PAY_MONTH_INVALID": "เดือนที่จ่ายใช้ไม่ได้แล้ว",
+      "REQUESTER_HOLDS_ROLE": "ผู้ขอมีบทบาทนี้แล้ว ไม่อนุมัติคำขอนี้ หรือถอดบทบาทจากผู้ขอก่อน",
+      "ROLE_ARCHIVED": "บทบาทนี้เลิกใช้แล้ว",
+      "MEMBERSHIP_NOT_FOUND": "คนนี้ไม่ได้อยู่ในองค์กรแล้ว",
+      "MEMBERSHIP_ROLE_LIMIT": "คนนี้มีบทบาทครบจำนวนแล้ว ถอดบทบาทอื่นก่อน",
+      "APPROVAL_STALE": "บทบาทนี้เปลี่ยนไปหลังจากมีคำขอ ให้ขอใหม่"
     },
     "selfService": {
       "title": "งานของคุณ",
@@ -1280,7 +1298,8 @@
       "revisions": "เวอร์ชันที่ส่งก่อนหน้า",
       "revision": "เวอร์ชัน {version}",
       "discardEdit": "ปิดการแก้ไข",
-      "queuePagination": "หน้ารายการคำขอลา"
+      "queuePagination": "หน้ารายการคำขอลา",
+      "seeAll": "ดูทุกอย่างที่รอคุณ"
     },
     "notifications": {
       "reviewCorrections": "คำขอแก้ไขเวลาที่รอคุณตรวจสอบ",
@@ -2495,6 +2514,179 @@
         "has": "รหัส {number}",
         "unlink": "เอา {name} ออกจากเครื่องนี้",
         "notYourself": "เพิ่มรหัสของตัวเองไม่ได้ ให้คนอื่นที่ดูแลกฎเพิ่มให้"
+      }
+    },
+    "approvals": {
+      "title": "รออนุมัติ",
+      "list": "รายการที่รอคุณ",
+      "loading": "กำลังโหลดรายการที่รอคุณ",
+      "pages": "หน้าของรายการที่รอคุณ",
+      "nothing": "ไม่มีงานค้าง",
+      "kinds": {
+        "OVERTIME": "โอที",
+        "OFFSITE": "นอกสถานที่",
+        "HOME": "ทำงานที่บ้าน",
+        "HOLIDAY_CHANGE": "เลื่อนวันหยุด",
+        "SHIFT_CHANGE": "เปลี่ยนกะ",
+        "SHIFT_SWAP": "สลับกะ",
+        "EXPENSE": "เบิกค่าใช้จ่าย",
+        "ADVANCE": "เบิกเงินล่วงหน้า",
+        "CORRECTION": "แก้เวลา",
+        "ROLE_EDIT": "แก้สิทธิ์ของบทบาท",
+        "ROLE_ASSIGNMENT": "เปลี่ยนบทบาท"
+      },
+      "cancelling": "ขอยกเลิก{what}",
+      "twoDays": "{first} และ {second}",
+      "action": "{action} {title} ของ{name}",
+      "verbs": {
+        "DECISION": {
+          "YES": {
+            "do": "อนุมัติ",
+            "doing": "กำลังอนุมัติ",
+            "done": "อนุมัติแล้ว"
+          },
+          "RETURN": {
+            "do": "ส่งกลับให้แก้",
+            "doing": "กำลังส่งกลับ",
+            "done": "ส่งกลับแล้ว"
+          },
+          "REJECT": {
+            "do": "ไม่อนุมัติ",
+            "doing": "กำลังบันทึก",
+            "done": "ไม่อนุมัติ"
+          },
+          "no": "ส่งกลับ"
+        },
+        "CANCELLATION": {
+          "YES": {
+            "do": "ให้ยกเลิก",
+            "doing": "กำลังยกเลิก",
+            "done": "ยกเลิกแล้ว"
+          },
+          "RETURN": {
+            "do": "ไม่ให้ยกเลิก",
+            "doing": "กำลังบันทึก",
+            "done": "ไม่ให้ยกเลิก"
+          },
+          "no": "ไม่ให้ยกเลิก"
+        },
+        "AGREEMENT": {
+          "YES": {
+            "do": "ตกลง",
+            "doing": "กำลังตอบตกลง",
+            "done": "ตกลงแล้ว"
+          },
+          "REJECT": {
+            "do": "ไม่ตกลง",
+            "doing": "กำลังบันทึก",
+            "done": "ไม่ตกลง"
+          },
+          "no": "ไม่ตกลง"
+        }
+      },
+      "undo": "เลิกทำ",
+      "undoOf": "เลิกทำ {title} ของ{name}",
+      "reason": "เหตุผล",
+      "reasonHint": "ระบุเหตุผล",
+      "outcome": {
+        "APPROVED": "อนุมัติแล้ว",
+        "RETURNED": "ส่งกลับแล้ว",
+        "REJECTED": "ไม่อนุมัติ",
+        "CANCELLED": "ให้ยกเลิกแล้ว",
+        "KEPT": "ไม่ให้ยกเลิก",
+        "WITHDRAWN": "ถอนคำขอแล้ว",
+        "MOVED": "ย้ายให้คนอื่นแล้ว",
+        "EXPIRED": "หมดเวลาแล้ว",
+        "CHANGED": "รายการนี้เปลี่ยนไปแล้ว",
+        "GONE": "รายการนี้ไม่ได้รอคุณแล้ว"
+      },
+      "left": "เหลือ {days} วัน",
+      "strip": "ขอ {days} วัน {dates}",
+      "days": "{days} วัน",
+      "hours": {
+        "week": "{asked} จาก {limit} ชม. {when}",
+        "weekMore": "{given} + {asked} จาก {limit} ชม. {when}",
+        "thisWeek": "สัปดาห์นี้",
+        "weekOf": "สัปดาห์ {date}",
+        "over": "เกิน {hours} ชม.",
+        "spoken": "ขอ {asked} ชม. อนุมัติไปแล้ว {given} ชม. ทำได้ไม่เกิน {limit} ชม. {when}"
+      },
+      "time": {
+        "in": "เข้า {time}",
+        "out": "ออก {time}",
+        "asked": "ขอเป็น {from}–{to}",
+        "clocked": "ลงเวลาไว้ {from}–{to}",
+        "none": "ไม่มี",
+        "shift": "กะ {from}–{to}"
+      },
+      "swap": {
+        "agreed": "อีกฝ่ายตกลงแล้ว",
+        "yours": "ขอสลับกับกะของคุณ",
+        "with": "{name} สลับกับ {colleague} {date}"
+      },
+      "holiday": "จาก {from} เป็น {to}",
+      "money": {
+        "installments": "หัก {count} เดือน เริ่ม {month}"
+      },
+      "access": {
+        "asks": "{name} เป็นคนขอ",
+        "hoursLeft": "เหลือ {hours} ชม.",
+        "minutesLeft": "เหลือ {minutes} นาที",
+        "adds": "เพิ่มสิทธิ์สำคัญ",
+        "to": "ให้ {name}"
+      },
+      "approvedBy": "{name} อนุมัติแล้ว",
+      "standsInFor": "อนุมัติแทน {name} (ไม่อยู่ถึง {date})",
+      "asked": "ขอเมื่อ {when}",
+      "step": "ขั้น {step} จาก {total}",
+      "files": "ไฟล์แนบ",
+      "openFile": "เปิด {name}",
+      "move": {
+        "do": "ย้ายให้คนอื่น",
+        "title": "ย้าย {title} ของ{name}",
+        "who": "ให้ใครอนุมัติ",
+        "save": "ย้าย",
+        "done": "ย้ายให้ {name} แล้ว"
+      },
+      "elsewhere": {
+        "show": "รอคนอื่น",
+        "none": "ไม่มีคำขอที่รอคนอื่น",
+        "waits": "รอ {names}",
+        "nobody": "ไม่มีผู้อนุมัติ",
+        "more": "แสดงเฉพาะรายการแรก ๆ"
+      },
+      "people": {
+        "choose": "เลือกคน",
+        "none": "ไม่พบคนที่เลือกได้",
+        "search": "ค้นหาชื่อ",
+        "pages": "หน้าของรายชื่อ",
+        "missing": "เลือกคนก่อน"
+      },
+      "standIn": {
+        "set": "ตั้งคนทำแทน",
+        "who": "ใครทำแทน",
+        "from": "ตั้งแต่",
+        "to": "ถึง",
+        "save": "บันทึก",
+        "end": "ยกเลิก",
+        "endOf": "ยกเลิกให้ {name} ทำแทน",
+        "given": "{name} อนุมัติแทนคุณ",
+        "received": "คุณอนุมัติแทน {name}",
+        "dates": "เฉพาะ {dates}",
+        "saved": "ตั้ง {name} ทำแทนแล้ว",
+        "ended": "ยกเลิกแล้ว",
+        "dateInvalid": "วันสุดท้ายต้องไม่ก่อนวันแรกและไม่ก่อนวันนี้",
+        "kinds": {
+          "LEAVE": "การลา",
+          "TIME": "การแก้เวลา",
+          "OVERTIME": "โอที",
+          "OFFSITE": "นอกสถานที่",
+          "HOLIDAY_CHANGE": "เลื่อนวันหยุด",
+          "SHIFT_CHANGE": "เปลี่ยนกะ",
+          "SHIFT_SWAP": "สลับกะ",
+          "EXPENSE": "เบิกค่าใช้จ่าย",
+          "ADVANCE": "เบิกเงินล่วงหน้า"
+        }
       }
     }
   }

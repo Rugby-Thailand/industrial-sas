@@ -363,7 +363,7 @@ describe("sending", () => {
     offsite();
     fireEvent.click(send());
     expect(
-      await screen.findByText("You already asked for this on that day"),
+      await screen.findByText("There is already another request on that day."),
     ).toBeVisible();
     expect(reason()).toHaveValue("Install");
     // Changing something clears the refusal and allows another try.
@@ -521,7 +521,7 @@ describe("a swap", () => {
     show("?kind=swap");
     tap(/30 Dec/);
     write("Doctor");
-    expect(screen.getByText(/not on a named shift that day/)).toBeVisible();
+    expect(screen.getByText(/Both need a named shift/)).toBeVisible();
     expect(
       screen.queryByRole("radiogroup", { name: "Swap with" }),
     ).not.toBeInTheDocument();

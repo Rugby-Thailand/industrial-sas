@@ -119,6 +119,7 @@ import {
   renderWithIntl,
 } from "../../../tests/fixtures/intl-render";
 import { HrAnnouncementsScreen } from "./AnnouncementsScreen";
+import { ApprovalsScreen } from "./approvals/ApprovalsScreen";
 import { HrDayScreen } from "./DayScreen";
 import { HrPayslipsScreen } from "./EmployeePayslipsScreen";
 import { HrEmployeesScreen } from "./EmployeesScreen";
@@ -221,6 +222,7 @@ const PAGES: Readonly<
     "leave",
     (r) => <HrLeaveReviewDetailScreen requestId={r.reportLeave} />,
   ],
+  approvals: ["approvals", () => <ApprovalsScreen />],
   notifications: ["notifications", () => <HrNotificationsScreen />],
   payslips: ["payslips", () => <HrPayslipsScreen />],
   "payslips/[rowId]": [
@@ -580,10 +582,14 @@ describe.each(ROLES)("as %s", (role) => {
       const offered = HR_DESTINATIONS.filter(
         ({ kind, href }) => kind !== "SECTION" && href === address,
       );
-      if (offered.length > 0)
-        expect(screen.queryByTestId("hr-denied") === null).toBe(
-          offered.some(({ key }) => canOpenTarget({ key }, codesOf(role))),
-        );
+      const opens = screen.queryByTestId("hr-denied") === null;
+      const isOffered = offered.some(({ key }) =>
+        canOpenTarget({ key }, codesOf(role)),
+      );
+      // Approvals opens for all staff. Without a permission of their own they
+      // get it in the menu while something waits (`useVisibleNavigation`).
+      if (path === "/hr/approvals" && !isOffered) expect(opens).toBe(true);
+      else if (offered.length > 0) expect(opens).toBe(isOffered);
       await openEveryPart();
       expect(refused).toEqual([]);
       expect(screen.queryByTestId("page-error")).toBeNull();

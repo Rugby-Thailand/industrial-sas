@@ -312,7 +312,8 @@
       "openOnPage": "{count, plural, one {# item needs review on this page} other {# items need review on this page}}",
       "certifiedOnPage": "{count, plural, one {# certified item on this page} other {# certified items on this page}}",
       "disposed": "Decision saved",
-      "returnedHint": "The employee can correct the request and send it again."
+      "returnedHint": "The employee can correct the request and send it again.",
+      "seeAll": "See everything that waits for you"
     },
     "employees": {
       "title": "Employees",
@@ -885,26 +886,26 @@
       "RECALCULATION_TOO_LARGE": "Too many days at once",
       "RECALCULATION_STALE": "Something changed while you looked. Check the result again, then confirm.",
       "RECALCULATION_NOTHING_TO_DO": "There is nothing to calculate again",
-      "REQUEST_OVERLAP": "You already asked for this on that day",
-      "REQUEST_DAY_USED": "The schedule of that day was already changed",
-      "SWAP_SHIFT_REQUIRED": "You are not on a named shift that day, so it cannot be swapped",
+      "REQUEST_OVERLAP": "There is already another request on that day.",
+      "REQUEST_DAY_USED": "That day already has clock times or another request.",
+      "SWAP_SHIFT_REQUIRED": "Both need a named shift on that day.",
       "SWAP_DATE_NOT_WORKABLE": "That day cannot be swapped",
       "SWAP_DATE_PAST": "A past day cannot be swapped",
-      "SWAP_SAME_SHIFT": "You are both on the same shift that day",
-      "SWAP_STALE": "The shifts have changed. Choose again",
+      "SWAP_SAME_SHIFT": "Both already have the same shift.",
+      "SWAP_STALE": "One of the shifts has changed. It has to be asked for again.",
       "COLLEAGUE_NOT_LINKED": "This person cannot agree in the app yet. Choose somebody else",
-      "COLLEAGUE_INVALID": "Choose somebody else to swap with",
-      "SHIFT_CHANGE_NO_DATES": "None of these days can change shift",
-      "SHIFT_UNAVAILABLE": "This shift is no longer in use. Choose another",
+      "COLLEAGUE_INVALID": "Shifts can no longer be swapped with this person.",
+      "SHIFT_CHANGE_NO_DATES": "There is no working day to change in this time.",
+      "SHIFT_UNAVAILABLE": "This shift can no longer be used.",
       "NOT_A_HOLIDAY": "That day is not a company holiday",
-      "HOLIDAY_NOT_ON_WORKDAY": "This holiday is not on one of your working days",
+      "HOLIDAY_NOT_ON_WORKDAY": "This holiday is not on a working day.",
       "SUBSTITUTE_NOT_WORKDAY": "The new day must be a working day",
       "LOCATION_REQUIRED": "Say where you will be",
       "LOCATION_INVALID": "The name of the place is too long",
       "HOURS_INVALID": "Check the times",
       "HOURS_SINGLE_DATE": "Hours are only for a single day",
-      "DATE_RANGE_INVALID": "Pick the days again",
-      "OT_INSIDE_SHIFT": "This is inside your normal shift. Pick a time outside it",
+      "DATE_RANGE_INVALID": "The last day cannot be before the first day or before today.",
+      "OT_INSIDE_SHIFT": "The overtime is inside the shift.",
       "OT_NO_SCHEDULE": "That day has no schedule yet",
       "OT_FREELANCE": "Freelancers cannot ask for OT",
       "OT_INTERVALS_INVALID": "Check the OT times",
@@ -913,7 +914,7 @@
       "OT_TENURE": "You have not worked long enough to ask for OT",
       "OT_GROUP_EXCLUDED": "Your group has no OT",
       "REQUEST_KIND_DISABLED": "Your company has this request switched off",
-      "REQUEST_KIND_UNAVAILABLE": "This request cannot be sent yet",
+      "REQUEST_KIND_UNAVAILABLE": "This kind of request is not in use yet.",
       "REQUEST_ATTACHMENT_REQUIRED": "Attach a file before sending",
       "REQUEST_GENDER_NOT_ELIGIBLE": "This request does not apply to you",
       "REQUEST_TOO_SHORT": "This is shorter than your company allows",
@@ -969,7 +970,24 @@
       "CLOCK_NO_WAY": "No clock-in place is open yet. Tell HR, and ask for a time fix for now.",
       "CLOCK_PHOTO_NOT_SENT": "The photo was not sent. It is still here; tap again.",
       "LOCATION_DENIED": "The phone blocks your position. Allow it for this site, then tap again.",
-      "LOCATION_NOT_FOUND": "Your position was not found. Turn on GPS or go into the open, then tap again."
+      "LOCATION_NOT_FOUND": "Your position was not found. Turn on GPS or go into the open, then tap again.",
+      "REQUEST_NOT_PENDING": "This request no longer waits for approval.",
+      "NOT_CURRENT_APPROVER": "This request does not wait for you now.",
+      "APPROVER_INVALID": "This person cannot approve this request.",
+      "DELEGATE_INVALID": "This person cannot stand in.",
+      "APPROVAL_EXPIRED": "The time for this change has run out.",
+      "SELF_APPROVAL": "Another access administrator must approve your change.",
+      "ADVANCE_NOT_CONFIGURED": "Pay advances are not switched on.",
+      "ADVANCE_OVER_LIMIT": "This is more than the advance limit.",
+      "ADVANCE_SALARY_UNKNOWN": "The limit is unknown because no salary is set.",
+      "ADVANCE_WORKED_DAYS_REQUIRED": "They have not worked enough days yet.",
+      "CLAIM_ALREADY_PAID": "This has already been paid.",
+      "PAY_MONTH_INVALID": "The payroll month can no longer be used.",
+      "REQUESTER_HOLDS_ROLE": "The person who asked now holds this role. Do not approve it, or take the role from them first.",
+      "ROLE_ARCHIVED": "This role is no longer in use.",
+      "MEMBERSHIP_NOT_FOUND": "This person is no longer in the organization.",
+      "MEMBERSHIP_ROLE_LIMIT": "This person has as many roles as allowed. Take another role away first.",
+      "APPROVAL_STALE": "The role changed after this was asked. Ask for the change again."
     },
     "selfService": {
       "title": "Your tasks",
@@ -1280,7 +1298,8 @@
       "revisions": "Previous submitted versions",
       "revision": "Version {version}",
       "discardEdit": "Close edit",
-      "queuePagination": "Leave review pages"
+      "queuePagination": "Leave review pages",
+      "seeAll": "See everything that waits for you"
     },
     "notifications": {
       "reviewCorrections": "Attendance corrections awaiting your review",
@@ -2495,6 +2514,179 @@
         "has": "Number {number}",
         "unlink": "Take {name} off this device",
         "notYourself": "You cannot add your own number. Ask somebody else who keeps the rules."
+      }
+    },
+    "approvals": {
+      "title": "Approvals",
+      "list": "Waiting for you",
+      "loading": "Loading what waits for you",
+      "pages": "Pages of what waits for you",
+      "nothing": "Nothing is waiting",
+      "kinds": {
+        "OVERTIME": "Overtime",
+        "OFFSITE": "Work elsewhere",
+        "HOME": "Work from home",
+        "HOLIDAY_CHANGE": "Move a day off",
+        "SHIFT_CHANGE": "Change shift",
+        "SHIFT_SWAP": "Swap shifts",
+        "EXPENSE": "Expense claim",
+        "ADVANCE": "Pay advance",
+        "CORRECTION": "Fix time",
+        "ROLE_EDIT": "Change what a role opens",
+        "ROLE_ASSIGNMENT": "Change role"
+      },
+      "cancelling": "Cancel: {what}",
+      "twoDays": "{first} and {second}",
+      "action": "{action}: {title}, {name}",
+      "verbs": {
+        "DECISION": {
+          "YES": {
+            "do": "Approve",
+            "doing": "Approving",
+            "done": "Approved"
+          },
+          "RETURN": {
+            "do": "Send back to fix",
+            "doing": "Sending back",
+            "done": "Sent back"
+          },
+          "REJECT": {
+            "do": "Do not approve",
+            "doing": "Saving",
+            "done": "Not approved"
+          },
+          "no": "Send back"
+        },
+        "CANCELLATION": {
+          "YES": {
+            "do": "Let them cancel",
+            "doing": "Cancelling",
+            "done": "Cancelled"
+          },
+          "RETURN": {
+            "do": "Do not cancel",
+            "doing": "Saving",
+            "done": "Not cancelled"
+          },
+          "no": "Do not cancel"
+        },
+        "AGREEMENT": {
+          "YES": {
+            "do": "Agree",
+            "doing": "Agreeing",
+            "done": "Agreed"
+          },
+          "REJECT": {
+            "do": "Do not agree",
+            "doing": "Saving",
+            "done": "Not agreed"
+          },
+          "no": "Do not agree"
+        }
+      },
+      "undo": "Undo",
+      "undoOf": "Undo: {title}, {name}",
+      "reason": "Reason",
+      "reasonHint": "Give a reason",
+      "outcome": {
+        "APPROVED": "approved this",
+        "RETURNED": "sent this back",
+        "REJECTED": "did not approve this",
+        "CANCELLED": "cancelled this",
+        "KEPT": "did not cancel this",
+        "WITHDRAWN": "withdrew this",
+        "MOVED": "moved this to somebody else",
+        "EXPIRED": "The time ran out",
+        "CHANGED": "This has changed",
+        "GONE": "This no longer waits for you"
+      },
+      "left": "{days, plural, one {# day} other {# days}} left",
+      "strip": "Asks for {days, plural, one {# day} other {# days}}: {dates}",
+      "days": "{days, plural, one {# day} other {# days}}",
+      "hours": {
+        "week": "{asked} of {limit} hours {when}",
+        "weekMore": "{given} + {asked} of {limit} hours {when}",
+        "thisWeek": "this week",
+        "weekOf": "week of {date}",
+        "over": "{hours} hours over",
+        "spoken": "Asks for {asked} hours. {given} hours approved, {limit} allowed {when}"
+      },
+      "time": {
+        "in": "In {time}",
+        "out": "Out {time}",
+        "asked": "Asks for {from}–{to}",
+        "clocked": "Clocked {from}–{to}",
+        "none": "none",
+        "shift": "Shift {from}–{to}"
+      },
+      "swap": {
+        "agreed": "Colleague agreed",
+        "yours": "Asks to swap with your shift",
+        "with": "{name} swaps with {colleague} {date}"
+      },
+      "holiday": "From {from} to {to}",
+      "money": {
+        "installments": "Paid back over {count, plural, one {# month} other {# months}} from {month}"
+      },
+      "access": {
+        "asks": "{name} asked",
+        "hoursLeft": "{hours, plural, one {# hour} other {# hours}} left",
+        "minutesLeft": "{minutes, plural, one {# minute} other {# minutes}} left",
+        "adds": "Adds important access",
+        "to": "For {name}"
+      },
+      "approvedBy": "{name} approved",
+      "standsInFor": "For {name}, away until {date}",
+      "asked": "Asked {when}",
+      "step": "Step {step} of {total}",
+      "files": "Files",
+      "openFile": "Open {name}",
+      "move": {
+        "do": "Move to somebody else",
+        "title": "Move {title}, {name}",
+        "who": "Who should approve",
+        "save": "Move",
+        "done": "Moved to {name}"
+      },
+      "elsewhere": {
+        "show": "Waiting for others",
+        "none": "Nothing waits for others",
+        "waits": "Waits for {names}",
+        "nobody": "Nobody can approve it",
+        "more": "Only the first ones are shown"
+      },
+      "people": {
+        "choose": "Choose a person",
+        "none": "Nobody to choose",
+        "search": "Search a name",
+        "pages": "Pages of people",
+        "missing": "Choose a person first"
+      },
+      "standIn": {
+        "set": "Set a stand-in",
+        "who": "Who stands in",
+        "from": "From",
+        "to": "To",
+        "save": "Save",
+        "end": "End",
+        "endOf": "End {name} standing in",
+        "given": "{name} approves for you",
+        "received": "You approve for {name}",
+        "dates": "only {dates}",
+        "saved": "{name} now stands in",
+        "ended": "Ended",
+        "dateInvalid": "The last day cannot be before the first day or before today",
+        "kinds": {
+          "LEAVE": "leave",
+          "TIME": "time fixes",
+          "OVERTIME": "overtime",
+          "OFFSITE": "work elsewhere",
+          "HOLIDAY_CHANGE": "moved days off",
+          "SHIFT_CHANGE": "shift changes",
+          "SHIFT_SWAP": "shift swaps",
+          "EXPENSE": "expense claims",
+          "ADVANCE": "pay advances"
+        }
       }
     }
   }
