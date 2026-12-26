@@ -20,6 +20,7 @@ import { SectionHeader } from "@/components/ui/SectionHeader";
 import { IconButton } from "@/components/ui/IconButton";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { FOCUS_TARGET_IDS } from "@/lib/navigation";
+import { cn } from "@/lib/utils";
 
 import {
   AddressFields,
@@ -35,6 +36,9 @@ import {
 } from "./HrOrgShared";
 import { HrQueryState, useHrError, WriteFeedback } from "./HrShared";
 import { useHrWrite, type HrWriteState } from "./useHrWrite";
+
+/** Its title floats to sit under the line, so what follows starts below it. */
+const GROUP = "border-t border-border pt-4 [&>legend+*]:clear-both";
 
 interface BankAccount {
   readonly bankName: string;
@@ -307,7 +311,7 @@ function CompanyForm({
           </div>
         </fieldset>
 
-        <fieldset className="space-y-4 border-t border-border pt-4">
+        <fieldset className={cn(GROUP, "space-y-4")}>
           <legend className="float-left mb-3 w-full text-sm font-semibold text-text">
             {t("addressDetails")}
           </legend>
@@ -322,7 +326,7 @@ function CompanyForm({
         </fieldset>
 
         <fieldset
-          className="space-y-3 border-t border-border pt-4"
+          className={cn(GROUP, "space-y-3")}
           aria-describedby={`${accountsId}-hint`}
         >
           <legend className="float-left w-full text-sm font-semibold text-text">
@@ -444,7 +448,7 @@ function CompanyForm({
           </Button>
         </fieldset>
 
-        <fieldset className="space-y-4 border-t border-border pt-4">
+        <fieldset className={cn(GROUP, "space-y-4")}>
           <legend className="float-left mb-3 w-full text-sm font-semibold text-text">
             {t("contact")}
           </legend>
