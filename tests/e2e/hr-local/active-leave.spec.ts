@@ -3,6 +3,9 @@ import { writeFileSync } from "node:fs";
 import { loadHrEnvironment } from "../../../scripts/lib/hr-e2e-env.mjs";
 import { choosePageWorkplace, convexAs, expect, test } from "./fixtures";
 
+/** Starts the reason of every request this test sends. */
+const TRAINING = "TRAIN active leave";
+
 // Illustrative local policy only. All setup writes use shipping authenticated
 // public handlers; no fake actor, auth, response, or shared policy is used.
 test("active illustrative leave submits in UI and claimed dates lock the real roster; self approval stays refused", async ({
@@ -127,10 +130,19 @@ test("active illustrative leave submits in UI and claimed dates lock the real ro
   }
   self = await query("hr/leave:self");
   expect(self.gate).toBeNull();
+  // The account has six days a year. Take back what earlier runs asked for, or
+  // the seventh run finds no day left.
+  for (const old of self.requests)
+    if (old.status === "PENDING" && old.reason?.startsWith(TRAINING))
+      await write("hr/leave:cancel", {
+        leaveRequestId: old._id,
+        expectedVersion: old.version,
+      });
+  self = await query("hr/leave:self");
   const before = self.accounts.find(
     (a: { type: string }) => a.type === "ANNUAL",
   );
-  const reason = `TRAIN active leave ${randomUUID().slice(0, 8)}`;
+  const reason = `${TRAINING} ${randomUUID().slice(0, 8)}`;
   let date = "";
   for (let offset = 14; offset < 35; offset++) {
     const candidate = new Date(`${today}T00:00:00Z`);
