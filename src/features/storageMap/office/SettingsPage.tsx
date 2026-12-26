@@ -8,7 +8,7 @@ import { Notice } from "@/components/ui/Notice";
 import type { RefValue } from "@/lib/convex/clientRef";
 import { useQuery } from "@/lib/convex/react";
 import { stockSettingsRefs } from "@/lib/convex/stockApi";
-import { useStockTexts } from "../data/useStockTexts";
+import { useStockTexts } from "@/features/storageKit";
 import { useDesk, useMapLayer } from "../desk/DeskContext";
 import { changeMapChoices, useMapChoices } from "../desk/mapChoices";
 import { PanelPage } from "../desk/PanelPage";

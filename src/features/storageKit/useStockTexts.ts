@@ -2,7 +2,7 @@
 
 import { useFormatter, useTranslations } from "next-intl";
 import { useCallback, useMemo } from "react";
-import { useList } from "../parts/useList";
+import { useList } from "./useList";
 
 type Values = Readonly<Record<string, string | number>>;
 interface Sentences {

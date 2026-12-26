@@ -6,9 +6,9 @@ import { useDebouncedSearch } from "@/hooks/useScanContinuation";
 import type { RefValue } from "@/lib/convex/clientRef";
 import { useQuery } from "@/lib/convex/react";
 import { shipmentRefs } from "@/lib/convex/stockApi";
+import { useStockTexts } from "@/features/storageKit";
 import type { WantedLine } from "../../../../convex/model/stock/shipping";
 import type { PlacedPallet } from "../data/boardStock";
-import { useStockTexts } from "../data/useStockTexts";
 import { useDesk } from "../desk/DeskContext";
 import { handProblem } from "./shipDraft";
 

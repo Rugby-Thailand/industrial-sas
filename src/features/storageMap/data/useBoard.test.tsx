@@ -15,6 +15,7 @@ const server = vi.hoisted(() => ({
 const ask = vi.hoisted(() => ({
   one: undefined as unknown as (query: Query, args: Args) => unknown,
 }));
+vi.mock("@/i18n/navigation", () => ({ Link: "a" }));
 vi.mock("@/lib/convex/react", async () => {
   const { useMemo } = await import("react");
   return {

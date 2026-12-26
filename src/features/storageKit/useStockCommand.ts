@@ -27,6 +27,8 @@ export interface StockFailure {
   /** The input to mark. */
   readonly field?: string | undefined;
   readonly message: string;
+  /** What the message was filled in with, such as the job that is there. */
+  readonly values?: Values | undefined;
 }
 export interface StockDone {
   readonly documentId: string;
@@ -77,7 +79,7 @@ export function useStockCommand<Mutation extends StockMutation>(
     navigation: "write",
   });
   const refuse = ({ code, field, values }: Refusal) =>
-    setFailure({ code, field, message: errorText(code, values) });
+    setFailure({ code, field, values, message: errorText(code, values) });
 
   function run(content: Content<Mutation>, onDone: (done: StockDone) => void) {
     if (operation.busy) return;

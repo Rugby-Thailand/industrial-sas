@@ -2,8 +2,8 @@
 
 import { useTranslations } from "next-intl";
 import { useMemo } from "react";
+import { useList } from "@/features/storageKit";
 import type { BoardPallet } from "../../../../convex/model/stock/board";
-import { useList } from "../parts/useList";
 import { useWords } from "../parts/useWords";
 import { groupBy } from "../parts/groupBy";
 

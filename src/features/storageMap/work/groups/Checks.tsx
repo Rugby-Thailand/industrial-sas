@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/IconButton";
 import { ListRow } from "@/components/ui/ListRow";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { useStockTexts } from "../../data/useStockTexts";
 import { useDesk } from "../../desk/DeskContext";
 import { Group } from "../../parts/Group";
 import { Late } from "../../parts/Late";
@@ -23,6 +22,7 @@ import { useStartCount } from "../../parts/useStartCount";
 import type { WaitingItem } from "../useWaiting";
 import { palletsOf, type BoardWork, type PalletGroup } from "../waiting";
 import type { StockUnplaced } from "@/lib/convex/stockApi";
+import { useStockTexts } from "@/features/storageKit";
 
 /** Counts that run, and counts somebody has to approve. */
 export function Counts({

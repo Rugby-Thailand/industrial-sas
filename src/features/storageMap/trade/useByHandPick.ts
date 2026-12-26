@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useCallback } from "react";
-import { useStockTexts } from "../data/useStockTexts";
+import { useStockTexts } from "@/features/storageKit";
 import { useDesk } from "../desk/DeskContext";
 import type { MapLayer } from "../desk/mapLayers";
 import { hitOf } from "../desk/search";

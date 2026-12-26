@@ -7,12 +7,12 @@ import { ListRow, RowList } from "@/components/ui/ListRow";
 import { Notice } from "@/components/ui/Notice";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useCan } from "@/hooks/useCan";
+import { useStockTexts } from "@/features/storageKit";
 import {
   conditionAt,
   type PlaceState,
 } from "../../../../convex/model/stock/board";
 import { roomIn } from "../../../../convex/model/stock/fit";
-import { useStockTexts } from "../data/useStockTexts";
 import { useDesk, useMapLayer } from "../desk/DeskContext";
 import type { MapLayer } from "../desk/mapLayers";
 import { PanelPage } from "../desk/PanelPage";

@@ -13,7 +13,7 @@ import {
   deliveryRefs,
   type DeliveryPage as Delivery,
 } from "@/lib/convex/stockApi";
-import { useStockTexts } from "../data/useStockTexts";
+import { TextLine, useStockTexts } from "@/features/storageKit";
 import { useDesk } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
 import { Group } from "../parts/Group";
@@ -21,7 +21,6 @@ import { Person } from "../parts/Person";
 import { useStockTask } from "../parts/useStockTask";
 import { useWords } from "../parts/useWords";
 import { useHeld } from "../parts/useHeld";
-import { TextLine } from "../parts/fields";
 import { FormEnd } from "./FormEnd";
 import { Meter } from "../parts/Meter";
 import { COMING_IN } from "../parts/address";

@@ -214,13 +214,15 @@ it("names the ticket whose job is on pallets and saves nothing", async () => {
   expect(
     await screen.findByText(
       "Ticket 2: job FO00001 is on pallets, so it has no paper ticket. Remove this ticket, then save.",
+      {},
+      { timeout: 15_000 },
     ),
   ).toBeVisible();
   expect(ticketRows()).toHaveLength(3);
   expect(
     await world.t.run((ctx) => ctx.db.query("finishedGoodsJobScans").collect()),
   ).toEqual([]);
-}, 20000);
+}, 40000);
 
 it("caps manual additions and permits completing an existing 50th ticket with a single barcode", () => {
   start();

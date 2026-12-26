@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Notice } from "@/components/ui/Notice";
 import { Segmented } from "@/components/ui/Segmented";
 import { placeSettingsRefs } from "@/lib/convex/stockApi";
+import { NumberBox, useStockTexts } from "@/features/storageKit";
 import {
   conditionAt,
   type PlaceState,
@@ -18,11 +19,9 @@ import {
   positionsOf,
   roomFor,
 } from "../../../../convex/model/stock/fit";
-import { useStockTexts } from "../data/useStockTexts";
 import { useDesk, useMapLayer } from "../desk/DeskContext";
 import type { MapLayer } from "../desk/mapLayers";
 import { PanelPage } from "../desk/PanelPage";
-import { NumberBox } from "../parts/NumberBox";
 import { TaskFailure, TaskFoot } from "../parts/TaskFoot";
 import { useStockTask } from "../parts/useStockTask";
 import { useWords } from "../parts/useWords";

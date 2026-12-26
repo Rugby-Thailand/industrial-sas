@@ -8,11 +8,11 @@ import { CheckboxField } from "@/components/ui/CheckboxControl";
 import { IconButton } from "@/components/ui/IconButton";
 import { useCan } from "@/hooks/useCan";
 import { shipmentRefs, type ShipmentPage } from "@/lib/convex/stockApi";
+import { TextLine, useStockTexts } from "@/features/storageKit";
 import {
   blockedBy,
   roundPieces,
 } from "../../../../convex/model/stock/shipping";
-import { useStockTexts } from "../data/useStockTexts";
 import { useDesk, useMapLayer } from "../desk/DeskContext";
 import { PanelPage } from "../desk/PanelPage";
 import { Ring } from "../parts/Ring";
@@ -22,7 +22,6 @@ import { useReadsCodes } from "../parts/useReadsCodes";
 import { useStockTask } from "../parts/useStockTask";
 import { useWords } from "../parts/useWords";
 import { GOING_OUT } from "../parts/address";
-import { TextLine } from "../parts/fields";
 import { LoadRow, type LoadPallet, type Ticks } from "./LoadRow";
 import { MayDo, WithShipment } from "./records";
 import { palletIn } from "./scanned";
