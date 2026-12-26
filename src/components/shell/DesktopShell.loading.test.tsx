@@ -462,5 +462,6 @@ it("places Customers and Purchasing before Warehouse, in purchasing workflow ord
     "/purchasing?view=receiving",
     "/purchasing?view=finance",
     "/purchasing?view=exceptions",
+    "/purchasing/settings",
   ]);
 });

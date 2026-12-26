@@ -166,16 +166,13 @@ describe("HR page Back", () => {
     SCREENS.filter(
       ([path]) =>
         ![
-          "/hr/leave/review",
           "/hr/announcements/manage",
-          "/hr/payslips/import",
           "/hr/time/periods",
           "/hr/time/periods/version-1",
           "/hr/announcements/notice-1",
           "/hr/leave/request-1",
           "/hr/leave/review/request-1",
           "/hr/payslips/statement-1",
-          "/hr/shifts",
           "/hr/roster",
         ].includes(path),
     ),
@@ -190,15 +187,12 @@ describe("HR page Back", () => {
   );
 
   it.each([
-    ["/hr/shifts", HrShiftsScreen, "/hr/settings"],
-    ["/hr/roster", HrRosterScreen, "/hr/settings"],
-    ["/hr/leave/review", HrLeaveReviewScreen, "/hr/leave"],
+    ["/hr/roster", HrRosterScreen, "/hr/shifts"],
     [
       "/hr/announcements/manage",
       HrAnnouncementManageScreen,
       "/hr/announcements",
     ],
-    ["/hr/payslips/import", HrPayslipImportScreen, "/hr/payslips"],
     ["/hr/time/periods", HrFrozenPeriodsScreen, "/hr/time"],
     [
       "/hr/time/periods/version-1",

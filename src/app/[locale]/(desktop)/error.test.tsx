@@ -170,7 +170,7 @@ describe("desktop page error boundary", () => {
 
   it.each([
     ["/finished-goods/scan", "/finished-goods", "Finished goods"],
-    ["/hr/leave/review/request-1", "/hr/leave/review", "Review leave"],
+    ["/hr/leave/review/request-1", "/hr/leave/review", "HR approvals"],
     ["/hr/today", "/dashboard", "Home"],
   ])(
     "sends a failure at %s to %s, never to the failed page itself",
@@ -189,10 +189,15 @@ describe("desktop page error boundary", () => {
   );
 
   it.each([
-    // The parent the member may open, not the review queue they may not.
-    ["/hr/leave/review/request-1", "/hr/leave", "Leave", "Leave"],
+    // The entry the member may open, not the review queue they may not.
+    [
+      "/hr/leave/review/request-1",
+      "/hr/requests",
+      "My requests",
+      "My requests",
+    ],
     // Their own start page, never Buildings & spots, which would redirect.
-    ["/hr/customize", "/dashboard", "Home", undefined],
+    ["/hr/notifications", "/dashboard", "Home", undefined],
   ])(
     "chooses the way out of %s from an HR-only member's own menu: %s",
     (pathname, href, name, crumb) => {
@@ -325,12 +330,12 @@ describe("desktop page error reference", () => {
   it("names a page outside the menu by its address", () => {
     access.storage = [];
     access.hr = [HR_SELF];
-    navigation.pathname = "/hr/customize";
+    navigation.pathname = "/hr/notifications";
     renderError("en");
 
     expect(
       screen.getByTestId("route-error-reference-detail"),
-    ).toHaveTextContent(`/hr/customize · ${time("en")}`);
+    ).toHaveTextContent(`/hr/notifications · ${time("en")}`);
   });
 
   it("copies the reference, page and time as one line and says so", async () => {

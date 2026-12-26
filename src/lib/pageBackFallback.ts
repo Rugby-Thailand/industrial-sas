@@ -67,13 +67,13 @@ export function moduleBackFallback(currentHref: string): string | null {
   const path = current.pathname;
   for (const [child, parent] of [
     [ROUTES.hrAnnouncementsManage, ROUTES.hrAnnouncements],
-    [ROUTES.hrLeaveReview, ROUTES.hrLeave],
-    [ROUTES.hrPayslipImport, ROUTES.hrPayslips],
     [ROUTES.hrFrozenPeriods, ROUTES.hrTime],
-    [ROUTES.hrShifts, ROUTES.hrSettings],
-    [ROUTES.hrRoster, ROUTES.hrSettings],
+    [ROUTES.hrRoster, ROUTES.hrShifts],
   ])
     if (path === child) return parent!;
+  // Menu entries of their own, though their address sits under another page.
+  if (path === ROUTES.hrLeaveReview || path === ROUTES.hrPayslipImport)
+    return null;
   for (const parent of [
     ROUTES.hrAnnouncements,
     ROUTES.hrLeaveReview,

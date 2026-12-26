@@ -94,7 +94,10 @@ vi.mock("@/i18n/navigation", () => ({
 vi.mock("convex/react", () => ({
   useQuery: () => undefined,
   useQuery_experimental: ({ args }: { args: unknown }) =>
-    args !== "skip" && route.purchasing.length > 0
+    // Purchasing access and pins; the bell's counts stay loading.
+    args !== "skip" &&
+    route.purchasing.length > 0 &&
+    !(args !== null && typeof args === "object" && "expectedClerkScope" in args)
       ? {
           status: "success",
           data: { ok: true, value: { permissions: route.purchasing } },

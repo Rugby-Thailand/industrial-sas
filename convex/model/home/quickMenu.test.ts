@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  effectiveDestinationPermissions,
+  DESKTOP_NAVIGATION,
   STATIC_DESTINATIONS,
 } from "../../../src/lib/navigation";
 import { PROCUREMENT_ENTRY_PERMISSION_CODES } from "../authorization/navigationPermissions";
@@ -22,20 +22,59 @@ import {
 } from "./quickMenu";
 
 describe("home quick-menu catalog", () => {
-  it("covers exactly the sidebar menu destinations with their own permissions", () => {
-    const menu = STATIC_DESTINATIONS.filter((entry) => entry.menu === true);
+  /** Menu entries that are not Home tiles: the customer list leads to both. */
+  const NOT_TILES = ["planner.customerReview", "planner.customerLine"];
+  /** Tiles whose page left the menu: another entry or the bell leads there. */
+  const TILES_ONLY = [
+    "hr.time",
+    "hr.leave",
+    "hr.holidays",
+    "hr.notifications",
+    "hr.announcementsManage",
+  ];
+
+  it("offers the menu's destinations in menu order, then the pages that left the menu", () => {
     const standard = QUICK_MENU_CATALOG.filter(
       (entry) => entry.module !== "purchasing",
+    ).map(({ key }) => key as string);
+    const menu = STATIC_DESTINATIONS.filter((entry) => entry.menu === true).map(
+      ({ key }) => key as string,
     );
-    expect(standard.map(({ key }) => key)).toEqual(menu.map(({ key }) => key));
-    for (const entry of standard) {
-      const destination = menu.find(({ key }) => key === entry.key)!;
+    expect(standard.filter((key) => !TILES_ONLY.includes(key))).toEqual(
+      menu.filter((key) => !NOT_TILES.includes(key)),
+    );
+    expect(standard.filter((key) => !menu.includes(key))).toEqual(TILES_ONLY);
+  });
+
+  it("asks for each destination's own permissions and its module's entry grant", () => {
+    const items = DESKTOP_NAVIGATION.flatMap((section) => section.items);
+    for (const entry of QUICK_MENU_CATALOG) {
+      if (entry.module === "purchasing") continue;
+      const destination = STATIC_DESTINATIONS.find(
+        ({ key }) => key === entry.key,
+      )!;
       expect(destination.module).toBe(entry.module);
       expect(destination.permissionCodes).toEqual([entry.permissionCode]);
-      expect(quickMenuPermissions(entry)).toEqual(
-        effectiveDestinationPermissions(destination),
+      const item = items.find(({ key }) => key === entry.key);
+      if (item === undefined) continue;
+      expect(new Set(quickMenuPermissions(entry))).toEqual(
+        new Set([
+          ...(item.entryCode === undefined ? [] : [item.entryCode]),
+          ...item.permissionCodes,
+        ]),
       );
     }
+  });
+
+  it("reads a pin of a page that left the menu as the entry that took its place", () => {
+    expect(
+      readPinnedKeys([
+        "hr.leaveReview",
+        "hr.review",
+        "hr.payslipImport",
+        "hr.time",
+      ]),
+    ).toEqual(["hr.approvals", "hr.team", "hr.payroll", "hr.time"]);
   });
 
   it("orders every key once and gates Home on module entry and customer read grants", () => {
@@ -67,7 +106,7 @@ describe("home quick-menu catalog", () => {
     );
     expect(
       availableQuickMenuKeys(["aiUsage.read", "access.roles.read"]),
-    ).toEqual(["admin.aiUsage", "admin.access"]);
+    ).toEqual(["admin.access", "admin.aiUsage"]);
   });
 
   it("requires the Purchasing entitlement and allows either exceptions grant", () => {
@@ -100,7 +139,7 @@ describe("home quick-menu catalog", () => {
     expect(availableQuickMenuKeys(["hr.team.review"])).toEqual([]);
     expect(
       availableQuickMenuKeys(["hr.self.access", "hr.team.review"]),
-    ).toContain("hr.review");
+    ).toEqual(expect.arrayContaining(["hr.team", "hr.approvals"]));
     expect(availableQuickMenuKeys(["aiUsage.read"])).toEqual(["admin.aiUsage"]);
     expect(defaultPinnedKeys(availableQuickMenuKeys(["aiUsage.read"]))).toEqual(
       ["admin.aiUsage"],

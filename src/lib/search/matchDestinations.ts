@@ -10,8 +10,7 @@
 import { normalizeSearchText } from "../../../convex/model/search/text";
 import {
   STATIC_DESTINATIONS,
-  effectiveDestinationPermissions,
-  hasNavigationPermission,
+  canOpenTarget,
   type StaticDestination,
 } from "../navigation";
 
@@ -79,14 +78,7 @@ export function matchDestinations(
   if (needle.length === 0) return [];
   const matches: DestinationMatch[] = [];
   for (const destination of STATIC_DESTINATIONS) {
-    if (
-      !hasNavigationPermission(
-        effectiveDestinationPermissions(destination),
-        granted,
-        destination.permissionMode ?? "ALL",
-      )
-    )
-      continue;
+    if (!canOpenTarget({ key: destination.key }, granted)) continue;
     const name = label(destination);
     let score = scoreText(name, needle, 100);
     let matchedAlias: string | undefined;

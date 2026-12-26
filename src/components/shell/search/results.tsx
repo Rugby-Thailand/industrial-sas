@@ -19,7 +19,7 @@ import { formatBusinessDate } from "@/lib/dateFormat";
 import {
   HR_CODES,
   STATIC_DESTINATIONS,
-  activeNavigationHref,
+  activeNavigationItem,
   canOpenTarget,
   destinationTrail,
   hasNavigationPermission,
@@ -241,12 +241,11 @@ export function usePlaceResults(
     const menu = STATIC_DESTINATIONS.filter(
       (destination) => destination.menu === true && permitted(destination),
     );
-    const activeHref = activeNavigationHref(
+    const current = activeNavigationItem(
       pathname,
-      menu.map((destination) => destination.href),
-    );
-    const current = menu.find(
-      (destination) => destination.href === activeHref,
+      STATIC_DESTINATIONS.filter(
+        (destination) => destination.kind === "PAGE" && permitted(destination),
+      ),
     )?.module;
     const ordered = [
       ...menu.filter((destination) => destination.module === current),
