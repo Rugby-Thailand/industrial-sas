@@ -117,7 +117,8 @@ export function useHrPagedQuery<Ref extends PageQuery>(
   surface: string,
   /** The history entry of URL criteria (`useHrListCriteria`), if any. */
   entry: string | null = null,
-  timeDependent = false,
+  /** Whether time alone changes it, or the clock it shares; `useHrQuery`. */
+  timeDependent: boolean | number = false,
   /** A page that needs everybody it can get, with no size to choose. */
   fixedSize?: HrPageSize,
 ): { readonly view: HrPagedView<Ref>; readonly paging: HrPaging } {

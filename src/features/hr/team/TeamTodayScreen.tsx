@@ -10,13 +10,11 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useHrQuery } from "@/hooks/useHrQuery";
-import { hrRefs } from "@/lib/convex/hrApi";
 import { HR_CODES } from "@/lib/navigation";
 
 import { TIME_GROUPS } from "../../../../convex/model/hr/timeStatus";
 import { useHrListCriteria } from "../HrListCriteria";
-import { HrPagedState, useHrPagedQuery } from "../HrPagedList";
+import { HrPagedState } from "../HrPagedList";
 import { HrGate, HrInlineError, useHrBack } from "../HrShared";
 import { HrSiteSelect } from "../HrSiteSelect";
 import { axisOf, dayMarks } from "../parts/dayLine";
@@ -29,6 +27,7 @@ import {
 import { TimeAxis } from "../parts/TimeBar";
 import { LINE_GRID, TeamRow } from "./TeamRow";
 import type { TeamPerson } from "./types";
+import { useTeamAnswers, type TeamLists } from "./useTeamAnswers";
 
 const CRITERIA = { group: "", site: "" } as const;
 const isCounted = (value: string): value is CountedGroup =>
@@ -50,8 +49,13 @@ export function TeamTodayScreen() {
   const everybody = access.permissions.includes(HR_CODES.requests);
   const [criteria, setCriteria, entry] = useHrListCriteria(CRITERIA, "team");
   const site = criteria.site === "" ? {} : { warehouseId: criteria.site };
-  const answer = useHrQuery(hrRefs.teamGroups, allowed ? site : "skip");
-  const counts = answer?.ok && answer.value.ok ? answer.value : undefined;
+  const group = isCounted(criteria.group) ? criteria.group : "ALL";
+  const { counts, lists, refresh } = useTeamAnswers({
+    allowed,
+    site,
+    group,
+    entry,
+  });
   return (
     <>
       <PageHeader
@@ -84,14 +88,14 @@ export function TeamTodayScreen() {
       <HrGate code={HR_CODES.review}>
         <TeamToday
           key={criteria.site}
-          group={isCounted(criteria.group) ? criteria.group : "ALL"}
-          site={site}
-          entry={entry}
+          group={group}
+          lists={lists}
           total={counts?.total}
           groups={counts?.groups ?? null}
-          onGroup={(group) =>
-            setCriteria({ group: group === "ALL" ? "" : group })
+          onGroup={(chosen) =>
+            setCriteria({ group: chosen === "ALL" ? "" : chosen })
           }
+          onChanged={refresh}
         />
       </HrGate>
     </>
@@ -100,39 +104,23 @@ export function TeamTodayScreen() {
 
 function TeamToday({
   group,
-  site,
-  entry,
+  lists,
   total,
   groups,
   onGroup,
+  onChanged,
 }: {
   readonly group: CountedGroup | "ALL";
-  readonly site: { readonly warehouseId?: string };
-  readonly entry: string | null;
+  readonly lists: TeamLists;
   readonly total: number | undefined;
   readonly groups: Parameters<typeof GroupNumbers>[0]["counts"];
   readonly onGroup: (group: CountedGroup | "ALL") => void;
+  readonly onChanged: () => void;
 }) {
   const t = useTranslations("Hr.team");
   const [said, setSaid] = useState("");
   const list = useRef<HTMLDivElement>(null);
   const all = group === "ALL";
-  // Problems have a list of their own, so a page of others never hides one.
-  const open = useHrPagedQuery(
-    hrRefs.teamPage,
-    all ? { ...site, part: "FIX" } : "skip",
-    "team-open",
-    entry,
-    true,
-  );
-  const rest = useHrPagedQuery(
-    hrRefs.teamPage,
-    { ...site, part: all ? "REST" : group },
-    "team",
-    entry,
-    true,
-  );
-  const lists = all ? [open, rest] : [rest];
   const loading = lists.some(({ view }) => view.kind === "loading");
   const ready = lists.flatMap(({ view }) =>
     view.kind === "ready" ? [view] : [],
@@ -195,7 +183,9 @@ function TeamToday({
                           today={value.today}
                           now={value.now}
                           timezone={value.timezone}
+                          onReminded={onChanged}
                           onFixed={(name) => {
+                            onChanged();
                             setSaid(t("fixed", { name }));
                             list.current?.focus();
                           }}

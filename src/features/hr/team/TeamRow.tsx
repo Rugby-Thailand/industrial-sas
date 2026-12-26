@@ -55,10 +55,12 @@ function actionOf({
 export function TeamRow({
   person,
   onFixed,
+  onReminded,
   ...moment
 }: Moment & {
   readonly person: TeamPerson;
   readonly onFixed: (name: string) => void;
+  readonly onReminded: () => void;
 }) {
   const t = useTranslations("Hr.team");
   const [unfolded, setUnfolded] = useState(false);
@@ -82,6 +84,7 @@ export function TeamRow({
           day={day}
           first={index === 0}
           onFixed={() => onFixed(person.name)}
+          onReminded={onReminded}
           {...moment}
         />
       ))}
@@ -109,8 +112,13 @@ function TeamDayLine({
   now,
   timezone,
   onFixed,
+  onReminded,
 }: Moment &
-  TeamLine & { readonly first: boolean; readonly onFixed: () => void }) {
+  TeamLine & {
+    readonly first: boolean;
+    readonly onFixed: () => void;
+    readonly onReminded: () => void;
+  }) {
   const t = useTranslations("Hr.team");
   const id = useId();
   const words = useDayWords(timezone);
@@ -118,7 +126,10 @@ function TeamDayLine({
   const name = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [fixing, setFixing] = useState(false);
-  const remind = useRemind({ person, day }, () => name.current?.focus());
+  const remind = useRemind({ person, day }, () => {
+    name.current?.focus();
+    onReminded();
+  });
   const action = actionOf({ person, day });
   const exact = words.exact(day);
   const current = minuteOf(now, day.date, timezone);
