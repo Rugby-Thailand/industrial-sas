@@ -10,7 +10,7 @@ stock behind them.
 
 | Step | What goes                                         | Lines, about | In production                    | What people notice                |
 | ---- | ------------------------------------------------- | ------------ | -------------------------------- | --------------------------------- |
-| 1    | Nothing yet: the old buildings follow the code    |              | One command                      | The new layout everywhere         |
+| 1    | Done: the old buildings follow the code           |              | Done on 2026-12-26               | The new layout everywhere         |
 | 2    | Leftovers without a caller                        | 1,500        | Delete 6 rows of unused rights   | Nothing                           |
 | 3    | Old pallet pages and package scan                 | 22,700       | Nothing                          | A pallet opens on the storage map |
 | 4    | Tables and fields of the old layouts              | 2,300        | One clean-up between two deploys | Nothing                           |
@@ -20,6 +20,11 @@ stock behind them.
 Every step is a pull request of its own (step 4 needs two) and can be deployed alone. The lines include tests.
 
 ## 1. The old buildings follow the code
+
+Done in production on 2026-12-26: 751 places, all 130 job tickets on a place with the same code, 664 labels kept. The
+second half of the command, `plans:applyAllAs`, ran out of the one second of computing time Convex allows, because
+`applyNextAs` compares every plan before each step. The 18 steps were done with `plans:apply` instead, the function the
+Layouts page calls. Nothing was lost: a step that runs out of time is undone.
 
 `storageLayouts/replaceOld:run` does it once: it gives the hall its new code (`F1-F2-SB` becomes `F1-F2`), turns the
 64 rack spots of F2 and SB into places with the same ids, deletes the 118 blocked areas drawn at the old coordinates, and
