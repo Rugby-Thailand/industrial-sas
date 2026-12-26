@@ -35,8 +35,9 @@ export function inboxClock() {
   vi.setSystemTime(at(22, 10));
 }
 
-export async function inboxWorld() {
+export async function inboxWorld(modules: Parameters<typeof hrWorld>[0] = {}) {
   const hr = await hrWorld({
+    ...modules,
     "hr/approvalFlows": approvalFlows,
     "hr/inbox": inbox,
     "hr/leave": leave,

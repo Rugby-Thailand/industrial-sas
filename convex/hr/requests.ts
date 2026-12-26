@@ -169,9 +169,7 @@ async function assign(
 async function transition(
   ctx: TenantFunctionContext,
   request: Request,
-  fields: Partial<
-    Pick<Request, "status" | "steps" | "currentStep" | "history" | "updatedAt">
-  >,
+  fields: Partial<Omit<Request, "_id" | "_creationTime" | "orgId" | "version">>,
   event: RequestEvent,
   approverUserIds: readonly Id<"users">[],
 ): Promise<Request> {
@@ -480,7 +478,10 @@ export const resubmit = mutationWithOrg({
           snapshot,
           archivedAt: clock.now,
         });
+        // The employee may have moved since; see `requestMoves.ts`.
+        const { warehouseId } = subject.employee;
         await ctx.tenantDb.patch("hrRequests", _id, {
+          warehouseId,
           submittedByUserId: ctx.tenant.actor._id,
           status: "PENDING",
           fromDate: ready.valid.fromDate,
@@ -505,7 +506,7 @@ export const resubmit = mutationWithOrg({
           subject.employee,
           ready.handler,
         );
-        return { documentId: _id, warehouseId: request.warehouseId };
+        return { documentId: _id, warehouseId };
       },
     }),
 });
@@ -810,11 +811,19 @@ export const cancel = mutationWithOrg({
           return fail("REQUEST_NOT_CANCELLABLE");
         if (reason === "") return fail("REASON_REQUIRED", "reason");
         const step = await cancellationStep(ctx, request);
-        const approvers = await assign(ctx, request, step, "CANCELLATION");
+        // The employee may have moved since; see `requestMoves.ts`.
+        const { warehouseId } = subject.employee;
+        const approvers = await assign(
+          ctx,
+          { ...request, warehouseId },
+          step,
+          "CANCELLATION",
+        );
         await transition(
           ctx,
           request,
           {
+            warehouseId,
             status: "CANCELLATION_REQUESTED",
             updatedAt: now,
             history: [
@@ -825,7 +834,7 @@ export const cancel = mutationWithOrg({
           "CANCELLATION_REQUESTED",
           approvers,
         );
-        return { documentId: request._id, warehouseId: request.warehouseId };
+        return { documentId: request._id, warehouseId };
       },
     }),
 });
