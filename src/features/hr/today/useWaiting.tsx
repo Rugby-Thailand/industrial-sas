@@ -5,6 +5,7 @@ import {
   CalendarCheck,
   CircleAlert,
   ClockAlert,
+  FileWarning,
   ListChecks,
   Megaphone,
   UserCheck,
@@ -22,9 +23,12 @@ import {
   ROUTES,
   canOpenTarget,
   destinationHref,
+  mePath,
+  myLetterPath,
 } from "@/lib/navigation";
 
 import { addDays, formatBusinessDate } from "../format";
+import { useOwnLetters } from "../me/useOwnLetters";
 import { daysBetween } from "../parts/dayLine";
 import { Ring } from "../parts/Ring";
 import { RowIcon } from "../parts/RowIcon";
@@ -199,6 +203,36 @@ export function usePayRun(): WaitingSource {
       news === null
         ? []
         : [{ key: "payRun", leading: <RowIcon icon={Banknote} />, ...news }],
+  };
+}
+
+/** Warning letters the reader has not acknowledged yet, one row for all. */
+export function useLetters(): WaitingSource {
+  const t = useTranslations("Hr.waiting");
+  const own = useHrCan(HR_CODES.self);
+  const { outcome, waiting } = useOwnLetters(own);
+  const [first] = waiting;
+  return {
+    loading: own && outcome === undefined,
+    failed: outcome?.ok === false,
+    items:
+      first === undefined
+        ? []
+        : [
+            {
+              key: "letters",
+              leading: <RowIcon icon={FileWarning} />,
+              title: t("letter"),
+              facts:
+                waiting.length === 1
+                  ? t("letterFacts")
+                  : t("letters", { count: waiting.length }),
+              href:
+                waiting.length === 1
+                  ? myLetterPath(first.id)
+                  : mePath("letters"),
+            },
+          ],
   };
 }
 

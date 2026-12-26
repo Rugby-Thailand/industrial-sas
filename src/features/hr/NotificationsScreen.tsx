@@ -17,7 +17,7 @@ import { ListRow, RowList } from "@/components/ui/ListRow";
 import { IconButton } from "@/components/ui/IconButton";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
-import { HR_CODES } from "@/lib/navigation";
+import { HR_CODES, myLetterPath } from "@/lib/navigation";
 import { CorrectionAlerts } from "./CorrectionAlerts";
 import { NoticeTime } from "./news/notice";
 import { HrGate, HrInlineError, useHrBack, WriteFeedback } from "./HrShared";
@@ -45,6 +45,8 @@ export function notificationHref(row: NotificationRow): string | undefined {
     return `/hr/leave/${encodeURIComponent(row.resourceId)}`;
   if (row.event === "CORRECTION_DECIDED" && row.resourceId)
     return `/hr/requests/${encodeURIComponent(row.resourceId)}`;
+  if (row.event === "WARNING_ISSUED" && row.resourceId)
+    return myLetterPath(row.resourceId);
   if (row.event === "PAYROLL_SENT_BACK" && row.resourceId)
     return `/hr/payroll?month=${encodeURIComponent(row.resourceId)}`;
   if (

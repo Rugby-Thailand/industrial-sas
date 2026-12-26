@@ -5,6 +5,7 @@ import {
   CircleAlert,
   CircleCheck,
   FileText,
+  FileWarning,
   History,
   IdCard,
   MessageCircle,
@@ -22,6 +23,7 @@ import { monthEnd } from "../parts/MonthGrid";
 import { RowIcon } from "../parts/RowIcon";
 import { shortDate } from "../parts/shortDate";
 import { markOf } from "./dayMark";
+import { useOwnLetters } from "./useOwnLetters";
 
 const ROWS = "max-w-3xl [--row-height:3rem]";
 
@@ -55,7 +57,33 @@ export function MeRows() {
         title={t("documents")}
         href={mePath("documents")}
       />
+      <LettersRow />
     </RowList>
+  );
+}
+
+/** Warning letters, only for somebody who has one. */
+function LettersRow() {
+  const t = useTranslations("Hr.profile");
+  const words = useTranslations("Hr.myLetters");
+  const { letters, waiting } = useOwnLetters();
+  return letters.length === 0 ? null : (
+    <ListRow
+      leading={<RowIcon icon={FileWarning} />}
+      title={t("letters")}
+      status={
+        waiting.length === 0 ? null : (
+          <span className="flex items-center gap-1.5 text-sm leading-6 text-text">
+            <CircleAlert
+              aria-hidden="true"
+              className="size-[18px] text-danger"
+            />
+            {words("waiting")}
+          </span>
+        )
+      }
+      href={mePath("letters")}
+    />
   );
 }
 

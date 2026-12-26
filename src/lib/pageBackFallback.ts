@@ -79,7 +79,7 @@ function selectedListParent(url: URL): string | null {
     url.pathname === ROUTES.hrProfile &&
     readMeView(url.searchParams) !== null
   )
-    owned = ["view"];
+    owned = url.searchParams.has("letter") ? ["letter"] : ["view"];
   else return null;
   const parent = new URL(url);
   for (const key of owned) parent.searchParams.delete(key);

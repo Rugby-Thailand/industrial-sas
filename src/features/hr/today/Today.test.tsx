@@ -162,6 +162,7 @@ beforeEach(() => {
   clockedIn();
   answer(hrRefs.standIns, { ok: true, today: "2026-12-26", items: [] });
   answer(hrRefs.inboxCount, { ok: true, waiting: 0 });
+  answer(hrRefs.myWarnings, { ok: true, items: [] });
   answer(hrRefs.clockRequirements, {
     ok: true,
     placeRequired: false,
@@ -302,6 +303,32 @@ describe("each role sees only what it can act on", () => {
     expect(screen.getByText("Until 31 Dec")).toBeVisible();
     // The approvals page still asks for a code staff do not hold.
     expect(row.closest("a")).toBeNull();
+  });
+
+  const letters = (...statuses: string[]) =>
+    answer(hrRefs.myWarnings, {
+      ok: true,
+      items: statuses.map((status, index) => ({ id: `w${index}`, status })),
+    });
+  it.each([
+    ["staff", [SELF]],
+    ["a lead", [SELF, LEAD]],
+  ])("tells %s of a letter to acknowledge, until that is done", (_, codes) => {
+    state.permissions = codes;
+    letters("ACKNOWLEDGED", "ISSUED", "CANCELLED");
+    open();
+    const row = () => screen.queryByRole("link", { name: /^Warning letter/u });
+    expect(row()).toHaveTextContent("Read it, then acknowledge it");
+    expect(row()).toHaveAttribute("href", "/hr/profile?view=letters&letter=w1");
+    cleanup();
+    letters("ISSUED", "ISSUED");
+    open();
+    expect(row()).toHaveTextContent("2 letters");
+    expect(row()).toHaveAttribute("href", "/hr/profile?view=letters");
+    cleanup();
+    letters("ACKNOWLEDGED");
+    open();
+    expect(row()).toBeNull();
   });
 
   it.each([

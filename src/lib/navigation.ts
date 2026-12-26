@@ -34,6 +34,7 @@ export {
   hrPersonPath,
   isHrPath,
   mePath,
+  myLetterPath,
   movedEmployeeLink,
   PERSON_TABS,
   type PersonTab,

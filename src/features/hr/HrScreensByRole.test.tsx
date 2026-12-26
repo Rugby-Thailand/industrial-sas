@@ -175,6 +175,7 @@ interface Records {
   readonly correction: string;
   readonly notice: string;
   readonly payslip: string;
+  readonly letter: string;
   readonly day: string;
 }
 let world: ConvexTenantWorld;
@@ -253,6 +254,8 @@ const PAGES: Readonly<
     () => "",
     () => "view=details",
     () => "view=documents",
+    () => "view=letters",
+    (r) => `view=letters&letter=${r.letter}`,
   ],
   requests: [
     "requests",
@@ -432,7 +435,7 @@ async function seedRecords(): Promise<Records> {
       attachmentIds: [],
       ...by,
     };
-    await ctx.db.insert("hrWarningLetters", {
+    const letter = {
       ...warned,
       number: "W-1",
       level: "WRITTEN",
@@ -442,6 +445,13 @@ async function seedRecords(): Promise<Records> {
       issuedDate: "2026-01-06",
       validUntil: "2027-01-05",
       status: "ISSUED",
+    } as const;
+    await ctx.db.insert("hrWarningLetters", letter);
+    const ownLetter = await ctx.db.insert("hrWarningLetters", {
+      ...letter,
+      employeeId: me!._id,
+      number: "W-2",
+      subject: "Letter to the reader",
     });
     await ctx.db.insert("hrEmployeeDocuments", {
       ...warned,
@@ -456,6 +466,7 @@ async function seedRecords(): Promise<Records> {
       self: me!._id,
       report: night!._id,
       payslip,
+      letter: ownLetter,
       correction: correction._id,
       day: correction.businessDate,
     };

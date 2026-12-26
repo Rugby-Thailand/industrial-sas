@@ -267,7 +267,8 @@
         "MEDICAL": "Medical document",
         "OTHER": "Other document"
       },
-      "cannotOpen": "This file cannot be opened yet. Try reloading the page."
+      "cannotOpen": "This file cannot be opened yet. Try reloading the page.",
+      "letters": "Warning letters"
     },
     "review": {
       "title": "Review attendance",
@@ -1061,7 +1062,9 @@
       "PAYROLL_FILE_INCOMPLETE": "The file does not match this pay run, so it was not saved. Try again",
       "PAYMENT_ROWS_INVALID": "Check the people paid",
       "PAYMENT_ALREADY_RECORDED": "Somebody already recorded this payment",
-      "PAYMENT_TEXT_INVALID": "This is too long"
+      "PAYMENT_TEXT_INVALID": "This is too long",
+      "WARNING_NOT_OPEN": "This letter was already acknowledged or cancelled",
+      "STATEMENT_INVALID": "The statement is too long"
     },
     "selfService": {
       "title": "Your tasks",
@@ -2774,7 +2777,10 @@
       "team": "Your team today",
       "everybody": "Everybody today",
       "people": "{count, plural, one {# person} other {# people}}",
-      "approvals": "Waiting for your approval"
+      "approvals": "Waiting for your approval",
+      "letter": "Warning letter for you",
+      "letterFacts": "Read it, then acknowledge it",
+      "letters": "{count, plural, one {# letter} other {# letters}} · Read each, then acknowledge it"
     },
     "week": {
       "title": "Hours this week",
@@ -3318,6 +3324,32 @@
       "advancesMore": "{count, plural, other {#+ people}}",
       "seesPay": "These files show pay. You can see it, as today.",
       "advancesCount": "{count, plural, one {# person} other {# people}}"
+    },
+    "myLetters": {
+      "empty": "No warning letters",
+      "waiting": "Waiting for you",
+      "acknowledged": "Acknowledged",
+      "cancelled": "Cancelled",
+      "cancelledHint": "This letter no longer counts",
+      "level": {
+        "VERBAL": "Verbal warning",
+        "WRITTEN": "Written warning",
+        "SUSPENSION": "Suspension",
+        "TERMINATION": "Termination",
+        "OTHER": "Other"
+      },
+      "incident": "Date it happened",
+      "issued": "Issued",
+      "counts": "Counts until",
+      "suspended": "Suspended",
+      "witness": "Witness",
+      "acknowledgedAt": "Acknowledged",
+      "words": "Your statement",
+      "wordsOptional": "Your statement (optional)",
+      "file": "Open {name}",
+      "notAgreeing": "This says you have read it, not that you agree",
+      "acknowledge": "Acknowledge",
+      "saving": "Saving…"
     }
   }
 }

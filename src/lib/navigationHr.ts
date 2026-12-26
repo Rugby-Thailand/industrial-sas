@@ -149,11 +149,14 @@ export function movedEmployeeLink(params: ParamReader): string | null {
 }
 
 /** Parts of Me that open in its place, with an address of their own. */
-const ME_VIEWS = ["details", "documents"] as const;
+const ME_VIEWS = ["details", "documents", "letters"] as const;
 export type MeView = (typeof ME_VIEWS)[number];
 export const mePath = (view: MeView) => `${HR_ROUTES.hrProfile}?view=${view}`;
 export const readMeView = (params: ParamReader): MeView | null =>
   ME_VIEWS.find((view) => view === params.get("view")) ?? null;
+/** One warning letter to the reader, inside their list of letters. */
+export const myLetterPath = (id: string) =>
+  `${mePath("letters")}&letter=${encodeURIComponent(id)}`;
 
 /**
  * Menu entries whose own page is not built yet, and the page that stands in

@@ -182,7 +182,7 @@ const WORKFLOWS = {
     shared: ["AuthorizationRefusal", "Table"],
   },
   holidays: { hr: ["holidays"], shared: ["AuthorizationRefusal"] },
-  profile: { hr: ["profile", "plan"] },
+  profile: { hr: ["profile", "plan", "myLetters", "write"] },
   shortcuts: { hr: ["shortcuts", "write"] },
 } as const satisfies Record<string, WorkflowMessages>;
 

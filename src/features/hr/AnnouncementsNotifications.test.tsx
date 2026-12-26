@@ -237,6 +237,9 @@ it("notification links stay within known employee records and encode resource id
     }),
   ).toBe("/hr/requests/request-1");
   expect(
+    notificationHref({ ...base, event: "WARNING_ISSUED", resourceId: "x/y" }),
+  ).toBe("/hr/profile?view=letters&letter=x%2Fy");
+  expect(
     notificationHref({
       ...base,
       event: "UNKNOWN",
