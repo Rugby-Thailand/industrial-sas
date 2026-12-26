@@ -216,6 +216,7 @@ describe("applying every layout of a warehouse", () => {
       ["main-hall", false, false, 486, 486],
       ["fg1", false, false, 15, 15],
       ["pd", false, false, 198, 198],
+      ["sb", false, false, 52, 52],
       ["sample-racks", false, false, 162, 162],
       ["sample-odd", false, false, 57, 57],
     ]);
@@ -249,7 +250,7 @@ describe("applying every layout of a warehouse", () => {
       rowsOf(world, "storagePositions"),
     ]);
     expect([zones.length, locations.length, positions.length]).toEqual([
-      918, 918, 918,
+      970, 970, 970,
     ]);
     const byLocation = new Map(positions.map((p) => [p.locationId, p]));
     const places = new Map(locations.map((l) => [l._id, l]));
@@ -371,7 +372,7 @@ describe("applying every layout of a warehouse", () => {
     expect(await next()).toEqual({ key: "main-hall", left: 426 });
     let steps = 1;
     while (await next()) steps++;
-    expect(steps).toBe(9 + 1 + 4 + 3 + 1);
+    expect(steps).toBe(9 + 1 + 4 + 1 + 3 + 1);
     expect((await list()).every(({ upToDate }) => upToDate)).toBe(true);
     await expect(next({ clerkUserId: "nobody" })).rejects.toThrow();
   }, 60_000);
@@ -948,7 +949,7 @@ describe("sizes measured on site", () => {
 });
 
 describe("who may see and apply layouts", () => {
-  it("gives the factory its own three, and other organizations nothing", async () => {
+  it("gives the factory its own, and other organizations nothing", async () => {
     vi.stubEnv("ALLOW_LOCAL_TEST_SEED", "");
     const { world, warehouseId, list } = await localWorld();
     expect(await list()).toEqual([]);
@@ -975,7 +976,12 @@ describe("who may see and apply layouts", () => {
         }),
       ),
     ) as unknown as Summary[];
-    expect(factory.map(({ key }) => key)).toEqual(["main-hall", "fg1", "pd"]);
+    expect(factory.map(({ key }) => key)).toEqual([
+      "main-hall",
+      "fg1",
+      "pd",
+      "sb",
+    ]);
   });
 
   it("refuses a member without the right to change building layouts", async () => {

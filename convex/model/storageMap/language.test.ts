@@ -124,6 +124,34 @@ describe("the layout language", () => {
     ]);
   });
 
+  it("counts the slots of a rack the way its bays are counted", () => {
+    const rack = (step: 1 | -1) =>
+      compile(({ building, rack }) => {
+        building("A", { width: 10, depth: 5 });
+        rack("R", {
+          code: "R-L%b-%l-%s",
+          bay: 2.4,
+          bays: 2,
+          levels: 2,
+          slots: 2,
+          from: step > 0 ? 1 : 2,
+          step,
+        });
+      }).places.filter(({ level }) => level === 2);
+    expect(rack(1).map(({ code, bay, x }) => [code, bay, x])).toEqual([
+      ["R-L1-2-1", "R-L1/1", 0],
+      ["R-L1-2-2", "R-L1/2", 1200],
+      ["R-L2-2-1", "R-L2/1", 2400],
+      ["R-L2-2-2", "R-L2/2", 3600],
+    ]);
+    expect(rack(-1).map(({ code, x }) => [code, x])).toEqual([
+      ["R-L2-2-2", 0],
+      ["R-L2-2-1", 1200],
+      ["R-L1-2-2", 2400],
+      ["R-L1-2-1", 3600],
+    ]);
+  });
+
   it("knows the floor of an odd shape", () => {
     const [floor] = compile(sampleOdd).floors;
     expect(onFloorAt(floor!, 1000, 1000)).toBe(true);

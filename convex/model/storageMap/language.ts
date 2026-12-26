@@ -295,7 +295,7 @@ export interface LayoutApi {
         readonly level?: number;
         readonly depth?: number;
         readonly along?: "x" | "y";
-        /** `%b` is the bay and `%l` the level. */
+        /** `%b` is the bay, `%l` the level, `%s` the slot, counted as bays are. */
         readonly code?: string;
         readonly from?: number;
         readonly step?: number;
@@ -744,17 +744,21 @@ export function compileLayout(
           for (let l = 0; l < levels; l++) {
             const along = b * bay + share(bay, s, slots);
             const len = Math.floor(bay / slots);
-            const nth = String((o.from ?? 1) + b * (o.step ?? 1));
+            const step = o.step ?? 1;
+            const nth = String((o.from ?? 1) + b * step);
+            const slot = String(step < 0 ? slots - s : s + 1);
             const stem = o.code
               ? o.code
                   .slice(0, o.code.indexOf("%l"))
                   .replace("%b", nth)
-                  .replace(/-$/, "")
+                  .replace(/-$/, slots > 1 ? `/${slot}` : "")
               : `${name}-${String(b + 1).padStart(2, "0")}${slots > 1 ? "ABCDEFGH".charAt(s) : ""}`;
             addPlace({
               code:
-                o.code?.replace("%b", nth).replace("%l", String(l + 1)) ??
-                `${stem}-${l + 1}`,
+                o.code
+                  ?.replace("%b", nth)
+                  .replace("%l", String(l + 1))
+                  .replace("%s", slot) ?? `${stem}-${l + 1}`,
               group: name,
               bay: stem,
               level: l + 1,

@@ -548,6 +548,7 @@ import type * as storageLayouts_plans from "../storageLayouts/plans.js";
 import type * as storageLayouts_plansApply from "../storageLayouts/plansApply.js";
 import type * as storageLayouts_plansState from "../storageLayouts/plansState.js";
 import type * as storageLayouts_plansWire from "../storageLayouts/plansWire.js";
+import type * as storageLayouts_replaceOld from "../storageLayouts/replaceOld.js";
 import type * as storageLayouts_zoneOccupancyBackfill from "../storageLayouts/zoneOccupancyBackfill.js";
 import type * as workspace_current from "../workspace/current.js";
 import type * as workspace_index from "../workspace/index.js";
@@ -1100,6 +1101,7 @@ declare const fullApi: ApiFromModules<{
   "storageLayouts/plansApply": typeof storageLayouts_plansApply;
   "storageLayouts/plansState": typeof storageLayouts_plansState;
   "storageLayouts/plansWire": typeof storageLayouts_plansWire;
+  "storageLayouts/replaceOld": typeof storageLayouts_replaceOld;
   "storageLayouts/zoneOccupancyBackfill": typeof storageLayouts_zoneOccupancyBackfill;
   "workspace/current": typeof workspace_current;
   "workspace/index": typeof workspace_index;
