@@ -5,7 +5,7 @@
  *     ▲                                    │                      │
  *     └───── (RELEASING) ◀─ reopen / stale input ─────────────────┤
  *                                                                 ▼
- *                        PAID ◀─ every row paid ─ CONFIRMED (PUBLISHING)
+ *                        PAID ◀──── every row paid ──── CONFIRMED
  *
  * The command that begins a stage runs its first chunk; `advance` runs each
  * next one, as the attendance close does. A step number makes every chunk
@@ -47,7 +47,6 @@ import {
   type RunMonth,
 } from "./payrollRunCreate";
 import { settingsOf, stamp, type Row, type Run } from "./payrollShared";
-import { releaseSlip } from "./payrollSlips";
 import { anyDaysOpen, noteUnpaid } from "./payrollUnpaidDays";
 import { fail, isRefusal, type Employee } from "./shared";
 
@@ -331,33 +330,20 @@ async function confirmStep(ctx: TenantFunctionContext, run: Run, work: Work) {
     counted.employees === 0
   )
     return await stale(ctx, run, work);
-  const publish: Work | undefined =
-    reads.settings.payslipRelease === "CONFIRMED"
-      ? { ...next(work, undefined), kind: "PUBLISHING" }
-      : undefined;
   await ctx.tenantDb.patch("hrPayrollRuns", run._id, {
     status: "CONFIRMED",
     totals: { ...counted, paid: 0 },
     confirmedAt: Date.now(),
     confirmedByUserId: work.actorUserId,
     failure: undefined,
-    work: publish,
+    work: undefined,
     ...stamp(ctx, run),
   });
-  if (publish !== undefined)
-    await publishStep(ctx, { ...run, work: publish }, publish);
 }
 
-async function publishStep(ctx: TenantFunctionContext, run: Run, work: Work) {
-  const rows = await rowsAfter(ctx, run, STEP_EMPLOYEES);
-  for (const row of rows) await releaseSlip(ctx, row);
-  await ctx.tenantDb.patch("hrPayrollRuns", run._id, {
-    work:
-      rows.length === STEP_EMPLOYEES
-        ? next(work, rows.at(-1)!.employeeId)
-        : undefined,
-  });
-}
+/** Payslips once went out at approval; now each one follows its payment. */
+const endPublishing = async (ctx: TenantFunctionContext, run: Run) =>
+  await ctx.tenantDb.patch("hrPayrollRuns", run._id, { work: undefined });
 
 async function releaseStep(ctx: TenantFunctionContext, run: Run, work: Work) {
   const rows = await rowsAfter(ctx, run, STEP_EMPLOYEES);
@@ -392,7 +378,7 @@ async function releaseStep(ctx: TenantFunctionContext, run: Run, work: Work) {
 const STEPS = {
   CALCULATING: calculateStep,
   CONFIRMING: confirmStep,
-  PUBLISHING: publishStep,
+  PUBLISHING: endPublishing,
   RELEASING: releaseStep,
 } as const;
 
@@ -577,12 +563,7 @@ export const confirm = mutationWithOrg({
         "CALCULATED",
       ]);
       if (refused(run)) return run;
-      const settings = await settingsOf(ctx);
-      if (settings === null) return fail("PAYROLL_SETTINGS_REQUIRED");
-      if (
-        settings.requireSeparateApprover &&
-        run.calculatedByUserId === ctx.tenant.actor._id
-      )
+      if (run.calculatedByUserId === ctx.tenant.actor._id)
         return fail("PAYROLL_APPROVER_REQUIRED");
       if (run.totals.employees === 0) return fail("PAYROLL_EMPTY");
       if (run.totals.blocked > 0) return fail("PAYROLL_HAS_ISSUES");

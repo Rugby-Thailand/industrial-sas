@@ -92,9 +92,11 @@ commands, from clocking to an opened payslip. Start there.
   worked out while the run calculates (`convex/hr/payrollCompare.ts`).
 - How the company pays is `hrPayrollSettings`, on `/hr/payroll/settings`. No
   answer has a default: until it is saved, nothing calculates
-  (`PAYROLL_SETTINGS_REQUIRED`). Two answers are fixed on that page: whoever
-  calculates cannot approve, and staff see a payslip once it is recorded as
-  paid.
+  (`PAYROLL_SETTINGS_REQUIRED`). Two answers are fixed, also in the server
+  (`FIXED_SETTINGS`): whoever calculates cannot approve, and staff see a payslip
+  once it is recorded as paid. Saving anything else is refused
+  (`PAYROLL_SETTING_INVALID`), and what was stored before counts as the fixed
+  answer.
 - A run starts the day after the last approved run for everybody and ends on the
   cut-off (`convex/hr/payrollDates.ts`, `payDates`). A new cut-off therefore
   makes one month longer or shorter and leaves no day out. The settings page

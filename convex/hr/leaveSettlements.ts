@@ -22,7 +22,6 @@ import {
 } from "./payAdjustments";
 import {
   employeeOf,
-  needsSeparateApprover,
   ownRecord,
   scopeBlocker,
   settingsOf,
@@ -238,10 +237,7 @@ export const approve = mutationWithOrg({
           return fail("VERSION_CONFLICT", "expectedVersion");
         if (row.status !== "PROPOSED") return fail("SETTLEMENT_NOT_PROPOSED");
         const actor = ctx.tenant.actor._id;
-        if (
-          (await needsSeparateApprover(ctx)) &&
-          (row.createdByUserId === actor || ownRecord(ctx, employee))
-        )
+        if (row.createdByUserId === actor || ownRecord(ctx, employee))
           return fail("SEPARATE_APPROVER_REQUIRED");
         // Reinstatement or leave decided since the proposal changes the sum.
         const balance = await finalBalance(ctx, employee);

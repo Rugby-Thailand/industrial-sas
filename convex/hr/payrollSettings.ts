@@ -17,6 +17,7 @@ import { datesOf, nextDates } from "./payrollDates";
 import { runOf } from "./payrollRunCommand";
 import {
   created,
+  FIXED_SETTINGS,
   readBlocked,
   scopeBlocker,
   settingsOf,
@@ -26,7 +27,6 @@ import { payrollSettingsFields } from "./schema/payroll";
 import {
   diff,
   fail,
-  holds,
   hrCommand,
   isRefusal,
   orgClock,
@@ -121,17 +121,17 @@ export const save = mutationWithOrg({
             : "pvdEmployeeBasisPoints") ??
           (basisPoints(settings.pvdEmployerBasisPoints, BASIS_POINTS)
             ? null
-            : "pvdEmployerBasisPoints");
+            : "pvdEmployerBasisPoints") ??
+          (settings.requireSeparateApprover ===
+          FIXED_SETTINGS.requireSeparateApprover
+            ? null
+            : "requireSeparateApprover") ??
+          (settings.payslipRelease === FIXED_SETTINGS.payslipRelease
+            ? null
+            : "payslipRelease");
         if (field !== null) return fail("PAYROLL_SETTING_INVALID", field);
         const next = await nextDates(ctx, settings, NO_MONTH);
         if (isRefusal(next)) return next;
-        // Dropping the second pair of eyes is the approver's decision.
-        if (
-          (before?.requireSeparateApprover ?? true) &&
-          !settings.requireSeparateApprover &&
-          !(await holds(ctx, CODE.hrPayroll.approve))
-        )
-          return fail("PAYROLL_APPROVER_REQUIRED", "requireSeparateApprover");
         const fields = {
           midCutOffDay: undefined,
           ...settings,
