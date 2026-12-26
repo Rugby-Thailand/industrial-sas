@@ -14,6 +14,7 @@ import { hrRefs } from "@/lib/convex/hrApi";
 import { cn } from "@/lib/utils";
 
 import { HrInlineError } from "../HrShared";
+import { keepDates } from "../parts/keepWords";
 import { shortName } from "../parts/shortName";
 import { KindIcon } from "./ItemPicture";
 import type { ElsewhereItem } from "./items";
@@ -143,7 +144,7 @@ function ElsewhereRow({
             </span>
             <span className="flex items-start gap-1.5">
               <KindIcon item={item} />
-              <span className="min-w-0">{words.title(item)}</span>
+              <span className="min-w-0">{keepDates(words.title(item))}</span>
             </span>
           </p>
           <p className="min-w-0 wrap-anywhere">
@@ -159,6 +160,7 @@ function ElsewhereRow({
           label={label}
           aria-expanded={moving}
           onClick={() => setMoving(!moving)}
+          className="aria-expanded:bg-transparent"
         >
           <UserRoundPen />
         </IconButton>

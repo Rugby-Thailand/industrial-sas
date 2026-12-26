@@ -32,7 +32,7 @@ export function ApprovalsScreen() {
     permissions.includes(HR_CODES.review) ||
     permissions.includes(HR_CODES.requests);
   return (
-    <div className="max-w-5xl">
+    <div className="relative max-w-3xl">
       <PageHeader compact title={t("title")} {...back}>
         {decides ? (
           <Button
@@ -51,10 +51,8 @@ export function ApprovalsScreen() {
       <HrGate code={HR_CODES.self}>
         <Approvals
           setting={setting && decides}
-          onSet={() => {
-            setSetting(false);
-            set.current?.focus();
-          }}
+          onSetting={setSetting}
+          onFocusSet={() => set.current?.focus()}
         />
       </HrGate>
     </div>
@@ -63,11 +61,13 @@ export function ApprovalsScreen() {
 
 function Approvals({
   setting,
-  onSet,
+  onSetting,
+  onFocusSet,
 }: {
   readonly setting: boolean;
-  /** The stand-in form was saved or put away. */
-  readonly onSet: () => void;
+  readonly onSetting: (setting: boolean) => void;
+  /** Done with a stand-in: back to the button that sets one. */
+  readonly onFocusSet: () => void;
 }) {
   const t = useTranslations("Hr.approvals");
   const { today = "", timezone = "UTC", permissions } = useHrAccess();
@@ -85,6 +85,10 @@ function Approvals({
     today === "" ? "skip" : { today },
     false,
   );
+  const closeForm = () => {
+    onSetting(false);
+    onFocusSet();
+  };
   const list = standIns?.ok && standIns.value.ok ? standIns.value : null;
   return (
     <div className="space-y-4">
@@ -94,14 +98,22 @@ function Approvals({
       {setting ? (
         <StandInForm
           today={today}
-          onClose={onSet}
+          onClose={closeForm}
           onSaved={(name) => {
             setSaid(t("standIn.saved", { name }));
-            onSet();
+            closeForm();
           }}
         />
       ) : null}
-      {list ? <StandInLines list={list} onSay={setSaid} /> : null}
+      {list ? (
+        <StandInLines
+          list={list}
+          onEnded={() => {
+            setSaid(t("standIn.ended"));
+            onFocusSet();
+          }}
+        />
+      ) : null}
       {view.kind === "loading" ? (
         <LoadingRows label={t("loading")} />
       ) : (

@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 
 import { CELL_BY_CODE } from "../../../../convex/model/authorization/featureRegistry";
+import { keepDates } from "../parts/keepWords";
 import { ItemFiles } from "./ItemFiles";
 import type { InboxItem, ItemOf } from "./items";
 import { quote, type ItemWords } from "./useItemWords";
@@ -32,7 +33,7 @@ export function ItemDetails({
         </>
       ) : null}
       <p className="text-[0.8125rem] wrap-anywhere text-muted tabular-nums">
-        {words.exact(item).join(" · ")}
+        {keepDates(words.exact(item).join(" · "))}
       </p>
     </div>
   );

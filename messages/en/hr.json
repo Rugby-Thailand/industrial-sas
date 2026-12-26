@@ -233,6 +233,7 @@
       "myLineHint": "Ask Yongkit questions in LINE."
     },
     "review": {
+      "seeAll": "See everything that waits for you",
       "title": "Review attendance",
       "summary": "Correction requests and days that need review for your team.",
       "site": "Workplace",
@@ -1130,6 +1131,7 @@
       "countingHint": "Spouse childbirth and qualifying newborn care default to 15 scheduled working days as a protective company benefit. Maternity counts calendar days."
     },
     "leave": {
+      "seeAll": "See everything that waits for you",
       "title": "Leave",
       "summary": "View reconciled allowances and submit leave requests.",
       "reviewTitle": "Review leave requests",
@@ -2007,7 +2009,6 @@
       "loading": "Loading what waits for you",
       "pages": "Pages of what waits for you",
       "nothing": "Nothing is waiting",
-      "timezone": "Times at the workplace",
       "kinds": {
         "OVERTIME": "Overtime",
         "OFFSITE": "Work elsewhere",
@@ -2072,9 +2073,6 @@
       },
       "undo": "Undo",
       "undoOf": "Undo: {title}, {name}",
-      "undone": "Undone",
-      "open": "See {title}, {name}",
-      "close": "Close",
       "reason": "Reason",
       "reasonHint": "Give a reason",
       "outcome": {
@@ -2109,19 +2107,13 @@
         "shift": "Shift {from}–{to}"
       },
       "swap": {
-        "agreed": "{name} agreed",
+        "agreed": "Colleague agreed",
         "yours": "Asks to swap with your shift",
         "with": "{name} swaps with {colleague} {date}"
       },
       "holiday": "From {from} to {to}",
-      "place": {
-        "HOME": "At home",
-        "OFFSITE": "Elsewhere"
-      },
       "money": {
-        "files": "{count, plural, one {# file} other {# files}}",
-        "installments": "Paid back over {count, plural, one {# month} other {# months}} from {month}",
-        "total": "Total"
+        "installments": "Paid back over {count, plural, one {# month} other {# months}} from {month}"
       },
       "access": {
         "asks": "{name} asked",
@@ -2182,8 +2174,7 @@
           "EXPENSE": "expense claims",
           "ADVANCE": "pay advances"
         }
-      },
-      "seeAll": "See everything that waits for you"
+      }
     }
   }
 }

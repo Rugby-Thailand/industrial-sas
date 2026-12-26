@@ -11,7 +11,8 @@ import { IconButton } from "@/components/ui/IconButton";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 
-import { WriteFeedback } from "../HrShared";
+import { HrInlineError, WriteFeedback } from "../HrShared";
+import { keepDates } from "../parts/keepWords";
 import { shortName } from "../parts/shortName";
 import { ItemDetails } from "./ItemDetails";
 import { KindIcon, ItemPicture } from "./ItemPicture";
@@ -118,9 +119,10 @@ export function ApprovalRow({
   };
 
   const line = words.line(item);
+  const moves = canMove && canHandOver(item);
   return (
     <li data-row={key} className="py-3 first:pt-1">
-      <div className="relative grid grid-cols-[2rem_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 md:grid-cols-[2rem_minmax(0,1fr)_13.125rem_7rem] md:items-center">
+      <div className="relative grid grid-cols-[2rem_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 md:grid-cols-[2rem_minmax(0,1fr)_minmax(0,1fr)_7rem] md:items-center">
         <EntityAvatar name={words.person(item)} size="sm" />
         <div className="min-w-0">
           <button
@@ -140,7 +142,7 @@ export function ApprovalRow({
             {phase.kind === "OPEN" || direct ? (
               <span className="flex items-start gap-1.5">
                 <KindIcon item={item} />
-                <span className="min-w-0">{words.title(item)}</span>
+                <span className="min-w-0">{keepDates(words.title(item))}</span>
               </span>
             ) : (
               <RowState
@@ -195,7 +197,7 @@ export function ApprovalRow({
               id={`${id}-line`}
               className="text-[0.8125rem] leading-5 wrap-anywhere text-muted tabular-nums"
             >
-              {line}
+              {keepDates(line)}
             </p>
           ) : null}
         </div>
@@ -204,45 +206,49 @@ export function ApprovalRow({
         {open ? (
           <div id={`${id}-details`} className="space-y-2">
             <ItemDetails item={item} words={words} />
-            {asking && form === null && canMove && canHandOver(item) ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="-ml-3"
-                aria-label={label(t("move.do"))}
-                disabled={write.locked}
-                onClick={() => setForm("MOVE")}
-              >
-                <UserRoundPen aria-hidden="true" />
-                {t("move.do")}
-              </Button>
-            ) : null}
-            {first && (asking || direct) && form === null ? (
-              <div className="flex flex-wrap justify-end gap-2">
-                {refusals.length > 0 ? (
+            {form === null && (asking || direct) && (first || moves) ? (
+              <div className="flex flex-wrap items-center gap-2">
+                {moves ? (
                   <Button
                     type="button"
-                    variant={isAccess ? "destructive" : "ghost"}
-                    aria-label={label(verbs.no)}
-                    aria-disabled={decision.locked || undefined}
-                    onClick={refuse}
+                    variant="ghost"
+                    size="sm"
+                    className="-ml-3"
+                    aria-label={label(t("move.do"))}
+                    disabled={write.locked}
+                    onClick={() => setForm("MOVE")}
                   >
-                    {isAccess ? null : <Undo2 aria-hidden="true" />}
-                    {isAccess ? verbs.say("REJECT", "do") : verbs.no}
+                    <UserRoundPen aria-hidden="true" />
+                    {t("move.do")}
                   </Button>
                 ) : null}
-                <Button
-                  type="button"
-                  aria-label={label(verbs.say("YES", "do"))}
-                  // Not disabled, which would drop the focus while it is sent.
-                  aria-disabled={decision.locked || undefined}
-                  aria-busy={direct || undefined}
-                  onClick={() => answer("YES")}
-                >
-                  {direct ? <Spinner aria-hidden="true" /> : null}
-                  {verbs.say("YES", "do")}
-                </Button>
+                {first ? (
+                  <div className="ml-auto flex flex-wrap justify-end gap-2">
+                    {refusals.length > 0 ? (
+                      <Button
+                        type="button"
+                        variant={isAccess ? "destructive" : "ghost"}
+                        aria-label={label(verbs.no)}
+                        aria-disabled={decision.locked || undefined}
+                        onClick={refuse}
+                      >
+                        {isAccess ? null : <Undo2 aria-hidden="true" />}
+                        {isAccess ? verbs.say("REJECT", "do") : verbs.no}
+                      </Button>
+                    ) : null}
+                    <Button
+                      type="button"
+                      aria-label={label(verbs.say("YES", "do"))}
+                      // Not disabled, which would drop the focus while it is sent.
+                      aria-disabled={decision.locked || undefined}
+                      aria-busy={direct || undefined}
+                      onClick={() => answer("YES")}
+                    >
+                      {direct ? <Spinner aria-hidden="true" /> : null}
+                      {verbs.say("YES", "do")}
+                    </Button>
+                  </div>
+                ) : null}
               </div>
             ) : null}
           </div>
@@ -271,7 +277,9 @@ export function ApprovalRow({
             }}
           />
         ) : null}
-        {asking && !moving ? (
+        {asking && !moving && write.state.kind === "REFUSED" ? (
+          <HrInlineError code={write.state.code} />
+        ) : asking && !moving ? (
           <WriteFeedback
             state={write.state}
             saved={null}

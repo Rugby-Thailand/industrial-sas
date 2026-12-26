@@ -13,9 +13,9 @@ import type { RefValue } from "@/lib/convex/clientRef";
 import { hrRefs } from "@/lib/convex/hrApi";
 
 import { WriteFeedback } from "../HrShared";
-import { shortDate } from "../parts/shortDate";
 import { useHrWrite } from "../useHrWrite";
 import { PersonSelect, type Person } from "./PersonSelect";
+import { shortDates } from "./useItemWords";
 
 export type StandInList = Extract<
   RefValue<typeof hrRefs.ownStandIns>,
@@ -26,17 +26,17 @@ type StandIn = StandInList["given"][number];
 /** Who decides for the reader and for whom the reader decides, and until when. */
 export function StandInLines({
   list,
-  onSay,
+  onEnded,
 }: {
   readonly list: StandInList;
-  readonly onSay: (text: string) => void;
+  readonly onEnded: () => void;
 }) {
   const t = useTranslations("Hr.approvals.standIn");
   if (list.given.length + list.received.length === 0) return null;
   return (
     <ul className="space-y-1 text-sm leading-6">
       {list.given.map((standIn) => (
-        <GivenLine key={standIn.id} standIn={standIn} onSay={onSay} />
+        <GivenLine key={standIn.id} standIn={standIn} onEnded={onEnded} />
       ))}
       {list.received.map((standIn) => (
         <li key={standIn.id} className="wrap-anywhere text-muted">
@@ -59,11 +59,7 @@ function StandInText({
 }) {
   const t = useTranslations("Hr.approvals.standIn");
   const locale = useLocale();
-  const from = shortDate(standIn.fromDate, locale);
-  const dates =
-    standIn.fromDate === standIn.toDate
-      ? from
-      : `${from} – ${shortDate(standIn.toDate, locale)}`;
+  const dates = shortDates(standIn.fromDate, standIn.toDate, locale);
   return (
     <>
       <span className="text-text">{text}</span>{" "}
@@ -77,17 +73,14 @@ function StandInText({
 
 function GivenLine({
   standIn,
-  onSay,
+  onEnded,
 }: {
   readonly standIn: StandIn;
-  readonly onSay: (text: string) => void;
+  readonly onEnded: () => void;
 }) {
   const t = useTranslations("Hr.approvals.standIn");
   const end = useMutation(hrRefs.endStandIn);
   const write = useHrWrite(`stand-in-end:${standIn.id}`);
-  const settle = (state: { readonly kind: string }) => {
-    if (state.kind === "SAVED") onSay(t("ended"));
-  };
   return (
     <li className="space-y-2 text-muted">
       <div className="flex flex-wrap items-center gap-x-1">
@@ -105,11 +98,15 @@ function GivenLine({
           pending={write.pending}
           disabled={write.locked}
           onClick={() =>
-            void write
-              .submit((requestId) =>
-                end({ requestId, delegationId: standIn.id }),
-              )
-              .then(settle)
+            void write.submit(async (requestId) => {
+              const outcome = await end({
+                requestId,
+                delegationId: standIn.id,
+              });
+              // The list lets go of the line before its own state is settled.
+              if (outcome.ok && outcome.value.written) onEnded();
+              return outcome;
+            })
           }
         >
           {t("end")}
@@ -118,7 +115,7 @@ function GivenLine({
       <WriteFeedback
         state={write.state}
         saved={null}
-        onRetry={() => void write.retry().then(settle)}
+        onRetry={() => void write.retry()}
       />
     </li>
   );
@@ -218,7 +215,7 @@ export function StandInForm({
             describedBy={tried && person === null ? `${id}-who` : undefined}
           />
         </div>
-        <div className="flex flex-[1_1_17rem] items-center gap-2">
+        <div className="flex min-w-0 flex-[1_1_17rem] items-center gap-1.5">
           <Input
             type="date"
             aria-label={t("from")}
@@ -230,7 +227,7 @@ export function StandInForm({
               if (event.target.value > to) setTo(event.target.value);
             }}
             {...said("dates")}
-            className="min-w-0 flex-1 px-2 tabular-nums"
+            className="min-w-0 flex-1 px-1.5 tabular-nums"
           />
           <ArrowRight
             aria-hidden="true"
@@ -244,7 +241,7 @@ export function StandInForm({
             disabled={write.locked}
             onChange={(event) => setTo(event.target.value)}
             {...said("dates")}
-            className="min-w-0 flex-1 px-2 tabular-nums"
+            className="min-w-0 flex-1 px-1.5 tabular-nums"
           />
         </div>
         <Input

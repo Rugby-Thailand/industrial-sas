@@ -45,35 +45,29 @@ export function MoveForm({
     onClose,
     write.pending,
   );
-  const settle = (state: { readonly kind: string }) => {
-    if (state.kind !== "SAVED" || person === null) return;
-    draft.settle();
-    onMoved(person.displayName);
-  };
-  const send = async (event: FormEvent) => {
+  const send = (event: FormEvent) => {
     event.preventDefault();
     if (write.locked) return;
     setTried(true);
     if (!ready) return;
-    settle(
-      await write.submit((requestId) =>
-        reassign({
-          requestId,
-          id: item.id,
-          userId: person.userId as Parameters<typeof reassign>[0]["userId"],
-          reason: reason.trim(),
-          expectedVersion: item.version,
-        }),
-      ),
-    );
+    void write.submit(async (requestId) => {
+      const outcome = await reassign({
+        requestId,
+        id: item.id,
+        userId: person.userId as Parameters<typeof reassign>[0]["userId"],
+        reason: reason.trim(),
+        expectedVersion: item.version,
+      });
+      // The list may let go of the row before its own state is settled.
+      if (outcome.ok && outcome.value.written) {
+        draft.settle();
+        onMoved(person.displayName);
+      }
+      return outcome;
+    });
   };
   return (
-    <form
-      noValidate
-      aria-label={label}
-      onSubmit={(event) => void send(event)}
-      className="space-y-2"
-    >
+    <form noValidate aria-label={label} onSubmit={send} className="space-y-2">
       <div className="flex flex-wrap items-end gap-2">
         <div className="min-w-0 flex-[1_1_12rem]">
           <PersonSelect
@@ -131,7 +125,7 @@ export function MoveForm({
       <WriteFeedback
         state={write.state}
         saved={null}
-        onRetry={() => void write.retry().then(settle)}
+        onRetry={() => void write.retry()}
       />
     </form>
   );

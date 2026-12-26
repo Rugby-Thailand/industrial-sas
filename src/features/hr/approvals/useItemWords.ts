@@ -17,6 +17,15 @@ const FEW = 2;
 const dated = (what: string, date: string) => `${what} ${date}`;
 const between = (from: string, to: string) => `${from}–${to}`;
 export const quote = (text: string) => `“${text}”`;
+/** `26 – 28 ธ.ค.`: the month once when both days are in it. */
+export const shortDates = (from: string, to: string, locale: string) =>
+  from === to
+    ? shortDate(from, locale)
+    : `${
+        from.slice(0, 7) === to.slice(0, 7)
+          ? String(Number(from.slice(8)))
+          : shortDate(from, locale)
+      } – ${shortDate(to, locale)}`;
 
 /** A row in words: short beside the picture, and in full for whoever asks. */
 export function useItemWords({
@@ -38,15 +47,8 @@ export function useItemWords({
   const hours = (minutes: number) => number(minutes / 60);
   const time = (instant: number) => formatTime(instant, locale, timezone);
   const day = (date: string) => shortDate(date, locale, { weekday: true });
-  /** `26 – 28 ธ.ค.`: the month once when both days are in it. */
   const days = (from: string, to: string) =>
-    from === to
-      ? day(from)
-      : `${
-          from.slice(0, 7) === to.slice(0, 7)
-            ? String(Number(from.slice(8)))
-            : shortDate(from, locale)
-        } – ${shortDate(to, locale)}`;
+    from === to ? day(from) : shortDates(from, to, locale);
   /** Two days apart are named; more days are said from first to last. */
   const leaveDays = (dates: readonly string[], from: string, to: string) =>
     dates.length === FEW && daysBetween(dates[0]!, dates[1]!) > 1
@@ -162,11 +164,7 @@ export function useItemWords({
         return item.agrees
           ? [t("swap.yours")]
           : item.colleague?.agreed
-            ? [
-                t("swap.agreed", {
-                  name: shortName(item.colleague.displayName),
-                }),
-              ]
+            ? [t("swap.agreed")]
             : [];
       case "EXPENSE":
         return [details.title];

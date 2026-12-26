@@ -23,6 +23,8 @@ import { EntityAvatar } from "@/components/ui/EntityAvatar";
 import { DayStrip, fitsWeek } from "../parts/DayStrip";
 import { axisOf, daysBetween } from "../parts/dayLine";
 import { HoursBar } from "../parts/HoursBar";
+import { keepDates } from "../parts/keepWords";
+import { shortName } from "../parts/shortName";
 import { TimeBar } from "../parts/TimeBar";
 import { addDays } from "../format";
 import { ShiftIcon } from "../shifts/ShiftIcon";
@@ -83,7 +85,7 @@ export function ItemPicture({
     fitsWeek(from, to) ? (
       <DayStrip from={from} dates={dates} locale={locale} label={label} />
     ) : (
-      <span className={FACT}>{label}</span>
+      <span className={FACT}>{keepDates(label)}</span>
     );
   if (item.source === "ACCESS")
     return (
@@ -127,7 +129,7 @@ export function ItemPicture({
             name={item.colleague?.displayName ?? ""}
             className="size-6 text-[0.6875rem]"
           />
-          {words.day(details.date)}
+          {shortName(item.colleague?.displayName ?? "")}
         </span>
       );
     case "SHIFT_CHANGE":
@@ -147,9 +149,9 @@ export function ItemPicture({
     case "HOLIDAY_CHANGE":
       return (
         <span role="img" aria-label={label} className={FACT}>
-          {words.day(details.holidayDate)}
+          {keepDates(words.day(details.holidayDate))}
           <ArrowRight aria-hidden="true" className="size-4 text-muted" />
-          {words.day(details.substituteDate)}
+          {keepDates(words.day(details.substituteDate))}
         </span>
       );
     case "EXPENSE":
