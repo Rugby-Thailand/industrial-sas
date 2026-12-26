@@ -546,6 +546,8 @@ describe("every period", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "All periods" }),
     ).toBeVisible();
+    // Opened from the foot of the month, it starts at its own top.
+    expect(screen.getByRole("group", { name: "All periods" })).toHaveFocus();
     expect(
       screen.getByRole("link", { name: /October.*Rayong/ }),
     ).toHaveAttribute("href", "/hr/periods/old");
@@ -559,6 +561,7 @@ describe("every period", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "November" }),
     ).toBeVisible();
+    expect(screen.getByRole("button", { name: "All periods" })).toHaveFocus();
   });
 
   it("says when there is none and offers to start one", () => {

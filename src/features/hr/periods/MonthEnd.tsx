@@ -43,6 +43,13 @@ import { usePlaceCount, type LargeCounts } from "./usePlaceCount";
 import { WorkplaceRing } from "./WorkplaceRing";
 
 const OTHER_MONTHS = 5;
+/** The steps opened from the foot of the month. */
+export type MonthStep = "new" | "all";
+interface StepProps {
+  readonly onStep: (step: MonthStep) => void;
+  /** The step Back came from: its button is found again, in view. */
+  readonly returnedFrom: MonthStep | undefined;
+}
 const NO_PERIOD: PeriodItem = {
   id: "",
   siteId: "",
@@ -60,13 +67,7 @@ const NO_PERIOD: PeriodItem = {
  * Month end: a ring per workplace for the people who are finished, then who
  * still holds the chosen workplace open. One button closes it.
  */
-export function MonthEnd({
-  onNew,
-  onAll,
-}: {
-  readonly onNew: () => void;
-  readonly onAll: () => void;
-}) {
+export function MonthEnd({ onStep, returnedFrom }: StepProps) {
   const t = useTranslations("Hr.monthEnd");
   const locale = useLocale();
   const id = useId();
@@ -152,7 +153,9 @@ export function MonthEnd({
               {month === undefined || chosen === undefined ? (
                 <EmptyState
                   title={t("empty")}
-                  action={<NewPeriod onNew={onNew} />}
+                  action={
+                    <NewPeriod onStep={onStep} returnedFrom={returnedFrom} />
+                  }
                 />
               ) : (
                 <>
@@ -253,8 +256,8 @@ export function MonthEnd({
                   <OtherMonths
                     months={months.filter((other) => other !== month)}
                     more={!value.isDone}
-                    onAll={onAll}
-                    onNew={onNew}
+                    onStep={onStep}
+                    returnedFrom={returnedFrom}
                     today={today}
                   />
                 </>
@@ -342,15 +345,13 @@ const PeopleSkeleton = () => (
 function OtherMonths({
   months,
   more,
-  onAll,
-  onNew,
+  onStep,
+  returnedFrom,
   today,
-}: {
+}: StepProps & {
   readonly months: readonly PeriodMonth[];
   /** Older periods than the ones listed exist. */
   readonly more: boolean;
-  readonly onAll: () => void;
-  readonly onNew: () => void;
   readonly today: string | undefined;
 }) {
   const t = useTranslations("Hr.monthEnd");
@@ -402,25 +403,31 @@ function OtherMonths({
       </RowList>
       <div className="-ml-2 flex flex-wrap items-center gap-x-3">
         {others ? (
-          <Button type="button" variant="ghost" onClick={onAll}>
+          <Button
+            type="button"
+            variant="ghost"
+            autoFocus={returnedFrom === "all"}
+            onClick={() => onStep("all")}
+          >
             {t("all")}
             <ChevronRight aria-hidden="true" />
           </Button>
         ) : null}
-        <NewPeriod onNew={onNew} />
+        <NewPeriod onStep={onStep} returnedFrom={returnedFrom} />
       </div>
     </section>
   );
 }
 
-function NewPeriod({ onNew }: { readonly onNew: () => void }) {
+function NewPeriod({ onStep, returnedFrom }: StepProps) {
   const t = useTranslations("Hr.monthEnd");
   const { timezoneSupported } = useHrAccess();
   return (
     <Button
       type="button"
       variant="ghost"
-      onClick={onNew}
+      autoFocus={returnedFrom === "new"}
+      onClick={() => onStep("new")}
       disabled={!timezoneSupported}
       data-testid="hr-period-new"
     >
