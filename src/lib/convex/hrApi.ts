@@ -85,8 +85,6 @@ export const hrRefs = Object.freeze({
   saveClockDevice: clientRef(api.hr.clockDevices.saveDevice),
   deviceUsers: clientRef(api.hr.clockDevices.enrollments),
   saveDeviceUser: clientRef(api.hr.clockDevices.enroll),
-  shortcutPreferences: clientRef(api.hr.preferences.current),
-  saveShortcutPreferences: clientRef(api.hr.preferences.save),
   policyCurrent: clientRef(api.hr.policies.current),
   savePolicyDraft: clientRef(api.hr.policies.saveDraft),
   activatePolicy: clientRef(api.hr.policies.activate),

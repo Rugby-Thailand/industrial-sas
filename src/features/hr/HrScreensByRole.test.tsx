@@ -142,7 +142,6 @@ import { HrReviewScreen } from "./ReviewScreen";
 import { HrSettingsScreen } from "./SettingsScreen";
 import { HrShiftListScreen } from "./shifts/ShiftListScreen";
 import { HrShiftsScreen } from "./shifts/ShiftsScreen";
-import { HrShortcutCustomizeScreen } from "./ShortcutCustomizeScreen";
 import { TeamTodayScreen } from "./team/TeamTodayScreen";
 import { HrTodayScreen } from "./TodayScreen";
 
@@ -200,7 +199,7 @@ const PAGES: Readonly<
   ],
   "announcements/[announcementId]": null,
   "announcements/manage": null,
-  customize: ["shortcuts", () => <HrShortcutCustomizeScreen />],
+  customize: null,
   employees: [
     "employees",
     () => <HrEmployeesScreen />,

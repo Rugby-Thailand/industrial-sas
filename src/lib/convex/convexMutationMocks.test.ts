@@ -42,8 +42,6 @@ const PERMISSIVE_MUTATION_MOCKS = new Set([
   "src/features/hr/PeriodCreateGuard.independent.test.tsx",
   "src/features/hr/PeriodsScreen.guard.test.tsx",
   "src/features/hr/SettingsHoliday.guard.test.tsx",
-  "src/features/hr/ShortcutCustomizeScreen.test.tsx",
-  "src/features/hr/ShortcutNavigation.test.tsx",
   "src/features/hr/TodayPendingGuard.independent.test.tsx",
   "src/features/hr/TodayScreen.independent.test.tsx",
   "src/features/storageLayouts/StorageLocationCatalogue.test.tsx",

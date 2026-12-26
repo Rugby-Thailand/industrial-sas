@@ -1,14 +1,7 @@
-import { HrShortcutCustomizeScreen } from "@/features/hr/ShortcutCustomizeScreen";
-import { RouteMessages } from "@/i18n/RouteMessages";
+import { moved, type MovedPage } from "@/lib/movedPage";
+import { ROUTES } from "@/lib/navigation";
 
-export default function Page({
-  params,
-}: {
-  readonly params: Promise<{ locale: string }>;
-}) {
-  return (
-    <RouteMessages hrWorkflow="shortcuts" params={params}>
-      <HrShortcutCustomizeScreen />
-    </RouteMessages>
-  );
+/** Today no longer has shortcuts to choose; old links open Today. */
+export default function Page(props: MovedPage) {
+  return moved(props, () => ROUTES.hrToday);
 }

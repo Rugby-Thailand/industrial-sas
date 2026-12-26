@@ -7,7 +7,6 @@ import { HrTodayScreen } from "@/features/hr/TodayScreen";
 import { HrHistoryScreen } from "@/features/hr/HistoryScreen";
 import { HrHolidaysScreen } from "@/features/hr/HolidaysScreen";
 import { HrSettingsScreen } from "@/features/hr/SettingsScreen";
-import { HrShortcutCustomizeScreen } from "@/features/hr/ShortcutCustomizeScreen";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { trackAppHistory } from "@/lib/browser/appHistory";
 import { useWorkflowStep } from "@/hooks/useWorkflowStep";
@@ -115,19 +114,6 @@ describe("module Back policy at actual callers", () => {
       { locale: "en", workspace: false },
     );
     expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
-  });
-  it("returns direct shortcut customization to its explicit Today parent", () => {
-    window.history.replaceState(
-      { appNavigationIndex: 0 },
-      "",
-      "/en/hr/customize",
-    );
-    renderWithIntl(<HrShortcutCustomizeScreen />, {
-      locale: "en",
-      workspace: false,
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Back" }));
-    expect(router.replace).toHaveBeenCalledWith("/hr/today");
   });
   it("keeps actual native origin locale, query and hash when returning from a hub", async () => {
     window.history.replaceState(

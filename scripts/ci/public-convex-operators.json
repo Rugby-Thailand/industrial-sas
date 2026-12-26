@@ -86,5 +86,7 @@
   "hr/leave:history": "The requests page reads hr/myRequests:list since 2026-12-26; kept for tabs opened before that deploy. Remove after one release.",
   "hr/leave:queuePage": "Leave waits in hr/inbox:page since 2026-12-26; kept for tabs opened before that deploy. Remove after one release.",
   "hr/leave:selfDetail": "One's own leave request opens through hr/myRequests:one since 2026-12-26; kept for tabs opened before that deploy. Remove after one release.",
-  "hr/self:requestDetail": "A time fix opens through hr/myRequests:one since 2026-12-26; kept for tabs opened before that deploy. Remove after one release."
+  "hr/self:requestDetail": "A time fix opens through hr/myRequests:one since 2026-12-26; kept for tabs opened before that deploy. Remove after one release.",
+  "hr/preferences:current": "Today has no shortcuts to choose since 2026-12-26; kept for tabs opened before that deploy. Remove after one release.",
+  "hr/preferences:save": "Today has no shortcuts to choose since 2026-12-26; kept for tabs opened before that deploy. Remove after one release."
 }

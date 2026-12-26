@@ -117,7 +117,6 @@ export function moduleBackFallback(currentHref: string): string | null {
     ROUTES.hrFrozenPeriods,
   ])
     if (path.startsWith(`${parent}/`)) return parent;
-  if (path === ROUTES.hrCustomize) return ROUTES.hrToday;
   if (/^\/hr\/employees\/[^/]+$/.test(path)) return ROUTES.hrEmployees;
   if (/^\/hr\/periods\/[^/]+$/.test(path)) return ROUTES.hrPeriods;
   if (/^\/hr\/time\/[^/]+$/.test(path)) return ROUTES.hrTime;

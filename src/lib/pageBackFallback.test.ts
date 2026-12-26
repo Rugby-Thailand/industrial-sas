@@ -33,7 +33,6 @@ describe("audited module parent destinations", () => {
     ["/en/hr/profile?view=documents", "/hr/profile"],
     ["/th/hr/profile?view=letters", "/hr/profile"],
     ["/th/hr/profile?view=letters&letter=a", "/hr/profile?view=letters"],
-    ["/en/hr/customize", "/hr/today"],
     ["/th/hr/settings?section=late", "/hr/settings"],
     ["/th/hr/settings?section=rest", "/hr/settings"],
     ["/en/hr/settings?section=policy", "/hr/settings?section=rest"],

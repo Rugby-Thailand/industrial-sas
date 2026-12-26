@@ -183,7 +183,6 @@ const WORKFLOWS = {
   },
   holidays: { hr: ["holidays"], shared: ["AuthorizationRefusal"] },
   profile: { hr: ["profile", "plan", "myLetters", "write"] },
-  shortcuts: { hr: ["shortcuts", "write"] },
 } as const satisfies Record<string, WorkflowMessages>;
 
 export type HrMessageWorkflow = keyof typeof WORKFLOWS;
