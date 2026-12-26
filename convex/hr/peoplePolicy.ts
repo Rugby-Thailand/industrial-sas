@@ -115,7 +115,12 @@ export const save = mutationWithOrg({
               createdByUserId: ctx.tenant.actor._id,
             }),
           };
-        await ctx.tenantDb.patch("hrPeoplePolicies", row._id, next);
+        await ctx.tenantDb.patch("hrPeoplePolicies", row._id, {
+          ...next,
+          // A patch keeps a field that is left out. Switching off leaves the
+          // date out, so it has to be cleared by name.
+          leaverAccessFrom: fields.leaverAccessFrom,
+        });
         return { documentId: row._id };
       },
     }),
