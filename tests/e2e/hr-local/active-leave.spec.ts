@@ -11,7 +11,7 @@ test("active illustrative leave submits in UI and claimed dates lock the real ro
   const env = loadHrEnvironment();
   expect(env.NEXT_PUBLIC_CONVEX_URL).toBe("http://127.0.0.1:3320");
   expect(env.ALLOW_LOCAL_TEST_SEED).toBe("true");
-  await page.goto("/en/hr/leave");
+  await page.goto("/en/hr/requests?kind=leave");
   const api = await convexAs(page);
   const query = async (name: string, args = {}) => {
     const out = await api.query(name, args);
@@ -148,23 +148,14 @@ test("active illustrative leave submits in UI and claimed dates lock the real ro
     }
   }
   expect(date).not.toBe("");
-  await page.reload();
-  await page.getByLabel(/^Start date/).fill(date);
-  await page.getByLabel(/^End date/).fill(date);
-  await page.getByLabel(/^Reason/).fill(reason);
+  await page.goto(`/en/hr/requests?kind=leave&date=${date}`);
   await page
-    .getByRole("button", { name: "Preview leave charges", exact: true })
+    .getByRole("combobox", { name: "Type of leave", exact: true })
     .click();
-  await expect(page.getByTestId("hr-leave-preview")).toContainText(date);
-  await page
-    .getByRole("checkbox", {
-      name: "I checked the charged dates and pay.",
-      exact: true,
-    })
-    .check();
-  await page
-    .getByRole("button", { name: "Submit request", exact: true })
-    .click();
+  await page.getByRole("option", { name: /^Annual leave/ }).click();
+  await expect(page.getByText(/1 day of leave/)).toBeVisible();
+  await page.getByRole("textbox", { name: /^Reason/ }).fill(reason);
+  await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect
     .poll(
       async () =>
@@ -237,7 +228,7 @@ test("active illustrative leave submits in UI and claimed dates lock the real ro
     written: false,
     error: { code: "SELF_REVIEW" },
   });
-  await page.goto("/en/hr/leave");
+  await page.goto("/en/hr/requests?view=sent");
   await page.reload();
   await expect(page.getByText(reason, { exact: true })).toBeVisible();
   const after = await query("hr/leave:self");

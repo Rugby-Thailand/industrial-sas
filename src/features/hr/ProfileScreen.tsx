@@ -15,8 +15,9 @@ import { HrGate, HrQueryState, useHrBack } from "./HrShared";
 import { JobDetails } from "./me/JobDetails";
 import { LineRow, MeRows } from "./me/MeRows";
 import { OwnDocuments } from "./me/OwnDocuments";
+import { OwnLetters } from "./me/OwnLetters";
 
-/** Me: my time, my job, holidays, papers and LINE (`/hr/profile`). */
+/** Me: my time, my job, holidays, papers, letters and LINE (`/hr/profile`). */
 export function HrProfileScreen() {
   const t = useTranslations("Hr.profile");
   const view = readMeView(useQueryParams());
@@ -45,6 +46,8 @@ export function HrProfileScreen() {
       <HrGate code={HR_CODES.self}>
         {view === "documents" ? (
           <OwnDocuments />
+        ) : view === "letters" ? (
+          <OwnLetters />
         ) : (
           <HrQueryState outcome={outcome}>
             {() =>

@@ -299,7 +299,6 @@ function HistorySummary({
               icon={metric.icon}
               label={t(`metric.${metric.key}`)}
               value={metric.count}
-              compactOnMobile
               selected={filter === metric.key}
               onClick={() => setFilter(metric.key)}
             />

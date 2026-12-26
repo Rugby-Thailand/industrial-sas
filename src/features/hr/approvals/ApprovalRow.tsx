@@ -52,6 +52,7 @@ export function ApprovalRow({
   words,
   timezone,
   canMove,
+  opened = false,
   onBusy,
   onSay,
   onLeave,
@@ -64,6 +65,8 @@ export function ApprovalRow({
   readonly timezone: string;
   /** HR may hand a request to another person. */
   readonly canMove: boolean;
+  /** Shows the exact facts from the start. */
+  readonly opened?: boolean;
 }) {
   const t = useTranslations("Hr.approvals");
   const blocked = useTranslations("Access.approvals.blockedBy");
@@ -71,7 +74,7 @@ export function ApprovalRow({
   const key = keyOf(item);
   const verbs = useVerbs(item);
   const name = useRef<HTMLButtonElement>(null);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(opened);
   const [form, setForm] = useState<"NO" | "MOVE" | null>(null);
   const [reason, setReason] = useState("");
   const decision = useRowDecision({

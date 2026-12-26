@@ -297,6 +297,10 @@ export const hrAttendanceTables = {
     .index(
       "by_orgId_employeeId_status_businessDate",
       byOrg("employeeId", "status", "businessDate"),
+    )
+    .index(
+      "by_orgId_employeeId_submittedAt",
+      byOrg("employeeId", "submittedAt"),
     ),
   /** One period identity per site range; versions record each close. */
   hrPeriods: defineTable(

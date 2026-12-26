@@ -111,6 +111,14 @@ const list = (...items: object[]) =>
     items,
     complete: true,
   });
+const correct = (item: object) =>
+  answer("hr/myRequests:one", {
+    ok: true,
+    today: TODAY,
+    timezone: "Asia/Bangkok",
+    employeeId: "me",
+    item,
+  });
 
 beforeEach(() => {
   state.answers.clear();
@@ -401,7 +409,7 @@ describe("an expense", () => {
     fireEvent.click(send());
     const retry = await screen.findByRole("button", { name: /again|safely/i });
     expect(field("Amount")).toHaveValue("99");
-    expect(send()).toBeDisabled();
+    await waitFor(() => expect(send()).toBeDisabled());
     fireEvent.click(retry);
     expect(await screen.findByText(/^Sent\. Waiting for/)).toBeVisible();
     expect(submit.mock.calls[1]).toEqual(submit.mock.calls[0]);
@@ -409,7 +417,7 @@ describe("an expense", () => {
 
   it("corrects one that was sent back, with its receipts still there", async () => {
     const again = registerTestMutation(hrRefs.resubmitRequest, saved());
-    list({
+    correct({
       source: "REQUEST",
       id: "back",
       kind: "EXPENSE",

@@ -147,12 +147,12 @@ export async function answer(
     "waiting.myRequest": "/purchasing?view=mine",
     "waiting.approvals": gate.allowed
       ? "/purchasing?view=approvals"
-      : "/hr/leave/review",
+      : "/hr/approvals",
     "waiting.arriving": "/purchasing?view=receiving",
-    "waiting.leave": "/hr/leave/review",
+    "waiting.leave": "/hr/approvals",
     "myHr.announcements": "/hr/announcements",
     "myHr.corrections": "/hr/requests",
-    "myHr.requests": "/hr/leave",
+    "myHr.requests": "/hr/requests",
   };
   const path = emptyPaths[tool] ?? "/finished-goods/dashboard";
   if (!cards.length)

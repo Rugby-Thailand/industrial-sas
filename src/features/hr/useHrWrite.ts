@@ -196,7 +196,6 @@ export function classifyOutcome<Value>(outcome: unknown): HrWriteState<Value> {
 /** The exact registered operation whose legacy/opaque command needs recovery. */
 function operationFor(intent: string): string | undefined {
   const operations: readonly [string, string][] = [
-    ["shortcut-preferences", "hr.preferences.save"],
     ["employee:", "hr.employee.save"],
     ["employee-profile:", "hr.employee.profile.save"],
     ["employee-payment:", "hr.employee.payment.save"],
@@ -205,6 +204,7 @@ function operationFor(intent: string): string | undefined {
     ["employee-document:", "hr.employeeDocument.save"],
     ["warning-issue:", "hr.warning.issue"],
     ["warning-cancel:", "hr.warning.cancel"],
+    ["warning-acknowledge:", "hr.warning.acknowledge"],
     ["holiday:delete:", "hr.holiday.delete"],
     ["holiday:", "hr.holiday.save"],
     ["shift:", "hr.shift.save"],

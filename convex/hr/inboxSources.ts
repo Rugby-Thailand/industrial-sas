@@ -15,6 +15,7 @@ import { REQUEST_KINDS } from "../model/hr/requests";
 import { delegationsToday } from "./approvalFlows";
 import { attachmentViews } from "./attachments";
 import {
+  dayTimes,
   inboxReaders,
   leaveLeft,
   requestFacts,
@@ -372,6 +373,19 @@ async function leaveRanges(
   );
 }
 
+/** The row of one leave request, while it waits for the actor's decision. */
+export async function waitingLeave(
+  ctx: TenantFunctionContext,
+  today: string,
+  row: Leave,
+) {
+  const ranges = await leaveRanges(ctx, today, inboxReaders(ctx, today), false);
+  const verdict = await ranges
+    .find(({ equality: [status] }) => status?.value === row.status)
+    ?.check(row);
+  return typeof verdict === "function" ? await verdict() : null;
+}
+
 /* Time corrections --------------------------------------------------------- */
 
 async function correctionRanges(
@@ -399,15 +413,7 @@ async function correctionRanges(
       reason: row.reason,
       businessDate: row.businessDate,
       proposed: { startAt: row.proposedStartAt, endAt: row.proposedEndAt },
-      /** What the clock recorded, and the shift it is held against. */
-      clocked: {
-        startAt: day?.clockInAt ?? null,
-        endAt: day?.clockOutAt ?? null,
-      },
-      planned: {
-        startAt: day?.plan.startAt ?? null,
-        endAt: day?.plan.endAt ?? null,
-      },
+      ...dayTimes(day),
       // Their own team, a department and everybody at a site are the actor's.
       standsInFor: lane?.startsWith("team:")
         ? await read.standsInFor("TIME", [employee.supervisorUserId])

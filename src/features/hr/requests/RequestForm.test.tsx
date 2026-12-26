@@ -17,6 +17,7 @@ import {
   registerTestMutation,
 } from "@tests/fixtures/convex-mutation";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
+import { selectOptionLabels } from "@tests/fixtures/select-control";
 
 type Args = Record<string, unknown>;
 const state = vi.hoisted(() => ({
@@ -121,7 +122,15 @@ beforeEach(() => {
     today: TODAY,
     gate: null,
     types: ["ANNUAL", "SICK"],
-    accounts: [{ type: "ANNUAL", available: 6, paidAvailable: 6 }],
+    accounts: [
+      {
+        type: "ANNUAL",
+        periodStart: "2026-01-01",
+        periodEnd: "2026-12-31",
+        available: 6,
+        paidAvailable: 6,
+      },
+    ],
     requests: [],
   }));
   answer("hr/requestForm:days", ({ from, to }) => {
@@ -334,6 +343,89 @@ describe("what is said once it is sent", () => {
 });
 
 describe("leave", () => {
+  it("shows what is left of every type, and how this year went, before a day is chosen", () => {
+    const self = {
+      ok: true,
+      employeeId: "me",
+      today: TODAY,
+      gate: null,
+      types: ["ANNUAL", "SICK", "MILITARY"],
+      accounts: [
+        {
+          type: "ANNUAL",
+          periodStart: "2026-01-01",
+          periodEnd: "2026-12-31",
+          available: 6,
+          paidAvailable: 6,
+          used: 3,
+          reserved: 1,
+        },
+        {
+          type: "SICK",
+          periodStart: "2026-01-01",
+          periodEnd: "2026-12-31",
+          available: 0,
+          paidAvailable: 0,
+          used: 32,
+          reserved: 0,
+        },
+      ],
+      requests: [],
+    };
+    answer("hr/leave:self", () => self);
+    show("?kind=leave");
+    expect(
+      screen.getByText(
+        "6 days left · 3 days used · 1 day waiting for approval",
+      ),
+    ).toBeVisible();
+    expect(selectOptionLabels("Type of leave")).toEqual([
+      "Annual leave6 days left",
+      "Sick leave0 paid days left",
+      "Military call-up",
+    ]);
+    expect(
+      screen.getByRole("option", { name: "Annual leave" }),
+    ).toHaveAccessibleDescription("6 days left");
+  });
+
+  it("starts over when the account is linked to another employee", () => {
+    const page = show("?kind=leave");
+    write("My own trip");
+    page.unmount();
+    let employeeId = "me";
+    const before = state.answers.get("hr/leave:self")!;
+    state.answers.set("hr/leave:self", (args) => {
+      const { ok: _, value } = before(args) as { ok: true; value: object };
+      return ok({ ...value, employeeId });
+    });
+    const view = renderWithIntl(<HrRequestsScreen />, {
+      hrWorkflow: "requests",
+      locale: "en",
+      preserveProviders: true,
+    });
+    write("My own trip");
+    employeeId = "somebody-else";
+    view.rerender(<HrRequestsScreen />);
+    expect(reason()).toHaveValue("");
+  });
+
+  it("says so when this company does not take leave here", () => {
+    answer("hr/leave:self", () => ({
+      ok: true,
+      employeeId: "me",
+      today: TODAY,
+      gate: "POLICY_NOT_ACTIVE",
+      types: ["ANNUAL"],
+      accounts: [],
+      requests: [],
+    }));
+    show("?kind=leave");
+    expect(
+      screen.getByText("Leave cannot be asked for here yet"),
+    ).toBeVisible();
+  });
+
   it("does not count a day off inside the range, and sends once", async () => {
     const submit = registerTestMutation(hrRefs.submitLeave, saved());
     show();
@@ -363,6 +455,121 @@ describe("leave", () => {
         expectedPreviewHash: "2026-12-26:2026-12-28",
       }),
     );
+  });
+
+  /** Leave in 2027 has no leave year until `renew` has run. */
+  const nextYear = (renew: (args: Args) => Promise<unknown>) => {
+    let ready = false;
+    const count = state.answers.get("hr/leave:preview")!;
+    state.answers.set("hr/leave:preview", (args) =>
+      String(args.from) < "2027" || ready
+        ? ok({
+            ...(count(args) as { value: object }).value,
+            type: args.type,
+            left: { available: 9, paidAvailable: 9 },
+          })
+        : ok({ ok: false, code: "OPENING_BALANCE_REQUIRED" }),
+    );
+    const run = vi.fn(async (args: Args) => {
+      const answer = await renew(args);
+      ready = (answer as { value: { written: boolean } }).value.written;
+      return answer;
+    });
+    registerTestMutation(hrRefs.renewLeaveEntitlements, run as never);
+    return run;
+  };
+
+  it("gets the next leave year ready by itself, once, and shows its days", async () => {
+    let finish = (_: unknown) => {};
+    const renew = nextYear(() => new Promise((resolve) => (finish = resolve)));
+    show("?kind=leave&date=2027-01-04");
+    expect(
+      await screen.findByText("Getting your leave days ready…"),
+    ).toBeVisible();
+    expect(send()).toBeDisabled();
+    // The days of this year say nothing about the next.
+    expect(screen.queryByText(/6 days/)).toBeNull();
+    await act(async () => finish(ok({ written: true, documentId: "a" })));
+    expect(
+      await screen.findByText("1 day of leave · 8 of 9 days left after this"),
+    ).toBeVisible();
+    tap(/6 Jan/);
+    expect(
+      await screen.findByText("3 days of leave · 6 of 9 days left after this"),
+    ).toBeVisible();
+    expect(renew).toHaveBeenCalledTimes(1);
+    expect(renew).toHaveBeenCalledWith({
+      requestId: expect.any(String),
+      asOf: "2027-01-04",
+    });
+    expect(document.body.textContent).not.toMatch(/\d{4}-\d{2}-\d{2}/);
+  });
+
+  it.each([
+    [
+      "ANNUAL_ROLLOVER_PENDING_RESERVATIONS",
+      /Ask your approver to answer it first/,
+    ],
+    ["OPENING_BALANCE_REQUIRED", /Ask HR to add them/],
+  ])(
+    "says who can help when the server refuses with %s",
+    async (code, words) => {
+      const renew = nextYear(() =>
+        Promise.resolve(ok({ written: false, error: { code } })),
+      );
+      show("?kind=leave&date=2027-01-04");
+      write("Family trip");
+      expect(await screen.findByText(words)).toBeVisible();
+      expect(send()).toBeDisabled();
+      expect(renew).toHaveBeenCalledTimes(1);
+      expect(document.body.textContent).not.toMatch(/\d{4}-\d{2}-\d{2}/);
+    },
+  );
+
+  it("offers another try with the same command when the answer is lost", async () => {
+    let lost = true;
+    const renew = nextYear(() =>
+      lost
+        ? Promise.reject(new Error("offline"))
+        : Promise.resolve(ok({ written: true, documentId: "a" })),
+    );
+    show("?kind=leave&date=2027-01-04");
+    expect(
+      await screen.findByText("Your leave days could not be prepared"),
+    ).toBeVisible();
+    lost = false;
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(
+      await screen.findByText("1 day of leave · 8 of 9 days left after this"),
+    ).toBeVisible();
+    expect(renew).toHaveBeenCalledTimes(2);
+    expect(renew.mock.calls[1]).toEqual(renew.mock.calls[0]);
+  });
+
+  it("brings over what is left of the last leave year when the form opens", async () => {
+    const renew = registerTestMutation(
+      hrRefs.renewLeaveEntitlements,
+      vi.fn(async () => ok({ written: true, documentId: "a" })) as never,
+    );
+    answer("hr/leave:self", () => ({
+      ok: true,
+      employeeId: "me",
+      today: TODAY,
+      gate: null,
+      types: ["ANNUAL"],
+      accounts: [
+        {
+          type: "ANNUAL",
+          available: 6,
+          paidAvailable: 6,
+          rolloverPending: true,
+        },
+      ],
+      requests: [],
+    }));
+    show();
+    await waitFor(() => expect(renew).toHaveBeenCalledTimes(1));
+    expect(renew).toHaveBeenCalledWith({ requestId: expect.any(String) });
   });
 
   it("does not send when the days changed since they were shown", async () => {
@@ -411,7 +618,7 @@ describe("sending", () => {
     fireEvent.click(send());
     const retry = await screen.findByRole("button", { name: /again|safely/i });
     expect(reason()).toHaveValue("Install");
-    expect(send()).toBeDisabled();
+    await waitFor(() => expect(send()).toBeDisabled());
     fireEvent.click(retry);
     expect(await screen.findByText(/^Sent\. Waiting for/)).toBeVisible();
     expect(submit).toHaveBeenCalledTimes(2);
@@ -449,27 +656,24 @@ describe("sending", () => {
 
   it("corrects a request that was sent back and sends that one again", async () => {
     const again = registerTestMutation(hrRefs.resubmitRequest, saved());
-    answer("hr/myRequests:list", () => ({
+    answer("hr/myRequests:one", () => ({
       ok: true,
       today: TODAY,
       timezone: "Asia/Bangkok",
-      items: [
-        {
-          source: "REQUEST",
-          id: "sent-back",
-          kind: "OFFSITE",
-          status: "RETURNED",
-          from: "2026-12-29",
-          to: "2026-12-29",
-          details: { kind: "OFFSITE", place: "OFFSITE", location: "Bang Na" },
-          files: [{ id: "file", name: "map.pdf" }],
-          reason: "Install",
-          note: "Which customer?",
-          submittedAt: 1,
-          version: 3,
-        },
-      ],
-      complete: true,
+      item: {
+        source: "REQUEST",
+        id: "sent-back",
+        kind: "OFFSITE",
+        status: "RETURNED",
+        from: "2026-12-29",
+        to: "2026-12-29",
+        details: { kind: "OFFSITE", place: "OFFSITE", location: "Bang Na" },
+        files: [{ id: "file", name: "map.pdf" }],
+        reason: "Install",
+        note: "Which customer?",
+        submittedAt: 1,
+        version: 3,
+      },
     }));
     show("?edit=sent-back");
     expect(screen.getByText("“Which customer?”")).toBeVisible();
@@ -494,33 +698,30 @@ describe("sending", () => {
   it("shows the hours that were asked for, and lets them go", async () => {
     const again = saved();
     registerTestMutation(hrRefs.resubmitRequest, again);
-    answer("hr/myRequests:list", () => ({
+    answer("hr/myRequests:one", () => ({
       ok: true,
       today: TODAY,
       timezone: "Asia/Bangkok",
-      items: [
-        {
-          source: "REQUEST",
-          id: "sent-back",
+      item: {
+        source: "REQUEST",
+        id: "sent-back",
+        kind: "OVERTIME",
+        status: "RETURNED",
+        from: "2026-12-28",
+        to: "2026-12-28",
+        details: {
           kind: "OVERTIME",
-          status: "RETURNED",
-          from: "2026-12-28",
-          to: "2026-12-28",
-          details: {
-            kind: "OVERTIME",
-            date: "2026-12-28",
-            intervals: [
-              { startTime: "17:00", endTime: "18:00", endsNextDay: false },
-              { startTime: "19:00", endTime: "20:00", endsNextDay: false },
-              { startTime: "21:00", endTime: "22:00", endsNextDay: false },
-            ],
-          },
-          reason: "Stock",
-          submittedAt: 1,
-          version: 3,
+          date: "2026-12-28",
+          intervals: [
+            { startTime: "17:00", endTime: "18:00", endsNextDay: false },
+            { startTime: "19:00", endTime: "20:00", endsNextDay: false },
+            { startTime: "21:00", endTime: "22:00", endsNextDay: false },
+          ],
         },
-      ],
-      complete: true,
+        reason: "Stock",
+        submittedAt: 1,
+        version: 3,
+      },
     }));
     answer("hr/overtime:check", () => ({
       ok: true,
@@ -542,13 +743,61 @@ describe("sending", () => {
     });
   });
 
-  it("says that a request already answered cannot be corrected", () => {
-    answer("hr/myRequests:list", () => ({
+  it("sends leave that was sent back again as the same request", async () => {
+    const again = registerTestMutation(hrRefs.resubmitLeave, saved());
+    answer("hr/myRequests:one", () => ({
       ok: true,
       today: TODAY,
       timezone: "Asia/Bangkok",
-      items: [],
-      complete: true,
+      item: {
+        source: "LEAVE",
+        id: "leave-back",
+        kind: "LEAVE",
+        status: "RETURNED",
+        from: "2026-12-29",
+        to: "2026-12-29",
+        leaveType: "ANNUAL",
+        days: 1,
+        files: [],
+        reason: "Trip",
+        note: "Another day please",
+        submittedAt: 1,
+        version: 4,
+      },
+    }));
+    show("?edit=leave-back");
+    expect(screen.getByText("“Another day please”")).toBeVisible();
+    fireEvent.click(await screen.findByRole("button", { name: "Send again" }));
+    await screen.findByText(/^Sent\. Waiting for/);
+    expect(again).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        leaveRequestId: "leave-back",
+        expectedVersion: 4,
+        type: "ANNUAL",
+        from: "2026-12-29",
+        reason: "Trip",
+      }),
+    );
+  });
+
+  it("says that a request already answered cannot be corrected", () => {
+    answer("hr/myRequests:one", () => ({
+      ok: true,
+      today: TODAY,
+      timezone: "Asia/Bangkok",
+      item: {
+        source: "LEAVE",
+        id: "gone",
+        kind: "LEAVE",
+        status: "APPROVED",
+        from: "2026-12-29",
+        to: "2026-12-29",
+        leaveType: "ANNUAL",
+        days: 1,
+        reason: "Trip",
+        submittedAt: 1,
+        version: 3,
+      },
     }));
     show("?edit=gone");
     expect(

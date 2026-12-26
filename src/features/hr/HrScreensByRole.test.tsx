@@ -92,6 +92,7 @@ vi.mock("@clerk/nextjs", () => ({
 import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { ConvexEffectiveGrantsProvider } from "@/components/providers/ConvexEffectiveGrantsProvider";
 import { HrAccessProvider } from "@/components/providers/HrAccessProvider";
+import { ApprovalsCount } from "@/components/shell/ApprovalsCount";
 import type { HrMessageWorkflow } from "@/i18n/hrClientMessages";
 import { messagesFor } from "@/i18n/messages";
 import type { AppLocale } from "@/i18n/routing";
@@ -117,6 +118,7 @@ import {
 } from "../../../tests/fixtures/intl-render";
 import { HrAnnouncementsScreen } from "./AnnouncementsScreen";
 import { ApprovalsScreen } from "./approvals/ApprovalsScreen";
+import { HrLeaveReviewScreen } from "./approvals/LeaveReview";
 import { HrDayScreen } from "./DayScreen";
 import { HrPayslipsScreen } from "./EmployeePayslipsScreen";
 import { HrEmployeesScreen } from "./EmployeesScreen";
@@ -126,12 +128,6 @@ import {
 } from "./FrozenPeriodsScreen";
 import { HrHistoryScreen } from "./HistoryScreen";
 import { HrHolidaysScreen } from "./HolidaysScreen";
-import { HrLeaveDetailScreen } from "./LeaveDetailScreen";
-import {
-  HrLeaveReviewDetailScreen,
-  HrLeaveReviewScreen,
-} from "./LeaveReviewScreen";
-import { HrLeaveScreen } from "./LeaveScreen";
 import { HrNotificationsScreen } from "./NotificationsScreen";
 import { HrPayrollScreen } from "./payroll/PayrollScreen";
 import { HrPayrollSettingsScreen } from "./payroll/PayrollSettingsScreen";
@@ -141,13 +137,12 @@ import { HrPeriodDetailScreen } from "./PeriodDetailScreen";
 import { HrPeriodsScreen } from "./PeriodsScreen";
 import { HrPersonScreen } from "./person/PersonScreen";
 import { HrProfileScreen } from "./ProfileScreen";
-import { HrRequestDetailScreen } from "./RequestsScreen";
+import { HrOneRequestScreen } from "./requests/OneRequest";
 import { HrRequestsScreen } from "./requests/RequestsPage";
 import { HrReviewScreen } from "./ReviewScreen";
 import { HrSettingsScreen } from "./SettingsScreen";
 import { HrShiftListScreen } from "./shifts/ShiftListScreen";
 import { HrShiftsScreen } from "./shifts/ShiftsScreen";
-import { HrShortcutCustomizeScreen } from "./ShortcutCustomizeScreen";
 import { TeamTodayScreen } from "./team/TeamTodayScreen";
 import { HrTodayScreen } from "./TodayScreen";
 
@@ -175,6 +170,7 @@ interface Records {
   readonly correction: string;
   readonly notice: string;
   readonly payslip: string;
+  readonly letter: string;
   readonly day: string;
 }
 let world: ConvexTenantWorld;
@@ -204,7 +200,7 @@ const PAGES: Readonly<
   ],
   "announcements/[announcementId]": null,
   "announcements/manage": null,
-  customize: ["shortcuts", () => <HrShortcutCustomizeScreen />],
+  customize: null,
   employees: [
     "employees",
     () => <HrEmployeesScreen />,
@@ -218,15 +214,15 @@ const PAGES: Readonly<
     ...PERSON_TABS.map((tab) => () => `tab=${tab}`),
   ],
   holidays: ["holidays", () => <HrHolidaysScreen />],
-  leave: ["leave", () => <HrLeaveScreen />],
+  leave: null,
   "leave/[requestId]": [
-    "leave",
-    (r) => <HrLeaveDetailScreen requestId={r.leave} />,
+    "requests",
+    (r) => <HrOneRequestScreen requestId={r.leave} />,
   ],
-  "leave/review": ["leave", () => <HrLeaveReviewScreen />],
+  "leave/review": null,
   "leave/review/[requestId]": [
-    "leave",
-    (r) => <HrLeaveReviewDetailScreen requestId={r.reportLeave} />,
+    "approvals",
+    (r) => <HrLeaveReviewScreen requestId={r.reportLeave} />,
   ],
   approvals: ["approvals", () => <ApprovalsScreen />],
   notifications: ["notifications", () => <HrNotificationsScreen />],
@@ -253,12 +249,15 @@ const PAGES: Readonly<
     () => "",
     () => "view=details",
     () => "view=documents",
+    () => "view=letters",
+    (r) => `view=letters&letter=${r.letter}`,
   ],
   requests: [
     "requests",
     () => <HrRequestsScreen />,
     () => "",
     () => "view=sent",
+    () => "kind=leave",
     () => "kind=fix",
     () => "kind=ot",
     () => "kind=swap",
@@ -269,9 +268,13 @@ const PAGES: Readonly<
   ],
   "requests/[requestId]": [
     "requests",
-    (r) => <HrRequestDetailScreen requestId={r.correction} />,
+    (r) => <HrOneRequestScreen requestId={r.correction} />,
   ],
-  review: ["review", () => <HrReviewScreen />],
+  review: [
+    "review",
+    () => <HrReviewScreen />,
+    (r) => `employee=${r.report}&date=${r.day}`,
+  ],
   roster: null,
   settings: [
     "settings",
@@ -281,7 +284,7 @@ const PAGES: Readonly<
   ],
   "settings/shifts": ["shifts", () => <HrShiftListScreen />],
   shifts: ["shifts", () => <HrShiftsScreen />],
-  team: ["team", () => <TeamTodayScreen />],
+  team: ["team", () => <TeamTodayScreen />, () => "", () => "view=days"],
   time: [
     "history",
     () => <HrHistoryScreen />,
@@ -431,7 +434,7 @@ async function seedRecords(): Promise<Records> {
       attachmentIds: [],
       ...by,
     };
-    await ctx.db.insert("hrWarningLetters", {
+    const letter = {
       ...warned,
       number: "W-1",
       level: "WRITTEN",
@@ -441,6 +444,13 @@ async function seedRecords(): Promise<Records> {
       issuedDate: "2026-01-06",
       validUntil: "2027-01-05",
       status: "ISSUED",
+    } as const;
+    await ctx.db.insert("hrWarningLetters", letter);
+    const ownLetter = await ctx.db.insert("hrWarningLetters", {
+      ...letter,
+      employeeId: me!._id,
+      number: "W-2",
+      subject: "Letter to the reader",
     });
     await ctx.db.insert("hrEmployeeDocuments", {
       ...warned,
@@ -455,6 +465,7 @@ async function seedRecords(): Promise<Records> {
       self: me!._id,
       report: night!._id,
       payslip,
+      letter: ownLetter,
       correction: correction._id,
       day: correction.businessDate,
     };
@@ -647,6 +658,7 @@ describe.each(ROLES)("as %s", (role) => {
       // Approvals opens for all staff. Without a permission of their own they
       // get it in the menu while something waits (`useVisibleNavigation`).
       if (path === "/hr/approvals" && !isOffered) expect(opens).toBe(true);
+      // Team today and its days open for a stand-in too; see the last test.
       else if (offered.length > 0) expect(opens).toBe(isOffered);
       await openEveryPart();
       expect(refused).toEqual([]);
@@ -787,3 +799,88 @@ it.each(["th", "en"] as const)(
   },
   30_000,
 );
+
+/** Somebody with a team who is away; the reader, with no role of theirs, stands in. */
+const leaveTeamToReader = () =>
+  world.t.run(async (ctx) => {
+    const userId = await ctx.db.insert("users", {
+      clerkUserId: "user_away",
+      displayName: "Away",
+      status: "ACTIVE",
+    });
+    const membershipId = await ctx.db.insert("memberships", {
+      orgId: world.orgA,
+      userId,
+      clerkMembershipId: "orgmem_away",
+      status: "ACTIVE",
+      scopeMode: "ORG_WIDE",
+      effectiveFrom: 0,
+    });
+    const roles = await ctx.db.query("roles").collect();
+    await ctx.db.insert("membershipRoles", {
+      orgId: world.orgA,
+      membershipId,
+      roleId: roles.find(
+        ({ orgId, key }) => orgId === world.orgA && key === "HR_SUPERVISOR",
+      )!._id,
+      grantedAt: 0,
+    });
+    await ctx.db.patch("hrEmployees", records.report as never, {
+      supervisorUserId: userId,
+    });
+    await ctx.db.insert("hrApprovalDelegations", {
+      orgId: world.orgA,
+      delegatorUserId: userId,
+      delegateUserId: world.userA,
+      fromDate: "2020-01-01",
+      toDate: "2099-12-31",
+      kinds: ["TIME"],
+      reason: "Away",
+      createdAt: 0,
+      createdByUserId: userId,
+    });
+  });
+
+it("a stand-in finds the team of whoever is away, its past days and one day, and nothing more", async () => {
+  for (const reference of Object.values(hrRefs))
+    registerTestMutation(reference, () => new Promise(() => undefined));
+  await changeRole("HR_EMPLOYEE");
+  const team = async (query: string) => {
+    await open(
+      "/hr/team",
+      query,
+      <ApprovalsCount>
+        <TeamTodayScreen />
+      </ApprovalsCount>,
+      "team",
+    );
+  };
+  await team("");
+  expect(screen.getByTestId("hr-denied")).toBeVisible();
+  cleanup();
+
+  await leaveTeamToReader();
+  await team("");
+  expect(screen.queryByTestId("hr-denied")).toBeNull();
+  expect(screen.getAllByTestId("team-line")).not.toEqual([]);
+  await openEveryPart();
+  cleanup();
+  await team("view=days");
+  expect(screen.queryByTestId("hr-denied")).toBeNull();
+  expect(screen.queryByTestId("hr-error")).toBeNull();
+  await openEveryPart();
+  cleanup();
+  await open(
+    "/hr/review",
+    `employee=${records.report}&date=${records.day}`,
+    <ApprovalsCount>
+      <HrReviewScreen />
+    </ApprovalsCount>,
+    "review",
+  );
+  expect(screen.queryByTestId("hr-denied")).toBeNull();
+  expect(screen.queryByTestId("hr-error")).toBeNull();
+  await openEveryPart();
+  expect(refused).toEqual([]);
+  expect(screen.queryByTestId("page-error")).toBeNull();
+}, 30_000);

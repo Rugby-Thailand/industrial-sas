@@ -253,7 +253,7 @@ const SCENES = {
     mobile: true,
     title: "",
     start: "/hr/today",
-    warm: ["/hr/leave"],
+    warm: ["/hr/requests"],
     fps: 15,
     async run(d, page) {
       await d.wait(900);
@@ -268,27 +268,29 @@ const SCENES = {
         await d.move(page.getByText("Clock-out").first());
         await d.wait(900);
       }
-      await d.scroll(520);
-      await d.click(page.getByRole("link", { name: /leave balance/i }).first());
-      await d.cut(() =>
-        page
-          .getByText("Reconciled leave accounts")
-          .waitFor({ timeout: 30_000 }),
-      );
-      await d.wait(700);
-      await d.scroll(760, 1600);
-      const day = (offset) =>
-        new Date(Date.now() + offset * 864e5).toISOString().slice(0, 10);
-      await page.getByLabel("Start date").fill(day(25));
-      await d.click(page.getByLabel("Start date"), { pause: 150 });
-      await page.getByLabel("End date").fill(day(26));
-      await d.click(page.getByLabel("End date"), { pause: 150 });
-      await d.type(page.getByLabel("Reason"), "Family trip to Chiang Mai");
+      // The menu has it for every role; the bottom bar only for some.
+      await d.click(page.getByRole("button", { name: "Open menu" }));
+      await d.wait(500);
       await d.click(
-        page.getByRole("button", { name: "Preview leave charges" }),
+        page
+          .getByRole("dialog")
+          .getByRole("link", { name: "Requests", exact: true }),
       );
-      await d.wait(900);
-      await d.scroll(320, 900);
+      const days = page.getByRole("group", { name: "Days", exact: true });
+      await d.cut(() => days.waitFor({ timeout: 30_000 }));
+      await d.wait(700);
+      await d.click(
+        page.getByRole("button", { name: "Two weeks later", exact: true }),
+        { pause: 700 },
+      );
+      // Two working days beside each other, whichever weekday today is.
+      const workdays = days.getByRole("button", { name: /^(Tue|Wed)/ });
+      await d.click(workdays.nth(0), { pause: 400 });
+      await d.click(workdays.nth(1), { pause: 700 });
+      await d.type(
+        page.getByRole("textbox", { name: /^Reason/ }),
+        "Family trip to Chiang Mai",
+      );
       await d.wait(1800);
     },
   },

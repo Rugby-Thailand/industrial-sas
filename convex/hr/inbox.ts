@@ -34,6 +34,7 @@ import {
 } from "./inboxSources";
 import { INBOX_SOURCES, inboxOutcome } from "./inboxOutcome";
 import { hrListInput, hrPageArgs } from "./pagination";
+import { standsInForTime } from "./reach";
 import { businessToday } from "./requestReads";
 
 type Range = InboxRange<StoredRow, InboxRow>;
@@ -226,7 +227,8 @@ export const page = queryWithOrg({
 /**
  * How many decisions wait for the actor, for the menu: the number, `MANY`
  * when there are more than 99 or some were found before the read limit, and
- * `UNKNOWN` when none was found before it.
+ * `UNKNOWN` when none was found before it. It also says when the actor looks
+ * after the time of somebody else's team today.
  */
 export const count = queryWithOrg({
   args: today,
@@ -248,7 +250,12 @@ export const count = queryWithOrg({
         : done
           ? found.length
           : ("UNKNOWN" as const);
-    return { ok: true as const, waiting };
+    return {
+      ok: true as const,
+      waiting,
+      // Said only when so: the menu then has Team today as well.
+      ...((await standsInForTime(ctx)) ? { standsInForTime: true } : {}),
+    };
   },
 });
 

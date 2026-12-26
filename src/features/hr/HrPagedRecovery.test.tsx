@@ -79,7 +79,6 @@ import { EmployeeForm } from "./EmployeeForm";
 import { HrEmployeesScreen } from "./EmployeesScreen";
 import { useHrCursorStack } from "./HrPagedList";
 import { HrNotificationsScreen } from "./NotificationsScreen";
-import { HrReviewScreen } from "./ReviewScreen";
 
 const envelope = (value: unknown) => ({ ok: true, requestId: "q", value });
 const ready = (page: unknown[], continueCursor = "") => ({
@@ -359,57 +358,6 @@ describe("rows of the previous page while the next loads", () => {
     expect(screen.queryByText("Loading records…")).toBeNull();
   });
 
-  it("does not let a retained review queue item be selected", () => {
-    let pending = false;
-    const group = (id: string) => ({
-      employeeId: id,
-      employeeCode: `EMP-${id}`,
-      employeeName: `Employee ${id}`,
-      siteCode: "HQ",
-      items: [
-        {
-          businessDate: "2026-10-08",
-          status: "EXCEPTION",
-          issue: "MISSING_RECORD",
-          disposition: null,
-          revision: 0,
-          certified: false,
-        },
-      ],
-    });
-    state.query.mockImplementation((name: string, args: Args) => {
-      if (name !== "hr/review:queuePage") return undefined;
-      if (args.cursor !== undefined && pending) return undefined;
-      return envelope({
-        ...(args.cursor === undefined
-          ? ready([group("A")], "next")
-          : ready([group("B")])),
-        today: "2026-10-09",
-        tab: "OPEN",
-      });
-    });
-    window.history.replaceState(null, "", "/en/hr/review");
-    const view = renderWithIntl(<HrReviewScreen />, {
-      locale: "en",
-      preserveProviders: true,
-    });
-    const item = () => screen.getByRole("button", { name: /Employee A/ });
-    expect(item()).toBeEnabled();
-    pending = true;
-    fireEvent.click(
-      within(
-        screen.getByRole("navigation", { name: "Review queue pages" }),
-      ).getByRole("button", { name: "Next page" }),
-    );
-    expect(item()).toBeDisabled();
-    expect(screen.getByTestId("hr-paged-updating")).toHaveAttribute("inert");
-    fireEvent.click(item());
-    expect(state.push).not.toHaveBeenCalled();
-    pending = false;
-    view.rerender(<HrReviewScreen />);
-    expect(screen.getByRole("button", { name: /Employee B/ })).toBeEnabled();
-  });
-
   it("keeps a member selector pending until the next page of choices is ready", () => {
     let pending = false;
     state.query.mockImplementation((name: string, args: Args) => {
@@ -647,44 +595,6 @@ describe("bounded cursor stack floor", () => {
   });
 });
 
-it("Review holds an invalid date draft locally and applies a preset without removing other criteria", () => {
-  window.history.replaceState(
-    null,
-    "",
-    "/en/hr/review?from=2026-10-01&to=2026-10-09&site=w2&q=Som#queue",
-  );
-  state.query.mockImplementation((name: string) =>
-    name === "hr/review:queuePage"
-      ? envelope({ ...ready([]), today: "2026-10-09", tab: "OPEN" })
-      : undefined,
-  );
-  renderWithIntl(<HrReviewScreen />, { locale: "en" });
-  expect(callsOf("hr/review:queuePage").at(-1)).toMatchObject({
-    from: "2026-10-01",
-    to: "2026-10-09",
-    warehouseId: "w2",
-    search: "Som",
-  });
-  fireEvent.change(screen.getByLabelText("To"), {
-    target: { value: "2026-09-30" },
-  });
-  expect(
-    screen.getByText("The end date must be on or after the start date."),
-  ).toHaveAttribute("role", "status");
-  expect(callsOf("hr/review:queuePage").at(-1)).toMatchObject({
-    to: "2026-10-09",
-  });
-  fireEvent.click(screen.getByRole("button", { name: "Last 7 days" }));
-  expect(callsOf("hr/review:queuePage").at(-1)).toMatchObject({
-    from: "2026-10-03",
-    to: "2026-10-09",
-    warehouseId: "w2",
-    search: "Som",
-  });
-  expect(screen.getByLabelText("To")).toHaveValue("2026-10-09");
-  expect(window.location.hash).toBe("#queue");
-});
-
 describe("site choices beyond the preloaded list", () => {
   it("pages the employee site filter and keeps a late site's label", async () => {
     vi.useRealTimers();
@@ -739,7 +649,7 @@ describe("site choices beyond the preloaded list", () => {
 });
 
 describe("older day corrections", () => {
-  it("links an employee's day to every request for that date", () => {
+  it("links an employee's day to every request they sent", () => {
     const detail = {
       employeeId: "e1",
       businessDate: "2026-10-08",
@@ -758,8 +668,8 @@ describe("older day corrections", () => {
       locale: "en",
     });
     expect(
-      screen.getByRole("link", { name: "See every request for this date" }),
-    ).toHaveAttribute("href", "/hr/requests?from=2026-10-08&to=2026-10-08");
+      screen.getByRole("link", { name: "See every request you sent" }),
+    ).toHaveAttribute("href", "/hr/requests?view=sent");
   });
 });
 

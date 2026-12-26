@@ -66,6 +66,7 @@ vi.mock("@/i18n/navigation", () => {
 
 import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { ApprovalsScreen } from "@/features/hr/approvals/ApprovalsScreen";
+import { HrLeaveReviewScreen } from "@/features/hr/approvals/LeaveReview";
 import { hrRefs } from "@/lib/convex/hrApi";
 
 type Reference = Parameters<typeof getFunctionName>[0];
@@ -231,6 +232,8 @@ export class ApprovalsServer {
   /** What the list says instead of its rows, such as a refusal. */
   page: unknown;
   readonly outcomes = new Map<string, Outcome>();
+  /** What the page of one leave request says besides its row, by its ID. */
+  readonly leaves = new Map<string, object>();
   /** Why the next command for a row is not carried out. */
   readonly refusals = new Map<string, string>();
   /** Files the server refuses, or fails, to make a link for. */
@@ -269,6 +272,7 @@ export class ApprovalsServer {
     decides("leave", hrRefs.decideLeave, (args) => args.leaveRequestId);
     decides("leaveStep", hrRefs.decideLeaveStep, (args) => args.leaveRequestId);
     decides("correction", hrRefs.decideCorrection, (args) => args.correctionId);
+    decides("giveBack", hrRefs.adjustLeave, (args) => args.leaveRequestId);
     decides("move", hrRefs.reassignRequest, (args) => args.id);
     this.accept("access", hrRefs.decideAccessChange, (args) => {
       const code = this.refusals.get(String(args.approvalId));
@@ -366,6 +370,22 @@ export class ApprovalsServer {
         given: [...this.given],
         received: [...this.received],
       }),
+      [getFunctionName(hrRefs.leaveReview)]: () => {
+        const { id } = args as { readonly id: string };
+        const found = this.leaves.get(id);
+        return found === undefined
+          ? { ok: false, code: "NOT_FOUND" }
+          : {
+              ok: true,
+              today: TODAY,
+              timezone: "Asia/Bangkok",
+              employee: person("Mali Suk"),
+              waiting: this.items.find((item) => item.id === id) ?? null,
+              conflict: null,
+              canGiveBack: false,
+              ...found,
+            };
+      },
       [getFunctionName(hrRefs.standInChoices)]: () => paged(this.people),
     };
     const value = answers[name]?.();
@@ -401,6 +421,19 @@ export const openApprovals = (locale: "en" | "th" = "en") =>
   renderWithIntl(
     <NavigationGuardProvider>
       <ApprovalsScreen />
+    </NavigationGuardProvider>,
+    {
+      locale,
+      hrWorkflow: "approvals",
+      workspace: false,
+      preserveProviders: true,
+    },
+  );
+
+export const openLeaveReview = (id: string, locale: "en" | "th" = "en") =>
+  renderWithIntl(
+    <NavigationGuardProvider>
+      <HrLeaveReviewScreen requestId={id} />
     </NavigationGuardProvider>,
     {
       locale,

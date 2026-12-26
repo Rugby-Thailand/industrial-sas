@@ -24,6 +24,7 @@ const OPERATIONS = new Map<string, readonly string[]>([
   ["hr.employeeDocument.remove", [HR_PERMISSION.privateManage]],
   ["hr.warning.issue", [HR_PERMISSION.warningsManage]],
   ["hr.warning.cancel", [HR_PERMISSION.warningsManage]],
+  ["hr.warning.acknowledge", [HR_PERMISSION.selfAccess]],
   ["hr.org.company.save", [HR_PERMISSION.rulesManage]],
   ["hr.org.logo.save", [HR_PERMISSION.rulesManage]],
   ["hr.org.branch.save", [HR_PERMISSION.rulesManage]],

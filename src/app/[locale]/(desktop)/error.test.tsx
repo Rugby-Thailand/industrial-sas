@@ -234,7 +234,7 @@ describe("desktop page error boundary", () => {
   it("names the start page neutrally while the member's access is still loading", () => {
     access.storage = null;
     access.hr = null;
-    navigation.pathname = "/hr/customize";
+    navigation.pathname = "/hr/profile";
     renderError();
 
     expect(

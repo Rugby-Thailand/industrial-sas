@@ -11,7 +11,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useLeavers } from "./useLeavers";
 import {
   useApprovals,
+  useLetters,
   useOpenPeriods,
+  usePayRun,
   usePeopleDue,
   useStandIns,
   useUnconfirmedNotice,
@@ -38,22 +40,35 @@ const row = ({ key, leading, title, facts, end, href }: WaitingItem) => (
  */
 export function Waiting() {
   const t = useTranslations("Hr.waiting");
+  const letters = useLetters();
   const approvals = useApprovals();
   const standIns = useStandIns();
   const periods = useOpenPeriods();
+  const payRun = usePayRun();
   const people = usePeopleDue();
   const leavers = useLeavers();
   const notice = useUnconfirmedNotice();
   const [all, setAll] = useState(false);
-  const sources = [approvals, standIns, periods, people, leavers, notice];
+  const sources = [
+    letters,
+    approvals,
+    standIns,
+    periods,
+    payRun,
+    people,
+    leavers,
+    notice,
+  ];
   const loading = sources.some((source) => source.loading);
   const failed = sources.filter((source) => source.failed);
   const rest = people.items.length - FEW;
   const shown = all ? people.items : people.items.slice(0, FEW);
   const rows = [
+    ...letters.items,
     ...approvals.items,
     ...standIns.items,
     ...periods.items,
+    ...payRun.items,
     ...shown,
     ...leavers.items,
     ...notice.items,
@@ -62,9 +77,11 @@ export function Waiting() {
     <section aria-label={t("title")} className="space-y-1">
       {rows > 0 ? (
         <RowList flush>
+          {letters.items.map(row)}
           {approvals.items.map(row)}
           {standIns.items.map(row)}
           {periods.items.map(row)}
+          {payRun.items.map(row)}
           {shown.map(row)}
           {rest > 0 && !all ? (
             <li>
@@ -120,9 +137,15 @@ export function Waiting() {
 
 /** For staff only what they were asked or given to do, and nothing without. */
 export function StaffWaiting() {
+  const letters = useLetters();
   const approvals = useApprovals();
   const standIns = useStandIns();
   const leavers = useLeavers();
-  const items = [...approvals.items, ...standIns.items, ...leavers.items];
+  const items = [
+    ...letters.items,
+    ...approvals.items,
+    ...standIns.items,
+    ...leavers.items,
+  ];
   return items.length === 0 ? null : <RowList flush>{items.map(row)}</RowList>;
 }

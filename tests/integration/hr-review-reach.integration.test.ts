@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Id } from "../../convex/_generated/dataModel";
 import * as approvalFlows from "../../convex/hr/approvalFlows";
 import * as clockPlaces from "../../convex/hr/clockPlaces";
+import * as inbox from "../../convex/hr/inbox";
 import * as leave from "../../convex/hr/leave";
 import * as leaveFlow from "../../convex/hr/leaveFlow";
 import * as recovery from "../../convex/hr/recovery";
@@ -38,6 +39,7 @@ async function fixture() {
   const hr = await hrWorld({
     "hr/approvalFlows": approvalFlows,
     "hr/clockPlaces": clockPlaces,
+    "hr/inbox": inbox,
     "hr/leave": leave,
     "hr/leaveFlow": leaveFlow,
     "hr/recovery": recovery,
@@ -105,6 +107,15 @@ async function fixture() {
     /** Codes on the board, the review list and the search, which must agree. */
     sees: async (subject: string) => {
       const board = await hr.call(subject, timeResults.board, range(21, 22));
+      // Helper has no review of their own: the menu tells them apart by this.
+      if (subject === helper.subject) {
+        const count = await hr.call(subject, inbox.count, {
+          today: new Date(Date.now() + 7 * 3_600_000)
+            .toISOString()
+            .slice(0, 10),
+        });
+        expect(count.ok && count.standsInForTime === true).toBe(board.ok);
+      }
       const found = (await hr.call(subject, search.reviewEmployees, {
         text: "Employee",
       })) as unknown as { items: { code: string }[] };

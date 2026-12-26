@@ -10,10 +10,10 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { useHrQuery } from "@/hooks/useHrQuery";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { HR_CODES } from "@/lib/navigation";
+import { PAYROLL_CODES } from "@/lib/navigationHr";
 
 import { HrGate, HrQueryState, useHrBack } from "./HrShared";
 import { shortDate } from "./parts/shortDate";
-import { PayrollToday } from "./payroll/PayrollToday";
 import { ClockPanel } from "./today/ClockPanel";
 import { OwnRequests } from "./today/OwnRequests";
 import { TeamStrip } from "./today/TeamStrip";
@@ -23,9 +23,10 @@ import { WeekBars } from "./today/WeekBars";
 import { clearHrClockRecoveryExcept } from "./useHrWrite";
 
 /** Codes that give somebody work to do for others. */
-const WIDER = new Set<string>(
-  Object.values(HR_CODES).filter((code) => code !== HR_CODES.self),
-);
+const WIDER = new Set<string>([
+  ...Object.values(HR_CODES).filter((code) => code !== HR_CODES.self),
+  PAYROLL_CODES.read,
+]);
 
 /**
  * The page everybody opens: the clock, the team for whoever leads one, and
@@ -144,7 +145,6 @@ function TodayView({
         />
       )}
       {leads ? <TeamStrip /> : null}
-      <PayrollToday />
       {wider ? <Waiting /> : null}
     </div>
   );

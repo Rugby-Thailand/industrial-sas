@@ -2,7 +2,7 @@
 
 import { ArrowRight, Send } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useId, useState } from "react";
+import { Fragment, useId, useState } from "react";
 
 import { OutcomeGate } from "@/components/system/DataGate";
 import { Button } from "@/components/ui/button";
@@ -45,7 +45,7 @@ import {
 } from "./money";
 import { MoneyForm } from "./MoneyForm";
 import { RequestForm, type Settings } from "./RequestForm";
-import { MOST, SentRequests } from "./SentRequests";
+import { SentRequests } from "./SentRequests";
 import { useRequestWords } from "./useRequestWords";
 
 /** Ask for something, or look at what was asked (`/hr/requests`). */
@@ -141,14 +141,17 @@ function WithRules({
         !settings?.ok ? null : !value.ok ? (
           <HrInlineError code={value.code} />
         ) : (
-          children({
-            settings: settings.value,
-            leave: value,
-            categories: categories?.ok
-              ? categories.value.filter((category) => category.active)
-              : [],
-            advance: advance?.ok ? advance.value : null,
-          })
+          // Another person's form starts empty.
+          <Fragment key={value.employeeId}>
+            {children({
+              settings: settings.value,
+              leave: value,
+              categories: categories?.ok
+                ? categories.value.filter((category) => category.active)
+                : [],
+              advance: advance?.ok ? advance.value : null,
+            })}
+          </Fragment>
         )
       }
     </OutcomeGate>
@@ -173,6 +176,8 @@ const kindsIn = ({
   );
 
 function NewRequest({ onSeeSent }: { readonly onSeeSent: () => void }) {
+  const t = useTranslations("Hr.requestForm");
+  const names = useTranslations("Hr.myRequests");
   const query = useQueryParams();
   const asked = query.get("kind");
   const date = query.get("date");
@@ -199,8 +204,8 @@ function NewRequest({ onSeeSent }: { readonly onSeeSent: () => void }) {
       {(rules) => {
         const { settings, leave, categories, advance } = rules;
         const kinds = kindsIn(rules);
-        const kind =
-          chosen !== undefined && kinds.includes(chosen) ? chosen : kinds[0]!;
+        const inUse = chosen !== undefined && kinds.includes(chosen);
+        const kind = inUse ? chosen : kinds[0]!;
         const day = date !== null && isIsoDate(date) ? date : "";
         const initial: Draft = {
           ...EMPTY,
@@ -227,56 +232,69 @@ function NewRequest({ onSeeSent }: { readonly onSeeSent: () => void }) {
           setTyped({});
           setSent(answer);
         };
-        return isMoney(kind) ? (
-          <MoneyForm
-            kinds={kinds}
-            kind={kind}
-            initial={noMoney}
-            typed={typed.money}
-            categories={categories}
-            rules={advance}
-            settings={settings}
-            today={leave.today}
-            employeeId={leave.employeeId}
-            onKind={(next, money) => {
-              if (!isMoney(next)) {
-                const { kind: before, draft } = typed.time ?? {
-                  kind: next,
-                  draft: initial,
-                };
-                setTyped({
-                  money,
-                  time: {
-                    kind: next,
-                    draft: {
-                      ...carried(draft, before, next),
-                      reason: money.reason,
-                    },
-                  },
-                });
-              }
-              show(next);
-            }}
-            onSent={onSent}
-          />
-        ) : (
-          <RequestForm
-            kinds={kinds}
-            kind={kind}
-            initial={initial}
-            typed={typed.time?.draft}
-            settings={settings}
-            leave={leave}
-            onKind={(next, draft) => {
-              if (isMoney(next))
-                setTyped({
-                  time: { kind, draft },
-                  money: { ...(typed.money ?? noMoney), reason: draft.reason },
-                });
-              show(next);
-            }}
-            onSent={onSent}
-          />
+        return (
+          <>
+            {/* A link or a menu may ask for what this company does not use. */}
+            {chosen === undefined || inUse ? null : (
+              <p className="pb-3 text-sm leading-6 text-text">
+                {t("notInUse", { kind: names(`kinds.${chosen}`) })}
+              </p>
+            )}
+            {isMoney(kind) ? (
+              <MoneyForm
+                kinds={kinds}
+                kind={kind}
+                initial={noMoney}
+                typed={typed.money}
+                categories={categories}
+                rules={advance}
+                settings={settings}
+                today={leave.today}
+                employeeId={leave.employeeId}
+                onKind={(next, money) => {
+                  if (!isMoney(next)) {
+                    const { kind: before, draft } = typed.time ?? {
+                      kind: next,
+                      draft: initial,
+                    };
+                    setTyped({
+                      money,
+                      time: {
+                        kind: next,
+                        draft: {
+                          ...carried(draft, before, next),
+                          reason: money.reason,
+                        },
+                      },
+                    });
+                  }
+                  show(next);
+                }}
+                onSent={onSent}
+              />
+            ) : (
+              <RequestForm
+                kinds={kinds}
+                kind={kind}
+                initial={initial}
+                typed={typed.time?.draft}
+                settings={settings}
+                leave={leave}
+                onKind={(next, draft) => {
+                  if (isMoney(next))
+                    setTyped({
+                      time: { kind, draft },
+                      money: {
+                        ...(typed.money ?? noMoney),
+                        reason: draft.reason,
+                      },
+                    });
+                  show(next);
+                }}
+                onSent={onSent}
+              />
+            )}
+          </>
         );
       }}
     </WithRules>
@@ -287,12 +305,12 @@ function NewRequest({ onSeeSent }: { readonly onSeeSent: () => void }) {
 function CorrectRequest({ id }: { readonly id: string }) {
   const t = useTranslations("Hr.requestForm");
   const words = useRequestWords();
-  const outcome = useHrQuery(hrRefs.myRequests, { limit: MOST }, false);
+  const outcome = useHrQuery(hrRefs.myRequest, { id }, false);
   const [opened, setOpened] = useState<MyRequest | null>(null);
   const [sent, setSent] = useState<Sent | null>(null);
-  const list = outcome?.ok && outcome.value.ok ? outcome.value : undefined;
-  const found = list?.items.find((item) => item.id === id);
-  // What is being corrected stays, whatever happens to the list meanwhile.
+  const found =
+    outcome?.ok && outcome.value.ok ? outcome.value.item : undefined;
+  // What is being corrected stays, whatever happens to the request meanwhile.
   if (opened === null && found !== undefined && takesCorrection(found))
     setOpened(found);
   if (sent !== null) return <SentNow sent={sent} />;

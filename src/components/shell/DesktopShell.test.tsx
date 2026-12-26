@@ -729,17 +729,19 @@ describe("sidebar hierarchy", () => {
     fireEvent.click(screen.getByRole("button", { name: SEARCH_ROW }));
     const dialog = await screen.findByTestId("global-search");
     fireEvent.change(within(dialog).getByRole("combobox", { name: "Search" }), {
-      target: { value: "leave review" },
+      target: { value: "exceptions" },
     });
-    const option = await screen.findByRole("option", { name: /Review leave/ });
+    const option = await screen.findByRole("option", {
+      name: /Team's past days/,
+    });
     fireEvent.click(option);
     await waitFor(() =>
-      expect(state.push).toHaveBeenCalledWith("/hr/leave/review"),
+      expect(state.push).toHaveBeenCalledWith("/hr/team?view=days"),
     );
-    state.pathname = "/hr/leave/review";
+    state.pathname = "/hr/team";
     view.rerender(shell());
     await waitFor(() => expect(searchDialog()).toBeNull());
-    expect(screen.getByRole("link", { name: "Approvals" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Team today" })).toHaveAttribute(
       "aria-current",
       "page",
     );

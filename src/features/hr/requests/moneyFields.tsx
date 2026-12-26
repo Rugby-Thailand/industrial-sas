@@ -16,14 +16,15 @@ import { addMonths, shortMonth } from "../parts/months";
 import type { UploadedFile, Uploads } from "../parts/useUploads";
 import { FIELD_LINE } from "./look";
 import {
-  deductionsOf,
-  firstMonths,
-  newLine,
-  totalOf,
   type AdvanceRules,
   type Category,
+  deductionsOf,
+  deductionWords,
   type ExpenseLine,
+  firstMonths,
   type MoneyDraft,
+  newLine,
+  totalOf,
 } from "./money";
 import { Words } from "./Words";
 
@@ -323,7 +324,7 @@ export function AdvanceFields({
   const most = Math.max(rules.maxInstallments, count);
   const months = firstMonths(today, rules.maxMonthsAhead);
   const last = addMonths(draft.firstMonth, count - 1);
-  const even = parts[0] === parts.at(-1);
+  const said = deductionWords(parts);
   const caps = [
     ...(rules.maxAmountSatang === undefined
       ? []
@@ -372,16 +373,7 @@ export function AdvanceFields({
             {[
               parts.length === 0
                 ? t("months", { count })
-                : count === 1
-                  ? t("deductOnce", { amount: baht(parts[0]!) })
-                  : t(even ? "deduct" : "deductAbout", {
-                      amount: baht(
-                        even
-                          ? parts[0]!
-                          : Math.round(parts[0]! / 100) * 100 || parts[0]!,
-                      ),
-                      count,
-                    }),
+                : t(said.key, said.values),
               count === 1
                 ? shortMonth(draft.firstMonth, locale)
                 : `${shortMonth(draft.firstMonth, locale)} – ${shortMonth(last, locale)}`,

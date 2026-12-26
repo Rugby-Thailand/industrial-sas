@@ -2,7 +2,7 @@
 import { splitEvenly } from "../../../../convex/model/hr/claims";
 import type { RefValue } from "@/lib/convex/clientRef";
 import type { hrRefs } from "@/lib/convex/hrApi";
-import { amountText, satangOf } from "../parts/money";
+import { amountText, baht, satangOf } from "../parts/money";
 import { addMonths } from "../parts/months";
 import type { UploadedFile } from "../parts/useUploads";
 import type { Details, MoneyKind } from "./draft";
@@ -89,6 +89,24 @@ export const deductionsOf = (draft: MoneyDraft): readonly number[] => {
   const amount = satangOf(draft.amount);
   return amount === null ? [] : splitEvenly(amount, draft.installments);
 };
+
+/** What comes off, as it is said: about how much where the months differ. */
+export function deductionWords(parts: readonly number[]) {
+  const first = parts[0] ?? 0;
+  const even = first === (parts.at(-1) ?? 0);
+  return {
+    key:
+      parts.length < 2
+        ? ("deductOnce" as const)
+        : even
+          ? ("deduct" as const)
+          : ("deductAbout" as const),
+    values: {
+      amount: baht(even ? first : Math.round(first / 100) * 100 || first),
+      count: parts.length,
+    },
+  };
+}
 
 /** The record sent to the server; complete only when nothing is missing. */
 export function moneyDetails(kind: MoneyKind, draft: MoneyDraft): Details {

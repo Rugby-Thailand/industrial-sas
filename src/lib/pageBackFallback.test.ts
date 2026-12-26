@@ -10,7 +10,7 @@ describe("audited module parent destinations", () => {
     "/hr/profile",
     "/hr/settings",
     "/hr/employees",
-    "/hr/review?tab=certified",
+    "/hr/team?group=FIX&site=site-a",
     "/hr/periods",
     "/hr/requests",
     "/finished-goods",
@@ -20,14 +20,19 @@ describe("audited module parent destinations", () => {
     expect(moduleBackFallback(href)).toBeNull();
   });
   it.each([
-    ["/th/hr/requests/request-a?focus=decision", "/hr/requests"],
+    ["/th/hr/requests/request-a?focus=decision", "/hr/requests?view=sent"],
+    ["/th/hr/leave/request-a", "/hr/requests?view=sent"],
+    ["/en/hr/leave/review/request-a", "/hr/approvals"],
+    ["/th/hr/review?employee=employee-a&date=2026-10-13", "/hr/team"],
+    ["/th/hr/review?employee=employee-a&date=invalid", "/hr/team"],
     ["/en/hr/periods/period-a?version=2", "/hr/periods"],
     ["/th/hr/time/2026-10-13", "/hr/time"],
     ["/th/hr/time?month=2026-09", "/hr/profile"],
     ["/en/hr/holidays", "/hr/profile"],
     ["/th/hr/profile?view=details", "/hr/profile"],
     ["/en/hr/profile?view=documents", "/hr/profile"],
-    ["/en/hr/customize", "/hr/today"],
+    ["/th/hr/profile?view=letters", "/hr/profile"],
+    ["/th/hr/profile?view=letters&letter=a", "/hr/profile?view=letters"],
     ["/th/hr/settings?section=late", "/hr/settings"],
     ["/th/hr/settings?section=rest", "/hr/settings"],
     ["/en/hr/settings?section=policy", "/hr/settings?section=rest"],
@@ -68,15 +73,19 @@ describe("audited module parent destinations", () => {
     expect(resolvePageBackFallback(current, parent)).toBe(parent);
     expect(resolvePageBackFallback(current, "/hr/settings")).toBeNull();
   });
-  it("returns selected review to its queue while retaining tab and other query intent", () => {
+  it("returns an older link to one day to the past days it was listed in", () => {
     const current =
       "/en/hr/review?employee=employee-a&date=2026-10-13&tab=certified&focus=decision&site=site-a#queue";
     expect(moduleBackFallback(current)).toBe(
-      "/hr/review?tab=certified&site=site-a#queue",
+      "/hr/team?tab=certified&site=site-a&view=days#queue",
     );
-    expect(
-      moduleBackFallback("/hr/review?employee=employee-a&date=invalid"),
-    ).toBeNull();
+  });
+  it("returns the past days to Team today, for the same site", () => {
+    const current = "/en/hr/team?view=days&tab=certified&q=som&site=site-a";
+    expect(moduleBackFallback(current)).toBe("/hr/team?site=site-a");
+    expect(resolvePageBackFallback(current, "/hr/team?site=site-a")).toBe(
+      "/hr/team?site=site-a",
+    );
   });
   it.each([
     "https://example.com/hr/requests",

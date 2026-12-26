@@ -141,10 +141,10 @@ describe("HR write recovery contract", () => {
 
   it("legacy ID-only recovery remains locked until definitive reconciliation and never reports a new-form success", async () => {
     sessionStorage.setItem(
-      "hr-request:anonymous|shortcut-preferences",
+      "hr-request:anonymous|notifications-mark-all",
       JSON.stringify("legacy_request_123"),
     );
-    const hook = renderHook(() => useHrWrite("shortcut-preferences"));
+    const hook = renderHook(() => useHrWrite("notifications-mark-all"));
     const newCommand = vi.fn(async (_requestId: string) => ({
       ok: true,
       value: { written: true },
@@ -159,7 +159,7 @@ describe("HR write recovery contract", () => {
         : undefined;
     expect(recovery).toMatchObject({
       requestId: "legacy_request_123",
-      operation: "hr.preferences.save",
+      operation: "hr.notifications.markAll",
     });
     await act(async () => {
       await recovery!.reconcile(async () => {
@@ -168,7 +168,7 @@ describe("HR write recovery contract", () => {
     });
     expect(hook.result.current.locked).toBe(true);
     expect(
-      sessionStorage.getItem("hr-request:anonymous|shortcut-preferences"),
+      sessionStorage.getItem("hr-request:anonymous|notifications-mark-all"),
     ).not.toBeNull();
     await act(async () => {
       await recovery!.reconcile(async () => ({

@@ -73,15 +73,11 @@ import { hrRefs } from "@/lib/convex/hrApi";
 import { trackAppHistory, appHistoryIndex } from "@/lib/browser/appHistory";
 import { HrPeriodsScreen } from "@/features/hr/PeriodsScreen";
 import { HrReviewScreen } from "@/features/hr/ReviewScreen";
-import { HrRequestDetailScreen } from "@/features/hr/RequestsScreen";
+import { HrOneRequestScreen } from "@/features/hr/requests/OneRequest";
 import { HrPeriodDetailScreen } from "@/features/hr/PeriodDetailScreen";
 import { HrDayScreen } from "@/features/hr/DayScreen";
 
 let stopTracking: () => void;
-const snapshot = () => ({
-  url: window.location.pathname + window.location.search,
-  index: appHistoryIndex(),
-});
 beforeEach(() => {
   window.sessionStorage.clear();
   state.queries.clear();
@@ -94,37 +90,6 @@ beforeEach(() => {
       page: [],
       continueCursor: "",
       isDone: true,
-    },
-  });
-  state.queries.set(getFunctionName(hrRefs.queuePage), {
-    ok: true,
-    value: {
-      ok: true,
-      status: "ready",
-      continueCursor: "",
-      isDone: true,
-      page: [
-        {
-          items: [
-            {
-              businessDate: "2026-10-09",
-              status: "EXCEPTION",
-              certified: false,
-              issue: "MISSING_END",
-              disposition: null,
-            },
-          ],
-          employeeId: "e7",
-          employeeName: "Somsak",
-          employeeCode: "EMP-007",
-          siteCode: "HQ",
-          businessDate: "2026-10-09",
-          status: "EXCEPTION",
-          certified: false,
-          issue: "MISSING_END",
-          disposition: null,
-        },
-      ],
     },
   });
   window.history.replaceState({ appNavigationIndex: 0 }, "", "/en/hr/today");
@@ -159,37 +124,16 @@ it.each(["header", "native"] as const)(
     expect(screen.queryByTestId("hr-period-create")).toBeNull();
   },
 );
-it("Review Back to list followed by header Back does not reopen closed detail", async () => {
-  window.history.pushState({}, "", "/en/hr/review?tab=OPEN");
-  renderWithIntl(
-    <NavigationGuardProvider>
-      <HrReviewScreen />
-    </NavigationGuardProvider>,
-    { locale: "en", workspace: false },
-  );
-  const trace = [snapshot()];
-  fireEvent.click(screen.getByRole("button", { name: /Somsak/ }));
-  trace.push(snapshot());
-  expect(new URLSearchParams(window.location.search).get("employee")).toBe(
-    "e7",
-  );
-  fireEvent.click(screen.getByRole("button", { name: "Back to the list" }));
-  trace.push(snapshot());
-  await waitFor(() =>
-    expect(
-      new URLSearchParams(window.location.search).get("employee"),
-    ).toBeNull(),
-  );
-  await navigateBack("header");
-  trace.push(snapshot());
-  expect(window.location.pathname).toBe("/en/hr/today");
-});
 it.each(["header", "native"] as const)(
-  "discarding a live-invalidated review return draft consumes the detail before the next %s Back restores the real locale query and hash",
+  "discarding a live-invalidated review return draft lets the next %s Back leave the day, which restores the real locale query and hash",
   async (method) => {
     const origin = "/th/hr/today?mode=queue#shift";
     window.history.replaceState({ appNavigationIndex: 0 }, "", origin);
-    window.history.pushState({}, "", "/en/hr/review?tab=OPEN#list");
+    window.history.pushState(
+      {},
+      "",
+      "/en/hr/review?employee=e7&date=2026-10-09#list",
+    );
     const at = (time: string) => Date.parse(`2026-10-09T${time}+07:00`);
     const detail = {
       employeeId: "e7",
@@ -244,7 +188,6 @@ it.each(["header", "native"] as const)(
       workspace: false,
       preserveProviders: true,
     });
-    fireEvent.click(screen.getByRole("button", { name: /Somsak/ }));
     fireEvent.click(screen.getByTestId("hr-return"));
     fireEvent.change(
       screen.getByRole("textbox", { name: "Reason for returning" }),
@@ -283,11 +226,11 @@ it.each(["header", "native"] as const)(
       screen.queryByRole("textbox", { name: "Reason for returning" }),
     ).toBeNull();
     expect(appHistoryIndex()).toBe(index);
-    fireEvent.click(screen.getByRole("button", { name: "Back to the list" }));
+    // The step that guarded the draft goes with it.
     await waitFor(() =>
-      expect(
-        new URLSearchParams(window.location.search).get("employee"),
-      ).toBeNull(),
+      expect(window.history.state).not.toHaveProperty(
+        "__storageWorkspaceGuard",
+      ),
     );
     await navigateBack(method);
     expect(
@@ -302,12 +245,14 @@ it("direct request detail header Back uses Requests parent", async () => {
     "",
     "/en/hr/requests/request-a?focus=decision",
   );
-  renderWithIntl(<HrRequestDetailScreen requestId="request-a" />, {
+  renderWithIntl(<HrOneRequestScreen requestId="request-a" />, {
     locale: "en",
     workspace: false,
   });
   fireEvent.click(screen.getByRole("button", { name: "Back" }));
-  expect(window.location.pathname).toBe("/en/hr/requests");
+  expect(window.location.pathname + window.location.search).toBe(
+    "/en/hr/requests?view=sent",
+  );
 });
 it.each(["header", "native"] as const)(
   "%s Back collapses Period close confirmation before page departure",
@@ -506,87 +451,3 @@ it("dirty Period Cancel consumes its guard and creation entries before the next 
     ).toBe("/th/hr/time?q=kept#origin"),
   );
 });
-
-it("locale replacement retains Review selection ownership so Back to list and next native Back restore the actual caller", async () => {
-  window.history.replaceState(
-    { appNavigationIndex: 0 },
-    "",
-    "/th/finished-goods?q=kept#origin",
-  );
-  window.history.pushState({}, "", "/en/hr/review?tab=OPEN&site=w1#queue");
-  renderWithIntl(
-    <NavigationGuardProvider>
-      <HrReviewScreen />
-    </NavigationGuardProvider>,
-    { locale: "en", workspace: false },
-  );
-  fireEvent.click(screen.getByRole("button", { name: /Somsak/ }));
-  expect(new URLSearchParams(window.location.search).get("employee")).toBe(
-    "e7",
-  );
-  // Next locale replacement preserves this entry's depth but omits custom metadata.
-  act(() => {
-    window.history.replaceState(
-      { __NA: true },
-      "",
-      `/th/hr/review${window.location.search}${window.location.hash}`,
-    );
-  });
-  fireEvent.click(screen.getByRole("button", { name: "Back to the list" }));
-  await waitFor(() =>
-    expect(
-      window.location.pathname + window.location.search + window.location.hash,
-    ).toBe("/en/hr/review?tab=OPEN&site=w1#queue"),
-  );
-  await act(async () => {
-    window.history.back();
-  });
-  await waitFor(() =>
-    expect(
-      window.location.pathname + window.location.search + window.location.hash,
-    ).toBe("/th/finished-goods?q=kept#origin"),
-  );
-});
-
-it.each([
-  "https://external.example/hr/review",
-  "//external.example/hr/review",
-  "/en/hr/employees",
-])(
-  "Review locale replacement rejects unsafe selection provenance %s",
-  async (pathname) => {
-    window.history.pushState({}, "", "/en/hr/review?tab=OPEN&site=w1#queue");
-    renderWithIntl(
-      <NavigationGuardProvider>
-        <HrReviewScreen />
-      </NavigationGuardProvider>,
-      { locale: "en", workspace: false },
-    );
-    fireEvent.click(screen.getByRole("button", { name: /Somsak/ }));
-    act(() => {
-      window.history.replaceState(
-        {
-          ...window.history.state,
-          hrReviewSelectionOrigin: { pathname, index: appHistoryIndex() },
-        },
-        "",
-        window.location.href,
-      );
-      window.history.replaceState(
-        { __NA: true },
-        "",
-        `/th/hr/review${window.location.search}${window.location.hash}`,
-      );
-    });
-    expect(window.history.state.hrReviewSelectionOrigin).toBeUndefined();
-    fireEvent.click(screen.getByRole("button", { name: "Back to the list" }));
-    await waitFor(() =>
-      expect(
-        new URLSearchParams(window.location.search).get("employee"),
-      ).toBeNull(),
-    );
-    expect(
-      window.location.pathname + window.location.search + window.location.hash,
-    ).toBe("/th/hr/review?tab=OPEN&site=w1#queue");
-  },
-);

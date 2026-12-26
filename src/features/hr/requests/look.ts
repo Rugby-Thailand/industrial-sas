@@ -43,15 +43,9 @@ export const correctHref = (item: Pick<MyRequest, "id">): string =>
 export const fixHref = (date: string): string =>
   `${ROUTES.hrRequests}?kind=fix&date=${date}`;
 export const SENT_HREF = `${ROUTES.hrRequests}?view=sent`;
-/** The page of one request; null for a kind that shows all in the list. */
-export const requestHref = (
-  item: Pick<MyRequest, "source" | "id">,
-): string | null =>
-  item.source === "LEAVE"
-    ? `${ROUTES.hrLeave}/${encodeURIComponent(item.id)}`
-    : item.source === "CORRECTION"
-      ? `${ROUTES.hrRequests}/${encodeURIComponent(item.id)}`
-      : null;
+/** The page of one request with everything that happened to it. */
+export const requestHref = (item: Pick<MyRequest, "source" | "id">): string =>
+  `${item.source === "LEAVE" ? ROUTES.hrLeave : ROUTES.hrRequests}/${encodeURIComponent(item.id)}`;
 
 /** A field in the form is a line to write on, not a box. */
 export const FIELD_LINE =

@@ -21,3 +21,11 @@ it("keeps a range of dates and an amount on one line", () => {
     "ลาพักร้อน 15 – 26 ม.ค. · 36 ชม.",
   );
 });
+
+it("keeps the year with its date, and leaves an amount after a word alone", () => {
+  expect(keepDates("ตักเตือนเป็นหนังสือ · 15 ธ.ค. 2569")).toBe(
+    "ตักเตือนเป็นหนังสือ · 15\u00a0ธ.ค.\u00a02569",
+  );
+  expect(keepDates("15 Dec 2026")).toBe("15\u00a0Dec\u00a02026");
+  expect(keepDates("เบิก 3000 บาท")).toBe("เบิก 3000\u00a0บาท");
+});

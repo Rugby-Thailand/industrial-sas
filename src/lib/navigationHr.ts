@@ -62,7 +62,6 @@ export const HR_ROUTES = Object.freeze({
   hrRequests: "/hr/requests",
   hrHolidays: "/hr/holidays",
   hrProfile: "/hr/profile",
-  hrCustomize: "/hr/customize",
   hrLeave: "/hr/leave",
   hrLeaveReview: "/hr/leave/review",
   hrAnnouncements: "/hr/announcements",
@@ -148,12 +147,33 @@ export function movedEmployeeLink(params: ParamReader): string | null {
     : null;
 }
 
+/** Days gone by of one's team: to check, or to look at again. */
+export const pastDaysPath = `${HR_ROUTES.hrTeam}?view=days`;
+export const readPastDays = (params: ParamReader): boolean =>
+  params.get("view") === "days";
+/** What only the list of past days is narrowed by; the site is Team's own. */
+export const PAST_DAYS_KEYS = ["tab", "from", "to", "q"] as const;
+
+/**
+ * Where a link to the old review list leads now, with what it asked for left
+ * in `query`: a range, a name or a tab is about past days, else it is Team
+ * today. One day of one person still opens at the old address.
+ */
+export function movedReviewList(query: URLSearchParams): string {
+  for (const key of ["employee", "date", "focus"]) query.delete(key);
+  if (PAST_DAYS_KEYS.some((key) => query.has(key))) query.set("view", "days");
+  return HR_ROUTES.hrTeam;
+}
+
 /** Parts of Me that open in its place, with an address of their own. */
-const ME_VIEWS = ["details", "documents"] as const;
+const ME_VIEWS = ["details", "documents", "letters"] as const;
 export type MeView = (typeof ME_VIEWS)[number];
 export const mePath = (view: MeView) => `${HR_ROUTES.hrProfile}?view=${view}`;
 export const readMeView = (params: ParamReader): MeView | null =>
   ME_VIEWS.find((view) => view === params.get("view")) ?? null;
+/** One warning letter to the reader, inside their list of letters. */
+export const myLetterPath = (id: string) =>
+  `${mePath("letters")}&letter=${encodeURIComponent(id)}`;
 
 /**
  * Menu entries whose own page is not built yet, and the page that stands in
@@ -162,6 +182,8 @@ export const readMeView = (params: ParamReader): MeView | null =>
  * page's address keeps working either way.
  */
 const STAND_INS = Object.freeze({
+  // Shown to somebody who looks after another's team too, while that person is
+  // away (`useVisibleNavigation`).
   "hr.team": {
     href: HR_ROUTES.hrTeam,
     labelKey: "hrTeam",
@@ -189,7 +211,6 @@ export const HR_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
     module: "hr",
     href: HR_ROUTES.hrToday,
     labelKey: "hrToday",
-    covers: [HR_ROUTES.hrCustomize],
     aliases: ["วันนี้", "ลงเวลาวันนี้", "today", "attendance today"],
     permissionCodes: [HR_CODES.self],
     menu: true,
@@ -257,7 +278,14 @@ export const HR_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
     ...STAND_INS["hr.approvals"],
     covers: [HR_ROUTES.hrLeaveReview],
     menuLabelKey: "menu.approvals",
-    aliases: ["รออนุมัติ", "อนุมัติ", "approvals", "approve"],
+    aliases: [
+      "รออนุมัติ",
+      "อนุมัติ",
+      "ตรวจคำขอลา",
+      "approvals",
+      "approve",
+      "leave review",
+    ],
     menu: true,
   },
   {
@@ -438,7 +466,7 @@ export const HR_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
     key: "hr.leave",
     kind: "PAGE",
     module: "hr",
-    href: HR_ROUTES.hrLeave,
+    href: `${HR_ROUTES.hrRequests}?kind=leave`,
     labelKey: "hrLeave",
     aliases: ["leave", "การลา"],
     permissionCodes: [HR_CODES.self],
@@ -470,7 +498,7 @@ export const HR_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
     key: "hr.review",
     kind: "PAGE",
     module: "hr",
-    href: HR_ROUTES.hrReview,
+    href: pastDaysPath,
     labelKey: "hrReview",
     aliases: [
       "ตรวจ",
@@ -490,7 +518,7 @@ export const HR_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
     key: "hr.task.reviewDay",
     kind: "TASK",
     module: "hr",
-    href: HR_ROUTES.hrReview,
+    href: pastDaysPath,
     labelKey: "taskReviewDay",
     parent: "hr.review",
     aliases: [
@@ -503,15 +531,6 @@ export const HR_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
     ],
     permissionCodes: [HR_CODES.review],
     needs: "EMPLOYEE_DATE",
-  },
-  {
-    key: "hr.leaveReview",
-    kind: "PAGE",
-    module: "hr",
-    href: HR_ROUTES.hrLeaveReview,
-    labelKey: "hrLeaveReview",
-    aliases: ["leave review", "ตรวจคำขอลา"],
-    permissionCodes: [HR_CODES.review],
   },
   {
     key: "hr.payslipImport",

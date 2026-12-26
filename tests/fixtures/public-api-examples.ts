@@ -620,7 +620,12 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   example("hr/shiftPatterns:list", "query", (w) => ({
     warehouseId: w.warehouses.alphaA,
   })),
+  example("hr/leaveReview:one", "query", () => ({
+    today: "2026-12-22",
+    id: "missing",
+  })),
   example("hr/myRequests:list", "query", () => ({})),
+  example("hr/myRequests:one", "query", () => ({ id: "missing" })),
   example("hr/periodReadiness:open", "query", () => ({})),
   example("hr/requestForm:route", "query", () => ({ kind: "TIME_FIX" })),
   example("hr/standIns:active", "query", () => ({})),

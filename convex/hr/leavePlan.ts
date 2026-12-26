@@ -416,7 +416,26 @@ export async function planLeaveRequest(
         : null,
     }),
   );
-  return { fields, previewHash, now: clock.now };
+  return {
+    fields,
+    previewHash,
+    now: clock.now,
+    /** Days left in the leave year of these dates, before this request. */
+    left: account
+      ? {
+          available: Math.max(
+            0,
+            grantedOn(account, args.from) - account.used - account.reserved,
+          ),
+          paidAvailable: Math.max(
+            0,
+            grantedOn(account, args.from) -
+              account.paidUsed -
+              account.paidReserved,
+          ),
+        }
+      : null,
+  };
 }
 /** Recheck the entire submitted range, including days that originally consumed no leave. */
 export async function pendingConflict(

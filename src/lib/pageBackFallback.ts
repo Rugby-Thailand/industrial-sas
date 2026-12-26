@@ -5,9 +5,11 @@ import {
   settingsParent,
 } from "./hrSettingsSections";
 import {
+  movedReviewList,
+  PAST_DAYS_KEYS,
   readEmployeesUrl,
   readMeView,
-  readReviewUrl,
+  readPastDays,
   ROUTES,
 } from "./navigation";
 
@@ -70,16 +72,13 @@ function selectedListParent(url: URL): string | null {
     readEmployeesUrl(url.searchParams).mode !== "LIST"
   )
     owned = ["mode"];
-  else if (
-    url.pathname === ROUTES.hrReview &&
-    readReviewUrl(url.searchParams).selection
-  )
-    owned = ["employee", "date", "focus"];
+  else if (url.pathname === ROUTES.hrTeam && readPastDays(url.searchParams))
+    owned = ["view", ...PAST_DAYS_KEYS];
   else if (
     url.pathname === ROUTES.hrProfile &&
     readMeView(url.searchParams) !== null
   )
-    owned = ["view"];
+    owned = url.searchParams.has("letter") ? ["letter"] : ["view"];
   else return null;
   const parent = new URL(url);
   for (const key of owned) parent.searchParams.delete(key);
@@ -93,6 +92,11 @@ export function moduleBackFallback(currentHref: string): string | null {
   const selectedParent = selectedListParent(current);
   if (selectedParent) return selectedParent;
   const path = current.pathname;
+  if (path === ROUTES.hrReview) {
+    const list = new URL(current);
+    list.pathname = movedReviewList(list.searchParams);
+    return relativeHref(list);
+  }
   for (const [child, parent] of [
     [ROUTES.hrAnnouncementsManage, ROUTES.hrAnnouncements],
     [ROUTES.hrTime, ROUTES.hrProfile],
@@ -104,19 +108,16 @@ export function moduleBackFallback(currentHref: string): string | null {
     [ROUTES.hrPayrollSettings, ROUTES.hrPayroll],
   ])
     if (path === child) return parent!;
-  // A menu entry of its own, though its address sits under another page.
-  if (path === ROUTES.hrLeaveReview) return null;
+  if (path.startsWith(`${ROUTES.hrLeaveReview}/`)) return ROUTES.hrApprovals;
+  if (/^\/hr\/(leave|requests)\/[^/]+$/.test(path))
+    return `${ROUTES.hrRequests}?view=sent`;
   for (const parent of [
     ROUTES.hrAnnouncements,
-    ROUTES.hrLeaveReview,
-    ROUTES.hrLeave,
     ROUTES.hrPayslips,
     ROUTES.hrFrozenPeriods,
   ])
     if (path.startsWith(`${parent}/`)) return parent;
-  if (path === ROUTES.hrCustomize) return ROUTES.hrToday;
   if (/^\/hr\/employees\/[^/]+$/.test(path)) return ROUTES.hrEmployees;
-  if (/^\/hr\/requests\/[^/]+$/.test(path)) return ROUTES.hrRequests;
   if (/^\/hr\/periods\/[^/]+$/.test(path)) return ROUTES.hrPeriods;
   if (/^\/hr\/time\/[^/]+$/.test(path)) return ROUTES.hrTime;
   if (path.startsWith(`${ROUTES.customers}/`)) {

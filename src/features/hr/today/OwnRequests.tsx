@@ -11,7 +11,7 @@ import { hrRefs } from "@/lib/convex/hrApi";
 import { ROUTES } from "@/lib/navigation";
 
 import { RowIcon } from "../parts/RowIcon";
-import { isOpen, KIND_ICON, requestHref, SENT_HREF } from "../requests/look";
+import { isOpen, KIND_ICON, requestHref } from "../requests/look";
 import { RequestStatus } from "../requests/RequestStatus";
 import { useRequestWords } from "../requests/useRequestWords";
 
@@ -39,7 +39,7 @@ export function OwnRequests({ today }: { readonly today: string }) {
               leading={<RowIcon icon={KIND_ICON[item.kind]} />}
               title={words.title(item)}
               status={<RequestStatus item={item} />}
-              href={requestHref(item) ?? SENT_HREF}
+              href={requestHref(item)}
             />
           ))}
         </RowList>

@@ -34,11 +34,16 @@ export {
   hrPersonPath,
   isHrPath,
   mePath,
+  myLetterPath,
   movedEmployeeLink,
+  movedReviewList,
+  PAST_DAYS_KEYS,
+  pastDaysPath,
   PERSON_TABS,
   type PersonTab,
   readEmployeesUrl,
   readMeView,
+  readPastDays,
 } from "./navigationHr";
 import {
   type EmployeeFocus,
@@ -530,7 +535,6 @@ export const DESKTOP_NAVIGATION: readonly NavigationSection[] = Object.freeze([
 export type DayFocus = "correction";
 export type ReviewFocus = "decision";
 type PeriodFocus = "export";
-export type ReviewTab = "OPEN" | "CERTIFIED";
 
 export type DestinationTarget =
   | { readonly key: StaticDestinationKey }
@@ -664,51 +668,35 @@ export function destinationHref(target: DestinationTarget): string | null {
   }
 }
 
-/** The Review URL for a selection, tab and focus (all optional). */
-export function hrReviewPath(
-  state: {
-    readonly employeeId?: string;
-    readonly date?: string;
-    readonly tab?: ReviewTab;
-    readonly focus?: ReviewFocus;
-  } = {},
-): string {
-  const params = new URLSearchParams();
-  if (state.employeeId !== undefined && state.date !== undefined) {
-    params.set("employee", state.employeeId);
-    params.set("date", state.date);
-  }
-  if (state.tab === "CERTIFIED") params.set("tab", "certified");
-  if (state.focus !== undefined) params.set("focus", state.focus);
-  const text = params.toString();
-  return text === "" ? ROUTES.hrReview : `${ROUTES.hrReview}?${text}`;
+/** One day of one person, to check or decide. */
+export function hrReviewPath({
+  employeeId,
+  date,
+  focus,
+}: {
+  readonly employeeId: string;
+  readonly date: string;
+  readonly focus?: ReviewFocus;
+}): string {
+  const params = new URLSearchParams({ employee: employeeId, date });
+  if (focus !== undefined) params.set("focus", focus);
+  return `${ROUTES.hrReview}?${params}`;
 }
 
 export interface ReviewUrlState {
   readonly selection?: { readonly employeeId: string; readonly date: string };
-  readonly tab?: ReviewTab;
   readonly focus?: ReviewFocus;
-  /** A selection was present but malformed; the page says so. */
-  readonly invalid: boolean;
 }
 
 export function readReviewUrl(params: ParamReader): ReviewUrlState {
   const employeeId = params.get("employee");
   const date = params.get("date");
-  const tab = params.get("tab");
-  const present = employeeId !== null || date !== null;
   const valid = isRecordId(employeeId) && isIsoDate(date);
   return {
     ...(valid ? { selection: { employeeId, date: date as string } } : {}),
-    ...(tab === "certified"
-      ? { tab: "CERTIFIED" as const }
-      : tab === "open"
-        ? { tab: "OPEN" as const }
-        : {}),
     ...(valid && params.get("focus") === "decision"
       ? { focus: "decision" as const }
       : {}),
-    invalid: present && !valid,
   };
 }
 

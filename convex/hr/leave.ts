@@ -426,7 +426,7 @@ export const preview = queryWithOrg({
         : await sha256Hex(
             `${plan.previewHash}:${args.leaveRequestId}:${revision}`,
           );
-    return { ok: true as const, previewHash, ...plan.fields };
+    return { ok: true as const, previewHash, left: plan.left, ...plan.fields };
   },
 });
 export const submit = mutationWithOrg({
@@ -1147,7 +1147,7 @@ export const adjust = mutationWithOrg({
     }),
 });
 
-async function requestRevisions(
+export async function requestRevisions(
   ctx: TenantFunctionContext,
   leaveRequestId: string,
 ) {

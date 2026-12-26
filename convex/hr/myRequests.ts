@@ -10,6 +10,9 @@ import {
   queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
+import { attachmentViews } from "./attachments";
+import { dayTimes } from "./inboxFacts";
+import { requestRevisions } from "./leave";
 import { stepOf } from "./leaveApproval";
 import { plainStep } from "./reach";
 import { paymentOf } from "./requestKinds/payments";
@@ -18,6 +21,7 @@ import {
   linkedEmployee,
   memberName,
   orgClock,
+  type AttendanceDay,
   type Employee,
   type MemberNameCache,
 } from "./shared";
@@ -53,7 +57,12 @@ function sharedReads(ctx: TenantFunctionContext, employee: Employee): Shared {
         plainStep(
           ctx,
           employee,
-          new Set<string>([...(identities ?? []), ctx.tenant.actor._id]),
+          // Whoever reads this may be the one who decides, so only the sender
+          // is left out.
+          new Set<string>([
+            ...(identities ?? []),
+            ...(employee.userId === undefined ? [] : [employee.userId]),
+          ]),
         ),
       )),
   };
@@ -232,7 +241,14 @@ async function requestItem(
 
 /** The caller's own requests, the last one sent first. */
 export const list = queryWithOrg({
-  args: { limit: v.optional(v.number()) },
+  args: {
+    limit: v.optional(v.number()),
+    /**
+     * Only what was sent at this moment or before: the last item of a page
+     * gives the next one. That item is in both, so the caller keeps it once.
+     */
+    before: v.optional(v.number()),
+  },
   returns: v.any(),
   permissionCode: HR_PERMISSION.selfAccess,
   target: { table: "hrRequests" },
@@ -246,25 +262,22 @@ export const list = queryWithOrg({
       ? Math.max(1, Math.min(MAX_ITEMS, args.limit!))
       : PAGE;
     const own = [{ field: "employeeId", value: employee._id }];
+    const sent = Number.isFinite(args.before)
+      ? {
+          field: "submittedAt",
+          upper: { value: args.before!, inclusive: true },
+        }
+      : undefined;
+    const newest = <Row extends Request | Leave | Correction>(
+      table: "hrCorrectionRequests" | "hrLeaveRequests" | "hrRequests",
+    ) =>
+      ctx.tenantDb
+        .byIndex<Row>(table, "by_orgId_employeeId_submittedAt", own, sent)
+        .take(limit + 1, "desc");
     const [corrections, leave, requests] = await Promise.all([
-      // Fixes are kept by the day they are about, never far from their sending.
-      ctx.tenantDb
-        .byIndex<Correction>(
-          "hrCorrectionRequests",
-          "by_orgId_employeeId_businessDate",
-          own,
-        )
-        .take(limit + 1, "desc"),
-      ctx.tenantDb
-        .byIndex<Leave>(
-          "hrLeaveRequests",
-          "by_orgId_employeeId_submittedAt",
-          own,
-        )
-        .take(limit + 1, "desc"),
-      ctx.tenantDb
-        .byIndex<Request>("hrRequests", "by_orgId_employeeId_submittedAt", own)
-        .take(limit + 1, "desc"),
+      newest<Correction>("hrCorrectionRequests"),
+      newest<Leave>("hrLeaveRequests"),
+      newest<Request>("hrRequests"),
     ]);
     const rows = [
       ...corrections.map((row) => ({ source: "CORRECTION" as const, row })),
@@ -290,6 +303,137 @@ export const list = queryWithOrg({
           ),
       ),
       complete: rows.length <= limit,
+    };
+  },
+});
+
+/**
+ * One request with everything that happened to it, for whoever may read it:
+ * its sender here, and who reviews leave in `leaveReview.ts`.
+ */
+export async function requestStory(
+  ctx: TenantFunctionContext,
+  found:
+    | { readonly source: "LEAVE"; readonly row: Leave }
+    | { readonly source: "CORRECTION"; readonly row: Correction }
+    | { readonly source: "REQUEST"; readonly row: Request },
+  /** Whose request it is. */
+  employee: Employee,
+) {
+  const shared = sharedReads(ctx, employee);
+  const { names } = shared;
+  const history: readonly {
+    readonly action: string;
+    readonly at: number;
+    readonly actorUserId: string;
+    readonly reason?: string;
+  }[] = found.row.history;
+  const day =
+    found.source === "CORRECTION"
+      ? await ctx.tenantDb.get<AttendanceDay>(
+          "hrAttendanceDays",
+          found.row.dayId,
+        )
+      : null;
+  return {
+    item:
+      found.source === "LEAVE"
+        ? await leaveItem(ctx, found.row, shared)
+        : found.source === "CORRECTION"
+          ? await correctionItem(ctx, found.row, shared)
+          : await requestItem(ctx, found.row, shared),
+    attachments: await attachmentViews(
+      ctx,
+      found.source === "CORRECTION"
+        ? []
+        : found.source === "LEAVE"
+          ? (found.row.attachmentIds ?? [])
+          : [
+              ...found.row.attachmentIds,
+              ...(found.row.details.kind === "EXPENSE"
+                ? found.row.details.lines.flatMap((line) => line.attachmentIds)
+                : []),
+            ],
+    ),
+    history: await Promise.all(
+      history.map(async ({ action, at, actorUserId, reason }) => ({
+        action:
+          found.source === "CORRECTION" &&
+          action === "RETURNED" &&
+          actorUserId === found.row.submittedByUserId
+            ? "WITHDRAWN"
+            : action,
+        at,
+        name: await memberName(ctx, actorUserId, names),
+        reason,
+      })),
+    ),
+    /** The days leave takes, and how many of them are paid. */
+    leave:
+      found.source === "LEAVE"
+        ? { dates: found.row.dates, paidDays: found.row.paidDays }
+        : null,
+    /** What the clock and the shift say about the day of a time fix. */
+    day: found.source === "CORRECTION" ? dayTimes(day) : null,
+    /** The day was changed after this fix was asked for. */
+    changedSince:
+      found.source === "CORRECTION" &&
+      found.row.status === "PENDING" &&
+      day !== null &&
+      day.revision !== found.row.baseRevision,
+    /** What leave was before each correction, the first one first. */
+    earlier:
+      found.source === "LEAVE"
+        ? (await requestRevisions(ctx, found.row._id)).map(({ snapshot }) => ({
+            sentAt: snapshot.submittedAt,
+            type: snapshot.type,
+            from: snapshot.from,
+            to: snapshot.to,
+            days: snapshot.days,
+            reason: snapshot.reason,
+          }))
+        : [],
+  };
+}
+
+/**
+ * One request the caller sent, found by its ID whatever its kind. Links in
+ * notices and messages open it.
+ */
+export const one = queryWithOrg({
+  // Part of an address, so any text; `tenantDb` reads only a real ID.
+  args: { id: v.string() },
+  returns: v.any(),
+  permissionCode: HR_PERMISSION.selfAccess,
+  target: { table: "hrRequests" },
+  handler: async (ctx, args) => {
+    const clock = orgClock(ctx);
+    if (clock === null)
+      return { ok: false as const, code: "TIMEZONE_UNSUPPORTED" };
+    const employee = await linkedEmployee(ctx);
+    if (employee === null) return { ok: false as const, code: "HR_NOT_LINKED" };
+    const [leave, correction, request] = await Promise.all([
+      ctx.tenantDb.get<Leave>("hrLeaveRequests", args.id),
+      ctx.tenantDb.get<Correction>("hrCorrectionRequests", args.id),
+      ctx.tenantDb.get<Request>("hrRequests", args.id),
+    ]);
+    const found =
+      leave !== null
+        ? { source: "LEAVE" as const, row: leave }
+        : correction !== null
+          ? { source: "CORRECTION" as const, row: correction }
+          : request !== null
+            ? { source: "REQUEST" as const, row: request }
+            : null;
+    if (found === null || found.row.employeeId !== employee._id)
+      return { ok: false as const, code: "NOT_FOUND" };
+    return {
+      ok: true as const,
+      // Names a command's target, so its answer is found again after a reload.
+      employeeId: employee._id,
+      today: clock.today,
+      timezone: clock.timezone,
+      ...(await requestStory(ctx, found, employee)),
     };
   },
 });

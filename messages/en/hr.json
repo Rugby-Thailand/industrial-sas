@@ -206,7 +206,7 @@
       "priorDecisions": "Earlier decisions",
       "requestsIncomplete": "{count, plural, one {# request shown, the newest; older requests exist} other {# requests shown, the newest; older requests exist}}",
       "notCorrectable": "This day cannot take a correction request yet.",
-      "allRequests": "See every request for this date",
+      "allRequests": "See every request you sent",
       "allRequestsShow": "Show every request for this date",
       "allRequestsPagination": "Requests for this date"
     },
@@ -270,25 +270,11 @@
         "MEDICAL": "Medical document",
         "OTHER": "Other document"
       },
-      "cannotOpen": "This file cannot be opened yet. Try reloading the page."
+      "cannotOpen": "This file cannot be opened yet. Try reloading the page.",
+      "letters": "Warning letters"
     },
     "review": {
-      "title": "Review attendance",
-      "summary": "Correction requests and days that need review for your team.",
-      "site": "Workplace",
-      "allSites": "All workplaces",
-      "tabs": "List view",
-      "tabOpen": "Needs review",
-      "tabCertified": "Certified",
-      "openCount": "{count, plural, one {# item needs review} other {# items need review}}",
-      "queueLabel": "Review queue",
-      "employee": "Employee",
-      "date": "Date",
-      "issue": "Issue",
-      "empty": "Nothing in this range",
-      "emptyHint": "Choose another range or view.",
-      "selectTitle": "Select an item",
-      "selectHint": "Choose an employee and date to see the details.",
+      "title": "Check a day",
       "unlinked": "This employee has no user account",
       "unlinkedHint": "A reviewer accounts for this day on their behalf.",
       "decisionTitle": "Decide the request",
@@ -318,8 +304,6 @@
       "disposeSubmit": "Save disposition",
       "reviewAgain": "Review again",
       "reviewAgainHint": "Only when there is new evidence.",
-      "backToList": "Back to the list",
-      "selectedOutsideList": "The open day is not on this page of the list, or not in its range, site or view.",
       "nothingToDecide": "Nothing on this day needs a decision.",
       "details": "Details and history",
       "recordedIn": "Recorded in",
@@ -329,14 +313,8 @@
       "returnConfirm": "Confirm return",
       "returnCancel": "Cancel",
       "commentAdd": "Add a comment",
-      "search": "Search employees",
-      "searchHint": "Name or employee code",
-      "pagination": "Review queue pages",
-      "openOnPage": "{count, plural, one {# item needs review on this page} other {# items need review on this page}}",
-      "certifiedOnPage": "{count, plural, one {# certified item on this page} other {# certified items on this page}}",
       "disposed": "Decision saved",
-      "returnedHint": "The employee can correct the request and send it again.",
-      "seeAll": "See everything that waits for you"
+      "returnedHint": "The employee can correct the request and send it again."
     },
     "employees": {
       "title": "Employees",
@@ -1056,7 +1034,9 @@
       "PAYROLL_DAYS_OPEN": "Some days are not paid yet, and nobody has said what becomes of them",
       "PAYROLL_DAYS_MANY": "More than 93 days. Use a separate run",
       "PAYROLL_BANK_FILE_MADE": "The bank file was downloaded. State first that the bank did not pay it",
-      "PAY_ACCOUNT_OWN_CHANGE": "You changed this account yourself, so somebody else has to approve it"
+      "PAY_ACCOUNT_OWN_CHANGE": "You changed this account yourself, so somebody else has to approve it",
+      "WARNING_NOT_OPEN": "This letter was already acknowledged or cancelled",
+      "STATEMENT_INVALID": "The statement is too long"
     },
     "selfService": {
       "title": "Your tasks",
@@ -1095,20 +1075,6 @@
       "createRequiredHint": "Adding a new holiday date requires Create permission.",
       "saved": "Holiday saved"
     },
-    "requests": {
-      "detailTitle": "Attendance request",
-      "detailSummary": "The saved correction and its full retained timeline.",
-      "timeline": "Request timeline",
-      "openDay": "View attendance day",
-      "action": {
-        "SUBMITTED": "Submitted",
-        "RESUBMITTED": "Resubmitted",
-        "CERTIFIED": "Certified",
-        "RETURNED": "Returned"
-      },
-      "proposed": "Requested times",
-      "stale": "This request was based on an earlier attendance revision. Open the day to inspect the current record."
-    },
     "historySummary": {
       "month": "Calendar month",
       "title": "Attendance summary",
@@ -1123,71 +1089,6 @@
       "showing": "Showing {count, plural, one {# day} other {# days}} of {total, plural, one {# day} other {# days}} in the selected range.",
       "empty": "No days match this summary",
       "clear": "Show all days"
-    },
-    "shortcuts": {
-      "title": "Customize shortcuts",
-      "summary": "Choose which menus appear on Today and arrange their order.",
-      "notLinked": "Link an employee profile to customize shortcuts.",
-      "empty": "All shortcuts are hidden. Use Customize shortcuts to show them again.",
-      "yourMenus": "Your menus",
-      "order": "Shortcut order",
-      "count": "{visible} of {total} menus visible",
-      "show": "Show",
-      "showLabel": "Show {label}",
-      "handle": "Reorder {label}, position {position} of {total}",
-      "help": "Drag a handle to reorder. With the keyboard, press Enter or Space to lift, use arrow keys, Home or End to move, and press Enter or Space to drop. Escape cancels the move.",
-      "lifted": "Shortcut lifted. Use arrow keys, Home or End to move. Enter or Space drops; Escape cancels.",
-      "moved": "{label}, position {position} of {total}.",
-      "dropped": "Shortcut dropped. Save to apply this order.",
-      "reorderCancelled": "Move cancelled. The previous order is restored.",
-      "unsaved": "You have unsaved changes. Cancel restores the saved menus.",
-      "unchanged": "These menus match your saved preferences.",
-      "saved": "Shortcut preferences saved.",
-      "stale": "Your shortcuts changed in another session.",
-      "staleHint": "Cancel to load the current preferences, then make your changes again.",
-      "cancel": "Cancel",
-      "save": "Save",
-      "back": "Back to Today",
-      "preview": "Shortcut preview",
-      "clockHint": "The main attendance clock always stays on Today.",
-      "items": {
-        "today": {
-          "label": "Today",
-          "hint": "Your attendance and next action."
-        },
-        "time": {
-          "label": "Attendance history",
-          "hint": "Inspect recorded workdays and corrections."
-        },
-        "requests": {
-          "label": "My requests",
-          "hint": "Track your attendance correction requests."
-        },
-        "holidays": {
-          "label": "Holidays",
-          "hint": "See the company holiday calendar."
-        },
-        "profile": {
-          "label": "Profile",
-          "hint": "Your employee details and work schedule."
-        },
-        "leave": {
-          "label": "Leave",
-          "hint": "Balances and leave requests"
-        },
-        "announcements": {
-          "label": "Announcements",
-          "hint": "Company updates addressed to you"
-        },
-        "payslips": {
-          "label": "Payslips",
-          "hint": "Verify to view imported statements"
-        },
-        "notifications": {
-          "label": "Notifications",
-          "hint": "Read your HR updates"
-        }
-      }
     },
     "policy": {
       "active": "Active policy version {version}",
@@ -1258,41 +1159,6 @@
       "countingHint": "Spouse childbirth and qualifying newborn care default to 15 scheduled working days as a protective company benefit. Maternity counts calendar days."
     },
     "leave": {
-      "title": "Leave",
-      "summary": "View reconciled allowances and submit leave requests.",
-      "reviewTitle": "Review leave requests",
-      "reviewSummary": "Review requests within your authorized workplaces.",
-      "gate": "Leave is not ready yet",
-      "gateHint": "HR must activate the policy and reconcile existing usage. Continue with your company’s current HR process.",
-      "balances": "Reconciled leave accounts",
-      "available": "Available",
-      "paidAvailable": "Paid days remaining",
-      "used": "Used",
-      "reserved": "Pending",
-      "noAccounts": "HR has not reconciled your leave accounts.",
-      "request": "Request leave",
-      "type": "Leave type",
-      "from": "Start date",
-      "to": "End date",
-      "reason": "Reason",
-      "evidence": "Evidence / medical explanation",
-      "eventDate": "Childbirth / qualifying event date",
-      "submit": "Submit request",
-      "submitting": "Submitting…",
-      "invalid": "Choose a leave type, valid dates and a reason.",
-      "requests": "Your leave requests",
-      "empty": "No leave requests",
-      "emptyQueue": "No requests waiting for review",
-      "cancel": "Request cancellation",
-      "cancelDraft": "Cancel pending request",
-      "approve": "Approve",
-      "return": "Return with reason",
-      "confirmCancel": "Confirm cancellation",
-      "keep": "Keep approved leave",
-      "decisionReason": "Decision reason",
-      "workingDays": "{days} days · {paidDays} employer-paid days",
-      "policyVersion": "Policy version {version}",
-      "limited": "Showing the newest requests. Older records remain retained by HR.",
       "types": {
         "ANNUAL": "Annual leave",
         "SICK": "Sick leave",
@@ -1307,68 +1173,7 @@
         "UNPAID_SICK": "Unpaid sick leave",
         "UNPAID_MATERNITY": "Unpaid maternity leave",
         "ORDINATION": "Ordination leave"
-      },
-      "status": {
-        "PENDING": "Pending review",
-        "APPROVED": "Approved",
-        "RETURNED": "Returned",
-        "CANCEL_PENDING": "Cancellation requested",
-        "CANCELLED": "Cancelled",
-        "CANCELLATION_REQUESTED": "Cancellation requested",
-        "WITHDRAWN": "Withdrawn",
-        "REJECTED": "Rejected"
-      },
-      "statutoryReview": "Review the evidence for statutory leave. Open the record to return it with a reason if employment, attendance or the calendar conflicts with the request.",
-      "renew": "Refresh this year’s entitlements",
-      "prepareAllowance": "Prepare allowance for {date}",
-      "prepareHint": "Prepare the base allowance for {date}, then preview again. Previous-year days transfer after the year ends and pending requests are resolved.",
-      "renewHint": "New periods are granted from your reconciled previous accounts. HR must reconcile initial or missing historical usage.",
-      "actualDuration": "Actual qualifying duration",
-      "startedHint": "Started leave must be adjusted by HR; closed periods require a revision.",
-      "browse": "Browse all leave requests",
-      "next": "Next page",
-      "previous": "Previous page",
-      "returnCurrent": "Return to recent requests",
-      "adjust": "Adjust approved leave",
-      "adjustHint": "Select only the dates to restore. This keeps an audit record and checks attendance changes. Closed periods must enter the existing revision process first.",
-      "restoreDates": "Dates to restore",
-      "saveAdjustment": "Save audited adjustment",
-      "openRecord": "Open complete record",
-      "timeline": "Request history",
-      "history": {
-        "SUBMITTED": "Submitted",
-        "APPROVED": "Approved",
-        "RETURNED": "Returned",
-        "WITHDRAWN": "Withdrawn",
-        "CANCELLATION_REQUESTED": "Cancellation requested",
-        "CANCELLED": "Cancelled",
-        "HR_ADJUSTMENT": "HR adjustment",
-        "RESUBMITTED": "Resubmitted",
-        "REJECTED": "Rejected",
-        "STEP_APPROVED": "Step approved",
-        "ATTACHMENTS_ADDED": "Files added"
-      },
-      "preview": "Preview leave charges",
-      "previewing": "Checking your schedule and balance…",
-      "previewTitle": "Review the calculated leave",
-      "previewHint": "This check does not reserve leave. Submit after you confirm the dates and pay below.",
-      "previewConfirm": "I checked the charged dates and pay.",
-      "previewDays": "Charged days",
-      "previewPaidDays": "Paid days",
-      "previewPayPercent": "Pay on paid days",
-      "calendarBasis": "Maternity leave counts calendar days, including holidays and days off.",
-      "workingBasis": "Only scheduled working days are charged. Holidays and days off are excluded.",
-      "previewStale": "Your policy, balance or schedule changed. Preview again before submitting.",
-      "wholeDaysHint": "Whole days only. Split requests that cross a leave entitlement period.",
-      "resubmit": "Resubmit returned request",
-      "editReturned": "Edit returned request",
-      "resubmitHint": "This keeps your original request and its history. Check the revised charges before resubmitting.",
-      "detail": "View request and history",
-      "revisions": "Previous submitted versions",
-      "revision": "Version {version}",
-      "discardEdit": "Close edit",
-      "queuePagination": "Leave review pages",
-      "seeAll": "See everything that waits for you"
+      }
     },
     "news": {
       "title": "News",
@@ -2716,7 +2521,18 @@
           "absent": "Absent"
         }
       },
-      "moreDays": "{count, plural, one {# more day} other {# more days}} to fix"
+      "moreDays": "{count, plural, one {# more day} other {# more days}} to fix",
+      "past": {
+        "title": "Past days",
+        "view": "Days to show",
+        "open": "To check",
+        "certified": "Certified",
+        "range": "Dates",
+        "search": "Name or employee code",
+        "noneOpen": "No days to check",
+        "noneCertified": "No certified days",
+        "pages": "Pages of days"
+      }
     },
     "groups": {
       "label": "Status today",
@@ -2772,7 +2588,10 @@
       "people": "{count, plural, one {# person} other {# people}}",
       "approvals": "Waiting for your approval",
       "leavers": "Has left, access still open",
-      "lastDay": "{name}, last day {date}"
+      "lastDay": "{name}, last day {date}",
+      "letter": "Warning letter for you",
+      "letterFacts": "Read it, then acknowledge it",
+      "letters": "{count, plural, one {# letter} other {# letters}} · Read each, then acknowledge it"
     },
     "week": {
       "title": "Hours this week",
@@ -2972,7 +2791,17 @@
           "reason": "Say why",
           "file": "Attach the document first"
         }
-      }
+      },
+      "allowance": {
+        "working": "Getting your leave days ready…",
+        "lost": "Your leave days could not be prepared",
+        "retry": "Try again",
+        "hr": "Your leave days for this time are not ready. Ask HR to add them.",
+        "approver": "A leave request from the year before is still waiting. Ask your approver to answer it first, then try again."
+      },
+      "used": "{days, plural, one {# day} other {# days}} used",
+      "waiting": "{days, plural, one {# day} other {# days}} waiting for approval",
+      "notInUse": "{kind} cannot be asked for here yet"
     },
     "month": {
       "title": "Time history",
@@ -3400,6 +3229,75 @@
       "before": "Earlier months",
       "sentMore": "{count, plural, other {#+ sent}}",
       "waitingMore": "{count, plural, other {#+ not sent}}"
+    },
+    "myLetters": {
+      "empty": "No warning letters",
+      "waiting": "Waiting for you",
+      "acknowledged": "Acknowledged",
+      "cancelled": "Cancelled",
+      "cancelledHint": "This letter no longer counts",
+      "level": {
+        "VERBAL": "Verbal warning",
+        "WRITTEN": "Written warning",
+        "SUSPENSION": "Suspension",
+        "TERMINATION": "Termination",
+        "OTHER": "Other"
+      },
+      "incident": "Date it happened",
+      "issued": "Issued",
+      "counts": "Counts until",
+      "suspended": "Suspended",
+      "witness": "Witness",
+      "acknowledgedAt": "Acknowledged",
+      "words": "Your statement",
+      "wordsOptional": "Your statement (optional)",
+      "file": "Open {name}",
+      "notAgreeing": "This says you have read it, not that you agree",
+      "acknowledge": "Acknowledge",
+      "saving": "Saving…"
+    },
+    "oneRequest": {
+      "title": "Request",
+      "history": "What happened",
+      "somebody": "Somebody",
+      "did": {
+        "SUBMITTED": "{name} sent it",
+        "RESUBMITTED": "{name} corrected it and sent it again",
+        "STEP_APPROVED": "{name} approved it and passed it on",
+        "APPROVED": "{name} approved it",
+        "CERTIFIED": "{name} approved it",
+        "RETURNED": "{name} sent it back",
+        "REJECTED": "{name} refused it",
+        "WITHDRAWN": "{name} cancelled it",
+        "CANCELLATION_REQUESTED": "{name} asked to cancel it",
+        "CANCELLATION_WITHDRAWN": "{name} kept it after all",
+        "CANCELLATION_REFUSED": "{name} did not let it be cancelled",
+        "CANCELLED": "{name} let it be cancelled",
+        "REASSIGNED": "{name} moved it to another approver",
+        "HR_ADJUSTMENT": "{name} gave leave days back",
+        "ATTACHMENTS_ADDED": "{name} added files",
+        "OTHER": "{name} changed it"
+      },
+      "earlier": "Before it was corrected",
+      "days": "{days, plural, one {# day} other {# days}}",
+      "paidDays": "{days, plural, one {# paid day} other {# paid days}}",
+      "asked": "Asked for {from}–{to}",
+      "file": "Open {name}",
+      "started": "This leave has started. Ask HR to change its days.",
+      "changedSince": "The times of that day changed after this was sent.",
+      "openDay": "See that day"
+    },
+    "leaveReview": {
+      "title": "Leave request",
+      "giveBack": "Give days back",
+      "which": "Which days?",
+      "reason": "Reason",
+      "missing": {
+        "day": "Choose the days first",
+        "reason": "Give a reason first"
+      },
+      "cancel": "Cancel",
+      "save": "Give back {days, plural, one {# day} other {# days}}"
     }
   }
 }

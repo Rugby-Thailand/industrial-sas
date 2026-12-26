@@ -1,4 +1,4 @@
-import { HrLeaveDetailScreen } from "@/features/hr/LeaveDetailScreen";
+import { HrOneRequestScreen } from "@/features/hr/requests/OneRequest";
 import { RouteMessages } from "@/i18n/RouteMessages";
 
 export default async function Page({
@@ -8,8 +8,8 @@ export default async function Page({
 }) {
   const { locale, requestId } = await params;
   return (
-    <RouteMessages hrWorkflow="leave" locale={locale}>
-      <HrLeaveDetailScreen requestId={requestId} />
+    <RouteMessages hrWorkflow="requests" locale={locale}>
+      <HrOneRequestScreen requestId={requestId} />
     </RouteMessages>
   );
 }

@@ -59,7 +59,7 @@ const WORKFLOWS = {
   },
   requests: {
     hr: [
-      "requests",
+      "oneRequest",
       "requestForm",
       "files",
       "myRequests",
@@ -70,16 +70,24 @@ const WORKFLOWS = {
     ],
   },
   approvals: {
-    hr: ["approvals", "leave", "form", "filterControls", "pager", "write"],
+    hr: [
+      "approvals",
+      "leaveReview",
+      "oneRequest",
+      "myRequests",
+      "leave",
+      "form",
+      "filterControls",
+      "pager",
+      "write",
+    ],
     access: ["features", "actions", "approvals", "builtinRoles"],
   },
   review: {
     hr: [
       "review",
-      "notifications",
       "pager",
       ...calendar,
-      "sitePicker",
       ...timeFacts,
       "plan",
       "day",
@@ -98,7 +106,10 @@ const WORKFLOWS = {
       "sitePicker",
       "form",
       "write",
+      ...calendar,
+      ...timeFacts,
     ],
+    shared: ["FilterCalendar"],
   },
   employees: {
     hr: [
@@ -171,9 +182,6 @@ const WORKFLOWS = {
   notifications: {
     hr: ["notifications", "pager", "write"],
   },
-  leave: {
-    hr: ["leave", "write", "pager"],
-  },
   payslips: {
     hr: ["payslips", "pay", "payRun", "pager"],
   },
@@ -185,8 +193,7 @@ const WORKFLOWS = {
     shared: ["AuthorizationRefusal", "Table"],
   },
   holidays: { hr: ["holidays"], shared: ["AuthorizationRefusal"] },
-  profile: { hr: ["profile", "plan"] },
-  shortcuts: { hr: ["shortcuts", "write"] },
+  profile: { hr: ["profile", "plan", "myLetters", "write"] },
 } as const satisfies Record<string, WorkflowMessages>;
 
 export type HrMessageWorkflow = keyof typeof WORKFLOWS;
