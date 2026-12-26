@@ -87,9 +87,12 @@ commands, from clocking to an opened payslip. Start there.
 - `/hr/payroll` shows one month and drives its run: the server works in short
   steps and the page asks for the next one, so an interrupted calculation goes
   on from where it stopped. It opens on the month in hand: the newest one until
-  every half of it is paid, or approved while the company does not pay from here. `payrollReads.month` answers where the run stands,
-  `payrollReads.changes` whose pay differs from last month. The comparison is
-  worked out while the run calculates (`convex/hr/payrollCompare.ts`).
+  every half of it is paid, or approved while the company does not pay from here.
+  `payrollReads.month` answers where the run stands, `payrollReads.changes` whose
+  pay differs from last month. The comparison is worked out while the run
+  calculates (`convex/hr/payrollCompare.ts`). It names the first 200 people who
+  are not in the run any more and the first 100 who still owe money, and counts
+  the others.
 - How the company pays is `hrPayrollSettings`, on `/hr/payroll/settings`. No
   answer has a default: until it is saved, nothing calculates
   (`PAYROLL_SETTINGS_REQUIRED`). Two answers are fixed, also in the server
