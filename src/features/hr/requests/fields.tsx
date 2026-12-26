@@ -4,17 +4,20 @@ import {
   ArrowLeftRight,
   ArrowRight,
   Check,
+  Clock,
   House,
   LogIn,
   LogOut,
   MapPin,
   Minus,
   PartyPopper,
+  X,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, type ComponentProps } from "react";
 
 import { EntityAvatar } from "@/components/ui/EntityAvatar";
+import { IconButton } from "@/components/ui/IconButton";
 import { Input } from "@/components/ui/input";
 import { SelectControl } from "@/components/ui/SelectControl";
 import type { RefValue } from "@/lib/convex/clientRef";
@@ -26,7 +29,7 @@ import { axisOf } from "../parts/dayLine";
 import { shortDate } from "../parts/shortDate";
 import { hoursText } from "../shifts/dates";
 import { ShiftIcon } from "../shifts/ShiftIcon";
-import { overtimeOf, type Draft, type OwnDay } from "./draft";
+import { overtimeOf, partOfDay, type Draft, type OwnDay } from "./draft";
 import { fixText, type Fix } from "./fix";
 import { FIELD_LINE } from "./look";
 import { Words } from "./Words";
@@ -211,6 +214,43 @@ export function OvertimeFields({
         </div>
       )}
     </div>
+  );
+}
+
+/** Hours of a request that was sent back, which this form does not ask for. */
+export function KeptHours({
+  overtime,
+  draft,
+  disabled,
+  onChange,
+}: FieldProps & { readonly overtime: boolean }) {
+  const t = useTranslations("Hr.requestForm");
+  const part = partOfDay(draft);
+  const shown = overtime ? draft.kept : part === undefined ? [] : [part];
+  return shown.length === 0 ? null : (
+    <ul className="flex flex-wrap gap-x-4">
+      {shown.map((range) => {
+        const time = `${range.startTime}–${range.endTime}`;
+        return (
+          <li
+            key={time}
+            className="flex items-center gap-1.5 text-sm leading-6 text-text tabular-nums"
+          >
+            <Clock aria-hidden="true" className="size-4 shrink-0 text-muted" />
+            {t(overtime ? "alsoTime" : "onlyTime", { time })}
+            <IconButton
+              label={t("removeFile", { name: time })}
+              disabled={disabled}
+              onClick={() =>
+                onChange({ kept: draft.kept.filter((one) => one !== range) })
+              }
+            >
+              <X aria-hidden="true" />
+            </IconButton>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

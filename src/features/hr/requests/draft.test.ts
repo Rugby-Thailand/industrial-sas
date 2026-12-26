@@ -294,6 +294,63 @@ describe("the draft", () => {
   });
 });
 
+describe("a request that was sent back and goes again", () => {
+  const morning = { startTime: "09:00", endTime: "12:00", endsNextDay: false };
+  const evening = { startTime: "19:00", endTime: "21:00", endsNextDay: false };
+  const returned = (fields: object) =>
+    draftOf(
+      {
+        from: "2026-12-24",
+        to: "2026-12-24",
+        reason: "Stock",
+        ...fields,
+      } as unknown as MyRequest,
+      () => "09:00",
+    );
+  const offsite = {
+    kind: "OFFSITE",
+    from: "2026-12-24",
+    to: "2026-12-24",
+    place: "OFFSITE",
+    location: "Bang Na",
+    hours: morning,
+  };
+  const overtime = {
+    kind: "OVERTIME",
+    date: "2026-12-24",
+    intervals: [
+      { startTime: "17:00", endTime: "18:30", endsNextDay: false },
+      evening,
+    ],
+  };
+  it("keeps the hours of off-site work, and drops them for several days", () => {
+    const draft = returned({ source: "REQUEST", details: offsite });
+    expect(detailsOf("OFFSITE", draft, day())).toEqual(offsite);
+    expect(
+      detailsOf("OFFSITE", { ...draft, to: "2026-12-25" }, day()),
+    ).not.toHaveProperty("hours");
+    expect(
+      detailsOf("OFFSITE", { ...draft, kept: [] }, day()),
+    ).not.toHaveProperty("hours");
+  });
+  it("keeps every part of the overtime", () => {
+    const draft = returned({ source: "REQUEST", details: overtime });
+    expect(detailsOf("OVERTIME", draft, day())).toEqual(overtime);
+  });
+  it("keeps the hours of leave", () => {
+    const draft = returned({
+      source: "LEAVE",
+      leaveType: "PERSONAL",
+      partial: { ...morning, minutes: 180 },
+    });
+    expect(leavePayload(draft)).toMatchObject({ partial: morning });
+    expect(leavePayload(draft).partial).not.toHaveProperty("minutes");
+    expect(leavePayload({ ...draft, to: "2026-12-25" })).not.toHaveProperty(
+      "partial",
+    );
+  });
+});
+
 describe("what is still missing", () => {
   const facts = {
     day: day(),

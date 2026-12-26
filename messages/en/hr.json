@@ -2859,6 +2859,8 @@
       "nextDay": "next day",
       "otStart": "OT starts",
       "otHours": "Hours of OT",
+      "onlyTime": "Only {time}",
+      "alsoTime": "And {time}",
       "hours": "{hours} h",
       "week": "{hours} of {limit} h this week",
       "weekOver": "{hours} h this week, over the legal {limit} h",

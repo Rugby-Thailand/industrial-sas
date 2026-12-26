@@ -2859,6 +2859,8 @@
       "nextDay": "วันถัดไป",
       "otStart": "เริ่มโอที",
       "otHours": "ชั่วโมงโอที",
+      "onlyTime": "เฉพาะ {time}",
+      "alsoTime": "และ {time}",
       "hours": "{hours} ชม.",
       "week": "สัปดาห์นี้ {hours} จาก {limit} ชม.",
       "weekOver": "สัปดาห์นี้ {hours} ชม. เกิน {limit} ชม. ที่กฎหมายกำหนด",

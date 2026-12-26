@@ -29,6 +29,7 @@ import {
 import {
   FixFields,
   HolidayFields,
+  KeptHours,
   OvertimeFields,
   PlaceFields,
   ShiftFields,
@@ -413,6 +414,12 @@ export function RequestForm({
           onChange={change}
         />
       )}
+      <KeptHours
+        overtime={kind === "OVERTIME"}
+        draft={current}
+        disabled={locked}
+        onChange={change}
+      />
       <div className="space-y-1">
         <div className="flex items-end gap-1">
           <Textarea

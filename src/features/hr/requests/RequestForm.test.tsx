@@ -459,6 +459,57 @@ describe("sending", () => {
     );
   });
 
+  it("shows the hours that were asked for, and lets them go", async () => {
+    const again = saved();
+    registerTestMutation(hrRefs.resubmitRequest, again);
+    answer("hr/myRequests:list", () => ({
+      ok: true,
+      today: TODAY,
+      timezone: "Asia/Bangkok",
+      items: [
+        {
+          source: "REQUEST",
+          id: "sent-back",
+          kind: "OVERTIME",
+          status: "RETURNED",
+          from: "2026-12-28",
+          to: "2026-12-28",
+          details: {
+            kind: "OVERTIME",
+            date: "2026-12-28",
+            intervals: [
+              { startTime: "17:00", endTime: "18:00", endsNextDay: false },
+              { startTime: "19:00", endTime: "20:00", endsNextDay: false },
+              { startTime: "21:00", endTime: "22:00", endsNextDay: false },
+            ],
+          },
+          reason: "Stock",
+          submittedAt: 1,
+          version: 3,
+        },
+      ],
+      complete: true,
+    }));
+    answer("hr/overtime:check", () => ({
+      ok: true,
+      weeklyMinutes: 180,
+      requestedMinutes: 180,
+      weeklyLimitMinutes: 2160,
+      exceedsWeeklyLimit: false,
+    }));
+    show("?edit=sent-back");
+    expect(screen.getByText("And 19:00–20:00")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Remove 21:00–22:00" }));
+    expect(screen.queryByText("And 21:00–22:00")).not.toBeInTheDocument();
+    const button = screen.getByRole("button", { name: "Send again" });
+    await waitFor(() => expect(button).toBeEnabled());
+    fireEvent.click(button);
+    await screen.findByText(/^Sent\. Waiting for/);
+    expect(again.mock.calls[0]![0].details).toMatchObject({
+      intervals: [{ startTime: "17:00" }, { startTime: "19:00" }],
+    });
+  });
+
   it("says that a request already answered cannot be corrected", () => {
     answer("hr/myRequests:list", () => ({
       ok: true,
