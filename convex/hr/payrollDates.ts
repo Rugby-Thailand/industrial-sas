@@ -92,6 +92,41 @@ async function approvedBefore(
   );
 }
 
+/**
+ * Whether pay approved since was worked out on top of this run: its tax and
+ * social security count what this run paid. That is the other half of the
+ * month, whatever was approved in the month since, and every later month.
+ */
+export async function laterApproved(
+  ctx: TenantFunctionContext,
+  run: Run,
+): Promise<boolean> {
+  const sameMonth = (await runsOfMonth(ctx, run.payMonth)).some(
+    (one) =>
+      one._id !== run._id &&
+      isApproved(one) &&
+      sharePayType(one.payType, run.payType) &&
+      ((isWholeCompany(one) && one.part > run.part) ||
+        (one.confirmedAt ?? 0) > (run.confirmedAt ?? 0)),
+  );
+  if (sameMonth) return true;
+  for (const status of ["CONFIRMED", "PAID"] as const) {
+    const [later] = await ctx.tenantDb
+      .byIndex<Run>(
+        "hrPayrollRuns",
+        "by_orgId_status_payMonth",
+        [{ field: "status", value: status }],
+        {
+          field: "payMonth",
+          lower: { value: run.payMonth, inclusive: false },
+        },
+      )
+      .take(1);
+    if (later !== undefined) return true;
+  }
+  return false;
+}
+
 /** The dates of a run as they are today, or why it has none. */
 export async function datesOf(
   ctx: TenantFunctionContext,

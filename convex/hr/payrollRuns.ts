@@ -37,6 +37,7 @@ import { deliverNotification } from "./notifications";
 import {
   datesOf,
   isWholeCompany,
+  laterApproved,
   runsOfMonth,
   sharePayType,
 } from "./payrollDates";
@@ -871,21 +872,8 @@ export const reopen = mutationWithOrg({
       const reason = reasonOf(args.reason);
       if (isRefusal(reason)) return reason;
       if (run.totals.paid > 0) return fail("PAYROLL_ALREADY_PAID");
-      // Later payrolls were taxed on top of this one's year-to-date totals.
-      for (const status of ["CONFIRMED", "PAID"] as const) {
-        const [later] = await ctx.tenantDb
-          .byIndex<Run>(
-            RUNS.table,
-            "by_orgId_status_payMonth",
-            [{ field: "status", value: status }],
-            {
-              field: "payMonth",
-              lower: { value: run.payMonth, inclusive: false },
-            },
-          )
-          .take(1);
-        if (later !== undefined) return fail("PAYROLL_LATER_RUN_CONFIRMED");
-      }
+      if (await laterApproved(ctx, run))
+        return fail("PAYROLL_LATER_RUN_CONFIRMED");
       await begin(ctx, run, "RELEASING", {
         reopenReason: reason,
         sentBack: sentBack(ctx, reason),

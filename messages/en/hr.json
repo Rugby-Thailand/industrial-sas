@@ -1056,7 +1056,7 @@
       "SALARY_MISSING": "No salary is set",
       "SEPARATE_APPROVER_REQUIRED": "Somebody else has to approve this",
       "PAYROLL_ALREADY_PAID": "Somebody was already paid. It cannot be opened again",
-      "PAYROLL_LATER_RUN_CONFIRMED": "A later month is approved. This one cannot be opened again",
+      "PAYROLL_LATER_RUN_CONFIRMED": "A later pay run is approved. This one cannot be opened again",
       "PAYROLL_PAYMENTS_OFF": "The company does not pay from here yet",
       "PAYROLL_FILE_INCOMPLETE": "The file does not match this pay run, so it was not saved. Try again",
       "PAYMENT_ROWS_INVALID": "Check the people paid",
