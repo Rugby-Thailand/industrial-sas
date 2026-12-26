@@ -207,6 +207,26 @@ describe("TabNav", () => {
     expect(disconnect).toHaveBeenCalledOnce();
   });
 
+  it("fades the side where more sections follow, and keeps the open one clear of it", () => {
+    layOut();
+    vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(500);
+    render(nav(["overview", "details", "documents"]));
+    expect(strip().scrollLeft).toBe(180 + 24);
+    expect(strip()).toHaveAttribute("data-more", "both");
+    strip().scrollLeft = 0;
+    fireEvent.scroll(strip());
+    expect(strip()).toHaveAttribute("data-more", "end");
+    strip().scrollLeft = 300;
+    fireEvent.scroll(strip());
+    expect(strip()).toHaveAttribute("data-more", "start");
+  });
+
+  it("does not fade a strip that fits", () => {
+    layOut({ clientWidth: () => 400 });
+    render(nav(["overview", "details"]));
+    expect(strip()).not.toHaveAttribute("data-more");
+  });
+
   it("works without ResizeObserver", () => {
     layOut();
     vi.stubGlobal("ResizeObserver", undefined);
