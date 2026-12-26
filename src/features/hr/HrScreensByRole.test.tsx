@@ -278,7 +278,6 @@ const PAGES: Readonly<
     () => <HrSettingsScreen />,
     () => "",
     () => "section=policy",
-    () => "section=access",
   ],
   "settings/shifts": ["shifts", () => <HrShiftListScreen />],
   shifts: ["shifts", () => <HrShiftsScreen />],
@@ -659,10 +658,12 @@ describe.each(ROLES)("as %s", (role) => {
 });
 
 const REST_ROWS =
-  "company organization holidays shifts leave notices payslips reminders documents devices access policy";
+  "company organization holidays shifts leave notices payslips reminders documents devices";
 it.each([
-  ["HR_OFFICER", "holidays shifts access policy"],
-  ["HR_ADMIN", REST_ROWS],
+  ["HR_OFFICER", "holidays shifts policy"],
+  ["HR_ADMIN", `${REST_ROWS} policy`],
+  // Only who may see roles gets the row that opens the Access page.
+  ["ORG_ADMIN", `${REST_ROWS} access policy`],
 ])("%s finds only their own rows in HR settings", async (role, own) => {
   await changeRole(role);
   await open("/hr/settings", "section=rest", <HrSettingsScreen />, "settings");
@@ -685,12 +686,11 @@ const SETTINGS_PAGES = [
   "reminders",
   "documents",
   "devices",
-  "access",
   "policy",
 ] as const;
 it.each([
   ["HR_EMPLOYEE", []],
-  ["HR_OFFICER", ["holidays", "access", "policy"]],
+  ["HR_OFFICER", ["holidays", "policy"]],
   ["HR_ADMIN", SETTINGS_PAGES],
   ["PAYROLL_OFFICER", []],
 ] as const)(

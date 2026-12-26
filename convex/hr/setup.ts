@@ -16,7 +16,11 @@ import {
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
 import { employeeSaveArgs, planEmployeeSave } from "./employeeSave";
-import { HR_PERMISSION } from "../model/authorization/navigationPermissions";
+import { GRANTABLE_ROLES, hrRoles } from "./memberAccess";
+import {
+  ACCESS_PERMISSION,
+  HR_PERMISSION,
+} from "../model/authorization/navigationPermissions";
 import { CODE } from "../model/authorization/featureRegistry";
 import { isIsoDate } from "../model/hr/calendar";
 import { MAX_NAME_LENGTH } from "../model/hr/employee";
@@ -836,10 +840,96 @@ export const deleteHoliday = mutationWithOrg({
     }),
 });
 
-// Moved to `memberAccess.ts` on 2026-12-26. These names stay for one release,
-// for tabs opened before that deploy.
-export {
-  accessMembers,
-  accessMembersPage,
-  setMemberAccess,
-} from "./memberAccess";
+// The list of Staff and Team lead in HR settings went on 2026-12-26: the
+// person page has both switches, in `memberAccess.ts`. These names stay for
+// one release, for tabs opened before that deploy.
+export { setMemberAccess } from "./memberAccess";
+
+export const accessMembers = queryWithOrg({
+  args: {},
+  returns: v.any(),
+  permissionCode: ACCESS_PERMISSION.basicRolesAssign,
+  target: { table: "membershipRoles" },
+  handler: async (ctx) => {
+    const members = await ctx.members.listActive(MAX_MEMBERS);
+    if (members === null) return { ok: false as const, code: "LIMIT_EXCEEDED" };
+    const roles = await hrRoles(ctx);
+    const byId = new Map(
+      [...roles.values()].map((role) => [role._id, role.key]),
+    );
+    const items = [];
+    for (const member of members) {
+      const grants = await ctx.tenantDb
+        .byIndex<Doc<"membershipRoles">>(
+          "membershipRoles",
+          "by_orgId_membershipId_roleId",
+          [{ field: "membershipId", value: member.membershipId }],
+        )
+        .take(MEMBERSHIP_ROLE_LIMIT);
+      const keys = grants
+        .map((grant) => byId.get(grant.roleId))
+        .filter((key): key is string => key !== undefined);
+      items.push({
+        userId: member.userId,
+        displayName: member.displayName,
+        roles: keys,
+      });
+    }
+    items.sort((a, b) => a.displayName.localeCompare(b.displayName));
+    return {
+      ok: true as const,
+      provisioned: GRANTABLE_ROLES.every(
+        (key) => roles.get(key)?.status === "ACTIVE",
+      ),
+      items,
+    };
+  },
+});
+
+/**
+ * HR access for every active member, searchable and a page at a time. Each
+ * toggle still re-validates the member and role in `setMemberAccess`.
+ */
+export const accessMembersPage = queryWithOrg({
+  args: { ...hrPageArgs, search: v.optional(v.string()) },
+  returns: v.any(),
+  permissionCode: ACCESS_PERMISSION.basicRolesAssign,
+  target: { table: "membershipRoles" },
+  handler: async (ctx, args) => {
+    const input = hrListInput(args);
+    if (!input.ok) return input;
+    const roles = await hrRoles(ctx);
+    const byId = new Map(
+      [...roles.values()].map((role) => [role._id as string, role.key]),
+    );
+    const page = await activeMembersPage(
+      ctx,
+      args,
+      input,
+      "access-members",
+      async (member) => {
+        const grants = await ctx.tenantDb
+          .byIndex<Doc<"membershipRoles">>(
+            "membershipRoles",
+            "by_orgId_membershipId_roleId",
+            [{ field: "membershipId", value: member.membershipId }],
+          )
+          .take(MEMBERSHIP_ROLE_LIMIT);
+        return {
+          userId: member.userId,
+          displayName: member.displayName,
+          roles: grants
+            .map((grant) => byId.get(grant.roleId))
+            .filter((key): key is string => key !== undefined),
+        };
+      },
+    );
+    return {
+      ok: true as const,
+      provisioned: GRANTABLE_ROLES.every(
+        (key) => roles.get(key)?.status === "ACTIVE",
+      ),
+      ...page,
+    };
+  },
+});

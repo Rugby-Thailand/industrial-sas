@@ -13,9 +13,7 @@ vi.mock("convex/react", () => ({
       : {
           ok: true,
           requestId: "query",
-          value: getFunctionName(ref).endsWith(":accessMembers")
-            ? { ok: true, provisioned: true, items: [] }
-            : { ok: true, items: [], complete: true },
+          value: { ok: true, items: [], complete: true },
         },
   useMutation: (ref: Parameters<typeof getFunctionName>[0]) =>
     getFunctionName(ref).endsWith(":saveHoliday") ? writes.save : vi.fn(),

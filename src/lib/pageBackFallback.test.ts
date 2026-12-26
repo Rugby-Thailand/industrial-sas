@@ -62,8 +62,8 @@ describe("audited module parent destinations", () => {
   });
   it("returns a settings page to its list without the page's own state", () => {
     const current =
-      "/th/hr/settings?section=access&mq=som&from=search#hr-settings-access";
-    const parent = "/hr/settings?from=search&section=rest#hr-settings-access";
+      "/th/hr/settings?section=holidays&hyear=2026&from=search#hr-settings-holidays";
+    const parent = "/hr/settings?from=search&section=rest#hr-settings-holidays";
     expect(moduleBackFallback(current)).toBe(parent);
     expect(resolvePageBackFallback(current, parent)).toBe(parent);
     expect(resolvePageBackFallback(current, "/hr/settings")).toBeNull();

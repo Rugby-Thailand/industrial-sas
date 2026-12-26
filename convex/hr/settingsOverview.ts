@@ -2,7 +2,7 @@
 import { v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import { grantedPermissionsAmong } from "../lib/navigationGrants";
-import { ACCESS_PERMISSION, HR_PERMISSION } from "../lib/permissions";
+import { HR_PERMISSION } from "../lib/permissions";
 import { TENANT_INDEX_MAX_BATCH_SIZE } from "../lib/tenantDb";
 import {
   queryWithOrg,
@@ -209,8 +209,7 @@ async function shiftCount(ctx: TenantFunctionContext, sites: readonly Site[]) {
 }
 
 /**
- * Settings opens for whoever keeps the rules, the shifts or the two basic
- * roles. Each part is there only for a reader who may open its own page.
+ * Settings opens for whoever keeps the rules or the shifts. Each part is there only for a reader who may open its own page.
  */
 export const current = queryWithOrg({
   args: {
@@ -218,11 +217,7 @@ export const current = queryWithOrg({
     today: v.string(),
   },
   returns: v.any(),
-  anyPermissionCodes: [
-    HR_PERMISSION.rulesManage,
-    HR_PERMISSION.scheduleManage,
-    ACCESS_PERMISSION.basicRolesAssign,
-  ],
+  anyPermissionCodes: [HR_PERMISSION.rulesManage, HR_PERMISSION.scheduleManage],
   target: { table: "hrWorkRuleVersions" },
   handler: async (ctx, { today }) => {
     if (!isIsoDate(today)) return { ok: false as const, code: "DATE_INVALID" };

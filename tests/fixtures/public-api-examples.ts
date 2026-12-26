@@ -482,8 +482,8 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   example("hr/self:profile", "query", () => ({})),
   example("hr/setup:listEmployees", "query", () => ({})),
   example("hr/setup:employeesPage", "query", () => ({ search: "fixture" })),
-  example("hr/memberAccess:accessMembersPage", "query", () => ({
-    search: "nobody by this name",
+  example("hr/memberAccess:employeeAccess", "query", () => ({
+    employeeId: "nobody",
   })),
   example("hr/preferences:current", "query", () => ({})),
   example("hr/recovery:reconcileRequest", "mutation", () => ({

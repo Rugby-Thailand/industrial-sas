@@ -1,31 +1,26 @@
 "use client";
 
-import { useMutation } from "convex/react";
 import { useTranslations } from "next-intl";
-import { useId, type ReactElement, type ReactNode } from "react";
+import { useEffect, type ReactElement, type ReactNode } from "react";
 
-import { CursorPagination } from "@/components/system/CursorPagination";
-import { usePendingGuard } from "@/components/providers/draftGuard";
-import { CheckboxControl } from "@/components/ui/CheckboxControl";
-import { Notice } from "@/components/ui/Notice";
+import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { RowList } from "@/components/ui/ListRow";
-import { hrRefs } from "@/lib/convex/hrApi";
+import { useRouter } from "@/i18n/navigation";
 import { useDeepLinkFocus, useQueryParams } from "@/lib/deepLink";
 import {
   readSettingsSection,
+  SETTINGS_ACCESS,
   SETTINGS_LIST_DEFAULTS,
-  type HrSettingsSection,
+  type SettingsPageKey,
 } from "@/lib/hrSettingsSections";
-import { FOCUS_TARGET_IDS } from "@/lib/navigation";
+import { FOCUS_TARGET_IDS, ROUTES } from "@/lib/navigation";
 
 import { BranchesPanel } from "./HrBranches";
 import { CompanyProfilePanel } from "./HrCompanyProfile";
-import { useHrListCriteria, navigationKey } from "./HrListCriteria";
+import { navigationKey } from "./HrListCriteria";
 import { OrganizationPanel } from "./HrOrgMasters";
-import { HrPagedState, HrSearchField, useHrPagedQuery } from "./HrPagedList";
 import { HrPolicySettings } from "./HrPolicySettings";
-import { HrInlineError, useHrBack, WriteFeedback } from "./HrShared";
+import { useHrBack } from "./HrShared";
 import { ApprovalSteps } from "./settings/ApprovalSteps";
 import { ClockDevices } from "./settings/ClockDevices";
 import { ClockPlaces } from "./settings/ClockPlaces";
@@ -40,16 +35,35 @@ import { RequestTypes } from "./settings/RequestTypes";
 import { SettingsGate } from "./settings/SettingsGate";
 import { SettingsList } from "./settings/SettingsList";
 import { SystemFacts } from "./settings/SystemFacts";
-import { useHrWrite } from "./useHrWrite";
+import { useSettingsAreas } from "./settings/useSettingsAreas";
 
 /**
  * Settings: a list of rows, and behind each row a page of its own. The page
  * is named by `?section=`, so its links, its Back and search keep working.
  */
 export function HrSettingsScreen() {
+  const section = readSettingsSection(useQueryParams());
+  return section === SETTINGS_ACCESS ? (
+    <MovedAccess />
+  ) : (
+    <Settings section={section} />
+  );
+}
+
+/** Where the old list of Staff and Team lead has gone, for each reader. */
+function MovedAccess() {
+  const router = useRouter();
+  const { access, loading } = useSettingsAreas();
+  const target = access ? ROUTES.access : ROUTES.hrEmployees;
+  useEffect(() => {
+    if (!loading) router.replace(target);
+  }, [loading, router, target]);
+  return <LedgerPanelStatus state={{ kind: "LOADING" }} />;
+}
+
+function Settings({ section }: { readonly section: SettingsPageKey | null }) {
   const t = useTranslations("Hr.settingsPages");
   const back = useHrBack();
-  const section = readSettingsSection(useQueryParams());
   const help = useSettingsHelp(section);
   return (
     <>
@@ -74,7 +88,7 @@ export function HrSettingsScreen() {
 }
 
 /** What a page needs explained once; it stays behind the ⓘ. */
-function useSettingsHelp(section: HrSettingsSection | null): ReactNode {
+function useSettingsHelp(section: SettingsPageKey | null): ReactNode {
   const t = useTranslations("Hr.settings");
   const policy = useTranslations("Hr.policy");
   switch (section) {
@@ -82,8 +96,6 @@ function useSettingsHelp(section: HrSettingsSection | null): ReactNode {
       return t("organizationIntro");
     case "holidays":
       return t("holidaysIntro");
-    case "access":
-      return t("accessIntro");
     case "leave":
       return `${policy("legalHint")} ${policy("countingHint")}`;
     case "notices":
@@ -98,7 +110,7 @@ function useSettingsHelp(section: HrSettingsSection | null): ReactNode {
 function SettingsPage({
   section,
 }: {
-  readonly section: HrSettingsSection;
+  readonly section: SettingsPageKey;
 }): ReactElement {
   switch (section) {
     case "rest":
@@ -136,8 +148,6 @@ function SettingsPage({
       return <DocumentNumbers />;
     case "devices":
       return <ClockDevices />;
-    case "access":
-      return <AccessPanel />;
     case "policy":
       return <SystemFacts />;
   }
@@ -154,132 +164,6 @@ function CompanyAndBranches({ branches }: { readonly branches: boolean }) {
     <div className="grid items-start gap-8 xl:grid-cols-2">
       <CompanyProfilePanel />
       <BranchesPanel />
-    </div>
-  );
-}
-
-function AccessPanel() {
-  const t = useTranslations("Hr.settings");
-  const id = useId();
-  const [criteria, setCriteria, entry] = useHrListCriteria(
-    SETTINGS_LIST_DEFAULTS,
-    "settings",
-  );
-  const { view, paging } = useHrPagedQuery(
-    hrRefs.accessMembersPage,
-    criteria.mq === "" ? {} : { search: criteria.mq },
-    "settings-access",
-    entry,
-  );
-  return (
-    <section
-      id={FOCUS_TARGET_IDS.access}
-      aria-label={t("access")}
-      className="max-w-3xl space-y-4"
-    >
-      <HrSearchField
-        id={`${id}-search`}
-        label={t("memberSearch")}
-        placeholder={t("memberSearchHint")}
-        value={criteria.mq}
-        onSettled={(mq) => setCriteria({ mq }, true)}
-      />
-      <HrPagedState
-        view={view}
-        refused={(code) => <HrInlineError code={code} />}
-      >
-        {(result, items) =>
-          !result.provisioned ? (
-            <Notice
-              tone="warning"
-              title={t("notProvisioned")}
-              body={t("notProvisionedHint")}
-            />
-          ) : items.length === 0 ? (
-            <p className="text-sm text-muted">
-              {t(criteria.mq === "" ? "noMembers" : "noMemberMatches")}
-            </p>
-          ) : (
-            <RowList flush>
-              {items.map((member) => (
-                <MemberAccessRow key={member.userId} member={member} />
-              ))}
-            </RowList>
-          )
-        }
-      </HrPagedState>
-      <CursorPagination {...paging} label={t("memberPagination")} />
-    </section>
-  );
-}
-
-function MemberAccessRow({
-  member,
-}: {
-  readonly member: {
-    userId: string;
-    displayName: string;
-    roles: readonly string[];
-  };
-}) {
-  const t = useTranslations("Hr.settings");
-  const fixed = member.roles.filter(
-    (role) => role === "HR_ADMIN" || role === "ORG_ADMIN",
-  );
-  return (
-    <li className="space-y-1 px-3 py-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-semibold text-text">{member.displayName}</span>
-        {fixed.length > 0 ? (
-          <span className="text-xs text-muted">
-            {fixed.map((role) => t(`role.${role}`)).join(", ")}
-          </span>
-        ) : null}
-      </div>
-      <div className="flex flex-wrap gap-4">
-        {(["HR_EMPLOYEE", "HR_SUPERVISOR"] as const).map((role) => (
-          <RoleToggle key={role} member={member} role={role} />
-        ))}
-      </div>
-    </li>
-  );
-}
-
-function RoleToggle({
-  member,
-  role,
-}: {
-  readonly member: {
-    userId: string;
-    displayName: string;
-    roles: readonly string[];
-  };
-  readonly role: "HR_EMPLOYEE" | "HR_SUPERVISOR";
-}) {
-  const t = useTranslations("Hr.settings");
-  const set = useMutation(hrRefs.setMemberAccess);
-  const write = useHrWrite(`access:${member.userId}:${role}`);
-  usePendingGuard(write.pending);
-  return (
-    <div className="space-y-1">
-      <label className="flex min-h-touch items-center gap-2 text-sm text-text">
-        <CheckboxControl
-          checked={member.roles.includes(role)}
-          disabled={write.locked}
-          onChange={(event) => {
-            const granted = event.target.checked;
-            void write.submit((requestId) =>
-              set({ requestId, userId: member.userId, role, granted }),
-            );
-          }}
-          aria-label={t("roleFor", {
-            role: t(`role.${role}`),
-            name: member.displayName,
-          })}
-        />
-        {t(`role.${role}`)}
-      </label>
-      <WriteFeedback state={write.state} onRetry={() => void write.retry()} />
     </div>
   );
 }

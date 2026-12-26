@@ -1,6 +1,6 @@
 /**
  * Giving and removing the two basic HR roles, Staff and Team lead, from the
- * person page and the HR settings. Every other role is given on the Access
+ * person page. Every other role is given on the Access
  * page, where a sensitive one waits for a second administrator.
  */
 import { v } from "convex/values";
@@ -20,17 +20,15 @@ import {
 import { sensitiveCodesAmong } from "../model/authorization/featureRegistry";
 import { ACCESS_PERMISSION } from "../model/authorization/navigationPermissions";
 import { scopedEmployee } from "./employeeProfile";
-import { activeMembersPage, MAX_MEMBERS } from "./memberLists";
-import { hrListInput, hrPageArgs } from "./pagination";
 import { fail, hrCommand } from "./shared";
 
 /**
  * Both are seeded with basic HR codes only. `setMemberAccess` checks what is
  * stored, so this never gives a sensitive code.
  */
-const GRANTABLE_ROLES = ["HR_EMPLOYEE", "HR_SUPERVISOR"] as const;
+export const GRANTABLE_ROLES = ["HR_EMPLOYEE", "HR_SUPERVISOR"] as const;
 
-/** Given on the Access page; the settings only show who holds them. */
+/** Given on the Access page; the old lists in `setup.ts` name them too. */
 const SHOWN_ROLES = [
   "HR_OFFICER",
   "HR_ADMIN",
@@ -39,7 +37,7 @@ const SHOWN_ROLES = [
   "ORG_ADMIN",
 ] as const;
 
-async function hrRoles(ctx: TenantFunctionContext) {
+export async function hrRoles(ctx: TenantFunctionContext) {
   const roles = new Map<string, Doc<"roles">>();
   for (const key of [...GRANTABLE_ROLES, ...SHOWN_ROLES]) {
     const role = await ctx.tenantDb
@@ -51,95 +49,6 @@ async function hrRoles(ctx: TenantFunctionContext) {
   }
   return roles;
 }
-
-export const accessMembers = queryWithOrg({
-  args: {},
-  returns: v.any(),
-  permissionCode: ACCESS_PERMISSION.basicRolesAssign,
-  target: { table: "membershipRoles" },
-  handler: async (ctx) => {
-    const members = await ctx.members.listActive(MAX_MEMBERS);
-    if (members === null) return { ok: false as const, code: "LIMIT_EXCEEDED" };
-    const roles = await hrRoles(ctx);
-    const byId = new Map(
-      [...roles.values()].map((role) => [role._id, role.key]),
-    );
-    const items = [];
-    for (const member of members) {
-      const grants = await ctx.tenantDb
-        .byIndex<Doc<"membershipRoles">>(
-          "membershipRoles",
-          "by_orgId_membershipId_roleId",
-          [{ field: "membershipId", value: member.membershipId }],
-        )
-        .take(MEMBERSHIP_ROLE_LIMIT);
-      const keys = grants
-        .map((grant) => byId.get(grant.roleId))
-        .filter((key): key is string => key !== undefined);
-      items.push({
-        userId: member.userId,
-        displayName: member.displayName,
-        roles: keys,
-      });
-    }
-    items.sort((a, b) => a.displayName.localeCompare(b.displayName));
-    return {
-      ok: true as const,
-      provisioned: GRANTABLE_ROLES.every(
-        (key) => roles.get(key)?.status === "ACTIVE",
-      ),
-      items,
-    };
-  },
-});
-
-/**
- * HR access for every active member, searchable and a page at a time. Each
- * toggle still re-validates the member and role in `setMemberAccess`.
- */
-export const accessMembersPage = queryWithOrg({
-  args: { ...hrPageArgs, search: v.optional(v.string()) },
-  returns: v.any(),
-  permissionCode: ACCESS_PERMISSION.basicRolesAssign,
-  target: { table: "membershipRoles" },
-  handler: async (ctx, args) => {
-    const input = hrListInput(args);
-    if (!input.ok) return input;
-    const roles = await hrRoles(ctx);
-    const byId = new Map(
-      [...roles.values()].map((role) => [role._id as string, role.key]),
-    );
-    const page = await activeMembersPage(
-      ctx,
-      args,
-      input,
-      "access-members",
-      async (member) => {
-        const grants = await ctx.tenantDb
-          .byIndex<Doc<"membershipRoles">>(
-            "membershipRoles",
-            "by_orgId_membershipId_roleId",
-            [{ field: "membershipId", value: member.membershipId }],
-          )
-          .take(MEMBERSHIP_ROLE_LIMIT);
-        return {
-          userId: member.userId,
-          displayName: member.displayName,
-          roles: grants
-            .map((grant) => byId.get(grant.roleId))
-            .filter((key): key is string => key !== undefined),
-        };
-      },
-    );
-    return {
-      ok: true as const,
-      provisioned: GRANTABLE_ROLES.every(
-        (key) => roles.get(key)?.status === "ACTIVE",
-      ),
-      ...page,
-    };
-  },
-});
 
 /**
  * The two basic roles of one employee's account, for the switches on their

@@ -6,7 +6,6 @@
  * shapes. Pure: no Convex runtime, no database, no clock.
  */
 import {
-  ACCESS_PERMISSION,
   HR_PERMISSION,
   NAVIGATION_PERMISSION,
   PROCUREMENT_ENTITLEMENT,
@@ -175,7 +174,6 @@ export const QUICK_MENU_CATALOG: readonly QuickMenuEntry[] = Object.freeze(
       hr("hr.settings", [
         HR_PERMISSION.rulesManage,
         HR_PERMISSION.scheduleManage,
-        ACCESS_PERMISSION.basicRolesAssign,
       ]),
       // Pages without a menu entry of their own that Home still offers.
       hr("hr.time"),

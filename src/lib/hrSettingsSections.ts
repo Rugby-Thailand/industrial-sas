@@ -40,6 +40,16 @@ const SECTIONS: readonly string[] = [
   ...REST_SECTIONS,
 ];
 
+/**
+ * Not a page of settings any more: the row opens the Access page, and an old
+ * link leads there, or to the people for whoever gives the basic roles only.
+ */
+export const SETTINGS_ACCESS = "access";
+export type SettingsPageKey = Exclude<
+  HrSettingsSection,
+  typeof SETTINGS_ACCESS
+>;
+
 /** The settings page `?section=` names, or null for the list itself. */
 export function readSettingsSection(
   params: ParamReader,
@@ -60,8 +70,7 @@ export const settingsParent = (
 export const SETTINGS_LIST_DEFAULTS = {
   hsite: "",
   hyear: "",
-  mq: "",
 } as const;
 
-export const settingsPath = (section: HrSettingsSection) =>
+export const settingsPath = (section: SettingsPageKey) =>
   `/hr/settings?section=${section}`;

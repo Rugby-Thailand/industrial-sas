@@ -53,9 +53,9 @@ describe.each(["th", "en"] as const)("role labels in %s", (locale) => {
     );
   });
 
-  it("uses the same words in the HR settings", () => {
+  it("uses the same words on an employee's page", () => {
     expect(messages.Access.builtinRoles).toMatchObject(
-      messages.Hr.settings.role,
+      messages.Hr.person.access.role,
     );
   });
 

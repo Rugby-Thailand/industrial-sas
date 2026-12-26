@@ -565,7 +565,6 @@ export const FOCUS_TARGET_IDS = Object.freeze({
   details: "hr-focus-details",
   export: "hr-focus-export",
   holidays: "hr-settings-holidays",
-  access: "hr-settings-access",
   policy: "hr-settings-policy",
   company: "hr-settings-company",
   branches: "hr-settings-branches",

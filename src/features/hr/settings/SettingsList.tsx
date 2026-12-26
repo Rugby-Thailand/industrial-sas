@@ -35,6 +35,7 @@ import {
   settingsPath,
   type HrSettingsSection,
 } from "@/lib/hrSettingsSections";
+import { ROUTES } from "@/lib/navigation";
 
 import { SHIFT_LIST_ROUTE } from "../shifts/routes";
 import type { OverviewOutcome, SettingsOverview } from "./overview";
@@ -80,6 +81,11 @@ const REST: readonly RowKey[] = [
   "policy",
 ];
 
+const hrefOf = (key: RowKey) => {
+  if (key === "shifts") return SHIFT_LIST_ROUTE;
+  return key === "access" ? ROUTES.access : settingsPath(key);
+};
+
 /** A row's value, and whether it is set; null where nothing has to be. */
 interface RowValue {
   readonly text: string;
@@ -100,11 +106,14 @@ export function SettingsList({ rest = false }: { readonly rest?: boolean }) {
   const valueOf = useRowValues(overview);
 
   const orgWide = overview?.rules?.policies !== null;
-  const shown = (key: RowKey) =>
-    key === "shifts"
-      ? areas.schedule
-      : mayOpen(key, areas) &&
-        (orgWide || !["leave", "notices", "payslips"].includes(key));
+  const shown = (key: RowKey) => {
+    if (key === "shifts") return areas.schedule;
+    if (key === "access") return areas.access;
+    return (
+      mayOpen(key, areas) &&
+      (orgWide || !["leave", "notices", "payslips"].includes(key))
+    );
+  };
   const rules = SETTINGS_RULES.filter(shown);
   // Without a rule to keep, the short list would hold one row that opens
   // the other list; show that one straight away.
@@ -124,7 +133,7 @@ export function SettingsList({ rest = false }: { readonly rest?: boolean }) {
           return (
             <ListRow
               key={key}
-              href={key === "shifts" ? SHIFT_LIST_ROUTE : settingsPath(key)}
+              href={hrefOf(key)}
               leading={
                 <Icon
                   aria-hidden="true"

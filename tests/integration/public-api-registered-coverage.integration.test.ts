@@ -444,7 +444,7 @@ describe("representative registered payloads and safe HR capability gates", () =
         isDone: true,
         sitesComplete: true,
       },
-      "hr/memberAccess:accessMembersPage": { ok: true, page: [], isDone: true },
+      "hr/memberAccess:employeeAccess": { ok: false, code: "NOT_FOUND" },
       "hr/preferences:current": { ok: false, code: "HR_NOT_LINKED" },
       "hr/recovery:reconcileRequest": { resolved: true, status: "FENCED" },
       "hr/policies:current": { ok: false, code: "POLICY_ORG_SCOPE_REQUIRED" },

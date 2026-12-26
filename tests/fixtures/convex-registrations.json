@@ -330,8 +330,6 @@
   "hr/lifecycleSchedules:cancel": "public",
   "hr/lifecycleSchedules:list": "public",
   "hr/lifecycleSchedules:plan": "public",
-  "hr/memberAccess:accessMembers": "public",
-  "hr/memberAccess:accessMembersPage": "public",
   "hr/memberAccess:employeeAccess": "public",
   "hr/memberAccess:setMemberAccess": "public",
   "hr/myRequests:list": "public",

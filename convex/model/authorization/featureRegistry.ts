@@ -396,12 +396,12 @@ export const FEATURE_REGISTRY = {
   // Its own row without a Read: on Access administration it would need
   // `access.roles.read`, which HR does not have.
   hrBasicRoles: {
-    route: "/hr/settings",
+    route: "/hr/employees",
     section: "hr",
     scope: "ORG",
     modules: [hr("memberAccess")],
     cells: { update: "access.basicRoles.assign" },
-    alsoGates: { update: [hr("settingsOverview")] },
+    alsoGates: { update: [hr("setup")] },
   },
   hrPeriods: {
     route: "/hr/periods",

@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
-import type { HrSettingsSection } from "@/lib/hrSettingsSections";
+import type { SettingsPageKey } from "@/lib/hrSettingsSections";
 
 import { HrGate } from "../HrShared";
 import { mayOpen, useSettingsAreas } from "./useSettingsAreas";
@@ -13,14 +13,14 @@ import { mayOpen, useSettingsAreas } from "./useSettingsAreas";
 const NOBODY = "";
 
 /**
- * Settings opens for whoever keeps the rules, the shifts or the two basic
- * roles; a page opens only for whoever may use it. The server decides again.
+ * Settings opens for whoever keeps the rules or the shifts; a page opens only
+ * for whoever may use it. The server decides again.
  */
 export function SettingsGate({
   section,
   children,
 }: {
-  readonly section: HrSettingsSection | null;
+  readonly section: SettingsPageKey | null;
   readonly children: ReactNode;
 }) {
   const { status } = useHrAccess();

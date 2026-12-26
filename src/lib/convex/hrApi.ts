@@ -175,8 +175,6 @@ export const hrRefs = Object.freeze({
   holidaysPage: clientRef(api.hr.setup.holidaysPage),
   saveHoliday: clientRef(api.hr.setup.saveHoliday),
   deleteHoliday: clientRef(api.hr.setup.deleteHoliday),
-  accessMembers: clientRef(api.hr.memberAccess.accessMembers),
-  accessMembersPage: clientRef(api.hr.memberAccess.accessMembersPage),
   employeeAccess: clientRef(api.hr.memberAccess.employeeAccess),
   setMemberAccess: clientRef(api.hr.memberAccess.setMemberAccess),
   periods: clientRef(api.hr.periods.list),
