@@ -16,7 +16,7 @@
 import { v } from "convex/values";
 
 import type { Doc } from "../_generated/dataModel";
-import { HR_PERMISSION } from "../lib/permissions";
+import { ACCESS_PERMISSION, HR_PERMISSION } from "../lib/permissions";
 import {
   queryWithOrg,
   type TenantFunctionContext,
@@ -32,6 +32,7 @@ import {
 } from "./pagination";
 import {
   heldHrPermissions,
+  holds,
   linkedEmployee,
   scopedSites,
   siteResolver,
@@ -55,8 +56,13 @@ export async function accessFacts(ctx: TenantFunctionContext) {
     ? await scopedSites(ctx, await siteScope(ctx))
     : { sites: [], complete: true };
   const employee = await linkedEmployee(ctx);
+  const basicRoles = await holds(ctx, ACCESS_PERMISSION.basicRolesAssign);
   return {
-    permissions: withRetiredHrAdmin(permissions),
+    permissions: [
+      ...withRetiredHrAdmin(permissions),
+      // Opens a section of HR settings, but no person's data or workplace.
+      ...(basicRoles ? [ACCESS_PERMISSION.basicRolesAssign] : []),
+    ],
     organizationName: ctx.tenant.organization.name,
     timezone,
     timezoneSupported: offset.ok,

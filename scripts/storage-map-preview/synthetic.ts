@@ -27,6 +27,7 @@ import { mainHall } from "../../convex/model/storageMap/layouts/mainHall";
 import { pd } from "../../convex/model/storageMap/layouts/pd";
 import { sampleOdd } from "../../convex/model/storageMap/layouts/sampleOdd";
 import { sampleRacks } from "../../convex/model/storageMap/layouts/sampleRacks";
+import { sb } from "../../convex/model/storageMap/layouts/sb";
 
 const DAY_MS = 86_400_000;
 /** A fixed day keeps the ages the same. */
@@ -37,6 +38,7 @@ const LAYOUTS = {
   hall: { define: mainHall, salt: "", closed: { "F1-L9-7": "Floor repair" } },
   fg1: { define: fg1, salt: "s53", closed: { "FG1-R09": "Floor repair" } },
   pd: { define: pd, salt: "", closed: { "PD-L9-4": "Damaged marking" } },
+  sb: { define: sb, salt: "", closed: {} },
   racks: { define: sampleRacks, salt: "", closed: {} },
   odd: { define: sampleOdd, salt: "", closed: {} },
   big: { define: loadTest, salt: "", closed: {} },

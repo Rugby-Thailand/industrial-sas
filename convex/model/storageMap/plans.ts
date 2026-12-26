@@ -13,6 +13,7 @@ import { mainHall } from "./layouts/mainHall";
 import { pd } from "./layouts/pd";
 import { sampleOdd } from "./layouts/sampleOdd";
 import { sampleRacks } from "./layouts/sampleRacks";
+import { sb } from "./layouts/sb";
 import { drawingRow, floorRow, placeRow } from "./rows";
 import { ringArea } from "./shape";
 
@@ -29,7 +30,7 @@ export type MeasuredSizes = Readonly<Record<string, number>>;
 
 const same = (name: string) => ({ th: name, en: name });
 
-/** The three buildings of the factory. F1 and F2 are floors of one hall. */
+/** The buildings of the factory. F1 and F2 are floors of one hall. */
 const FACTORY: readonly LayoutPlan[] = [
   {
     key: "main-hall",
@@ -39,6 +40,12 @@ const FACTORY: readonly LayoutPlan[] = [
   },
   { key: "fg1", buildingCode: "FG1", name: same("FG1"), define: fg1 },
   { key: "pd", buildingCode: "PD", name: same("PD"), define: pd },
+  {
+    key: "sb",
+    buildingCode: "SB",
+    name: { th: "SB · แร็กหลังคลัง", en: "SB · racks behind the hall" },
+    define: sb,
+  },
 ];
 const SAMPLES: readonly LayoutPlan[] = [
   {

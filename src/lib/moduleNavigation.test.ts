@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { CODE } from "../../convex/model/authorization/featureRegistry";
+import { DEFAULT_ROLES } from "../../convex/lib/permissions";
 import { PROCUREMENT_ENTRY_PERMISSION_CODES } from "../../convex/model/authorization/navigationPermissions";
 import { messagesFor } from "@/i18n/messages";
 import {
@@ -150,6 +151,7 @@ describe("HR's bar follows the job", () => {
       bar("hr", [
         HR_CODES.self,
         HR_CODES.review,
+        HR_CODES.peopleRead,
         HR_CODES.close,
         HR_CODES.payslips,
         CODE.accessAdministration.read,
@@ -172,6 +174,62 @@ describe("HR's bar follows the job", () => {
       "hr.announcements",
       "hr.requests",
     ]);
+  });
+
+  /** What a member with only this built-in role sees. */
+  const roleBar = (key: string) =>
+    bar("hr", DEFAULT_ROLES.find((role) => role.key === key)!.permissionCodes);
+
+  it.each([
+    [
+      "HR_EMPLOYEE",
+      "hr.today hr.requests hr.payslips hr.announcements hr.profile",
+    ],
+    ["HR_SUPERVISOR", "hr.today hr.team hr.approvals hr.requests hr.profile"],
+    [
+      "HR_OFFICER",
+      "hr.today hr.approvals hr.employees hr.shifts hr.announcements",
+    ],
+    ["HR_ADMIN", "hr.today hr.approvals hr.employees hr.periods hr.settings"],
+    [
+      "PAYROLL_OFFICER",
+      "hr.today hr.employees hr.periods hr.payroll hr.profile",
+    ],
+    // No payroll page opens for them before the payroll runs are built.
+    [
+      "PAYROLL_APPROVER",
+      "hr.today hr.employees hr.announcements hr.requests hr.payslips",
+    ],
+    ["ORG_ADMIN", "hr.today hr.approvals hr.employees hr.payroll admin.access"],
+  ])("gives the built-in role %s its places", (key, places) => {
+    expect(roleBar(key)).toEqual(places.split(" "));
+  });
+
+  it.each([
+    [
+      "HR_OFFICER",
+      "announcements approvals employees payslips profile requests settings shifts team today",
+    ],
+    [
+      "PAYROLL_OFFICER",
+      "announcements employees payroll payslips periods profile requests today",
+    ],
+    [
+      "PAYROLL_APPROVER",
+      "announcements employees payslips profile requests today",
+    ],
+  ])("lists in the menu for %s only what it may open", (key, entries) => {
+    const { permissionCodes } = DEFAULT_ROLES.find((role) => role.key === key)!;
+    expect(
+      permitted(permissionCodes)
+        .map((item) => item.key)
+        .sort(),
+    ).toEqual(
+      entries
+        .split(" ")
+        .map((entry) => `hr.${entry}`)
+        .sort(),
+    );
   });
 
   it("has nothing without the HR entry permission", () => {

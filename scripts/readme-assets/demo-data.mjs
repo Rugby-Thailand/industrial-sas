@@ -49,7 +49,7 @@ const SPOTS = {
   AX2: ["SAMPLE-ODD", /^ODD-A-1[3-6]$/],
   AX3: ["SAMPLE-ODD", /^(ODD-B-(0[7-9]|1[0-2])|ODD-[CE]-\d+)$/],
 };
-// The pallets of these racks are 800 mm deep, so are the bays.
+// These racks take pallets of 1200 × 800 mm; the others 1100 × 1000 mm.
 const NARROW_RACKS = ["R05", "R06", "C01", "C02"];
 
 // [sku, name, unit, condition, quantity per pallet, pallet height mm, kg]
@@ -93,9 +93,8 @@ const PRODUCTS = [
   ["CCJ-1L-12", "Chilled Coconut Juice 1 L × 12", "cases", chilled, 60, 1250, 780],
 ];
 
-// Group of spots → pallets to place, cycling through the listed SKUs. `stack`: how many
-// of them go on top of an earlier pallet in the same group; `extra`: later
-// top-up pallets from their own lots.
+// Group of spots → pallets to place, cycling through the listed SKUs. `extra`:
+// later top-up pallets from their own lots.
 // prettier-ignore
 const PLAN = [
   ["R01", 29, ["RICE-JAS-5KG", "RICE-JAS-25KG", "RICE-STK-2KG", "PLS-1KG-10"]],
@@ -104,22 +103,22 @@ const PLAN = [
   ["R04", 26, ["NDL-TY-30", "NDL-GC-30", "RVM-200-30", "RST-375-20"]],
   ["R05", 28, ["MJU-1L-12", "GJU-1L-12", "CWT-330-24", "TTM-400-24", "CFM-30-24", "SDW-325-24"]],
   ["R06", 25, ["RCK-100-40", "CSV-150-24", "DMG-100-50", "BMB-540-24", "SWC-425-24"]],
-  ["RECV", 24, ["RICE-JAS-5KG", "CCM-400-24", "FSS-700-12", "NDL-TY-30", "DWT-600-24", "MJU-1L-12"], { stack: 3, extra: 6 }],
+  ["RECV", 24, ["RICE-JAS-5KG", "CCM-400-24", "FSS-700-12", "NDL-TY-30", "DWT-600-24", "MJU-1L-12"], { extra: 6 }],
   ["QA", 10, ["DMG-100-50", "RCK-100-40", "CRP-RED-400"], { extra: 3 }],
-  ["DISP", 24, ["SDW-325-24", "DWT-600-24", "NDL-GC-30", "PLS-1KG-10", "SCS-300-12", "CWT-330-24"], { stack: 3, extra: 5 }],
+  ["DISP", 24, ["SDW-325-24", "DWT-600-24", "NDL-GC-30", "PLS-1KG-10", "SCS-300-12", "CWT-330-24"], { extra: 5 }],
   ["OVF", 13, ["DWT-600-24", "RICE-JAS-25KG", "SOY-1L-12"]],
   ["PFN", 9, ["SCS-300-12", "SRI-450-12", "OYS-600-12", "FSS-700-12"]],
   ["PFS", 8, ["CFM-30-24", "TTM-400-24", "DMG-100-50", "CSV-150-24"]],
   ["C01", 16, ["TFU-300-24", "YGD-180-48"]],
   ["C02", 15, ["FBL-1KG-10", "CCJ-1L-12"]],
   ["CSTG", 9, ["YGD-180-48", "CCJ-1L-12", "TFU-300-24"], { extra: 3 }],
-  ["AX1", 16, ["DWT-600-24", "SDW-325-24", "RICE-JAS-25KG"], { stack: 2 }],
+  ["AX1", 16, ["DWT-600-24", "SDW-325-24", "RICE-JAS-25KG"]],
   ["AX2", 5, ["MJU-1L-12", "GJU-1L-12"]],
   ["AX3", 20, ["RBO-1L-12", "CCM-1L-12", "BMB-540-24", "SWC-425-24"], { extra: 14 }],
 ];
-// Put-away moves after receiving: [from group, to group].
+// Put-away moves after receiving, inside one building: [from group, to group].
 // prettier-ignore
-const MOVES = [["RECV", "R06"], ["RECV", "R04"], ["DISP", "OVF"]];
+const MOVES = [["RECV", "R03"], ["RECV", "R04"], ["DISP", "R01"]];
 
 const CUSTOMERS = [
   ["CU-001", "Harbor Fresh Grocers", "Mia Turner"],
@@ -365,12 +364,16 @@ async function readSpots({ convex, warehouseId }) {
   const places = new Map();
   for (const { id, code } of await read("stock/board:buildings", {
     warehouseId,
-  }))
+  })) {
+    const layout = await read("stock/board:layout", {
+      warehouseId,
+      buildingId: id,
+    });
     places.set(
       code,
-      (await read("stock/board:layout", { warehouseId, buildingId: id }))
-        .places,
+      layout.places.map((place) => ({ ...place, buildingId: id })),
     );
+  }
   return new Map(
     Object.entries(SPOTS).map(([key, [building, codes]]) => {
       const found = (places.get(building) ?? []).filter(({ code }) =>
@@ -384,7 +387,6 @@ async function readSpots({ convex, warehouseId }) {
     }),
   );
 }
-const zoneIdsOf = (spots) => new Set(spots.map(({ zoneId }) => zoneId));
 
 async function seedInventory({ convex, warehouseId }, spots) {
   const { read, call } = client(convex);
@@ -447,8 +449,8 @@ async function seedInventory({ convex, warehouseId }, spots) {
     const part = (i) => i === count - 1 && i > 0; // the last pallet of a lot is a part pallet
     const packages = Array.from({ length: count }, (_, i) => ({
       quantity: part(i) ? Math.round(perPallet * 0.6) : perPallet,
-      lengthMm: 1200,
-      widthMm: narrow.has(sku) ? 800 : 1000,
+      lengthMm: narrow.has(sku) ? 800 : 1000,
+      widthMm: narrow.has(sku) ? 1200 : 1100,
       heightMm: part(i) ? heightMm - 400 : heightMm,
       weightKg: part(i) ? Math.round(weightKg * 0.6) : weightKg,
       dimensionsChecked: true,
@@ -488,155 +490,76 @@ async function seedInventory({ convex, warehouseId }, spots) {
       for (const id of await receive(sku, n, `-${zone}`)) enqueue(zone, id);
   }
 
-  // Reserve → verify → confirm stored, at the server's own recommended spot.
-  const stats = { stored: 0, stacked: 0, skipped: 0 };
-  for (const [key, count, , options] of PLAN) {
-    const zoneIds = zoneIdsOf(spots.get(key));
-    const pallets = queue.get(key) ?? [];
-    const stackFrom = count - (options?.stack ?? 0);
-    for (const [i, palletId] of pallets.entries()) {
-      let detail = await read("finishedGoods/workflow:getPallet", {
-        warehouseId,
-        palletId,
-        includeMoveHistory: false,
-      });
-      if (detail.pallet.status === "STORED" || detail.pallet.shippedAt)
-        continue;
-      const base =
-        i >= stackFrom && i < count ? pallets[i - stackFrom] : undefined;
-      if (detail.pallet.status !== "RESERVED") {
-        if (base) {
-          const support = await read("finishedGoods/workflow:getPallet", {
+  // Which pallets stand in these spots now. A pallet that moves is in two.
+  const palletsOn = async (places) => {
+    const zoneIds = [...new Set(places.map(({ zoneId }) => zoneId))];
+    const holds = [];
+    for (let at = 0; at < zoneIds.length; at += 100)
+      holds.push(
+        ...(
+          await read("stock/board:stock", {
             warehouseId,
-            palletId: base,
-            includeMoveHistory: false,
-          });
-          if (!support.pallet.stackable)
-            await call("finishedGoods/workflow:saveStackingLimits", {
-              warehouseId,
-              palletId: base,
-              requestId: rid("stackable", base),
-              stackable: true,
-              maxStackLevels: 2,
-              expectedStackable: false,
-            });
-        }
-        const { candidates } = await read("finishedGoods/workflow:recommend", {
-          warehouseId,
-          palletId,
-          view: "list",
-        });
-        const inZone = candidates.filter((c) => zoneIds.has(c.zoneId));
-        const spot =
-          (base && inZone.find((c) => c.supportPalletId === base)) ??
-          inZone
-            .filter((c) => !c.supportPalletId)
-            .sort((a, b) => a.zMm - b.zMm)[0];
-        if (!spot) {
-          stats.skipped += 1;
-          console.warn(`No free spot in ${key} for pallet ${i + 1}`);
-          continue;
-        }
-        await call("finishedGoods/workflow:reserve", {
-          warehouseId,
-          palletId,
-          requestId: rid("reserve", palletId),
-          zoneId: spot.zoneId,
-          ...(spot.supportPositionId
-            ? { supportPositionId: spot.supportPositionId }
-            : {}),
-          ...(spot.supportPalletId
-            ? { supportPalletId: spot.supportPalletId }
-            : {}),
-          xMm: spot.xMm,
-          yMm: spot.yMm,
-          rotation: spot.rotation,
-        });
-        detail = await read("finishedGoods/workflow:getPallet", {
-          warehouseId,
-          palletId,
-          includeMoveHistory: false,
-        });
+            zoneIds: zoneIds.slice(at, at + 100),
+          })
+        ).holds,
+      );
+    return new Set(holds.map(({ palletId }) => palletId));
+  };
+  // Put a pallet on the first spot that takes it. The map says why one does not.
+  const full = new Set();
+  const putOnFirst = async (command, palletId, places, args) => {
+    for (const { id, buildingId } of places) {
+      if (full.has(id)) continue;
+      const result = await convex.mutation(command, {
+        warehouseId,
+        buildingId,
+        locationId: id,
+        palletIds: [palletId],
+        requestId: rid(command.split(":")[1], palletId, id),
+        scanned: "SCAN",
+        ...args,
+      });
+      if (result?.value?.written) return true;
+      const code = result?.value?.error?.code;
+      if (!code) unwrap(command, result);
+      if (code === "PLACE_FULL") full.add(id);
+    }
+    return false;
+  };
+
+  const stats = { stored: 0, skipped: 0 };
+  const placed = await palletsOn([...spots.values()].flat());
+  for (const [key] of PLAN) {
+    const pallets = queue.get(key) ?? [];
+    for (const [i, palletId] of pallets.entries()) {
+      if (placed.has(palletId)) continue;
+      if (
+        await putOnFirst("stock/handling:putAway", palletId, spots.get(key), {
+          how: "PLACE",
+        })
+      )
+        stats.stored += 1;
+      else {
+        stats.skipped += 1;
+        console.warn(`No free spot in ${key} for pallet ${i + 1}`);
       }
-      const stacked = Boolean(detail.placement.supportPalletId);
-      await call("finishedGoods/workflow:verifyDestination", {
-        warehouseId,
-        palletId,
-        requestId: rid(stacked ? "verify-stack" : "verify", palletId),
-        // A stacked pallet's destination is the pallet below it.
-        code: stacked
-          ? `ISAS:PALLET:1:${detail.placement.supportPalletId}`
-          : detail.placement.qrValue,
-        method: "SCAN",
-      });
-      await call("finishedGoods/workflow:confirmStored", {
-        warehouseId,
-        palletId,
-        requestId: rid("store", palletId),
-        ...(stacked
-          ? { physicalConfirmed: true, palletCode: detail.pallet.code }
-          : {}),
-      });
-      stats.stored += 1;
-      if (stacked) stats.stacked += 1;
     }
     process.stdout.write(`  ${key}: ${pallets.length} pallets\n`);
   }
 
-  // A few completed put-away moves for the history views.
+  // A few pallets that were moved after they came in, for the history.
   let moved = 0;
-  for (const [index, [from, to]] of MOVES.entries()) {
-    const palletId = queue.get(from)?.[10 + index]; // not a stack base
-    const target = zoneIdsOf(spots.get(to));
-    const detail = await read("finishedGoods/workflow:getPallet", {
-      warehouseId,
-      palletId,
-    });
-    if (
-      detail.moveHistory?.length ||
-      !zoneIdsOf(spots.get(from)).has(detail.placement?.zoneId)
-    )
-      continue;
-    const { candidates } = await read("finishedGoods/workflow:recommendMove", {
-      warehouseId,
-      palletId,
-      view: "list",
-    });
-    const spot = candidates
-      .filter((c) => target.has(c.zoneId) && !c.supportPalletId)
-      .sort((a, b) => a.zMm - b.zMm)[0];
-    if (!spot) continue;
-    const move = await call("finishedGoods/workflow:reserveMove", {
-      warehouseId,
-      palletId,
-      requestId: rid("move", palletId),
-      zoneId: spot.zoneId,
-      ...(spot.supportPositionId
-        ? { supportPositionId: spot.supportPositionId }
-        : {}),
-      xMm: spot.xMm,
-      yMm: spot.yMm,
-      rotation: spot.rotation,
-      expectedSourcePlacementId: detail.placement._id,
-      reason: "Put-away after receiving",
-    });
-    const moveId = move.moveId ?? move.documentId;
-    const ack = {
-      warehouseId,
-      palletId,
-      moveId,
-      confirmationMethod: "ACKNOWLEDGEMENT",
-      physicalConfirmed: true,
-    };
-    await call("finishedGoods/workflow:startMove", {
-      ...ack,
-      requestId: rid("move-start", palletId),
-    });
-    await call("finishedGoods/workflow:completeMove", {
-      ...ack,
-      requestId: rid("move-done", palletId),
-    });
-    moved += 1;
+  for (const [from, to] of MOVES) {
+    const stand = await palletsOn(spots.get(from));
+    const there = await palletsOn(spots.get(to));
+    const pallets = queue.get(from) ?? [];
+    if (pallets.some((id) => there.has(id))) continue; // an earlier run did it
+    // From the last one, which has nothing on top.
+    for (const palletId of pallets.filter((id) => stand.has(id)).reverse())
+      if (await putOnFirst("stock/moves:moveNow", palletId, spots.get(to))) {
+        moved += 1;
+        break;
+      }
   }
   // Build the catalogue's warehouse totals (the "Prepare warehouse totals" button).
   for (let batch = 0; batch < 100; batch += 1)

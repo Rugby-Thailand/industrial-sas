@@ -1,8 +1,7 @@
 "use client";
 
 import { resolveWriteError } from "@/lib/resolveWriteError";
-import { FG_PATH, palletPath, productPath } from "@/lib/navigation";
-import { unitCopy } from "./storageUnitLabels";
+import { FG_PATH } from "@/lib/navigation";
 export { unitNoun, unitCountLabel } from "./storageUnitLabels";
 
 import { useLocale, useTranslations } from "next-intl";
@@ -11,7 +10,6 @@ import { useId, type ReactNode } from "react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import type { Crumb } from "@/components/ui/PageBreadcrumbs";
 import { PageBackLink } from "@/components/ui/PageBackLink";
-import { QrCode } from "@/features/storageKit";
 import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/ui/FormField";
 import { Notice } from "@/components/ui/Notice";
@@ -26,13 +24,7 @@ export {
   FG_PATH,
   productPath,
   productPackingPath,
-  unitCorrectionPath,
   batchPath,
-  palletPath,
-  palletMovePath,
-  palletStackPath,
-  measurePath,
-  storagePath,
 } from "@/lib/navigation";
 export const panel = "rounded-lg border border-border bg-surface p-4";
 const STATUS_TONES: Readonly<Record<string, BadgeTone>> = {
@@ -55,15 +47,6 @@ export function useFGText() {
     // FinishedGoods.copy keys; callers with runtime-generated text still use
     // this typed fallback until their messages can be parameterized safely.
     tr: (en: string, th: string) => (locale === "th" ? th : en),
-  };
-}
-export function useUnitText(format: string | undefined) {
-  const { locale, t, tr } = useFGText();
-  return {
-    locale,
-    t: (key: Parameters<typeof t>[0], values?: Parameters<typeof t>[1]) =>
-      unitCopy(t(key, values as never), format),
-    tr: (en: string, th: string) => unitCopy(tr(en, th), format),
   };
 }
 import { useDraftKey } from "@/hooks/useDraftKey";
@@ -111,39 +94,6 @@ export function Heading({
 export function useFGCrumb(): Crumb {
   const { t } = useFGText();
   return { label: t("copy.finished-goods"), href: FG_PATH };
-}
-/** Finished goods › product › pallet; pallet pages themselves stop at the product. */
-export function usePalletTrail(
-  detail:
-    | {
-        pallet?: { _id: string; code: string } | null;
-        product?: { _id: string; name: string } | null;
-      }
-    | null
-    | undefined,
-  withPallet = true,
-  crossWarehouseId?: string,
-): Crumb[] {
-  const root = useFGCrumb();
-  return [
-    root,
-    ...(detail?.product
-      ? [
-          {
-            label: detail.product.name,
-            href: productPath(detail.product._id, crossWarehouseId),
-          },
-        ]
-      : []),
-    ...(detail?.pallet && withPallet
-      ? [
-          {
-            label: detail.pallet.code,
-            href: palletPath(detail.pallet._id, crossWarehouseId),
-          },
-        ]
-      : []),
-  ];
 }
 /** Compatibility alias for existing feature imports. */
 export function Loading({ label }: { readonly label?: string }) {
@@ -227,65 +177,29 @@ export function Field({
     </FormField>
   );
 }
-export function QR({
-  value,
-  label,
-  small = false,
-}: {
-  value: string;
-  label: string;
-  small?: boolean;
-}) {
-  return (
-    <div className="flex items-start gap-3">
-      <QrCode
-        value={value}
-        label={label}
-        size={small ? 56 : 104}
-        padding={small ? 4 : 8}
-        className="self-start"
-      />
-      <div className="min-w-0 self-center">
-        <p className="font-medium break-words">{label}</p>
-        <p className="mt-1 font-mono text-[10px] break-all text-muted">
-          {value}
-        </p>
-      </div>
-    </div>
-  );
-}
-export function Steps({
-  step,
-  packing = false,
-}: {
-  step: 1 | 2;
-  packing?: boolean;
-}) {
+export function Steps({ step }: { step: 1 | 2 }) {
   const { t } = useFGText();
   return (
     <ol
       aria-label={t("copy.creation-steps")}
       className="mb-6 flex flex-wrap gap-4 text-sm"
     >
-      {[
-        t("copy.product-details"),
-        packing
-          ? t("copy.packing-and-dimensions-afff76")
-          : t("copy.measure-pallet"),
-      ].map((label, i) => (
-        <li
-          key={label}
-          aria-current={step === i + 1 ? "step" : undefined}
-          className={`flex items-center gap-2 ${step === i + 1 ? "font-semibold text-link" : "text-muted"}`}
-        >
-          <span
-            className={`grid size-7 place-items-center rounded-full border ${step === i + 1 ? "border-link bg-selected" : "border-border"}`}
+      {[t("copy.product-details"), t("copy.packing-and-dimensions-afff76")].map(
+        (label, i) => (
+          <li
+            key={label}
+            aria-current={step === i + 1 ? "step" : undefined}
+            className={`flex items-center gap-2 ${step === i + 1 ? "font-semibold text-link" : "text-muted"}`}
           >
-            {i + 1}
-          </span>
-          {label}
-        </li>
-      ))}
+            <span
+              className={`grid size-7 place-items-center rounded-full border ${step === i + 1 ? "border-link bg-selected" : "border-border"}`}
+            >
+              {i + 1}
+            </span>
+            {label}
+          </li>
+        ),
+      )}
     </ol>
   );
 }
@@ -318,13 +232,8 @@ export function Status({ value }: { value: string }) {
     />
   );
 }
-export function useWriteError(storageFormat?: string) {
+export function useOperation(scope?: string) {
   const t = useTranslations("WriteError");
-  return (code: string) =>
-    unitCopy(resolveWriteError(code, t, "finishedGoods"), storageFormat);
-}
-export function useOperation(scope?: string, storageFormat?: string) {
-  const describeError = useWriteError(storageFormat);
   // Persisted scopes are per signed-in user; an unscoped operation stays in memory.
   // The actor follows the first segment, as in pre-pilot keys such as
   // `fg-product:<actor>:<warehouse>:new`, so pending IDs survive a deploy.
@@ -336,7 +245,8 @@ export function useOperation(scope?: string, storageFormat?: string) {
       scope === undefined || actorPrefix === null
         ? undefined
         : [actorPrefix, ...rest].join(":"),
-    describeError,
+    describeError: (code: string) =>
+      resolveWriteError(code, t, "finishedGoods"),
   });
   // Every finished-goods command must declare its recovery policy.
   const request: (key: string, policy: RequestIdentityPolicy) => string =
@@ -345,4 +255,3 @@ export function useOperation(scope?: string, storageFormat?: string) {
 }
 export { written } from "@/lib/convex/mutationOutcome";
 export { useUnsavedWarning } from "@/hooks/useUnsavedWarning";
-export const mmText = (n: number) => `${Number((n / 1000).toFixed(3))} m`;

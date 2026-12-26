@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  HR_PERMISSION,
-  withRetiredHrAdmin,
-} from "../../../convex/model/authorization/navigationPermissions";
+import { HR_ADMIN_PERMISSION_CODES } from "../../../convex/lib/permissions";
+import { HR_PERMISSION } from "../../../convex/model/authorization/navigationPermissions";
 import {
   availableQuickMenuKeys,
   QUICK_MENU_CATALOG,
@@ -20,10 +18,10 @@ import {
   readEmployeesUrl,
   readPeriodUrl,
   readReviewUrl,
-  readSettingsSection,
   staticDestination,
   visibleDesktopNavigation,
 } from "../navigation";
+import { readSettingsSection } from "../hrSettingsSections";
 import { matchDestinations } from "./matchDestinations";
 import { recordQuery } from "./recordQuery";
 import { messagesFor } from "@/i18n/messages";
@@ -198,7 +196,7 @@ describe("destination registry", () => {
 
 describe("menu matching", () => {
   const all = [
-    ...withRetiredHrAdmin(Object.values(HR_PERMISSION)),
+    ...HR_ADMIN_PERMISSION_CODES,
     "masterData.warehouse.read",
     "masterData.storageLayout.read",
     "masterData.storageLayout.manage",

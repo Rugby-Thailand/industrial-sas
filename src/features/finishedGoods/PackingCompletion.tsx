@@ -1,11 +1,11 @@
 "use client";
-import { packageScanPath } from "@/lib/navigation";
 
 import { ArrowRight, PackageCheck, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/Notice";
 import { Link } from "@/i18n/navigation";
+import { mapPutAwayPath } from "@/lib/storageMapPaths";
 import type { changedCompletion } from "./packingDraft";
 
 type UnitAction = { id: string; label: string; href: string };
@@ -43,7 +43,7 @@ export function PackingCompletion({
   summary,
   units,
   simplePacking,
-  batchId,
+  warehouseId,
   labelMap,
   productHref,
   onReviewBatch,
@@ -52,11 +52,12 @@ export function PackingCompletion({
   summary: string;
   units: readonly UnitAction[];
   simplePacking: boolean;
-  batchId?: string;
-  labelMap?: {
+  /** The warehouse, when it is not the one in use. */
+  warehouseId?: string | undefined;
+  labelMap: {
     retired: readonly { id: string; code: string }[];
     replacements: readonly { id: string; code: string }[];
-  };
+  } | null;
   productHref: string;
   onReviewBatch: () => void;
   onPrepareAnother: () => void;
@@ -70,8 +71,10 @@ export function PackingCompletion({
       </div>
       <p className="text-sm text-muted">
         {simplePacking
-          ? t("copy.scan-the-package-labels-in-order-then-scan-their-location")
-          : t("copy.choose-an-exact-storage-position-for-each-unit")}
+          ? t(
+              "copy.scan-a-package-label-on-the-storage-map-then-choose-its-spot",
+            )
+          : t("copy.choose-a-spot-for-each-unit-on-the-storage-map")}
       </p>
       {labelMap && labelMap.retired.length > 0 && (
         <div className="space-y-2 text-sm">
@@ -109,8 +112,8 @@ export function PackingCompletion({
       <div className="flex flex-wrap items-center gap-x-4 border-t border-border pt-1">
         {simplePacking ? (
           <PrimaryLink
-            href={packageScanPath(batchId ? { batchId } : {})}
-            label={t("copy.scan-packages")}
+            href={mapPutAwayPath(warehouseId)}
+            label={t("copy.put-away-on-the-map")}
           />
         ) : (
           <Button asChild variant="link" size="sm" className={secondaryAction}>

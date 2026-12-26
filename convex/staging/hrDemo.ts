@@ -583,6 +583,9 @@ export const seed = internalMutation({
 const LOCAL_TEST_ROLE_KEYS = [
   "ORG_ADMIN",
   "HR_ADMIN",
+  "HR_OFFICER",
+  "PAYROLL_OFFICER",
+  "PAYROLL_APPROVER",
   "HR_SUPERVISOR",
   "HR_EMPLOYEE",
 ] as const;

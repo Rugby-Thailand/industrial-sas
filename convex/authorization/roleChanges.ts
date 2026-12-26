@@ -3,7 +3,7 @@
  * the second-administrator route (Q4), approvals and history rows.
  */
 import { recheckRoleChat } from "./chatAccess";
-import { v } from "convex/values";
+import { v, type Infer } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
 import { MEMBERSHIP_ROLE_LIMIT } from "../lib/authorization";
@@ -270,6 +270,36 @@ const memberHolds = async (
 export const actorHolds = (ctx: TenantFunctionContext, roleId: RoleId) =>
   memberHolds(ctx, ctx.tenant.membership._id, roleId);
 
+/** Why a pending change waits for another administrator than the reader. */
+export const approvalBlocker = v.union(
+  v.literal("SELF_APPROVAL"),
+  v.literal("SELF_ESCALATION"),
+  v.literal("REQUESTER_HOLDS_ROLE"),
+);
+
+/**
+ * What stops this administrator approving a change, or null. The waiting
+ * list shows it, and a decision checks it again.
+ */
+export async function approvalBlockedBy(
+  ctx: TenantFunctionContext,
+  approval: Doc<"roleChangeApprovals">,
+): Promise<Infer<typeof approvalBlocker> | null> {
+  if (approval.requestedByUserId === ctx.tenant.actor._id)
+    return "SELF_APPROVAL";
+  if (approval.kind === "ROLE_ASSIGNMENT")
+    return approval.targetMembershipId === ctx.tenant.membership._id
+      ? "SELF_ESCALATION"
+      : null;
+  if (await actorHolds(ctx, approval.roleId)) return "SELF_ESCALATION";
+  // They did not hold it when they asked. By now it would raise their own.
+  const requester = await ctx.members.get(approval.requestedByUserId);
+  return requester !== null &&
+    (await memberHolds(ctx, requester.membershipId, approval.roleId))
+    ? "REQUESTER_HOLDS_ROLE"
+    : null;
+}
+
 export async function applyApproval(
   ctx: TenantFunctionContext,
   approval: Doc<"roleChangeApprovals">,
@@ -277,16 +307,9 @@ export async function applyApproval(
   const role = await ctx.tenantDb.get<Doc<"roles">>("roles", approval.roleId);
   if (role === null || role.status !== "ACTIVE")
     return refuse("ROLE_ARCHIVED", "approvalId");
+  const blocker = await approvalBlockedBy(ctx, approval);
+  if (blocker !== null) return refuse(blocker, "approvalId");
   if (approval.kind === "ROLE_EDIT") {
-    if (await actorHolds(ctx, role._id))
-      return refuse("SELF_ESCALATION", "approvalId");
-    // They did not hold it when they asked. By now it would raise their own.
-    const requester = await ctx.members.get(approval.requestedByUserId);
-    if (
-      requester !== null &&
-      (await memberHolds(ctx, requester.membershipId, role._id))
-    )
-      return refuse("REQUESTER_HOLDS_ROLE", "approvalId");
     const before = await roleCodes(ctx.tenantDb, role);
     const after = [...new Set([...before, ...approval.addedCodes])].sort();
     const selection = checkSelection(after);
@@ -307,8 +330,6 @@ export async function applyApproval(
       ? null
       : await ctx.tenantDb.get<Doc<"memberships">>("memberships", membershipId);
   if (membership === null) return refuse("MEMBERSHIP_NOT_FOUND", "approvalId");
-  if (membership._id === ctx.tenant.membership._id)
-    return refuse("SELF_ESCALATION", "approvalId");
   const rows = await membershipRoleRows(ctx.tenantDb, membership._id);
   const held = rows.map((row) => row.roleId);
   if (!held.includes(role._id)) {

@@ -1,12 +1,10 @@
 "use client";
-import { packageScanPath } from "@/lib/navigation";
 import { useWorkflowStep } from "@/hooks/useWorkflowStep";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { resolveWriteError } from "@/lib/resolveWriteError";
 import {
   useCallback,
   useId,
-  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -36,6 +34,7 @@ import { StatusReason } from "@/components/ui/StatusReason";
 import { Segmented } from "@/components/ui/Segmented";
 import { IconButton } from "@/components/ui/IconButton";
 import { Link, useRouter } from "@/i18n/navigation";
+import { mapPalletPath } from "@/lib/storageMapPaths";
 import { fgRefs, type ManagedBatch } from "@/lib/convex/finishedGoodsApi";
 import {
   splitPackages,
@@ -53,8 +52,6 @@ import {
   Field,
   Status,
   palletDisplayStatus,
-  palletPath,
-  storagePath,
   useFGText,
   useOperation,
   useUnsavedWarning,
@@ -74,15 +71,16 @@ type Mode = "view" | "edit";
 type EditorState = { dirty: boolean; busy: boolean };
 export function BatchManager({
   warehouseId,
+  crossWarehouseId,
   batchId,
   mode: initialMode,
-  unitId,
   onClose,
 }: {
   warehouseId: string;
+  /** The warehouse, when it is not the one in use. */
+  crossWarehouseId?: string | undefined;
   batchId: string;
   mode: Mode;
-  unitId?: string | undefined;
   onClose: () => void;
 }) {
   const { t } = useFGText();
@@ -203,9 +201,7 @@ export function BatchManager({
                     label: (
                       <>
                         <Pencil aria-hidden="true" />
-                        {unitId !== undefined
-                          ? `${t("copy.edit-unit")} · ${result?.ok ? (result.value?.units.find((unit) => unit._id === unitId)?.code ?? "—") : "—"}`
-                          : t("copy.edit-available-units")}
+                        {t("copy.edit-available-units")}
                       </>
                     ),
                   },
@@ -226,17 +222,17 @@ export function BatchManager({
                 key={batchId}
                 data={result.value}
                 warehouseId={warehouseId}
-                initialUnitId={unitId}
+                crossWarehouseId={crossWarehouseId}
                 onNavigate={guardNavigation}
               />
             </div>
             {hasEdited && (
               <div hidden={mode !== "edit"}>
                 <AvailableEditor
-                  key={`${batchId}:${unitId ?? "all"}`}
+                  key={batchId}
                   data={result.value}
                   warehouseId={warehouseId}
-                  initialUnitId={unitId}
+                  crossWarehouseId={crossWarehouseId}
                   onStateChange={reportEditorState}
                   onSaved={guard.settle}
                 />
@@ -288,25 +284,22 @@ export function BatchManager({
 function StorageView({
   data,
   warehouseId,
-  initialUnitId,
+  crossWarehouseId,
   onNavigate,
 }: {
   data: ManagedBatch;
   warehouseId: string;
-  initialUnitId?: string | undefined;
+  crossWarehouseId: string | undefined;
   onNavigate: (event: MouseEvent<HTMLAnchorElement>, href: string) => void;
 }) {
   const { t, locale } = useFGText();
   const canManage = useCan("finishedGoodsOperations", "update");
-  const [selected, setSelected] = useState(
-    initialUnitId ?? data.units[0]?._id ?? "",
-  );
+  const canMove = useCan("stock", "movePallets");
+  const [selected, setSelected] = useState(data.units[0]?._id ?? "");
   const unit = data.units.find((p) => p._id === selected) ?? data.units[0];
   const result = useQuery(
     fgRefs.getPallet,
-    unit
-      ? { warehouseId, palletId: unit._id, includeMoveHistory: false }
-      : "skip",
+    unit ? { warehouseId, palletId: unit._id } : "skip",
   );
   const detail = result?.ok ? result.value : null;
   if (!unit)
@@ -317,29 +310,16 @@ function StorageView({
     );
   const d = detail?.destination,
     p = detail?.placement;
-  const action = unit.moveStatus
+  const work = unit.moveStatus
     ? t("copy.continue-move")
     : unit.status === "STORED"
       ? t("copy.move-unit")
       : unit.status === "RESERVED"
         ? t("copy.continue-storage")
-        : unit.status === "AWAITING_MEASUREMENT"
-          ? t("copy.measure-unit")
-          : t("copy.find-storage");
-  const locationOnly = p?.mode === "LOCATION_ONLY";
-  const scanReady =
-    !unit.moveStatus &&
-    (unit.status === "AWAITING_MEASUREMENT" ||
-      (unit.status === "AWAITING_PLACEMENT" && data.batch.simplePacking));
-  const actionHref = scanReady
-    ? packageScanPath({ unitId: unit._id, batchId: data.batch._id })
-    : locationOnly
-      ? palletPath(unit._id)
-      : unit.moveStatus || unit.status === "STORED"
-        ? `${palletPath(unit._id)}/move`
-        : unit.status === "RESERVED" || unit.status === "AWAITING_MEASUREMENT"
-          ? palletPath(unit._id)
-          : storagePath(unit._id);
+        : unit.heightMm
+          ? t("copy.find-storage")
+          : t("copy.measure-unit");
+  const mapHref = mapPalletPath(unit._id, crossWarehouseId);
   const lockMessages: Record<string, string> = {
     STORED: t(
       "copy.this-unit-is-already-stored-repacking-requires-a-physical-repacking-work",
@@ -421,11 +401,6 @@ function StorageView({
                 <p>
                   {t("copy.top-to-bottom-position")}: {p.sequence}
                 </p>
-                <Button asChild variant="outline">
-                  <Link href={palletPath(unit._id)}>
-                    {t("copy.view-scanned-group")}
-                  </Link>
-                </Button>
               </div>
             ) : d && p ? (
               <>
@@ -443,7 +418,6 @@ function StorageView({
                     depthMm: d.zone.depthMm,
                     heightMm: d.zone.baseElevationMm + d.zone.maxStackHeightMm,
                   }}
-                  support={d.support}
                   placement={{
                     xMm: p.xMm,
                     yMm: p.yMm,
@@ -486,37 +460,23 @@ function StorageView({
                 </p>
               </div>
             )}
-            {!!detail.stackChildren?.length && (
+            {detail.carriesPallet && (
               <p className="flex gap-2 text-sm text-muted">
                 <LockKeyhole className="size-4 shrink-0" />
                 {t("copy.move-the-upper-unit-before-moving-this-support")}
               </p>
             )}
-            <div className="flex flex-wrap justify-end gap-2">
-              <Button variant="ghost" asChild>
-                <Link
-                  href={palletPath(unit._id)}
-                  onClick={(event) => onNavigate(event, palletPath(unit._id))}
-                >
-                  {t("copy.unit-details")}
-                  <ArrowUpRight className="size-4" />
-                </Link>
-              </Button>
-              {canManage && !detail.stackChildren?.length && (
-                <Button asChild>
-                  <Link
-                    href={actionHref}
-                    onClick={(event) => onNavigate(event, actionHref)}
-                  >
-                    {locationOnly
-                      ? t("copy.view-scanned-group")
-                      : scanReady
-                        ? t("copy.scan-packages")
-                        : action}
-                  </Link>
-                </Button>
-              )}
-            </div>
+            <Button asChild className="ml-auto w-fit">
+              <Link
+                href={mapHref}
+                onClick={(event) => onNavigate(event, mapHref)}
+              >
+                {canMove && !detail.carriesPallet
+                  ? work
+                  : t("copy.unit-details")}
+                <ArrowUpRight className="size-4" aria-hidden="true" />
+              </Link>
+            </Button>
           </>
         )}
       </div>
@@ -528,25 +488,21 @@ type EditRow = PackingRow & { originalCode?: string };
 function AvailableEditor({
   data,
   warehouseId,
-  initialUnitId,
+  crossWarehouseId,
   onStateChange,
   onSaved,
 }: {
   data: ManagedBatch;
   warehouseId: string;
-  initialUnitId?: string | undefined;
+  crossWarehouseId: string | undefined;
   onStateChange: (state: EditorState) => void;
   onSaved: () => void;
 }) {
   const { t, tr } = useFGText();
   const canManage = useCan("finishedGoodsOperations", "update");
-  const initial = data.units.filter(
-    (u) =>
-      u.editable && (initialUnitId === undefined || u._id === initialUnitId),
-  );
+  const initial = data.units.filter((u) => u.editable);
   const [base] = useState(() => ({
     revision: data.batch.revision,
-    unitCode: initialUnitId === undefined ? undefined : initial[0]?.code,
     ids: initial.map((u) => u._id),
     total: initial.reduce((s, u) => s + u.quantity, 0),
   }));
@@ -558,15 +514,6 @@ function AvailableEditor({
     })),
   );
   const [originalRows] = useState(() => JSON.stringify(rows));
-  const selectedRow = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    // Run after the dialog's initial focus so a directly opened unit is visible.
-    const frame = requestAnimationFrame(() => {
-      selectedRow.current?.focus({ preventScroll: true });
-      selectedRow.current?.scrollIntoView?.({ block: "nearest" });
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [initialUnitId]);
   const [capacity, setCapacity] = useState("");
   const [done, setDone] = useState(false);
   const [undoRows, setUndoRows] = useState<EditRow[] | null>(null);
@@ -655,7 +602,9 @@ function AvailableEditor({
             </p>
             {labels.value.replacements.map((unit) => (
               <Button key={unit.id} asChild variant="link">
-                <Link href={palletPath(unit.id)}>{unit.code}</Link>
+                <Link href={mapPalletPath(unit.id, crossWarehouseId)}>
+                  {unit.code}
+                </Link>
               </Button>
             ))}
           </div>
@@ -665,13 +614,9 @@ function AvailableEditor({
   if (!base.ids.length)
     return (
       <div className="py-8 text-center text-muted">
-        {initialUnitId !== undefined
-          ? t(
-              "copy.this-unit-is-no-longer-available-for-correction-no-other-units-have-been",
-            )
-          : t(
-              "copy.all-units-are-stored-reserved-moving-or-supporting-a-stack-use-storage-t",
-            )}
+        {t(
+          "copy.all-units-are-stored-reserved-moving-or-supporting-a-stack-use-storage-t",
+        )}
       </div>
     );
   function update(id: string, changes: Partial<PackingRow>) {
@@ -713,11 +658,6 @@ function AvailableEditor({
   }
   return (
     <div className="space-y-4">
-      {base.unitCode && (
-        <h3 className="text-sm font-semibold">
-          {t("copy.correcting-unit")} · {base.unitCode}
-        </h3>
-      )}
       <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
         <span>
           {t("copy.batch-total")}{" "}
@@ -742,13 +682,9 @@ function AvailableEditor({
         </span>
       </div>
       <p className="text-xs text-muted">
-        {initialUnitId !== undefined
-          ? t(
-              "copy.only-this-unit-will-be-replaced-all-other-units-their-codes-measurements",
-            )
-          : t(
-              "copy.only-the-available-units-below-will-be-replaced-the-batch-total-and-all-",
-            )}
+        {t(
+          "copy.only-the-available-units-below-will-be-replaced-the-batch-total-and-all-",
+        )}
       </p>
       {stale && (
         <ErrorNotice
@@ -815,16 +751,11 @@ function AvailableEditor({
           {rows.map((r, i) => (
             <div
               key={r.id}
-              ref={r.id === initialUnitId ? selectedRow : undefined}
-              tabIndex={r.id === initialUnitId ? -1 : undefined}
               aria-label={r.originalCode ?? `${t("copy.new-unit")} ${i + 1}`}
-              className={`rounded-lg border border-border p-3 outline-none ${r.id === initialUnitId ? "bg-accent-surface" : ""}`}
+              className="rounded-lg border border-border p-3"
             >
               <div className="mb-2 flex items-center justify-between">
                 <span className="inline-flex items-center gap-2 text-xs text-muted">
-                  {r.id === initialUnitId && (
-                    <Check className="size-4 text-link" aria-hidden="true" />
-                  )}
                   {r.originalCode
                     ? `${r.originalCode} · ${t("copy.replacement")}`
                     : `${t("copy.new-unit")} ${i + 1}`}

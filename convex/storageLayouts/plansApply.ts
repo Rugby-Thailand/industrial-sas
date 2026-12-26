@@ -1,6 +1,6 @@
 /**
  * Writes one step of a layout. Every write goes through the inventory writer
- * of the calling mutation, so occupancy, surfaces and search follow.
+ * of the calling mutation, so occupancy and search follow.
  *
  * A place is a `locations` row: its id is inside the printed label. Rows are
  * therefore patched in place, archived instead of deleted, and an archived row
@@ -21,21 +21,16 @@ import {
   nextStorageRecordRevision,
 } from "../model/storageLayout/storageZone";
 import { MAX_RESEATED, openPlaces, reseatPlace } from "../stock";
-import {
-  exactPositions,
-  type CodeClash,
-  type PlanAssessment,
-} from "./plansState";
+import { exactPositions, type PlanAssessment } from "./plansState";
 
 /**
- * Places written by one call. The derived zone rows of a mutation are kept
- * exact up to 60 zones (`SURFACE_REFRESH_ZONE_BUDGET`); above that the whole
- * warehouse would wait for a rebuild.
+ * Places written by one call. Convex gives a mutation one second of computing
+ * time, and every place also updates its occupancy and search rows.
  */
 const PLACES_PER_STEP = 60;
 
 type Drawn = NonNullable<PlanAssessment["drawn"]>;
-type Task = PlanTask<CodeClash>;
+type Task = PlanTask;
 
 /** Patches only when something differs, so a repeat writes nothing. */
 const differs = (have: object, want: object) =>
@@ -233,18 +228,19 @@ async function writePlace(
   return locationId as Id<"locations">;
 }
 
+/** Takes a place out of use, and the exact spots inside it. */
 async function archivePlace(
   ctx: TenantFunctionContext,
-  assessment: PlanAssessment,
-  task: Extract<Task, { kind: "remove" }>,
+  zone: Doc<"storageZones">,
 ) {
   const db = ctx.tenantDb;
   const off = { status: "INACTIVE", updatedByUserId: ctx.tenant.actor._id };
-  const zone = assessment.stored.zones.get(task.stored.zoneId)!;
   const position = await defaultPosition(ctx, zone.locationId);
   const positions = [
     ...(position ? [position] : []),
-    ...(task.stored.spots ? await exactPositions(db, zone._id) : []),
+    ...((zone.mode ?? "SIMPLE") === "SIMPLE"
+      ? []
+      : await exactPositions(db, zone._id)),
   ];
   await db.patch("locations", zone.locationId, { status: "INACTIVE" });
   for (const spot of positions) {
@@ -261,53 +257,11 @@ async function archivePlace(
   });
 }
 
-/**
- * Gives a place of another building a free code. Its rows, ids, label and
- * stock stay as they are; only a name that was the code follows it.
- */
-async function renamePlace(
-  ctx: TenantFunctionContext,
-  { code, location, newCode }: CodeClash,
-  now: number,
-) {
-  const db = ctx.tenantDb;
-  const updatedByUserId = ctx.tenant.actor._id;
-  const names = (row: { readonly label?: string }) => ({
-    code: newCode,
-    ...(row.label === code ? { label: newCode } : {}),
-  });
-  await db.patch("locations", location._id, {
-    ...names(location),
-    // Only places registered by name keep a version of their own.
-    ...(location.version === undefined
-      ? {}
-      : { version: location.version + 1, updatedAt: now, updatedByUserId }),
-  });
-  for (const table of ["storageZones", "storagePositions"] as const) {
-    const row = await db
-      .byIndex<Doc<typeof table>>(table, "by_orgId_locationId", [
-        { field: "locationId", value: location._id },
-      ])
-      .first();
-    if (row)
-      await db.patch(table, row._id, {
-        ...names(row),
-        ...nextStorageRecordRevision(row),
-        updatedByUserId,
-      });
-  }
-}
-
 const auditOf = (tasks: readonly Task[]): AuditChange[] => {
   const list = (field: string, codes: readonly string[]) =>
     codes.length ? [{ field, to: codes.join(", ") }] : [];
   const written = tasks.filter((task) => task.kind === "write");
   return [
-    ...tasks.flatMap((task) =>
-      task.kind === "rename"
-        ? [{ field: "renamed", from: task.clash.code, to: task.clash.newCode }]
-        : [],
-    ),
     ...list(
       "archived",
       tasks.flatMap((t) => (t.kind === "remove" ? [t.stored.code] : [])),
@@ -333,11 +287,7 @@ export async function applyPlanStep(
   if (drawn.change.upToDate) return { done: true, left: 0 };
   const db = ctx.tenantDb;
   const now = Date.now();
-  const { tasks, left: later } = nextTasks(
-    drawn.change,
-    assessment.clashes,
-    PLACES_PER_STEP,
-  );
+  const { tasks, left: later } = nextTasks(drawn.change, PLACES_PER_STEP);
   const frame = await writeFrame(ctx, assessment, drawn, warehouseId, now);
   const resized = new Set(
     drawn.change.changed
@@ -348,8 +298,8 @@ export async function applyPlanStep(
   const done: Task[] = [];
   let pallets = 0;
   for (const task of tasks) {
-    if (task.kind === "rename") await renamePlace(ctx, task.clash, now);
-    else if (task.kind === "remove") await archivePlace(ctx, assessment, task);
+    if (task.kind === "remove")
+      await archivePlace(ctx, assessment.stored.zones.get(task.stored.zoneId)!);
     else {
       const was = task.stored?.locationId;
       const before = was && resized.has(was) ? await places.open(was) : null;

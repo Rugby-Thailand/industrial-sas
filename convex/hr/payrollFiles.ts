@@ -9,6 +9,7 @@ import {
   mutationWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
+import { HR_PERMISSION } from "../lib/permissions";
 import { CODE } from "../model/authorization/featureRegistry";
 import { sumSatang } from "../model/hr/money";
 import {
@@ -20,7 +21,7 @@ import { isPayMonth } from "./payAdjustments";
 import { employeeOf, MAX_BATCH, scopeBlocker, type Row } from "./payrollShared";
 import { runOf } from "./payrollRuns";
 import { providentOf } from "./salary";
-import { fail, hrCommand, isRefusal, type Refusal } from "./shared";
+import { fail, holds, hrCommand, isRefusal, type Refusal } from "./shared";
 
 /** Rows one part of a monthly or yearly file reads before it stops. */
 const PART_ROWS = 600;
@@ -350,15 +351,42 @@ async function periodPart(
   };
 }
 
-const part = async (
+const TAX_FILE = [CODE.hrPayroll.update, HR_PERMISSION.privateRead] as const;
+/**
+ * What a file needs beyond reading payroll: account numbers go to who pays,
+ * national IDs and addresses to who prepares payroll and may read them.
+ */
+const FILE_CODES: Readonly<Record<PayrollFile, readonly string[]>> = {
+  BANK: [CODE.hrPayroll.recordPayment],
+  SSO: TAX_FILE,
+  PND1: TAX_FILE,
+  PND1KOR: TAX_FILE,
+  TAWI50: TAX_FILE,
+  REGISTER: [],
+  PVD: [],
+};
+
+/** Asked again for a repeated request, which is answered without `run`. */
+async function part(
   ctx: TenantFunctionContext,
   file: PayrollFile,
   period: string,
   cursor: string | undefined,
-): Promise<FilePart | Refusal> =>
-  file === "BANK" || file === "REGISTER"
+): Promise<FilePart | Refusal> {
+  const scope = scopeBlocker(ctx);
+  if (scope) return scope;
+  for (const code of FILE_CODES[file])
+    if (!(await holds(ctx, code)))
+      return fail(
+        code === HR_PERMISSION.privateRead
+          ? "PRIVATE_ACCESS_REQUIRED"
+          : "PAYROLL_FILE_ACCESS_REQUIRED",
+        "file",
+      );
+  return file === "BANK" || file === "REGISTER"
     ? await runPart(ctx, file, period, cursor)
     : await periodPart(ctx, file, period, cursor);
+}
 
 export const download = mutationWithOrg({
   args: {
@@ -387,8 +415,6 @@ export const download = mutationWithOrg({
       table: "hrPayrollRuns",
       replay: async () => await part(ctx, file, period, cursor),
       run: async () => {
-        const scope = scopeBlocker(ctx);
-        if (scope) return scope;
         const extra = await part(ctx, file, period, cursor);
         return isRefusal(extra)
           ? extra

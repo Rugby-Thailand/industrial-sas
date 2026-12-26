@@ -70,14 +70,9 @@ That is not stylistic. Three things depend on it:
 | `search/references.ts`                   | Employee-code, date, version, and selected-record references in the user's own words    |
 | `search/intent.ts`                       | The allowlisted AI navigation intents, their validation, and grounding in the query     |
 | `search/provider.ts`                     | The single OpenRouter chat request behind AI Search                                     |
-| `storageLayout/storageLayout.ts`         | Building/floor/reserved-block validation and layout summaries                           |
-| `storageLayout/storageZone.ts`           | Storage-zone rectangles, containment/overlap validation, stack planning, codes and QR   |
-| `storageLayout/storagePosition.ts`       | Area modes, position validation, rack position generation, and position QR values       |
+| `storageLayout/storageZone.ts`           | The text in a place's QR code, and the next revision of a stored layout record          |
 | `storageLayout/occupancy.ts`             | Occupied floor footprint as a rectangle union                                           |
 | `storageLayout/areaUsage.ts`             | Stored and held footprint usage per zone                                                |
-| `storageLayout/areaColor.ts`             | Normalization of supported `#RRGGBB` area colors                                        |
-| `storageLayout/fg1ApprovedPlan.ts`       | The approved FG1 layout revisions as millimetre cells and blocks                        |
-| `storageLayout/pdApprovedPlan.ts`        | The approved PD layout revision as millimetre cells and blocks                          |
 
 ## The boundary a cast cannot walk through
 

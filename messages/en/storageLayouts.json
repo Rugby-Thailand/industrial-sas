@@ -31,7 +31,6 @@
     "draft": "Draft",
     "active": "Active",
     "archived": "Archived",
-    "cancel": "Cancel",
     "layoutActions": {
       "buildingStatusColumn": "Building status",
       "buildingStatusRowHint": "Changed from the building, not per location"

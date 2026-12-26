@@ -146,11 +146,8 @@ describe("message catalogues", () => {
         "catalogue",
         "product",
         "packing",
-        "pallet",
-        "stack",
         "jobScan",
         "jobScanRecords",
-        "packageScan",
       ] as const) {
         const messages = pickFinishedGoodsRouteMessages(catalogue, workflow);
         expect(messages.WriteError).toBe(catalogue.WriteError);

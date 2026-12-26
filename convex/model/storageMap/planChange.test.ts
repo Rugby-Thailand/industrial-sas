@@ -10,7 +10,6 @@ import {
   mustBeEmpty,
   newClash,
   nextTasks,
-  oldCode,
   planChange,
   stoppingProblems,
   type PlaceStock,
@@ -194,34 +193,31 @@ describe("what a layout changes", () => {
 });
 
 describe("the steps", () => {
-  const codes = (step: ReturnType<typeof nextTasks<string>>) =>
+  const codes = (step: ReturnType<typeof nextTasks>) =>
     step.tasks.map((task) =>
-      task.kind === "rename"
-        ? `rename ${task.clash}`
-        : task.kind === "remove"
-          ? `remove ${task.stored.code}`
-          : `write ${task.plan.code}`,
+      task.kind === "remove"
+        ? `remove ${task.stored.code}`
+        : `write ${task.plan.code}`,
     );
 
-  it("free codes first, then change, then add", () => {
+  it("remove first, then change, then add", () => {
     const was = applied(spots(4));
     const plan = spots(3, 2.7);
     const change = planChange(plan, edit(was, "T-2", { active: false }));
-    expect(codes(nextTasks(change, ["X"], 60))).toEqual([
-      "rename X",
+    expect(codes(nextTasks(change, 60))).toEqual([
       "remove T-4",
       "write T-1",
       "write T-3",
       "write T-2",
     ]);
-    const step = nextTasks(change, ["X"], 2);
-    expect([codes(step), step.left]).toEqual([["rename X", "remove T-4"], 3]);
+    const step = nextTasks(change, 2);
+    expect([codes(step), step.left]).toEqual([["remove T-4", "write T-1"], 2]);
   });
 
   it("count the exact positions of an old area", () => {
     const was = edit(applied(spots(3)), "T-1", { spots: 80, simple: false });
     const change = planChange(spots(3, 2.7), was);
-    expect(codes(nextTasks(change, [], 60))).toEqual(["write T-1"]);
+    expect(codes(nextTasks(change, 60))).toEqual(["write T-1"]);
   });
 
   it("write every place of a big building once", () => {
@@ -236,7 +232,7 @@ describe("the steps", () => {
       let left = Infinity;
       while (left) {
         const have = { ...applied({ ...plan, places: done }) };
-        const step = nextTasks(planChange(plan, have), [], size);
+        const step = nextTasks(planChange(plan, have), size);
         for (const task of step.tasks)
           if (task.kind === "write") done.push(task.plan);
         left = step.left;
@@ -316,12 +312,6 @@ describe("what must not happen to stock", () => {
 });
 
 describe("codes and problems", () => {
-  it("numbers an old code until it is free", () => {
-    const taken = new Set(["OLD-A", "OLD-A-2"]);
-    expect(oldCode("A", (code) => taken.has(code))).toBe("OLD-A-3");
-    expect(oldCode("B", (code) => taken.has(code))).toBe("OLD-B");
-  });
-
   it("lets a row stick out only while sizes are being measured", () => {
     const problems = [
       { kind: "PAST_EDGE", code: "A" },

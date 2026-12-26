@@ -102,9 +102,10 @@ export const HR_ADMIN_PERMISSION_CODES: readonly string[] = Object.freeze([
   ACCESS_PERMISSION.basicRolesAssign,
 ]);
 /**
- * Salaries and payroll. Deliberately absent from DEFAULT_ROLES: pay is
- * private, so an administrator grants these cells on the Access page and no
- * existing role starts to see salaries on deploy.
+ * Salaries and payroll. Pay is private: of the default roles only Payroll
+ * officer and Pay approver hold any of these, and neither manages access. An
+ * administrator gives those roles on the Access page, where another
+ * administrator confirms them.
  */
 export const PAYROLL_PERMISSION_CODES: readonly string[] = Object.freeze(
   Object.values(CODE.hrPayroll),
@@ -146,10 +147,60 @@ export const DEFAULT_ROLES: readonly DefaultRoleDefinition[] = Object.freeze([
     permissionCodes: [HR_PERMISSION.selfAccess, HR_PERMISSION.teamReview],
   },
   {
+    key: "HR_OFFICER",
+    name: "HR officer",
+    description:
+      "Looks after employees, requests, shifts, news and holidays. No rules, warnings, payslips or closing.",
+    permissionCodes: [
+      HR_PERMISSION.selfAccess,
+      HR_PERMISSION.teamReview,
+      HR_PERMISSION.peopleRead,
+      HR_PERMISSION.peopleManage,
+      HR_PERMISSION.privateRead,
+      HR_PERMISSION.privateManage,
+      HR_PERMISSION.requestsManage,
+      HR_PERMISSION.scheduleManage,
+      HR_PERMISSION.announcementsManage,
+      // Without delete, which is permanent.
+      CODE.companyHolidays.read,
+      CODE.companyHolidays.create,
+      CODE.companyHolidays.update,
+      ACCESS_PERMISSION.basicRolesAssign,
+    ],
+  },
+  {
     key: "HR_ADMIN",
     name: "HR administrator",
     description: "Maintains HR setup and closes attendance periods.",
     permissionCodes: HR_ADMIN_PERMISSION_CODES,
+  },
+  {
+    key: "PAYROLL_OFFICER",
+    name: "Payroll officer",
+    description:
+      "Prepares payroll, records payments and imports payslips. Cannot approve pay.",
+    permissionCodes: [
+      HR_PERMISSION.selfAccess,
+      HR_PERMISSION.peopleRead,
+      HR_PERMISSION.privateRead,
+      HR_PERMISSION.periodExport,
+      HR_PERMISSION.payslipsManage,
+      CODE.hrPayroll.read,
+      CODE.hrPayroll.update,
+      CODE.hrPayroll.recordPayment,
+    ],
+  },
+  {
+    key: "PAYROLL_APPROVER",
+    name: "Pay approver",
+    description:
+      "Reads and approves payroll. No bank accounts or national IDs.",
+    permissionCodes: [
+      HR_PERMISSION.selfAccess,
+      HR_PERMISSION.peopleRead,
+      CODE.hrPayroll.read,
+      CODE.hrPayroll.approve,
+    ],
   },
   {
     key: "SUPERVISOR",

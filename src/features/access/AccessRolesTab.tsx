@@ -32,6 +32,7 @@ import { useRefusalFormatter } from "@/hooks/useRefusalFormatter";
 import { readDenialReason } from "@/lib/authorization/refusalMessage";
 import { RoleGrid } from "./RoleGrid";
 import { sensitiveCodesAmong } from "../../../convex/model/authorization/featureRegistry";
+import { roleLabel } from "./roleLabel";
 import { useAccessWrite } from "./useAccessWrite";
 
 type Role = Extract<
@@ -202,7 +203,9 @@ export function AccessRolesTab({
   };
 
   const openNameDialog = (next: NameDialog) => {
-    setRoleName(next.mode === "duplicate" ? `${next.source.name} (Copy)` : "");
+    setRoleName(
+      next.mode === "duplicate" ? `${roleLabel(next.source, t)} (Copy)` : "",
+    );
     setRoleDescription("");
     (next.mode === "duplicate" ? duplicate : create).setError("");
     setNameDialog(next);
@@ -315,7 +318,7 @@ export function AccessRolesTab({
                         <div className="space-y-0.5">
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="font-medium text-text">
-                              {role.name}
+                              {roleLabel(role, t)}
                             </span>
                             {role.status === "ARCHIVED" ? (
                               <StatusBadge
@@ -422,7 +425,9 @@ export function AccessRolesTab({
           {isDirty ? (
             <Notice
               tone="accent"
-              title={t("roles.unsavedNotice", { name: selectedRole.name })}
+              title={t("roles.unsavedNotice", {
+                name: roleLabel(selectedRole, t),
+              })}
               testId="access-role-dirty-notice"
             />
           ) : null}
@@ -452,7 +457,7 @@ export function AccessRolesTab({
             pendingApprovalCodes={selectedRole.pendingAddedCodes}
             readOnly={!isRoleEditable}
             singleAdminMode={isRoleEditable && singleAdminOrg}
-            title={selectedRole.name}
+            title={roleLabel(selectedRole, t)}
             {...(selectedRole.description
               ? { description: selectedRole.description }
               : {})}
@@ -501,7 +506,9 @@ export function AccessRolesTab({
         title={t(`roles.${nameDialog.mode}Title`)}
         description={
           nameDialog.mode === "duplicate"
-            ? t("roles.duplicateDescription", { name: nameDialog.source.name })
+            ? t("roles.duplicateDescription", {
+                name: roleLabel(nameDialog.source, t),
+              })
             : t("roles.createDescription")
         }
         cancelLabel={t("roles.cancel")}
@@ -560,7 +567,7 @@ export function AccessRolesTab({
         description={
           archiveTarget
             ? t("roles.archiveDescription", {
-                name: archiveTarget.name,
+                name: roleLabel(archiveTarget, t),
                 count: archiveTarget.memberCount,
               })
             : undefined

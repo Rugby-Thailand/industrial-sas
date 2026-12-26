@@ -2,8 +2,6 @@ import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 
 import type { Doc, Id } from "../../convex/_generated/dataModel";
-import { shipPallet } from "../../convex/finishedGoods/palletShipments";
-import * as workflow from "../../convex/finishedGoods/workflow";
 import * as reasonCodes from "../../convex/model/stock/reasons";
 import * as handling from "../../convex/stock/handling";
 import * as history from "../../convex/stock/history";
@@ -18,7 +16,6 @@ import {
   createStockWorld,
   DAY,
   expectAllowed,
-  expectWritten,
   type PlaceCode,
   type StockWorld,
 } from "../fixtures/stock-world";
@@ -102,6 +99,41 @@ const planTo = (world: StockWorld, code: PlaceCode, ids: PalletId[]) => ({
   buildingId: world.buildingId,
   moves: ids.map((palletId) => ({ palletId, locationId: at(world, code) })),
 });
+/** Stands or is expected at a corner, as before pallets had positions. */
+const byCorner = (
+  world: StockWorld,
+  palletId: PalletId,
+  code: PlaceCode,
+  xMm: number,
+  status: "RESERVED" | "STORED" = "RESERVED",
+) =>
+  world.t.run(async (ctx) => {
+    const { id: locationId, zoneId } = world.places[code];
+    const { buildingId, floorId } = (await ctx.db.get(zoneId))!;
+    return ctx.db.insert("finishedGoodsPlacements", {
+      orgId: world.orgA,
+      warehouseId: world.warehouseId,
+      palletId,
+      buildingId,
+      floorId,
+      zoneId,
+      locationId,
+      positionCode: `${code}-${xMm}`,
+      qrValue: `${code}-${xMm}`,
+      xMm,
+      yMm: 0,
+      zMm: 0,
+      widthMm: 300,
+      depthMm: 300,
+      heightMm: 900,
+      rotation: 0,
+      status,
+      createdAt: 1,
+      createdByUserId: world.userA,
+      updatedAt: 1,
+      updatedByUserId: world.userA,
+    });
+  });
 const grant = (world: StockWorld, permissionCode: string) =>
   world.t.run(async (ctx) => {
     const role = (await ctx.db.query("roles").collect()).find(
@@ -311,34 +343,24 @@ describe("moving pallets", () => {
       order[0],
       order[1],
     ]);
-    const middle = (await world.get(order[1]!))!;
-    expect(
-      await call(world, shipPallet, {
-        warehouseId: world.warehouseId,
-        requestId: "from-under",
-        palletId: middle._id,
-        expectedUpdatedAt: middle.updatedAt,
-      }).then((answer) => JSON.stringify(answer)),
-    ).not.toContain('"written":true');
+    await refuses(
+      world,
+      handling.takeOut,
+      { ...inA(world, [order[1]!]), reason: "SAMPLE" },
+      "ON_TOP",
+    );
   });
 
   it("leaves older pallets on the floor beside each other", async () => {
     const world = await createStockWorld();
-    const write = (fn: unknown, palletId: PalletId, args: object = {}) =>
-      run(world, fn, { palletId, ...args }).then(expectWritten);
-    const reserved = async (xMm: number) => {
+    const small = async (xMm: number, status: "RESERVED" | "STORED") => {
       const id = await world.pallet({ size: [300, 300, 900] });
-      const { zoneId } = world.places.A02;
-      await write(workflow.reserve, id, { zoneId, xMm, yMm: 0, rotation: 0 });
+      const placementId = await byCorner(world, id, "A02", xMm, status);
+      await world.t.run((ctx) => ctx.db.patch(id, { placementId, status }));
       return id;
     };
-    for (const xMm of [0, 450]) {
-      const id = await reserved(xMm);
-      const by = { code: "A02", method: "MANUAL" };
-      await write(workflow.verifyDestination, id, by);
-      await write(workflow.confirmStored, id);
-    }
-    const third = await reserved(900);
+    for (const xMm of [0, 450]) await small(xMm, "STORED");
+    const third = await small(900, "RESERVED");
     const floor = async () =>
       (await world.rows("finishedGoodsPlacements")).filter(
         ({ status }) => status === "STORED",
@@ -367,17 +389,25 @@ describe("moving pallets", () => {
       locationId: at(world, "A02"),
       how: "PLACE",
     });
-    // The older page plans by corner and finds room beside it.
-    expectWritten(
-      await call(world, workflow.reserveMove, {
+    // A move from before the map: planned by corner, beside the other one.
+    const targetPlacementId = await byCorner(world, comes, "A02", 0);
+    const pallet = (await world.get(comes))!;
+    await world.t.run((ctx) =>
+      ctx.db.insert("finishedGoodsMoves", {
+        orgId: world.orgA,
         warehouseId: world.warehouseId,
-        requestId: "by-corner",
         palletId: comes,
-        expectedSourcePlacementId: (await world.get(comes))!.placementId,
-        zoneId: world.places.A02.zoneId,
-        xMm: 0,
-        yMm: 0,
-        rotation: 0,
+        sourcePlacementId: pallet.placementId!,
+        targetPlacementId,
+        sourceUpdatedAt: pallet.updatedAt,
+        targetUpdatedAt: pallet.updatedAt,
+        palletUpdatedAt: pallet.updatedAt,
+        ownerUserId: world.userA,
+        status: "RESERVED",
+        createdAt: 1,
+        createdByUserId: world.userA,
+        updatedAt: 1,
+        updatedByUserId: world.userA,
       }),
     );
     const args = inA(world, [comes]);

@@ -34,15 +34,16 @@ vi.mock("@/components/providers/EffectiveGrantsContext", async (original) =>
 vi.mock("@/components/providers/HrAccessProvider", () => ({
   useHrAccess: () => ({
     status: "READY",
-    permissions: ["hr.admin.manage"],
+    permissions: ["hr.rules.manage"],
     timezone: "Asia/Bangkok",
     timezoneSupported: true,
     identityKey: "org-a:user-a",
     sites: [{ id: "w1", code: "HQ", name: "Head office" }],
   }),
+  useHrCan: (code: string) => code === "hr.rules.manage",
 }));
 vi.mock("next/navigation", () => ({
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams("section=holidays"),
 }));
 vi.mock("@/i18n/navigation", () => ({
   Link: (props: ComponentProps<"a">) => <a {...props} />,
@@ -57,7 +58,7 @@ import { HrSettingsScreen } from "./SettingsScreen";
 beforeEach(() => {
   vi.clearAllMocks();
   sessionStorage.clear();
-  window.history.replaceState(null, "", "/en/hr/settings");
+  window.history.replaceState(null, "", "/en/hr/settings?section=holidays");
 });
 
 const saved = {

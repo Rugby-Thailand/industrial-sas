@@ -13,8 +13,6 @@ interface Request {
   readonly key: string;
   /** The version somebody looked at. Without it the newest one is taken. */
   readonly revision?: string | undefined;
-  /** Spots of other buildings give up the codes this layout uses. */
-  readonly renameOld?: boolean;
 }
 
 /**
@@ -44,7 +42,7 @@ export function useApplyLayout() {
     };
   }, []);
 
-  function start({ key, revision, renameOld }: Request, onDone: () => void) {
+  function start({ key, revision }: Request, onDone: () => void) {
     if (operation.busy) return;
     setState({ key });
     void operation.run(
@@ -54,7 +52,6 @@ export function useApplyLayout() {
             warehouseId,
             key,
             ...(revision === undefined ? {} : { revision }),
-            ...(renameOld ? { renameOld } : {}),
           });
           const denied = readAuthorizationRefusal(outcome);
           if (denied)

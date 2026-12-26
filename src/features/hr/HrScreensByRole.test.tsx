@@ -1,0 +1,678 @@
+/**
+ * Opens every HR screen as each role, on the real server functions. A screen
+ * may only ask what its reader may read: a refused query throws while
+ * rendering, and the page falls to `error.tsx`.
+ */
+import { globSync } from "node:fs";
+
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  within,
+} from "@testing-library/react";
+import {
+  Component,
+  Suspense,
+  useSyncExternalStore,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+
+import {
+  answered,
+  asked,
+  refused,
+  send,
+  signIn,
+} from "../../../tests/fixtures/live-convex";
+
+const place = vi.hoisted(() => {
+  const listeners = new Set<() => void>();
+  const at = {
+    path: "/",
+    search: "",
+    listeners,
+    /** Follows a link within the page; one that leaves it changes nothing. */
+    go: (href: string) => {
+      const url = new URL(href, "https://app.test");
+      const path = url.pathname.replace(/^\/(th|en)(?=\/)/, "");
+      if (path !== at.path) return;
+      at.search = url.search;
+      window.history.replaceState({}, "", `/th${path}${url.search}`);
+      for (const listener of listeners) listener();
+    },
+  };
+  return at;
+});
+const useSearch = () =>
+  useSyncExternalStore(
+    (listener) => {
+      place.listeners.add(listener);
+      return () => place.listeners.delete(listener);
+    },
+    () => place.search,
+  );
+const nothing = () => undefined;
+const ROUTER = {
+  push: place.go,
+  replace: place.go,
+  back: nothing,
+  forward: nothing,
+  refresh: nothing,
+  prefetch: nothing,
+};
+vi.mock("next/navigation", () => ({
+  usePathname: () => `/th${place.path}`,
+  useParams: () => ({ locale: "th" }),
+  useRouter: () => ROUTER,
+  useSearchParams: () => new URLSearchParams(useSearch()),
+}));
+vi.mock("@/i18n/navigation", () => ({
+  Link: ({ onClick, href = "", ...props }: ComponentProps<"a">) => (
+    <a
+      {...props}
+      href={href}
+      onClick={(event) => {
+        onClick?.(event);
+        event.preventDefault();
+        place.go(href);
+      }}
+    />
+  ),
+  usePathname: () => place.path,
+  useRouter: () => ROUTER,
+}));
+vi.mock("@clerk/nextjs", () => ({
+  useAuth: () => ({
+    sessionId: "session",
+    isSignedIn: true,
+    getToken: async () => null,
+  }),
+  useReverification: (action: unknown) => action,
+}));
+
+import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
+import { ConvexEffectiveGrantsProvider } from "@/components/providers/ConvexEffectiveGrantsProvider";
+import { HrAccessProvider } from "@/components/providers/HrAccessProvider";
+import type { HrMessageWorkflow } from "@/i18n/hrClientMessages";
+import { hrRefs } from "@/lib/convex/hrApi";
+import { useQuery } from "@/lib/convex/react";
+import { SETTINGS_RULES } from "@/lib/hrSettingsSections";
+import { canOpenTarget } from "@/lib/navigation";
+import { HR_DESTINATIONS } from "@/lib/navigationHr";
+import { DEFAULT_ROLES } from "../../../convex/lib/permissions";
+import { addDays } from "../../../convex/model/hr/calendar";
+import { thailandDefaults } from "../../../convex/model/hr/policy";
+import { HR_DEMO_CONFIRMATION, seed } from "../../../convex/staging/hrDemo";
+import {
+  createConvexTenantWorld,
+  seedConvexAuthorization,
+  type ConvexTenantWorld,
+} from "../../../tests/fixtures/convex-tenant-world";
+import { ORG_A, HR_USER } from "../../../tests/fixtures/hr-backend";
+import { registerTestMutation } from "../../../tests/fixtures/convex-mutation";
+import {
+  configuredEnvironment,
+  renderWithIntl,
+} from "../../../tests/fixtures/intl-render";
+import { HrAnnouncementsScreen } from "./AnnouncementsScreen";
+import { HrDayScreen } from "./DayScreen";
+import { HrPayslipsScreen } from "./EmployeePayslipsScreen";
+import { HrEmployeesScreen } from "./EmployeesScreen";
+import {
+  HrFrozenPeriodDetailScreen,
+  HrFrozenPeriodsScreen,
+} from "./FrozenPeriodsScreen";
+import { HrHistoryScreen } from "./HistoryScreen";
+import { HrHolidaysScreen } from "./HolidaysScreen";
+import { HrLeaveDetailScreen } from "./LeaveDetailScreen";
+import {
+  HrLeaveReviewDetailScreen,
+  HrLeaveReviewScreen,
+} from "./LeaveReviewScreen";
+import { HrLeaveScreen } from "./LeaveScreen";
+import { HrNotificationsScreen } from "./NotificationsScreen";
+import { HrPayslipImportScreen } from "./PayslipImportScreen";
+import { HrPeriodDetailScreen } from "./PeriodDetailScreen";
+import { HrPeriodsScreen } from "./PeriodsScreen";
+import { HrProfileScreen } from "./ProfileScreen";
+import { HrRequestDetailScreen } from "./RequestsScreen";
+import { HrRequestsScreen } from "./requests/RequestsPage";
+import { HrReviewScreen } from "./ReviewScreen";
+import { HrSettingsScreen } from "./SettingsScreen";
+import { HrShiftListScreen } from "./shifts/ShiftListScreen";
+import { HrShiftsScreen } from "./shifts/ShiftsScreen";
+import { HrShortcutCustomizeScreen } from "./ShortcutCustomizeScreen";
+import { TeamTodayScreen } from "./team/TeamTodayScreen";
+import { HrTodayScreen } from "./TodayScreen";
+
+const ROLES = [
+  "HR_EMPLOYEE",
+  "HR_SUPERVISOR",
+  "HR_OFFICER",
+  "HR_ADMIN",
+  "PAYROLL_OFFICER",
+  "PAYROLL_APPROVER",
+  "ORG_ADMIN",
+] as const;
+
+const codesOf = (key: string): readonly string[] =>
+  DEFAULT_ROLES.find((role) => role.key === key)!.permissionCodes;
+
+interface Records {
+  readonly self: string;
+  readonly report: string;
+  readonly period: string;
+  readonly version: string;
+  readonly leave: string;
+  readonly reportLeave: string;
+  readonly correction: string;
+  readonly notice: string;
+  readonly payslip: string;
+  readonly day: string;
+}
+let world: ConvexTenantWorld;
+let records: Records;
+let changeRole: (role: string) => Promise<void>;
+
+const EVERY_FILE = import.meta.glob("../../../convex/**/*.ts");
+/** A page's address, or null when the file only sends the reader elsewhere. */
+const PAGES: Readonly<
+  Record<
+    string,
+    | null
+    | readonly [
+        workflow: HrMessageWorkflow,
+        screen: (r: Records) => ReactNode,
+        ...queries: ((r: Records) => string)[],
+      ]
+  >
+> = {
+  "": null,
+  announcements: [
+    "announcements",
+    () => <HrAnnouncementsScreen />,
+    () => "",
+    (r) => `notice=${r.notice}`,
+    () => "waiting=1",
+  ],
+  "announcements/[announcementId]": null,
+  "announcements/manage": null,
+  customize: ["shortcuts", () => <HrShortcutCustomizeScreen />],
+  employees: [
+    "employees",
+    () => <HrEmployeesScreen />,
+    () => "",
+    () => "mode=new",
+    (r) => `mode=edit&employee=${r.report}`,
+    (r) => `mode=edit&employee=${r.self}&focus=schedule`,
+  ],
+  holidays: ["holidays", () => <HrHolidaysScreen />],
+  leave: ["leave", () => <HrLeaveScreen />],
+  "leave/[requestId]": [
+    "leave",
+    (r) => <HrLeaveDetailScreen requestId={r.leave} />,
+  ],
+  "leave/review": ["leave", () => <HrLeaveReviewScreen />],
+  "leave/review/[requestId]": [
+    "leave",
+    (r) => <HrLeaveReviewDetailScreen requestId={r.reportLeave} />,
+  ],
+  notifications: ["notifications", () => <HrNotificationsScreen />],
+  payslips: ["payslips", () => <HrPayslipsScreen />],
+  "payslips/[rowId]": [
+    "payslips",
+    (r) => <HrPayslipsScreen rowId={r.payslip} />,
+  ],
+  "payslips/import": ["payslipImport", () => <HrPayslipImportScreen />],
+  periods: ["periods", () => <HrPeriodsScreen />],
+  "periods/[periodId]": [
+    "period",
+    (r) => <HrPeriodDetailScreen periodId={r.period} />,
+    () => "",
+    () => "version=1",
+    () => "version=1&focus=export",
+  ],
+  profile: ["profile", () => <HrProfileScreen />],
+  requests: [
+    "requests",
+    () => <HrRequestsScreen />,
+    () => "",
+    () => "view=sent",
+    () => "kind=fix",
+    () => "kind=ot",
+    () => "kind=swap",
+    () => "kind=shift",
+    () => "kind=holiday",
+  ],
+  "requests/[requestId]": [
+    "requests",
+    (r) => <HrRequestDetailScreen requestId={r.correction} />,
+  ],
+  review: ["review", () => <HrReviewScreen />],
+  roster: null,
+  settings: [
+    "settings",
+    () => <HrSettingsScreen />,
+    () => "",
+    () => "section=policy",
+    () => "section=access",
+  ],
+  "settings/shifts": ["shifts", () => <HrShiftListScreen />],
+  shifts: ["shifts", () => <HrShiftsScreen />],
+  team: ["team", () => <TeamTodayScreen />],
+  time: ["history", () => <HrHistoryScreen />],
+  "time/[date]": ["day", (r) => <HrDayScreen businessDate={r.day} />],
+  "time/periods": ["frozen", () => <HrFrozenPeriodsScreen />],
+  "time/periods/[versionId]": [
+    "frozen",
+    (r) => <HrFrozenPeriodDetailScreen versionId={r.version} />,
+  ],
+  today: ["today", () => <HrTodayScreen />],
+};
+const VISITS = Object.entries(PAGES).flatMap(([route, page]) => {
+  if (page === null) return [];
+  const [workflow, render, ...queries] = page;
+  return (queries.length === 0 ? [() => ""] : queries).map((query) => ({
+    name: `/hr/${route}${query({} as Records) === "" ? "" : ` ?${query({} as Records).replace(/undefined/g, "…")}`}`,
+    path: `/hr/${route}`,
+    workflow,
+    render,
+    query,
+  }));
+});
+
+beforeAll(async () => {
+  vi.stubEnv("ALLOW_LOCAL_TEST_SEED", "true");
+  world = await createConvexTenantWorld(
+    Object.fromEntries(
+      Object.entries(EVERY_FILE).map(([path, load]) => [
+        path.replace("../../../", "../"),
+        load,
+      ]),
+    ),
+  );
+  const authorization = await seedConvexAuthorization(world, {
+    roleA: "ORG_ADMIN",
+  });
+  const membershipId = authorization.identities.membershipA;
+  await world.t.run((ctx) =>
+    ctx.db.patch("memberships", membershipId, { scopeMode: "ORG_WIDE" }),
+  );
+  changeRole = async (role) => {
+    await world.t.run(async (ctx) => {
+      for (const held of await ctx.db
+        .query("membershipRoles")
+        .withIndex("by_orgId_membershipId_roleId", (q) =>
+          q.eq("orgId", world.orgA).eq("membershipId", membershipId),
+        )
+        .collect())
+        await ctx.db.delete("membershipRoles", held._id);
+      await ctx.db.insert("membershipRoles", {
+        orgId: world.orgA,
+        membershipId,
+        roleId: authorization.rolesA.get(role)!,
+        grantedAt: 0,
+      });
+    });
+  };
+  records = await seedRecords();
+}, 60_000);
+
+/** A little of everything, so the parts inside a page open too. */
+async function seedRecords(): Promise<Records> {
+  const demo = (await world.t.run((ctx) =>
+    (
+      seed as unknown as {
+        _handler: (ctx: unknown, args: unknown) => Promise<unknown>;
+      }
+    )._handler(ctx, {
+      warehouseId: world.warehouses.alphaA,
+      actorUserId: world.userA,
+      confirmation: HR_DEMO_CONFIRMATION,
+    }),
+  )) as { periodId: string; closedVersionId: string; today: string };
+  const orgId = world.orgA;
+  const own = await world.t.run(async (ctx) => {
+    // Without Staff LINE the profile's link to it is refused for everybody.
+    await ctx.db.insert("entitlements", {
+      orgId,
+      key: "staffLine",
+      enabled: true,
+    });
+    let payslips;
+    for (const capability of ["LEAVE", "ANNOUNCEMENTS", "PAYSLIPS"] as const)
+      payslips = await ctx.db.insert("hrPolicyVersions", {
+        orgId,
+        capability,
+        config: thailandDefaults(),
+        effectiveDate: "2020-01-01",
+        version: 1,
+        draftVersion: 1,
+        preset: "TH_TEST",
+        coverageConfirmed: true,
+        existingBenefitsReviewed: true,
+        activatedAt: 1,
+        activatedByUserId: world.userA,
+      });
+    const people = await ctx.db.query("hrEmployees").collect();
+    const [me, , night] = people;
+    const month = { from: "2026-01-01", to: "2026-01-31" };
+    const importId = await ctx.db.insert("hrPayslipImports", {
+      orgId,
+      ...month,
+      sourceName: "payroll",
+      sourceCsv: "code",
+      sourceHash: "hash",
+      policyVersionId: payslips!,
+      status: "PUBLISHED",
+      rowCount: 1,
+      createdAt: 1,
+      createdByUserId: world.userA,
+      publishedAt: 2,
+      publishedByUserId: world.userA,
+    });
+    const payslip = await ctx.db.insert("hrPayslipRows", {
+      orgId,
+      importId,
+      ...month,
+      employeeId: me!._id,
+      warehouseId: me!.warehouseId,
+      employeeCode: me!.code,
+      employeeName: me!.displayName,
+      paymentDate: "2026-01-31",
+      gross: 100,
+      deductions: 10,
+      net: 90,
+      sourceHash: "hash",
+      version: 1,
+      publishedAt: 2,
+    });
+    const corrections = await ctx.db.query("hrCorrectionRequests").collect();
+    const correction = corrections.find((row) => row.employeeId === me!._id)!;
+    return {
+      self: me!._id,
+      report: night!._id,
+      payslip,
+      correction: correction._id,
+      day: correction.businessDate,
+    };
+  });
+  await changeRole("ORG_ADMIN");
+  let request = 0;
+  const requestId = () => `screens-by-role-${(request += 1)}`;
+  const notice = await send(
+    world,
+    HR_USER,
+    "mutation",
+    "hr/announcements:saveDraft",
+    {
+      requestId: requestId(),
+      expectedVersion: 0,
+      title: "Fire drill",
+      body: "Meet at the gate at ten.",
+      audience: { mode: "ORGANIZATION", warehouseIds: [] },
+      acknowledgmentRequired: true,
+    },
+  );
+  await send(world, HR_USER, "mutation", "hr/announcements:publish", {
+    requestId: requestId(),
+    announcementId: notice.documentId,
+    expectedVersion: 1,
+  });
+  const leaveOf = async (subject: string, employeeId: string, from: string) => {
+    await send(world, HR_USER, "mutation", "hr/policies:reconcileOpening", {
+      requestId: requestId(),
+      employeeId,
+      type: "ANNUAL",
+      asOf: demo.today,
+      granted: 6,
+      used: 0,
+      reserved: 0,
+      paidUsed: 0,
+      paidReserved: 0,
+      sourceReference: "Signed register",
+      expectedVersion: 0,
+    });
+    const draft = { type: "ANNUAL", from, to: from, reason: "Family day" };
+    const preview = await send(
+      world,
+      subject,
+      "query",
+      "hr/leave:preview",
+      draft,
+    );
+    const sent = await send(world, subject, "mutation", "hr/leave:submit", {
+      requestId: requestId(),
+      expectedPreviewHash: preview.previewHash,
+      ...draft,
+    });
+    return sent.documentId as string;
+  };
+  // A working day of both people, soon.
+  let from = addDays(demo.today, 7);
+  while ([0, 6].includes(new Date(`${from}T00:00:00Z`).getUTCDay()))
+    from = addDays(from, 1);
+  return {
+    ...own,
+    period: demo.periodId,
+    version: demo.closedVersionId,
+    notice: notice.documentId as string,
+    leave: await leaveOf(HR_USER, own.self, from),
+    reportLeave: await leaveOf("local_hr_staff", own.report, from),
+  };
+}
+
+/** Stands where `error.tsx` does. */
+class PageError extends Component<
+  { readonly children: ReactNode },
+  { readonly error?: Error }
+> {
+  override state: { readonly error?: Error } = {};
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+  override render() {
+    return this.state.error === undefined ? (
+      this.props.children
+    ) : (
+      <p data-testid="page-error">{this.state.error.message}</p>
+    );
+  }
+}
+
+async function open(
+  path: string,
+  query: string,
+  ui: ReactNode,
+  hrWorkflow?: HrMessageWorkflow,
+) {
+  signIn(world, { subject: HR_USER, org_id: ORG_A });
+  place.path = path;
+  place.search = query === "" ? "" : `?${query}`;
+  window.history.replaceState({}, "", `/th${path}${place.search}`);
+  renderWithIntl(
+    <PageError>
+      <HrAccessProvider>
+        <ConvexEffectiveGrantsProvider>
+          <NavigationGuardProvider>
+            <Suspense fallback="loading">{ui}</Suspense>
+          </NavigationGuardProvider>
+        </ConvexEffectiveGrantsProvider>
+      </HrAccessProvider>
+    </PageError>,
+    {
+      environment: configuredEnvironment,
+      ...(hrWorkflow === undefined ? {} : { hrWorkflow }),
+    },
+  );
+  await answered();
+}
+
+/** Opens what is folded away on the page: tabs, details and side panels. */
+async function openEveryPart() {
+  const seen = new Set<string>();
+  for (let step = 0; step < 40; step += 1) {
+    const next = [
+      ...document.querySelectorAll<HTMLElement>(
+        `button:not(:disabled), summary, a[href*="${place.path}?"]`,
+      ),
+    ].find((part) => !seen.has(nameOf(part)));
+    if (next === undefined) return;
+    seen.add(nameOf(next));
+    act(() => {
+      fireEvent.mouseDown(next);
+      fireEvent.click(next);
+    });
+    await answered();
+  }
+}
+const nameOf = (part: HTMLElement) =>
+  `${part.tagName} ${part.getAttribute("aria-label") ?? part.textContent}`;
+
+afterEach(() => vi.restoreAllMocks());
+
+it("has a line for every page of the HR module", () => {
+  const files = globSync("**/page.tsx", {
+    cwd: "src/app/[locale]/(desktop)/hr",
+  }).map((file) => file.replace(/\/?page\.tsx$/, ""));
+  expect(files.length).toBeGreaterThan(0);
+  expect(Object.keys(PAGES).sort()).toEqual(files.sort());
+});
+
+it("finds a screen that asks what its reader may not open", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  await changeRole("HR_EMPLOYEE");
+  const Curious = () => <p>{String(useQuery(hrRefs.departmentOptions, {}))}</p>;
+  await open("/hr/today", "", <Curious />);
+  expect(screen.getByTestId("page-error")).toBeInTheDocument();
+  expect(refused).toEqual([
+    expect.stringContaining("hr/org:departmentOptions"),
+  ]);
+});
+
+it("a payroll officer finds closed periods to download, and nothing to close", async () => {
+  await changeRole("PAYROLL_OFFICER");
+  await open("/hr/periods", "", <HrPeriodsScreen />, "periods");
+  expect(screen.getByTestId("hr-period-export")).toBeEnabled();
+  expect(screen.queryByTestId("hr-period-new")).toBeNull();
+  expect(screen.queryByTestId("hr-month-close")).toBeNull();
+  expect(screen.queryByTestId("hr-period-revise")).toBeNull();
+  await changeRole("HR_ADMIN");
+  await open("/hr/periods", "", <HrPeriodsScreen />, "periods");
+  expect(screen.getAllByTestId("hr-period-new")).not.toEqual([]);
+});
+
+describe.each(ROLES)("as %s", (role) => {
+  beforeAll(() => changeRole(role));
+  it.each(VISITS)(
+    "opens $name",
+    async ({ path, query, render, workflow }) => {
+      // Commands are not the subject here: each stays unanswered.
+      for (const reference of Object.values(hrRefs))
+        registerTestMutation(reference, () => new Promise(() => undefined));
+      await open(path, query(records), render(records), workflow);
+      // The menu and search offer a page to exactly those it opens for.
+      const address = [path, query(records)].filter(Boolean).join("?");
+      const offered = HR_DESTINATIONS.filter(
+        ({ kind, href }) => kind !== "SECTION" && href === address,
+      );
+      if (offered.length > 0)
+        expect(screen.queryByTestId("hr-denied") === null).toBe(
+          offered.some(({ key }) => canOpenTarget({ key }, codesOf(role))),
+        );
+      await openEveryPart();
+      expect(refused).toEqual([]);
+      expect(screen.queryByTestId("page-error")).toBeNull();
+      expect(asked.size).toBeGreaterThan(0);
+    },
+    30_000,
+  );
+});
+
+const REST_ROWS =
+  "company organization holidays shifts leave notices payslips reminders documents devices access policy";
+it.each([
+  ["HR_OFFICER", "holidays shifts access policy"],
+  ["HR_ADMIN", REST_ROWS],
+])("%s finds only their own rows in HR settings", async (role, own) => {
+  await changeRole(role);
+  await open("/hr/settings", "section=rest", <HrSettingsScreen />, "settings");
+  expect(
+    screen
+      .getAllByTestId(/^hr-settings-row-/)
+      .map((row) => row.dataset.testid?.replace("hr-settings-row-", ""))
+      .join(" "),
+  ).toBe(own);
+});
+
+const SETTINGS_PAGES = [
+  ...SETTINGS_RULES,
+  "company",
+  "organization",
+  "holidays",
+  "leave",
+  "notices",
+  "payslips",
+  "reminders",
+  "documents",
+  "devices",
+  "access",
+  "policy",
+] as const;
+it.each([
+  ["HR_EMPLOYEE", []],
+  ["HR_OFFICER", ["holidays", "access", "policy"]],
+  ["HR_ADMIN", SETTINGS_PAGES],
+  ["PAYROLL_OFFICER", []],
+] as const)(
+  "%s opens only their own settings pages, and none asks for more",
+  async (role, own) => {
+    await changeRole(role);
+    const opened: string[] = [];
+    for (const section of SETTINGS_PAGES) {
+      await open(
+        "/hr/settings",
+        `section=${section}`,
+        <HrSettingsScreen />,
+        "settings",
+      );
+      if (screen.queryByTestId("hr-denied") === null) opened.push(section);
+      expect(screen.queryByTestId("page-error")).toBeNull();
+      cleanup();
+    }
+    expect(refused).toEqual([]);
+    expect(opened).toEqual(own);
+  },
+  30_000,
+);
+
+it.each([
+  ["PAYROLL_APPROVER", { form: false, facts: true, bank: false }],
+  ["PAYROLL_OFFICER", { form: false, facts: true, bank: true }],
+  ["HR_OFFICER", { form: true, facts: false, bank: true }],
+])("%s sees of an employee: %o", async (role, sees) => {
+  await changeRole(role);
+  await open(
+    "/hr/employees",
+    `mode=edit&employee=${records.report}`,
+    <HrEmployeesScreen />,
+    "employees",
+  );
+  expect({
+    form: document.querySelector("form") !== null,
+    facts: screen.queryByTestId("hr-employee-summary") !== null,
+    bank: screen.queryByTestId("hr-employee-payment") !== null,
+  }).toEqual(sees);
+  // Readers change nothing, in no part of the record.
+  if (!sees.form)
+    expect(
+      within(screen.getByTestId("hr-employee-profile")).queryAllByRole(
+        "button",
+      ),
+    ).toEqual([]);
+  expect(asked.has("hr/employeeProfile:employeePayment")).toBe(sees.bank);
+});

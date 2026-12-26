@@ -518,6 +518,45 @@ describe("partial batch management", () => {
     expect(result.value.units.map((u) => u.editable)).toEqual([false, true]);
     expect(result.value.units[0]!.lockReason).toBe("STORED");
   });
+  it("keeps goods on hold or booked on a truck out of a repack", async () => {
+    const { world, original, request, args } = await partialWorld();
+    const [, held, booked] = original;
+    const { buildingId } = await storageFixture(world);
+    await world.t.run(async (ctx) => {
+      await ctx.db.patch(held!._id, { holdReason: "Wet boxes" });
+      const shipmentId = await ctx.db.insert("stockShipments", {
+        orgId: world.orgA,
+        warehouseId: args.warehouseId,
+        buildingId,
+        number: "S-000001",
+        status: "PLANNED",
+        leavesOn: "2027-01-01",
+        lines: [],
+        createdAt: 1,
+        updatedAt: 1,
+        createdByUserId: world.userA,
+        updatedByUserId: world.userA,
+      });
+      await ctx.db.patch(booked!._id, { shipmentId });
+    });
+    const result = (await call(world, management.get, request)) as {
+      value: { units: Array<{ lockReason: string | null }> };
+    };
+    expect(result.value.units.map((u) => u.lockReason)).toEqual([
+      "STORED",
+      "UNAVAILABLE",
+      "UNAVAILABLE",
+    ]);
+    for (const unit of [held!, booked!])
+      expect(
+        await call(world, management.repackAvailable, {
+          ...request,
+          requestId: unit._id,
+          unitIds: [unit._id],
+          packages: [{ ...row, quantity: unit.quantity }],
+        }),
+      ).toMatchObject({ value: { written: false } });
+  });
 });
 
 async function storageFixture(world: ConvexTenantWorld) {

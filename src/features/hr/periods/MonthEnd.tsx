@@ -14,6 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useQuery } from "@/lib/convex/react";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { HR_CODES, hrPeriodPath, ROUTES } from "@/lib/navigation";
+import { HR_PERIOD_CODES } from "@/lib/navigationHr";
 
 import { addDays } from "../format";
 import { HrPagedState, useHrPagedQuery } from "../HrPagedList";
@@ -74,9 +75,10 @@ export function MonthEnd({ onStep, returnedFrom }: StepProps) {
   const back = useHrBack();
   const { today } = useHrAccess();
   const canClose = useHrCan(HR_CODES.close);
+  const canRead = useHrCan(HR_PERIOD_CODES);
   const { view } = useHrPagedQuery(
     hrRefs.periodsPage,
-    canClose ? {} : "skip",
+    canRead ? {} : "skip",
     "month-end",
   );
   const { months, month, chosen, choose } = usePeriodChoice(
@@ -135,7 +137,7 @@ export function MonthEnd({ onStep, returnedFrom }: StepProps) {
           </Button>
         ) : null}
       </PageHeader>
-      <HrGate code={HR_CODES.close} allowUnsupportedTimezone>
+      <HrGate code={HR_PERIOD_CODES} allowUnsupportedTimezone>
         <HrPagedState
           view={view}
           refused={(code) => <HrInlineError code={code} />}
@@ -152,7 +154,7 @@ export function MonthEnd({ onStep, returnedFrom }: StepProps) {
               )}
               {month === undefined || chosen === undefined ? (
                 <EmptyState
-                  title={t("empty")}
+                  title={t(canClose ? "empty" : "noneClosed")}
                   action={
                     <NewPeriod onStep={onStep} returnedFrom={returnedFrom} />
                   }
@@ -419,9 +421,12 @@ function OtherMonths({
   );
 }
 
+/** Nothing for somebody who may only download what is closed. */
 function NewPeriod({ onStep, returnedFrom }: StepProps) {
   const t = useTranslations("Hr.monthEnd");
   const { timezoneSupported } = useHrAccess();
+  const canClose = useHrCan(HR_CODES.close);
+  if (!canClose) return null;
   return (
     <Button
       type="button"

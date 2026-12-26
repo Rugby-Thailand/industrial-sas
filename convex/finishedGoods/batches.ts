@@ -37,7 +37,7 @@ import { command, compact, created, failure, stamp } from "./commands";
 import {
   firstActiveMove,
   isHere,
-  nextCode,
+  nextPalletCode,
   palletOf,
   productOf,
 } from "./records";
@@ -400,7 +400,7 @@ async function save(
             preparationBatchId: batchId,
             batchRevision: revision,
             storageFormat: args.storageFormat,
-            code: await nextCode(ctx, args.warehouseId, "pallet"),
+            code: await nextPalletCode(ctx, args.warehouseId),
             quantity: row.quantity!,
             ...compact({
               lengthMm: row.lengthMm,
@@ -652,33 +652,5 @@ export const pageLegacyUnits = queryWithOrg({
       matchesDocument: (unit) => !unit.preparationBatchId && isHere(unit),
       matches: () => true,
     });
-  },
-});
-export const resolveUnitBatch = queryWithOrg({
-  args: {
-    warehouseId: v.id("warehouses"),
-    productId: v.id("finishedGoodsProducts"),
-    palletId: v.id("finishedGoodsPallets"),
-  },
-  returns: v.any(),
-  permissionCode: READ,
-  target: { table: "finishedGoodsPallets" },
-  warehouseId: (a) => a.warehouseId,
-  handler: async (ctx, args) => {
-    const unit = await palletOf(ctx, args);
-    if (!unit || unit.productId !== args.productId) return null;
-    const batch = unit.preparationBatchId
-      ? await batchOf(ctx, args.warehouseId, unit.preparationBatchId)
-      : null;
-    if (
-      unit.preparationBatchId &&
-      (!batch || batch.productId !== args.productId)
-    )
-      return null;
-    return {
-      batchId: batch?._id ?? null,
-      editable: await editableUnits(ctx, [unit]),
-      unit: await createUnitReader(ctx)(unit),
-    };
   },
 });

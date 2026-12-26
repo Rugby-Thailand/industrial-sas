@@ -62,7 +62,9 @@ const pendingApproval = applied({
 
 const SEEDED_ROLE = {
   _id: "role-org-admin",
-  name: "Organization Admin",
+  key: "ORG_ADMIN",
+  // Stored in English; the screens name a built-in role by its key.
+  name: "Stored administrator name",
   description: "Built-in administrator template",
   status: "ACTIVE",
   seeded: true,
@@ -76,8 +78,11 @@ const SEEDED_ROLE = {
   pendingAddedCodes: [],
 };
 
+const ADMIN_LABEL = "Organization administrator";
+
 const CUSTOM_ROLE = {
   _id: "role-clerk",
+  key: "custom_clerk",
   name: "Warehouse Clerk",
   description: "Reads and scans without permanent delete",
   status: "ACTIVE",
@@ -122,21 +127,25 @@ const APPROVALS = [
     _id: "apr-1",
     kind: "ROLE_EDIT",
     roleName: CUSTOM_ROLE.name,
+    role: CUSTOM_ROLE,
     targetMemberName: null,
     requestedByName: "Admin Alice",
     expiresAt: Date.UTC(2026, 11, 10, 9, 0),
     addedCodes: [CODE.scanRecords.delete],
     canApprove: false,
+    blockedBy: "SELF_APPROVAL",
   },
   {
     _id: "apr-2",
     kind: "ROLE_ASSIGNMENT",
     roleName: SEEDED_ROLE.name,
+    role: SEEDED_ROLE,
     targetMemberName: "Clerk Bob",
     requestedByName: "Admin Brian",
     expiresAt: Date.UTC(2026, 11, 10, 10, 0),
     addedCodes: [CODE.accessAdministration.update],
     canApprove: true,
+    blockedBy: null,
   },
 ];
 
@@ -238,6 +247,77 @@ async function expectBackLeavesAccess() {
 }
 
 describe("AccessScreen", () => {
+  it.each(["members", "roles", "approvals"] as const)(
+    "names a built-in role in Thai on the %s tab, never by its stored name",
+    (tab) => {
+      renderWithIntl(
+        <NavigationGuardProvider>
+          <AccessScreen initialTab={tab} />
+        </NavigationGuardProvider>,
+        { locale: "th" },
+      );
+      expect(screen.getAllByText(/ผู้ดูแลองค์กร/u)[0]).toBeVisible();
+      expect(screen.queryByText(new RegExp(SEEDED_ROLE.name, "u"))).toBeNull();
+      // A custom role has only its own name.
+      expect(
+        screen.getAllByText(new RegExp(CUSTOM_ROLE.name, "u"))[0],
+      ).toBeVisible();
+    },
+  );
+
+  it("says that a payroll role needs every workplace, only to a member who has some", () => {
+    const approver = {
+      ...SEEDED_ROLE,
+      _id: "role-approver",
+      key: "PAYROLL_APPROVER",
+      permissionCodes: [CODE.hrPayroll.read, CODE.hrPayroll.approve],
+    };
+    const [self, bob] = MEMBERS;
+    queries.set(
+      getFunctionName(access.listRoles),
+      ok({ roles: [CUSTOM_ROLE, approver], singleAdminOrg: false }),
+    );
+    queries.set(
+      getFunctionName(access.listMembers),
+      ok({
+        members: [
+          self,
+          bob,
+          {
+            ...bob,
+            membershipId: "mem-all",
+            scopeMode: "ORG_WIDE",
+            warehouses: [],
+          },
+        ],
+      }),
+    );
+    renderAccessScreen("members");
+    const give = (membershipId: string) => {
+      fireEvent.click(
+        within(
+          screen.getByTestId(`access-member-row-${membershipId}`),
+        ).getByRole("button", { name: "Manage roles" }),
+      );
+      const sheet = screen.getByTestId("access-member-roles-sheet");
+      expect(
+        within(sheet).queryByTestId("access-member-payroll-scope"),
+      ).toBeNull();
+      fireEvent.click(
+        within(sheet).getByRole("checkbox", { name: "Pay approver" }),
+      );
+      return within(sheet);
+    };
+    const some = give("mem-bob");
+    expect(some.getByTestId("access-member-payroll-scope")).toBeVisible();
+    // It warns; the administrator may still widen the workplaces afterwards.
+    expect(some.getByTestId("access-member-save-roles")).toBeEnabled();
+    fireEvent.click(some.getByRole("button", { name: "Cancel" }));
+    expect(
+      give("mem-all").queryByTestId("access-member-payroll-scope"),
+    ).toBeNull();
+  });
+
   it("keeps Chat and Staff LINE hidden without the entitlement", () => {
     renderAccessScreen();
     expect(screen.queryByRole("columnheader", { name: "Chat" })).toBeNull();
@@ -400,7 +480,7 @@ describe("AccessScreen", () => {
       );
       const dupDialog = screen.getByTestId("access-duplicate-role-dialog");
       expect(within(dupDialog).getByLabelText(/Role name/)).toHaveValue(
-        "Organization Admin (Copy)",
+        `${ADMIN_LABEL} (Copy)`,
       );
       fireEvent.change(within(dupDialog).getByLabelText(/Role name/), {
         target: { value: "Custom Admin Copy" },
@@ -588,7 +668,7 @@ describe("AccessScreen", () => {
       expect(sheet).toHaveTextContent("BN · Bang Na");
 
       fireEvent.click(
-        within(sheet).getByRole("checkbox", { name: SEEDED_ROLE.name }),
+        within(sheet).getByRole("checkbox", { name: ADMIN_LABEL }),
       );
       fireEvent.click(within(sheet).getByTestId("access-member-save-roles"));
 
@@ -618,7 +698,7 @@ describe("AccessScreen", () => {
       );
       const sheet = screen.getByTestId("access-member-roles-sheet");
       fireEvent.click(
-        within(sheet).getByRole("checkbox", { name: SEEDED_ROLE.name }),
+        within(sheet).getByRole("checkbox", { name: ADMIN_LABEL }),
       );
       return sheet;
     };
@@ -711,6 +791,30 @@ describe("AccessScreen", () => {
         ).not.toBeInTheDocument(),
       );
       await expectBackLeavesAccess();
+    });
+
+    it("says why Approve is unavailable when the person who asked holds the role, and still offers Reject", () => {
+      queries.set(
+        getFunctionName(access.listPendingApprovals),
+        ok({
+          approvals: [
+            {
+              ...APPROVALS[1]!,
+              kind: "ROLE_EDIT",
+              targetMemberName: null,
+              canApprove: false,
+              blockedBy: "REQUESTER_HOLDS_ROLE",
+            },
+          ],
+        }),
+      );
+      renderAccessScreen("approvals");
+      const row = within(screen.getByTestId("access-approval-row-apr-2"));
+      expect(row.getByRole("button", { name: "Approve" })).toBeDisabled();
+      expect(row.getByRole("button", { name: "Reject" })).toBeEnabled();
+      expect(
+        row.getByText(/The administrator who asked now holds this role/),
+      ).toBeVisible();
     });
 
     it("shows the self-approval refusal in the decision dialog", async () => {

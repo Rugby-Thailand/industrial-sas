@@ -129,9 +129,7 @@ vi.mock("@/components/providers/AiUsageAccessProvider", () => ({
 vi.mock("@/components/providers/HrAccessProvider", () => ({
   useHrAccess: () => ({
     status: "READY",
-    permissions: route.aiUsageOnly
-      ? []
-      : ["hr.self.access", "hr.team.review", "hr.admin.manage"],
+    permissions: route.aiUsageOnly ? [] : [...HR_ADMIN_PERMISSION_CODES],
     identityKey: route.aiUsageOnly ? null : "org-a:user-a",
     organizationName: "Demo Co",
     today: "2026-10-13",
@@ -173,6 +171,7 @@ vi.mock("@/components/shell/NavigationPendingIndicator", () => ({
 }));
 
 import { useDraftGuard } from "@/components/providers/draftGuard";
+import { HR_ADMIN_PERMISSION_CODES } from "../../convex/lib/permissions";
 
 function initialRouteTree(
   requestKey: AppRouterState["root"]["tree"]["requestKey"],

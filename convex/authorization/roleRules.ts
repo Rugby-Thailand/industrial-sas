@@ -25,6 +25,7 @@ import {
   validateRoleCellSelection,
   type RoleCellSelectionProblem,
 } from "../model/authorization/featureRegistry";
+import { isBuiltinRoleName } from "../model/authorization/builtinRoleNames";
 import {
   withBridgedCodes,
   type SplitMarkers,
@@ -299,16 +300,22 @@ export function normalizeRoleText(input: {
   };
 }
 
-/** Active role names are unique in an organization, ignoring case (E2.1). */
+/**
+ * Active role names are unique in an organization, ignoring case (E2.1), and
+ * no custom role may be called what a built-in role is called on screen. A
+ * role may keep the name it has, also when a built-in one came after it.
+ */
 export async function nameTaken(
   tenantDb: TenantDocumentAccess,
   name: string,
-  exceptRoleId?: Id<"roles">,
+  except?: Doc<"roles">,
 ): Promise<boolean> {
+  if (name === except?.name) return false;
+  if (isBuiltinRoleName(name)) return true;
   const wanted = name.toLocaleLowerCase();
   return (await listOrgRoles(tenantDb)).some(
     (role) =>
-      role._id !== exceptRoleId &&
+      role._id !== except?._id &&
       role.status === "ACTIVE" &&
       role.name.trim().toLocaleLowerCase() === wanted,
   );

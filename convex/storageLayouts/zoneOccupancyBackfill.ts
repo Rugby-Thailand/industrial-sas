@@ -21,15 +21,14 @@ import {
   rebuildZoneOccupancy,
   ZONE_OCCUPANCY_VERSION,
 } from "../lib/zoneOccupancy";
-import { layoutGeneration, rebuildZoneSurface } from "../lib/zoneSurfaces";
 
 /**
  * Read calls (index ranges and gets) after which a backfill page stops
  * rebuilding zones and resumes the same page in the next transaction. The
  * check runs before each zone, so the zone that crosses it still runs: a
- * full zone costs up to ~3,500 (500 pallets with stack facts, 5 each; its
- * layout surface's 500 positions and their locations), which must still fit
- * the 4,096-read transaction limit on top of this.
+ * full zone costs up to ~2,000 (500 placements, and 500 pallets with their
+ * moves, 3 each), which must still fit the 4,096-read transaction limit on top
+ * of this.
  */
 const REBUILD_READ_BUDGET = 500;
 /** Overflowed zones scheduled per page of a warehouse's re-check walk. */
@@ -100,7 +99,7 @@ export const run = internalMutation({
     superseded: v.boolean(),
     rebuilt: v.number(),
     isDone: v.boolean(),
-    /** Zone-scoped readers (recommendations) may use the rows. */
+    /** Zone-scoped readers may use the rows. */
     ready: v.boolean(),
     /** For the operator: no cross-building placement or overflowed zone left. */
     buildingReady: v.boolean(),
@@ -136,31 +135,29 @@ export const run = internalMutation({
       };
     const runId = starting ? crypto.randomUUID() : args.runId!;
     if (starting) {
-      // Capture before any page is built. Maintained layout writes can advance
-      // this stamp after refreshing affected surfaces; legacy writes cannot.
-      const generations = {
+      const fields = {
+        // Capture before any page is built.
         summaryGeneration:
           (await ensureSummaryReadiness(db, args.warehouseId))?.generation ?? 0,
-        layoutGeneration: await layoutGeneration(db, args.warehouseId),
+        ready: false,
+        version: ZONE_OCCUPANCY_VERSION,
+        runId,
       };
       if (state)
         await ctx.db.patch(state._id, {
-          ready: false,
+          ...fields,
           blocked: false,
           stale: false,
           overflow: false,
-          ...generations,
-          version: ZONE_OCCUPANCY_VERSION,
-          runId,
+          // Nothing keeps `storageZoneSurfaces` any longer. After a rollback
+          // the older code must not trust the rows this run leaves behind.
+          layoutGeneration: undefined,
         });
       else
         await ctx.db.insert("storageZoneOccupancyReadiness", {
           orgId,
           warehouseId: args.warehouseId,
-          version: ZONE_OCCUPANCY_VERSION,
-          ready: false,
-          runId,
-          ...generations,
+          ...fields,
         });
     }
     const resume = starting ? null : decodeResume(args.cursor);
@@ -178,28 +175,11 @@ export const run = internalMutation({
     const done = new Set(resume?.done ?? []);
     let spent = 0;
     let rebuilt = 0;
-    const buildings = new Map<
-      string,
-      Promise<Doc<"storageBuildings"> | null>
-    >();
-    const readBuilding = (id: string) => {
-      let pending = buildings.get(id);
-      if (!pending) {
-        pending = db.get<Doc<"storageBuildings">>("storageBuildings", id);
-        buildings.set(id, pending);
-      }
-      return pending;
-    };
     // Always rebuild at least one zone, so every transaction makes progress.
     for (const zone of page.page) {
       if (done.has(zone._id)) continue;
       if (rebuilt > 0 && spent >= budget) break;
       spent += await rebuildZoneOccupancy(db, zone);
-      // Its layout surface, stamped with this run (rows of other runs belong
-      // to zones deleted since, which readers skip).
-      spent += (
-        await rebuildZoneSurface(db, zone._id, runId, readBuilding, zone)
-      ).read;
       done.add(zone._id);
       rebuilt++;
     }
@@ -224,15 +204,10 @@ export const run = internalMutation({
       // be hidden by stamping the current generation over earlier pages.
       const summaryGeneration =
         (await ensureSummaryReadiness(db, args.warehouseId))?.generation ?? 0;
-      const currentLayoutGeneration = await layoutGeneration(
-        db,
-        args.warehouseId,
-      );
       ready =
         final !== null &&
         final.stale !== true &&
-        final.summaryGeneration === summaryGeneration &&
-        final.layoutGeneration === currentLayoutGeneration;
+        final.summaryGeneration === summaryGeneration;
       buildingReady = ready && (await buildingScopeClear(db, args.warehouseId));
       if (final)
         await ctx.db.patch(final._id, {
@@ -301,19 +276,11 @@ export const sweep = internalMutation({
           q.eq("orgId", warehouse.orgId).eq("warehouseId", warehouse._id),
         )
         .unique();
-      const layout = await ctx.db
-        .query("storageCatalogueSignals")
-        .withIndex("by_orgId_warehouseId", (q) =>
-          q.eq("orgId", warehouse.orgId).eq("warehouseId", warehouse._id),
-        )
-        .unique();
       if (
         row?.ready &&
         row.stale !== true &&
         row.version === ZONE_OCCUPANCY_VERSION &&
-        (row.summaryGeneration ?? 0) === (legacy?.generation ?? 0) &&
-        // Layout writes by code that does not maintain zone surfaces.
-        row.layoutGeneration === (layout?.generation ?? 0)
+        (row.summaryGeneration ?? 0) === (legacy?.generation ?? 0)
       ) {
         // Writes skip overflowed zones, so only a re-check notices one that
         // fell back under the cap and can serve building readers again. Every
@@ -446,16 +413,8 @@ export const health = internalQuery({
         ],
       )
       .take(100);
-    const generation = await layoutGeneration(db, args.warehouseId);
     return {
       ready: row?.ready === true && row.stale !== true,
-      /** Recommendations may also use zone surfaces (layout in step). */
-      surfacesReady:
-        row?.ready === true &&
-        row.stale !== true &&
-        row.layoutGeneration === generation,
-      layoutGeneration: row?.layoutGeneration ?? null,
-      currentLayoutGeneration: generation,
       version: row?.version ?? null,
       currentVersion: ZONE_OCCUPANCY_VERSION,
       runId: row?.runId ?? null,

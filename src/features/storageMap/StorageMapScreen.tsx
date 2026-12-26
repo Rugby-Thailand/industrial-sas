@@ -9,9 +9,11 @@ import { QueryGate } from "@/components/system/QueryGate";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useBrowserQuery } from "@/hooks/useBrowserQuery";
 import { useBusinessDate } from "@/hooks/useBusinessClock";
 import { useQuery } from "@/lib/convex/react";
 import { stockBoardRefs, type StockBuilding } from "@/lib/convex/stockApi";
+import { useEffectiveWarehouse } from "@/lib/workspace/useEffectiveWarehouse";
 import { AskAhead } from "./data/AskAhead";
 import { partsOf } from "./data/boardStock";
 import {
@@ -41,7 +43,7 @@ export function StorageMapScreen() {
     <>
       <h1 className="sr-only">{t("title")}</h1>
       <QueryGate scope="WAREHOUSE" loadingLabel={t("loading")}>
-        {(warehouseId) => <Warehouse warehouseId={warehouseId} />}
+        {(warehouseId) => <LinkedWarehouse active={warehouseId} />}
       </QueryGate>
     </>
   );
@@ -55,6 +57,16 @@ function Loading() {
       <Skeleton className="size-full" />
     </div>
   );
+}
+
+/** A link can name a pallet of another warehouse, and that warehouse opens. */
+function LinkedWarehouse({ active }: { readonly active: string }) {
+  const { search } = useBrowserQuery();
+  const { warehouseId } = useEffectiveWarehouse(
+    active,
+    new URLSearchParams(search).get("warehouseId") ?? undefined,
+  );
+  return <Warehouse warehouseId={warehouseId} />;
 }
 
 function Warehouse({ warehouseId }: { readonly warehouseId: string }) {

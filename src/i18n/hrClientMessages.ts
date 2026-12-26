@@ -114,6 +114,7 @@ const WORKFLOWS = {
   settings: {
     hr: [
       "settings",
+      "settingsPages",
       "holidays",
       ...siteFilters,
       "pager",

@@ -32,7 +32,7 @@ import {
   firstActiveMove,
   hasHeldPlacement,
   isHere,
-  nextCode,
+  nextPalletCode,
   productOf,
 } from "./records";
 
@@ -196,7 +196,7 @@ export const repackAvailable = mutationWithOrg({
             preparationBatchId: batch._id,
             batchRevision: revision,
             storageFormat: batch.storageFormat,
-            code: await nextCode(ctx, batch.warehouseId, "pallet"),
+            code: await nextPalletCode(ctx, batch.warehouseId),
             quantity: row.quantity,
             ...compact({
               lengthMm: row.lengthMm,

@@ -39,6 +39,12 @@ vi.mock("@/components/providers/WorkspaceProvider", () => ({
     failed: false,
   }),
 }));
+vi.mock("@/components/providers/EffectiveGrantsContext", async (original) =>
+  (await import("@tests/fixtures/effective-grants")).effectiveGrantsModule(
+    original,
+    () => ["hr.holidays.read"],
+  ),
+);
 vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push: state.push, replace: vi.fn() }),
   usePathname: () => "/hr/today",
@@ -108,7 +114,13 @@ beforeEach(() => {
   state.push.mockImplementation(() => arrival.notify());
   state.access = {
     status: "READY",
-    permissions: ["hr.self.access", "hr.team.review", "hr.admin.manage"],
+    permissions: [
+      "hr.self.access",
+      "hr.team.review",
+      "hr.people.read",
+      "hr.people.manage",
+      "hr.rules.manage",
+    ],
     today: "2026-10-09",
     timezone: "Asia/Bangkok",
     timezoneSupported: true,
@@ -227,7 +239,10 @@ describe("focus after the search dialog closes", () => {
             open={open}
             mode="SEARCH"
             aiAvailable={false}
-            granted={state.access.permissions as string[]}
+            granted={[
+              ...(state.access.permissions as string[]),
+              "hr.holidays.read",
+            ]}
             pageContext={null}
             onOpenChange={setOpen}
             onModeChange={() => undefined}

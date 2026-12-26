@@ -155,8 +155,6 @@ export const apply = mutationWithOrg({
     ...site,
     key: v.string(),
     revision: v.optional(v.string()),
-    /** Rename places of other buildings that use a code of this plan. */
-    renameOld: v.optional(v.boolean()),
   },
   returns: applyOutcome,
   permissionCode: EDIT_LAYOUT,
@@ -170,16 +168,13 @@ export const apply = mutationWithOrg({
     });
     const assessment = await findPlan(ctx, args);
     if (!assessment) return refuse("NOT_FOUND");
-    const { drawn } = assessment;
+    const { drawn, blocks } = assessment;
     if (
       drawn &&
       args.revision !== undefined &&
       args.revision !== drawn.rows.revision
     )
       return refuse("PLAN_CHANGED");
-    const blocks = args.renameOld
-      ? assessment.blocks.filter(({ kind }) => kind !== "CODE_USED")
-      : assessment.blocks;
     if (!drawn || blocks.length) return refuse("BLOCKED", blocks);
     return {
       written: true as const,
@@ -355,28 +350,36 @@ const member = {
   clerkOrganizationId: v.string(),
 };
 
-/**
- * The next step of the first plan that is not up to date, as this member and
- * with their rights: the same functions, for a terminal without a browser.
- */
+/** Runs functions as this member and with their rights, without a browser. */
+function asMember(
+  ctx: MutationCtx,
+  member: {
+    readonly clerkUserId: string;
+    readonly clerkOrganizationId: string;
+  },
+) {
+  const identity = {
+    subject: member.clerkUserId,
+    org_id: member.clerkOrganizationId,
+    issuer: "layout-plans",
+    tokenIdentifier: `layout-plans|${member.clerkUserId}`,
+  };
+  const source = { auth: { getUserIdentity: async () => identity } };
+  return async <Value>(ref: object, input: object) => {
+    const result = (await tenantHandler(ref)(ctx, source, input)) as
+      { ok: true; value: Value } | { ok: false };
+    if (!result.ok) throw new Error("This member may not change layouts");
+    return result.value;
+  };
+}
+
+/** The next step of the first plan that is not up to date. */
 export const applyNextAs = internalMutation({
   args: member,
   returns: v.union(v.null(), v.object({ key: v.string(), left: v.number() })),
   handler: async (ctx: MutationCtx, args) => {
     const { warehouseId } = args;
-    const identity = {
-      subject: args.clerkUserId,
-      org_id: args.clerkOrganizationId,
-      issuer: "layout-plans",
-      tokenIdentifier: `layout-plans|${args.clerkUserId}`,
-    };
-    const source = { auth: { getUserIdentity: async () => identity } };
-    const run = async <Value>(ref: object, input: object) => {
-      const result = (await tenantHandler(ref)(ctx, source, input)) as
-        { ok: true; value: Value } | { ok: false };
-      if (!result.ok) throw new Error("This member may not change layouts");
-      return result.value;
-    };
+    const run = asMember(ctx, args);
     const plans = await run<{ key: string; upToDate: boolean }[]>(list, {
       warehouseId,
     });

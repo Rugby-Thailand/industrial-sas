@@ -28,7 +28,7 @@ const state = vi.hoisted(() => ({
   auth: { sessionId: "session-a", isSignedIn: true },
   access: {
     status: "READY",
-    permissions: ["hr.self.access", "hr.admin.manage"],
+    permissions: ["hr.self.access", "hr.payslips.manage"],
     timezone: "Asia/Bangkok",
     timezoneSupported: true,
     today: "2026-10-12",
@@ -134,7 +134,7 @@ beforeEach(() => {
   state.getToken.mockReset().mockResolvedValue("fresh-provider-token");
   state.reverify.mockReset();
   state.clearAuth.mockReset();
-  state.access.permissions = ["hr.self.access", "hr.admin.manage"];
+  state.access.permissions = ["hr.self.access", "hr.payslips.manage"];
   state.auth.sessionId = "session-a";
   state.auth.isSignedIn = true;
   state.query.mockReturnValue(envelope(list()));

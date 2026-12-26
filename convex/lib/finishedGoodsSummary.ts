@@ -1,10 +1,8 @@
-import type { GenericMutationCtx } from "convex/server";
-import type { DataModel, Doc } from "../_generated/dataModel";
+import type { Doc } from "../_generated/dataModel";
 import { trackDailyHistory } from "./dailyHistory";
 import { DEFAULT_TIMEZONE } from "./organizationDefaults";
 import type { TenantDocumentAccess, TenantOwnedDocument } from "./tenantDb";
 import { refreshZoneOccupancy } from "./zoneOccupancy";
-import { trackSurfaceWrites } from "./zoneSurfaces";
 import { adjustWarehouseTotals, TOTAL_FIELDS } from "./warehouseTotals";
 
 const VERSION = 1;
@@ -367,7 +365,6 @@ const isWarehouseRowTable = (
 export const FINISHED_GOODS_SOURCE_TABLES: ReadonlySet<string> = new Set([
   ...WAREHOUSE_ROW_TABLES,
   "finishedGoodsPlacements",
-  "locations",
   // Daily history only (`./dailyHistory`).
   "finishedGoodsJobScans",
 ]);
@@ -378,10 +375,8 @@ export const FINISHED_GOODS_SOURCE_TABLES: ReadonlySet<string> = new Set([
  */
 export function trackFinishedGoodsWrites(
   db: TenantDocumentAccess,
-  scheduler?: GenericMutationCtx<DataModel>["scheduler"],
   timezone: string = DEFAULT_TIMEZONE,
 ) {
-  const surfaces = trackSurfaceWrites(db);
   const history = trackDailyHistory(db, timezone);
   const touched = new Set<string>();
   const warehouses = new Set<string>();
@@ -389,8 +384,6 @@ export function trackFinishedGoodsWrites(
   // Zone occupancy: placements and the zones they left or entered.
   const placements = new Set<string>();
   const zones = new Set<string>();
-  // Pallets carrying a written placement (their occupancy stack facts).
-  const supports = new Set<string>();
   // Products as they were before this mutation (null: inserted by it).
   const productsBefore = new Map<
     string,
@@ -426,7 +419,7 @@ export function trackFinishedGoodsWrites(
     if (table === "finishedGoodsPallets") touched.add(id);
     if (
       table === "finishedGoodsPlacements" &&
-      (!patched || "zoneId" in patched || "supportPalletId" in patched)
+      (!patched || "zoneId" in patched)
     ) {
       placements.add(id);
       const row = await db.get<Doc<"finishedGoodsPlacements">>(
@@ -434,8 +427,6 @@ export function trackFinishedGoodsWrites(
         id,
       );
       if (row) zones.add(row.zoneId);
-      // The pallet it rests on (before and after): its stack facts change.
-      if (row?.supportPalletId) supports.add(row.supportPalletId);
     }
     if (isWarehouseRowTable(table)) {
       const row = await db.get<
@@ -453,10 +444,8 @@ export function trackFinishedGoodsWrites(
           row.warehouseId,
         );
       }
-      surfaces.note(table, id, row, inserted);
       read = row;
     }
-    if (table === "locations") surfaces.note(table, id, null, inserted);
     if (table === "finishedGoodsMoves") {
       const move = read as Doc<"finishedGoodsMoves"> | null | undefined;
       if (move) touched.add(move.palletId);
@@ -518,11 +507,9 @@ export function trackFinishedGoodsWrites(
       const zoneChanges = await refreshZoneOccupancy(db, {
         zones,
         placements,
-        pallets: new Set([...touched, ...supports]),
+        pallets: touched,
       });
       await history.flush(zoneChanges);
-      // Each warehouse's layout generation before and after this mutation.
-      const generations = new Map<string, { before: number; after: number }>();
       for (const warehouseId of storageWarehouses) {
         const state = await db
           .byIndex<Doc<"storageCatalogueSignals">>(
@@ -540,10 +527,7 @@ export function trackFinishedGoodsWrites(
             warehouseId,
             generation: 1,
           });
-        const before = state?.generation ?? 0;
-        generations.set(warehouseId, { before, after: before + 1 });
       }
-      await surfaces.flush(generations, scheduler);
       for (const warehouseId of warehouses) {
         // A sharded change counter: concurrent writers rarely share a shard,
         // and readers derive the continuation token from the shard sum.

@@ -17,7 +17,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import {
   finishedGoodProduct,
-  measuredPalletDetail,
+  measuredPallet,
   querySuccess,
   savedProductOutcome,
 } from "@tests/fixtures/finished-goods-ui";
@@ -46,7 +46,6 @@ vi.mock("convex/react", () => ({
       : batchTestResponse(
           getFunctionName(ref),
           mocks.query(getFunctionName(ref), args),
-          args,
         ),
   useMutation: () =>
     Object.assign(mocks.write, { withOptimisticUpdate: () => mocks.write }),
@@ -117,7 +116,7 @@ async function newProductPage() {
 }
 import { ProductBatches } from "./ProductBatches";
 const unit = {
-  ...measuredPalletDetail.pallet,
+  ...measuredPallet,
   _id: "unit-a",
   code: "P-A",
   preparationBatchId: "batch-a",

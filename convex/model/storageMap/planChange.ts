@@ -180,9 +180,8 @@ export function planChange(
   };
 }
 
-/** One piece of work: a place to rename, archive, change or add. */
-export type PlanTask<Clash> =
-  | { readonly kind: "rename"; readonly clash: Clash }
+/** One piece of work: a place to archive, change or add. */
+export type PlanTask =
   | { readonly kind: "remove"; readonly stored: StoredPlace }
   | {
       readonly kind: "write";
@@ -190,21 +189,17 @@ export type PlanTask<Clash> =
       readonly stored?: StoredPlace;
     };
 
-const weight = (task: PlanTask<unknown>) =>
-  1 + (task.kind === "rename" ? 0 : (task.stored?.spots ?? 0));
+const weight = (task: PlanTask) => 1 + (task.stored?.spots ?? 0);
 
 /**
- * The next part of the work, at most `size` places. Codes are freed before a
- * place takes them. The work left is whatever the next call still finds, so
- * stopping half way loses nothing.
+ * The next part of the work, at most `size` places. The work left is whatever
+ * the next call still finds, so stopping half way loses nothing.
  */
-export function nextTasks<Clash>(
+export function nextTasks(
   change: PlanChange,
-  renames: readonly Clash[],
   size: number,
-): { readonly tasks: readonly PlanTask<Clash>[]; readonly left: number } {
-  const all: PlanTask<Clash>[] = [
-    ...renames.map((clash) => ({ kind: "rename" as const, clash })),
+): { readonly tasks: readonly PlanTask[]; readonly left: number } {
+  const all: PlanTask[] = [
     ...change.removed.map((stored) => ({ kind: "remove" as const, stored })),
     ...change.changed.map(({ plan, stored }) => ({
       kind: "write" as const,
@@ -222,13 +217,6 @@ export function nextTasks<Clash>(
     count++;
   }
   return { tasks: all.slice(0, count), left: all.length - count };
-}
-
-/** `OLD-` and the code, then `-2`, `-3`, until nobody uses it. */
-export function oldCode(code: string, taken: (code: string) => boolean) {
-  let next = `OLD-${code}`;
-  for (let n = 2; taken(next); n++) next = `OLD-${code}-${n}`;
-  return next;
 }
 
 /** Places that may only change while nothing is on them. */

@@ -31,7 +31,6 @@
     "draft": "ฉบับร่าง",
     "active": "ใช้งานอยู่",
     "archived": "เก็บถาวร",
-    "cancel": "ยกเลิก",
     "layoutActions": {
       "buildingStatusColumn": "สถานะอาคาร",
       "buildingStatusRowHint": "เปลี่ยนได้ที่อาคาร ไม่ใช่รายจุด"
