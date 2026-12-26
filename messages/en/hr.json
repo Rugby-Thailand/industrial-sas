@@ -1036,7 +1036,8 @@
       "PAYROLL_BANK_FILE_MADE": "The bank file was downloaded. State first that the bank did not pay it",
       "PAY_ACCOUNT_OWN_CHANGE": "You changed this account yourself, so somebody else has to approve it",
       "WARNING_NOT_OPEN": "This letter was already acknowledged or cancelled",
-      "STATEMENT_INVALID": "The statement is too long"
+      "STATEMENT_INVALID": "The statement is too long",
+      "PAYROLL_BANK_FILE_EXISTS": "There is a bank file already. Look at it before you make another"
     },
     "selfService": {
       "title": "Your tasks",
@@ -3107,7 +3108,10 @@
           "CASH": "Cash",
           "NO_ACCOUNT": "No bank account",
           "NOTHING": "Nothing to pay"
-        }
+        },
+        "fileAt": "In the file of {when}",
+        "whichFile": "Record only the file the bank was given",
+        "someFiles": "In some files only: {names}"
       },
       "dates": {
         "more": "{count, plural, one {# day} other {# days}} more than usual, because the cut-off changed",
@@ -3153,9 +3157,13 @@
         "changed": "Accounts changed since the approval",
         "changedHint": "The bank file leaves these people out until the approver approves them again",
         "changedBy": "Changed by {name}",
-        "changedMore": "There may be more. Approve these and look again",
         "approve": "Approve account",
-        "approveName": "Approve the new account of {name}"
+        "approveName": "Approve the new account of {name}",
+        "broken": "not finished",
+        "exists": "There is a bank file already ({what}). A new one pays everybody again who is not recorded as paid",
+        "another": "Download another",
+        "cancel": "Cancel",
+        "more": "More people"
       },
       "payDay": {
         "label": "Pay day",

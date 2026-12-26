@@ -14,10 +14,9 @@ type EveryRow = Extract<
   RefValue<typeof payrollRefs.rows>,
   { written: true }
 >["items"][number];
-/** `via` comes with everybody's rows only, which payments are recorded from. */
-export type PayRow = Omit<EveryRow, "via"> & {
-  readonly via?: EveryRow["via"];
-};
+/** Both come with everybody's rows only, which payments are recorded from. */
+export type PayRow = Omit<EveryRow, "via" | "files"> &
+  Partial<Pick<EveryRow, "via" | "files">>;
 export type PayLine = Pick<
   PayRow["lines"][number],
   "category" | "code" | "label" | "direction" | "amountSatang"
@@ -151,6 +150,10 @@ export const payRangeText = (from: string, to: string, locale: string) =>
 /** A bank file somebody has, which the bank may still pay. */
 export const bankFileOut = (run: Pick<PayRun, "bankFiles">) =>
   run.bankFiles.some((file) => file.withdrawn === null);
+
+/** Whole files the bank may still pay, newest first. */
+export const wholeFiles = (run: Pick<PayRun, "bankFiles">) =>
+  run.bankFiles.filter((file) => file.withdrawn === null && file.whole);
 
 /** Dates of its own: somebody gave them, or an earlier run had them. */
 export const hasOwnDates = (run: Pick<PayRun, "ownDates" | "chosen">) =>

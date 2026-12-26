@@ -398,7 +398,12 @@ export const hrPayrollTables = {
         reason: v.optional(v.string()),
       }),
       releasedAt: v.optional(v.number()),
-      /** The bank file this person is in; absent for cash and the like. */
+      /**
+       * Every bank file this person stands in, the last one at the end; absent
+       * for cash and the like.
+       */
+      bankFileIds: v.optional(v.array(v.id("hrBankFiles"))),
+      /** Only the last of them, on rows from before all were kept. */
       bankFileId: v.optional(v.id("hrBankFiles")),
       /** An account changed after the approval was approved again then. */
       accountApprovedAt: v.optional(v.number()),
@@ -476,6 +481,10 @@ export const hrPayrollTables = {
       madeAt: v.number(),
       madeByUserId: v.id("users"),
       people: v.number(),
+      /** The requests that asked for its parts, to answer one again. */
+      requestIds: v.optional(v.array(v.string())),
+      /** The code its next part starts after, while it is not whole. */
+      next: v.optional(v.string()),
       withdrawn: v.optional(
         v.object({
           at: v.number(),

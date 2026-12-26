@@ -57,6 +57,14 @@ const APPROVED = {
   version: 5,
   confirmedBy: "Anong Suk",
 };
+const MADE = {
+  id: "file-1",
+  at: Date.UTC(2026, 11, 26, 3, 20),
+  by: "Wipa Kanda",
+  people: 3,
+  whole: true,
+  withdrawn: null,
+};
 const APPROVER = ["hr.payroll.read", "hr.payroll.approve"];
 const OFFICER = [
   "hr.payroll.read",
@@ -70,7 +78,7 @@ let live: Record<string, unknown>;
 const show = (run: object, permissions: string[], extra: object = {}) => {
   pay.access.permissions = permissions;
   live = { ...liveMonth(monthWith([run], extra)), ...extra };
-  renderPay(<HrPayrollScreen />);
+  return renderPay(<HrPayrollScreen />);
 };
 const signIn = async () => {
   fireEvent.click(screen.getByTestId("hr-pay-open"));
@@ -250,14 +258,6 @@ describe("after approval", () => {
     );
   });
 
-  const MADE = {
-    id: "file-1",
-    at: Date.UTC(2026, 11, 26, 3, 20),
-    by: "Wipa Kanda",
-    people: 3,
-    withdrawn: null,
-  };
-
   it("needs the word that the bank did not pay a downloaded file", async () => {
     const reopen = registerTestMutation(
       payrollRefs.reopenRun,
@@ -434,6 +434,46 @@ describe("files", () => {
     expect(row.textContent).not.toMatch(/฿|15,250/);
   });
 
+  it("asks before another bank file, and names the one there is", async () => {
+    pay.opened.mockImplementation(() =>
+      part({ totals: { rows: 4, net: NET } }),
+    );
+    show({ ...APPROVED, bankFiles: [MADE] }, OFFICER, { paymentsOn: true });
+    askFile("BANK");
+    const ask = screen.getByTestId("hr-pay-another-file");
+    expect(ask).toHaveTextContent(
+      /There is a bank file already \(.*10:20 · Wipa Kanda\)\. A new one pays everybody again who is not recorded as paid/,
+    );
+    fireEvent.click(within(ask).getByRole("button", { name: "Cancel" }));
+    expect(ask).not.toBeInTheDocument();
+    expect(pay.opened).not.toHaveBeenCalled();
+    askFile("BANK");
+    fireEvent.click(screen.getByRole("button", { name: "Download another" }));
+    await waitFor(() => expect(downloadCsv).toHaveBeenCalledTimes(1));
+    expect(pay.opened).toHaveBeenCalledWith("hr/payrollFiles:download", {
+      requestId: expect.any(String),
+      file: "BANK",
+      period: "run-dec",
+      afterFileId: "file-1",
+    });
+    expect(screen.queryByTestId("hr-pay-another-file")).toBeNull();
+  });
+
+  it.each([
+    ["was withdrawn", { withdrawn: { at: 0, by: null, reason: "Wrong" } }],
+    ["broke off halfway", { whole: false }],
+  ])("asks nothing when the only bank file %s", async (_, extra) => {
+    pay.opened.mockImplementation(() =>
+      part({ totals: { rows: 4, net: NET } }),
+    );
+    show({ ...APPROVED, bankFiles: [{ ...MADE, ...extra }] }, OFFICER, {
+      paymentsOn: true,
+    });
+    askFile("BANK");
+    await waitFor(() => expect(downloadCsv).toHaveBeenCalledTimes(1));
+    expect(pay.opened.mock.calls[0]![1]).not.toHaveProperty("afterFileId");
+  });
+
   it("saves nothing when the parts do not add up to the run", async () => {
     pay.opened.mockImplementation(() => part({}));
     show(APPROVED, OFFICER);
@@ -470,7 +510,7 @@ describe("accounts changed since the approval", () => {
     ok: true,
     value: {
       ok: true,
-      more: false,
+      nextCursor: null,
       items: [
         {
           employeeId: "e4",
@@ -478,6 +518,7 @@ describe("accounts changed since the approval", () => {
           at: Date.UTC(2026, 11, 26, 3, 20),
           by: "Wipa Kanda",
           byMe: false,
+          version: 3,
           ...extra,
         },
       ],
@@ -508,7 +549,7 @@ describe("accounts changed since the approval", () => {
         requestId: expect.any(String),
         runId: "run-dec",
         expectedVersion: 5,
-        employeeIds: ["e4"],
+        accounts: [{ employeeId: "e4", version: 3 }],
       }),
     );
   });
@@ -522,6 +563,49 @@ describe("accounts changed since the approval", () => {
     const section = screen.getByTestId("hr-pay-accounts");
     expect(section).toHaveTextContent("Mali Saelim");
     expect(within(section).queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("are looked for past pages that name nobody", async () => {
+    const pages: Record<string, object> = {
+      first: { items: [], nextCursor: "second" },
+      second: { ...changed().value, nextCursor: "third" },
+      third: {
+        items: [
+          {
+            ...changed().value.items[0],
+            employeeId: "e5",
+            name: "Wichai Promma",
+          },
+        ],
+        nextCursor: null,
+      },
+    };
+    show(APPROVED, APPROVER, { paymentsOn: true });
+    cleanup();
+    pay.query.mockImplementation((name, args) =>
+      name === "hr/payrollBankFiles:accounts"
+        ? {
+            ok: true,
+            value: {
+              ok: true,
+              ...pages[(args as { cursor?: string }).cursor ?? "first"],
+            },
+          }
+        : live[name],
+    );
+    renderPay(<HrPayrollScreen />);
+    const section = screen.getByRole("region", {
+      name: "Accounts changed since the approval",
+    });
+    expect(section).toHaveTextContent("Mali Saelim");
+    expect(section).not.toHaveTextContent("Wichai Promma");
+    fireEvent.click(
+      within(section).getByRole("button", { name: "More people" }),
+    );
+    expect(section).toHaveTextContent("Wichai Promma");
+    expect(
+      screen.getAllByText("Accounts changed since the approval"),
+    ).toHaveLength(1);
   });
 });
 
@@ -552,10 +636,11 @@ describe("payments", () => {
             items: [
               MORE,
               NEW,
-              { ...SAME[0], via: "CASH" },
+              { ...SAME[0], via: "CASH", files: [] },
               failed,
               row("e6", "Arun Srisai", "SAME", 1_712_500, {
                 via: "NO_ACCOUNT",
+                files: [],
               }),
             ],
             nextCursor: null,
@@ -566,7 +651,7 @@ describe("payments", () => {
       payrollRefs.recordPayments,
       vi.fn(() => written({ documentId: "run-dec", status: "CONFIRMED" })),
     );
-    show(APPROVED, OFFICER, { paymentsOn: true });
+    show({ ...APPROVED, bankFiles: [MADE] }, OFFICER, { paymentsOn: true });
     await signIn();
     fireEvent.click(screen.getByTestId("hr-pay-all-paid"));
     const groups = await screen.findByRole("region", {
@@ -599,11 +684,125 @@ describe("payments", () => {
     );
   });
 
+  const everybodyIs = (...items: object[]) =>
+    pay.opened.mockImplementation((name) =>
+      name === "hr/payrollReads:rows"
+        ? written({ items, nextCursor: null })
+        : openedRun(name),
+    );
+  const lines = async () =>
+    within(await screen.findByRole("region", { name: "Record as paid" }))
+      .getAllByRole("listitem")
+      .map((one) => one.textContent);
+  const SECOND = {
+    ...MADE,
+    id: "file-2",
+    at: Date.UTC(2026, 11, 26, 4, 5),
+    people: 3,
+  };
+
+  it("keeps two bank files apart, with whoever is only in one of them by name", async () => {
+    const both = { files: ["file-1", "file-2"] };
+    everybodyIs(
+      { ...MORE, ...both },
+      { ...NEW, ...both },
+      { ...SAME[0], files: ["file-1"] },
+      { ...SAME[1], files: ["file-2"] },
+      row("e6", "Arun Srisai", "SAME", 1_712_500, { via: "BANK", files: [] }),
+    );
+    const record = registerTestMutation(
+      payrollRefs.recordPayments,
+      vi.fn(() => written({ documentId: "run-dec", status: "CONFIRMED" })),
+    );
+    show({ ...APPROVED, bankFiles: [SECOND, MADE] }, OFFICER, {
+      paymentsOn: true,
+    });
+    await signIn();
+    fireEvent.click(screen.getByTestId("hr-pay-all-paid"));
+    expect(await lines()).toEqual([
+      expect.stringMatching(
+        /^In the file of .*11:05 · 3 peopleIn some files only: Wichai P\.Paid$/,
+      ),
+      expect.stringMatching(
+        /^In the file of .*10:20 · 3 peopleIn some files only: Mali S\.Paid$/,
+      ),
+      "Has an account, not in the file · 1 personArun S.Paid",
+    ]);
+    expect(
+      screen.getByText("Record only the file the bank was given"),
+    ).toBeInTheDocument();
+    // The first one was sent after all: nobody who is only in the second.
+    fireEvent.click(screen.getByTestId("hr-pay-paid-FILE:file-1"));
+    await waitFor(() => expect(record).toHaveBeenCalledTimes(1));
+    expect(record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        results: ["e2", "e3", "e4"].map((id) => ({
+          rowId: `row-${id}`,
+          status: "PAID",
+        })),
+      }),
+    );
+  });
+
+  it("shows two files with the same people once, and nobody in a broken one", async () => {
+    everybodyIs(
+      { ...MORE, files: ["file-1", "file-2", "file-3"] },
+      { ...NEW, files: ["file-1", "file-2"] },
+      { ...SAME[0], files: ["file-3"] },
+    );
+    show(
+      {
+        ...APPROVED,
+        bankFiles: [{ ...SECOND, id: "file-3", whole: false }, SECOND, MADE],
+      },
+      OFFICER,
+      { paymentsOn: true },
+    );
+    expect(
+      screen.getAllByTestId("hr-pay-bank-file").map((one) => one.textContent),
+    ).toEqual([
+      expect.stringMatching(/3 people · not finished$/),
+      expect.stringMatching(/3 people$/),
+      expect.stringMatching(/3 people$/),
+    ]);
+    await signIn();
+    fireEvent.click(screen.getByTestId("hr-pay-all-paid"));
+    expect(await lines()).toEqual([
+      expect.stringMatching(/^In the file of .*11:05 · 2 peoplePaid$/),
+      "Has an account, not in the file · 1 personMali S.Paid",
+    ]);
+  });
+
+  it("reads everybody again once a new file was made", async () => {
+    everybodyIs(MORE, NEW);
+    const view = show({ ...APPROVED, bankFiles: [MADE] }, OFFICER, {
+      paymentsOn: true,
+    });
+    await signIn();
+    fireEvent.click(screen.getByTestId("hr-pay-all-paid"));
+    expect(await lines()).toHaveLength(1);
+    everybodyIs({ ...MORE, files: ["file-1", "file-2"] }, NEW);
+    live = {
+      ...live,
+      ...liveMonth(
+        monthWith([{ ...APPROVED, bankFiles: [SECOND, MADE] }], {
+          paymentsOn: true,
+        }),
+      ),
+    };
+    view.rerender(<HrPayrollScreen />);
+    expect(
+      screen.queryByRole("region", { name: "Record as paid" }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("hr-pay-all-paid"));
+    expect(await lines()).toHaveLength(2);
+  });
+
   it("does not call anybody left out of a file while there is none", async () => {
     pay.opened.mockImplementation((name) =>
       name === "hr/payrollReads:rows"
         ? written({
-            items: PEOPLE.map((one) => ({ ...one, via: "BANK" })),
+            items: PEOPLE.map((one) => ({ ...one, via: "BANK", files: [] })),
             nextCursor: null,
           })
         : openedRun(name),

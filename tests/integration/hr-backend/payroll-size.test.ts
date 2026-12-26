@@ -137,6 +137,14 @@ it("calculates, approves, pays and writes the files of 505 people", async () => 
   expect(new Set(bank.map((cells) => cells.at(-1)))).toEqual(
     new Set(["19125.00"]),
   );
+  // Six parts, and one file as the page shows it.
+  const month = await f.call(HR_USER, reads.month, {
+    payMonth: "2026-11",
+    fallback: "2026-11",
+  });
+  expect(ready(month).runs[0]!.bankFiles).toMatchObject([
+    { people: PEOPLE, whole: true },
+  ]);
   const register = await wholeFile(f, "REGISTER", runId);
   expect(register.map((cells) => cells[2])).toEqual(codes);
 

@@ -363,6 +363,7 @@ async function releaseStep(ctx: TenantFunctionContext, run: Run, work: Work) {
       posted: false,
       releasedAt: undefined,
       bankFileId: undefined,
+      bankFileIds: undefined,
       accountApprovedAt: undefined,
       accountApprovedByUserId: undefined,
       payment: { status: "UNPAID", attempts: 0 },

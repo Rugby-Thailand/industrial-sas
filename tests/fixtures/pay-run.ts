@@ -60,6 +60,7 @@ export const row = (
   salaries: [{ payType: "MONTHLY" }],
   payment: { status: "UNPAID", attempts: 0 },
   via: "FILE",
+  files: ["file-1"],
   lines: [line("SALARY", "SALARY", 1_800_000), line("SSO", "SSO", 87_500)],
   issues: [],
   warnings: [],
@@ -123,7 +124,7 @@ export const liveMonth = (month: unknown): Record<string, unknown> => ({
   }),
   "hr/payrollSettings:proposal": ready(PLACES),
   "hr/payrollUnpaid:list": ready({ items: [], nextCursor: null }),
-  "hr/payrollBankFiles:accounts": ready({ items: [], more: false }),
+  "hr/payrollBankFiles:accounts": ready({ items: [], nextCursor: null }),
 });
 
 /** What the audited commands answer: the total, the changes, everybody. */

@@ -21,7 +21,12 @@ import {
   type Row,
   type Run,
 } from "./payrollShared";
-import { bankFilesView, payVia, type BankDetails } from "./payrollBankFiles";
+import {
+  bankFilesView,
+  fileIdsOf,
+  payVia,
+  type BankDetails,
+} from "./payrollBankFiles";
 import { isApproved, isWholeCompany, runsOfMonth } from "./payrollDates";
 import { runOf } from "./payrollRunCommand";
 import { anyDaysOpen } from "./payrollUnpaidDays";
@@ -342,6 +347,8 @@ export const rows = mutationWithOrg({
                     )
                     .unique(),
                 ),
+                /** Every bank file they are in; see the run's `bankFiles`. */
+                files: fileIdsOf(row),
               })),
             ),
             nextCursor: page.isDone ? null : page.continueCursor,

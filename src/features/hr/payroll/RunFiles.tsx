@@ -16,8 +16,8 @@ import { PAYROLL_CODES } from "@/lib/navigationHr";
 import { useHrError } from "../HrShared";
 import { shortName } from "../parts/shortName";
 import { useFreshAccess } from "../useFreshAccess";
-import { ChangedAccounts, MadeBankFiles } from "./BankFiles";
-import { yearOf, type PayRun } from "./payRun";
+import { AnotherBankFile, ChangedAccounts, MadeBankFiles } from "./BankFiles";
+import { wholeFiles, yearOf, type PayRun } from "./payRun";
 import { readFile, YEAR_FILES, type PayFile, type WholeFile } from "./runFile";
 import type { RunWork } from "./useRunWork";
 
@@ -90,19 +90,37 @@ function useRunFile(run: PayRun) {
   const [last, setLast] = useState<
     (WholeFile & { readonly file: PayFile }) | null
   >(null);
+  /** Another bank file is asked for, beside the one there is. */
+  const [another, setAnother] = useState(false);
+  const [made] = wholeFiles(run);
+  const download = (file: PayFile, afterFileId?: string) => {
+    setAnother(false);
+    setAsked(file);
+    setLast(null);
+    void access.run(readFile(file, run, afterFileId), (whole) => {
+      if (whole.people > 0) downloadCsv(whole.fileName, whole.csv);
+      setLast({ ...whole, file });
+      return null;
+    });
+  };
   return {
     access,
     asked,
     last,
     onDownload: (file: PayFile) => {
-      setAsked(file);
-      setLast(null);
-      void access.run(readFile(file, run), (whole) => {
-        if (whole.people > 0) downloadCsv(whole.fileName, whole.csv);
-        setLast({ ...whole, file });
-        return null;
-      });
+      if (file === "BANK" && made !== undefined) {
+        setAsked(null);
+        setAnother(true);
+      } else download(file);
     },
+    another:
+      another && made !== undefined ? (
+        <AnotherBankFile
+          file={made}
+          onYes={() => download("BANK", made.id)}
+          onNo={() => setAnother(false)}
+        />
+      ) : null,
   };
 }
 
@@ -112,6 +130,7 @@ function Files({
   asked,
   last,
   onDownload,
+  another,
 }: { readonly list: readonly PayFile[] } & ReturnType<typeof useRunFile>) {
   const t = useTranslations("Hr.payRun.files");
   const message = useHrError();
@@ -140,7 +159,9 @@ function Files({
               </IconButton>
             }
             footer={
-              mine && access.error !== undefined ? (
+              file === "BANK" && another !== null ? (
+                another
+              ) : mine && access.error !== undefined ? (
                 <p role="alert" className="pb-2 text-sm leading-6 text-text">
                   {access.error === "FAILED"
                     ? t("failed")
