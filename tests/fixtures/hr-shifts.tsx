@@ -367,7 +367,7 @@ export function startRoster() {
   bridge.version += 1;
   bridge.access = {
     status: "READY",
-    permissions: ["hr.admin.manage"],
+    permissions: ["hr.schedule.manage"],
     timezone: "Asia/Bangkok",
     timezoneSupported: true,
     today: TODAY,

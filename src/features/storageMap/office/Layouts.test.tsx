@@ -114,31 +114,20 @@ describe("layouts", () => {
     await waitFor(() => expect(now.page()).toBe("spot/id-A1"));
   });
 
-  it("asks before it renames spots of another building", async () => {
+  it("says which building already has a code", () => {
     query(layoutPlanRefs.list, () =>
       answered([
         plan({
-          blocks: [
-            {
-              kind: "CODE_USED",
-              code: "A1",
-              building: "Old",
-              newCode: "A1-OLD",
-            },
-          ],
+          blocks: [{ kind: "CODE_USED", code: "A1", building: "Old" }],
           blockCount: 1,
         }),
       ]),
     );
-    const apply = steps({ written: true, done: true, left: 0 });
     openOffice("at=layouts");
+    expect(screen.getByText(/A1 is already a spot in Old/)).toBeVisible();
     expect(
       screen.queryByRole("button", { name: "Use this layout" }),
     ).toBeNull();
-    fireEvent.click(screen.getByRole("checkbox", { name: /new names/ }));
-    fireEvent.click(button("Use this layout"));
-    await waitFor(() => expect(apply).toHaveBeenCalledTimes(1));
-    expect(apply.mock.calls[0]![0].renameOld).toBe(true);
   });
 
   it("is not for everybody", () => {

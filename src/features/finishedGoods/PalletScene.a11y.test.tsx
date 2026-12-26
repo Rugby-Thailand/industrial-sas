@@ -4,14 +4,12 @@ import { expect, it } from "vitest";
 
 import { PalletScene } from "./PalletScene";
 
-it("exposes the Thai pallet controls and placement instructions accessibly", async () => {
+it("exposes the Thai camera controls accessibly", async () => {
   const { container } = render(
     <PalletScene
       dimensions={{ widthMm: 1_200, depthMm: 1_000, heightMm: 1_400 }}
       area={{ widthMm: 3_000, depthMm: 3_000, heightMm: 3_000 }}
       placement={{ xMm: 0, yMm: 0, rotation: 0 }}
-      onPlacementChange={() => undefined}
-      editable
       locale="th"
       label="FG-1"
     />,

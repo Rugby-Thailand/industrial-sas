@@ -28,6 +28,7 @@ import { DEFAULT_TIME_ZONE } from "@/i18n/routing";
 import { formatDateTime } from "@/lib/dateFormat";
 import { HR_CODES, ROUTES } from "@/lib/navigation";
 
+import { roleLabel } from "./roleLabel";
 import { useAccessWrite } from "./useAccessWrite";
 
 type Approval = Extract<
@@ -56,6 +57,7 @@ export function AccessApprovalsTab({
   const completion = useRef<DialogCompletionHandle>(null);
   const reject = target?.decision === "REJECT";
 
+  const nameOf = ({ role }: Approval) => (role ? roleLabel(role, t) : "");
   const open = (approval: Approval, decision: "APPROVE" | "REJECT") => {
     decide.setError("");
     setTarget({ approval, decision });
@@ -127,7 +129,7 @@ export function AccessApprovalsTab({
                         label={t(`approvals.kind.${approval.kind}`)}
                       />
                       <p className="text-sm font-medium text-text">
-                        {t("approvals.roleLabel", { name: approval.roleName })}
+                        {t("approvals.roleLabel", { name: nameOf(approval) })}
                       </p>
                       {approval.targetMemberName ? (
                         <p className="text-xs text-muted">
@@ -186,9 +188,9 @@ export function AccessApprovalsTab({
                             {t("approvals.rejectButton")}
                           </Button>
                         </div>
-                        {!approval.canApprove ? (
+                        {approval.blockedBy ? (
                           <p className="text-xs text-muted">
-                            {t("approvals.selfApprovalDisabled")}
+                            {t(`approvals.blockedBy.${approval.blockedBy}`)}
                           </p>
                         ) : null}
                       </div>
@@ -221,7 +223,7 @@ export function AccessApprovalsTab({
                   : "approvals.approveDialogDescription",
                 {
                   kind: t(`approvals.kind.${target.approval.kind}`),
-                  role: target.approval.roleName,
+                  role: nameOf(target.approval),
                 },
               )
             : undefined

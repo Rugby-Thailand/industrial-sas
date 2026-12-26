@@ -4,6 +4,7 @@ import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { PERMISSIONS_BY_CODE } from "../../lib/permissions";
+import { PERIOD_READ } from "../../hr/periodReading";
 import { REVIEW_GATE } from "../../hr/reach";
 import { DRAFT_EDITOR, REQUEST_CREATOR } from "../../procurement/shared";
 import { HOME_ELIGIBILITY_PERMISSIONS } from "../home/quickMenu";
@@ -465,6 +466,7 @@ const ENTRY_GATES: Readonly<Record<string, readonly string[]>> = {
  * lists the module. A factory registers its caller's function with the gate.
  */
 const SHARED_GATES: Readonly<Record<string, readonly string[]>> = {
+  PERIOD_READ,
   REVIEW_GATE,
 };
 const GATED_FACTORIES: Readonly<Record<string, readonly string[]>> = {

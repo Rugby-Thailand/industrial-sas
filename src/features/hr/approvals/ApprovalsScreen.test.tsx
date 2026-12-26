@@ -351,7 +351,7 @@ describe("somebody else was first", () => {
 });
 
 describe("handing over", () => {
-  const HR = ["hr.self.access", "hr.admin.manage", "hr.requests.manage"];
+  const HR = ["hr.self.access", "hr.requests.manage"];
 
   it("a reviewer sees neither the move nor other people's requests", () => {
     server.items = [overtime("r1", "Somchai Kaew")];

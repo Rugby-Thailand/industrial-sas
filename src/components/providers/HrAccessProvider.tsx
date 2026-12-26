@@ -117,7 +117,11 @@ export function useHrAccess(): HrAccessValue {
   return useContext(HrAccessContext);
 }
 
-export function useHrCan(code: string): boolean {
+/** Whether the member holds `code`, or any one of a list of codes. */
+export function useHrCan(code: string | readonly string[]): boolean {
   const access = useHrAccess();
-  return access.status === "READY" && access.permissions.includes(code);
+  return (
+    access.status === "READY" &&
+    [code].flat().some((one) => access.permissions.includes(one))
+  );
 }

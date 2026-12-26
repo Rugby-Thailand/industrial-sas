@@ -13,7 +13,7 @@ import {
   type ReactNode,
 } from "react";
 
-import { useHrAccess } from "@/components/providers/HrAccessProvider";
+import { useHrAccess, useHrCan } from "@/components/providers/HrAccessProvider";
 import { useDraftGuard } from "@/components/providers/draftGuard";
 import { Button } from "@/components/ui/button";
 import { DescriptionList } from "@/components/ui/DescriptionList";
@@ -33,12 +33,14 @@ import { Notice } from "@/components/ui/Notice";
 import { SelectControl } from "@/components/ui/SelectControl";
 import { Textarea } from "@/components/ui/textarea";
 import { hrRefs } from "@/lib/convex/hrApi";
+import { HR_CODES } from "@/lib/navigation";
 
 import {
-  EmploymentStateBadge,
-  type EmploymentState,
-} from "./EmploymentStateBadge";
-import { formatBusinessDate, formatDateTime } from "./format";
+  LifecycleSection,
+  type Lifecycle,
+  type LifecycleKind,
+} from "./EmployeeLifecycleSection";
+import { formatBusinessDate } from "./format";
 import {
   RadioFieldset,
   useDialogCompletion,
@@ -90,34 +92,6 @@ interface PaymentValues {
   readonly bankBranchCode?: string;
 }
 
-interface LifecycleEvent {
-  readonly id: string;
-  readonly type:
-    "PROBATION_CONFIRMED" | "RESIGNED" | "TERMINATED" | "REINSTATED";
-  readonly effectiveDate: string;
-  readonly reason?: string;
-  readonly recordedAt: number;
-  readonly recordedByName: string | null;
-}
-interface Lifecycle {
-  readonly today: string | null;
-  readonly state: EmploymentState;
-  readonly version: number;
-  readonly employmentStartDate: string;
-  readonly latestEffectiveDate?: string;
-  readonly firstEffectiveDate?: string;
-  readonly probationEndDate?: string;
-  readonly probationConfirmedDate?: string;
-  readonly separation?: {
-    readonly type: "RESIGNATION" | "TERMINATION";
-    readonly lastWorkingDate: string;
-    readonly reason: string;
-  };
-  readonly complete: boolean;
-  readonly events: readonly LifecycleEvent[];
-}
-
-type LifecycleKind = "CONFIRM_PROBATION" | "OFFBOARD" | "REINSTATE";
 /** The foreground editor; one shared Back-aware Dialog hosts each of them. */
 type Target = "personal" | "contact" | "payment" | LifecycleKind;
 
@@ -159,8 +133,11 @@ function EmployeeProfileSession({
   readonly employeeId: string;
 }) {
   const t = useTranslations("Hr.employeeProfile");
-  const profileOutcome = useQuery(hrRefs.employeeProfile, { employeeId });
-  const paymentOutcome = useQuery(hrRefs.employeePayment, { employeeId });
+  // Private details are not even asked for without the permission.
+  const canRead = useHrCan(HR_CODES.privateRead);
+  const privateArgs = canRead ? { employeeId } : "skip";
+  const profileOutcome = useQuery(hrRefs.employeeProfile, privateArgs);
+  const paymentOutcome = useQuery(hrRefs.employeePayment, privateArgs);
   const lifecycleOutcome = useQuery(hrRefs.employeeLifecycle, { employeeId });
   const profile = answer<{ profile: ProfileValues; version: number }>(
     profileOutcome,
@@ -193,51 +170,53 @@ function EmployeeProfileSession({
           onAction={open}
         />
       )}
-      <div className="grid gap-4 lg:grid-cols-2">
-        <ProfileCard
-          title={t("personal")}
-          editLabel={t("editPersonal")}
-          disabled={busy || profile === undefined}
-          onEdit={() => open("personal")}
-          testId="hr-employee-personal"
-        >
-          <ProfileSummary
-            keys={PERSONAL}
-            values={profile?.profile}
-            empty={t("noPersonal")}
-          />
-        </ProfileCard>
-        <ProfileCard
-          title={t("contact")}
-          editLabel={t("editContact")}
-          disabled={busy || profile === undefined}
-          onEdit={() => open("contact")}
-          testId="hr-employee-contact"
-        >
-          <ProfileSummary
-            keys={CONTACT}
-            values={profile?.profile}
-            empty={t("noContact")}
-          />
-          <h3 className="pt-2 text-sm font-semibold text-text">
-            {t("emergency")}
-          </h3>
-          <ProfileSummary
-            keys={EMERGENCY}
-            values={profile?.profile}
-            empty={t("noEmergency")}
-          />
-        </ProfileCard>
-        <ProfileCard
-          title={t("payment")}
-          editLabel={t("editPayment")}
-          disabled={busy || payment === undefined}
-          onEdit={() => open("payment")}
-          testId="hr-employee-payment"
-        >
-          <PaymentSummary payment={payment?.payment} />
-        </ProfileCard>
-      </div>
+      {canRead ? (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <ProfileCard
+            title={t("personal")}
+            editLabel={t("editPersonal")}
+            disabled={busy || profile === undefined}
+            onEdit={() => open("personal")}
+            testId="hr-employee-personal"
+          >
+            <ProfileSummary
+              keys={PERSONAL}
+              values={profile?.profile}
+              empty={t("noPersonal")}
+            />
+          </ProfileCard>
+          <ProfileCard
+            title={t("contact")}
+            editLabel={t("editContact")}
+            disabled={busy || profile === undefined}
+            onEdit={() => open("contact")}
+            testId="hr-employee-contact"
+          >
+            <ProfileSummary
+              keys={CONTACT}
+              values={profile?.profile}
+              empty={t("noContact")}
+            />
+            <h3 className="pt-2 text-sm font-semibold text-text">
+              {t("emergency")}
+            </h3>
+            <ProfileSummary
+              keys={EMERGENCY}
+              values={profile?.profile}
+              empty={t("noEmergency")}
+            />
+          </ProfileCard>
+          <ProfileCard
+            title={t("payment")}
+            editLabel={t("editPayment")}
+            disabled={busy || payment === undefined}
+            onEdit={() => open("payment")}
+            testId="hr-employee-payment"
+          >
+            <PaymentSummary payment={payment?.payment} />
+          </ProfileCard>
+        </div>
+      ) : null}
       <SectionDialog
         target={target?.kind ?? null}
         employeeId={employeeId}
@@ -273,20 +252,23 @@ function ProfileCard({
   readonly children: ReactNode;
 }) {
   const t = useTranslations("Hr.employeeProfile");
+  const canEdit = useHrCan(HR_CODES.privateManage);
   return (
     <SectionCard
       title={title}
       actions={
-        <Button
-          type="button"
-          variant="outline"
-          onClick={onEdit}
-          disabled={disabled}
-          aria-label={editLabel}
-        >
-          <Pencil aria-hidden="true" />
-          {t("edit")}
-        </Button>
+        canEdit ? (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onEdit}
+            disabled={disabled}
+            aria-label={editLabel}
+          >
+            <Pencil aria-hidden="true" />
+            {t("edit")}
+          </Button>
+        ) : undefined
       }
       data-testid={testId}
     >
@@ -365,136 +347,6 @@ function PaymentSummary({
         : []),
     );
   return <DescriptionList layout="rows" items={items} />;
-}
-
-function LifecycleSection({
-  lifecycle,
-  disabled,
-  onAction,
-}: {
-  readonly lifecycle: Lifecycle;
-  readonly disabled: boolean;
-  readonly onAction: (kind: LifecycleKind) => void;
-}) {
-  const t = useTranslations("Hr.employeeProfile");
-  const locale = useLocale();
-  const timezone = useHrAccess().timezone ?? "Asia/Bangkok";
-  const date = (value: string) => formatBusinessDate(value, locale);
-  const separated = lifecycle.separation !== undefined;
-  const facts = [
-    {
-      id: "start",
-      label: t("employmentStart"),
-      value: date(lifecycle.employmentStartDate),
-    },
-    ...(lifecycle.probationEndDate === undefined
-      ? []
-      : [
-          {
-            id: "probation",
-            label: t("probationEnd"),
-            value: date(lifecycle.probationEndDate),
-          },
-        ]),
-    ...(lifecycle.probationConfirmedDate === undefined
-      ? []
-      : [
-          {
-            id: "confirmed",
-            label: t("confirmedOn"),
-            value: date(lifecycle.probationConfirmedDate),
-          },
-        ]),
-    ...(lifecycle.separation === undefined
-      ? []
-      : [
-          {
-            id: "last",
-            label: t("lastWorkingDay"),
-            value: date(lifecycle.separation.lastWorkingDate),
-          },
-          {
-            id: "reason",
-            label: t("exitReason"),
-            value: lifecycle.separation.reason,
-          },
-        ]),
-  ];
-  return (
-    <SectionCard
-      title={t("lifecycle")}
-      meta={<EmploymentStateBadge state={lifecycle.state} />}
-      actions={
-        <>
-          {lifecycle.state === "PROBATION" ? (
-            <Button
-              type="button"
-              variant="outline"
-              disabled={disabled}
-              onClick={() => onAction("CONFIRM_PROBATION")}
-            >
-              {t("action.CONFIRM_PROBATION")}
-            </Button>
-          ) : null}
-          {separated ? (
-            <Button
-              type="button"
-              variant="outline"
-              disabled={disabled}
-              onClick={() => onAction("REINSTATE")}
-            >
-              {t("action.REINSTATE")}
-            </Button>
-          ) : (
-            <Button
-              type="button"
-              variant="outline"
-              disabled={disabled}
-              onClick={() => onAction("OFFBOARD")}
-            >
-              {t("action.OFFBOARD")}
-            </Button>
-          )}
-        </>
-      }
-      className="space-y-4"
-      data-testid="hr-employee-lifecycle"
-    >
-      <DescriptionList layout="rows" items={facts} />
-      <div className="space-y-2 border-t border-border pt-3">
-        <h3 className="text-sm font-semibold text-text">{t("history")}</h3>
-        {lifecycle.events.length === 0 ? (
-          <p className="text-sm text-muted">{t("noHistory")}</p>
-        ) : (
-          <ol className="space-y-2 text-sm" data-testid="hr-lifecycle-history">
-            {lifecycle.events.map((event) => (
-              <li key={event.id} className="text-muted">
-                <span className="font-medium text-text">
-                  {t(`event.${event.type}`)}
-                </span>
-                {" · "}
-                {t("effective", { date: date(event.effectiveDate) })}
-                {event.reason ? (
-                  <span className="block break-words text-text">
-                    {event.reason}
-                  </span>
-                ) : null}
-                <span className="block text-xs">
-                  {t("recorded", {
-                    at: formatDateTime(event.recordedAt, locale, timezone),
-                    name: event.recordedByName ?? "—",
-                  })}
-                </span>
-              </li>
-            ))}
-          </ol>
-        )}
-        {lifecycle.complete ? null : (
-          <p className="text-xs text-muted">{t("historyTruncated")}</p>
-        )}
-      </div>
-    </SectionCard>
-  );
 }
 
 function SectionDialog({

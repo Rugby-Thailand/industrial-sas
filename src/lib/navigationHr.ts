@@ -1,30 +1,45 @@
 import {
+  ACCESS_PERMISSION,
   HR_PERMISSION,
-  RETIRED_HR_ADMIN,
 } from "../../convex/model/authorization/navigationPermissions";
+import { CODE } from "../../convex/model/authorization/featureRegistry";
 import type { StaticDestination } from "./navigation";
 
-/**
- * What a person may do in HR, one name per area. Until HR administration is
- * split into its own permissions, every area opens with the same one.
- */
+/** What a person may do in HR, one name per area. */
 export const HR_CODES = Object.freeze({
   self: HR_PERMISSION.selfAccess,
   review: HR_PERMISSION.teamReview,
-  admin: RETIRED_HR_ADMIN,
   close: HR_PERMISSION.periodClose,
   export: HR_PERMISSION.periodExport,
-  peopleRead: RETIRED_HR_ADMIN,
-  peopleManage: RETIRED_HR_ADMIN,
-  privateRead: RETIRED_HR_ADMIN,
-  privateManage: RETIRED_HR_ADMIN,
-  requests: RETIRED_HR_ADMIN,
-  schedule: RETIRED_HR_ADMIN,
-  warnings: RETIRED_HR_ADMIN,
-  announcements: RETIRED_HR_ADMIN,
-  payslips: RETIRED_HR_ADMIN,
-  rules: RETIRED_HR_ADMIN,
+  peopleRead: HR_PERMISSION.peopleRead,
+  peopleManage: HR_PERMISSION.peopleManage,
+  privateRead: HR_PERMISSION.privateRead,
+  privateManage: HR_PERMISSION.privateManage,
+  requests: HR_PERMISSION.requestsManage,
+  schedule: HR_PERMISSION.scheduleManage,
+  warnings: HR_PERMISSION.warningsManage,
+  announcements: HR_PERMISSION.announcementsManage,
+  payslips: HR_PERMISSION.payslipsManage,
+  rules: HR_PERMISSION.rulesManage,
+  /** Give Staff and Team lead from HR settings. */
+  basicRoles: ACCESS_PERMISSION.basicRolesAssign,
 } as const);
+
+/** Any one of these opens HR settings, which shows each its own sections. */
+export const HR_SETTINGS_CODES: readonly string[] = Object.freeze([
+  HR_CODES.rules,
+  HR_CODES.schedule,
+  HR_CODES.basicRoles,
+]);
+
+/**
+ * Any one of these opens the attendance periods. Export alone sees only what
+ * is closed.
+ */
+export const HR_PERIOD_CODES: readonly string[] = Object.freeze([
+  HR_CODES.close,
+  HR_CODES.export,
+]);
 
 /** Every HR page's address; `ROUTES` includes them. */
 export const HR_ROUTES = Object.freeze({
@@ -218,7 +233,14 @@ export const HR_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
     href: HR_ROUTES.hrAnnouncements,
     labelKey: "hrAnnouncements",
     menuLabelKey: "menu.news",
-    aliases: ["announcements", "news", "ประกาศ", "ข่าว"],
+    aliases: [
+      "announcements",
+      "news",
+      "ประกาศ",
+      "ข่าว",
+      "manage announcements",
+      "จัดการประกาศ",
+    ],
     permissionCodes: [HR_CODES.self],
     menu: true,
   },
@@ -237,9 +259,8 @@ export const HR_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
       "close period",
       "pay period",
     ],
-    // The list and its detail need the close permission; export alone opens
-    // neither, so an export-only person is not sent here yet.
-    permissionCodes: [HR_CODES.close],
+    permissionCodes: HR_PERIOD_CODES,
+    permissionMode: "ANY",
     menu: true,
   },
   {
@@ -258,7 +279,8 @@ export const HR_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
     labelKey: "hrSettings",
     menuLabelKey: "menu.settings",
     aliases: ["ตั้งค่า hr", "ตั้งค่าบุคคล", "hr settings", "settings"],
-    permissionCodes: [HR_CODES.rules],
+    permissionCodes: HR_SETTINGS_CODES,
+    permissionMode: "ANY",
     menu: true,
   },
   {
@@ -363,15 +385,6 @@ export const HR_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
     permissionCodes: [HR_CODES.self],
   },
   {
-    key: "hr.announcementsManage",
-    kind: "PAGE",
-    module: "hr",
-    href: HR_ROUTES.hrAnnouncementsManage,
-    labelKey: "hrAnnouncementsManage",
-    aliases: ["manage announcements", "จัดการประกาศ"],
-    permissionCodes: [HR_CODES.announcements],
-  },
-  {
     key: "hr.review",
     kind: "PAGE",
     module: "hr",
@@ -459,7 +472,8 @@ export const HR_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
       "work schedule",
       "shift",
     ],
-    permissionCodes: [HR_CODES.schedule],
+    // The usual week is part of the employee's record.
+    permissionCodes: [HR_CODES.peopleManage],
     needs: "EMPLOYEE",
   },
   {
@@ -478,7 +492,7 @@ export const HR_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
       "export period",
       "download",
     ],
-    permissionCodes: [HR_CODES.close],
+    permissionCodes: [HR_CODES.export],
     needs: "DATE_RANGE",
   },
   {
@@ -496,7 +510,7 @@ export const HR_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
       "holiday",
       "public holiday",
     ],
-    permissionCodes: [HR_CODES.rules],
+    permissionCodes: [CODE.companyHolidays.read],
   },
   {
     key: "hr.settings.access",
@@ -514,7 +528,7 @@ export const HR_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
       "permissions",
       "supervisor role",
     ],
-    permissionCodes: [HR_CODES.rules],
+    permissionCodes: [HR_CODES.basicRoles],
   },
   {
     key: "hr.settings.policy",

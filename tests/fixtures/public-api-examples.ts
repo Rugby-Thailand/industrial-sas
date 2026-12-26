@@ -122,18 +122,6 @@ export async function createPublicApiWorld(
   );
   if (batchId === null)
     throw new Error("Registered batch write returned the wrong table ID.");
-  const pallet = writtenId(
-    await actor.mutation(api.finishedGoods.workflow.createPallet, {
-      warehouseId,
-      productId,
-      requestId: "public-fixture-pallet",
-    }),
-  );
-  const palletId = await world.t.run(async (ctx) =>
-    ctx.db.normalizeId("finishedGoodsPallets", pallet),
-  );
-  if (palletId === null)
-    throw new Error("Registered pallet write returned the wrong table ID.");
   const building = writtenId(
     await writeLayout(actor, createStorageBuilding, {
       warehouseId,
@@ -151,6 +139,21 @@ export async function createPublicApiWorld(
   );
   if (buildingId === null)
     throw new Error("Registered building write returned the wrong table ID.");
+  const pallet = writtenId(
+    await actor.mutation(api.stock.handling.addPallets, {
+      warehouseId,
+      buildingId,
+      productId,
+      requestId: "public-fixture-pallet",
+      pieces: 50,
+      piecesPerPallet: 50,
+    }),
+  );
+  const palletId = await world.t.run(async (ctx) =>
+    ctx.db.normalizeId("finishedGoodsPallets", pallet),
+  );
+  if (palletId === null)
+    throw new Error("Registered pallet write returned the wrong table ID.");
   // A past attendance period with no employees: closing it is refused.
   const periodId = await world.t.run((ctx) =>
     ctx.db.insert("hrPeriods", {
@@ -589,6 +592,9 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   example("hr/requestOutbox:channels", "query", () => ({})),
   example("hr/requestSettings:list", "query", () => ({})),
   example("hr/salary:list", "query", () => ({ date: "2026-12-31" })),
+  example("hr/settingsOverview:current", "query", () => ({
+    today: "2026-12-10",
+  })),
   example("hr/shiftPatterns:list", "query", (w) => ({
     warehouseId: w.warehouses.alphaA,
   })),
@@ -613,11 +619,6 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   example("finishedGoods/batches:getBatch", "query", (w) => ({
     warehouseId: w.warehouses.alphaA,
     batchId: w.batchId,
-  })),
-  example("finishedGoods/history:palletMoveHistory", "query", (w) => ({
-    warehouseId: w.warehouses.alphaA,
-    palletId: w.palletId,
-    pageSize: 20,
   })),
   example("finishedGoods/attachments:beginUpload", "mutation", (w) => ({
     contentType: "image/jpeg",
@@ -659,16 +660,6 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
       imageDataUrl: "data:image/jpeg;base64,YWJj",
     }),
   ),
-  example("finishedGoods/palletShipments:shipPallet", "mutation", (w) => ({
-    warehouseId: w.warehouses.alphaA,
-    requestId: "public-ship-pallet",
-    palletId: w.palletId,
-    expectedUpdatedAt: 0,
-  })),
-  example("finishedGoods/scanning:resolvePackageCode", "query", (w) => ({
-    warehouseId: w.warehouses.alphaA,
-    code: `ISAS:PALLET:1:${w.palletId}`,
-  })),
   example("finishedGoods/summaryMaintenance:prepare", "mutation", (w) => ({
     warehouseId: w.warehouses.alphaA,
   })),

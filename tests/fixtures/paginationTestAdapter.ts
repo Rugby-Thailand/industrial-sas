@@ -124,11 +124,7 @@ export function catalogueTestResponse(
   };
 }
 
-export function batchTestResponse(
-  name: string,
-  response: unknown,
-  args?: unknown,
-) {
+export function batchTestResponse(name: string, response: unknown) {
   if (
     !response ||
     typeof response !== "object" ||
@@ -161,25 +157,6 @@ export function batchTestResponse(
   };
   if (name.endsWith(":getBatch"))
     return { ok: true, value: data.batches[0] ?? null };
-  if (name.endsWith(":resolveUnitBatch")) {
-    const request = (args ?? {}) as { palletId?: string };
-    const target = data.batches
-      .flatMap((b) => b.units)
-      .find((u) => u._id === request.palletId);
-    const entry = data.batches.find((b) =>
-      b.units.some((u) => u._id === request.palletId),
-    );
-    return {
-      ok: true,
-      value: target
-        ? {
-            batchId: entry?.batch._id,
-            editable: "editable" in target && target.editable,
-            unit: target,
-          }
-        : null,
-    };
-  }
   if (name.endsWith(":pageProductBatches"))
     return {
       ok: true,

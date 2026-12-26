@@ -25,7 +25,7 @@ vi.mock("@/i18n/navigation", () => ({
   useRouter: () => router,
 }));
 vi.mock("@/components/providers/HrAccessProvider", () => ({
-  useHrAccess: () => ({ status: "LOADING" }),
+  useHrAccess: () => ({ status: "LOADING", permissions: [] }),
   useHrCan: () => false,
 }));
 vi.mock("next/navigation", () => ({
@@ -43,7 +43,7 @@ describe("module Back policy at actual callers", () => {
     ["Today", HrTodayScreen, "/en/hr/today"],
     ["History", HrHistoryScreen, "/en/hr/time"],
     ["Holidays", HrHolidaysScreen, "/en/hr/holidays"],
-    ["Settings", HrSettingsScreen, "/en/hr/settings?section=policy"],
+    ["Settings", HrSettingsScreen, "/en/hr/settings"],
   ] as const)(
     "direct %s hub avoids a synthetic self or cross-module Back",
     (_name, Caller, path) => {

@@ -12,9 +12,9 @@ it("opens the map at a building, a spot, a pallet or a product", () => {
   expect(mapSpotPath("b1", "l1")).toBe(
     "/storage-map?building=b1&at=spot&id=l1",
   );
-  expect(mapPalletPath("p1", "b1")).toBe(
-    "/storage-map?building=b1&at=pallet&id=p1",
-  );
   expect(mapPalletPath("p1")).toBe("/storage-map?at=pallet&id=p1");
+  expect(mapPalletPath("p1", "w2")).toBe(
+    "/storage-map?at=pallet&id=p1&warehouseId=w2",
+  );
   expect(mapProductPath("g1")).toBe("/storage-map?at=product&id=g1");
 });

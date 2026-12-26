@@ -48,6 +48,8 @@ import { accessHistory, affectedMembers } from "./accessHistory";
 import {
   actorHolds,
   applyApproval,
+  approvalBlockedBy,
+  approvalBlocker,
   confirmArg,
   createCustomRole,
   editableRole,
@@ -94,11 +96,9 @@ const manageAccess = {
 
 type RoleId = Doc<"roles">["_id"];
 
-const memberRole = v.object({
-  _id: v.id("roles"),
-  name: v.string(),
-  seeded: v.boolean(),
-});
+/** What a screen needs to name a role: a built-in one by its key. */
+const namedRole = { key: v.string(), name: v.string(), seeded: v.boolean() };
+const memberRole = v.object({ _id: v.id("roles"), ...namedRole });
 
 /* Reads ------------------------------------------------------------------ */
 
@@ -259,7 +259,12 @@ export const listMembers = queryWithOrg({
         .filter((role) => role.status === "ACTIVE")
         .map((role) => [
           role._id,
-          { _id: role._id, name: role.name, seeded: role.seeded },
+          {
+            _id: role._id,
+            key: role.key,
+            name: role.name,
+            seeded: role.seeded,
+          },
         ]),
     );
     const { assignments } = pendingByRole(pending);
@@ -329,12 +334,15 @@ export const listPendingApprovals = queryWithOrg({
       v.object({
         _id: v.id("roleChangeApprovals"),
         kind: roleChangeApprovalKind,
+        /** For older tabs; the label comes from `role`. */
         roleName: v.string(),
+        role: v.nullable(v.object(namedRole)),
         targetMemberName: v.nullable(v.string()),
         requestedByName: v.string(),
         expiresAt: v.number(),
         addedCodes: v.array(v.string()),
         canApprove: v.boolean(),
+        blockedBy: v.nullable(approvalBlocker),
       }),
     ),
   },
@@ -342,7 +350,6 @@ export const listPendingApprovals = queryWithOrg({
   handler: async (ctx) => {
     const pending = await pendingApprovals(ctx.tenantDb, Date.now());
     const [canManage] = await grantedPermissionsAmong(ctx, [ROLES_MANAGE]);
-    const actor = ctx.tenant.actor._id;
     const approvals = await Promise.all(
       pending.map(async (row) => {
         const role = await ctx.tenantDb.get<Doc<"roles">>("roles", row.roleId);
@@ -353,10 +360,16 @@ export const listPendingApprovals = queryWithOrg({
                 "memberships",
                 row.targetMembershipId,
               );
+        const blockedBy = await approvalBlockedBy(ctx, row);
         return {
           _id: row._id,
           kind: row.kind,
           roleName: role?.name ?? "",
+          role: role && {
+            key: role.key,
+            name: role.name,
+            seeded: role.seeded,
+          },
           targetMemberName:
             target === null
               ? null
@@ -365,8 +378,8 @@ export const listPendingApprovals = queryWithOrg({
             (await ctx.members.displayName(row.requestedByUserId)) ?? "",
           expiresAt: row.expiresAt,
           addedCodes: row.addedCodes,
-          canApprove:
-            canManage !== undefined && row.requestedByUserId !== actor,
+          canApprove: canManage !== undefined && blockedBy === null,
+          blockedBy,
         };
       }),
     );
@@ -495,7 +508,7 @@ export const updateRoleCells = mutationWithOrg({
       if (selection !== null) return selection;
       if (
         text.name !== undefined &&
-        (await nameTaken(ctx.tenantDb, text.name, role._id))
+        (await nameTaken(ctx.tenantDb, text.name, role))
       )
         return refuse("ROLE_NAME_TAKEN", "name");
 

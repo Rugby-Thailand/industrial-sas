@@ -76,11 +76,8 @@ const WORKFLOWS = {
   catalogue: [...inventory, "JobScan", "Table"],
   product: inventory,
   packing: [...inventory, "CustomerWork"],
-  pallet: inventory,
-  stack: inventory,
   jobScan: jobScans,
   jobScanRecords: [...jobScans, "CustomerWork"],
-  packageScan: inventory,
   inventoryDashboard: [
     ...base,
     "AuthorizationRefusal",
@@ -133,11 +130,6 @@ export function pickFinishedGoodsRouteMessages(
         ...messages,
         Customers: pickGroup(Customers, customerPickerKeys),
       };
-    }
-    case "pallet":
-    case "packageScan": {
-      const { JobScan } = pickMessages(catalogue, ["JobScan"]);
-      return { ...messages, JobScan: pickGroup(JobScan, barcodeScannerKeys) };
     }
     default:
       return messages;

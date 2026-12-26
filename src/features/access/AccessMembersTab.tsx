@@ -33,7 +33,11 @@ import {
 } from "@/components/ui/table";
 import { TableScroller } from "@/components/ui/TableScroller";
 
-import { SENSITIVE_PERMISSION_CODES } from "../../../convex/model/authorization/featureRegistry";
+import {
+  CODE,
+  SENSITIVE_PERMISSION_CODES,
+} from "../../../convex/model/authorization/featureRegistry";
+import { roleLabel } from "./roleLabel";
 import { useAccessWrite } from "./useAccessWrite";
 
 type Member = Extract<
@@ -44,6 +48,10 @@ type Role = Extract<
   FunctionReturnType<typeof api.authorization.roles.listRoles>,
   { ok: true }
 >["value"]["roles"][number];
+
+const PAYROLL_CODES: ReadonlySet<string> = new Set(
+  Object.values(CODE.hrPayroll),
+);
 
 const MEMBER_STATUS_TONES: Readonly<Record<Member["status"], BadgeTone>> = {
   ACTIVE: "success",
@@ -109,6 +117,16 @@ export function AccessMembersTab({
         ) ??
         false),
   );
+
+  // Payroll covers every workplace, so it refuses a member who has only some.
+  const payrollNeedsEveryWorkplace =
+    editingMember !== null &&
+    editingMember.scopeMode !== "ORG_WIDE" &&
+    selectedRoleIds.some((roleId) =>
+      roleById
+        .get(roleId)
+        ?.permissionCodes.some((code) => PAYROLL_CODES.has(code)),
+    );
 
   const needsSingleAdminPhrase =
     editingMember !== null && singleAdminOrg && addsSensitiveGrant;
@@ -212,7 +230,7 @@ export function AccessMembersTab({
                                 <StatusBadge
                                   key={roleId}
                                   tone={role.seeded ? "neutral" : "accent"}
-                                  label={role.name}
+                                  label={roleLabel(role, t)}
                                 />
                               )
                             );
@@ -226,7 +244,7 @@ export function AccessMembersTab({
                               tone="pending"
                               label={
                                 pendingRole
-                                  ? `${pendingRole.name} · ${t("members.pendingRoleBadge")}`
+                                  ? `${roleLabel(pendingRole, t)} · ${t("members.pendingRoleBadge")}`
                                   : t("members.pendingRoleBadge")
                               }
                             />
@@ -306,11 +324,11 @@ export function AccessMembersTab({
                         <CheckboxControl
                           checked={checked}
                           disabled={assign.busy}
-                          aria-label={role.name}
+                          aria-label={roleLabel(role, t)}
                           onChange={() => toggleRoleId(role._id)}
                         />
                         <span className="text-sm font-medium text-text">
-                          {role.name}
+                          {roleLabel(role, t)}
                         </span>
                       </span>
                       <StatusBadge
@@ -325,6 +343,14 @@ export function AccessMembersTab({
                   );
                 })}
               </div>
+
+              {payrollNeedsEveryWorkplace ? (
+                <Notice
+                  tone="warning"
+                  title={t("members.payrollScope")}
+                  testId="access-member-payroll-scope"
+                />
+              ) : null}
 
               {needsSingleAdminPhrase ? (
                 <div className="space-y-3 rounded-lg border border-warning/40 bg-warning/5 p-3">

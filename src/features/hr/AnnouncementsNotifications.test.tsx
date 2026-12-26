@@ -27,7 +27,7 @@ const state = vi.hoisted(() => ({
   mutation: vi.fn(),
   access: {
     status: "READY",
-    permissions: ["hr.self.access", "hr.admin.manage"],
+    permissions: ["hr.self.access", "hr.announcements.manage"],
     timezone: "Asia/Bangkok",
     timezoneSupported: true,
     identityKey: "org:user",
@@ -180,7 +180,7 @@ beforeEach(() => {
   state.once.mockReset();
   answerOnce();
   state.mutation.mockReset();
-  state.access.permissions = ["hr.self.access", "hr.admin.manage"];
+  state.access.permissions = ["hr.self.access", "hr.announcements.manage"];
   state.mutation.mockResolvedValue(written("notice-new", 1));
   // The writes these screens may issue; each records its function name.
   for (const ref of [
@@ -449,6 +449,7 @@ it("a failed count says so and is asked again", async () => {
 });
 
 it("without active notice rules Write is off and links to them, and a draft cannot be sent", async () => {
+  state.access.permissions.push("hr.rules.manage");
   state.query.mockReturnValue(envelope(feed([draft()], false)));
   answerOnce({ audience: audience({ policy: null, everyone: null }) });
   renderWithIntl(<HrAnnouncementsScreen />, { locale: "en" });
@@ -458,7 +459,7 @@ it("without active notice rules Write is off and links to them, and a draft cann
   ).toBeVisible();
   expect(screen.getByRole("link", { name: "Open Settings" })).toHaveAttribute(
     "href",
-    "/hr/settings?policy=ANNOUNCEMENTS",
+    "/hr/settings?section=notices",
   );
   fireEvent.click(button(/^Safety briefing/));
   expect(

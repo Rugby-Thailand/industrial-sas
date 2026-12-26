@@ -24,12 +24,12 @@ export type { PurchasingView } from "../../convex/model/procurement/queues";
 export {
   HR_CODES,
   HR_ROOT,
+  HR_SETTINGS_CODES,
   hrDayPath,
   hrPeriodPath,
   isHrPath,
 } from "./navigationHr";
 import {
-  SETTINGS_SECTIONS,
   type EmployeeFocus,
   type PageKey,
   type SettingsSection,
@@ -584,19 +584,15 @@ function targetPermissions(target: DestinationTarget): readonly string[] {
     case "hr.reviewDay":
       return [HR_CODES.review];
     case "hr.employeeEdit":
-      return [
-        target.focus === "schedule" ? HR_CODES.schedule : HR_CODES.peopleManage,
-      ];
+      return [HR_CODES.peopleRead];
     case "hr.period":
-      return target.focus === "export"
-        ? [HR_CODES.close, HR_CODES.export]
-        : [HR_CODES.close];
+      return target.focus === "export" ? [HR_CODES.export] : [];
     default:
       return staticDestination(target.key).permissionCodes;
   }
 }
 
-/** Recheck the module and page grants at the point of dispatch. */
+/** Recheck the module, page and parent page grants at the point of dispatch. */
 export function canOpenTarget(
   target: DestinationTarget,
   granted: readonly string[],
@@ -610,11 +606,14 @@ export function canOpenTarget(
         entry.permissionCodes,
         granted,
         entry.permissionMode,
-      )
+      ) &&
+      (!entry.parent || canOpenTarget({ key: entry.parent }, granted))
     );
   }
   return (
     granted.includes(HR_CODES.self) &&
+    (target.key !== "hr.period" ||
+      canOpenTarget({ key: "hr.periods" }, granted)) &&
     hasNavigationPermission(targetPermissions(target), granted)
   );
 }
@@ -755,28 +754,6 @@ export function readPeriodUrl(params: ParamReader): PeriodUrlState {
     ...(params.get("focus") === "export" ? { focus: "export" as const } : {}),
     invalidVersion: raw !== null && (version === null || !isVersion(version)),
   };
-}
-
-/**
- * Settings panels reachable by `?section=`. The organization panels are
- * deep-linkable but not (yet) search intents, so they extend the AI-search
- * section list here rather than in the shared search contract.
- */
-const HR_SETTINGS_PANELS = [
-  ...SETTINGS_SECTIONS,
-  "company",
-  "branches",
-  "organization",
-] as const;
-export type HrSettingsPanel = (typeof HR_SETTINGS_PANELS)[number];
-
-export function readSettingsSection(
-  params: ParamReader,
-): HrSettingsPanel | null {
-  const section = params.get("section");
-  return (HR_SETTINGS_PANELS as readonly string[]).includes(section ?? "")
-    ? (section as HrSettingsPanel)
-    : null;
 }
 
 export const readDayFocus = (params: ParamReader): DayFocus | null =>
@@ -1002,13 +979,6 @@ export function visibleDesktopNavigation(
 export {
   batchPath,
   FG_PATH,
-  measurePath,
-  packageScanPath,
-  palletMovePath,
-  palletPath,
-  palletStackPath,
   productPackingPath,
   productPath,
-  storagePath,
-  unitCorrectionPath,
 } from "./finishedGoodsPaths";

@@ -23,7 +23,8 @@ const state = vi.hoisted(() => ({
     permissions: [
       "hr.self.access",
       "hr.team.review",
-      "hr.admin.manage",
+      "hr.people.read",
+      "hr.people.manage",
       "hr.period.close",
       "hr.period.export",
     ],

@@ -245,6 +245,16 @@ function operationFor(intent: string): string | undefined {
     ["org-department:", "hr.org.hrDepartments.save"],
     ["org-position:", "hr.org.hrPositions.save"],
     ["org-level:", "hr.org.hrPositionLevels.save"],
+    ["work-rules:", "hr.workRules.save"],
+    ["work-rules-void:", "hr.workRules.void"],
+    ["approval-flow:", "hr.approvalFlow.save"],
+    ["request-setting:", "hr.requestSettings.save"],
+    ["people-policy", "hr.peoplePolicy.save"],
+    ["clock-place:", "hr.clockPlace.save"],
+    ["clock-settings:", "hr.clockSettings.save"],
+    ["document-format:", "hr.documentFormat.save"],
+    ["clock-device:", "hr.clockDevice.save"],
+    ["device-user:", "hr.clockDevice.enroll"],
   ];
   return operations.find(([prefix]) => intent.startsWith(prefix))?.[1];
 }

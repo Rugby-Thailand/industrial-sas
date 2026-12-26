@@ -493,6 +493,12 @@ it("[guess] S01-12 an inactive branch is hidden from new assignment but kept for
     ),
   ).toContain(branchId);
   expect((await call(world, org.departmentOptions, {})).items).toEqual([]);
+  // The filter of the people list still offers one that is no longer used.
+  expect(
+    (
+      await call(world, org.departmentOptions, { includeInactive: true })
+    ).items.map((row) => row.id),
+  ).toEqual([assignments.departmentId]);
   expect(
     (
       await call(world, org.departmentOptions, {

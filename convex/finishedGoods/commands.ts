@@ -1,9 +1,8 @@
 /**
  * The finished-goods write envelope shared by every finished-goods command
- * module (workflow, packing batches, batch management, scanning, job scans):
- * request-ID bounds, argument fingerprint, replay, DENIED/ALLOWED audit and
- * the idempotency receipt, all inside the caller's mutation transaction.
- * Move and scan operations bind the actor into the fingerprint. Business
+ * module (workflow, packing batches, batch management, job scans): request-ID
+ * bounds, argument fingerprint, replay, DENIED/ALLOWED audit and the
+ * idempotency receipt, all inside the caller's mutation transaction. Business
  * checks and writes stay in each command's `run` callback.
  */
 import type { Id } from "../_generated/dataModel";
@@ -62,14 +61,7 @@ export async function command(
 ) {
   if (!args.requestId.trim() || args.requestId.length > 200)
     return failure("REQUEST_IDENTITY_INVALID", "requestId");
-  const hash = await fingerprintArguments(
-    compact(
-      operation.startsWith("finishedGoods.move.") ||
-        operation.startsWith("finishedGoods.scan.")
-        ? { ...args, actorUserId: ctx.tenant.actor._id }
-        : args,
-    ),
-  );
+  const hash = await fingerprintArguments(compact(args));
   if (!hash.ok) return refusal(hash.error);
   const replay = await checkIdempotency({
     tenantDb: ctx.tenantDb,

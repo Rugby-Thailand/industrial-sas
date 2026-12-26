@@ -4,6 +4,10 @@ import { HR_CODES, hasNavigationPermission } from "@/lib/navigation";
 export function searchesPeople(granted: readonly string[]): boolean {
   return (
     granted.includes(HR_CODES.self) &&
-    hasNavigationPermission([HR_CODES.review, HR_CODES.admin], granted, "ANY")
+    hasNavigationPermission(
+      [HR_CODES.review, HR_CODES.peopleRead],
+      granted,
+      "ANY",
+    )
   );
 }

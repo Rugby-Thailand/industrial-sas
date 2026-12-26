@@ -35,7 +35,6 @@ import {
   Heading,
   useFGCrumb,
   Steps,
-  measurePath,
   productPackingPath,
   productPath,
   useFGText,
@@ -170,7 +169,6 @@ export function ProductForm({
   warehouseId,
   crossWarehouseId,
   product,
-  resumePalletId,
   headingStatus,
   renderConflict,
 }: {
@@ -178,7 +176,6 @@ export function ProductForm({
   warehouseId: string;
   crossWarehouseId?: string;
   product?: Product;
-  resumePalletId?: string;
   headingStatus?: ReactNode;
   renderConflict?: (props: {
     current: ProductDraft;
@@ -210,7 +207,7 @@ export function ProductForm({
   const [storageWarning, setStorageWarning] = useState(false);
   const productForm = useForm({
     defaultValues,
-    onSubmitMeta: { next: false, packing: false },
+    onSubmitMeta: { next: false },
     listeners: {
       onChange: ({ formApi }) => {
         if (canManage)
@@ -218,7 +215,7 @@ export function ProductForm({
       },
     },
     onSubmit: async ({ value, meta }) => {
-      await saveValues(value, meta.next, meta.packing);
+      await saveValues(value, meta.next);
     },
   });
   const form = useStore(productForm.store, (state) => state.values);
@@ -270,11 +267,7 @@ export function ProductForm({
     },
   });
   useUnsavedWarning((dirty && storageWarning) || busy);
-  async function saveValues(
-    form: ProductDraft,
-    next: boolean,
-    packing: boolean,
-  ) {
+  async function saveValues(form: ProductDraft, next: boolean) {
     await op.run(
       async () => {
         if (!canManage) throw new Error("ACCESS_DENIED");
@@ -328,7 +321,6 @@ export function ProductForm({
           ...partArgs(form),
           expectedUpdatedAt: form.expectedUpdatedAt,
           next,
-          packing,
         });
         const result = await send(
           formKey,
@@ -373,16 +365,14 @@ export function ProductForm({
         op.complete(() =>
           navigationDraft.settle(() =>
             completeTask(
-              next && packing
+              next
                 ? productPackingPath(id, {
                     ...(product ? { draft: crypto.randomUUID() } : {}),
                     ...(crossWarehouseId
                       ? { warehouseId: crossWarehouseId }
                       : {}),
                   })
-                : next && resumePalletId
-                  ? measurePath(resumePalletId)
-                  : FG_PATH,
+                : FG_PATH,
               router.replace,
             ),
           ),
@@ -397,12 +387,13 @@ export function ProductForm({
     setStorageWarning(!drafts.write(key, resolved));
     op.setError("");
   }
-  function save(next: boolean, packing = false) {
-    return productForm.handleSubmit({ next, packing });
+  /** `next` goes on to packing; without it the product is only saved. */
+  function save(next: boolean) {
+    return productForm.handleSubmit({ next });
   }
   function submit(event: FormEvent) {
     event.preventDefault();
-    void save(resumePalletId ? true : !product, !product);
+    void save(!product);
   }
   return (
     <>
@@ -426,7 +417,7 @@ export function ProductForm({
         reset: resetConflict,
       })}
       {canManage ? (
-        <Steps step={1} packing={!resumePalletId} />
+        <Steps step={1} />
       ) : (
         <div className="mb-5">
           <ViewOnlyNotice />
@@ -668,24 +659,22 @@ export function ProductForm({
               >
                 {t("copy.cancel")}
               </Button>
-              {canManage && (!product || resumePalletId) && (
+              {canManage && !product && (
                 <Button
                   type="button"
                   variant="outline"
                   disabled={busy}
                   onClick={() => void save(false)}
                 >
-                  {product?.status === "ACTIVE"
-                    ? t("copy.save-product-details")
-                    : t("copy.save-draft")}
+                  {t("copy.save-draft")}
                 </Button>
               )}
-              {canManage && product && !resumePalletId && (
+              {canManage && product && (
                 <Button
                   type="button"
                   variant={dirty ? "outline" : "default"}
                   disabled={busy}
-                  onClick={() => void save(true, true)}
+                  onClick={() => void save(true)}
                 >
                   <PackagePlus className="size-4" aria-hidden="true" />
                   {t("copy.prepare-more-goods")}
@@ -694,19 +683,15 @@ export function ProductForm({
               {canManage && (
                 <Button
                   type="submit"
-                  variant={
-                    product && !resumePalletId && !dirty ? "outline" : "default"
-                  }
+                  variant={product && !dirty ? "outline" : "default"}
                   disabled={busy}
                 >
                   <PackagePlus className="size-4" aria-hidden="true" />
                   {busy
                     ? t("copy.saving")
-                    : resumePalletId
-                      ? t("copy.return-to-measurement")
-                      : product
-                        ? t("copy.save-product-details")
-                        : t("copy.next-packing")}
+                    : product
+                      ? t("copy.save-product-details")
+                      : t("copy.next-packing")}
                 </Button>
               )}
             </div>

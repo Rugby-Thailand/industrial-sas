@@ -15,10 +15,8 @@ import type {
   IntentContextFlags,
   ModelIntent,
 } from "../../convex/model/search/intent";
-import {
-  HR_PERMISSION,
-  withRetiredHrAdmin,
-} from "../../convex/model/authorization/navigationPermissions";
+import { HR_ADMIN_PERMISSION_CODES } from "../../convex/lib/permissions";
+import { HR_PERMISSION } from "../../convex/model/authorization/navigationPermissions";
 import { MODULE_ENTRY_PERMISSION } from "../../convex/model/home/quickMenu";
 import { NAVIGATION_PERMISSION } from "../../convex/model/authorization/navigationPermissions";
 import { readReferences } from "../../convex/model/search/references";
@@ -37,8 +35,7 @@ export const EVAL_TODAY = "2026-10-09";
 export type Persona = "EMPLOYEE" | "SUPERVISOR" | "ADMIN" | "STORAGE";
 
 const SELF = HR_PERMISSION.selfAccess;
-/** As the server answers it: the client still asks for HR administration. */
-const ALL_HR = withRetiredHrAdmin(Object.values(HR_PERMISSION));
+const ALL_HR = HR_ADMIN_PERMISSION_CODES;
 const STORAGE = [
   MODULE_ENTRY_PERMISSION.planner,
   NAVIGATION_PERMISSION.storageLayouts,

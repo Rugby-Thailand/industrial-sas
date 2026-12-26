@@ -315,8 +315,9 @@ async function options<T extends AssignmentTable>(
   ctx: TenantFunctionContext,
   table: T,
   currentId?: string,
+  includeInactive = false,
 ) {
-  const active = await rows(ctx, table, true);
+  const active = await rows(ctx, table, !includeInactive);
   const current =
     currentId === undefined
       ? null
@@ -357,11 +358,16 @@ export const listDepartments = queryWithOrg({
   }),
 });
 export const departmentOptions = queryWithOrg({
-  args: { currentId: v.optional(v.id("hrDepartments")) },
+  args: {
+    currentId: v.optional(v.id("hrDepartments")),
+    /** A filter also offers departments that are no longer used. */
+    includeInactive: v.optional(v.boolean()),
+  },
   returns: v.any(),
   anyPermissionCodes: ORG_OPTIONS,
   target: { table: "hrDepartments" },
-  handler: async (ctx, args) => options(ctx, "hrDepartments", args.currentId),
+  handler: async (ctx, args) =>
+    options(ctx, "hrDepartments", args.currentId, args.includeInactive),
 });
 export const listPositions = queryWithOrg({
   args: {},

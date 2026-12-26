@@ -120,7 +120,7 @@
         "alsoGates": "Applying layouts to buildings on the storage map"
       },
       "finishedGoodsOperations": {
-        "alsoGates": "Packing and batches, products, pallet measuring, storing, moving, stacking and shipping, location-label photos and customer linking from scans"
+        "alsoGates": "Packing and batches, products, location-label photos and customer linking from scans"
       }
     },
     "roles": {
@@ -202,6 +202,7 @@
       "pendingRoleBadge": "Pending 48h approval",
       "pendingAssignmentBanner": "Role assignment submitted for second administrator approval (expires in 48 hours).",
       "noRoles": "No active roles",
+      "payrollScope": "Payroll roles only work for a member with every workplace. This member has only some.",
       "emptyTitle": "No members found",
       "emptyBody": "Organization members will appear here once active.",
       "status": {
@@ -233,7 +234,11 @@
       "addedPermissions": "Added sensitive grants",
       "approveButton": "Approve",
       "rejectButton": "Reject",
-      "selfApprovalDisabled": "Another administrator must approve your request.",
+      "blockedBy": {
+        "SELF_APPROVAL": "Another administrator must approve your request.",
+        "SELF_ESCALATION": "This changes your own permissions. Another administrator must approve it.",
+        "REQUESTER_HOLDS_ROLE": "The administrator who asked now holds this role. Reject the request, or take the role from them first."
+      },
       "approveDialogTitle": "Approve sensitive change",
       "approveDialogDescription": "Approve {kind} for {role}? Grants take effect on the member's next request.",
       "approveConfirm": "Approve change",
@@ -242,6 +247,22 @@
       "rejectDialogDescription": "Reject {kind} for {role}? No pending grants will be applied.",
       "rejectConfirm": "Reject change",
       "rejecting": "Rejecting..."
+    },
+    "builtinRoles": {
+      "ORG_ADMIN": "Organization administrator",
+      "WAREHOUSE_MANAGER": "Warehouse manager",
+      "SUPERVISOR": "Warehouse viewer",
+      "HR_EMPLOYEE": "Staff",
+      "HR_SUPERVISOR": "Team lead",
+      "HR_OFFICER": "HR officer",
+      "HR_ADMIN": "HR manager",
+      "PAYROLL_OFFICER": "Payroll officer",
+      "PAYROLL_APPROVER": "Pay approver",
+      "PROCUREMENT_REQUESTER": "Purchasing requester",
+      "PROCUREMENT_APPROVER": "Purchasing approver",
+      "PROCUREMENT_BUYER": "Purchasing buyer",
+      "PROCUREMENT_RECEIVER": "Purchasing receiver",
+      "PROCUREMENT_FINANCE": "Purchasing finance"
     },
     "history": {
       "heading": "Access history",

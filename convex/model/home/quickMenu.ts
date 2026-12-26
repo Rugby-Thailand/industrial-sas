@@ -6,12 +6,12 @@
  * shapes. Pure: no Convex runtime, no database, no clock.
  */
 import {
+  ACCESS_PERMISSION,
   HR_PERMISSION,
   NAVIGATION_PERMISSION,
   PROCUREMENT_ENTITLEMENT,
   PROCUREMENT_ENTRY_PERMISSION_CODES,
   PROCUREMENT_PERMISSION,
-  RETIRED_HR_ADMIN,
 } from "../authorization/navigationPermissions";
 import { CODE } from "../authorization/featureRegistry";
 import {
@@ -89,7 +89,6 @@ const STANDARD_QUICK_MENU_KEYS = [
   "hr.leave",
   "hr.holidays",
   "hr.notifications",
-  "hr.announcementsManage",
   "admin.access",
   "admin.aiUsage",
   "admin.staffLine",
@@ -159,19 +158,25 @@ export const QUICK_MENU_CATALOG: readonly QuickMenuEntry[] = Object.freeze(
       hr("hr.payslips", undefined, "PAYSLIP_PUBLISHED"),
       hr("hr.profile"),
       hr("hr.team", HR_PERMISSION.teamReview),
-      hr("hr.approvals", [HR_PERMISSION.teamReview, RETIRED_HR_ADMIN]),
-      hr("hr.employees", RETIRED_HR_ADMIN),
-      hr("hr.shifts", RETIRED_HR_ADMIN),
+      hr("hr.approvals", [
+        HR_PERMISSION.teamReview,
+        HR_PERMISSION.requestsManage,
+      ]),
+      hr("hr.employees", HR_PERMISSION.peopleRead),
+      hr("hr.shifts", HR_PERMISSION.scheduleManage),
       hr("hr.announcements", undefined, "ANNOUNCEMENT_PUBLISHED"),
-      hr("hr.periods", HR_PERMISSION.periodClose),
-      hr("hr.payroll", RETIRED_HR_ADMIN),
-      hr("hr.settings", RETIRED_HR_ADMIN),
+      hr("hr.periods", [HR_PERMISSION.periodClose, HR_PERMISSION.periodExport]),
+      hr("hr.payroll", HR_PERMISSION.payslipsManage),
+      hr("hr.settings", [
+        HR_PERMISSION.rulesManage,
+        HR_PERMISSION.scheduleManage,
+        ACCESS_PERMISSION.basicRolesAssign,
+      ]),
       // Pages without a menu entry of their own that Home still offers.
       hr("hr.time"),
       hr("hr.leave", undefined, "LEAVE_DECIDED"),
       hr("hr.holidays"),
       hr("hr.notifications", undefined, "AGGREGATE"),
-      hr("hr.announcementsManage", RETIRED_HR_ADMIN),
       {
         key: "admin.access",
         module: "admin",
@@ -313,6 +318,7 @@ const REPLACED_QUICK_MENU_KEYS: Readonly<Record<string, QuickMenuKey>> = {
   "hr.review": "hr.team",
   "hr.leaveReview": "hr.approvals",
   "hr.payslipImport": "hr.payroll",
+  "hr.announcementsManage": "hr.announcements",
 };
 
 /**

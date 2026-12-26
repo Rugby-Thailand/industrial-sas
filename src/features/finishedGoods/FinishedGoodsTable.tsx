@@ -9,6 +9,7 @@ import { isMobileViewport, useIsMobile } from "@/hooks/use-mobile";
 import { ArrowUpRight, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
+import { mapPalletPath } from "@/lib/storageMapPaths";
 import type { FinishedGoodsRows } from "@/lib/convex/finishedGoodsApi";
 import {
   productPalletSummary,
@@ -17,7 +18,6 @@ import {
 } from "./productPalletSummary";
 import {
   Loading,
-  palletPath,
   palletDisplayStatus,
   productPath,
   Status,
@@ -74,6 +74,7 @@ export function FinishedGoodsTable({
   allProducts,
   allPallets,
   canManage,
+  canMove,
   filterControls,
   productSummaries,
 }: {
@@ -83,6 +84,8 @@ export function FinishedGoodsTable({
   allProducts: FinishedGoodsRows["products"];
   allPallets: FinishedGoodsRows["pallets"];
   canManage: boolean;
+  /** May put pallets away and move them on the storage map. */
+  canMove: boolean;
   filterControls?: FilterControlsProps;
   productSummaries?: Record<string, Parameters<typeof summaryFormatText>[0]>;
 }) {
@@ -101,7 +104,7 @@ export function FinishedGoodsTable({
           pallets,
           allProducts,
           allPallets,
-          canManage,
+          canMove,
         }}
         {...(productSummaries ? { productSummaries } : {})}
       />
@@ -165,14 +168,14 @@ export function FinishedGoodsTable({
                 storageFormat: pallet.storageFormat,
               }
             : undefined);
-        const action = unitNextAction(pallet, canManage);
+        const action = unitNextAction(pallet, canMove);
 
         return {
           id: pallet._id,
           cells: [
             <>
               <Link
-                href={palletPath(pallet._id)}
+                href={mapPalletPath(pallet._id)}
                 className="font-mono font-medium hover:underline"
               >
                 {pallet.code}

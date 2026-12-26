@@ -25,13 +25,7 @@ describe("home quick-menu catalog", () => {
   /** Menu entries that are not Home tiles: the customer list leads to both. */
   const NOT_TILES = ["planner.customerReview", "planner.customerLine"];
   /** Tiles whose page left the menu: another entry or the bell leads there. */
-  const TILES_ONLY = [
-    "hr.time",
-    "hr.leave",
-    "hr.holidays",
-    "hr.notifications",
-    "hr.announcementsManage",
-  ];
+  const TILES_ONLY = ["hr.time", "hr.leave", "hr.holidays", "hr.notifications"];
 
   it("offers the menu's destinations in menu order, then the pages that left the menu", () => {
     const standard = QUICK_MENU_CATALOG.filter(
@@ -76,8 +70,15 @@ describe("home quick-menu catalog", () => {
         "hr.review",
         "hr.payslipImport",
         "hr.time",
+        "hr.announcementsManage",
       ]),
-    ).toEqual(["hr.approvals", "hr.team", "hr.payroll", "hr.time"]);
+    ).toEqual([
+      "hr.approvals",
+      "hr.team",
+      "hr.payroll",
+      "hr.time",
+      "hr.announcements",
+    ]);
   });
 
   it("orders every key once and gates Home on module entry and customer read grants", () => {

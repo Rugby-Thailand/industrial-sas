@@ -1,7 +1,7 @@
 /**
  * Turning off HR for people who have left. Only the HR employee and
- * supervisor grants go; the sign-in account, the membership, HR_ADMIN and
- * custom roles stay for an access administrator to decide on.
+ * supervisor grants go; the sign-in account, the membership, every other HR or
+ * payroll role and custom roles stay for an access administrator to decide on.
  */
 import type { Doc } from "../_generated/dataModel";
 import { deleteMemberRole } from "../authorization";

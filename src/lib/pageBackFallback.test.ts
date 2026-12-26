@@ -9,7 +9,7 @@ describe("audited module parent destinations", () => {
     "/hr/today",
     "/hr/time",
     "/hr/profile",
-    "/hr/settings?section=policy",
+    "/hr/settings",
     "/hr/holidays",
     "/hr/employees",
     "/hr/review?tab=certified",
@@ -26,13 +26,12 @@ describe("audited module parent destinations", () => {
     ["/en/hr/periods/period-a?version=2", "/hr/periods"],
     ["/th/hr/time/2026-10-13", "/hr/time"],
     ["/en/hr/customize", "/hr/today"],
+    ["/th/hr/settings?section=late", "/hr/settings"],
+    ["/th/hr/settings?section=rest", "/hr/settings"],
+    ["/en/hr/settings?section=policy", "/hr/settings?section=rest"],
     [
       "/en/finished-goods/products/product-a/packing",
       "/finished-goods/products/product-a",
-    ],
-    [
-      "/th/finished-goods/pallets/pallet-a/move",
-      "/finished-goods/pallets/pallet-a",
     ],
     ["/th/master-data/customers/line", "/master-data/customers"],
     [
@@ -58,6 +57,14 @@ describe("audited module parent destinations", () => {
       "/hr/employees?status=active#staff",
     );
     expect(resolvePageBackFallback(current, "/hr/employees")).toBeNull();
+  });
+  it("returns a settings page to its list without the page's own state", () => {
+    const current =
+      "/th/hr/settings?section=access&mq=som&from=search#hr-settings-access";
+    const parent = "/hr/settings?from=search&section=rest#hr-settings-access";
+    expect(moduleBackFallback(current)).toBe(parent);
+    expect(resolvePageBackFallback(current, parent)).toBe(parent);
+    expect(resolvePageBackFallback(current, "/hr/settings")).toBeNull();
   });
   it("returns selected review to its queue while retaining tab and other query intent", () => {
     const current =

@@ -36,7 +36,6 @@ const PAGE_HELP: Readonly<Record<(typeof PAGE_KEYS)[number], string>> = {
   "hr.leave": "leave page",
   "hr.leaveReview": "leave review page",
   "hr.announcements": "announcements page",
-  "hr.announcementsManage": "manage announcements page",
   "hr.notifications": "notifications page",
   "hr.payslips": "payslips page",
   "hr.payslipImport": "import payslips page",

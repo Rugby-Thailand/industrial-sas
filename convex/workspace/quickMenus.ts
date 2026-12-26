@@ -39,12 +39,7 @@ import {
   type QuickMenuSaveRefusalCode,
   type QuickMenuSaveResult,
 } from "../model/home/quickMenu";
-import {
-  HR_AREA_CODES,
-  PROCUREMENT_ENTITLEMENT,
-  RETIRED_HR_ADMIN,
-  withRetiredHrAdmin,
-} from "../model/authorization/navigationPermissions";
+import { PROCUREMENT_ENTITLEMENT } from "../model/authorization/navigationPermissions";
 
 type Preference = Doc<"homeQuickMenuPreferences">;
 const TABLE = "homeQuickMenuPreferences" as const;
@@ -99,20 +94,14 @@ async function preferenceOf(
     .unique();
 }
 
-const ASKED_CODES = [
-  ...QUICK_MENU_PERMISSION_CODES.filter((code) => code !== RETIRED_HR_ADMIN),
-  ...HR_AREA_CODES,
-];
-
 async function availableKeys(
   ctx: TenantFunctionContext,
   includePurchasing: boolean | undefined,
 ): Promise<QuickMenuKey[]> {
-  // Staff LINE codes count only with the staffLine entitlement. The HR pages
-  // still ask for HR administration, which whoever holds all of it has.
+  // Staff LINE codes count only with the staffLine entitlement.
   const granted = await visibleCodes(
     ctx.tenantDb,
-    withRetiredHrAdmin(await grantedPermissionsAmong(ctx, ASKED_CODES)),
+    await grantedPermissionsAmong(ctx, QUICK_MENU_PERMISSION_CODES),
   );
   const purchasingEnabled =
     includePurchasing === true &&

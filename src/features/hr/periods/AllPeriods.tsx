@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useId } from "react";
 
-import { useHrAccess } from "@/components/providers/HrAccessProvider";
+import { useHrAccess, useHrCan } from "@/components/providers/HrAccessProvider";
 import { CursorPagination } from "@/components/system/CursorPagination";
 import { Button } from "@/components/ui/button";
 import { Disclosure } from "@/components/ui/Disclosure";
@@ -15,7 +15,7 @@ import { SelectControl } from "@/components/ui/SelectControl";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Toolbar } from "@/components/ui/Toolbar";
 import { hrRefs } from "@/lib/convex/hrApi";
-import { hrPeriodPath } from "@/lib/navigation";
+import { HR_CODES, hrPeriodPath } from "@/lib/navigation";
 
 import { useHrListCriteria } from "../HrListCriteria";
 import { HrPagedState, useHrPagedQuery } from "../HrPagedList";
@@ -41,11 +41,13 @@ export function AllPeriods() {
   const locale = useLocale();
   const id = useId();
   const { today } = useHrAccess();
+  // Without closing, every period in the list is a closed one.
+  const canClose = useHrCan(HR_CODES.close);
   const [criteria, setCriteria, entry] = useHrListCriteria(
     LIST_DEFAULTS,
     "periods",
   );
-  const status = statusOf(criteria.status);
+  const status = canClose ? statusOf(criteria.status) : undefined;
   const { view, paging } = useHrPagedQuery(
     hrRefs.periodsPage,
     {
@@ -88,22 +90,24 @@ export function AllPeriods() {
               includeInactive
             />
           </div>
-          <div className="grid w-full gap-2 sm:w-44">
-            <Label htmlFor={`${id}-status`}>{t("status")}</Label>
-            <SelectControl
-              id={`${id}-status`}
-              value={criteria.status}
-              onValueChange={(next) => setCriteria({ status: next })}
-              placeholder={t("allStatuses")}
-              emptyLabel={t("allStatuses")}
-              options={[
-                { value: "", label: t("allStatuses") },
-                { value: "DRAFT", label: t("draft") },
-                { value: "CLOSING", label: t("closing") },
-                { value: "CLOSED", label: t("closed") },
-              ]}
-            />
-          </div>
+          {canClose ? (
+            <div className="grid w-full gap-2 sm:w-44">
+              <Label htmlFor={`${id}-status`}>{t("status")}</Label>
+              <SelectControl
+                id={`${id}-status`}
+                value={criteria.status}
+                onValueChange={(next) => setCriteria({ status: next })}
+                placeholder={t("allStatuses")}
+                emptyLabel={t("allStatuses")}
+                options={[
+                  { value: "", label: t("allStatuses") },
+                  { value: "DRAFT", label: t("draft") },
+                  { value: "CLOSING", label: t("closing") },
+                  { value: "CLOSED", label: t("closed") },
+                ]}
+              />
+            </div>
+          ) : null}
           {filtered ? clear : null}
         </Toolbar>
       </Disclosure>
