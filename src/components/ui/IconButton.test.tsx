@@ -1,8 +1,10 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { IconButton } from "./IconButton";
 import { ListRow, RowList } from "./ListRow";
+
+vi.mock("@/i18n/navigation", () => ({ Link: "a" }));
 
 describe("IconButton", () => {
   it("has no edge and no fill unless a caller asks for one", () => {
