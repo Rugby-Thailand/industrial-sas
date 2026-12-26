@@ -97,7 +97,7 @@ describe("representative registered coverage of every shipping public module", (
       ...new Set(PUBLIC_API_EXAMPLES.map(({ name }) => name.split(":")[0])),
     ].sort();
     expect(coveredModules).toEqual(publicModules);
-    expect(coveredModules).toHaveLength(135);
+    expect(coveredModules).toHaveLength(136);
     expect(new Set(PUBLIC_API_EXAMPLES.map(({ kind }) => kind))).toEqual(
       new Set(["query", "mutation", "action"]),
     );
@@ -110,9 +110,9 @@ describe("representative registered coverage of every shipping public module", (
         kind: example.kind,
       });
     }
-    // The inventory covers 152 representative functions, not every public export
+    // The inventory covers 153 representative functions, not every public export
     // or every successful payload hidden behind nested v.any() validators.
-    expect(PUBLIC_API_EXAMPLES).toHaveLength(152);
+    expect(PUBLIC_API_EXAMPLES).toHaveLength(153);
     expect(publicEntries.length).toBeGreaterThan(PUBLIC_API_EXAMPLES.length);
   });
 
@@ -459,6 +459,8 @@ describe("representative registered payloads and safe HR capability gates", () =
       "hr/roster:shifts": { ok: true, complete: true, items: [] },
       "hr/employeeProfile:employeeLifecycle": { ok: false, code: "NOT_FOUND" },
       "hr/selfPeriods:list": { ok: false, code: "HR_NOT_LINKED" },
+      // A client may not read with a date of its own.
+      "hr/inbox:page": { ok: false, code: "BUSINESS_DATE_CHANGED" },
       "hr/requestReads:mine": { ok: false, code: "HR_NOT_LINKED" },
       "hr/requests:submit": {
         written: false,

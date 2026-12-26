@@ -653,6 +653,10 @@ export async function validateEmployeeOrgReferences(
   return null;
 }
 
+/**
+ * Who a manager looks after, for the employee page. Whether that person may
+ * really review those records is decided in `reach.ts`, not here.
+ */
 export const managementView = queryWithOrg({
   args: { employeeId: v.id("hrEmployees") },
   returns: v.any(),

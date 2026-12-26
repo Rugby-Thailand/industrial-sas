@@ -75,7 +75,12 @@ async function wholePart(
 ): Promise<Refusal | Part> {
   const clock = orgClock(ctx);
   if (clock === null) return fail("TIMEZONE_UNSUPPORTED");
-  const people = await reportPeople(ctx, options, clock);
+  const people = await reportPeople(
+    ctx,
+    await reviewScope(ctx),
+    options,
+    clock,
+  );
   if (people === null) return fail("LIMIT_EXCEEDED");
   const time = (minutes: number) => duration(minutes, options.unit);
   const rows: Cells[] =

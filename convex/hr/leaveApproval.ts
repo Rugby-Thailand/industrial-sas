@@ -10,6 +10,7 @@ import {
   resolveSteps,
 } from "./approvalFlows";
 import type { LeaveRequest } from "./leaveLedger";
+import { standInBlocker, type LeaveScope } from "./reach";
 import { emitEvent } from "./requestEvents";
 import {
   employeeReviewIdentities,
@@ -19,7 +20,6 @@ import {
   siteAllowed,
   type Employee,
   type Refusal,
-  type ReviewScope,
 } from "./shared";
 
 type Steps = NonNullable<LeaveRequest["steps"]>;
@@ -53,14 +53,20 @@ const stepOf = (row: LeaveRequest) =>
 /** Why the actor may not decide this leave request now, or null. */
 export async function leaveBlocker(
   ctx: TenantFunctionContext,
-  scope: ReviewScope,
+  scope: LeaveScope,
   employee: Employee,
   row: LeaveRequest,
   cache?: Map<string, Promise<boolean>>,
 ): Promise<string | null> {
   const step = stepOf(row);
-  if (step === undefined)
-    return await reviewAccess(ctx, scope, employee, cache);
+  if (step === undefined) {
+    // The supervisor or HR, who hold Team review, or the supervisor's
+    // stand-in for leave, who may not.
+    const blocker = await reviewAccess(ctx, scope, employee, cache);
+    if (blocker === null ? scope.reviews : blocker !== "NOT_FOUND")
+      return blocker;
+    return await standInBlocker(ctx, scope, employee, cache);
+  }
   const identities = await employeeReviewIdentities(
     ctx,
     employee,
@@ -87,7 +93,7 @@ export async function leaveBlocker(
 /** Anyone who decides, decided or supervises may read the request. */
 export async function canReadLeave(
   ctx: TenantFunctionContext,
-  scope: ReviewScope,
+  scope: LeaveScope,
   employee: Employee,
   row: LeaveRequest,
 ): Promise<boolean> {
@@ -97,8 +103,7 @@ export async function canReadLeave(
       step.approverUserIds.includes(ctx.tenant.actor._id),
     ) ??
       false) ||
-    (row.steps !== undefined &&
-      (await leaveBlocker(ctx, scope, employee, row)) === null)
+    (await leaveBlocker(ctx, scope, employee, row)) === null
   );
 }
 
@@ -135,7 +140,8 @@ export function advanceStep(
 /**
  * Tell whoever must act next; the employee hears through LEAVE_DECIDED.
  * Leave without approval steps works as it did before requests existed, so
- * it tells approvers only once HR has saved a switch for the event.
+ * it tells approvers only once HR has saved a switch for the event. It tells
+ * the supervisor alone: who else may decide is in `reach.ts`.
  */
 export async function notifyLeaveApprovers(
   ctx: TenantFunctionContext,
