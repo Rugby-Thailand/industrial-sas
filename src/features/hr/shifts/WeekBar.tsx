@@ -42,7 +42,13 @@ const TONE = {
 /** More than these go behind one button, so the choices stay on one line. */
 const SHOWN = 4;
 const CHOICE =
-  "h-auto min-w-0 flex-[1_1_3.75rem] flex-col gap-0.5 px-1 py-1.5 text-xs leading-snug whitespace-normal sm:flex-none sm:flex-row sm:gap-1.5 sm:px-3 sm:text-sm";
+  "h-auto min-w-0 flex-col gap-0.5 px-1 py-1.5 text-xs leading-snug whitespace-normal sm:flex-row sm:gap-1.5 sm:px-3 sm:text-sm";
+
+/** Columns on a phone by the number of shift choices; Off and Usual follow. */
+const COLUMNS: Readonly<Record<number, string>> = {
+  0: "grid-cols-2",
+  2: "grid-cols-4",
+};
 
 /**
  * What a tap led to, at the bottom where the thumb is: the shifts for the
@@ -110,7 +116,14 @@ export function WeekBar({
               <X aria-hidden="true" />
             </IconButton>
           </div>
-          <div className="flex min-w-0 flex-1 flex-wrap items-stretch gap-x-1.5 gap-y-2.5">
+          <div
+            className={cn(
+              "grid min-w-0 flex-1 gap-x-1.5 gap-y-2.5 sm:flex sm:flex-wrap",
+              // On a phone: one even row, or two of three.
+              COLUMNS[shown.length + (active.length > shown.length ? 1 : 0)] ??
+                "grid-cols-3",
+            )}
+          >
             {shown.map((shift) => (
               <Button
                 key={shift.id}

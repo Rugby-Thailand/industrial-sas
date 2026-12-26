@@ -46,7 +46,7 @@ export function ShiftChoice({
         {options.map((option) => (
           <label
             key={option.value}
-            className="relative flex min-h-touch cursor-pointer items-center gap-2 rounded-md border border-border-strong/40 bg-surface px-3 text-sm leading-snug text-text transition-colors hover:bg-raised has-checked:border-link has-checked:bg-selected has-checked:font-semibold has-focus-visible:outline-2 has-focus-visible:outline-ring has-disabled:cursor-not-allowed has-disabled:text-muted/55 forced-colors:has-checked:outline-2 dense:min-h-control"
+            className="relative flex min-h-touch cursor-pointer items-center gap-2 rounded-md border border-border-strong/40 bg-surface px-3 py-1.5 text-sm leading-snug text-text transition-colors hover:bg-raised has-checked:border-link has-checked:bg-selected has-checked:font-semibold has-focus-visible:outline-2 has-focus-visible:outline-ring has-disabled:cursor-not-allowed has-disabled:text-muted/55 forced-colors:has-checked:outline-2 dense:min-h-control"
           >
             <input
               type="radio"
