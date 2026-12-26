@@ -881,6 +881,33 @@ describe("AccessScreen", () => {
       expect(list).toHaveTextContent("access.future.change");
     });
 
+    it("names who opened whose pay and when, under the history", () => {
+      const views = (items: unknown[]) =>
+        queries.set(
+          getFunctionName(api.hr.payViews.list),
+          ok({ ok: true, items, nextCursor: null }),
+        );
+      views([]);
+      const { unmount } = renderAccessScreen("history");
+      expect(screen.queryByTestId("access-pay-views")).not.toBeInTheDocument();
+      unmount();
+      views([
+        {
+          id: "view-1",
+          viewer: "Admin Brian",
+          employeeId: "employee-1",
+          employeeCode: "E1",
+          employeeName: "Clerk Bob",
+          kind: "SALARY",
+          at: Date.UTC(2026, 11, 8, 11, 30),
+        },
+      ]);
+      renderAccessScreen("history");
+      expect(screen.getByTestId("access-pay-views")).toHaveTextContent(
+        "Admin Brian looked at Clerk BobSalary · 8 Dec 2026, 18:30",
+      );
+    });
+
     it("renders an ordered list of audit entries with before and after diffs", () => {
       renderAccessScreen("history");
 

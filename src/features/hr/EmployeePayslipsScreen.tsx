@@ -1,13 +1,11 @@
 "use client";
 
-import { useAuth, useReverification } from "@clerk/nextjs";
-import { ConvexHttpClient } from "convex/browser";
+import { useAuth } from "@clerk/nextjs";
 import { useQuery } from "@/lib/convex/react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { useAppEnvironment } from "@/components/providers/EnvironmentProvider";
-import { usePrepareClerkUi } from "@/components/providers/IdentityProvider";
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -18,7 +16,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import type { RefValue } from "@/lib/convex/clientRef";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { HR_CODES } from "@/lib/navigation";
-import { guardedNavigate, onNavigationIntent } from "@/lib/navigationGuard";
+import { guardedNavigate } from "@/lib/navigationGuard";
 
 import { formatBusinessDate } from "./format";
 import {
@@ -31,9 +29,9 @@ import {
 import {
   downloadPrivatePayslip,
   PayslipAccessError,
-  payslipReverificationHint,
   requirePayslipOutcome,
 } from "./payslipClient";
+import { useFreshAccess, type FreshClient } from "./useFreshAccess";
 import { HrStackFirst, useHrCursorStack } from "./HrPagedList";
 
 type List = Extract<RefValue<typeof hrRefs.payslips>, { ok: true }>;
@@ -42,8 +40,6 @@ type Detail = {
   readonly gross: number;
   readonly deductions: number;
   readonly net: number;
-  readonly expiresAt: number;
-  readonly policyVersionId: string;
 };
 
 export function HrPayslipsScreen({ rowId }: { readonly rowId?: string }) {
@@ -186,7 +182,7 @@ function PayslipCard({
   );
 }
 
-/** Sensitive reads use isolated HTTP clients: amounts never enter the live query cache. */
+/** Amounts open through `useFreshAccess`, outside the live query cache. */
 function SensitiveStatement({
   row,
   policy,
@@ -203,9 +199,7 @@ function SensitiveStatement({
   const auth = useAuth();
   const access = useHrAccess();
   const scope = `${access.identityKey ?? ""}:${auth.sessionId ?? ""}:${String(auth.isSignedIn)}:${policy.policyVersionId}:${row.id}:${row.version}`;
-  return (
-    <SensitiveStatementBody key={scope} row={row} scope={scope} auth={auth} />
-  );
+  return <SensitiveStatementBody key={scope} row={row} scope={scope} />;
 }
 /** The company profile's employer identity returned with a statement document. */
 interface PayslipEmployer {
@@ -245,178 +239,88 @@ function payslipEmployer(value: unknown): PayslipEmployer | null {
 function SensitiveStatementBody({
   row,
   scope,
-  auth,
 }: {
   readonly row: Metadata;
   readonly scope: string;
-  readonly auth: ReturnType<typeof useAuth>;
 }) {
   const t = useTranslations("Hr.payslips");
   const locale = useLocale();
-  const { getToken, isSignedIn } = auth;
-  const environment = useAppEnvironment();
-  // Reverification opens Clerk's own modal in the page language.
-  const prepareClerkUi = usePrepareClerkUi();
-  const currentScope = useRef(scope);
-  const generation = useRef(0);
-  const mounted = useRef(true);
+  const {
+    shown: exposed,
+    pending,
+    error,
+    ready,
+    hide,
+    run,
+  } = useFreshAccess<Detail>(scope);
+  // The same download keeps its request until the server answers it.
   const ticketIntent = useRef<string | null>(null);
-  const [entry, setEntry] = useState<{
-    scope: string;
-    value: Detail;
-    until: number;
-  } | null>(null);
-  const [action, setAction] = useState<{
-    scope: string;
-    pending: boolean;
-    error?: string;
-  }>({ scope, pending: false });
-  const [clock, setClock] = useState(() => Date.now());
+  useEffect(() => () => void (ticketIntent.current = null), []);
   const employerHeading = useId();
   // The employer issuing the last downloaded statement (not sensitive).
   const [employer, setEmployer] = useState<{
     scope: string;
     value: PayslipEmployer;
   } | null>(null);
-  const pending = action.scope === scope && action.pending;
-  const exposed =
-    entry?.scope === scope && entry.until > clock && isSignedIn ? entry : null;
-  const hide = () => {
-    generation.current++;
-    setEntry(null);
-    setAction({ scope: currentScope.current, pending: false });
-  };
-  useLayoutEffect(() => {
-    currentScope.current = scope;
-    generation.current++;
-    ticketIntent.current = null;
-  }, [scope]);
-  useEffect(() => {
-    mounted.current = true;
-    const clear = () => {
-      generation.current++;
-      setEntry(null);
-      setAction({ scope: currentScope.current, pending: false });
-    };
-    const visibility = () => {
-      if (document.visibilityState === "hidden") clear();
-    };
-    const navigationClick = (event: MouseEvent) => {
-      if (event.target instanceof Element) {
-        const link = event.target.closest("a[href]");
-        if (link && !link.hasAttribute("download")) clear();
-      }
-    };
-    // Hide amounts only once a navigation is permitted; never block it.
-    const unregister = onNavigationIntent(clear);
-    document.addEventListener("click", navigationClick, true);
-    document.addEventListener("visibilitychange", visibility);
-    window.addEventListener("pagehide", clear);
-    window.addEventListener("popstate", clear);
-    const unmount = () => {
-      mounted.current = false;
-      generation.current++;
-      ticketIntent.current = null;
-    };
-    return () => {
-      unmount();
-      ticketIntent.current = null;
-      unregister();
-      document.removeEventListener("click", navigationClick, true);
-      document.removeEventListener("visibilitychange", visibility);
-      window.removeEventListener("pagehide", clear);
-      window.removeEventListener("popstate", clear);
-    };
-  }, []);
-  useEffect(() => {
-    if (!exposed) return;
-    const timer = setTimeout(
-      () => {
-        generation.current++;
-        setEntry(null);
-        setAction({
-          scope: currentScope.current,
-          pending: false,
-          error: "EXPIRED",
-        });
-      },
-      Math.max(0, exposed.until - Date.now()),
+  // Time can advance past a scheduled policy boundary without a reactive DB write.
+  const metadataOf = async ({ http }: FreshClient) => {
+    const metadata = requirePayslipOutcome(
+      await http.query(hrRefs.payslipMetadata, { rowId: row.id }),
     );
-    return () => clearTimeout(timer);
-  }, [exposed]);
-
-  const request = useReverification(
-    async (kind: "REVEAL" | "DOWNLOAD", requestId: string) => {
-      if (!environment.convexUrl || !isSignedIn)
-        throw new PayslipAccessError("DENIED");
-      const token = await getToken({ template: "convex", skipCache: true });
-      if (!token) throw new PayslipAccessError("DENIED");
-      const client = new ConvexHttpClient(environment.convexUrl);
-      client.setAuth(token);
-      try {
-        // Time can advance past a scheduled policy boundary without a reactive DB write.
-        const metadata = requirePayslipOutcome(
-          await client.query(hrRefs.payslipMetadata, { rowId: row.id }),
+    if (!metadata.ok) throw new PayslipAccessError(metadata.code);
+    if (!metadata.capabilityAvailable)
+      throw new PayslipAccessError("PAYSLIP_CAPABILITY_UNAVAILABLE");
+    return metadata;
+  };
+  const reveal = () =>
+    run(
+      async (client) => {
+        const metadata = await metadataOf(client);
+        const detail = await client.ask(
+          hrRefs.payslipDetail,
+          { rowId: row.id },
+          { minutes: metadata.verificationMinutes },
         );
-        if (!metadata.ok) throw new PayslipAccessError(metadata.code);
-        if (!metadata.capabilityAvailable)
-          throw new PayslipAccessError("PAYSLIP_CAPABILITY_UNAVAILABLE");
-        if (kind === "REVEAL") {
-          const detail = requirePayslipOutcome(
-            await client.mutation(hrRefs.payslipDetail, {
-              requestId,
-              rowId: row.id,
-            }),
-          );
-          if (!detail.written) {
-            if (detail.error?.code === "REVERIFICATION_REQUIRED")
-              return payslipReverificationHint(metadata.verificationMinutes);
-            throw new PayslipAccessError(detail.error?.code ?? "DENIED");
-          }
-          if (
-            typeof detail.gross !== "number" ||
-            typeof detail.deductions !== "number" ||
-            typeof detail.net !== "number" ||
-            typeof detail.expiresAt !== "number" ||
-            typeof detail.policyVersionId !== "string"
-          )
-            throw new PayslipAccessError("FAILED");
-          if (detail.policyVersionId !== metadata.policyVersionId)
-            throw new PayslipAccessError("PAYSLIP_POLICY_CHANGED");
-          return {
-            kind: "DETAIL" as const,
-            detail: {
-              gross: detail.gross,
-              deductions: detail.deductions,
-              net: detail.net,
-              expiresAt: detail.expiresAt,
-              policyVersionId: detail.policyVersionId,
-            },
-            metadata,
-          };
-        }
-        const ticket = requirePayslipOutcome(
-          await client.mutation(hrRefs.payslipTicket, {
-            requestId,
-            rowId: row.id,
-          }),
+        if (
+          typeof detail.gross !== "number" ||
+          typeof detail.deductions !== "number" ||
+          typeof detail.net !== "number" ||
+          typeof detail.expiresAt !== "number" ||
+          typeof detail.policyVersionId !== "string"
+        )
+          throw new PayslipAccessError("FAILED");
+        if (detail.policyVersionId !== metadata.policyVersionId)
+          throw new PayslipAccessError("PAYSLIP_POLICY_CHANGED");
+        return {
+          value: {
+            gross: detail.gross,
+            deductions: detail.deductions,
+            net: detail.net,
+          },
+          until: Math.min(
+            detail.expiresAt,
+            metadata.policyChangesAt ?? Infinity,
+          ),
+        };
+      },
+      (shown) => shown,
+    );
+  const download = async () => {
+    const requestId = (ticketIntent.current ??= crypto.randomUUID());
+    const outcome = await run(
+      async (client) => {
+        const metadata = await metadataOf(client);
+        const minutes = metadata.verificationMinutes;
+        const ticket = await client.ask(
+          hrRefs.payslipTicket,
+          { rowId: row.id },
+          { requestId, minutes },
         );
-        if (!ticket.written) {
-          if (ticket.error?.code === "REVERIFICATION_REQUIRED")
-            return payslipReverificationHint(metadata.verificationMinutes);
-          throw new PayslipAccessError(ticket.error?.code ?? "DENIED");
-        }
-        const document = requirePayslipOutcome(
-          await client.mutation(hrRefs.payslipDocument, {
-            requestId: `${requestId}_document`,
-            ticketId: ticket.documentId,
-          }),
+        const document = await client.ask(
+          hrRefs.payslipDocument,
+          { ticketId: ticket.documentId },
+          { requestId: `${requestId}_document`, minutes },
         );
-        if (!document.written) {
-          if (document.error?.code === "REVERIFICATION_REQUIRED")
-            return payslipReverificationHint(metadata.verificationMinutes);
-          throw new PayslipAccessError(document.error?.code ?? "DENIED");
-        }
         if (
           typeof document.base64 !== "string" ||
           typeof document.sha256 !== "string" ||
@@ -427,7 +331,6 @@ function SensitiveStatementBody({
         if (document.policyVersionId !== metadata.policyVersionId)
           throw new PayslipAccessError("PAYSLIP_POLICY_CHANGED");
         return {
-          kind: "DOCUMENT" as const,
           document: {
             base64: document.base64,
             sha256: document.sha256,
@@ -435,64 +338,19 @@ function SensitiveStatementBody({
             fileName: document.fileName,
           },
           employer: payslipEmployer(document.employer),
-          metadata,
         };
-      } finally {
-        client.clearAuth();
-      }
-    },
-  );
-  const run = async (kind: "REVEAL" | "DOWNLOAD") => {
-    if (pending) return;
-    prepareClerkUi();
-    const operation = ++generation.current;
-    const capturedScope = scope;
-    const isCurrent = () =>
-      mounted.current &&
-      currentScope.current === capturedScope &&
-      generation.current === operation &&
-      document.visibilityState !== "hidden";
-    setEntry(null);
-    setAction({ scope: capturedScope, pending: true });
-    if (kind === "DOWNLOAD") ticketIntent.current ??= crypto.randomUUID();
-    try {
-      const result = await request(
-        kind,
-        kind === "DOWNLOAD" ? ticketIntent.current! : crypto.randomUUID(),
-      );
-      if (!isCurrent()) return;
-      if ("clerk_error" in result)
-        throw new PayslipAccessError("REVERIFICATION_REQUIRED");
-      if (result.kind === "DETAIL") {
-        const until = Math.min(
-          result.detail.expiresAt,
-          result.metadata.policyChangesAt ?? Infinity,
-        );
-        if (until <= Date.now())
-          throw new PayslipAccessError("PAYSLIP_TICKET_EXPIRED");
-        setClock(Date.now());
-        setEntry({ scope: capturedScope, value: result.detail, until });
-      } else {
-        await downloadPrivatePayslip(result.document, isCurrent);
+      },
+      async ({ document, employer }, isCurrent) => {
+        await downloadPrivatePayslip(document, isCurrent);
         ticketIntent.current = null;
-        if (isCurrent() && result.employer !== null)
-          setEmployer({ scope: capturedScope, value: result.employer });
-      }
-      if (isCurrent()) setAction({ scope: capturedScope, pending: false });
-    } catch (error) {
-      if (!isCurrent()) return;
-      setEntry(null);
-      // Only a refused download ends that download's retry identity.
-      if (kind === "DOWNLOAD" && error instanceof PayslipAccessError)
-        ticketIntent.current = null;
-      setAction({
-        scope: capturedScope,
-        pending: false,
-        error: error instanceof PayslipAccessError ? error.code : "FAILED",
-      });
-    }
+        if (isCurrent() && employer !== null)
+          setEmployer({ scope, value: employer });
+        return null;
+      },
+    );
+    // Only a refused download ends that download's retry identity.
+    if (outcome === "REFUSED") ticketIntent.current = null;
   };
-  const error = action.scope === scope ? action.error : undefined;
   const money = new Intl.NumberFormat(locale, {
     style: "currency",
     currency: "THB",
@@ -569,17 +427,14 @@ function SensitiveStatementBody({
             {t("hide")}
           </Button>
         ) : (
-          <Button
-            disabled={pending || !isSignedIn}
-            onClick={() => void run("REVEAL")}
-          >
+          <Button disabled={pending || !ready} onClick={() => void reveal()}>
             {pending ? t("pending") : t("reveal")}
           </Button>
         )}
         <Button
           variant="outline"
-          disabled={pending || !isSignedIn}
-          onClick={() => void run("DOWNLOAD")}
+          disabled={pending || !ready}
+          onClick={() => void download()}
         >
           {t("download")}
         </Button>

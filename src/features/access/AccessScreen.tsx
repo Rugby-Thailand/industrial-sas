@@ -17,6 +17,7 @@ import { AccessApprovalsTab } from "./AccessApprovalsTab";
 import { AccessHistoryTab } from "./AccessHistoryTab";
 import { AccessMembersTab } from "./AccessMembersTab";
 import { AccessRolesTab } from "./AccessRolesTab";
+import { PayViewsSection } from "./PayViewsSection";
 
 type AccessTabKey = "roles" | "members" | "approvals" | "history";
 
@@ -163,7 +164,10 @@ export function AccessScreen({ initialTab = "roles" }: AccessScreenProps = {}) {
             ) : null}
 
             {activeTab === "history" ? (
-              <AccessHistoryTab history={history} />
+              <div className="space-y-5">
+                <AccessHistoryTab history={history} />
+                <PayViewsSection />
+              </div>
             ) : null}
           </div>
         </div>

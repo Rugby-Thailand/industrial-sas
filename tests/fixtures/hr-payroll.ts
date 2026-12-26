@@ -22,8 +22,11 @@ type Day = { disposition?: string; result?: Record<string, unknown> };
  * `hrWorld` with every payroll module, a second payroll administrator who may
  * approve, and shortcuts for closed attendance, pay and runs of the range.
  */
-export async function payrollWorld() {
+export async function payrollWorld(
+  modules: Parameters<typeof hrWorld>[0] = {},
+) {
   const hr = await hrWorld({
+    ...modules,
     "hr/bonuses": bonuses,
     "hr/payItems": payItems,
     "hr/payrollFiles": files,
@@ -208,7 +211,7 @@ export async function payrollWorld() {
       expectedVersion: await version(runId),
     });
   const rowsOf = async (runId: string) =>
-    ready(await call(HR_USER, reads.rows, { runId })).items;
+    (await hr.look(HR_USER, reads.rows, { runId })).items!;
   const all = (table: string) =>
     world.t.run((ctx) =>
       ctx.db.query(table as never).collect(),

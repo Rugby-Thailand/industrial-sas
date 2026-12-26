@@ -10,10 +10,14 @@ import { HR_USER, hrRequestId, ready, saved } from "../../fixtures/hr-backend";
 import { FROM, payrollWorld, TO } from "../../fixtures/hr-payroll";
 
 beforeEach(() => {
+  vi.stubEnv("HR_PAYSLIP_PROVIDER_FRESHNESS_ENABLED", "true");
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(Date.UTC(2026, 10, 27, 3));
 });
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+});
 
 const DEFAULTS = {
   frequency: "ONCE" as const,

@@ -10,7 +10,7 @@ import {
 } from "./convex-tenant-world";
 
 type Module = Record<string, unknown>;
-type HrFunction<A extends Record<string, unknown>, R> =
+export type HrFunction<A extends Record<string, unknown>, R> =
   | RegisteredMutation<"public", A, TenantFunctionOutcome<R>>
   | RegisteredQuery<"public", A, TenantFunctionOutcome<R>>;
 
@@ -31,6 +31,16 @@ export function ready<T extends { ok: boolean }>(
   if (!result.ok) throw new Error(`NOT_READY:${JSON.stringify(result)}`);
   return result as Extract<T, { ok: true }>;
 }
+
+/**
+ * The claims of somebody who signed in a moment ago. Without them every
+ * command that shows pay answers REVERIFICATION_REQUIRED.
+ */
+export const freshSignIn = (subject: string) => ({
+  fva: [0, -1],
+  iat: Math.floor(Date.now() / 1000),
+  sid: `session_${subject}`,
+});
 
 let sequence = 0;
 export const hrRequestId = () => `hr-backend-${++sequence}-request`;
@@ -62,18 +72,18 @@ export async function hrWorld(
     }),
   );
 
-  const call = async <A extends Record<string, unknown>, R>(
-    subject: string,
+  const callAs = async <A extends Record<string, unknown>, R>(
+    identity: { readonly subject: string; readonly [claim: string]: unknown },
     fn: HrFunction<A, R>,
     args: A,
-    orgId = ORG_A,
+    orgId: string,
   ): Promise<R> => {
     let name: string | undefined;
     for (const [path, module] of Object.entries(modules))
       for (const [key, value] of Object.entries(module))
         if (value === fn) name = `${path}:${key}`;
     if (name === undefined) throw new Error("Function's module is not loaded");
-    const client = world.t.withIdentity({ subject, org_id: orgId });
+    const client = world.t.withIdentity({ ...identity, org_id: orgId });
     const out = (await ("isMutation" in fn
       ? client.mutation(makeFunctionReference<"mutation">(name), args)
       : client.query(
@@ -83,6 +93,34 @@ export async function hrWorld(
     if (!out.ok) throw new Error(`DENIED:${out.denial.code}`);
     return out.value;
   };
+  const call = <A extends Record<string, unknown>, R>(
+    subject: string,
+    fn: HrFunction<A, R>,
+    args: A,
+    orgId = ORG_A,
+  ) => callAs({ subject }, fn, args, orgId);
+  /** The same call from somebody who has just signed in again. */
+  const freshCall = <A extends Record<string, unknown>, R>(
+    subject: string,
+    fn: HrFunction<A, R>,
+    args: A,
+    orgId = ORG_A,
+  ) => callAs({ subject, ...freshSignIn(subject) }, fn, args, orgId);
+  /** What a command that shows pay answers to a fresh sign-in. */
+  const look = async <
+    A extends { requestId: string },
+    R extends { written: boolean },
+  >(
+    subject: string,
+    fn: HrFunction<A, R>,
+    args: Omit<A, "requestId">,
+  ) =>
+    saved(
+      await freshCall(subject, fn, {
+        requestId: hrRequestId(),
+        ...args,
+      } as unknown as A),
+    );
 
   const member = async (
     name: string,
@@ -143,5 +181,5 @@ export async function hrWorld(
       } as never),
     )) as Id<"hrEmployees">;
 
-  return { world, call, member, employee };
+  return { world, call, freshCall, look, member, employee };
 }

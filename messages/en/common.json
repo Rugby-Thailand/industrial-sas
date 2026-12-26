@@ -173,7 +173,8 @@
         "aiUsage": "AI usage",
         "staffLine": "LINE"
       }
-    }
+    },
+    "hrSalaries": "Employee salaries"
   },
   "AuthorizationRefusal": {
     "message": "{reason, select, NO_PERMISSION {{detail, select, both {You don't have {action} on {feature}} other {You don't have permission for this action}}} OUT_OF_WAREHOUSE_SCOPE {{detail, select, both {You can't use {action} on {feature} outside your assigned warehouses} feature {{feature} is outside your assigned warehouses} other {This action is outside your assigned warehouses}}} ENTITLEMENT_DISABLED {{detail, select, none {This module is not enabled for your organization} other {{feature} is not enabled for your organization}}} HR_PERIOD_CLOSING {This HR period is closing and cannot be changed} SELF_APPROVAL {You can't approve a request you created or edited} REQUESTER_HOLDS_ROLE {The administrator who asked now holds this role. Reject the request, or take the role from them first} AUTHORIZATION_DENIED {{detail, select, both {{action} on {feature} was refused} other {The request could not be completed}}} other {The request could not be completed}}"

@@ -41,6 +41,9 @@ async function settle(f: World, runId: string, first: object) {
 const runOf = async (f: World, runId: string) =>
   ready(await f.call(HR_USER, reads.run, { runId })).run;
 const rowsOf = (f: World, runId: string) => f.rowsOf(runId);
+/** The amounts of a run, which only an audited command answers. */
+const opened = (f: World, runId: string) =>
+  f.look(HR_USER, reads.totals, { runId });
 const owed = (
   f: World,
   employeeId: string,
@@ -144,7 +147,8 @@ it("keeps run totals equal to its rows when people change mid-calculation", asyn
   const run = await runOf(f, runId);
   expect(rows).toHaveLength(22);
   expect(new Set(rows.map((row) => row.employeeId)).size).toBe(22);
-  expect(run.totals).toMatchObject({
+  expect(run.totals).toMatchObject({ employees: rows.length });
+  expect((await opened(f, runId)).totals).toMatchObject({
     employees: rows.length,
     net: rows.reduce((sum, row) => sum + row.net, 0),
   });
@@ -254,13 +258,14 @@ it("carries a leaver's repayments as a notice, and a final pay brings them forwa
   const rows = await rowsOf(f, runId);
   expect(rows.map((row) => row.employeeId)).toEqual([staying, leaving]);
   // Left before the range: no row and no block, a notice with what is owed.
-  expect((await runOf(f, runId)).notices).toEqual([
-    {
-      employeeId: gone,
-      employeeCode: "E002",
-      code: "UNRECOVERED_BALANCE",
-      amountSatang: 200_000,
-    },
+  const notice = {
+    employeeId: gone,
+    employeeCode: "E002",
+    code: "UNRECOVERED_BALANCE",
+  };
+  expect((await runOf(f, runId)).notices).toEqual([notice]);
+  expect((await opened(f, runId)).notices).toEqual([
+    { ...notice, amountSatang: 200_000 },
   ]);
   // The final pay takes November and brings December and January
   // forward; February's 5,000 would pass one fifth of 25,161.29.

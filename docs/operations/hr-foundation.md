@@ -74,14 +74,27 @@ commands, from clocking to an opened payslip. Start there.
   so later corrections go into the next payroll as one-off pay.
 - Leave marked by hand has no request to say whether it is paid. It blocks that
   employee (`LEAVE_PAY_UNKNOWN`) until `leavePay.save` states the percentage.
+- A pay figure leaves the server only through an audited command built on
+  `convex/hr/payAccess.ts`: it checks for a recent sign-in, reads, and records
+  who opened whose pay in `hrPayViews`, also when a request is repeated. A
+  query answers states and counts and may not answer an amount. A new command
+  that shows pay belongs on `payCommand`, and its screen on `useFreshAccess`
+  (`src/features/hr/useFreshAccess.ts`), which keeps nothing in the live query
+  cache and hides amounts when the page is left.
+- Access administrators read `hrPayViews` under History on the Access page. One
+  look at a person counts once in ten minutes for each kind of figure.
 
 ### Turning it on
 
-- No default role carries `hr.payroll.*`. Create a custom role on the Access page
-  and assign it. Seeded roles cannot be edited and nobody can assign a role to
+- `hr.payroll.*` comes with the built-in roles Payroll officer and Pay approver,
+  or a custom role. Seeded roles cannot be edited and nobody can assign a role to
   themselves, so this needs a second access administrator.
-- Payslips open only with `HR_PAYSLIP_PROVIDER_FRESHNESS_ENABLED=true` and a
-  recent sign-in. Clock QR codes need `HR_CLOCK_CODE_KEY` (32 characters or more).
+- Salaries, payroll and payslips open only with
+  `HR_PAYSLIP_PROVIDER_FRESHNESS_ENABLED=true` and a recent sign-in. The server
+  reads that from Clerk's token: its `convex` JWT template must carry the claims
+  `fva` and `sid`. Without them every amount stays locked
+  (`REVERIFICATION_REQUIRED`), also right after somebody signed in again. Check
+  the template before turning the switch on. Clock QR codes need `HR_CLOCK_CODE_KEY` (32 characters or more).
 - External request notifications stay off unless `HR_EXTERNAL_NOTIFICATIONS=on`.
   A channel names a deployment variable `HR_NOTIFY_<ORG ID>_<NAME>`, with the
   organization ID in capitals, so a tenant can only use its own credentials.

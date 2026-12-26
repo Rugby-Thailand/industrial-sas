@@ -176,8 +176,10 @@ import type * as hr_overtime from "../hr/overtime.js";
 import type * as hr_overtimeEntries from "../hr/overtimeEntries.js";
 import type * as hr_overtimePayType from "../hr/overtimePayType.js";
 import type * as hr_pagination from "../hr/pagination.js";
+import type * as hr_payAccess from "../hr/payAccess.js";
 import type * as hr_payAdjustments from "../hr/payAdjustments.js";
 import type * as hr_payItems from "../hr/payItems.js";
+import type * as hr_payViews from "../hr/payViews.js";
 import type * as hr_payrollFiles from "../hr/payrollFiles.js";
 import type * as hr_payrollInputs from "../hr/payrollInputs.js";
 import type * as hr_payrollPayments from "../hr/payrollPayments.js";
@@ -232,6 +234,7 @@ import type * as hr_schema_holidayCalendars from "../hr/schema/holidayCalendars.
 import type * as hr_schema_index from "../hr/schema/index.js";
 import type * as hr_schema_org from "../hr/schema/org.js";
 import type * as hr_schema_payInputs from "../hr/schema/payInputs.js";
+import type * as hr_schema_payViews from "../hr/schema/payViews.js";
 import type * as hr_schema_payroll from "../hr/schema/payroll.js";
 import type * as hr_schema_payslip from "../hr/schema/payslip.js";
 import type * as hr_schema_people from "../hr/schema/people.js";
@@ -739,8 +742,10 @@ declare const fullApi: ApiFromModules<{
   "hr/overtimeEntries": typeof hr_overtimeEntries;
   "hr/overtimePayType": typeof hr_overtimePayType;
   "hr/pagination": typeof hr_pagination;
+  "hr/payAccess": typeof hr_payAccess;
   "hr/payAdjustments": typeof hr_payAdjustments;
   "hr/payItems": typeof hr_payItems;
+  "hr/payViews": typeof hr_payViews;
   "hr/payrollFiles": typeof hr_payrollFiles;
   "hr/payrollInputs": typeof hr_payrollInputs;
   "hr/payrollPayments": typeof hr_payrollPayments;
@@ -795,6 +800,7 @@ declare const fullApi: ApiFromModules<{
   "hr/schema/index": typeof hr_schema_index;
   "hr/schema/org": typeof hr_schema_org;
   "hr/schema/payInputs": typeof hr_schema_payInputs;
+  "hr/schema/payViews": typeof hr_schema_payViews;
   "hr/schema/payroll": typeof hr_schema_payroll;
   "hr/schema/payslip": typeof hr_schema_payslip;
   "hr/schema/people": typeof hr_schema_people;

@@ -67,7 +67,7 @@ it("pays the 18,000 example from salary to slip, once", async () => {
   expect(await slipsOf()).toEqual([]);
 
   const file = saved(
-    await f.call(HR_USER, files.download, {
+    await f.freshCall(HR_USER, files.download, {
       requestId: hrRequestId(),
       file: "BANK",
       period: runId,
@@ -285,9 +285,10 @@ it("blocks a run with missing salary, open attendance or negative net", async ()
     error: { code: "PAYROLL_HAS_ISSUES" },
   });
 
-  const [waiting] = ready(
-    await f.call(HR_USER, reads.waiting, { payMonth: "2026-11" }),
-  ).items;
+  const { items: due } = await f.look(HR_USER, reads.waiting, {
+    payMonth: "2026-11",
+  });
+  const [waiting] = due!;
   saved(
     await f.call(HR_USER, reads.defer, {
       requestId: hrRequestId(),
@@ -555,7 +556,7 @@ it("calculates and confirms a large run in exact steps", async () => {
     (await f.all("hrPayrollRows")).filter((row) => row.posted),
   ).toHaveLength(45);
   expect(
-    ready(await f.call(HR_USER, reads.run, { runId })).run.totals,
+    (await f.look(HR_USER, reads.totals, { runId })).totals,
     // No payroll profile: insured by default, 875 baht each.
   ).toMatchObject({ employees: 45, net: 45 * (2_000_000 - 87_500) });
 });
@@ -605,7 +606,7 @@ it("reconciles the SSO, tax and register files with the payroll", async () => {
   expect(rows[1]).toMatchObject({ earnings: 1_000_000, ssoEmployee: 50_000 });
   const download = async (file: string, period: string) =>
     saved(
-      await f.call(HR_USER, files.download, {
+      await f.freshCall(HR_USER, files.download, {
         requestId: hrRequestId(),
         file: file as never,
         period,
@@ -632,7 +633,7 @@ it("reconciles the SSO, tax and register files with the payroll", async () => {
   expect(register.totals!.net).toBe(register.runTotals!.net);
   expect(register.csv!.split("\r\n")).toHaveLength(4);
   expect(
-    ready(await f.call(HR_USER, reads.yearSummary, { year: "2026" })).months,
+    (await f.look(HR_USER, reads.yearSummary, { year: "2026" })).months,
   ).toMatchObject([
     { payMonth: "2026-11", runs: 1, companyCost: 7_000_000 + 137_500 },
   ]);
@@ -667,8 +668,7 @@ it("keeps fund savings apart from pay and adds up the balance", async () => {
     deductions: 90_000 + 87_500,
   });
   expect(
-    ready(await f.call(HR_USER, salary.employeePay, { employeeId: id }))
-      .provident,
+    (await f.look(HR_USER, salary.employeePay, { employeeId: id })).provident,
   ).toMatchObject({
     balance: { employeeSatang: 100_000, employerSatang: 170_000 },
   });
@@ -679,7 +679,7 @@ it("keeps payroll away from other roles, sites, people and tenants", async () =>
   const hrAdmin = await f.member("hradmin", "HR_ADMIN");
   const own = await f.employee("E001", { userId: f.world.userA });
   await expect(
-    f.call(hrAdmin.subject, salary.employeePay, { employeeId: own }),
+    f.look(hrAdmin.subject, salary.employeePay, { employeeId: own }),
   ).rejects.toThrow("DENIED");
   await expect(f.call(hrAdmin.subject, reads.runs, {})).rejects.toThrow(
     "DENIED",

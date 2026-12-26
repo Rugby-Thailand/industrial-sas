@@ -120,8 +120,9 @@ const WORKFLOWS = {
   payslips: {
     hr: ["payslips", "pager"],
   },
+  salaries: { hr: ["pay", "write"] },
   payslipImport: {
-    hr: ["payslips", "pager", "write"],
+    hr: ["payslips", "pay", "pager", "write"],
     shared: ["AuthorizationRefusal", "Table"],
   },
   holidays: { hr: ["holidays"], shared: ["AuthorizationRefusal"] },

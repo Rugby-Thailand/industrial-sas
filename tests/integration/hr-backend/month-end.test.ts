@@ -333,7 +333,7 @@ it("turns a month of clocking into correct, paid salaries", async () => {
   ).toMatchObject({ error: { code: "LEAVE_DAY_REQUIRED" } });
   saved(await paperLeave());
   expect(await calculate()).toMatchObject({ employees: 3, blocked: 0 });
-  const rows = ready(await f.call(HR_USER, reads.rows, { runId })).items;
+  const rows = (await f.look(HR_USER, reads.rows, { runId })).items!;
   expect(
     rows.map((row) => [
       row.employeeCode,
@@ -374,14 +374,14 @@ it("turns a month of clocking into correct, paid salaries", async () => {
   saved(await revise());
   await calculate();
   expect(
-    ready(await f.call(HR_USER, reads.rows, { runId })).items[0]!.issues,
+    (await f.look(HR_USER, reads.rows, { runId })).items![0]!.issues,
   ).toContain("ATTENDANCE_NOT_CLOSED");
   await f.publish(periodId);
   expect(await calculate()).toMatchObject({ employees: 3, blocked: 0 });
   expect(await confirm()).toMatchObject({ status: "CONFIRMED" });
 
   const file = saved(
-    await f.call(HR_USER, files.download, {
+    await f.freshCall(HR_USER, files.download, {
       ...command(),
       file: "BANK",
       period: runId,
@@ -389,7 +389,7 @@ it("turns a month of clocking into correct, paid salaries", async () => {
   );
   for (const amount of ["19850.00", "16245.00", "16825.00"])
     expect(file.csv).toContain(amount);
-  const paid = ready(await f.call(HR_USER, reads.rows, { runId })).items;
+  const paid = (await f.look(HR_USER, reads.rows, { runId })).items!;
   expect(
     await f.call(HR_USER, payments.record, {
       ...command(),

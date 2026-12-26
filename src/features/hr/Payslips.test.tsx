@@ -749,6 +749,60 @@ it("retains excluded source rows and reasons in the staged batch review", () => 
   expect(screen.getByText("Row 3 · EMP-2 · excluded")).toBeVisible();
   expect(screen.getByText("Await payroll correction")).toBeVisible();
 });
+it("lists a published batch without amounts until a recent sign-in opens them", async () => {
+  state.query.mockReturnValue(
+    envelope({
+      ok: true,
+      items: [
+        {
+          id: "batch",
+          from: row.from,
+          to: row.to,
+          sourceName: "Payroll September",
+          sourceHash: "hash",
+          status: "PUBLISHED",
+          rowCount: 1,
+          rows: [
+            {
+              id: "row-1",
+              employeeId: "employee-1",
+              employeeCode: "EMP-1",
+              employeeName: "Somying",
+              fileName: "EMP-1.pdf",
+            },
+          ],
+          exclusions: [],
+        },
+      ],
+      isDone: true,
+      continueCursor: "",
+      hashRequired: true,
+    }),
+  );
+  state.httpMutation.mockReturnValue(
+    envelope({
+      written: true,
+      documentId: "batch",
+      expiresAt: Date.now() + 60_000,
+      rows: [{ id: "row-1", gross: 3000000, deductions: 150000, net: 2850000 }],
+    }),
+  );
+  render(<HrPayslipImportScreen />);
+  fireEvent.click(
+    screen.getByText("Review employee amounts and source fingerprints"),
+  );
+  expect(screen.getByText(/EMP-1 · /)).toBeInTheDocument();
+  expect(screen.queryByText(/28,500/)).not.toBeInTheDocument();
+  expect(state.httpMutation).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByTestId("hr-pay-open"));
+  await screen.findAllByText(/28,500/);
+  expect(state.httpMutation).toHaveBeenCalledWith("hr/payslips:importAmounts", {
+    importId: "batch",
+    requestId: expect.any(String),
+  });
+  fireEvent(window, new Event("pagehide"));
+  expect(screen.queryByText(/28,500/)).not.toBeInTheDocument();
+});
 it("refuses a selection that excludes every original row", async () => {
   await expect(
     preparePayslipImport(file("source.csv", csv), [], row.from, row.to, [

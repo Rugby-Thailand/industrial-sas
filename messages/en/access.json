@@ -320,6 +320,19 @@
     "common": {
       "loading": "Loading access data...",
       "deniedTitle": "Access unavailable"
+    },
+    "payViews": {
+      "heading": "Who looked at pay",
+      "row": "{viewer} looked at {employee}",
+      "unknown": "Unknown",
+      "kind": {
+        "SALARY": "Salary",
+        "PAYROLL": "Pay run",
+        "EXTRA": "Bonus and extra pay",
+        "ADVANCE": "Advances and expenses",
+        "FILE": "File",
+        "PAYSLIP": "Payslip"
+      }
     }
   }
 }

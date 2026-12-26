@@ -17,6 +17,7 @@ import {
   splitEvenly,
 } from "../model/hr/claims";
 import { normalizedNameKey } from "../model/hr/org";
+import { payCommand } from "./payAccess";
 import {
   addMonths,
   adjustmentsOf,
@@ -294,31 +295,48 @@ const planView = async (ctx: TenantFunctionContext, plan: Plan) => {
   };
 };
 
-export const installments = queryWithOrg({
+export const installments = mutationWithOrg({
   args: {
+    requestId: v.string(),
     status: v.optional(v.union(v.literal("ACTIVE"), v.literal("CANCELLED"))),
     cursor: v.optional(v.string()),
   },
   returns: v.any(),
   permissionCode: HR_PERMISSION.payslipsManage,
   target: { table: "hrInstallmentPlans" },
-  handler: async (ctx, args) => {
-    const scope = await siteScope(ctx);
-    const page = await ctx.tenantDb
-      .byIndex<Plan>("hrInstallmentPlans", "by_orgId_status_createdAt", [
-        { field: "status", value: args.status ?? "ACTIVE" },
-      ])
-      .page({
-        limit: 25,
-        order: "desc",
-        ...(args.cursor ? { cursor: args.cursor } : {}),
-      });
-    const items = [];
-    for (const plan of page.page)
-      if (await siteAllowed(ctx, scope, plan.warehouseId))
-        items.push(await planView(ctx, plan));
-    return { items, nextCursor: page.isDone ? null : page.continueCursor };
-  },
+  handler: async (ctx, { requestId, ...args }) =>
+    await payCommand(ctx, {
+      operation: "hr.installments.open",
+      requestId,
+      payload: args,
+      table: "hrInstallmentPlans",
+      kind: "ADVANCE",
+      reach: "SITES",
+      read: async () => {
+        const scope = await siteScope(ctx);
+        const page = await ctx.tenantDb
+          .byIndex<Plan>("hrInstallmentPlans", "by_orgId_status_createdAt", [
+            { field: "status", value: args.status ?? "ACTIVE" },
+          ])
+          .page({
+            limit: 25,
+            order: "desc",
+            ...(args.cursor ? { cursor: args.cursor } : {}),
+          });
+        const items = [];
+        for (const plan of page.page)
+          if (await siteAllowed(ctx, scope, plan.warehouseId))
+            items.push(await planView(ctx, plan));
+        return {
+          documentId: "plans",
+          employeeIds: items.map((plan) => plan.employeeId),
+          extra: {
+            items,
+            nextCursor: page.isDone ? null : page.continueCursor,
+          },
+        };
+      },
+    }),
 });
 
 export const createInstallments = mutationWithOrg({

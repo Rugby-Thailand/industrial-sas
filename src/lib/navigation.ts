@@ -12,6 +12,7 @@ import {
   HR_ROUTES,
   hrDayPath,
   hrPeriodPath,
+  type HrPageKey,
 } from "./navigationHr";
 import {
   PURCHASING_QUEUES,
@@ -157,10 +158,7 @@ export type StaticDestinationKey =
   | "planner.inventoryDashboard"
   | "planner.customerReview"
   | "planner.customerLine"
-  | "hr.team"
-  | "hr.approvals"
-  | "hr.shifts"
-  | "hr.payroll"
+  | HrPageKey
   | PageKey
   | `hr.settings.${SettingsSection}`
   | "hr.task.clock"

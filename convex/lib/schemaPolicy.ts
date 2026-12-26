@@ -176,6 +176,7 @@ export const TENANT_TABLES = [
   "hrPayItemEmployees",
   "hrPayBatches",
   "hrPayBatchLines",
+  "hrPayViews",
   "hrExpenseCategories",
   "hrAdvanceSettings",
   "hrClaimPayments",

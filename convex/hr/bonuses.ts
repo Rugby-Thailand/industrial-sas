@@ -6,13 +6,13 @@ import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import {
   mutationWithOrg,
-  queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
 import { addDays } from "../model/hr/calendar";
 import { isSatang, percentOf, sumSatang } from "../model/hr/money";
 import { salaryOn } from "../model/hr/payrollCalc";
+import { payCommand } from "./payAccess";
 import {
   addMonths,
   adjustmentsOf,
@@ -26,7 +26,6 @@ import {
   MAX_BATCH,
   ownRecord,
   pageArgs,
-  readBlocked,
   salariesOf,
   scopeBlocker,
   settingsOf,
@@ -291,8 +290,9 @@ export const cancel = mutationWithOrg({
     }),
 });
 
-export const list = queryWithOrg({
+export const list = mutationWithOrg({
   args: {
+    requestId: v.string(),
     status: v.optional(
       v.union(
         v.literal("PENDING"),
@@ -306,62 +306,92 @@ export const list = queryWithOrg({
   returns: v.any(),
   permissionCode: CODE.hrPayroll.read,
   target: BATCHES,
-  handler: async (ctx, { status, cursor }) => {
-    const blocked = readBlocked(ctx);
-    if (blocked) return blocked;
-    const page = await (
-      status === undefined
-        ? ctx.tenantDb.byIndex<Batch>(BATCHES.table, "by_orgId_payMonth", [])
-        : ctx.tenantDb.byIndex<Batch>(
-            BATCHES.table,
-            "by_orgId_status_payMonth",
-            [{ field: "status", value: status }],
-          )
-    ).page({ ...pageArgs(cursor), order: "desc" });
-    return {
-      ok: true as const,
-      items: page.page,
-      nextCursor: page.isDone ? null : page.continueCursor,
-    };
-  },
+  handler: async (ctx, { requestId, ...args }) =>
+    await payCommand(ctx, {
+      operation: "hr.payroll.bonus.list",
+      requestId,
+      payload: args,
+      table: BATCHES.table,
+      kind: "EXTRA",
+      read: async () => {
+        const { status, cursor } = args;
+        const page = await (
+          status === undefined
+            ? ctx.tenantDb.byIndex<Batch>(
+                BATCHES.table,
+                "by_orgId_payMonth",
+                [],
+              )
+            : ctx.tenantDb.byIndex<Batch>(
+                BATCHES.table,
+                "by_orgId_status_payMonth",
+                [{ field: "status", value: status }],
+              )
+        ).page({ ...pageArgs(cursor), order: "desc" });
+        // The total of a batch for one person is that person's bonus.
+        const single = await Promise.all(
+          page.page
+            .filter((batch) => batch.employees === 1)
+            .map((batch) => linesOf(ctx, batch._id)),
+        );
+        return {
+          documentId: "batches",
+          employeeIds: single.flat().map((line) => line.employeeId),
+          extra: {
+            items: page.page,
+            nextCursor: page.isDone ? null : page.continueCursor,
+          },
+        };
+      },
+    }),
 });
 
-export const detail = queryWithOrg({
-  args: { id: v.string() },
+export const detail = mutationWithOrg({
+  args: { requestId: v.string(), id: v.string() },
   returns: v.any(),
   permissionCode: CODE.hrPayroll.read,
   target: BATCHES,
-  handler: async (ctx, { id }) => {
-    const blocked = readBlocked(ctx);
-    if (blocked) return blocked;
-    const batch = await ctx.tenantDb.get<Batch>(BATCHES.table, id);
-    if (batch === null) return { ok: false as const, code: "NOT_FOUND" };
-    return {
-      ok: true as const,
-      batch: {
-        ...batch,
-        createdBy: await memberName(ctx, batch.createdByUserId),
-        decidedBy: await memberName(ctx, batch.decidedByUserId),
+  handler: async (ctx, { requestId, id }) =>
+    await payCommand(ctx, {
+      operation: "hr.payroll.bonus.open",
+      requestId,
+      payload: { id },
+      table: BATCHES.table,
+      kind: "EXTRA",
+      read: async () => {
+        const batch = await ctx.tenantDb.get<Batch>(BATCHES.table, id);
+        if (batch === null) return fail("NOT_FOUND", "id");
+        const lines = await linesOf(ctx, batch._id);
+        return {
+          documentId: batch._id,
+          employeeIds: lines.map((line) => line.employeeId),
+          extra: {
+            batch: {
+              ...batch,
+              createdBy: await memberName(ctx, batch.createdByUserId),
+              decidedBy: await memberName(ctx, batch.decidedByUserId),
+            },
+            lines: await Promise.all(
+              lines.map(async (line) => {
+                const employee = await employeeOf(ctx, line.employeeId);
+                const [adjustment] = await adjustmentsOf(
+                  ctx,
+                  "hrPayBatchLines",
+                  line._id,
+                );
+                return {
+                  employeeId: line.employeeId,
+                  code: employee?.code ?? "",
+                  name: employee?.displayName ?? "",
+                  amountSatang: line.amountSatang,
+                  salaryBasisPoints: line.salaryBasisPoints ?? null,
+                  note: line.note ?? null,
+                  payroll: adjustment?.status ?? null,
+                };
+              }),
+            ),
+          },
+        };
       },
-      lines: await Promise.all(
-        (await linesOf(ctx, batch._id)).map(async (line) => {
-          const employee = await employeeOf(ctx, line.employeeId);
-          const [adjustment] = await adjustmentsOf(
-            ctx,
-            "hrPayBatchLines",
-            line._id,
-          );
-          return {
-            employeeId: line.employeeId,
-            code: employee?.code ?? "",
-            name: employee?.displayName ?? "",
-            amountSatang: line.amountSatang,
-            salaryBasisPoints: line.salaryBasisPoints ?? null,
-            note: line.note ?? null,
-            payroll: adjustment?.status ?? null,
-          };
-        }),
-      ),
-    };
-  },
+    }),
 });

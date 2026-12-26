@@ -10,15 +10,13 @@ import {
   queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
-import { freshUntil } from "../model/hr/payslip";
 import { deliverNotification } from "./notifications";
 import { companyProfile } from "./org";
+import { paySignIn } from "./payAccess";
 import { pageArgs, type Row, type Run } from "./payrollShared";
-import { activePolicy } from "./policies";
-import { fail, hrCommand, isRefusal, linkedEmployee, orgClock } from "./shared";
+import { fail, hrCommand, isRefusal, linkedEmployee } from "./shared";
 
 const ROWS = { table: "hrPayrollRows" } as const;
-const DEFAULT_VERIFICATION_MINUTES = 10;
 
 /**
  * Let the employee see this row and tell them once per run. Its own event:
@@ -86,21 +84,12 @@ async function opened(ctx: TenantFunctionContext, rowId: string) {
   const run = await ctx.tenantDb.get<Run>("hrPayrollRuns", row.runId);
   if (run?.status !== "CONFIRMED" && run?.status !== "PAID")
     return fail("NOT_FOUND");
-  if (process.env.HR_PAYSLIP_PROVIDER_FRESHNESS_ENABLED !== "true")
-    return fail("PAYSLIP_CAPABILITY_UNAVAILABLE");
-  const clock = orgClock(ctx);
-  if (clock === null) return fail("TIMEZONE_INVALID");
-  const policy = await activePolicy(ctx, "PAYSLIPS", clock.today);
-  const expiresAt = freshUntil(
-    ctx.identity,
-    policy?.config.verificationMinutes ?? DEFAULT_VERIFICATION_MINUTES,
-    clock.now,
-  );
-  if (expiresAt === null) return fail("REVERIFICATION_REQUIRED");
+  const signIn = await paySignIn(ctx);
+  if (isRefusal(signIn)) return signIn;
   const company = await companyProfile(ctx);
   return {
     ...metadata(row),
-    expiresAt,
+    expiresAt: signIn.expiresAt,
     company: company && { name: company.name, taxId: company.taxId },
     employee: { code: row.employeeCode, name: row.employeeName },
     lines: row.lines.map(({ sourceId: _source, ...line }) => line),

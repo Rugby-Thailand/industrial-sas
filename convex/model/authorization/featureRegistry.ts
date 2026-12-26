@@ -522,7 +522,7 @@ export const FEATURE_REGISTRY = {
     route: "/access",
     section: "admin",
     scope: "ORG",
-    modules: ["convex/authorization/roles.ts"],
+    modules: ["convex/authorization/roles.ts", hr("payViews")],
     cells: { read: "access.roles.read", update: "access.roles.manage" },
   },
 } as const satisfies Readonly<Record<string, FeatureRow>>;

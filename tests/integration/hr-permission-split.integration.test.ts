@@ -178,6 +178,9 @@ const SINCE: Readonly<Record<string, readonly string[]>> = {
   "hr/announcements:progress": ["hr.announcements.manage"],
   "hr/inbox:count": ["hr.self.access"],
   "hr/inbox:page": ["hr.self.access"],
+  "hr/payrollReads:totals": ["hr.payroll.read"],
+  "hr/payslips:importAmounts": ["hr.payslips.manage"],
+  "hr/payViews:list": ["access.roles.read"],
 };
 
 const OPENS: Readonly<Record<string, readonly string[]>> = {
@@ -1145,7 +1148,10 @@ describe("checks inside handlers, for the new codes on their own", () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"] });
   });
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+  });
   const without = (...codes: string[]) =>
     NEW_CODES.filter((code) => !codes.includes(code));
 
@@ -1373,6 +1379,7 @@ describe("checks inside handlers, for the new codes on their own", () => {
   });
 
   it("opens each report with the code of its own area", async () => {
+    vi.stubEnv("HR_PAYSLIP_PROVIDER_FRESHNESS_ENABLED", "true");
     const f = await peopleWorld();
     const range = { from: "2026-12-01", to: "2026-12-31" };
     for (const [report, code] of [
@@ -1382,8 +1389,9 @@ describe("checks inside handlers, for the new codes on their own", () => {
     ] as const) {
       const holder = await f.withCodes(`holder_${report}`, [code]);
       const other = await f.withCodes(`other_${report}`, without(code));
+      // Advances are amounts of pay: the file asks for a recent sign-in.
       const download = (subject: string, requestId = hrRequestId()) =>
-        f.call(subject, peopleReports.download, {
+        f.freshCall(subject, peopleReports.download, {
           requestId,
           report,
           ...range,
