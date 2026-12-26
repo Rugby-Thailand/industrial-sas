@@ -1,8 +1,11 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { getFunctionName } from "convex/server";
 import type { ComponentProps } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import {
+  getTestMutation,
+  registerTestMutation,
+} from "@tests/fixtures/convex-mutation";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 
 const state = vi.hoisted(() => ({
@@ -17,10 +20,7 @@ vi.mock("convex/react", () => ({
     requestId: "q",
     value: state.lists[args.warehouseId],
   }),
-  useMutation: (ref: Parameters<typeof getFunctionName>[0]) =>
-    getFunctionName(ref) === "hr/clockPlaces:savePlace"
-      ? state.savePlace
-      : state.saveSettings,
+  useMutation: getTestMutation,
 }));
 vi.mock("@/components/providers/HrAccessProvider", () => ({
   useHrAccess: () => ({
@@ -36,6 +36,7 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 
 import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
+import { hrRefs } from "@/lib/convex/hrApi";
 import { ClockPlaces } from "./ClockPlaces";
 
 const saved = { ok: true, value: { written: true, documentId: "p1" } };
@@ -92,6 +93,8 @@ const device = (answer: { accuracy: number } | "DENIED") =>
 
 beforeEach(() => {
   vi.clearAllMocks();
+  registerTestMutation(hrRefs.saveClockPlace, state.savePlace);
+  registerTestMutation(hrRefs.saveClockSettings, state.saveSettings);
   sessionStorage.clear();
   state.sites = [site("bangna", "Bang Na")];
   state.lists = { bangna: places([]) };

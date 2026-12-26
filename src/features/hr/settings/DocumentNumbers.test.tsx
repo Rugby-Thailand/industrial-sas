@@ -2,6 +2,10 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 
+import {
+  getTestMutation,
+  registerTestMutation,
+} from "@tests/fixtures/convex-mutation";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 
 const state = vi.hoisted(() => ({ save: vi.fn() }));
@@ -26,7 +30,7 @@ vi.mock("convex/react", () => ({
       },
     ],
   }),
-  useMutation: () => state.save,
+  useMutation: getTestMutation,
 }));
 vi.mock("@/components/providers/HrAccessProvider", () => ({
   useHrAccess: () => ({
@@ -41,6 +45,7 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 
 import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
+import { hrRefs } from "@/lib/convex/hrApi";
 import { DocumentNumbers } from "./DocumentNumbers";
 
 const refused = (code: string) => ({
@@ -50,6 +55,7 @@ const refused = (code: string) => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
+  registerTestMutation(hrRefs.saveDocumentFormat, state.save);
   sessionStorage.clear();
   renderWithIntl(
     <NavigationGuardProvider>

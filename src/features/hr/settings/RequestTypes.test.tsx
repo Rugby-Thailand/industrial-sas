@@ -1,6 +1,10 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 
+import {
+  getTestMutation,
+  registerTestMutation,
+} from "@tests/fixtures/convex-mutation";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 
 const state = vi.hoisted(() => ({ items: [] as unknown[], save: vi.fn() }));
@@ -10,7 +14,7 @@ vi.mock("convex/react", () => ({
     requestId: "q",
     value: { ok: true, items: state.items },
   }),
-  useMutation: () => state.save,
+  useMutation: getTestMutation,
 }));
 vi.mock("@/components/providers/HrAccessProvider", () => ({
   useHrAccess: () => ({ status: "READY", identityKey: "org-a:user-a" }),
@@ -19,6 +23,7 @@ vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
 
+import { hrRefs } from "@/lib/convex/hrApi";
 import { RequestTypes } from "./RequestTypes";
 
 const row = (key: string, enabled: boolean, more: object = {}) => ({
@@ -32,6 +37,7 @@ const row = (key: string, enabled: boolean, more: object = {}) => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
+  registerTestMutation(hrRefs.saveRequestSetting, state.save);
   sessionStorage.clear();
   state.save.mockResolvedValue({
     ok: true,

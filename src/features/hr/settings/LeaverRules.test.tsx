@@ -2,6 +2,10 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 
+import {
+  getTestMutation,
+  registerTestMutation,
+} from "@tests/fixtures/convex-mutation";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 
 const state = vi.hoisted(() => ({
@@ -11,7 +15,7 @@ const state = vi.hoisted(() => ({
 }));
 vi.mock("convex/react", () => ({
   useQuery: () => ({ ok: true, requestId: "q", value: state.policy }),
-  useMutation: () => state.save,
+  useMutation: getTestMutation,
 }));
 vi.mock("@/hooks/useCan", () => ({ useCan: () => state.can }));
 vi.mock("@/components/providers/HrAccessProvider", () => ({
@@ -27,6 +31,7 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 
 import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
+import { hrRefs } from "@/lib/convex/hrApi";
 import { LeaverRules } from "./LeaverRules";
 
 const others = {
@@ -49,6 +54,7 @@ const save = () => screen.getByRole("button", { name: "Save" });
 
 beforeEach(() => {
   vi.clearAllMocks();
+  registerTestMutation(hrRefs.savePeoplePolicy, state.save);
   sessionStorage.clear();
   state.can = false;
   state.policy = {

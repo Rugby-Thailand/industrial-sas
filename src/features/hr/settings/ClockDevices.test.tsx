@@ -3,6 +3,10 @@ import { getFunctionName } from "convex/server";
 import type { ComponentProps } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 
+import {
+  getTestMutation,
+  registerTestMutation,
+} from "@tests/fixtures/convex-mutation";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 
 type Ref = Parameters<typeof getFunctionName>[0];
@@ -21,10 +25,7 @@ vi.mock("convex/react", () => ({
           requestId: "q",
           value: state.answers[getFunctionName(ref)],
         },
-  useMutation: (ref: Ref) =>
-    getFunctionName(ref) === "hr/clockDevices:saveDevice"
-      ? state.saveDevice
-      : state.enroll,
+  useMutation: getTestMutation,
 }));
 vi.mock("@/components/providers/HrAccessProvider", () => ({
   useHrAccess: () => ({
@@ -42,6 +43,7 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 
 import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
+import { hrRefs } from "@/lib/convex/hrApi";
 import { HR_CODES } from "@/lib/navigation";
 import { ClockDevices } from "./ClockDevices";
 
@@ -70,6 +72,8 @@ const people = async () => {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  registerTestMutation(hrRefs.saveClockDevice, state.saveDevice);
+  registerTestMutation(hrRefs.saveDeviceUser, state.enroll);
   sessionStorage.clear();
   state.permissions = [HR_CODES.rules, HR_CODES.peopleRead];
   state.saveDevice.mockResolvedValue(saved);

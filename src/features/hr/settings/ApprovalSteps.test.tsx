@@ -9,6 +9,10 @@ import { getFunctionName } from "convex/server";
 import type { ComponentProps } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 
+import {
+  getTestMutation,
+  registerTestMutation,
+} from "@tests/fixtures/convex-mutation";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 
 const state = vi.hoisted(() => ({
@@ -44,7 +48,7 @@ vi.mock("convex/react", () => ({
       },
     };
   },
-  useMutation: () => state.save,
+  useMutation: getTestMutation,
 }));
 vi.mock("@/components/providers/HrAccessProvider", () => ({
   useHrAccess: () => ({
@@ -59,6 +63,7 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 
 import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
+import { hrRefs } from "@/lib/convex/hrApi";
 import { ApprovalSteps } from "./ApprovalSteps";
 
 const saved = { ok: true, value: { written: true, documentId: "f1" } };
@@ -79,6 +84,7 @@ const saveButton = () => screen.getByRole("button", { name: "Save" });
 
 beforeEach(() => {
   vi.clearAllMocks();
+  registerTestMutation(hrRefs.saveApprovalFlow, state.save);
   sessionStorage.clear();
   state.flows = {};
   state.save.mockResolvedValue(saved);

@@ -1,8 +1,11 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
-import { getFunctionName } from "convex/server";
 import type { ComponentProps } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 
+import {
+  getTestMutation,
+  registerTestMutation,
+} from "@tests/fixtures/convex-mutation";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 
 const state = vi.hoisted(() => ({
@@ -16,8 +19,7 @@ vi.mock("convex/react", () => ({
     requestId: "q",
     value: { ok: true, today: "2026-12-26", items: state.items },
   }),
-  useMutation: (ref: Parameters<typeof getFunctionName>[0]) =>
-    getFunctionName(ref) === "hr/workRules:save" ? state.save : state.remove,
+  useMutation: getTestMutation,
 }));
 vi.mock("@/components/providers/HrAccessProvider", () => ({
   useHrAccess: () => ({ status: "READY", identityKey: "org-a:user-a" }),
@@ -28,6 +30,7 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 
 import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
+import { hrRefs } from "@/lib/convex/hrApi";
 import { guardedNavigate } from "@/lib/navigationGuard";
 import { LateRules } from "./LateRules";
 import { OvertimeRules } from "./OvertimeRules";
@@ -51,6 +54,8 @@ const slider = (name: string) => screen.getByRole("slider", { name });
 
 beforeEach(() => {
   vi.clearAllMocks();
+  registerTestMutation(hrRefs.saveWorkRules, state.save);
+  registerTestMutation(hrRefs.voidWorkRules, state.remove);
   sessionStorage.clear();
   state.items = [];
   state.save.mockResolvedValue(saved);
