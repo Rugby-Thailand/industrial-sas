@@ -4,6 +4,7 @@
  * the command that decides, so a listed row is one the actor may act on.
  */
 import type { Doc } from "../_generated/dataModel";
+import { approvalBlockedBy } from "../authorization";
 import { grantedPermissionsAmong } from "../lib/navigationGrants";
 import { ACCESS_PERMISSION } from "../lib/permissions";
 import type { TenantTableName } from "../lib/schemaPolicy";
@@ -425,7 +426,8 @@ async function accessRanges(
   ]);
   if (manages.length === 0) return [];
   const show = async (row: AccessChange) => {
-    const [role, target] = await Promise.all([
+    const [blockedBy, role, target] = await Promise.all([
+      approvalBlockedBy(ctx, row),
       ctx.tenantDb.get<Doc<"roles">>("roles", row.roleId),
       row.targetMembershipId === undefined
         ? null
@@ -444,6 +446,8 @@ async function accessRanges(
       requestedByName: await read.name(row.requestedByUserId),
       expiresAt: row.expiresAt,
       addedCodes: row.addedCodes,
+      /** Why the actor can only turn it down, or null. */
+      blockedBy,
     };
   };
   return [

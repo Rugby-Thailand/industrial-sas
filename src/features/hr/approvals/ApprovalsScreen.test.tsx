@@ -283,6 +283,23 @@ describe("money and access", () => {
     ]);
   });
 
+  it("an access change the reader may not approve says why and can be turned down", async () => {
+    server.items = [accessChange("a1", { blockedBy: "SELF_ESCALATION" })];
+    openApprovals();
+    press(/^Nok Dee/u);
+    expect(button(/^Approve/u)).toHaveAccessibleDescription(
+      "This changes your own permissions. Another administrator must approve it.",
+    );
+    press(/^Approve/u);
+    await pass(0);
+    expect(server.calls).toEqual([]);
+    press(/^Send back|^Do not approve/u);
+    await pass(0);
+    expect(server.sent()).toEqual([
+      ["access", { approvalId: "a1", decision: "REJECT" }],
+    ]);
+  });
+
   it("an access change leaves when its 48 hours are over", async () => {
     server.items = [accessChange("a1", { expiresAt: NOW + 90_000 })];
     openApprovals();

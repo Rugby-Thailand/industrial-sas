@@ -66,6 +66,7 @@ export function ApprovalRow({
   readonly canMove: boolean;
 }) {
   const t = useTranslations("Hr.approvals");
+  const blocked = useTranslations("Access.approvals.blockedBy");
   const id = useId();
   const key = keyOf(item);
   const verbs = useVerbs(item);
@@ -98,6 +99,8 @@ export function ApprovalRow({
   const first = opensFirst(item);
   const isAccess = item.source === "ACCESS";
   const direct = isAccess && phase.kind === "SENDING";
+  // A change of the reader's own access is somebody else's to approve.
+  const blockedBy = isAccess ? item.blockedBy : null;
   const label = (action: string) =>
     t("action", { action, ...words.names(item) });
   const refusals = refusalsOf(item, decision.noLongerFits);
@@ -206,6 +209,11 @@ export function ApprovalRow({
         {open ? (
           <div id={`${id}-details`} className="space-y-2">
             <ItemDetails item={item} words={words} />
+            {blockedBy ? (
+              <p id={`${id}-blocked`} className="text-sm leading-6 text-text">
+                {blocked(blockedBy)}
+              </p>
+            ) : null}
             {form === null && (asking || direct) && (first || moves) ? (
               <div className="flex flex-wrap items-center gap-2">
                 {moves ? (
@@ -240,9 +248,14 @@ export function ApprovalRow({
                       type="button"
                       aria-label={label(verbs.say("YES", "do"))}
                       // Not disabled, which would drop the focus while it is sent.
-                      aria-disabled={decision.locked || undefined}
+                      aria-disabled={
+                        decision.locked || blockedBy !== null || undefined
+                      }
+                      aria-describedby={blockedBy ? `${id}-blocked` : undefined}
                       aria-busy={direct || undefined}
-                      onClick={() => answer("YES")}
+                      onClick={() => {
+                        if (blockedBy === null) answer("YES");
+                      }}
                     >
                       {direct ? <Spinner aria-hidden="true" /> : null}
                       {verbs.say("YES", "do")}

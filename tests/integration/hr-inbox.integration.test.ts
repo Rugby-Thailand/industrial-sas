@@ -51,6 +51,7 @@ describe("one list from four sources", () => {
         requestedByName: "access",
         expiresAt: at(3, 0),
         addedCodes: ["hr.payroll.read"],
+        blockedBy: null,
       },
       {
         source: "REQUEST",
@@ -109,6 +110,38 @@ describe("one list from four sources", () => {
       isDone: true,
     });
     expect(await f.waiting(f.staff.subject)).toBe(0);
+  });
+
+  it("says why an access change can only be turned down", async () => {
+    const f = await inboxWorld();
+    const asker = await f.member("asker", "HR_ADMIN");
+    const roleOf = (userId: Id<"users">) =>
+      f.world.t.run(async (ctx) => {
+        const member = await ctx.db
+          .query("memberships")
+          .filter((q) => q.eq(q.field("userId"), userId))
+          .first();
+        const held = await ctx.db
+          .query("membershipRoles")
+          .filter((q) => q.eq(q.field("membershipId"), member!._id))
+          .first();
+        return held!.roleId;
+      });
+    await f.onlyCodes(f.boss.userId, ["hr.self.access", "access.roles.manage"]);
+    const changes = [
+      [await f.accessChange(asker.userId, at(22, 7)), "SELF_ESCALATION"],
+      [await f.accessChange(asker.userId, at(22, 8)), "REQUESTER_HOLDS_ROLE"],
+    ] as const;
+    const roles = [await roleOf(f.boss.userId), await roleOf(asker.userId)];
+    await f.world.t.run(async (ctx) => {
+      for (const [index, [id]] of changes.entries())
+        await ctx.db.patch("roleChangeApprovals", id, {
+          roleId: roles[index]!,
+        });
+    });
+    expect((await f.page(f.boss.subject)).page).toMatchObject(
+      changes.map(([id, blockedBy]) => ({ id, blockedBy })),
+    );
   });
 
   it("follows each row's own rule: a flow's step, Team review, the reach", async () => {
