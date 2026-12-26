@@ -89,7 +89,9 @@ it("creates and manages a late-site announcement, while revocation and audience 
   expect(saved).toMatchObject({ written: true, version: 1 });
   const id = saved.documentId!;
   expect((await call(world, announcements.manage, {})).items).toEqual([
-    expect.objectContaining({ _id: id }),
+    expect.objectContaining({
+      announcement: expect.objectContaining({ _id: id }),
+    }),
   ]);
   expect(await call(world, announcements.saveDraft, draft)).toMatchObject({
     written: true,

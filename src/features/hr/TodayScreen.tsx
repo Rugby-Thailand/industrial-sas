@@ -36,6 +36,7 @@ import { HrTimeCell } from "./HrUi";
 import { HrShortcuts } from "./HrShortcuts";
 import { HrHomeUpdates } from "./HrHomeUpdates";
 import { HrUpcomingHoliday } from "./HolidaysScreen";
+import { NoticeWaiting } from "./news/NoticeWaiting";
 import {
   clearHrClockRecoveryExcept,
   useHrClockWrite,
@@ -66,6 +67,7 @@ export function HrTodayScreen() {
       <PageHeader title={t("title")} helpText={t("summary")} {...back} />
       <HrGate code={HR_CODES.self}>
         <TodayContent />
+        <NoticeWaiting />
       </HrGate>
     </>
   );

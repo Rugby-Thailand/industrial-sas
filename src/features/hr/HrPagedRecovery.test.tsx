@@ -50,6 +50,7 @@ vi.mock("convex/react", () => ({
   useQuery: (ref: Parameters<typeof getFunctionName>[0], args: unknown) =>
     args === "skip" ? undefined : state.query(getFunctionName(ref), args),
   useMutation: getTestMutation,
+  useConvex: () => ({ query: vi.fn() }),
 }));
 vi.mock("@/components/providers/HrAccessProvider", () => ({
   useHrAccess: () => state.access,
@@ -488,69 +489,38 @@ describe("filter flags restored with their pages", () => {
       acknowledgmentRequired: false,
       audience: { mode: "ORGANIZATION", warehouseIds: [] },
     },
-    receipt: { _id: `r-${id}`, contentVersion: 1 },
+    receipt: { _id: `r-${id}`, contentVersion: 1, readAt: 5 },
     authorName: "HR",
   });
-  const FEED = "hr/announcements:self";
+  const FEED = "hr/announcements:manage";
 
-  it("restores Pinned only and its second page after Back, reload and history traversal", () => {
-    state.query.mockImplementation((name: string, args: Args) => {
-      if (name !== FEED) return undefined;
-      const prefix = args.pinnedOnly ? "pinned" : "all";
-      return envelope({
-        ok: true,
-        items: [notice(`${prefix}-${String(args.cursor ?? "1")}`, true)],
-        nextCursor: args.cursor ? null : `${prefix}-2`,
-        gate: null,
-      });
-    });
+  it("restores the second page of News, with its open notice, after a remount or reload", () => {
+    state.query.mockImplementation((name: string, args: Args) =>
+      name === FEED
+        ? envelope({
+            ok: true,
+            items: [notice(String(args.cursor ?? "page-1"), true)],
+            nextCursor: args.cursor ? null : "page-2",
+            policy: null,
+          })
+        : undefined,
+    );
     window.history.replaceState(null, "", "/en/hr/announcements");
     const first = renderWithIntl(<HrAnnouncementsScreen />, { locale: "en" });
-    const pinned = () => screen.getByLabelText("Pinned announcements only");
-    fireEvent.click(pinned());
-    expect(window.location.search).toBe("?pinned=1");
-    expect(callsOf(FEED).at(-1)).toEqual({ limit: 20, pinnedOnly: true });
     fireEvent.click(screen.getByRole("button", { name: "Next page" }));
-    expect(callsOf(FEED).at(-1)).toEqual({
-      limit: 20,
-      pinnedOnly: true,
-      cursor: "pinned-2",
-    });
-    const filtered = {
-      url: window.location.href,
-      state: window.history.state,
-    };
-    // Open an announcement and come Back (remount, same entry): the flag
-    // and the page come back together. A reload reads the same state.
+    expect(callsOf(FEED).at(-1)).toEqual({ limit: 20, cursor: "page-2" });
+    fireEvent.click(screen.getByRole("button", { name: /^Notice page-2/ }));
+    expect(window.location.search).toBe("?notice=page-2");
+    // Follow a link away and come Back (remount, same entry): the page and
+    // the open notice come back together. A reload reads the same state.
     first.unmount();
     state.query.mockClear();
     renderWithIntl(<HrAnnouncementsScreen />, { locale: "en" });
-    expect(pinned()).toBeChecked();
-    expect(callsOf(FEED)[0]).toEqual({
-      limit: 20,
-      pinnedOnly: true,
-      cursor: "pinned-2",
-    });
+    expect(callsOf(FEED)[0]).toEqual({ limit: 20, cursor: "page-2" });
+    expect(
+      screen.getByRole("button", { name: /^Notice page-2/ }),
+    ).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByText("Page 2")).toBeInTheDocument();
-
-    // Clearing the flag is a new entry at page 1 ...
-    fireEvent.click(pinned());
-    expect(window.location.search).toBe("");
-    expect(callsOf(FEED).at(-1)).toEqual({ limit: 20, pinnedOnly: false });
-    expect(pinned()).not.toBeChecked();
-    // ... and Back to the filtered entry restores its flag and page.
-    act(() => {
-      window.history.replaceState(filtered.state, "", filtered.url);
-      window.dispatchEvent(
-        new PopStateEvent("popstate", { state: filtered.state }),
-      );
-    });
-    expect(pinned()).toBeChecked();
-    expect(callsOf(FEED).at(-1)).toEqual({
-      limit: 20,
-      pinnedOnly: true,
-      cursor: "pinned-2",
-    });
   });
 
   it("restores Unread only and its page for notifications", () => {

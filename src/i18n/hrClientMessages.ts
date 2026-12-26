@@ -18,6 +18,7 @@ const WORKFLOWS = {
   today: {
     hr: [
       "today",
+      "news",
       "plan",
       "holidays",
       "status",
@@ -97,13 +98,10 @@ const WORKFLOWS = {
     shared: ["AuthorizationRefusal", "Table"],
   },
   announcements: {
-    hr: ["announcements", "pager", "write"],
-  },
-  announcementManage: {
-    hr: ["announcements", "sitePicker", "pager", "write"],
+    hr: ["news", "sitePicker", "pager", "write"],
   },
   notifications: {
-    hr: ["notifications", "announcements", "pager", "write"],
+    hr: ["notifications", "pager", "write"],
   },
   leave: {
     hr: ["leave", "write", "pager"],

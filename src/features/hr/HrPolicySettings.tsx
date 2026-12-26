@@ -19,6 +19,7 @@ import { SelectControl } from "@/components/ui/SelectControl";
 import { Disclosure } from "@/components/ui/Disclosure";
 import type { RefValue } from "@/lib/convex/clientRef";
 import { hrRefs } from "@/lib/convex/hrApi";
+import { useDeepLinkFocus, useQueryParams } from "@/lib/deepLink";
 import { guardedNavigate } from "@/lib/navigationGuard";
 import type {
   AccountType,
@@ -45,21 +46,37 @@ const LEAVE_FIELDS = [
   "militaryPaidDays",
 ] as const;
 
+const CAPABILITIES = [
+  "LEAVE",
+  "ANNOUNCEMENTS",
+  "PAYSLIPS",
+] as const satisfies readonly PolicyCapability[];
+
 /** Company settings are drafts until HR explicitly activates the saved version. */
 export function HrPolicySettings() {
   const t = useTranslations("Hr.policy");
-  const [capability, setCapability] = useState<PolicyCapability>("LEAVE");
+  const params = useQueryParams();
+  // `?policy=ANNOUNCEMENTS` is how a page that waits for its rules links here.
+  const linked = CAPABILITIES.find((known) => known === params.get("policy"));
+  const [capability, setCapability] = useState<PolicyCapability>(
+    linked ?? "LEAVE",
+  );
   const id = useId();
   const outcome = useQuery(hrRefs.policyCurrent, { capability });
+  useDeepLinkFocus(
+    linked ? `${id}-panel` : null,
+    outcome !== undefined,
+    `policy:${linked}`,
+  );
   return (
-    <Panel className="space-y-4 xl:col-span-2">
+    <Panel id={`${id}-panel`} className="space-y-4 xl:col-span-2">
       <SectionHeader title={t("title")} helpText={t("summary")} />
       <FormField id={id} label={t("capability")}>
         {(field) => (
           <SelectControl
             id={field.id}
             value={capability}
-            options={["LEAVE", "ANNOUNCEMENTS", "PAYSLIPS"].map((value) => ({
+            options={CAPABILITIES.map((value) => ({
               value,
               label: t(value),
             }))}
