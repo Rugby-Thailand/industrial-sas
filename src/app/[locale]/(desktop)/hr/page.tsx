@@ -1,6 +1,6 @@
-import { redirect } from "next/navigation";
+import { setRequestLocale } from "next-intl/server";
 
-import { ROUTES } from "@/lib/navigation";
+import { HrIndexRedirect } from "@/components/shell/HrIndexRedirect";
 
 export default async function HrIndexPage({
   params,
@@ -8,5 +8,6 @@ export default async function HrIndexPage({
   readonly params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
-  redirect(`/${locale}${ROUTES.hrToday}`);
+  setRequestLocale(locale);
+  return <HrIndexRedirect />;
 }
