@@ -341,15 +341,16 @@ function AppSidebar({
         "absolute h-full border-border",
         home && "[&_[data-slot=sidebar-inner]]:bg-surface",
       )}
-      mobileClassName={home ? "bg-surface" : ""}
+      mobileClassName={cn("max-w-80", home && "bg-surface")}
       mobileTitle={t("primary")}
       mobileCloseLabel={t("closeMenu")}
     >
       <SidebarHeader
         className={cn("gap-2 px-3 pt-2.5 pb-1.5", collapsed && "p-2")}
       >
-        {/* The product name on its own row, beside the toggle; the header
-            names the organization, and the warehouse has its own label. */}
+        {/* The product name on its own row, beside the toggle and, on a
+            phone, the language and the theme; the header names the
+            organization, and the warehouse has its own label. */}
         <div
           className={cn(
             "flex items-center gap-1",
@@ -365,6 +366,20 @@ function AppSidebar({
           >
             {app("name")}
           </p>
+          {isMobile ? (
+            <div
+              className="flex items-center gap-1 sm:hidden"
+              data-testid="drawer-preferences"
+            >
+              <LocaleButton
+                {...localeSwitch}
+                choose={() =>
+                  searchHandoff.afterDrawerClose(localeSwitch.choose)
+                }
+              />
+              <ThemeToggle />
+            </div>
+          ) : null}
           <NavigationDisclosure />
         </div>
         {storageContext ? (
@@ -383,18 +398,6 @@ function AppSidebar({
         collapsed={collapsed}
         {...(isMobile ? { onNavigate: navigateFromDrawer } : {})}
       />
-      {isMobile ? (
-        <div
-          className="mx-4 flex items-center justify-between border-t border-sidebar-border py-1 sm:hidden"
-          data-testid="drawer-preferences"
-        >
-          <LocaleButton
-            {...localeSwitch}
-            choose={() => searchHandoff.afterDrawerClose(localeSwitch.choose)}
-          />
-          <ThemeToggle />
-        </div>
-      ) : null}
       <SidebarAccount
         collapsed={collapsed}
         {...(isMobile
