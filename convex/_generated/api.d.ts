@@ -433,7 +433,6 @@ import type * as model_storageMap_plans from "../model/storageMap/plans.js";
 import type * as model_storageMap_rows from "../model/storageMap/rows.js";
 import type * as model_storageMap_shape from "../model/storageMap/shape.js";
 import type * as onboarding_bootstrapOrganization from "../onboarding/bootstrapOrganization.js";
-import type * as onboarding_deleteWarehouse from "../onboarding/deleteWarehouse.js";
 import type * as operations_duplicateAudit from "../operations/duplicateAudit.js";
 import type * as operations_temporaryRetention from "../operations/temporaryRetention.js";
 import type * as procurement_approvals from "../procurement/approvals.js";
@@ -978,7 +977,6 @@ declare const fullApi: ApiFromModules<{
   "model/storageMap/rows": typeof model_storageMap_rows;
   "model/storageMap/shape": typeof model_storageMap_shape;
   "onboarding/bootstrapOrganization": typeof onboarding_bootstrapOrganization;
-  "onboarding/deleteWarehouse": typeof onboarding_deleteWarehouse;
   "operations/duplicateAudit": typeof operations_duplicateAudit;
   "operations/temporaryRetention": typeof operations_temporaryRetention;
   "procurement/approvals": typeof procurement_approvals;
