@@ -53,7 +53,6 @@ export function SentRow({
     if (wasAsking.current && !cancel.asking) button.current?.focus();
     wasAsking.current = cancel.asking;
   }, [cancel.asking]);
-  const href = requestHref(item);
   const amount = amountOf(item);
   return (
     <ListRow
@@ -62,7 +61,7 @@ export function SentRow({
       facts={item.reason || undefined}
       status={<RequestStatus item={item} />}
       {...(amount === null ? {} : { value: baht(amount) })}
-      {...(href === null ? {} : { href })}
+      href={requestHref(item)}
       {...(cancel.step === null
         ? {}
         : {

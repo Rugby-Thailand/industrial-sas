@@ -26,6 +26,7 @@ import { myLetterPath } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
 import { formatBusinessDate, formatDateTime } from "../format";
+import { keepDates } from "../parts/keepWords";
 import { HrInlineError, useHrError, WriteFeedback } from "../HrShared";
 import { RowIcon } from "../parts/RowIcon";
 import { useSignedFile } from "../person/useSignedFile";
@@ -91,9 +92,11 @@ export function OwnLetters() {
                 title={letter.subject}
                 facts={[
                   t(`level.${letter.level}`),
-                  formatBusinessDate(letter.issuedDate, locale, {
-                    short: true,
-                  }),
+                  keepDates(
+                    formatBusinessDate(letter.issuedDate, locale, {
+                      short: true,
+                    }),
+                  ),
                 ].join(" · ")}
                 status={<StatusMark status={letter.status} />}
                 href={myLetterPath(letter.id)}

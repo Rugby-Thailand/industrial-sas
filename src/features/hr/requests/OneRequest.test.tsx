@@ -229,9 +229,19 @@ it("draws a time fix and leads to its day", () => {
           planned: { startAt: at(24, 8), endAt: at(24, 17) },
         },
         changedSince: true,
+        history: [
+          {
+            action: "SUBMITTED",
+            at: at(25),
+            name: "Mali Suk",
+            reason: "Forgot",
+          },
+        ],
       },
     ),
   );
+  // Said once, however often it is stored.
+  expect(screen.getAllByText("Forgot")).toHaveLength(1);
   expect(
     screen.getByRole("img", { name: "Asked for 08:00–17:00" }),
   ).toBeVisible();

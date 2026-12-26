@@ -67,7 +67,7 @@ export function RequestFacts({ story }: { readonly story: Story }) {
 
 /** What happened to it, and what it was before it was corrected. */
 export function RequestPast({
-  story: { history, earlier, timezone, today },
+  story: { item, history, earlier, timezone, today },
 }: {
   readonly story: Story;
 }) {
@@ -75,7 +75,16 @@ export function RequestPast({
   const words = useRequestWords(today);
   return (
     <>
-      <RequestHistory entries={history} timezone={timezone} today={today} />
+      <RequestHistory
+        // Why it was asked for stands above already.
+        entries={history.map((entry) =>
+          entry.reason === item.reason
+            ? { ...entry, reason: undefined }
+            : entry,
+        )}
+        timezone={timezone}
+        today={today}
+      />
       {earlier.length === 0 ? null : (
         <section className="space-y-2 text-sm leading-6">
           <h2 className="font-semibold text-text">{t("earlier")}</h2>

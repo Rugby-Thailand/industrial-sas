@@ -277,7 +277,7 @@ describe("each role sees only what it can act on", () => {
         row.getAttribute("href"),
       ]),
     ).toEqual([
-      ["OT 26 DecWith สมชาย ก.", "/hr/requests?view=sent"],
+      ["OT 26 DecWith สมชาย ก.", "/hr/requests/ot"],
       ["Annual leave 2 Jan – 3 JanApproved", "/hr/leave/leave"],
       ["Time fix 22 DecSent back", "/hr/requests/fix"],
       ["New request", "/hr/requests"],

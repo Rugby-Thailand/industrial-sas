@@ -101,7 +101,7 @@ function Actions({
           </Button>
         )}
         {day ? (
-          <Button asChild variant="ghost" className="text-link">
+          <Button asChild variant="ghost" className="text-link first:-ml-3">
             <Link href={hrDayPath(item.from)}>
               {t("openDay")}
               <ArrowRight aria-hidden="true" />
