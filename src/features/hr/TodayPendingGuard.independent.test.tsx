@@ -44,6 +44,7 @@ vi.mock("@/components/providers/HrAccessProvider", () => ({
     identityKey: "organization-qa|actor-qa",
     sites: [],
   }),
+  useHrCan: (code: string) => code === "hr.self.access",
 }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...props }: { href: string; children: unknown }) => (

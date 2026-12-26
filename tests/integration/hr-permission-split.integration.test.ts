@@ -59,7 +59,6 @@ const RENAMED: Readonly<Record<string, string>> = {
   "hr/memberAccess:setMemberAccess": "hr/setup:setMemberAccess",
 };
 
-const OPENS: Readonly<Record<string, readonly string[]>> = recorded.opens;
 /** What a member holding these codes could open before the split. */
 const openedBefore = (codes: readonly string[]) =>
   PUBLIC_FUNCTIONS.filter((name) =>
@@ -154,10 +153,34 @@ const OPENED_BY: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   },
 };
 const NEW_CODES = Object.keys(OPENED_BY);
-const openedBy = (code: string) =>
-  Object.entries(OPENED_BY[code]!).flatMap(([module, names]) =>
+
+/**
+ * Functions written after the split, and the code that opens each. Any one of
+ * several is enough. The recording never heard of them.
+ */
+const SINCE: Readonly<Record<string, readonly string[]>> = {
+  "hr/announcements:audience": ["hr.announcements.manage"],
+  "hr/announcements:progress": ["hr.announcements.manage"],
+};
+
+const OPENS: Readonly<Record<string, readonly string[]>> = {
+  ...recorded.opens,
+  // Whoever held HR administration may do what its parts may do.
+  ...Object.fromEntries(
+    Object.entries(SINCE).map(([name, codes]) => [
+      name,
+      codes.some((code) => NEW_CODES.includes(code))
+        ? [...codes, "hr.admin.manage"]
+        : codes,
+    ]),
+  ),
+};
+const openedBy = (code: string) => [
+  ...Object.entries(OPENED_BY[code]!).flatMap(([module, names]) =>
     names.split(" ").map((name) => `hr/${module}:${name}`),
-  );
+  ),
+  ...Object.keys(SINCE).filter((name) => SINCE[name]!.includes(code)),
+];
 
 const ADMIN_ONLY = ["hr.admin.manage"];
 const HR_LEAD = ["hr.self.access", "hr.team.review", "hr.admin.manage"];
@@ -350,7 +373,7 @@ async function tenant() {
 
 describe("every public HR function answers as it did before the split", () => {
   it("knows every function", () => {
-    expect(Object.keys(OPENS)).toHaveLength(280);
+    expect(Object.keys(recorded.opens)).toHaveLength(280);
     expect(
       Object.keys(OPENS).filter((name) => !PUBLIC_FUNCTIONS.includes(name)),
     ).toEqual([]);

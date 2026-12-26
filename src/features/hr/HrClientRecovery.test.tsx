@@ -51,6 +51,7 @@ vi.mock("@/components/providers/HrAccessProvider", () => ({
     identityKey: "org-fixture:user-fixture",
     sites: [],
   }),
+  useHrCan: (code: string) => code === "hr.self.access",
 }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, ...props }: ComponentProps<"a">) => (

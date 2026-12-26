@@ -25,6 +25,7 @@ vi.mock("@/components/providers/HrAccessProvider", () => ({
     sites: [],
     timezoneSupported: true,
   }),
+  useHrCan: (code: string) => code === "hr.self.access",
 }));
 vi.mock("convex/react", () => ({
   useQuery: () => mocks.query(),

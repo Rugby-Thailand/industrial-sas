@@ -43,6 +43,8 @@ function localStore(entries: Record<string, Entry[]>) {
 
 const LIST = getFunctionName(hrRefs.notifications);
 const DETAIL = getFunctionName(hrRefs.announcementDetail);
+const NEWS = getFunctionName(hrRefs.announcements);
+const MANAGED = getFunctionName(hrRefs.manageAnnouncements);
 const row = (id: string, unread: boolean) => ({
   _id: id,
   title: id,
@@ -186,6 +188,39 @@ describe("optimistic announcement receipts", () => {
   });
 
   it.each([
+    ["the news", NEWS],
+    ["the managed news", MANAGED],
+  ])("marks the row in %s and leaves the other rows", (_label, list) => {
+    const other = { ...detail({ _id: "a2" }).value };
+    const notSent = { ...detail().value, receipt: null };
+    const listOf = (...items: unknown[]) => ({
+      ok: true,
+      requestId: "req",
+      value: { ok: true, items, nextCursor: null },
+    });
+    const { store, entries } = localStore({
+      [list]: [
+        { args: { limit: 20 }, value: listOf(detail().value, other) },
+        // A notice the reader manages but never received has no receipt.
+        { args: { limit: 20, cursor: "b" }, value: listOf(notSent) },
+        { args: { limit: 20, cursor: "c" }, value: undefined },
+      ],
+    });
+    optimisticAnnouncementReceipt(store, args("ACKNOWLEDGE"));
+    const [mine, theirs] = (
+      entries[list]![0]!.value as ReturnType<typeof listOf>
+    ).value.items as [{ receipt: object }, unknown];
+    expect(mine.receipt).toMatchObject({
+      readAt: expect.any(Number),
+      acknowledgedAt: expect.any(Number),
+    });
+    expect(theirs).toEqual(other);
+    expect(entries[list]![1]!.value).toEqual(listOf(notSent));
+    expect(entries[list]![2]!.value).toBeUndefined();
+  });
+
+  it.each([
+    ["another notice", { _id: "a9" }, args("READ")],
     ["a stale version", {}, args("ACKNOWLEDGE", 2)],
     [
       "an archived acknowledgement",
