@@ -590,9 +590,7 @@ function PackingForm({
             href: mapPalletPath(id, crossWarehouseId),
             label: `${draft.simplePacking ? t("copy.view-package-label") : t("copy.find-storage-eaab68")} · ${rowName(i)}`,
           }))}
-          {...(replacementLabels?.ok && replacementLabels.value
-            ? { labelMap: replacementLabels.value }
-            : {})}
+          labelMap={replacementLabels?.ok ? replacementLabels.value : null}
           productHref={productPath(product._id, crossWarehouseId)}
           onReviewBatch={() => {
             if (batch) persist(initialDraft(batch));

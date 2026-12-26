@@ -54,10 +54,10 @@ export function PackingCompletion({
   simplePacking: boolean;
   /** The warehouse, when it is not the one in use. */
   warehouseId?: string | undefined;
-  labelMap?: {
+  labelMap: {
     retired: readonly { id: string; code: string }[];
     replacements: readonly { id: string; code: string }[];
-  };
+  } | null;
   productHref: string;
   onReviewBatch: () => void;
   onPrepareAnother: () => void;
