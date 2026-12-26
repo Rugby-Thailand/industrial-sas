@@ -46,7 +46,11 @@ const PUBLIC_FUNCTIONS = Object.entries(snapshotOf(modules))
   .filter(([, contract]) => contract.visibility === "public")
   .map(([name]) => name);
 /** Functions that got another name since, and the name they had. */
-const RENAMED: Readonly<Record<string, string>> = {};
+const RENAMED: Readonly<Record<string, string>> = {
+  "hr/memberAccess:accessMembers": "hr/setup:accessMembers",
+  "hr/memberAccess:accessMembersPage": "hr/setup:accessMembersPage",
+  "hr/memberAccess:setMemberAccess": "hr/setup:setMemberAccess",
+};
 
 const OPENS: Readonly<Record<string, readonly string[]>> = recorded.opens;
 /** What a member holding these codes could open before the split. */
@@ -524,7 +528,7 @@ const COMMANDS: Readonly<Record<string, string>> = {
   "hr.org.hrPositionLevels.save": "hr/org:saveLevel",
   "hr.shift.save": "hr/roster:saveShift",
   "hr.roster.assign": "hr/roster:assignRoster",
-  "hr.access.set": "hr/setup:setMemberAccess",
+  "hr.access.set": "hr/memberAccess:setMemberAccess",
   "hr.leave.adjust": "hr/leave:adjust",
   "hr.leave.confirmCarryover": "hr/policies:confirmCarryover",
   "hr.leave.reconcileOpening": "hr/policies:reconcileOpening",

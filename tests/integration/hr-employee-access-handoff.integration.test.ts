@@ -2,7 +2,9 @@ import type { GenericMutationCtx } from "convex/server";
 import type { GenericId } from "convex/values";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { listAccessHistory } from "../../convex/authorization/roles";
 import * as access from "../../convex/hr/access";
+import * as memberAccess from "../../convex/hr/memberAccess";
 import * as review from "../../convex/hr/review";
 import * as setup from "../../convex/hr/setup";
 import type { DataModel } from "../../convex/schema";
@@ -148,7 +150,7 @@ describe("employee setup HR access handoff", () => {
     ) =>
       call(
         world,
-        setup.setMemberAccess,
+        memberAccess.setMemberAccess,
         { requestId, userId, role, granted: true },
         ADMIN,
       );
@@ -198,5 +200,118 @@ describe("employee setup HR access handoff", () => {
     expect(
       (await call(world, setup.employee, { employeeId }, EMPLOYEE)).ok,
     ).toBe(false);
+  });
+
+  it("refuses HR access for oneself, takes it away from oneself, and names the member in the history", async () => {
+    const world = await createConvexTenantWorld();
+    const auth = await seedConvexAuthorization(world, {
+      roleA: "SUPERVISOR",
+    });
+    const admin = await addMember(world, ADMIN, "HR_ADMIN");
+    await addMember(world, "user_handoff_org_admin", "ORG_ADMIN");
+    let sequence = 0;
+    const set = async (
+      userId: GenericId<"users">,
+      granted: boolean,
+      role: "HR_EMPLOYEE" | "HR_SUPERVISOR" = "HR_SUPERVISOR",
+    ) =>
+      (
+        await call(
+          world,
+          memberAccess.setMemberAccess,
+          {
+            requestId: `handoff-self-${++sequence}`,
+            userId,
+            role,
+            granted,
+          },
+          ADMIN,
+        )
+      ).value;
+    const held = (userId: GenericId<"users">) =>
+      world.t.run(async (ctx) => {
+        const membership = await ctx.db
+          .query("memberships")
+          .withIndex("by_orgId_userId", (q) =>
+            q.eq("orgId", world.orgA).eq("userId", userId),
+          )
+          .unique();
+        const grants = await ctx.db
+          .query("membershipRoles")
+          .withIndex("by_orgId_membershipId_roleId", (q) =>
+            q.eq("orgId", world.orgA).eq("membershipId", membership!._id),
+          )
+          .collect();
+        const roles = await Promise.all(
+          grants.map(({ roleId }) => ctx.db.get(roleId)),
+        );
+        return roles.map((role) => role!.key).sort();
+      });
+
+    for (const role of ["HR_EMPLOYEE", "HR_SUPERVISOR"] as const)
+      expect(await set(admin, true, role)).toMatchObject({
+        written: false,
+        error: { code: "SELF_ESCALATION", field: "userId" },
+      });
+    expect(await held(admin)).toEqual(["HR_ADMIN"]);
+
+    expect(await set(world.userA, true)).toMatchObject({ written: true });
+    expect(await set(world.userA, false)).toMatchObject({ written: true });
+    expect(await held(world.userA)).toEqual(["SUPERVISOR"]);
+
+    // Taking one's own access away is always allowed.
+    await world.t.run(async (ctx) => {
+      const membership = await ctx.db
+        .query("memberships")
+        .withIndex("by_orgId_userId", (q) =>
+          q.eq("orgId", world.orgA).eq("userId", admin),
+        )
+        .unique();
+      await ctx.db.insert("membershipRoles", {
+        orgId: world.orgA,
+        membershipId: membership!._id,
+        roleId: auth.rolesA.get("HR_EMPLOYEE")!,
+        grantedAt: 0,
+      });
+    });
+    expect(await set(admin, false, "HR_EMPLOYEE")).toMatchObject({
+      written: true,
+    });
+    expect(await held(admin)).toEqual(["HR_ADMIN"]);
+
+    const history = await call(
+      world,
+      listAccessHistory,
+      {},
+      "user_handoff_org_admin",
+    );
+    const events = (history.value!.events as Record<string, any>[]).filter(
+      ({ action }) => action === "hr.access.set",
+    );
+    expect(
+      events
+        .filter(({ outcome }) => outcome === "ALLOWED")
+        .map(({ entityTable, memberName, changes }) => ({
+          entityTable,
+          memberName,
+          change: changes.at(-1),
+        })),
+    ).toEqual(
+      expect.arrayContaining([
+        {
+          entityTable: "membershipRoles",
+          memberName: expect.any(String),
+          change: { field: "HR_SUPERVISOR", from: "false", to: "true" },
+        },
+        {
+          entityTable: "membershipRoles",
+          memberName: "hr_admin",
+          change: { field: "HR_EMPLOYEE", from: "true", to: "false" },
+        },
+      ]),
+    );
+    expect(events.filter(({ outcome }) => outcome === "DENIED")).toHaveLength(
+      2,
+    );
   });
 });

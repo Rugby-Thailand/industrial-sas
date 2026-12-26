@@ -5,7 +5,12 @@
  */
 import { v, type ObjectType } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
+import {
+  permissionHolders,
+  tenantAccessAdministratorReader,
+} from "../lib/accessAdministrators";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
+import { HR_PERMISSION } from "../model/authorization/navigationPermissions";
 import { validateEmployeeDraft } from "../model/hr/employee";
 import {
   replaceEmploymentBounds,
@@ -66,6 +71,23 @@ export interface PlannedSave {
     warehouseId: Id<"warehouses">;
     changes: AuditChange[];
   }>;
+}
+
+/**
+ * Whether anybody besides the caller can save employee records. A record
+ * opens its payslips and warnings to the linked account, so nobody links an
+ * existing one to themselves while a colleague can do it for them. A sole HR
+ * administrator still can, and the link is in the record's history.
+ */
+async function othersManageEmployees(
+  ctx: TenantFunctionContext,
+): Promise<boolean> {
+  const holders = await permissionHolders(
+    tenantAccessAdministratorReader(ctx.tenantDb),
+    HR_PERMISSION.adminManage,
+    Date.now(),
+  );
+  return [...holders.keys()].some((id) => id !== ctx.tenant.membership._id);
 }
 
 export async function planEmployeeSave(
@@ -246,6 +268,13 @@ export async function planEmployeeSave(
     if (reviewed === null) return fail("LIMIT_EXCEEDED", "userId");
     if (reviewed) return fail("EMPLOYEE_SELF_LINK_REVIEWED", "userId");
   }
+  if (
+    before !== null &&
+    args.userId === ctx.tenant.actor._id &&
+    before.userId !== args.userId &&
+    (await othersManageEmployees(ctx))
+  )
+    return fail("EMPLOYEE_SELF_LINK_NOT_ALONE", "userId");
   if (args.userId !== undefined) identities.add(args.userId);
 
   let leaveServiceStartDate = before?.leaveServiceStartDate;

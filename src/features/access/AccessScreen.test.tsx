@@ -145,6 +145,7 @@ const HISTORY = [
     _id: "hist-1",
     occurredAt: Date.UTC(2026, 11, 8, 11, 30),
     actorName: "Admin Brian",
+    memberName: null,
     action: "access.role.update",
     entityTable: "roles",
     entityId: CUSTOM_ROLE._id,
@@ -753,6 +754,29 @@ describe("AccessScreen", () => {
       ).toHaveTextContent("Admin Brian via LINE");
     });
 
+    it("says in words what HR settings changed and for whom, and shows a code it does not know", () => {
+      queries.set(
+        getFunctionName(access.listAccessHistory),
+        ok({
+          events: [
+            {
+              ...HISTORY[0],
+              action: "hr.access.set",
+              entityTable: "membershipRoles",
+              memberName: "Clerk Bob",
+            },
+            { ...HISTORY[0], _id: "hist-2", action: "access.future.change" },
+          ],
+        }),
+      );
+      renderAccessScreen("history");
+      const list = screen.getByTestId("access-history-timeline");
+      expect(list).toHaveTextContent(
+        "Changed HR access from HR settings · Clerk Bob",
+      );
+      expect(list).toHaveTextContent("access.future.change");
+    });
+
     it("renders an ordered list of audit entries with before and after diffs", () => {
       renderAccessScreen("history");
 
@@ -762,7 +786,8 @@ describe("AccessScreen", () => {
         screen.getByTestId("access-history-timeline"),
       ).getAllByRole("listitem")[0]!;
       expect(item.tagName).toBe("LI");
-      expect(item).toHaveTextContent("access.role.update");
+      expect(item).toHaveTextContent("Changed a role's permissions");
+      expect(item).not.toHaveTextContent("access.role.update");
       expect(item).toHaveTextContent("Admin Brian");
       expect(item).not.toHaveTextContent("via LINE");
       expect(item).toHaveTextContent("R-HIST-001");

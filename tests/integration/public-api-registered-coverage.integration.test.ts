@@ -97,7 +97,7 @@ describe("representative registered coverage of every shipping public module", (
       ...new Set(PUBLIC_API_EXAMPLES.map(({ name }) => name.split(":")[0])),
     ].sort();
     expect(coveredModules).toEqual(publicModules);
-    expect(coveredModules).toHaveLength(134);
+    expect(coveredModules).toHaveLength(135);
     expect(new Set(PUBLIC_API_EXAMPLES.map(({ kind }) => kind))).toEqual(
       new Set(["query", "mutation", "action"]),
     );
@@ -110,9 +110,9 @@ describe("representative registered coverage of every shipping public module", (
         kind: example.kind,
       });
     }
-    // The inventory covers 151 representative functions, not every public export
+    // The inventory covers 152 representative functions, not every public export
     // or every successful payload hidden behind nested v.any() validators.
-    expect(PUBLIC_API_EXAMPLES).toHaveLength(151);
+    expect(PUBLIC_API_EXAMPLES).toHaveLength(152);
     expect(publicEntries.length).toBeGreaterThan(PUBLIC_API_EXAMPLES.length);
   });
 
@@ -438,6 +438,7 @@ describe("representative registered payloads and safe HR capability gates", () =
         isDone: true,
         sitesComplete: true,
       },
+      "hr/memberAccess:accessMembersPage": { ok: true, page: [], isDone: true },
       "hr/preferences:current": { ok: false, code: "HR_NOT_LINKED" },
       "hr/recovery:reconcileRequest": { resolved: true, status: "FENCED" },
       "hr/policies:current": { ok: false, code: "POLICY_ORG_SCOPE_REQUIRED" },

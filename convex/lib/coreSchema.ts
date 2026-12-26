@@ -264,6 +264,10 @@ export const coreTables = {
   )
     .index("by_orgId_occurredAt", byOrg("occurredAt"))
     .index(
+      "by_orgId_entityTable_occurredAt",
+      byOrg("entityTable", "occurredAt"),
+    )
+    .index(
       "by_orgId_entityTable_entityId_occurredAt",
       byOrg("entityTable", "entityId", "occurredAt"),
     )

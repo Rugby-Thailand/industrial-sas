@@ -293,6 +293,7 @@ export const FEATURE_REGISTRY = {
     scope: "ORG",
     modules: [
       hr("setup"),
+      hr("memberAccess"),
       hr("org"),
       hr("policies"),
       hr("roster"),
@@ -525,9 +526,13 @@ export const CODE = Object.fromEntries(
 
 export const isTenantCode = (code: string) => CELL_BY_CODE.has(code);
 
-/** Permanent Delete and Access administration need a second admin (Q4). */
+/**
+ * Permanent Delete, Access administration and payroll need a second admin
+ * (Q4).
+ */
 export const SENSITIVE_PERMISSION_CODES: ReadonlySet<string> = new Set([
   CODE.accessAdministration.update,
+  ...Object.values(CODE.hrPayroll),
   ...FEATURE_CELLS.filter((cell) => cell.deleteMode === "permanent").map(
     (cell) => cell.code,
   ),

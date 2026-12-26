@@ -318,10 +318,14 @@ describe("the Delete column says what Delete does (E1.3)", () => {
     ]);
   });
 
-  it("asks a second administrator for Permanent Delete and Access administration (Q4)", () => {
+  it("asks a second administrator for Permanent Delete, payroll and Access administration (Q4)", () => {
     expect([...SENSITIVE_PERMISSION_CODES]).toMatchInlineSnapshot(`
       [
         "access.roles.manage",
+        "hr.payroll.read",
+        "hr.payroll.manage",
+        "hr.payroll.approve",
+        "hr.payroll.pay",
         "finishedGoods.scanRecords.delete",
         "hr.holidays.delete",
       ]

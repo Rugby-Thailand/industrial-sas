@@ -30,7 +30,6 @@ import {
 
 type RoleId = Id<"roles">;
 type MembershipId = Id<"memberships">;
-export const HISTORY_LIMIT = 50;
 /** Pending changes wait this long for a second administrator (Q4). */
 export const ROLE_CHANGE_APPROVAL_TTL_MS = 48 * 60 * 60 * 1000;
 export const confirmArg = { confirmSingleAdmin: v.optional(v.boolean()) };
@@ -50,16 +49,6 @@ export function pendingByRole(rows: readonly Doc<"roleChangeApprovals">[]) {
     }
   }
   return { edits, assignments };
-}
-
-export function historyFor(ctx: TenantFunctionContext, entityTable: string) {
-  return ctx.tenantDb
-    .byIndex<Doc<"auditEvents">>(
-      "auditEvents",
-      "by_orgId_entityTable_entityId_occurredAt",
-      [{ field: "entityTable", value: entityTable }],
-    )
-    .take(HISTORY_LIMIT, "desc");
 }
 
 interface ChangePlan {
