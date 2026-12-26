@@ -278,3 +278,26 @@ it("goes to the next part and month after approval while nobody is paid from her
   await f.payFromHere(true);
   expect((await page()).payMonth).toBe("2026-11");
 });
+
+it("refuses once a month between two halves, and takes it once both are approved", async () => {
+  const f = await halves();
+  const id = await f.employee("E001");
+  await f.pay(id, 3_100_000);
+  await f.close({ [id]: {} });
+  await f.half(1);
+  const once = () =>
+    f.call(HR_USER, settings.save, {
+      requestId: hrRequestId(),
+      expectedVersion: 2,
+      settings: PAY_SETTINGS,
+    });
+  expect(await once()).toMatchObject({
+    error: { code: "PAY_MONTH_HALF_DONE", field: "frequency" },
+  });
+  // Nothing was saved, so the second half is still there to be paid.
+  await f.half(2);
+  saved(await once());
+  expect(
+    ready(await f.call(HR_USER, settings.proposal, { payMonth: "2026-12" })),
+  ).toMatchObject({ from: "2026-11-26", to: "2026-12-25", parts: 1 });
+});
