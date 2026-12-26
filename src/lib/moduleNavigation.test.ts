@@ -274,14 +274,15 @@ describe("every place the bar may show", () => {
   });
 
   it("belongs to the module it is shown in and has its own icon there", () => {
-    const byModule = Map.groupBy(items, (item) =>
-      moduleOf(item.href.split("?", 1)[0]!),
-    );
-    expect(byModule.has(null)).toBe(false);
-    for (const [, members] of byModule)
-      expect(
-        new Set(members.map((item) => navigationIcon(item.key))).size,
-      ).toBe(members.length);
+    const icons = new Map<unknown, Set<unknown>>();
+    for (const item of items) {
+      const appModule = moduleOf(item.href.split("?", 1)[0]!);
+      expect(appModule, item.key).not.toBeNull();
+      const used = icons.get(appModule) ?? new Set();
+      const icon = navigationIcon(item.key);
+      expect(used.has(icon), item.key).toBe(false);
+      icons.set(appModule, used.add(icon));
+    }
     expect(moduleOf(ROUTES.hrToday)).toBe("hr");
   });
 });
