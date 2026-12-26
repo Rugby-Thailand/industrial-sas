@@ -76,8 +76,6 @@ That is not stylistic. Three things depend on it:
 | `storageLayout/occupancy.ts`             | Occupied floor footprint as a rectangle union                                           |
 | `storageLayout/areaUsage.ts`             | Stored and held footprint usage per zone                                                |
 | `storageLayout/areaColor.ts`             | Normalization of supported `#RRGGBB` area colors                                        |
-| `storageLayout/fg1ApprovedPlan.ts`       | The approved FG1 layout revisions as millimetre cells and blocks                        |
-| `storageLayout/pdApprovedPlan.ts`        | The approved PD layout revision as millimetre cells and blocks                          |
 
 ## The boundary a cast cannot walk through
 

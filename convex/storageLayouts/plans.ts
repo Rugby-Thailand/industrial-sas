@@ -155,8 +155,6 @@ export const apply = mutationWithOrg({
     ...site,
     key: v.string(),
     revision: v.optional(v.string()),
-    /** Rename places of other buildings that use a code of this plan. */
-    renameOld: v.optional(v.boolean()),
   },
   returns: applyOutcome,
   permissionCode: EDIT_LAYOUT,
@@ -170,16 +168,13 @@ export const apply = mutationWithOrg({
     });
     const assessment = await findPlan(ctx, args);
     if (!assessment) return refuse("NOT_FOUND");
-    const { drawn } = assessment;
+    const { drawn, blocks } = assessment;
     if (
       drawn &&
       args.revision !== undefined &&
       args.revision !== drawn.rows.revision
     )
       return refuse("PLAN_CHANGED");
-    const blocks = args.renameOld
-      ? assessment.blocks.filter(({ kind }) => kind !== "CODE_USED")
-      : assessment.blocks;
     if (!drawn || blocks.length) return refuse("BLOCKED", blocks);
     return {
       written: true as const,
@@ -349,14 +344,14 @@ export const setMeasures = mutationWithOrg({
   },
 });
 
-export const member = {
+const member = {
   ...site,
   clerkUserId: v.string(),
   clerkOrganizationId: v.string(),
 };
 
 /** Runs functions as this member and with their rights, without a browser. */
-export function asMember(
+function asMember(
   ctx: MutationCtx,
   member: {
     readonly clerkUserId: string;

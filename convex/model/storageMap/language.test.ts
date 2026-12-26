@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import { fitLoad, roomFor } from "../stock/fit";
-import { fg1ApprovedPlan } from "../storageLayout/fg1ApprovedPlan";
-import { pdApprovedPlan } from "../storageLayout/pdApprovedPlan";
 import { layoutChange, layoutProblems } from "./checks";
 import { compileLayout, LayoutError, type LayoutApi } from "./language";
 import { fg1 } from "./layouts/fg1";
@@ -46,26 +44,6 @@ describe("the layouts in code", () => {
       (at) => roomFor(fitLoad(at, at.load)) < 1,
     );
     expect(full.map(({ code }) => code)).toEqual([]);
-  });
-
-  it("draws FG1 and PD exactly as approved", () => {
-    for (const [define, cells] of [
-      [fg1, fg1ApprovedPlan().cells],
-      [pd, pdApprovedPlan().cells],
-    ] as const) {
-      const layout = compile(define);
-      expect(layout.places).toHaveLength(cells.length);
-      for (const cell of cells) {
-        const { x, y, w, d } = place(layout, cell.code);
-        expect([cell.code, x, y, w, d]).toEqual([
-          cell.code,
-          cell.xMm,
-          cell.yMm,
-          cell.widthMm,
-          cell.depthMm,
-        ]);
-      }
-    }
   });
 
   it("asks for the eleven sizes of the main hall that nobody checked yet", () => {

@@ -166,7 +166,7 @@ export const FEATURE_REGISTRY = {
     scope: "WAREHOUSE",
     borrowedRead: "masterData.storageLayout.read",
     cells: { update: "masterData.storageLayout.manage" },
-    alsoGates: { update: [layouts("plans"), layouts("replaceOld")] },
+    alsoGates: { update: [layouts("plans")] },
   },
   finishedGoodsOperations: {
     route: "/finished-goods",

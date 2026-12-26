@@ -8,14 +8,14 @@ Counted in production on 2026-12-26: the real warehouse has 130 job tickets and 
 5 products stand in the demo warehouse `TG-DEMO`. So job tickets stay as they are, and the old pallet pages have no real
 stock behind them.
 
-| Step | What goes                                         | Lines, about | In production                    | What people notice                |
-| ---- | ------------------------------------------------- | ------------ | -------------------------------- | --------------------------------- |
-| 1    | Done: the old buildings follow the code           |              | Done on 2026-12-26               | The new layout everywhere         |
-| 2    | Leftovers without a caller                        | 1,500        | Delete 6 rows of unused rights   | Nothing                           |
-| 3    | Old pallet pages and package scan                 | 22,700       | Nothing                          | A pallet opens on the storage map |
-| 4    | Tables and fields of the old layouts              | 2,300        | One clean-up between two deploys | Nothing                           |
-| 5    | Packing and batches                               | 12,300       | Nothing                          | New pallets are made on the map   |
-| 6    | The old product list, once the map edits products | 13,500       | Nothing                          | "Finished goods" leaves the menu  |
+| Step | What goes                                          | Lines, about | In production                    | What people notice                |
+| ---- | -------------------------------------------------- | ------------ | -------------------------------- | --------------------------------- |
+| 1    | Done: the old buildings follow the code            |              | Done on 2026-12-26               | The new layout everywhere         |
+| 2    | Leftovers without a caller, and the demo warehouse | 1,300        | One command deletes `TG-DEMO`    | Only the real warehouse is left   |
+| 3    | Old pallet pages and package scan                  | 22,700       | Nothing                          | A pallet opens on the storage map |
+| 4    | Tables and fields of the old layouts               | 2,300        | One clean-up between two deploys | Nothing                           |
+| 5    | Packing and batches                                | 12,300       | Nothing                          | New pallets are made on the map   |
+| 6    | The old product list, once the map edits products  | 13,500       | Nothing                          | "Finished goods" leaves the menu  |
 
 Every step is a pull request of its own (step 4 needs two) and can be deployed alone. The lines include tests.
 
@@ -53,18 +53,22 @@ What to check on site:
 The way back is by hand, from the export: the old code of the hall, the changed rows under their ids, the 118 blocked
 areas, then rebuild search and occupancy. Tickets on a place the switch made have to be moved first.
 
-## 2. Leftovers without a caller
+## 2. Leftovers without a caller, and the demo warehouse
 
-- `convex/storageLayouts/replaceOld.ts`, its test and its line in `featureRegistry.ts`, after step 1. `member` and `asMember` in `plans.ts` become private.
-- `convex/model/storageLayout/{fg1ApprovedPlan,pdApprovedPlan}.ts` with their tests. Only a comparison in
-  `language.test.ts` reads them.
-- `renameOld`, `renamePlace`, `oldCode` and `CODE_ON_OLD_SPOT` (`plans*.ts`, `planChange.ts`, `LayoutsPage.tsx`,
-  `PlanBlocks.tsx`, `useApplyLayout.ts`). Keep the check behind `CODE_USED`: a place registered by name can still use a
-  code of a plan.
-- `workflow:{createPallet,createPacking}`; only tests and `finishedGoodsApi.ts` name them.
-- Message keys nobody uses: `StorageLayouts.cancel`, `WriteError.LOCATION_NOT_EMPTY`, `WriteError.LOCATION_HAS_HISTORY`.
-- The rights "create", "update" and "archive" of building layouts, which no function asks for. Two roles hold them, so
-  delete their rows in `rolePermissions` too, or `grantModuleToOrgAdmin` takes the administrator for a changed role.
+- Gone: the one-time switch of step 1, the approved plans of FG1 and PD that only a test compared, the option to rename
+  places of another building, and message keys nobody used.
+- A code that another place already has still stops a layout, also when that place is archived. Production has 24
+  archived rack spots of F1 like that.
+- `onboarding/deleteWarehouse:run` deletes `TG-DEMO`: its 21 pallets, 7 batches, 5 products, 10 job tickets, 3 buildings
+  and the rows derived from them. All of it was made as a sample. The audit log stays. Without `confirm` it only counts.
+
+```sh
+npx convex export --prod --path <folder>
+npx convex run --prod onboarding/deleteWarehouse:run '{"warehouseId":"…","code":"TG-DEMO"}'
+npx convex run --prod onboarding/deleteWarehouse:run '{"warehouseId":"…","code":"TG-DEMO","confirm":true}'
+```
+
+Afterwards the command and its test go too, with step 3.
 
 ## 3. Old pallet pages and package scan
 
@@ -79,30 +83,30 @@ Pages: `/finished-goods/pallets/[palletId]` with `measure`, `storage`, `move` an
 - Redirect the old addresses to `/storage-map?at=pallet&id=…` in `storageLayoutRedirects.ts`. No printed QR code holds an
   address. Point the pallet links of `CustomerWarehouseSection` at the map.
 - Lost on purpose: free placing by millimetres and by quarter turns, weight, and stacking of packages nobody measured.
-- `TG-DEMO` has 10 pallets that were placed without a size. The map lists them but cannot move them before somebody
-  enters one. See the question about `TG-DEMO` below.
+- The rights "create", "update", "archive" and "activate" of building layouts have no function after this step. Roles
+  hold them, so they go with the clean-up of step 4.
 
 ## 4. Tables and fields of the old layouts
 
 After step 3 little still reads them. First deploy code that no longer reads or writes them, then run a clean-up, then
 deploy the smaller schema: Convex refuses a schema that rows do not match.
 
-| What                                                                                              | Rows in production to clean first                          |
-| ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `storageFloorReservedBlocks`, `areaColor`, `unavailable`                                          | None after step 1                                          |
-| Exact spots: the table `storagePositions` and all its readers, `RACK_BIN`                         | 24 archived spots of F1, then the rows of all places       |
-| `supportPositionId`                                                                               | 130 job tickets carry it; their `locationId` says the same |
-| Zone modes other than `SIMPLE`                                                                    | 37 archived zones                                          |
-| `importNote` of zones                                                                             | 573; read them before, they hold sizes measured in October |
-| `fg1Import`, `pdImport`, `approvedSchematic`, `layoutNote`, `relatedBuildingIds`, `kind` and more | 4 buildings and their floors                               |
-| Building status `DRAFT`                                                                           | 2 empty buildings in `TG-DEMO`                             |
+| What                                                                                              | Rows in production to clean first                                                                                             |
+| ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `storageFloorReservedBlocks`, `areaColor`, `unavailable`                                          | None after step 1                                                                                                             |
+| Exact spots: the table `storagePositions` and all its readers, `RACK_BIN`                         | 24 archived spots of F1 become archived places, so a layout can use their codes and labels again; then the rows of all places |
+| `supportPositionId`                                                                               | 130 job tickets carry it; their `locationId` says the same                                                                    |
+| Zone modes other than `SIMPLE`                                                                    | 37 archived zones                                                                                                             |
+| `importNote` of zones                                                                             | 573; read them before, they hold sizes measured in October                                                                    |
+| `fg1Import`, `pdImport`, `approvedSchematic`, `layoutNote`, `relatedBuildingIds`, `kind` and more | 4 buildings and their floors                                                                                                  |
+| Building status `DRAFT`                                                                           | None after step 2                                                                                                             |
 
 `jobScans.ts` still writes `supportPositionId` through `locationSearch.ts` and `jobScanLocations.ts`, so those three have
 to read `storageZones` before the table can go. No label or QR value of a position differs from the one of its place
 (767 compared).
 
-Stay: places registered by name (`NAMED_STORAGE`), the drawing of a building without a layout (`TG-DEMO`, the local
-seed, and a building that is being applied), the archived status, the sample layouts and `loadTest` (tests, the preview
+Stay: places registered by name (`NAMED_STORAGE`), the drawing of a building without a layout (the local seed, and a
+building that is being applied), the archived status, the sample layouts and `loadTest` (tests, the preview
 and local work use them, production never gets them).
 
 ## 5. Packing and batches
@@ -122,6 +126,6 @@ storage locations, which is the only page that shows places registered by name.
 
 ## Questions
 
-1. `TG-DEMO`: may its warehouse and everything in it be deleted? It is the last thing that needs some of the old code.
-2. Does somebody need a customer's packing rules and photos while packing pallets, or only while scanning job tickets?
-3. Is stock kept in boxes or other units than pallets? The map only makes pallets.
+1. Answered on 2026-12-26: `TG-DEMO` may be deleted with everything in it.
+2. Is it enough to see a customer's packing rules and photos while scanning job tickets? Production has none saved.
+3. Is stock ever kept as loose boxes with a label each? The map only makes pallets, and all 130 job tickets are pallets.

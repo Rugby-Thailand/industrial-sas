@@ -263,10 +263,7 @@ describe("Finished Goods operations stand apart from Building layouts (#353)", (
 
   it("keeps applying a layout on Building layouts alone", () => {
     const modules = FEATURE_REGISTRY.buildingLayouts.alsoGates.update;
-    expect(modules).toEqual([
-      "convex/storageLayouts/plans.ts",
-      "convex/storageLayouts/replaceOld.ts",
-    ]);
+    expect(modules).toEqual(["convex/storageLayouts/plans.ts"]);
     for (const { modulePath, gated } of gatesIn(modules)) {
       expect([modulePath, gated.has(EDIT_LAYOUT), gated.has(OPERATE)]).toEqual([
         modulePath,

@@ -696,7 +696,7 @@ describe("a building from before layouts were code", () => {
       });
       return { floor, first, area, spotId, locationId };
     });
-    const area = (await placeRowsOf(world, old.area.zoneId))!;
+    const area = (await world.t.run((ctx) => ctx.db.get(old.area.zoneId)))!;
     const placement = await putPallet(world, area, { c: 0, l: 0 });
     // An area with pallets on its exact spots cannot become one place.
     expect(await step("fg1")).toMatchObject({
@@ -766,58 +766,24 @@ describe("a building from before layouts were code", () => {
   });
 });
 
-const placeRowsOf = (world: ConvexTenantWorld, id: Id<"storageZones">) =>
-  world.t.run((ctx) => ctx.db.get(id));
-
 describe("a code that another building already uses", () => {
-  it("is reported, and only renamed when asked", async () => {
-    const { world, plan, step, applyAll } = await localWorld();
+  it("stops the plan, also when that place is not in use", async () => {
+    const { world, plan, step } = await localWorld();
     fg1Layout.now = small(2);
-    const other = await world.t.run(async (ctx) => {
+    await world.t.run(async (ctx) => {
       const { building, zone } = dashboardRows(ctx, world);
       const floor = await building("OLD");
-      await zone(floor, "OLD-T-2");
-      return {
-        first: await zone(floor, "T-1", { label: "Old hall, row 1" }),
-        second: await zone(floor, "T-2"),
-      };
+      await zone(floor, "T-1");
+      const { locationId } = await zone(floor, "T-2");
+      await ctx.db.patch(locationId, { status: "INACTIVE" });
     });
-    const held = (await placeRowsOf(world, other.first.zoneId))!;
-    const placement = await putPallet(world, held, { c: 0, l: 0 });
     const blocks = [
-      { kind: "CODE_USED", code: "T-1", building: "OLD", newCode: "OLD-T-1" },
-      { kind: "CODE_USED", code: "T-2", building: "OLD", newCode: "OLD-T-2-2" },
+      { kind: "CODE_USED", code: "T-1", building: "OLD" },
+      { kind: "CODE_USED", code: "T-2", building: "OLD" },
     ];
     expect((await plan("fg1")).blocks).toEqual(blocks);
     expect(await step("fg1")).toMatchObject({ written: false, blocks });
-    expect(await rowsOf(world, "storageZones")).toHaveLength(3);
-
-    await applyAll("fg1", { renameOld: true });
-    await world.t.run(async (ctx) => {
-      expect(await ctx.db.get(other.first.zoneId)).toMatchObject({
-        code: "OLD-T-1",
-        label: "Old hall, row 1",
-        qrValue: held.qrValue,
-        buildingId: other.first.buildingId,
-        status: "ACTIVE",
-      });
-      expect(await ctx.db.get(other.first.locationId)).toMatchObject({
-        code: "OLD-T-1",
-      });
-      expect(await ctx.db.get(other.second.zoneId)).toMatchObject({
-        code: "OLD-T-2-2",
-        label: "OLD-T-2-2",
-      });
-      // The stock stays on the old place.
-      expect(await ctx.db.get(placement)).toMatchObject({
-        zoneId: other.first.zoneId,
-        locationId: other.first.locationId,
-        status: "STORED",
-      });
-    });
-    const fresh = await placeRows(world, "T-1");
-    expect(fresh.zone._id).not.toBe(other.first.zoneId);
-    expect(await plan("fg1")).toMatchObject({ upToDate: true });
+    expect(await rowsOf(world, "storageZones")).toHaveLength(2);
   });
 });
 
