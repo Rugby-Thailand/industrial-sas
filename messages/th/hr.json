@@ -970,6 +970,7 @@
       "WARNING_SELF": "ออกหรือยกเลิกหนังสือของตัวเองไม่ได้",
       "WARNING_OUTSIDE_EMPLOYMENT": "วันนั้นยังไม่ได้เป็นพนักงาน หรือพ้นสภาพแล้ว",
       "ATTACHMENT_INVALID": "ใช้ไฟล์แนบบางไฟล์ไม่ได้",
+      "ATTACHMENT_DENIED": "คุณเพิ่มไฟล์ตรงนี้ไม่ได้",
       "ATTACHMENT_STORAGE_UNAVAILABLE": "ยังไม่ได้ตั้งค่าที่เก็บไฟล์",
       "FILE_NOT_OPENED": "เปิดไฟล์ไม่สำเร็จ ลองอีกครั้ง",
       "REMIND_NO_ACCOUNT": "คนนี้ยังไม่มีบัญชีในระบบ จึงเตือนไม่ได้",
@@ -2812,6 +2813,13 @@
       "withHr": "รอฝ่ายบุคคล",
       "paid": "จ่ายแล้ว {date}"
     },
+    "files": {
+      "attach": "แนบไฟล์",
+      "remove": "เอา {name} ออก",
+      "sending": "กำลังส่ง",
+      "again": "ส่ง {name} อีกครั้ง",
+      "failed": "มีไฟล์ที่ส่งไม่สำเร็จ ส่งอีกครั้งหรือเอาออก"
+    },
     "requestForm": {
       "title": "คำขอ",
       "correctTitle": "แก้คำขอ",
@@ -2877,8 +2885,6 @@
       "reason": "เหตุผล",
       "reasonOptional": "เหตุผล (ไม่บังคับ)",
       "reasonAtLeast": "เหตุผล อย่างน้อย {count} ตัวอักษร",
-      "attach": "แนบไฟล์",
-      "removeFile": "เอา {name} ออก",
       "to": "ส่งถึง",
       "hr": "ฝ่ายบุคคล",
       "colleague": "เพื่อนร่วมงาน",

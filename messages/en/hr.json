@@ -970,6 +970,7 @@
       "WARNING_SELF": "You cannot issue or cancel your own letter",
       "WARNING_OUTSIDE_EMPLOYMENT": "They did not work here on that day",
       "ATTACHMENT_INVALID": "One of the files cannot be used",
+      "ATTACHMENT_DENIED": "You cannot add a file here",
       "ATTACHMENT_STORAGE_UNAVAILABLE": "File storage is not set up",
       "FILE_NOT_OPENED": "The file did not open. Try again.",
       "REMIND_NO_ACCOUNT": "This person has no account yet, so there is nobody to remind",
@@ -2812,6 +2813,13 @@
       "withHr": "With HR",
       "paid": "Paid {date}"
     },
+    "files": {
+      "attach": "Attach a file",
+      "remove": "Remove {name}",
+      "sending": "Sending",
+      "again": "Send {name} again",
+      "failed": "A file did not arrive. Send it again or remove it."
+    },
     "requestForm": {
       "title": "Requests",
       "correctTitle": "Correct a request",
@@ -2877,8 +2885,6 @@
       "reason": "Reason",
       "reasonOptional": "Reason (optional)",
       "reasonAtLeast": "Reason, {count, plural, one {# letter} other {# letters}} or more",
-      "attach": "Attach a file",
-      "removeFile": "Remove {name}",
       "to": "To",
       "hr": "HR",
       "colleague": "Colleague",

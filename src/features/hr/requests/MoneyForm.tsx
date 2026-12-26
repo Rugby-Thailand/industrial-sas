@@ -10,10 +10,11 @@ import { useQuery } from "@/lib/convex/react";
 import { cn } from "@/lib/utils";
 
 import { useHrError } from "../HrShared";
+import { AttachButton, FileList, UnsentFiles } from "../parts/Files";
 import { baht } from "../parts/money";
+import { useUploads } from "../parts/useUploads";
 import type { Route } from "./Approvers";
 import { EMPTY, type FormKind, type MoneyKind } from "./draft";
-import { AttachButton, FileList } from "./Files";
 import { KindPicker } from "./KindPicker";
 import { FIELD_LINE, type MyRequest } from "./look";
 import {
@@ -28,7 +29,6 @@ import { AdvanceFields, ExpenseFields } from "./moneyFields";
 import type { Settings } from "./RequestForm";
 import { SendPart } from "./SendPart";
 import { useSend } from "./useSend";
-import { useUploads } from "./useUploads";
 
 /** The most an expense may be called by; the server cuts nothing. */
 const MAX_TITLE = 200;
@@ -67,7 +67,6 @@ export function MoneyForm({
   const reasonOf = useHrError();
   const [draft, setDraft] = useState(typed ?? initial);
   const [baseline] = useState(initial);
-  const [uploadAt, setUploadAt] = useState<string | null>(null);
   const uploads = useUploads();
   const expense = kind === "EXPENSE";
   const setting = settings.find(({ key }) => key === kind);
@@ -118,7 +117,7 @@ export function MoneyForm({
   };
   const done = () => guard.settle(() => onSent(kind, route ?? []));
   const submit = async () => {
-    if (hint !== null || locked || uploads.busy) return;
+    if (hint !== null || locked || !uploads.settled) return;
     if (await sending.send()) done();
   };
   const words = expense
@@ -139,7 +138,7 @@ export function MoneyForm({
         <KindPicker
           kinds={kinds}
           value={kind}
-          disabled={locked || uploads.busy}
+          disabled={locked || !uploads.settled}
           onChange={(next) => {
             sending.clear();
             onKind(next, draft);
@@ -152,25 +151,17 @@ export function MoneyForm({
           categories={categories}
           today={today}
           disabled={locked}
-          errorText={reasonOf}
-          uploads={{
-            busy: uploads.busy,
-            at: uploadAt,
-            error: uploads.error,
-            add: (line, files) => {
-              setUploadAt(line.key);
-              void uploads.add(files, line.files.length, (sent) =>
-                setDraft((now) => ({
-                  ...now,
-                  lines: now.lines.map((other) =>
-                    other.key === line.key
-                      ? { ...other, files: [...other.files, ...sent] }
-                      : other,
-                  ),
-                })),
-              );
-            },
-          }}
+          uploads={uploads}
+          onUploaded={(line, sent) =>
+            setDraft((now) => ({
+              ...now,
+              lines: now.lines.map((other) =>
+                other.key === line
+                  ? { ...other, files: [...other.files, ...sent] }
+                  : other,
+              ),
+            }))
+          }
           onChange={change}
         />
       ) : rules === null ? null : (
@@ -196,17 +187,17 @@ export function MoneyForm({
           />
           {needsFile && !expense ? (
             <AttachButton
-              busy={uploads.busy}
               disabled={locked}
-              onFiles={(files) => {
-                setUploadAt(null);
-                void uploads.add(files, draft.files.length, (sent) =>
-                  setDraft((now) => ({
-                    ...now,
-                    files: [...now.files, ...sent],
-                  })),
-                );
-              }}
+              onFiles={(files) =>
+                uploads.add(files, {
+                  held: draft.files.length,
+                  onUploaded: (sent) =>
+                    setDraft((now) => ({
+                      ...now,
+                      files: [...now.files, ...sent],
+                    })),
+                })
+              }
             />
           ) : null}
         </div>
@@ -217,17 +208,13 @@ export function MoneyForm({
             onChange={(files) => change({ files })}
           />
         ) : null}
-        {uploads.error !== null && uploadAt === null ? (
-          <p role="alert" className="text-sm leading-6 text-danger">
-            {reasonOf(uploads.error)}
-          </p>
-        ) : null}
+        <UnsentFiles uploads={uploads} />
       </div>
       <SendPart
         sending={sending}
         hint={hint}
         refused={over || closed}
-        ready={!uploads.busy}
+        ready={uploads.settled}
         route={route}
         again={returned !== undefined}
         onSent={done}

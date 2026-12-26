@@ -5,8 +5,8 @@ import type { RefValue } from "@/lib/convex/clientRef";
 import type { hrRefs } from "@/lib/convex/hrApi";
 import type { LeaveType } from "../../../../convex/model/hr/policy";
 import { parseTimeInput } from "../format";
+import type { UploadedFile } from "../parts/useUploads";
 import type { MyRequest, RequestKind } from "./look";
-import type { UploadedFile } from "./useUploads";
 
 type OwnDays = Extract<RefValue<typeof hrRefs.ownDays>, { readonly ok: true }>;
 export type OwnDay = OwnDays["items"][number];

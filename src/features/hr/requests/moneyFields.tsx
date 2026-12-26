@@ -10,9 +10,10 @@ import { SelectControl } from "@/components/ui/SelectControl";
 import { cn } from "@/lib/utils";
 
 import { MAX_EXPENSE_LINES } from "../../../../convex/model/hr/claims";
+import { AttachButton, FileList, UnsentFiles } from "../parts/Files";
 import { baht } from "../parts/money";
 import { addMonths, shortMonth } from "../parts/months";
-import { AttachButton, FileList } from "./Files";
+import type { UploadedFile, Uploads } from "../parts/useUploads";
 import { FIELD_LINE } from "./look";
 import {
   deductionsOf,
@@ -32,14 +33,6 @@ interface FieldProps {
   readonly onChange: (patch: Partial<MoneyDraft>) => void;
 }
 /** Files on their way for one place in the form. */
-export interface LineUploads {
-  readonly busy: boolean;
-  /** The line the last upload was for. */
-  readonly at: string | null;
-  readonly error: string | null;
-  readonly add: (line: ExpenseLine, files: readonly File[]) => void;
-}
-
 /** The one number that matters, large enough to check at a glance. */
 function Amount({
   label,
@@ -134,14 +127,14 @@ export function ExpenseFields({
   categories,
   today,
   uploads,
-  errorText,
+  onUploaded,
   disabled,
   onChange,
 }: FieldProps & {
   readonly categories: readonly Category[];
   readonly today: string;
-  readonly uploads: LineUploads;
-  readonly errorText: (code: string) => string;
+  readonly uploads: Uploads;
+  readonly onUploaded: (line: string, files: readonly UploadedFile[]) => void;
 }) {
   const t = useTranslations("Hr.requestForm.money");
   const locale = useLocale();
@@ -221,11 +214,13 @@ export function ExpenseFields({
                   label={t("removeLine", { number: index + 1 })}
                   disabled={disabled}
                   className="ml-auto"
-                  onClick={() =>
+                  onClick={() => {
+                    for (const file of uploads.unsent)
+                      if (file.at === line.key) uploads.drop(file.key);
                     onChange({
                       lines: lines.filter(({ key }) => key !== line.key),
-                    })
-                  }
+                    });
+                  }}
                 >
                   <X aria-hidden="true" />
                 </IconButton>
@@ -240,9 +235,14 @@ export function ExpenseFields({
             <div className="flex flex-wrap items-center gap-x-4">
               <AttachButton
                 text={t("receipt")}
-                busy={uploads.busy && uploads.at === line.key}
-                disabled={disabled || uploads.busy}
-                onFiles={(files) => uploads.add(line, files)}
+                disabled={disabled}
+                onFiles={(files) =>
+                  uploads.add(files, {
+                    at: line.key,
+                    held: line.files.length,
+                    onUploaded: (sent) => onUploaded(line.key, sent),
+                  })
+                }
               />
               {several ? null : more}
               <FileList
@@ -251,11 +251,7 @@ export function ExpenseFields({
                 onChange={(files) => changeLine(line.key, { files })}
               />
             </div>
-            {uploads.error !== null && uploads.at === line.key ? (
-              <p role="alert" className="text-sm leading-6 text-danger">
-                {errorText(uploads.error)}
-              </p>
-            ) : null}
+            <UnsentFiles uploads={uploads} at={line.key} />
           </li>
         ))}
       </ul>
