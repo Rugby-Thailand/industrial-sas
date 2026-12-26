@@ -264,12 +264,8 @@ for (const kind of ["profile", "payment", "lifecycle"] as const) {
         .fill("2026-09-30");
       await dialog.getByLabel(/^Reason/).fill("Private unsent exit");
     } else if (payment) {
-      await dialog
-        .getByLabel("Bank", { exact: true })
-        .fill("Private unsent bank");
-      await dialog
-        .getByLabel("Account number", { exact: true })
-        .fill("4567890123");
+      await dialog.getByLabel(/^Bank( \*)?$/).fill("Private unsent bank");
+      await dialog.getByLabel(/^Account number( \*)?$/).fill("4567890123");
     } else
       await dialog
         .getByLabel("Nickname", { exact: true })

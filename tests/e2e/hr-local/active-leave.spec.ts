@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { loadHrEnvironment } from "../../../scripts/lib/hr-e2e-env.mjs";
-import { test, expect, convexAs } from "./fixtures";
+import { choosePageWorkplace, convexAs, expect, test } from "./fixtures";
 
 // Illustrative local policy only. All setup writes use shipping authenticated
 // public handlers; no fake actor, auth, response, or shared policy is used.
@@ -173,24 +173,20 @@ test("active illustrative leave submits in UI and claimed dates lock the real ro
   );
   expect(reserved.used).toBe(before.used);
   expect(reserved.reserved).toBe(before.reserved + 1);
-  const access = (await api.query("hr/access:display")).value;
   const employee = (
     await query("hr/setup:employee", { employeeId: self.employeeId })
   ).employee;
   const warehouseId = employee.siteId;
   await page.goto(`/en/hr/shifts?week=${date}`);
-  await page.getByRole("combobox", { name: "Workplace", exact: true }).click();
-  const site = access.sites.find((s: { id: string }) => s.id === warehouseId);
-  await page
-    .getByRole("option", { name: `${site.code} · ${site.name}`, exact: true })
-    .click();
-  const spoken = new Intl.DateTimeFormat("en-GB", {
-    day: "numeric",
-    month: "long",
-    timeZone: "UTC",
-  }).format(new Date(`${date}T00:00:00Z`));
+  await choosePageWorkplace(page, warehouseId);
+  const part = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat("en-GB", { ...options, timeZone: "UTC" }).format(
+      new Date(`${date}T00:00:00Z`),
+    );
+  const spoken = `${part({ weekday: "long" })} ${part({ day: "numeric", month: "long" })}`;
+  // Not a pattern: the seeded name holds brackets.
   const locked = page.getByRole("button", {
-    name: new RegExp(`^${employee.displayName}, \\w+ ${spoken}, On leave`),
+    name: `${employee.displayName}, ${spoken}, On leave`,
   });
   await locked.click();
   await expect(locked).not.toHaveAttribute("aria-pressed");

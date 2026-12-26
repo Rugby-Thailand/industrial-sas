@@ -136,7 +136,9 @@ test("home quick menu and the Admin section offer Access to a member with access
   const { tiles, badged } = await homeTiles(page);
   for (const href of badged) expect(tiles).toContain(href);
 
-  await page.goto("/en/hr/today");
+  // Today has no shortcuts of its own any more; the old address opens Today.
+  await page.goto("/en/hr/customize");
+  await expect(page).toHaveURL(/\/en\/hr\/today$/);
   await page.getByTestId("hr-today").waitFor();
   const nav = await primaryNavigation(page);
   const admin = nav.getByRole("list", { name: "Administration", exact: true });

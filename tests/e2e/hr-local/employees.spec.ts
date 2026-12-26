@@ -62,6 +62,8 @@ async function open(page: Page, kind: "personal" | "contact" | "payment") {
   await expect(dialog).toBeVisible();
   return dialog;
 }
+/** The whole label; a required field carries a star behind it. */
+const labelled = (label: string) => new RegExp(`^${label}( \\*)?$`);
 /** A value shown as dots is left out of the form until somebody changes it. */
 async function fillPrivate(scope: Locator, label: string, value: string) {
   const change = scope.getByRole("button", {
@@ -69,7 +71,7 @@ async function fillPrivate(scope: Locator, label: string, value: string) {
     exact: true,
   });
   if ((await change.count()) > 0) await change.click();
-  await scope.getByLabel(label, { exact: true }).fill(value);
+  await scope.getByLabel(labelled(label)).fill(value);
 }
 async function save(dialog: Locator) {
   await dialog.getByRole("button", { name: "Save", exact: true }).click();
@@ -110,7 +112,7 @@ test("employee personal contact emergency and private payment create edit and re
     await fillPrivate(emergency, "Phone", "0812345678");
     await save(d);
     d = await open(page, "payment");
-    await d.getByLabel("Bank", { exact: true }).fill(`Test bank ${suffix}`);
+    await d.getByLabel(labelled("Bank")).fill(`Test bank ${suffix}`);
     const account = suffix === "created" ? "1234567890" : "2345678901";
     await fillPrivate(d, "Account number", account);
     await fillPrivate(d, "Account name", `Payee ${suffix}`);
@@ -164,9 +166,7 @@ test("employee personal contact emergency and private payment create edit and re
     await expect(payment).toContainText(account);
     d = await open(page, "payment");
     await expect(d).toContainText(account.slice(-4));
-    await expect(d.getByLabel("Account number", { exact: true })).toHaveCount(
-      0,
-    );
+    await expect(d.getByLabel(labelled("Account number"))).toHaveCount(0);
     await d.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(d).toBeHidden();
   }
@@ -351,8 +351,8 @@ test("employee committed ID-only real reload recovers without sensitive payload 
   const gate = await responseGate(page, SAVE_PAYMENT);
   const { api, id } = await employee(page);
   const d = await open(page, "payment");
-  await d.getByLabel("Bank", { exact: true }).fill("Private acceptance bank");
-  await d.getByLabel("Account number", { exact: true }).fill("3456789012");
+  await d.getByLabel(labelled("Bank")).fill("Private acceptance bank");
+  await d.getByLabel(labelled("Account number")).fill("3456789012");
   await d.getByRole("button", { name: "Save", exact: true }).click();
   await expect.poll(gate.held).toBe(true);
   await expect
