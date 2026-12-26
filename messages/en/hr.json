@@ -669,6 +669,7 @@
       "HOLIDAY_NAME_INVALID": "Enter a holiday name",
       "HR_ROLES_NOT_PROVISIONED": "HR roles have not been provisioned for this organization",
       "ROLE_LIMIT_REACHED": "This member has the maximum number of roles",
+      "ROLE_HOLDS_SENSITIVE_ACCESS": "This role now opens sensitive information. Give it on the Access page",
       "PERIOD_DATE_INVALID": "The period dates are not valid",
       "PERIOD_RANGE_INVALID": "The end date cannot be before the start date",
       "PERIOD_TOO_LARGE": "The period exceeds 31 days",

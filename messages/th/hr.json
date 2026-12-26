@@ -669,6 +669,7 @@
       "HOLIDAY_NAME_INVALID": "กรุณาระบุชื่อวันหยุด",
       "HR_ROLES_NOT_PROVISIONED": "องค์กรนี้ยังไม่ได้ตั้งค่าบทบาทฝ่ายบุคคล",
       "ROLE_LIMIT_REACHED": "สมาชิกนี้มีบทบาทครบจำนวนแล้ว",
+      "ROLE_HOLDS_SENSITIVE_ACCESS": "บทบาทนี้เปิดดูข้อมูลสำคัญได้ ให้กำหนดในหน้าสิทธิ์การเข้าถึง",
       "PERIOD_DATE_INVALID": "วันที่ของงวดไม่ถูกต้อง",
       "PERIOD_RANGE_INVALID": "วันสิ้นสุดต้องไม่ก่อนวันเริ่ม",
       "PERIOD_TOO_LARGE": "งวดยาวเกิน 31 วัน",

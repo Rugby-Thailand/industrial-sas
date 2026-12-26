@@ -764,6 +764,50 @@ describe("private employee details need a second administrator too", () => {
     );
   });
 
+  it.each([
+    ["a private code", ["hr.private.read"], { hrSplitAt: 1 }],
+    ["the older HR administration", ["hr.admin.manage"], {}],
+  ])(
+    "does not give a basic role that holds %s from the HR settings",
+    async (_, codes, markers) => {
+      const env = await accessWorld({ secondAdmin: true });
+      const { adminA } = env;
+      const person = await env.addMember("person", []);
+      const set = async (
+        role: "HR_EMPLOYEE" | "HR_SUPERVISOR",
+        granted = true,
+      ) =>
+        value(
+          await adminA.actor.mutation(api.hr.memberAccess.setMemberAccess, {
+            requestId: requestId("basic-role"),
+            userId: person.userId,
+            role,
+            granted,
+          }),
+        );
+      for (const key of ["HR_EMPLOYEE", "HR_SUPERVISOR"] as const) {
+        const roleId = env.roleId(key);
+        expect(await set(key)).toMatchObject({ written: true });
+        await env.world.t.run(async (ctx) => {
+          await ctx.db.patch(roleId, { hrSplitAt: undefined, ...markers });
+          for (const permissionCode of codes)
+            await ctx.db.insert("rolePermissions", {
+              orgId: env.world.orgA,
+              roleId,
+              permissionCode,
+            });
+        });
+        // Taking it away always works; giving it again does not.
+        expect(await set(key, false)).toMatchObject({ written: true });
+        expect(await set(key)).toMatchObject({
+          written: false,
+          error: { code: "ROLE_HOLDS_SENSITIVE_ACCESS", field: "role" },
+        });
+      }
+      expect(await env.rolesHeld(person.membershipId)).toEqual([]);
+    },
+  );
+
   it("keeps the older name beside a complete set only, and never shows it", async () => {
     const env = await accessWorld({ secondAdmin: true });
     const { adminA } = env;
