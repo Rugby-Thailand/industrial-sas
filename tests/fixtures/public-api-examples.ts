@@ -232,6 +232,7 @@ function example<K extends Kind>(
 export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   example("aiUsage/reports:summary", "query", () => ({})),
   example("aiUsage/dimensions:warehouseOptions", "query", () => ({})),
+  example("authorization/reach:sensitiveHolders", "query", () => ({})),
   example("authorization/roles:getMyEffectiveGrants", "query", () => ({})),
   example("search/ai:interpret", "action", () => ({
     query: "",
