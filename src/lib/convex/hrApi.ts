@@ -53,6 +53,7 @@ export const hrRefs = Object.freeze({
   decideLeaveStep: clientRef(api.hr.leaveFlow.decide),
   openLeaveAttachment: clientRef(api.hr.leaveFlow.openAttachment),
   decideAccessChange: clientRef(api.authorization.roles.decideApproval),
+  leaversWithRoles: clientRef(api.authorization.reach.leaversWithRoles),
   shifts: clientRef(api.hr.roster.shifts),
   saveShift: clientRef(api.hr.roster.saveShift),
   roster: clientRef(api.hr.roster.roster),

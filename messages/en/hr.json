@@ -2757,7 +2757,9 @@
       "team": "Your team today",
       "everybody": "Everybody today",
       "people": "{count, plural, one {# person} other {# people}}",
-      "approvals": "Waiting for your approval"
+      "approvals": "Waiting for your approval",
+      "leavers": "Has left, access still open",
+      "lastDay": "{name}, last day {date}"
     },
     "week": {
       "title": "Hours this week",
