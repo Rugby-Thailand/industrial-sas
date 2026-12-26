@@ -121,6 +121,37 @@ export async function expectEmployeeList(page: Page, code: string) {
   );
 }
 
+/** One person's row on the People list; it opens their page. */
+export const personRow = (page: Page, name: string | RegExp) =>
+  page.getByRole("link", { name });
+
+/** One person's page, through the People list. */
+export async function openPerson(
+  page: Page,
+  name: string | RegExp,
+  tab: "Job" | "Shift" | "Private" = "Job",
+) {
+  await personRow(page, name).click();
+  const chosen = page.getByRole("tab", { name: tab, exact: true });
+  await chosen.click();
+  await expect(chosen).toHaveAttribute("aria-selected", "true");
+}
+
+/** The job form on a person's page, which stays on that page. */
+export async function editJob(page: Page) {
+  await page.getByRole("button", { name: "Edit job", exact: true }).click();
+  await expect(page.getByTestId("hr-employee-form")).toBeVisible();
+}
+
+/** Back on the page of one person, with nothing open over it. */
+export async function expectPersonPage(page: Page, name: string | RegExp) {
+  await expect(page.getByTestId("hr-employee-form")).toBeHidden();
+  await expect(page).toHaveURL((url) =>
+    /^\/en\/hr\/employees\/[^/]+$/.test(url.pathname),
+  );
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+}
+
 /** Retained roster fixtures can add workplaces; never rely on a single-site default. */
 export async function chooseWorkplace(
   page: Page,

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { HR_TEST_IDENTITY } from "../../../scripts/lib/hr-e2e-env.mjs";
-import { test, expect, convexAs } from "./fixtures";
+import { test, expect, convexAs, openPerson } from "./fixtures";
 import { localRun, readHrFixture } from "./setup";
 
 const LIFE = "hr/employeeProfile:employeeLifecycle";
@@ -38,7 +38,7 @@ test("employee offboard reinstate preserves separation gap and refuses reversed 
   expect(created.value.written).toBe(true);
   const id = created.value.documentId;
   await page.goto(`/en/hr/employees?q=${code}#lifecycle`);
-  await page.getByRole("button", { name: `Edit ${code}`, exact: true }).click();
+  await openPerson(page, code);
   await page
     .getByRole("button", {
       name: "Record resignation or termination",
@@ -54,6 +54,7 @@ test("employee offboard reinstate preserves separation gap and refuses reversed 
   await d.getByRole("button", { name: "Save", exact: true }).click();
   await expect(d).toBeHidden();
   await page.reload();
+  await page.getByRole("button", { name: /^Lifecycle history/ }).click();
   await expect(page.getByTestId("hr-employee-lifecycle")).toContainText(
     "Disposable acceptance exit",
   );
@@ -69,6 +70,7 @@ test("employee offboard reinstate preserves separation gap and refuses reversed 
   await d.getByRole("button", { name: "Save", exact: true }).click();
   await expect(d).toBeHidden();
   await page.reload();
+  await page.getByRole("button", { name: /^Lifecycle history/ }).click();
   await expect(page.getByTestId("hr-employee-lifecycle")).toContainText(
     "Disposable acceptance return",
   );
@@ -105,7 +107,7 @@ test("employee offboard reinstate preserves separation gap and refuses reversed 
   expect(queue.ok).toBe(true);
   expect(JSON.stringify(queue.value.items)).not.toContain(id);
   await page.goBack();
-  await expect(page.getByTestId("hr-employee-profile")).toBeHidden();
+  await expect(page.getByTestId("hr-employee-lifecycle")).toBeHidden();
 });
 
 test("employee reinstatement refuses missing assignments in genuine backend and retains draft", async ({
@@ -165,7 +167,7 @@ test("employee reinstatement refuses missing assignments in genuine backend and 
   });
   expect(cleared.value.written).toBe(true);
   await page.goto(`/en/hr/employees?q=${code}&status=ALL#refusal`);
-  await page.getByRole("button", { name: `Edit ${code}`, exact: true }).click();
+  await openPerson(page, code);
   await page.getByRole("button", { name: "Reinstate", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Reinstate", exact: true });
   await dialog
@@ -245,15 +247,18 @@ test("employee payment and profile are denied to own local employee role with ex
         "AUTHORIZATION_DENIED";
     }
     expect(denied).toBe(true);
-    await page.goto("/en/hr/employees");
-    await expect(page.getByTestId("hr-denied")).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: "Edit payment details", exact: true }),
-    ).toHaveCount(0);
+    for (const path of ["", `/${id}?tab=private`]) {
+      await page.goto(`/en/hr/employees${path}`);
+      await expect(page.getByTestId("hr-denied")).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Edit payment details", exact: true }),
+      ).toHaveCount(0);
+      await expect(page.getByRole("tab")).toHaveCount(0);
+    }
   } finally {
     expect(roles(previous).previous).toEqual(["HR_EMPLOYEE"]);
   }
-  await page.reload();
+  await page.goto("/en/hr/employees");
   await expect(
     page.getByRole("button", { name: "Add employee", exact: true }),
   ).toBeVisible();
