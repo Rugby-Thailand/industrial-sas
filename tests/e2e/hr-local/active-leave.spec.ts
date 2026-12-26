@@ -197,8 +197,11 @@ test("active illustrative leave submits in UI and claimed dates lock the real ro
     warehouseId,
     month: date.slice(0, 7),
     search: employee.code,
+    // By page, as the screen reads it: whole lists stop at 50 people, and
+    // every run of this suite leaves some behind.
+    pageSize: 20,
   });
-  const cell = roster.employees
+  const cell = roster.page
     .find((e: { id: string }) => e.id === self.employeeId)
     .cells.find((c: { date: string }) => c.date === date);
   expect(cell.lock).toBe("LEAVE_CLAIMED");

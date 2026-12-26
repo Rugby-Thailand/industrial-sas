@@ -138,9 +138,10 @@ test("the week sets a shift, Off and Usual, undoes one, and lets go of a day tha
         warehouseId,
         month: "2026-10",
         search: code,
+        pageSize: 20,
       })
     ).value;
-    return roster.employees
+    return roster.page
       .find((row: { id: string }) => row.id === employeeId)
       .cells.find((entry: { date: string }) => entry.date === date);
   };
