@@ -53,7 +53,7 @@ describe("formatAuthorizationRefusal", () => {
   );
 
   it.each(["en", "th"] as const)(
-    "formats all 6 denial reasons with distinct copy, with and without labels, in %s",
+    "formats all 7 denial reasons with distinct copy, with and without labels, in %s",
     (locale) => {
       for (const withLabels of [true, false]) {
         const outputs = AUTHORIZATION_REFUSAL_REASONS.map((reason) =>

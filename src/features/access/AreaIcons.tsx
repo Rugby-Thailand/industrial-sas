@@ -10,6 +10,7 @@ import { useTranslations } from "next-intl";
 import {
   reachOf,
   type SensitiveArea,
+  type Workplaces,
 } from "../../../convex/model/authorization/sensitiveAreas";
 
 /** One picture per area, the same on every tab. */
@@ -20,10 +21,19 @@ export const AREA_ICONS: Readonly<Record<SensitiveArea, LucideIcon>> = {
   access: KeyRound,
 };
 
-/** What a role, or all of somebody's roles, opens of the four areas. */
-export function AreaIcons({ codes }: { readonly codes: Iterable<string> }) {
+/**
+ * What a role, or all of somebody's roles, opens of the four areas. For a
+ * person, their workplaces count: payroll refuses somebody who has only some.
+ */
+export function AreaIcons({
+  codes,
+  workplaces,
+}: {
+  readonly codes: Iterable<string>;
+  readonly workplaces?: Workplaces;
+}) {
   const t = useTranslations("Access.who");
-  const areas = [...reachOf(codes)];
+  const areas = [...reachOf(codes, workplaces)];
   if (areas.length === 0) return null;
   return (
     <span className="flex gap-1.5">

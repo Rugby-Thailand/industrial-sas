@@ -62,4 +62,29 @@ describe("what the Access page answers for", () => {
       "bankFile",
     ]);
   });
+
+  it("leaves out what the limit to some workplaces keeps closed", () => {
+    const all = Object.values(CODE).flatMap((cells) => Object.values(cells));
+    const open = (workplaces: "all" | "some" | "none") =>
+      Object.fromEntries(reachOf(all, workplaces));
+    expect(open("all")).toEqual({
+      salaries: "all",
+      private: "all",
+      warnings: "all",
+      access: "all",
+    });
+    expect(open("some")).toEqual({
+      private: "all",
+      warnings: "all",
+      access: "all",
+    });
+    expect(open("none")).toEqual({ access: "all" });
+    expect([
+      ...reachOf(
+        [CODE.hrPayslipFiles.update, CODE.hrPayroll.recordPayment],
+        "some",
+      ),
+    ]).toEqual([]);
+    expect(newlyOpened([], [CODE.hrPayroll.recordPayment], "some")).toEqual([]);
+  });
 });

@@ -349,7 +349,11 @@ async function tenant() {
   let sequence = 0;
   const access = async (fn: unknown, args: object) => {
     const outcome = (
-      await call(adminA, fn, { requestId: `split-${++sequence}`, ...args })
+      await call(adminA, fn, {
+        requestId: `split-${++sequence}`,
+        ...(await startedFrom(fn, args)),
+        ...args,
+      })
     ).value as {
       ok: boolean;
       code?: string;
@@ -368,6 +372,23 @@ async function tenant() {
         ).value,
       ).toMatchObject({ ok: true });
     return outcome.roleId;
+  };
+  /** The page says which list a change started from. */
+  const startedFrom = async (
+    fn: unknown,
+    args: { roleId?: Id<"roles">; membershipId?: Id<"memberships"> },
+  ) => {
+    if (fn === roles.updateRoleCells)
+      return { fromCodes: await listed(args.roleId!) };
+    if (fn !== roles.assignMemberRoles) return {};
+    const list = (await call(adminA, roles.listMembers, {})).value as {
+      members: { membershipId: string; roleIds: string[] }[];
+    };
+    return {
+      fromRoleIds: list.members.find(
+        ({ membershipId }) => membershipId === args.membershipId,
+      )!.roleIds,
+    };
   };
   const listed = async (roleId: Id<"roles">) => {
     const list = (await call(adminA, roles.listRoles, {})).value as {

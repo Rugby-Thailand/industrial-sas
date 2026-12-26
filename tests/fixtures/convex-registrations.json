@@ -22,6 +22,8 @@
   "authorization/builtinRoles:seed": "internal",
   "authorization/hrSplit:backfill": "internal",
   "authorization/hrSplit:verify": "internal",
+  "authorization/members:member": "public",
+  "authorization/members:membersPage": "public",
   "authorization/operationsSplit:backfill": "internal",
   "authorization/operationsSplit:verify": "internal",
   "authorization/reach:leaversWithRoles": "public",

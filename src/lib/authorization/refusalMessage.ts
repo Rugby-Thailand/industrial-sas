@@ -5,6 +5,7 @@ export const AUTHORIZATION_REFUSAL_REASONS = [
   "HR_PERIOD_CLOSING",
   "SELF_APPROVAL",
   "REQUESTER_HOLDS_ROLE",
+  "ACCESS_CHANGED",
 ] as const;
 
 type AuthorizationRefusalReason =

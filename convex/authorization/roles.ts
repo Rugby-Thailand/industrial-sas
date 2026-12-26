@@ -23,8 +23,6 @@ import {
   chatTopic,
   auditOutcome,
   denialReason,
-  membershipScopeMode,
-  membershipStatus,
   roleChangeApprovalKind,
   roleStatus,
 } from "../lib/validators";
@@ -45,6 +43,7 @@ import {
   HOME_ENTITLEMENTS_BY_PERMISSION,
 } from "../model/home/quickMenu";
 import { accessHistory, affectedMembers } from "./accessHistory";
+import { memberRow, memberTeller } from "./members";
 import {
   actorHolds,
   applyApproval,
@@ -67,9 +66,11 @@ import {
   applied,
   auditAccessChange,
   auditChange,
+  changedSince,
   checkSelection,
   codesText,
   entitlementEnabled,
+  fromArg,
   isStaffLineCode,
   visibleCodes,
   listOrgRoles,
@@ -219,114 +220,35 @@ export const getRoleChatLevels = queryWithOrg({
 /** Active members come first. */
 const MEMBERS_SHOWN = 100;
 
-/** Members with warehouse scope and active role IDs. */
+/**
+ * The first members, for tabs from before `authorization/members`, which
+ * pages through everybody.
+ */
 export const listMembers = queryWithOrg({
   ...readAccess,
   args: {},
-  returns: {
-    members: v.array(
-      v.object({
-        membershipId: v.id("memberships"),
-        displayName: v.string(),
-        status: membershipStatus,
-        isSelf: v.boolean(),
-        scopeMode: membershipScopeMode,
-        warehouses: v.array(
-          v.object({
-            warehouseId: v.id("warehouses"),
-            code: v.string(),
-            name: v.string(),
-          }),
-        ),
-        roleIds: v.array(v.id("roles")),
-        pendingRoleIds: v.array(v.string()),
-      }),
-    ),
-    roles: v.array(memberRole),
-    /** There are more members than this list shows. */
-    more: v.boolean(),
-  },
+  returns: { members: v.array(memberRow), roles: v.array(memberRole) },
   target: { table: "memberships" },
   handler: async (ctx) => {
-    const [memberships, roles, pending] = await Promise.all([
+    const [memberships, { activeRoles, tell }] = await Promise.all([
       ctx.tenantDb
         .byIndex<Doc<"memberships">>(
           "memberships",
           "by_orgId_status_userId",
           [],
         )
-        .upTo(MEMBERS_SHOWN),
-      listOrgRoles(ctx.tenantDb),
-      pendingApprovals(ctx.tenantDb, Date.now()),
+        .take(MEMBERS_SHOWN),
+      memberTeller(ctx),
     ]);
-    const activeRoles = new Map(
-      roles
-        .filter((role) => role.status === "ACTIVE")
-        .map((role) => [
-          role._id,
-          {
-            _id: role._id,
-            key: role.key,
-            name: role.name,
-            seeded: role.seeded,
-          },
-        ]),
-    );
-    const { assignments } = pendingByRole(pending);
-    const members = await Promise.all(
-      memberships.rows.map(async (membership) => {
-        const scope =
-          membership.scopeMode === "ORG_WIDE"
-            ? []
-            : await ctx.tenantDb
-                .byIndex<Doc<"membershipWarehouses">>(
-                  "membershipWarehouses",
-                  "by_orgId_membershipId_warehouseId",
-                  [{ field: "membershipId", value: membership._id }],
-                )
-                .take(100);
-        const warehouses = (
-          await Promise.all(
-            scope.map((row) =>
-              ctx.tenantDb.get<Doc<"warehouses">>(
-                "warehouses",
-                row.warehouseId,
-              ),
-            ),
-          )
-        ).flatMap((warehouse) =>
-          warehouse === null
-            ? []
-            : [
-                {
-                  warehouseId: warehouse._id,
-                  code: warehouse.code,
-                  name: warehouse.name,
-                },
-              ],
-        );
-        const assignedRoles = (
-          await membershipRoleRows(ctx.tenantDb, membership._id)
-        )
-          .map((row) => activeRoles.get(row.roleId))
-          .filter((role) => role !== undefined);
-        return {
-          membershipId: membership._id,
-          displayName: (await ctx.members.displayName(membership.userId)) ?? "",
-          status: membership.status,
-          isSelf: membership._id === ctx.tenant.membership._id,
-          scopeMode: membership.scopeMode,
-          warehouses,
-          roleIds: assignedRoles.map((role) => role._id),
-          pendingRoleIds: [...(assignments.get(membership._id) ?? [])],
-        };
-      }),
-    );
-    // Older tabs use this compact role lookup instead of listRoles.
     return {
-      members,
-      roles: [...activeRoles.values()],
-      more: memberships.truncated,
+      members: await Promise.all(memberships.map(tell)),
+      // Older tabs use this compact role lookup instead of listRoles.
+      roles: activeRoles.map(({ _id, key, name, seeded }) => ({
+        _id,
+        key,
+        name,
+        seeded,
+      })),
     };
   },
 });
@@ -504,6 +426,8 @@ export const updateRoleCells = mutationWithOrg({
     name: v.optional(v.string()),
     description: v.optional(v.string()),
     permissionCodes: v.array(v.string()),
+    /** The codes the page showed when the change was made. */
+    fromCodes: fromArg,
     ...confirmArg,
   },
   target: { table: "roles", id: (args) => args.roleId },
@@ -522,6 +446,12 @@ export const updateRoleCells = mutationWithOrg({
         return refuse("ROLE_NAME_TAKEN", "name");
 
       const before = await roleCodes(ctx.tenantDb, role);
+      const changed = changedSince(
+        args.fromCodes,
+        await visibleCodes(ctx.tenantDb, before),
+        "permissionCodes",
+      );
+      if (changed !== null) return changed;
       // Hidden grants survive unrelated edits while the module is disabled.
       const requested = [...args.permissionCodes];
       if (
@@ -702,6 +632,8 @@ export const assignMemberRoles = mutationWithOrg({
     requestId: v.string(),
     membershipId: v.string(),
     roleIds: v.array(v.string()),
+    /** The roles the page showed when the change was made. */
+    fromRoleIds: fromArg,
     ...confirmArg,
   },
   target: { table: "memberships", id: (args) => args.membershipId },
@@ -720,6 +652,18 @@ export const assignMemberRoles = mutationWithOrg({
         return refuse("MEMBERSHIP_ROLE_LIMIT", "roleIds");
       const rows = await membershipRoleRows(ctx.tenantDb, membership._id);
       const held = new Set(rows.map((row) => row.roleId));
+      const heldRoles = await Promise.all(
+        [...held].map((id) => ctx.tenantDb.get<Doc<"roles">>("roles", id)),
+      );
+      // The page lists active roles only.
+      const changed = changedSince(
+        args.fromRoleIds,
+        heldRoles.flatMap((role) =>
+          role?.status === "ACTIVE" ? [role._id] : [],
+        ),
+        "roleIds",
+      );
+      if (changed !== null) return changed;
       const added = [...wanted].filter((roleId) => !held.has(roleId));
       const removed = rows.filter((row) => !wanted.has(row.roleId));
       if (added.length > 0 && membership._id === ctx.tenant.membership._id)

@@ -181,7 +181,9 @@
       },
       "search": "Find a person",
       "clearSearch": "Clear the search",
-      "more": "{count, plural, one {Only # person is} other {The first # people are}} shown.",
+      "changed": "The list changed while you were looking at it",
+      "startOver": "Start again",
+      "gone": "This person is no longer a member",
       "noMatch": "Nobody by that name",
       "selfRoles": "Another administrator changes your roles."
     },
@@ -306,7 +308,11 @@
       "removeFrom": "Remove access from {name}",
       "ask": "Remove {roles} from {name}?",
       "removing": "Removing...",
-      "removed": "Access removed"
+      "removed": "Access removed",
+      "leaversLoading": "Looking for people who left...",
+      "noLeavers": "Nobody who left still has access",
+      "leaversRefused": "People who left cannot be shown",
+      "leaversUnchecked": "Cannot tell who has left: the organization's time zone is not supported"
     },
     "levels": {
       "none": "None",
@@ -317,6 +323,10 @@
       "hr": "HR",
       "other": "Everything else",
       "nothing": "No HR access"
+    },
+    "meanwhile": {
+      "role": "Somebody else just changed this role. Your own changes are still here.",
+      "member": "Somebody else just changed these roles. Your own changes are still here."
     },
     "opens": {
       "salaries": "Opens every salary.",

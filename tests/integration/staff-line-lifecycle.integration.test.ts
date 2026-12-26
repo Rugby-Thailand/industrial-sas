@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { api as publicApi, internal } from "../../convex/_generated/api";
+import { asAccessPage } from "../fixtures/access-page";
 import {
   fixture,
   ADMIN,
@@ -81,7 +82,7 @@ describe("Staff LINE access revocation", () => {
       await f.post([
         f.event("accountLink", LINE_A, { link: { result: "ok", nonce } }),
       ]);
-      const admin = f.t.withIdentity(ADMIN);
+      const admin = asAccessPage(f.t.withIdentity(ADMIN));
       const roles = publicApi.authorization.roles;
       const roleId = f.auth.rolesA.get("CHAT")!;
       const assign = (roleIds: string[]) =>

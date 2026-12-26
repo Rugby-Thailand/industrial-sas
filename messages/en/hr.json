@@ -690,6 +690,7 @@
       "EMPLOYEE_SITE_LOCKED": "The site cannot change once attendance, active leave, or closed periods exist",
       "EMPLOYEE_CODE_TAKEN": "This employee code is already used",
       "MEMBER_UNAVAILABLE": "No active organization member was found",
+      "MEMBER_OTHER_WORKPLACE": "You look after other workplaces. Somebody who looks after every workplace must do this",
       "MEMBER_ALREADY_LINKED": "This account is linked to another employee",
       "SUPERVISOR_UNAVAILABLE": "The supervisor is not an active member",
       "HOLIDAY_NAME_INVALID": "Enter a holiday name",

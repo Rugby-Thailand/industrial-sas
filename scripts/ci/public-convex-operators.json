@@ -1,6 +1,7 @@
 {
   "aiUsage/reports:access": "Superseded by session/bootstrap:current on 2026-12-19; kept for tabs opened before that deploy. Remove after one release.",
   "aiUsage/reports:configure": "no caller on 2026-12-05; review",
+  "authorization/roles:listMembers": "Superseded by authorization/members:membersPage on 2026-12-26; kept for tabs opened before that deploy. Remove after one release.",
   "hr/access:display": "Superseded by session/bootstrap:current on 2026-12-19; kept for tabs opened before that deploy. Remove after one release.",
   "hr/approvalFlows:delegations": "HR backend built before its screens (2026-12-19); the HR UI phase adds the caller.",
   "hr/bonuses:cancel": "HR backend built before its screens (2026-12-19); the HR UI phase adds the caller.",

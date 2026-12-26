@@ -28,6 +28,7 @@ import {
   ROLE_SPLITS,
   missingMarkers,
 } from "../../convex/model/authorization/roleSplits";
+import { asAccessPage } from "../fixtures/access-page";
 import {
   createConvexTenantWorld,
   recordEntitlement,
@@ -135,9 +136,9 @@ async function mirrorWorld() {
     typeof accessPage.createRole | typeof accessPage.updateRoleCells;
   /** An Access page command by one administrator, approved by the other. */
   const access = async (command: Command, args: object) => {
-    const outcome = await world.t
-      .withIdentity(person("user_fixture_a"))
-      .mutation(command, { requestId: `mirror-${++count}`, ...args } as never);
+    const outcome = await asAccessPage(
+      world.t.withIdentity(person("user_fixture_a")),
+    ).mutation(command, { requestId: `mirror-${++count}`, ...args } as never);
     if (!outcome.ok || !outcome.value.ok)
       throw new Error(JSON.stringify(outcome));
     for (const approvalId of outcome.value.approvalIds)

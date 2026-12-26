@@ -23,6 +23,7 @@ import type * as authorization_builtinRoles from "../authorization/builtinRoles.
 import type * as authorization_chatAccess from "../authorization/chatAccess.js";
 import type * as authorization_hrSplit from "../authorization/hrSplit.js";
 import type * as authorization_index from "../authorization/index.js";
+import type * as authorization_members from "../authorization/members.js";
 import type * as authorization_operationsSplit from "../authorization/operationsSplit.js";
 import type * as authorization_reach from "../authorization/reach.js";
 import type * as authorization_roleChanges from "../authorization/roleChanges.js";
@@ -599,6 +600,7 @@ declare const fullApi: ApiFromModules<{
   "authorization/chatAccess": typeof authorization_chatAccess;
   "authorization/hrSplit": typeof authorization_hrSplit;
   "authorization/index": typeof authorization_index;
+  "authorization/members": typeof authorization_members;
   "authorization/operationsSplit": typeof authorization_operationsSplit;
   "authorization/reach": typeof authorization_reach;
   "authorization/roleChanges": typeof authorization_roleChanges;

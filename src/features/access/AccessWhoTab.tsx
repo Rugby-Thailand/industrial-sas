@@ -9,11 +9,19 @@ import { InlineAsk, keepWords, shortName } from "@/features/hr";
 import { Button } from "@/components/ui/button";
 import { useDisclosure } from "@/components/ui/Disclosure";
 import { ListRow, RowList } from "@/components/ui/ListRow";
-import { ErrorNotice } from "@/components/ui/Notice";
+import { ErrorNotice, Notice } from "@/components/ui/Notice";
+import { useRefusalFormatter } from "@/hooks/useRefusalFormatter";
+import { readDenialReason } from "@/lib/authorization/refusalMessage";
 import { formatBusinessDate } from "@/lib/dateFormat";
 import { cn } from "@/lib/utils";
 
-import type { AreaHolders, Leaver } from "./accessData";
+import {
+  valueOf,
+  type AreaHolders,
+  type Leaver,
+  type LeaversAnswer,
+  type OpenedPerson,
+} from "./accessData";
 import { AREA_ICONS } from "./AreaIcons";
 import { roleLabel } from "./roleLabel";
 import { useAccessWrite } from "./useAccessWrite";
@@ -27,66 +35,92 @@ type Holder = AreaHolders["holders"][number];
  */
 export function AccessWhoTab({
   areas,
-  leavers,
+  leavers: answer,
   canManage,
-  canOpen,
   onOpenPerson,
 }: {
   readonly areas: readonly AreaHolders[];
-  readonly leavers: readonly Leaver[];
+  readonly leavers: LeaversAnswer;
   readonly canManage: boolean;
-  /** Whether this page has read the person's roles. */
-  readonly canOpen: (membershipId: string) => boolean;
-  readonly onOpenPerson: (membershipId: string) => void;
+  readonly onOpenPerson: (person: OpenedPerson) => void;
 }) {
   // Kept after the list drops them, so the answer stays where it was asked.
   const [removed, setRemoved] = useState<readonly Leaver[]>([]);
-  const waiting = leavers.filter(
+  const waiting = (valueOf(answer)?.leavers ?? []).filter(
     (one) =>
       !removed.some(({ membershipId }) => membershipId === one.membershipId),
   );
+  const someone = waiting.length + removed.length > 0;
   return (
     <div className="max-w-2xl">
       <ul className="divide-y divide-border">
         {areas.map((area) => (
-          <Area
-            key={area.area}
-            area={area}
-            canOpen={canOpen}
-            onOpenPerson={onOpenPerson}
-          />
+          <Area key={area.area} area={area} onOpenPerson={onOpenPerson} />
         ))}
       </ul>
-      {waiting.length + removed.length === 0 ? null : (
-        <ul
-          className="mt-3 divide-y divide-border border-t border-border"
-          data-testid="access-leavers"
-        >
-          {removed.map((leaver) => (
-            <Removed key={leaver.membershipId} leaver={leaver} />
-          ))}
-          {waiting.map((leaver) => (
-            <StillIn
-              key={leaver.membershipId}
-              leaver={leaver}
-              canManage={canManage}
-              onRemoved={() => setRemoved((all) => [...all, leaver])}
-            />
-          ))}
-        </ul>
-      )}
+      <div className="mt-3 border-t border-border" data-testid="access-leavers">
+        {someone ? (
+          <ul className="divide-y divide-border">
+            {removed.map((leaver) => (
+              <Removed key={leaver.membershipId} leaver={leaver} />
+            ))}
+            {waiting.map((leaver) => (
+              <StillIn
+                key={leaver.membershipId}
+                leaver={leaver}
+                canManage={canManage}
+                onRemoved={() => setRemoved((all) => [...all, leaver])}
+              />
+            ))}
+          </ul>
+        ) : null}
+        <LeaversState answer={answer} someone={someone} />
+      </div>
     </div>
+  );
+}
+
+/** Why no list of leavers is there, so that only a real nobody reads so. */
+function LeaversState({
+  answer,
+  someone,
+}: {
+  readonly answer: LeaversAnswer;
+  readonly someone: boolean;
+}) {
+  const t = useTranslations("Access.who");
+  const formatRefusal = useRefusalFormatter();
+  if (answer?.ok === false)
+    return (
+      <Notice
+        layout="inline"
+        tone="danger"
+        role="alert"
+        title={t("leaversRefused")}
+        body={formatRefusal({
+          reason: readDenialReason(answer.denial),
+          requestId: answer.requestId,
+        })}
+      />
+    );
+  if (answer?.value.checked === false)
+    return (
+      <Notice layout="inline" tone="warning" title={t("leaversUnchecked")} />
+    );
+  if (someone) return null;
+  return (
+    <p role="status" className="px-1 py-2 text-sm leading-6 text-muted">
+      {t(answer === undefined ? "leaversLoading" : "noLeavers")}
+    </p>
   );
 }
 
 function Area({
   area: { area, holders, basicRolesOnly },
-  canOpen,
   onOpenPerson,
 }: {
   readonly area: AreaHolders;
-  readonly canOpen: (membershipId: string) => boolean;
-  readonly onOpenPerson: (membershipId: string) => void;
+  readonly onOpenPerson: (person: OpenedPerson) => void;
 }) {
   const t = useTranslations("Access");
   const { open, panelId, toggle } = useDisclosure();
@@ -152,9 +186,12 @@ function Area({
                 ]
                   .filter(Boolean)
                   .join(" · ")}
-                {...(canOpen(one.membershipId)
-                  ? { onOpen: () => onOpenPerson(one.membershipId) }
-                  : {})}
+                onOpen={() =>
+                  onOpenPerson({
+                    membershipId: one.membershipId,
+                    displayName: one.displayName,
+                  })
+                }
               />
             ))}
           </RowList>
@@ -244,6 +281,10 @@ function StillIn({
                   {
                     membershipId: leaver.membershipId,
                     roleIds: [...leaver.keptRoleIds],
+                    fromRoleIds: [
+                      ...leaver.roles.map(({ _id }) => _id),
+                      ...leaver.keptRoleIds,
+                    ],
                   },
                   onRemoved,
                 )

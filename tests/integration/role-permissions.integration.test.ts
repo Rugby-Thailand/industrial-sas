@@ -5,6 +5,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 import { grantModuleToOrgAdmin } from "../../convex/lib/authorizationSeedConvex";
 import { DEFAULT_ROLES } from "../../convex/lib/permissions";
 import { ROLE_CHANGE_APPROVAL_TTL_MS } from "../../convex/authorization/roleChanges";
+import { asAccessPage } from "../fixtures/access-page";
 import {
   createConvexTenantWorld,
   recordEntitlement,
@@ -64,10 +65,12 @@ async function accessWorld(
   );
   const roleId = (key: string) => auth.rolesA.get(key)!;
   const adminA: Member = {
-    actor: world.t.withIdentity({
-      subject: "user_fixture_a",
-      org_id: "org_fixture_a",
-    }),
+    actor: asAccessPage(
+      world.t.withIdentity({
+        subject: "user_fixture_a",
+        org_id: "org_fixture_a",
+      }),
+    ),
     userId: world.userA,
     membershipId: auth.identities.membershipA,
   };
@@ -109,10 +112,12 @@ async function accessWorld(
     });
     return {
       ...ids,
-      actor: world.t.withIdentity({
-        subject: clerkUserId,
-        org_id: "org_fixture_a",
-      }),
+      actor: asAccessPage(
+        world.t.withIdentity({
+          subject: clerkUserId,
+          org_id: "org_fixture_a",
+        }),
+      ),
     };
   };
 

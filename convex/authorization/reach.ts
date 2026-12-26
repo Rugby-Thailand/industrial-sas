@@ -22,6 +22,9 @@ import {
   BASIC_ROLES_CODE,
   PARTLY_REASONS,
   SENSITIVE_AREAS,
+  reachesFar,
+  workplacesOf,
+  type Workplaces,
 } from "../model/authorization/sensitiveAreas";
 import { businessDateOf, timezoneOffsetMinutes } from "../model/hr/calendar";
 import { listOrgRoles, roleHolders } from "./roleRules";
@@ -55,6 +58,29 @@ const named = (role: Doc<"roles">): Infer<typeof namedRole> => ({
   seeded: role.seeded,
 });
 
+/**
+ * Where a member's roles count, and null when none of them does: the
+ * membership or the account has ended, or another membership answers for them.
+ */
+async function activeWorkplaces(
+  ctx: TenantFunctionContext,
+  membership: Doc<"memberships"> | null,
+): Promise<Workplaces | null> {
+  if (membership === null) return null;
+  const member = await ctx.members.get(membership.userId);
+  if (!member?.active || member.membershipId !== membership._id) return null;
+  if (membership.scopeMode === "ORG_WIDE") return "all";
+  const workplace = await ctx.tenantDb
+    .byIndex<Doc<"membershipWarehouses">>(
+      "membershipWarehouses",
+      "by_orgId_membershipId_warehouseId",
+      [{ field: "membershipId", value: membership._id }],
+    )
+    .first();
+  return workplacesOf(membership.scopeMode, workplace !== null);
+}
+
+/** Only who really gets in: a role counts where its member's workplaces do. */
 export const sensitiveHolders = queryWithOrg({
   ...readAccess,
   args: {},
@@ -79,7 +105,10 @@ export const sensitiveHolders = queryWithOrg({
       holdersOf: memoizeLookup(reader.holdersOf),
       membership: memoizeLookup(reader.membership),
     };
-    const holding = async (codes: readonly string[]) => {
+    const workplaces = memoizeLookup(async (id: MembershipId) =>
+      activeWorkplaces(ctx, await shared.membership(id)),
+    );
+    const holding = async (codes: readonly string[], needs: Workplaces) => {
       const found = new Map<MembershipId, Set<RoleId>>();
       for (const members of await Promise.all(
         codes.map((code) => permissionHolders(shared, code, now)),
@@ -89,7 +118,13 @@ export const sensitiveHolders = queryWithOrg({
           for (const roleId of roleIds) all.add(roleId);
           found.set(membershipId, all);
         }
-      return found;
+      const has = await Promise.all([...found.keys()].map(workplaces));
+      return new Map(
+        [...found].filter((_, index) => {
+          const own = has[index] ?? null;
+          return own !== null && reachesFar(own, needs);
+        }),
+      );
     };
     const describe = async (
       [membershipId, roleIds]: readonly [MembershipId, ReadonlySet<RoleId>],
@@ -109,11 +144,14 @@ export const sensitiveHolders = queryWithOrg({
     };
     const areas = await Promise.all(
       SENSITIVE_AREAS.map(async (area) => {
-        const { codes, partly } = AREA_RULES[area];
+        const { codes, needs, partly } = AREA_RULES[area];
         const [whole, part, basic] = await Promise.all([
-          holding(codes),
-          partly === undefined ? undefined : holding([partly.code]),
-          area === "access" ? holding([BASIC_ROLES_CODE]) : undefined,
+          holding(codes, needs),
+          partly === undefined
+            ? undefined
+            : holding([partly.code], partly.needs),
+          // They give the two roles to people of their own workplaces.
+          area === "access" ? holding([BASIC_ROLES_CODE], "some") : undefined,
         ]);
         const besides = (
           found: Awaited<ReturnType<typeof holding>> = new Map(),
@@ -161,6 +199,8 @@ export const leaversWithRoles = queryWithOrg({
   ...readAccess,
   args: {},
   returns: {
+    /** False when no last day can be compared with today. */
+    checked: v.boolean(),
     leavers: v.array(
       v.object({
         membershipId: v.id("memberships"),
@@ -180,7 +220,7 @@ export const leaversWithRoles = queryWithOrg({
       ctx.tenant.organization.settings.timezone,
     );
     // Without a supported time zone no HR date can be compared with today.
-    if (!offset.ok) return { leavers: [] };
+    if (!offset.ok) return { checked: false, leavers: [] };
     const today = businessDateOf(now, offset.value);
     const [roles, policy] = await Promise.all([
       listOrgRoles(ctx.tenantDb),
@@ -206,7 +246,11 @@ export const leaversWithRoles = queryWithOrg({
           "memberships",
           membershipId,
         );
-        if (membership === null || !membershipEffective(membership, now))
+        if (
+          membership === null ||
+          !membershipEffective(membership, now) ||
+          !(await ctx.members.get(membership.userId))?.active
+        )
           return [];
         const left = await lastDayOf(ctx, membership.userId, today);
         if (left === null) return [];
@@ -234,6 +278,7 @@ export const leaversWithRoles = queryWithOrg({
       }),
     );
     return {
+      checked: true,
       leavers: leavers
         .flat()
         .sort((one, other) =>

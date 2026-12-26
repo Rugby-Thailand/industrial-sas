@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { DEFAULT_ROLES } from "../../convex/lib/permissions";
+import { asAccessPage } from "../fixtures/access-page";
 import {
   createConvexTenantWorld,
   seedConvexAuthorization,
@@ -16,12 +17,18 @@ const { sensitiveHolders, leaversWithRoles } = api.authorization.reach;
 const DAY = 86_400_000;
 
 type Fields = Record<string, unknown>;
+interface Ids {
+  readonly userId: Id<"users">;
+  readonly membershipId: Id<"memberships">;
+}
 
 /** The fixture actor `user_fixture_a` holds the seeded Org admin. */
 async function reachWorld() {
   const world = await createConvexTenantWorld({
     "../convex/authorization/reach.ts": () =>
       import("../../convex/authorization/reach"),
+    "../convex/authorization/roles.ts": () =>
+      import("../../convex/authorization/roles"),
   });
   const auth = await seedConvexAuthorization(world, { roleA: "ORG_ADMIN" });
   await world.t.run((ctx) =>
@@ -95,16 +102,22 @@ async function reachWorld() {
       }),
     );
   const as = (name: string) =>
-    world.t.withIdentity({
-      subject: name.startsWith("user_") ? name : `user_${name}`,
-      org_id: "org_fixture_a",
-    });
+    asAccessPage(
+      world.t.withIdentity({
+        subject: name.startsWith("user_") ? name : `user_${name}`,
+        org_id: "org_fixture_a",
+      }),
+    );
   const read = async <T>(answer: Promise<unknown>) => {
     const outcome = (await answer) as
       { ok: true; value: T } | { ok: false; denial: { code: string } };
     if (!outcome.ok) throw new Error(`DENIED:${outcome.denial.code}`);
     return outcome.value;
   };
+  const answerOfLeavers = (name: string) =>
+    read<
+      Extract<(typeof leaversWithRoles)["_returnType"], { ok: true }>["value"]
+    >(as(name).query(leaversWithRoles, {}));
   return {
     world,
     auth,
@@ -120,13 +133,10 @@ async function reachWorld() {
       const { areas } = await read<Value>(as(name).query(sensitiveHolders, {}));
       return Object.fromEntries(areas.map((area) => [area.area, area]));
     },
-    leavers: async (name = "user_fixture_a") => {
-      type Value = Extract<
-        (typeof leaversWithRoles)["_returnType"],
-        { ok: true }
-      >["value"];
-      return (await read<Value>(as(name).query(leaversWithRoles, {}))).leavers;
-    },
+    leavers: async (name = "user_fixture_a") =>
+      (await answerOfLeavers(name)).leavers,
+    leaversChecked: async () =>
+      (await answerOfLeavers("user_fixture_a")).checked,
   };
 }
 const names = (holders: readonly { displayName: string }[] | undefined) =>
@@ -215,6 +225,144 @@ describe("who reaches what matters most", () => {
       expect(partly).toBe("payslipFiles");
   });
 
+  it("names nobody whom the limit to some workplaces keeps out", async () => {
+    const f = await reachWorld();
+    const some = async (
+      name: string,
+      roles: Parameters<typeof f.member>[1],
+      ...sites: Id<"warehouses">[]
+    ) => {
+      const one = await f.member(name, roles, {
+        scopeMode: "WAREHOUSE_SCOPED",
+      });
+      for (const warehouseId of sites)
+        await f.world.t.run((ctx) =>
+          ctx.db.insert("membershipWarehouses", {
+            orgId: f.world.orgA,
+            membershipId: one.membershipId,
+            warehouseId,
+          }),
+        );
+    };
+    const { alphaA } = f.world.warehouses;
+    const files = await f.role("FILES", ["hr.payslips.manage"]);
+    const bank = await f.role("BANK", ["hr.payroll.pay"]);
+    const warner = await f.role("WARNER", ["hr.warnings.manage"]);
+    await some("Payroll some", ["PAYROLL_OFFICER"], alphaA);
+    await some("Files some", [files], alphaA);
+    await some("Bank some", [bank], alphaA);
+    await some("Officer some", ["HR_OFFICER", warner], alphaA);
+    await some("Officer nowhere", ["HR_OFFICER", warner]);
+    await some("Admin nowhere", ["ORG_ADMIN"]);
+    await f.member("Payroll all", ["PAYROLL_OFFICER"]);
+
+    const areas = await f.holders();
+    // Payroll and payslip files cover every workplace and refuse the others.
+    expect(names(areas.salaries?.holders)).toEqual([
+      "Payroll all",
+      "Fixture A",
+    ]);
+    // Private details and warnings are read for the own workplaces.
+    expect(names(areas.private?.holders)).toEqual([
+      "Fixture A",
+      "Officer some",
+      "Payroll all",
+      "Payroll some",
+    ]);
+    expect(names(areas.warnings?.holders)).toEqual([
+      "Fixture A",
+      "Officer some",
+    ]);
+    // Giving access has no workplace.
+    expect(names(areas.access?.holders)).toEqual([
+      "Admin nowhere",
+      "Fixture A",
+    ]);
+  });
+
+  it("does not count what waits for a second administrator, until they agree", async () => {
+    const f = await reachWorld();
+    await f.member("Second", ["ORG_ADMIN"]);
+    const person = await f.member("Person", ["HR_EMPLOYEE"]);
+    const clerk = await f.role("CLERK", ["hr.self.access"]);
+    await f.member("Clerk", [clerk]);
+    const { assignMemberRoles, updateRoleCells, decideApproval } =
+      api.authorization.roles;
+    const write = async (answer: Promise<unknown>) => {
+      const { value } = (await answer) as {
+        value: { ok: boolean; status: string; approvalIds: string[] };
+      };
+      expect(value).toMatchObject({ ok: true });
+      return value;
+    };
+    const asked = await write(
+      f.as("user_fixture_a").mutation(assignMemberRoles, {
+        requestId: "give-payroll",
+        membershipId: person.membershipId,
+        roleIds: [
+          f.auth.rolesA.get("HR_EMPLOYEE")!,
+          f.auth.rolesA.get("PAYROLL_APPROVER")!,
+        ],
+      }),
+    );
+    const edited = await write(
+      f.as("user_fixture_a").mutation(updateRoleCells, {
+        requestId: "open-private",
+        roleId: clerk,
+        permissionCodes: [
+          "hr.self.access",
+          "hr.people.read",
+          "hr.private.read",
+        ],
+      }),
+    );
+    expect([asked.status, edited.status]).toEqual([
+      "PENDING_APPROVAL",
+      "PENDING_APPROVAL",
+    ]);
+    const before = await f.holders();
+    expect(names(before.salaries?.holders)).not.toContain("Person");
+    expect(names(before.private?.holders)).not.toContain("Clerk");
+
+    for (const approvalId of [...asked.approvalIds, ...edited.approvalIds])
+      await write(
+        f.as("Second").mutation(decideApproval, {
+          requestId: `agree-${approvalId}`,
+          approvalId,
+          decision: "APPROVE",
+        }),
+      );
+    const after = await f.holders();
+    expect(names(after.salaries?.holders)).toContain("Person");
+    expect(names(after.private?.holders)).toContain("Clerk");
+  });
+
+  it("drops somebody the moment their membership or their account ends", async () => {
+    const f = await reachWorld();
+    const ways = {
+      Revoked: (one: Ids) => ["memberships", one.membershipId, "REVOKED"],
+      Suspended: (one: Ids) => ["memberships", one.membershipId, "SUSPENDED"],
+      Deleted: (one: Ids) => ["users", one.userId, "DEACTIVATED"],
+    } as const;
+    for (const [name, end] of Object.entries(ways)) {
+      const one = await f.member(name, ["PAYROLL_OFFICER", "ORG_ADMIN"]);
+      const before = await f.holders();
+      for (const area of Object.values(before))
+        if (area.area !== "warnings")
+          expect(names(area.holders)).toContain(name);
+      const [table, id, status] = end(one);
+      await f.world.t.run((ctx) =>
+        ctx.db.patch(table as "users", id as Id<"users">, {
+          status: status as "DEACTIVATED",
+        }),
+      );
+      for (const { holders, basicRolesOnly } of Object.values(
+        await f.holders(),
+      ))
+        expect(names([...holders, ...basicRolesOnly])).not.toContain(name);
+    }
+  });
+
   it("refuses everybody who may not read access", async () => {
     const f = await reachWorld();
     const refused = DEFAULT_ROLES.filter(
@@ -274,6 +422,11 @@ describe("people who left and still hold a role", () => {
     const gone = await f.member("Gone", ["WAREHOUSE_MANAGER"], {
       status: "REVOKED",
     });
+    const deleted = await f.member("Deleted", ["WAREHOUSE_MANAGER"]);
+    await f.world.t.run((ctx) =>
+      ctx.db.patch(deleted.userId, { status: "DEACTIVATED" }),
+    );
+    await f.employee(deleted.userId, "E6", left("2026-12-01"));
     await f.employee(today.userId, "E1", left("2026-12-26"));
     await f.employee(back.userId, "E2", left("2025-01-31"));
     await f.employee(back.userId, "E3", {});
@@ -284,6 +437,21 @@ describe("people who left and still hold a role", () => {
     // The day after the last one they are on the list.
     vi.setSystemTime(Date.now() + DAY);
     expect(names(await f.leavers())).toEqual(["Today"]);
+  });
+
+  it("says when no last day can be compared with today", async () => {
+    const f = await reachWorld();
+    const gone = await f.member("Gone", ["WAREHOUSE_MANAGER"]);
+    await f.employee(gone.userId, "E1", left("2026-12-01"));
+    expect(await f.leaversChecked()).toBe(true);
+    await f.world.t.run(async (ctx) => {
+      const { settings } = (await ctx.db.get(f.world.orgA))!;
+      await ctx.db.patch(f.world.orgA, {
+        settings: { ...settings, timezone: "Europe/Amsterdam" },
+      });
+    });
+    expect(await f.leavers()).toEqual([]);
+    expect(await f.leaversChecked()).toBe(false);
   });
 
   it("leaves the two roles HR takes away by itself to HR", async () => {

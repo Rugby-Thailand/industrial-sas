@@ -22,7 +22,8 @@ vi.mock("convex/react", () => ({
     if (args === "skip") return undefined;
     // What the server does with a read that carries no sign-in token.
     if (!auth.isAuthenticated) throw new Error("UNAUTHENTICATED");
-    return queries.get(getFunctionName(ref));
+    const answer = queries.get(getFunctionName(ref));
+    return typeof answer === "function" ? answer(args) : answer;
   },
 }));
 
@@ -55,6 +56,7 @@ import { AccessScreen } from "./AccessScreen";
 
 const access = api.authorization.roles;
 const reach = api.authorization.reach;
+const people = api.authorization.members;
 const ok = (value: unknown) => ({ ok: true, requestId: "req-q", value });
 const applied = (extra: object = {}) => ({
   ok: true,
@@ -213,9 +215,28 @@ const AREAS = [
   },
 ];
 
+/** The list of everybody, and each of them on their own. */
+function serveMembers(members: readonly (typeof MEMBERS)[number][]) {
+  queries.set(
+    getFunctionName(people.membersPage),
+    ok({ status: "ready", page: members, isDone: true, continueCursor: "" }),
+  );
+  queries.set(
+    getFunctionName(people.member),
+    ({ membershipId }: { membershipId: string }) =>
+      ok({
+        member:
+          members.find((one) => one.membershipId === membershipId) ?? null,
+      }),
+  );
+}
+
 function serve({ singleAdminOrg = false } = {}) {
   queries.set(getFunctionName(reach.sensitiveHolders), ok({ areas: AREAS }));
-  queries.set(getFunctionName(reach.leaversWithRoles), ok({ leavers: [] }));
+  queries.set(
+    getFunctionName(reach.leaversWithRoles),
+    ok({ checked: true, leavers: [] }),
+  );
   queries.set(
     getFunctionName(access.getMyEffectiveGrants),
     ok({
@@ -230,7 +251,7 @@ function serve({ singleAdminOrg = false } = {}) {
     getFunctionName(access.listRoles),
     ok({ roles: [SEEDED_ROLE, CUSTOM_ROLE], singleAdminOrg }),
   );
-  queries.set(getFunctionName(access.listMembers), ok({ members: MEMBERS }));
+  serveMembers(MEMBERS);
   queries.set(
     getFunctionName(access.listPendingApprovals),
     ok({ approvals: APPROVALS }),
@@ -334,26 +355,20 @@ describe("AccessScreen", () => {
       key: "PAYROLL_APPROVER",
       permissionCodes: [CODE.hrPayroll.read, CODE.hrPayroll.approve],
     };
-    const [self, bob] = MEMBERS;
     queries.set(
       getFunctionName(access.listRoles),
       ok({ roles: [CUSTOM_ROLE, approver], singleAdminOrg: false }),
     );
-    queries.set(
-      getFunctionName(access.listMembers),
-      ok({
-        members: [
-          self,
-          bob,
-          {
-            ...bob,
-            membershipId: "mem-all",
-            scopeMode: "ORG_WIDE",
-            warehouses: [],
-          },
-        ],
-      }),
-    );
+    serveMembers([
+      ALICE,
+      BOB,
+      {
+        ...BOB,
+        membershipId: "mem-all",
+        scopeMode: "ORG_WIDE",
+        warehouses: [],
+      },
+    ]);
     renderAccessScreen("members");
     const give = (membershipId: string) => {
       const sheet = openMember(membershipId);
@@ -367,12 +382,45 @@ describe("AccessScreen", () => {
     };
     const some = give("mem-bob");
     expect(some.getByTestId("access-member-payroll-scope")).toBeVisible();
+    expect(some.queryByText(/Opens/u)).toBeNull();
     // It warns; the administrator may still widen the workplaces afterwards.
     expect(some.getByTestId("access-member-save-roles")).toBeEnabled();
     fireEvent.click(some.getByRole("button", { name: "Cancel" }));
-    expect(
-      give("mem-all").queryByTestId("access-member-payroll-scope"),
-    ).toBeNull();
+    const all = give("mem-all");
+    expect(all.queryByTestId("access-member-payroll-scope")).toBeNull();
+    expect(all.getByText(/Opens/u)).toBeVisible();
+  });
+
+  it("marks on a person only what their workplaces let their roles open", () => {
+    const officer = {
+      ...SEEDED_ROLE,
+      _id: "role-officer",
+      key: "PAYROLL_OFFICER",
+      permissionCodes: [CODE.hrPayroll.read, CODE.hrPrivate.read],
+    };
+    const holding = (membershipId: string, more: object) => ({
+      ...BOB,
+      membershipId,
+      roleIds: [officer._id],
+      ...more,
+    });
+    queries.set(
+      getFunctionName(access.listRoles),
+      ok({ roles: [officer], singleAdminOrg: false }),
+    );
+    serveMembers([
+      holding("mem-all", { scopeMode: "ORG_WIDE", warehouses: [] }),
+      holding("mem-some", {}),
+      holding("mem-none", { warehouses: [] }),
+    ]);
+    renderAccessScreen("members");
+    const marks = (membershipId: string) =>
+      within(screen.getByTestId(`access-member-row-${membershipId}`))
+        .queryAllByRole("img")
+        .map((mark) => mark.getAttribute("aria-label"));
+    expect(marks("mem-all")).toEqual(["Salaries", "Private details"]);
+    expect(marks("mem-some")).toEqual(["Private details"]);
+    expect(marks("mem-none")).toEqual([]);
   });
 
   it("keeps Chat and Staff LINE hidden without the entitlement", () => {
@@ -619,6 +667,7 @@ describe("AccessScreen", () => {
           roleId: CUSTOM_ROLE._id,
           permissionCodes: expect.arrayContaining([CODE.customers.create]),
           requestId: expect.any(String),
+          fromCodes: CUSTOM_ROLE.permissionCodes,
         }),
       );
 
@@ -695,6 +744,7 @@ describe("AccessScreen", () => {
         roleId: CUSTOM_ROLE._id,
         permissionCodes: expect.arrayContaining([CODE.scanRecords.delete]),
         requestId: expect.any(String),
+        fromCodes: CUSTOM_ROLE.permissionCodes,
       });
     });
 
@@ -734,6 +784,7 @@ describe("AccessScreen", () => {
           permissionCodes: expect.arrayContaining([CODE.scanRecords.delete]),
           confirmSingleAdmin: true,
           requestId: expect.any(String),
+          fromCodes: CUSTOM_ROLE.permissionCodes,
         }),
       );
       await waitFor(() =>
@@ -804,6 +855,7 @@ describe("AccessScreen", () => {
             CODE.hrPayroll.update,
           ],
           requestId: expect.any(String),
+          fromCodes: CUSTOM_ROLE.permissionCodes,
         }),
       );
     });
@@ -938,6 +990,32 @@ describe("AccessScreen", () => {
       keptRoleIds: ["role-staff"],
     };
 
+    it("says of the people who left whether it is still looking, was refused, could not compare, or found nobody", () => {
+      const said = (answer: unknown) => {
+        queries.set(getFunctionName(reach.leaversWithRoles), answer);
+        const { unmount } = renderAccessScreen("who");
+        // The four areas never wait for this list.
+        expect(area("salaries")).toBeVisible();
+        const text = screen.getByTestId("access-leavers").textContent;
+        unmount();
+        return text;
+      };
+      expect(said(undefined)).toBe("Looking for people who left...");
+      expect(said(ok({ checked: true, leavers: [] }))).toBe(
+        "Nobody who left still has access",
+      );
+      expect(said(ok({ checked: false, leavers: [] }))).toBe(
+        "Cannot tell who has left: the organization's time zone is not supported",
+      );
+      const refused = said({
+        ok: false,
+        requestId: "R-LEAVERS-1",
+        denial: { reason: "PERMISSION_DENIED" },
+      });
+      expect(refused).toMatch(/^People who left cannot be shown/u);
+      expect(refused).toContain("R-LEAVERS-1");
+    });
+
     it("asks once, with the role and the name, before it takes a leaver's role away", async () => {
       queries.set(
         getFunctionName(reach.leaversWithRoles),
@@ -974,6 +1052,7 @@ describe("AccessScreen", () => {
       expect(assign).toHaveBeenCalledExactlyOnceWith({
         membershipId: "mem-suda",
         roleIds: ["role-staff"],
+        fromRoleIds: [CUSTOM_ROLE._id, "role-staff"],
         requestId: expect.any(String),
       });
       await expectBackLeavesAccess();
@@ -1087,6 +1166,7 @@ describe("AccessScreen", () => {
           membershipId: "mem-bob",
           roleIds: [CUSTOM_ROLE._id, SEEDED_ROLE._id],
           requestId: expect.any(String),
+          fromRoleIds: [CUSTOM_ROLE._id],
         }),
       );
       await waitFor(() =>
@@ -1129,6 +1209,7 @@ describe("AccessScreen", () => {
         membershipId: "mem-bob",
         roleIds: [CUSTOM_ROLE._id, SEEDED_ROLE._id],
         requestId: expect.any(String),
+        fromRoleIds: [CUSTOM_ROLE._id],
       });
     });
 
@@ -1152,6 +1233,7 @@ describe("AccessScreen", () => {
           roleIds: [CUSTOM_ROLE._id, SEEDED_ROLE._id],
           confirmSingleAdmin: true,
           requestId: expect.any(String),
+          fromRoleIds: [CUSTOM_ROLE._id],
         }),
       );
     });
