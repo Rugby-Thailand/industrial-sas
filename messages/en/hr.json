@@ -584,7 +584,7 @@
       "policy": "Pilot policy and export format",
       "timezone": "Organization timezone",
       "clockMethod": "Clock method",
-      "clockMethodValue": "Online through the signed-in account with server time; physical presence is not verified.",
+      "clockMethodValue": "Online through the signed-in account with server time.",
       "limits": "Limits",
       "limitsValue": "Up to 50 employees and 31 days per period",
       "reverification": "Re-verification",

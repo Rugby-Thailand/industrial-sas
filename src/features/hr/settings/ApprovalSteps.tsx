@@ -67,7 +67,8 @@ export function ApprovalSteps() {
   const open = (value: string) => guardedNavigate(() => setDepartment(value));
   const table = <FlowTable key={department} departmentKey={department} />;
   return (
-    <div className="max-w-3xl space-y-4">
+    // A gap, because the strip of tabs sets its own margins.
+    <div className="flex max-w-3xl flex-col gap-4">
       {departments.length === 0 ? (
         table
       ) : tabs.length > MOST_TABS ? (

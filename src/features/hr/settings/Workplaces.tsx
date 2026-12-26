@@ -57,7 +57,7 @@ export function Workplaces({
       </div>
     );
   return (
-    <div className="max-w-3xl space-y-4">
+    <div className="flex max-w-3xl flex-col gap-4">
       <TabList
         id={id}
         label={t("workplace")}
