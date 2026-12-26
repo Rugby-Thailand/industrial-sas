@@ -26,19 +26,10 @@ second half of the command, `plans:applyAllAs`, ran out of the one second of com
 `applyNextAs` compares every plan before each step. The 18 steps were done with `plans:apply` instead, the function the
 Layouts page calls. Nothing was lost: a step that runs out of time is undone.
 
-`storageLayouts/replaceOld:run` does it once: it gives the hall its new code (`F1-F2-SB` becomes `F1-F2`), turns the
-64 rack spots of F2 and SB into places with the same ids, deletes the 118 blocked areas drawn at the old coordinates, and
-applies every layout. Places that are not in the plan are archived, not deleted.
-
-```sh
-npx convex export --prod --path <folder>
-npx convex run --prod storageLayouts/replaceOld:run \
-  '{"warehouseId":"…","clerkUserId":"…","clerkOrganizationId":"…"}'
-```
-
-It goes on where it stopped when it runs again. It stops before it changes anything when a rack holds a ticket or a
-pallet, or when somebody already applied the main hall as a second building. Afterwards `TG-OPT` has 751 places: 486 in
-`F1-F2`, 15 in `FG1`, 198 in `PD` and 52 in `SB`.
+What `storageLayouts/replaceOld:run` did, before step 2 removed it: it gave the hall its new code (`F1-F2-SB` became
+`F1-F2`), turned the 64 rack spots of F2 and SB into places with the same ids, deleted the 118 blocked areas drawn at the
+old coordinates, and applied every layout. Places that are not in the plan were archived, not deleted. `TG-OPT` has 751
+places now: 486 in `F1-F2`, 15 in `FG1`, 198 in `PD` and 52 in `SB`.
 
 What to check on site:
 
@@ -61,6 +52,10 @@ areas, then rebuild search and occupancy. Tickets on a place the switch made hav
   archived rack spots of F1 like that.
 - `onboarding/deleteWarehouse:run` deletes `TG-DEMO`: its 21 pallets, 7 batches, 5 products, 10 job tickets, 3 buildings
   and the rows derived from them. All of it was made as a sample. The audit log stays. Without `confirm` it only counts.
+- It stops before it deletes anything when the warehouse also has people, photos, stock records of the map or costs.
+  Purchase orders and customers name a warehouse in other fields: look for them in the export first. Start it right after
+  the hourly jobs, which would write search and occupancy rows again; when it says that a table has new rows, run it
+  again.
 
 ```sh
 npx convex export --prod --path <folder>

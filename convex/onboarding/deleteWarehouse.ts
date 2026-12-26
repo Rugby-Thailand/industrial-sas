@@ -7,7 +7,8 @@
  *
  * That only counts the rows. Add `"confirm": true` to delete them. The schema
  * says which tables belong to a warehouse, so none is forgotten. The audit log
- * stays: it says who did what, and nobody may rewrite that.
+ * stays: it says who did what, and nobody may rewrite that. Background jobs may
+ * add a row in between; then it stops at the end and has to run again.
  */
 import type { GenericDatabaseReader, GenericDataModel } from "convex/server";
 import { v } from "convex/values";
@@ -29,6 +30,15 @@ const tables = describeSchema(schema).filter(
   ({ name, fieldNames }) =>
     name !== "auditEvents" && fieldNames.includes("warehouseId"),
 );
+
+/**
+ * Its stock and its layout. A row anywhere else stops it before it deletes
+ * anything: people, photos and costs need more than that.
+ */
+const goes = (table: string) =>
+  /^(finishedGoods|storage|location|searchIndex|membershipWarehouses$)/.test(
+    table,
+  );
 
 const which = { warehouseId: v.id("warehouses"), code: v.string() };
 
@@ -87,6 +97,7 @@ export const clear = internalMutation({
   args: { ...which, table: v.string() },
   returns: v.number(),
   handler: async (ctx, args) => {
+    if (!goes(args.table)) throw new Error(`${args.table} is not deleted here`);
     const warehouse = await warehouseOf(ctx, args);
     if (warehouse.status === "ACTIVE")
       await ctx.db.patch(warehouse._id, { status: "INACTIVE" });
@@ -115,7 +126,14 @@ export const run = internalAction({
   handler: async (ctx, { confirm, ...warehouse }) => {
     const self = internal.onboarding.deleteWarehouse;
     const found: Record<string, number> = {};
+    for (const { name: table } of tables)
+      if (
+        !goes(table) &&
+        (await ctx.runQuery(self.count, { ...warehouse, table }))
+      )
+        throw new Error(`${table} has rows of this warehouse`);
     for (const { name: table } of tables) {
+      if (!goes(table)) continue;
       const args = { ...warehouse, table };
       let rows = 0;
       if (confirm)

@@ -32,15 +32,17 @@ async function twoWarehouses() {
           ...jobScan(own, `FO${n}`, n),
         });
       // A table without an index on the warehouse.
-      await ctx.db.insert("jobTicketAssets", {
+      await ctx.db.insert("storageFloorReservedBlocks", {
         orgId: world.orgA,
         warehouseId,
-        createdByUserId: world.userA,
-        r2Key: `photo-${warehouseId}`,
-        mimeType: "image/jpeg",
-        size: 1,
-        state: "PENDING",
-        expiresAt: 1,
+        ...floor,
+        label: "Stairs",
+        xMm: 0,
+        yMm: 0,
+        widthMm: 1,
+        depthMm: 1,
+        createdAt: 1,
+        updatedAt: 1,
       });
     }
   });
@@ -57,7 +59,7 @@ it("deletes one warehouse and leaves the other as it was", async () => {
     "storageZones",
     "locations",
     "finishedGoodsJobScans",
-    "jobTicketAssets",
+    "storageFloorReservedBlocks",
   ] as const;
   const mine = async () =>
     Promise.all(
@@ -73,7 +75,7 @@ it("deletes one warehouse and leaves the other as it was", async () => {
     storageBuildings: 1,
     storageZones: 3,
     finishedGoodsJobScans: 250,
-    jobTicketAssets: 1,
+    storageFloorReservedBlocks: 1,
   });
   // Without `confirm` it only counts.
   expect(await rows("finishedGoodsJobScans")).toHaveLength(500);
@@ -98,4 +100,28 @@ it("refuses another code and the last warehouse in use", async () => {
   await expect(world.t.action(run, { ...args, confirm: true })).rejects.toThrow(
     "no other warehouse in use",
   );
+});
+
+it("deletes nothing when more than stock belongs to the warehouse", async () => {
+  const { world, args, rows } = await twoWarehouses();
+  await world.t.run((ctx) =>
+    ctx.db.insert("jobTicketAssets", {
+      orgId: world.orgA,
+      warehouseId: args.warehouseId,
+      createdByUserId: world.userA,
+      r2Key: "photo",
+      mimeType: "image/jpeg",
+      size: 1,
+      state: "PENDING",
+      expiresAt: 1,
+    }),
+  );
+  await expect(world.t.action(run, { ...args, confirm: true })).rejects.toThrow(
+    "jobTicketAssets has rows of this warehouse",
+  );
+  expect(await rows("finishedGoodsJobScans")).toHaveLength(500);
+  const { status } = (await world.t.run((ctx) =>
+    ctx.db.get(args.warehouseId),
+  ))!;
+  expect(status).toBe("ACTIVE");
 });
