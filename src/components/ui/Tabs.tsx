@@ -165,7 +165,7 @@ export function TabList<Value extends string>({
       onValueChange(target.value);
   }
 
-  return (
+  const list = (
     <div
       ref={strip}
       role="tablist"
@@ -205,6 +205,9 @@ export function TabList<Value extends string>({
       })}
     </div>
   );
+  // Its own box keeps that extra room inside. On the strip itself the negative
+  // margin would replace the space a page leaves between its parts.
+  return low ? <div className="flow-root min-w-0">{list}</div> : list;
 }
 
 const panelId = (id: string, value: string | undefined) =>
