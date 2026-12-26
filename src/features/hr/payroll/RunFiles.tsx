@@ -10,28 +10,24 @@ import { IconButton } from "@/components/ui/IconButton";
 import { ListRow, RowList } from "@/components/ui/ListRow";
 import { Spinner } from "@/components/ui/spinner";
 import { downloadCsv } from "@/lib/csv";
-import { dateFormat, intlLocale } from "@/lib/dateFormat";
 import { HR_CODES } from "@/lib/navigation";
 import { PAYROLL_CODES } from "@/lib/navigationHr";
 
 import { useHrError } from "../HrShared";
 import { shortName } from "../parts/shortName";
 import { useFreshAccess } from "../useFreshAccess";
-import type { PayRun } from "./payRun";
+import { ChangedAccounts, MadeBankFiles } from "./BankFiles";
+import { yearOf, type PayRun } from "./payRun";
 import { readFile, YEAR_FILES, type PayFile, type WholeFile } from "./runFile";
+import type { RunWork } from "./useRunWork";
 
 const REASONS: ReadonlySet<string> = new Set([
   "CASH",
   "PAYMENT_DETAILS_MISSING",
   "NATIONAL_ID_MISSING",
   "NOTHING_TO_PAY",
+  "ACCOUNT_CHANGED",
 ]);
-
-/** “2569” in Thai, “2026” in English. */
-const taxYear = (payDate: string, locale: string) =>
-  dateFormat(intlLocale(locale), { year: "numeric", timeZone: "UTC" })
-    .formatToParts(new Date(`${payDate}T00:00:00Z`))
-    .find(({ type }) => type === "year")!.value;
 
 /**
  * The files of an approved run, each for whoever may have it. Every one asks
@@ -39,10 +35,12 @@ const taxYear = (payDate: string, locale: string) =>
  */
 export function RunFiles({
   run,
+  work,
   paymentsOn,
   hasFund,
 }: {
   readonly run: PayRun;
+  readonly work: RunWork;
   readonly paymentsOn: boolean;
   /** The company pays into a provident fund. */
   readonly hasFund: boolean;
@@ -67,11 +65,15 @@ export function RunFiles({
       <h2 className="text-sm leading-6 font-semibold text-text">
         {t("title")}
       </h2>
+      {paymentsOn && run.status === "CONFIRMED" ? (
+        <ChangedAccounts run={run} work={work} />
+      ) : null}
       <Files list={month} {...files} />
+      <MadeBankFiles files={run.bankFiles} />
       {forState ? (
         <Disclosure
           plain
-          label={t("year", { year: taxYear(run.payDate, locale) })}
+          label={t("year", { year: yearOf(run.payDate, locale) })}
           testId="hr-pay-year-files"
         >
           <Files list={YEAR_FILES} {...files} />

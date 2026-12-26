@@ -2,7 +2,7 @@ import {
   pay,
   ready,
   refusedWith,
-  renderPay,
+  renderPayOn,
   setTabHidden,
   signInWith,
   written,
@@ -19,6 +19,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { HrPayslipsScreen } from "../EmployeePayslipsScreen";
 import { notificationHref } from "../NotificationsScreen";
+
+const renderPay = renderPayOn("payslips");
 
 const own = (id: string, payMonth: string, over: object = {}) => ({
   id,
@@ -106,7 +108,11 @@ const signIn = () =>
 
 it("lists what was calculated here and what came as files together, without an amount", () => {
   renderPay(<HrPayslipsScreen />);
-  expect(months()).toEqual(["DecemberPaid", "NovemberPaid", "OctoberPaid"]);
+  expect(months()).toEqual([
+    "DecemberPaid",
+    "NovemberPaid",
+    "OctoberPay day 28 Oct",
+  ]);
   fireEvent.click(month(/^December/));
   expect(screen.getByText("Sign in again to see amounts")).toBeVisible();
   expect(screen.getByText(/^1.{1,3}28 Dec · pay day 28 Dec$/)).toBeVisible();
@@ -221,7 +227,7 @@ it("tells two payslips of one month apart, and says when one is not paid yet or 
     "DecemberPay day 30 Dec",
     "DecemberPay day 15 DecPaid",
     "NovemberPay day 28 Nov",
-    "OctoberCorrectedPaid",
+    "OctoberCorrectedPay day 28 Oct",
   ]);
 });
 
@@ -288,9 +294,9 @@ it("goes through every payslip calculated here before the files", () => {
     fireEvent.click(screen.getByRole("button", { name }));
   expect(months()).toEqual(["DecemberPaid"]);
   step("Next page");
-  expect(months()).toEqual(["NovemberPaid", "OctoberPaid"]);
+  expect(months()).toEqual(["NovemberPaid", "OctoberPay day 28 Oct"]);
   step("Next page");
-  expect(months()).toEqual(["SeptemberPaid"]);
+  expect(months()).toEqual(["SeptemberPay day 28 Sept"]);
   expect(screen.getByText("Page 3")).toBeVisible();
   expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
   step("Previous page");
@@ -359,6 +365,6 @@ it("speaks Thai with the word for one paid month", () => {
   expect(months()).toEqual([
     "ธันวาคมจ่ายแล้ว",
     "พฤศจิกายนจ่ายแล้ว",
-    "ตุลาคมจ่ายแล้ว",
+    "ตุลาคมวันจ่าย 28 ต.ค.",
   ]);
 });

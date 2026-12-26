@@ -25,11 +25,15 @@ import { PayrollToday } from "./PayrollToday";
 const MONTH = "hr/payrollReads:month";
 const PLACES = "hr/payrollSettings:proposal";
 const answer = (value: object) => ({ ok: true, value: { ok: true, ...value } });
-const month = (...runs: object[]) => answer({ payMonth: "2026-12", runs });
+const month = (...runs: object[]) =>
+  answer({ payMonth: "2026-12", runs, own: [] });
 const run = (extra: object = {}) => ({
   part: 1,
   status: "CALCULATED",
   totals: { employees: 64, blocked: 0, warned: 0, paid: 0 },
+  work: null,
+  sentBack: null,
+  daysOpen: false,
   changes: { since: "2026-11", changed: 3, gone: [] },
   ...extra,
 });
@@ -86,6 +90,40 @@ it("does not ask an approver to approve what they calculated", async () => {
   expect(await screen.findByRole("link")).not.toHaveTextContent("Waiting");
 });
 
+it("says that days nobody paid are still open, not that it waits", async () => {
+  state.answers = { [MONTH]: month(run({ daysOpen: true })) };
+  state.permissions.push("hr.payroll.approve");
+  show();
+  const row = await screen.findByRole("link");
+  expect(row).toHaveTextContent(
+    "Some days are not paid yet · 3 changes since Nov",
+  );
+  expect(row).not.toHaveTextContent("Waiting");
+});
+
+it("shows an approver a run for just some people beside the month", async () => {
+  const own = run({
+    _id: "run-own",
+    payMonth: "2026-11",
+    chosen: 1,
+    people: [{ name: "Anan Deemak" }],
+  });
+  state.answers = {
+    [MONTH]: answer({
+      payMonth: "2026-12",
+      runs: [run({ status: "CONFIRMED" })],
+      own: [own, { ...own, _id: "run-draft", status: "DRAFT" }],
+    }),
+  };
+  state.permissions.push("hr.payroll.approve");
+  show();
+  const row = await screen.findByRole("link");
+  expect(row).toHaveTextContent(
+    "Separate run, Nov: Anan D.Waiting for you to approve",
+  );
+  expect(row).toHaveAttribute("href", "/hr/payroll?month=2026-11&run=run-own");
+});
+
 it("says that a run came back", async () => {
   state.answers = {
     [MONTH]: month(run({ status: "DRAFT", sentBack: { reason: "Overtime" } })),
@@ -124,6 +162,30 @@ it("shows nothing for a run that only waits for its payment", async () => {
   const { container } = show();
   await answered(1);
   expect(container).toBeEmptyDOMElement();
+});
+
+it("asks about the second half while the first is being paid", async () => {
+  const first = run({ status: "CONFIRMED", parts: 2 });
+  const second = run({ part: 2, parts: 2, changes: undefined });
+  state.answers = { [MONTH]: month(first, second) };
+  show();
+  expect(await screen.findByRole("link")).toHaveTextContent("To check");
+});
+
+it("goes on to the second half after approval while nobody is paid from here", async () => {
+  state.answers = {
+    [MONTH]: answer({
+      payMonth: "2026-12",
+      paymentsOn: false,
+      runs: [run({ status: "CONFIRMED", parts: 2 })],
+      own: [],
+    }),
+    [PLACES]: places("2026-12-25", "DRAFT"),
+  };
+  show();
+  expect(await screen.findByRole("link")).toHaveTextContent(
+    "1 workplace not closed",
+  );
 });
 
 it("asks nothing of a member who may not read pay", () => {

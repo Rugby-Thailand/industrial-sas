@@ -570,6 +570,9 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
     requestId: "coverage-hr-pay-items",
   })),
   example("hr/payViews:list", "query", () => ({})),
+  example("hr/payrollBankFiles:accounts", "query", () => ({
+    runId: "missing",
+  })),
   example("hr/payrollFiles:download", "mutation", () => ({
     requestId: "coverage-hr-payroll-file",
     file: "BANK",
@@ -590,6 +593,7 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   })),
   example("hr/payrollSettings:get", "query", () => ({})),
   example("hr/payrollSlips:self", "query", () => ({})),
+  example("hr/payrollUnpaid:list", "query", () => ({ runId: "missing" })),
   example("hr/peoplePolicy:get", "query", () => ({})),
   example("hr/peopleReports:report", "query", () => ({
     report: "EXPENSES",

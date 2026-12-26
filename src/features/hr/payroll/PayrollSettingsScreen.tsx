@@ -25,6 +25,7 @@ import {
   WriteFeedback,
 } from "../HrShared";
 import { useHrWrite, type HrWriteState } from "../useHrWrite";
+import { NextPay } from "./PayDates";
 import {
   CUT_OFF_DAYS,
   MONTH_END,
@@ -234,6 +235,9 @@ function RulesForm({
         {needsPayDay(draft.payDate)
           ? number("payDay", t("payDay"), "numeric")
           : null}
+        <div className="empty:hidden sm:col-span-2">
+          <NextPay draft={draft} />
+        </div>
         {number("monthDays", t("monthDays"), "numeric", t("monthDaysHint"))}
         {number("hoursPerDay", t("hours"), "numeric", t("hoursHint"))}
         {select(

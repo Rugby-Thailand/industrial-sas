@@ -10,10 +10,14 @@ export type PayMonth = Extract<
   { ok: true }
 >;
 export type PayRun = PayMonth["runs"][number];
-export type PayRow = Extract<
+type EveryRow = Extract<
   RefValue<typeof payrollRefs.rows>,
   { written: true }
 >["items"][number];
+/** `via` comes with everybody's rows only, which payments are recorded from. */
+export type PayRow = Omit<EveryRow, "via"> & {
+  readonly via?: EveryRow["via"];
+};
 export type PayLine = Pick<
   PayRow["lines"][number],
   "category" | "code" | "label" | "direction" | "amountSatang"
@@ -33,13 +37,13 @@ export type PayStep = (typeof PAY_STEPS)[number];
 
 /** Where a run stands: the step to do next, or null when all are done. */
 export function payStep(
-  run: Pick<PayRun, "status" | "totals"> | undefined,
+  run: Pick<PayRun, "status" | "totals" | "daysOpen"> | undefined,
   /** Whether every workplace has closed the time the run pays. */
   timeClosed: boolean,
 ): PayStep | null {
   switch (run?.status) {
     case "CALCULATED":
-      return run.totals.blocked > 0 ? "CHECK" : "APPROVE";
+      return run.totals.blocked > 0 || run.daysOpen ? "CHECK" : "APPROVE";
     case "CONFIRMED":
       return "PAY";
     // The payslip of each person follows their payment by itself.
@@ -49,6 +53,32 @@ export function payStep(
       return timeClosed ? "CALCULATE" : "TIME";
   }
 }
+
+/** Calculated, with nothing left to settle before somebody approves it. */
+export const waitsForApproval = (run: PayRun) =>
+  run.status === "CALCULATED" &&
+  run.work === null &&
+  run.totals.blocked === 0 &&
+  run.totals.employees > 0 &&
+  !run.daysOpen;
+
+const isApproved = ({ status }: Pick<PayRun, "status">) =>
+  status === "CONFIRMED" || status === "PAID";
+/** Everybody is paid; while nobody is paid from here, approved is the end. */
+export const isFinished = (run: Pick<PayRun, "status">, paymentsOn: boolean) =>
+  paymentsOn ? run.status === "PAID" : isApproved(run);
+
+/** How many pays the month has: as approved, else as the settings say now. */
+export const partsOf = (
+  runs: readonly PayRun[],
+  frequency: "ONCE" | "TWICE" | undefined,
+): number =>
+  runs.find(isApproved)?.parts ??
+  (frequency === undefined
+    ? Math.max(1, ...runs.map((run) => run.parts))
+    : frequency === "TWICE"
+      ? 2
+      : 1);
 
 /** Closed attendance covers every day from `from` to `to`. */
 export function placeClosed(
@@ -88,7 +118,7 @@ export const payMonthName = (
   periodName(
     {
       startDate: `${payMonth}-01`,
-      endDate: addDays(`${shiftMonth(payMonth, 1)}-01`, -1),
+      endDate: monthEnd(payMonth),
     },
     locale,
     today,
@@ -100,6 +130,16 @@ export const shortMonth = (payMonth: string, locale: string) =>
     new Date(`${payMonth}-01T00:00:00Z`),
   );
 
+/** “2569” in Thai, “2026” in English. */
+export const yearOf = (date: string, locale: string) =>
+  dateFormat(intlLocale(locale), { year: "numeric", timeZone: "UTC" })
+    .formatToParts(new Date(`${date}T00:00:00Z`))
+    .find(({ type }) => type === "year")!.value;
+
+/** The last day of a pay month. */
+export const monthEnd = (payMonth: string) =>
+  addDays(`${shiftMonth(payMonth, 1)}-01`, -1);
+
 /** “26 พ.ย. – 25 ธ.ค.”. */
 export const payRangeText = (from: string, to: string, locale: string) =>
   dateFormat(intlLocale(locale), {
@@ -107,6 +147,14 @@ export const payRangeText = (from: string, to: string, locale: string) =>
     month: "short",
     timeZone: "UTC",
   }).formatRange(new Date(`${from}T00:00:00Z`), new Date(`${to}T00:00:00Z`));
+
+/** A bank file somebody has, which the bank may still pay. */
+export const bankFileOut = (run: Pick<PayRun, "bankFiles">) =>
+  run.bankFiles.some((file) => file.withdrawn === null);
+
+/** Dates of its own: somebody gave them, or an earlier run had them. */
+export const hasOwnDates = (run: Pick<PayRun, "ownDates" | "chosen">) =>
+  run.ownDates === true || run.chosen !== null;
 
 /** What the line adds to the pay, or takes from it. */
 export const signedAmount = (line: PayLine) =>

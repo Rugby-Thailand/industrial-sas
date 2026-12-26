@@ -9,7 +9,8 @@ import type { Employee } from "./shared";
 
 const MAX_MONTH_RUNS = 200;
 const MAX_MONTH_ROWS = 100;
-/** People named who were paid last month and are not in this run. */
+/** People named who were paid last month and are not in this run; the others
+ * are counted. */
 const MAX_GONE = 200;
 /** Tax is spread over the year and may move by some satang by itself. */
 const TAX_ROUNDING = 100;
@@ -138,10 +139,13 @@ export async function addGone(
   employee: Employee,
 ) {
   if (last === null || changes === undefined) return;
-  if (changes.gone.length >= MAX_GONE) return;
   // The row may be one this calculation wrote again.
   if (changes.gone.some((one) => one.employeeId === employee._id)) return;
   if ((await lastRow(ctx, last, employee._id)) === null) return;
+  if (changes.gone.length >= MAX_GONE) {
+    changes.goneMore = (changes.goneMore ?? 0) + 1;
+    return;
+  }
   changes.gone.push({
     employeeId: employee._id,
     code: employee.code,

@@ -47,6 +47,13 @@ const lineCategory = v.union(
   v.literal("TAX"),
   v.literal("PVD"),
 );
+/** Dates a monthly amount is worked out over; see `PayDays` in the model. */
+const payDays = {
+  from: v.string(),
+  to: v.string(),
+  /** Where a pay of the usual length would begin; absent: on `from`. */
+  usualFrom: v.optional(v.string()),
+};
 const versioned = {
   version: v.number(),
   createdAt: v.number(),
@@ -204,9 +211,14 @@ export const hrPayrollTables = {
       /** 1-based half of a twice-monthly pay month. */
       part: v.number(),
       parts: v.number(),
-      from: v.string(),
-      to: v.string(),
+      ...payDays,
+      /** The whole pay month, of which a half is a part. */
+      month: v.optional(v.object(payDays)),
+      /** Somebody gave these dates; no other run or setting moves them. */
+      ownDates: v.optional(v.boolean()),
       payDate: v.string(),
+      /** Somebody set the pay day; the settings no longer move it. */
+      ownPayDate: v.optional(v.boolean()),
       /** Only these employees; absent means everyone the run covers. */
       employeeIds: v.optional(v.array(v.id("hrEmployees"))),
       excludedEmployeeIds: v.array(v.id("hrEmployees")),
@@ -241,6 +253,8 @@ export const hrPayrollTables = {
           }),
         ),
       ),
+      /** People beyond those kept in `notices`. */
+      noticesMore: v.optional(v.number()),
       /** Against last month's pay; absent when there is no such month here. */
       changes: v.optional(
         v.object({
@@ -255,6 +269,8 @@ export const hrPayrollTables = {
               name: v.string(),
             }),
           ),
+          /** People beyond those kept in `gone`. */
+          goneMore: v.optional(v.number()),
         }),
       ),
       /** How many rows carry each warning; no name and no amount. */
@@ -293,6 +309,8 @@ export const hrPayrollTables = {
     tenantFields({
       runId: v.id("hrPayrollRuns"),
       kind: v.union(v.literal("REGULAR"), v.literal("SUPPLEMENTARY")),
+      /** The final pay of a leaver, before the last half of the month. */
+      final: v.optional(v.boolean()),
       employeeId: v.id("hrEmployees"),
       employeeCode: v.string(),
       employeeName: v.string(),
@@ -380,6 +398,11 @@ export const hrPayrollTables = {
         reason: v.optional(v.string()),
       }),
       releasedAt: v.optional(v.number()),
+      /** The bank file this person is in; absent for cash and the like. */
+      bankFileId: v.optional(v.id("hrBankFiles")),
+      /** An account changed after the approval was approved again then. */
+      accountApprovedAt: v.optional(v.number()),
+      accountApprovedByUserId: v.optional(v.id("users")),
     }),
   )
     .index("by_orgId_runId_employeeCode", byOrg("runId", "employeeCode"))
@@ -410,6 +433,58 @@ export const hrPayrollTables = {
       "by_orgId_posted_taxYear_employeeId",
       byOrg("posted", "taxYear", "employeeId"),
     ),
+  /**
+   * Employed days no approved run paid, found by the run that names them.
+   * That run waits until somebody has said what becomes of each.
+   */
+  hrUnpaidDays: defineTable(
+    tenantFields({
+      runId: v.id("hrPayrollRuns"),
+      employeeId: v.id("hrEmployees"),
+      employeeCode: v.string(),
+      employeeName: v.string(),
+      /** The first and the last of the days, and how many there are. */
+      from: v.string(),
+      to: v.string(),
+      days: v.number(),
+      /** HERE: this run pays them. NOTHING: no pay is owed for them. */
+      status: v.union(
+        v.literal("OPEN"),
+        v.literal("HERE"),
+        v.literal("NOTHING"),
+      ),
+      reason: v.optional(v.string()),
+      decidedAt: v.optional(v.number()),
+      decidedByUserId: v.optional(v.id("users")),
+    }),
+  )
+    .index("by_orgId_runId_employeeCode", byOrg("runId", "employeeCode"))
+    .index("by_orgId_runId_employeeId", byOrg("runId", "employeeId"))
+    .index("by_orgId_runId_status", byOrg("runId", "status"))
+    .index(
+      "by_orgId_employeeId_status_to",
+      byOrg("employeeId", "status", "to"),
+    ),
+  /**
+   * Bank files made from an approved run. A file somebody has may still be
+   * paid, so opening the run again needs their word that the bank did not pay
+   * it, which stays here with the file.
+   */
+  hrBankFiles: defineTable(
+    tenantFields({
+      runId: v.id("hrPayrollRuns"),
+      madeAt: v.number(),
+      madeByUserId: v.id("users"),
+      people: v.number(),
+      withdrawn: v.optional(
+        v.object({
+          at: v.number(),
+          byUserId: v.id("users"),
+          reason: v.string(),
+        }),
+      ),
+    }),
+  ).index("by_orgId_runId_madeAt", byOrg("runId", "madeAt")),
   /** Bonus, commission or other one-off pay for many people, approved once. */
   hrPayBatches: defineTable(
     tenantFields({

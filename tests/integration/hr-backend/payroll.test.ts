@@ -7,7 +7,6 @@ import * as files from "../../../convex/hr/payrollFiles";
 import * as payments from "../../../convex/hr/payrollPayments";
 import * as reads from "../../../convex/hr/payrollReads";
 import * as runs from "../../../convex/hr/payrollRuns";
-import * as settings from "../../../convex/hr/payrollSettings";
 import * as slips from "../../../convex/hr/payrollSlips";
 import * as salary from "../../../convex/hr/salary";
 import { HR_USER, hrRequestId, ready, saved } from "../../fixtures/hr-backend";
@@ -116,7 +115,7 @@ it("pays the 18,000 example from salary to slip, once", async () => {
 });
 
 it("opens a slip only for its owner with a fresh sign-in", async () => {
-  const f = await payrollWorld();
+  const f = await payrollWorld({}, { payments: true });
   const staff = await f.member("staff");
   const other = await f.member("other");
   const id = await f.employee("E001", { userId: staff.userId });
@@ -127,30 +126,20 @@ it("opens a slip only for its owner with a fresh sign-in", async () => {
   await f.pay(id, 1_800_000);
   await f.profile(id);
   await f.close({ [id]: {} });
-  saved(
-    await f.call(HR_USER, settings.save, {
-      requestId: hrRequestId(),
-      expectedVersion: 1,
-      settings: {
-        frequency: "ONCE",
-        cutOffDay: 25,
-        payDate: { rule: "LAST_WORKING_DAY" },
-        monthDays: 30,
-        hoursPerDay: 8,
-        requireSeparateApprover: false,
-        payslipRelease: "CONFIRMED",
-        pvdEmployeeBasisPoints: 0,
-        pvdEmployerBasisPoints: 0,
-      },
-    }),
-  );
   const runId = await f.create();
   await f.calculate(runId);
-  expect(await f.confirm(runId, HR_USER)).toMatchObject({
+  expect(await f.confirm(runId)).toMatchObject({
     status: "CONFIRMED",
     work: null,
   });
   const [row] = await f.rowsOf(runId);
+  saved(
+    await f.call(HR_USER, payments.record, {
+      requestId: hrRequestId(),
+      runId,
+      results: [{ rowId: row!._id, status: "PAID" }],
+    }),
+  );
   const open = async (subject: string) => {
     const out = (await f.world.t
       .withIdentity({
@@ -285,18 +274,6 @@ it("blocks a run with missing salary, open attendance or negative net", async ()
     error: { code: "PAYROLL_HAS_ISSUES" },
   });
 
-  const { items: due } = await f.look(HR_USER, reads.waiting, {
-    payMonth: "2026-11",
-  });
-  const [waiting] = due!;
-  saved(
-    await f.call(HR_USER, reads.defer, {
-      requestId: hrRequestId(),
-      id: waiting!.id,
-      payMonth: "2026-12",
-      expectedUpdatedAt: waiting!.updatedAt,
-    }),
-  );
   saved(
     await f.call(HR_USER, runs.update, {
       requestId: hrRequestId(),
@@ -308,6 +285,11 @@ it("blocks a run with missing salary, open attendance or negative net", async ()
   );
   expect(await f.calculate(runId)).toMatchObject({ employees: 1, blocked: 0 });
   expect(await f.confirm(runId)).toMatchObject({ status: "CONFIRMED" });
+  // It is still owed: nobody can put it off by hand.
+  const { items: due } = await f.look(HR_USER, reads.waiting, {
+    payMonth: "2026-12",
+  });
+  expect(due).toMatchObject([{ amountSatang: 2_000_001 }]);
 });
 
 it("refuses a second run of the same people and range", async () => {

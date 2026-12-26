@@ -8,7 +8,7 @@ import { payrollRefs } from "@/lib/convex/payrollApi";
 import { useMutation } from "@/lib/convex/react";
 
 import { useHrWrite } from "../useHrWrite";
-import type { PayRun } from "./payRun";
+import { bankFileOut, type PayRun } from "./payRun";
 
 /** What every run command answers. */
 type Outcome =
@@ -35,22 +35,37 @@ export interface PaymentResult {
 /** As many as the server takes in one command. */
 const PAYMENTS_AT_ONCE = 100;
 
+/** What becomes of days nobody was paid for. */
+export interface Settled {
+  readonly choice: "HERE" | "OWN_RUN" | "NOTHING" | "ASK";
+  /** Absent means everybody nobody has decided about yet. */
+  readonly employeeIds?: readonly string[];
+  readonly reason?: string;
+}
+
 /**
  * Starts work on a pay run and follows it to its end. The server works in
  * small steps; this page asks for the next one while it is open. Work that
  * was left half done goes on from where it stopped, here or in another tab.
  */
-export function useRunWork(payMonth: string, part: number) {
+export function useRunWork(
+  payMonth: string,
+  part: number,
+  /** A run for chosen people, beside the company's own of the month. */
+  ownRunId?: string,
+) {
   const create = useMutation(payrollRefs.createRun);
   const update = useMutation(payrollRefs.updateRun);
   const calculate = useMutation(payrollRefs.calculateRun);
   const advance = useMutation(payrollRefs.advanceRun);
-  const cancel = useMutation(payrollRefs.cancelRun);
   const confirm = useMutation(payrollRefs.confirmRun);
   const sendBack = useMutation(payrollRefs.sendBackRun);
   const reopen = useMutation(payrollRefs.reopenRun);
   const record = useMutation(payrollRefs.recordPayments);
-  const write = useHrWrite(`pay-run:${payMonth}:${part}`);
+  const accounts = useMutation(payrollRefs.approveAccounts);
+  const settle = useMutation(payrollRefs.settleDays);
+  const cancel = useMutation(payrollRefs.cancelRun);
+  const write = useHrWrite(`pay-run:${ownRunId ?? `${payMonth}:${part}`}`);
   const open = useRef(true);
   useEffect(() => {
     open.current = true;
@@ -94,20 +109,27 @@ export function useRunWork(payMonth: string, part: number) {
     first:
       | "create"
       | "calculate"
-      | "cancel"
       | "update"
       | "advance"
       | "confirm"
       | "sendBack"
-      | "reopen",
+      | "reopen"
+      | "cancel",
     send: (requestId: string) => Promise<Outcome>,
   ) => write.submit(send, undefined, `hr.payroll.run.${first}`);
   const seen = (run: PayRun) => ({
     runId: run._id,
     expectedVersion: run.version,
   });
-  const begin = (requestId: string) =>
-    create({ requestId, kind: "REGULAR", payMonth, payType: "ALL", part });
+  const begin = (requestId: string, payDate?: string) =>
+    create({
+      requestId,
+      kind: "REGULAR",
+      payMonth,
+      payType: "ALL",
+      part,
+      ...(payDate === undefined ? {} : { payDate }),
+    });
 
   return {
     pending: write.pending,
@@ -121,16 +143,12 @@ export function useRunWork(payMonth: string, part: number) {
           ? await recalculate(await begin(requestId))
           : await follow(await calculate({ requestId, runId: run._id })),
       ),
-    /** Another run in its place, for dates the company changed since. */
-    startOver: (run: PayRun) =>
-      submit("cancel", async (requestId) => {
-        const gone = await cancel({
-          requestId,
-          ...seen(run),
-        });
-        return went(gone) === null
-          ? gone
-          : await recalculate(await begin(newId()));
+    /** Set the day the run pays; amounts there are, are worked out again. */
+    payOn: (run: PayRun | undefined, payDate: string) =>
+      submit(run === undefined ? "create" : "update", async (requestId) => {
+        if (run === undefined) return await begin(requestId, payDate);
+        const set = await update({ requestId, ...seen(run), payDate });
+        return run.status === "CALCULATED" ? await recalculate(set) : set;
       }),
     /** Change who the run leaves out, then calculate again. */
     leaveOut: (run: PayRun, excludedEmployeeIds: readonly string[]) =>
@@ -141,11 +159,28 @@ export function useRunWork(payMonth: string, part: number) {
             await update({
               requestId,
               ...seen(run),
-              payDate: run.payDate,
               excludedEmployeeIds: [...excludedEmployeeIds],
             }),
           ),
       ),
+    /** Say what becomes of unpaid days; the run is calculated again after. */
+    settle: (run: PayRun, { employeeIds, ...settled }: Settled) =>
+      write.submit(
+        (requestId) =>
+          settle({
+            requestId,
+            ...seen(run),
+            ...settled,
+            ...(employeeIds === undefined
+              ? {}
+              : { employeeIds: [...employeeIds] }),
+          }),
+        undefined,
+        "hr.payroll.unpaid.settle",
+      ),
+    /** Drop a run nobody approved. */
+    drop: (run: PayRun) =>
+      submit("cancel", (requestId) => cancel({ requestId, ...seen(run) })),
     /** Approve what is on the page: the server checks every row again. */
     approve: (run: PayRun) =>
       submit("confirm", async (requestId) =>
@@ -155,11 +190,27 @@ export function useRunWork(payMonth: string, part: number) {
     giveBack: (run: PayRun, reason: string) =>
       run.status === "CONFIRMED"
         ? submit("reopen", async (requestId) =>
-            follow(await reopen({ requestId, ...seen(run), reason })),
+            follow(
+              await reopen({
+                requestId,
+                ...seen(run),
+                reason,
+                // The page let nobody come this far without saying so.
+                ...(bankFileOut(run) ? { bankDidNotPay: true } : {}),
+              }),
+            ),
           )
         : submit("sendBack", (requestId) =>
             sendBack({ requestId, ...seen(run), reason }),
           ),
+    /** Approve accounts that changed after the run was approved. */
+    approveAccounts: (run: PayRun, employeeIds: readonly string[]) =>
+      write.submit(
+        (requestId) =>
+          accounts({ requestId, ...seen(run), employeeIds: [...employeeIds] }),
+        undefined,
+        "hr.payroll.accounts.approve",
+      ),
     /** Write down who was paid, or whose transfer failed and why. */
     recordPayments: (run: PayRun, results: readonly PaymentResult[]) =>
       write.submit(

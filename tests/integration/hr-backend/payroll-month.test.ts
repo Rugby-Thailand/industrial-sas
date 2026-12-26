@@ -55,14 +55,22 @@ it("calculates nothing until the company has said how it pays", async () => {
   });
   expect(await f.all("hrPayrollRuns")).toEqual([]);
   // The first answer cannot drop the second person either.
-  const save = (requireSeparateApprover: boolean) =>
+  const save = (change: object = {}) =>
     f.call(HR_USER, settings.save, {
       requestId: hrRequestId(),
       expectedVersion: 0,
-      settings: { ...PAY_SETTINGS, requireSeparateApprover },
+      settings: { ...PAY_SETTINGS, ...change },
+    });
+  // Nor show payslips before anybody is paid. Neither is a choice.
+  for (const change of [
+    { requireSeparateApprover: false },
+    { payslipRelease: "CONFIRMED" },
+  ])
+    expect(await save(change)).toMatchObject({
+      error: { code: "PAYROLL_SETTING_INVALID", field: Object.keys(change)[0] },
     });
   await f.close({ [id]: {} });
-  saved(await save(true));
+  saved(await save());
   expect(ready(await f.call(HR_USER, settings.get, {})).settings).toMatchObject(
     PAY_SETTINGS,
   );

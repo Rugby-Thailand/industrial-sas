@@ -171,12 +171,8 @@ it("needs the member's own access, and stops with it", async () => {
 
 it("takes a payslip back while its run is open again", async () => {
   const f = await approved();
-  // Out at approval, as a company may choose before it pays from here.
+  // Out at approval, from when a company could still choose that.
   await f.world.t.run(async (ctx) => {
-    const settings = await ctx.db.query("hrPayrollSettings").unique();
-    await ctx.db.patch("hrPayrollSettings", settings!._id, {
-      payslipRelease: "CONFIRMED",
-    });
     for (const row of await ctx.db.query("hrPayrollRows").collect())
       await ctx.db.patch("hrPayrollRows", row._id, { releasedAt: Date.now() });
   });

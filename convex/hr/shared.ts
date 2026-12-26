@@ -48,6 +48,7 @@ import {
   storedPlan,
   type RosterRow,
 } from "./plans";
+import { changeEntries } from "./auditChanges";
 import { staticLanes, type HrLane, type HrLaneSource } from "./pagination";
 
 export { planFromStored, rosterAssignment, storedPlan, type RosterRow };
@@ -1464,13 +1465,6 @@ export const hrRequestFenceOperation = (
   actorUserId: string,
 ) => `hr.request.fence:${actorUserId}:${operation}`;
 
-const compactChanges = (changes: readonly AuditChange[]) =>
-  changes.slice(0, 40).map((change) => ({
-    field: change.field.slice(0, 80),
-    ...(change.from === undefined ? {} : { from: change.from.slice(0, 300) }),
-    ...(change.to === undefined ? {} : { to: change.to.slice(0, 300) }),
-  }));
-
 /**
  * Run one HR write exactly once per (operation, request ID).
  *
@@ -1570,15 +1564,14 @@ export async function hrCommand<Extra extends Record<string, unknown>>(
     return result;
   }
   const warehouseId = result.warehouseId ?? input.warehouseId;
-  await ctx.tenantDb.insert("auditEvents", {
-    ...audit,
-    entityId: result.documentId,
-    ...(warehouseId === undefined ? {} : { warehouseId }),
-    outcome: "ALLOWED",
-    ...(result.changes === undefined || result.changes.length === 0
-      ? {}
-      : { changes: compactChanges(result.changes) }),
-  });
+  for (const entry of changeEntries(result.changes))
+    await ctx.tenantDb.insert("auditEvents", {
+      ...audit,
+      entityId: result.documentId,
+      ...(warehouseId === undefined ? {} : { warehouseId }),
+      outcome: "ALLOWED",
+      ...entry,
+    });
   await writeIdempotencyRecord({
     tenantDb: ctx.tenantDb,
     operation: input.operation,

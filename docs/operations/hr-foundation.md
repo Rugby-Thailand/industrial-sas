@@ -86,20 +86,55 @@ commands, from clocking to an opened payslip. Start there.
 
 - `/hr/payroll` shows one month and drives its run: the server works in short
   steps and the page asks for the next one, so an interrupted calculation goes
-  on from where it stopped. `payrollReads.month` answers where the run stands,
-  `payrollReads.changes` whose pay differs from last month. The comparison is
-  worked out while the run calculates (`convex/hr/payrollCompare.ts`).
+  on from where it stopped. It opens on the month in hand: the newest one until
+  every half of it is paid, or approved while the company does not pay from here.
+  `payrollReads.month` answers where the run stands, `payrollReads.changes` whose
+  pay differs from last month. The comparison is worked out while the run
+  calculates (`convex/hr/payrollCompare.ts`). It names the first 200 people who
+  are not in the run any more and the first 100 who still owe money, and counts
+  the others.
 - How the company pays is `hrPayrollSettings`, on `/hr/payroll/settings`. No
   answer has a default: until it is saved, nothing calculates
-  (`PAYROLL_SETTINGS_REQUIRED`). Two answers are fixed on that page: whoever
-  calculates cannot approve, and staff see a payslip once it is recorded as
-  paid. Changing the cut-off moves an unconfirmed run to the new dates only when
-  somebody calculates again.
+  (`PAYROLL_SETTINGS_REQUIRED`). Two answers are fixed, also in the server
+  (`FIXED_SETTINGS`): whoever calculates cannot approve, and staff see a payslip
+  once it is recorded as paid. Saving anything else is refused
+  (`PAYROLL_SETTING_INVALID`), and what was stored before counts as the fixed
+  answer.
+- A run starts the day after the last approved run for everybody and ends on the
+  cut-off (`convex/hr/payrollDates.ts`, `payDates`). A new cut-off therefore
+  makes one month longer or shorter and leaves no day out. The settings page
+  shows the dates before they are saved, and refuses a cut-off that leaves no
+  day to pay (`PAY_DAYS_NONE`). A run that is not approved moves to the new
+  dates when somebody calculates it again; it stays the same run, with the same
+  people left out.
+- The pay day comes from the settings too, and a new one reaches a run when it is
+  calculated again. Whoever prepares the run can set its own day
+  (`payrollRuns.update`, `ownPayDate`), which then stays; setting the company's
+  day again makes the run follow the settings. Tax goes by this day.
+- Employed days that no approved run paid stand on the next run by name
+  (`convex/hr/payrollUnpaidDays.ts`, `hrUnpaidDays`), from the first day the
+  company's payroll here covers. The run is not approved (`PAYROLL_DAYS_OPEN`)
+  before whoever prepares pay has settled each of them (`payrollUnpaid.settle`):
+  paid in this run, paid in a run of their own, or nothing owed with a reason
+  that is kept. Somebody left out again is not asked about; the days come up in
+  the next run that covers the person. A run for chosen people takes the dates of
+  the company's own run of that month and is a page inside its month
+  (`?month=…&run=…`).
 - An approver confirms a calculated run or gives it back with a reason
   (`payrollRuns.sendBack`). The reason stands on the payroll page and in the
   history, not in the notice (`PAYROLL_SENT_BACK`), and opens without a recent
   sign-in: the form asks to write no amount. `reopen` does the same for a
   confirmed run until somebody is paid or a later month is confirmed.
+- A downloaded bank file is kept with its run (`hrBankFiles`,
+  `convex/hr/payrollBankFiles.ts`): who made it, when and for how many people.
+  Until somebody states that the bank did not pay it, the run cannot be opened
+  again (`PAYROLL_BANK_FILE_MADE`). The statement, its reason and who made it stay
+  with the file, which then counts as withdrawn; the next approver sees it.
+- An account changed after the approval stands on the run by name. The bank file
+  leaves that person out until an approver, who neither calculated the run nor
+  changed the account, approves it again (`payrollBankFiles.approveAccounts`).
+- Payments are recorded by how people are paid: those in the bank file, then
+  cash, people without an account and people with nothing to pay, by name.
 - The files of a confirmed run are read in parts. The page saves the bank file
   and the register only when the parts add up to the run (`runFile.ts`).
 - Staff find every payslip of their own at `/hr/payslips`: those calculated here
@@ -107,7 +142,8 @@ commands, from clocking to an opened payslip. Start there.
   month. Neither list holds an amount. Import stays, for old months and as the
   way back.
 - Without `hr.payroll.read`, a member with `hr.payslips.manage` finds the same
-  address as "Payslip files" (`payslipOverview.overview`, counts only).
+  address as "Payslip files" (`payslipOverview.overview`, counts only): the
+  people sent theirs and those still waiting, over every file of a month.
 
 ### Turning it on
 

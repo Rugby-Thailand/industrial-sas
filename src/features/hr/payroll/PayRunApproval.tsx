@@ -13,14 +13,9 @@ import { InlineAsk } from "../parts/InlineAsk";
 import { ShownUntil } from "../parts/PayLock";
 import { formatBaht } from "./money";
 import { PayReason } from "./PayReason";
-import type { PayRun } from "./payRun";
+import { bankFileOut, waitsForApproval, type PayRun } from "./payRun";
 import type { RunWork } from "./useRunWork";
 
-const toApprove = (run: PayRun) =>
-  run.status === "CALCULATED" &&
-  run.work === null &&
-  run.totals.blocked === 0 &&
-  run.totals.employees > 0;
 const isApproved = (run: PayRun) =>
   run.status === "CONFIRMED" || run.status === "PAID";
 
@@ -38,7 +33,7 @@ export function Standing({
   const t = useTranslations("Hr.payRun.approval");
   const canApprove = useHrCan(PAYROLL_CODES.approve);
   const [reopening, setReopening] = useState(false);
-  if (toApprove(run))
+  if (waitsForApproval(run))
     return canApprove && !run.calculatedByMe ? null : (
       <p
         className="flex flex-wrap items-center gap-x-2 text-sm leading-6 text-text"
@@ -58,6 +53,14 @@ export function Standing({
         label={t("reopenWhy")}
         action={t("reopen")}
         work={work}
+        {...(bankFileOut(run)
+          ? {
+              confirm: {
+                label: t("bankDidNotPay"),
+                missing: t("bankDidPay"),
+              },
+            }
+          : {})}
         onSend={async (reason) =>
           (await work.giveBack(run, reason)).kind === "SAVED"
         }
@@ -113,7 +116,7 @@ export function TotalAndApproval({
   const locale = useLocale();
   const canApprove = useHrCan(PAYROLL_CODES.approve);
   const [asking, setAsking] = useState<"APPROVE" | "BACK" | null>(null);
-  const mine = canApprove && toApprove(run) && !run.calculatedByMe;
+  const mine = canApprove && waitsForApproval(run) && !run.calculatedByMe;
   const amount = formatBaht(net, locale);
   if (mine && asking === "BACK")
     return (

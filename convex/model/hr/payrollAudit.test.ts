@@ -160,7 +160,7 @@ describe("fixed items in a part month", () => {
       parts: 2,
       part: 2,
       from: "2026-11-11",
-      monthFrom: from,
+      month: { from, to },
       employedOn: joined,
       items: [uniform],
     });

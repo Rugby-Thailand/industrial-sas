@@ -17,7 +17,6 @@ import {
   created,
   employeeOf,
   MAX_BATCH,
-  needsSeparateApprover,
   ownRecord,
   pageArgs,
   scopeBlocker,
@@ -257,7 +256,6 @@ export const setEmployees = mutationWithOrg({
           new Set(ids).size !== ids.length
         )
           return fail("PAY_ITEM_EMPLOYEES_INVALID", "set");
-        const requireSeparateApprover = await needsSeparateApprover(ctx);
         const plans: {
           employeeId: Id<"hrEmployees">;
           before: ItemEmployee | null;
@@ -265,7 +263,7 @@ export const setEmployees = mutationWithOrg({
         for (const [index, employeeId] of ids.entries()) {
           const employee = await employeeOf(ctx, employeeId);
           if (employee === null) return fail("NOT_FOUND", `employees.${index}`);
-          if (requireSeparateApprover && ownRecord(ctx, employee))
+          if (ownRecord(ctx, employee))
             return fail("OWN_PAY_FORBIDDEN", `employees.${index}`);
           const amount = args.set[index]?.amountSatang;
           if (amount !== undefined && (!isSatang(amount) || amount === 0))

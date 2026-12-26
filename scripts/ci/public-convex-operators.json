@@ -48,7 +48,6 @@
   "hr/payItems:list": "HR backend built before its screens (2026-12-19); the HR UI phase adds the caller.",
   "hr/payItems:save": "HR backend built before its screens (2026-12-19); the HR UI phase adds the caller.",
   "hr/payItems:setEmployees": "HR backend built before its screens (2026-12-19); the HR UI phase adds the caller.",
-  "hr/payrollReads:defer": "HR backend built before its screens (2026-12-19); the HR UI phase adds the caller.",
   "hr/payrollReads:run": "HR backend built before its screens (2026-12-19); the HR UI phase adds the caller.",
   "hr/payrollReads:runs": "HR backend built before its screens (2026-12-19); the HR UI phase adds the caller.",
   "hr/payrollReads:waiting": "HR backend built before its screens (2026-12-19); the HR UI phase adds the caller.",

@@ -57,7 +57,7 @@ export function HrPayslipsScreen({ rowId }: { readonly rowId?: string }) {
  */
 function OwnSlips({ linkedTo }: { readonly linkedTo: string | undefined }) {
   const t = useTranslations("Hr.payslips");
-  const { today = "", identityKey } = useHrAccess();
+  const { identityKey } = useHrAccess();
   const { sessionId } = useAuth();
   const [ownCursors, , ownPages] = useHrCursorStack("payslips:own");
   const [fileCursors, , filePages] = useHrCursorStack("payslips");
@@ -82,7 +82,7 @@ function OwnSlips({ linkedTo }: { readonly linkedTo: string | undefined }) {
       ? (imported?.items ?? [])
           // Nobody can open what a newer one replaced.
           .filter((row) => !row.superseded)
-          .map((row) => importedSlip(row, today))
+          .map((row) => importedSlip(row))
       : []),
   ];
   const loading = (!onlyFiles && own === undefined) || files === undefined;
@@ -95,7 +95,7 @@ function OwnSlips({ linkedTo }: { readonly linkedTo: string | undefined }) {
     elsewhere ? { rowId: linkedTo } : "skip",
   );
   const found = exact?.ok && exact.value.ok ? exact.value.item : null;
-  const extra = found && !found.superseded ? [importedSlip(found, today)] : [];
+  const extra = found && !found.superseded ? [importedSlip(found)] : [];
   const linkedId = found?.superseded
     ? listed.find(
         (slip) => slip.source === "IMPORT" && slip.from === found.from,

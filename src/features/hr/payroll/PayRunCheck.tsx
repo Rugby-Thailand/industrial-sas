@@ -17,13 +17,16 @@ import { PAYROLL_CODES } from "@/lib/navigationHr";
 import { WriteFeedback } from "../HrShared";
 import { PayLock } from "../parts/PayLock";
 import { shortName } from "../parts/shortName";
+import { dayInPeriod } from "../periods/month";
 import {
   useFreshAccess,
   type FreshAccess,
   type Shown,
 } from "../useFreshAccess";
 import { openEverybody, openRun, type RunAmounts } from "./amounts";
+import { WithdrawnBankFile } from "./BankFiles";
 import { ChangedPeople, type Choice } from "./ChangedPeople";
+import { PayDay } from "./PayDay";
 import { PayPeople, RowBars } from "./PayPeople";
 import { Standing, TotalAndApproval } from "./PayRunApproval";
 import { PaymentCount, RecordPayments } from "./PayRunPayments";
@@ -36,6 +39,7 @@ import {
 } from "./payRun";
 import { PaySteps, Working } from "./PayRunPrepare";
 import { RunFiles } from "./RunFiles";
+import { UnpaidDays } from "./UnpaidDays";
 import type { RunWork } from "./useRunWork";
 
 /** What a check lets somebody do with the people it lists. */
@@ -68,10 +72,11 @@ export function PayRunCheck({
   return (
     <div className="space-y-5">
       <PaySteps current={payStep(run, true)} />
-      <div className="space-y-1 empty:hidden">
+      <div className="space-y-1">
         {run.work ? <Working run={run} work={work} /> : null}
         <Standing run={run} work={work} />
         {approved ? <PaymentCount run={run} paymentsOn={paymentsOn} /> : null}
+        <PayDay run={run} work={work} />
       </div>
       {work.pending ? null : (
         <WriteFeedback
@@ -80,6 +85,8 @@ export function PayRunCheck({
           onRetry={() => void work.retry()}
         />
       )}
+      {approved ? null : <WithdrawnBankFile files={run.bankFiles} />}
+      {approved ? null : <UnpaidDays run={run} work={work} />}
       {access.shown === null ? (
         <PayLock
           access={access}
@@ -95,8 +102,15 @@ export function PayRunCheck({
         />
       )}
       {approved ? (
-        <RunFiles run={run} paymentsOn={paymentsOn} hasFund={hasFund} />
+        <RunFiles
+          run={run}
+          work={work}
+          paymentsOn={paymentsOn}
+          hasFund={hasFund}
+        />
       ) : null}
+      {/* All of it is decided by now: kept to be looked up. */}
+      {approved ? <UnpaidDays run={run} work={work} /> : null}
       {run.status === "CALCULATED" ? <Again run={run} work={work} /> : null}
     </div>
   );
@@ -109,12 +123,31 @@ function Again({ run, work }: People) {
   const canManage = useHrCan(PAYROLL_CODES.manage);
   const outcome = useQuery(
     payrollRefs.proposal,
-    canManage ? { payMonth: run.payMonth, part: run.part } : "skip",
+    canManage
+      ? { payMonth: run.payMonth, part: run.part, runId: run._id }
+      : "skip",
   );
   if (!canManage) return null;
   const dates = outcome?.ok && outcome.value.ok ? outcome.value : undefined;
-  const moved =
-    dates !== undefined && (dates.from !== run.from || dates.to !== run.to);
+  const news =
+    dates === undefined
+      ? []
+      : [
+          ...(dates.from === run.from && dates.to === run.to
+            ? []
+            : [
+                t("datesChanged", {
+                  range: payRangeText(dates.from, dates.to, locale),
+                }),
+              ]),
+          ...(dates.payDate === run.payDate
+            ? []
+            : [
+                t("payDay.changed", {
+                  date: dayInPeriod(dates.payDate, locale),
+                }),
+              ]),
+        ];
   return (
     <div className="-ml-2 space-y-1">
       <Button
@@ -122,19 +155,17 @@ function Again({ run, work }: People) {
         variant="ghost"
         pending={work.pending}
         disabled={work.locked}
-        onClick={() => void (moved ? work.startOver(run) : work.calculate(run))}
+        onClick={() => void work.calculate(run)}
         data-testid="hr-pay-again"
       >
         <RefreshCw aria-hidden="true" />
         {t("again")}
       </Button>
-      {moved ? (
-        <p className="px-3 text-xs leading-5 text-muted">
-          {t("datesChanged", {
-            range: payRangeText(dates.from, dates.to, locale),
-          })}
+      {news.map((line) => (
+        <p key={line} className="px-3 text-xs leading-5 text-muted">
+          {line}
         </p>
-      ) : null}
+      ))}
     </div>
   );
 }
@@ -375,8 +406,16 @@ function Aside({
       {gone === undefined || gone.length === 0 ? null : (
         <Names
           label={t("gone", { month: shortMonth(run.changes!.since, locale) })}
+          more={run.changes?.goneMore}
         >
           {gone.map((one) => (
+            <span key={one.employeeId}>{shortName(one.name)}</span>
+          ))}
+        </Names>
+      )}
+      {run.owing.people.length === 0 ? null : (
+        <Names label={t("owing")} more={run.owing.more}>
+          {run.owing.people.map((one) => (
             <span key={one.employeeId}>{shortName(one.name)}</span>
           ))}
         </Names>
@@ -413,17 +452,26 @@ function Aside({
   );
 }
 
-const Names = ({
+function Names({
   label,
+  more = 0,
   children,
 }: {
   readonly label: string;
+  /** People who are only counted. */
+  readonly more?: number | undefined;
   readonly children: ReactNode;
-}) => (
-  <section aria-label={label}>
-    <h2 className="text-[0.8125rem] leading-6 text-muted">{label}</h2>
-    <div className="flex flex-wrap items-center gap-x-4 text-text">
-      {children}
-    </div>
-  </section>
-);
+}) {
+  const t = useTranslations("Hr.payRun");
+  return (
+    <section aria-label={label}>
+      <h2 className="text-[0.8125rem] leading-6 text-muted">{label}</h2>
+      <div className="flex flex-wrap items-center gap-x-4 text-text">
+        {children}
+        {more === 0 ? null : (
+          <span className="text-muted">{t("others", { count: more })}</span>
+        )}
+      </div>
+    </section>
+  );
+}

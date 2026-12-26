@@ -437,6 +437,8 @@ export const FEATURE_REGISTRY = {
       hr("payrollPayments"),
       hr("payrollReads"),
       hr("payrollFiles"),
+      hr("payrollBankFiles"),
+      hr("payrollUnpaid"),
       hr("bonuses"),
       hr("claimPayments"),
       hr("leavePay"),

@@ -21,6 +21,7 @@ export interface Slip {
   readonly from: string;
   readonly to: string;
   readonly payDate: string;
+  /** Somebody recorded the payment here. */
   readonly paid: boolean;
   /** It replaced one that was already out. */
   readonly corrected: boolean;
@@ -37,15 +38,18 @@ export const payrollSlip = (row: Own): Slip => ({
   corrected: false,
 });
 
-/** A file names no pay month, so it is the one its period ends in. */
-export const importedSlip = (row: Imported, today: string): Slip => ({
+/**
+ * A file names no pay month, so it is the one its period ends in. It gives the
+ * day of payment; whether anybody was paid is recorded nowhere here.
+ */
+export const importedSlip = (row: Imported): Slip => ({
   id: row.id,
   source: "IMPORT",
   month: row.to.slice(0, 7),
   from: row.from,
   to: row.to,
   payDate: row.paymentDate,
-  paid: row.paymentDate <= today,
+  paid: false,
   corrected: row.version > 1,
 });
 

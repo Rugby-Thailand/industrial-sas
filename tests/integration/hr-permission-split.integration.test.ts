@@ -198,14 +198,22 @@ const SINCE: Readonly<Record<string, readonly string[]>> = {
   "hr/teamToday:groups": ["hr.team.review"],
   "hr/teamToday:page": ["hr.team.review"],
   "hr/teamToday:remind": ["hr.team.review"],
+  "hr/payrollBankFiles:accounts": ["hr.payroll.read"],
+  "hr/payrollBankFiles:approveAccounts": ["hr.payroll.approve"],
   "hr/payrollReads:changes": ["hr.payroll.read"],
   "hr/payrollReads:month": ["hr.payroll.read"],
   "hr/payrollReads:totals": ["hr.payroll.read"],
   "hr/payrollRuns:sendBack": ["hr.payroll.approve"],
+  "hr/payrollSettings:preview": ["hr.payroll.read"],
+  "hr/payrollUnpaid:list": ["hr.payroll.read"],
+  "hr/payrollUnpaid:settle": ["hr.payroll.manage"],
   "hr/payslipOverview:overview": ["hr.payslips.manage"],
   "hr/payslips:importAmounts": ["hr.payslips.manage"],
   "hr/payViews:list": ["access.roles.read"],
 };
+
+/** Functions that are no longer there, since nothing called them. */
+const REMOVED: readonly string[] = ["hr/payrollReads:defer"];
 
 const OPENS: Readonly<Record<string, readonly string[]>> = {
   ...recorded.opens,
@@ -453,7 +461,7 @@ describe("every public HR function answers as it did before the split", () => {
     expect(Object.keys(recorded.opens)).toHaveLength(280);
     expect(
       Object.keys(OPENS).filter((name) => !PUBLIC_FUNCTIONS.includes(name)),
-    ).toEqual([]);
+    ).toEqual(REMOVED);
     expect(
       PUBLIC_FUNCTIONS.filter((name) => !((RENAMED[name] ?? name) in OPENS)),
     ).toEqual([]);

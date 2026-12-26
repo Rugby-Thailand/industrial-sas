@@ -125,7 +125,9 @@ export const hrEmployeeProfileTables = {
       ...paymentFields,
       ...audit,
     }),
-  ).index("by_orgId_employeeId", byOrg("employeeId")),
+  )
+    .index("by_orgId_employeeId", byOrg("employeeId"))
+    .index("by_orgId_updatedAt", byOrg("updatedAt")),
   /** Append-only effective-dated lifecycle events; never patched or deleted. */
   hrEmploymentEvents: defineTable(
     tenantFields({

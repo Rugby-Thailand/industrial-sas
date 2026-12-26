@@ -19,7 +19,6 @@ import {
   created,
   employeeOf,
   MAX_BATCH,
-  needsSeparateApprover,
   ownRecord,
   pageArgs,
   salariesOf,
@@ -81,11 +80,10 @@ async function paidThrough(ctx: TenantFunctionContext, employeeId: string) {
 async function editable(
   ctx: TenantFunctionContext,
   employeeId: string,
-  separate: boolean,
 ): Promise<{ employee: Employee } | Refusal> {
   const employee = await employeeOf(ctx, employeeId);
   if (employee === null) return fail("NOT_FOUND", "employeeId");
-  return separate && ownRecord(ctx, employee)
+  return ownRecord(ctx, employee)
     ? fail("OWN_PAY_FORBIDDEN", "employeeId")
     : { employee };
 }
@@ -261,15 +259,10 @@ export const saveMany = mutationWithOrg({
         );
         if (new Set(keys).size !== keys.length)
           return fail("SALARY_ROWS_DUPLICATE", "rows");
-        const requireSeparateApprover = await needsSeparateApprover(ctx);
         const plans: { employee: Employee; before: Salary | null }[] = [];
         for (const [index, row] of rows.entries()) {
           const at = (field: string) => `rows.${index}.${field}`;
-          const found = await editable(
-            ctx,
-            row.employeeId,
-            requireSeparateApprover,
-          );
+          const found = await editable(ctx, row.employeeId);
           if ("error" in found) return fail(found.error.code, at("employeeId"));
           if (!isIsoDate(row.effectiveDate))
             return fail("DATE_INVALID", at("effectiveDate"));
@@ -337,12 +330,7 @@ export const remove = mutationWithOrg({
         const salary = await ctx.tenantDb.get<Salary>("hrSalaries", id);
         if (salary === null) return fail("NOT_FOUND", "id");
         if (salary.version !== expectedVersion) return fail("VERSION_CONFLICT");
-        const requireSeparateApprover = await needsSeparateApprover(ctx);
-        const found = await editable(
-          ctx,
-          salary.employeeId,
-          requireSeparateApprover,
-        );
+        const found = await editable(ctx, salary.employeeId);
         if ("error" in found) return found;
         const paid = await paidThrough(ctx, salary.employeeId);
         if (paid !== null && salary.effectiveDate <= paid)
@@ -411,12 +399,7 @@ export const saveProfile = mutationWithOrg({
       run: async () => {
         const scope = scopeBlocker(ctx);
         if (scope) return scope;
-        const requireSeparateApprover = await needsSeparateApprover(ctx);
-        const found = await editable(
-          ctx,
-          args.employeeId,
-          requireSeparateApprover,
-        );
+        const found = await editable(ctx, args.employeeId);
         if ("error" in found) return found;
         const before = await profileOf(ctx, args.employeeId);
         if ((before?.version ?? 0) !== args.expectedVersion)
@@ -466,12 +449,7 @@ export const saveProvident = mutationWithOrg({
       run: async () => {
         const scope = scopeBlocker(ctx);
         if (scope) return scope;
-        const requireSeparateApprover = await needsSeparateApprover(ctx);
-        const found = await editable(
-          ctx,
-          args.employeeId,
-          requireSeparateApprover,
-        );
+        const found = await editable(ctx, args.employeeId);
         if ("error" in found) return found;
         const before = await providentOf(ctx, args.employeeId);
         if ((before?.version ?? 0) !== args.expectedVersion)

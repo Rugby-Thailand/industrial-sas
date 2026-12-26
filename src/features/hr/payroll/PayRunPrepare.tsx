@@ -2,7 +2,7 @@
 
 import { CircleAlert, CircleCheck, Clock } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { useHrCan } from "@/components/providers/HrAccessProvider";
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,10 @@ import { HrInlineError, HrQueryState, WriteFeedback } from "../HrShared";
 import { keepWords } from "../parts/keepWords";
 import { StepTrack } from "../parts/StepTrack";
 import { dayInPeriod } from "../periods/month";
+import { DaysNote } from "./PayDates";
+import { PayDayButton, PayDayForm } from "./PayDay";
 import {
+  hasOwnDates,
   PAY_STEPS,
   payRangeText,
   payStep,
@@ -29,6 +32,7 @@ import {
   type PaySite,
   type PayStep,
 } from "./payRun";
+import { UnpaidDays } from "./UnpaidDays";
 import type { RunWork } from "./useRunWork";
 
 /** Where the run stands, on one line. */
@@ -116,7 +120,13 @@ export function PayRunPrepare({
   const t = useTranslations("Hr.payRun");
   const locale = useLocale();
   const canManage = useHrCan(PAYROLL_CODES.manage);
-  const outcome = useQuery(payrollRefs.proposal, { payMonth, part });
+  const [settingDay, setSettingDay] = useState(false);
+  // Dates of its own stay; all others follow the settings.
+  const outcome = useQuery(payrollRefs.proposal, {
+    payMonth,
+    part,
+    ...(run === undefined ? {} : { runId: run._id }),
+  });
   return (
     <HrQueryState outcome={outcome}>
       {() => {
@@ -130,7 +140,6 @@ export function PayRunPrepare({
           );
         const { from, to } = value;
         const closed = value.sites.map((site) => placeClosed(site, from, to));
-        const moved = run !== undefined && (run.from !== from || run.to !== to);
         return (
           <div className="space-y-5">
             <PaySteps
@@ -138,6 +147,14 @@ export function PayRunPrepare({
             />
             {run?.work ? (
               <Working run={run} work={work} />
+            ) : settingDay ? (
+              <PayDayForm
+                payMonth={payMonth}
+                payDate={value.payDate}
+                run={run}
+                work={work}
+                onDone={() => setSettingDay(false)}
+              />
             ) : (
               <NextStep
                 action={
@@ -146,9 +163,7 @@ export function PayRunPrepare({
                       type="button"
                       pending={work.pending}
                       disabled={work.locked}
-                      onClick={() =>
-                        void (moved ? work.startOver(run) : work.calculate(run))
-                      }
+                      onClick={() => void work.calculate(run)}
                       data-testid="hr-pay-calculate"
                     >
                       {t("calculate")}
@@ -156,13 +171,19 @@ export function PayRunPrepare({
                   ) : undefined
                 }
               >
-                {t("range", {
-                  range: payRangeText(from, to, locale),
-                  date: dayInPeriod(
-                    run && !moved ? run.payDate : value.payDate,
-                    locale,
-                  ),
-                })}
+                {t("time", { range: payRangeText(from, to, locale) })}
+                {run !== undefined && hasOwnDates(run) ? null : (
+                  <DaysNote days={value.days} usual={value.usual} />
+                )}
+                <span className="flex items-center gap-1">
+                  {t("payDay.on", {
+                    date: dayInPeriod(value.payDate, locale),
+                  })}
+                  <PayDayButton
+                    work={work}
+                    onOpen={() => setSettingDay(true)}
+                  />
+                </span>
                 {canManage ? null : (
                   <span className="block text-muted">{t("notCalculated")}</span>
                 )}
@@ -186,6 +207,7 @@ export function PayRunPrepare({
                 onRetry={() => void work.retry()}
               />
             )}
+            {run === undefined ? null : <UnpaidDays run={run} work={work} />}
             <Places sites={value.sites} closed={closed} from={from} />
             {timeRulesFrom === null ? (
               <Unset>{t("timeRulesUnset")}</Unset>

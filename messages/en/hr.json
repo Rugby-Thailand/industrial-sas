@@ -1045,12 +1045,18 @@
       "SALARY_MISSING": "No salary is set",
       "SEPARATE_APPROVER_REQUIRED": "Somebody else has to approve this",
       "PAYROLL_ALREADY_PAID": "Somebody was already paid. It cannot be opened again",
-      "PAYROLL_LATER_RUN_CONFIRMED": "A later month is approved. This one cannot be opened again",
+      "PAYROLL_LATER_RUN_CONFIRMED": "A later pay run is approved. This one cannot be opened again",
       "PAYROLL_PAYMENTS_OFF": "The company does not pay from here yet",
       "PAYROLL_FILE_INCOMPLETE": "The file does not match this pay run, so it was not saved. Try again",
       "PAYMENT_ROWS_INVALID": "Check the people paid",
       "PAYMENT_ALREADY_RECORDED": "Somebody already recorded this payment",
-      "PAYMENT_TEXT_INVALID": "This is too long"
+      "PAYMENT_TEXT_INVALID": "This is too long",
+      "PAY_DAYS_NONE": "This cut-off leaves no days to pay, because they are already paid. Choose another day",
+      "PAY_MONTH_HALF_DONE": "The first half of the month is approved. Approve the second half, then change to once a month",
+      "PAYROLL_DAYS_OPEN": "Some days are not paid yet, and nobody has said what becomes of them",
+      "PAYROLL_DAYS_MANY": "More than 93 days. Use a separate run",
+      "PAYROLL_BANK_FILE_MADE": "The bank file was downloaded. State first that the bank did not pay it",
+      "PAY_ACCOUNT_OWN_CHANGE": "You changed this account yourself, so somebody else has to approve it"
     },
     "selfService": {
       "title": "Your tasks",
@@ -3193,7 +3199,9 @@
         "open": "{count, plural, one {# workplace} other {# workplaces}} not closed",
         "check": "To check",
         "approve": "Waiting for you to approve",
-        "sentBack": "Sent back to fix"
+        "sentBack": "Sent back to fix",
+        "daysOpen": "Some days are not paid yet",
+        "own": "Separate run, {month}: {names}"
       },
       "sentBack": "{name} sent it back to fix",
       "youSentBack": "You sent it back to {name}",
@@ -3210,7 +3218,9 @@
         "by": "{name} approved",
         "byYou": "You approved",
         "reopen": "Open to fix",
-        "reopenWhy": "Why open it again"
+        "reopenWhy": "Why open it again",
+        "bankDidNotPay": "The bank did not pay the downloaded file",
+        "bankDidPay": "If the bank paid it, this cannot be opened again. Record the payment instead"
       },
       "reason": {
         "noAmounts": "Write no amounts here",
@@ -3239,7 +3249,8 @@
           "PAYMENT_DETAILS_MISSING": "No bank account",
           "NATIONAL_ID_MISSING": "No national ID",
           "NOTHING_TO_PAY": "Nothing to pay",
-          "OTHER": "Needs a look"
+          "OTHER": "Needs a look",
+          "ACCOUNT_CHANGED": "Account changed since the approval"
         },
         "gap": "{why}: {count, plural, one {# person} other {# people}}"
       },
@@ -3249,9 +3260,6 @@
         "count": "{paid} of {count, plural, one {# person} other {# people}} paid",
         "allPaid": "Everybody is paid",
         "record": "Record as paid",
-        "ask": "Record {count, plural, one {# person} other {# people}} as paid?",
-        "yes": "Yes, paid",
-        "cancel": "Cancel",
         "each": "One by one",
         "paid": "Paid",
         "failed": "Transfer failed",
@@ -3259,8 +3267,79 @@
         "returned": "Money came back",
         "failedWhy": "Why the transfer failed",
         "returnedWhy": "Why the money came back",
-        "save": "Save"
-      }
+        "save": "Save",
+        "close": "Close",
+        "group": "{how} · {count, plural, one {# person} other {# people}}",
+        "paidGroup": "Record as paid: {what}",
+        "via": {
+          "FILE": "In the bank file",
+          "BANK": "By bank transfer",
+          "NOT_IN_FILE": "Has an account, not in the file",
+          "CASH": "Cash",
+          "NO_ACCOUNT": "No bank account",
+          "NOTHING": "Nothing to pay"
+        }
+      },
+      "dates": {
+        "more": "{count, plural, one {# day} other {# days}} more than usual, because the cut-off changed",
+        "fewer": "{count, plural, one {# day} other {# days}} fewer than usual, because they are already paid"
+      },
+      "unpaid": {
+        "title": "Earlier days not paid yet",
+        "settled": "Earlier days",
+        "days": "{count, plural, one {# day} other {# days}}",
+        "here": "Pay here",
+        "hereName": "Pay {name}’s unpaid days in this run",
+        "everybodyHere": "Pay everybody here",
+        "ownRun": "Separate run",
+        "nothing": "Nothing owed",
+        "why": "Why nothing is owed",
+        "others": "Other choices for {name}",
+        "again": "Choose again for {name}",
+        "inOwnRun": "Separate run, {month}",
+        "more": "Show more",
+        "is": {
+          "HERE": "Paid here",
+          "NOTHING": "Nothing owed"
+        }
+      },
+      "own": {
+        "title": "Separate runs",
+        "of": "For {month}",
+        "only": "Only {names}",
+        "drop": "Drop this run",
+        "keep": "Keep it",
+        "ask": "Drop this run and choose again how to pay?",
+        "is": {
+          "DRAFT": "Not calculated yet",
+          "CALCULATED": "Waiting for approval",
+          "CONFIRMED": "Approved",
+          "PAID": "Paid"
+        }
+      },
+      "bankFile": {
+        "made": "Bank files downloaded",
+        "people": "{count, plural, one {# person} other {# people}}",
+        "withdrawn": "File withdrawn, the bank did not pay it",
+        "changed": "Accounts changed since the approval",
+        "changedHint": "The bank file leaves these people out until the approver approves them again",
+        "changedBy": "Changed by {name}",
+        "changedMore": "There may be more. Approve these and look again",
+        "approve": "Approve account",
+        "approveName": "Approve the new account of {name}"
+      },
+      "payDay": {
+        "label": "Pay day",
+        "on": "Pays {date}",
+        "change": "Change the pay day",
+        "changed": "The pay day changed. Calculating again pays on {date}",
+        "taxYear": "Tax counts in {year}",
+        "outside": "{count, plural, one {Choose a day this month or next month} other {Choose a day this month or in the next # months}}",
+        "save": "Save",
+        "cancel": "Cancel"
+      },
+      "owing": "Still owe money, and are not paid in this run",
+      "time": "Time {range}"
     },
     "payRules": {
       "title": "How you pay",
@@ -3317,7 +3396,10 @@
       "advances": "Advances to pay back",
       "advancesMore": "{count, plural, other {#+ people}}",
       "seesPay": "These files show pay. You can see it, as today.",
-      "advancesCount": "{count, plural, one {# person} other {# people}}"
+      "advancesCount": "{count, plural, one {# person} other {# people}}",
+      "before": "Earlier months",
+      "sentMore": "{count, plural, other {#+ sent}}",
+      "waitingMore": "{count, plural, other {#+ not sent}}"
     }
   }
 }

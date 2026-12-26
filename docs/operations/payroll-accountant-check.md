@@ -27,7 +27,12 @@ arithmetic is `convex/model/hr/payrollCalc.ts`. A change needs a deploy.
   allowances are saved.
 - The year's salary is projected and its tax spread over the pays that are left.
   Overtime and bonuses carry their whole extra tax in the month they are paid.
-- The tax month and year follow the pay day, not the days worked.
+- The tax month and year follow the pay day, not the days worked. December paid
+  in January is income of the new year. Whoever prepares a run can set its pay
+  day until it is approved, and the page says when that changes the tax year.
+- Paid twice a month, both halves carry the company's one pay day until somebody
+  sets another for the first half. Check that each run shows the day the money
+  really goes out.
 - Income, tax, social security and fund savings from before the first month here
   must be entered for each person, else the projection starts from zero.
 - A person without saved details is taxed automatically.
@@ -44,6 +49,22 @@ arithmetic is `convex/model/hr/payrollCalc.ts`. A change needs a deploy.
   day. Both numbers are the company's own answers.
 - A part month pays the calendar days employed out of the days in the period.
   Unpaid absence and leave are cut by the company's days in a month instead.
+- After a change of cut-off the first month is longer or shorter once. Each added
+  day pays the monthly salary ÷ the company's days in a month. A shorter month
+  pays its days out of the days it usually has. Allowances that come every month
+  follow the same rule. Check that this is what the company agreed with staff,
+  and what it means for social security in that month.
+- Paid twice a month, somebody who leaves in the first half gets their final pay
+  with it: their days, their part of the monthly allowances, the repayments due
+  and the month's tax. An allowance for no absence or lateness looks at the whole
+  month, not at one half.
+- Days an earlier month missed, because somebody was entered late or left out,
+  are paid with the next run or in a run of their own. Each day earns what its own
+  month would have paid. With the next run they count as wage of that month, for
+  social security and its limit; in a run of their own they count for the month
+  they belong to. Tax follows the pay day in both. Check which of the two is right
+  for social security, and whether the return of the earlier month needs a
+  correction.
 - Overtime rates come from the approved overtime. Check which hours count as
   workday overtime, holiday work and holiday overtime, and at which rate.
 - Lateness takes nothing from the salary. It only ends an allowance that is for
@@ -68,3 +89,4 @@ arithmetic is `convex/model/hr/payrollCalc.ts`. A change needs a deploy.
   whether the company must also show its name and tax number, or give a PDF:
   payslips calculated here have none.
 - An imported payslip shows what its file says. Nothing is calculated again.
+  It gives the pay day of the file, never “paid”: no payment is recorded for it.

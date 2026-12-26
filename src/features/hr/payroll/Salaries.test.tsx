@@ -2,6 +2,7 @@ import {
   pay,
   refusedWith,
   renderPay,
+  renderPayOn,
   setTabHidden,
   signInWith,
   written,
@@ -23,6 +24,8 @@ import { payrollRefs } from "@/lib/convex/payrollApi";
 
 import { PayTab } from "../person/PayTab";
 import { HrSalariesScreen } from "./SalariesScreen";
+
+const renderSalaries = renderPayOn("salaries");
 
 const PEOPLE = [
   {
@@ -94,7 +97,7 @@ afterEach(() => {
 });
 
 it("asks the server for no amount before somebody signs in again", () => {
-  renderPay(<HrSalariesScreen />);
+  renderSalaries(<HrSalariesScreen />);
   expect(screen.getByText("Sign in again to see amounts")).toBeInTheDocument();
   expect(screen.queryByText("Somying")).not.toBeInTheDocument();
   expect(pay.opened).not.toHaveBeenCalled();
@@ -103,7 +106,7 @@ it("asks the server for no amount before somebody signs in again", () => {
 
 it("asks nothing of a member who may not read payroll", () => {
   signInWith("hr.payslips.manage");
-  renderPay(<HrSalariesScreen />);
+  renderSalaries(<HrSalariesScreen />);
   expect(screen.getByTestId("hr-denied")).toBeInTheDocument();
   cleanup();
   renderPay(<PayTab employeeId="e1" />);
@@ -116,7 +119,7 @@ it("opens Clerk for a sign-in that is too old and repeats the same request", asy
   pay.opened
     .mockReturnValueOnce(refusedWith("REVERIFICATION_REQUIRED", "5"))
     .mockReturnValueOnce(written({ items: PEOPLE, nextCursor: null }));
-  renderPay(<HrSalariesScreen />);
+  renderSalaries(<HrSalariesScreen />);
   signIn();
   await screen.findByText(AMOUNT);
   expect(pay.signInAgain).toHaveBeenCalledWith({
@@ -135,7 +138,7 @@ it("opens Clerk for a sign-in that is too old and repeats the same request", asy
 it("stays locked, without an error, when the sign-in dialog is closed", async () => {
   pay.cancel = true;
   answers({ "hr/salary:list": refusedWith("REVERIFICATION_REQUIRED") });
-  renderPay(<HrSalariesScreen />);
+  renderSalaries(<HrSalariesScreen />);
   signIn();
   await waitFor(() => expect(pay.signInAgain).toHaveBeenCalledOnce());
   await waitFor(() => expect(screen.getByTestId("hr-pay-open")).toBeEnabled());
@@ -145,7 +148,7 @@ it("stays locked, without an error, when the sign-in dialog is closed", async ()
 
 it("stays locked and says so when a second sign-in is still not recent", async () => {
   answers({ "hr/salary:list": refusedWith("REVERIFICATION_REQUIRED") });
-  renderPay(<HrSalariesScreen />);
+  renderSalaries(<HrSalariesScreen />);
   signIn();
   expect(await screen.findByRole("alert")).not.toBeEmptyDOMElement();
   expect(pay.opened).toHaveBeenCalledTimes(2);
@@ -156,7 +159,7 @@ it.each<[string, () => void]>([
   ["the tab is put away", () => setTabHidden(true)],
   ["the page is left", () => void fireEvent(window, new Event("pagehide"))],
 ])("hides amounts when %s", async (_when, leave) => {
-  renderPay(<HrSalariesScreen />);
+  renderSalaries(<HrSalariesScreen />);
   signIn();
   await screen.findByText(AMOUNT);
   act(() => leave());
@@ -165,7 +168,7 @@ it.each<[string, () => void]>([
 });
 
 it("hides amounts when the account's session changes", async () => {
-  const view = renderPay(<HrSalariesScreen />);
+  const view = renderSalaries(<HrSalariesScreen />);
   signIn();
   await screen.findByText(AMOUNT);
   pay.auth.sessionId = "session-b";
@@ -182,7 +185,7 @@ it("hides amounts when the time the server gave is over", async () => {
       expiresAt: Date.now() + 2_000,
     }),
   });
-  renderPay(<HrSalariesScreen />);
+  renderSalaries(<HrSalariesScreen />);
   await act(async () => {
     signIn();
     for (let turn = 0; turn < 10; turn += 1) await Promise.resolve();
@@ -198,7 +201,7 @@ it("drops an answer that arrives after the tab was put away", async () => {
   pay.opened.mockImplementation(
     () => new Promise((settle) => void (resolve = settle)),
   );
-  renderPay(<HrSalariesScreen />);
+  renderSalaries(<HrSalariesScreen />);
   signIn();
   await waitFor(() => expect(pay.opened).toHaveBeenCalledOnce());
   act(() => setTabHidden(true));
@@ -207,7 +210,7 @@ it("drops an answer that arrives after the tab was put away", async () => {
 });
 
 it("lists everybody, says who has no salary, and keeps people who left aside", async () => {
-  renderPay(<HrSalariesScreen />);
+  renderSalaries(<HrSalariesScreen />);
   signIn();
   const list = await screen.findByRole("list", { name: "Salaries" });
   expect(within(list).getAllByTestId("hr-salary-row")).toHaveLength(2);
@@ -222,7 +225,7 @@ it("lists everybody, says who has no salary, and keeps people who left aside", a
 });
 
 it("reads one person's pay as a look of its own, and drops it for the next person", async () => {
-  renderPay(<HrSalariesScreen />);
+  renderSalaries(<HrSalariesScreen />);
   signIn();
   fireEvent.click(await screen.findByText("Somying"));
   await screen.findByTestId("hr-person-pay");

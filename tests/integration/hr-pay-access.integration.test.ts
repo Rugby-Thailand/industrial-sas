@@ -673,11 +673,13 @@ describe("queries", () => {
     // The scan reached what it is about, and most of the module with it.
     expect(answered).toEqual(
       expect.arrayContaining([
+        "hr/payrollBankFiles:accounts",
         "hr/payrollReads:month",
         "hr/payrollReads:run",
         "hr/payrollReads:runs",
         "hr/payrollSettings:get",
         "hr/payrollSettings:proposal",
+        "hr/payrollUnpaid:list",
         "hr/payslips:imports",
         "hr/peopleReports:report",
         "hr/payViews:list",

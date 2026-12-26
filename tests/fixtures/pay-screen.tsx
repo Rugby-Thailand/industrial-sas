@@ -12,6 +12,8 @@ import { getFunctionName } from "convex/server";
 import type { ComponentProps, ReactElement } from "react";
 import { vi } from "vitest";
 
+import type { HrMessageWorkflow } from "@/i18n/hrClientMessages";
+
 import { getTestMutation } from "./convex-mutation";
 import { configuredEnvironment, renderWithIntl } from "./intl-render";
 
@@ -127,13 +129,23 @@ export function signInWith(...permissions: string[]) {
   pay.access.permissions = permissions;
 }
 
-export const renderPay = (ui: ReactElement, locale: "en" | "th" = "en") =>
+export const renderPay = (
+  ui: ReactElement,
+  locale: "en" | "th" = "en",
+  hrWorkflow?: HrMessageWorkflow,
+) =>
   renderWithIntl(ui, {
     locale,
     environment: configuredEnvironment,
     workspace: false,
     preserveProviders: true,
+    ...(hrWorkflow === undefined ? {} : { hrWorkflow }),
   });
+
+/** Draws with only the words this page sends, so a missing one fails here. */
+export const renderPayOn =
+  (hrWorkflow: HrMessageWorkflow) => (ui: ReactElement, locale?: "en" | "th") =>
+    renderPay(ui, locale, hrWorkflow);
 
 /** The tab is put away, or taken out again. */
 export function setTabHidden(hidden: boolean) {

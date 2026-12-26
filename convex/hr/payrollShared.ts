@@ -46,18 +46,25 @@ export const created = (ctx: TenantFunctionContext) => ({
 
 export type Settings = Doc<"hrPayrollSettings">;
 /**
+ * Not the company's to answer: two people decide pay, and staff see a payslip
+ * once it is paid. The fields stay for what was stored before that was fixed.
+ */
+export const FIXED_SETTINGS = {
+  requireSeparateApprover: true,
+  payslipRelease: "PAID",
+} as const;
+/**
  * How the company pays, or null until somebody says so. There is no default:
  * a guessed cut-off date or divisor would become somebody's pay.
  */
 export const settingsOf = async (
   ctx: TenantFunctionContext,
-): Promise<Settings | null> =>
-  await ctx.tenantDb
+): Promise<Settings | null> => {
+  const settings = await ctx.tenantDb
     .byIndex<Settings>("hrPayrollSettings", "by_orgId", [])
     .unique();
-/** Two people decide pay, also before anything is saved. */
-export const needsSeparateApprover = async (ctx: TenantFunctionContext) =>
-  (await settingsOf(ctx))?.requireSeparateApprover ?? true;
+  return settings && { ...settings, ...FIXED_SETTINGS };
+};
 
 export const employeeOf = async (ctx: TenantFunctionContext, id: string) =>
   await ctx.tenantDb.get<Employee>("hrEmployees", id);
@@ -74,8 +81,8 @@ export const salariesOf = async (
     .all(MAX_SALARY_CHANGES);
 
 /**
- * Nobody decides their own pay while a separate approver is required: the
- * actor is, or was, the account of this employee.
+ * Nobody decides their own pay: the actor is, or was, the account of this
+ * employee.
  */
 export const ownRecord = (ctx: TenantFunctionContext, employee: Employee) =>
   employee.userId === ctx.tenant.actor._id ||

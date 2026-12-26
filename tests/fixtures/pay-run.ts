@@ -21,6 +21,11 @@ export const RUN = {
   cautions: [{ code: "PAYMENT_DETAILS_MISSING", people: 1 }],
   leftOut: [],
   notices: [],
+  owing: { people: [], more: 0 },
+  bankFiles: [],
+  chosen: null,
+  people: [],
+  daysOpen: false,
   work: null,
   calculatedByMe: true,
 };
@@ -54,6 +59,7 @@ export const row = (
   attention,
   salaries: [{ payType: "MONTHLY" }],
   payment: { status: "UNPAID", attempts: 0 },
+  via: "FILE",
   lines: [line("SALARY", "SALARY", 1_800_000), line("SSO", "SSO", 87_500)],
   issues: [],
   warnings: [],
@@ -91,6 +97,8 @@ export const PLACES = {
   from: RUN.from,
   to: RUN.to,
   payDate: RUN.payDate,
+  days: 30,
+  usual: 30,
   parts: 1,
   ratesKnown: true,
   sites: [
@@ -103,7 +111,7 @@ export const PLACES = {
 };
 
 export const monthWith = (runs: readonly object[], extra: object = {}) =>
-  ready({ payMonth: "2026-12", paymentsOn: false, runs, ...extra });
+  ready({ payMonth: "2026-12", paymentsOn: false, runs, own: [], ...extra });
 
 /** What the page's live queries answer for these runs. */
 export const liveMonth = (month: unknown): Record<string, unknown> => ({
@@ -114,6 +122,8 @@ export const liveMonth = (month: unknown): Record<string, unknown> => ({
     workRulesFrom: "2026-01-01",
   }),
   "hr/payrollSettings:proposal": ready(PLACES),
+  "hr/payrollUnpaid:list": ready({ items: [], nextCursor: null }),
+  "hr/payrollBankFiles:accounts": ready({ items: [], more: false }),
 });
 
 /** What the audited commands answer: the total, the changes, everybody. */

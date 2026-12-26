@@ -2,7 +2,7 @@ import {
   pay,
   ready,
   refusedWith,
-  renderPay,
+  renderPayOn,
   signInWith,
   written,
 } from "@tests/fixtures/pay-screen";
@@ -17,6 +17,8 @@ import { payrollRefs } from "@/lib/convex/payrollApi";
 import { HrPayrollSettingsScreen } from "./PayrollSettingsScreen";
 import { rulesDraft, rulesFrom, type PaySettings } from "./payRules";
 
+const renderPay = renderPayOn("payrollSettings");
+
 const SETTINGS = {
   frequency: "ONCE",
   cutOffDay: 25,
@@ -28,8 +30,18 @@ const SETTINGS = {
   pvdEmployeeBasisPoints: 0,
   pvdEmployerBasisPoints: 0,
 } as unknown as PaySettings;
+/** The next pay as the server works it out for the answers in the form. */
+let next: (calendar: unknown) => unknown;
+const DECEMBER = {
+  payMonth: "2026-12",
+  after: "2026-11-25",
+  payDate: "2026-12-31",
+  parts: [{ from: "2026-11-26", to: "2026-12-25", days: 30, usual: 30 }],
+};
 const answer = (settings: object | null, workRulesFrom: string | null = null) =>
-  pay.query.mockImplementation((name) => {
+  pay.query.mockImplementation((name, args) => {
+    if (name === "hr/payrollSettings:preview")
+      return next((args as { calendar: unknown }).calendar);
     if (name !== "hr/payrollSettings:get")
       throw new Error(`Unexpected ${name}`);
     return ready({
@@ -49,6 +61,7 @@ const save = () =>
 
 beforeEach(() => {
   signInWith("hr.payroll.read", "hr.payroll.manage");
+  next = () => ready(DECEMBER);
   answer(null);
 });
 afterEach(() => {
@@ -110,6 +123,42 @@ it("saves nothing until every question has an answer", async () => {
       pvdEmployerBasisPoints: 500,
     },
   });
+});
+
+it("shows the days a new cut-off gives before it is saved", () => {
+  answer(SETTINGS);
+  const asked: unknown[] = [];
+  next = (calendar) => {
+    asked.push(calendar);
+    return (calendar as { cutOffDay: number }).cutOffDay === 31
+      ? ready({
+          ...DECEMBER,
+          parts: [
+            { from: "2026-11-26", to: "2026-12-31", days: 36, usual: 31 },
+          ],
+        })
+      : ready(DECEMBER);
+  };
+  renderPay(<HrPayrollSettingsScreen />);
+  const shown = () => screen.getByTestId("hr-pay-next");
+  expect(shown()).toHaveTextContent(/26 Nov.*25 Dec/);
+  expect(screen.queryByTestId("hr-pay-days-note")).not.toBeInTheDocument();
+  chooseOption("Cut-off day", "Last day of the month");
+  expect(asked.at(-1)).toEqual({
+    frequency: "ONCE",
+    cutOffDay: 31,
+    payDate: { rule: "LAST_WORKING_DAY" },
+  });
+  expect(shown()).toHaveTextContent(/December.*26 Nov.*31 Dec/);
+  expect(shown()).toHaveTextContent("5 days more than usual");
+  next = () => ({ ok: true, value: { ok: false, code: "PAY_DAYS_NONE" } });
+  chooseOption("Cut-off day", "Day 1");
+  expect(shown()).toHaveTextContent("leaves no days to pay");
+  // An answer that is not complete yet asks nothing.
+  const before = asked.length;
+  chooseOption("Pay", "Twice a month");
+  expect(screen.queryByTestId("hr-pay-next")).not.toBeInTheDocument();
+  expect(asked).toHaveLength(before);
 });
 
 it("keeps what was typed when somebody else changed the settings first", async () => {
