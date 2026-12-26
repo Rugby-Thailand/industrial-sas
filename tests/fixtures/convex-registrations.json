@@ -666,6 +666,7 @@
   "staging/hrDemo:seed": "internal",
   "staging/hrDemo:setLocalTestRoles": "internal",
   "staging/localBootstrap:bootstrapLocalDemo": "internal",
+  "staging/stockDemo:addCustomers": "internal",
   "staging/stockDemo:makeLate": "internal",
   "staging/stockDemo:moveBack": "internal",
   "staging/stockDemo:read": "internal",

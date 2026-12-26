@@ -5,7 +5,8 @@
  * a loopback Convex URL and the literal confirmation.
  *
  * Everything goes through the same functions as the screens, as a member of the
- * organisation. Only the days are changed afterwards, so the stock has a past.
+ * organisation, except the customers of the jobs. Only the days are changed
+ * afterwards, so the stock has a past.
  */
 import { v } from "convex/values";
 
@@ -19,9 +20,12 @@ import {
   type MutationCtx,
   type QueryCtx,
 } from "../_generated/server";
-import * as customers from "../customers/writes";
 import * as workflow from "../finishedGoods/workflow";
 import { tenantHandler } from "../lib/tenantRegistry";
+import {
+  customerStemFields,
+  validateCustomerFields,
+} from "../model/customers/customers";
 import { addDays, isIsoDate } from "../model/hr/calendar";
 import {
   holdsOf,
@@ -164,7 +168,7 @@ interface Answer {
 }
 
 /** The parts of the app the seed uses, by the name of their file. */
-const PARTS = { ...stockFunctions, customers, workflow };
+const PARTS = { ...stockFunctions, workflow };
 type FunctionName = {
   [
     Part in keyof typeof PARTS
@@ -227,7 +231,7 @@ function caller(ctx: ActionCtx, site: Site) {
     const { error } = (given.value ?? {}) as { error?: unknown };
     if (!given.ok || error)
       throw new Error(`Stock seed: ${name}: ${JSON.stringify(given)}`);
-    return (given.value ?? given) as T;
+    return given.value as T;
   };
   return {
     read: async <T>(name: FunctionName, args: object): Promise<T> =>
@@ -751,20 +755,17 @@ export const seed = internalAction({
       });
 
     // Jobs that are packed on pallets, for customers of the list.
-    const customerIds = new Map<string, string>();
-    for (const name of new Set(JOBS.map(([, , name]) => name))) {
-      const { customerId } = await write<{ customerId: string }>(
-        "customers.createCustomer",
-        { name },
-      );
-      customerIds.set(name, customerId);
-    }
+    const names = [...new Set(JOBS.map(([, , name]) => name))];
+    const customerIds = await ctx.runMutation(
+      internal.staging.stockDemo.addCustomers,
+      { ...site, names },
+    );
     for (const [days, number, name, sku, ordered, perPallet] of JOBS) {
       const { documentId: jobId } = await write<{ documentId: string }>(
         "jobs.create",
         {
           number,
-          customerId: customerIds.get(name),
+          customerId: customerIds[names.indexOf(name)],
           productId: idOf(sku),
           ordered,
           perPallet,
@@ -783,6 +784,49 @@ export const seed = internalAction({
       confirmation,
     });
     return { created: true, pallets };
+  },
+});
+
+/** Customers with nothing but a name. Their ids come in the same order. */
+export const addCustomers = internalMutation({
+  args: {
+    ...memberArgs,
+    warehouseId: v.id("warehouses"),
+    names: v.array(v.string()),
+  },
+  returns: v.array(v.id("customers")),
+  handler: async (
+    { db },
+    { confirmation, clerkUserId, warehouseId, names },
+  ) => {
+    assertLocal(confirmation);
+    const warehouse = await db.get(warehouseId);
+    const user = await db
+      .query("users")
+      .withIndex("by_clerkUserId", (q) => q.eq("clerkUserId", clerkUserId))
+      .unique();
+    if (!warehouse || !user) throw new Error("Stock seed: no such member");
+    const now = Date.now();
+    const ids: Id<"customers">[] = [];
+    for (const [at, name] of names.entries()) {
+      const fields = validateCustomerFields({ name });
+      if (!fields.ok) throw new Error(`Stock seed: ${name}`);
+      ids.push(
+        await db.insert("customers", {
+          ...fields.value,
+          ...customerStemFields(fields.value),
+          orgId: warehouse.orgId,
+          code: `DEMO-${at + 1}`,
+          status: "ACTIVE",
+          version: 1,
+          createdAt: now,
+          createdByUserId: user._id,
+          updatedAt: now,
+          updatedByUserId: user._id,
+        }),
+      );
+    }
+    return ids;
   },
 });
 
