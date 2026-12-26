@@ -21,6 +21,7 @@ export const RUN = {
   cautions: [{ code: "PAYMENT_DETAILS_MISSING", people: 1 }],
   leftOut: [],
   notices: [],
+  owing: { people: [], more: 0 },
   bankFiles: [],
   chosen: null,
   people: [],

@@ -140,6 +140,23 @@ it("names who cannot be paid, with the reason and where to put it right", async 
   ).toHaveTextContent("Suda M.");
 });
 
+it("says how many more there are than it names", async () => {
+  const person = { employeeId: "e8", code: "E8", name: "Prasit Noi" };
+  live["hr/payrollReads:month"] = month({
+    ...RUN,
+    changes: { ...RUN.changes, goneMore: 305 },
+    owing: { people: [person], more: 404 },
+  });
+  renderPay(<HrPayrollScreen />);
+  await signIn();
+  expect(
+    screen.getByRole("region", { name: "Paid in Nov, not in this run" }),
+  ).toHaveTextContent("Suda M.305 more");
+  expect(
+    screen.getByRole("region", { name: /^Still owe money/ }),
+  ).toHaveTextContent("Prasit N.404 more");
+});
+
 it("leaves somebody out and works the run out again", async () => {
   const sent: [string, unknown][] = [];
   const answer = (name: string, value: object) => (args: unknown) => {

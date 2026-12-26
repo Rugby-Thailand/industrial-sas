@@ -165,6 +165,7 @@ async function calculateStep(ctx: TenantFunctionContext, run: Run, work: Work) {
   const reads = await stepReads(ctx, run);
   const totals = { ...run.totals };
   const notices: PayNotice[] = [...(run.notices ?? [])];
+  let noticesMore = run.noticesMore ?? 0;
   const cautions = new Map(
     (run.cautions ?? []).map(({ code, people }) => [code, people]),
   );
@@ -194,8 +195,9 @@ async function calculateStep(ctx: TenantFunctionContext, run: Run, work: Work) {
     await noteUnpaid(ctx, run, employee, result?.before ?? null);
     if (result?.row === undefined) {
       await addGone(ctx, last, changes, employee);
-      if (result?.notice !== undefined && notices.length < MAX_NOTICES)
-        notices.push(result.notice);
+      if (result?.notice === undefined) continue;
+      if (notices.length < MAX_NOTICES) notices.push(result.notice);
+      else noticesMore += 1;
       continue;
     }
     const { row } = result;
@@ -218,6 +220,7 @@ async function calculateStep(ctx: TenantFunctionContext, run: Run, work: Work) {
   await ctx.tenantDb.patch("hrPayrollRuns", run._id, {
     totals,
     notices,
+    ...(noticesMore === 0 ? {} : { noticesMore }),
     changes,
     cautions: [...cautions]
       .filter(([, people]) => people > 0)
@@ -388,11 +391,12 @@ async function begin(
   ctx: TenantFunctionContext,
   run: Run,
   kind: Work["kind"],
-  fields: Partial<Pick<Run, "from" | "to" | "part" | "parts">> &
+  fields: Partial<Pick<Run, "from" | "to" | "part" | "parts" | "payDate">> &
     RunMonth & {
       readonly status?: "DRAFT";
       readonly totals?: Run["totals"];
       readonly notices?: Run["notices"];
+      readonly noticesMore?: undefined;
       readonly changes?: undefined;
       readonly cautions?: undefined;
       readonly calculations?: number;
@@ -521,6 +525,7 @@ export const calculate = mutationWithOrg({
         status: "DRAFT",
         totals: NO_TOTALS,
         notices: [],
+        noticesMore: undefined,
         changes: undefined,
         cautions: undefined,
         calculations: (run.calculations ?? 0) + 1,

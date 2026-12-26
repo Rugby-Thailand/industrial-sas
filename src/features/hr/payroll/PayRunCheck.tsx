@@ -404,8 +404,16 @@ function Aside({
       {gone === undefined || gone.length === 0 ? null : (
         <Names
           label={t("gone", { month: shortMonth(run.changes!.since, locale) })}
+          more={run.changes?.goneMore}
         >
           {gone.map((one) => (
+            <span key={one.employeeId}>{shortName(one.name)}</span>
+          ))}
+        </Names>
+      )}
+      {run.owing.people.length === 0 ? null : (
+        <Names label={t("owing")} more={run.owing.more}>
+          {run.owing.people.map((one) => (
             <span key={one.employeeId}>{shortName(one.name)}</span>
           ))}
         </Names>
@@ -442,17 +450,26 @@ function Aside({
   );
 }
 
-const Names = ({
+function Names({
   label,
+  more = 0,
   children,
 }: {
   readonly label: string;
+  /** People who are only counted. */
+  readonly more?: number | undefined;
   readonly children: ReactNode;
-}) => (
-  <section aria-label={label}>
-    <h2 className="text-[0.8125rem] leading-6 text-muted">{label}</h2>
-    <div className="flex flex-wrap items-center gap-x-4 text-text">
-      {children}
-    </div>
-  </section>
-);
+}) {
+  const t = useTranslations("Hr.payRun");
+  return (
+    <section aria-label={label}>
+      <h2 className="text-[0.8125rem] leading-6 text-muted">{label}</h2>
+      <div className="flex flex-wrap items-center gap-x-4 text-text">
+        {children}
+        {more === 0 ? null : (
+          <span className="text-muted">{t("others", { count: more })}</span>
+        )}
+      </div>
+    </section>
+  );
+}

@@ -3330,7 +3330,8 @@
         "outside": "{count, plural, one {Choose a day this month or next month} other {Choose a day this month or in the next # months}}",
         "save": "Save",
         "cancel": "Cancel"
-      }
+      },
+      "owing": "Still owe money, and are not paid in this run"
     },
     "payRules": {
       "title": "How you pay",

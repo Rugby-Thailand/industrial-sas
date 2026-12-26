@@ -253,6 +253,8 @@ export const hrPayrollTables = {
           }),
         ),
       ),
+      /** People beyond those kept in `notices`. */
+      noticesMore: v.optional(v.number()),
       /** Against last month's pay; absent when there is no such month here. */
       changes: v.optional(
         v.object({
@@ -267,6 +269,8 @@ export const hrPayrollTables = {
               name: v.string(),
             }),
           ),
+          /** People beyond those kept in `gone`. */
+          goneMore: v.optional(v.number()),
         }),
       ),
       /** How many rows carry each warning; no name and no amount. */

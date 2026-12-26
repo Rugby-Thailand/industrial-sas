@@ -127,11 +127,13 @@ export async function payrollWorld(
       closedByUserId: world.userA,
       closedAt: version,
     });
+    const rows: Record<string, unknown>[] = [];
     for (const [employeeId, days] of Object.entries(people))
       for (const date of datesInRange(from, to)) {
         const scheduled = isoWeekday(date) <= 5;
         const startAt = Date.parse(`${date}T01:00:00Z`);
-        await insert("hrPeriodRows", {
+        rows.push({
+          orgId: world.orgA,
           versionId,
           employeeId,
           employeeCode: "x",
@@ -161,6 +163,9 @@ export async function payrollWorld(
           ...days[date],
         });
       }
+    await world.t.run(async (ctx) => {
+      for (const row of rows) await ctx.db.insert("hrPeriodRows", row as never);
+    });
     return periodId;
   };
   const pay = async (

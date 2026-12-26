@@ -179,6 +179,7 @@ async function monthRun(ctx: TenantFunctionContext, run: Run) {
         };
       }),
     );
+  const owing = run.notices ?? [];
   return {
     ...runView(run),
     calculatedBy: await memberName(ctx, run.calculatedByUserId),
@@ -199,6 +200,13 @@ async function monthRun(ctx: TenantFunctionContext, run: Run) {
     /** Files the bank was given, or may have been; newest first. */
     bankFiles: await bankFilesView(ctx, run._id),
     leftOut: await named(run.excludedEmployeeIds),
+    /** Not paid by this run, and with something still to pay back. */
+    owing: {
+      people: await named(
+        owing.slice(0, MAX_BATCH).map((notice) => notice.employeeId),
+      ),
+      more: Math.max(0, owing.length - MAX_BATCH) + (run.noticesMore ?? 0),
+    },
     /** The first of the people a run is for; `chosen` counts them all. */
     people: await named(run.employeeIds?.slice(0, MAX_BATCH) ?? []),
   };
@@ -284,7 +292,11 @@ export const totals = mutationWithOrg({
             ...(await onlyPerson(ctx, found)),
             ...notices.map((notice) => notice.employeeId),
           ],
-          extra: { totals: found.totals, notices },
+          extra: {
+            totals: found.totals,
+            notices,
+            noticesMore: found.noticesMore ?? 0,
+          },
         };
       },
     }),
