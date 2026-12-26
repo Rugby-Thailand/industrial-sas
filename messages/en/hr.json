@@ -644,6 +644,7 @@
       "NOT_FOUND": "Not found, or not in your scope",
       "SELF_REVIEW": "You cannot review your own attendance",
       "REVIEW_REACH_REQUIRED": "You are not looking after anybody's time today. Ask an administrator for the Team lead role, or ask a Team lead to choose you as their stand-in",
+      "BUSINESS_DATE_CHANGED": "The date has changed since this list was loaded. Reload it",
       "DECISION_STALE": "This record changed. Check the latest version",
       "DAY_HAS_PENDING_CORRECTION": "This day has a pending request. Decide that first",
       "DAY_NOT_EXCEPTION": "This day does not need review",

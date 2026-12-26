@@ -265,6 +265,7 @@ export const FEATURE_REGISTRY = {
       hr("payrollSlips"),
       hr("requests"),
       hr("requestReads"),
+      hr("inbox"),
       hr("attachments"),
       hr("approvalFlows"),
       hr("requestSettings"),

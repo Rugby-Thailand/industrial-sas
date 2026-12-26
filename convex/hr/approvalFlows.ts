@@ -33,6 +33,7 @@ import {
 } from "./shared";
 
 type Flow = Doc<"hrApprovalFlows">;
+export type Delegation = Doc<"hrApprovalDelegations">;
 type FlowNode = Infer<typeof flowNodeValidator>;
 const ANY_DEPARTMENT = "*";
 /** Occupants of one position or level read per step. */
@@ -165,46 +166,72 @@ export async function resolveSteps(
 }
 
 /**
- * The actor's stand-ins that cover this kind today. One counts only while the
+ * The actor's stand-ins today, whatever they cover. One counts only while the
  * person it stands in for is still an active member.
  */
-export async function activeDelegations(
+export async function delegationsToday(
   ctx: TenantFunctionContext,
-  kind: HrDelegationKind,
   today: string,
-): Promise<readonly Doc<"hrApprovalDelegations">[]> {
+): Promise<readonly Delegation[]> {
   const rows = await ctx.tenantDb
-    .byIndex<Doc<"hrApprovalDelegations">>(
+    .byIndex<Delegation>(
       "hrApprovalDelegations",
       "by_orgId_delegateUserId_toDate",
       [{ field: "delegateUserId", value: ctx.tenant.actor._id }],
       { field: "toDate", lower: { value: today, inclusive: true } },
     )
     .take(MAX_OCCUPANTS);
-  const active: Doc<"hrApprovalDelegations">[] = [];
+  const active: Delegation[] = [];
   for (const row of rows)
     if (
-      delegationCovers(row, today, kind) &&
+      row.revokedAt === undefined &&
+      row.fromDate <= today &&
       (await ctx.members.get(row.delegatorUserId))?.active === true
     )
       active.push(row);
   return active;
 }
 
+/** The actor's stand-ins that cover this kind today. */
+export const activeDelegations = async (
+  ctx: TenantFunctionContext,
+  kind: HrDelegationKind,
+  today: string,
+): Promise<readonly Delegation[]> =>
+  (await delegationsToday(ctx, today)).filter((row) =>
+    delegationCovers(row, today, kind),
+  );
+
 /**
  * People whose approvals the actor may decide today for this kind, never on a
  * request whose employee or submitter set the stand-in up.
  */
-export async function activeDelegators(
+export const delegatorsFor = (
+  delegations: readonly Delegation[],
+  kind: HrFlowKind,
+  today: string,
+  conflictedUserIds: ReadonlySet<string>,
+): readonly Id<"users">[] =>
+  delegations
+    .filter(
+      (row) =>
+        delegationCovers(row, today, kind) &&
+        !conflictedUserIds.has(row.createdByUserId),
+    )
+    .map((row) => row.delegatorUserId);
+
+export const activeDelegators = async (
   ctx: TenantFunctionContext,
   kind: HrFlowKind,
   today: string,
   conflictedUserIds: ReadonlySet<string>,
-): Promise<readonly Id<"users">[]> {
-  return (await activeDelegations(ctx, kind, today))
-    .filter((row) => !conflictedUserIds.has(row.createdByUserId))
-    .map((row) => row.delegatorUserId);
-}
+): Promise<readonly Id<"users">[]> =>
+  delegatorsFor(
+    await delegationsToday(ctx, today),
+    kind,
+    today,
+    conflictedUserIds,
+  );
 
 export const flows = queryWithOrg({
   args: { kind: flowKindValidator },

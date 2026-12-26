@@ -18,6 +18,7 @@ import * as timeResults from "../../convex/hr/timeResults";
 import { hrFilePrefix } from "../../convex/lib/ticketPhotoStorage";
 import { thailandDefaults } from "../../convex/model/hr/policy";
 import { HR_USER, hrRequestId, hrWorld, saved } from "../fixtures/hr-backend";
+import { memberChanges } from "../fixtures/hr-members";
 import { at, dec, everyPage, range } from "../fixtures/hr-time";
 
 const NO_REACH = { ok: false, code: "REVIEW_REACH_REQUIRED" };
@@ -60,16 +61,9 @@ async function fixture() {
   });
   const otherId = await hr.employee("X001");
 
-  const membershipOf = (userId: Id<"users">) =>
-    world.t.run(
-      async (ctx) =>
-        (await ctx.db
-          .query("memberships")
-          .filter((q) => q.eq(q.field("userId"), userId))
-          .unique())!._id,
-    );
   return {
     ...hr,
+    ...memberChanges(world),
     boss,
     helper,
     staff,
@@ -79,50 +73,6 @@ async function fixture() {
     otherId,
     siteA: world.warehouses.alphaA as Id<"warehouses">,
     siteB: world.warehouses.alphaB as Id<"warehouses">,
-    /** Give a member one role with exactly these codes. */
-    onlyCodes: async (userId: Id<"users">, codes: readonly string[]) => {
-      const membershipId = await membershipOf(userId);
-      await world.t.run(async (ctx) => {
-        const roleId = await ctx.db.insert("roles", {
-          orgId: world.orgA,
-          key: `only_${codes.join("_")}`,
-          name: "Only",
-          status: "ACTIVE",
-          seeded: false,
-          hrSplitAt: 0,
-        });
-        for (const permissionCode of codes)
-          await ctx.db.insert("rolePermissions", {
-            orgId: world.orgA,
-            roleId,
-            permissionCode,
-          });
-        const grant = await ctx.db
-          .query("membershipRoles")
-          .filter((q) => q.eq(q.field("membershipId"), membershipId))
-          .unique();
-        await ctx.db.patch("membershipRoles", grant!._id, { roleId });
-      });
-    },
-    onlySite: async (userId: Id<"users">, warehouseId: Id<"warehouses">) => {
-      const membershipId = await membershipOf(userId);
-      await world.t.run(async (ctx) => {
-        await ctx.db.patch("memberships", membershipId, {
-          scopeMode: "WAREHOUSE_SCOPED",
-        });
-        await ctx.db.insert("membershipWarehouses", {
-          orgId: world.orgA,
-          membershipId,
-          warehouseId,
-        });
-      });
-    },
-    suspend: async (userId: Id<"users">) => {
-      const membershipId = await membershipOf(userId);
-      await world.t.run((ctx) =>
-        ctx.db.patch("memberships", membershipId, { status: "SUSPENDED" }),
-      );
-    },
     department: (managerEmployeeId: Id<"hrEmployees">, name = "Packing") =>
       world.t.run((ctx) =>
         ctx.db.insert("hrDepartments", {
@@ -330,13 +280,13 @@ describe("a stand-in for time", () => {
       warehouseId: f.siteB,
     });
     expect(await f.sees(f.helper.subject)).toEqual(["E001", "X001"]);
-    await f.onlySite(f.helper.userId, f.siteA);
+    await f.onlySites(f.helper.userId, [f.siteA]);
     expect(await f.sees(f.helper.subject)).toEqual(["E001"]);
     expect(await f.markAbsent(f.helper.subject, f.otherId)).toMatchObject({
       error: { code: "NOT_FOUND" },
     });
     // The person away cannot hand over a workplace they do not have.
-    await f.onlySite(f.boss.userId, f.siteB);
+    await f.onlySites(f.boss.userId, [f.siteB]);
     expect(await f.sees(f.helper.subject)).toEqual([]);
   });
 
@@ -371,7 +321,7 @@ describe("a department manager", () => {
     await f.patchEmployee(f.otherId, { departmentId, warehouseId: f.siteB });
     await f.standIn({ kinds: ["TIME"] });
     expect(await f.sees(f.helper.subject)).toEqual(["E001"]);
-    await f.onlySite(f.boss.userId, f.siteA);
+    await f.onlySites(f.boss.userId, [f.siteA]);
     expect(await f.sees(f.boss.subject)).toEqual(["E001", "H001"]);
   });
 

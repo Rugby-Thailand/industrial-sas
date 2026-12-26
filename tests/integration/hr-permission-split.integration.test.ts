@@ -36,7 +36,7 @@ import {
   createConvexTenantWorld,
   seedConvexAuthorization,
 } from "../fixtures/convex-tenant-world";
-import { hrRequestId, hrWorld, saved } from "../fixtures/hr-backend";
+import { hrRequestId, hrWorld, ready, saved } from "../fixtures/hr-backend";
 import recorded from "../fixtures/hr-gates-before-split.json";
 import { snapshotOf } from "../fixtures/public-contract";
 
@@ -49,9 +49,12 @@ const modules = Object.fromEntries(
     module,
   ]),
 );
+/** Written after the split, so there is nothing before it to compare with. */
+const NEW_SINCE = new Set(["hr/inbox:page", "hr/inbox:count"]);
 const PUBLIC_FUNCTIONS = Object.entries(snapshotOf(modules))
   .filter(([, contract]) => contract.visibility === "public")
-  .map(([name]) => name);
+  .map(([name]) => name)
+  .filter((name) => !NEW_SINCE.has(name));
 /** Functions that got another name since, and the name they had. */
 const RENAMED: Readonly<Record<string, string>> = {
   "hr/memberAccess:accessMembers": "hr/setup:accessMembers",
@@ -835,7 +838,7 @@ async function reachOverOthers(codes: readonly string[]) {
       await ask(me, search.reviewEmployees, { text: "", codes: ["E001"] })
     ).items.length,
     readsTheirRequest: (await ask(me, requestReads.detail, { id: ofStaff })).ok,
-    seesHrLane: (await ask(me, requestReads.queue, { today: TODAY })).items
+    seesHrLane: ready(await ask(me, requestReads.queue, { today: TODAY })).items
       .length,
     decidesInHrLane: (
       await ask(me, requests.decide, {
