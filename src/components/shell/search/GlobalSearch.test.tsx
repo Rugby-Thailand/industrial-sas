@@ -142,7 +142,10 @@ beforeEach(() => {
   // Recent destinations are remembered per member; each test starts fresh.
   window.localStorage.clear();
   state.customerGrants = [];
-  state.effectiveGrants = ["finishedGoods.scanRecords.read"];
+  state.effectiveGrants = [
+    "finishedGoods.scanRecords.read",
+    "hr.holidays.read",
+  ];
   state.queries.clear();
   state.queryCalls.length = 0;
   state.action.mockReset();
@@ -153,7 +156,13 @@ beforeEach(() => {
   state.pathname = "/hr/today";
   state.access = {
     status: "READY",
-    permissions: ["hr.self.access", "hr.team.review", "hr.admin.manage"],
+    permissions: [
+      "hr.self.access",
+      "hr.team.review",
+      "hr.people.read",
+      "hr.people.manage",
+      "hr.rules.manage",
+    ],
     today: "2026-10-09",
     timezone: "Asia/Bangkok",
     timezoneSupported: true,

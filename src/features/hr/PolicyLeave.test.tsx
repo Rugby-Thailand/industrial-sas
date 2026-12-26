@@ -22,7 +22,7 @@ const state = vi.hoisted(() => ({
   preview: vi.fn(),
   access: {
     status: "READY",
-    permissions: ["hr.self.access", "hr.team.review", "hr.admin.manage"],
+    permissions: ["hr.self.access", "hr.team.review", "hr.requests.manage"],
     timezone: "Asia/Bangkok",
     timezoneSupported: true,
     today: "2026-10-12",
@@ -115,7 +115,7 @@ beforeEach(() => {
   state.access.permissions = [
     "hr.self.access",
     "hr.team.review",
-    "hr.admin.manage",
+    "hr.requests.manage",
   ];
   state.mutation.mockResolvedValue(envelope({ written: true, version: 1 }));
 });

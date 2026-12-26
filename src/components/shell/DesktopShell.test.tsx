@@ -62,7 +62,10 @@ const state = vi.hoisted(() => ({
   hrPermissions: [
     "hr.self.access",
     "hr.team.review",
-    "hr.admin.manage",
+    "hr.people.read",
+    "hr.schedule.manage",
+    "hr.payslips.manage",
+    "hr.rules.manage",
     "hr.period.close",
   ],
   connection: {
@@ -270,7 +273,10 @@ beforeEach(() => {
   state.hrPermissions = [
     "hr.self.access",
     "hr.team.review",
-    "hr.admin.manage",
+    "hr.people.read",
+    "hr.schedule.manage",
+    "hr.payslips.manage",
+    "hr.rules.manage",
     "hr.period.close",
   ];
   state.pathname = "/master-data/storage-layouts";

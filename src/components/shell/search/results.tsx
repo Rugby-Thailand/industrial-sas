@@ -389,7 +389,7 @@ function RecordQueries({
   const t = useTranslations("Search");
   const labels = useResultLabels();
   const canReview = hasNavigationPermission([HR_CODES.review], granted);
-  const canAdmin = hasNavigationPermission([HR_CODES.admin], granted);
+  const canAdmin = hasNavigationPermission([HR_CODES.peopleRead], granted);
   const canClose = hasNavigationPermission([HR_CODES.close], granted);
   const canExport = hasNavigationPermission([HR_CODES.export], granted);
   const text = query.text;
@@ -595,7 +595,7 @@ export function useRecordResults(
     granted.includes(HR_CODES.self) &&
     (query.text !== null || query.codes.length > 0 || query.range !== null) &&
     hasNavigationPermission(
-      [HR_CODES.review, HR_CODES.admin, HR_CODES.close],
+      [HR_CODES.review, HR_CODES.peopleRead, HR_CODES.close],
       granted,
       "ANY",
     );

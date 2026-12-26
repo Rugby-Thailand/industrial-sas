@@ -305,6 +305,8 @@
       "editTitle": "แก้ไข {code}",
       "edit": "แก้ไข",
       "editLabel": "แก้ไข {name}",
+      "view": "ดู",
+      "viewLabel": "ดู {name}",
       "save": "บันทึกพนักงาน",
       "tableLabel": "รายชื่อพนักงาน",
       "employee": "พนักงาน",

@@ -80,7 +80,7 @@ const SELF = "hr.self.access";
 const ALL = [
   SELF,
   "hr.team.review",
-  "hr.admin.manage",
+  "hr.requests.manage",
   "hr.period.close",
   "hr.period.export",
 ];

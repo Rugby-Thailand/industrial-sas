@@ -150,6 +150,7 @@ describe("HR's bar follows the job", () => {
       bar("hr", [
         HR_CODES.self,
         HR_CODES.review,
+        HR_CODES.peopleRead,
         HR_CODES.close,
         HR_CODES.payslips,
         CODE.accessAdministration.read,

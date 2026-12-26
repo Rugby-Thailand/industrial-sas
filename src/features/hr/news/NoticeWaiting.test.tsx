@@ -24,7 +24,7 @@ const answer = (value: unknown) => ({ ok: true, requestId: "q", value });
 const notice = { id: "x/y", title: "Fire drill" };
 
 beforeEach(() => {
-  state.permissions = ["hr.admin.manage"];
+  state.permissions = ["hr.announcements.manage"];
   state.query = vi.fn();
   // A new client each time: its shared answers must not cross tests.
   state.client = {

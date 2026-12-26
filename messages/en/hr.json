@@ -305,6 +305,8 @@
       "editTitle": "Edit {code}",
       "edit": "Edit",
       "editLabel": "Edit {name}",
+      "view": "View",
+      "viewLabel": "View {name}",
       "save": "Save employee",
       "tableLabel": "Employee list",
       "employee": "Employee",

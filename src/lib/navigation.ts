@@ -24,6 +24,7 @@ export type { PurchasingView } from "../../convex/model/procurement/queues";
 export {
   HR_CODES,
   HR_ROOT,
+  HR_SETTINGS_CODES,
   hrDayPath,
   hrPeriodPath,
   isHrPath,
@@ -584,9 +585,7 @@ function targetPermissions(target: DestinationTarget): readonly string[] {
     case "hr.reviewDay":
       return [HR_CODES.review];
     case "hr.employeeEdit":
-      return [
-        target.focus === "schedule" ? HR_CODES.schedule : HR_CODES.peopleManage,
-      ];
+      return [HR_CODES.peopleRead];
     case "hr.period":
       return target.focus === "export"
         ? [HR_CODES.close, HR_CODES.export]
@@ -596,7 +595,7 @@ function targetPermissions(target: DestinationTarget): readonly string[] {
   }
 }
 
-/** Recheck the module and page grants at the point of dispatch. */
+/** Recheck the module, page and parent page grants at the point of dispatch. */
 export function canOpenTarget(
   target: DestinationTarget,
   granted: readonly string[],
@@ -610,7 +609,8 @@ export function canOpenTarget(
         entry.permissionCodes,
         granted,
         entry.permissionMode,
-      )
+      ) &&
+      (!entry.parent || canOpenTarget({ key: entry.parent }, granted))
     );
   }
   return (

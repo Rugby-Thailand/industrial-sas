@@ -13,6 +13,7 @@ import {
 
 import { CursorPagination } from "@/components/system/CursorPagination";
 import { useDraftGuard } from "@/components/providers/draftGuard";
+import { useHrCan } from "@/components/providers/HrAccessProvider";
 import { Button } from "@/components/ui/button";
 import { CheckboxControl } from "@/components/ui/CheckboxControl";
 import {
@@ -31,7 +32,7 @@ import { FormSelect } from "@/components/ui/FormSelect";
 import { ListRow, RowList } from "@/components/ui/ListRow";
 import { IconButton } from "@/components/ui/IconButton";
 import { hrRefs } from "@/lib/convex/hrApi";
-import { FOCUS_TARGET_IDS } from "@/lib/navigation";
+import { FOCUS_TARGET_IDS, HR_CODES } from "@/lib/navigation";
 
 import {
   optionalText,
@@ -133,6 +134,8 @@ function MasterList({
 }) {
   const t = useTranslations("Hr.org");
   const id = useId();
+  // A manager is an employee, so naming one needs the employee list.
+  const canReadPeople = useHrCan(HR_CODES.peopleRead);
   const rows = orgItems<MasterRow>(outcome) ?? [];
   const title = t(
     kind === "department"
@@ -195,7 +198,8 @@ function MasterList({
                     </IconButton>
                   }
                 >
-                  {row.managerEmployeeId === undefined ? null : (
+                  {row.managerEmployeeId === undefined ||
+                  !canReadPeople ? null : (
                     <ManagerName employeeId={row.managerEmployeeId} />
                   )}
                 </ListRow>
@@ -277,6 +281,8 @@ function MasterForm({
   const form = useTranslations("Hr.form");
   const refusal = useRefusalFields();
   const id = useId();
+  // Without the picker a save keeps the manager the department has.
+  const canReadPeople = useHrCan(HR_CODES.peopleRead);
   const saveDepartment = useMutation(hrRefs.saveDepartment);
   const savePosition = useMutation(hrRefs.savePosition);
   const saveLevel = useMutation(hrRefs.saveLevel);
@@ -424,7 +430,7 @@ function MasterForm({
             )}
           </FormField>
         )}
-        {kind === "department" ? (
+        {kind === "department" && canReadPeople ? (
           <ManagerPickerField
             id={`${id}-manager`}
             value={draft.managerEmployeeId}
