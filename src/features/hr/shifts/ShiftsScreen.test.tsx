@@ -55,6 +55,19 @@ const sent = () =>
     cells.map((cell) => `${cell.employeeId} ${cell.date}`),
   ]);
 
+it("names the workplace choice for a screen reader", () => {
+  Object.assign(access(), {
+    sites: [
+      { id: "w1", code: "HQ", name: "Head office" },
+      { id: "w2", code: "RY", name: "Rayong" },
+    ],
+  });
+  open();
+  expect(screen.getByRole("combobox", { name: "Workplace" })).toHaveTextContent(
+    "HQ · Head office",
+  );
+});
+
 describe("choosing and setting", () => {
   it("tapped days get a shift at once, and Undo gives them back", async () => {
     open();

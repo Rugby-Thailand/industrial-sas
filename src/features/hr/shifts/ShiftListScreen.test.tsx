@@ -8,6 +8,7 @@ import {
 import { afterEach, beforeEach, expect, it } from "vitest";
 
 import {
+  access,
   deferred,
   here,
   MORNING,
@@ -47,6 +48,19 @@ it("lists each shift with its code and times, and says which are off", () => {
     "MorningAM · 08:00–17:00 · 60 min break",
     "NightPM · 20:00–05:00 · 60 min break · Ends the next dayInactive",
   ]);
+});
+
+it("names the workplace choice for a screen reader", () => {
+  Object.assign(access(), {
+    sites: [
+      { id: "w1", code: "HQ", name: "Head office" },
+      { id: "w2", code: "RY", name: "Rayong" },
+    ],
+  });
+  open();
+  expect(screen.getByRole("combobox", { name: "Workplace" })).toHaveTextContent(
+    "HQ · Head office",
+  );
 });
 
 it("says what to do when there is no shift", () => {

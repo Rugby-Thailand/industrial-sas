@@ -7,6 +7,7 @@ import { useId, useRef, useState } from "react";
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { IconButton } from "@/components/ui/IconButton";
+import { Label } from "@/components/ui/label";
 import { ListRow, RowList } from "@/components/ui/ListRow";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -102,6 +103,9 @@ function ShiftList({
     <div className="max-w-3xl space-y-3">
       {access.sites.length > 1 || access.sitesComplete === false ? (
         <div className="sm:max-w-64">
+          <Label htmlFor={`${id}-site`} className="sr-only">
+            {t("site")}
+          </Label>
           <HrSiteSelect
             id={`${id}-site`}
             surface="shifts-site"

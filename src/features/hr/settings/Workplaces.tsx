@@ -4,6 +4,7 @@ import { useId, useState, type ReactNode } from "react";
 
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Label } from "@/components/ui/label";
 import { TabList, tabPanelProps } from "@/components/ui/Tabs";
 import { guardedNavigate } from "@/lib/navigationGuard";
 
@@ -44,6 +45,9 @@ export function Workplaces({
     return (
       <div className="max-w-3xl space-y-4">
         <div className="max-w-sm">
+          <Label htmlFor={`${id}-site`} className="sr-only">
+            {t("workplace")}
+          </Label>
           <HrSiteSelect
             id={`${id}-site`}
             surface={surface}
