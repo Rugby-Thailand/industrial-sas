@@ -464,7 +464,7 @@ describe("leave", () => {
         activatedByUserId: f.world.userA,
       }),
     );
-    const request = (employeeId: Id<"hrEmployees">) =>
+    const request = (employeeId: Id<"hrEmployees">, fields: object = {}) =>
       f.world.t.run((ctx) =>
         ctx.db.insert("hrLeaveRequests", {
           orgId: f.world.orgA,
@@ -487,6 +487,7 @@ describe("leave", () => {
           attachmentIds: [attachmentId],
           submittedAt: 1,
           updatedAt: 1,
+          ...fields,
         }),
       );
     const leaveId = await request(f.staffId);
@@ -546,6 +547,33 @@ describe("leave", () => {
     expect((await f.open(f.helper.subject)).decide).toBe(
       "REVIEW_REACH_REQUIRED",
     );
+  });
+
+  it("repeats the receipt of a saved decision after the stand-in has ended", async () => {
+    const f = await withLeave();
+    const decision = {
+      requestId: hrRequestId(),
+      leaveRequestId: await f.request(f.staffId, { type: "ANNUAL" }),
+      expectedVersion: 1,
+      decision: "RETURN" as const,
+      reason: "Busy week",
+    };
+    const decide = (args: typeof decision) =>
+      f.call(f.helper.subject, leave.decide, args);
+    // Nobody's stand-in yet: refused, and the same request may be sent again.
+    expect(await decide(decision)).toMatchObject(REFUSED);
+    await f.standIn({ kinds: ["LEAVE"] });
+    const first = saved(await decide(decision));
+    expect(first).toMatchObject({ replayed: false, status: "RETURNED" });
+    vi.setSystemTime(at(24, 0, 1));
+    expect(await decide(decision)).toEqual({ ...first, replayed: true });
+    // Anything new is refused, also under the same request.
+    expect(
+      await decide({ ...decision, requestId: hrRequestId() }),
+    ).toMatchObject(REFUSED);
+    expect(await decide({ ...decision, reason: "Other" })).toMatchObject({
+      written: false,
+    });
   });
 
   it("does not let a supervisor without Team lead decide it", async () => {

@@ -295,7 +295,7 @@ async function tenant() {
       // between Create and Update, and at the team the caller looks after.
       const args = name.endsWith(":saveHoliday")
         ? { warehouseId: world.warehouses.alphaA, date: "2026-01-01" }
-        : name.startsWith("hr/review:")
+        : name.startsWith("hr/review:") || name === "hr/leave:decide"
           ? { requestId: hrRequestId() }
           : {};
       let answer: Answer | undefined;
