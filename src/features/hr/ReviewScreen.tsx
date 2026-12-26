@@ -15,6 +15,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Notice } from "@/components/ui/Notice";
+import { TextLink } from "@/components/ui/TextLink";
 import { Toolbar } from "@/components/ui/Toolbar";
 import { EntityAvatar } from "@/components/ui/EntityAvatar";
 import { Segmented } from "@/components/ui/Segmented";
@@ -48,7 +49,9 @@ export function HrReviewScreen() {
   const back = useHrBack();
   return (
     <>
-      <PageHeader title={t("title")} helpText={t("summary")} {...back} />
+      <PageHeader title={t("title")} helpText={t("summary")} {...back}>
+        <TextLink href={ROUTES.hrApprovals}>{t("seeAll")}</TextLink>
+      </PageHeader>
       <HrGate code={HR_CODES.review}>
         <CorrectionAlerts />
         <ReviewContent />

@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 
 import { api } from "../../../convex/_generated/api";
+import { useHrCan } from "@/components/providers/HrAccessProvider";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import type { DialogCompletionHandle } from "@/components/ui/dialog";
@@ -22,8 +23,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { TableScroller } from "@/components/ui/TableScroller";
+import { TextLink } from "@/components/ui/TextLink";
 import { DEFAULT_TIME_ZONE } from "@/i18n/routing";
 import { formatDateTime } from "@/lib/dateFormat";
+import { HR_CODES, ROUTES } from "@/lib/navigation";
 
 import { useAccessWrite } from "./useAccessWrite";
 
@@ -41,6 +44,7 @@ export function AccessApprovalsTab({
 }) {
   const t = useTranslations("Access");
   const locale = useLocale();
+  const canOpenHr = useHrCan(HR_CODES.self);
   const [target, setTarget] = useState<{
     readonly approval: Approval;
     readonly decision: "APPROVE" | "REJECT";
@@ -72,6 +76,14 @@ export function AccessApprovalsTab({
       <SectionHeader
         title={t("approvals.heading")}
         helpText={t("approvals.summary")}
+        actions={
+          // The page is part of HR, which not every administrator can open.
+          canOpenHr ? (
+            <TextLink href={ROUTES.hrApprovals}>
+              {t("approvals.seeAll")}
+            </TextLink>
+          ) : undefined
+        }
       />
 
       {approvals.length === 0 ? (
