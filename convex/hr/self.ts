@@ -194,10 +194,17 @@ async function selfState(
   const [, current] = await Promise.all([load(yesterday), load(today)]);
   const tomorrow = addDays(today, 1);
   let upcoming: DayPlan | undefined;
+  const lastMinutes = (at: number) =>
+    toLocal(at, clock.offset).minute >= 1440 - EARLY_ARRIVAL_MINUTES;
+  if (current.plan.kind === "SCHEDULED" && lastMinutes(current.plan.endAt))
+    boundaries.push(current.plan.endAt);
   if (
-    toLocal(clock.now, clock.offset).minute >= 1440 - EARLY_ARRIVAL_MINUTES &&
+    lastMinutes(clock.now) &&
     isEmployedOn(employmentOf(employee), tomorrow) &&
     (current.plan.kind === "NONWORKING" ||
+      // A shift that is over takes no arrival, worked or missed: whoever comes
+      // now is early for the next one.
+      clock.now >= current.plan.endAt ||
       current.day?.clockOutAt !== undefined ||
       (current.day?.certification &&
         current.day.certification.revision === current.day.revision) ||
