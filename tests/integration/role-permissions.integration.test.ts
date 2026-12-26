@@ -19,6 +19,7 @@ const MODULES = {
     import("../../convex/customers/writes"),
   "../convex/finishedGoods/jobScans.ts": () =>
     import("../../convex/finishedGoods/jobScans"),
+  "../convex/hr/memberAccess.ts": () => import("../../convex/hr/memberAccess"),
   "../convex/hr/setup.ts": () => import("../../convex/hr/setup"),
   "../convex/lib/identityMirrorConvex.ts": () =>
     import("../../convex/lib/identityMirrorConvex"),
@@ -552,6 +553,60 @@ describe("Permanent Delete and Access administration need a second administrator
     expect(await env.codesOf(holidays)).not.toContain("hr.holidays.delete");
   });
 
+  it("does not approve an edit of a role that the administrator who asked holds by now", async () => {
+    const env = await accessWorld({ secondAdmin: true });
+    const { adminA } = env;
+    const adminB = env.secondAdmin!;
+    const holidays = await env.customRole("HOLIDAYS", ["hr.holidays.read"]);
+    const edit = value(
+      await adminA.actor.mutation(roles.updateRoleCells, {
+        requestId: requestId("add-delete"),
+        roleId: holidays,
+        permissionCodes: ["hr.holidays.read", "hr.holidays.delete"],
+      }),
+    );
+    if (!edit.ok) throw new Error("edit failed");
+    const own = await env.rolesHeld(adminA.membershipId);
+    const giveA = async (roleIds: readonly Id<"roles">[]) =>
+      expect(
+        value(
+          await adminB.actor.mutation(roles.assignMemberRoles, {
+            requestId: requestId("give-requester"),
+            membershipId: adminA.membershipId,
+            roleIds: [...roleIds],
+          }),
+        ),
+      ).toMatchObject({ ok: true, status: "APPLIED" });
+    const approve = async () =>
+      value(
+        await adminB.actor.mutation(roles.decideApproval, {
+          requestId: requestId("approve"),
+          approvalId: edit.approvalIds[0]!,
+          decision: "APPROVE",
+        }),
+      );
+    // Without its sensitive code the role is an ordinary one to give.
+    await giveA([...own, holidays]);
+    const refusal = {
+      ok: false,
+      code: "REQUESTER_HOLDS_ROLE",
+      field: "approvalId",
+    };
+    expect(await approve()).toEqual(refusal);
+    // A suspended member has the role again on their return.
+    const suspend = (status: "ACTIVE" | "SUSPENDED") =>
+      env.world.t.run((ctx) => ctx.db.patch(adminA.membershipId, { status }));
+    await suspend("SUSPENDED");
+    expect(await approve()).toEqual(refusal);
+    await suspend("ACTIVE");
+    expect(await env.codesOf(holidays)).toEqual(["hr.holidays.read"]);
+
+    // The request still waits, and goes through once they no longer hold it.
+    await giveA(own);
+    expect(await approve()).toMatchObject({ ok: true, status: "APPLIED" });
+    expect(await env.codesOf(holidays)).toContain("hr.holidays.delete");
+  });
+
   it("expires a pending change after 48 hours without granting access", async () => {
     const env = await accessWorld({ secondAdmin: true });
     const role = await env.customRole("SCAN", [
@@ -708,6 +763,50 @@ describe("private employee details need a second administrator too", () => {
       [env.roleId("HR_EMPLOYEE"), env.roleId("HR_SUPERVISOR")].sort(),
     );
   });
+
+  it.each([
+    ["a private code", ["hr.private.read"], { hrSplitAt: 1 }],
+    ["the older HR administration", ["hr.admin.manage"], {}],
+  ])(
+    "does not give a basic role that holds %s from the HR settings",
+    async (_, codes, markers) => {
+      const env = await accessWorld({ secondAdmin: true });
+      const { adminA } = env;
+      const person = await env.addMember("person", []);
+      const set = async (
+        role: "HR_EMPLOYEE" | "HR_SUPERVISOR",
+        granted = true,
+      ) =>
+        value(
+          await adminA.actor.mutation(api.hr.memberAccess.setMemberAccess, {
+            requestId: requestId("basic-role"),
+            userId: person.userId,
+            role,
+            granted,
+          }),
+        );
+      for (const key of ["HR_EMPLOYEE", "HR_SUPERVISOR"] as const) {
+        const roleId = env.roleId(key);
+        expect(await set(key)).toMatchObject({ written: true });
+        await env.world.t.run(async (ctx) => {
+          await ctx.db.patch(roleId, { hrSplitAt: undefined, ...markers });
+          for (const permissionCode of codes)
+            await ctx.db.insert("rolePermissions", {
+              orgId: env.world.orgA,
+              roleId,
+              permissionCode,
+            });
+        });
+        // Taking it away always works; giving it again does not.
+        expect(await set(key, false)).toMatchObject({ written: true });
+        expect(await set(key)).toMatchObject({
+          written: false,
+          error: { code: "ROLE_HOLDS_SENSITIVE_ACCESS", field: "role" },
+        });
+      }
+      expect(await env.rolesHeld(person.membershipId)).toEqual([]);
+    },
+  );
 
   it("keeps the older name beside a complete set only, and never shows it", async () => {
     const env = await accessWorld({ secondAdmin: true });

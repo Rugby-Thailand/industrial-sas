@@ -39,6 +39,8 @@ const state = vi.hoisted(() => ({
 vi.mock("convex/react", async () => {
   const { getFunctionName: name } = await import("convex/server");
   return {
+    // Today asks once who has not confirmed a notice; it stays unanswered here.
+    useConvex: () => ({ query: () => new Promise(() => undefined) }),
     useQuery: (reference: Parameters<typeof name>[0], args: unknown) =>
       args === "skip" ? undefined : state.queries.get(name(reference)),
     useMutation: (reference: Parameters<typeof name>[0]) => {

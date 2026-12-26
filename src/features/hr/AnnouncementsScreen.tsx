@@ -1,139 +1,74 @@
 "use client";
 
-import { useMutation, useQuery } from "@/lib/convex/react";
-import { Megaphone } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
-import { useHrAccess, useHrCan } from "@/components/providers/HrAccessProvider";
-import { usePendingGuard } from "@/components/providers/draftGuard";
+import { Megaphone, PenLine } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useState } from "react";
+
+import { useHrCan } from "@/components/providers/HrAccessProvider";
 import { CursorPagination } from "@/components/system/CursorPagination";
 import { OutcomeGate } from "@/components/system/DataGate";
 import { Button } from "@/components/ui/button";
-import { CheckboxField } from "@/components/ui/CheckboxControl";
-import { DescriptionList } from "@/components/ui/DescriptionList";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { Notice } from "@/components/ui/Notice";
+import { RowList } from "@/components/ui/ListRow";
+import { Notice as Message } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { Panel } from "@/components/ui/Panel";
-import { StatusBadge } from "@/components/ui/StatusBadge";
-import { Toolbar } from "@/components/ui/Toolbar";
-import { ListRow, RowList } from "@/components/ui/ListRow";
+import { useWorkflowStep } from "@/hooks/useWorkflowStep";
 import { Link } from "@/i18n/navigation";
+import { updateBrowserQuery } from "@/lib/browser/history";
+import { useQuery } from "@/lib/convex/react";
 import { hrRefs } from "@/lib/convex/hrApi";
+import { useQueryParams, useUrlBackedState } from "@/lib/deepLink";
 import { HR_CODES, ROUTES } from "@/lib/navigation";
-import { formatDateTime } from "./format";
-import { HrGate, HrInlineError, useHrBack, WriteFeedback } from "./HrShared";
-import { useHrWrite } from "./useHrWrite";
-import { optimisticAnnouncementReceipt } from "./optimisticHrReceipts";
-import { useHrListCriteria } from "./HrListCriteria";
 import { useHrCursorStack } from "./HrPagedList";
+import { HrGate, HrInlineError, useHrBack } from "./HrShared";
+import { NoticeRow } from "./news/NoticeRow";
+import { EMPTY_DRAFT, WriteNotice, type NoticeDraft } from "./news/WriteNotice";
+import { inReadingOrder, type Notice, type NoticeItem } from "./news/notice";
 
-export interface AnnouncementRow {
-  readonly _id: string;
-  readonly title: string;
-  readonly body: string;
-  readonly status: "DRAFT" | "SCHEDULED" | "PUBLISHED" | "ARCHIVED";
-  readonly version: number;
-  readonly publishedVersion?: number;
-  readonly publishedAt?: number;
-  readonly publishAt?: number;
-  readonly scheduleError?: string;
-  readonly scheduleFailedAt?: number;
-  readonly pinned: boolean;
-  readonly acknowledgmentRequired: boolean;
-  readonly audience: {
-    readonly mode: "ORGANIZATION" | "SITES";
-    readonly warehouseIds: readonly string[];
-  };
-  readonly replacesId?: string;
-}
-interface AnnouncementReceipt {
-  readonly _id: string;
-  readonly contentVersion: number;
-  readonly readAt?: number;
-  readonly acknowledgedAt?: number;
-}
-interface AnnouncementItem {
-  readonly announcement: AnnouncementRow;
-  readonly receipt: AnnouncementReceipt;
-  readonly authorName: string | null;
-}
-export function AnnouncementState({ row }: { readonly row: AnnouncementRow }) {
-  const t = useTranslations("Hr.announcements");
-  return (
-    <StatusBadge
-      tone={row.status === "PUBLISHED" ? "success" : "muted"}
-      label={t(`status.${row.status}`)}
-    />
-  );
-}
-export function AnnouncementTime({ at }: { readonly at: number | undefined }) {
-  const locale = useLocale();
-  const access = useHrAccess();
-  return at === undefined ? null : (
-    <time dateTime={new Date(at).toISOString()}>
-      {formatDateTime(at, locale, access.timezone ?? "Asia/Bangkok")}
-    </time>
-  );
-}
+/**
+ * News: one page for everybody. A notice opens in place; whoever looks after
+ * the notices also sees Write, drafts, and who has confirmed.
+ */
 export function HrAnnouncementsScreen() {
-  const t = useTranslations("Hr.announcements");
+  return useHrCan(HR_CODES.announcements) ? <ManagedNews /> : <MyNews />;
+}
+
+/** The page of the list the reader is on. Opening a notice keeps it. */
+function useNewsPage() {
+  const [cursors, , nav] = useHrCursorStack("announcements");
+  const cursor = cursors.at(-1);
+  return { args: { limit: 20, ...(cursor ? { cursor } : {}) }, nav };
+}
+
+function MyNews() {
+  const t = useTranslations("Hr.news");
   const back = useHrBack();
-  const manage = useHrCan(HR_CODES.admin);
   return (
     <>
-      <PageHeader title={t("title")} helpText={t("summary")} {...back}>
-        {manage ? (
-          <Button asChild variant="outline">
-            <Link href="/hr/announcements/manage">{t("manage")}</Link>
-          </Button>
-        ) : null}
-      </PageHeader>
+      <PageHeader title={t("title")} {...back} />
       <HrGate code={HR_CODES.self}>
-        <AnnouncementsFeed />
+        <MyNotices />
       </HrGate>
     </>
   );
 }
-function AnnouncementsFeed() {
-  const t = useTranslations("Hr.announcements");
-  // The filter lives in the URL, so Back, reload and returning from an
-  // announcement restore it together with its page.
-  const [criteria, setCriteria, entry] = useHrListCriteria(
-    { pinned: "" },
-    "announcements",
-  );
-  const pinnedOnly = criteria.pinned === "1";
-  const [cursors, , nav] = useHrCursorStack("announcements", {
-    pinnedOnly,
-    entry,
-  });
-  const cursor = cursors.at(-1);
-  const outcome = useQuery(hrRefs.announcements, {
-    limit: 20,
-    pinnedOnly,
-    ...(cursor ? { cursor } : {}),
-  });
+
+function MyNotices() {
+  const t = useTranslations("Hr.news");
+  const { args, nav } = useNewsPage();
+  const outcome = useQuery(hrRefs.announcements, args);
   return (
-    <div className="space-y-section">
-      <Toolbar label={t("filters")}>
-        <CheckboxField
-          label={t("pinnedOnly")}
-          checked={pinnedOnly}
-          onChange={(event) =>
-            setCriteria({ pinned: event.target.checked ? "1" : "" })
-          }
-        />
-      </Toolbar>
+    <>
       <OutcomeGate outcome={outcome}>
         {({ value }) =>
           value.ok ? (
-            <AnnouncementFeedPage result={value} />
+            <NoticeList items={value.items} />
           ) : (
             <HrInlineError code={value.code} />
           )
         }
       </OutcomeGate>
-      {outcome === undefined || (outcome.ok && outcome.value.ok) ? (
+      <div className="pt-3 empty:hidden">
         <CursorPagination
           {...nav.controls(
             outcome?.ok && outcome.value.ok ? outcome.value.nextCursor : null,
@@ -141,200 +76,218 @@ function AnnouncementsFeed() {
           )}
           label={t("title")}
         />
-      ) : null}
-    </div>
-  );
-}
-function AnnouncementFeedPage({
-  result,
-}: {
-  readonly result: {
-    readonly items: readonly AnnouncementItem[];
-    readonly nextCursor: string | null;
-    readonly gate: string | null;
-  };
-}) {
-  const t = useTranslations("Hr.announcements");
-  return (
-    <>
-      {result.gate ? <Notice tone="warning" title={t("policyGate")} /> : null}
-      {result.items.length ? (
-        <RowList>
-          {result.items.map(({ announcement, receipt, authorName }) => (
-            <ListRow
-              key={announcement._id}
-              title={announcement.title}
-              href={`/hr/announcements/${encodeURIComponent(announcement._id)}`}
-              facts={
-                <>
-                  {authorName ?? t("unknownAuthor")} ·{" "}
-                  <AnnouncementTime at={announcement.publishedAt} />
-                </>
-              }
-              status={
-                <StatusBadge
-                  tone={
-                    receipt.acknowledgedAt
-                      ? "success"
-                      : receipt.readAt
-                        ? "muted"
-                        : "accent"
-                  }
-                  label={t(
-                    receipt.acknowledgedAt
-                      ? "acknowledged"
-                      : receipt.readAt
-                        ? "read"
-                        : "unread",
-                  )}
-                />
-              }
-            />
-          ))}
-        </RowList>
-      ) : (
-        <EmptyState
-          icon={<Megaphone />}
-          title={t("empty")}
-          body={t("emptyHint")}
-        />
-      )}
+      </div>
     </>
   );
 }
-export function HrAnnouncementDetailScreen({
-  announcementId,
-}: {
-  readonly announcementId: string;
-}) {
-  const t = useTranslations("Hr.announcements");
+
+function ManagedNews() {
+  const t = useTranslations("Hr.news");
+  const back = useHrBack();
+  const { args, nav } = useNewsPage();
+  const outcome = useQuery(hrRefs.manageAnnouncements, args);
+  const page = outcome?.ok && outcome.value.ok ? outcome.value : undefined;
+  const [draft, setDraft] = useState<NoticeDraft | null>(null);
+  const [sent, setSent] = useState<number | null>(null);
+  const [, openNotice] = useOpenNotice();
+  const writing = useWorkflowStep(
+    "announcementEdit",
+    "hr-announcement-edit",
+    draft !== null,
+    () => setDraft(null),
+  );
+  const write = (next: NoticeDraft) => {
+    setSent(null);
+    setDraft(next);
+    writing.enter();
+  };
+  if (draft)
+    return (
+      <>
+        <PageHeader
+          title={t(
+            draft.replacesId
+              ? "writer.revision"
+              : draft._id
+                ? "writer.draft"
+                : "writer.new",
+          )}
+          {...back}
+        />
+        <HrGate code={HR_CODES.announcements}>
+          <WriteNotice
+            key={draft._id ?? draft.replacesId ?? "new"}
+            initial={draft}
+            onSaved={writing.back}
+            onSent={(id, people) =>
+              writing.complete(() => {
+                setSent(people);
+                nav.first();
+                openNotice(id);
+              })
+            }
+          />
+        </HrGate>
+      </>
+    );
   return (
     <>
-      <PageHeader
-        title={t("detailTitle")}
-        helpText={t("detailSummary")}
-        backFallbackHref={ROUTES.hrAnnouncements}
-      />
-      <HrGate code={HR_CODES.self}>
-        <AnnouncementDetail announcementId={announcementId} />
+      <PageHeader title={t("title")} {...back}>
+        <Button
+          variant="ghost"
+          disabled={!page?.policy}
+          onClick={() => write(EMPTY_DRAFT)}
+        >
+          <PenLine aria-hidden="true" />
+          {t("write")}
+        </Button>
+      </PageHeader>
+      <HrGate code={HR_CODES.announcements}>
+        {page && !page.policy ? <PolicyOff /> : null}
+        {sent === null ? null : (
+          <p role="status" className="pb-2 text-sm leading-6 text-success">
+            {t("sent", { count: sent })}
+          </p>
+        )}
+        <OutcomeGate outcome={outcome}>
+          {({ value }) =>
+            value.ok ? (
+              <NoticeList
+                items={value.items}
+                onWrite={(notice) => write(draftOf(notice))}
+              />
+            ) : (
+              <HrInlineError code={value.code} />
+            )
+          }
+        </OutcomeGate>
+        <div className="pt-3 empty:hidden">
+          <CursorPagination
+            {...nav.controls(page?.nextCursor ?? null, outcome === undefined)}
+            label={t("title")}
+          />
+        </div>
       </HrGate>
     </>
   );
 }
-function AnnouncementDetail({
-  announcementId,
-}: {
-  readonly announcementId: string;
-}) {
-  const outcome = useQuery(hrRefs.announcementDetail, { announcementId });
+
+/** A draft continues where it stopped; a sent notice becomes a new draft. */
+const draftOf = (notice: Notice): NoticeDraft =>
+  notice.status === "DRAFT"
+    ? notice
+    : {
+        ...EMPTY_DRAFT,
+        title: notice.title,
+        body: notice.body,
+        audience: notice.audience,
+        pinned: notice.pinned,
+        acknowledgmentRequired: notice.acknowledgmentRequired,
+        replacesId: notice._id,
+      };
+
+/** Nothing can be sent before the notice rules are switched on. */
+function PolicyOff() {
+  const t = useTranslations("Hr.news.policy");
+  const canOpen = useHrCan(HR_CODES.rules);
   return (
-    <OutcomeGate outcome={outcome}>
-      {({ value }) =>
-        value.ok ? (
-          <AnnouncementDetailView key={announcementId} result={value} />
-        ) : (
-          <HrInlineError code={value.code} />
-        )
-      }
-    </OutcomeGate>
+    <Message
+      tone="warning"
+      className="mb-3"
+      title={t("off")}
+      {...(canOpen
+        ? {
+            action: (
+              <Button asChild variant="ghost">
+                <Link href={`${ROUTES.hrSettings}?policy=ANNOUNCEMENTS`}>
+                  {t("open")}
+                </Link>
+              </Button>
+            ),
+          }
+        : { body: t("ask") })}
+    />
   );
 }
-function AnnouncementDetailView({
-  result,
-}: {
-  readonly result: AnnouncementItem;
-}) {
-  const t = useTranslations("Hr.announcements");
-  const write = useHrWrite(`announcement-receipt:${result.announcement._id}`);
-  const record = useMutation(
-    hrRefs.recordAnnouncementReceipt,
-  ).withOptimisticUpdate(optimisticAnnouncementReceipt);
-  usePendingGuard(write.pending);
-  const row = result.announcement;
-  const act = (action: "READ" | "ACKNOWLEDGE") =>
-    void write.submit((requestId) =>
-      record({
-        requestId,
-        announcementId: row._id,
-        contentVersion: result.receipt.contentVersion,
-        action,
-      }),
+
+/**
+ * The open notice, kept in the address so a link, reload or Back from
+ * another page shows it again. It replaces the entry: an open row is not a
+ * step of its own, so Back leaves the page.
+ */
+function useOpenNotice() {
+  const params = useQueryParams();
+  const [open, setOpen] = useUrlBackedState(
+    params.toString(),
+    params.get("notice"),
+  );
+  const change = (id: string | null) => {
+    setOpen(id);
+    updateBrowserQuery(
+      (query) => {
+        query.delete("waiting");
+        if (id) query.set("notice", id);
+        else query.delete("notice");
+      },
+      { mode: "replace" },
     );
-  return (
-    <Panel className="space-y-section">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <h2 className="text-xl font-semibold wrap-anywhere text-text">
-          {row.title}
-        </h2>
-        <AnnouncementState row={row} />
-      </div>
-      <DescriptionList
-        items={[
-          {
-            id: "author",
-            label: t("author"),
-            value: result.authorName ?? t("unknownAuthor"),
-          },
-          {
-            id: "published",
-            label: t("publishedAt"),
-            value: <AnnouncementTime at={row.publishedAt} />,
-          },
-          {
-            id: "version",
-            label: t("contentVersion"),
-            value: result.receipt.contentVersion,
-          },
-          {
-            id: "read",
-            label: t("read"),
-            value: result.receipt.readAt ? (
-              <AnnouncementTime at={result.receipt.readAt} />
-            ) : (
-              t("unread")
-            ),
-          },
-          ...(row.acknowledgmentRequired
-            ? [
-                {
-                  id: "ack",
-                  label: t("acknowledged"),
-                  value: result.receipt.acknowledgedAt ? (
-                    <AnnouncementTime at={result.receipt.acknowledgedAt} />
-                  ) : (
-                    t("notAcknowledged")
-                  ),
-                },
-              ]
-            : []),
-        ]}
+  };
+  return [open, change, params.get("waiting") === "1"] as const;
+}
+
+const noWriting = () => undefined;
+
+function NoticeList({
+  items,
+  onWrite = noWriting,
+}: {
+  readonly items: readonly NoticeItem[];
+  readonly onWrite?: (notice: Notice) => void;
+}) {
+  const t = useTranslations("Hr.news");
+  const [open, setOpen, waiting] = useOpenNotice();
+  const listed = items.some((item) => item.announcement._id === open);
+  const row = (item: NoticeItem) => {
+    const id = item.announcement._id;
+    return (
+      <NoticeRow
+        key={id}
+        item={item}
+        open={open === id}
+        startWithNames={waiting && open === id}
+        onToggle={() => setOpen(open === id ? null : id)}
+        onWrite={onWrite}
       />
-      <p className="max-w-prose wrap-anywhere whitespace-pre-wrap text-text">
-        {row.body}
-      </p>
-      {row.acknowledgmentRequired ? (
-        <Notice tone="accent" title={t("ackHint")} />
-      ) : null}
-      <WriteFeedback state={write.state} onRetry={() => void write.retry()} />
-      <div className="flex flex-wrap gap-3">
-        <Button
-          variant="outline"
-          disabled={write.locked || !!result.receipt.readAt}
-          onClick={() => act("READ")}
-          pending={write.pending}
-        >
-          {t("markRead")}
-        </Button>
-        {row.acknowledgmentRequired && row.status === "PUBLISHED" ? (
-          <Button
-            disabled={write.locked || !!result.receipt.acknowledgedAt}
-            onClick={() => act("ACKNOWLEDGE")}
-            pending={write.pending}
-          >
-            {t("acknowledge")}
-          </Button>
-        ) : null}
-      </div>
-    </Panel>
+    );
+  };
+  if (!items.length && !open)
+    return <EmptyState icon={<Megaphone />} title={t("empty")} />;
+  return (
+    <RowList flush>
+      {open && !listed ? <LinkedNotice id={open} row={row} /> : null}
+      {inReadingOrder(items).map(row)}
+    </RowList>
+  );
+}
+
+/** A link to a notice that is not on this page of the list shows it on top. */
+function LinkedNotice({
+  id,
+  row,
+}: {
+  readonly id: string;
+  readonly row: (item: NoticeItem) => React.ReactNode;
+}) {
+  const outcome = useQuery(
+    hrRefs.announcementDetail,
+    useHrCan(HR_CODES.self) ? { announcementId: id } : "skip",
+  );
+  if (!outcome?.ok) return null;
+  return outcome.value.ok ? (
+    row(outcome.value)
+  ) : (
+    <li className="py-2">
+      <HrInlineError code={outcome.value.code} />
+    </li>
   );
 }

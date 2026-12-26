@@ -119,6 +119,16 @@ describe("formatAuthorizationRefusal", () => {
       "SELF_APPROVAL",
       "คุณไม่สามารถอนุมัติคำขอที่คุณสร้างหรือแก้ไขเองได้",
     ],
+    [
+      "en",
+      "REQUESTER_HOLDS_ROLE",
+      "The administrator who asked now holds this role. Reject the request, or take the role from them first",
+    ],
+    [
+      "th",
+      "REQUESTER_HOLDS_ROLE",
+      "ผู้ขอมีบทบาทนี้แล้ว ให้ปฏิเสธคำขอ หรือถอดบทบาทนี้จากผู้ขอก่อน",
+    ],
   ] as const)("formats %s %s", (locale, reason, expected) => {
     expect(format(locale, { reason })).toBe(`${expected} · R-7F3A`);
   });

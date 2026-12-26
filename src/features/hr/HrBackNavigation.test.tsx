@@ -15,6 +15,7 @@ vi.mock("convex/react", async () => {
     useQuery: (reference: Parameters<typeof name>[0], args: unknown) =>
       args === "skip" ? undefined : state.queries.get(name(reference)),
     useMutation: () => state.create,
+    useConvex: () => ({}),
   };
 });
 vi.mock("@/components/providers/HrAccessProvider", () => ({

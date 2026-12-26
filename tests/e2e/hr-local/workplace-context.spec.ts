@@ -17,7 +17,7 @@ for (const locale of ["en", "th"] as const) {
     if (mobile)
       await page.getByRole("button", { name: closeMenu, exact: true }).click();
 
-    await page.goto(`/${locale}/hr/roster`);
+    await page.goto(`/${locale}/hr/shifts`);
     await expect(
       page.getByRole("combobox", {
         name: locale === "en" ? "Workplace" : "สถานที่ทำงาน",

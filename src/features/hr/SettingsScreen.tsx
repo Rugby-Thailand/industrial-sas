@@ -41,7 +41,7 @@ import { useCan } from "@/hooks/useCan";
 import { BranchesPanel } from "./HrBranches";
 import { CompanyProfilePanel } from "./HrCompanyProfile";
 import { OrganizationPanel } from "./HrOrgMasters";
-import { ShiftsRosterLinks } from "./ShiftsRoster";
+import { ShiftsLinks } from "./shifts/ShiftsLinks";
 import { SettingsHeading } from "./HrSettingsHeading";
 import { HrPolicySettings } from "./HrPolicySettings";
 import {
@@ -104,7 +104,7 @@ function SettingsSections() {
       <CompanyProfilePanel />
       <BranchesPanel />
       <OrganizationPanel />
-      <ShiftsRosterLinks />
+      <ShiftsLinks />
     </div>
   );
 }

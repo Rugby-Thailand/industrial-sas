@@ -312,4 +312,27 @@ describe("HR roster page read cost", () => {
       }
     }
   }, 120_000);
+
+  it("reads only the week it is asked for", async () => {
+    const w = await midMonthSite();
+    const { value, stats } = await measured<Page>(w, roster.roster, {
+      warehouseId: w.warehouses.alphaA,
+      from: date(12),
+      to: date(18),
+      pageSize: 50,
+    });
+    process.stderr.write(
+      `roster week read cost pageSize=50: ${queriesOf(stats)} queries / ${docsOf(stats)} docs\n`,
+    );
+    expect(value.page).toHaveLength(EMPLOYEES);
+    expect(value.page[0]!.cells.map((cell) => cell.date)).toEqual(
+      [12, 13, 14, 15, 16, 17, 18].map(date),
+    );
+    // Five recorded weekdays each, not the month's fourteen.
+    expect(stats.rangeDocs.hrAttendanceDays ?? 0).toBe(EMPLOYEES * 5);
+    expect(stats.rangeDocs.hrPeriods ?? 0).toBe(2);
+    expect(queriesOf(stats)).toBeLessThanOrEqual(EMPLOYEES * 4 + 5 + 15);
+    // A month of the same page reads 891.
+    expect(docsOf(stats)).toBeLessThan(500);
+  }, 120_000);
 });

@@ -258,11 +258,17 @@ export async function editableRole(
 export const isOutcome = (value: unknown): value is RoleWriteOutcome =>
   typeof value === "object" && value !== null && "ok" in value;
 
-export async function actorHolds(ctx: TenantFunctionContext, roleId: RoleId) {
-  return (
-    await membershipRoleRows(ctx.tenantDb, ctx.tenant.membership._id)
-  ).some((row) => row.roleId === roleId);
-}
+const memberHolds = async (
+  ctx: TenantFunctionContext,
+  membershipId: MembershipId,
+  roleId: RoleId,
+) =>
+  (await membershipRoleRows(ctx.tenantDb, membershipId)).some(
+    (row) => row.roleId === roleId,
+  );
+
+export const actorHolds = (ctx: TenantFunctionContext, roleId: RoleId) =>
+  memberHolds(ctx, ctx.tenant.membership._id, roleId);
 
 export async function applyApproval(
   ctx: TenantFunctionContext,
@@ -274,6 +280,13 @@ export async function applyApproval(
   if (approval.kind === "ROLE_EDIT") {
     if (await actorHolds(ctx, role._id))
       return refuse("SELF_ESCALATION", "approvalId");
+    // They did not hold it when they asked. By now it would raise their own.
+    const requester = await ctx.members.get(approval.requestedByUserId);
+    if (
+      requester !== null &&
+      (await memberHolds(ctx, requester.membershipId, role._id))
+    )
+      return refuse("REQUESTER_HOLDS_ROLE", "approvalId");
     const before = await roleCodes(ctx.tenantDb, role);
     const after = [...new Set([...before, ...approval.addedCodes])].sort();
     const selection = checkSelection(after);

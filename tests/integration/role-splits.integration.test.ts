@@ -176,7 +176,7 @@ describe("a role compared with its defaults", () => {
 });
 
 describe("a role saved before a split", () => {
-  it("grants the targets to every reader of single grants, until it is split", async () => {
+  it("grants the targets to every reader of single grants, until it is split unless the source left the registry", async () => {
     const { world, auth, store } = await splitWorld();
     for (const [index, split] of ROLE_SPLITS.entries()) {
       const target = split.targets.at(-1)!;
@@ -222,7 +222,9 @@ describe("a role saved before a split", () => {
       await world.t.run((ctx) =>
         ctx.db.patch(roleId, { status: "ACTIVE", [split.marker]: 1 }),
       );
-      expect(await reads()).toEqual({ grants: false, holds: false });
+      // Such a source on its own was saved while the split was undone.
+      const through = split.mirrored === true;
+      expect(await reads()).toEqual({ grants: through, holds: through });
       await store(roleId, [target]);
       expect(await reads()).toEqual({ grants: true, holds: true });
     }

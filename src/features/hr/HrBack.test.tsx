@@ -50,11 +50,7 @@ vi.mock("@/i18n/navigation", () => ({
   usePathname: () => window.location.pathname.replace(/^\/(en|th)/, ""),
 }));
 
-import { HrAnnouncementManageScreen } from "./AnnouncementManageScreen";
-import {
-  HrAnnouncementsScreen,
-  HrAnnouncementDetailScreen,
-} from "./AnnouncementsScreen";
+import { HrAnnouncementsScreen } from "./AnnouncementsScreen";
 import { HrPayslipsScreen } from "./EmployeePayslipsScreen";
 import { HrEmployeesScreen } from "./EmployeesScreen";
 import { HrHistoryScreen } from "./HistoryScreen";
@@ -76,7 +72,8 @@ import { HrProfileScreen } from "./ProfileScreen";
 import { HrRequestsScreen } from "./RequestsScreen";
 import { HrReviewScreen } from "./ReviewScreen";
 import { HrSettingsScreen } from "./SettingsScreen";
-import { HrRosterScreen, HrShiftsScreen } from "./ShiftsRoster";
+import { HrShiftListScreen } from "./shifts/ShiftListScreen";
+import { HrShiftsScreen } from "./shifts/ShiftsScreen";
 import { HrTodayScreen } from "./TodayScreen";
 
 const SELF = "hr.self.access";
@@ -107,7 +104,6 @@ const SCREENS: readonly (readonly [string, ComponentType])[] = [
   ["/hr/leave", HrLeaveScreen],
   ["/hr/leave/review", HrLeaveReviewScreen],
   ["/hr/announcements", HrAnnouncementsScreen],
-  ["/hr/announcements/manage", HrAnnouncementManageScreen],
   ["/hr/notifications", HrNotificationsScreen],
   ["/hr/payslips", HrPayslipsScreen],
   ["/hr/payslips/import", HrPayslipImportScreen],
@@ -117,15 +113,11 @@ const SCREENS: readonly (readonly [string, ComponentType])[] = [
   ["/hr/periods", HrPeriodsScreen],
   ["/hr/settings", HrSettingsScreen],
   ["/hr/shifts", HrShiftsScreen],
-  ["/hr/roster", HrRosterScreen],
+  ["/hr/settings/shifts", HrShiftListScreen],
   ["/hr/time/periods", HrFrozenPeriodsScreen],
   [
     "/hr/time/periods/version-1",
     () => <HrFrozenPeriodDetailScreen versionId="version-1" />,
-  ],
-  [
-    "/hr/announcements/notice-1",
-    () => <HrAnnouncementDetailScreen announcementId="notice-1" />,
   ],
   ["/hr/leave/request-1", () => <HrLeaveDetailScreen requestId="request-1" />],
   [
@@ -166,14 +158,12 @@ describe("HR page Back", () => {
     SCREENS.filter(
       ([path]) =>
         ![
-          "/hr/announcements/manage",
           "/hr/time/periods",
           "/hr/time/periods/version-1",
-          "/hr/announcements/notice-1",
           "/hr/leave/request-1",
           "/hr/leave/review/request-1",
           "/hr/payslips/statement-1",
-          "/hr/roster",
+          "/hr/settings/shifts",
         ].includes(path),
     ),
   )(
@@ -187,22 +177,12 @@ describe("HR page Back", () => {
   );
 
   it.each([
-    ["/hr/roster", HrRosterScreen, "/hr/shifts"],
-    [
-      "/hr/announcements/manage",
-      HrAnnouncementManageScreen,
-      "/hr/announcements",
-    ],
+    ["/hr/settings/shifts", HrShiftListScreen, "/hr/shifts"],
     ["/hr/time/periods", HrFrozenPeriodsScreen, "/hr/time"],
     [
       "/hr/time/periods/version-1",
       () => <HrFrozenPeriodDetailScreen versionId="version-1" />,
       "/hr/time/periods",
-    ],
-    [
-      "/hr/announcements/notice-1",
-      () => <HrAnnouncementDetailScreen announcementId="notice-1" />,
-      "/hr/announcements",
     ],
     [
       "/hr/leave/request-1",

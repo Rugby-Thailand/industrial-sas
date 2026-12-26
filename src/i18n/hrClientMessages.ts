@@ -18,6 +18,7 @@ const WORKFLOWS = {
   today: {
     hr: [
       "today",
+      "news",
       "plan",
       "holidays",
       "status",
@@ -82,8 +83,19 @@ const WORKFLOWS = {
     shared: ["AuthorizationRefusal", "Table"],
   },
   periods: {
-    hr: ["periods", "form", ...siteFilters, "pager", "range", "write"],
-    shared: ["AuthorizationRefusal", "Table"],
+    hr: [
+      "monthEnd",
+      "ring",
+      "periods",
+      "period",
+      "duration",
+      "form",
+      ...siteFilters,
+      "pager",
+      "range",
+      "write",
+    ],
+    shared: ["AuthorizationRefusal"],
   },
   period: {
     hr: ["period", ...timeFacts, "form", "pager", "write"],
@@ -109,13 +121,10 @@ const WORKFLOWS = {
     shared: ["AuthorizationRefusal", "Table"],
   },
   announcements: {
-    hr: ["announcements", "pager", "write"],
-  },
-  announcementManage: {
-    hr: ["announcements", "sitePicker", "pager", "write"],
+    hr: ["news", "sitePicker", "pager", "write"],
   },
   notifications: {
-    hr: ["notifications", "announcements", "pager", "write"],
+    hr: ["notifications", "pager", "write"],
   },
   leave: {
     hr: ["leave", "write", "pager"],
