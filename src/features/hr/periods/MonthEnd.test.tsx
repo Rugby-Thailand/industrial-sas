@@ -577,6 +577,22 @@ describe("a workplace too large for one read", () => {
     expect(again).not.toHaveAttribute("aria-busy");
   });
 
+  it("leaves the focus on the ring that was chosen when its count arrives", async () => {
+    world(
+      [{ id: "bn", name: "Bang Na" }, ...sites],
+      { bn: BLOCKED, big: { kind: "PAGED", blocker: null } },
+      () => ready([person(1)]),
+    );
+    open();
+    const big = within(places()).getByRole("button", { name: /Rayong/ });
+    big.focus();
+    fireEvent.click(big);
+    await screen.findByRole("button", { name: "Count again" });
+    expect(
+      within(places()).getByRole("button", { name: /Rayong/, pressed: true }),
+    ).toHaveFocus();
+  });
+
   it("needs no such icon where the count follows by itself", async () => {
     world([{ id: "bn", name: "Bang Na" }], { bn: DONE });
     open();

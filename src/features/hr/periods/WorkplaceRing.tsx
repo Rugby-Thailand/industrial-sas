@@ -143,20 +143,21 @@ export function WorkplaceRing({
         {body}
       </button>
     );
-  return chosen?.recount === undefined || period.status !== "DRAFT" ? (
-    ring
-  ) : (
+  // One frame with and without the icon, so the ring keeps its focus.
+  return (
     <div className="flex min-w-0 items-center gap-3">
       {ring}
-      <IconButton
-        label={t("recount")}
-        pending={chosen.recounting}
-        keepFocusWhilePending
-        disabled={disabled}
-        onClick={chosen.recount}
-      >
-        <RefreshCw aria-hidden="true" />
-      </IconButton>
+      {chosen?.recount === undefined || period.status !== "DRAFT" ? null : (
+        <IconButton
+          label={t("recount")}
+          pending={chosen.recounting}
+          keepFocusWhilePending
+          disabled={disabled}
+          onClick={chosen.recount}
+        >
+          <RefreshCw aria-hidden="true" />
+        </IconButton>
+      )}
     </div>
   );
 }
