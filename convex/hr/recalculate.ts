@@ -26,8 +26,9 @@ import {
   type IsoDate,
 } from "../model/hr/calendar";
 import { rosterPlanFor, type RosterAssignment } from "../model/hr/roster";
-import { openDayDeadline, type DayPlan } from "../model/hr/schedule";
+import { type DayPlan } from "../model/hr/schedule";
 import { overtimeChange } from "./overtimeEntries";
+import { isRunning } from "./plans";
 import type { HrRequest } from "./requestKinds/types";
 import {
   leaveClaimedDates,
@@ -161,11 +162,7 @@ function dayLock(day: AttendanceDay, clock: OrgClock): string | null {
     day.certification.disposition !== "WORKED"
   )
     return "DAY_ALREADY_REVIEWED";
-  return day.open &&
-    day.clockInAt !== undefined &&
-    clock.now < openDayDeadline(planFromStored(day.plan), day.clockInAt)
-    ? "DAY_IN_PROGRESS"
-    : null;
+  return day.open && isRunning(day, clock.now) ? "DAY_IN_PROGRESS" : null;
 }
 
 /** Everything the command would do, without writing. */

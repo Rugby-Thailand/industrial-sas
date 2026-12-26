@@ -3,14 +3,14 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { TenantDbError } from "../lib/tenantDb";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { addDays, MS_PER_MINUTE } from "../model/hr/calendar";
-import { MAX_PLAUSIBLE_MINUTES, openDayDeadline } from "../model/hr/schedule";
+import { MAX_PLAUSIBLE_MINUTES } from "../model/hr/schedule";
 import {
   employeeDaysInRange,
   employeeReviewIdentities,
-  planFromStored,
   type AttendanceDay,
   type Employee,
 } from "./shared";
+import { isRunning } from "./plans";
 
 const missingOwner = {
   field: "attendanceUserId",
@@ -104,11 +104,7 @@ function intersects(
   if (day.clockInAt === undefined || day.clockInAt >= end) return false;
   if (day.clockOutAt !== undefined) return start < day.clockOutAt;
   // An expired arrival proves a point in time. Never infer its departure.
-  if (
-    day.open &&
-    now < openDayDeadline(planFromStored(day.plan), day.clockInAt)
-  )
-    return start <= now;
+  if (day.open && isRunning(day, now)) return start <= now;
   return start <= day.clockInAt;
 }
 

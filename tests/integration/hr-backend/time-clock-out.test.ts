@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Id } from "../../../convex/_generated/dataModel";
+import * as approvalFlows from "../../../convex/hr/approvalFlows";
+import * as clockDevices from "../../../convex/hr/clockDevices";
+import * as documentNumbers from "../../../convex/hr/documentNumbers";
+import * as requests from "../../../convex/hr/requests";
+import * as review from "../../../convex/hr/review";
 import * as self from "../../../convex/hr/self";
-import { saved } from "../../fixtures/hr-backend";
+import { HR_USER, hrRequestId, saved } from "../../fixtures/hr-backend";
 import { at, dec, timeWorld } from "../../fixtures/hr-time";
 
 /** From midnight to eight, every day of the week. */
@@ -18,11 +24,18 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
-async function fixture(schedule: object) {
-  const hr = await timeWorld({});
-  await hr.world.t.run((ctx) =>
-    ctx.db.patch(hr.person().id, { schedule: schedule as never }),
-  );
+async function fixture(schedule?: object) {
+  const hr = await timeWorld({
+    "hr/approvalFlows": approvalFlows,
+    "hr/clockDevices": clockDevices,
+    "hr/documentNumbers": documentNumbers,
+    "hr/requests": requests,
+    "hr/review": review,
+  });
+  if (schedule !== undefined)
+    await hr.world.t.run((ctx) =>
+      ctx.db.patch(hr.person().id, { schedule: schedule as never }),
+    );
   const today = async (when: number) => {
     vi.setSystemTime(when);
     return (await hr.call(hr.person().subject, self.today, {})) as {
@@ -32,7 +45,58 @@ async function fixture(schedule: object) {
       openDay?: { businessDate: string };
     };
   };
-  return { ...hr, today };
+  const version = async (id: Id<"hrRequests">) =>
+    (await hr.world.t.run((ctx) => ctx.db.get(id)))!.version;
+  /** Overtime on the 21st, sent and approved now. */
+  const overtime = async (startTime: string, endTime: string) => {
+    const id = saved(
+      await hr.call(hr.person().subject, requests.submit, {
+        requestId: hrRequestId(),
+        details: {
+          kind: "OVERTIME",
+          date: dec(21),
+          intervals: [{ startTime, endTime, endsNextDay: false }],
+        },
+        reason: "Month end stock count",
+      }),
+    ).documentId as Id<"hrRequests">;
+    saved(
+      await hr.call(HR_USER, requests.decide, {
+        requestId: hrRequestId(),
+        id,
+        outcome: "APPROVED",
+        expectedVersion: await version(id),
+      }),
+    );
+    return id;
+  };
+  const cancelled = async (id: Id<"hrRequests">) => {
+    saved(
+      await hr.call(hr.person().subject, requests.cancel, {
+        requestId: hrRequestId(),
+        id,
+        reason: "Not needed",
+        expectedVersion: await version(id),
+      }),
+    );
+    saved(
+      await hr.call(HR_USER, requests.decideCancellation, {
+        requestId: hrRequestId(),
+        id,
+        confirm: true,
+        expectedVersion: await version(id),
+      }),
+    );
+  };
+  const minutes = async () =>
+    (
+      await hr.rows<{ status: string; payableMinutes: number }>(
+        "hrOvertimeEntries",
+      )
+    )
+      .filter((entry) => entry.status !== "VOID")
+      .map((entry) => entry.payableMinutes);
+  return { ...hr, today, overtime, cancelled, minutes };
 }
 
 describe("a shift that starts at midnight", () => {
@@ -86,5 +150,83 @@ describe("a shift that starts at midnight", () => {
     expect(saved(await hr.clockIn("E001", at(21, 23, 45)))).toMatchObject({
       businessDate: dec(21),
     });
+  });
+});
+
+describe("approved overtime long after the shift", () => {
+  it("keeps the day open until its end, whenever it was approved", async () => {
+    for (const before of [true, false]) {
+      const hr = await fixture();
+      if (before) await hr.overtime("17:00", "22:00");
+      saved(await hr.clockIn("E001", at(21, 8)));
+      vi.setSystemTime(at(21, 16));
+      if (!before) await hr.overtime("17:00", "22:00");
+      // Four hours after the shift nobody has to put anything right yet.
+      expect(await hr.today(at(21, 21, 30))).toMatchObject({
+        state: "CLOCKED_IN",
+        nextAction: "CLOCK_OUT",
+        expectedClockOutAt: at(21, 22),
+      });
+      expect(
+        await hr.call(HR_USER, review.disposeDay, {
+          requestId: hrRequestId(),
+          employeeId: hr.person().id,
+          businessDate: dec(21),
+          expectedRevision: 1,
+          disposition: "ABSENT",
+          reason: "Looked as if nobody clocked out",
+        }),
+      ).toMatchObject({ written: false, error: { code: "DAY_NOT_EXCEPTION" } });
+      saved(await hr.clockOut("E001", at(21, 22, 10)));
+      expect(await hr.minutes()).toEqual([300]);
+    }
+  });
+
+  it("closes again where the overtime was taken back", async () => {
+    const hr = await fixture();
+    const id = await hr.overtime("17:00", "22:00");
+    saved(await hr.clockIn("E001", at(21, 8)));
+    vi.setSystemTime(at(21, 15));
+    await hr.cancelled(id);
+    expect(await hr.clockOut("E001", at(21, 21, 30))).toMatchObject({
+      written: false,
+      error: { code: "HR_OPEN_DAY_EXPIRED" },
+    });
+  });
+
+  it("ends the day with a punch read from a device", async () => {
+    const hr = await fixture();
+    await hr.overtime("17:00", "22:00");
+    const deviceId = saved(
+      await hr.call(HR_USER, clockDevices.saveDevice, {
+        requestId: hrRequestId(),
+        warehouseId: hr.siteId,
+        expectedVersion: 0,
+        name: "Gate reader",
+        serial: "zk-01",
+        status: "ACTIVE",
+      }),
+    ).documentId as Id<"hrClockDevices">;
+    saved(
+      await hr.call(HR_USER, clockDevices.enroll, {
+        requestId: hrRequestId(),
+        deviceId,
+        deviceUserCode: "1",
+        employeeId: hr.person().id,
+      }),
+    );
+    vi.setSystemTime(at(22, 9));
+    const sent = saved(
+      await hr.call(HR_USER, clockDevices.importPunches, {
+        requestId: hrRequestId(),
+        deviceId,
+        rows: [
+          { deviceUserCode: "1", occurredAt: at(21, 8) },
+          { deviceUserCode: "1", occurredAt: at(21, 22, 10) },
+        ],
+      }),
+    ) as unknown as { summary: object };
+    expect(sent.summary).toMatchObject({ clockIn: 1, clockOut: 1, refused: 0 });
+    expect(await hr.minutes()).toEqual([300]);
   });
 });

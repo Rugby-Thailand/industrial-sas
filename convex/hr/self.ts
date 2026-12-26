@@ -54,6 +54,7 @@ import {
   recordClock,
 } from "./clockRecord";
 import { dayEnd } from "./overtimeEntries";
+import { isRunning } from "./plans";
 import { ownJob } from "./ownJob";
 import { hrCorrectionStatus } from "./schema/attendance";
 import { closedEmployeeRows } from "./periodData";
@@ -146,11 +147,8 @@ async function selfState(
   for (const day of opens) {
     const plan = planFromStored(day.plan);
     if (day.clockInAt !== undefined)
-      boundaries.push(openDayDeadline(plan, day.clockInAt));
-    if (
-      day.clockInAt !== undefined &&
-      clock.now < openDayDeadline(plan, day.clockInAt)
-    )
+      boundaries.push(openDayDeadline(plan, day.clockInAt, day.overtimeEndAt));
+    if (isRunning(day, clock.now))
       // Employment is checked against the OPEN day's business date, not
       // today's: a final-day overnight shift still clocks out after midnight.
       return isEmployedOn(employmentOf(employee), day.businessDate)
@@ -348,7 +346,7 @@ export const today = queryWithOrg({
       ...definedFields({
         clockInAt: state.day?.clockInAt,
         clockOutAt: state.day?.clockOutAt,
-        expectedClockOutAt: await dayEnd(ctx, employee, date, state, clock),
+        expectedClockOutAt: await dayEnd(ctx, employee, date, state),
       }),
       nextAction:
         state.kind === "CLOCKED_IN"

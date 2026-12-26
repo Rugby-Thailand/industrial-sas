@@ -279,13 +279,22 @@ export function clockInDateBoundaries(
   return at;
 }
 
-/** The instant after which an open day without a clock-out is an exception. */
-export function openDayDeadline(plan: DayPlan, clockInAt: number): number {
+/**
+ * The instant after which an open day without a clock-out is an exception.
+ * `overtimeEndAt` is the end of the day's approved overtime: whoever may stay
+ * that long must be able to clock out after it.
+ */
+export function openDayDeadline(
+  plan: DayPlan,
+  clockInAt: number,
+  overtimeEndAt: number | undefined,
+): number {
   const longest = clockInAt + MAX_PLAUSIBLE_MINUTES * MS_PER_MINUTE;
   if (plan.kind !== "SCHEDULED") return longest;
   return Math.min(
     longest,
-    Math.max(plan.endAt, clockInAt) + OPEN_DAY_GRACE_MINUTES * MS_PER_MINUTE,
+    Math.max(plan.endAt, clockInAt, overtimeEndAt ?? 0) +
+      OPEN_DAY_GRACE_MINUTES * MS_PER_MINUTE,
   );
 }
 

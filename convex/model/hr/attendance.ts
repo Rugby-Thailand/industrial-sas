@@ -52,6 +52,8 @@ interface DayInput {
   readonly revision: number;
   readonly clockInAt?: number | undefined;
   readonly clockOutAt?: number | undefined;
+  /** End of the approved overtime of an open day. */
+  readonly overtimeEndAt?: number | undefined;
   readonly certification?: Certification | undefined;
   readonly pendingCorrection: boolean;
 }
@@ -236,12 +238,11 @@ export function evaluateDay(input: DayInput): DayEvaluation {
       });
     }
     if (clockInAt !== undefined) {
+      const running =
+        now < openDayDeadline(plan, clockInAt, input.overtimeEndAt);
       return Object.freeze({
-        status:
-          now < openDayDeadline(plan, clockInAt) ? "IN_PROGRESS" : "EXCEPTION",
-        ...(now < openDayDeadline(plan, clockInAt)
-          ? {}
-          : { issue: "MISSING_END" as const }),
+        status: running ? "IN_PROGRESS" : "EXCEPTION",
+        ...(running ? {} : { issue: "MISSING_END" as const }),
         disposition: null,
         effectiveStartAt: clockInAt,
         certified: false,

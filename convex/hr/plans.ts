@@ -1,7 +1,11 @@
 /** Stored forms of a day's plan and the roster assignment behind it. */
 import type { Doc } from "../_generated/dataModel";
 import type { RosterAssignment } from "../model/hr/roster";
-import type { DayPlan, RosterProvenance } from "../model/hr/schedule";
+import {
+  openDayDeadline,
+  type DayPlan,
+  type RosterProvenance,
+} from "../model/hr/schedule";
 import type { ShiftOptions } from "../model/hr/shiftOptions";
 
 type StoredPlan = Doc<"hrAttendanceDays">["plan"];
@@ -122,3 +126,12 @@ export function rosterAssignment(
     ...storedOptions(row.shift.options),
   };
 }
+
+/** Clocked in, and still early enough to clock out. */
+export const isRunning = (
+  day: Doc<"hrAttendanceDays">,
+  now: number,
+): day is Doc<"hrAttendanceDays"> & { readonly clockInAt: number } =>
+  day.clockInAt !== undefined &&
+  now <
+    openDayDeadline(planFromStored(day.plan), day.clockInAt, day.overtimeEndAt);

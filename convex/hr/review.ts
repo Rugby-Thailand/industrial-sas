@@ -952,6 +952,7 @@ export const disposeDay = mutationWithOrg({
           revision: existing?.revision ?? 0,
           clockInAt: existing?.clockInAt,
           clockOutAt: existing?.clockOutAt,
+          overtimeEndAt: existing?.overtimeEndAt,
           certification: existing?.certification,
           pendingCorrection: false,
         });

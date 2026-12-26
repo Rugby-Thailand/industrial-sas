@@ -221,6 +221,7 @@ export async function buildDayDetail(
     revision: day?.revision ?? 0,
     clockInAt: day?.clockInAt,
     clockOutAt: day?.clockOutAt,
+    overtimeEndAt: day?.overtimeEndAt,
     certification: day?.certification,
     pendingCorrection: day?.pendingCorrectionId !== undefined,
   });

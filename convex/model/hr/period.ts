@@ -75,6 +75,7 @@ export interface RecordedDay {
   readonly revision: number;
   readonly clockInAt?: number | undefined;
   readonly clockOutAt?: number | undefined;
+  readonly overtimeEndAt?: number | undefined;
   readonly certification?:
     (Certification & { readonly reason?: string | undefined }) | undefined;
 }
@@ -166,6 +167,7 @@ export function buildPeriodRows(input: {
         revision: day?.revision ?? 0,
         clockInAt: day?.clockInAt,
         clockOutAt: day?.clockOutAt,
+        overtimeEndAt: day?.overtimeEndAt,
         certification: day?.certification,
         pendingCorrection: input.pending(employee.id, date),
       });

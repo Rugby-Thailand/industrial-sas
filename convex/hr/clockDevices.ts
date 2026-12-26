@@ -35,6 +35,7 @@ import {
 import { workRulesOn } from "./dayResults";
 import { clockOutOvertime, recordClock } from "./clockRecord";
 import { workedIntervalBlocker } from "./intervalIntegrity";
+import { isRunning } from "./plans";
 import { clockActiveStatus } from "./schema/clock";
 import {
   dayOf,
@@ -389,7 +390,7 @@ async function startOf(
     previous.day?.clockOutAt === undefined &&
     before.endAt <= at &&
     // The same allowance after the planned end as an open day gets.
-    at < openDayDeadline(before, before.startAt) &&
+    at < openDayDeadline(before, before.startAt, undefined) &&
     isEmployedOn(employmentOf(employee), yesterday) &&
     !(current.plan.kind === "SCHEDULED" && at >= earliestStart(current.plan))
   )
@@ -415,7 +416,7 @@ async function dayToEnd(
     const plan = planFromStored(day.plan);
     if (
       day.clockInAt < at &&
-      at < openDayDeadline(plan, day.clockInAt) &&
+      isRunning(day, at) &&
       (plan.kind !== "SCHEDULED" || day.clockInAt >= earliestStart(plan))
     )
       return day;
