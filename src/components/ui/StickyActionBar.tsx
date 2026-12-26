@@ -3,8 +3,10 @@ import { useLayoutEffect, useRef, type HTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
 const POSITIONS = {
+  // Reaches past the page's own padding, so no strip of the page shows under
+  // it. On a short sideways screen the whole window scrolls and has none.
   sticky:
-    "sticky bottom-0 z-20 -mx-3 mt-6 bg-surface/95 backdrop-blur md:-mx-4",
+    "sticky -bottom-3 z-20 -mx-3 mt-6 bg-surface/95 backdrop-blur sm:-bottom-4 md:-mx-4 [@media(max-height:30rem)]:bottom-0",
   fixed:
     "fixed inset-x-0 bottom-[var(--module-bar-height,0px)] z-20 m-0 bg-surface shadow-lg",
   responsive:
