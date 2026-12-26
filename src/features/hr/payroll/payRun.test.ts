@@ -11,7 +11,6 @@ import {
   shiftMonth,
   type PayLine,
 } from "./payRun";
-import { fileMonths } from "./PayslipFiles";
 
 const period = (from: string, to: string, status = "CLOSED") => ({
   id: from,
@@ -116,30 +115,5 @@ it("names an amount with its hours or days, in both languages", () => {
     "Absent, 1 day",
     "ค่าเดินทาง",
     "ค่าเดินทาง",
-  ]);
-});
-
-it("counts a month’s newest payslip file, and shows this month without one", () => {
-  const file = (id: string, to: string, sent: boolean, people: number) => ({
-    id,
-    from: `${to.slice(0, 7)}-01`,
-    to,
-    sent,
-    people,
-  });
-  expect(
-    fileMonths(
-      [
-        file("c", "2026-11-30", false, 65),
-        file("b", "2026-11-30", true, 64),
-        file("a", "2026-10-31", true, 60),
-        file("0", "2026-10-31", true, 58),
-      ],
-      "2026-12",
-    ),
-  ).toEqual([
-    { payMonth: "2026-12", sent: 0, waiting: 0 },
-    { payMonth: "2026-11", sent: 64, waiting: 65 },
-    { payMonth: "2026-10", sent: 60, waiting: 0 },
   ]);
 });

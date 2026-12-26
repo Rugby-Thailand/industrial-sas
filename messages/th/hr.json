@@ -3377,7 +3377,10 @@
       "advances": "เงินเบิกล่วงหน้าที่ต้องคืน",
       "advancesMore": "{count} คนขึ้นไป",
       "seesPay": "ไฟล์นี้มียอดเงินเดือน คุณเห็นได้เหมือนเดิม",
-      "advancesCount": "{count} คน"
+      "advancesCount": "{count} คน",
+      "before": "เดือนก่อนหน้า",
+      "sentMore": "ส่งแล้ว {count} คนขึ้นไป",
+      "waitingMore": "ยังไม่ส่ง {count} คนขึ้นไป"
     }
   }
 }

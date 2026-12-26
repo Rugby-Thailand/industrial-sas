@@ -3377,7 +3377,10 @@
       "advances": "Advances to pay back",
       "advancesMore": "{count, plural, other {#+ people}}",
       "seesPay": "These files show pay. You can see it, as today.",
-      "advancesCount": "{count, plural, one {# person} other {# people}}"
+      "advancesCount": "{count, plural, one {# person} other {# people}}",
+      "before": "Earlier months",
+      "sentMore": "{count, plural, other {#+ sent}}",
+      "waitingMore": "{count, plural, other {#+ not sent}}"
     }
   }
 }

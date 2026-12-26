@@ -318,38 +318,72 @@ it("says that overtime and lateness have no rules, and which place is open", () 
   );
 });
 
+/** Months of payslip files, and where the next ones start. */
+const fileMonths = (
+  months: Record<string, [sent: number, waiting: number]>,
+  before: string | null = null,
+) =>
+  ready({
+    months: Object.entries(months).map(([payMonth, [sent, waiting]]) => ({
+      payMonth,
+      sent,
+      waiting,
+      more: false,
+    })),
+    before,
+    advances: { people: 3, more: false },
+  });
+
 it("shows only the payslip files to whoever may bring those in", () => {
   pay.access.permissions = ["hr.payslips.manage"];
   live = {
-    "hr/payslipOverview:overview": ready({
-      imports: [
-        {
-          id: "i1",
-          from: "2026-11-01",
-          to: "2026-11-30",
-          sent: true,
-          people: 64,
-        },
-      ],
-      advances: { people: 3, more: false },
+    "hr/payslipOverview:overview": fileMonths({
+      "2026-11": [64, 5],
+      "2026-10": [60, 0],
     }),
   };
   renderPay(<HrPayrollScreen />);
   expect(
     screen.getByRole("heading", { level: 1, name: "Payslip files" }),
   ).toBeInTheDocument();
-  expect(screen.getByText("November").closest("li")).toHaveTextContent(
-    "64 sent",
-  );
-  expect(screen.getByText("December").closest("li")).toHaveTextContent(
-    "Not imported",
-  );
+  // What waits stands beside what was sent.
+  const row = (name: string) => screen.getByText(name).closest("li");
+  expect(row("November")).toHaveTextContent("64 sent");
+  expect(row("November")).toHaveTextContent("5 not sent");
+  expect(row("October")).not.toHaveTextContent("not sent");
+  expect(row("December")).toHaveTextContent("Not imported");
+  expect(screen.getByText("3 people")).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Earlier months" }),
+  ).not.toBeInTheDocument();
   expect(screen.queryByTestId("hr-pay-open")).not.toBeInTheDocument();
   expect(screen.queryByRole("link", { name: "Employee salaries" })).toBeNull();
   // Not one question about payroll itself leaves the browser.
   expect(new Set(pay.query.mock.calls.map(([name]) => name))).toEqual(
     new Set(["hr/payslipOverview:overview"]),
   );
+});
+
+it("adds the months before when asked", () => {
+  pay.access.permissions = ["hr.payslips.manage"];
+  live = {};
+  pay.query.mockImplementation((name, args) =>
+    name === "hr/payslipOverview:overview"
+      ? (args as { before?: string }).before === "2026-11"
+        ? fileMonths({ "2026-10": [60, 0] })
+        : fileMonths({ "2026-11": [64, 0] }, "2026-11")
+      : undefined,
+  );
+  renderPay(<HrPayrollScreen />);
+  expect(screen.queryByText("October")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Earlier months" }));
+  expect(screen.getByText("November")).toBeInTheDocument();
+  expect(screen.getByText("October").closest("li")).toHaveTextContent(
+    "60 sent",
+  );
+  expect(
+    screen.queryByRole("button", { name: "Earlier months" }),
+  ).not.toBeInTheDocument();
 });
 
 it("asks nothing of a member with neither permission", () => {

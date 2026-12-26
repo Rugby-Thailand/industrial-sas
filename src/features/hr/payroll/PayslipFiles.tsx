@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  ChevronDown,
   CircleCheck,
   Clock,
   Eye,
@@ -9,7 +10,7 @@ import {
   Upload,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { useHrAccess, useHrCan } from "@/components/providers/HrAccessProvider";
 import { Button } from "@/components/ui/button";
@@ -29,33 +30,18 @@ type Overview = Extract<
   RefValue<typeof payrollRefs.payslipFiles>,
   { ok: true }
 >;
-interface FileMonth {
-  readonly payMonth: string;
-  readonly sent: number;
-  readonly waiting: number;
-}
+type FileMonth = Overview["months"][number];
 
-/**
- * Imported payslips by the month they end in, newest first, and this month
- * even while nothing was imported for it.
- */
-export function fileMonths(
-  imports: Overview["imports"],
-  thisMonth: string | undefined,
-): readonly FileMonth[] {
-  const months = new Map<string, { sent: number; waiting: number }>();
-  if (thisMonth !== undefined) months.set(thisMonth, { sent: 0, waiting: 0 });
-  for (const { to, sent, people } of imports) {
-    const month = months.get(to.slice(0, 7)) ?? { sent: 0, waiting: 0 };
-    // The newest file of a month comes first: a later one replaced it.
-    if (sent) month.sent ||= people;
-    else month.waiting ||= people;
-    months.set(to.slice(0, 7), month);
-  }
-  return [...months]
-    .map(([payMonth, counts]) => ({ payMonth, ...counts }))
-    .sort((a, b) => b.payMonth.localeCompare(a.payMonth));
-}
+/** This month stands first, also while nothing was imported for it. */
+const withThisMonth = (
+  months: readonly FileMonth[],
+  payMonth: string | undefined,
+): readonly FileMonth[] =>
+  payMonth === undefined || months.some((month) => month.payMonth === payMonth)
+    ? months
+    : [{ payMonth, sent: 0, waiting: 0, more: false }, ...months].sort((a, b) =>
+        b.payMonth.localeCompare(a.payMonth),
+      );
 
 /** Payroll for whoever may bring in payslip files and nothing more. */
 export function PayslipFiles() {
@@ -92,41 +78,18 @@ export function PayslipFiles() {
 
 function Files({ overview }: { readonly overview: Overview }) {
   const t = useTranslations("Hr.payFiles");
-  const locale = useLocale();
   const { today } = useHrAccess();
-  const months = fileMonths(overview.imports, today?.slice(0, 7));
   const { people, more } = overview.advances;
   return (
     <div className="space-y-5">
       <RowList flush aria-label={t("title")}>
-        {months.map(({ payMonth, sent, waiting }) => (
-          <ListRow
-            key={payMonth}
-            leading={
-              <ReceiptText
-                aria-hidden="true"
-                className="size-5 shrink-0 text-muted"
-              />
-            }
-            title={
-              <span className="font-normal">
-                {payMonthName(payMonth, locale, today)}
-              </span>
-            }
-            status={
-              sent > 0 ? (
-                <State icon="SENT">{t("sent", { count: sent })}</State>
-              ) : (
-                <State icon="WAITING">
-                  {waiting > 0
-                    ? t("waiting", { count: waiting })
-                    : t("notImported")}
-                </State>
-              )
-            }
-          />
-        ))}
-        {people === 0 ? null : (
+        <Months
+          months={withThisMonth(overview.months, today?.slice(0, 7))}
+          before={overview.before}
+        />
+      </RowList>
+      {people === 0 ? null : (
+        <RowList flush>
           <ListRow
             leading={
               <HandCoins
@@ -141,13 +104,102 @@ function Files({ overview }: { readonly overview: Overview }) {
               </span>
             }
           />
-        )}
-      </RowList>
+        </RowList>
+      )}
       <p className="flex items-start gap-2 text-xs leading-5 text-muted">
         <Eye aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
         <span>{keepWords(t("seesPay"))}</span>
       </p>
     </div>
+  );
+}
+
+/** Some months and, once asked for, those before them. */
+function Months({
+  months,
+  before,
+}: {
+  readonly months: readonly FileMonth[];
+  readonly before: string | null;
+}) {
+  const t = useTranslations("Hr.payFiles");
+  const locale = useLocale();
+  const { today } = useHrAccess();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      {months.map((month) => (
+        <ListRow
+          key={month.payMonth}
+          leading={
+            <ReceiptText
+              aria-hidden="true"
+              className="size-5 shrink-0 text-muted"
+            />
+          }
+          title={
+            <span className="font-normal">
+              {payMonthName(month.payMonth, locale, today)}
+            </span>
+          }
+          status={<MonthState month={month} />}
+        />
+      ))}
+      {before === null ? null : open ? (
+        <Before month={before} />
+      ) : (
+        <li className="py-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setOpen(true)}
+            data-testid="hr-pay-files-before"
+          >
+            <ChevronDown aria-hidden="true" />
+            {t("before")}
+          </Button>
+        </li>
+      )}
+    </>
+  );
+}
+
+function Before({ month }: { readonly month: string }) {
+  const outcome = useQuery(payrollRefs.payslipFiles, { before: month });
+  return outcome?.ok && outcome.value.ok ? (
+    <Months months={outcome.value.months} before={outcome.value.before} />
+  ) : (
+    <li className="py-2">
+      <HrQueryState outcome={outcome}>
+        {() =>
+          outcome?.ok && !outcome.value.ok ? (
+            <HrInlineError code={outcome.value.code} />
+          ) : null
+        }
+      </HrQueryState>
+    </li>
+  );
+}
+
+/** Sent and not sent beside each other: one never hides the other. */
+function MonthState({ month }: { readonly month: FileMonth }) {
+  const t = useTranslations("Hr.payFiles");
+  const { sent, waiting, more } = month;
+  if (sent === 0 && waiting === 0)
+    return <State icon="WAITING">{t("notImported")}</State>;
+  return (
+    <span className="flex flex-col items-end">
+      {sent === 0 ? null : (
+        <State icon="SENT">
+          {t(more ? "sentMore" : "sent", { count: sent })}
+        </State>
+      )}
+      {waiting === 0 ? null : (
+        <State icon="WAITING">
+          {t(more ? "waitingMore" : "waiting", { count: waiting })}
+        </State>
+      )}
+    </span>
   );
 }
 

@@ -37,7 +37,9 @@ export const hrPayslipTables = {
       publishedAt: v.optional(v.number()),
       publishedByUserId: v.optional(v.id("users")),
     }),
-  ).index("by_orgId_createdAt", byOrg("createdAt")),
+  )
+    .index("by_orgId_createdAt", byOrg("createdAt"))
+    .index("by_orgId_to", byOrg("to")),
   hrPayslipRows: defineTable(
     tenantFields({
       importId: v.id("hrPayslipImports"),

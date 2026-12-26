@@ -135,7 +135,8 @@ commands, from clocking to an opened payslip. Start there.
   month. Neither list holds an amount. Import stays, for old months and as the
   way back.
 - Without `hr.payroll.read`, a member with `hr.payslips.manage` finds the same
-  address as "Payslip files" (`payslipOverview.overview`, counts only).
+  address as "Payslip files" (`payslipOverview.overview`, counts only): the
+  people sent theirs and those still waiting, over every file of a month.
 
 ### Turning it on
 
