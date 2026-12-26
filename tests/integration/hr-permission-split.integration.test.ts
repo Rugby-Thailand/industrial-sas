@@ -12,6 +12,7 @@ import { makeFunctionReference, type GenericMutationCtx } from "convex/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Id } from "../../convex/_generated/dataModel";
+import * as hrSplit from "../../convex/authorization/hrSplit";
 import * as roles from "../../convex/authorization/roles";
 import * as access from "../../convex/hr/access";
 import * as announcements from "../../convex/hr/announcements";
@@ -160,6 +161,7 @@ const openedBy = (code: string) =>
 
 const ADMIN_ONLY = ["hr.admin.manage"];
 const HR_LEAD = ["hr.self.access", "hr.team.review", "hr.admin.manage"];
+const REVIEWER = ["hr.self.access", "hr.team.review"];
 const ACCESS = ["access.roles.read", "access.roles.manage"];
 
 /**
@@ -290,7 +292,60 @@ async function tenant() {
     };
     return list.roles.find((role) => role._id === roleId)!.permissionCodes;
   };
-  return { world, auth, storedRole, member, call, opened, access, listed };
+  const storedCodes = (roleId: Id<"roles">) =>
+    world.t.run(async (ctx) =>
+      (
+        await ctx.db
+          .query("rolePermissions")
+          .withIndex("by_orgId_roleId_permissionCode", (q) =>
+            q.eq("orgId", world.orgA).eq("roleId", roleId),
+          )
+          .collect()
+      ).map((row) => row.permissionCode),
+    );
+  type Page = { isDone: boolean; continueCursor: string };
+  const page = <R extends Page>(fn: unknown, cursor?: string) =>
+    world.t.run((ctx) =>
+      (fn as RuntimeFunction)._handler(ctx as GenericMutationCtx<DataModel>, {
+        ...(cursor === undefined ? {} : { cursor }),
+      }),
+    ) as Promise<R>;
+  const pages = async <R extends Page>(fn: unknown) => {
+    const all: R[] = [];
+    for (let last: R | undefined; last?.isDone !== true;)
+      all.push((last = await page<R>(fn, last?.continueCursor)));
+    return all;
+  };
+  /** The backfill as an operator runs it, until it says it is done. */
+  const backfill = async () => {
+    const all = await pages<
+      Page & { rolesGranted: number; rolesMarked: number }
+    >(hrSplit.backfill);
+    return {
+      granted: all.reduce((sum, { rolesGranted }) => sum + rolesGranted, 0),
+      marked: all.reduce((sum, { rolesMarked }) => sum + rolesMarked, 0),
+      pages: all.length,
+    };
+  };
+  const unfinished = async () =>
+    (
+      await pages<Page & { unfinished: { roleIds: Id<"roles">[] }[] }>(
+        hrSplit.verify,
+      )
+    ).flatMap((one) => one.unfinished.flatMap(({ roleIds }) => roleIds));
+  return {
+    world,
+    auth,
+    storedRole,
+    storedCodes,
+    backfill,
+    unfinished,
+    member,
+    call,
+    opened,
+    access,
+    listed,
+  };
 }
 
 describe("every public HR function answers as it did before the split", () => {
@@ -477,12 +532,119 @@ describe("the Access page and a role from before the split", () => {
   });
 });
 
+describe("the backfill", () => {
+  it("changes nobody's access, and leaves every role with its explicit codes", async () => {
+    const t = await tenant();
+    const people = [];
+    for (const [name, codes] of Object.entries({
+      ...recorded.defaultRoles,
+      ADMIN_ONLY,
+      HR_LEAD,
+      HR_ADMIN_AND_ONE_NEW: [...ADMIN_ONLY, "hr.people.read"],
+    })) {
+      const roleId = await t.storedRole(name, codes);
+      const { subject } = await t.member(name, [roleId]);
+      people.push({ name, codes, roleId, subject });
+    }
+    const hrRoles = people.filter(({ codes }) =>
+      codes.includes("hr.admin.manage"),
+    );
+    expect((await t.unfinished()).sort()).toEqual(
+      hrRoles.map(({ roleId }) => roleId).sort(),
+    );
+    const shown = await Promise.all(
+      people.map(({ roleId }) => t.listed(roleId)),
+    );
+
+    expect(await t.backfill()).toMatchObject({ marked: hrRoles.length });
+    expect(await t.unfinished()).toEqual([]);
+    for (const [index, person] of people.entries()) {
+      const { name, codes, roleId, subject } = person;
+      expect([name, await t.opened(subject)]).toEqual([
+        name,
+        openedBefore(codes),
+      ]);
+      expect(await t.listed(roleId)).toEqual(shown[index]);
+      expect([name, await t.storedCodes(roleId)]).toEqual([
+        name,
+        [
+          ...new Set([
+            ...codes,
+            ...(hrRoles.includes(person) ? NEW_CODES : []),
+          ]),
+        ].sort(),
+      ]);
+    }
+
+    // Again, and with every role split: nothing is left to do.
+    expect(await t.backfill()).toMatchObject({ granted: 0, marked: 0 });
+  });
+
+  it("leaves a role split by hand as it was saved, and one that never had the code", async () => {
+    const t = await tenant();
+    const chosen = ["hr.people.read", "hr.requests.manage"];
+    const roleId = await t.storedRole("custom", ADMIN_ONLY);
+    await t.access(roles.updateRoleCells, { roleId, permissionCodes: chosen });
+    const plain = await t.storedRole("plain", ["hr.self.access"]);
+    await t.backfill();
+    expect(await t.storedCodes(roleId)).toEqual(chosen);
+    expect(await t.storedCodes(plain)).toEqual(["hr.self.access"]);
+  });
+
+  it("repairs a role that was saved while the split was undone", async () => {
+    const t = await tenant();
+    // That version kept the marker and stored the older code alone.
+    const roleId = await t.storedRole("custom", HR_LEAD);
+    await t.world.t.run((ctx) => ctx.db.patch(roleId, { hrSplitAt: 1 }));
+    const holder = await t.member("holder", [roleId]);
+    expect(await t.opened(holder.subject)).toEqual(openedBefore(REVIEWER));
+    expect(await t.unfinished()).toEqual([roleId]);
+    expect(await t.backfill()).toMatchObject({ granted: 11, marked: 0 });
+    expect(await t.unfinished()).toEqual([]);
+    expect(await t.opened(holder.subject)).toEqual(openedBefore(HR_LEAD));
+  });
+
+  it("covers every organization, a page at a time", async () => {
+    const t = await tenant();
+    const roleIds = await t.world.t.run(async (ctx) => {
+      const settings = (await ctx.db.get(t.world.orgA))!.settings;
+      const ids: Id<"roles">[] = [];
+      for (let index = 0; index < 25; index += 1) {
+        const orgId = await ctx.db.insert("organizations", {
+          clerkOrganizationId: `org_many_${index}`,
+          name: `Many ${index}`,
+          status: "ACTIVE",
+          settings,
+        });
+        const roleId = await ctx.db.insert("roles", {
+          orgId,
+          key: "HR",
+          name: "HR",
+          status: "ACTIVE",
+          seeded: false,
+        });
+        await ctx.db.insert("rolePermissions", {
+          orgId,
+          roleId,
+          permissionCode: "hr.admin.manage",
+        });
+        ids.push(roleId);
+      }
+      return ids;
+    });
+    expect(await t.unfinished()).toHaveLength(roleIds.length);
+    const { marked, pages } = await t.backfill();
+    expect(marked).toBe(roleIds.length);
+    expect(pages).toBeGreaterThan(1);
+    expect(await t.unfinished()).toEqual([]);
+  });
+});
+
 /* Checks inside handlers ------------------------------------------------- */
 
 const TODAY = "2026-12-19";
 const START = Date.UTC(2026, 11, 19, 3);
 const DAY = 86_400_000;
-const REVIEWER = ["hr.self.access", "hr.team.review"];
 const ACTIVE_POLICY = {
   config: thailandDefaults(),
   effectiveDate: "2020-01-01",

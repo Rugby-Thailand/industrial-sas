@@ -19,6 +19,8 @@
   "aiUsage/reports:operations": "public",
   "aiUsage/reports:recent": "public",
   "aiUsage/reports:summary": "public",
+  "authorization/hrSplit:backfill": "internal",
+  "authorization/hrSplit:verify": "internal",
   "authorization/operationsSplit:backfill": "internal",
   "authorization/operationsSplit:verify": "internal",
   "authorization/roles:archiveRole": "public",
