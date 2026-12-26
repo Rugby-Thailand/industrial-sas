@@ -1,7 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { loadHrEnvironment } from "../../../scripts/lib/hr-e2e-env.mjs";
-import { choosePageWorkplace, convexAs, expect, test } from "./fixtures";
+import {
+  choosePageWorkplace,
+  convexAs,
+  expect,
+  rosterRow,
+  test,
+} from "./fixtures";
 
 /** Starts the reason of every request this test sends. */
 const TRAINING = "TRAIN active leave";
@@ -205,17 +211,12 @@ test("active illustrative leave submits in UI and claimed dates lock the real ro
   await expect(
     page.getByText("On leave. Change the leave first.", { exact: true }),
   ).toBeVisible();
-  const roster = await query("hr/roster:roster", {
-    warehouseId,
-    month: date.slice(0, 7),
-    search: employee.code,
-    // By page, as the screen reads it: whole lists stop at 50 people, and
-    // every run of this suite leaves some behind.
-    pageSize: 20,
-  });
-  const cell = roster.page
-    .find((e: { id: string }) => e.id === self.employeeId)
-    .cells.find((c: { date: string }) => c.date === date);
+  const row = await rosterRow(
+    api,
+    { warehouseId, month: date.slice(0, 7), search: employee.code },
+    self.employeeId,
+  );
+  const cell = row.cells.find((c: { date: string }) => c.date === date);
   expect(cell.lock).toBe("LEAVE_CLAIMED");
   const refusal = await api.mutation("hr/roster:assignRoster", {
     requestId: randomUUID(),

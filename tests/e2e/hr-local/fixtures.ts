@@ -244,6 +244,33 @@ export async function convexAs(page: Page) {
   };
 }
 
+/**
+ * One person's row of the shift list. Reads on while the server is still
+ * searching, as the screen does: every run leaves people behind, and the one
+ * asked for can come after more of them than one request looks at.
+ */
+export async function rosterRow(
+  api: Awaited<ReturnType<typeof convexAs>>,
+  args: { warehouseId: string; month: string; search: string },
+  employeeId: string,
+) {
+  let scanCursor: string | undefined;
+  for (let request = 0; request < 50; request += 1) {
+    const { value } = await api.query("hr/roster:roster", {
+      ...args,
+      pageSize: 20,
+      ...(scanCursor ? { scanCursor } : {}),
+    });
+    const row = value.page?.find(
+      (entry: { id: string }) => entry.id === employeeId,
+    );
+    if (row) return row;
+    if (value.status !== "scanning") break;
+    scanCursor = value.scanCursor;
+  }
+  throw new Error("HR_E2E_ROSTER_ROW_NOT_FOUND");
+}
+
 /** Private metadata only: no cookies, JWTs, request URLs or unrelated sessions. */
 export async function authCheckpoint(
   page: Page,

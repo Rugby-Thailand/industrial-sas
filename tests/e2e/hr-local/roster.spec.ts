@@ -1,6 +1,12 @@
 import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
-import { choosePageWorkplace, convexAs, expect, test } from "./fixtures";
+import {
+  choosePageWorkplace,
+  convexAs,
+  expect,
+  rosterRow,
+  test,
+} from "./fixtures";
 import { localRun, readHrFixture } from "./setup";
 
 async function site(page: Page, warehouseId = readHrFixture().warehouseId) {
@@ -133,17 +139,12 @@ test("the week sets a shift, Off and Usual, undoes one, and lets go of a day tha
   const cell = (day: string) =>
     page.getByRole("button", { name: new RegExp(`^${code}, \\w+ ${day},`) });
   const read = async (date: string) => {
-    const roster = (
-      await api.query("hr/roster:roster", {
-        warehouseId,
-        month: "2026-10",
-        search: code,
-        pageSize: 20,
-      })
-    ).value;
-    return roster.page
-      .find((row: { id: string }) => row.id === employeeId)
-      .cells.find((entry: { date: string }) => entry.date === date);
+    const row = await rosterRow(
+      api,
+      { warehouseId, month: "2026-10", search: code },
+      employeeId,
+    );
+    return row.cells.find((entry: { date: string }) => entry.date === date);
   };
   for (const [choice, expected] of [
     [
