@@ -1,26 +1,11 @@
 import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
-import { test, expect, convexAs } from "./fixtures";
+import { choosePageWorkplace, convexAs, expect, test } from "./fixtures";
 import { localRun, readHrFixture } from "./setup";
 
 async function site(page: Page, warehouseId = readHrFixture().warehouseId) {
   const api = await convexAs(page);
-  const access = (await api.query("hr/access:display")).value;
-  const chosen = access.sites.find(
-    (row: { id: string }) => row.id === warehouseId,
-  );
-  expect(chosen).toBeDefined();
-  const selector = page.getByRole("combobox", {
-    name: "Workplace",
-    exact: true,
-  });
-  await selector.click();
-  await page
-    .getByRole("option", {
-      name: `${chosen.code} · ${chosen.name}`,
-      exact: true,
-    })
-    .click();
+  await choosePageWorkplace(page, warehouseId);
   return { api, warehouseId };
 }
 

@@ -10,6 +10,7 @@ import { CursorPagination } from "@/components/system/CursorPagination";
 import { UpdatingRegion } from "@/components/system/UpdatingRegion";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { IconButton } from "@/components/ui/IconButton";
+import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectControl } from "@/components/ui/SelectControl";
 import { useBackDisclosure } from "@/hooks/useBackDisclosure";
@@ -448,6 +449,9 @@ function ShiftsWeek({ today }: { readonly today: string }) {
         <div className="flex flex-wrap items-center gap-2">
           {selectSites ? (
             <div className="min-w-0 flex-[1_1_7.5rem] sm:max-w-56">
+              <Label htmlFor={`${id}-site`} className="sr-only">
+                {t("site")}
+              </Label>
               <HrSiteSelect
                 id={`${id}-site`}
                 surface="roster-site"

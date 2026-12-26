@@ -1,4 +1,4 @@
-import { test, expect } from "./fixtures";
+import { convexAs, expect, test } from "./fixtures";
 
 for (const locale of ["en", "th"] as const) {
   test(`workplace context keeps storage selection separate from HR (${locale})`, async ({
@@ -18,12 +18,16 @@ for (const locale of ["en", "th"] as const) {
       await page.getByRole("button", { name: closeMenu, exact: true }).click();
 
     await page.goto(`/${locale}/hr/shifts`);
-    await expect(
-      page.getByRole("combobox", {
-        name: locale === "en" ? "Workplace" : "สถานที่ทำงาน",
-        exact: true,
-      }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    // The page asks for its own workplace, but only when there is a choice.
+    const access = await (await convexAs(page)).query("hr/access:display");
+    expect(access.ok).toBe(true);
+    const workplace = page.getByRole("combobox", {
+      name: locale === "en" ? "Workplace" : "สถานที่ทำงาน",
+      exact: true,
+    });
+    if (access.value.sites.length > 1) await expect(workplace).toBeVisible();
+    else await expect(workplace).toHaveCount(0);
     if (mobile)
       await page.getByRole("button", { name: openMenu, exact: true }).click();
     await expect(page.getByTestId("sidebar-warehouse")).toHaveCount(0);

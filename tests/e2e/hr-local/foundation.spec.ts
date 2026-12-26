@@ -39,13 +39,16 @@ async function choose(
   await page.getByRole("option", { name: option, exact: true }).click();
 }
 
-async function openSettingsLink(page: Page) {
+/** Settings, then the row that holds the company; each list is a page. */
+async function openCompanyThroughSettings(page: Page) {
   const menu = page.getByRole("button", { name: "Open menu", exact: true });
   if ((page.viewportSize()?.width ?? 1280) < 1024) await menu.click();
   await page
     .getByRole("navigation", { name: "Primary navigation" })
     .getByRole("link", { name: "Settings", exact: true })
     .click();
+  await page.getByTestId("hr-settings-row-rest").click();
+  await page.getByTestId("hr-settings-row-company").click();
   await expect(page.getByTestId("hr-company-form")).toBeVisible();
 }
 
@@ -57,7 +60,7 @@ test("Phase1 company profile and bank accounts persist and dirty header Back pro
   await page.getByTestId("hr-today").waitFor();
   // A real app link records header-Back provenance. page.goto is a direct
   // entry with no referrer, so a hub correctly has no synthetic Back button.
-  await openSettingsLink(page);
+  await openCompanyThroughSettings(page);
   const form = page.getByTestId("hr-company-form");
   await form.getByLabel(/^Company name( \*)?$/).fill(name);
   await form
@@ -121,6 +124,14 @@ test("Phase1 company profile and bank accounts persist and dirty header Back pro
   await guard
     .getByRole("button", { name: "Discard changes", exact: true })
     .click();
+  // Back goes up one list at a time, to where Settings was opened.
+  await expect(form).toBeHidden();
+  await expect(page).toHaveURL(/\/en\/hr\/settings\?section=rest$/);
+  await expect(page.getByTestId("hr-settings-row-company")).toBeVisible();
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(page).toHaveURL(/\/en\/hr\/settings$/);
+  await expect(page.getByTestId("hr-settings-row-rest")).toBeVisible();
+  await page.getByRole("button", { name: "Back", exact: true }).click();
   await expect(page).toHaveURL(/\/en\/hr\/today\?origin=company-e2e#origin$/);
   expect(
     (await (await convexAs(page)).query("hr/org:getCompanyProfile")).value

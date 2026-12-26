@@ -173,6 +173,32 @@ export async function chooseWorkplace(
   await expect(control).toHaveText(label);
 }
 
+/**
+ * The workplace a whole page is about. A page offers the choice only when there
+ * is one: with a single workplace it must be the wanted one, and no control.
+ */
+export async function choosePageWorkplace(page: Page, warehouseId: string) {
+  const access = await (await convexAs(page)).query("hr/access:display");
+  expect(access.ok).toBe(true);
+  const sites: { id: string; code: string; name: string }[] =
+    access.value.sites;
+  const chosen = sites.find((site) => site.id === warehouseId);
+  expect(chosen).toBeDefined();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  const control = page.getByRole("combobox", {
+    name: "Workplace",
+    exact: true,
+  });
+  if (sites.length === 1) {
+    await expect(control).toHaveCount(0);
+    return;
+  }
+  const label = `${chosen!.code} · ${chosen!.name}`;
+  await control.click();
+  await page.getByRole("option", { name: label, exact: true }).click();
+  await expect(control).toHaveText(label);
+}
+
 /** New active employees must choose masters once the organization has them. */
 export async function chooseRequiredEmployment(page: Page) {
   const form = page.getByTestId("hr-employee-form");

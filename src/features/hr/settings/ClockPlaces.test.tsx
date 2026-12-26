@@ -215,3 +215,13 @@ it("asks before unsaved changes are left for another workplace", async () => {
     screen.getByRole("switch", { name: "Only at these places" }),
   ).toBeChecked();
 });
+
+it("names the choice when there are too many workplaces for tabs", () => {
+  const ids = ["a", "b", "c", "d", "e", "f", "g"];
+  state.sites = ids.map((id) => site(id, `Site ${id}`));
+  state.lists = Object.fromEntries(ids.map((id) => [id, places([])]));
+  show();
+  expect(screen.getByRole("combobox", { name: "Workplace" })).toHaveTextContent(
+    "a · Site a",
+  );
+});

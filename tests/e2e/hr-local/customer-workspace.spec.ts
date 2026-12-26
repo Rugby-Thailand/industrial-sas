@@ -70,7 +70,10 @@ test("warehouse scope, ticket filtering and product navigation survive Back and 
     .getByRole("link", { name: new RegExp(sku) });
   await expect(title).toBeVisible();
   await expect(jobLink).toBeVisible();
-  await expect(productLink).toBeVisible();
+  // The overview counts the products; their list is a section of its own.
+  await expect(
+    page.getByRole("button", { name: "Linked products 1", exact: true }),
+  ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Needs attention" }),
   ).toBeVisible();

@@ -298,7 +298,9 @@ test("a reviewer links a captured ticket name and the next ticket uses the saved
     .getByRole("button", { name: /Choose (another )?customer/i })
     .click();
   const picker = page.getByRole("dialog");
-  await picker.getByRole("textbox").fill(name);
+  await picker
+    .getByRole("searchbox", { name: "Search customer name or code" })
+    .fill(name);
   await picker.getByRole("button", { name: new RegExp(name) }).click();
   await group.getByRole("checkbox").check();
   await group

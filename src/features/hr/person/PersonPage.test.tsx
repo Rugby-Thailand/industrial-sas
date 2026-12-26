@@ -24,6 +24,8 @@ const state = vi.hoisted(() => ({
   args: new Map<string, unknown>(),
   mutations: new Map<string, ReturnType<typeof vi.fn>>(),
   identityKey: "org-a:user-a",
+  // Another history write drops a router move that still waits for its page.
+  slowRouter: false,
 }));
 vi.mock("convex/react", async () => {
   const { getFunctionName: name } = await import("convex/server");
@@ -80,7 +82,9 @@ vi.mock("@/i18n/navigation", () => {
   }
   const router = {
     push: (href: string) => navigate(href, "pushState"),
-    replace: (href: string) => navigate(href, "replaceState"),
+    replace: (href: string) => {
+      if (!state.slowRouter) navigate(href, "replaceState");
+    },
     back: () => window.history.back(),
     forward: () => window.history.forward(),
   };
@@ -171,6 +175,7 @@ let stopTracking: () => void;
 let actor = 0;
 beforeEach(() => {
   state.identityKey = `org-a:user-${++actor}`;
+  state.slowRouter = false;
   state.queries.clear();
   state.args.clear();
   state.mutations.clear();
@@ -297,6 +302,25 @@ it("personal details Edit -> explicit Cancel -> next Back leaves the person for 
     expect(screen.queryByTestId("hr-employee-profile")).toBeNull(),
   );
   expect(mutation(hrRefs.saveEmployeeProfile)).not.toHaveBeenCalled();
+});
+
+it("a part opened on a slow connection is in the address before its form opens, and stays there after it", async () => {
+  screenAt();
+  await openPerson();
+  state.slowRouter = true;
+  fireEvent.click(screen.getByRole("tab", { name: "Private" }));
+  const partUrl = "/en/hr/employees/e7?tab=private";
+  expect(here()).toBe(partUrl);
+  fireEvent.click(getButton("Edit personal details"));
+  const dialog = await findDialog("Personal details");
+  expect(new URLSearchParams(window.location.search).get("tab")).toBe(
+    "private",
+  );
+  fireEvent.click(getButton("Cancel", dialog));
+  await waitFor(() => expect(queryDialog()).toBeNull());
+  await waitFor(() => expect(here()).toBe(partUrl));
+  fireEvent.click(screen.getByRole("tab", { name: "Job" }));
+  expect(here()).toBe("/en/hr/employees/e7");
 });
 
 it("a dirty personal-details draft asks before Cancel or native Back discard it, and Keep editing retains it", async () => {

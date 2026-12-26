@@ -1710,6 +1710,7 @@
       "title": "Shifts",
       "summary": "Named fixed shifts for one site. Assigned dates keep the shift as it was when assigned.",
       "chooseSite": "Choose a workplace",
+      "site": "Workplace",
       "chooseSiteHint": "Shifts and rosters belong to one workplace.",
       "noSites": "No workplaces available",
       "add": "Add shift",
