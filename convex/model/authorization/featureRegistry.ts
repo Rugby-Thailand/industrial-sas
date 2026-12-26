@@ -42,16 +42,13 @@ const stock = (name: string) => `convex/stock/${name}.ts`;
 const purchasing = { section: "purchasing", scope: "ORG" } as const;
 
 /**
- * Daily Finished Goods work (#353): packing and batches, the pallet workflow
- * (measure, reserve and store, move, stack, ship, release), products,
+ * Daily Finished Goods work (#353): packing and batches, products,
  * location-label photos and customer linking from scans.
  */
 const FINISHED_GOODS_OPERATIONS_GATES = [
   fg("batches"),
   fg("batchManagement"),
   fg("workflow"),
-  fg("scanning"),
-  fg("palletShipments"),
   fg("jobScanLocations"),
   fg("locationImage"),
   fg("summaryMaintenance"),
@@ -132,9 +129,9 @@ export const FEATURE_REGISTRY = {
     modules: [layouts("locationCatalogue")],
     cells: {
       read: "masterData.storageLayout.read",
-      // Layouts come from code now, so no handler checks Create, Update or
-      // Delete. The codes stay: roles in use hold them, and a role is saved
-      // with every code it holds.
+      // Layouts come from code now, so no handler checks Create, Update,
+      // Delete or Activate. The codes stay: roles in use hold them, and a role
+      // is saved with every code it holds.
       create: "masterData.storageLayout.create",
       update: "masterData.storageLayout.update",
       delete: { code: "masterData.storageLayout.archive", mode: "archive" },
@@ -147,16 +144,12 @@ export const FEATURE_REGISTRY = {
         fg("batches"),
         fg("batchManagement"),
         fg("catalogue"),
-        fg("history"),
         fg("workflow"),
-        fg("scanning"),
         fg("jobScans"),
         fg("jobScanLocations"),
         // Packing reads what the product's customer requires.
         fg("jobRequirements"),
       ],
-      // Releasing a location-only scan and recovering a move.
-      activate: [fg("scanning"), fg("workflow")],
     },
   },
   /** Applying a layout from code to the database. */

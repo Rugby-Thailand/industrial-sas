@@ -8,7 +8,6 @@ import type { GenericMutationCtx } from "convex/server";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { DataModel } from "../../convex/schema";
 import * as locations from "../../convex/finishedGoods/jobScanLocations";
-import * as scanning from "../../convex/finishedGoods/scanning";
 import * as jobScans from "../../convex/finishedGoods/jobScans";
 import { detail as storageLocationDetail } from "../../convex/storageLayouts/locationCatalogue";
 import {
@@ -1233,14 +1232,6 @@ describe("register a location during job scanning", () => {
         ctx.db.query("finishedGoodsPlacements").collect(),
       ),
     ).toHaveLength(0);
-    expect(
-      value(
-        await call(world, scanning.resolveLocationCode, {
-          warehouseId: world.warehouseId,
-          code: "DOCK-NEW",
-        }),
-      ),
-    ).toMatchObject({ ok: false, error: { code: "LOCATION_UNAVAILABLE" } });
   });
 
   it("rejects conflicts across active, inactive and operational locations and legacy positions", async () => {

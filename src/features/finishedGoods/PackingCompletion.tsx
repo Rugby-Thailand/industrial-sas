@@ -1,11 +1,11 @@
 "use client";
-import { packageScanPath } from "@/lib/navigation";
 
 import { ArrowRight, PackageCheck, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/Notice";
 import { Link } from "@/i18n/navigation";
+import { MAP_SCAN_PATH } from "@/lib/storageMapPaths";
 import type { changedCompletion } from "./packingDraft";
 
 type UnitAction = { id: string; label: string; href: string };
@@ -43,7 +43,6 @@ export function PackingCompletion({
   summary,
   units,
   simplePacking,
-  batchId,
   labelMap,
   productHref,
   onReviewBatch,
@@ -52,7 +51,6 @@ export function PackingCompletion({
   summary: string;
   units: readonly UnitAction[];
   simplePacking: boolean;
-  batchId?: string;
   labelMap?: {
     retired: readonly { id: string; code: string }[];
     replacements: readonly { id: string; code: string }[];
@@ -70,7 +68,9 @@ export function PackingCompletion({
       </div>
       <p className="text-sm text-muted">
         {simplePacking
-          ? t("copy.scan-the-package-labels-in-order-then-scan-their-location")
+          ? t(
+              "copy.scan-a-package-label-on-the-storage-map-then-choose-its-spot",
+            )
           : t("copy.choose-an-exact-storage-position-for-each-unit")}
       </p>
       {labelMap && labelMap.retired.length > 0 && (
@@ -108,10 +108,7 @@ export function PackingCompletion({
       </ul>
       <div className="flex flex-wrap items-center gap-x-4 border-t border-border pt-1">
         {simplePacking ? (
-          <PrimaryLink
-            href={packageScanPath(batchId ? { batchId } : {})}
-            label={t("copy.scan-packages")}
-          />
+          <PrimaryLink href={MAP_SCAN_PATH} label={t("copy.scan-packages")} />
         ) : (
           <Button asChild variant="link" size="sm" className={secondaryAction}>
             <Link href={productHref}>{t("copy.product-and-batches")}</Link>

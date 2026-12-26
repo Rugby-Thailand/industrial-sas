@@ -1,44 +1,39 @@
-import { packageScanPath } from "@/lib/navigation";
 import type { CatalogueUnit } from "@/lib/convex/finishedGoodsApi";
-import { palletPath, storagePath } from "@/lib/navigation";
+import { mapPalletPath } from "@/lib/storageMapPaths";
 
-type Unit = CatalogueUnit;
-type Action = { href: string; label: readonly [string, string] };
+type Action = {
+  readonly href: string;
+  readonly label: readonly [string, string];
+  /** False: the link only opens the unit. */
+  readonly work: boolean;
+};
 
-export function unitNextAction(unit: Unit, canManage: boolean): Action {
-  const detail = {
-    href: palletPath(unit._id),
-    label: ["View details", "ดูรายละเอียด"] as const,
+/** The unit on the storage map, named after what waits there for it. */
+export function unitNextAction(
+  unit: CatalogueUnit,
+  canManage: boolean,
+): Action {
+  const label = canManage && !unit.retiredAt ? nextWork(unit) : null;
+  return {
+    href: mapPalletPath(unit._id),
+    label: label ?? ["View details", "ดูรายละเอียด"],
+    work: label !== null,
   };
-  if (!canManage || unit.retiredAt) return detail;
+}
+
+function nextWork(unit: CatalogueUnit): Action["label"] | null {
   if (unit.moveStatus === "RESERVED" || unit.moveStatus === "IN_TRANSIT")
-    return {
-      href: `${palletPath(unit._id)}/move`,
-      label: ["Continue move", "ดำเนินการย้ายต่อ"],
-    };
+    return ["Continue move", "ดำเนินการย้ายต่อ"];
   switch (unit.status) {
     case "AWAITING_MEASUREMENT":
-      return {
-        href: packageScanPath({ unitId: unit._id }),
-        label: ["Scan Packages", "สแกนบรรจุภัณฑ์"],
-      };
     case "AWAITING_PLACEMENT":
-      return unit.sameSize === undefined
-        ? {
-            href: storagePath(unit._id),
-            label: ["Choose storage", "เลือกจุดจัดเก็บ"],
-          }
-        : {
-            href: packageScanPath({ unitId: unit._id }),
-            label: ["Scan Packages", "สแกนบรรจุภัณฑ์"],
-          };
+      return unit.heightMm
+        ? ["Choose storage", "เลือกจุดจัดเก็บ"]
+        : ["Add size", "ใส่ขนาด"];
     case "RESERVED":
-      return {
-        href: palletPath(unit._id),
-        label: ["Continue placement", "ดำเนินการจัดเก็บต่อ"],
-      };
+      return ["Continue placement", "ดำเนินการจัดเก็บต่อ"];
     default:
-      // List rows do not include support locks. The detail screen decides whether moving is allowed.
-      return detail;
+      // List rows do not include support locks. The map decides whether moving is allowed.
+      return null;
   }
 }

@@ -1,10 +1,10 @@
 import type { FunctionReturnType } from "convex/server";
 import type { TenantFunctionOutcome } from "../../convex/lib/tenantFunctions";
 import type { refusal, written } from "../../convex/lib/writeEnvelope";
-import { zonePreview } from "../../convex/model/finishedGoods/recommendationView";
+import type { RefValue } from "@/lib/convex/clientRef";
 import type {
+  CatalogueUnit,
   Product,
-  Pallet,
   FinishedGoodsRows,
   fgRefs,
 } from "@/lib/convex/finishedGoodsApi";
@@ -26,7 +26,12 @@ export const finishedGoodProduct: Product = {
   updatedAt: 1000,
   updatedByUserId: "user-a",
 };
-export const finishedGoodPallet: Pallet = {
+/** A pallet as it is saved, without what the catalogue adds of its product. */
+type Pallet = Omit<
+  CatalogueUnit,
+  "productName" | "sku" | "unit" | "storageFormat"
+>;
+const finishedGoodPallet: Pallet = {
   _id: "pallet-a",
   _creationTime: 1000,
   orgId: "org-a",
@@ -97,61 +102,26 @@ export const writeFailure = (code: string, field?: string): WriteOutcome => ({
 export const savedProductOutcome: FunctionReturnType<
   typeof fgRefs.saveProduct
 > = writeSuccess("product-a");
-export const createdPalletOutcome: FunctionReturnType<
-  typeof fgRefs.createPallet
-> = writeSuccess("pallet-a");
 
-import type {
-  Destination,
-  PalletDetail,
-  Placement,
-} from "@/lib/convex/finishedGoodsApi";
-export const finishedGoodDestination: Destination = {
-  zoneId: "zone-a",
-  locationId: "location-a",
-  locationName: "FG-1",
-  locationCode: "BLDG-A-F04-Z01",
-  locationQrValue: "ISAS:LOCATION:1:location-a",
-  buildingId: "building-a",
-  buildingName: "Building A",
-  buildingCode: "BLDG-A",
-  floorId: "floor-a",
-  floorNumber: 4,
-  zone: {
-    xMm: 4000,
-    yMm: 3000,
-    widthMm: 2000,
-    depthMm: 2000,
-    maxStackHeightMm: 3000,
-    baseElevationMm: 0,
-  },
-  support: {
-    xMm: 0,
-    yMm: 0,
-    zMm: 0,
-    widthMm: 2000,
-    depthMm: 2000,
-    heightMm: 3000,
-  },
-  xMm: 100,
-  yMm: 200,
-  zMm: 0,
-  rotation: 0,
+/** Measured, and waiting for a spot. */
+export const measuredPallet: Pallet = {
+  ...finishedGoodPallet,
+  status: "AWAITING_PLACEMENT",
+  lengthMm: 1200,
   widthMm: 1000,
-  depthMm: 1200,
   heightMm: 1400,
-  positionCode: "Proposed",
-  checks: {
-    boundary: true,
-    height: true,
-    collision: true,
-    storageCondition: "UNKNOWN",
-  },
-  occupied: [],
-  unavailable: [],
 };
-export const finishedGoodPlacement: Extract<Placement, { mode?: "GEOMETRIC" }> =
-  {
+
+type UnitPlace = NonNullable<RefValue<typeof fgRefs.getPallet>>;
+/** What the batch page reads of a unit without a spot. */
+export const waitingUnitPlace: UnitPlace = {
+  placement: null,
+  destination: null,
+  carriesPallet: false,
+};
+/** The same of a unit that stands on a floor. */
+export const storedUnitPlace: UnitPlace = {
+  placement: {
     _id: "placement-a",
     _creationTime: 1000,
     orgId: "org-a",
@@ -170,38 +140,25 @@ export const finishedGoodPlacement: Extract<Placement, { mode?: "GEOMETRIC" }> =
     depthMm: 1200,
     heightMm: 1400,
     rotation: 0,
-    status: "RESERVED",
+    status: "STORED",
     createdAt: 1000,
     createdByUserId: "user-a",
     updatedAt: 1000,
     updatedByUserId: "user-a",
-  };
-export const measuredPalletDetail: PalletDetail = {
-  stackChildren: [],
-  supportPallet: null,
-  destinationVerifiedForCurrentUser: false,
-  pallet: {
-    ...finishedGoodPallet,
-    status: "AWAITING_PLACEMENT",
-    lengthMm: 1200,
-    widthMm: 1000,
-    heightMm: 1400,
   },
-  product: finishedGoodProduct,
-  placement: null,
-  destination: null,
-};
-export const reservedPalletDetail: PalletDetail & {
-  placement: typeof finishedGoodPlacement;
-} = {
-  ...measuredPalletDetail,
-  pallet: {
-    ...measuredPalletDetail.pallet,
-    status: "RESERVED",
-    placementId: "placement-a",
+  destination: {
+    buildingCode: "BLDG-A",
+    floorNumber: 4,
+    locationName: "FG-1",
+    zone: {
+      widthMm: 2000,
+      depthMm: 2000,
+      maxStackHeightMm: 3000,
+      baseElevationMm: 0,
+    },
+    occupied: [],
   },
-  placement: finishedGoodPlacement,
-  destination: { ...finishedGoodDestination, positionCode: "P01" },
+  carriesPallet: false,
 };
 
 import type { WorkspaceContextValue } from "@/components/providers/WorkspaceProvider";
@@ -229,45 +186,3 @@ export const finishedGoodsWorkspace: WorkspaceContextValue = {
   ],
   selectWarehouse: () => {},
 };
-
-/**
- * Serve `recommendationZone` for screen tests. A test that mocks it explicitly
- * (a zone preview, null, a denial or loading) gets that; otherwise, as the
- * server does, the zone preview fields of any candidate of that zone in the
- * mocked recommendation (null when none). Other queries pass through.
- */
-export function recommendationTestResponse(
-  name: string,
-  args: unknown,
-  query: (name: string, args?: unknown) => unknown,
-) {
-  if (!name.endsWith(":recommendationZone")) return query(name, args);
-  const explicit = query(name, args) as
-    { ok?: boolean; value?: unknown } | undefined;
-  if (
-    !explicit ||
-    !explicit.ok ||
-    explicit.value === null ||
-    (typeof explicit.value === "object" && !("candidates" in explicit.value))
-  )
-    return explicit;
-  const { zoneId } = args as { zoneId: string };
-  for (const source of [":recommend", ":recommendMove"]) {
-    const outcome = query(`finishedGoods/workflow${source}`) as
-      | {
-          ok?: boolean;
-          value?: {
-            candidates?: readonly { zoneId: string }[];
-            previewCandidates?: readonly { zoneId: string }[];
-          };
-        }
-      | undefined;
-    if (!outcome?.ok) continue;
-    const found = [
-      ...(outcome.value?.candidates ?? []),
-      ...(outcome.value?.previewCandidates ?? []),
-    ].find((candidate) => candidate.zoneId === zoneId);
-    if (found) return querySuccess(zonePreview(found));
-  }
-  return querySuccess(null);
-}

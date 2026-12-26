@@ -9,6 +9,7 @@ import { isMobileViewport, useIsMobile } from "@/hooks/use-mobile";
 import { ArrowUpRight, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
+import { mapPalletPath } from "@/lib/storageMapPaths";
 import type { FinishedGoodsRows } from "@/lib/convex/finishedGoodsApi";
 import {
   productPalletSummary,
@@ -17,7 +18,6 @@ import {
 } from "./productPalletSummary";
 import {
   Loading,
-  palletPath,
   palletDisplayStatus,
   productPath,
   Status,
@@ -172,7 +172,7 @@ export function FinishedGoodsTable({
           cells: [
             <>
               <Link
-                href={palletPath(pallet._id)}
+                href={mapPalletPath(pallet._id)}
                 className="font-mono font-medium hover:underline"
               >
                 {pallet.code}

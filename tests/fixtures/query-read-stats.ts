@@ -1,5 +1,5 @@
 import type { GenericMutationCtx } from "convex/server";
-import schema, { type DataModel } from "../../convex/schema";
+import type { DataModel } from "../../convex/schema";
 import type { ConvexTenantWorld } from "@tests/fixtures/convex-tenant-world";
 
 /** Registered Convex function wrapper (queryWithOrg / mutationWithOrg). */
@@ -187,88 +187,6 @@ export async function measured<T>(
     })) as { ok: boolean; value: T };
   if (!outcome.ok) throw new Error(`Call refused: ${JSON.stringify(outcome)}`);
   return { value: outcome.value, stats, readSet };
-}
-
-/**
- * Run a registered mutation (with its tenant wrapper) and record every
- * document it inserted, patched, replaced or deleted, before and after.
- */
-export async function recordWrites<T>(
-  world: ConvexTenantWorld,
-  fn: unknown,
-  args: unknown,
-): Promise<{ value: T; writes: WrittenDocument[] }> {
-  const touched = new Map<string, string>();
-  const before = new Map<string, Record<string, unknown> | null>();
-  const outcome = (await world.t
-    .withIdentity({ subject: "user_fixture_a", org_id: "org_fixture_a" })
-    .run(async (ctx) => {
-      const remember = async (table: string | undefined, id: string) => {
-        if (!touched.has(id)) {
-          touched.set(
-            id,
-            table ??
-              Object.keys(schema.tables).find(
-                (name) => ctx.db.normalizeId(name as never, id) !== null,
-              ) ??
-              "(unknown table)",
-          );
-          before.set(
-            id,
-            (await ctx.db.get(id as never)) as Record<string, unknown> | null,
-          );
-        }
-      };
-      const db = new Proxy(ctx.db, {
-        get(target, key, receiver) {
-          const member = Reflect.get(target, key, receiver);
-          if (typeof member !== "function") return member;
-          if (key === "insert")
-            return async (table: string, value: unknown) => {
-              const id = String(
-                await Reflect.apply(member, target, [table, value]),
-              );
-              if (!touched.has(id)) {
-                touched.set(id, table);
-                before.set(id, null);
-              }
-              return id;
-            };
-          if (key === "patch" || key === "replace" || key === "delete")
-            return async (...input: unknown[]) => {
-              // Convex accepts (id, …) and (table, id, …).
-              const withTable =
-                key === "delete" ? input.length > 1 : input.length > 2;
-              const id = String(withTable ? input[1] : input[0]);
-              await remember(withTable ? String(input[0]) : undefined, id);
-              return Reflect.apply(member, target, input);
-            };
-          return member.bind(target);
-        },
-      });
-      const result = await (fn as Runtime)._handler(
-        { ...ctx, db } as GenericMutationCtx<DataModel>,
-        args,
-      );
-      const writes: WrittenDocument[] = [];
-      for (const [id, table] of touched)
-        writes.push({
-          table,
-          id,
-          before: before.get(id) ?? null,
-          after: (await ctx.db.get(id as never)) as Record<
-            string,
-            unknown
-          > | null,
-        });
-      return { result, writes };
-    })) as {
-    result: { ok: boolean; value: T };
-    writes: WrittenDocument[];
-  };
-  if (!outcome.result.ok)
-    throw new Error(`Call refused: ${JSON.stringify(outcome.result)}`);
-  return { value: outcome.result.value, writes: outcome.writes };
 }
 
 const inBounds = (document: Record<string, unknown>, bounds: RangeBound[]) =>

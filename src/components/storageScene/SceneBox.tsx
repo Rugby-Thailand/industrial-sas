@@ -10,14 +10,12 @@ export type SceneRole = {
   selectionSurface?: boolean;
   held?: boolean;
   invalid?: boolean;
-  source?: boolean;
 };
 export function sceneStyle({
   kind,
   selected = false,
   held = false,
   invalid = false,
-  source = false,
 }: SceneRole) {
   return {
     solid: kind === "package" && selected,
@@ -25,15 +23,13 @@ export function sceneStyle({
       ? sceneColors.invalid
       : selected
         ? sceneColors.selected
-        : source
-          ? sceneColors.source
-          : held
-            ? sceneColors.reserved
-            : kind === "location"
-              ? sceneColors.free
-              : sceneColors.stored,
+        : held
+          ? sceneColors.reserved
+          : kind === "location"
+            ? sceneColors.free
+            : sceneColors.stored,
     strokeWidth: selected ? 2.2 : 1.2,
-    dash: held || source ? "5 4" : undefined,
+    dash: held ? "5 4" : undefined,
   };
 }
 const edges = [

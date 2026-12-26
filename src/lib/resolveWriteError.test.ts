@@ -26,9 +26,9 @@ describe("resolveWriteError", () => {
     const packing = resolveWriteError("DIMENSIONS_UNCHECKED", en, "packing");
     expect(goods).toContain("actual outside dimensions");
     expect(packing).not.toBe(goods);
-    expect(
-      unitCopy(resolveWriteError("MEASUREMENTS_REQUIRED", en), "BOX"),
-    ).toContain("box length");
+    expect(unitCopy(resolveWriteError("PALLET_ON_HOLD", en), "BOX")).toContain(
+      "This box is on hold",
+    );
   });
 
   it("resolves specific errors from the real English and Thai catalogues", () => {
@@ -38,10 +38,6 @@ describe("resolveWriteError", () => {
     expect(resolveWriteError("DUPLICATE_KEY", th)).toContain(
       "รหัสสินค้านี้มีแล้ว",
     );
-    expect(resolveWriteError("STACK_SUPPORT_MOVING", en)).toContain(
-      "active move",
-    );
-    expect(resolveWriteError("STACK_SUPPORT_MOVING", th)).toContain("งานย้าย");
   });
 
   it.each([
@@ -56,10 +52,7 @@ describe("resolveWriteError", () => {
       const codes = [
         "PRODUCT_ALREADY_ACTIVE",
         "PRODUCT_DRAFT",
-        "LOCATION_GEOMETRY_UNKNOWN",
-        "LOCATION_ONLY_ACTION_UNAVAILABLE",
         "SCAN_GROUP_SIZE_INVALID",
-        "STACK_SETTINGS_STALE",
         "PLACE_CLOSED",
         "PLACE_BEING_COUNTED",
         "PALLET_ON_HOLD",

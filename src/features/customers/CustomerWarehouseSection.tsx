@@ -18,12 +18,12 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { ListRow, RowList } from "@/components/ui/ListRow";
 import {
   jobScanRecordSearchPath,
-  palletPath,
   productPath,
   ROUTES,
   type CustomerWorkspaceJobFilter,
   type CustomerWorkspaceSection,
 } from "@/lib/navigation";
+import { mapPalletPath } from "@/lib/storageMapPaths";
 import { useCursorStack } from "@/hooks/useCursorStack";
 import { StockCard } from "./CustomerWorkCards";
 import type { CustomerWork } from "./customerRecords";
@@ -634,7 +634,7 @@ function StockRows({ products }: { readonly products: readonly Product[] }) {
               {product.pallets.map((pallet) => (
                 <ListRow
                   key={pallet.palletId}
-                  href={palletPath(pallet.palletId, product.warehouseId)}
+                  href={mapPalletPath(pallet.palletId, product.warehouseId)}
                   prefetch={false}
                   leading={
                     <Package
@@ -664,7 +664,7 @@ function StockRows({ products }: { readonly products: readonly Product[] }) {
                 {product.movingPallets.map((pallet) => (
                   <ListRow
                     key={pallet.palletId}
-                    href={palletPath(pallet.palletId, product.warehouseId)}
+                    href={mapPalletPath(pallet.palletId, product.warehouseId)}
                     prefetch={false}
                     leading={
                       <Package

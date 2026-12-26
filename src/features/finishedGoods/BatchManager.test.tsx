@@ -18,7 +18,7 @@ import { getFunctionName } from "convex/server";
 import { NextIntlClientProvider } from "next-intl";
 import { pickFinishedGoodsRouteMessages } from "@/i18n/finishedGoodsClientMessages";
 import { beforeEach, expect, it, vi } from "vitest";
-import type { ManagedBatch, PalletDetail } from "@/lib/convex/finishedGoodsApi";
+import type { ManagedBatch } from "@/lib/convex/finishedGoodsApi";
 import type { writeSuccess } from "@tests/fixtures/finished-goods-ui";
 
 const mocks = vi.hoisted(() => ({
@@ -69,14 +69,7 @@ vi.mock("convex/react", () => ({
       ? undefined
       : batchTestResponse(
           getFunctionName(ref),
-          mocks.query(
-            /:(pageProductBatches|pageLegacyUnits|productSummary|resolveUnitBatch)$/.test(
-              getFunctionName(ref),
-            )
-              ? "finishedGoods/batches:listProductBatches"
-              : getFunctionName(ref),
-          ),
-          args,
+          mocks.query(getFunctionName(ref)),
         ),
 }));
 vi.mock("@/components/system/QueryGate", () => ({
@@ -97,20 +90,16 @@ vi.mock("@/i18n/navigation", () => ({
 import {
   finishedGoodsWorkspace,
   finishedGoodProduct,
-  measuredPalletDetail,
-  reservedPalletDetail,
+  measuredPallet,
   querySuccess,
+  storedUnitPlace,
+  waitingUnitPlace,
   writeSuccess as success,
 } from "@tests/fixtures/finished-goods-ui";
 import { BatchManager } from "./BatchManager";
-import { ProductBatches } from "./ProductBatches";
 let data: ManagedBatch;
-let detail: PalletDetail;
-function component(
-  mode: "view" | "edit" = "view",
-  locale = "en",
-  unitId?: string,
-) {
+let place: typeof storedUnitPlace;
+function component(mode: "view" | "edit" = "view", locale = "en") {
   return (
     <NextIntlClientProvider
       locale={locale}
@@ -123,7 +112,6 @@ function component(
         warehouseId="warehouse-a"
         batchId="batch-a"
         mode={mode}
-        unitId={unitId}
         onClose={mocks.close}
       />
     </NextIntlClientProvider>
@@ -161,7 +149,7 @@ beforeEach(() => {
     },
     units: [
       {
-        ...measuredPalletDetail.pallet,
+        ...measuredPallet,
         _id: "stored",
         code: "P-001",
         quantity: 50,
@@ -170,7 +158,7 @@ beforeEach(() => {
         lockReason: "STORED",
       },
       {
-        ...measuredPalletDetail.pallet,
+        ...measuredPallet,
         _id: "free-a",
         code: "P-002",
         quantity: 50,
@@ -178,7 +166,7 @@ beforeEach(() => {
         lockReason: null,
       },
       {
-        ...measuredPalletDetail.pallet,
+        ...measuredPallet,
         _id: "free-b",
         code: "P-003",
         quantity: 10,
@@ -187,25 +175,21 @@ beforeEach(() => {
       },
     ],
   };
-  detail = {
-    ...reservedPalletDetail,
-    pallet: data.units[0]!,
-    placement: { ...reservedPalletDetail.placement!, status: "STORED" },
-  };
+  place = storedUnitPlace;
   mocks.query.mockImplementation((name) =>
-    querySuccess(name.includes("batchManagement") ? data : detail),
+    querySuccess(name.includes("batchManagement") ? data : place),
   );
   mocks.write.mockResolvedValue(success("receipt-a"));
 });
 function checkDimensions() {
   screen.getAllByRole("checkbox").forEach((c) => fireEvent.click(c));
 }
-it("shows the exact stored location in 2D/3D and links to its move workflow", () => {
+it("shows the exact stored location in 2D/3D and links to it on the storage map", () => {
   render(component());
   expect(screen.getByText("BLDG-A / Floor 4 / FG-1")).toBeVisible();
   expect(screen.getByRole("link", { name: "Move unit" })).toHaveAttribute(
     "href",
-    "/finished-goods/pallets/stored/move",
+    "/storage-map?at=pallet&id=stored",
   );
   fireEvent.click(screen.getByRole("button", { name: "2D plan" }));
   expect(screen.getByRole("button", { name: "2D plan" })).toHaveAttribute(
@@ -214,28 +198,17 @@ it("shows the exact stored location in 2D/3D and links to its move workflow", ()
   );
 });
 it("selects available units and shows an honest empty position", () => {
-  detail = { ...measuredPalletDetail, pallet: data.units[1]! };
+  place = waitingUnitPlace;
   render(component());
   fireEvent.click(screen.getByRole("button", { name: /^P-002/ }));
   expect(screen.getByText("No storage position yet")).toBeVisible();
   expect(screen.getByRole("link", { name: "Find storage" })).toHaveAttribute(
     "href",
-    "/finished-goods/pallets/free-a/storage",
+    "/storage-map?at=pallet&id=free-a",
   );
 });
 it("protects supporting units and offers their details instead of move", () => {
-  detail = {
-    ...detail,
-    stackChildren: [
-      {
-        ...reservedPalletDetail.placement!,
-        palletId: "upper",
-        _id: "above",
-        status: "STORED",
-        zMm: 1400,
-      },
-    ],
-  };
+  place = { ...storedUnitPlace, carriesPallet: true };
   render(component());
   expect(
     screen.queryByRole("link", { name: "Move unit" }),
@@ -301,174 +274,8 @@ it("does not count shipped units as kept unchanged", () => {
     screen.getByText("Editing", { exact: false, selector: "span" }),
   ).toHaveTextContent(/^Editing\s*60$/);
 });
-it("opens a unit correction directly and focuses its identifiable replacement row", async () => {
-  mocks.search = new URLSearchParams("editUnit=free-b");
-  window.history.replaceState(
-    null,
-    "",
-    "/en/finished-goods/products/product-a?editUnit=free-b",
-  );
-  mocks.query.mockImplementation((name) =>
-    querySuccess(
-      name.includes("listProductBatches")
-        ? {
-            batches: [
-              {
-                batch: data.batch,
-                units: data.units.map((unit) => ({
-                  ...unit,
-                  preparationBatchId: "batch-a",
-                })),
-                history: [],
-                editable: false,
-                blockedReason: "BATCH_NOT_EDITABLE",
-              },
-            ],
-            legacyUnits: [],
-          }
-        : name.includes("batchManagement")
-          ? data
-          : detail,
-    ),
-  );
-  render(
-    <NextIntlClientProvider
-      locale="en"
-      messages={pickFinishedGoodsRouteMessages(messagesFor("en"), "packing")}
-      onError={(error) => {
-        throw error;
-      }}
-    >
-      <ProductBatches warehouseId="warehouse-a" product={finishedGoodProduct} />
-    </NextIntlClientProvider>,
-  );
-  expect(
-    screen.queryByRole("button", { name: "Edit packing and dimensions P-001" }),
-  ).not.toBeInTheDocument();
-
-  expect(screen.queryByText("P-002 · Replacement")).not.toBeInTheDocument();
-  expect(await screen.findByText("P-003 · Replacement")).toBeVisible();
-  await waitFor(() =>
-    expect(screen.getByLabelText("P-003", { selector: "div" })).toHaveFocus(),
-  );
-  expect(
-    screen.getByText(
-      "Only this unit will be replaced. All other units, their codes, measurements and stored positions stay unchanged.",
-    ),
-  ).toBeVisible();
-  expect(mocks.write).not.toHaveBeenCalled();
-});
-it("submits only the directly selected unit and conserves its own quantity", async () => {
-  render(component("edit", "en", "free-b"));
-  expect(
-    screen.getByRole("heading", { name: "Correcting unit · P-003" }),
-  ).toBeVisible();
-  expect(screen.getAllByRole("checkbox")).toHaveLength(1);
-  expect(screen.getByLabelText("Quantity · 1")).toHaveValue(10);
-  fireEvent.change(screen.getByLabelText("Quantity · 1"), {
-    target: { value: "60" },
-  });
-  checkDimensions();
-  expect(screen.getByRole("button", { name: "Review changes" })).toBeDisabled();
-  fireEvent.change(screen.getByLabelText("Quantity · 1"), {
-    target: { value: "10" },
-  });
-  fireEvent.change(screen.getByLabelText("Length (m) · 1"), {
-    target: { value: "0.8" },
-  });
-  checkDimensions();
-  fireEvent.click(screen.getByRole("button", { name: "Review changes" }));
-  fireEvent.click(screen.getByRole("button", { name: "Confirm repacking" }));
-  await waitFor(() =>
-    expect(mocks.write).toHaveBeenCalledWith(
-      "finishedGoods/batchManagement:repackAvailable",
-      expect.objectContaining({
-        unitIds: ["free-b"],
-        packages: [expect.objectContaining({ quantity: 10, lengthMm: 800 })],
-      }),
-    ),
-  );
-});
-it("names the scoped edit tab and preserves that scope when another unit is previewed", () => {
-  render(component("edit", "en", "free-b"));
-  fireEvent.change(screen.getByLabelText("Length (m) · 1"), {
-    target: { value: "0.8" },
-  });
-  fireEvent.click(screen.getByRole("radio", { name: "Storage" }));
-  fireEvent.click(screen.getByRole("button", { name: /^P-002/ }));
-  fireEvent.click(screen.getByRole("radio", { name: "Edit unit · P-003" }));
-  expect(
-    screen.getByRole("heading", { name: "Correcting unit · P-003" }),
-  ).toBeVisible();
-  expect(screen.getByLabelText("Length (m) · 1")).toHaveValue(0.8);
-  expect(screen.getByLabelText("Quantity · 1")).toHaveValue(10);
-});
-it.each(["missing", "stored", ""])(
-  "never broadens an unavailable direct correction (%s) to other units",
-  (unitId) => {
-    render(component("edit", "en", unitId));
-    expect(
-      screen.getByText(/This unit is no longer available for correction/),
-    ).toBeVisible();
-    expect(screen.queryByLabelText("Quantity · 1")).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Review changes" }),
-    ).not.toBeInTheDocument();
-    expect(mocks.write).not.toHaveBeenCalled();
-  },
-);
-it("blocks a direct correction if its selected unit becomes locked without selecting other available units", () => {
-  const view = render(component("edit", "en", "free-b"));
-  checkDimensions();
-  data = {
-    ...data,
-    units: data.units.map((unit) =>
-      unit._id === "free-b"
-        ? { ...unit, editable: false, lockReason: "RESERVED" }
-        : unit,
-    ),
-  };
-  view.rerender(component("edit", "en", "free-b"));
-  expect(screen.getByRole("button", { name: "Review changes" })).toBeDisabled();
-  expect(screen.getByLabelText("Quantity · 1")).toHaveValue(10);
-  expect(screen.queryByText("P-002 · Replacement")).not.toBeInTheDocument();
-  expect(mocks.write).not.toHaveBeenCalled();
-});
-it("does not expose a row correction when its physical hold makes it ineligible", () => {
-  mocks.query.mockImplementation(() =>
-    querySuccess({
-      batches: [
-        {
-          batch: data.batch,
-          units: data.units.map((unit) => ({
-            ...unit,
-            preparationBatchId: "batch-a",
-            editable: false,
-          })),
-          history: [],
-          editable: false,
-        },
-      ],
-      legacyUnits: [],
-    }),
-  );
-  render(
-    <NextIntlClientProvider
-      locale="en"
-      messages={pickFinishedGoodsRouteMessages(messagesFor("en"), "packing")}
-      onError={(error) => {
-        throw error;
-      }}
-    >
-      <ProductBatches warehouseId="warehouse-a" product={finishedGoodProduct} />
-    </NextIntlClientProvider>,
-  );
-  expect(
-    screen.queryByRole("button", { name: /Edit packing and dimensions/ }),
-  ).not.toBeInTheDocument();
-});
 it("keeps new split rows distinct from original unit codes", () => {
-  render(component("edit", "en", "free-b"));
+  render(component("edit"));
   fireEvent.change(screen.getByLabelText("Quantity per unit"), {
     target: { value: "5" },
   });
@@ -524,8 +331,9 @@ it("rejects a stale draft when an available unit becomes reserved", () => {
   expect(screen.getByRole("button", { name: "Review changes" })).toBeDisabled();
 });
 it("explains a protected unit without selecting it or hiding the workflow notice", () => {
-  render(component("view", "en", "free-a"));
+  render(component());
   const selected = screen.getByRole("button", { name: /^P-002/ });
+  fireEvent.click(selected);
   expect(selected).toHaveAttribute("aria-pressed", "true");
   fireEvent.click(
     screen.getByRole("button", { name: "Why packing is locked · P-001" }),
@@ -607,7 +415,7 @@ it.each(["close", "escape"])(
   },
 );
 it("protects dirty corrections on Escape, keeps the draft on cancel, and discards only explicitly", async () => {
-  render(component("edit", "en", "free-b"));
+  render(component("edit"));
   fireEvent.change(screen.getByLabelText("Length (m) · 1"), {
     target: { value: "0.8" },
   });
@@ -631,9 +439,9 @@ it("protects dirty corrections on Escape, keeps the draft on cancel, and discard
   expect(mocks.write).not.toHaveBeenCalled();
 });
 it("does not warn after a dimension correction is restored to its original value", async () => {
-  render(component("edit", "en", "free-b"));
+  render(component("edit"));
   const input = screen.getByLabelText("Length (m) · 1");
-  const original = (data.units[2]!.lengthMm! / 1000).toString();
+  const original = (data.units[1]!.lengthMm! / 1000).toString();
   fireEvent.change(input, { target: { value: "0.8" } });
   fireEvent.change(input, { target: { value: original } });
   fireEvent.click(screen.getByRole("button", { name: "Close" }));
@@ -677,7 +485,7 @@ it("prevents dialog dismissal and tab changes during save and permits close afte
   fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
   expect(mocks.close).not.toHaveBeenCalled();
   const pendingLink = screen.getByRole("link", {
-    name: "Unit details",
+    name: "Move unit",
     hidden: true,
   });
   expect(fireEvent.click(pendingLink)).toBe(false);
@@ -693,7 +501,7 @@ it("prevents dialog dismissal and tab changes during save and permits close afte
 });
 it("keeps failed corrections protected while allowing an idempotent retry", async () => {
   mocks.write.mockRejectedValueOnce(new Error("OFFLINE"));
-  render(component("edit", "en", "free-b"));
+  render(component("edit"));
   fireEvent.change(screen.getByLabelText("Length (m) · 1"), {
     target: { value: "0.8" },
   });
@@ -749,7 +557,7 @@ it("intercepts outside dismissal without losing a dirty correction", async () =>
 });
 
 it("keeps edits on cancelled Storage navigation and discards to the exact chosen destination", async () => {
-  render(component("edit", "en", "free-b"));
+  render(component("edit"));
   fireEvent.change(screen.getByLabelText("Length (m) · 1"), {
     target: { value: "0.8" },
   });
@@ -766,15 +574,13 @@ it("keeps edits on cancelled Storage navigation and discards to the exact chosen
       ),
     ).toHaveLength(1),
   );
-  fireEvent.click(screen.getByRole("radio", { name: "Edit unit · P-003" }));
+  fireEvent.click(screen.getByRole("radio", { name: "Edit available units" }));
   expect(screen.getByLabelText("Length (m) · 1")).toHaveValue(0.8);
   fireEvent.click(screen.getByRole("radio", { name: "Storage" }));
   fireEvent.click(screen.getByRole("link", { name: "Move unit" }));
   fireEvent.click(screen.getByRole("button", { name: "Discard changes" }));
   await waitFor(() =>
-    expect(mocks.push).toHaveBeenCalledWith(
-      "/finished-goods/pallets/stored/move",
-    ),
+    expect(mocks.push).toHaveBeenCalledWith("/storage-map?at=pallet&id=stored"),
   );
   await waitFor(() => expect(mocks.close).toHaveBeenCalledTimes(1));
   expect(mocks.write).not.toHaveBeenCalled();
@@ -803,7 +609,7 @@ it("warns before browser unload only while corrections are dirty", async () => {
 });
 
 it("rejects sub-millimetre corrections instead of silently rounding measurements", () => {
-  render(component("edit", "en", "free-a"));
+  render(component("edit"));
   fireEvent.change(screen.getByLabelText("Length (m) · 1"), {
     target: { value: "0.5004" },
   });
@@ -817,7 +623,7 @@ it("retains measured weight when correcting only dimensions", async () => {
     ...data,
     units: data.units.map((unit) => ({ ...unit, weightKg: 25 })),
   };
-  render(component("edit", "en", "free-a"));
+  render(component("edit"));
   fireEvent.change(screen.getByLabelText("Length (m) · 1"), {
     target: { value: "0.8" },
   });
@@ -828,7 +634,10 @@ it("retains measured weight when correcting only dimensions", async () => {
     expect(mocks.write).toHaveBeenCalledWith(
       "finishedGoods/batchManagement:repackAvailable",
       expect.objectContaining({
-        packages: [expect.objectContaining({ weightKg: 25, lengthMm: 800 })],
+        packages: [
+          expect.objectContaining({ weightKg: 25, lengthMm: 800 }),
+          expect.objectContaining({ weightKg: 25, lengthMm: 1200 }),
+        ],
       }),
     ),
   );

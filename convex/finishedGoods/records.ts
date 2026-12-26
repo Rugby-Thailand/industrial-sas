@@ -44,10 +44,10 @@ export async function productOf(
   );
   return product?.warehouseId === args.warehouseId ? product : null;
 }
-export async function nextCode(
+/** The next pallet code of a warehouse, for example P-000123. */
+export async function nextPalletCode(
   ctx: TenantFunctionContext,
   warehouseId: Id<"warehouses">,
-  kind: "pallet" | "position",
 ) {
   const counter = await ctx.tenantDb
     .byIndex<Doc<"finishedGoodsCounters">>(
@@ -56,19 +56,18 @@ export async function nextCode(
       [{ field: "warehouseId", value: warehouseId }],
     )
     .unique();
-  const field = kind === "pallet" ? "palletSequence" : "positionSequence";
-  const number = (counter?.[field] ?? 0) + 1;
+  const palletSequence = (counter?.palletSequence ?? 0) + 1;
   if (counter)
     await ctx.tenantDb.patch("finishedGoodsCounters", counter._id, {
-      [field]: number,
+      palletSequence,
     });
   else
     await ctx.tenantDb.insert("finishedGoodsCounters", {
       warehouseId,
-      palletSequence: kind === "pallet" ? number : 0,
-      positionSequence: kind === "position" ? number : 0,
+      palletSequence,
+      positionSequence: 0,
     });
-  return `${kind === "pallet" ? "P" : "POS"}-${String(number).padStart(6, "0")}`;
+  return `P-${String(palletSequence).padStart(6, "0")}`;
 }
 /** Presence checks exclude released history and read at most one row per status. */
 export async function hasHeldPlacement(

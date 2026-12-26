@@ -1335,13 +1335,6 @@ export function visibleDesktopNavigation(
 export {
   batchPath,
   FG_PATH,
-  measurePath,
-  packageScanPath,
-  palletMovePath,
-  palletPath,
-  palletStackPath,
   productPackingPath,
   productPath,
-  storagePath,
-  unitCorrectionPath,
 } from "./finishedGoodsPaths";

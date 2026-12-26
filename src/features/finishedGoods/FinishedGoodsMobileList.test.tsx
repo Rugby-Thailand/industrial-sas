@@ -37,6 +37,6 @@ it("keeps product identity, quantity unit and next action when only enriched pal
   expect(screen.getByText(/^Pallet ·/)).toBeVisible();
   expect(screen.getByRole("link", { name: /^P-001/ })).toHaveAttribute(
     "href",
-    "/finished-goods/pallets/pallet-a",
+    "/storage-map?at=pallet&id=pallet-a",
   );
 });

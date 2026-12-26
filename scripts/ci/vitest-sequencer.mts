@@ -11,7 +11,6 @@ const secondsByFile: Readonly<Record<string, number>> = {
   "src/features/customers/CustomerScreens.test.tsx": 12,
   "src/features/finishedGoods/BatchManager.test.tsx": 6,
   "src/features/finishedGoods/PackingScreen.test.tsx": 12,
-  "src/features/finishedGoods/PalletScreens.test.tsx": 7,
   "src/features/finishedGoods/ProductScreens.test.tsx": 10,
   "src/features/finishedGoods/jobScan/JobScanRecords.test.tsx": 11,
   "src/features/finishedGoods/jobScan/JobScanRecordsTools.test.tsx": 7,
@@ -28,7 +27,6 @@ const secondsByFile: Readonly<Record<string, number>> = {
   "tests/integration/job-scan-search-index.integration.test.ts": 22,
   "tests/integration/location-search-index.integration.test.ts": 10,
   "tests/integration/search-index-write-costs.integration.test.ts": 12,
-  "tests/integration/storage-query-scale.integration.test.ts": 9,
 };
 
 export class TimingBalancedSequencer extends BaseSequencer {

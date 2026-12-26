@@ -75,7 +75,6 @@ That is not stylistic. Three things depend on it:
 | `storageLayout/storagePosition.ts`       | Area modes, position validation, rack position generation, and position QR values       |
 | `storageLayout/occupancy.ts`             | Occupied floor footprint as a rectangle union                                           |
 | `storageLayout/areaUsage.ts`             | Stored and held footprint usage per zone                                                |
-| `storageLayout/areaColor.ts`             | Normalization of supported `#RRGGBB` area colors                                        |
 
 ## The boundary a cast cannot walk through
 

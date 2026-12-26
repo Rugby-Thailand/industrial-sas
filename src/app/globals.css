@@ -257,7 +257,6 @@
   /* Marks that look the same in both modes. */
   --scene-aisle: #ffb68e;
   --scene-shade: #000000;
-  --scene-unavailable: #46566a;
   /* The storage map: its background, floor, walls, free and used spots, and
      the words on it. engine/palette.ts mixes every other colour from these. */
   --plan-background: #f6f7f9;

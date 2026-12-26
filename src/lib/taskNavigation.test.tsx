@@ -53,7 +53,7 @@ it("returning a direct task consumes multiple native foreground entries before i
   window.history.replaceState(
     { appNavigationIndex: 0 },
     "",
-    "/en/finished-goods/new?resumePalletId=pallet-a#details",
+    "/en/finished-goods/new?q=box#details",
   );
   stop = trackAppHistory();
   const replace = vi.fn((href: string) =>

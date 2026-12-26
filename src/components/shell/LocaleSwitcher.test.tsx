@@ -33,10 +33,10 @@ describe("LocaleSwitcher navigation", () => {
     { locale: "th" as const, next: "en" },
     { locale: "en" as const, next: "th" },
   ])(
-    "preserves the pallet resume URL when switching $locale to $next",
+    "preserves the query and hash when switching $locale to $next",
     ({ locale, next }) => {
       const suffix =
-        "?resumePalletId=pallet-123&filter=awaiting%20measurement&tag=a&tag=b#measurement";
+        "?at=pallet&filter=awaiting%20measurement&tag=a&tag=b#measurement";
       window.history.replaceState(null, "", `/${locale}${pathname}${suffix}`);
       renderWithIntl(<LocaleSwitcher />, { locale, workspace: false });
 
@@ -57,10 +57,10 @@ describe("LocaleSwitcher navigation", () => {
     expect(replace).toHaveBeenCalledExactlyOnceWith(pathname, { locale: "th" });
   });
 
-  it("keeps a resume ID added after rendering when the user changes language", () => {
+  it("keeps a query added after rendering when the user changes language", () => {
     window.history.replaceState(null, "", `/en${pathname}`);
     renderWithIntl(<LocaleSwitcher />, { locale: "en", workspace: false });
-    const suffix = "?resumePalletId=newly-created-pallet#measure";
+    const suffix = "?batchId=batch-a#units";
     window.history.replaceState(null, "", `/en${pathname}${suffix}`);
 
     fireEvent.click(screen.getByRole("button", { name: SWITCH.en }));

@@ -32,6 +32,7 @@ import { ListRow, RowList } from "@/components/ui/ListRow";
 import { IconButton } from "@/components/ui/IconButton";
 import { Link, useRouter } from "@/i18n/navigation";
 import { fgRefs, type Product } from "@/lib/convex/finishedGoodsApi";
+import { mapPalletPath } from "@/lib/storageMapPaths";
 import { useEffectiveWarehouse } from "@/lib/workspace/useEffectiveWarehouse";
 import {
   MAX_FG_PACKAGES,
@@ -56,8 +57,6 @@ import {
   batchPath,
   productPackingPath,
   productPath,
-  palletPath,
-  storagePath,
   useDraftKey,
   useFGText,
   useOperation,
@@ -584,11 +583,10 @@ function PackingForm({
         />
         <PackingCompletion
           summary={`${draft.total} ${product.unit} · ${draft.completed.length} ${plural}`}
-          {...(draft.batchId ? { batchId: draft.batchId } : {})}
           simplePacking={draft.simplePacking}
           units={draft.completed.map((id, i) => ({
             id,
-            href: draft.simplePacking ? palletPath(id) : storagePath(id),
+            href: mapPalletPath(id, crossWarehouseId),
             label: `${draft.simplePacking ? t("copy.view-package-label") : t("copy.find-storage-eaab68")} · ${rowName(i)}`,
           }))}
           {...(replacementLabels?.ok && replacementLabels.value

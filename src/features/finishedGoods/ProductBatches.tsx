@@ -1,13 +1,9 @@
 "use client";
 import { ChangeList } from "@/components/ui/ChangeList";
-import { completeTask } from "@/lib/taskNavigation";
-import { packageScanPath } from "@/lib/navigation";
-import { mapProductPath } from "@/lib/storageMapPaths";
-import { updateBrowserQuery } from "@/lib/browser/history";
+import { mapPalletPath, mapProductPath } from "@/lib/storageMapPaths";
 
-import { useEffect, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
-import { MapPin, Pencil, Eye } from "lucide-react";
+import { useState } from "react";
+import { MapPin, Pencil } from "lucide-react";
 import { SummaryPreparation } from "./SummaryPreparation";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { CursorPagination } from "@/components/system/CursorPagination";
@@ -33,7 +29,7 @@ import {
 import { Disclosure } from "@/components/ui/Disclosure";
 import { ListRow, RowList } from "@/components/ui/ListRow";
 import { IconButton } from "@/components/ui/IconButton";
-import { Link, useRouter } from "@/i18n/navigation";
+import { Link } from "@/i18n/navigation";
 import { fgRefs, type Product } from "@/lib/convex/finishedGoodsApi";
 import { useCan } from "@/hooks/useCan";
 import {
@@ -41,8 +37,6 @@ import {
   Field,
   Loading,
   Status,
-  palletPath,
-  storagePath,
   palletDisplayStatus,
   panel,
   unitNoun,
@@ -67,19 +61,6 @@ export function ProductBatches({
 }) {
   const { t, tr } = useFGText();
   const canManage = useCan("finishedGoodsOperations", "update");
-  const searchParams = useSearchParams();
-  const router = useRouter();
-  const followedCorrection = useRef("");
-  const [correctionError, setCorrectionError] = useState(false);
-  const correctionNotice = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!correctionError) return;
-    const frame = window.requestAnimationFrame(() => {
-      correctionNotice.current?.focus({ preventScroll: true });
-      correctionNotice.current?.scrollIntoView?.({ block: "center" });
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, [correctionError]);
   const actor = useDraftKey("batches");
   const scope = `${actor}:${warehouseId}:${product._id}`;
   const paging = useCursorPagination({ scope, criteria: {} });
@@ -121,22 +102,6 @@ export function ProductBatches({
     warehouseId,
     productId: product._id,
   });
-  const requestedUnit = (
-    searchParams ?? new URLSearchParams(window.location.search)
-  ).get("editUnit");
-  const returnUnit = searchParams?.get("returnToUnit");
-  const correction = useQuery(
-    fgRefs.resolveUnitBatch,
-    requestedUnit
-      ? { warehouseId, productId: product._id, palletId: requestedUnit }
-      : "skip",
-  );
-  const returning = useQuery(
-    fgRefs.resolveUnitBatch,
-    returnUnit
-      ? { warehouseId, productId: product._id, palletId: returnUnit }
-      : "skip",
-  );
   useCatalogueSync({
     outcome,
     continuation: scan,
@@ -156,69 +121,7 @@ export function ProductBatches({
   const [manage, setManage] = useState<{
     id: string;
     mode: "view" | "edit";
-    unitId?: string;
   }>();
-  useEffect(() => {
-    const requested = (
-      searchParams ?? new URLSearchParams(window.location.search)
-    ).get("editUnit");
-    if (!canManage || !requested) {
-      if (followedCorrection.current) {
-        followedCorrection.current = "";
-        setManage(undefined);
-        setCorrectionError(false);
-      }
-      return;
-    }
-    // History updates can precede Next's search-parameter hook. Never replay
-    // a correction request that has already been removed from the live URL.
-    if (
-      new URLSearchParams(window.location.search).get("editUnit") !== requested
-    )
-      return;
-    if (!correction?.ok) return;
-    const key = `${warehouseId}:${product._id}:${requested}`;
-    if (followedCorrection.current === key) return;
-    followedCorrection.current = key;
-    const target = correction.value;
-    const editable = target?.editable && target.batchId;
-    setCorrectionError(!editable);
-    setManage(
-      editable
-        ? { id: target.batchId!, mode: "edit", unitId: requested }
-        : undefined,
-    );
-  }, [canManage, correction, product._id, searchParams, warehouseId]);
-
-  function openManager(next: NonNullable<typeof manage>) {
-    setCorrectionError(false);
-    setManage(next);
-  }
-
-  function closeManager() {
-    const returnId = searchParams?.get("returnToUnit");
-    if (
-      returnId &&
-      returning?.ok &&
-      returning.value &&
-      returning.value.unit.retiredAt === undefined &&
-      !["REPLACED", "CANCELLED"].includes(returning.value.unit.status)
-    )
-      completeTask(
-        returning.value.unit.status === "AWAITING_MEASUREMENT"
-          ? packageScanPath({ unitId: returnId })
-          : storagePath(returnId),
-        router.replace,
-      );
-    setManage(undefined);
-    setCorrectionError(false);
-    // Keep the consumed request until the search hook observes its removal.
-    // A reactive query update may otherwise reopen the editor during this gap.
-    const url = new URL(window.location.href);
-    if (url.searchParams.has("editUnit")) {
-      updateBrowserQuery((query) => query.delete("editUnit"));
-    }
-  }
   if (!outcome || !legacyOutcome || !summaryOutcome)
     return (
       <div className="mt-6">
@@ -261,18 +164,10 @@ export function ProductBatches({
   const summary = summaryOutcome.value;
   if (!summary) return <SummaryPreparation warehouseId={warehouseId} />;
   const reviewUnit = legacyUnits.find((unit) => unit._id === reviewId);
-  const unitLink = (unit: (typeof legacyUnits)[number]) =>
-    canManage && unit.status === "AWAITING_MEASUREMENT"
-      ? packageScanPath({ unitId: unit._id })
-      : palletPath(unit._id);
-  const renderUnit = (
-    unit: (typeof legacyUnits)[number],
-    legacy = false,
-    editable = false,
-  ) => (
+  const renderUnit = (unit: (typeof legacyUnits)[number]) => (
     <ListRow
       key={unit._id}
-      href={unitLink(unit)}
+      href={mapPalletPath(unit._id)}
       title={`${unitNoun(unit.storageFormat ?? product.storageFormat, tr)} · ${unit.code}`}
       facts={`${unit.quantity} ${product.unit} · ${
         unit.lengthMm && unit.widthMm && unit.heightMm
@@ -281,58 +176,22 @@ export function ProductBatches({
       }`}
       status={<Status value={palletDisplayStatus(unit)} />}
       actions={
-        <>
-          {" "}
-          {canManage && editable && unit.preparationBatchId && (
-            <IconButton
-              variant="ghost"
-              label={`${t("copy.edit-packing-and-dimensions")} ${unit.code}`}
-              onClick={() =>
-                openManager({
-                  id: unit.preparationBatchId!,
-                  mode: "edit",
-                  unitId: unit._id,
-                })
-              }
-            >
-              <Pencil className="size-4" />
-            </IconButton>
-          )}
-          {unit.preparationBatchId && (
-            <IconButton
-              variant="ghost"
-              label={`${t("copy.view-storage")} ${unit.code}`}
-              onClick={() =>
-                openManager({
-                  id: unit.preparationBatchId!,
-                  mode: "view",
-                  unitId: unit._id,
-                })
-              }
-            >
-              <Eye className="size-4" />
-            </IconButton>
-          )}
-          {legacy &&
-            canManage &&
-            ["AWAITING_MEASUREMENT", "AWAITING_PLACEMENT"].includes(
-              unit.status,
-            ) &&
-            !unit.moveStatus && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setReviewId(unit._id);
-                  setReason("");
-                  op.setError("");
-                }}
-              >
-                {t("copy.review-cancellation")}
-              </Button>
-            )}
-        </>
+        canManage &&
+        ["AWAITING_MEASUREMENT", "AWAITING_PLACEMENT"].includes(unit.status) &&
+        !unit.moveStatus && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setReviewId(unit._id);
+              setReason("");
+              op.setError("");
+            }}
+          >
+            {t("copy.review-cancellation")}
+          </Button>
+        )
       }
     />
   );
@@ -341,40 +200,13 @@ export function ProductBatches({
       className="mt-8 max-w-7xl space-y-6"
       aria-label={t("copy.preparation-batches")}
     >
-      {searchParams?.get("returnToUnit") &&
-        !manage &&
-        returning?.ok &&
-        (!returning.value ||
-          returning.value.unit.retiredAt !== undefined ||
-          ["REPLACED", "CANCELLED"].includes(returning.value.unit.status)) && (
-          <p
-            role="status"
-            className="rounded-lg border border-border p-3 text-sm text-muted"
-          >
-            {t(
-              "copy.this-unit-was-replaced-choose-an-active-replacement-below-to-plan-its-st",
-            )}
-          </p>
-        )}
-      {correctionError && (
-        <div ref={correctionNotice} tabIndex={-1} className="outline-none">
-          <ErrorNotice
-            message={t(
-              "copy.this-unit-is-no-longer-available-for-editing-choose-an-available-unit-be",
-            )}
-          />
-        </div>
-      )}
       <div>
         <SectionHeader
           title={t("copy.preparation-batches")}
           actions={
-            // The map opens the warehouse in use, never another one.
-            crossWarehouseId ? null : (
-              <TextLink href={mapProductPath(product._id)}>
-                {tr("Show on the map", "ดูบนแผนผัง")}
-              </TextLink>
-            )
+            <TextLink href={mapProductPath(product._id, crossWarehouseId)}>
+              {tr("Show on the map", "ดูบนแผนผัง")}
+            </TextLink>
           }
         />
         <p className="mt-1 text-sm text-muted">
@@ -419,7 +251,7 @@ export function ProductBatches({
               <IconButton
                 variant="ghost"
                 label={`${t("copy.view-storage")} ${batch._id.slice(-8)}`}
-                onClick={() => openManager({ id: batch._id, mode: "view" })}
+                onClick={() => setManage({ id: batch._id, mode: "view" })}
               >
                 <MapPin className="size-4" />
               </IconButton>
@@ -427,7 +259,7 @@ export function ProductBatches({
                 <IconButton
                   variant="ghost"
                   label={`${t("copy.edit-available-units")} ${batch._id.slice(-8)}`}
-                  onClick={() => openManager({ id: batch._id, mode: "edit" })}
+                  onClick={() => setManage({ id: batch._id, mode: "edit" })}
                 >
                   <Pencil className="size-4" />
                 </IconButton>
@@ -486,9 +318,7 @@ export function ProductBatches({
               "copy.these-records-are-shown-individually-matching-skus-do-not-establish-that",
             )}
           />
-          <RowList plain>
-            {legacyUnits.map((unit) => renderUnit(unit, true))}
-          </RowList>
+          <RowList plain>{legacyUnits.map(renderUnit)}</RowList>
         </article>
       )}
       {(legacyUnits.length > 0 ||
@@ -517,12 +347,11 @@ export function ProductBatches({
       {manage && (
         <Suspense fallback={<Loading />}>
           <BatchManager
-            key={`${warehouseId}:${product._id}:${manage.id}:${manage.unitId ?? "batch"}:${manage.mode}`}
+            key={`${warehouseId}:${product._id}:${manage.id}:${manage.mode}`}
             warehouseId={warehouseId}
             batchId={manage.id}
             mode={manage.mode}
-            unitId={manage.unitId}
-            onClose={closeManager}
+            onClose={() => setManage(undefined)}
           />
         </Suspense>
       )}

@@ -39,7 +39,10 @@ export function expectDenied(outcome: unknown) {
 
 export function expectWritten(outcome: unknown) {
   const body = expectAllowed(outcome);
-  expect(body).toMatchObject({ written: true, documentId: expect.any(String) });
+  expect(body, JSON.stringify(body)).toMatchObject({
+    written: true,
+    documentId: expect.any(String),
+  });
   return body.documentId as string;
 }
 

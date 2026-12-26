@@ -112,7 +112,6 @@ export const rawColourExceptions = [
   "src/features/finishedGoods/CameraFrame.tsx",
   // Area colours are data, saved as hex; the default copies
   // --scene-unavailable (tested).
-  "src/lib/storageLayouts/areaColors.ts",
 ];
 const nativeSelect = {
   selector: "JSXOpeningElement[name.name='select']",

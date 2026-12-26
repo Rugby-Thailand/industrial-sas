@@ -1,5 +1,6 @@
 "use client";
-import { jobScanRecordsPath, packageScanPath } from "@/lib/navigation";
+import { jobScanRecordsPath } from "@/lib/navigation";
+import { MAP_SCAN_PATH, mapPalletPath } from "@/lib/storageMapPaths";
 
 import { useQuery } from "@/lib/convex/react";
 import { Box, ClipboardList, LayoutGrid, List, Plus } from "lucide-react";
@@ -38,7 +39,6 @@ import {
   Heading,
   Loading,
   Status,
-  palletPath,
   palletDisplayStatus,
   panel,
   productPath,
@@ -90,7 +90,7 @@ export function FinishedGoodsCatalogue() {
             label={t("copy.scan-packages-27bf0c")}
             tooltip={t("copy.scan-packages-27bf0c")}
           >
-            <Link href={packageScanPath()}>
+            <Link href={MAP_SCAN_PATH}>
               <ScanIcon className="size-5" aria-hidden="true" />
             </Link>
           </IconButton>
@@ -641,7 +641,7 @@ function Catalogue({
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
                         <Link
-                          href={palletPath(pallet._id)}
+                          href={mapPalletPath(pallet._id)}
                           className="font-mono font-semibold hover:underline"
                         >
                           {pallet.code}
@@ -657,7 +657,7 @@ function Catalogue({
                     </div>
                     <h2 className="mt-4 text-lg leading-7 font-semibold">
                       <Link
-                        href={palletPath(pallet._id)}
+                        href={mapPalletPath(pallet._id)}
                         className="hover:underline"
                       >
                         {product?.name ?? "—"}

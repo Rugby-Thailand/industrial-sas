@@ -391,7 +391,7 @@ describe("batch packing", () => {
     });
     expect(
       screen.getByRole("link", { name: "Find storage · pallet 1" }),
-    ).toHaveAttribute("href", "/finished-goods/pallets/unit-a/storage");
+    ).toHaveAttribute("href", "/storage-map?at=pallet&id=unit-a");
   });
   it("preserves actual mm and checked acknowledgement when switching metres to centimetres", () => {
     show();
@@ -1134,10 +1134,10 @@ it("creates simple packages with fullness presets without requiring measurements
   );
   expect(
     screen.getByRole("link", { name: "View package label · pallet 1" }),
-  ).toHaveAttribute("href", "/finished-goods/pallets/unit-a");
+  ).toHaveAttribute("href", "/storage-map?at=pallet&id=unit-a");
   expect(screen.getByRole("link", { name: "Scan Packages" })).toHaveAttribute(
     "href",
-    "/finished-goods/packages/scan?batchId=batch-a",
+    "/storage-map?at=todo&tab=put",
   );
   expect(screen.queryByRole("link", { name: /Find storage/ })).toBeNull();
 });

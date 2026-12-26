@@ -641,7 +641,6 @@ describe("module import boundaries", () => {
       "lib/finishedGoodsSummary",
       "lib/searchIndexWrites",
       "lib/zoneOccupancy",
-      "lib/zoneSurfaces",
       "lib/warehouseTotals",
     ].map((path) => join(backend, path));
     const roots = [

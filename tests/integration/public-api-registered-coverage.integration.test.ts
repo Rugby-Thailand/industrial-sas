@@ -97,7 +97,7 @@ describe("representative registered coverage of every shipping public module", (
       ...new Set(PUBLIC_API_EXAMPLES.map(({ name }) => name.split(":")[0])),
     ].sort();
     expect(coveredModules).toEqual(publicModules);
-    expect(coveredModules).toHaveLength(134);
+    expect(coveredModules).toHaveLength(131);
     expect(new Set(PUBLIC_API_EXAMPLES.map(({ kind }) => kind))).toEqual(
       new Set(["query", "mutation", "action"]),
     );
@@ -110,9 +110,9 @@ describe("representative registered coverage of every shipping public module", (
         kind: example.kind,
       });
     }
-    // The inventory covers 151 representative functions, not every public export
+    // The inventory covers 148 representative functions, not every public export
     // or every successful payload hidden behind nested v.any() validators.
-    expect(PUBLIC_API_EXAMPLES).toHaveLength(151);
+    expect(PUBLIC_API_EXAMPLES).toHaveLength(148);
     expect(publicEntries.length).toBeGreaterThan(PUBLIC_API_EXAMPLES.length);
   });
 
@@ -335,7 +335,11 @@ describe("representative registered payloads and safe HR capability gates", () =
       },
       "stock/board:buildings": [],
       "stock/handling:pallet": { pallet: { id: world.palletId } },
-      "stock/history:entries": { items: [], cursor: null },
+      // The fixture's pallet came in through the storage map.
+      "stock/history:entries": {
+        items: [{ kind: "RECEIVED", lines: [{ pallets: 1, pieces: 50 }] }],
+        cursor: null,
+      },
       "stock/moves:list": { items: [], more: false },
       "stock/problems:list": { items: [], cursor: null },
       "stock/shipments:list": { items: [], more: false },
@@ -347,7 +351,9 @@ describe("representative registered payloads and safe HR capability gates", () =
       "stock/products:minimums": { items: [], more: false },
       "stock/counts:open": { items: [], more: false },
       "stock/settings:get": { version: 0, rules: { scanLabels: false } },
-      "stock/reports:historyRows": { items: [] },
+      "stock/reports:historyRows": {
+        items: [{ kind: "RECEIVED", lines: [{ pallets: 1, pieces: 50 }] }],
+      },
       "stock/importing:check": { items: [] },
       "stock/summary:mine": { time: "08:00", line: false },
       "stock/placeSettings:save": {
@@ -565,12 +571,6 @@ describe("representative registered payloads and safe HR capability gates", () =
         isDone: true,
         continueCursor: "",
       },
-      "finishedGoods/history:palletMoveHistory": {
-        status: "ready",
-        items: [],
-        isDone: true,
-        continueCursor: "",
-      },
       "finishedGoods/catalogue:findSku": {
         _id: world.productId,
         orgId: world.orgA,
@@ -589,32 +589,15 @@ describe("representative registered payloads and safe HR capability gates", () =
         continueCursor: expect.any(String),
         isDone: true,
       },
-      // A stale version is refused before any write, so the pallet stays
-      // available to the examples after it.
-      "finishedGoods/palletShipments:shipPallet": {
-        written: false,
-        error: { code: "STALE_REVISION" },
-      },
-      "finishedGoods/scanning:resolvePackageCode": {
-        ok: true,
-        unit: {
-          id: world.palletId,
-          productId: world.productId,
-          productName: "Public contract product",
-          code: expect.any(String),
-          storageFormat: "PALLET",
-          status: "AWAITING_MEASUREMENT",
-          version: expect.any(Number),
-        },
-      },
       "finishedGoods/summaryMaintenance:prepare": {
         ready: true,
         isDone: true,
         scanned: 1,
       },
       "finishedGoods/workflow:getPallet": {
-        pallet: { _id: world.palletId, productId: world.productId },
-        product: { _id: world.productId, sku: "PUBLIC-1" },
+        placement: null,
+        destination: null,
+        carriesPallet: false,
       },
       "finishedGoods/jobScanLocations:resolve": {
         ok: false,

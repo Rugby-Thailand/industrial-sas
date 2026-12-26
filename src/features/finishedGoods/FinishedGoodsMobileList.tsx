@@ -3,6 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { ListRow, RowList } from "@/components/ui/ListRow";
 import { Link } from "@/i18n/navigation";
+import { mapPalletPath } from "@/lib/storageMapPaths";
 import type { FinishedGoodsRows } from "@/lib/convex/finishedGoodsApi";
 import {
   productPalletSummary,
@@ -11,7 +12,6 @@ import {
 } from "./productPalletSummary";
 import {
   palletDisplayStatus,
-  palletPath,
   productPath,
   Status,
   unitNoun,
@@ -87,14 +87,14 @@ export function FinishedGoodsMobileList({
             return (
               <ListRow
                 key={pallet._id}
-                href={palletPath(pallet._id)}
+                href={mapPalletPath(pallet._id)}
                 title={<span className="font-mono">{pallet.code}</span>}
                 facts={[name, sku, pallet.lot].filter(Boolean).join(" · ")}
                 value={`${pallet.quantity} ${unit}`}
                 status={<Status value={palletDisplayStatus(pallet)} />}
                 footer={
                   // The row itself opens the unit; only other work is named.
-                  action.href === palletPath(pallet._id) ? undefined : (
+                  action.work ? (
                     <Button asChild variant="outline">
                       <Link
                         href={action.href}
@@ -103,7 +103,7 @@ export function FinishedGoodsMobileList({
                         {tr(...action.label)}
                       </Link>
                     </Button>
-                  )
+                  ) : undefined
                 }
               >
                 <span className="block text-xs leading-4 text-muted">
