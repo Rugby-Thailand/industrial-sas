@@ -5,7 +5,11 @@
  */
 import { v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
-import { deleteMemberRole, recheckMemberChat } from "../authorization";
+import {
+  deleteMemberRole,
+  recheckMemberChat,
+  roleCodes,
+} from "../authorization";
 import { MEMBERSHIP_ROLE_LIMIT } from "../lib/authorization";
 import { kickMenuSync } from "../lib/staffLineBindings";
 import {
@@ -13,12 +17,16 @@ import {
   queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
+import { sensitiveCodesAmong } from "../model/authorization/featureRegistry";
 import { ACCESS_PERMISSION } from "../model/authorization/navigationPermissions";
 import { activeMembersPage, MAX_MEMBERS } from "./memberLists";
 import { hrListInput, hrPageArgs } from "./pagination";
 import { fail, hrCommand } from "./shared";
 
-/** Both hold only basic HR codes, so this never gives a sensitive one. */
+/**
+ * Both are seeded with basic HR codes only. `setMemberAccess` checks what is
+ * stored, so this never gives a sensitive code.
+ */
 const GRANTABLE_ROLES = ["HR_EMPLOYEE", "HR_SUPERVISOR"] as const;
 
 async function hrRoles(ctx: TenantFunctionContext) {
@@ -163,6 +171,9 @@ export const setMemberAccess = mutationWithOrg({
           { field: args.role, from, to },
         ];
         if (args.granted && existing === null) {
+          const codes = await roleCodes(ctx.tenantDb, role);
+          if (sensitiveCodesAmong(codes).length > 0)
+            return fail("ROLE_HOLDS_SENSITIVE_ACCESS", "role");
           const grants = await ctx.tenantDb
             .byIndex<Doc<"membershipRoles">>(
               "membershipRoles",

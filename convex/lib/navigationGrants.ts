@@ -4,7 +4,7 @@ import {
   type NavigationPermissionCode,
 } from "../model/authorization/navigationPermissions";
 import {
-  isBridged,
+  sourceGrantsTargets,
   splitGranting,
   withBridgedCodes,
 } from "../model/authorization/roleSplits";
@@ -124,7 +124,7 @@ export async function roleGrants(
   const split = splitGranting(code);
   return (
     split !== undefined &&
-    isBridged(role, split) &&
+    sourceGrantsTargets(role, split) &&
     (await stores(split.source))
   );
 }

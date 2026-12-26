@@ -8,6 +8,7 @@ import {
   comparableCodes,
   isBridged,
   missingMarkers,
+  sourceGrantsTargets,
   withMirrors,
   type RoleSplit,
 } from "../model/authorization/roleSplits";
@@ -95,8 +96,8 @@ const ROLE_ROW_LIMIT = 500;
  * administrator saved them. Idempotent.
  *
  * A split role that stores a mirrored source without all of its targets was
- * saved by the version before the split, as a full grant, so it gets the
- * targets back. This version stores the source only beside all of them.
+ * saved by the version before the split, as a full grant. It still grants
+ * them all; here they are stored again.
  */
 export async function splitRoleGrants(
   ctx: GenericMutationCtx<DataModel>,
@@ -124,8 +125,7 @@ export async function splitRoleGrants(
     )) {
       const role = await ctx.db.get("roles", roleId);
       if (role === null || role.orgId !== orgId) continue;
-      const bridged = isBridged(role, split);
-      if (!bridged && split.mirrored !== true) continue;
+      if (!sourceGrantsTargets(role, split)) continue;
       const rows = await ctx.db
         .query("rolePermissions")
         .withIndex("by_orgId_roleId_permissionCode", (q) =>
@@ -142,7 +142,7 @@ export async function splitRoleGrants(
         });
         granted += 1;
       }
-      if (!bridged) continue;
+      if (!isBridged(role, split)) continue;
       await ctx.db.patch("roles", roleId, { [split.marker]: now });
       marked += 1;
     }

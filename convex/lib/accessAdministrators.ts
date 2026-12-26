@@ -2,7 +2,10 @@ import type { GenericDatabaseReader } from "convex/server";
 
 import type { Doc, Id } from "../_generated/dataModel";
 import { CODE } from "../model/authorization/featureRegistry";
-import { isBridged, splitGranting } from "../model/authorization/roleSplits";
+import {
+  sourceGrantsTargets,
+  splitGranting,
+} from "../model/authorization/roleSplits";
 import type { DataModel } from "../schema";
 import type { TenantDocumentAccess } from "./tenantDb";
 
@@ -56,7 +59,8 @@ export async function permissionHolders(
   for (const roleId of new Set([...storing, ...throughSplit])) {
     const role = await reader.role(roleId);
     if (role === null || role.status !== "ACTIVE") continue;
-    if (!storing.has(roleId) && !(split && isBridged(role, split))) continue;
+    if (!storing.has(roleId) && !(split && sourceGrantsTargets(role, split)))
+      continue;
     for (const holder of await reader.holdersOf(roleId)) {
       let membership = memberships.get(holder.membershipId);
       if (membership === undefined) {

@@ -8,11 +8,18 @@ import {
   DEFAULT_ROLES,
   PERMISSION_CATALOGUE,
 } from "../../convex/lib/permissions";
+import { withMirrors } from "../../convex/model/authorization/roleSplits";
 import type { DataModel } from "../../convex/schema";
 import { createConvexTenantWorld } from "../fixtures/convex-tenant-world";
 
+/**
+ * What a role stores for its cells. One with all of HR also stores the code
+ * from before the split, which no screen shows (`roleSplits.ts`).
+ */
+const storedCodes = ({ permissionCodes }: (typeof DEFAULT_ROLES)[number]) =>
+  withMirrors(permissionCodes);
 const ROLE_PERMISSION_TOTAL = DEFAULT_ROLES.reduce(
-  (total, role) => total + role.permissionCodes.length,
+  (total, role) => total + storedCodes(role).length,
   0,
 );
 
@@ -169,7 +176,7 @@ describe("authorization foundation seed", () => {
         expect(seeded).toMatchObject({ orgId, seeded: true });
         expect(
           seeded?.codes.map(({ permissionCode }) => permissionCode).sort(),
-        ).toEqual([...definition.permissionCodes].sort());
+        ).toEqual(storedCodes(definition).sort());
 
         expect(seeded?.codes.every(({ rowOrgId }) => rowOrgId === orgId)).toBe(
           true,
@@ -181,6 +188,14 @@ describe("authorization foundation seed", () => {
         ).toBe(false);
       }
     }
+  });
+
+  it("stores the older HR code for the two roles with all of HR", () => {
+    expect(
+      DEFAULT_ROLES.filter((role) =>
+        storedCodes(role).includes("hr.admin.manage"),
+      ).map(({ key }) => key),
+    ).toEqual(["ORG_ADMIN", "HR_ADMIN"]);
   });
 
   it("seeds a Clerk-provisioned organization in the same transaction as its insert", async () => {

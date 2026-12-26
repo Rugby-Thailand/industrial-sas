@@ -15,8 +15,9 @@
  * backfill: undoing the split drops what a role with only some codes holds.
  *
  * `hr.admin.manage` stays stored beside the eleven until the split can no
- * longer be undone. A role saved by the version before the split has it
- * without them; running the backfill again gives them back.
+ * longer be undone, and grants them all wherever it is stored. A role saved by
+ * the version before the split has it without them; running the backfill again
+ * stores them.
  */
 import { v } from "convex/values";
 
