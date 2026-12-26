@@ -6,10 +6,12 @@ import { useGrantedPermissions } from "@/components/shell/search/GlobalSearchPro
 import { usePurchasingAccess } from "@/features/purchasing/PurchasingGate";
 import {
   hasNavigationPermission,
+  isActivePath,
   PURCHASING_NAVIGATION,
   PURCHASING_SETTINGS_ITEM,
   ROUTES,
   visibleDesktopNavigation,
+  type NavigationItem,
   type NavigationSection,
 } from "@/lib/navigation";
 import { HOME_ELIGIBILITY_PERMISSIONS } from "../../../convex/model/home/quickMenu";
@@ -30,33 +32,32 @@ export function useVisibleNavigation(): {
   const purchasing = usePurchasingAccess(workspace.authenticated);
   const granted = useGrantedPermissions();
   const purchasingGrants = purchasing?.ok ? purchasing.value.permissions : [];
-  const purchasingItems = PURCHASING_NAVIGATION.items.filter((item) =>
+  const purchasingItems = [
+    ...PURCHASING_NAVIGATION.items,
+    PURCHASING_SETTINGS_ITEM,
+  ].filter((item) =>
     hasNavigationPermission(
       item.permissionCodes,
       purchasingGrants,
       item.permissionMode,
     ),
   );
-  const settingsOnly =
-    purchasingItems.length === 0 &&
-    hasNavigationPermission(
-      PURCHASING_SETTINGS_ITEM.permissionCodes,
-      purchasingGrants,
-      PURCHASING_SETTINGS_ITEM.permissionMode,
-    );
   const standard = visibleDesktopNavigation(granted);
+  // Customers are a module of their own in the menu.
+  const ofCustomers = (item: NavigationItem) =>
+    isActivePath(item.href, ROUTES.customers);
   const customers = standard.flatMap((section) =>
-    section.items.filter((item) => item.href === ROUTES.customers),
+    section.items.filter(ofCustomers),
   );
   const sections: NavigationSection[] = [
     { labelKey: "customers", items: customers },
     {
       labelKey: PURCHASING_NAVIGATION.labelKey,
-      items: settingsOnly ? [PURCHASING_SETTINGS_ITEM] : purchasingItems,
+      items: purchasingItems,
     },
     ...standard.map((section) => ({
       ...section,
-      items: section.items.filter((item) => item.href !== ROUTES.customers),
+      items: section.items.filter((item) => !ofCustomers(item)),
     })),
   ];
   const showHome = HOME_ELIGIBILITY_PERMISSIONS.some(

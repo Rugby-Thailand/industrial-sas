@@ -47,43 +47,42 @@ describe("destination registry", () => {
         .map((item) => item.labelKey),
     ).toEqual([
       "hrToday",
-      "hrTime",
       "hrRequests",
-      "hrHolidays",
-      "hrLeave",
-      "hrAnnouncements",
-      "hrNotifications",
       "hrPayslips",
       "hrProfile",
+      "hrAnnouncements",
     ]);
   });
 
   it("keeps Home, the sidebar and final search dispatch on the same grants", () => {
-    const menus = STATIC_DESTINATIONS.filter((entry) => entry.menu);
-    expect(menus.map((entry) => entry.key)).toEqual(
-      QUICK_MENU_CATALOG.filter((entry) => entry.module !== "purchasing").map(
-        (entry) => entry.key,
-      ),
+    const tiles: ReadonlySet<string> = new Set(
+      QUICK_MENU_CATALOG.map((entry) => entry.key),
     );
+    const menus = STATIC_DESTINATIONS.filter((entry) => tiles.has(entry.key));
     for (const granted of [
       [],
       ...QUICK_MENU_PERMISSION_CODES.map((code) => [code]),
       [...QUICK_MENU_PERMISSION_CODES],
     ]) {
-      const home = availableQuickMenuKeys(granted);
+      const home = [...availableQuickMenuKeys(granted)].sort();
       const visible = visibleDesktopNavigation(granted).flatMap((section) =>
-        section.items.map((item) => item.href),
+        section.items.map((item) => item.key),
+      );
+      expect(visible.filter((key) => tiles.has(key)).sort()).toEqual(
+        home.filter((key) =>
+          STATIC_DESTINATIONS.some((entry) => entry.key === key && entry.menu),
+        ),
       );
       expect(
         menus
-          .filter((entry) => visible.includes(entry.href))
-          .map((entry) => entry.key),
-      ).toEqual(home);
-      expect(
-        menus
           .filter((entry) => canOpenTarget({ key: entry.key }, granted))
-          .map((entry) => entry.key),
+          .map((entry) => entry.key)
+          .sort(),
       ).toEqual(home);
+      for (const entry of STATIC_DESTINATIONS.filter(({ menu }) => menu))
+        expect(visible.includes(entry.key)).toBe(
+          canOpenTarget({ key: entry.key }, granted),
+        );
     }
   });
 
@@ -237,13 +236,11 @@ describe("menu matching", () => {
 
   it("finds the same EMP tasks in Thai and English while preserving permissions", () => {
     const taskKeys = (locale: string, granted: readonly string[] = all) => {
-      const labels: Readonly<Record<string, string>> =
-        messagesFor(locale).Navigation;
-      return matchDestinations(
-        "EMP",
-        granted,
-        (destination) => labels[destination.labelKey] ?? destination.labelKey,
-      )
+      const labels = messagesFor(locale).Navigation;
+      return matchDestinations("EMP", granted, ({ labelKey }) => {
+        const text: unknown = Reflect.get(labels, labelKey);
+        return typeof text === "string" ? text : labelKey;
+      })
         .filter(({ destination }) => destination.kind === "TASK")
         .map(({ destination }) => destination.key)
         .sort();

@@ -1,13 +1,13 @@
 import {
-  activeNavigationHref,
-  ROUTES,
+  activeNavigationItem,
+  HOME_ITEM,
   type NavigationItem,
 } from "@/lib/navigation";
 
 /**
  * Both the locale landing route and the installed app open Home.
  */
-export const START_HREF = ROUTES.dashboard;
+export const START_HREF = HOME_ITEM.href;
 
 export type PageRecovery =
   /** The nearest permitted menu page above the failed one: its place and way out. */
@@ -32,10 +32,10 @@ export function pageRecovery(
   const others = visible
     .map((item) => ({ item, path: item.href.split("?", 1)[0] ?? item.href }))
     .filter(({ path }) => path !== pathname);
-  const hubHref = activeNavigationHref(
+  const hubHref = activeNavigationItem(
     pathname,
-    others.map(({ path }) => path),
-  );
+    others.map(({ item, path }) => ({ ...item, href: path })),
+  )?.href;
   const hubs = others.filter(({ path }) => path === hubHref);
   const hub = (
     hubs.find(({ item }) => item.href === preferredHubHref) ?? hubs[0]
@@ -46,6 +46,6 @@ export function pageRecovery(
   if (visible.length === 0) return undefined;
   return {
     kind: "START",
-    item: { href: START_HREF, labelKey: "home", permissionCodes: [] },
+    item: HOME_ITEM,
   };
 }

@@ -15,12 +15,8 @@ import {
 import { DesktopShell } from "./DesktopShell";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 
-function todayLink(container: HTMLElement) {
-  const queries = within(container);
-  if (!queries.queryByRole("link", { name: /Today/ }))
-    fireEvent.click(queries.getByRole("button", { name: "Attendance" }));
-  return queries.getByRole("link", { name: /Today/ });
-}
+const todayLink = (container: HTMLElement) =>
+  within(container).getByRole("link", { name: "Today" });
 
 it("mobile sidebar navigation reaches its destination after consuming the drawer history entry", async () => {
   renderWithIntl(

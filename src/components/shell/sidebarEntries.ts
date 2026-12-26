@@ -1,120 +1,60 @@
-import {
-  Boxes,
-  CalendarDays,
-  ChartNoAxesCombined,
-  ClipboardList,
-  Clock,
-  Contact,
-  Gauge,
-  KeyRound,
-  Map as MapIcon,
-  MessageCircle,
-  ShoppingCart,
-  MapPin,
-  Megaphone,
-  ReceiptText,
-  Send,
-  Settings,
-  type LucideIcon,
-} from "lucide-react";
+import { ShoppingCart, type LucideIcon } from "lucide-react";
 
-import { ScanIcon } from "@/components/ui/ScanIcon";
 import {
+  activeNavigationItem,
+  isActivePath,
   PURCHASING_NAVIGATION,
   purchasingViewPath,
   ROUTES,
   type NavigationItem,
+  type NavigationSection,
 } from "@/lib/navigation";
+import { navigationIcon } from "@/lib/navigationIcons";
 import {
   PURCHASING_VIEWS,
   selectedPurchasingView,
 } from "../../../convex/model/procurement/queues";
 
-// Sidebar presentation only: icons, submenu grouping and nested labels. The
+// Menu presentation only: submenus, gaps and the current entry. The
 // navigation registry, search and permission checks stay in `@/lib/navigation`.
 
-/**
- * Icons of the destinations that sit directly in a section. Submenu members
- * render without an icon (their submenu carries one), so they need none. On
- * the icon rail an icon is all that tells two rows apart, so no two visible
- * rows share one.
- */
-const NAVIGATION_ICONS: Readonly<Record<string, LucideIcon>> = Object.freeze({
-  [ROUTES.storageMap]: MapIcon,
-  [ROUTES.finishedGoods]: Boxes,
-  [ROUTES.jobScan]: ScanIcon,
-  [ROUTES.jobScanRecords]: ClipboardList,
-  [ROUTES.inventoryDashboard]: Gauge,
-  [ROUTES.storageLocations]: MapPin,
-  [ROUTES.customers]: Contact,
-  [ROUTES.hrRequests]: Send,
-  [ROUTES.access]: KeyRound,
-  [ROUTES.aiUsage]: ChartNoAxesCombined,
-  [ROUTES.staffLine]: MessageCircle,
-});
-
-/** Inside a submenu the parent names the area, so some children read shorter. */
-const NESTED_LABEL_KEYS: Readonly<Record<string, string>> = Object.freeze({
-  [ROUTES.hrLeave]: "hrMyLeave",
-  [ROUTES.hrAnnouncements]: "hrAnnouncementsFeed",
-  [ROUTES.hrPayslips]: "hrMyPayslips",
-});
-
-export function navigationLabelKey(
-  item: NavigationItem,
-  nested: boolean,
-): string {
-  return (nested ? NESTED_LABEL_KEYS[item.href] : undefined) ?? item.labelKey;
-}
+/** An entry's name in the menu, whose heading already names the area. */
+export const menuLabelKey = (item: NavigationItem): string =>
+  item.menuLabelKey ?? item.labelKey;
 
 const SIDEBAR_SUBMENUS: readonly {
   readonly labelKey: string;
   readonly Icon: LucideIcon;
-  readonly hrefs: readonly string[];
+  readonly keys: readonly string[];
 }[] = [
   {
     labelKey: PURCHASING_NAVIGATION.labelKey,
     Icon: ShoppingCart,
-    hrefs: [
-      ...PURCHASING_NAVIGATION.items.map((item) => item.href),
-      ROUTES.purchasingSettings,
-    ],
-  },
-  {
-    labelKey: "hrAttendance",
-    Icon: Clock,
-    hrefs: [ROUTES.hrToday, ROUTES.hrTime, ROUTES.hrProfile],
-  },
-  {
-    labelKey: "hrLeave",
-    Icon: CalendarDays,
-    hrefs: [ROUTES.hrLeave, ROUTES.hrLeaveReview, ROUTES.hrHolidays],
-  },
-  {
-    labelKey: "hrAnnouncements",
-    Icon: Megaphone,
-    hrefs: [
-      ROUTES.hrAnnouncements,
-      ROUTES.hrAnnouncementsManage,
-      ROUTES.hrNotifications,
-    ],
-  },
-  {
-    labelKey: "hrPayslips",
-    Icon: ReceiptText,
-    hrefs: [ROUTES.hrPayslips, ROUTES.hrPayslipImport],
-  },
-  {
-    labelKey: "hrAdministration",
-    Icon: Settings,
-    hrefs: [
-      ROUTES.hrReview,
-      ROUTES.hrEmployees,
-      ROUTES.hrPeriods,
-      ROUTES.hrSettings,
+    keys: [
+      ...PURCHASING_NAVIGATION.items.map((item) => item.key),
+      "purchasing.settings",
     ],
   },
 ];
+
+/**
+ * HR is one list: a person's own pages, then their team's, then the office's.
+ * A small gap marks where the next part starts. News is for everybody, so it
+ * starts none.
+ */
+const LIST_PARTS: Readonly<Record<string, string>> = {
+  "hr.today": "own",
+  "hr.requests": "own",
+  "hr.payslips": "own",
+  "hr.profile": "own",
+  "hr.team": "team",
+  "hr.approvals": "team",
+  "hr.employees": "office",
+  "hr.shifts": "office",
+  "hr.periods": "office",
+  "hr.payroll": "office",
+  "hr.settings": "office",
+};
 
 /** A hub view and an order's originating queue share the same sidebar row. */
 export function activePurchasingHref(
@@ -142,11 +82,26 @@ export function activePurchasingHref(
   )?.href;
 }
 
+/** The permitted entry the page belongs to, in the menu and in the bar. */
+export function activeMenuItem(
+  pathname: string,
+  view: string | null,
+  sections: readonly NavigationSection[],
+): NavigationItem | undefined {
+  const items = sections.flatMap((section) => section.items);
+  if (!isActivePath(pathname, ROUTES.purchasing))
+    return activeNavigationItem(pathname, items);
+  const href = activePurchasingHref(pathname, view, items);
+  return items.find((item) => item.href === href);
+}
+
 export type SidebarEntry =
   | {
       readonly kind: "link";
       readonly item: NavigationItem;
       readonly Icon: LucideIcon;
+      /** A small gap above: another part of the list starts here. */
+      readonly gap?: true;
     }
   | {
       readonly kind: "submenu";
@@ -165,13 +120,22 @@ export function groupSidebarItems(
   items: readonly NavigationItem[],
 ): readonly SidebarEntry[] {
   const emitted = new Set<string>();
+  let part: string | undefined;
   return items.flatMap((item): SidebarEntry[] => {
     const group = SIDEBAR_SUBMENUS.find((entry) =>
-      entry.hrefs.includes(item.href),
+      entry.keys.includes(item.key),
     );
     if (group === undefined) {
+      const next = LIST_PARTS[item.key] ?? part;
+      const gap = part !== undefined && next !== part;
+      part = next;
       return [
-        { kind: "link", item, Icon: NAVIGATION_ICONS[item.href] ?? Boxes },
+        {
+          kind: "link",
+          item,
+          Icon: navigationIcon(item.key),
+          ...(gap ? { gap } : {}),
+        },
       ];
     }
     if (emitted.has(group.labelKey)) return [];
@@ -181,8 +145,8 @@ export function groupSidebarItems(
         kind: "submenu",
         labelKey: group.labelKey,
         Icon: group.Icon,
-        items: group.hrefs.flatMap((href) =>
-          items.filter((candidate) => candidate.href === href),
+        items: group.keys.flatMap((key) =>
+          items.filter((candidate) => candidate.key === key),
         ),
       },
     ];

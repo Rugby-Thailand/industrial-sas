@@ -31,7 +31,7 @@
     "src/features/hr/ShiftsRoster.tsx": 1133,
     "src/features/purchasing/PurchaseOrderDetail.tsx": 1217,
     "src/features/purchasing/PurchasingSettings.tsx": 1841,
-    "src/lib/navigation.ts": 1347
+    "src/lib/navigation.ts": 1014
   },
   "backendImports": [
     "convex/finishedGoods/batchManagement.ts → convex/customers/warehouseScope.ts",

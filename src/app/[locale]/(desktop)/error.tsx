@@ -9,13 +9,8 @@ import { PageFailure } from "@/components/shell/PageFailure";
 import { pageRecovery } from "@/components/shell/pageRecovery";
 import { useVisibleNavigation } from "@/components/shell/useVisibleNavigation";
 import { usePathname } from "@/i18n/navigation";
-import {
-  activeNavigationHref,
-  isActivePath,
-  PURCHASING_NAVIGATION,
-  ROUTES,
-} from "@/lib/navigation";
-import { activePurchasingHref } from "@/components/shell/sidebarEntries";
+import { isActivePath, PURCHASING_NAVIGATION, ROUTES } from "@/lib/navigation";
+import { activeMenuItem } from "@/components/shell/sidebarEntries";
 import { useQueryParams } from "@/lib/deepLink";
 import {
   applicationRenderErrorEvent,
@@ -55,19 +50,13 @@ export default function DesktopPageError({
   );
   const onPurchasing =
     purchasing !== undefined && isActivePath(pathname, ROUTES.purchasing);
-  const activeHref = onPurchasing
-    ? activePurchasingHref(pathname, params.get("view"), purchasing.items)
-    : activeNavigationHref(
-        pathname,
-        visible.map((item) => item.href),
-      );
+  const current = activeMenuItem(pathname, params.get("view"), sections);
   const recovery = pageRecovery(
     pathname,
     visible,
     settled,
-    onPurchasing ? activeHref : undefined,
+    onPurchasing ? current?.href : undefined,
   );
-  const current = visible.find((item) => item.href === activeHref);
   const page =
     current !== undefined
       ? navigation(current.labelKey)
