@@ -2,7 +2,7 @@ import {
   pay,
   ready,
   refusedWith,
-  renderPay,
+  renderPayOn,
   setTabHidden,
   signInWith,
   written,
@@ -19,6 +19,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { HrPayslipsScreen } from "../EmployeePayslipsScreen";
 import { notificationHref } from "../NotificationsScreen";
+
+const renderPay = renderPayOn("payslips");
 
 const own = (id: string, payMonth: string, over: object = {}) => ({
   id,

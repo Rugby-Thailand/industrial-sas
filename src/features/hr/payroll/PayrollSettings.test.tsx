@@ -2,7 +2,7 @@ import {
   pay,
   ready,
   refusedWith,
-  renderPay,
+  renderPayOn,
   signInWith,
   written,
 } from "@tests/fixtures/pay-screen";
@@ -16,6 +16,8 @@ import { payrollRefs } from "@/lib/convex/payrollApi";
 
 import { HrPayrollSettingsScreen } from "./PayrollSettingsScreen";
 import { rulesDraft, rulesFrom, type PaySettings } from "./payRules";
+
+const renderPay = renderPayOn("payrollSettings");
 
 const SETTINGS = {
   frequency: "ONCE",

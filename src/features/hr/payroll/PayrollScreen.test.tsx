@@ -2,7 +2,7 @@ import {
   pay,
   ready,
   refusedWith,
-  renderPay,
+  renderPayOn,
   signInWith,
   written,
 } from "@tests/fixtures/pay-screen";
@@ -28,6 +28,8 @@ import { registerTestMutation } from "@tests/fixtures/convex-mutation";
 import { payrollRefs } from "@/lib/convex/payrollApi";
 
 import { HrPayrollScreen } from "./PayrollScreen";
+
+const renderPay = renderPayOn("payroll");
 
 /** What live queries answer; a case replaces what it is about. */
 let live: Record<string, unknown>;

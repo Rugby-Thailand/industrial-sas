@@ -2,7 +2,7 @@ import {
   pay,
   ready,
   refusedWith,
-  renderPay,
+  renderPayOn,
   signInWith,
   written,
 } from "@tests/fixtures/pay-screen";
@@ -16,6 +16,8 @@ import { registerTestMutation } from "@tests/fixtures/convex-mutation";
 import { payrollRefs } from "@/lib/convex/payrollApi";
 
 import { HrPayrollScreen } from "./PayrollScreen";
+
+const renderPay = renderPayOn("payroll");
 
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(window.location.search),

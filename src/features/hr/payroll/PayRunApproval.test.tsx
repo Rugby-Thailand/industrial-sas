@@ -1,7 +1,7 @@
 import {
   pay,
   refusedWith,
-  renderPay,
+  renderPayOn,
   signInWith,
   written,
 } from "@tests/fixtures/pay-screen";
@@ -32,6 +32,8 @@ import { downloadCsv } from "@/lib/csv";
 import type * as Csv from "@/lib/csv";
 
 import { HrPayrollScreen } from "./PayrollScreen";
+
+const renderPay = renderPayOn("payroll");
 
 vi.mock("@/lib/csv", async (original) => ({
   ...(await original<typeof Csv>()),

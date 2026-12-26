@@ -176,7 +176,7 @@ const WORKFLOWS = {
   },
   salaries: { hr: ["pay", "write"] },
   payroll: { hr: ["pay", "payRun", "payFiles", "write"] },
-  payrollSettings: { hr: ["payRules", "write"] },
+  payrollSettings: { hr: ["payRules", "payRun", "write"] },
   payslipImport: {
     hr: ["payslips", "pay", "pager", "write"],
     shared: ["AuthorizationRefusal", "Table"],
