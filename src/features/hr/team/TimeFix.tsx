@@ -16,6 +16,11 @@ import { useHrQuery } from "@/hooks/useHrQuery";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { cn } from "@/lib/utils";
 
+import {
+  typedEnd,
+  typedStart,
+  typedTime,
+} from "../../../../convex/model/hr/typedTime";
 import type { DayDetail } from "../DayDetailView";
 import { formatTime, parseTimeInput } from "../format";
 import { HrInlineError, WriteFeedback } from "../HrShared";
@@ -129,11 +134,19 @@ function TimeFixForm({
   const send = async (event: FormEvent) => {
     event.preventDefault();
     if (write.locked || changed) return;
+    const at = (instant: number) => minuteOf(instant, day.date, timezone);
+    const typed = parseTimeInput(start);
     const from =
-      startAt === undefined
-        ? parseTimeInput(start)
-        : minuteOf(startAt, day.date, timezone);
-    const to = parseTimeInput(end);
+      startAt !== undefined
+        ? at(startAt)
+        : typed === null
+          ? null
+          : typedStart(
+              typed,
+              plan && { from: at(plan.startAt), to: at(plan.endAt) },
+            );
+    const last = parseTimeInput(end);
+    const to = from === null || last === null ? null : typedEnd(last, from);
     const next = {
       ...(!absent && (from === null || to === null)
         ? { time: form("timeInvalid") }
@@ -155,11 +168,8 @@ function TimeFixForm({
             ? { disposition: "ABSENT" as const }
             : {
                 disposition: "WORKED" as const,
-                ...(startAt === undefined
-                  ? { start: { minute: from, nextDay: false } }
-                  : {}),
-                // An end before the start is the next morning's.
-                end: { minute: to, nextDay: to <= from },
+                ...(startAt === undefined ? { start: typedTime(from) } : {}),
+                end: typedTime(to),
               }),
           reason,
         }),

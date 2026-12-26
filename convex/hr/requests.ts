@@ -10,6 +10,7 @@ import {
   mutationWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
+import { fileLimit } from "../model/hr/files";
 import {
   authorizeStep,
   MAX_REQUEST_REASON,
@@ -25,10 +26,10 @@ import {
 } from "./approvalFlows";
 import { attachmentRefusal, claimAttachments } from "./attachments";
 import { nextDocumentNumber } from "./documentNumbers";
-import { emitRequestEvent } from "./requestEvents";
+import { emitRequestEvent, sentAnswer } from "./requestEvents";
 import { REQUEST_HANDLERS } from "./requestKinds";
 import { liveRequests, settingsRefusal } from "./requestSettings";
-import { rangeMinutes, type RequestEvent } from "../model/hr/requestRules";
+import { minutesAsked, type RequestEvent } from "../model/hr/requestRules";
 import type { RequestDetails, RequestKindHandler } from "./requestKinds/types";
 import { requestDetailsValidator } from "./schema/requests";
 import {
@@ -119,20 +120,6 @@ export const movingConflicts = async (
     await counterpartyOf(ctx, request.details),
     identitiesOf,
   );
-
-/** Hours asked for, when the kind has any. */
-function minutesOf(details: RequestDetails): number | undefined {
-  if (details.kind === "OFFSITE")
-    return details.hours === undefined
-      ? undefined
-      : (rangeMinutes(details.hours) ?? 0);
-  return details.kind === "OVERTIME"
-    ? details.intervals.reduce(
-        (sum, range) => sum + (rangeMinutes(range) ?? 0),
-        0,
-      )
-    : undefined;
-}
 
 async function assignmentsOf(ctx: TenantFunctionContext, requestId: string) {
   return await ctx.tenantDb
@@ -246,7 +233,7 @@ export async function prepareRequest(
       employee,
       fromDate: valid.fromDate,
       today: clock.today,
-      minutes: minutesOf(valid.details),
+      minutes: minutesAsked(valid.details),
       reason,
       hasAttachment: attachmentIds.length > 0,
       onBehalf: input.onBehalf,
@@ -267,6 +254,7 @@ export async function prepareRequest(
       attachmentIds,
       "REQUEST",
       input.currentRequestId,
+      fileLimit(details.kind),
     ));
   if (refused) return refused;
   const other = await counterpartyOf(ctx, valid.details);
@@ -421,13 +409,10 @@ export const submit = mutationWithOrg({
         return {
           documentId: saved.id,
           warehouseId: employee.warehouseId,
-          extra: { number: saved.number },
+          extra: (await sentAnswer(ctx, saved.id))!,
         };
       },
-      replay: async (id) => {
-        const row = await getRequest(ctx, id);
-        return row === null ? null : { number: row.number };
-      },
+      replay: async (id) => await sentAnswer(ctx, id),
     }),
 });
 
@@ -506,8 +491,10 @@ export const resubmit = mutationWithOrg({
           subject.employee,
           ready.handler,
         );
-        return { documentId: _id, warehouseId };
+        const extra = (await sentAnswer(ctx, _id))!;
+        return { documentId: _id, warehouseId, extra };
       },
+      replay: async (id) => await sentAnswer(ctx, id),
     }),
 });
 

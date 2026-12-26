@@ -113,6 +113,8 @@ const clockedIn = (extra: Record<string, unknown> = {}) =>
     ...extra,
   });
 
+const DAY_OFF = { kind: "NONWORKING", reason: "NO_SCHEDULE", breakMinutes: 0 };
+
 /** What is read once on opening, by function name. */
 let once: Record<string, (args: Record<string, unknown>) => unknown>;
 
@@ -569,6 +571,80 @@ describe("clocking out before the day ends", () => {
     fireEvent.click(screen.getByRole("button", { name: "Clock out" }));
     await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
     expect(screen.queryByTestId("hr-clock-early")).toBeNull();
+  });
+});
+
+describe("what the clock says before the tap", () => {
+  it.each([
+    ["staff", [SELF]],
+    ["a lead", [SELF, LEAD]],
+  ])("offers %s no clock-in on a day of leave", (_label, permissions) => {
+    state.permissions = permissions;
+    clockedIn({
+      state: "NOT_CLOCKED_IN",
+      nextAction: "NONE",
+      onLeave: true,
+      clockInAt: undefined,
+    });
+    open();
+    expect(screen.queryByTestId("hr-clock-action")).toBeNull();
+    const clock = screen.getByTestId("hr-today-action");
+    expect(within(clock).getByText("On leave today")).toBeVisible();
+    expect(
+      within(clock).getByText("If you work today, tell HR."),
+    ).toBeVisible();
+  });
+
+  const sinceYesterday = {
+    businessDate: "2026-12-25",
+    now: at("04:00"),
+    clockInAt: at("13:00", "2026-12-25"),
+    expectedClockOutAt: undefined,
+    plan: DAY_OFF,
+  };
+  it("names yesterday when there is no shift, and asks before it ends", async () => {
+    clockedIn(sinceYesterday);
+    const send = vi.fn(() => new Promise(() => undefined));
+    registerTestMutation(hrRefs.clockOut, send);
+    open();
+    const line = screen.getByTestId("hr-open-day");
+    expect(line).toHaveTextContent("Fri 25 Dec: in at 13:00 with no clock-out");
+    expect(within(line).getByRole("link")).toHaveAttribute(
+      "href",
+      "/hr/requests?kind=fix&date=2026-12-25",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Clock out" }));
+    const dialog = await screen.findByTestId("hr-clock-early");
+    expect(dialog).toHaveTextContent(
+      "You clocked in Fri 25 Dec at 13:00. Clock out now?",
+    );
+    expect(send).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Clock out" }));
+    await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+  });
+
+  it("says that the fix of that day is asked for already", () => {
+    clockedIn({
+      ...sinceYesterday,
+      corrections: [
+        {
+          id: "fix",
+          businessDate: "2026-12-25",
+          status: "PENDING",
+          submittedAt: at("03:50"),
+        },
+      ],
+    });
+    open();
+    expect(screen.getByTestId("hr-open-day")).toHaveTextContent(
+      "Fix requested",
+    );
+  });
+
+  it("leaves a night shift alone", () => {
+    clockedIn({ ...sinceYesterday, plan: DAY });
+    open();
+    expect(screen.queryByTestId("hr-open-day")).toBeNull();
   });
 });
 

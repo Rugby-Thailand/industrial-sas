@@ -71,6 +71,7 @@ export const isRefusal = (value: unknown): value is Refusal =>
 export const localTimeValidator = v.object({
   minute: v.number(),
   nextDay: v.boolean(),
+  previousDay: v.optional(v.boolean()),
 });
 
 /* Organization time -------------------------------------------------------- */
@@ -923,16 +924,14 @@ export function recordedDay(
     revision: day.revision,
     clockInAt: day.clockInAt,
     clockOutAt: day.clockOutAt,
-    certification:
-      day.certification === undefined
-        ? undefined
-        : {
-            disposition: day.certification.disposition,
-            startAt: day.certification.startAt,
-            endAt: day.certification.endAt,
-            revision: day.certification.revision,
-            reason: day.certification.reason,
-          },
+    overtimeEndAt: day.overtimeEndAt,
+    certification: day.certification && {
+      disposition: day.certification.disposition,
+      startAt: day.certification.startAt,
+      endAt: day.certification.endAt,
+      revision: day.certification.revision,
+      reason: day.certification.reason,
+    },
   };
 }
 

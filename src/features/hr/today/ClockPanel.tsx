@@ -57,6 +57,17 @@ const lineOf = (today: LiveToday): LineDay => ({
 });
 
 /**
+ * Still clocked in from an earlier day with no shift to say when it ends:
+ * more likely forgotten than worked through the night.
+ */
+const runsFromBefore = (today: LiveToday): boolean =>
+  today.state === "CLOCKED_IN" &&
+  today.clockInAt !== undefined &&
+  today.expectedClockOutAt === undefined &&
+  today.plan.kind !== "SCHEDULED" &&
+  today.businessDate < today.today;
+
+/**
  * The clock and what it knows about today. `big` is the page of somebody who
  * only has their own time: one large button, with the shift as the ring
  * around it. Everybody else gets a small one beside the day as a bar.
@@ -72,26 +83,35 @@ export function ClockPanel({
   readonly beside?: ReactNode;
 }) {
   const t = useTranslations("Hr.today");
+  const locale = useLocale();
   const clock = useClock(today);
   const proof = useProof(today, clock);
   const words = useDayWords(today.timezone);
-  const [asking, setAsking] = useState(false);
+  /** The tap that waits for an answer, and whether it goes on with a code. */
+  const [asking, setAsking] = useState<{ readonly scan: boolean } | null>(null);
   const end = today.expectedClockOutAt;
   const early = end !== undefined && end > today.now;
-  const tap = () => {
+  const sinceBefore = runsFromBefore(today);
+  const tap = (scan = false) => {
     if (
       clock.action === "CLOCK_OUT" &&
       !clock.unsettled &&
       (early ||
+        sinceBefore ||
         (today.clockInAt !== undefined &&
           today.now - today.clockInAt < JUST_IN_MS))
     )
-      setAsking(true);
-    else void proof.start();
+      setAsking({ scan });
+    else void proof.start(scan);
   };
   const after = (
     <>
-      <ProofLine clock={clock} proof={proof} centred={big} />
+      <ProofLine
+        clock={clock}
+        proof={proof}
+        centred={big}
+        onScan={() => tap(true)}
+      />
       <ProofTrouble today={today} clock={clock} proof={proof} centred={big} />
       <Outcome clock={clock} proof={proof} />
       <Remarks today={today} centred={big} />
@@ -111,7 +131,12 @@ export function ClockPanel({
           )}
         >
           <div className="grid content-start justify-items-center gap-2 sm:max-w-60 sm:px-4">
-            <BigButton today={today} clock={clock} proof={proof} onTap={tap} />
+            <BigButton
+              today={today}
+              clock={clock}
+              proof={proof}
+              onTap={() => tap()}
+            />
             <State today={today} clock={clock} />
             {after}
           </div>
@@ -119,20 +144,38 @@ export function ClockPanel({
         </div>
       ) : (
         <>
-          <SmallClock today={today} clock={clock} proof={proof} onTap={tap} />
+          <SmallClock
+            today={today}
+            clock={clock}
+            proof={proof}
+            onTap={() => tap()}
+          />
           {after}
         </>
       )}
       <ConfirmDialog
-        open={asking}
-        onOpenChange={setAsking}
-        title={early ? t("early", { time: words.time(end) }) : t("justIn")}
+        open={asking !== null}
+        onOpenChange={(open) => {
+          if (!open) setAsking(null);
+        }}
+        title={
+          early
+            ? t("early", { time: words.time(end) })
+            : sinceBefore
+              ? t("sinceBefore", {
+                  date: shortDate(today.businessDate, locale, {
+                    weekday: true,
+                  }),
+                  time: words.time(today.clockInAt!),
+                })
+              : t("justIn")
+        }
         cancelLabel={t("stay")}
         confirmLabel={t("clockOut")}
         pendingLabel={t("submitting")}
         onConfirm={() => {
-          setAsking(false);
-          void proof.start();
+          setAsking(null);
+          void proof.start(asking?.scan);
         }}
         testId="hr-clock-early"
       />
@@ -255,8 +298,8 @@ function BigButton({
 }
 
 /** An earlier open day is named in its own line, so today is only not begun. */
-const stateKey = ({ state }: LiveToday) =>
-  state === "UNRESOLVED_OPEN" ? "NOT_CLOCKED_IN" : state;
+const stateKey = ({ state, onLeave }: LiveToday) =>
+  onLeave ? "ON_LEAVE" : state === "UNRESOLVED_OPEN" ? "NOT_CLOCKED_IN" : state;
 
 /** What is recorded, in a few words beside the button. */
 function State({
@@ -427,6 +470,55 @@ function Outcome({
   );
 }
 
+type OpenDay = NonNullable<LiveToday["openDay"]>;
+
+/** A day without a clock-out: which, since when, and the way to put it right. */
+function OpenDayLine({
+  day,
+  timezone,
+  centred,
+}: {
+  readonly day: OpenDay;
+  readonly timezone: string;
+  readonly centred: boolean;
+}) {
+  const t = useTranslations("Hr.today");
+  const locale = useLocale();
+  const words = useDayWords(timezone);
+  return (
+    <div
+      role="alert"
+      className={cn(
+        "flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm leading-6",
+        centred && "justify-center",
+      )}
+      data-testid="hr-open-day"
+    >
+      <span className="flex min-w-0 items-center gap-2">
+        <TriangleAlert
+          aria-hidden="true"
+          className="size-[18px] shrink-0 text-warning"
+        />
+        {t("openDay", {
+          date: shortDate(day.businessDate, locale, { weekday: true }),
+          time: day.clockInAt === undefined ? "" : words.time(day.clockInAt),
+        })}
+      </span>
+      {day.pendingCorrection ? (
+        <span className="text-muted">{t("openDayPending")}</span>
+      ) : (
+        <TextLink
+          href={fixHref(day.businessDate)}
+          data-testid="hr-open-day-correct"
+        >
+          {t("requestCorrection")}
+          <ArrowRight aria-hidden="true" className="size-4" />
+        </TextLink>
+      )}
+    </div>
+  );
+}
+
 /** What the person has to know or put right about the clock. */
 function Remarks({
   today,
@@ -436,54 +528,48 @@ function Remarks({
   readonly centred: boolean;
 }) {
   const t = useTranslations("Hr.today");
-  const locale = useLocale();
-  const words = useDayWords(today.timezone);
-  const { openDay } = today;
-  if (openDay) {
-    const date = shortDate(openDay.businessDate, locale, { weekday: true });
-    return (
-      <div
-        role="alert"
-        className={cn(
-          "flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm leading-6",
-          centred && "justify-center",
-        )}
-        data-testid="hr-open-day"
-      >
-        <span className="flex min-w-0 items-center gap-2">
-          <TriangleAlert
-            aria-hidden="true"
-            className="size-[18px] shrink-0 text-warning"
-          />
-          {t("openDay", {
-            date,
-            time:
-              openDay.clockInAt === undefined
-                ? ""
-                : words.time(openDay.clockInAt),
-          })}
-        </span>
-        {openDay.pendingCorrection ? (
-          <span className="text-muted">{t("openDayPending")}</span>
-        ) : (
-          <TextLink
-            href={fixHref(openDay.businessDate)}
-            data-testid="hr-open-day-correct"
-          >
-            {t("requestCorrection")}
-            <ArrowRight aria-hidden="true" className="size-4" />
-          </TextLink>
-        )}
-      </div>
-    );
-  }
-  if (today.state === "NONWORKING" && today.clockInAt === undefined)
-    return (
-      <p
-        className={cn("text-sm leading-6 text-muted", centred && "text-center")}
-      >
-        {t("nonworkingHint")}
-      </p>
-    );
-  return null;
+  const days = [
+    ...(runsFromBefore(today)
+      ? [
+          {
+            businessDate: today.businessDate,
+            clockInAt: today.clockInAt!,
+            pendingCorrection: today.corrections.some(
+              ({ businessDate, status }) =>
+                businessDate === today.businessDate && status === "PENDING",
+            ),
+          },
+        ]
+      : []),
+    ...(today.openDay === undefined ? [] : [today.openDay]),
+  ];
+  const hint = today.onLeave
+    ? t("onLeaveHint")
+    : days.length === 0 &&
+        today.state === "NONWORKING" &&
+        today.clockInAt === undefined
+      ? t("nonworkingHint")
+      : null;
+  return (
+    <>
+      {hint === null ? null : (
+        <p
+          className={cn(
+            "text-sm leading-6 text-muted",
+            centred && "text-center",
+          )}
+        >
+          {hint}
+        </p>
+      )}
+      {days.map((day) => (
+        <OpenDayLine
+          key={day.businessDate}
+          day={day}
+          timezone={today.timezone}
+          centred={centred}
+        />
+      ))}
+    </>
+  );
 }

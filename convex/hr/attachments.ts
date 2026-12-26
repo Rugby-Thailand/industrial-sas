@@ -12,11 +12,11 @@ import {
   mutationWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
+import { RECORD_FILES, type FileLimit } from "../model/hr/files";
 import { fail, type Refusal } from "./shared";
 
 const TYPES = ["image/jpeg", "image/png", "application/pdf"];
 const MAX_BYTES = 10 * 1024 * 1024;
-export const MAX_RECORD_ATTACHMENTS = 10;
 type Attachment = Doc<"hrAttachments">;
 
 /** Sign one upload. Bytes go straight to R2, which enforces type and size. */
@@ -84,8 +84,10 @@ export async function attachmentRefusal(
   ids: readonly Id<"hrAttachments">[],
   purpose: Attachment["purpose"],
   ownerId?: string,
+  limit: FileLimit = RECORD_FILES,
 ): Promise<Refusal | null> {
-  if (ids.length > MAX_RECORD_ATTACHMENTS || new Set(ids).size !== ids.length)
+  if (ids.length > limit.most) return fail(limit.code, "attachmentIds");
+  if (new Set(ids).size !== ids.length)
     return fail("ATTACHMENT_INVALID", "attachmentIds");
   for (const id of ids) {
     const row = await ctx.tenantDb.get<Attachment>("hrAttachments", id);

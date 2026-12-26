@@ -162,10 +162,17 @@ const pick = (name: string | RegExp, at = 0) =>
 const press = (name: string | RegExp) =>
   fireEvent.click(screen.getByRole("button", { name }));
 const send = () => screen.getByRole("button", { name: "Send" });
-const attach = (at = 0) =>
+const attach = (at = 0, count = 1) =>
   fireEvent.change(
     document.querySelectorAll<HTMLInputElement>('input[type="file"]')[at]!,
-    { target: { files: [new File(["x"], "bill.png", { type: "image/png" })] } },
+    {
+      target: {
+        files: Array.from(
+          { length: count },
+          () => new File(["x"], "bill.png", { type: "image/png" }),
+        ),
+      },
+    },
   );
 const uploads = () => {
   let made = 0;
@@ -306,6 +313,33 @@ describe("an expense", () => {
     expect(within(second).queryByRole("alert")).not.toBeInTheDocument();
   });
 
+  it("counts the receipts of all items together, and says how many are left", async () => {
+    const begin = uploads();
+    show("?kind=expense");
+    type("Amount", "10");
+    press("Add an item");
+    attach(0, 20);
+    const first = screen.getByRole("listitem", { name: "Item 1" });
+    await waitFor(() =>
+      expect(within(first).getAllByText("bill.png")).toHaveLength(20),
+    );
+    expect(screen.queryByText(/more file/u)).not.toBeInTheDocument();
+    attach(1, 7);
+    expect(await screen.findByText("3 more files")).toBeVisible();
+    attach(1, 4);
+    const second = screen.getByRole("listitem", { name: "Item 2" });
+    expect(within(second).getByRole("alert")).toHaveTextContent(
+      "At most 30 files in one claim",
+    );
+    expect(begin).toHaveBeenCalledTimes(27);
+    attach(1, 3);
+    expect(await screen.findByText("No more files fit")).toBeVisible();
+    for (const button of screen.getAllByRole("button", {
+      name: "Attach receipt",
+    }))
+      expect(button).toBeDisabled();
+  });
+
   it("keeps the amount and the reason through another kind and back", () => {
     show("?kind=expense");
     type("Amount", "99");
@@ -428,7 +462,9 @@ describe("an advance", () => {
     registerTestMutation(hrRefs.submitRequest, submit);
     show("?kind=advance");
     expect(
-      screen.getByText("At most ฿10,000 · At most 50% of the salary"),
+      screen.getByText(
+        "At most ฿10,000 · At most 50% of the salary · Paid by the day: at most 15 days of pay · After 90 days of work",
+      ),
     ).toBeVisible();
     type("Amount", "6,000");
     fireEvent.change(
@@ -452,6 +488,23 @@ describe("an advance", () => {
       },
       reason: "School fees",
     });
+  });
+
+  it("says before sending when what is owed leaves too little", async () => {
+    state.answers.set("hr/requestForm:allowed", ({ amountSatang }) =>
+      ok({
+        ok: true,
+        reason: Number(amountSatang) > 400_000 ? "ADVANCE_OVER_LIMIT" : null,
+      }),
+    );
+    show("?kind=advance");
+    type("Amount", "5,000");
+    expect(
+      await screen.findByText("This is more than the advance limit."),
+    ).toBeVisible();
+    expect(send()).toBeDisabled();
+    type("Amount", "4,000");
+    expect(screen.getByText("Say why")).toBeVisible();
   });
 
   it("stops at the most that may be owed, and keeps what the server refuses", async () => {

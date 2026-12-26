@@ -12,9 +12,10 @@ import { hrRefs } from "@/lib/convex/hrApi";
 import type { RefValue } from "@/lib/convex/clientRef";
 import { cn } from "@/lib/utils";
 
+import { minutesAsked } from "../../../../convex/model/hr/requestRules";
 import { useHrError } from "../HrShared";
 import { addDays } from "../format";
-import type { Route } from "./Approvers";
+import { sentOf, type Route, type Sent } from "./Approvers";
 import { DayStrip, lacksTime, STRIP_DAYS, stripStart } from "./DayStrip";
 import {
   carried,
@@ -29,6 +30,7 @@ import {
 import {
   FixFields,
   HolidayFields,
+  KeptHours,
   OvertimeFields,
   PlaceFields,
   ShiftFields,
@@ -39,9 +41,16 @@ import { fixOf } from "./fix";
 import { KindPicker } from "./KindPicker";
 import { LeaveFields, type SelfLeave } from "./LeaveFields";
 import { FIELD_LINE, type MyRequest } from "./look";
-import { detailsOf, leavePayload, missingOf, SHORT_REASON } from "./payload";
+import {
+  detailsOf,
+  firstDayOf,
+  leavePayload,
+  missingOf,
+  SHORT_REASON,
+} from "./payload";
 import { SendPart } from "./SendPart";
 import { useSend } from "./useSend";
+import { useBrokenRule, useRefusalWords } from "./useRules";
 import { useSettled } from "./useSettled";
 import { useUploads } from "./useUploads";
 
@@ -91,7 +100,7 @@ export function RequestForm({
   /** A request that was sent back, to correct and send again. */
   readonly returned?: MyRequest | undefined;
   readonly onKind: (kind: FormKind, draft: Draft) => void;
-  readonly onSent: (kind: FormKind, route: Route) => void;
+  readonly onSent: (sent: Sent) => void;
 }) {
   const t = useTranslations("Hr.requestForm");
   const reasonOf = useHrError();
@@ -242,6 +251,14 @@ export function RequestForm({
     ({ key }) =>
       key === (kind === "LEAVE" ? `LEAVE:${current.leaveType}` : kind),
   );
+  const rule = useBrokenRule({
+    kind: kind === "LEAVE" || past ? null : kind,
+    setting,
+    date: current.from === "" ? "" : firstDayOf(kind, current),
+    minutes: details === null ? undefined : minutesAsked(details),
+    returned,
+  });
+  const refusalWords = useRefusalWords(setting);
   const refusal =
     noFix ??
     (kind === "LEAVE" && counts
@@ -255,6 +272,7 @@ export function RequestForm({
             : kind === "HOLIDAY_CHANGE"
               ? holidays.refusal
               : undefined) ??
+    rule ??
     window.refusal;
   const missing = missingOf(
     kind,
@@ -274,7 +292,7 @@ export function RequestForm({
     first !== null
       ? t(`need.${first}`)
       : refusal !== undefined && refusal !== null
-        ? reasonOf(refusal)
+        ? refusalWords(refusal)
         : missing === null
           ? null
           : t(`need.${missing}`);
@@ -310,10 +328,12 @@ export function RequestForm({
     setDraft((now) => ({ ...now, ...patch }));
     sending.clear();
   };
-  const done = () => guard.settle(() => onSent(kind, route ?? []));
+  const done = (answer: unknown) =>
+    guard.settle(() => onSent(sentOf(answer, route)));
   const submit = async () => {
     if (hint !== null || !checked || locked || uploads.busy) return;
-    if (await sending.send()) done();
+    const answer = await sending.send();
+    if (answer !== null) done(answer);
   };
   const canAttach =
     kind === "LEAVE" ||
@@ -411,6 +431,12 @@ export function RequestForm({
           onChange={change}
         />
       )}
+      <KeptHours
+        overtime={kind === "OVERTIME"}
+        draft={current}
+        disabled={locked}
+        onChange={change}
+      />
       <div className="space-y-1">
         <div className="flex items-end gap-1">
           <Textarea

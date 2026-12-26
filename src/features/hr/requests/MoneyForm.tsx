@@ -9,14 +9,16 @@ import { hrRefs } from "@/lib/convex/hrApi";
 import { useQuery } from "@/lib/convex/react";
 import { cn } from "@/lib/utils";
 
+import { fileLimit } from "../../../../convex/model/hr/files";
 import { useHrError } from "../HrShared";
-import { baht } from "../parts/money";
-import type { Route } from "./Approvers";
+import { baht, satangOf } from "../parts/money";
+import { sentOf, type Route, type Sent } from "./Approvers";
 import { EMPTY, type FormKind, type MoneyKind } from "./draft";
 import { AttachButton, FileList } from "./Files";
 import { KindPicker } from "./KindPicker";
 import { FIELD_LINE, type MyRequest } from "./look";
 import {
+  filesHeld,
   hasMoneyWork,
   moneyDetails,
   moneyMissing,
@@ -27,6 +29,7 @@ import {
 import { AdvanceFields, ExpenseFields } from "./moneyFields";
 import type { Settings } from "./RequestForm";
 import { SendPart } from "./SendPart";
+import { useBrokenRule, useRefusalWords } from "./useRules";
 import { useSend } from "./useSend";
 import { useUploads } from "./useUploads";
 
@@ -61,14 +64,15 @@ export function MoneyForm({
   /** A request that was sent back, to correct and send again. */
   readonly returned?: MyRequest | undefined;
   readonly onKind: (kind: FormKind, draft: MoneyDraft) => void;
-  readonly onSent: (kind: FormKind, route: Route) => void;
+  readonly onSent: (sent: Sent) => void;
 }) {
   const t = useTranslations("Hr.requestForm");
   const reasonOf = useHrError();
   const [draft, setDraft] = useState(typed ?? initial);
   const [baseline] = useState(initial);
   const [uploadAt, setUploadAt] = useState<string | null>(null);
-  const uploads = useUploads();
+  const uploads = useUploads(fileLimit(kind));
+  const filesLeft = fileLimit(kind).most - filesHeld(draft);
   const expense = kind === "EXPENSE";
   const setting = settings.find(({ key }) => key === kind);
   const needsFile =
@@ -81,15 +85,29 @@ export function MoneyForm({
     reasonRequired: setting?.reasonRequired !== false,
     fileRequired: setting?.attachmentRequired === true,
   });
-  const over = missing === "lineLimit" || missing === "advanceLimit";
+  const amount = expense ? null : satangOf(draft.amount);
+  const rule = useBrokenRule({
+    kind,
+    setting,
+    date: expense ? draft.date : today,
+    // What is still owed, and the salary, count against the limit too.
+    amountSatang:
+      amount !== null && missing !== "advanceLimit" ? amount : undefined,
+    returned,
+  });
+  const refusalWords = useRefusalWords(setting);
+  const over =
+    missing === "lineLimit" || missing === "advanceLimit" || rule !== null;
   const closed = !expense && rules?.enabled !== true;
   const hint = closed
     ? reasonOf("ADVANCE_NOT_CONFIGURED")
-    : missing === null
-      ? null
-      : missing === "advanceLimit"
-        ? t("money.most", { amount: baht(rules?.maxAmountSatang ?? 0) })
-        : t(`money.need.${missing}`);
+    : missing === "advanceLimit"
+      ? t("money.most", { amount: baht(rules?.maxAmountSatang ?? 0) })
+      : rule !== null
+        ? refusalWords(rule)
+        : missing === null
+          ? null
+          : t(`money.need.${missing}`);
   const decided = useQuery(hrRefs.requestRoute, { kind });
   const route: Route | undefined =
     decided?.ok && decided.value.ok ? decided.value.steps : undefined;
@@ -116,10 +134,12 @@ export function MoneyForm({
     setDraft((now) => ({ ...now, ...patch }));
     sending.clear();
   };
-  const done = () => guard.settle(() => onSent(kind, route ?? []));
+  const done = (answer: unknown) =>
+    guard.settle(() => onSent(sentOf(answer, route)));
   const submit = async () => {
     if (hint !== null || locked || uploads.busy) return;
-    if (await sending.send()) done();
+    const answer = await sending.send();
+    if (answer !== null) done(answer);
   };
   const words = expense
     ? t("money.what")
@@ -157,9 +177,10 @@ export function MoneyForm({
             busy: uploads.busy,
             at: uploadAt,
             error: uploads.error,
+            left: filesLeft,
             add: (line, files) => {
               setUploadAt(line.key);
-              void uploads.add(files, line.files.length, (sent) =>
+              void uploads.add(files, filesHeld(draft), (sent) =>
                 setDraft((now) => ({
                   ...now,
                   lines: now.lines.map((other) =>
@@ -200,7 +221,7 @@ export function MoneyForm({
               disabled={locked}
               onFiles={(files) => {
                 setUploadAt(null);
-                void uploads.add(files, draft.files.length, (sent) =>
+                void uploads.add(files, filesHeld(draft), (sent) =>
                   setDraft((now) => ({
                     ...now,
                     files: [...now.files, ...sent],

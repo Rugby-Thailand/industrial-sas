@@ -24,7 +24,11 @@ import {
   queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
-import type { HrDelegationKind } from "../model/hr/requests";
+import {
+  buildSteps,
+  type HrDelegationKind,
+  type ResolvedStep,
+} from "../model/hr/requests";
 import { activeDelegations } from "./approvalFlows";
 import type { HrLane } from "./pagination";
 import {
@@ -196,6 +200,35 @@ export async function standInBlocker(
     (await scope.delegatorReaches(supervisor, employee.warehouseId))
     ? null
     : "NOT_FOUND";
+}
+
+/**
+ * Who decides a time fix, and leave without a flow: the supervisor, when they
+ * hold Team review and reach the workplace, or else HR. Being named as the
+ * supervisor is not enough for these, as it is for the step of a flow.
+ */
+export async function plainStep(
+  ctx: TenantFunctionContext,
+  employee: Employee,
+  conflictedUserIds: ReadonlySet<string>,
+): Promise<ResolvedStep> {
+  const supervisor = employee.supervisorUserId;
+  const able =
+    supervisor !== undefined &&
+    (await ownerCanAct(ctx, HR_PERMISSION.teamReview)(
+      supervisor,
+      employee.warehouseId,
+    ));
+  return buildSteps(
+    [
+      {
+        label: "SUPERVISOR",
+        lane: "USERS",
+        candidates: able ? [supervisor] : [],
+      },
+    ],
+    conflictedUserIds,
+  )[0]!;
 }
 
 /**

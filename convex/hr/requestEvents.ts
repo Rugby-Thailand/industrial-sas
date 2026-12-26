@@ -209,3 +209,15 @@ export const saveSwitch = mutationWithOrg({
       },
     }),
 });
+
+/** What the sender is told: decided already, or whether HR has it now. */
+export async function sentAnswer(ctx: TenantFunctionContext, id: string) {
+  const row = await ctx.tenantDb.get<Doc<"hrRequests">>("hrRequests", id);
+  return row === null
+    ? null
+    : {
+        number: row.number,
+        status: row.status,
+        hr: row.steps[row.currentStep]?.lane === "HR",
+      };
+}

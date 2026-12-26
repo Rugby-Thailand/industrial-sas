@@ -364,6 +364,33 @@ describe("a code to scan", () => {
     expect(locate).toHaveBeenCalledTimes(1);
   });
 
+  it("asks before it ends the day early, like the big button", async () => {
+    asks({ placeRequired: true, places: [RIVERSIDE, DOOR] });
+    renderWithIntl(
+      <Page
+        first={{
+          ...day(true),
+          now: at("15:00"),
+          expectedClockOutAt: at("17:00"),
+        }}
+      />,
+      { hrWorkflow: "today", locale: "en" },
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Scan QR" }));
+    const question = await screen.findByTestId("hr-clock-early");
+    expect(screen.queryByRole("dialog", { name: "Scanner" })).toBeNull();
+    fireEvent.click(
+      within(question).getByRole("button", { name: "Clock out" }),
+    );
+    // The answer goes on with the code, not with the position.
+    fireEvent.click(await screen.findByRole("button", { name: "Read" }));
+    await waitFor(() => expect(clockOut).toHaveBeenCalledTimes(1));
+    expect(clockOut.mock.calls[0]![0].proof).toEqual({
+      qrCode: "place-1.window.signature",
+    });
+    expect(locate).not.toHaveBeenCalled();
+  });
+
   it("asks for the code that is shown now when an old one was read", async () => {
     asks({ placeRequired: true, places: [DOOR] });
     clockIn.mockResolvedValueOnce(refused("CLOCK_QR_INVALID"));

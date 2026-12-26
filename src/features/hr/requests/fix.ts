@@ -1,4 +1,10 @@
 /** A time fix: what counts now, what somebody asks for, and the difference. */
+import {
+  typedEnd,
+  typedStart,
+  typedTime,
+  type TypedTime,
+} from "../../../../convex/model/hr/typedTime";
 import { formatTime, parseTimeInput } from "../format";
 import { minuteOf, type LineMark } from "../parts/dayLine";
 import { clockText, type Draft, type OwnDay } from "./draft";
@@ -9,11 +15,13 @@ export interface Fix {
   /** `HH:MM`, or empty when nothing is known and nothing was planned. */
   readonly timeIn: string;
   readonly timeOut: string;
+  /** Early for a shift after midnight. */
+  readonly inDayBefore: boolean;
   readonly outNextDay: boolean;
   /** Both times are usable and one of them is new. */
   readonly ready: boolean;
-  readonly start?: { readonly minute: number; readonly nextDay: boolean };
-  readonly end?: { readonly minute: number; readonly nextDay: boolean };
+  readonly start?: TypedTime;
+  readonly end?: TypedTime;
   readonly marks: readonly LineMark[];
 }
 
@@ -31,25 +39,31 @@ export function fixOf(
   const recorded = "noFix" in day ? day : null;
   const text = (at: number | undefined) =>
     at === undefined ? undefined : formatTime(at, "en", timezone);
+  const at = (instant: number) => minuteOf(instant, day.date, timezone);
   const nowIn = text(recorded?.workedFromAt);
   const nowOut = text(recorded?.workedToAt);
   const timeIn = draft.timeIn ?? nowIn ?? planned?.startTime ?? "";
   const timeOut = draft.timeOut ?? nowOut ?? planned?.endTime ?? "";
+  /** A recorded time is known with its day; any other is only a clock time. */
+  const known = (time: string, ...events: readonly (number | undefined)[]) => {
+    const event = events.find((found) => text(found) === time);
+    return event === undefined ? undefined : at(event);
+  };
   const startMinute = parseTimeInput(timeIn);
   const endMinute = parseTimeInput(timeOut);
-  // A night shift also takes people who come after midnight.
-  const inNextDay =
-    startMinute !== null &&
-    planned?.endsNextDay === true &&
-    startMinute < (parseTimeInput(planned.endTime) ?? 0);
-  const outNextDay =
-    startMinute !== null &&
-    endMinute !== null &&
-    (inNextDay || endMinute <= startMinute);
-  const known = startMinute !== null && endMinute !== null;
-  const from = (startMinute ?? 0) + (inNextDay ? DAY : 0);
-  const to = (endMinute ?? 0) + (outNextDay ? DAY : 0);
-  const at = (instant: number) => minuteOf(instant, day.date, timezone);
+  const from =
+    startMinute === null
+      ? null
+      : (known(timeIn, recorded?.clockInAt, recorded?.workedFromAt) ??
+        typedStart(
+          startMinute,
+          planned && { from: at(planned.startAt), to: at(planned.endAt) },
+        ));
+  const to =
+    from === null || endMinute === null
+      ? null
+      : (known(timeOut, recorded?.clockOutAt, recorded?.workedToAt) ??
+        typedEnd(endMinute, from));
   const before =
     recorded?.workedFromAt === undefined
       ? null
@@ -60,7 +74,7 @@ export function fixOf(
   const marks: LineMark[] = planned
     ? [{ kind: "SHIFT", from: at(planned.startAt), to: at(planned.endAt) }]
     : [];
-  if (known) {
+  if (from !== null && to !== null) {
     const kept = before && {
       from: Math.max(before.from, from),
       to: Math.min(before.to, to),
@@ -75,14 +89,15 @@ export function fixOf(
   return {
     timeIn,
     timeOut,
-    outNextDay,
-    ready: known && isNew,
-    ...(startMinute === null || timeIn === text(recorded?.clockInAt)
+    inDayBefore: from !== null && from < 0,
+    outNextDay: to !== null && to >= DAY,
+    ready: to !== null && isNew,
+    ...(from === null || timeIn === text(recorded?.clockInAt)
       ? {}
-      : { start: { minute: startMinute, nextDay: inNextDay } }),
-    ...(endMinute === null || timeOut === text(recorded?.clockOutAt)
+      : { start: typedTime(from) }),
+    ...(to === null || timeOut === text(recorded?.clockOutAt)
       ? {}
-      : { end: { minute: endMinute, nextDay: outNextDay } }),
+      : { end: typedTime(to) }),
     marks,
   };
 }

@@ -259,6 +259,80 @@ describe("choosing", () => {
   });
 });
 
+describe("a rule of the company", () => {
+  const rules = (more: object) =>
+    answer("hr/requestSettings:list", () => [
+      { ...enabled("OFFSITE"), ...more },
+    ]);
+
+  it("is known before anything is sent, with its number of days", async () => {
+    rules({ minAdvanceDays: 3 });
+    answer("hr/requestForm:allowed", ({ date }) => ({
+      ok: true,
+      reason: String(date) < "2026-12-29" ? "REQUEST_NOTICE_REQUIRED" : null,
+    }));
+    show("?kind=site");
+    tap(/28 Dec/);
+    expect(await screen.findByText("Ask at least 3 days ahead")).toBeVisible();
+    expect(send()).toBeDisabled();
+    tap(/28 Dec/);
+    tap(/30 Dec/);
+    expect(await screen.findByText("Say where")).toBeVisible();
+  });
+
+  it("is not asked for where there is none", async () => {
+    const asked = vi.fn(() => ({ ok: true, reason: null }));
+    answer("hr/requestForm:allowed", asked);
+    rules({});
+    show("?kind=site");
+    tap(/28 Dec/);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 350)));
+    expect(asked).not.toHaveBeenCalled();
+  });
+});
+
+describe("what is said once it is sent", () => {
+  const sendPlace = (answerOfServer: object) => {
+    const submit = registerTestMutation(
+      hrRefs.submitRequest,
+      vi.fn(() =>
+        Promise.resolve(
+          ok({ written: true, documentId: "new", ...answerOfServer }),
+        ),
+      ),
+    );
+    show("?kind=site");
+    tap(/28 Dec/);
+    write("Customer visit");
+    fireEvent.change(screen.getByRole("textbox", { name: "Place" }), {
+      target: { value: "ABC" },
+    });
+    fireEvent.click(send());
+    return submit;
+  };
+  const steps = (...route: object[]) =>
+    answer("hr/requestForm:route", () => ({ ok: true, steps: route }));
+
+  it("never calls it approved because the approvers are not known yet", async () => {
+    state.answers.delete("hr/requestForm:route");
+    sendPlace({ status: "PENDING", hr: false });
+    expect(await screen.findByText("Sent. Waiting for approval")).toBeVisible();
+  });
+
+  it("names HR when the server passed it on, whatever the flow said", async () => {
+    steps();
+    sendPlace({ status: "PENDING", hr: true });
+    expect(await screen.findByText("Sent. Waiting for HR")).toBeVisible();
+  });
+
+  it("says approved when the server approved it", async () => {
+    // The flow changed after the form opened.
+    steps(supervisor);
+    sendPlace({ status: "APPROVED", hr: false });
+    expect(await screen.findByText("Sent and approved")).toBeVisible();
+  });
+});
+
 describe("leave", () => {
   it("does not count a day off inside the range, and sends once", async () => {
     const submit = registerTestMutation(hrRefs.submitLeave, saved());
@@ -415,6 +489,57 @@ describe("sending", () => {
         attachmentIds: ["file"],
       }),
     );
+  });
+
+  it("shows the hours that were asked for, and lets them go", async () => {
+    const again = saved();
+    registerTestMutation(hrRefs.resubmitRequest, again);
+    answer("hr/myRequests:list", () => ({
+      ok: true,
+      today: TODAY,
+      timezone: "Asia/Bangkok",
+      items: [
+        {
+          source: "REQUEST",
+          id: "sent-back",
+          kind: "OVERTIME",
+          status: "RETURNED",
+          from: "2026-12-28",
+          to: "2026-12-28",
+          details: {
+            kind: "OVERTIME",
+            date: "2026-12-28",
+            intervals: [
+              { startTime: "17:00", endTime: "18:00", endsNextDay: false },
+              { startTime: "19:00", endTime: "20:00", endsNextDay: false },
+              { startTime: "21:00", endTime: "22:00", endsNextDay: false },
+            ],
+          },
+          reason: "Stock",
+          submittedAt: 1,
+          version: 3,
+        },
+      ],
+      complete: true,
+    }));
+    answer("hr/overtime:check", () => ({
+      ok: true,
+      weeklyMinutes: 180,
+      requestedMinutes: 180,
+      weeklyLimitMinutes: 2160,
+      exceedsWeeklyLimit: false,
+    }));
+    show("?edit=sent-back");
+    expect(screen.getByText("And 19:00–20:00")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Remove 21:00–22:00" }));
+    expect(screen.queryByText("And 21:00–22:00")).not.toBeInTheDocument();
+    const button = screen.getByRole("button", { name: "Send again" });
+    await waitFor(() => expect(button).toBeEnabled());
+    fireEvent.click(button);
+    await screen.findByText(/^Sent\. Waiting for/);
+    expect(again.mock.calls[0]![0].details).toMatchObject({
+      intervals: [{ startTime: "17:00" }, { startTime: "19:00" }],
+    });
   });
 
   it("says that a request already answered cannot be corrected", () => {

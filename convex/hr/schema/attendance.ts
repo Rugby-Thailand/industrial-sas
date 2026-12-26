@@ -153,6 +153,8 @@ export const hrAttendanceTables = {
       plan: hrPlan,
       clockInAt: v.optional(v.number()),
       clockOutAt: v.optional(v.number()),
+      /** End of the approved overtime while clocked in: how long the day stays open. */
+      overtimeEndAt: v.optional(v.number()),
       /** Person who supplied this record, retained internally across account links. */
       attendanceUserId: v.optional(v.id("users")),
       /** Clocked in, not clocked out and not yet resolved by a decision. */

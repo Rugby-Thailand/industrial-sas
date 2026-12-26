@@ -6,7 +6,9 @@ import * as leaveSettlements from "../../../convex/hr/leaveSettlements";
 import * as myRequests from "../../../convex/hr/myRequests";
 import * as peopleReports from "../../../convex/hr/peopleReports";
 import * as requests from "../../../convex/hr/requests";
+import { MAX_EXPENSE_LINES } from "../../../convex/model/hr/claims";
 import { csvRecords } from "../../../convex/model/hr/employeeCsv";
+import { EXPENSE_FILES } from "../../../convex/model/hr/files";
 import {
   HR_USER,
   hrRequestId,
@@ -231,6 +233,41 @@ it("shows its sender the receipts to correct, and later the day it was paid", as
     status: "APPROVED",
     paidDate: "2026-12-19",
   });
+});
+
+it("takes a receipt for each of the most lines, and says when there are too many", async () => {
+  const f = await fixture();
+  const travel = await f.category("Travel", { receiptRequired: true });
+  const receipts = await Promise.all(
+    Array.from({ length: EXPENSE_FILES.most + 1 }, (_, index) =>
+      f.insert("hrAttachments", {
+        objectKey: `k${index}`,
+        fileName: `taxi-${index}.jpg`,
+        contentType: "image/jpeg",
+        size: 10,
+        purpose: "REQUEST",
+        uploadedByUserId: f.staff.userId,
+        createdAt: Date.now(),
+      }),
+    ),
+  );
+  const claim = (files: readonly unknown[]) =>
+    f.submit(
+      expense(
+        Array.from({ length: MAX_EXPENSE_LINES }, (_, index) => ({
+          ...line(travel, 1_000),
+          attachmentIds: files.filter(
+            (_id, at) => at % MAX_EXPENSE_LINES === index,
+          ) as never[],
+        })),
+      ),
+    );
+  expect(EXPENSE_FILES.most).toBeGreaterThanOrEqual(MAX_EXPENSE_LINES);
+  expect(await claim(receipts)).toMatchObject({
+    written: false,
+    error: { code: "EXPENSE_FILES_LIMIT" },
+  });
+  saved(await claim(receipts.slice(1)));
 });
 
 it("records a separate expense payment and reports it", async () => {

@@ -139,6 +139,7 @@ export const groups = timeReviewQuery({
     return {
       ok: true as const,
       today: clock.today,
+      now: clock.now,
       total,
       groups: counts,
       refreshAt: refreshAt(days.flat(), clock.now),

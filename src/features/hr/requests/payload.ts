@@ -4,6 +4,7 @@ import type { FunctionArgs } from "convex/server";
 import type { hrRefs } from "@/lib/convex/hrApi";
 import {
   overtimeOf,
+  partOfDay,
   type Details,
   type Draft,
   type OwnDay,
@@ -23,11 +24,13 @@ const NO_REASON_YET = "..........";
 
 export function leavePayload(draft: Draft, counting = false): LeavePayload {
   const reason = draft.reason.trim();
+  const partial = partOfDay(draft);
   return {
     type: draft.leaveType,
     from: draft.from,
     to: draft.to,
     reason: counting ? NO_REASON_YET : reason,
+    ...(partial === undefined ? {} : { partial }),
     ...(draft.evidence === "" ? {} : { evidence: draft.evidence }),
     ...(needsEvent(draft.leaveType) && draft.eventDate !== ""
       ? { eventDate: draft.eventDate }
@@ -62,20 +65,25 @@ export function detailsOf(
             startTime: time.start,
             endTime: time.end,
             endsNextDay: time.endsNextDay,
+            ...(time.startsNextDay ? { startsNextDay: true } : {}),
           },
+          ...draft.kept,
         ],
       };
     }
-    case "OFFSITE":
+    case "OFFSITE": {
+      const hours = partOfDay(draft);
       return {
         kind,
         from,
         to,
         place: draft.place,
+        ...(hours === undefined ? {} : { hours }),
         ...(draft.place === "OFFSITE"
           ? { location: draft.location.trim() }
           : {}),
       };
+    }
     case "SHIFT_SWAP":
       return { kind, date: from, colleagueEmployeeId: draft.colleague };
     case "SHIFT_CHANGE":
@@ -87,6 +95,15 @@ export function detailsOf(
       return null;
   }
 }
+
+/** The day the rules count from: a moved holiday has two. */
+export const firstDayOf = (
+  kind: TimeKind,
+  { from, holiday }: Pick<Draft, "from" | "holiday">,
+): string =>
+  kind === "HOLIDAY_CHANGE" && (holiday === "" || holiday < from)
+    ? holiday
+    : from;
 
 export type Missing =
   | "days"

@@ -4,6 +4,8 @@ import type { FunctionArgs } from "convex/server";
 import type { RefValue } from "@/lib/convex/clientRef";
 import type { hrRefs } from "@/lib/convex/hrApi";
 import type { LeaveType } from "../../../../convex/model/hr/policy";
+import type { TimeRange } from "../../../../convex/model/hr/requestRules";
+import { typedOvertime } from "../../../../convex/model/hr/typedTime";
 import { parseTimeInput } from "../format";
 import type { MyRequest, RequestKind } from "./look";
 import type { UploadedFile } from "./useUploads";
@@ -52,6 +54,12 @@ export interface Draft {
   readonly timeOut: string | null;
   readonly otStart: string | null;
   readonly otMinutes: number;
+  /**
+   * Hours a request that was sent back has and this form does not ask for:
+   * the part of the one day away, or overtime after the first. They stay
+   * until they are taken out.
+   */
+  readonly kept: readonly TimeRange[];
   readonly place: "OFFSITE" | "HOME";
   readonly location: string;
   readonly colleague: string;
@@ -72,6 +80,7 @@ export const EMPTY: Draft = {
   timeOut: null,
   otStart: null,
   otMinutes: 120,
+  kept: [],
   place: "OFFSITE",
   location: "",
   colleague: "",
@@ -110,6 +119,7 @@ export function carried(draft: Draft, from: TimeKind, to: TimeKind): Draft {
     timeIn: null,
     timeOut: null,
     otStart: null,
+    kept: [],
     colleague: "",
   };
 }
@@ -119,7 +129,11 @@ export const clockText = (minutes: number): string => {
   return `${String(Math.floor(inDay / 60)).padStart(2, "0")}:${String(inDay % 60).padStart(2, "0")}`;
 };
 
-/** Overtime starts when the shift ends, or ends when a night shift starts. */
+/**
+ * Overtime starts when the shift ends, or ends when a night shift starts. A
+ * typed start goes to the nearer end of the shift: 05:00 after a night shift
+ * is the next morning.
+ */
 export function overtimeOf(
   draft: Pick<Draft, "otStart" | "otMinutes">,
   day: OwnDay | undefined,
@@ -127,6 +141,7 @@ export function overtimeOf(
   readonly start: string;
   readonly end: string;
   readonly endsNextDay: boolean;
+  readonly startsNextDay?: true;
 } {
   const suggested =
     day?.kind !== "WORK"
@@ -135,9 +150,39 @@ export function overtimeOf(
         ? clockText((parseTimeInput(day.startTime) ?? 0) - draft.otMinutes)
         : day.endTime;
   const start = draft.otStart ?? suggested;
-  const end = (parseTimeInput(start) ?? 0) + draft.otMinutes;
-  return { start, end: clockText(end), endsNextDay: end >= 1440 };
+  const from = typedOvertime(
+    parseTimeInput(start) ?? 0,
+    draft.otMinutes,
+    day?.kind === "WORK"
+      ? {
+          from: parseTimeInput(day.startTime) ?? 0,
+          to: (parseTimeInput(day.endTime) ?? 0) + (day.endsNextDay ? 1440 : 0),
+        }
+      : null,
+  );
+  const end = from + draft.otMinutes;
+  return {
+    start,
+    end: clockText(end),
+    endsNextDay: end >= 1440,
+    ...(from >= 1440 ? { startsNextDay: true } : {}),
+  };
 }
+
+/** The part of the day away. Several days are whole days. */
+export const partOfDay = ({
+  from,
+  to,
+  kept,
+}: Pick<Draft, "from" | "to" | "kept">): TimeRange | undefined =>
+  from === to ? kept[0] : undefined;
+
+/** Without what the server adds to it. */
+const rangeOf = (range: TimeRange): TimeRange => ({
+  startTime: range.startTime,
+  endTime: range.endTime,
+  endsNextDay: range.endsNextDay,
+});
 
 /** The draft of a request that was sent back, to correct and send again. */
 export function draftOf(
@@ -157,6 +202,7 @@ export function draftOf(
       eventDate: item.eventDate ?? "",
       evidence: item.evidence ?? "",
       certificateLater: item.certificateLater,
+      kept: item.partial === undefined ? [] : [rangeOf(item.partial)],
       files: item.files ?? [],
     };
   if (item.source === "CORRECTION")
@@ -169,15 +215,17 @@ export function draftOf(
   const sent = { ...base, files: item.files ?? [] };
   switch (details.kind) {
     case "OVERTIME": {
-      const [first] = details.intervals;
+      const [first, ...kept] = details.intervals;
       if (first === undefined) return sent;
       return {
         ...sent,
+        kept,
         otStart: first.startTime,
         otMinutes:
           (parseTimeInput(first.endTime) ?? 0) -
           (parseTimeInput(first.startTime) ?? 0) +
-          (first.endsNextDay ? 1440 : 0),
+          (first.endsNextDay ? 1440 : 0) -
+          (first.startsNextDay ? 1440 : 0),
       };
     }
     case "OFFSITE":
@@ -185,6 +233,7 @@ export function draftOf(
         ...sent,
         place: details.place,
         location: details.location ?? "",
+        kept: details.hours === undefined ? [] : [rangeOf(details.hours)],
       };
     case "SHIFT_SWAP":
       return { ...sent, colleague: details.colleagueEmployeeId };

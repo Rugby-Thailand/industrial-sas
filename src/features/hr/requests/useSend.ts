@@ -152,17 +152,18 @@ export function useSend({
       setProblem(null);
       write.reset();
     },
-    send: async (): Promise<boolean> => {
-      if (busy.current || write.locked) return false;
+    /** Resolves to the server's answer, null when nothing was saved. */
+    send: async (): Promise<unknown> => {
+      if (busy.current || write.locked) return null;
       busy.current = true;
       setProblem(null);
       setChecking(true);
       try {
         const result = await (kind === "LEAVE" ? sendLeave() : sendOther());
-        return result?.kind === "SAVED";
+        return result?.kind === "SAVED" ? result.value : null;
       } catch {
         setProblem("UNKNOWN");
-        return false;
+        return null;
       } finally {
         busy.current = false;
         setChecking(false);

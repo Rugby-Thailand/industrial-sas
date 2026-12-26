@@ -44,11 +44,24 @@ export async function leaveSteps(
   };
 }
 
-/** Cancelling an approved request goes back to its final approver. */
-export const stepOf = (row: LeaveRequest) =>
-  row.status === "PENDING"
-    ? row.steps?.[row.currentStep ?? 0]
-    : row.steps?.at(-1);
+/**
+ * The step a request waits at; cancelling an approved one goes back to its
+ * final approver. Approvers who have all left can never act, and leave cannot
+ * be moved to somebody else, so their step is HR's.
+ */
+export async function stepOf(
+  ctx: TenantFunctionContext,
+  row: LeaveRequest,
+): Promise<Steps[number] | undefined> {
+  const step =
+    row.status === "PENDING"
+      ? row.steps?.[row.currentStep ?? 0]
+      : row.steps?.at(-1);
+  if (step === undefined || step.lane === "HR") return step;
+  for (const userId of step.approverUserIds)
+    if ((await ctx.members.get(userId))?.active === true) return step;
+  return { ...step, lane: "HR", approverUserIds: [] };
+}
 
 /** Why the actor may not decide this leave request now, or null. */
 export async function leaveBlocker(
@@ -58,7 +71,7 @@ export async function leaveBlocker(
   row: LeaveRequest,
   cache?: Map<string, Promise<boolean>>,
 ): Promise<string | null> {
-  const step = stepOf(row);
+  const step = await stepOf(ctx, row);
   if (step === undefined) {
     // The supervisor or HR, who hold Team review, or the supervisor's
     // stand-in for leave, who may not.
@@ -158,7 +171,7 @@ export async function notifyLeaveApprovers(
     "hrEmployees",
     row.employeeId,
   );
-  const step = stepOf(row);
+  const step = await stepOf(ctx, row);
   await emitEvent(ctx, {
     event,
     kind: "LEAVE",

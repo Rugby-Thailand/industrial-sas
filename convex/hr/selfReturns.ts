@@ -168,6 +168,8 @@ export const todayReturns = v.union(
       v.literal("CLOCK_OUT"),
       v.literal("NONE"),
     ),
+    /** Approved leave covers the day, so it takes no clock-in. */
+    onLeave: v.optional(v.boolean()),
     openDay: v.optional(
       v.object({
         businessDate: dayFields.businessDate,

@@ -8,7 +8,7 @@ import {
   type ClockEvidence,
   type ClockProof,
 } from "./clockEvidence";
-import { overtimeChange } from "./overtimeEntries";
+import { overtimeChange, overtimeEnd } from "./overtimeEntries";
 import {
   linkedEmployee,
   planFromStored,
@@ -86,12 +86,16 @@ export async function recordClock(
   // An imported punch belongs to the employee, not to who imported it.
   const ownerUserId =
     source === "DEVICE_IMPORT" ? employee.userId : ctx.tenant.actor._id;
+  const overtimeEndAt =
+    kind === "CLOCK_IN"
+      ? await overtimeEnd(ctx, employee._id, day.businessDate)
+      : undefined;
   await ctx.tenantDb.patch("hrAttendanceDays", day._id, {
     ...(kind === "CLOCK_IN" && ownerUserId !== undefined
       ? { attendanceUserId: ownerUserId }
       : {}),
     ...(kind === "CLOCK_IN"
-      ? { clockInAt: now, open: true, plan: day.plan }
+      ? { clockInAt: now, open: true, plan: day.plan, overtimeEndAt }
       : { clockOutAt: now, open: false }),
     revision: day.revision + 1,
     // An imported punch happened before it was written.

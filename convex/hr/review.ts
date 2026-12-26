@@ -29,7 +29,8 @@ import {
 } from "../model/hr/calendar";
 import { normalizeReason } from "../model/hr/employee";
 import { buildPeriodRows } from "../model/hr/period";
-import { isEmployedOn, startBelongsToDate } from "../model/hr/schedule";
+import { isEmployedOn } from "../model/hr/schedule";
+import { startBelongsToDate } from "../model/hr/typedTime";
 import { buildDayDetail, correctionView } from "./dayDetail";
 import { deliverNotification } from "./notifications";
 import {
@@ -952,6 +953,7 @@ export const disposeDay = mutationWithOrg({
           revision: existing?.revision ?? 0,
           clockInAt: existing?.clockInAt,
           clockOutAt: existing?.clockOutAt,
+          overtimeEndAt: existing?.overtimeEndAt,
           certification: existing?.certification,
           pendingCorrection: false,
         });

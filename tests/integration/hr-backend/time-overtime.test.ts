@@ -21,7 +21,12 @@ interface Entry {
   source: string;
   status: string;
 }
-type Interval = { startTime: string; endTime: string; endsNextDay: boolean };
+type Interval = {
+  startTime: string;
+  endTime: string;
+  startsNextDay?: boolean;
+  endsNextDay: boolean;
+};
 const interval = (
   startTime: string,
   endTime: string,
@@ -173,6 +178,66 @@ describe("overtime requests", () => {
       exceedsWeeklyLimit: true,
     });
     saved(await hr.ask(25, [interval("17:00", "22:00")]));
+  });
+});
+
+describe("overtime after a shift that ends on the next day", () => {
+  const shifts = async (startTime: string, endTime: string, rules?: object) => {
+    const hr = await fixture(rules);
+    await hr.world.t.run((ctx) =>
+      ctx.db.patch(hr.person().id, {
+        schedule: {
+          workDays: [1, 2, 3, 4, 5],
+          startTime,
+          endTime,
+          endsNextDay: true,
+          breakMinutes: 60,
+        },
+      }),
+    );
+    return hr;
+  };
+  const next = (startTime: string, endTime: string): Interval => ({
+    startTime,
+    endTime,
+    startsNextDay: true,
+    endsNextDay: true,
+  });
+
+  it.each([
+    ["20:00", "05:00", "05:00", "07:00", at(21, 20), at(22, 7)],
+    ["16:00", "00:00", "00:00", "02:00", at(21, 16), at(22, 2)],
+  ])(
+    "pays the hours after %s–%s",
+    async (from, to, start, end, cameAt, leftAt) => {
+      const hr = await shifts(from, to);
+      await hr.approved(21, [next(start, end)]);
+      await hr.work("E001", cameAt, leftAt);
+      expect(await hr.entries()).toMatchObject([
+        { businessDate: dec(21), requestedMinutes: 120, payableMinutes: 120 },
+      ]);
+    },
+  );
+
+  it("refuses times that can never pay, and says why", async () => {
+    const hr = await shifts("20:00", "05:00", {
+      attendance: { lateAfterMinutes: 0 },
+      overtime: {
+        minimumMinutes: 30,
+        rounding: { direction: "DOWN", intervalMinutes: 15 },
+      },
+    });
+    const code = async (rows: Interval[]) =>
+      ((await hr.ask(21, rows)) as { error?: { code: string } }).error?.code;
+    // Fifteen hours before the shift: the morning after the day before.
+    expect(await code([interval("05:00", "07:00")])).toBe("OT_AWAY_FROM_SHIFT");
+    expect(await code([next("04:00", "07:00")])).toBe("OT_INSIDE_SHIFT");
+    expect(await code([next("05:00", "05:20")])).toBe("OT_TOO_SHORT");
+    expect(
+      await code([{ ...next("05:00", "07:00"), endsNextDay: false }]),
+    ).toBe("OT_INTERVALS_INVALID");
+    expect(await code([interval("18:00", "20:00")])).toBeUndefined();
+    expect(await code([next("05:00", "05:30")])).toBeUndefined();
   });
 });
 

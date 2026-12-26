@@ -447,6 +447,7 @@
   "hr/requestOutbox:failures": "public",
   "hr/requestOutbox:saveChannel": "public",
   "hr/requestOutbox:settle": "internal",
+  "hr/requestForm:allowed": "public",
   "hr/requestForm:days": "public",
   "hr/requestForm:holidayChoices": "public",
   "hr/requestForm:route": "public",

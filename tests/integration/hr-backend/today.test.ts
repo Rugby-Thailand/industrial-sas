@@ -231,6 +231,66 @@ describe("month end", () => {
   });
 });
 
+describe("a day of approved leave", () => {
+  it("offers no clock-in, which the command would refuse", async () => {
+    const f = await fixture();
+    const own = async () =>
+      (await f.call(f.person().subject, self.today, {})) as object;
+    vi.setSystemTime(at(21, 7, 30));
+    expect(await own()).toMatchObject({ nextAction: "CLOCK_IN" });
+    expect(await own()).not.toHaveProperty("onLeave");
+    // The day as an approved leave request leaves it.
+    saved(await f.clockIn("E001", at(21, 7, 30)));
+    await f.world.t.run(async (ctx) => {
+      const day = (await ctx.db.query("hrAttendanceDays").first())!;
+      const config = thailandDefaults();
+      const policyVersionId = await ctx.db.insert("hrPolicyVersions", {
+        orgId: f.world.orgA,
+        capability: "LEAVE",
+        config,
+        effectiveDate: "2026-01-01",
+        version: 1,
+        draftVersion: 1,
+        preset: "TEST",
+        coverageConfirmed: true,
+        existingBenefitsReviewed: true,
+        activatedAt: 0,
+        activatedByUserId: f.person().userId,
+      });
+      const leave = await ctx.db.insert("hrLeaveRequests", {
+        orgId: f.world.orgA,
+        employeeId: f.person().id,
+        warehouseId: f.siteId,
+        type: "PERSONAL",
+        from: dec(21),
+        to: dec(21),
+        dates: [dec(21)],
+        days: 1,
+        paidDays: 1,
+        payPercent: 100,
+        reason: "Home",
+        policyVersionId,
+        policyConfig: config,
+        daySnapshots: [],
+        status: "APPROVED",
+        version: 1,
+        history: [],
+        submittedAt: at(20, 9),
+        updatedAt: at(20, 9),
+      });
+      await ctx.db.patch(day._id, {
+        clockInAt: undefined,
+        open: false,
+        approvedLeaveRequestId: leave,
+      });
+    });
+    expect(await own()).toMatchObject({ nextAction: "NONE", onLeave: true });
+    expect(await f.clockIn("E001", at(21, 7, 45))).toMatchObject({
+      error: { code: "HR_DAY_ON_APPROVED_LEAVE" },
+    });
+  });
+});
+
 describe("own requests", () => {
   it("puts fixes, leave and requests in one list, the last sent first", async () => {
     const f = await fixture(2);
@@ -399,6 +459,31 @@ describe("own requests", () => {
     const [taken] = (await f.list()).items;
     expect(taken).toMatchObject({ kind: "TIME_FIX", status: "WITHDRAWN" });
     expect(taken).not.toHaveProperty("note");
+  });
+
+  it("names who decides a time fix and plain leave: the lead, or else HR", async () => {
+    const f = await fixture(2);
+    vi.setSystemTime(at(22, 9));
+    saved(
+      await f.call(f.person().subject, self.submitCorrection, {
+        requestId: hrRequestId(),
+        businessDate: dec(21),
+        start: { minute: 480, nextDay: false },
+        end: { minute: 1020, nextDay: false },
+        reason: "Forgot",
+      }),
+    );
+    const waits = async () => {
+      const [first] = (await f.list()).items;
+      return first!.waitingFor;
+    };
+    expect(await waits()).toEqual({ hr: true, names: [] });
+    // Named as the supervisor, but without the Team lead role.
+    await f.patch("E001", { supervisorUserId: f.person("E002").userId });
+    expect(await waits()).toEqual({ hr: true, names: [] });
+    const lead = await f.member("lead", "HR_SUPERVISOR");
+    await f.patch("E001", { supervisorUserId: lead.userId });
+    expect(await waits()).toEqual({ hr: false, names: ["lead"] });
   });
 
   it("names the approver who has it now", async () => {

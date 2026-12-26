@@ -11,7 +11,7 @@ import {
 } from "./draft";
 import { fixOf } from "./fix";
 import type { MyRequest } from "./look";
-import { leavePayload, missingOf } from "./payload";
+import { detailsOf, leavePayload, missingOf } from "./payload";
 
 const ZONE = "Asia/Bangkok";
 const at = (date: string, time: string) => Date.parse(`${date}T${time}+07:00`);
@@ -119,6 +119,43 @@ describe("a time fix", () => {
       fixOf({ timeIn: "00:30", timeOut: null }, night(), ZONE).start,
     ).toEqual({ minute: 30, nextDay: true });
   });
+  describe("on a shift that starts at midnight", () => {
+    const midnight = (fields: object = {}) =>
+      day({
+        startTime: "00:00",
+        endTime: "08:00",
+        startAt: at("2026-12-24", "00:00"),
+        endAt: at("2026-12-24", "08:00"),
+        ...fields,
+      });
+    const early = { workedFromAt: at("2026-12-23", "23:45") };
+
+    it("ends the morning after an arrival before midnight", () => {
+      const fix = fixOf(
+        EMPTY,
+        midnight({ ...early, clockInAt: early.workedFromAt }),
+        ZONE,
+      );
+      expect(fix).toMatchObject({
+        timeIn: "23:45",
+        timeOut: "08:00",
+        inDayBefore: true,
+        outNextDay: false,
+        end: { minute: 480, nextDay: false },
+      });
+      expect(fix).not.toHaveProperty("start");
+      expect(fix.marks.at(-1)).toEqual({ kind: "ADDED", from: -15, to: 480 });
+    });
+    it("takes a typed arrival before midnight as the evening before", () => {
+      expect(
+        fixOf({ timeIn: "23:50", timeOut: null }, midnight(), ZONE),
+      ).toMatchObject({
+        inDayBefore: true,
+        start: { minute: 1430, nextDay: false, previousDay: true },
+        end: { minute: 480, nextDay: false },
+      });
+    });
+  });
   it("is not ready while nothing changes", () => {
     const full = day({
       workedFromAt: at("2026-12-24", "08:00"),
@@ -143,6 +180,43 @@ describe("overtime", () => {
     expect(
       overtimeOf({ otStart: "22:30", otMinutes: 180 }, day()),
     ).toMatchObject({ end: "01:30", endsNextDay: true });
+  });
+  it("goes on after a night shift on the next day", () => {
+    const after = { start: "05:00", end: "07:00", endsNextDay: true };
+    expect(overtimeOf({ otStart: "05:00", otMinutes: 120 }, night())).toEqual({
+      ...after,
+      startsNextDay: true,
+    });
+    const evening = day({
+      startTime: "16:00",
+      endTime: "00:00",
+      endsNextDay: true,
+      startAt: at("2026-12-24", "16:00"),
+      endAt: at("2026-12-25", "00:00"),
+    });
+    expect(
+      overtimeOf({ otStart: "00:00", otMinutes: 120 }, evening),
+    ).toMatchObject({ end: "02:00", startsNextDay: true, endsNextDay: true });
+    expect(
+      detailsOf(
+        "OVERTIME",
+        { ...EMPTY, from: "2026-12-24", otStart: "05:00" },
+        night(),
+      ),
+    ).toMatchObject({
+      intervals: [
+        {
+          startTime: "05:00",
+          endTime: "07:00",
+          startsNextDay: true,
+          endsNextDay: true,
+        },
+      ],
+    });
+    // The hours before a shift stay on its own day.
+    expect(
+      overtimeOf({ otStart: "05:00", otMinutes: 120 }, day()),
+    ).not.toHaveProperty("startsNextDay");
   });
 });
 
@@ -217,6 +291,63 @@ describe("the draft", () => {
         toTime,
       ),
     ).toMatchObject({ timeIn: "09:00", timeOut: "09:00" });
+  });
+});
+
+describe("a request that was sent back and goes again", () => {
+  const morning = { startTime: "09:00", endTime: "12:00", endsNextDay: false };
+  const evening = { startTime: "19:00", endTime: "21:00", endsNextDay: false };
+  const returned = (fields: object) =>
+    draftOf(
+      {
+        from: "2026-12-24",
+        to: "2026-12-24",
+        reason: "Stock",
+        ...fields,
+      } as unknown as MyRequest,
+      () => "09:00",
+    );
+  const offsite = {
+    kind: "OFFSITE",
+    from: "2026-12-24",
+    to: "2026-12-24",
+    place: "OFFSITE",
+    location: "Bang Na",
+    hours: morning,
+  };
+  const overtime = {
+    kind: "OVERTIME",
+    date: "2026-12-24",
+    intervals: [
+      { startTime: "17:00", endTime: "18:30", endsNextDay: false },
+      evening,
+    ],
+  };
+  it("keeps the hours of off-site work, and drops them for several days", () => {
+    const draft = returned({ source: "REQUEST", details: offsite });
+    expect(detailsOf("OFFSITE", draft, day())).toEqual(offsite);
+    expect(
+      detailsOf("OFFSITE", { ...draft, to: "2026-12-25" }, day()),
+    ).not.toHaveProperty("hours");
+    expect(
+      detailsOf("OFFSITE", { ...draft, kept: [] }, day()),
+    ).not.toHaveProperty("hours");
+  });
+  it("keeps every part of the overtime", () => {
+    const draft = returned({ source: "REQUEST", details: overtime });
+    expect(detailsOf("OVERTIME", draft, day())).toEqual(overtime);
+  });
+  it("keeps the hours of leave", () => {
+    const draft = returned({
+      source: "LEAVE",
+      leaveType: "PERSONAL",
+      partial: { ...morning, minutes: 180 },
+    });
+    expect(leavePayload(draft)).toMatchObject({ partial: morning });
+    expect(leavePayload(draft).partial).not.toHaveProperty("minutes");
+    expect(leavePayload({ ...draft, to: "2026-12-25" })).not.toHaveProperty(
+      "partial",
+    );
   });
 });
 

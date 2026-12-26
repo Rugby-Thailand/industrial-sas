@@ -17,13 +17,18 @@ import {
   isIsoDate,
   type IsoDate,
 } from "../model/hr/calendar";
-import { buildSteps } from "../model/hr/requests";
 import { rosterPlanFor } from "../model/hr/roster";
 import { isEmployedOn } from "../model/hr/schedule";
-import { resolveSteps } from "./approvalFlows";
+import { configuredFlow, resolveSteps } from "./approvalFlows";
+import { plainStep } from "./reach";
 import { heldBy } from "./requestKinds/shiftSwap";
-import { overlappingRequests } from "./requestSettings";
-import { flowKindValidator } from "./schema/requests";
+import { ownAdvanceRefusal } from "./requestKinds/advance";
+import {
+  liveRequests,
+  overlappingRequests,
+  settingsRefusal,
+} from "./requestSettings";
+import { flowKindValidator, requestKindValidator } from "./schema/requests";
 import { shiftSnapshot } from "./shiftSnapshots";
 import {
   employeeDaysInRange,
@@ -193,10 +198,7 @@ export const days = queryWithOrg({
   },
 });
 
-/**
- * Who decides a request of this kind from the caller, step by step. A time
- * fix has no flow of its own: the supervisor decides it, or else HR.
- */
+/** Who decides a request of this kind from the caller, step by step. */
 export const route = queryWithOrg({
   args: { kind: v.union(flowKindValidator, v.literal("TIME_FIX")) },
   returns: v.any(),
@@ -210,24 +212,14 @@ export const route = queryWithOrg({
       ...((await employeeReviewIdentities(ctx, employee)) ?? []),
       ctx.tenant.actor._id,
     ]);
-    const supervisor = employee.supervisorUserId;
-    const steps =
-      kind === "TIME_FIX"
-        ? buildSteps(
-            [
-              {
-                label: "SUPERVISOR",
-                lane: "USERS",
-                candidates:
-                  supervisor !== undefined &&
-                  (await ctx.members.get(supervisor))?.active === true
-                    ? [supervisor]
-                    : [],
-              },
-            ],
-            conflicts,
-          )
-        : await resolveSteps(ctx, kind, employee, conflicts);
+    // A time fix never has a flow of its own, and leave may have none.
+    const plain =
+      kind === "TIME_FIX" ||
+      (kind === "LEAVE" &&
+        (await configuredFlow(ctx, kind, employee.departmentId)) === null);
+    const steps = plain
+      ? [await plainStep(ctx, employee, conflicts)]
+      : await resolveSteps(ctx, kind, employee, conflicts);
     return {
       ok: true as const,
       steps: await Promise.all(
@@ -249,6 +241,66 @@ export const route = queryWithOrg({
   },
 });
 
+/**
+ * The company's rule that a request of this kind breaks, in the words of the
+ * command: too late, too many this month, more than the advance limit. Only
+ * the caller's own requests of that kind are read.
+ */
+export const allowed = queryWithOrg({
+  args: {
+    clockRefresh: v.optional(v.number()),
+    kind: requestKindValidator,
+    /** The first day it is about. */
+    date: v.string(),
+    minutes: v.optional(v.number()),
+    amountSatang: v.optional(v.number()),
+    /** The request that is being corrected does not count against itself. */
+    currentRequestId: v.optional(v.string()),
+  },
+  returns: v.any(),
+  permissionCode: HR_PERMISSION.selfAccess,
+  target: { table: "hrRequestSettings" },
+  handler: async (ctx, args) => {
+    const own = await self(ctx);
+    if (!own.ok) return own;
+    const { clock, employee } = own;
+    if (!isIsoDate(args.date)) return refused("DATE_INVALID");
+    const refusal =
+      (await settingsRefusal(ctx, {
+        key: args.kind,
+        employee,
+        fromDate: args.date,
+        today: clock.today,
+        minutes: args.minutes,
+        // The form asks for these itself.
+        reason: "-",
+        hasAttachment: true,
+        onBehalf: false,
+        count: async (from, to) =>
+          (
+            await liveRequests(
+              ctx,
+              employee._id,
+              args.kind,
+              from,
+              to,
+              args.currentRequestId,
+            )
+          ).length,
+      })) ??
+      (args.kind === "ADVANCE" && args.amountSatang !== undefined
+        ? await ownAdvanceRefusal(
+            ctx,
+            employee,
+            args.amountSatang,
+            clock.today,
+            args.currentRequestId,
+          )
+        : null);
+    return { ok: true as const, reason: refusal?.error.code ?? null };
+  },
+});
+
 const shiftWords = (shift: {
   readonly name: string;
   readonly color: Doc<"hrShifts">["color"];
@@ -262,6 +314,26 @@ const shiftWords = (shift: {
   endTime: shift.endTime,
   endsNextDay: shift.endsNextDay,
 });
+
+/** Whose own swap of that day still waits; it would move the same shift. */
+async function swappingOn(ctx: TenantFunctionContext, date: IsoDate) {
+  const open = await Promise.all(
+    (["PENDING", "CANCELLATION_REQUESTED"] as const).map((status) =>
+      ctx.tenantDb
+        .byIndex<Doc<"hrRequests">>(
+          "hrRequests",
+          "by_orgId_kind_status_fromDate",
+          [
+            { field: "kind", value: "SHIFT_SWAP" },
+            { field: "status", value: status },
+            { field: "fromDate", value: date },
+          ],
+        )
+        .take(MAX_SITE_EMPLOYEES),
+    ),
+  );
+  return new Set<string>(open.flat().map((row) => row.employeeId));
+}
 
 /**
  * Who the caller can swap with on one day: people of the same workplace who
@@ -299,7 +371,7 @@ export const swapChoices = queryWithOrg({
     );
     if (open.some((row) => row.status !== "APPROVED"))
       return nobody("REQUEST_OVERLAP");
-    const [found, roster] = await Promise.all([
+    const [found, roster, swapping] = await Promise.all([
       ctx.tenantDb
         .byIndex<Employee>(
           "hrEmployees",
@@ -311,6 +383,7 @@ export const swapChoices = queryWithOrg({
         )
         .take(MAX_SITE_EMPLOYEES + 1),
       siteRosterInRange(ctx, employee.warehouseId, date, date),
+      swappingOn(ctx, date),
     ]);
     // Usual working hours belong to one person and never move, so most people
     // are ruled out before anything more is read about them.
@@ -318,6 +391,7 @@ export const swapChoices = queryWithOrg({
       if (
         person._id === employee._id ||
         person.userId === undefined ||
+        swapping.has(person._id) ||
         !isEmployedOn(employmentOf(person), date)
       )
         return false;

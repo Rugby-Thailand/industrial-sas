@@ -69,10 +69,13 @@ export function ProofLine({
   clock,
   proof,
   centred,
+  onScan,
 }: {
   readonly clock: Clock;
   readonly proof: Proof;
   readonly centred: boolean;
+  /** A tap on the clock that shows the code instead of the position. */
+  readonly onScan: () => void;
 }) {
   const t = useTranslations("Hr.today.proof");
   const gps = usePlaces(proof, "GPS");
@@ -117,7 +120,7 @@ export function ProofLine({
             variant="ghost"
             size="sm"
             disabled={busy}
-            onClick={() => void proof.start(true)}
+            onClick={onScan}
           >
             <QrCode aria-hidden="true" />
             {t("scan")}

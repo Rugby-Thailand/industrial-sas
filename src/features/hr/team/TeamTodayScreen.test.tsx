@@ -6,7 +6,7 @@ import {
   within,
 } from "@testing-library/react";
 import { getFunctionName } from "convex/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   getTestMutation,
@@ -158,6 +158,7 @@ function people(rows: readonly ReturnType<typeof person>[]) {
       today: TODAY,
       total: rows.length,
       groups,
+      now: at(TODAY, "09:14"),
       refreshAt: at(TODAY, "09:24"),
     }),
   );
@@ -340,6 +341,58 @@ describe("adding a missing clock-out", () => {
     expect(screen.queryByLabelText("เวลาออก")).not.toBeInTheDocument();
   });
 
+  it.each([
+    [
+      "night shift",
+      ["20:00", "05:00", true],
+      ["01:00", "05:00"],
+      { minute: 60, nextDay: true },
+      { minute: 300, nextDay: true },
+    ],
+    [
+      "shift from midnight",
+      ["00:00", "08:00", false],
+      ["23:50", "08:00"],
+      { minute: 1430, nextDay: false, previousDay: true },
+      { minute: 480, nextDay: false },
+    ],
+  ] as const)(
+    "puts typed times of a %s on the right day",
+    async (_name, [startTime, endTime, endsNextDay], typed, start, end) => {
+      const arthit = person("a1", "Arthit Wongdee", [
+        line(FRIDAY, {
+          group: "FIX",
+          chips: ["MISSING_RECORD"],
+          startAt: null,
+          plan: {
+            kind: "SCHEDULED",
+            startAt: at(FRIDAY, startTime),
+            endAt: at(endsNextDay ? TODAY : FRIDAY, endTime),
+            startTime,
+            endTime,
+            endsNextDay,
+            breakMinutes: 60,
+          },
+        }),
+      ]);
+      people([arthit]);
+      dayOf(arthit);
+      const save = mutation(hrRefs.disposeDay).mockResolvedValue(written());
+      show();
+      fireEvent.click(
+        screen.getByRole("button", { name: "Add times for Arthit Wongdee" }),
+      );
+      for (const [index, label] of ["Clock-in", "Clock-out"].entries())
+        fireEvent.change(screen.getByLabelText(label), {
+          target: { value: typed[index] },
+        });
+      fireEvent.click(screen.getByRole("button", { name: "Forgot" }));
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Save time" }));
+      });
+      expect(save.mock.calls[0]![0]).toMatchObject({ start, end });
+    },
+  );
   it("does not send a reason of two letters, and says why", async () => {
     people([ARTHIT]);
     dayOf(ARTHIT);
@@ -422,6 +475,96 @@ describe("adding a missing clock-out", () => {
     expect(
       screen.queryByRole("button", { name: /Add clock-out/ }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("the numbers and the lists", () => {
+  /** The clock each of the three was last asked with. */
+  const clocks = () =>
+    new Map(
+      state.asked
+        .filter(({ name }) => name.startsWith("hr/teamToday:"))
+        .map(({ name, args }) => [
+          `${name}:${String(args.part ?? "")}`,
+          Number(args.clockRefresh),
+        ]),
+    );
+  const together = () => {
+    const asked = clocks();
+    expect(asked.size).toBe(3);
+    expect(new Set(asked.values()).size).toBe(1);
+    return [...asked.values()][0]!;
+  };
+  afterEach(() => vi.useRealTimers());
+
+  it("are read again at the same moment, the earliest that any may change", async () => {
+    vi.useFakeTimers({ now: at(TODAY, "09:14") });
+    people([ARTHIT, PIM]);
+    // The next shift of the people listed starts before the numbers are due.
+    const page = state.queries.get(ref(hrRefs.teamPage)) as (args: object) => {
+      value: object;
+    };
+    state.queries.set(ref(hrRefs.teamPage), (args: { part: string }) => {
+      const { value } = page(args);
+      return answer({
+        ...value,
+        refreshAt: at(TODAY, args.part === "FIX" ? "09:17" : "09:24"),
+      });
+    });
+    show();
+    const first = together();
+    await act(() => vi.advanceTimersByTimeAsync(2 * 60_000));
+    expect(together()).toBe(first);
+    await act(() => vi.advanceTimersByTimeAsync(2 * 60_000));
+    expect(together()).toBe(at(TODAY, "09:18"));
+  });
+
+  it("catch up with each other when somebody else's time came in", async () => {
+    vi.useFakeTimers({ now: at(TODAY, "09:14") });
+    people([ARTHIT, PIM]);
+    show();
+    together();
+    // A clock-in reached the numbers alone, minutes after the lists.
+    state.queries.set(
+      ref(hrRefs.teamGroups),
+      answer({
+        ...(state.queries.get(ref(hrRefs.teamGroups)) as { value: object })
+          .value,
+        now: at(TODAY, "09:17"),
+        refreshAt: at(TODAY, "09:27"),
+      }),
+    );
+    await act(() => vi.advanceTimersByTimeAsync(3 * 60_000 + 1_000));
+    expect(together()).toBe(at(TODAY, "09:17"));
+  });
+
+  it("are read again together once the reader fixed something", async () => {
+    people([ARTHIT]);
+    dayOf(ARTHIT);
+    mutation(hrRefs.disposeDay).mockResolvedValue(written());
+    show();
+    const first = together();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Add clock-out for Arthit Wongdee" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Forgot" }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save time" }));
+    });
+    await waitFor(() => expect(together()).toBeGreaterThan(first));
+  });
+
+  it("are read again together once the reader reminded somebody", async () => {
+    people([NATT]);
+    mutation(hrRefs.teamRemind).mockResolvedValue(
+      written({ remindedAt: at(TODAY, "09:14") }),
+    );
+    show();
+    const first = together();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Remind Natt Chai" }));
+    });
+    expect(together()).toBeGreaterThan(first);
   });
 });
 

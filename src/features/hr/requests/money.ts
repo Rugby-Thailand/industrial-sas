@@ -76,6 +76,11 @@ export const hasMoneyWork = (draft: MoneyDraft): boolean =>
     (line) => line.amount.trim() !== "" || line.files.length > 0,
   );
 
+/** Every file of the request; the server counts them together. */
+export const filesHeld = (draft: MoneyDraft): number =>
+  draft.lines.reduce((sum, { files }) => sum + files.length, 0) +
+  draft.files.length;
+
 export const totalOf = (draft: MoneyDraft): number =>
   draft.lines.reduce((sum, { amount }) => sum + (satangOf(amount) ?? 0), 0);
 

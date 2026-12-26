@@ -483,3 +483,42 @@ it("never lets a money flow skip approval", async () => {
     }),
   ).toMatchObject({ error: { code: "FLOW_APPROVAL_REQUIRED" } });
 });
+
+it("tells the sender what became of the request, also when asked again", async () => {
+  const f = await fixture(false);
+  const send = (requestId = hrRequestId()) =>
+    f.call(f.staff.subject, requests.submit, {
+      requestId,
+      details: offsite,
+      reason: "Visit",
+    });
+  expect(await send()).toMatchObject({ status: "PENDING", hr: false });
+  saved(
+    await f.call(HR_USER, approvalFlows.saveFlow, {
+      requestId: hrRequestId(),
+      kind: "OFFSITE",
+      nodes: [],
+      active: true,
+      expectedVersion: 0,
+    }),
+  );
+  expect(await send()).toMatchObject({ status: "APPROVED" });
+  // A flow without steps, but what was asked for no longer applies.
+  effects.refuse = true;
+  const requestId = hrRequestId();
+  const passed = saved(await send(requestId)).documentId as Id<"hrRequests">;
+  const answer = { written: true, status: "PENDING", hr: true };
+  expect(await send(requestId)).toMatchObject({ ...answer, replayed: true });
+  expect(await f.decide(HR_USER, passed, 1, "RETURNED", "Other day")).toEqual(
+    expect.objectContaining({ status: "RETURNED" }),
+  );
+  expect(
+    await f.call(f.staff.subject, requests.resubmit, {
+      requestId: hrRequestId(),
+      id: passed,
+      expectedVersion: 2,
+      details: offsite,
+      reason: "Visit",
+    }),
+  ).toMatchObject(answer);
+});

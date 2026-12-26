@@ -28,8 +28,7 @@ export function useRequestWords() {
     status(item: MyRequest): string {
       if (item.source === "REQUEST" && item.paidDate !== undefined)
         return t("paid", { date: date(item.paidDate) });
-      if (item.status !== "PENDING" || item.source === "CORRECTION")
-        return t(`status.${item.status}`);
+      if (item.status !== "PENDING") return t(`status.${item.status}`);
       const waiting = item.waitingFor;
       const [first] = waiting?.names ?? [];
       return waiting?.hr
