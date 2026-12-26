@@ -2577,6 +2577,7 @@
         "private": "Private",
         "files": "Files",
         "warnings": "Warnings",
+        "pay": "Pay",
         "access": "Access"
       },
       "editJob": "Edit job",

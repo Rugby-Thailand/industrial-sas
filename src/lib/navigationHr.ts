@@ -105,6 +105,7 @@ export const PERSON_TABS = [
   "private",
   "files",
   "warnings",
+  "pay",
   "access",
 ] as const;
 export type PersonTab = (typeof PERSON_TABS)[number];

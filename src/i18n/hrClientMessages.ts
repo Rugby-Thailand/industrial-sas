@@ -120,6 +120,7 @@ const WORKFLOWS = {
       "pager",
       "write",
       "plan",
+      "pay",
     ],
     shared: ["AuthorizationRefusal"],
   },

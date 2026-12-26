@@ -716,10 +716,14 @@ it.each([
 );
 
 it.each([
-  ["PAYROLL_APPROVER", ["job", "shift"], false],
-  ["PAYROLL_OFFICER", ["job", "shift", "private", "files"], false],
+  ["PAYROLL_APPROVER", ["job", "shift", "pay"], false],
+  ["PAYROLL_OFFICER", ["job", "shift", "private", "files", "pay"], false],
   ["HR_OFFICER", ["job", "shift", "private", "files", "access"], true],
-  ["HR_ADMIN", PERSON_TABS, true],
+  [
+    "HR_ADMIN",
+    ["job", "shift", "private", "files", "warnings", "access"],
+    true,
+  ],
 ] as const)(
   "%s finds only these parts of an employee: %j",
   async (role, parts, changes) => {
@@ -741,7 +745,7 @@ it.each([
       if (!changes)
         for (const button of screen.queryAllByRole("button"))
           expect(button).toHaveAccessibleName(
-            /^(ย้อนกลับ|เปิด|แสดง|ประวัติ|สัญญาจ้าง)/,
+            /^(ย้อนกลับ|เปิด|แสดง|ประวัติ|สัญญาจ้าง|เข้าสู่ระบบ)/,
           );
       expect(refused).toEqual([]);
       cleanup();
@@ -772,10 +776,10 @@ it.each(["th", "en"] as const)(
         ),
       ].join(" ");
       expect(words).toContain("EMP-DEMO");
-      expect(words).not.toMatch(/warning|salar|เตือน|เงินเดือน/i);
+      expect(words).not.toMatch(/warning|salar|\bpay\b|เตือน|เงินเดือน/i);
       expect(JSON.stringify(told())).not.toMatch(/warning|salar|เตือน/i);
       expect(
-        [...asked].filter((name) => /warning|payroll/i.test(name)),
+        [...asked].filter((name) => /warning|payroll|salary/i.test(name)),
       ).toEqual([]);
       expect(refused).toEqual([]);
       cleanup();
