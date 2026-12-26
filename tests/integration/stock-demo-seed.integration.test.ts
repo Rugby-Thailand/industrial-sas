@@ -69,4 +69,5 @@ it("fills the layouts with stock and work in every state", async () => {
   expect(await states("stockCounts")).toEqual({ OPEN: 1, REVIEW: 1, DONE: 1 });
   expect(await states("stockProblems")).toEqual({ OPEN: 2 });
   expect(await states("stockKeptApart")).toEqual({ WAITING: 1 });
+  expect(await states("stockPackJobs")).toEqual({ OPEN: 11, CLOSED: 1 });
 }, 180_000);

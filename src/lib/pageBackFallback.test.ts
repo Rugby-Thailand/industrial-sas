@@ -51,6 +51,7 @@ describe("audited module parent destinations", () => {
     ["/en/purchasing/requests/pr-1?tab=lines#top", "/purchasing"],
     ["/th/purchasing/orders/po-1?revision=2#copy", "/purchasing"],
     ["/en/purchasing/settings?section=release#rules", "/purchasing"],
+    ["/th/storage-map/jobs?job=job-1", "/storage-map"],
   ])("keeps %s within its module", (href, parent) => {
     expect(moduleBackFallback(href)).toBe(parent);
     expect(resolvePageBackFallback(href, parent)).toBe(parent);
