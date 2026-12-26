@@ -2034,7 +2034,8 @@
       "expired": "{title} หมดอายุแล้ว {date}",
       "team": "ทีมวันนี้",
       "everybody": "ทุกคนวันนี้",
-      "people": "{count} คน"
+      "people": "{count} คน",
+      "approvals": "รอคุณอนุมัติ"
     },
     "week": {
       "title": "ชั่วโมงสัปดาห์นี้",

@@ -4,6 +4,7 @@ import {
   CalendarCheck,
   CircleAlert,
   ClockAlert,
+  ListChecks,
   Megaphone,
   UserCheck,
 } from "lucide-react";
@@ -49,6 +50,8 @@ export interface WaitingSource {
   readonly loading: boolean;
   readonly failed: boolean;
   readonly refresh?: () => void;
+  /** There may be something, so nobody is told that nothing waits. */
+  readonly unsure?: boolean;
 }
 
 /** Documents are renewed a month ahead, as long as probation is announced. */
@@ -64,6 +67,45 @@ const useOpens = () => {
       ? (destinationHref(target) ?? undefined)
       : undefined;
 };
+
+/**
+ * How many decisions wait for this person. A number that is not known is not
+ * shown; the page itself says what is there.
+ */
+export function useApprovals(): WaitingSource {
+  const t = useTranslations("Hr.waiting");
+  const { today } = useHrAccess();
+  const href = useOpens()({ key: "hr.approvals" });
+  const asks = href !== undefined && today !== undefined;
+  const answer = useHrQuery(
+    hrRefs.inboxCount,
+    asks ? { today } : "skip",
+    false,
+  );
+  const value = answer?.ok && answer.value.ok ? answer.value : undefined;
+  const count = value?.waiting;
+  return {
+    loading: asks && answer === undefined,
+    failed: answer !== undefined && value === undefined,
+    unsure: count === "UNKNOWN",
+    items:
+      count === undefined || count === 0 || count === "UNKNOWN"
+        ? []
+        : [
+            {
+              key: "approvals",
+              leading: <RowIcon icon={ListChecks} />,
+              title: t("approvals"),
+              end: (
+                <span className="text-lg leading-7 font-semibold text-pending tabular-nums">
+                  {count === "MANY" ? "99+" : count}
+                </span>
+              ),
+              href,
+            },
+          ],
+  };
+}
 
 /** Whose approvals this person looks after today, and until when. */
 export function useStandIns(): WaitingSource {

@@ -2034,7 +2034,8 @@
       "expired": "{title} ended {date}",
       "team": "Your team today",
       "everybody": "Everybody today",
-      "people": "{count, plural, one {# person} other {# people}}"
+      "people": "{count, plural, one {# person} other {# people}}",
+      "approvals": "Waiting for your approval"
     },
     "week": {
       "title": "Hours this week",

@@ -9,6 +9,7 @@ import { ListRow, RowList } from "@/components/ui/ListRow";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import {
+  useApprovals,
   useOpenPeriods,
   usePeopleDue,
   useStandIns,
@@ -32,27 +33,34 @@ const row = ({ key, leading, title, facts, end, href }: WaitingItem) => (
 
 /**
  * Everything that waits for the reader, a row each and only when there is
- * something. Approvals and leavers whose access is still open join it once
- * their pages exist.
+ * something. Leavers whose access is still open join it once the Access page
+ * can list them.
  */
 export function Waiting() {
   const t = useTranslations("Hr.waiting");
+  const approvals = useApprovals();
   const standIns = useStandIns();
   const periods = useOpenPeriods();
   const people = usePeopleDue();
   const notice = useUnconfirmedNotice();
   const [all, setAll] = useState(false);
-  const sources = [standIns, periods, people, notice];
+  const sources = [approvals, standIns, periods, people, notice];
   const loading = sources.some((source) => source.loading);
   const failed = sources.filter((source) => source.failed);
   const rest = people.items.length - FEW;
   const shown = all ? people.items : people.items.slice(0, FEW);
-  const rows = [...standIns.items, ...periods.items, ...shown, ...notice.items]
-    .length;
+  const rows = [
+    ...approvals.items,
+    ...standIns.items,
+    ...periods.items,
+    ...shown,
+    ...notice.items,
+  ].length;
   return (
     <section aria-label={t("title")} className="space-y-1">
       {rows > 0 ? (
         <RowList flush>
+          {approvals.items.map(row)}
           {standIns.items.map(row)}
           {periods.items.map(row)}
           {shown.map(row)}
@@ -97,7 +105,7 @@ export function Waiting() {
           </Button>
         </p>
       ) : null}
-      {!loading && failed.length === 0 && rows === 0 ? (
+      {!loading && failed.length === 0 && !approvals.unsure && rows === 0 ? (
         <p className="flex items-center gap-2 py-2 text-sm leading-6 text-success">
           <CircleCheck aria-hidden="true" className="size-5 shrink-0" />
           {t("nothing")}
@@ -109,6 +117,8 @@ export function Waiting() {
 
 /** For staff only what somebody asked of them, and nothing when nobody did. */
 export function StaffWaiting() {
-  const { items } = useStandIns();
+  const approvals = useApprovals();
+  const standIns = useStandIns();
+  const items = [...approvals.items, ...standIns.items];
   return items.length === 0 ? null : <RowList flush>{items.map(row)}</RowList>;
 }

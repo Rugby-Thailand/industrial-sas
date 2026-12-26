@@ -10,6 +10,7 @@ export const hrRefs = Object.freeze({
   myTime: clientRef(api.hr.timeResults.mine),
   myRequests: clientRef(api.hr.myRequests.list),
   standIns: clientRef(api.hr.standIns.active),
+  inboxCount: clientRef(api.hr.inbox.count),
   openPeriods: clientRef(api.hr.periodReadiness.open),
   expiringDocuments: clientRef(api.hr.employeeDocuments.expiring),
   peopleDue: clientRef(api.hr.peoplePolicy.due),

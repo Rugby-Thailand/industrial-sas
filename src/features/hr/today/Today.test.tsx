@@ -149,6 +149,7 @@ beforeEach(() => {
   };
   clockedIn();
   answer(hrRefs.standIns, { ok: true, today: "2026-12-26", items: [] });
+  answer(hrRefs.inboxCount, { ok: true, waiting: 0 });
   answer(hrRefs.teamGroups, {
     ok: true,
     total: 9,
@@ -262,6 +263,8 @@ describe("each role sees only what it can act on", () => {
     ).toBeNull();
     expect(state.once).not.toHaveBeenCalled();
     expect(state.asked).not.toContain("hr/teamToday:groups");
+    // Staff cannot open the approvals page, so nothing counts for it.
+    expect(state.asked).not.toContain("hr/inbox:count");
   });
 
   it("gives staff who stand in for somebody that one row", () => {
@@ -276,6 +279,29 @@ describe("each role sees only what it can act on", () => {
     expect(screen.getByText("Until 31 Dec")).toBeVisible();
     // The approvals page still asks for a code staff do not hold.
     expect(row.closest("a")).toBeNull();
+  });
+
+  it.each([
+    [6, "6"],
+    ["MANY", "99+"],
+  ])("tells a lead that %s decisions wait", (waits, shown) => {
+    state.permissions = [SELF, LEAD];
+    answer(hrRefs.inboxCount, { ok: true, waiting: waits });
+    open();
+    const row = within(waiting()).getByRole("link", {
+      name: /^Waiting for your approval/u,
+    });
+    expect(row).toHaveTextContent(shown);
+    expect(row).toHaveAttribute("href", "/hr/leave/review");
+  });
+
+  it("shows no number it does not know, and does not say that nothing waits", async () => {
+    state.permissions = [SELF, LEAD];
+    answer(hrRefs.inboxCount, { ok: true, waiting: "UNKNOWN" });
+    open();
+    await settled();
+    expect(waiting()).not.toHaveTextContent("Waiting for your approval");
+    expect(waiting()).not.toHaveTextContent("Nothing is waiting for you");
   });
 
   it("gives a lead the team and nothing that needs another area", async () => {
