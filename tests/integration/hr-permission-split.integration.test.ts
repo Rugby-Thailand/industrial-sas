@@ -181,6 +181,13 @@ const SINCE: Readonly<Record<string, readonly string[]>> = {
   "hr/inbox:elsewhere": ["hr.requests.manage"],
   "hr/inbox:outcome": ["hr.self.access"],
   "hr/inbox:page": ["hr.self.access"],
+  "hr/myRequests:list": ["hr.self.access"],
+  "hr/periodReadiness:open": ["hr.period.close"],
+  "hr/requestForm:days": ["hr.self.access"],
+  "hr/requestForm:holidayChoices": ["hr.self.access"],
+  "hr/requestForm:route": ["hr.self.access"],
+  "hr/requestForm:shiftChoices": ["hr.self.access"],
+  "hr/requestForm:swapChoices": ["hr.self.access"],
   "hr/ownStandIns:choices": ["hr.team.review", "hr.requests.manage"],
   "hr/ownStandIns:list": ["hr.self.access"],
   "hr/settingsOverview:current": [
@@ -188,8 +195,13 @@ const SINCE: Readonly<Record<string, readonly string[]>> = {
     "hr.schedule.manage",
     "access.basicRoles.assign",
   ],
+  "hr/settingsOverview:money": ["hr.rules.manage"],
   "hr/settingsOverview:requestTypes": ["hr.rules.manage"],
   "hr/memberAccess:employeeAccess": ["access.basicRoles.assign"],
+  "hr/standIns:active": ["hr.self.access"],
+  "hr/teamToday:groups": ["hr.team.review"],
+  "hr/teamToday:page": ["hr.team.review"],
+  "hr/teamToday:remind": ["hr.team.review"],
 };
 
 const OPENS: Readonly<Record<string, readonly string[]>> = {
@@ -297,7 +309,9 @@ async function tenant() {
       // between Create and Update, and at the team the caller looks after.
       const args = name.endsWith(":saveHoliday")
         ? { warehouseId: world.warehouses.alphaA, date: "2026-01-01" }
-        : name.startsWith("hr/review:") || name === "hr/leave:decide"
+        : name.startsWith("hr/review:") ||
+            name === "hr/teamToday:remind" ||
+            name === "hr/leave:decide"
           ? { requestId: hrRequestId() }
           : {};
       let answer: Answer | undefined;

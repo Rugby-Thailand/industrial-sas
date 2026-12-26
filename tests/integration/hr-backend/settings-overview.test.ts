@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
 import * as approvalFlows from "../../../convex/hr/approvalFlows";
+import * as claims from "../../../convex/hr/claims";
 import * as clockPlaces from "../../../convex/hr/clockPlaces";
 import * as peoplePolicy from "../../../convex/hr/peoplePolicy";
 import * as requestSettings from "../../../convex/hr/requestSettings";
@@ -20,6 +21,7 @@ const TODAY = "2099-06-15";
 const fixture = () =>
   hrWorld({
     "hr/approvalFlows": approvalFlows,
+    "hr/claims": claims,
     "hr/clockPlaces": clockPlaces,
     "hr/peoplePolicy": peoplePolicy,
     "hr/requestSettings": requestSettings,
@@ -39,6 +41,7 @@ describe("the values beside the rows of HR settings", () => {
       requestsOn: 7,
       requestsTotal: 7,
       leavers: { from: null, days: 0 },
+      money: { expenseTypes: 0, advances: false },
       company: null,
       devices: 0,
       documentExample: "OT-209906-0001",
@@ -111,6 +114,32 @@ describe("the values beside the rows of HR settings", () => {
         leaverAccessFrom: TODAY,
       }),
     );
+    for (const [name, active] of [
+      ["Travel", true],
+      ["Old type", false],
+    ] as const)
+      saved(
+        await hr.call(HR_USER, claims.saveCategory, {
+          requestId: hrRequestId(),
+          expectedVersion: 0,
+          name,
+          active,
+          taxable: false,
+          receiptRequired: true,
+        }),
+      );
+    saved(
+      await hr.call(HR_USER, claims.saveAdvanceSettings, {
+        requestId: hrRequestId(),
+        expectedVersion: 0,
+        enabled: true,
+        maxAmountSatang: 500_000,
+        maxInstallments: 3,
+        maxMonthsAhead: 1,
+        minWorkedDays: 0,
+        approvalDocumentRequired: false,
+      }),
+    );
     const { rules } = ready(
       await hr.call(HR_USER, settingsOverview.current, { today: TODAY }),
     );
@@ -119,10 +148,18 @@ describe("the values beside the rows of HR settings", () => {
       overtime: { workday: 20_000 },
       requestsOn: 6,
       leavers: { from: TODAY, days: 7 },
+      money: { expenseTypes: 1, advances: true },
     });
     expect(
       rules!.approvals.kinds.find(({ kind }) => kind === "EXPENSE"),
     ).toEqual({ kind: "EXPENSE", choice: "LEAD_HR" });
+    // Its own page lists what is off as well, to turn it on again.
+    const money = ready(await hr.call(HR_USER, settingsOverview.money, {}));
+    expect(money.categories.map(({ name }) => name).sort()).toEqual([
+      "Old type",
+      "Travel",
+    ]);
+    expect(money.advances).toMatchObject({ enabled: true, version: 1 });
     const types = ready(
       await hr.call(HR_USER, settingsOverview.requestTypes, {}),
     );

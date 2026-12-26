@@ -138,12 +138,14 @@ import { HrPeriodDetailScreen } from "./PeriodDetailScreen";
 import { HrPeriodsScreen } from "./PeriodsScreen";
 import { HrPersonScreen } from "./person/PersonScreen";
 import { HrProfileScreen } from "./ProfileScreen";
-import { HrRequestDetailScreen, HrRequestsScreen } from "./RequestsScreen";
+import { HrRequestDetailScreen } from "./RequestsScreen";
+import { HrRequestsScreen } from "./requests/RequestsPage";
 import { HrReviewScreen } from "./ReviewScreen";
 import { HrSettingsScreen } from "./SettingsScreen";
 import { HrShiftListScreen } from "./shifts/ShiftListScreen";
 import { HrShiftsScreen } from "./shifts/ShiftsScreen";
 import { HrShortcutCustomizeScreen } from "./ShortcutCustomizeScreen";
+import { TeamTodayScreen } from "./team/TeamTodayScreen";
 import { HrTodayScreen } from "./TodayScreen";
 
 const messages = messagesFor("th");
@@ -239,8 +241,26 @@ const PAGES: Readonly<
     () => "version=1",
     () => "version=1&focus=export",
   ],
-  profile: ["profile", () => <HrProfileScreen />],
-  requests: ["requests", () => <HrRequestsScreen />],
+  profile: [
+    "profile",
+    () => <HrProfileScreen />,
+    () => "",
+    () => "view=details",
+    () => "view=documents",
+  ],
+  requests: [
+    "requests",
+    () => <HrRequestsScreen />,
+    () => "",
+    () => "view=sent",
+    () => "kind=fix",
+    () => "kind=ot",
+    () => "kind=swap",
+    () => "kind=shift",
+    () => "kind=holiday",
+    () => "kind=expense",
+    () => "kind=advance",
+  ],
   "requests/[requestId]": [
     "requests",
     (r) => <HrRequestDetailScreen requestId={r.correction} />,
@@ -256,7 +276,16 @@ const PAGES: Readonly<
   ],
   "settings/shifts": ["shifts", () => <HrShiftListScreen />],
   shifts: ["shifts", () => <HrShiftsScreen />],
-  time: ["history", () => <HrHistoryScreen />],
+  team: ["team", () => <TeamTodayScreen />],
+  time: [
+    "history",
+    () => <HrHistoryScreen />,
+    () => "",
+    () => "month=2026-09",
+    (r) => `day=${r.day}`,
+    // The older list, for addresses made for it.
+    () => "from=2026-10-01&to=2026-10-31",
+  ],
   "time/[date]": ["day", (r) => <HrDayScreen businessDate={r.day} />],
   "time/periods": ["frozen", () => <HrFrozenPeriodsScreen />],
   "time/periods/[versionId]": [

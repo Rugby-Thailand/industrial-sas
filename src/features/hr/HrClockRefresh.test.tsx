@@ -114,13 +114,13 @@ it("Today renews server-time arguments across idle midnight while shell access s
   );
   expect(screen.getByTestId("access-date")).toHaveTextContent("2026-10-13");
   expect(
-    screen.getByRole("heading", { name: /Tuesday.*13 October 2026/ }),
+    screen.getByRole("heading", { name: "Tue 13 Oct" }),
   ).toBeInTheDocument();
   serverDate = "2026-10-14";
   act(() => vi.advanceTimersByTime(60_000));
   expect(screen.getByTestId("access-date")).toHaveTextContent("2026-10-14");
   expect(
-    screen.getByRole("heading", { name: /Wednesday.*14 October 2026/ }),
+    screen.getByRole("heading", { name: "Wed 14 Oct" }),
   ).toBeInTheDocument();
   expect(
     [...cache.keys()].filter((key) =>

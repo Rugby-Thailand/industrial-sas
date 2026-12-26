@@ -1,4 +1,5 @@
 import { pickMessages, type MessageNamespace } from "./clientMessages";
+import { barcodeScannerKeys } from "./finishedGoodsClientMessages";
 import type { MessageCatalogue } from "./messages";
 
 type HrMessageGroup = keyof MessageCatalogue["Hr"];
@@ -10,6 +11,8 @@ const timeFacts = ["duration", "noRecord", "status"] as const;
 type WorkflowMessages = {
   readonly hr: readonly HrMessageGroup[];
   readonly shared?: readonly Exclude<MessageNamespace, "Hr">[];
+  /** Opens the shared code scanner, which brings its own words. */
+  readonly scanner?: true;
   /** Names of permissions, without the rest of the Access screens. */
   readonly access?: readonly (keyof MessageCatalogue["Access"])[];
 };
@@ -20,17 +23,29 @@ const WORKFLOWS = {
   today: {
     hr: [
       "today",
+      "waiting",
+      "week",
+      "myRequests",
+      "groups",
+      "dayLine",
+      "ring",
       "news",
-      "plan",
-      "holidays",
+      "leave",
       "status",
       "write",
-      "homeUpdates",
-      "shortcuts",
     ],
+    scanner: true,
   },
   history: {
-    hr: ["history", "historySummary", ...calendar, ...timeFacts, "plan"],
+    hr: [
+      "month",
+      "dayLine",
+      "history",
+      "historySummary",
+      ...calendar,
+      ...timeFacts,
+      "plan",
+    ],
     shared: ["FilterCalendar", "Table"],
   },
   day: {
@@ -42,8 +57,15 @@ const WORKFLOWS = {
     shared: ["AuthorizationRefusal", "Table"],
   },
   requests: {
-    hr: ["requests", "day", ...calendar, ...timeFacts],
-    shared: ["FilterCalendar", "Pagination"],
+    hr: [
+      "requests",
+      "requestForm",
+      "myRequests",
+      "leave",
+      "write",
+      "day",
+      ...timeFacts,
+    ],
   },
   approvals: {
     hr: ["approvals", "leave", "form", "filterControls", "pager", "write"],
@@ -63,6 +85,18 @@ const WORKFLOWS = {
       "write",
     ],
     shared: ["FilterCalendar"],
+  },
+  team: {
+    hr: [
+      "team",
+      "groups",
+      "dayLine",
+      "leave",
+      "pager",
+      "sitePicker",
+      "form",
+      "write",
+    ],
   },
   employees: {
     hr: [
@@ -158,6 +192,7 @@ export function pickHrRouteMessages(
     hr,
     shared = [],
     access = [],
+    scanner,
   }: WorkflowMessages = WORKFLOWS[workflow];
   // Errors are keyed by the server response. Keep the complete shared error
   // group so a known code never falls through to UNKNOWN due to route scoping.
@@ -165,8 +200,16 @@ export function pickHrRouteMessages(
   const { Hr, Access } = pickMessages(catalogue, ["Hr", "Access"]);
   // Paged HR lists render the shared page controls.
   const paged = hr.includes("pager") ? (["Pagination"] as const) : [];
+  const { JobScan } = scanner ? pickMessages(catalogue, ["JobScan"]) : {};
   return {
     ...pickMessages(catalogue, ["App", "Panel", ...paged, ...shared]),
+    ...(JobScan === undefined
+      ? {}
+      : {
+          JobScan: Object.fromEntries(
+            barcodeScannerKeys.map((key) => [key, JobScan[key]]),
+          ),
+        }),
     Hr: Object.fromEntries(groups.map((group) => [group, Hr[group]])),
     ...(access.length > 0
       ? {

@@ -20,17 +20,13 @@ test("real Clerk identity resolves the seeded HR employee after reload", async (
   page,
 }) => {
   await page.goto("/en/hr/today");
-  await expect(
-    page.getByRole("heading", { name: "My day", exact: true }),
-  ).toBeVisible();
+  await expect(page.getByTestId("hr-today")).toBeVisible();
   const api = await convexAs(page);
   const before = await api.query("hr/self:today");
   expect(before.ok).toBe(true);
   expect(before.value.employee.code).toBe("EMP-DEMO-001");
   await page.reload();
-  await expect(
-    page.getByRole("heading", { name: "My day", exact: true }),
-  ).toBeVisible();
+  await expect(page.getByTestId("hr-today")).toBeVisible();
   expect(
     (await (await convexAs(page)).query("hr/self:today")).value.employee.id,
   ).toBe(before.value.employee.id);
@@ -101,7 +97,7 @@ test("employee Cancel consumes editor history and preserves locale query and has
   page,
 }) => {
   await page.goto("/en/hr/today?origin=hr-e2e#origin");
-  await page.getByRole("heading", { name: "My day", exact: true }).waitFor();
+  await page.getByTestId("hr-today").waitFor();
   // Real navigation establishes a document origin; no fabricated popstate.
   await page.goto("/en/hr/employees?q=EMP-DEMO-001#list");
   await openPerson(page, /Test account/);

@@ -210,6 +210,107 @@ describe("clock-in places", () => {
   });
 });
 
+describe("what a tap has to show", () => {
+  const asked = async (
+    hr: Awaited<ReturnType<typeof fixture>>,
+    date?: string,
+    code = "E001",
+  ) =>
+    await hr.call(
+      hr.person(code).subject,
+      clockPlaces.requirements,
+      date === undefined ? {} : { date },
+    );
+
+  it("asks for nothing until HR says so, then for the places that are open", async () => {
+    const hr = await fixture();
+    expect(await asked(hr)).toEqual({
+      ok: true,
+      placeRequired: false,
+      selfie: "OFF",
+      mobileOnly: false,
+      places: [],
+    });
+    saved(await hr.place());
+    saved(await hr.place({ name: "Old gate", status: "INACTIVE" }));
+    saved(await hr.settings(true, "OPTIONAL"));
+    expect(await asked(hr, dec(21))).toEqual({
+      ok: true,
+      placeRequired: true,
+      selfie: "OPTIONAL",
+      mobileOnly: false,
+      places: [{ name: "Main gate", method: "GPS", placeType: "FACTORY" }],
+    });
+  });
+
+  it("needs no place on an approved day elsewhere, as the clock itself decides", async () => {
+    const hr = await fixture();
+    saved(await hr.place());
+    saved(await hr.settings(true));
+    const { id: employeeId, userId } = hr.person();
+    await hr.world.t.run((ctx) =>
+      ctx.db.insert("hrRequests", {
+        orgId: hr.world.orgA,
+        number: "OF-202612-0001",
+        kind: "OFFSITE",
+        employeeId,
+        warehouseId: hr.siteId,
+        submittedByUserId: userId,
+        status: "APPROVED",
+        fromDate: dec(22),
+        toDate: dec(23),
+        reason: "Customer visit",
+        details: {
+          kind: "OFFSITE",
+          place: "HOME",
+          from: dec(22),
+          to: dec(23),
+        },
+        attachmentIds: [],
+        steps: [],
+        currentStep: 0,
+        revision: 1,
+        version: 1,
+        history: [],
+        submittedAt: Date.now(),
+        updatedAt: Date.now(),
+      } as never),
+    );
+    const required = async (date: string, code?: string) =>
+      ((await asked(hr, date, code)) as { placeRequired: boolean })
+        .placeRequired;
+    expect(await required(dec(21))).toBe(true);
+    expect(await required(dec(22))).toBe(false);
+    expect(await required(dec(23))).toBe(false);
+    expect(await required(dec(24))).toBe(true);
+    expect(await required(dec(22), "E002")).toBe(true);
+    // A date that is none falls back to today, which is the 21st.
+    expect(await required("tomorrow")).toBe(true);
+    expect(hr.codeOf(await hr.clockIn("E001", at(22, 8)))).toBe("WRITTEN");
+    expect(hr.codeOf(await hr.clockIn("E002", at(22, 8)))).toBe(
+      "CLOCK_PLACE_REQUIRED",
+    );
+  });
+
+  it("answers a repeated tap with the first result, and refuses its number for another place", async () => {
+    const hr = await fixture();
+    saved(await hr.place());
+    saved(await hr.settings(true));
+    const tap = { requestId: hrRequestId(), proof: { location: north(20) } };
+    const first = await hr.clockIn("E001", at(21, 8), tap);
+    saved(first);
+    expect(await hr.clockIn("E001", at(21, 8, 4), tap)).toEqual({
+      ...first,
+      replayed: true,
+    });
+    const other = { ...tap, proof: { location: north(30) } };
+    expect(hr.codeOf(await hr.clockIn("E001", at(21, 8, 5), other))).toBe(
+      "REQUEST_ARGUMENT_CONFLICT",
+    );
+    expect(await hr.rows("hrAttendanceEvents")).toHaveLength(1);
+  });
+});
+
 describe("fingerprint import", () => {
   const device = async (hr: Awaited<ReturnType<typeof fixture>>) => {
     const deviceId = saved(

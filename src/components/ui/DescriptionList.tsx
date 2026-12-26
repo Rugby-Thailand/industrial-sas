@@ -29,6 +29,7 @@ const BESIDE = {
  * - `columns`: label above value in as many columns as fit, for a few short
  *   facts such as sizes and times.
  * - `dense`: label beside value at every width, for narrow evidence cards.
+ * - `lines`: a page of facts, a ruled line each with the value at its end.
  * Callers supply the values, including units, already formatted.
  */
 export function DescriptionList({
@@ -38,11 +39,12 @@ export function DescriptionList({
   testId,
 }: {
   readonly items: readonly DescriptionItem[];
-  readonly layout?: "rows" | "grid" | "columns" | "dense";
+  readonly layout?: "rows" | "grid" | "columns" | "dense" | "lines";
   readonly className?: string;
   readonly testId?: string;
 }) {
   const beside = layout === "rows" || layout === "grid";
+  const lines = layout === "lines";
   const twoColumns = layout === "grid" && items.length > 1;
   const wide = (item: DescriptionItem) =>
     item.fullWidth && (twoColumns || layout === "columns");
@@ -57,7 +59,7 @@ export function DescriptionList({
     >
       <dl
         className={cn(
-          "grid",
+          lines ? "divide-y divide-border" : "grid",
           beside && ["gap-y-2", BESIDE.list],
           beside && (twoColumns ? "grid-cols-2 gap-x-4" : "grid-cols-1"),
           layout === "columns" && [
@@ -79,13 +81,15 @@ export function DescriptionList({
             }
             className={cn(
               layout === "dense" ? "contents" : "min-w-0",
+              lines && "flex min-h-12 items-center gap-3 py-2 leading-6",
               beside && BESIDE.pair,
               wide(item) && "col-span-full",
             )}
           >
             <dt
               className={cn(
-                "break-words text-muted",
+                "text-muted",
+                lines ? "shrink-0" : "break-words",
                 beside && BESIDE.label,
                 layout === "columns" && STACKED.label,
               )}
@@ -94,7 +98,10 @@ export function DescriptionList({
             </dt>
             <dd
               className={cn(
-                "min-w-0 font-medium break-words text-text",
+                "min-w-0 text-text",
+                lines
+                  ? "ml-auto text-right wrap-anywhere"
+                  : "font-medium break-words",
                 beside && BESIDE.value,
                 layout === "columns" && STACKED.value,
               )}

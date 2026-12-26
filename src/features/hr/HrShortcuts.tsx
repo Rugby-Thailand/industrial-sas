@@ -1,6 +1,5 @@
 "use client";
 
-import { useQuery } from "@/lib/convex/react";
 import {
   CalendarDays,
   Bell,
@@ -10,19 +9,11 @@ import {
   ClipboardList,
   Clock,
   History,
-  Settings2,
   UserRound,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { OutcomeGate } from "@/components/system/DataGate";
-import { Notice } from "@/components/ui/Notice";
-import { SectionHeader } from "@/components/ui/SectionHeader";
-import { buttonVariants } from "@/components/ui/buttonVariants";
-import { Link } from "@/i18n/navigation";
-import { hrRefs } from "@/lib/convex/hrApi";
 import { ROUTES } from "@/lib/navigation";
-import { cn } from "@/lib/utils";
 
 import { HrActionCard } from "./HrActionCard";
 
@@ -73,7 +64,7 @@ export interface HrShortcutPreference {
   readonly visible: boolean;
 }
 
-/** The same real action cards in the home view and customization preview. */
+/** The chosen menus as cards, in the order the person gave them. */
 export function HrShortcutCards({
   shortcuts,
   preview = false,
@@ -103,40 +94,5 @@ export function HrShortcutCards({
         );
       })}
     </div>
-  );
-}
-
-export function HrShortcuts() {
-  const t = useTranslations("Hr.shortcuts");
-  const preferences = useQuery(hrRefs.shortcutPreferences, {});
-  return (
-    <section aria-labelledby="hr-shortcuts-heading" className="space-y-section">
-      <SectionHeader
-        id="hr-shortcuts-heading"
-        title={t("homeTitle")}
-        actions={
-          <Link
-            id="hr-customize-shortcuts"
-            href={ROUTES.hrCustomize}
-            className={cn(
-              buttonVariants({ variant: "link" }),
-              "px-0 dense:px-0",
-            )}
-          >
-            <Settings2 aria-hidden="true" className="size-4" />
-            {t("customize")}
-          </Link>
-        }
-      />
-      <OutcomeGate outcome={preferences}>
-        {({ value }) =>
-          value.ok ? (
-            <HrShortcutCards shortcuts={value.shortcuts} />
-          ) : (
-            <Notice tone="neutral" title={t("notLinked")} />
-          )
-        }
-      </OutcomeGate>
-    </section>
   );
 }

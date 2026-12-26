@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Dialog,
   DialogContent,
@@ -15,6 +15,14 @@ import { ScanIcon } from "@/components/ui/ScanIcon";
 import { BarcodeCameraBox } from "./BarcodeCameraBox";
 import { useBarcodeScannerText } from "./scopedText";
 
+interface CodeCameraProps {
+  readonly label: string;
+  readonly hint: string;
+  /** Answers with what the code did, for `keepOpen`. */
+  readonly onCode: (code: string) => string | void;
+  readonly keepOpen?: boolean;
+}
+
 /**
  * A button that opens the camera and reads one code or, with `keepOpen`, one
  * after the other. What the last code did is said under the picture.
@@ -26,35 +34,22 @@ export function CodeCameraButton({
   keepOpen = false,
   disabled = false,
   className,
-}: {
-  readonly label: string;
-  readonly hint: string;
-  /** Answers with what the code did, for `keepOpen`. */
-  readonly onCode: (code: string) => string | void;
-  readonly keepOpen?: boolean;
+}: CodeCameraProps & {
   readonly disabled?: boolean;
   readonly className?: string;
 }) {
-  const t = useBarcodeScannerText();
   const [open, setOpen] = useState(false);
-  const [said, setSaid] = useState<string>();
-  const completion = useRef<DialogCompletionHandle>(null);
-  function read(code: string) {
-    if (keepOpen) setSaid(onCode(code) ?? undefined);
-    else
-      completion.current?.complete(() => {
-        setOpen(false);
-        onCode(code);
-      });
-  }
   return (
-    <Dialog
+    <CodeCameraDialog
+      label={label}
+      hint={hint}
+      keepOpen={keepOpen}
       open={open}
-      onOpenChange={(next) => {
-        setSaid(undefined);
-        setOpen(next);
+      onOpenChange={setOpen}
+      onCode={(code) => {
+        if (!keepOpen) setOpen(false);
+        return onCode(code);
       }}
-      completionRef={completion}
     >
       <DialogTrigger asChild>
         <IconButton
@@ -66,6 +61,58 @@ export function CodeCameraButton({
           <ScanIcon aria-hidden="true" />
         </IconButton>
       </DialogTrigger>
+    </CodeCameraDialog>
+  );
+}
+
+/**
+ * The same camera for a caller that opens it itself. Without `keepOpen` the
+ * caller closes it when `onCode` answers; its Back entry is gone by then.
+ */
+export function CodeCameraDialog({
+  label,
+  hint,
+  onCode,
+  keepOpen = false,
+  open,
+  onOpenChange,
+  children,
+}: CodeCameraProps & {
+  readonly open: boolean;
+  readonly onOpenChange: (open: boolean) => void;
+  /** What opens it, when that is a button of its own. */
+  readonly children?: ReactNode;
+}) {
+  const t = useBarcodeScannerText();
+  const [said, setSaid] = useState<string>();
+  const completion = useRef<DialogCompletionHandle>(null);
+  // Going Back for a code that was read is not the person closing the camera.
+  const reading = useRef(false);
+  useEffect(() => {
+    reading.current = false;
+  }, [open]);
+  function read(code: string) {
+    if (keepOpen) setSaid(onCode(code) ?? undefined);
+    else {
+      reading.current = true;
+      completion.current?.complete(
+        () => void onCode(code),
+        () => {
+          reading.current = false;
+        },
+      );
+    }
+  }
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        setSaid(undefined);
+        if (next || !reading.current) onOpenChange(next);
+      }}
+      completionRef={completion}
+    >
+      {children}
       <DialogContent size="camera" closeLabel={t("closeCamera")}>
         <DialogHeader>
           <DialogTitle>{label}</DialogTitle>

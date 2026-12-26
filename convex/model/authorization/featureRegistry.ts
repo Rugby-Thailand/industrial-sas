@@ -258,6 +258,9 @@ export const FEATURE_REGISTRY = {
       hr("payrollSlips"),
       hr("requests"),
       hr("requestReads"),
+      hr("myRequests"),
+      hr("requestForm"),
+      hr("standIns"),
       hr("inbox"),
       hr("ownStandIns"),
       hr("attachments"),
@@ -273,6 +276,7 @@ export const FEATURE_REGISTRY = {
       hr("timeResults"),
       // A stand-in reviews a team's time with self access (`reach.ts`).
       hr("reach"),
+      hr("teamToday"),
       hr("review"),
       hr("timeReports"),
       hr("search"),
@@ -289,6 +293,7 @@ export const FEATURE_REGISTRY = {
       hr("leave"),
       hr("timeResults"),
       hr("timeReports"),
+      hr("teamToday"),
     ],
     cells: { reviewTeam: "hr.team.review" },
     alsoGates: {
@@ -402,7 +407,12 @@ export const FEATURE_REGISTRY = {
     route: "/hr/periods",
     section: "hr",
     scope: "ORG",
-    modules: [hr("periods"), hr("periodClose"), hr("timeExport")],
+    modules: [
+      hr("periods"),
+      hr("periodReadiness"),
+      hr("periodClose"),
+      hr("timeExport"),
+    ],
     cells: {
       closePeriod: "hr.period.close",
       exportPeriod: "hr.period.export",

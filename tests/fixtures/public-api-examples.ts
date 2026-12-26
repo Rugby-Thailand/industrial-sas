@@ -599,6 +599,11 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   example("hr/shiftPatterns:list", "query", (w) => ({
     warehouseId: w.warehouses.alphaA,
   })),
+  example("hr/myRequests:list", "query", () => ({})),
+  example("hr/periodReadiness:open", "query", () => ({})),
+  example("hr/requestForm:route", "query", () => ({ kind: "TIME_FIX" })),
+  example("hr/standIns:active", "query", () => ({})),
+  example("hr/teamToday:groups", "query", () => ({})),
   example("hr/timeExport:download", "mutation", () => ({
     requestId: "coverage-hr-time-export",
     report: "TIME",

@@ -13,6 +13,8 @@ import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import { useOperationLifecycle } from "@/hooks/useOperationLifecycle";
 import { sessionPreferences } from "@/lib/browser/storage";
 
+import { decodeClockProof, type ClockProof } from "./today/clockProof";
+
 type Send = (requestId: string) => Promise<unknown>;
 type Recovery = {
   readonly operation: string;
@@ -213,7 +215,9 @@ function operationFor(intent: string): string | undefined {
     ["access:", "hr.access.set"],
     ["decision:", "hr.correction.decide"],
     ["dispose:", "hr.attendance.dispose"],
+    ["team-remind:", "hr.teamToday.remind"],
     ["correction:", "hr.correction.submit"],
+    ["correction-withdraw:", "hr.correction.withdraw"],
     ["period:create:", "hr.period.create"],
     ["period:close:", "hr.period.beginClose"],
     ["period:publish:", "hr.period.closeVersion"],
@@ -228,6 +232,9 @@ function operationFor(intent: string): string | undefined {
     ["leave-resubmit:", "hr.leave.resubmit"],
     ["leave-submit:", "hr.leave.submit"],
     ["leave-cancel:", "hr.leave.cancel"],
+    ["request-submit:", "hr.request.submit"],
+    ["request-resubmit:", "hr.request.resubmit"],
+    ["request-cancel:", "hr.request.cancel"],
     ["leave-renewal:", "hr.leave.renewEntitlements"],
     ["leave-review:", "hr.leave.decide"],
     ["leave-adjust:", "hr.leave.adjust"],
@@ -253,6 +260,8 @@ function operationFor(intent: string): string | undefined {
     ["work-rules-void:", "hr.workRules.void"],
     ["approval-flow:", "hr.approvalFlow.save"],
     ["request-setting:", "hr.requestSettings.save"],
+    ["expense-category:", "hr.expenseCategory.save"],
+    ["advance-settings", "hr.advanceSettings.save"],
     ["people-policy", "hr.peoplePolicy.save"],
     ["clock-place:", "hr.clockPlace.save"],
     ["clock-settings:", "hr.clockSettings.save"],
@@ -483,16 +492,19 @@ export function useHrWrite<Value = Record<string, unknown>, Payload = never>(
 }
 
 /**
- * The only write payload persisted by this module. Clock mutations currently
- * accept {requestId, expectedBusinessDate}; employeeId + scope are replay guards, never
- * substitute for server authorization. Do not widen this to form evidence,
- * salary values, documents or generic mutation callbacks.
+ * The only write payload persisted by this module. Clock mutations accept
+ * {requestId, expectedBusinessDate, proof}; employeeId + scope are replay
+ * guards, never substitute for server authorization. The proof is kept only
+ * until the server answers. Do not widen this to form evidence, salary
+ * values, documents or generic mutation callbacks.
  */
 export interface HrClockCommand {
   readonly kind: "CLOCK_IN" | "CLOCK_OUT";
   readonly employeeId: string;
   readonly expectedBusinessDate: string;
   readonly requestId: string;
+  /** Sent again exactly as it was: another place is another command. */
+  readonly proof?: ClockProof;
 }
 interface StoredClockCommand extends HrClockCommand {
   readonly schema: 1;
@@ -512,8 +524,10 @@ const clockOwners = new Map<string, ClockOwner>();
 
 function decodeClockCommand(value: unknown): StoredClockCommand | null {
   if (typeof value !== "object" || value === null) return null;
-  const row = value as Record<string, unknown>;
+  const { proof: sent, ...row } = value as Record<string, unknown>;
+  const proof = sent === undefined ? undefined : decodeClockProof(sent);
   if (
+    proof === null ||
     Object.keys(row).sort().join(",") !==
       "employeeId,expectedBusinessDate,kind,requestId,schema,scope" ||
     row.schema !== 1 ||
@@ -537,6 +551,7 @@ function decodeClockCommand(value: unknown): StoredClockCommand | null {
     expectedBusinessDate: row.expectedBusinessDate,
     kind: row.kind,
     requestId: row.requestId,
+    ...(proof === undefined ? {} : { proof }),
   };
 }
 function readClockRecord() {
@@ -677,7 +692,10 @@ export function useHrClockWrite<Value = Record<string, unknown>>(
     snapshot,
   ) as HrWriteState<Value>;
   const run = useCallback(
-    async (kind?: HrClockCommand["kind"]): Promise<HrWriteState<Value>> => {
+    async (
+      kind?: HrClockCommand["kind"],
+      proof?: ClockProof,
+    ): Promise<HrWriteState<Value>> => {
       if (clockOwners.get(scope) !== owner || !capture()())
         return { kind: "IDLE" };
       if (owner.state.kind === "PENDING") return { kind: "PENDING" };
@@ -709,6 +727,7 @@ export function useHrClockWrite<Value = Record<string, unknown>>(
           expectedBusinessDate: businessDate,
           kind,
           requestId: crypto.randomUUID(),
+          ...(proof === undefined ? {} : { proof }),
         };
         if (!sessionPreferences.write(CLOCK_STORAGE_KEY, command)) {
           const refused = {
@@ -730,6 +749,7 @@ export function useHrClockWrite<Value = Record<string, unknown>>(
             employeeId: command.employeeId,
             expectedBusinessDate: command.expectedBusinessDate,
             requestId: command.requestId,
+            ...(command.proof === undefined ? {} : { proof: command.proof }),
           }),
         );
       } catch (error) {

@@ -7,6 +7,7 @@ import {
   queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
+import { isIsoDate } from "../model/hr/calendar";
 import {
   qrWindowEndsAt,
   validCoordinates,
@@ -18,6 +19,7 @@ import {
   MAX_SITE_PLACES,
   clockSettingsOf,
   sitePlaces,
+  worksElsewhere,
   type ClockPlace,
 } from "./clockEvidence";
 import { workRulesOn } from "./dayResults";
@@ -82,26 +84,33 @@ export const list = queryWithOrg({
   },
 });
 
-/** What the signed-in employee has to show at their next punch. */
+/**
+ * What the signed-in employee has to show at their next punch. `date` is the
+ * working day it counts for: an approved day elsewhere needs no place.
+ */
 export const requirements = queryWithOrg({
-  args: { clockRefresh: v.optional(v.number()) },
+  args: { clockRefresh: v.optional(v.number()), date: v.optional(v.string()) },
   returns: v.any(),
   permissionCode: HR_PERMISSION.selfAccess,
   target: { table: "hrClockSettings" },
-  handler: async (ctx) => {
+  handler: async (ctx, args) => {
     const employee = await linkedEmployee(ctx);
     if (employee === null) return { ok: false as const, code: "HR_NOT_LINKED" };
     const clock = orgClock(ctx);
     if (clock === null)
       return { ok: false as const, code: "TIMEZONE_UNSUPPORTED" };
+    const date =
+      args.date !== undefined && isIsoDate(args.date) ? args.date : clock.today;
     const [places, settings, rules] = await Promise.all([
       sitePlaces(ctx, employee.warehouseId),
       clockSettingsOf(ctx, employee.warehouseId),
-      workRulesOn(ctx, clock.today),
+      workRulesOn(ctx, date),
     ]);
     return {
       ok: true as const,
-      placeRequired: settings?.placeRequired ?? false,
+      placeRequired:
+        settings?.placeRequired === true &&
+        !(await worksElsewhere(ctx, employee._id, date)),
       selfie: settings?.selfie ?? ("OFF" as const),
       mobileOnly: rules?.attendance.mobileOnly ?? false,
       places: places

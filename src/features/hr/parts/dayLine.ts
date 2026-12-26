@@ -37,6 +37,8 @@ export type MarkKind =
   | "LATE"
   /** Clocked in, and the end is not known. */
   | "MISSING"
+  /** Time somebody asks to add. */
+  | "ADDED"
   | "LEAVE"
   /** Nobody was there. */
   | "NOBODY";

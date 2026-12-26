@@ -26,14 +26,21 @@ test("clock events and server times survive reload", async ({ page }, info) => {
   }
   if (today.nextAction === "CLOCK_OUT") {
     await page.getByRole("button", { name: "Clock out", exact: true }).click();
-    await expect(page.getByText("Clocked out", { exact: true })).toBeVisible();
+    // Before the end of the shift, or just after clocking in, it asks once.
+    const early = page.getByTestId("hr-clock-early");
+    if (today.expectedClockOutAt > Date.now() || writes > 0)
+      await early
+        .getByRole("button", { name: "Clock out", exact: true })
+        .click();
+    await expect(page.getByTestId("hr-clock-saved")).toBeVisible();
     writes += 1;
   }
   const recorded = (await (await convexAs(page)).query("hr/self:today")).value;
   expect(recorded.state).toBe("CLOCKED_OUT");
   expect(recorded.clockOutAt).toBeGreaterThanOrEqual(recorded.clockInAt);
   await page.reload();
-  await expect(page.getByText("Clocked out", { exact: true })).toBeVisible();
+  await expect(page.getByTestId("hr-today")).toBeVisible();
+  await expect(page.getByTestId("hr-clock-action")).toHaveCount(0);
   const reloaded = (await (await convexAs(page)).query("hr/self:today")).value;
   expect([reloaded.clockInAt, reloaded.clockOutAt]).toEqual([
     recorded.clockInAt,

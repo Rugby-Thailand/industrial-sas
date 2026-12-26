@@ -23,6 +23,7 @@ const live = vi.hoisted(() => ({
   version: 0,
   listeners: new Set<() => void>(),
   read: (_name: string, _args: unknown): unknown => ({ state: "PENDING" }),
+  once: async (_name: string, _args: unknown): Promise<unknown> => undefined,
 }));
 
 let ask: (name: string, args: Args) => Promise<unknown>;
@@ -72,6 +73,22 @@ live.read = (name, args) => {
   return mine.get(key);
 };
 
+// A question asked once is waited for too, so none runs on as the next person.
+live.once = async (name, args) => {
+  const mine = waiting;
+  const asking = answer(name, args as Args);
+  const settled = asking.then(
+    () => undefined,
+    () => undefined,
+  );
+  mine.add(settled);
+  try {
+    return await asking;
+  } finally {
+    mine.delete(settled);
+  }
+};
+
 vi.mock("convex/react", async (importOriginal) => {
   const { getFunctionName } = await import("convex/server");
   const { useSyncExternalStore } = await import("react");
@@ -89,7 +106,7 @@ vi.mock("convex/react", async (importOriginal) => {
   };
   const client = {
     query: (reference: Reference, args: Args) =>
-      answer(getFunctionName(reference), args ?? {}),
+      live.once(getFunctionName(reference), args ?? {}),
   };
   return {
     ...(await importOriginal<object>()),

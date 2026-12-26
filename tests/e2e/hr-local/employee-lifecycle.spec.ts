@@ -198,9 +198,7 @@ test("employee payment and profile are denied to own local employee role with ex
   page,
 }) => {
   await page.goto("/en/hr/today");
-  await expect(
-    page.getByRole("heading", { name: "My day", exact: true }),
-  ).toBeVisible();
+  await expect(page.getByTestId("hr-today")).toBeVisible();
   const api = await convexAs(page);
   const id = (await api.query("hr/self:today")).value.employee.id;
   const roles = (roleKeys: string[]) =>

@@ -969,6 +969,7 @@ describe("settings sections", () => {
         "places",
         "overtime",
         "leavers",
+        "money",
         "rest",
       ].map((section) => `/hr/settings?section=${section}`),
     );
@@ -978,6 +979,17 @@ describe("settings sections", () => {
 
 describe("today", () => {
   function today(overrides: Record<string, unknown> = {}) {
+    state.queries.set(ref(hrRefs.clockRequirements), {
+      ok: true,
+      requestId: "q",
+      value: {
+        ok: true,
+        placeRequired: false,
+        selfie: "OFF",
+        mobileOnly: false,
+        places: [],
+      },
+    });
     state.queries.set(ref(hrRefs.today), {
       ok: true,
       requestId: "q",
@@ -1003,7 +1015,7 @@ describe("today", () => {
     });
   }
 
-  it("leads with the state, recorded times and next action, with the result beside the action", async () => {
+  it("leads with the recorded time and next action, with the result beside the action", async () => {
     today();
     mutation(hrRefs.clockOut).mockRejectedValue(new Error("Connection lost"));
     renderWithIntl(<HrTodayScreen />, { locale: "en" });
@@ -1011,11 +1023,11 @@ describe("today", () => {
     expect(screen.getByTestId("hr-today-state")).toHaveTextContent(
       "Clocked in",
     );
-    expect(screen.getByTestId("hr-today-in")).toHaveTextContent("08:23");
-    expect(screen.getByTestId("hr-today-out")).toHaveTextContent("--:--");
-    expect(follows(screen.getByTestId("hr-today-out"), action)).toBe(true);
-    // Secondary plan detail comes after the action, not before it.
-    expect(follows(action, screen.getByText("Planned shift"))).toBe(true);
+    expect(screen.getByTestId("hr-today-state")).toHaveTextContent("08:23");
+    // What waits comes after the action, not before it.
+    expect(
+      follows(action, screen.getByRole("region", { name: "Waiting for you" })),
+    ).toBe(true);
     fireEvent.click(action);
     const group = screen.getByTestId("hr-today-action");
     expect(
@@ -1043,9 +1055,10 @@ describe("today", () => {
       "link",
       { name: "Request a correction" },
     );
+    // The request form opens with the day filled in.
     expect(link).toHaveAttribute(
       "href",
-      "/hr/time/2026-10-08?focus=correction",
+      "/hr/requests?kind=fix&date=2026-10-08",
     );
     expect(
       within(screen.getByTestId("hr-open-day")).getByText(/08:29/),

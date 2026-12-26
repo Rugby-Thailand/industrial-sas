@@ -35,6 +35,8 @@ vi.mock("convex/react", async () => {
           return state.reconcile;
         case "hr/preferences:save":
           return state.savePreferences;
+        case "hr/attachments:beginUpload":
+          return vi.fn();
         default:
           throw new Error(`Unexpected mutation: ${name(reference)}`);
       }
@@ -113,6 +115,17 @@ beforeEach(() => {
   // Freeze the actual backend clock without changing asynchronous RTL timers.
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-10-12T02:00:00Z"));
+  // A workplace without rules of its own, as the backend answers for one.
+  state.queries[getFunctionName(hrRefs.clockRequirements)] = {
+    ok: true,
+    value: {
+      ok: true,
+      placeRequired: false,
+      selfie: "OFF",
+      mobileOnly: false,
+      places: [],
+    },
+  };
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -170,7 +183,11 @@ it("a fresh clock-in after remount on the next day must record the new day", asy
   const fresh = await backend.query(hrRefs.today, {});
   const receipt = screen.getByTestId("hr-clock-saved").textContent;
   expect(state.clockIn.mock.calls[2]![0].requestId).not.toBe(oldId);
-  expect(receipt).toContain("13 October 2026");
+  expect(receipt).toContain("Clocked in at");
+  // The page is named after the day the receipt belongs to.
+  expect(
+    screen.getByRole("heading", { name: "Tue 13 Oct" }),
+  ).toBeInTheDocument();
   expect(answer).toMatchObject({
     ok: true,
     value: { written: true, businessDate: "2026-10-13", replayed: false },

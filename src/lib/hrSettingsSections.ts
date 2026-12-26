@@ -10,6 +10,7 @@ export const SETTINGS_RULES = [
   "places",
   "overtime",
   "leavers",
+  "money",
 ] as const;
 export type SettingsRule = (typeof SETTINGS_RULES)[number];
 

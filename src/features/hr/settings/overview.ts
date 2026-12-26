@@ -26,6 +26,7 @@ export interface SettingsRules {
   readonly places: readonly { readonly name: string; readonly set: boolean }[];
   readonly devices: number;
   readonly leavers: { readonly from: string | null; readonly days: number };
+  readonly money: { readonly expenseTypes: number; readonly advances: boolean };
   readonly company: string | null;
   readonly branches: number;
   readonly departments: number;

@@ -70,7 +70,7 @@ import { HrNotificationsScreen } from "./NotificationsScreen";
 import { HrPayslipImportScreen } from "./PayslipImportScreen";
 import { HrPeriodsScreen } from "./PeriodsScreen";
 import { HrProfileScreen } from "./ProfileScreen";
-import { HrRequestsScreen } from "./RequestsScreen";
+import { HrRequestsScreen } from "./requests/RequestsPage";
 import { HrReviewScreen } from "./ReviewScreen";
 import { HrSettingsScreen } from "./SettingsScreen";
 import { HrShiftListScreen } from "./shifts/ShiftListScreen";
@@ -156,10 +156,24 @@ describe("HR page Back", () => {
     },
   );
 
+  it.each([
+    ["/hr/time", HrHistoryScreen],
+    ["/hr/holidays", HrHolidaysScreen],
+    ["/hr/profile?view=details", HrProfileScreen],
+    ["/hr/profile?view=documents", HrProfileScreen],
+  ] as const)("%s opened directly goes back to Me", (path, Screen) => {
+    open(path, Screen);
+    fireEvent.click(backButton()!);
+    expect(state.replace).toHaveBeenCalledWith("/hr/profile");
+    expect(state.back).not.toHaveBeenCalled();
+  });
+
   it.each(
     SCREENS.filter(
       ([path]) =>
         ![
+          "/hr/time",
+          "/hr/holidays",
           "/hr/time/periods",
           "/hr/time/periods/version-1",
           "/hr/leave/request-1",

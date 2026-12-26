@@ -32,10 +32,12 @@ export {
   hrPeriodPath,
   hrPersonPath,
   isHrPath,
+  mePath,
   movedEmployeeLink,
   PERSON_TABS,
   type PersonTab,
   readEmployeesUrl,
+  readMeView,
 } from "./navigationHr";
 import {
   type EmployeeFocus,

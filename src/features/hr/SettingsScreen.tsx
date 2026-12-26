@@ -33,6 +33,7 @@ import { DocumentNumbers } from "./settings/DocumentNumbers";
 import { HolidaysSettings } from "./settings/HolidaysSettings";
 import { LateRules } from "./settings/LateRules";
 import { LeaverRules } from "./settings/LeaverRules";
+import { MoneySettings } from "./settings/MoneySettings";
 import { OvertimeRules } from "./settings/OvertimeRules";
 import { ReminderRules } from "./settings/ReminderRules";
 import { RequestTypes } from "./settings/RequestTypes";
@@ -127,6 +128,8 @@ function SettingsPage({
       return <OvertimeRules />;
     case "leavers":
       return <LeaverRules />;
+    case "money":
+      return <MoneySettings />;
     case "reminders":
       return <ReminderRules />;
     case "documents":

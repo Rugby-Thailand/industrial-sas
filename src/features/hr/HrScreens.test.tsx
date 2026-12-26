@@ -1,10 +1,4 @@
-import {
-  act,
-  fireEvent,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getFunctionName } from "convex/server";
 
@@ -29,6 +23,7 @@ const state = vi.hoisted(() => ({
 
 vi.mock("convex/react", async () => {
   const { getFunctionName: name } = await import("convex/server");
+  const client = { query: () => new Promise(() => undefined) };
   return {
     useQuery: (reference: Parameters<typeof name>[0], args: unknown) =>
       args === "skip" ? undefined : state.queries.get(name(reference)),
@@ -38,12 +33,18 @@ vi.mock("convex/react", async () => {
       return state.mutations.get(key);
     },
     useConvexAuth: () => ({ isLoading: false, isAuthenticated: true }),
+    // What is read once on opening; no answer here says anything about time.
+    useConvex: () => client,
   };
 });
 vi.mock("@/components/providers/HrAccessProvider", () => ({
   useHrAccess: () => state.access,
   useHrCan: (code: string) =>
     (state.access.permissions as string[]).includes(code),
+}));
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<object>()),
+  useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...props }: { href: string; children: unknown }) => (
@@ -82,6 +83,17 @@ const plan = {
 };
 
 function today(overrides: Record<string, unknown> = {}) {
+  state.queries.set(ref(hrRefs.clockRequirements), {
+    ok: true,
+    requestId: "q",
+    value: {
+      ok: true,
+      placeRequired: false,
+      selfie: "OFF",
+      mobileOnly: false,
+      places: [],
+    },
+  });
   state.queries.set(ref(hrRefs.today), {
     ok: true,
     requestId: "q",
@@ -190,9 +202,6 @@ describe("Today clock action (HR-020 – HR-023, A14)", () => {
     expect(await screen.findByTestId("hr-clock-saved")).toHaveTextContent(
       "Clocked in at 08:23",
     );
-    expect(
-      screen.getByRole("link", { name: "View time history" }),
-    ).toHaveAttribute("href", "/hr/time");
   });
 
   it("keeps the request ID after a lost response and reuses it on retry", async () => {
@@ -243,7 +252,17 @@ describe("Today clock action (HR-020 – HR-023, A14)", () => {
   });
 
   it("explains unlinked accounts and unresolved earlier days instead of offering a clock action", () => {
-    today({ state: "NOT_LINKED" });
+    const permissions = state.access.permissions;
+    today({ state: "NOT_LINKED", nextAction: "NONE" });
+    // Whoever looks after others needs no record; only the clock goes.
+    const lead = renderWithIntl(<HrTodayScreen />, {
+      hrWorkflow: "today",
+      locale: "en",
+    });
+    expect(screen.queryByTestId("hr-not-linked")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("hr-today-action")).not.toBeInTheDocument();
+    lead.unmount();
+    state.access.permissions = ["hr.self.access"];
     const view = renderWithIntl(<HrTodayScreen />, {
       hrWorkflow: "today",
       locale: "en",
@@ -251,6 +270,7 @@ describe("Today clock action (HR-020 – HR-023, A14)", () => {
     expect(screen.getByTestId("hr-not-linked")).toBeInTheDocument();
     expect(screen.queryByTestId("hr-clock-action")).not.toBeInTheDocument();
     view.unmount();
+    state.access.permissions = permissions;
     today({
       state: "UNRESOLVED_OPEN",
       nextAction: "NONE",
@@ -525,11 +545,11 @@ describe("own profile (HR-012)", () => {
   });
 
   it.each([
-    ["en", "Employee code", "Workplace"],
-    ["th", "รหัสพนักงาน", "สถานที่ทำงาน"],
+    ["en", "Employee code", "Position", "Workplace", "Forklift driver"],
+    ["th", "รหัสพนักงาน", "ตำแหน่ง", "สถานที่ทำงาน", "คนขับโฟล์คลิฟท์"],
   ] as const)(
-    "shows the employee code and full site once in the %s profile card",
-    (locale, codeLabel, siteLabel) => {
+    "shows each fact of my job once in %s",
+    (locale, codeLabel, positionLabel, siteLabel, position) => {
       state.queries.set(ref(hrRefs.profile), {
         ok: true,
         requestId: "q",
@@ -543,19 +563,22 @@ describe("own profile (HR-012)", () => {
             displayName: "Somchai Jaidee",
             status: "ACTIVE",
             site: { id: "w1", code: "HQ", name: "Head office" },
+            position: { name: "คนขับโฟล์คลิฟท์", nameEn: "Forklift driver" },
+            department: null,
+            supervisorName: null,
             employmentStartDate: "2026-01-05",
           },
         },
       });
+      window.history.replaceState({}, "", `/${locale}/hr/profile?view=details`);
       renderWithIntl(<HrProfileScreen />, { hrWorkflow: "profile", locale });
-      const card = screen.getByRole("region", { name: "Somchai Jaidee" });
-      expect(within(card).getAllByText(/EMP-001/)).toHaveLength(1);
-      expect(within(card).getAllByText(/Head office/)).toHaveLength(1);
-      // The remaining facts keep their labels and the complete site identity.
       const fact = (label: string) =>
-        within(card).getByText(label, { selector: "dt" }).nextElementSibling;
+        screen.getByText(label).closest("dt")!.nextElementSibling;
       expect(fact(codeLabel)).toHaveTextContent("EMP-001");
+      expect(fact(positionLabel)).toHaveTextContent(position);
       expect(fact(siteLabel)).toHaveTextContent("HQ · Head office");
+      expect(screen.getAllByText(/EMP-001/)).toHaveLength(1);
+      expect(screen.getAllByText(/Head office/)).toHaveLength(1);
     },
   );
 });

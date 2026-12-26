@@ -598,14 +598,19 @@ export function LeaveCancel({
   );
 }
 
-function RenewEntitlements({
+export function RenewEntitlements({
   employeeId,
   asOf,
+  brief = false,
 }: {
   readonly employeeId: string;
   readonly asOf?: string;
+  /** The button alone, where the page already says what is missing. */
+  readonly brief?: boolean;
 }) {
   const t = useTranslations("Hr.leave");
+  const locale = useLocale();
+  const date = asOf ? formatBusinessDate(asOf, locale) : "";
   const renew = useMutation(hrRefs.renewLeaveEntitlements);
   const write = useHrWrite(
     `leave-renewal:${employeeId}${asOf ? ":" + asOf : ""}`,
@@ -613,19 +618,22 @@ function RenewEntitlements({
   usePendingGuard(write.pending);
   return (
     <div className="space-y-3">
-      <p className="text-sm text-muted">
-        {asOf ? t("prepareHint", { date: asOf }) : t("renewHint")}
-      </p>
+      {brief ? null : (
+        <p className="text-sm text-muted">
+          {asOf ? t("prepareHint", { date }) : t("renewHint")}
+        </p>
+      )}
       <Button
         disabled={write.locked}
         type="button"
+        {...(brief ? { variant: "outline" as const } : {})}
         onClick={() =>
           void write.submit((requestId) =>
             renew({ requestId, ...(asOf ? { asOf } : {}) }),
           )
         }
       >
-        {asOf ? t("prepareAllowance", { date: asOf }) : t("renew")}
+        {asOf ? t("prepareAllowance", { date }) : t("renew")}
       </Button>
       <WriteFeedback state={write.state} onRetry={() => void write.retry()} />
     </div>

@@ -26,7 +26,7 @@ import { Toolbar } from "@/components/ui/Toolbar";
 import { Link } from "@/i18n/navigation";
 import type { RefValue } from "@/lib/convex/clientRef";
 import { hrRefs } from "@/lib/convex/hrApi";
-import { useUrlBackedState } from "@/lib/deepLink";
+import { useQueryParams, useUrlBackedState } from "@/lib/deepLink";
 import { HR_CODES, ROUTES, hrDayPath } from "@/lib/navigation";
 
 import { addDays, formatBusinessDate } from "./format";
@@ -43,6 +43,7 @@ import {
 } from "./HrShared";
 import { HrActionCard } from "./HrActionCard";
 import { useHrListCriteria } from "./HrListCriteria";
+import { TimeMonth } from "./me/TimeMonth";
 import { monthRange } from "./selfService";
 import {
   filterRangeIssue,
@@ -50,7 +51,20 @@ import {
   type FilterRange,
 } from "./HrFilterRange";
 
+/**
+ * My time (`/hr/time`): a month of days. An address with a range or a status
+ * still opens the list it was made for.
+ */
 export function HrHistoryScreen() {
+  const params = useQueryParams();
+  return ["from", "to", "status"].some((key) => params.get(key) !== null) ? (
+    <HistoryList />
+  ) : (
+    <TimeMonth />
+  );
+}
+
+function HistoryList() {
   const t = useTranslations("Hr.history");
   const back = useHrBack();
   return (
