@@ -199,6 +199,8 @@ export const leaversWithRoles = queryWithOrg({
   ...readAccess,
   args: {},
   returns: {
+    /** False when no last day can be compared with today. */
+    checked: v.boolean(),
     leavers: v.array(
       v.object({
         membershipId: v.id("memberships"),
@@ -218,7 +220,7 @@ export const leaversWithRoles = queryWithOrg({
       ctx.tenant.organization.settings.timezone,
     );
     // Without a supported time zone no HR date can be compared with today.
-    if (!offset.ok) return { leavers: [] };
+    if (!offset.ok) return { checked: false, leavers: [] };
     const today = businessDateOf(now, offset.value);
     const [roles, policy] = await Promise.all([
       listOrgRoles(ctx.tenantDb),
@@ -276,6 +278,7 @@ export const leaversWithRoles = queryWithOrg({
       }),
     );
     return {
+      checked: true,
       leavers: leavers
         .flat()
         .sort((one, other) =>

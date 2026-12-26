@@ -111,6 +111,10 @@ async function reachWorld() {
     if (!outcome.ok) throw new Error(`DENIED:${outcome.denial.code}`);
     return outcome.value;
   };
+  const answerOfLeavers = (name: string) =>
+    read<
+      Extract<(typeof leaversWithRoles)["_returnType"], { ok: true }>["value"]
+    >(as(name).query(leaversWithRoles, {}));
   return {
     world,
     auth,
@@ -126,13 +130,10 @@ async function reachWorld() {
       const { areas } = await read<Value>(as(name).query(sensitiveHolders, {}));
       return Object.fromEntries(areas.map((area) => [area.area, area]));
     },
-    leavers: async (name = "user_fixture_a") => {
-      type Value = Extract<
-        (typeof leaversWithRoles)["_returnType"],
-        { ok: true }
-      >["value"];
-      return (await read<Value>(as(name).query(leaversWithRoles, {}))).leavers;
-    },
+    leavers: async (name = "user_fixture_a") =>
+      (await answerOfLeavers(name)).leavers,
+    leaversChecked: async () =>
+      (await answerOfLeavers("user_fixture_a")).checked,
   };
 }
 const names = (holders: readonly { displayName: string }[] | undefined) =>
@@ -433,6 +434,21 @@ describe("people who left and still hold a role", () => {
     // The day after the last one they are on the list.
     vi.setSystemTime(Date.now() + DAY);
     expect(names(await f.leavers())).toEqual(["Today"]);
+  });
+
+  it("says when no last day can be compared with today", async () => {
+    const f = await reachWorld();
+    const gone = await f.member("Gone", ["WAREHOUSE_MANAGER"]);
+    await f.employee(gone.userId, "E1", left("2026-12-01"));
+    expect(await f.leaversChecked()).toBe(true);
+    await f.world.t.run(async (ctx) => {
+      const { settings } = (await ctx.db.get(f.world.orgA))!;
+      await ctx.db.patch(f.world.orgA, {
+        settings: { ...settings, timezone: "Europe/Amsterdam" },
+      });
+    });
+    expect(await f.leavers()).toEqual([]);
+    expect(await f.leaversChecked()).toBe(false);
   });
 
   it("leaves the two roles HR takes away by itself to HR", async () => {

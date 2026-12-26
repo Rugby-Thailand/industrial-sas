@@ -18,6 +18,9 @@ export type Approval = Value<
 export type HistoryEntry = Value<Roles["listAccessHistory"]>["events"][number];
 export type AreaHolders = Value<Reach["sensitiveHolders"]>["areas"][number];
 export type Leaver = Value<Reach["leaversWithRoles"]>["leavers"][number];
+/** As it arrives: not yet, refused, or the people. */
+export type LeaversAnswer =
+  FunctionReturnType<Reach["leaversWithRoles"]> | undefined;
 
 /** Where somebody's roles count, which some areas ask for. */
 export const memberWorkplaces = ({ scopeMode, warehouses }: Member) =>

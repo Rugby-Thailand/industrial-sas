@@ -215,7 +215,10 @@ const AREAS = [
 
 function serve({ singleAdminOrg = false } = {}) {
   queries.set(getFunctionName(reach.sensitiveHolders), ok({ areas: AREAS }));
-  queries.set(getFunctionName(reach.leaversWithRoles), ok({ leavers: [] }));
+  queries.set(
+    getFunctionName(reach.leaversWithRoles),
+    ok({ checked: true, leavers: [] }),
+  );
   queries.set(
     getFunctionName(access.getMyEffectiveGrants),
     ok({
@@ -975,6 +978,32 @@ describe("AccessScreen", () => {
       roles: [CUSTOM_ROLE],
       keptRoleIds: ["role-staff"],
     };
+
+    it("says of the people who left whether it is still looking, was refused, could not compare, or found nobody", () => {
+      const said = (answer: unknown) => {
+        queries.set(getFunctionName(reach.leaversWithRoles), answer);
+        const { unmount } = renderAccessScreen("who");
+        // The four areas never wait for this list.
+        expect(area("salaries")).toBeVisible();
+        const text = screen.getByTestId("access-leavers").textContent;
+        unmount();
+        return text;
+      };
+      expect(said(undefined)).toBe("Looking for people who left...");
+      expect(said(ok({ checked: true, leavers: [] }))).toBe(
+        "Nobody who left still has access",
+      );
+      expect(said(ok({ checked: false, leavers: [] }))).toBe(
+        "Cannot tell who has left: the organization's time zone is not supported",
+      );
+      const refused = said({
+        ok: false,
+        requestId: "R-LEAVERS-1",
+        denial: { reason: "PERMISSION_DENIED" },
+      });
+      expect(refused).toMatch(/^People who left cannot be shown/u);
+      expect(refused).toContain("R-LEAVERS-1");
+    });
 
     it("asks once, with the role and the name, before it takes a leaver's role away", async () => {
       queries.set(

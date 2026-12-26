@@ -199,7 +199,7 @@ export function AccessScreen({ initialTab = "who" }: AccessScreenProps = {}) {
         ) : tab === "who" ? (
           <AccessWhoTab
             areas={holders ?? []}
-            leavers={valueOf(leaversOutcome)?.leavers ?? []}
+            leavers={leaversOutcome}
             canManage={canManage}
             canOpen={(id) =>
               members.some(({ membershipId }) => membershipId === id)
