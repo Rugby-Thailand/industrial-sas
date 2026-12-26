@@ -26,7 +26,7 @@ import {
   notifyLeaveApprovers,
 } from "./leaveApproval";
 import {
-  decideReviewedLeave,
+  decideLeaveRequest,
   leaveDecisionArgs,
   reviewReceipt,
 } from "./leaveDecisions";
@@ -680,7 +680,8 @@ export const decide = mutationWithOrg({
   returns: v.any(),
   anyPermissionCodes: REVIEW_GATE,
   target: { table: "hrLeaveRequests" },
-  handler: async (ctx, args) => await decideReviewedLeave(ctx, args),
+  handler: async (ctx, args) =>
+    await decideLeaveRequest(ctx, args, { reviewersOnly: true }),
 });
 
 /** New periods derive from captured, reconciled prior periods; never seed initial usage. */

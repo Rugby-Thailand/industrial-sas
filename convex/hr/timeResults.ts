@@ -9,7 +9,7 @@ import {
   type TimeChip,
 } from "../model/hr/timeStatus";
 import { hrPageArgs, isHrPageSize } from "./pagination";
-import { timeReviewQuery } from "./reach";
+import { leaveReader, timeReviewQuery } from "./reach";
 import { linkedEmployee, orgClock } from "./shared";
 import {
   employeeLabels,
@@ -48,7 +48,13 @@ export const board = timeReviewQuery({
     if (!wanted.every(isChip))
       return { ok: false as const, code: "CHIP_INVALID" };
     const filter = { ...args, from: range.from, to: range.to };
-    const reader = timeDayReader(ctx, range.from, range.to, clock);
+    const reader = timeDayReader(
+      ctx,
+      range.from,
+      range.to,
+      clock,
+      leaveReader(ctx, scope),
+    );
     const punches = punchReader(ctx, range.from, range.to);
     const labelOf = employeeLabels(ctx);
     const page = await timePage(ctx, scope, filter, {
@@ -106,7 +112,13 @@ export const summary = timeReviewQuery({
     const employees = await wholeSet(ctx, scope, filter);
     if (employees === null)
       return { ok: false as const, code: "LIMIT_EXCEEDED" };
-    const reader = timeDayReader(ctx, range.from, range.to, clock);
+    const reader = timeDayReader(
+      ctx,
+      range.from,
+      range.to,
+      clock,
+      leaveReader(ctx, scope),
+    );
     const labelOf = employeeLabels(ctx);
     const people = await Promise.all(
       employees.map(async (employee) => ({
@@ -157,9 +169,14 @@ export const mine = queryWithOrg({
       return { ok: false as const, code: "CHIP_INVALID" };
     const employee = await linkedEmployee(ctx);
     if (employee === null) return { ok: false as const, code: "HR_NOT_LINKED" };
-    const days = await timeDayReader(ctx, range.from, range.to, clock).daysOf(
-      employee,
-    );
+    const days = await timeDayReader(
+      ctx,
+      range.from,
+      range.to,
+      clock,
+      // Their own leave.
+      async () => true,
+    ).daysOf(employee);
     return {
       ok: true as const,
       today: clock.today,

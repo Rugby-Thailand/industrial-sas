@@ -18,6 +18,7 @@ import {
   type TimeUnit,
 } from "../model/hr/timeCsv";
 import { TIME_ISSUES, issueMinutes, rankIssues } from "../model/hr/timeStatus";
+import { leaveReader } from "./reach";
 import {
   fail,
   holds,
@@ -165,6 +166,7 @@ async function pagedPart(
   let filter: TimeFilter = options;
   const time = (minutes: number) => duration(minutes, unit);
   const labelOf = employeeLabels(ctx);
+  const scope = await exportScope(ctx);
   let cellsOf: (employee: Employee, label: Label) => Promise<readonly Cells[]>;
   if (report === "OVERTIME") {
     const basis = await overtimeBasis(ctx, options);
@@ -216,7 +218,13 @@ async function pagedPart(
         punch.hasSelfie ? "yes" : "no",
       ]);
   } else {
-    const reader = timeDayReader(ctx, filter.from, filter.to, clock);
+    const reader = timeDayReader(
+      ctx,
+      filter.from,
+      filter.to,
+      clock,
+      leaveReader(ctx, scope),
+    );
     cellsOf = async (employee, label) =>
       (await reader.daysOf(employee)).map((day) => [
         ...who(label),
@@ -243,7 +251,7 @@ async function pagedPart(
     options.cursor === undefined
       ? ["", undefined]
       : [options.cursor.slice(0, 2), options.cursor.slice(2)];
-  const page = await timePage(ctx, await exportScope(ctx), filter, {
+  const page = await timePage(ctx, scope, filter, {
     surface: "time-export",
     criteria: { report, run: options.runId ?? null },
     pageSize: PART_EMPLOYEES,

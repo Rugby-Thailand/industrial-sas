@@ -48,6 +48,11 @@ describe("one list from four sources", () => {
     expect(answer.page).toMatchObject([
       {
         source: "ACCESS",
+        role: {
+          key: "ORG_ADMIN",
+          name: "Organization administrator",
+          seeded: true,
+        },
         requestedByName: "access",
         expiresAt: at(3, 0),
         addedCodes: ["hr.payroll.read"],
@@ -324,6 +329,40 @@ describe("a stand-in", () => {
     expect(await f.waiting(f.helper.subject)).toBe(0);
   });
 
+  it("opens a request and its files only while the person away is active", async () => {
+    const f = await inboxWorld();
+    const attachmentId = await f.world.t.run((ctx) =>
+      ctx.db.insert("hrAttachments", {
+        orgId: f.world.orgA,
+        objectKey: "missing",
+        fileName: "letter.pdf",
+        contentType: "application/pdf",
+        size: 10,
+        purpose: "REQUEST",
+        uploadedByUserId: f.staff.userId,
+        createdAt: 0,
+      }),
+    );
+    const id = await f.request([f.boss.userId]);
+    const opens = async () => {
+      const args = { id };
+      const row = await f.call(f.helper.subject, requestReads.detail, args);
+      const file = await f.call(f.helper.subject, requestReads.openAttachment, {
+        ...args,
+        attachmentId,
+      });
+      // The first check names the request; a later one is about the file.
+      const refused = (file as { error?: { field?: string } }).error?.field;
+      return [(row as { ok: boolean }).ok, refused !== "id"];
+    };
+    expect(await opens()).toEqual([false, false]);
+    await f.standIn(["OFFSITE"]);
+    expect(await opens()).toEqual([true, true]);
+    await f.suspend(f.boss.userId);
+    expect(await f.waiting(f.helper.subject)).toBe(0);
+    expect(await opens()).toEqual([false, false]);
+  });
+
   it("cannot go on reading with the date of a day they stood in", async () => {
     const f = await inboxWorld();
     await f.request([f.boss.userId]);
@@ -401,6 +440,22 @@ describe("what the count reads", () => {
       "hrLeaveRequests",
       "roleChangeApprovals",
     ]);
+  });
+
+  it("counts leave for HR without Team review when a team lead's step falls to them", async () => {
+    const f = await inboxWorld();
+    await saveFlow(f, { type: "SUPERVISOR" });
+    await f.onlyCodes(f.helper.userId, [
+      "hr.self.access",
+      "hr.requests.manage",
+    ]);
+    // Nobody is left to lead this person, so the step is HR's.
+    const id = await f.leaveRequest(await f.employee("E002"), {
+      steps: [{ label: "SUPERVISOR", lane: "HR", approverUserIds: [] }],
+      currentStep: 0,
+    });
+    expect(ids((await f.page(f.helper.subject)).page)).toEqual([id]);
+    expect(await f.waiting(f.helper.subject)).toBe(1);
   });
 
   it("still lists leave for somebody who has left the post that named them", async () => {

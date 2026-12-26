@@ -21,6 +21,7 @@ import { annualPeriod } from "../model/hr/policy";
 import { validateSchedule } from "../model/hr/schedule";
 import { foreignOpenBlocker } from "./intervalIntegrity";
 import { validateEmployeeOrgReferences } from "./org";
+import { planRequestMoves } from "./requestMoves";
 import { employeeOrgFields } from "./schema/org";
 import {
   closingPeriodAt,
@@ -325,6 +326,11 @@ export async function planEmployeeSave(
       leaveServiceStartDate = before.employmentStartDate;
     }
   }
+  const requestMoves =
+    before === null || before.warehouseId === site._id
+      ? null
+      : await planRequestMoves(ctx, before._id, site._id);
+  if (requestMoves !== null && !("write" in requestMoves)) return requestMoves;
   const fields = {
     warehouseId: site._id,
     code: draft.value.code,
@@ -370,6 +376,7 @@ export async function planEmployeeSave(
           updatedAt: now,
           updatedByUserId: actor,
         });
+        await requestMoves?.write();
       }
       return {
         documentId: id,

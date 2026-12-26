@@ -215,6 +215,7 @@ import type * as hr_requestKinds_rosterEffects from "../hr/requestKinds/rosterEf
 import type * as hr_requestKinds_shiftChange from "../hr/requestKinds/shiftChange.js";
 import type * as hr_requestKinds_shiftSwap from "../hr/requestKinds/shiftSwap.js";
 import type * as hr_requestKinds_types from "../hr/requestKinds/types.js";
+import type * as hr_requestMoves from "../hr/requestMoves.js";
 import type * as hr_requestOutbox from "../hr/requestOutbox.js";
 import type * as hr_requestReads from "../hr/requestReads.js";
 import type * as hr_requestSettings from "../hr/requestSettings.js";
@@ -775,6 +776,7 @@ declare const fullApi: ApiFromModules<{
   "hr/requestKinds/shiftChange": typeof hr_requestKinds_shiftChange;
   "hr/requestKinds/shiftSwap": typeof hr_requestKinds_shiftSwap;
   "hr/requestKinds/types": typeof hr_requestKinds_types;
+  "hr/requestMoves": typeof hr_requestMoves;
   "hr/requestOutbox": typeof hr_requestOutbox;
   "hr/requestReads": typeof hr_requestReads;
   "hr/requestSettings": typeof hr_requestSettings;

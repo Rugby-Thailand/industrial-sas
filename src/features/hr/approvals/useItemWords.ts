@@ -1,6 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
+import { roleLabel } from "@/features/access";
 import { dateFormat, intlLocale } from "@/lib/dateFormat";
 
 import { businessDateIn, formatTime } from "../format";
@@ -39,6 +40,7 @@ export function useItemWords({
 }) {
   const t = useTranslations("Hr.approvals");
   const types = useTranslations("Hr.leave.types");
+  const access = useTranslations("Access");
   const locale = useLocale();
   const number = (value: number, digits = 1) =>
     new Intl.NumberFormat(intlLocale(locale), {
@@ -80,11 +82,18 @@ export function useItemWords({
       ? time(instant)
       : `${shortDate(businessDateIn(instant, timezone), locale)} ${time(instant)}`;
 
+  const role = (item: ItemOf<"ACCESS">) =>
+    item.role === null ? "" : roleLabel(item.role, access);
   /** Whose row it is: the person, or the role a change is for. */
   const person = (item: InboxItem) =>
     item.source === "ACCESS"
-      ? (item.targetName ?? item.roleName)
+      ? (item.targetName ?? role(item))
       : item.employee.displayName;
+  /** The same in a tight row. Only the name of a person is shortened. */
+  const shortPerson = (item: InboxItem) =>
+    item.source === "ACCESS" && item.targetName === null
+      ? role(item)
+      : shortName(person(item));
 
   const requestKind = (item: ItemOf<"REQUEST">) => {
     const { details } = item;
@@ -245,7 +254,7 @@ export function useItemWords({
   };
   /** What the picture says, for people who listen. */
   const picture = (item: InboxItem): string => {
-    if (item.source === "ACCESS") return item.roleName;
+    if (item.source === "ACCESS") return role(item);
     if (item.source === "CORRECTION") return correctionTimes(item);
     if (item.source === "LEAVE")
       return t("strip", {
@@ -305,6 +314,7 @@ export function useItemWords({
 
   return {
     person,
+    shortPerson,
     title,
     line,
     picture,

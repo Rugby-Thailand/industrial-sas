@@ -2003,6 +2003,7 @@
       "unreadable": "Cannot be calculated",
       "failed": "Could not load",
       "counting": "Counting",
+      "recount": "Count again",
       "zone": "The time zone {zone} is not supported",
       "people": "To finish at {place}",
       "leftPages": "Pages of people to finish",
@@ -2394,6 +2395,7 @@
       "step": "Step {step} of {total}",
       "files": "Files",
       "openFile": "Open {name}",
+      "fileClosed": "Cannot be opened",
       "move": {
         "do": "Move to somebody else",
         "title": "Move {title}, {name}",

@@ -120,7 +120,7 @@ export type TimeIssue = (typeof TIME_ISSUES)[number];
 
 export interface IssueDay extends TimeStatus {
   readonly leaveMinutes: number;
-  /** Absent when the date has no approved leave. */
+  /** Absent without approved leave, and for who may not read the leave. */
   readonly leavePayPercent?: number | undefined;
 }
 
@@ -129,7 +129,9 @@ export function issueMinutes(day: IssueDay, issue: TimeIssue): number | null {
   if (issue === "UNPAID_LEAVE")
     return day.leavePayPercent === 0 ? day.leaveMinutes : null;
   if (issue === "LEAVE")
-    return day.leavePayPercent !== undefined || day.chips.includes("LEAVE")
+    return day.leaveMinutes > 0 ||
+      day.leavePayPercent !== undefined ||
+      day.chips.includes("LEAVE")
       ? day.leaveMinutes
       : null;
   if (!day.chips.includes(issue)) return null;

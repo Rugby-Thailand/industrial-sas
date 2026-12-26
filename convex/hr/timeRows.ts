@@ -110,6 +110,7 @@ export interface TimeDay extends TotalledDay {
   readonly issue: string | null;
   readonly disposition: PeriodRow["disposition"];
   readonly leaveMinutes: number;
+  /** Only for who may read the leave itself. */
   readonly leavePayPercent?: number | undefined;
   readonly closed: boolean;
 }
@@ -168,12 +169,22 @@ const plannedMinutes = (plan: PeriodRow["plan"]) =>
     ? Math.floor((plan.endAt - plan.startAt) / 60_000) - plan.breakMinutes
     : 0;
 
+const withoutLeavePay = ({
+  leavePayPercent: _pay,
+  ...day
+}: TimeDay): TimeDay => {
+  void _pay;
+  return day;
+};
+
 /** Loads site facts once, then any number of employees. */
 export function timeDayReader(
   ctx: TenantFunctionContext,
   from: IsoDate,
   to: IsoDate,
   clock: OrgClock,
+  /** See `leaveReader`; the others are not told what leave pays. */
+  mayReadLeave: (employee: Employee) => Promise<boolean>,
 ) {
   const results = dayResultReader(ctx, from, to, clock.offset);
   const sites = new Map<
@@ -291,7 +302,9 @@ export function timeDayReader(
     daysOf: (employee: Employee) => {
       let days = cache.get(employee._id);
       if (days === undefined) {
-        days = read(employee);
+        days = Promise.all([read(employee), mayReadLeave(employee)]).then(
+          ([all, tells]) => (tells ? all : all.map(withoutLeavePay)),
+        );
         cache.set(employee._id, days);
       }
       return days;

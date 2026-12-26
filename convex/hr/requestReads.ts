@@ -347,22 +347,11 @@ export async function canRead(ctx: TenantFunctionContext, request: Request) {
   const employee = await getEmployee(ctx, request.employeeId);
   if (employee !== null && (await relationsTo(ctx, employee, own)).length > 0)
     return true;
-  // Reading accepts a stand-in that has started or is still running.
   const today = orgClock(ctx)?.today;
   if (today === undefined) return false;
-  const delegations = await ctx.tenantDb
-    .byIndex<Doc<"hrApprovalDelegations">>(
-      "hrApprovalDelegations",
-      "by_orgId_delegateUserId_toDate",
-      [{ field: "delegateUserId", value: actor }],
-      { field: "toDate", lower: { value: today, inclusive: true } },
-    )
-    .take(50, "desc");
-  return delegations.some(
+  return (await delegationsToday(ctx, today)).some(
     (row) =>
-      row.revokedAt === undefined &&
-      row.fromDate <= today &&
-      (row.kinds === undefined || row.kinds.includes(request.kind)) &&
+      delegationCovers(row, today, request.kind) &&
       request.steps.some((step) =>
         step.approverUserIds.includes(row.delegatorUserId),
       ),

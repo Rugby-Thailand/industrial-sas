@@ -464,7 +464,7 @@ describe("leave", () => {
         activatedByUserId: f.world.userA,
       }),
     );
-    const request = (employeeId: Id<"hrEmployees">) =>
+    const request = (employeeId: Id<"hrEmployees">, fields: object = {}) =>
       f.world.t.run((ctx) =>
         ctx.db.insert("hrLeaveRequests", {
           orgId: f.world.orgA,
@@ -487,6 +487,7 @@ describe("leave", () => {
           attachmentIds: [attachmentId],
           submittedAt: 1,
           updatedAt: 1,
+          ...fields,
         }),
       );
     const leaveId = await request(f.staffId);
@@ -548,11 +549,132 @@ describe("leave", () => {
     );
   });
 
-  it("does not let a supervisor without Team lead decide it", async () => {
+  it("repeats the receipt of a saved decision after the stand-in has ended", async () => {
     const f = await withLeave();
-    expect((await f.open(f.boss.subject)).decide).toBe("LEAVE_STALE");
+    const decision = {
+      requestId: hrRequestId(),
+      leaveRequestId: await f.request(f.staffId, { type: "ANNUAL" }),
+      expectedVersion: 1,
+      decision: "RETURN" as const,
+      reason: "Busy week",
+    };
+    const decide = (args: typeof decision) =>
+      f.call(f.helper.subject, leave.decide, args);
+    // Nobody's stand-in yet: refused, and the same request may be sent again.
+    expect(await decide(decision)).toMatchObject(REFUSED);
+    await f.standIn({ kinds: ["LEAVE"] });
+    const first = saved(await decide(decision));
+    expect(first).toMatchObject({ replayed: false, status: "RETURNED" });
+    vi.setSystemTime(at(24, 0, 1));
+    expect(await decide(decision)).toEqual({ ...first, replayed: true });
+    // Anything new is refused, also under the same request.
+    expect(
+      await decide({ ...decision, requestId: hrRequestId() }),
+    ).toMatchObject(REFUSED);
+    expect(await decide({ ...decision, reason: "Other" })).toMatchObject({
+      written: false,
+    });
+  });
+
+  it("does not let a supervisor without Team lead decide it, or open its files", async () => {
+    const f = await withLeave();
+    expect(await f.open(f.boss.subject)).toEqual({
+      decide: "LEAVE_STALE",
+      file: "OPEN",
+    });
     await f.onlyCodes(f.boss.userId, ["hr.self.access"]);
-    expect((await f.open(f.boss.subject)).decide).toBe("REVIEW_REACH_REQUIRED");
+    expect(await f.open(f.boss.subject)).toEqual({
+      decide: "REVIEW_REACH_REQUIRED",
+      file: "NOT_FOUND",
+    });
+    // HR for everyone's requests opens them without leading a team.
+    await f.onlyCodes(f.boss.userId, ["hr.self.access", "hr.requests.manage"]);
+    expect((await f.open(f.boss.subject)).file).toBe("OPEN");
+    // Named on a step they approve, so they may read what they decide.
+    await f.onlyCodes(f.boss.userId, ["hr.self.access"]);
+    await f.world.t.run((ctx) =>
+      ctx.db.patch("hrLeaveRequests", f.leaveId, {
+        steps: [
+          {
+            label: "SUPERVISOR",
+            lane: "USERS",
+            approverUserIds: [f.boss.userId],
+          },
+        ],
+        currentStep: 0,
+      }),
+    );
+    expect((await f.open(f.boss.subject)).file).toBe("OPEN");
+  });
+
+  it("keeps what leave pays from a stand-in for time and a department manager", async () => {
+    const f = await withLeave();
+    const unpaid = await f.request(f.staffId, {
+      type: "PERSONAL",
+      status: "APPROVED",
+      from: dec(21),
+      to: dec(21),
+      dates: [dec(21)],
+      paidDays: 0,
+      payPercent: 0,
+    });
+    await f.world.t.run((ctx) =>
+      ctx.db.insert("hrLeaveDayClaims", {
+        orgId: f.world.orgA,
+        employeeId: f.staffId,
+        leaveRequestId: unpaid,
+        businessDate: dec(21),
+      }),
+    );
+    /** Whether leave shows, its pay, and who is listed for unpaid leave. */
+    const reads = async (subject: string) => {
+      const [row] = await everyPage<{
+        code: string;
+        days: { leaveMinutes: number; leavePayPercent?: number }[];
+      }>(f.call, subject, timeResults.board as never, {
+        ...range(21),
+        employeeId: f.staffId,
+      });
+      const { rankings } = (await f.call(
+        subject,
+        timeResults.summary,
+        range(21),
+      )) as unknown as { rankings: { issue: string; people: number }[] };
+      const { issues } = (await f.call(
+        subject,
+        timeReports.problems,
+        range(21),
+      )) as unknown as { issues: { issue: string; people: number }[] };
+      const people = (list: typeof issues, issue: string) =>
+        list.find((item) => item.issue === issue)!.people;
+      expect(row!.days[0]!.leaveMinutes).toBeGreaterThan(0);
+      expect(people(rankings, "LEAVE")).toBe(1);
+      expect(people(issues, "LEAVE")).toBe(1);
+      expect(people(issues, "UNPAID_LEAVE")).toBe(
+        people(rankings, "UNPAID_LEAVE"),
+      );
+      return {
+        pay: row!.days[0]!.leavePayPercent,
+        unpaid: people(rankings, "UNPAID_LEAVE"),
+      };
+    };
+    const told = { pay: 0, unpaid: 1 };
+    const kept = { pay: undefined, unpaid: 0 };
+    expect(await reads(f.boss.subject)).toEqual(told);
+    await f.standIn({ kinds: ["TIME"] });
+    expect(await reads(f.helper.subject)).toEqual(kept);
+    // Who may decide the leave reads it here too.
+    await f.standIn({ kinds: ["LEAVE"] });
+    expect(await reads(f.helper.subject)).toEqual(told);
+
+    const manager = await f.member("manager", "HR_SUPERVISOR");
+    const managerId = await f.employee("M001", { userId: manager.userId });
+    const departmentId = await f.department(managerId);
+    await f.patchEmployee(f.staffId, { departmentId });
+    expect(await reads(manager.subject)).toEqual(kept);
+    expect(
+      await f.call(f.staff.subject, timeResults.mine, range(21)),
+    ).toMatchObject({ days: [{ leavePayPercent: 0 }] });
   });
 
   it("shows no reason, file or report to a stand-in for time or a department manager", async () => {

@@ -23,7 +23,13 @@ import {
 import { leaveBlocker, stepOf } from "./leaveApproval";
 import { leaveScope, timeReview, timeScope } from "./reach";
 import { summary } from "./requestReads";
-import { COLLEAGUE, decidableUnder, decidingActor, HR_LANE } from "./requests";
+import {
+  COLLEAGUE,
+  decidableUnder,
+  decidingActor,
+  HR_LANE,
+  movingConflicts,
+} from "./requests";
 import {
   employeeReviewIdentities,
   linkedEmployee,
@@ -71,22 +77,27 @@ const personOf = (employee: Employee) => ({
 
 /* Requests ----------------------------------------------------------------- */
 
+/** Whose accounts an employee is or was, read once and within one budget. */
+async function identityReader(ctx: TenantFunctionContext) {
+  const { identityCache, identityScanBudget } = await reviewScope(ctx);
+  return (employee: Employee) => {
+    let entry = identityCache.get(employee._id);
+    if (entry === undefined) {
+      entry = employeeReviewIdentities(ctx, employee, identityScanBudget);
+      identityCache.set(employee._id, entry);
+    }
+    return entry;
+  };
+}
+
 async function requestRanges(
   ctx: TenantFunctionContext,
   today: string,
   read: InboxReaders,
 ) {
-  const { identityCache, identityScanBudget } = await reviewScope(ctx);
   const actor = {
     ...(await decidingActor(ctx, today)),
-    identitiesOf: (employee: Employee) => {
-      let entry = identityCache.get(employee._id);
-      if (entry === undefined) {
-        entry = employeeReviewIdentities(ctx, employee, identityScanBudget);
-        identityCache.set(employee._id, entry);
-      }
-      return entry;
-    },
+    identitiesOf: await identityReader(ctx),
   };
   const show = async (
     row: Doc<"hrRequestAssignments">,
@@ -160,9 +171,9 @@ export async function waitingElsewhere(
   today: string,
 ) {
   const read = inboxReaders(ctx, today);
-  const [actor, own, scans] = await Promise.all([
+  const [{ hrSites }, identitiesOf, scans] = await Promise.all([
     decidingActor(ctx, today),
-    linkedEmployee(ctx),
+    identityReader(ctx),
     Promise.all(
       REQUEST_KINDS.map((kind) =>
         ctx.tenantDb
@@ -174,27 +185,42 @@ export async function waitingElsewhere(
       ),
     ),
   ]);
-  const { hrSites } = actor;
+  const actor = ctx.tenant.actor._id;
+  const others = scans
+    .flat()
+    .filter((row) => {
+      const step = row.steps[row.currentStep];
+      return (
+        step?.lane === "USERS" &&
+        // A colleague's own agreement cannot move to another person.
+        step.label !== COLLEAGUE &&
+        !step.approverUserIds.includes(actor)
+      );
+    })
+    .sort((left, right) => left.submittedAt - right.submittedAt);
   const waiting: Request[] = [];
-  for (const row of scans.flat()) {
-    const step = row.steps[row.currentStep];
+  let complete = scans.every((rows) => rows.length < ELSEWHERE_SCAN);
+  // The rest is the rule of `reassign`, so a listed row is one HR may move.
+  for (const row of others) {
+    const employee = await read.employee(row.employeeId);
     if (
-      step?.lane === "USERS" &&
-      // A colleague's own agreement cannot move to another person.
-      step.label !== COLLEAGUE &&
-      !step.approverUserIds.includes(ctx.tenant.actor._id) &&
-      // Nobody moves their own request.
-      row.employeeId !== own?._id &&
-      row.submittedByUserId !== ctx.tenant.actor._id &&
-      hrSites !== null &&
-      (await siteAllowed(ctx, hrSites, row.warehouseId))
+      employee === null ||
+      hrSites === null ||
+      !(await siteAllowed(ctx, hrSites, employee.warehouseId))
     )
-      waiting.push(row);
+      continue;
+    const conflicts = await movingConflicts(ctx, row, employee, identitiesOf);
+    if (conflicts?.has(actor)) continue;
+    if (waiting.length === ELSEWHERE_ROWS) {
+      complete = false;
+      break;
+    }
+    if (conflicts === null) complete = false;
+    else waiting.push(row);
   }
-  waiting.sort((left, right) => left.submittedAt - right.submittedAt);
   return {
     items: await Promise.all(
-      waiting.slice(0, ELSEWHERE_ROWS).map(async (row) => ({
+      waiting.map(async (row) => ({
         ...(await summary(ctx, row)),
         ...(await requestFacts(ctx, row, read)),
         source: "REQUEST" as const,
@@ -205,9 +231,7 @@ export async function waitingElsewhere(
         ),
       })),
     ),
-    complete:
-      waiting.length <= ELSEWHERE_ROWS &&
-      scans.every((rows) => rows.length < ELSEWHERE_SCAN),
+    complete,
   };
 }
 
@@ -221,12 +245,10 @@ export async function waitingElsewhere(
 async function mayBeOnLeaveStep(
   ctx: TenantFunctionContext,
   flows: readonly Doc<"hrApprovalFlows">[],
-  decidesForHr: boolean,
 ) {
   const nodes = flows.flatMap((flow) => flow.nodes);
   const uses = new Set(nodes.map((node) => node.type));
   const actor = ctx.tenant.actor._id;
-  if (uses.has("HR") && decidesForHr) return true;
   if (
     nodes.some((node) => node.type === "USERS" && node.userIds.includes(actor))
   )
@@ -280,8 +302,10 @@ async function leaveRanges(
     if (
       counting &&
       flows.length < MAX_LEAVE_FLOWS &&
+      // Any step nobody can take falls to HR, whatever the flow calls it.
+      !scope.admin &&
       (await delegationsToday(ctx, today)).length === 0 &&
-      !(await mayBeOnLeaveStep(ctx, flows, scope.admin))
+      !(await mayBeOnLeaveStep(ctx, flows))
     )
       return [];
   }
@@ -441,7 +465,8 @@ async function accessRanges(
       id: row._id,
       submittedAt: row.requestedAt,
       kind: row.kind,
-      roleName: role?.name ?? "",
+      // The stored name of a built-in role is English; screens go by the key.
+      role: role && { key: role.key, name: role.name, seeded: role.seeded },
       targetName: await read.name(target?.userId),
       requestedByName: await read.name(row.requestedByUserId),
       expiresAt: row.expiresAt,
