@@ -1,0 +1,382 @@
+/** Jobs that are packed on pallets: the list by day, adding, changing, ending. */
+import { v } from "convex/values";
+
+import type { Doc, Id } from "../_generated/dataModel";
+import { inventoryWriter } from "../lib/inventoryWriter";
+import { palletJobByNumber, sheetsInStock } from "../lib/palletJobs";
+import {
+  mutationWithOrg,
+  queryWithOrg,
+  type TenantFunctionContext,
+} from "../lib/tenantFunctions";
+import { CODE } from "../model/authorization/featureRegistry";
+import { JOB_TICKET_CODE_LIMITS } from "../model/finishedGoods/jobTicketCodes";
+import { addDays, isIsoDate } from "../model/hr/calendar";
+import { amountOk } from "../model/stock/amounts";
+import { finished, numberKey, stateOf } from "../model/stock/packJobs";
+import { palletCount } from "../model/stock/receiving";
+import { stockCommand, type StockChange } from "./command";
+import { piecesOk } from "./handlingPallets";
+import { peopleReader } from "./people";
+import {
+  labelReader,
+  MAX_PIECES,
+  nextOf,
+  pageArgs,
+  pageOf,
+  tooLong,
+} from "./productsShared";
+import {
+  dayOf,
+  ofWarehouse,
+  refused,
+  rowOf,
+  warehouseArgs,
+  writeArgs,
+  type StockRefusal,
+} from "./shared";
+
+type Job = Doc<"stockPackJobs">;
+
+/** The office sees all open jobs at once. More than this is not one list. */
+const MAX_OPEN = 500;
+/** More pallets than this for one job is a typing mistake. */
+const MAX_JOB_PALLETS = 500;
+/** A day outside of this is a typing mistake, such as a Buddhist year. */
+const DAYS_BACK = 366;
+const DAYS_AHEAD = 731;
+
+const jobFields = {
+  number: v.string(),
+  customerId: v.id("customers"),
+  productId: v.id("finishedGoodsProducts"),
+  ordered: v.number(),
+  perPallet: v.number(),
+  deliveryOn: v.string(),
+};
+type JobFields = Pick<Job, keyof typeof jobFields>;
+/** An undefined field is taken off the row. */
+type JobPatch = {
+  [Field in keyof Omit<Job, "_id" | "_creationTime" | "orgId">]?:
+    Job[Field] | undefined;
+};
+
+function jobReader(ctx: TenantFunctionContext, warehouseId: string) {
+  const label = labelReader(ctx, warehouseId);
+  const customers = new Map<string, Promise<string>>();
+  // The name is part of the job, so it needs no right to see customers.
+  const customerName = (id: Id<"customers">) => {
+    const name =
+      customers.get(id) ??
+      ctx.tenantDb
+        .get<Doc<"customers">>("customers", id)
+        .then((customer) => customer?.name ?? "—");
+    customers.set(id, name);
+    return name;
+  };
+  return async (job: Job) => ({
+    id: job._id,
+    rev: job.updatedAt,
+    number: job.number,
+    customer: {
+      id: job.customerId,
+      name: await customerName(job.customerId),
+    },
+    product: await label(job.productId),
+    ordered: job.ordered,
+    orderedFirst: job.orderedFirst ?? null,
+    perPallet: job.perPallet,
+    deliveryOn: job.deliveryOn,
+    status: job.status,
+    closedBecause: job.closedBecause ?? null,
+    closedAt: job.closedAt ?? null,
+    here: job.here,
+    left: job.left,
+    palletsHere: job.palletsHere,
+    palletsLeft: job.palletsLeft,
+  });
+}
+
+/** Open jobs, the oldest day first; or closed ones in pages, newest day first. */
+export const list = queryWithOrg({
+  args: {
+    ...warehouseArgs,
+    status: v.union(v.literal("OPEN"), v.literal("CLOSED")),
+    ...pageArgs,
+  },
+  returns: v.any(),
+  permissionCode: CODE.buildings.read,
+  target: { table: "stockPackJobs" },
+  warehouseId: ofWarehouse,
+  handler: async (ctx, args) => {
+    const jobs = ctx.tenantDb.byIndex<Job>(
+      "stockPackJobs",
+      "by_orgId_warehouseId_status_deliveryOn",
+      [
+        { field: "warehouseId", value: args.warehouseId },
+        { field: "status", value: args.status },
+      ],
+    );
+    const read = jobReader(ctx, args.warehouseId);
+    if (args.status === "OPEN") {
+      const { rows, truncated } = await jobs.upTo(MAX_OPEN);
+      return {
+        items: await Promise.all(rows.map(read)),
+        more: truncated,
+        cursor: null,
+      };
+    }
+    const page = await jobs.page({ ...pageOf(args), order: "desc" });
+    return {
+      items: await Promise.all(page.page.map(read)),
+      more: false,
+      cursor: nextOf(page),
+    };
+  },
+});
+
+export const get = queryWithOrg({
+  args: { ...warehouseArgs, jobId: v.id("stockPackJobs") },
+  returns: v.any(),
+  permissionCode: CODE.buildings.read,
+  target: { table: "stockPackJobs", id: (args) => args.jobId },
+  warehouseId: ofWarehouse,
+  handler: async (ctx, args) => {
+    const job = await jobOf(ctx, args);
+    return job
+      ? {
+          ...(await jobReader(ctx, args.warehouseId)(job)),
+          addedAt: job.createdAt,
+          addedBy: await peopleReader(ctx)(job.createdByUserId),
+        }
+      : null;
+  },
+});
+
+const jobOf = (
+  ctx: TenantFunctionContext,
+  args: { warehouseId: string; jobId: string },
+) => rowOf<Job>(ctx, "stockPackJobs", args.warehouseId, args.jobId);
+
+/**
+ * The first thing that is wrong with a job, or null. What `was` already has
+ * is not checked again: a customer may have been archived since.
+ */
+async function jobProblem(
+  ctx: TenantFunctionContext,
+  warehouseId: string,
+  job: JobFields,
+  was?: Job,
+): Promise<StockRefusal | null> {
+  const key = numberKey(job.number);
+  if (!key) return refused("JOB_NUMBER_NEEDED", undefined, "number");
+  const long = tooLong(
+    { number: job.number },
+    JOB_TICKET_CODE_LIMITS.factoryOrder,
+  );
+  if (long) return long;
+  if (key !== was?.numberKey) {
+    const same = await palletJobByNumber(ctx.tenantDb, warehouseId, key);
+    if (same && same._id !== was?._id)
+      return refused(
+        "JOB_EXISTS",
+        { number: same.number, jobId: same._id },
+        "number",
+      );
+    if (await sheetsInStock(ctx.tenantDb, warehouseId, job.number))
+      return refused("JOB_HAS_SHEETS", { number: job.number.trim() }, "number");
+  }
+  if (job.customerId !== was?.customerId) {
+    const customer = await ctx.tenantDb.get<Doc<"customers">>(
+      "customers",
+      job.customerId,
+    );
+    if (customer?.status !== "ACTIVE")
+      return refused("JOB_CUSTOMER_NEEDED", undefined, "customerId");
+  }
+  const product = await rowOf<Doc<"finishedGoodsProducts">>(
+    ctx,
+    "finishedGoodsProducts",
+    warehouseId,
+    job.productId,
+  );
+  if (job.productId !== was?.productId && product?.status !== "ACTIVE")
+    return refused("PRODUCT_NOT_FOUND", undefined, "productId");
+  const unit = product?.unit ?? "";
+  if (!amountOk(job.ordered, unit, MAX_PIECES))
+    return refused("PIECES_INVALID", undefined, "ordered");
+  if (!piecesOk(job.perPallet, unit))
+    return refused("PIECES_INVALID", undefined, "perPallet");
+  const pallets = palletCount(job.ordered, job.perPallet);
+  if (pallets > MAX_JOB_PALLETS)
+    return refused(
+      "JOB_TOO_MANY_PALLETS",
+      { pallets, most: MAX_JOB_PALLETS },
+      "perPallet",
+    );
+  return job.deliveryOn === was?.deliveryOn || dayOk(ctx, job.deliveryOn)
+    ? null
+    : refused("DATE_INVALID", undefined, "deliveryOn");
+}
+
+/** A day that has passed is fine: a late job can be added too. */
+function dayOk(ctx: TenantFunctionContext, day: string) {
+  const today = dayOf(ctx);
+  return (
+    isIsoDate(day) &&
+    day >= addDays(today, -DAYS_BACK) &&
+    day <= addDays(today, DAYS_AHEAD)
+  );
+}
+
+const pick = (job: JobFields): JobFields => ({
+  number: job.number.trim(),
+  customerId: job.customerId,
+  productId: job.productId,
+  ordered: job.ordered,
+  perPallet: job.perPallet,
+  deliveryOn: job.deliveryOn,
+});
+
+export const create = mutationWithOrg({
+  args: { ...writeArgs, ...jobFields },
+  returns: v.any(),
+  permissionCode: CODE.stock.planWork,
+  target: { table: "stockPackJobs" },
+  warehouseId: ofWarehouse,
+  writer: inventoryWriter,
+  handler: async (ctx, args) =>
+    stockCommand(
+      ctx,
+      args,
+      "stock.jobs.create",
+      "stockPackJobs",
+      async (inner) => {
+        const { warehouseId } = args;
+        const problem = await jobProblem(inner, warehouseId, args);
+        if (problem) return problem;
+        const now = Date.now();
+        const actor = inner.tenant.actor._id;
+        const documentId = await inner.tenantDb.insert("stockPackJobs", {
+          warehouseId,
+          ...pick(args),
+          numberKey: numberKey(args.number),
+          source: "MANUAL",
+          status: "OPEN",
+          lastNo: 0,
+          here: 0,
+          left: 0,
+          palletsHere: 0,
+          palletsLeft: 0,
+          createdAt: now,
+          createdByUserId: actor,
+          updatedAt: now,
+          updatedByUserId: actor,
+        });
+        return { documentId };
+      },
+    ),
+});
+
+const changeArgs = {
+  ...writeArgs,
+  jobId: v.id("stockPackJobs"),
+  /** The `rev` of the job that was changed. */
+  rev: v.number(),
+};
+
+/** Runs a change on the job as the person saw it. */
+async function onJob(
+  ctx: TenantFunctionContext,
+  args: {
+    warehouseId: Id<"warehouses">;
+    jobId: Id<"stockPackJobs">;
+    rev: number;
+  },
+  run: (job: Job, now: number) => Promise<StockRefusal | JobPatch>,
+): Promise<StockRefusal | StockChange> {
+  const job = await jobOf(ctx, args);
+  if (!job) return refused("JOB_NOT_FOUND");
+  if (job.updatedAt !== args.rev)
+    return refused("CHANGED_MEANWHILE", { pallet: job.number });
+  // Two changes in one millisecond still have two revisions.
+  const now = Math.max(Date.now(), job.updatedAt + 1);
+  const result = await run(job, now);
+  if ("written" in result) return result;
+  await ctx.tenantDb.patch("stockPackJobs", job._id, {
+    ...result,
+    updatedAt: now,
+    updatedByUserId: ctx.tenant.actor._id,
+  });
+  return { documentId: job._id };
+}
+
+/**
+ * Sets what is given. A job that was cancelled comes back with it, if nobody
+ * used its number since.
+ */
+export const change = mutationWithOrg({
+  args: {
+    ...changeArgs,
+    number: v.optional(jobFields.number),
+    customerId: v.optional(jobFields.customerId),
+    productId: v.optional(jobFields.productId),
+    ordered: v.optional(jobFields.ordered),
+    perPallet: v.optional(jobFields.perPallet),
+    deliveryOn: v.optional(jobFields.deliveryOn),
+  },
+  returns: v.any(),
+  permissionCode: CODE.stock.planWork,
+  target: { table: "stockPackJobs", id: (args) => args.jobId },
+  warehouseId: ofWarehouse,
+  writer: inventoryWriter,
+  handler: async (ctx, args) =>
+    stockCommand(ctx, args, "stock.jobs.change", "stockPackJobs", (inner) =>
+      onJob(inner, args, async (was, now) => {
+        const job = pick({
+          number: args.number ?? was.number,
+          customerId: args.customerId ?? was.customerId,
+          productId: args.productId ?? was.productId,
+          ordered: args.ordered ?? was.ordered,
+          perPallet: args.perPallet ?? was.perPallet,
+          deliveryOn: args.deliveryOn ?? was.deliveryOn,
+        });
+        if (job.productId !== was.productId && was.lastNo > 0)
+          return refused("JOB_IS_PACKED", { number: was.number }, "productId");
+        const problem = await jobProblem(inner, args.warehouseId, job, was);
+        if (problem) return problem;
+        const fewer = job.ordered < (was.orderedFirst ?? 0);
+        const { status, closedAt, closedBecause } = stateOf(
+          { ...was, ordered: job.ordered },
+          was.closedAt ?? now,
+        );
+        return {
+          ...job,
+          numberKey: numberKey(job.number),
+          orderedFirst: fewer ? was.orderedFirst : undefined,
+          status,
+          closedAt,
+          closedBecause,
+        };
+      }),
+    ),
+});
+
+/** Done, no more to make. With nothing packed the job is cancelled. */
+export const finish = mutationWithOrg({
+  args: changeArgs,
+  returns: v.any(),
+  permissionCode: CODE.stock.planWork,
+  target: { table: "stockPackJobs", id: (args) => args.jobId },
+  warehouseId: ofWarehouse,
+  writer: inventoryWriter,
+  handler: async (ctx, args) =>
+    stockCommand(ctx, args, "stock.jobs.finish", "stockPackJobs", (inner) =>
+      onJob(inner, args, async (was, now) => {
+        const job = finished(was, was.closedAt ?? now);
+        return job.closedBecause === "CANCELLED"
+          ? { ...job, numberKey: undefined }
+          : job;
+      }),
+    ),
+});

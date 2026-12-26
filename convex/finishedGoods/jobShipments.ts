@@ -21,6 +21,7 @@ import {
 } from "../model/finishedGoods/jobShipments";
 import { command, failure } from "./commands";
 import { ticketMoveRefusal } from "./jobScanLocations";
+import { palletJobRefusal } from "./jobScanPallets";
 import { readJobScanSelection, reviewedVersions } from "./jobScanSelection";
 
 const TABLE = "finishedGoodsJobScans";
@@ -247,6 +248,8 @@ export const returnJobScansToStock = mutationWithOrg({
         if (!canReturnToStock(scan.shippedAt, now))
           return failure("RETURN_WINDOW_CLOSED", "ids");
       }
+      if (await palletJobRefusal(ctx, args.warehouseId, selection.records))
+        return failure("JOB_ON_PALLETS", "ids");
       // A closed spot takes them back: they are put where they were, and after
       // a day they could not come back at all.
       const refusal = await ticketMoveRefusal(

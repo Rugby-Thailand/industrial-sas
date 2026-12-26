@@ -528,6 +528,11 @@ export const finishedGoodsTables = {
       "by_orgId_warehouseId_voided_shippedAt_deliveryOn",
       byOrg("warehouseId", "voided", "shippedAt", "deliveryOn"),
     )
+    /** Is a job's sheet still here (`sheetsInStock` in `convex/lib/palletJobs.ts`)? */
+    .index(
+      "by_orgId_warehouseId_voided_shippedAt_factoryOrder",
+      byOrg("warehouseId", "voided", "shippedAt", "factoryOrder"),
+    )
     /**
      * Search reconciliation (`convex/lib/searchReadiness.ts`): scans changed
      * or created since the search watermark, whoever wrote them.

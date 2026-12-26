@@ -66,6 +66,7 @@ const STOCK_MODULES = [
   stock("problems"),
   stock("history"),
   stock("shipments"),
+  stock("jobs"),
   stock("transfers"),
   stock("deliveries"),
   stock("returns"),

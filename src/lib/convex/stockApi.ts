@@ -101,6 +101,17 @@ export const shipmentRefs = {
 export type ShipmentPage = NonNullable<RefValue<typeof shipmentRefs.get>>;
 export type DeliveryNote = NonNullable<RefValue<typeof shipmentRefs.dispatch>>;
 
+/** Jobs that are packed on pallets, not on paper sheets. */
+export const packJobRefs = {
+  list: typedClientRef(api.stock.jobs.list),
+  get: typedClientRef(api.stock.jobs.get),
+  create: typedClientRef(api.stock.jobs.create),
+  change: typedClientRef(api.stock.jobs.change),
+  finish: typedClientRef(api.stock.jobs.finish),
+};
+export type PackJob = RefValue<typeof packJobRefs.list>["items"][number];
+export type PackJobPage = NonNullable<RefValue<typeof packJobRefs.get>>;
+
 /** Goods that come in, and what was kept apart. */
 export const deliveryRefs = {
   list: typedClientRef(api.stock.deliveries.list),

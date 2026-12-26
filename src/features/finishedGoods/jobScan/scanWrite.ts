@@ -10,6 +10,7 @@ import { useTranslations } from "next-intl";
 import { useCallback } from "react";
 
 import { useRefusalCheck } from "@/hooks/useRefusalFormatter";
+import type { WriteOutcomeError } from "@/lib/convex/mutationOutcome";
 
 type ScanAction =
   | "title"
@@ -39,4 +40,13 @@ export function useScanWrite<Mutation extends FunctionReference<"mutation">>(
       checkRefusal(actionLabel, await mutate(...args)),
     [actionLabel, checkRefusal, mutate],
   );
+}
+
+/**
+ * Which ticket of the batch a refusal is about, such as `items.3.imageAssetId`;
+ * -1 when it is about none of them.
+ */
+export function refusedItem({ kind, field }: WriteOutcomeError) {
+  const index = field?.match(/^items\.(\d+)\.\w+$/)?.[1];
+  return kind === "refusal" && index !== undefined ? Number(index) : -1;
 }

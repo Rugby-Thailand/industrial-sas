@@ -97,7 +97,7 @@ describe("representative registered coverage of every shipping public module", (
       ...new Set(PUBLIC_API_EXAMPLES.map(({ name }) => name.split(":")[0])),
     ].sort();
     expect(coveredModules).toEqual(publicModules);
-    expect(coveredModules).toHaveLength(147);
+    expect(coveredModules).toHaveLength(148);
     expect(new Set(PUBLIC_API_EXAMPLES.map(({ kind }) => kind))).toEqual(
       new Set(["query", "mutation", "action"]),
     );
@@ -110,9 +110,9 @@ describe("representative registered coverage of every shipping public module", (
         kind: example.kind,
       });
     }
-    // The inventory covers 166 representative functions, not every public export
+    // The inventory covers 167 representative functions, not every public export
     // or every successful payload hidden behind nested v.any() validators.
-    expect(PUBLIC_API_EXAMPLES).toHaveLength(166);
+    expect(PUBLIC_API_EXAMPLES).toHaveLength(167);
     expect(publicEntries.length).toBeGreaterThan(PUBLIC_API_EXAMPLES.length);
   });
 
@@ -343,6 +343,7 @@ describe("representative registered payloads and safe HR capability gates", () =
       "stock/moves:list": { items: [], more: false },
       "stock/problems:list": { items: [], cursor: null },
       "stock/shipments:list": { items: [], more: false },
+      "stock/jobs:list": { items: [], more: false, cursor: null },
       "stock/deliveries:list": { items: [], cursor: null },
       "stock/transfers:coming": { items: [], more: false },
       "stock/returns:returnable": { items: [], cursor: null },
