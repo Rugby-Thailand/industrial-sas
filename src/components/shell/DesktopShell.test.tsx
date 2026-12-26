@@ -29,6 +29,16 @@ import {
 
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 
+/** Somebody who raises and decides purchase requests, signed in. */
+const asPurchaser = () => {
+  state.purchasingPermissions = [
+    "procurement.request.own",
+    "procurement.approval.decide",
+  ];
+  state.quickPins = [];
+};
+const QUEUE = "My requests (PR)";
+
 const state = vi.hoisted(() => ({
   mobile: false,
   pathname: "/master-data/storage-layouts",
@@ -47,6 +57,8 @@ const state = vi.hoisted(() => ({
   navigationPermissions: ["masterData.storageLayout.read"],
   actorKey: "org-a:user-a",
   quickPins: undefined as string[] | null | undefined,
+  purchasingPermissions: [] as string[],
+  unread: 0,
   hrPermissions: [
     "hr.self.access",
     "hr.team.review",
@@ -77,7 +89,22 @@ vi.mock("convex/react", () => ({
     if (name === "procurement/requests:access")
       return {
         status: "success",
-        data: { ok: true, value: { permissions: [] } },
+        data: {
+          ok: true,
+          value: { permissions: state.purchasingPermissions },
+        },
+      };
+    if (name === "hr/notifications:unreadSummary")
+      return {
+        status: "success",
+        data: {
+          ok: true,
+          value: {
+            clerkScope: (args as { expectedClerkScope: object })
+              .expectedClerkScope,
+            total: state.unread,
+          },
+        },
       };
     if (name === "workspace/quickMenus:current")
       return state.quickPins === null || state.quickPins === undefined
@@ -255,6 +282,8 @@ beforeEach(() => {
   state.navigationPermissions = ["masterData.storageLayout.read"];
   state.actorKey = "org-a:user-a";
   state.quickPins = undefined;
+  state.purchasingPermissions = [];
+  state.unread = 0;
   state.selectWarehouse.mockReset();
   state.push.mockReset();
   state.push.mockImplementation(() => arrival.notify());
@@ -453,85 +482,99 @@ describe("sidebar hierarchy", () => {
     expect(drawer()).toBeNull();
   });
 
-  it("keeps subpages inside closed parent menus until the user expands them", () => {
+  /** The rows of one list in the menu, by their words. */
+  const rowsOf = (name: string) =>
+    within(screen.getByRole("list", { name }))
+      .getAllByRole("link")
+      .map((link) => link.textContent);
+
+  it("lists HR flat, in menu order, with no page hidden behind a second menu", () => {
     renderShell();
-    for (const name of [
-      "Attendance",
-      "Leave",
-      "Announcements",
-      "Payslips",
-      "HR administration",
-    ]) {
-      expect(screen.getByRole("button", { name })).toHaveAttribute(
-        "aria-expanded",
-        "false",
-      );
-    }
-    expect(screen.queryByRole("link", { name: "Review leave" })).toBeNull();
+    expect(rowsOf("HR")).toEqual([
+      "Today",
+      "Requests",
+      "Pay",
+      "Me",
+      "Team today",
+      "Approvals",
+      "People",
+      "Shifts",
+      "News",
+      "Month end",
+      "Payslip files",
+      "Settings",
+    ]);
     expect(
-      screen.queryByRole("link", { name: "Manage announcements" }),
+      within(screen.getByRole("list", { name: "HR" })).queryByRole("button"),
     ).toBeNull();
-    expect(screen.queryByRole("link", { name: "Import payslips" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Leave" }));
-    expect(screen.getByRole("link", { name: "My leave" })).toHaveAttribute(
+    // The bell in the header opens them.
+    expect(screen.getByRole("link", { name: "Notifications" })).toHaveAttribute(
       "href",
-      "/hr/leave",
+      "/hr/notifications",
     );
-    expect(screen.getByRole("link", { name: "Review leave" })).toHaveAttribute(
+  });
+
+  it("keeps Purchasing's pages inside its closed menu until the user expands it", () => {
+    asPurchaser();
+    renderShell();
+    const toggle = screen.getByRole("button", { name: "Purchasing" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("link", { name: QUEUE })).toBeNull();
+    fireEvent.click(toggle);
+    expect(screen.getByRole("link", { name: QUEUE })).toHaveAttribute(
       "href",
-      "/hr/leave/review",
+      "/purchasing",
     );
-    expect(
-      screen.getByRole("link", { name: "Company holidays" }),
-    ).toBeVisible();
   });
 
   it("opens and highlights the correct submenu on a direct child route", () => {
-    state.pathname = "/hr/leave/review";
+    asPurchaser();
+    state.pathname = "/purchasing";
     renderShell();
-    expect(screen.getByRole("button", { name: "Leave" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "Purchasing" })).toHaveAttribute(
       "aria-expanded",
       "true",
     );
-    expect(screen.getByRole("link", { name: "Review leave" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: QUEUE })).toHaveAttribute(
       "aria-current",
       "page",
     );
-    expect(screen.getByRole("link", { name: "My leave" })).not.toHaveAttribute(
-      "aria-current",
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Leave" }));
-    expect(screen.queryByRole("link", { name: "Review leave" })).toBeNull();
+    expect(
+      screen.getByRole("link", { name: "Awaiting my approval" }),
+    ).not.toHaveAttribute("aria-current");
+    fireEvent.click(screen.getByRole("button", { name: "Purchasing" }));
+    expect(screen.queryByRole("link", { name: QUEUE })).toBeNull();
   });
 
-  it("filters permissions before grouping so employee menus never expose management links", () => {
+  it.each([
+    ["/hr/leave/request-1", "Requests"],
+    ["/hr/leave/review/request-1", "Approvals"],
+    ["/hr/time/2026-10-08", "Me"],
+    ["/hr/roster", "Shifts"],
+  ])("marks the entry %s belongs to: %s", (pathname, name) => {
+    state.pathname = pathname;
+    renderShell();
+    const current = within(screen.getByRole("list", { name: "HR" }))
+      .getAllByRole("link")
+      .filter((link) => link.getAttribute("aria-current") === "page");
+    expect(current.map((link) => link.textContent)).toEqual([name]);
+  });
+
+  it("never shows employees the team's or the office's entries", () => {
     state.hrPermissions = ["hr.self.access"];
     renderShell();
-    fireEvent.click(screen.getByRole("button", { name: "Leave" }));
-    expect(screen.getByRole("link", { name: "My leave" })).toBeVisible();
-    expect(
-      screen.queryByRole("link", { name: "Review leave", hidden: true }),
-    ).toBeNull();
-    expect(
-      screen.queryByRole("button", { name: "HR administration" }),
-    ).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Payslips" }));
-    expect(screen.getByRole("link", { name: "My payslips" })).toBeVisible();
-    expect(
-      screen.queryByRole("link", { name: "Import payslips", hidden: true }),
-    ).toBeNull();
+    expect(rowsOf("HR")).toEqual(["Today", "Requests", "Pay", "Me", "News"]);
   });
 
-  it("hides the HR menu without the grant required by HR access display", () => {
+  it("hides the HR menu and the bell without the grant required by HR access display", () => {
     state.hrPermissions = ["hr.team.review"];
     renderShell();
-    expect(screen.queryByRole("button", { name: "Leave" })).toBeNull();
-    expect(
-      screen.queryByRole("link", { name: "Review leave", hidden: true }),
-    ).toBeNull();
+    expect(screen.queryByRole("list", { name: "HR" })).toBeNull();
+    expect(screen.queryByTestId("notification-bell")).toBeNull();
   });
 
   it("keeps the collapse and expand controls in the sidebar and expands a rail submenu on click", () => {
+    asPurchaser();
     renderShell();
     fireEvent.click(screen.getByRole("button", { name: "Collapse sidebar" }));
     const sidebar = screen.getByRole("complementary", {
@@ -540,25 +583,29 @@ describe("sidebar hierarchy", () => {
     expect(sidebar).toContainElement(
       screen.getByRole("button", { name: "Expand sidebar" }),
     );
-    expect(screen.queryByRole("link", { name: "Review leave" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Leave" }));
+    expect(screen.queryByRole("link", { name: QUEUE })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Purchasing" }));
     expect(
       screen.getByRole("button", { name: "Collapse sidebar" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Review leave" })).toBeVisible();
+    expect(screen.getByRole("link", { name: QUEUE })).toBeVisible();
   });
 
   it("names each destination list by its section and nests submenus as lists", () => {
+    asPurchaser();
     renderShell();
-    const people = screen.getByRole("list", { name: "People" });
-    const toggle = within(people).getByRole("button", { name: "Leave" });
-    const leave = document.getElementById(
+    const toggle = screen.getByRole("button", { name: "Purchasing" });
+    const queues = document.getElementById(
       toggle.getAttribute("aria-controls")!,
     );
-    expect(leave).not.toBeVisible();
+    const section = toggle.closest("ul");
+    expect(section).toHaveAccessibleName("Purchasing");
+    expect(queues).not.toBeVisible();
     fireEvent.click(toggle);
-    expect(within(people).getByRole("list", { name: "Leave" })).toBe(leave);
-    expect(within(leave!).getAllByRole("listitem")).toHaveLength(3);
+    expect(within(section!).getByRole("list", { name: "Purchasing" })).toBe(
+      queues,
+    );
+    expect(within(queues!).getAllByRole("listitem")).toHaveLength(2);
   });
 
   it.each([
@@ -668,19 +715,17 @@ describe("sidebar hierarchy", () => {
     );
   });
 
-  it("finds hidden subpages through search without expanding the sidebar, then reveals the selected route", async () => {
+  it("finds pages that are not in the menu through search, then marks the entry they belong to", async () => {
     const view = renderWithIntl(shell(), {
       locale: "en",
       preserveProviders: true,
     });
-    const leave = screen.getByRole("button", { name: "Leave" });
     fireEvent.click(screen.getByRole("button", { name: SEARCH_ROW }));
     const dialog = await screen.findByTestId("global-search");
     fireEvent.change(within(dialog).getByRole("combobox", { name: "Search" }), {
       target: { value: "leave review" },
     });
     const option = await screen.findByRole("option", { name: /Review leave/ });
-    expect(leave).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(option);
     await waitFor(() =>
       expect(state.push).toHaveBeenCalledWith("/hr/leave/review"),
@@ -688,11 +733,7 @@ describe("sidebar hierarchy", () => {
     state.pathname = "/hr/leave/review";
     view.rerender(shell());
     await waitFor(() => expect(searchDialog()).toBeNull());
-    expect(screen.getByRole("button", { name: "Leave" })).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
-    expect(screen.getByRole("link", { name: "Review leave" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Approvals" })).toHaveAttribute(
       "aria-current",
       "page",
     );
@@ -838,9 +879,10 @@ describe("phone drawer search", () => {
   });
 
   it("closes the drawer after selecting a nested destination", async () => {
+    asPurchaser();
     const { sheet } = await openDrawer(renderShell());
-    fireEvent.click(within(sheet).getByRole("button", { name: "Leave" }));
-    fireEvent.click(within(sheet).getByRole("link", { name: "Review leave" }));
+    fireEvent.click(within(sheet).getByRole("button", { name: "Purchasing" }));
+    fireEvent.click(within(sheet).getByRole("link", { name: QUEUE }));
     await waitFor(() => expect(drawer()).toBeNull());
     expect(searchDialog()).toBeNull();
   });
@@ -859,10 +901,103 @@ describe("phone drawer search", () => {
   });
 });
 
+describe("phone menu, bottom bar and bell", () => {
+  beforeEach(() => {
+    state.mobile = true;
+    state.pathname = "/hr/today";
+  });
+
+  it("lists every entry in the drawer, also the ones the bottom bar has no room for", async () => {
+    state.quickPins = [];
+    const header = renderShell();
+    const places = within(
+      screen.getByRole("navigation", { name: "HR menu" }),
+    ).getAllByRole("link");
+    expect(places.map((link) => link.textContent)).toEqual([
+      "Today",
+      "Approvals",
+      "People",
+      "Month end",
+      "Settings",
+    ]);
+    const { sheet } = await openDrawer(header);
+    const rows = within(sheet).getByRole("list", { name: "HR" });
+    expect(within(rows).getAllByRole("link")).toHaveLength(12);
+    for (const place of places)
+      expect(
+        within(rows)
+          .getAllByRole("link")
+          .map((link) => link.getAttribute("href")),
+      ).toContain(place.getAttribute("href"));
+    expect(
+      within(sheet).getByRole("list", { name: "Warehouse" }),
+    ).toBeVisible();
+    expect(within(sheet).queryByRole("link", { name: "More" })).toBeNull();
+  });
+
+  it("follows the page as its own row, so neither covers the other", () => {
+    renderShell();
+    const main = screen.getByRole("main");
+    const bar = screen.getByRole("navigation", { name: "HR menu" });
+    expect(main.nextElementSibling).toBe(bar);
+    expect(bar.className).not.toMatch(/\b(fixed|absolute|sticky)\b/);
+  });
+
+  it("shows no bottom bar on a desktop, where the menu is always there", () => {
+    state.mobile = false;
+    renderShell();
+    expect(screen.queryByRole("navigation", { name: "HR menu" })).toBeNull();
+  });
+
+  it.each([
+    [0, "Notifications"],
+    [3, "Notifications, 3 unread"],
+    [140, "Notifications, 99+ unread"],
+  ])("counts %i unread on the bell", (unread, name) => {
+    state.quickPins = [];
+    state.unread = unread;
+    const header = renderShell();
+    const bell = within(header).getByRole("link", { name });
+    expect(bell).toHaveAttribute("href", "/hr/notifications");
+    expect(bell).not.toHaveAttribute("aria-current");
+  });
+
+  it("marks the bell on its own page", () => {
+    state.pathname = "/hr/notifications";
+    renderShell();
+    expect(screen.getByTestId("notification-bell")).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  });
+
+  it("changes the language from the drawer once the drawer has closed", async () => {
+    const { sheet } = await openDrawer(renderShell());
+    const preferences = within(sheet).getByTestId("drawer-preferences");
+    expect(
+      within(preferences).getByRole("button", { name: "Dark theme" }),
+    ).toBeVisible();
+    fireEvent.click(
+      within(preferences).getByRole("button", {
+        name: "Switch language to ไทย",
+      }),
+    );
+    expect(state.replace).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(state.replace).toHaveBeenCalledWith(
+        expect.stringMatching(/^\/hr\/today/),
+        { locale: "th" },
+      ),
+    );
+    expect(drawer()).toBeNull();
+  });
+});
+
 describe("phone drawer reopening", () => {
   it("restores the active group on reopen even if the exit animation keeps it mounted", () => {
     state.mobile = true;
-    state.pathname = "/hr/leave/review";
+    asPurchaser();
+    state.pathname = "/purchasing";
     function PersistentDrawer() {
       const { setOpenMobile } = useSidebar();
       return (
@@ -882,13 +1017,13 @@ describe("phone drawer reopening", () => {
       { locale: "en" },
     );
     fireEvent.click(screen.getByText("Open fixture"));
-    fireEvent.click(screen.getByRole("button", { name: "Leave" }));
-    expect(screen.queryByRole("link", { name: "Review leave" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Purchasing" }));
+    expect(screen.queryByRole("link", { name: QUEUE })).toBeNull();
     fireEvent.click(screen.getByText("Close fixture"));
     fireEvent.click(screen.getByText("Open fixture"));
-    expect(screen.getByRole("link", { name: "Review leave" })).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Leave" }));
-    expect(screen.queryByRole("link", { name: "Review leave" })).toBeNull();
+    expect(screen.getByRole("link", { name: QUEUE })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Purchasing" }));
+    expect(screen.queryByRole("link", { name: QUEUE })).toBeNull();
   });
 
   // jsdom has no layout: the drawer list is 400px tall, the current page's
@@ -975,7 +1110,7 @@ describe("phone drawer reopening", () => {
     expect(list(sheet).scrollTop).toBe(0);
     frame();
     expect(
-      within(sheet).getByRole("link", { name: "Review leave" }),
+      within(sheet).getByRole("link", { name: "Approvals" }),
     ).toHaveAttribute("aria-current", "page");
     // Centred: 900 − (400 − 40) / 2.
     expect(list(sheet).scrollTop).toBe(720);

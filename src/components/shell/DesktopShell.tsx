@@ -32,7 +32,13 @@ import {
 } from "@/components/shell/ConnectionNotice";
 import { PRIMARY_NAV_ID } from "./useOpenAllMenus";
 import { HrLandingRedirect } from "@/components/shell/HrLandingRedirect";
-import { LocaleSwitcher } from "@/components/shell/LocaleSwitcher";
+import {
+  LocaleButton,
+  LocaleSwitcher,
+  useLocaleSwitch,
+} from "@/components/shell/LocaleSwitcher";
+import { ModulePhoneBar } from "@/components/shell/ModulePhoneBar";
+import { NotificationBell } from "@/components/shell/NotificationBell";
 import { GlobalSearchProvider } from "@/components/shell/search/GlobalSearchProvider";
 import {
   HeaderSearchTrigger,
@@ -118,8 +124,12 @@ export function DesktopShell({
                         <HeaderBrand />
                         <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
                           <HeaderSearchTrigger />
-                          <LocaleSwitcher />
-                          <ThemeToggle />
+                          <NotificationBell />
+                          {/* A phone keeps these two in its menu. */}
+                          <div className="hidden items-center gap-2 sm:flex">
+                            <LocaleSwitcher />
+                            <ThemeToggle />
+                          </div>
                         </div>
                       </div>
                       <ConnectionNotice focusFallbackId={MAIN_ID} />
@@ -139,6 +149,7 @@ export function DesktopShell({
                     >
                       <NavigationContent>{children}</NavigationContent>
                     </main>
+                    <ModulePhoneBar />
                   </SidebarInset>
                 </SidebarProvider>
               </ConnectionStallProvider>
@@ -261,6 +272,7 @@ function AppSidebar({
   const home = pathname === ROUTES.dashboard;
   const drawer = useRef<SheetCompletionHandle>(null);
   const searchHandoff = useDrawerSearchHandoff(menuOpener, drawer);
+  const localeSwitch = useLocaleSwitch();
   // This router outlives the drawer's links, which unmount as it closes.
   const router = useRouter();
   const workspace = useWorkspace();
@@ -371,6 +383,18 @@ function AppSidebar({
         collapsed={collapsed}
         {...(isMobile ? { onNavigate: navigateFromDrawer } : {})}
       />
+      {isMobile ? (
+        <div
+          className="mx-4 flex items-center justify-between border-t border-sidebar-border py-1 sm:hidden"
+          data-testid="drawer-preferences"
+        >
+          <LocaleButton
+            {...localeSwitch}
+            choose={() => searchHandoff.afterDrawerClose(localeSwitch.choose)}
+          />
+          <ThemeToggle />
+        </div>
+      ) : null}
       <SidebarAccount
         collapsed={collapsed}
         {...(isMobile
