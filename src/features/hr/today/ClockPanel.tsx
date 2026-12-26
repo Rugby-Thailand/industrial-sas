@@ -75,10 +75,11 @@ export function ClockPanel({
   const clock = useClock(today);
   const proof = useProof(today, clock);
   const words = useDayWords(today.timezone);
-  const [asking, setAsking] = useState(false);
+  /** The tap that waits for an answer, and whether it goes on with a code. */
+  const [asking, setAsking] = useState<{ readonly scan: boolean } | null>(null);
   const end = today.expectedClockOutAt;
   const early = end !== undefined && end > today.now;
-  const tap = () => {
+  const tap = (scan = false) => {
     if (
       clock.action === "CLOCK_OUT" &&
       !clock.unsettled &&
@@ -86,12 +87,17 @@ export function ClockPanel({
         (today.clockInAt !== undefined &&
           today.now - today.clockInAt < JUST_IN_MS))
     )
-      setAsking(true);
-    else void proof.start();
+      setAsking({ scan });
+    else void proof.start(scan);
   };
   const after = (
     <>
-      <ProofLine clock={clock} proof={proof} centred={big} />
+      <ProofLine
+        clock={clock}
+        proof={proof}
+        centred={big}
+        onScan={() => tap(true)}
+      />
       <ProofTrouble today={today} clock={clock} proof={proof} centred={big} />
       <Outcome clock={clock} proof={proof} />
       <Remarks today={today} centred={big} />
@@ -111,7 +117,12 @@ export function ClockPanel({
           )}
         >
           <div className="grid content-start justify-items-center gap-2 sm:max-w-60 sm:px-4">
-            <BigButton today={today} clock={clock} proof={proof} onTap={tap} />
+            <BigButton
+              today={today}
+              clock={clock}
+              proof={proof}
+              onTap={() => tap()}
+            />
             <State today={today} clock={clock} />
             {after}
           </div>
@@ -119,20 +130,27 @@ export function ClockPanel({
         </div>
       ) : (
         <>
-          <SmallClock today={today} clock={clock} proof={proof} onTap={tap} />
+          <SmallClock
+            today={today}
+            clock={clock}
+            proof={proof}
+            onTap={() => tap()}
+          />
           {after}
         </>
       )}
       <ConfirmDialog
-        open={asking}
-        onOpenChange={setAsking}
+        open={asking !== null}
+        onOpenChange={(open) => {
+          if (!open) setAsking(null);
+        }}
         title={early ? t("early", { time: words.time(end) }) : t("justIn")}
         cancelLabel={t("stay")}
         confirmLabel={t("clockOut")}
         pendingLabel={t("submitting")}
         onConfirm={() => {
-          setAsking(false);
-          void proof.start();
+          setAsking(null);
+          void proof.start(asking?.scan);
         }}
         testId="hr-clock-early"
       />
