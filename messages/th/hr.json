@@ -2395,6 +2395,7 @@
       "step": "ขั้น {step} จาก {total}",
       "files": "ไฟล์แนบ",
       "openFile": "เปิด {name}",
+      "fileClosed": "เปิดไม่ได้",
       "move": {
         "do": "ย้ายให้คนอื่น",
         "title": "ย้าย {title} ของ{name}",

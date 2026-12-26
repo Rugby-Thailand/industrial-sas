@@ -251,6 +251,38 @@ describe("money and access", () => {
     ]);
   });
 
+  it("says beside a file that it cannot be opened, until it can", async () => {
+    const file = (id: string) => ({
+      id,
+      fileName: `${id}.jpg`,
+      contentType: "image/jpeg",
+      size: 9,
+    });
+    server.items = [
+      leave("l1", "Somchai Kaew", {
+        attachments: [file("fine"), file("gone"), file("broken")],
+      }),
+    ];
+    server.closedFiles.set("gone", "REFUSED").set("broken", "BROKEN");
+    openApprovals();
+    press(/^Somchai Kaew/u);
+    // Nothing is wrong yet: the links are on their way.
+    expect(screen.queryByText("Cannot be opened")).toBeNull();
+    await pass(0);
+    // One file that fails leaves the others as they are.
+    expect(screen.getByRole("link", { name: "Open fine.jpg" })).toBeVisible();
+    for (const name of ["Open gone.jpg", "Open broken.jpg"]) {
+      expect(button(name)).toBeDisabled();
+      expect(button(name)).toHaveAccessibleDescription("Cannot be opened");
+    }
+    expect(screen.getAllByText("Cannot be opened")).toHaveLength(2);
+    // It is asked for again a minute later.
+    server.closedFiles.delete("broken");
+    await pass(60_000);
+    expect(screen.getByRole("link", { name: "Open broken.jpg" })).toBeVisible();
+    expect(screen.getAllByText("Cannot be opened")).toHaveLength(1);
+  });
+
   it("an access change says who asked and how long is left, is sent at once and has no Undo", async () => {
     server.items = [accessChange("a1")];
     openApprovals();

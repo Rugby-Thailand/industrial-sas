@@ -2395,6 +2395,7 @@
       "step": "Step {step} of {total}",
       "files": "Files",
       "openFile": "Open {name}",
+      "fileClosed": "Cannot be opened",
       "move": {
         "do": "Move to somebody else",
         "title": "Move {title}, {name}",
