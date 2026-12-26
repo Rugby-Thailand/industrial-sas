@@ -232,7 +232,11 @@
       "addedPermissions": "Added sensitive grants",
       "approveButton": "Approve",
       "rejectButton": "Reject",
-      "selfApprovalDisabled": "Another administrator must approve your request.",
+      "blockedBy": {
+        "SELF_APPROVAL": "Another administrator must approve your request.",
+        "SELF_ESCALATION": "This changes your own permissions. Another administrator must approve it.",
+        "REQUESTER_HOLDS_ROLE": "The administrator who asked now holds this role. Reject the request, or take the role from them first."
+      },
       "approveDialogTitle": "Approve sensitive change",
       "approveDialogDescription": "Approve {kind} for {role}? Grants take effect on the member's next request.",
       "approveConfirm": "Approve change",

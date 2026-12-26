@@ -48,6 +48,8 @@ import { accessHistory, affectedMembers } from "./accessHistory";
 import {
   actorHolds,
   applyApproval,
+  approvalBlockedBy,
+  approvalBlocker,
   confirmArg,
   createCustomRole,
   editableRole,
@@ -335,6 +337,7 @@ export const listPendingApprovals = queryWithOrg({
         expiresAt: v.number(),
         addedCodes: v.array(v.string()),
         canApprove: v.boolean(),
+        blockedBy: v.nullable(approvalBlocker),
       }),
     ),
   },
@@ -342,7 +345,6 @@ export const listPendingApprovals = queryWithOrg({
   handler: async (ctx) => {
     const pending = await pendingApprovals(ctx.tenantDb, Date.now());
     const [canManage] = await grantedPermissionsAmong(ctx, [ROLES_MANAGE]);
-    const actor = ctx.tenant.actor._id;
     const approvals = await Promise.all(
       pending.map(async (row) => {
         const role = await ctx.tenantDb.get<Doc<"roles">>("roles", row.roleId);
@@ -353,6 +355,7 @@ export const listPendingApprovals = queryWithOrg({
                 "memberships",
                 row.targetMembershipId,
               );
+        const blockedBy = await approvalBlockedBy(ctx, row);
         return {
           _id: row._id,
           kind: row.kind,
@@ -365,8 +368,8 @@ export const listPendingApprovals = queryWithOrg({
             (await ctx.members.displayName(row.requestedByUserId)) ?? "",
           expiresAt: row.expiresAt,
           addedCodes: row.addedCodes,
-          canApprove:
-            canManage !== undefined && row.requestedByUserId !== actor,
+          canApprove: canManage !== undefined && blockedBy === null,
+          blockedBy,
         };
       }),
     );

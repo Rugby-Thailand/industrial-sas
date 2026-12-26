@@ -127,6 +127,7 @@ const APPROVALS = [
     expiresAt: Date.UTC(2026, 11, 10, 9, 0),
     addedCodes: [CODE.scanRecords.delete],
     canApprove: false,
+    blockedBy: "SELF_APPROVAL",
   },
   {
     _id: "apr-2",
@@ -137,6 +138,7 @@ const APPROVALS = [
     expiresAt: Date.UTC(2026, 11, 10, 10, 0),
     addedCodes: [CODE.accessAdministration.update],
     canApprove: true,
+    blockedBy: null,
   },
 ];
 
@@ -711,6 +713,30 @@ describe("AccessScreen", () => {
         ).not.toBeInTheDocument(),
       );
       await expectBackLeavesAccess();
+    });
+
+    it("says why Approve is unavailable when the person who asked holds the role, and still offers Reject", () => {
+      queries.set(
+        getFunctionName(access.listPendingApprovals),
+        ok({
+          approvals: [
+            {
+              ...APPROVALS[1]!,
+              kind: "ROLE_EDIT",
+              targetMemberName: null,
+              canApprove: false,
+              blockedBy: "REQUESTER_HOLDS_ROLE",
+            },
+          ],
+        }),
+      );
+      renderAccessScreen("approvals");
+      const row = within(screen.getByTestId("access-approval-row-apr-2"));
+      expect(row.getByRole("button", { name: "Approve" })).toBeDisabled();
+      expect(row.getByRole("button", { name: "Reject" })).toBeEnabled();
+      expect(
+        row.getByText(/The administrator who asked now holds this role/),
+      ).toBeVisible();
     });
 
     it("shows the self-approval refusal in the decision dialog", async () => {

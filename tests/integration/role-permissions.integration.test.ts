@@ -585,8 +585,19 @@ describe("Permanent Delete and Access administration need a second administrator
           decision: "APPROVE",
         }),
       );
+    const waiting = async () =>
+      value(await adminB.actor.query(roles.listPendingApprovals, {}))
+        .approvals[0];
+    expect(await waiting()).toMatchObject({
+      canApprove: true,
+      blockedBy: null,
+    });
     // Without its sensitive code the role is an ordinary one to give.
     await giveA([...own, holidays]);
+    expect(await waiting()).toMatchObject({
+      canApprove: false,
+      blockedBy: "REQUESTER_HOLDS_ROLE",
+    });
     const refusal = {
       ok: false,
       code: "REQUESTER_HOLDS_ROLE",
@@ -603,6 +614,10 @@ describe("Permanent Delete and Access administration need a second administrator
 
     // The request still waits, and goes through once they no longer hold it.
     await giveA(own);
+    expect(await waiting()).toMatchObject({
+      canApprove: true,
+      blockedBy: null,
+    });
     expect(await approve()).toMatchObject({ ok: true, status: "APPLIED" });
     expect(await env.codesOf(holidays)).toContain("hr.holidays.delete");
   });

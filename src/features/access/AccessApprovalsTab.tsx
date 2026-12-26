@@ -174,9 +174,9 @@ export function AccessApprovalsTab({
                             {t("approvals.rejectButton")}
                           </Button>
                         </div>
-                        {!approval.canApprove ? (
+                        {approval.blockedBy ? (
                           <p className="text-xs text-muted">
-                            {t("approvals.selfApprovalDisabled")}
+                            {t(`approvals.blockedBy.${approval.blockedBy}`)}
                           </p>
                         ) : null}
                       </div>
