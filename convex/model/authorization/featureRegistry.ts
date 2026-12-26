@@ -95,6 +95,7 @@ export const FEATURE_REGISTRY = {
       customers("writes"),
       customers("catalogue"),
       customers("tags"),
+      customers("signs"),
       customers("requirements"),
       customers("places"),
       customers("documents"),

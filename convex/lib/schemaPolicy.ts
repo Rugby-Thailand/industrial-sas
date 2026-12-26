@@ -25,6 +25,7 @@ export const TENANT_TABLES = [
   "warehouses",
   "customers",
   "customerTags",
+  "customerCompanies",
   "customerCatalogueSignals",
   "customerAliases",
   "customerWarehouseActivity",

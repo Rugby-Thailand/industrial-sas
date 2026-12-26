@@ -325,6 +325,17 @@ for (const [mode, palette] of Object.entries(themes)) {
       }
     });
 
+    it("keeps the words on every sign readable and pale signs edged", () => {
+      for (let colour = 1; colour <= 16; colour++)
+        verify(
+          `--token-sign-${colour}-contrast`,
+          `--token-sign-${colour}`,
+          4.5,
+        );
+      for (const surface of ["--token-surface", "--token-overlay"])
+        verify("--token-sign-edge", surface, 3);
+    });
+
     it("keeps the storage map readable", () => {
       for (const surface of ["panel", "background", "floor"])
         for (const ink of ["text", "muted", "link"])

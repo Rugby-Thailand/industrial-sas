@@ -86,6 +86,39 @@
   --color-cat-6: var(--token-cat-6);
   --color-cat-7: var(--token-cat-7);
   --color-camera-surface: var(--token-camera-surface);
+  --color-sign-1: var(--token-sign-1);
+  --color-sign-1-contrast: var(--token-sign-1-contrast);
+  --color-sign-2: var(--token-sign-2);
+  --color-sign-2-contrast: var(--token-sign-2-contrast);
+  --color-sign-3: var(--token-sign-3);
+  --color-sign-3-contrast: var(--token-sign-3-contrast);
+  --color-sign-4: var(--token-sign-4);
+  --color-sign-4-contrast: var(--token-sign-4-contrast);
+  --color-sign-5: var(--token-sign-5);
+  --color-sign-5-contrast: var(--token-sign-5-contrast);
+  --color-sign-6: var(--token-sign-6);
+  --color-sign-6-contrast: var(--token-sign-6-contrast);
+  --color-sign-7: var(--token-sign-7);
+  --color-sign-7-contrast: var(--token-sign-7-contrast);
+  --color-sign-8: var(--token-sign-8);
+  --color-sign-8-contrast: var(--token-sign-8-contrast);
+  --color-sign-9: var(--token-sign-9);
+  --color-sign-9-contrast: var(--token-sign-9-contrast);
+  --color-sign-10: var(--token-sign-10);
+  --color-sign-10-contrast: var(--token-sign-10-contrast);
+  --color-sign-11: var(--token-sign-11);
+  --color-sign-11-contrast: var(--token-sign-11-contrast);
+  --color-sign-12: var(--token-sign-12);
+  --color-sign-12-contrast: var(--token-sign-12-contrast);
+  --color-sign-13: var(--token-sign-13);
+  --color-sign-13-contrast: var(--token-sign-13-contrast);
+  --color-sign-14: var(--token-sign-14);
+  --color-sign-14-contrast: var(--token-sign-14-contrast);
+  --color-sign-15: var(--token-sign-15);
+  --color-sign-15-contrast: var(--token-sign-15-contrast);
+  --color-sign-16: var(--token-sign-16);
+  --color-sign-16-contrast: var(--token-sign-16-contrast);
+  --color-sign-edge: var(--token-sign-edge);
 
   --spacing-touch: 3rem;
   /* Drawn height of a phone button; its tap area stays --spacing-touch.
@@ -248,6 +281,42 @@
   --token-cat-5: oklch(58.6% 0.253 17.585);
   --token-cat-6: oklch(54.1% 0.281 293.009);
   --token-cat-7: oklch(44.6% 0.043 257.281);
+  /* The signs of the factory's wall (docs/design/colors.md): sixteen sticker
+     colours, the same in both modes because they stand for real stickers.
+     Each names the ink of the words on it; the edge keeps pale ones visible. */
+  --token-sign-1: #f4d81c;
+  --token-sign-1-contrast: #000000;
+  --token-sign-2: #8bc34a;
+  --token-sign-2-contrast: #000000;
+  --token-sign-3: #ee6c2a;
+  --token-sign-3-contrast: #000000;
+  --token-sign-4: #c2cbca;
+  --token-sign-4-contrast: #000000;
+  --token-sign-5: #1d8b3c;
+  --token-sign-5-contrast: #000000;
+  --token-sign-6: #dfa827;
+  --token-sign-6-contrast: #000000;
+  --token-sign-7: #efa3cf;
+  --token-sign-7-contrast: #000000;
+  --token-sign-8: #e0247f;
+  --token-sign-8-contrast: #000000;
+  --token-sign-9: #5f2f91;
+  --token-sign-9-contrast: #ffffff;
+  --token-sign-10: #6f451b;
+  --token-sign-10-contrast: #ffffff;
+  --token-sign-11: #1557bd;
+  --token-sign-11-contrast: #ffffff;
+  --token-sign-12: #701848;
+  --token-sign-12-contrast: #ffffff;
+  --token-sign-13: #4db4de;
+  --token-sign-13-contrast: #000000;
+  --token-sign-14: #ffffff;
+  --token-sign-14-contrast: #000000;
+  --token-sign-15: #505755;
+  --token-sign-15-contrast: #ffffff;
+  --token-sign-16: #d11f2d;
+  --token-sign-16-contrast: #ffffff;
+  --token-sign-edge: #64748b;
   /* The full-screen scan dialog, dark in both modes. */
   --token-camera-surface: #0d1117;
 
