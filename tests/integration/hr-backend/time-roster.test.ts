@@ -395,6 +395,179 @@ describe("shift patterns", () => {
     ).toMatchObject({ assigned: 3, skipped: 1 });
     expect(await hr.assignments()).toEqual({ 21: "D", 23: "D", 24: "OFF" });
   });
+
+  it("staggers three crews and leaves only the leave day out", async () => {
+    const hr = await fixture(3);
+    await hr.policy();
+    const day = await hr.shift("D");
+    const night = await hr.shift("N", {
+      startTime: "20:00",
+      endTime: "05:00",
+      endsNextDay: true,
+    });
+    const id = await hr.pattern([day, day, night, night, null, null]);
+    await hr.requestLeave(22);
+    const answer = saved(
+      await hr.applyPattern(id, 21, 26, {
+        locked: "SKIP",
+        employees: ["E001", "E002", "E003"].map((code, index) => ({
+          employeeId: hr.person(code).id,
+          shiftBy: index * 2,
+        })),
+      }),
+    );
+    expect(answer).toMatchObject({
+      assigned: 17,
+      skipped: 1,
+      skippedCells: [
+        {
+          employeeId: hr.person().id,
+          date: dec(22),
+          code: "ROSTER_DAY_LEAVE_CLAIMED",
+        },
+      ],
+    });
+    const cycle = ["D", "D", "N", "N", "OFF", "OFF"];
+    const crew = (shiftBy: number) =>
+      Object.fromEntries(
+        cycle.map((_code, index) => [21 + index, cycle[(index + shiftBy) % 6]]),
+      );
+    const first = crew(0);
+    delete first[22];
+    expect(await hr.assignments("E001")).toEqual(first);
+    expect(await hr.assignments("E002")).toEqual(crew(2));
+    expect(await hr.assignments("E003")).toEqual(crew(4));
+  });
+});
+
+describe("a week of the roster", () => {
+  const read = async (
+    hr: Awaited<ReturnType<typeof fixture>>,
+    dates: { month?: string; from?: string; to?: string },
+  ) =>
+    (await hr.call(HR_USER, roster.roster, {
+      warehouseId: hr.siteId,
+      ...dates,
+      pageSize: 50,
+    })) as {
+      ok: boolean;
+      code?: string;
+      month?: string;
+      dates: { date: string }[];
+      page: {
+        code: string;
+        cells: {
+          date: string;
+          revision: number;
+          assignment: { kind: string } | null;
+        }[];
+      }[];
+    };
+
+  it("reads one week across two months and refuses a command for both", async () => {
+    const hr = await fixture();
+    const shiftId = await hr.shift("D");
+    const week = [
+      "2026-12-28",
+      "2026-12-29",
+      "2026-12-30",
+      "2026-12-31",
+      "2027-01-01",
+      "2027-01-02",
+      "2027-01-03",
+    ];
+    const answer = await read(hr, { from: week[0]!, to: week[6]! });
+    expect(answer.month).toBeUndefined();
+    expect(answer.dates.map((day) => day.date)).toEqual(week);
+    const send = (dates: readonly string[], requestId = hrRequestId()) =>
+      hr.call(HR_USER, roster.assignRoster, {
+        requestId,
+        warehouseId: hr.siteId,
+        action: { kind: "SHIFT", shiftId, expectedShiftVersion: 1 },
+        cells: dates.map((date) => ({
+          employeeId: hr.person().id,
+          date,
+          expectedRevision: 0,
+        })),
+      });
+    expect(codeOf(await send(["2026-12-31", "2027-01-01"]))).toBe(
+      "ROSTER_SELECTION_INVALID",
+    );
+    saved(await send(["2026-12-31"]));
+    saved(await send(["2027-01-01"]));
+    expect(
+      (await read(hr, { from: week[0]!, to: week[6]! })).page[0]!.cells.map(
+        (cell) => cell.assignment?.kind ?? null,
+      ),
+    ).toEqual([null, null, null, "SHIFT", "SHIFT", null, null]);
+  });
+
+  it("answers dates it cannot read with a code", async () => {
+    const hr = await fixture();
+    const codes = [];
+    for (const dates of [
+      {},
+      { month: "2026-13" },
+      { from: dec(21) },
+      { from: dec(22), to: dec(21) },
+      { from: "2026-02-30", to: dec(1) },
+      { from: dec(1), to: "2027-01-01" },
+      { month: "2026-12", from: dec(21), to: dec(27) },
+    ])
+      codes.push((await read(hr, dates)).code);
+    expect(codes).toEqual([
+      "MONTH_INVALID",
+      "MONTH_INVALID",
+      "DATE_INVALID",
+      "DATE_INVALID",
+      "DATE_INVALID",
+      "DATE_INVALID",
+      "DATE_INVALID",
+    ]);
+  });
+
+  it("names each written cell with its new revision, and again on a replay", async () => {
+    const hr = await fixture();
+    const shiftId = await hr.shift("D");
+    const requestId = hrRequestId();
+    const command = {
+      requestId,
+      warehouseId: hr.siteId,
+      action: { kind: "SHIFT" as const, shiftId, expectedShiftVersion: 1 },
+      cells: [21, 22].map((day) => ({
+        employeeId: hr.person().id,
+        date: dec(day),
+        expectedRevision: 0,
+      })),
+    };
+    const cells = [21, 22].map((day) => ({
+      employeeId: hr.person().id,
+      date: dec(day),
+      revision: 1,
+    }));
+    const first = saved(await hr.call(HR_USER, roster.assignRoster, command));
+    expect(first).toMatchObject({ cells });
+    expect(
+      saved(await hr.call(HR_USER, roster.assignRoster, command)),
+    ).toMatchObject({ cells, replayed: true });
+    const row = (await read(hr, { from: dec(21), to: dec(22) })).page[0]!;
+    expect(row.cells.map((cell) => cell.revision)).toEqual([1, 1]);
+    // Undo uses the new revision; clearing moves it on once more.
+    expect(
+      saved(
+        await hr.call(HR_USER, roster.assignRoster, {
+          requestId: hrRequestId(),
+          warehouseId: hr.siteId,
+          action: { kind: "CLEAR" },
+          cells: [
+            { employeeId: hr.person().id, date: dec(21), expectedRevision: 1 },
+          ],
+        }),
+      ),
+    ).toMatchObject({
+      cells: [{ employeeId: hr.person().id, date: dec(21), revision: 2 }],
+    });
+  });
 });
 
 describe("retroactive recalculation", () => {
