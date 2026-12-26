@@ -10,19 +10,12 @@ import { IconButton } from "@/components/ui/IconButton";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { TabList, tabPanelProps } from "@/components/ui/Tabs";
 import { useWorkflowStep } from "@/hooks/useWorkflowStep";
+import { updateBrowserQuery } from "@/lib/browser/history";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { useQuery } from "@/lib/convex/react";
-import {
-  useGuardedUrl,
-  useQueryParams,
-  useUrlBackedState,
-} from "@/lib/deepLink";
-import {
-  HR_CODES,
-  hrPersonPath,
-  PERSON_TABS,
-  type PersonTab,
-} from "@/lib/navigation";
+import { useQueryParams, useUrlBackedState } from "@/lib/deepLink";
+import { HR_CODES, PERSON_TABS, type PersonTab } from "@/lib/navigation";
+import { guardedNavigate } from "@/lib/navigationGuard";
 import { PAYROLL_CODES } from "@/lib/navigationHr";
 
 import { EmployeeEditor } from "../EmployeeEditor";
@@ -76,7 +69,6 @@ export function HrPersonScreen({
   const asked = useQueryParams().get("tab") ?? "job";
   const [chosen, choose] = useUrlBackedState<string>(asked, asked);
   const tab = tabs.find((one) => one === chosen) ?? "job";
-  const navigate = useGuardedUrl();
 
   const [editing, setEditing] = useState<"details" | "schedule" | null>(null);
   const [saved, setSaved] = useState(false);
@@ -93,15 +85,17 @@ export function HrPersonScreen({
     setEditing(tab === "shift" ? "schedule" : "details");
     step.enter();
   };
+  // Written at once: a router move waits for the server, and a form opened
+  // meanwhile would drop it, so a reload would show another part.
   const openTab = (next: PersonTab) =>
-    navigate(
-      `${hrPersonPath(employeeId, next)}${window.location.hash}`,
-      () => {
-        setSaved(false);
-        choose(next);
-      },
-      "replace",
-    );
+    guardedNavigate(() => {
+      setSaved(false);
+      choose(next);
+      updateBrowserQuery((query) => {
+        if (next === "job") query.delete("tab");
+        else query.set("tab", next);
+      });
+    });
 
   usePageSearchContext(
     person === null
