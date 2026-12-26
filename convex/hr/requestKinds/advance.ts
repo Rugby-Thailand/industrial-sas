@@ -129,6 +129,32 @@ export async function advancePaymentRefusal(
   );
 }
 
+/**
+ * Why the actor may not ask for this amount themselves, as the command would
+ * answer. The days worked are left to the command: they take long to count.
+ */
+export async function ownAdvanceRefusal(
+  ctx: TenantFunctionContext,
+  employee: Employee,
+  amountSatang: number,
+  today: string,
+  exceptId: string | undefined,
+): Promise<Refusal | null> {
+  const settings = await advanceSettings(ctx);
+  if (!settings?.enabled) return fail("ADVANCE_NOT_CONFIGURED");
+  return isPositiveSatang(amountSatang)
+    ? await limitRefusal(
+        ctx,
+        settings,
+        employee,
+        amountSatang,
+        today,
+        exceptId,
+        true,
+      )
+    : fail("AMOUNT_INVALID", "amountSatang");
+}
+
 /** Whether two years hold enough days clocked in or certified as worked. */
 async function hasWorked(
   ctx: TenantFunctionContext,

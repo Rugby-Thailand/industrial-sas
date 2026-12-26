@@ -183,6 +183,7 @@ const SINCE: Readonly<Record<string, readonly string[]>> = {
   "hr/inbox:page": ["hr.self.access"],
   "hr/myRequests:list": ["hr.self.access"],
   "hr/periodReadiness:open": ["hr.period.close"],
+  "hr/requestForm:allowed": ["hr.self.access"],
   "hr/requestForm:days": ["hr.self.access"],
   "hr/requestForm:holidayChoices": ["hr.self.access"],
   "hr/requestForm:route": ["hr.self.access"],

@@ -462,7 +462,9 @@ describe("an advance", () => {
     registerTestMutation(hrRefs.submitRequest, submit);
     show("?kind=advance");
     expect(
-      screen.getByText("At most ฿10,000 · At most 50% of the salary"),
+      screen.getByText(
+        "At most ฿10,000 · At most 50% of the salary · Paid by the day: at most 15 days of pay · After 90 days of work",
+      ),
     ).toBeVisible();
     type("Amount", "6,000");
     fireEvent.change(
@@ -486,6 +488,23 @@ describe("an advance", () => {
       },
       reason: "School fees",
     });
+  });
+
+  it("says before sending when what is owed leaves too little", async () => {
+    state.answers.set("hr/requestForm:allowed", ({ amountSatang }) =>
+      ok({
+        ok: true,
+        reason: Number(amountSatang) > 400_000 ? "ADVANCE_OVER_LIMIT" : null,
+      }),
+    );
+    show("?kind=advance");
+    type("Amount", "5,000");
+    expect(
+      await screen.findByText("This is more than the advance limit."),
+    ).toBeVisible();
+    expect(send()).toBeDisabled();
+    type("Amount", "4,000");
+    expect(screen.getByText("Say why")).toBeVisible();
   });
 
   it("stops at the most that may be owed, and keeps what the server refuses", async () => {

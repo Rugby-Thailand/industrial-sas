@@ -12,6 +12,7 @@ import { hrRefs } from "@/lib/convex/hrApi";
 import type { RefValue } from "@/lib/convex/clientRef";
 import { cn } from "@/lib/utils";
 
+import { minutesAsked } from "../../../../convex/model/hr/requestRules";
 import { useHrError } from "../HrShared";
 import { addDays } from "../format";
 import { sentOf, type Route, type Sent } from "./Approvers";
@@ -40,9 +41,16 @@ import { fixOf } from "./fix";
 import { KindPicker } from "./KindPicker";
 import { LeaveFields, type SelfLeave } from "./LeaveFields";
 import { FIELD_LINE, type MyRequest } from "./look";
-import { detailsOf, leavePayload, missingOf, SHORT_REASON } from "./payload";
+import {
+  detailsOf,
+  firstDayOf,
+  leavePayload,
+  missingOf,
+  SHORT_REASON,
+} from "./payload";
 import { SendPart } from "./SendPart";
 import { useSend } from "./useSend";
+import { useBrokenRule, useRefusalWords } from "./useRules";
 import { useSettled } from "./useSettled";
 import { useUploads } from "./useUploads";
 
@@ -243,6 +251,14 @@ export function RequestForm({
     ({ key }) =>
       key === (kind === "LEAVE" ? `LEAVE:${current.leaveType}` : kind),
   );
+  const rule = useBrokenRule({
+    kind: kind === "LEAVE" || past ? null : kind,
+    setting,
+    date: current.from === "" ? "" : firstDayOf(kind, current),
+    minutes: details === null ? undefined : minutesAsked(details),
+    returned,
+  });
+  const refusalWords = useRefusalWords(setting);
   const refusal =
     noFix ??
     (kind === "LEAVE" && counts
@@ -256,6 +272,7 @@ export function RequestForm({
             : kind === "HOLIDAY_CHANGE"
               ? holidays.refusal
               : undefined) ??
+    rule ??
     window.refusal;
   const missing = missingOf(
     kind,
@@ -275,7 +292,7 @@ export function RequestForm({
     first !== null
       ? t(`need.${first}`)
       : refusal !== undefined && refusal !== null
-        ? reasonOf(refusal)
+        ? refusalWords(refusal)
         : missing === null
           ? null
           : t(`need.${missing}`);

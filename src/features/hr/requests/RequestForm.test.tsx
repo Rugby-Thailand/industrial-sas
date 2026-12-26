@@ -259,6 +259,38 @@ describe("choosing", () => {
   });
 });
 
+describe("a rule of the company", () => {
+  const rules = (more: object) =>
+    answer("hr/requestSettings:list", () => [
+      { ...enabled("OFFSITE"), ...more },
+    ]);
+
+  it("is known before anything is sent, with its number of days", async () => {
+    rules({ minAdvanceDays: 3 });
+    answer("hr/requestForm:allowed", ({ date }) => ({
+      ok: true,
+      reason: String(date) < "2026-12-29" ? "REQUEST_NOTICE_REQUIRED" : null,
+    }));
+    show("?kind=site");
+    tap(/28 Dec/);
+    expect(await screen.findByText("Ask at least 3 days ahead")).toBeVisible();
+    expect(send()).toBeDisabled();
+    tap(/28 Dec/);
+    tap(/30 Dec/);
+    expect(await screen.findByText("Say where")).toBeVisible();
+  });
+
+  it("is not asked for where there is none", async () => {
+    const asked = vi.fn(() => ({ ok: true, reason: null }));
+    answer("hr/requestForm:allowed", asked);
+    rules({});
+    show("?kind=site");
+    tap(/28 Dec/);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 350)));
+    expect(asked).not.toHaveBeenCalled();
+  });
+});
+
 describe("what is said once it is sent", () => {
   const sendPlace = (answerOfServer: object) => {
     const submit = registerTestMutation(

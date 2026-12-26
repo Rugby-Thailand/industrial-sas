@@ -333,6 +333,12 @@ export function AdvanceFields({
     ...(rules.maxSalaryBasisPoints === undefined
       ? []
       : [t("mostShare", { share: rules.maxSalaryBasisPoints / 100 })]),
+    ...(rules.maxDailyWageDays === undefined
+      ? []
+      : [t("mostDays", { count: rules.maxDailyWageDays })]),
+    ...(rules.minWorkedDays === 0
+      ? []
+      : [t("workedDays", { count: rules.minWorkedDays })]),
   ];
   return (
     <div className="space-y-3">

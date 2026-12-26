@@ -45,6 +45,17 @@ export function rangeMinutes(range: TimeRange): number | null {
   return minutes > 0 && minutes <= 1440 ? minutes : null;
 }
 
+/** Hours asked for, when the kind has any. */
+export function minutesAsked(details: {
+  readonly kind: string;
+  readonly hours?: TimeRange | undefined;
+  readonly intervals?: readonly TimeRange[];
+}): number | undefined {
+  const ranges =
+    details.intervals ?? (details.hours === undefined ? null : [details.hours]);
+  return ranges?.reduce((sum, range) => sum + (rangeMinutes(range) ?? 0), 0);
+}
+
 /** Monday to Sunday of the date, and its calendar month. */
 export function limitWindows(date: string) {
   const monday = addDays(date, 1 - isoWeekday(date));

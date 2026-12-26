@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 
 import { fileLimit } from "../../../../convex/model/hr/files";
 import { useHrError } from "../HrShared";
-import { baht } from "../parts/money";
+import { baht, satangOf } from "../parts/money";
 import { sentOf, type Route, type Sent } from "./Approvers";
 import { EMPTY, type FormKind, type MoneyKind } from "./draft";
 import { AttachButton, FileList } from "./Files";
@@ -29,6 +29,7 @@ import {
 import { AdvanceFields, ExpenseFields } from "./moneyFields";
 import type { Settings } from "./RequestForm";
 import { SendPart } from "./SendPart";
+import { useBrokenRule, useRefusalWords } from "./useRules";
 import { useSend } from "./useSend";
 import { useUploads } from "./useUploads";
 
@@ -84,15 +85,29 @@ export function MoneyForm({
     reasonRequired: setting?.reasonRequired !== false,
     fileRequired: setting?.attachmentRequired === true,
   });
-  const over = missing === "lineLimit" || missing === "advanceLimit";
+  const amount = expense ? null : satangOf(draft.amount);
+  const rule = useBrokenRule({
+    kind,
+    setting,
+    date: expense ? draft.date : today,
+    // What is still owed, and the salary, count against the limit too.
+    amountSatang:
+      amount !== null && missing !== "advanceLimit" ? amount : undefined,
+    returned,
+  });
+  const refusalWords = useRefusalWords(setting);
+  const over =
+    missing === "lineLimit" || missing === "advanceLimit" || rule !== null;
   const closed = !expense && rules?.enabled !== true;
   const hint = closed
     ? reasonOf("ADVANCE_NOT_CONFIGURED")
-    : missing === null
-      ? null
-      : missing === "advanceLimit"
-        ? t("money.most", { amount: baht(rules?.maxAmountSatang ?? 0) })
-        : t(`money.need.${missing}`);
+    : missing === "advanceLimit"
+      ? t("money.most", { amount: baht(rules?.maxAmountSatang ?? 0) })
+      : rule !== null
+        ? refusalWords(rule)
+        : missing === null
+          ? null
+          : t(`money.need.${missing}`);
   const decided = useQuery(hrRefs.requestRoute, { kind });
   const route: Route | undefined =
     decided?.ok && decided.value.ok ? decided.value.steps : undefined;

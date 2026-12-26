@@ -96,6 +96,15 @@ export function detailsOf(
   }
 }
 
+/** The day the rules count from: a moved holiday has two. */
+export const firstDayOf = (
+  kind: TimeKind,
+  { from, holiday }: Pick<Draft, "from" | "holiday">,
+): string =>
+  kind === "HOLIDAY_CHANGE" && (holiday === "" || holiday < from)
+    ? holiday
+    : from;
+
 export type Missing =
   | "days"
   | "day"

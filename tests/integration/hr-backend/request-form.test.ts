@@ -2,8 +2,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
 import * as approvalFlows from "../../../convex/hr/approvalFlows";
+import * as claims from "../../../convex/hr/claims";
 import * as requestForm from "../../../convex/hr/requestForm";
 import * as requests from "../../../convex/hr/requests";
+import * as requestSettings from "../../../convex/hr/requestSettings";
 import * as roster from "../../../convex/hr/roster";
 import { HR_USER, hrRequestId, ready, saved } from "../../fixtures/hr-backend";
 import { memberChanges } from "../../fixtures/hr-members";
@@ -24,6 +26,8 @@ async function fixture(people = 4) {
   const hr = await timeWorld(
     {
       "hr/approvalFlows": approvalFlows,
+      "hr/claims": claims,
+      "hr/requestSettings": requestSettings,
       "hr/requestForm": requestForm,
       "hr/requests": requests,
       "hr/roster": roster,
@@ -370,10 +374,24 @@ describe("who to swap with", () => {
   });
 
   it("offers nobody the server would refuse", async () => {
-    const hr = await fixture(5);
-    await hr.plan("E001", 23, await hr.shift("D", DAY));
+    const hr = await fixture(6);
+    const day = await hr.shift("D", DAY);
+    await hr.plan("E001", 23, day);
     for (const code of ["E002", "E003", "E004", "E005"])
       await hr.plan(code, 23, null);
+    // E006 waits for an answer to a swap of their own that day.
+    await hr.plan("E006", 23, await hr.shift("N", NIGHT));
+    const waiting = saved(
+      await hr.call(hr.person("E006").subject, requests.submit, {
+        requestId: hrRequestId(),
+        details: {
+          kind: "SHIFT_SWAP",
+          date: dec(23),
+          colleagueEmployeeId: hr.person("E005").id,
+        },
+        reason: "Family",
+      }),
+    ).documentId as Id<"hrRequests">;
     await hr.world.t.run(async (ctx) => {
       await ctx.db.patch(hr.person("E002").id, { status: "INACTIVE" });
       await ctx.db.patch(hr.person("E003").id, {
@@ -388,6 +406,11 @@ describe("who to swap with", () => {
     expect(people.map((row: { id: string }) => row.id)).toEqual([
       hr.person("E005").id,
     ]);
+    // Once theirs is taken back they can be asked again.
+    await hr.world.t.run((ctx) =>
+      ctx.db.patch(waiting, { status: "WITHDRAWN" }),
+    );
+    expect((await hr.swap(23)).people).toHaveLength(2);
     saved(
       await hr.call(hr.me.subject, requests.submit, {
         requestId: hrRequestId(),
@@ -399,6 +422,110 @@ describe("who to swap with", () => {
         reason: "Family",
       }),
     );
+  });
+});
+
+describe("what a rule would refuse", () => {
+  const setup = async (rules: object) => {
+    const hr = await fixture(1);
+    const allow = async (kind: "OFFSITE" | "ADVANCE", more: object = {}) =>
+      (
+        ready(
+          await hr.call(hr.me.subject, requestForm.allowed, {
+            kind,
+            date: dec(TODAY),
+            ...more,
+          }),
+        ) as unknown as { reason: string | null }
+      ).reason;
+    const site = (day: number, more: object = {}) =>
+      hr.call(hr.me.subject, requests.submit, {
+        requestId: hrRequestId(),
+        details: {
+          kind: "OFFSITE",
+          place: "HOME",
+          from: dec(day),
+          to: dec(day),
+          ...more,
+        },
+        reason: "Visit",
+      } as never);
+    saved(
+      await hr.call(HR_USER, requestSettings.save, {
+        requestId: hrRequestId(),
+        key: "OFFSITE",
+        enabled: true,
+        reasonRequired: true,
+        attachmentRequired: false,
+        expectedVersion: 0,
+        ...rules,
+      }),
+    );
+    return { ...hr, allow, site };
+  };
+
+  it("says so with the code the command would answer", async () => {
+    const hr = await setup({
+      minAdvanceDays: 2,
+      minMinutes: 120,
+      maxPerMonth: 1,
+    });
+    expect(await hr.allow("OFFSITE", { date: dec(23) })).toBe(
+      "REQUEST_NOTICE_REQUIRED",
+    );
+    expect(await hr.site(23)).toMatchObject({
+      error: { code: "REQUEST_NOTICE_REQUIRED" },
+    });
+    expect(await hr.allow("OFFSITE", { date: dec(24), minutes: 60 })).toBe(
+      "REQUEST_TOO_SHORT",
+    );
+    expect(await hr.allow("OFFSITE", { date: dec(24) })).toBeNull();
+    const id = saved(await hr.site(24)).documentId;
+    expect(await hr.allow("OFFSITE", { date: dec(28) })).toBe(
+      "REQUEST_LIMIT_REACHED",
+    );
+    expect(await hr.site(28)).toMatchObject({
+      error: { code: "REQUEST_LIMIT_REACHED" },
+    });
+    // The one that is being corrected does not count against itself.
+    expect(
+      await hr.allow("OFFSITE", { date: dec(28), currentRequestId: id }),
+    ).toBeNull();
+    expect(await hr.allow("OFFSITE", { date: "2027-01-04" })).toBeNull();
+  });
+
+  it("counts what is still owed against the limit of an advance", async () => {
+    const hr = await setup({});
+    saved(
+      await hr.call(HR_USER, claims.saveAdvanceSettings, {
+        requestId: hrRequestId(),
+        enabled: true,
+        maxAmountSatang: 1_000_000,
+        maxInstallments: 3,
+        maxMonthsAhead: 2,
+        minWorkedDays: 0,
+        approvalDocumentRequired: false,
+        expectedVersion: 0,
+      }),
+    );
+    expect(await hr.allow("ADVANCE", { amountSatang: 1_000_000 })).toBeNull();
+    saved(
+      await hr.call(hr.me.subject, requests.submit, {
+        requestId: hrRequestId(),
+        details: {
+          kind: "ADVANCE",
+          amountSatang: 600_000,
+          installments: 1,
+          firstPayMonth: "2027-01",
+        },
+        reason: "School",
+      }),
+    );
+    expect(await hr.allow("ADVANCE", { amountSatang: 400_001 })).toBe(
+      "ADVANCE_OVER_LIMIT",
+    );
+    expect(await hr.allow("ADVANCE", { amountSatang: 400_000 })).toBeNull();
+    expect(await hr.allow("ADVANCE")).toBeNull();
   });
 });
 

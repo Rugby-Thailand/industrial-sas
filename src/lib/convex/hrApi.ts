@@ -11,6 +11,7 @@ export const hrRefs = Object.freeze({
   myRequests: clientRef(api.hr.myRequests.list),
   ownDays: clientRef(api.hr.requestForm.days),
   requestRoute: clientRef(api.hr.requestForm.route),
+  requestAllowed: clientRef(api.hr.requestForm.allowed),
   swapChoices: clientRef(api.hr.requestForm.swapChoices),
   shiftChoices: clientRef(api.hr.requestForm.shiftChoices),
   holidayChoices: clientRef(api.hr.requestForm.holidayChoices),

@@ -29,7 +29,7 @@ import { nextDocumentNumber } from "./documentNumbers";
 import { emitRequestEvent, sentAnswer } from "./requestEvents";
 import { REQUEST_HANDLERS } from "./requestKinds";
 import { liveRequests, settingsRefusal } from "./requestSettings";
-import { rangeMinutes, type RequestEvent } from "../model/hr/requestRules";
+import { minutesAsked, type RequestEvent } from "../model/hr/requestRules";
 import type { RequestDetails, RequestKindHandler } from "./requestKinds/types";
 import { requestDetailsValidator } from "./schema/requests";
 import {
@@ -120,20 +120,6 @@ export const movingConflicts = async (
     await counterpartyOf(ctx, request.details),
     identitiesOf,
   );
-
-/** Hours asked for, when the kind has any. */
-function minutesOf(details: RequestDetails): number | undefined {
-  if (details.kind === "OFFSITE")
-    return details.hours === undefined
-      ? undefined
-      : (rangeMinutes(details.hours) ?? 0);
-  return details.kind === "OVERTIME"
-    ? details.intervals.reduce(
-        (sum, range) => sum + (rangeMinutes(range) ?? 0),
-        0,
-      )
-    : undefined;
-}
 
 async function assignmentsOf(ctx: TenantFunctionContext, requestId: string) {
   return await ctx.tenantDb
@@ -247,7 +233,7 @@ export async function prepareRequest(
       employee,
       fromDate: valid.fromDate,
       today: clock.today,
-      minutes: minutesOf(valid.details),
+      minutes: minutesAsked(valid.details),
       reason,
       hasAttachment: attachmentIds.length > 0,
       onBehalf: input.onBehalf,
