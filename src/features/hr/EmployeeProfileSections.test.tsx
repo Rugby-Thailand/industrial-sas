@@ -41,7 +41,12 @@ vi.mock("convex/react", async () => {
 vi.mock("@/components/providers/HrAccessProvider", () => ({
   useHrAccess: () => ({
     status: "READY",
-    permissions: ["hr.admin.manage"],
+    permissions: [
+      "hr.people.read",
+      "hr.people.manage",
+      "hr.private.read",
+      "hr.private.manage",
+    ],
     timezoneSupported: true,
     timezone: "Asia/Bangkok",
     today: "2026-10-20",

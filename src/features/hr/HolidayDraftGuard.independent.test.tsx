@@ -34,12 +34,13 @@ vi.mock("@/components/providers/EffectiveGrantsContext", async (original) =>
 vi.mock("@/components/providers/HrAccessProvider", () => ({
   useHrAccess: () => ({
     status: "READY",
-    permissions: ["hr.admin.manage"],
+    permissions: ["hr.rules.manage"],
     timezone: "Asia/Bangkok",
     timezoneSupported: true,
     identityKey: "organization-qa|actor-qa",
     sites: [{ id: "site-qa", code: "QA", name: "QA Site" }],
   }),
+  useHrCan: (code: string) => code === "hr.rules.manage",
 }));
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),

@@ -57,7 +57,7 @@ export function useExampleResults(
       hasNavigationPermission([HR_CODES.review], granted)
         ? [t("exampleReview")]
         : []),
-      ...(hasNavigationPermission([HR_CODES.admin], granted)
+      ...(canOpenTarget({ key: "hr.settings.holidays" }, granted)
         ? [t("exampleHoliday")]
         : self
           ? [t("exampleProfile")]

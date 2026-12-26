@@ -1,6 +1,5 @@
 "use client";
 
-import { TextLink } from "@/components/ui/TextLink";
 import { CursorPagination } from "@/components/system/CursorPagination";
 import { FilterRadios } from "@/components/system/FilterRadios";
 import { useQuery } from "@/lib/convex/react";
@@ -60,6 +59,7 @@ import {
   EmploymentStateBadge,
   type EmploymentState,
 } from "./EmploymentStateBadge";
+import { EmployeeSavedReceipt } from "./EmployeeSavedReceipt";
 import { loadEmployeeEditingContent } from "./loadEmployeeEditingContent";
 import { formatBusinessDate, workDaysLabel } from "./format";
 import {
@@ -104,7 +104,7 @@ type Saved = { readonly employeeId: string };
 export function HrEmployeesScreen() {
   const t = useTranslations("Hr.employees");
   const back = useHrBack();
-  const canManage = useHrCan(HR_CODES.admin);
+  const canManage = useHrCan(HR_CODES.peopleManage);
   const params = useQueryParams();
   const url = readEmployeesUrl(params);
   const navigate = useGuardedUrl();
@@ -220,7 +220,7 @@ export function HrEmployeesScreen() {
           </Button>
         ) : null}
       </PageHeader>
-      <HrGate code={HR_CODES.admin}>
+      <HrGate code={HR_CODES.peopleRead}>
         <EmployeesContent
           editing={editing}
           editorCommitted={editorUrlCommitted(editing, url)}
@@ -314,7 +314,9 @@ function EmployeesContent({
   );
   // Empty lists current employees (everyone not offboarded).
   const status = STATUS_FILTERS.find((value) => value === criteria.status);
-  const departmentsOutcome = useQuery(hrRefs.listDepartments, {});
+  const departmentsOutcome = useQuery(hrRefs.departmentOptions, {
+    includeInactive: true,
+  });
   const departments = orgItems<MasterRow>(departmentsOutcome);
   const department = criteria.dept === "" ? undefined : criteria.dept;
   // A department filter waits for the department list, so the page never
@@ -696,11 +698,12 @@ function EmployeeListRow({
 }) {
   const t = useTranslations("Hr.employees");
   const active = (employee.employmentState ?? employee.status) === "ACTIVE";
+  const open = useHrCan(HR_CODES.peopleManage) ? "editLabel" : "viewLabel";
   return (
     <ListRow
       onOpen={() => onEdit(employee)}
       disabled={disabled}
-      aria-label={t("editLabel", { name: employee.displayName })}
+      aria-label={t(open, { name: employee.displayName })}
       leading={<EntityAvatar name={employee.displayName} size="sm" />}
       title={employee.displayName}
       facts={[
@@ -978,81 +981,6 @@ function SupervisorCell({ employee }: { readonly employee: EmployeeRow }) {
   );
 }
 
-/** The HR access step a member still needs, as a link to Settings. */
-function accessHref(name: string): string {
-  const query = new URLSearchParams({ section: "access", mq: name });
-  return `${ROUTES.hrSettings}?${query.toString()}`;
-}
-
-/**
- * The saved employee, read again so the receipt names the record and any
- * linked member who still lacks HR access. Linking never grants a role; the
- * administrator grants it explicitly in Settings > HR access.
- */
-function EmployeeSavedReceipt({
-  employeeId,
-  onDismiss,
-}: {
-  readonly employeeId: string;
-  readonly onDismiss: () => void;
-}) {
-  const t = useTranslations("Hr.employees");
-  const outcome = useQuery(hrRefs.employee, { employeeId });
-  const saved =
-    outcome?.ok === true && outcome.value.ok
-      ? (outcome.value.employee as EmployeeRecord)
-      : null;
-  // Linked members who still need the role this link depends on.
-  const missing: { key: string; name: string; text: string }[] = [];
-  if (saved?.linkedSelfAccess === false && saved.linkedName)
-    missing.push({
-      key: "self",
-      name: saved.linkedName,
-      text: t("accessMissingSelf", { name: saved.linkedName }),
-    });
-  if (saved?.supervisorReviewAccess === false && saved.supervisorName)
-    missing.push({
-      key: "review",
-      name: saved.supervisorName,
-      text: t("accessMissingReview", { name: saved.supervisorName }),
-    });
-  return (
-    <div className="space-y-3" data-testid="hr-employee-saved">
-      <Notice
-        tone="success"
-        title={t("savedTitle")}
-        {...(saved === null
-          ? {}
-          : { body: `${saved.displayName} · ${saved.code}` })}
-        action={
-          <Button type="button" variant="outline" onClick={onDismiss}>
-            {t("dismiss")}
-          </Button>
-        }
-      />
-      {missing.length === 0 ? null : (
-        <Notice
-          layout="panel"
-          tone="warning"
-          title={t("accessMissingTitle")}
-          testId="hr-employee-access-missing"
-        >
-          <ul className="space-y-3 text-sm">
-            {missing.map((entry) => (
-              <li key={entry.key} className="space-y-1">
-                <p className="text-text">{entry.text}</p>
-                <TextLink href={accessHref(entry.name)}>
-                  {t("grantAccess", { name: entry.name })}
-                </TextLink>
-              </li>
-            ))}
-          </ul>
-        </Notice>
-      )}
-    </div>
-  );
-}
-
 function ScheduleCell({ employee }: { readonly employee: EmployeeRow }) {
   const t = useTranslations("Hr.employees");
   const locale = useLocale();
@@ -1080,6 +1008,7 @@ function EditButton({
   readonly disabled: boolean;
 }) {
   const t = useTranslations("Hr.employees");
+  const open = useHrCan(HR_CODES.peopleManage) ? "edit" : "view";
   return (
     <Button
       type="button"
@@ -1087,9 +1016,9 @@ function EditButton({
       size="sm"
       onClick={() => onEdit(employee)}
       disabled={disabled}
-      aria-label={t("editLabel", { name: employee.displayName })}
+      aria-label={t(`${open}Label`, { name: employee.displayName })}
     >
-      {t("edit")}
+      {t(open)}
     </Button>
   );
 }

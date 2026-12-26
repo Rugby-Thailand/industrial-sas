@@ -19,6 +19,7 @@
   "aiUsage/reports:operations": "public",
   "aiUsage/reports:recent": "public",
   "aiUsage/reports:summary": "public",
+  "authorization/builtinRoles:seed": "internal",
   "authorization/hrSplit:backfill": "internal",
   "authorization/hrSplit:verify": "internal",
   "authorization/operationsSplit:backfill": "internal",

@@ -10,7 +10,7 @@ import {
   useDraftGuard,
   usePendingGuard,
 } from "@/components/providers/draftGuard";
-import { useHrAccess } from "@/components/providers/HrAccessProvider";
+import { useHrAccess, useHrCan } from "@/components/providers/HrAccessProvider";
 import { guardedNavigate } from "@/lib/navigationGuard";
 import { Button } from "@/components/ui/button";
 import { CheckboxControl } from "@/components/ui/CheckboxControl";
@@ -33,6 +33,7 @@ import {
 import {
   FOCUS_TARGET_IDS,
   HR_CODES,
+  HR_SETTINGS_CODES,
   readSettingsSection,
 } from "@/lib/navigation";
 
@@ -64,7 +65,7 @@ export function HrSettingsScreen() {
   return (
     <>
       <PageHeader title={t("title")} helpText={t("summary")} {...back} />
-      <HrGate code={HR_CODES.admin}>
+      <HrGate code={HR_SETTINGS_CODES}>
         <SettingsSections />
       </HrGate>
     </>
@@ -95,16 +96,26 @@ function SettingsSections() {
     token,
     section === "policy",
   );
+  // Each section asks the server for its own data, so one the reader may not
+  // open is left out, not shown refused.
+  const holidays = useCan("companyHolidays", "read");
+  const basicRoles = useHrCan(HR_CODES.basicRoles);
+  const rules = useHrCan(HR_CODES.rules);
+  const schedule = useHrCan(HR_CODES.schedule);
   return (
     <div className="grid items-start gap-6 xl:grid-cols-2">
-      <HolidaysPanel />
-      <AccessPanel />
-      <HrPolicySettings />
-      <PolicyPanel open={policyOpen} onToggle={setPolicyOpen} />
-      <CompanyProfilePanel />
-      <BranchesPanel />
-      <OrganizationPanel />
-      <ShiftsLinks />
+      {holidays ? <HolidaysPanel /> : null}
+      {basicRoles ? <AccessPanel /> : null}
+      {rules ? (
+        <>
+          <HrPolicySettings />
+          <PolicyPanel open={policyOpen} onToggle={setPolicyOpen} />
+          <CompanyProfilePanel />
+          <BranchesPanel />
+          <OrganizationPanel />
+        </>
+      ) : null}
+      {schedule ? <ShiftsLinks /> : null}
     </div>
   );
 }
@@ -505,8 +516,9 @@ function MemberAccessRow({
   };
 }) {
   const t = useTranslations("Hr.settings");
+  // The two below have a switch. Every other HR role is only named.
   const fixed = member.roles.filter(
-    (role) => role === "HR_ADMIN" || role === "ORG_ADMIN",
+    (role) => role !== "HR_EMPLOYEE" && role !== "HR_SUPERVISOR",
   );
   return (
     <li className="space-y-1 px-3 py-2">

@@ -26,13 +26,13 @@ export function useHrError() {
     t(code !== undefined && t.has(code) ? code : "UNKNOWN");
 }
 
-/** Renders children only for members holding `code`; never fixture data. */
+/** Renders children only for members holding `code`, or any one of a list. */
 export function HrGate({
   code,
   children,
   allowUnsupportedTimezone = false,
 }: {
-  readonly code: string;
+  readonly code: string | readonly string[];
   readonly children: ReactNode;
   /** Pages that only read frozen history may run without a live clock. */
   readonly allowUnsupportedTimezone?: boolean;
@@ -49,7 +49,10 @@ export function HrGate({
         body={t("unavailableHint")}
       />
     );
-  if (access.status === "NONE" || !access.permissions.includes(code))
+  if (
+    access.status === "NONE" ||
+    ![code].flat().some((one) => access.permissions.includes(one))
+  )
     return (
       <Notice
         tone="danger"

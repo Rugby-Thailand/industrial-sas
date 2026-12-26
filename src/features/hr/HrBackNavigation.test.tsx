@@ -22,7 +22,8 @@ vi.mock("@/components/providers/HrAccessProvider", () => ({
   useHrAccess: () => ({
     status: "READY",
     permissions: [
-      "hr.admin.manage",
+      "hr.people.read",
+      "hr.people.manage",
       "hr.period.close",
       "hr.team.review",
       "hr.self.access",

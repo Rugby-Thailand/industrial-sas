@@ -298,8 +298,13 @@ describe("HR roles and the shell boundary (HR-002, A15)", () => {
     ).toMatchObject({ navigationPermissions: expect.any(Array) });
     expect(
       value(await call(world, access.display, {}, HR_ADMIN)).permissions,
-      // The older name too, for screens that still ask for it.
-    ).toEqual([...HR_PERMISSION_CODES, "hr.admin.manage"]);
+      // The older name too, for screens that still ask for it, and the code
+      // that opens the app access section of HR settings.
+    ).toEqual([
+      ...HR_PERMISSION_CODES,
+      "hr.admin.manage",
+      "access.basicRoles.assign",
+    ]);
   });
 
   it("provisions HR for an existing organization without broadening customized roles", async () => {

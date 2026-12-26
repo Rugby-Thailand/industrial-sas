@@ -31,6 +31,7 @@ import {
   MAX_SEARCH_TEXT,
   normalizeSearchText,
 } from "../model/search/text";
+import { PERIOD_READ, periodFor, readsDrafts } from "./periodReading";
 import { REVIEW_GATE, reachLanes, timeReviewAccess, timeScope } from "./reach";
 import {
   MAX_SITE_EMPLOYEES,
@@ -320,12 +321,13 @@ export const adminEmployees = queryWithOrg({
 export const periodsByRange = queryWithOrg({
   args: { from: v.string(), to: v.string() },
   returns: v.any(),
-  permissionCode: HR_PERMISSION.periodClose,
+  anyPermissionCodes: PERIOD_READ,
   target: { table: "hrPeriods" },
   handler: async (ctx, args) => {
     if (!isIsoDate(args.from) || !isIsoDate(args.to))
       return { items: [], complete: true };
     const list = await scopedSitesAnyStatus(ctx, await siteScope(ctx));
+    const drafts = await readsDrafts(ctx);
     let complete = list.complete;
     const items = [];
     for (const site of list.sites) {
@@ -343,8 +345,9 @@ export const periodsByRange = queryWithOrg({
         // invariant broke and the answer is reported incomplete.
         .take(2);
       if (periods.length > 1) complete = false;
-      for (const period of periods)
-        if (period.endDate === args.to)
+      for (const stored of periods) {
+        const period = periodFor(stored, drafts);
+        if (period?.endDate === args.to)
           items.push({
             id: period._id,
             siteCode: site.code,
@@ -354,6 +357,7 @@ export const periodsByRange = queryWithOrg({
             status: period.status,
             latestClosedVersion: period.latestClosedVersion,
           });
+      }
     }
     return { items, complete };
   },

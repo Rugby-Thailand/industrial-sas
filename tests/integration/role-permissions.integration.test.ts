@@ -222,6 +222,79 @@ describe("administrators build their own roles (E2.1, E1.4, E6.3)", () => {
     );
   });
 
+  it("tells the key of every role, so a built-in one can be named in the reader's language", async () => {
+    const env = await accessWorld();
+    const list = value(await env.adminA.actor.query(roles.listRoles, {})).roles;
+    const roster = value(await env.adminA.actor.query(roles.listMembers, {}));
+    for (const named of [list, roster.roles])
+      expect(named).toEqual(
+        expect.arrayContaining(
+          DEFAULT_ROLES.map(({ key, name }) =>
+            expect.objectContaining({ key, name, seeded: true }),
+          ),
+        ),
+      );
+  });
+
+  it.each([
+    "Pay approver",
+    "  hr   MANAGER ",
+    "ผู้อนุมัติเงินเดือน",
+    // Full-width letters read the same.
+    "ＨＲ manager",
+    "พนักงาน",
+    "Purchasing buyer",
+  ])("refuses a custom role called %j, as a built-in role is", async (name) => {
+    const { adminA } = await accessWorld();
+    const taken = { ok: false, code: "ROLE_NAME_TAKEN", field: "name" };
+    expect(await createRole(adminA.actor, name, [CUSTOMER_READ])).toEqual(
+      taken,
+    );
+    const own = await createRole(adminA.actor, "Sales admin", [CUSTOMER_READ]);
+    if (!own.ok) throw new Error("create failed");
+    expect(
+      value(
+        await adminA.actor.mutation(roles.duplicateRole, {
+          requestId: requestId("duplicate"),
+          sourceRoleId: own.roleId as Id<"roles">,
+          name,
+        }),
+      ),
+    ).toEqual(taken);
+    expect(
+      value(
+        await adminA.actor.mutation(roles.updateRoleCells, {
+          requestId: requestId("rename"),
+          roleId: own.roleId as Id<"roles">,
+          name,
+          permissionCodes: [CUSTOMER_READ],
+        }),
+      ),
+    ).toEqual(taken);
+  });
+
+  it("lets a role that had such a name before keep it", async () => {
+    const env = await accessWorld();
+    const made = await createRole(env.adminA.actor, "Sales admin", [
+      CUSTOMER_READ,
+    ]);
+    if (!made.ok) throw new Error("create failed");
+    const roleId = made.roleId as Id<"roles">;
+    await env.world.t.run((ctx) =>
+      ctx.db.patch("roles", roleId, { name: "HR officer" }),
+    );
+    expect(
+      value(
+        await env.adminA.actor.mutation(roles.updateRoleCells, {
+          requestId: requestId("edit"),
+          roleId,
+          name: "HR officer",
+          permissionCodes: [CUSTOMER_READ, "masterData.customer.create"],
+        }),
+      ),
+    ).toMatchObject({ ok: true, status: "APPLIED" });
+  });
+
   it("creates, duplicates, edits and archives a custom role; names are unique ignoring case", async () => {
     const env = await accessWorld();
     const { adminA } = env;
@@ -585,8 +658,19 @@ describe("Permanent Delete and Access administration need a second administrator
           decision: "APPROVE",
         }),
       );
+    const waiting = async () =>
+      value(await adminB.actor.query(roles.listPendingApprovals, {}))
+        .approvals[0];
+    expect(await waiting()).toMatchObject({
+      canApprove: true,
+      blockedBy: null,
+    });
     // Without its sensitive code the role is an ordinary one to give.
     await giveA([...own, holidays]);
+    expect(await waiting()).toMatchObject({
+      canApprove: false,
+      blockedBy: "REQUESTER_HOLDS_ROLE",
+    });
     const refusal = {
       ok: false,
       code: "REQUESTER_HOLDS_ROLE",
@@ -603,6 +687,10 @@ describe("Permanent Delete and Access administration need a second administrator
 
     // The request still waits, and goes through once they no longer hold it.
     await giveA(own);
+    expect(await waiting()).toMatchObject({
+      canApprove: true,
+      blockedBy: null,
+    });
     expect(await approve()).toMatchObject({ ok: true, status: "APPLIED" });
     expect(await env.codesOf(holidays)).toContain("hr.holidays.delete");
   });

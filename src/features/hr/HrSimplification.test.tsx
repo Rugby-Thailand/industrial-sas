@@ -24,7 +24,9 @@ const state = vi.hoisted(() => ({
     permissions: [
       "hr.self.access",
       "hr.team.review",
-      "hr.admin.manage",
+      "hr.rules.manage",
+      "hr.schedule.manage",
+      "access.basicRoles.assign",
       "hr.period.close",
       "hr.period.export",
     ],
@@ -54,7 +56,7 @@ vi.mock("@/components/providers/EffectiveGrantsContext", async (original) =>
   (await import("@tests/fixtures/effective-grants")).effectiveGrantsModule(
     original,
     () =>
-      (state.access.permissions as string[]).includes("hr.admin.manage")
+      (state.access.permissions as string[]).includes("hr.rules.manage")
         ? [
             "hr.holidays.read",
             "hr.holidays.create",

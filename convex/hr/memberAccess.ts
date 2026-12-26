@@ -29,9 +29,18 @@ import { fail, hrCommand } from "./shared";
  */
 const GRANTABLE_ROLES = ["HR_EMPLOYEE", "HR_SUPERVISOR"] as const;
 
+/** Given on the Access page; the settings only show who holds them. */
+const SHOWN_ROLES = [
+  "HR_OFFICER",
+  "HR_ADMIN",
+  "PAYROLL_OFFICER",
+  "PAYROLL_APPROVER",
+  "ORG_ADMIN",
+] as const;
+
 async function hrRoles(ctx: TenantFunctionContext) {
   const roles = new Map<string, Doc<"roles">>();
-  for (const key of [...GRANTABLE_ROLES, "HR_ADMIN", "ORG_ADMIN"]) {
+  for (const key of [...GRANTABLE_ROLES, ...SHOWN_ROLES]) {
     const role = await ctx.tenantDb
       .byIndex<Doc<"roles">>("roles", "by_orgId_key", [
         { field: "key", value: key },

@@ -26,7 +26,7 @@ vi.mock("convex/react", async () => {
 vi.mock("@/components/providers/HrAccessProvider", () => ({
   useHrAccess: () => ({
     status: "READY",
-    permissions: ["hr.admin.manage"],
+    permissions: ["hr.people.read", "hr.people.manage"],
     timezoneSupported: true,
     timezone: "Asia/Bangkok",
     today: "2026-10-09",
@@ -618,7 +618,7 @@ it("an employee save receipt gives way to the next editor and omits the handoff 
 });
 
 it("filters employees by department through the URL and lists Department and Position", async () => {
-  state.queries.set(getFunctionName(hrRefs.listDepartments), {
+  state.queries.set(getFunctionName(hrRefs.departmentOptions), {
     ok: true,
     value: {
       items: [
@@ -673,7 +673,7 @@ it.each(["loading", "unknown", "refused"] as const)(
   "a department filter in the URL holds the list while departments are %s instead of showing unfiltered rows",
   (departments) => {
     state.queries.set(
-      getFunctionName(hrRefs.listDepartments),
+      getFunctionName(hrRefs.departmentOptions),
       departments === "loading"
         ? undefined
         : departments === "refused"

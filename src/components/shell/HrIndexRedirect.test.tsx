@@ -37,7 +37,10 @@ beforeEach(() => {
 
 it.each([
   ["staff", ["hr.self.access"]],
-  ["an HR manager", ["hr.self.access", "hr.admin.manage", "hr.period.close"]],
+  [
+    "an HR manager",
+    ["hr.self.access", "hr.people.read", "hr.rules.manage", "hr.period.close"],
+  ],
 ])("opens HR on Today for %s", (_who, granted) => {
   state.granted = granted;
   // Other modules' access may still be loading.

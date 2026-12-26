@@ -9,12 +9,16 @@ import type { ComponentProps } from "react";
 import { useSyncExternalStore } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import {
+  getTestMutation,
+  registerTestMutation,
+} from "@tests/fixtures/convex-mutation";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 
 type Args = Record<string, unknown>;
 const state = vi.hoisted(() => ({
   query: vi.fn<(name: string, args: Record<string, unknown>) => unknown>(),
-  mutations: new Map<string, ReturnType<typeof vi.fn>>(),
+  begin: vi.fn(),
   client: { query: vi.fn() },
   codes: new Set<string>(),
   today: "2026-12-26",
@@ -29,11 +33,7 @@ vi.mock("convex/react", async () => {
     useConvex: () => state.client,
     useQuery: (ref: Ref, args: Args | "skip") =>
       args === "skip" ? undefined : state.query(name(ref), args),
-    useMutation: (ref: Ref) => {
-      const key = name(ref);
-      if (!state.mutations.has(key)) state.mutations.set(key, vi.fn());
-      return state.mutations.get(key);
-    },
+    useMutation: getTestMutation,
   };
 });
 vi.mock("@/components/providers/HrAccessProvider", () => ({
@@ -46,7 +46,8 @@ vi.mock("@/components/providers/HrAccessProvider", () => ({
     identityKey: "month-org:month-user",
     sites: [],
   }),
-  useHrCan: (code: string) => state.codes.has(code),
+  useHrCan: (code: string | readonly string[]) =>
+    [code].flat().some((one) => state.codes.has(one)),
 }));
 vi.mock("next/navigation", () => ({
   useSearchParams: () =>
@@ -82,6 +83,7 @@ vi.mock("@/i18n/navigation", () => ({
 
 import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { trackAppHistory } from "@/lib/browser/appHistory";
+import { hrRefs } from "@/lib/convex/hrApi";
 import { HrPeriodsScreen } from "../PeriodsScreen";
 
 const ok = (value: unknown) => ({ ok: true, requestId: "q", value });
@@ -204,25 +206,20 @@ const open = (locale: "en" | "th" = "en") =>
     preserveProviders: true,
   });
 const places = () => screen.getByRole("group", { name: "Workplaces" });
-const begin = () => {
-  const known = state.mutations.get("hr/periodClose:begin");
-  if (known) return known;
-  const made = vi.fn();
-  state.mutations.set("hr/periodClose:begin", made);
-  return made;
-};
 
 let stopTracking: () => void;
 beforeEach(() => {
   sessionStorage.clear();
   state.query.mockReset();
-  state.mutations.clear();
+  state.begin.mockReset();
+  registerTestMutation(hrRefs.beginClose, state.begin);
   state.today = "2026-12-26";
   state.codes = new Set([
     "hr.period.close",
     "hr.period.export",
     "hr.team.review",
-    "hr.admin.manage",
+    "hr.people.read",
+    "hr.people.manage",
   ]);
   window.history.replaceState({ appNavigationIndex: 0 }, "", "/en/hr/today");
   stopTracking = trackAppHistory();
@@ -361,7 +358,7 @@ describe("closing", () => {
       { id: "next", name: "Bang Na", start: "2026-12-01", end: "2026-12-31" },
     ];
     world(sites, { bn: DONE });
-    begin().mockResolvedValue(
+    state.begin.mockResolvedValue(
       ok({ written: true, documentId: "v1", replayed: false }),
     );
     const view = open();
@@ -373,8 +370,8 @@ describe("closing", () => {
     });
     expect(screen.queryByTestId("hr-month-close")).toBeNull();
     fireEvent.click(within(ask).getByRole("button", { name: "Close" }));
-    await waitFor(() => expect(begin()).toHaveBeenCalledTimes(1));
-    expect(begin().mock.calls[0]![0]).toMatchObject({
+    await waitFor(() => expect(state.begin).toHaveBeenCalledTimes(1));
+    expect(state.begin.mock.calls[0]![0]).toMatchObject({
       periodId: "bn",
       expectedFingerprint: "seen",
     });
@@ -425,7 +422,7 @@ describe("closing", () => {
 
   it("keeps the month open with the reason when the server refuses", async () => {
     world([{ id: "bn", name: "Bang Na" }], { bn: DONE });
-    begin().mockResolvedValue(
+    state.begin.mockResolvedValue(
       ok({ written: false, error: { code: "PERIOD_CHANGED" } }),
     );
     open();
@@ -470,7 +467,7 @@ describe("a workplace too large for one read", () => {
         ? ready([person(3)])
         : ready([person(1), person(2)], false),
     );
-    begin().mockResolvedValue(
+    state.begin.mockResolvedValue(
       ok({ written: true, documentId: "v1", replayed: false }),
     );
     open();
@@ -491,8 +488,10 @@ describe("a workplace too large for one read", () => {
       }),
     ).toBeVisible();
     fireEvent.click(screen.getByTestId("hr-month-close-confirm"));
-    await waitFor(() => expect(begin()).toHaveBeenCalledTimes(1));
-    expect(begin().mock.calls[0]![0]).not.toHaveProperty("expectedFingerprint");
+    await waitFor(() => expect(state.begin).toHaveBeenCalledTimes(1));
+    expect(state.begin.mock.calls[0]![0]).not.toHaveProperty(
+      "expectedFingerprint",
+    );
   });
 
   it("lists who is left from every page", async () => {
@@ -569,5 +568,34 @@ describe("every period", () => {
     open("th");
     expect(screen.getByText("ยังไม่มีงวด")).toBeVisible();
     expect(screen.getByRole("button", { name: "สร้างงวด" })).toBeEnabled();
+  });
+});
+
+describe("somebody who may download closed months only", () => {
+  beforeEach(() => {
+    state.codes = new Set(["hr.period.export", "hr.people.read"]);
+  });
+
+  it("finds the closed month and its file, with nothing to close or start", () => {
+    world([{ id: "ry", name: "Rayong", status: "CLOSED" }], {
+      ry: { kind: "CLOSED", versionId: "v1", version: 1, totals, rows: [] },
+    });
+    open();
+    expect(screen.getByRole("button", { name: /^Download CSV/ })).toBeEnabled();
+    expect(screen.queryByTestId("hr-month-close")).toBeNull();
+    expect(screen.queryByRole("button", { name: /new period/i })).toBeNull();
+    // Who holds a month open is a draft, which this member may not read.
+    expect(
+      state.query.mock.calls.filter(
+        ([name]) => name === "hr/periods:draftEmployeesPage",
+      ),
+    ).toEqual([]);
+  });
+
+  it("says that no month is closed yet, without an offer to start one", () => {
+    world([], {});
+    open("th");
+    expect(screen.getByText("ยังไม่มีงวดที่ปิด")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "สร้างงวด" })).toBeNull();
   });
 });

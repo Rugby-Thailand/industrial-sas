@@ -31,7 +31,9 @@ const state = vi.hoisted(() => ({
     permissions: [
       "hr.self.access",
       "hr.team.review",
-      "hr.admin.manage",
+      "hr.people.read",
+      "hr.people.manage",
+      "hr.announcements.manage",
       "hr.period.close",
     ],
     timezone: "Asia/Bangkok",
