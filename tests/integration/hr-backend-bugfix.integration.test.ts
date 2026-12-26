@@ -840,10 +840,10 @@ it("reads the exact clock receipt for Home only in the authenticated Clerk scope
   };
   const read = { expectedClerkScope, clockRefresh: 0 };
   // Nothing to show; it can next change on its own when early arrivals for
-  // tomorrow open at 23:30.
+  // tomorrow open at 22:00.
   expect(await actor(w).query(api.hr.self.homeStatus, read)).toMatchObject({
     ok: true,
-    value: { kind: "NONE", refreshAt: at(DATE, 23 * 60 + 30) },
+    value: { kind: "NONE", refreshAt: at(DATE, 22 * 60) },
   });
   expect(
     await actor(w).mutation(api.hr.self.clockIn, {
@@ -868,7 +868,7 @@ it("reads the exact clock receipt for Home only in the authenticated Clerk scope
     await actor(w).query(api.hr.self.homeStatus, { ...read, clockRefresh: 1 }),
   ).toMatchObject({
     ok: true,
-    value: { kind: "NONE", refreshAt: at(DATE, 23 * 60 + 30) },
+    value: { kind: "NONE", refreshAt: at(DATE, 22 * 60) },
   });
   await expect(
     actor(w).query(api.hr.self.homeStatus, {
