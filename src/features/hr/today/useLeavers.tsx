@@ -22,11 +22,11 @@ export function useLeavers(): WaitingSource {
   const locale = useLocale();
   const asks = useCan("accessAdministration", "read");
   const answer = useHrQuery(hrRefs.leaversWithRoles, asks ? {} : "skip", false);
-  const leavers = answer?.ok ? answer.value.leavers : [];
+  const leavers = asks && answer?.ok ? answer.value.leavers : [];
   const [latest] = leavers;
   return {
     loading: asks && answer === undefined,
-    failed: answer?.ok === false,
+    failed: asks && answer?.ok === false,
     items:
       latest === undefined
         ? []
