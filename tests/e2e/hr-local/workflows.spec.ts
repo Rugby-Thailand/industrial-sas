@@ -6,6 +6,7 @@ import {
   convexAs,
   chooseRequiredEmployment,
   expectEmployeeList,
+  personRow,
 } from "./fixtures";
 
 test("clock events and server times survive reload", async ({ page }, info) => {
@@ -155,7 +156,5 @@ test("offline pending employee save blocks Back until the real backend settles",
   await expect(form).toBeHidden();
   await expectEmployeeList(page, code);
   await page.reload();
-  await expect(
-    page.getByRole("button", { name: `Edit Pending ${code}`, exact: true }),
-  ).toBeVisible();
+  await expect(personRow(page, `Pending ${code}`)).toBeVisible();
 });

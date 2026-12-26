@@ -15,8 +15,9 @@ import {
   signAttachment,
 } from "./attachments";
 import { scopedEmployee } from "./employeeProfile";
+import { recordedRead } from "./recordedRead";
 import { documentFields } from "./schema/people";
-import { fail, hrCommand, linkedEmployee } from "./shared";
+import { fail, hrCommand, isRefusal, linkedEmployee } from "./shared";
 
 const MAX_DOCUMENTS = 100;
 type Document = Doc<"hrEmployeeDocuments">;
@@ -249,35 +250,45 @@ export const mine = queryWithOrg({
   },
 });
 
-async function open(
-  ctx: TenantFunctionContext,
-  args: { documentId: string; attachmentId: string },
-  allowed: (row: Document) => Promise<boolean>,
-) {
-  const row = await ctx.tenantDb.get<Document>(
-    "hrEmployeeDocuments",
-    args.documentId,
-  );
-  return row?.status === "ACTIVE" && (await allowed(row))
-    ? await signAttachment(ctx, args.attachmentId, row._id, row.attachmentIds)
-    : fail("NOT_FOUND", "documentId");
-}
 const openArgs = {
   documentId: v.id("hrEmployeeDocuments"),
   attachmentId: v.id("hrAttachments"),
 };
 
+/** Opening somebody's paper records which paper it was, and whose. */
 export const openFile = mutationWithOrg({
-  args: openArgs,
+  args: { ...openArgs, requestId: v.string() },
   returns: v.any(),
   permissionCode: HR_PERMISSION.privateRead,
-  target: { table: "hrAttachments" },
-  handler: async (ctx, args) =>
-    await open(
-      ctx,
-      args,
-      async (row) => (await scopedEmployee(ctx, row.employeeId)) !== null,
-    ),
+  target: { table: "hrEmployeeDocuments", id: (args) => args.documentId },
+  handler: async (ctx, { requestId, documentId, attachmentId }) =>
+    await recordedRead(ctx, {
+      operation: "hr.employeeDocument.open",
+      requestId,
+      payload: { documentId, attachmentId },
+      table: "hrEmployeeDocuments",
+      read: async () => {
+        const row = await ctx.tenantDb.get<Document>(
+          "hrEmployeeDocuments",
+          documentId,
+        );
+        const employee =
+          row?.status === "ACTIVE"
+            ? await scopedEmployee(ctx, row.employeeId)
+            : null;
+        if (row === null || employee === null)
+          return fail("NOT_FOUND", "documentId");
+        const file = await signAttachment(
+          ctx,
+          attachmentId,
+          row._id,
+          row.attachmentIds,
+        );
+        return isRefusal(file)
+          ? file
+          : { documentId: row._id, employee, extra: file };
+      },
+    }),
 });
 
 export const openOwnFile = mutationWithOrg({
@@ -285,12 +296,15 @@ export const openOwnFile = mutationWithOrg({
   returns: v.any(),
   permissionCode: HR_PERMISSION.selfAccess,
   target: { table: "hrAttachments" },
-  handler: async (ctx, args) =>
-    await open(
-      ctx,
-      args,
-      async (row) =>
-        row.visibleToEmployee &&
-        (await linkedEmployee(ctx))?._id === row.employeeId,
-    ),
+  handler: async (ctx, args) => {
+    const row = await ctx.tenantDb.get<Document>(
+      "hrEmployeeDocuments",
+      args.documentId,
+    );
+    return row?.status === "ACTIVE" &&
+      row.visibleToEmployee &&
+      (await linkedEmployee(ctx))?._id === row.employeeId
+      ? await signAttachment(ctx, args.attachmentId, row._id, row.attachmentIds)
+      : fail("NOT_FOUND", "documentId");
+  },
 });

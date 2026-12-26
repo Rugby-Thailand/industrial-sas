@@ -226,3 +226,60 @@ export function mergeUpdate<Key extends string>(
 /** The last four digits only, for lists, receipts and audit. */
 export const maskAccountNumber = (value: string): string =>
   value.length <= 4 ? "••••" : `•••• ${value.slice(-4)}`;
+
+/**
+ * Fields that leave a query only as dots. One value at a time is shown by
+ * `employeeProfile.reveal`, which records who looked. Names and the rest stay
+ * readable: they are on the employee list, or tell nobody how to reach or
+ * impersonate the person.
+ */
+export const MASKED_PROFILE_FIELDS = [
+  "birthDate",
+  "nationalId",
+  "religion",
+  "maritalStatus",
+  "email",
+  "phone",
+  "lineId",
+  "address",
+  "emergencyName",
+  "emergencyPhone",
+] as const;
+export const MASKED_PAYMENT_FIELDS = ["accountNumber", "accountName"] as const;
+type MaskedField =
+  | (typeof MASKED_PROFILE_FIELDS)[number]
+  | (typeof MASKED_PAYMENT_FIELDS)[number];
+
+const DOTS = "••••";
+
+function maskPhone(value: string): string {
+  const digits = value.replace(/\D/g, "");
+  return digits.length < 8
+    ? DOTS
+    : `${digits.slice(0, 2)}•-•••-••${digits.slice(-2)}`;
+}
+
+/** Enough to tell two values apart, never enough to use one. */
+export function maskValue(field: MaskedField, value: string): string {
+  switch (field) {
+    case "nationalId":
+      return `•-••••-•••••-••-${value.slice(-1)}`;
+    case "phone":
+    case "emergencyPhone":
+      return maskPhone(value);
+    case "accountNumber":
+      return maskAccountNumber(value);
+    default:
+      return DOTS;
+  }
+}
+
+/** The first field somebody sent back as the dots they were shown. */
+export const maskedFieldIn = <Key extends string>(
+  keys: readonly Key[],
+  values: Partial<Record<Key, unknown>>,
+): Key | undefined =>
+  keys.find((key) => {
+    const value = values[key];
+    return typeof value === "string" && value.includes("•");
+  });

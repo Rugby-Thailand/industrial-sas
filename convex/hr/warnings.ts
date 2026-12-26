@@ -20,12 +20,14 @@ import {
 import { nextDocumentNumber } from "./documentNumbers";
 import { scopedEmployee } from "./employeeProfile";
 import { deliverNotification } from "./notifications";
+import { recordedRead } from "./recordedRead";
 import { warningFields } from "./schema/people";
 import {
   employeeReviewIdentities,
   employmentOf,
   fail,
   hrCommand,
+  isRefusal,
   linkedEmployee,
   memberName,
   orgClock,
@@ -471,17 +473,34 @@ const openArgs = {
   warningId: v.id("hrWarningLetters"),
   attachmentId: v.id("hrAttachments"),
 };
+/** Opening a letter's file records which letter it was, and whose. */
 export const openFile = mutationWithOrg({
-  args: openArgs,
+  args: { ...openArgs, requestId: v.string() },
   returns: v.any(),
   permissionCode: HR_PERMISSION.warningsManage,
-  target: { table: "hrAttachments" },
-  handler: async (ctx, args) => {
-    const row = await letterOf(ctx, args.warningId);
-    return row !== null && (await scopedEmployee(ctx, row.employeeId)) !== null
-      ? await signAttachment(ctx, args.attachmentId, row._id, row.attachmentIds)
-      : fail("NOT_FOUND", "warningId");
-  },
+  target: { table: "hrWarningLetters", id: (args) => args.warningId },
+  handler: async (ctx, { requestId, warningId, attachmentId }) =>
+    await recordedRead(ctx, {
+      operation: "hr.warning.openFile",
+      requestId,
+      payload: { warningId, attachmentId },
+      table: "hrWarningLetters",
+      read: async () => {
+        const row = await letterOf(ctx, warningId);
+        const employee = row && (await scopedEmployee(ctx, row.employeeId));
+        if (row === null || employee === null)
+          return fail("NOT_FOUND", "warningId");
+        const file = await signAttachment(
+          ctx,
+          attachmentId,
+          row._id,
+          row.attachmentIds,
+        );
+        return isRefusal(file)
+          ? file
+          : { documentId: row._id, employee, extra: file };
+      },
+    }),
 });
 export const openOwnFile = mutationWithOrg({
   args: openArgs,

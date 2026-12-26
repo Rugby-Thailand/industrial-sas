@@ -295,7 +295,7 @@ describe("rows of the previous page while the next loads", () => {
     expect(screen.queryAllByText("Employee 0")).toHaveLength(0);
   });
 
-  it("keeps employee rows visible but inert and their actions disabled", () => {
+  it("keeps employee rows visible but inert", () => {
     let pending = false;
     state.query.mockImplementation((name: string, args: Args) => {
       if (name !== EMPLOYEES) return undefined;
@@ -310,9 +310,8 @@ describe("rows of the previous page while the next loads", () => {
       locale: "en",
       preserveProviders: true,
     });
-    const edit = () =>
-      screen.getAllByRole("button", { name: "Edit Employee 0" })[0]!;
-    expect(edit()).toBeEnabled();
+    const row = () => screen.getByRole("link", { name: /Employee 0/ });
+    expect(row().closest("[inert]")).toBeNull();
 
     pending = true;
     fireEvent.click(screen.getByRole("button", { name: "Next page" }));
@@ -320,12 +319,7 @@ describe("rows of the previous page while the next loads", () => {
     expect(busy).toHaveAttribute("aria-busy", "true");
     expect(busy).toHaveAttribute("inert");
     // Still shown for footprint, but not actionable.
-    for (const button of screen.getAllByRole("button", {
-      name: "Edit Employee 0",
-    }))
-      expect(button).toBeDisabled();
-    fireEvent.click(edit());
-    expect(state.push).not.toHaveBeenCalled();
+    expect(busy).toContainElement(row());
     // Filters stay usable while the page loads.
     expect(screen.getByLabelText("Search employees")).toBeEnabled();
 
@@ -333,8 +327,8 @@ describe("rows of the previous page while the next loads", () => {
     view.rerender(<HrEmployeesScreen />);
     expect(screen.queryByTestId("hr-paged-updating")).toBeNull();
     expect(
-      screen.getAllByRole("button", { name: "Edit Employee 2" })[0],
-    ).toBeEnabled();
+      screen.getByRole("link", { name: /Employee 2/ }).closest("[inert]"),
+    ).toBeNull();
   });
 
   it("keeps the last rows dimmed and inert, not a skeleton, while a new search loads", () => {
@@ -348,8 +342,8 @@ describe("rows of the previous page while the next loads", () => {
       preserveProviders: true,
     });
     expect(
-      screen.getAllByRole("button", { name: "Edit Employee 0" })[0],
-    ).toBeEnabled();
+      screen.getByRole("link", { name: /Employee 0/ }).closest("[inert]"),
+    ).toBeNull();
 
     fireEvent.change(screen.getByLabelText("Search employees"), {
       target: { value: "Employee 9" },
@@ -769,8 +763,8 @@ describe("older day corrections", () => {
   });
 });
 
-describe("employee editor and the list's page", () => {
-  it("carries the list page into the editor entry and back on Close, so reload keeps it", async () => {
+describe("new-employee form and the list's page", () => {
+  it("carries the list page into the form's entry and back on Close, so reload keeps it", async () => {
     vi.useRealTimers();
     const all = Array.from({ length: 45 }, (_, index) => employee(index));
     state.query.mockImplementation((name: string, args: Args) => {
@@ -807,15 +801,14 @@ describe("employee editor and the list's page", () => {
     const position = window.history.state.cataloguePaginationScopes;
     expect(position).toBeDefined();
 
-    fireEvent.click(
-      screen.getAllByRole("button", { name: "Edit Employee 20" })[0]!,
-    );
+    fireEvent.click(screen.getByTestId("hr-employee-add"));
     view.rerender(<HrEmployeesScreen />);
-    expect(window.location.search).toBe("?employee=e20&mode=edit");
-    // The editor entry carries the list's position.
+    expect(window.location.search).toBe("?mode=new");
+    // The form's entry carries the list's position.
     expect(window.history.state.cataloguePaginationScopes).toEqual(position);
 
-    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    await screen.findByTestId("hr-employee-form");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     view.rerender(<HrEmployeesScreen />);
     expect(state.replace).toHaveBeenCalledWith("/hr/employees", {
       scroll: false,

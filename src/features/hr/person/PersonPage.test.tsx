@@ -9,13 +9,15 @@ import { getFunctionName } from "convex/server";
 import { useSyncExternalStore, type ComponentProps } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { PeopleRoutes } from "@tests/fixtures/hr-people-routes";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { chooseOption } from "@tests/fixtures/select-control";
 
-// Component/caller tests of the real Employees screen and editor with the
+// Component/caller tests of the real Employees list and person page with the
 // Convex client mocked at the hook boundary. They are not browser or backend
 // end-to-end tests; registered backend behavior is covered in
-// tests/integration/hr-parity/03-employee-offboard.test.ts.
+// tests/integration/hr-parity/03-employee-offboard.test.ts and
+// tests/integration/hr-person-private.integration.test.ts.
 
 const state = vi.hoisted(() => ({
   queries: new Map<string, unknown>(),
@@ -83,8 +85,27 @@ vi.mock("@/i18n/navigation", () => {
     forward: () => window.history.forward(),
   };
   return {
-    Link: (props: ComponentProps<"a">) => <a {...props} />,
+    Link: ({
+      href = "",
+      onClick,
+      ...props
+    }: ComponentProps<"a"> & { prefetch?: unknown }) => {
+      delete props.prefetch;
+      return (
+        <a
+          {...props}
+          href={`/en${href}`}
+          onClick={(event) => {
+            onClick?.(event);
+            if (event.defaultPrevented) return;
+            event.preventDefault();
+            router.push(href);
+          }}
+        />
+      );
+    },
     useRouter: () => router,
+    usePathname: () => window.location.pathname.replace(/^\/en/, ""),
   };
 });
 
@@ -92,6 +113,7 @@ import { NavigationGuardProvider } from "@/components/navigation/NavigationGuard
 import { trackAppHistory } from "@/lib/browser/appHistory";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { HrEmployeesScreen } from "@/features/hr/EmployeesScreen";
+import { HrPersonScreen } from "@/features/hr/person/PersonScreen";
 
 const employee = {
   id: "e7",
@@ -164,7 +186,8 @@ beforeEach(() => {
     query({
       ok: true,
       version: 2,
-      profile: { firstName: "Somsak", emergencyName: "Malee" },
+      profile: { firstName: "Somsak", emergencyName: "••••" },
+      masked: ["emergencyName"],
     }),
   );
   state.queries.set(
@@ -175,9 +198,9 @@ beforeEach(() => {
       payment: {
         method: "BANK",
         bankName: "Example Bank",
-        accountNumber: "1234567890",
-        accountMasked: "•••• 7890",
+        accountNumber: "•••• 7890",
       },
+      masked: ["accountNumber"],
     }),
   );
   state.queries.set(getFunctionName(hrRefs.employeeLifecycle), lifecycle());
@@ -193,9 +216,7 @@ function screenAt(url = LIST) {
   window.history.pushState({}, "", url);
   const tree = () => (
     <NavigationGuardProvider>
-      <main>
-        <HrEmployeesScreen />
-      </main>
+      <PeopleRoutes List={HrEmployeesScreen} Person={HrPersonScreen} />
     </NavigationGuardProvider>
   );
   return {
@@ -207,8 +228,8 @@ function screenAt(url = LIST) {
     tree,
   };
 }
-const profile = () => screen.getByTestId("hr-employee-profile");
-function getButton(name: string, root = profile()) {
+const panel = () => screen.getByRole("tabpanel");
+function getButton(name: string, root = panel()) {
   return within(root).getByRole("button", { name });
 }
 function findButton(name: string) {
@@ -231,14 +252,6 @@ function pageBack() {
   if (!header) throw new Error("Employee page header not found");
   return getButton("Back", header);
 }
-function registryEdit(name: string) {
-  const table = screen.getByRole("table");
-  const row = within(table).getByRole("row", {
-    name: (label) => label.includes(name),
-  });
-  return getButton(`Edit ${name}`, row);
-}
-
 async function traverse(delta: "back" | "forward") {
   await act(async () => {
     await new Promise<void>((resolve) => {
@@ -256,27 +269,28 @@ async function traverse(delta: "back" | "forward") {
     });
   });
 }
-async function openEditor() {
-  fireEvent.click(registryEdit("Somsak"));
-  await screen.findByTestId("hr-employee-profile");
+async function openPerson(name = "Somsak", tab?: string) {
+  fireEvent.click(await screen.findByRole("link", { name: new RegExp(name) }));
+  await screen.findByRole("tablist");
+  if (tab !== undefined)
+    fireEvent.click(screen.getByRole("tab", { name: tab }));
 }
+const openPrivate = () => openPerson("Somsak", "Private");
 const leavePrompt = () => findDialog("Discard changes?");
 
-it("employee profile Edit -> explicit Cancel -> next Back closes the editor to the filtered list", async () => {
+it("personal details Edit -> explicit Cancel -> next Back leaves the person for the filtered list", async () => {
   screenAt();
-  await openEditor();
+  await openPrivate();
   const editorUrl = here();
-  expect(editorUrl).toContain("employee=e7");
+  expect(editorUrl).toBe("/en/hr/employees/e7?tab=private");
   expect(screen.getByText("•••• 7890")).toBeVisible();
-  // The full account number is not shown outside the payment editor.
-  expect(screen.queryByText("1234567890")).toBeNull();
   fireEvent.click(getButton("Edit personal details"));
   const dialog = await findDialog("Personal details");
   expect(within(dialog).getByLabelText("First name")).toHaveValue("Somsak");
   fireEvent.click(getButton("Cancel", dialog));
   await waitFor(() => expect(queryDialog()).toBeNull());
   await waitFor(() => expect(here()).toBe(editorUrl));
-  // The next Back leaves the editor for the list with its query and hash.
+  // The next Back leaves the person for the list with its query and hash.
   await traverse("back");
   await waitFor(() => expect(here()).toBe(LIST));
   await waitFor(() =>
@@ -287,7 +301,7 @@ it("employee profile Edit -> explicit Cancel -> next Back closes the editor to t
 
 it("a dirty personal-details draft asks before Cancel or native Back discard it, and Keep editing retains it", async () => {
   screenAt();
-  await openEditor();
+  await openPrivate();
   const editorUrl = here();
   fireEvent.click(getButton("Edit personal details"));
   const dialog = await findDialog("Personal details");
@@ -301,9 +315,9 @@ it("a dirty personal-details draft asks before Cancel or native Back discard it,
   fireEvent.click(getButton("Cancel", getDialog("Personal details")));
   fireEvent.click(getButton("Discard changes", await leavePrompt()));
   await waitFor(() => expect(queryDialog()).toBeNull());
-  // The employment editor underneath is retained.
+  // The person page underneath stays on the same tab.
   await waitFor(() => expect(here()).toBe(editorUrl));
-  expect(screen.getByTestId("hr-employee-form")).toBeVisible();
+  expect(screen.getByTestId("hr-employee-profile")).toBeVisible();
   expect(mutation(hrRefs.saveEmployeeProfile)).not.toHaveBeenCalled();
 });
 
@@ -312,7 +326,7 @@ it("a pending contact save blocks Cancel and native Back, then the saved dialog 
   const save = mutation(hrRefs.saveEmployeeProfile);
   save.mockReturnValue(new Promise((done) => (resolve = done)));
   screenAt();
-  await openEditor();
+  await openPrivate();
   const editorUrl = here();
   fireEvent.click(getButton("Edit contact details"));
   const dialog = await findDialog("Contact and emergency contact");
@@ -321,15 +335,13 @@ it("a pending contact save blocks Cancel and native Back, then the saved dialog 
   });
   fireEvent.click(getButton("Save", dialog));
   await waitFor(() => expect(save).toHaveBeenCalledOnce());
-  // Only the contact section is sent; empty values clear, others are kept.
-  expect(save.mock.calls[0]![0]).toMatchObject({
+  // Only the field somebody changed is sent; the server keeps the others.
+  expect(save.mock.calls[0]![0]).toEqual({
+    requestId: expect.any(String),
     employeeId: "e7",
     expectedVersion: 2,
     email: "somsak@example.com",
-    phone: "",
-    emergencyName: "Malee",
   });
-  expect(save.mock.calls[0]![0]).not.toHaveProperty("firstName");
   expect(getButton("Cancel", dialog)).toBeDisabled();
   await traverse("back");
   expect(getDialog("Contact and emergency contact")).toBeVisible();
@@ -342,13 +354,13 @@ it("a pending contact save blocks Cancel and native Back, then the saved dialog 
 
 it("native Back closes a clean payment editor and Forward reopens it", async () => {
   screenAt();
-  await openEditor();
+  await openPrivate();
   const editorUrl = here();
   fireEvent.click(getButton("Edit payment details"));
   const dialog = await findDialog("Payment details");
-  expect(within(dialog).getByLabelText("Account number")).toHaveValue(
-    "1234567890",
-  );
+  // The stored number stays dots in the form too, until somebody replaces it.
+  expect(within(dialog).queryByLabelText("Account number")).toBeNull();
+  expect(within(dialog).getByText("•••• 7890")).toBeVisible();
   await traverse("back");
   await waitFor(() => expect(queryDialog()).toBeNull());
   expect(here()).toBe(editorUrl);
@@ -364,10 +376,12 @@ it("recording a resignation refuses today, sends a past last working day with a 
   const record = mutation(hrRefs.recordEmploymentEvent);
   record.mockResolvedValue(saved("e7"));
   screenAt();
-  await openEditor();
+  await openPerson();
   const editorUrl = here();
   const section = screen.getByTestId("hr-employee-lifecycle");
-  expect(within(section).getByText("Active")).toBeVisible();
+  expect(screen.getByRole("main").querySelector("header")).toHaveTextContent(
+    "Active",
+  );
   fireEvent.click(getButton("Record resignation or termination", section));
   const dialog = await findDialog("Record resignation or termination");
   expect(
@@ -404,7 +418,7 @@ it("recording a resignation refuses today, sends a past last working day with a 
   await waitFor(() => expect(here()).toBe(LIST));
 });
 
-it("an offboarded employee shows its history, offers reinstatement and cannot be switched active in the form", async () => {
+it("an offboarded employee shows its history, offers reinstatement and no second resignation", async () => {
   state.queries.set(getFunctionName(hrRefs.employeesPage), page([former]));
   state.queries.set(
     getFunctionName(hrRefs.employee),
@@ -434,8 +448,9 @@ it("an offboarded employee shows its history, offers reinstatement and cannot be
   screenAt();
   expect((await screen.findAllByText("Resigned")).length).toBeGreaterThan(0);
   expect(screen.getAllByText(/Last day/).length).toBeGreaterThan(0);
-  fireEvent.click(registryEdit("Malee"));
+  await openPerson("Malee");
   const section = await screen.findByTestId("hr-employee-lifecycle");
+  fireEvent.click(within(section).getByText("Lifecycle history"));
   expect(
     within(screen.getByTestId("hr-lifecycle-history")).getByText("Moved away"),
   ).toBeVisible();
@@ -477,9 +492,9 @@ it("the registry defaults to current employees and filters former employees thro
   expect(here()).toContain("#registry");
 });
 
-it("a remounted editor shows the saved profile again from the server", async () => {
+it("a remounted person page shows the saved profile again from the server", async () => {
   const { view, tree } = screenAt();
-  await openEditor();
+  await openPrivate();
   const editorUrl = here();
   view.unmount();
   renderWithIntl(tree(), { locale: "en", workspace: false });
@@ -490,7 +505,7 @@ it("a remounted editor shows the saved profile again from the server", async () 
 
 it("hardening U1 keeps dirty profile draft when another editor updates server version", async () => {
   const { view, tree } = screenAt();
-  await openEditor();
+  await openPrivate();
   fireEvent.click(getButton("Edit personal details"));
   const dialog = await findDialog("Personal details");
   fireEvent.change(within(dialog).getByLabelText("Nickname"), {
@@ -502,6 +517,7 @@ it("hardening U1 keeps dirty profile draft when another editor updates server ve
       ok: true,
       version: 3,
       profile: { firstName: "Somsak", email: "changed-elsewhere@example.com" },
+      masked: [],
     }),
   );
   view.rerender(tree());
@@ -513,7 +529,7 @@ it("hardening U2 completes original save after live query version refresh", asyn
   const save = mutation(hrRefs.saveEmployeeProfile);
   save.mockReturnValue(new Promise((done) => (resolve = done)));
   const { view, tree } = screenAt();
-  await openEditor();
+  await openPrivate();
   const editorUrl = here();
   fireEvent.click(getButton("Edit contact details"));
   const dialog = await findDialog("Contact and emergency contact");
@@ -524,7 +540,12 @@ it("hardening U2 completes original save after live query version refresh", asyn
   await waitFor(() => expect(save).toHaveBeenCalledOnce());
   state.queries.set(
     getFunctionName(hrRefs.employeeProfile),
-    query({ ok: true, version: 3, profile: { email: "saved@example.com" } }),
+    query({
+      ok: true,
+      version: 3,
+      profile: { email: "saved@example.com" },
+      masked: [],
+    }),
   );
   view.rerender(tree());
   await act(async () => resolve(saved("p1")));
@@ -536,7 +557,7 @@ it("hardening U2 completes original save after live query version refresh", asyn
 
 it("hardening U3 loaded ID-only request offers status recovery with no original callback", async () => {
   screenAt();
-  await openEditor();
+  await openPrivate();
   // This is the exact storage record useHrWrite leaves when a response is lost;
   // a new document has no in-memory owner.command callback.
   window.sessionStorage.setItem(
@@ -554,6 +575,7 @@ it("hardening U3 loaded ID-only request offers status recovery with no original 
 const editors = [
   {
     name: "personal",
+    tab: "Private",
     action: "Edit personal details",
     title: "Personal details",
     field: "Nickname",
@@ -562,10 +584,16 @@ const editors = [
     queryRef: hrRefs.employeeProfile,
     expectedVersion: 2,
     refresh: () =>
-      query({ ok: true, version: 3, profile: { nickname: "Other editor" } }),
+      query({
+        ok: true,
+        version: 3,
+        profile: { nickname: "Other editor" },
+        masked: [],
+      }),
   },
   {
     name: "contact",
+    tab: "Private",
     action: "Edit contact details",
     title: "Contact and emergency contact",
     field: "Email",
@@ -574,24 +602,32 @@ const editors = [
     queryRef: hrRefs.employeeProfile,
     expectedVersion: 2,
     refresh: () =>
-      query({ ok: true, version: 3, profile: { email: "other@example.com" } }),
+      query({
+        ok: true,
+        version: 3,
+        profile: { email: "other@example.com" },
+        masked: [],
+      }),
   },
   {
     name: "payment",
+    tab: "Private",
     action: "Edit payment details",
     title: "Payment details",
-    field: "Bank",
+    field: /^Bank ?\*/,
     value: "Retained private bank",
     ref: hrRefs.saveEmployeePayment,
     queryRef: hrRefs.employeePayment,
     expectedVersion: 1,
-    refresh: () => query({ ok: true, version: 2, payment: { method: "CASH" } }),
+    refresh: () =>
+      query({ ok: true, version: 2, payment: { method: "CASH" }, masked: [] }),
   },
   {
     name: "lifecycle",
+    tab: "Job",
     action: "Record resignation or termination",
     title: "Record resignation or termination",
-    field: "Reason",
+    field: /Reason/,
     value: "Retained departure reason",
     ref: hrRefs.recordEmploymentEvent,
     queryRef: hrRefs.employeeLifecycle,
@@ -607,18 +643,15 @@ it.each(editors)(
     const save = mutation(editor.ref);
     save.mockReturnValue(new Promise((done) => (resolve = done)));
     const { view, tree } = screenAt();
-    await openEditor();
+    await openPerson("Somsak", editor.tab);
     const origin = here();
     // Capture the actual page-header control before the modal hides its underlay.
     const headerBack = pageBack();
     fireEvent.click(getButton(editor.action));
     const dialog = await findDialog(editor.title);
-    fireEvent.change(
-      within(dialog).getByLabelText(
-        editor.field === "Reason" ? /Reason/ : editor.field,
-      ),
-      { target: { value: editor.value } },
-    );
+    fireEvent.change(within(dialog).getByLabelText(editor.field), {
+      target: { value: editor.value },
+    });
     if (editor.name === "lifecycle")
       fireEvent.change(within(dialog).getByLabelText("Last working day"), {
         target: { value: "2026-10-19" },
@@ -642,11 +675,7 @@ it.each(editors)(
         }),
       );
     view.rerender(tree());
-    expect(
-      screen.getByLabelText(
-        editor.field === "Reason" ? /Reason/ : editor.field,
-      ),
-    ).toHaveValue(editor.value);
+    expect(screen.getByLabelText(editor.field)).toHaveValue(editor.value);
     expect(within(dialog).getByText(/Your draft is retained/)).toBeVisible();
     expect(getButton("Cancel", dialog)).toBeDisabled();
     fireEvent.click(getButton("Cancel", dialog));
@@ -676,7 +705,7 @@ it.each(editors)(
 
 it("a refreshed dirty personal session survives loading and header Back, then explicit discard consumes the entry before the next Back", async () => {
   const { view, tree } = screenAt();
-  await openEditor();
+  await openPrivate();
   const origin = here();
   const headerBack = pageBack();
   fireEvent.click(getButton("Edit personal details"));
@@ -688,7 +717,12 @@ it("a refreshed dirty personal session survives loading and header Back, then ex
   expect(screen.getByLabelText("Nickname")).toHaveValue("Keep this draft");
   state.queries.set(
     getFunctionName(hrRefs.employeeProfile),
-    query({ ok: true, version: 8, profile: { nickname: "Another editor" } }),
+    query({
+      ok: true,
+      version: 8,
+      profile: { nickname: "Another editor" },
+      masked: [],
+    }),
   );
   view.rerender(tree());
   fireEvent.click(headerBack);
@@ -705,7 +739,7 @@ it("a refreshed dirty personal session survives loading and header Back, then ex
 
 it("Forward opens a fresh payment session after Back while a remount reads current server values", async () => {
   const { view, tree } = screenAt();
-  await openEditor();
+  await openPrivate();
   fireEvent.click(getButton("Edit payment details"));
   await findDialog("Payment details");
   await traverse("back");
@@ -718,21 +752,22 @@ it("Forward opens a fresh payment session after Back while a remount reads curre
       payment: {
         method: "BANK",
         bankName: "Current bank",
-        accountNumber: "9876543210",
+        accountNumber: "•••• 3210",
       },
+      masked: ["accountNumber"],
     }),
   );
   view.rerender(tree());
   await traverse("forward");
   await findDialog("Payment details");
-  expect(screen.getByLabelText("Bank")).toHaveValue("Current bank");
+  expect(screen.getByLabelText(/^Bank ?\*/)).toHaveValue("Current bank");
   fireEvent.click(getButton("Cancel", getDialog()));
   await waitFor(() => expect(queryDialog()).toBeNull());
   view.unmount();
   renderWithIntl(tree(), { locale: "en", workspace: false });
   fireEvent.click(await findButton("Edit payment details"));
   await findDialog("Payment details");
-  expect(screen.getByLabelText("Account number")).toHaveValue("9876543210");
+  expect(getDialog("Payment details")).toHaveTextContent("•••• 3210");
 });
 
 it.each(["org-a:other-actor", "org-b:other-actor"])(
@@ -743,7 +778,7 @@ it.each(["org-a:other-actor", "org-b:other-actor"])(
       new Promise((done) => (resolve = done)),
     );
     const { view, tree } = screenAt();
-    await openEditor();
+    await openPrivate();
     fireEvent.click(getButton("Edit personal details"));
     fireEvent.change(screen.getByLabelText("Nickname"), {
       target: { value: "Old actor private draft" },
@@ -755,7 +790,12 @@ it.each(["org-a:other-actor", "org-b:other-actor"])(
     state.identityKey = identity;
     state.queries.set(
       getFunctionName(hrRefs.employeeProfile),
-      query({ ok: true, version: 2, profile: { nickname: "New actor data" } }),
+      query({
+        ok: true,
+        version: 2,
+        profile: { nickname: "New actor data" },
+        masked: [],
+      }),
     );
     view.rerender(tree());
     await waitFor(() => expect(queryDialog()).toBeNull());
@@ -771,18 +811,21 @@ it.each(["org-a:other-actor", "org-b:other-actor"])(
 
 const recoveryEditors = [
   {
+    tab: "Private",
     action: "Edit personal details",
     title: "Personal details",
     intent: "employee-profile:e7:personal",
     operation: "hr.employee.profile.save",
   },
   {
+    tab: "Private",
     action: "Edit payment details",
     title: "Payment details",
     intent: "employee-payment:e7",
     operation: "hr.employee.payment.save",
   },
   {
+    tab: "Job",
     action: "Record resignation or termination",
     title: "Record resignation or termination",
     intent: "employee-lifecycle:e7",
@@ -808,7 +851,7 @@ for (const status of ["COMMITTED", "FENCED"] as const) {
         }),
       );
       screenAt();
-      await openEditor();
+      await openPerson("Somsak", editor.tab);
       fireEvent.click(getButton(editor.action));
       const dialog = await findDialog(editor.title);
       expect(getButton("Save", dialog)).toBeDisabled();
@@ -860,6 +903,7 @@ it.each([
       ok: true,
       version: 3,
       profile: { nickname: "Newer server value" },
+      masked: [],
     }),
   },
   {
@@ -871,7 +915,12 @@ it.each([
     queryRef: hrRefs.employeePayment,
     version: 1,
     code: "PAYMENT_STALE",
-    refresh: query({ ok: true, version: 2, payment: { method: "CASH" } }),
+    refresh: query({
+      ok: true,
+      version: 2,
+      payment: { method: "CASH" },
+      masked: [],
+    }),
   },
 ])(
   "independent $code response retains the pinned draft after loading and version advance without overwriting the newer snapshot",
@@ -880,7 +929,7 @@ it.each([
     const save = mutation(editor.ref);
     save.mockReturnValue(new Promise((done) => (resolve = done)));
     const { view, tree } = screenAt();
-    await openEditor();
+    await openPrivate();
     fireEvent.click(getButton(editor.action));
     const dialog = await findDialog(editor.title);
     fireEvent.change(within(dialog).getByLabelText(editor.field), {
@@ -955,12 +1004,12 @@ it("independent reinstatement refusal can return to inactive employment assignme
     },
   });
   screenAt();
-  await openEditor();
+  await openPerson();
   const editorUrl = here();
   fireEvent.click(getButton("Reinstate"));
   const dialog = await findDialog("Reinstate");
   expect(
-    within(dialog).getByText(/update the employment fields below/),
+    within(dialog).getByText(/set it in the job details first/),
   ).toBeVisible();
   fireEvent.change(within(dialog).getByRole("textbox", { name: /Reason/ }), {
     target: { value: "Returning employee" },
@@ -974,6 +1023,8 @@ it("independent reinstatement refusal can return to inactive employment assignme
   fireEvent.click(getButton("Discard changes", confirm));
   await waitFor(() => expect(queryDialog()).toBeNull());
   await waitFor(() => expect(here()).toBe(editorUrl));
+  fireEvent.click(getButton("Edit job", screen.getByRole("main")));
+  await screen.findByTestId("hr-employee-form");
   chooseOption("Department", "Sales");
   chooseOption("Position", "Staff");
   const save = mutation(hrRefs.saveEmployee);
@@ -992,38 +1043,6 @@ it("independent reinstatement refusal can return to inactive employment assignme
   });
 });
 
-it("independent successful personal foreground completion preserves a dirty employment underlay without asking to discard it", async () => {
-  screenAt();
-  await openEditor();
-  fireEvent.change(screen.getByLabelText(/^Display name/), {
-    target: { value: "Unsaved employment name" },
-  });
-  fireEvent.click(getButton("Edit personal details"));
-  const dialog = await findDialog("Personal details");
-  fireEvent.change(within(dialog).getByLabelText("Nickname"), {
-    target: { value: "Saved personal nickname" },
-  });
-  mutation(hrRefs.saveEmployeeProfile).mockResolvedValue(saved("e7"));
-  fireEvent.click(getButton("Save", dialog));
-  await waitFor(() =>
-    expect(mutation(hrRefs.saveEmployeeProfile)).toHaveBeenCalledOnce(),
-  );
-  await waitFor(() => expect(queryDialog("Personal details")).toBeNull());
-  expect(queryDialog("Discard changes?")).toBeNull();
-  expect(screen.getByLabelText(/^Display name/)).toHaveValue(
-    "Unsaved employment name",
-  );
-  await traverse("back");
-  fireEvent.click(getButton("Keep editing", await leavePrompt()));
-  await waitFor(() => expect(queryDialog("Discard changes?")).toBeNull());
-  expect(screen.getByLabelText(/^Display name/)).toHaveValue(
-    "Unsaved employment name",
-  );
-  await traverse("back");
-  fireEvent.click(getButton("Discard changes", await leavePrompt()));
-  await waitFor(() => expect(here()).toBe(LIST));
-});
-
 // Durable recovery from the actual caller: the first command's response is
 // lost, then a reload starts a new module lifetime (no in-memory owner or
 // callback) while the server version has advanced. The ID-only record must
@@ -1032,6 +1051,7 @@ it("independent successful personal foreground completion preserves a dirty empl
 const lostResponseEditors = [
   {
     name: "personal",
+    tab: "Private",
     action: "Edit personal details",
     reopen: "Edit personal details",
     title: "Personal details",
@@ -1043,10 +1063,16 @@ const lostResponseEditors = [
     operation: "hr.employee.profile.save",
     opened: 2,
     advanced: () =>
-      query({ ok: true, version: 3, profile: { nickname: "Server value" } }),
+      query({
+        ok: true,
+        version: 3,
+        profile: { nickname: "Server value" },
+        masked: [],
+      }),
   },
   {
     name: "payment",
+    tab: "Private",
     action: "Edit payment details",
     reopen: "Edit payment details",
     title: "Payment details",
@@ -1058,15 +1084,16 @@ const lostResponseEditors = [
     operation: "hr.employee.payment.save",
     opened: 1,
     advanced: () =>
-      query({ ok: true, version: 2, payment: { method: "CASH" } }),
+      query({ ok: true, version: 2, payment: { method: "CASH" }, masked: [] }),
   },
   {
     name: "lifecycle",
+    tab: "Job",
     action: "Record resignation or termination",
     reopen: "Record resignation or termination",
     title: "Record resignation or termination",
     reopenTitle: "Record resignation or termination",
-    field: "Reason",
+    field: /Reason/,
     value: "Private departure reason",
     ref: hrRefs.recordEmploymentEvent,
     queryRef: hrRefs.employeeLifecycle,
@@ -1079,12 +1106,11 @@ async function loseFirstResponse(editor: (typeof lostResponseEditors)[number]) {
   const save = mutation(editor.ref);
   save.mockRejectedValue(new Error("connection lost"));
   const { view } = screenAt();
-  await openEditor();
+  await openPerson("Somsak", editor.tab);
   const origin = here();
   fireEvent.click(getButton(editor.action));
   const dialog = await findDialog(editor.title);
-  const label = editor.field === "Reason" ? /Reason/ : editor.field;
-  fireEvent.change(within(dialog).getByLabelText(label), {
+  fireEvent.change(within(dialog).getByLabelText(editor.field), {
     target: { value: editor.value },
   });
   if (editor.name === "lifecycle")
@@ -1108,19 +1134,21 @@ const storedText = () =>
 async function reloadAt(url: string) {
   stopTracking();
   vi.resetModules();
-  const [intl, guard, history, employees] = await Promise.all([
+  const [intl, guard, history, employees, person] = await Promise.all([
     import("@tests/fixtures/intl-render"),
     import("@/components/navigation/NavigationGuardProvider"),
     import("@/lib/browser/appHistory"),
     import("@/features/hr/EmployeesScreen"),
+    import("@/features/hr/person/PersonScreen"),
   ]);
   window.history.replaceState({ appNavigationIndex: 0 }, "", url);
   stopTracking = history.trackAppHistory();
   return intl.renderWithIntl(
     <guard.NavigationGuardProvider>
-      <main>
-        <employees.HrEmployeesScreen />
-      </main>
+      <PeopleRoutes
+        List={employees.HrEmployeesScreen}
+        Person={person.HrPersonScreen}
+      />
     </guard.NavigationGuardProvider>,
     { locale: "en", workspace: false },
   );
@@ -1236,9 +1264,7 @@ it("a lost payment response retried after query refresh resends its captured rev
   const { save, sent, view } = await loseFirstResponse(lostResponseEditors[1]!);
   const tree = () => (
     <NavigationGuardProvider>
-      <main>
-        <HrEmployeesScreen />
-      </main>
+      <PeopleRoutes List={HrEmployeesScreen} Person={HrPersonScreen} />
     </NavigationGuardProvider>
   );
   // The live query advances while the same document is still open.

@@ -94,10 +94,8 @@ function replacementMetadata(
   const editor: unknown = previous?.hrEmployeeEditorOrigin;
   if (
     routePath(destination) === "/hr/employees" &&
-    ["edit", "new"].includes(destination.searchParams.get("mode") ?? "") &&
-    ["mode", "employee"].every((key) =>
-      unchangedQuery(current, destination, key),
-    ) &&
+    destination.searchParams.get("mode") === "new" &&
+    unchangedQuery(current, destination, "mode") &&
     editor &&
     typeof editor === "object" &&
     "url" in editor &&

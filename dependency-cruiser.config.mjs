@@ -92,13 +92,13 @@ const config = {
     {
       name: "no-sync-employee-editors-in-directory",
       comment:
-        "The employee directory and route load editing content only when the editor opens.",
+        "The employee directory and route load the form only when it opens, and never the parts of one person's page.",
       severity: "error",
       from: {
         path: "^(src/features/hr/EmployeesScreen\\.tsx|src/app/\\[locale\\]/\\(desktop\\)/hr/employees/page\\.tsx)$",
       },
       to: {
-        path: "^src/features/hr/(EmployeeEditingContent|EmployeeForm|EmployeeProfileSections)\\.tsx$",
+        path: "^src/features/hr/(EmployeeEditingContent|EmployeeForm|person/Person[A-Z]\\w*)\\.tsx$",
         reachable: true,
       },
     },

@@ -1,7 +1,7 @@
 /**
  * Giving and removing the two basic HR roles, Staff and Team lead, from the
- * HR settings. Every other role is given on the Access page, where a
- * sensitive one waits for a second administrator.
+ * person page and the HR settings. Every other role is given on the Access
+ * page, where a sensitive one waits for a second administrator.
  */
 import { v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
@@ -19,6 +19,7 @@ import {
 } from "../lib/tenantFunctions";
 import { sensitiveCodesAmong } from "../model/authorization/featureRegistry";
 import { ACCESS_PERMISSION } from "../model/authorization/navigationPermissions";
+import { scopedEmployee } from "./employeeProfile";
 import { activeMembersPage, MAX_MEMBERS } from "./memberLists";
 import { hrListInput, hrPageArgs } from "./pagination";
 import { fail, hrCommand } from "./shared";
@@ -136,6 +137,57 @@ export const accessMembersPage = queryWithOrg({
         (key) => roles.get(key)?.status === "ACTIVE",
       ),
       ...page,
+    };
+  },
+});
+
+/**
+ * The two basic roles of one employee's account, for the switches on their
+ * page. Nothing here follows from the employee record: a role is there
+ * because somebody gave it.
+ */
+export const employeeAccess = queryWithOrg({
+  args: { employeeId: v.string() },
+  returns: v.any(),
+  permissionCode: ACCESS_PERMISSION.basicRolesAssign,
+  target: { table: "membershipRoles" },
+  handler: async (ctx, args) => {
+    const employee = await scopedEmployee(ctx, args.employeeId);
+    if (employee === null) return { ok: false as const, code: "NOT_FOUND" };
+    const roles = await hrRoles(ctx);
+    const provisioned = GRANTABLE_ROLES.every(
+      (key) => roles.get(key)?.status === "ACTIVE",
+    );
+    const member =
+      employee.userId === undefined
+        ? null
+        : await ctx.members.get(employee.userId);
+    if (member === null || !member.active)
+      return { ok: true as const, provisioned, account: null };
+    const held = [];
+    for (const key of GRANTABLE_ROLES) {
+      const role = roles.get(key);
+      if (role === undefined) continue;
+      const grant = await ctx.tenantDb
+        .byIndex<Doc<"membershipRoles">>(
+          "membershipRoles",
+          "by_orgId_membershipId_roleId",
+          [
+            { field: "membershipId", value: member.membershipId },
+            { field: "roleId", value: role._id },
+          ],
+        )
+        .unique();
+      if (grant !== null) held.push(key);
+    }
+    return {
+      ok: true as const,
+      provisioned,
+      account: {
+        userId: member.userId,
+        isSelf: member.userId === ctx.tenant.actor._id,
+        roles: held,
+      },
     };
   },
 });

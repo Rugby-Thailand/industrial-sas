@@ -197,11 +197,11 @@ describe("module Back policy at actual callers", () => {
     expect(router.back).not.toHaveBeenCalled();
     expect(router.replace).not.toHaveBeenCalled();
   });
-  it("applies conditional direct-editor parent without dropping list filters or fragment", () => {
+  it("applies the conditional parent of a form in the address without dropping list filters or fragment", () => {
     window.history.replaceState(
       { appNavigationIndex: 0 },
       "",
-      "/th/hr/employees?status=active&employee=employee-a&mode=edit&focus=schedule#staff",
+      "/th/hr/employees?status=active&mode=new#staff",
     );
     renderWithIntl(
       <PageHeader

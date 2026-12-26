@@ -8,6 +8,9 @@ import {
   convexAs,
   expectEmployeeList,
   chooseWorkplace,
+  editJob,
+  expectPersonPage,
+  openPerson,
 } from "./fixtures";
 
 const PNG = Buffer.from(
@@ -341,9 +344,8 @@ test("Phase1 masters and employee employment assignments persist after reload", 
   await expect(form).toBeHidden();
   await expectEmployeeList(page, code);
   await page.reload();
-  await page
-    .getByRole("button", { name: `Edit Org employee ${tag}`, exact: true })
-    .click();
+  await openPerson(page, `Org employee ${tag}`);
+  await editJob(page);
   await expect(
     employment.getByRole("combobox", { name: /^Department/ }),
   ).toHaveText(department);
@@ -375,12 +377,9 @@ test("Phase1 masters and employee employment assignments persist after reload", 
   await form
     .getByRole("button", { name: "Save employee", exact: true })
     .click();
-  await expect(form).toBeHidden();
-  await expectEmployeeList(page, code);
+  await expectPersonPage(page, `Org employee ${tag}`);
   await page.reload();
-  await page
-    .getByRole("button", { name: `Edit Org employee ${tag}`, exact: true })
-    .click();
+  await editJob(page);
   await expect(
     employment.getByRole("radio", { name: "Permanent", exact: true }),
   ).toBeChecked();
@@ -396,7 +395,8 @@ test("Phase1 legacy unassigned employee remains editable after masters exist", a
   page,
 }) => {
   await page.goto("/en/hr/employees?q=EMP-DEMO-002");
-  await page.getByRole("button", { name: /^Edit .*No account/ }).click();
+  await openPerson(page, /No account/);
+  await editJob(page);
   const form = page.getByTestId("hr-employee-form");
   const name = form.getByLabel(/^Display name/);
   const original = await name.inputValue();
@@ -407,10 +407,7 @@ test("Phase1 legacy unassigned employee remains editable after masters exist", a
   await form
     .getByRole("button", { name: "Save employee", exact: true })
     .click();
-  await expect(form).toBeHidden();
-  await expectEmployeeList(page, "EMP-DEMO-002");
+  await expectPersonPage(page, /No account.*\[checked\]/);
   await page.reload();
-  await expect(
-    page.getByRole("button", { name: /^Edit .*No account.*\[checked\]/ }),
-  ).toBeVisible();
+  await expectPersonPage(page, /No account.*\[checked\]/);
 });

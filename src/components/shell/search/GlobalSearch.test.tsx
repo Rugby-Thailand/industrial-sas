@@ -1009,9 +1009,7 @@ describe("record results lifecycle", () => {
     ).toEqual(["EMP", "First", "Second", "Third"]);
     fireEvent.click(employees[1]!);
     await waitFor(() =>
-      expect(state.push).toHaveBeenCalledWith(
-        "/hr/employees?employee=e1&mode=edit&focus=details",
-      ),
+      expect(state.push).toHaveBeenCalledWith("/hr/employees/e1"),
     );
   });
 

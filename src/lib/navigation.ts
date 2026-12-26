@@ -12,6 +12,9 @@ import {
   HR_ROUTES,
   hrDayPath,
   hrPeriodPath,
+  hrPersonPath,
+  isRecordId,
+  type ParamReader,
 } from "./navigationHr";
 import {
   PURCHASING_QUEUES,
@@ -27,7 +30,12 @@ export {
   HR_SETTINGS_CODES,
   hrDayPath,
   hrPeriodPath,
+  hrPersonPath,
   isHrPath,
+  movedEmployeeLink,
+  PERSON_TABS,
+  type PersonTab,
+  readEmployeesUrl,
 } from "./navigationHr";
 import {
   type EmployeeFocus,
@@ -563,13 +571,6 @@ export const FOCUS_TARGET_IDS = Object.freeze({
   organization: "hr-settings-organization",
 } as const);
 
-/**
- * A record identifier safe to place in a URL. The server still resolves it
- * through the tenant boundary; this only refuses shapes no ID can have.
- */
-const isRecordId = (value: unknown): value is string =>
-  typeof value === "string" && /^[A-Za-z0-9_;-]{1,64}$/.test(value);
-
 const isVersion = (value: unknown): value is number =>
   typeof value === "number" &&
   Number.isSafeInteger(value) &&
@@ -642,11 +643,10 @@ export function destinationHref(target: DestinationTarget): string | null {
         : null;
     case "hr.employeeEdit":
       return isRecordId(target.employeeId)
-        ? `${ROUTES.hrEmployees}${query({
-            employee: target.employeeId,
-            mode: "edit",
-            focus: target.focus,
-          })}`
+        ? hrPersonPath(
+            target.employeeId,
+            target.focus === "schedule" ? "shift" : "job",
+          )
         : null;
     case "hr.period":
       if (
@@ -684,10 +684,6 @@ export function hrReviewPath(
   return text === "" ? ROUTES.hrReview : `${ROUTES.hrReview}?${text}`;
 }
 
-interface ParamReader {
-  get(name: string): string | null;
-}
-
 export interface ReviewUrlState {
   readonly selection?: { readonly employeeId: string; readonly date: string };
   readonly tab?: ReviewTab;
@@ -714,30 +710,6 @@ export function readReviewUrl(params: ParamReader): ReviewUrlState {
       : {}),
     invalid: present && !valid,
   };
-}
-
-export type EmployeesUrlState =
-  | { readonly mode: "LIST"; readonly invalid: boolean }
-  | { readonly mode: "NEW" }
-  | {
-      readonly mode: "EDIT";
-      readonly employeeId: string;
-      readonly focus?: EmployeeFocus;
-    };
-
-export function readEmployeesUrl(params: ParamReader): EmployeesUrlState {
-  const mode = params.get("mode");
-  if (mode === "new") return { mode: "NEW" };
-  const employeeId = params.get("employee");
-  if (mode === "edit" && isRecordId(employeeId)) {
-    const focus = params.get("focus");
-    return {
-      mode: "EDIT",
-      employeeId,
-      ...(focus === "schedule" || focus === "details" ? { focus } : {}),
-    };
-  }
-  return { mode: "LIST", invalid: mode !== null || employeeId !== null };
 }
 
 export interface PeriodUrlState {

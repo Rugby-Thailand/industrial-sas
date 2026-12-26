@@ -321,7 +321,7 @@ describe("scoped dependency-cruiser pilot", () => {
     const helper = "src/features/hr/ProfileBadge.tsx";
     const entry = "src/features/hr/EmployeeEditingContent.tsx";
     const form = "src/features/hr/EmployeeForm.tsx";
-    const profile = "src/features/hr/EmployeeProfileSections.tsx";
+    const profile = "src/features/hr/person/PersonPrivate.tsx";
     const files = {
       [page]:
         'export { Directory as default } from "@/features/hr/EmployeesScreen";',
@@ -329,13 +329,13 @@ describe("scoped dependency-cruiser pilot", () => {
       [form]: "export function Form() { return null; }",
       [profile]: "export function Badge() { return null; }",
       [entry]:
-        'export { Form } from "./EmployeeForm"; export { Badge } from "./EmployeeProfileSections";',
+        'export { Form } from "./EmployeeForm"; export { Badge } from "./person/PersonPrivate";',
     };
     await withFixtureWorkspace(
       {
         ...files,
         [helper]:
-          'export { Badge } from "./EmployeeProfileSections"; export { Form } from "./EmployeeForm";',
+          'export { Badge } from "./person/PersonPrivate"; export { Form } from "./EmployeeForm";',
       },
       async (dir) => {
         const result = await cruiseWithPilotConfig(dir, [page]);

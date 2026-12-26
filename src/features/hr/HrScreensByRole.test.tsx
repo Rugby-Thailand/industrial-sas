@@ -5,13 +5,7 @@
  */
 import { globSync } from "node:fs";
 
-import {
-  act,
-  cleanup,
-  fireEvent,
-  screen,
-  within,
-} from "@testing-library/react";
+import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import {
   Component,
   Suspense,
@@ -27,6 +21,7 @@ import {
   refused,
   send,
   signIn,
+  told,
 } from "../../../tests/fixtures/live-convex";
 
 const place = vi.hoisted(() => {
@@ -98,11 +93,13 @@ import { NavigationGuardProvider } from "@/components/navigation/NavigationGuard
 import { ConvexEffectiveGrantsProvider } from "@/components/providers/ConvexEffectiveGrantsProvider";
 import { HrAccessProvider } from "@/components/providers/HrAccessProvider";
 import type { HrMessageWorkflow } from "@/i18n/hrClientMessages";
+import { messagesFor } from "@/i18n/messages";
+import type { AppLocale } from "@/i18n/routing";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { useQuery } from "@/lib/convex/react";
 import { SETTINGS_RULES } from "@/lib/hrSettingsSections";
 import { canOpenTarget } from "@/lib/navigation";
-import { HR_DESTINATIONS } from "@/lib/navigationHr";
+import { HR_DESTINATIONS, PERSON_TABS } from "@/lib/navigationHr";
 import { DEFAULT_ROLES } from "../../../convex/lib/permissions";
 import { addDays } from "../../../convex/model/hr/calendar";
 import { thailandDefaults } from "../../../convex/model/hr/policy";
@@ -139,6 +136,7 @@ import { HrNotificationsScreen } from "./NotificationsScreen";
 import { HrPayslipImportScreen } from "./PayslipImportScreen";
 import { HrPeriodDetailScreen } from "./PeriodDetailScreen";
 import { HrPeriodsScreen } from "./PeriodsScreen";
+import { HrPersonScreen } from "./person/PersonScreen";
 import { HrProfileScreen } from "./ProfileScreen";
 import { HrRequestDetailScreen, HrRequestsScreen } from "./RequestsScreen";
 import { HrReviewScreen } from "./ReviewScreen";
@@ -148,6 +146,7 @@ import { HrShiftsScreen } from "./shifts/ShiftsScreen";
 import { HrShortcutCustomizeScreen } from "./ShortcutCustomizeScreen";
 import { HrTodayScreen } from "./TodayScreen";
 
+const messages = messagesFor("th");
 const ROLES = [
   "HR_EMPLOYEE",
   "HR_SUPERVISOR",
@@ -206,8 +205,12 @@ const PAGES: Readonly<
     () => <HrEmployeesScreen />,
     () => "",
     () => "mode=new",
-    (r) => `mode=edit&employee=${r.report}`,
-    (r) => `mode=edit&employee=${r.self}&focus=schedule`,
+  ],
+  "employees/[employeeId]": [
+    "person",
+    (r) => <HrPersonScreen employeeId={r.report} />,
+    () => "",
+    ...PERSON_TABS.map((tab) => () => `tab=${tab}`),
   ],
   holidays: ["holidays", () => <HrHolidaysScreen />],
   leave: ["leave", () => <HrLeaveScreen />],
@@ -380,6 +383,38 @@ async function seedRecords(): Promise<Records> {
       version: 1,
       publishedAt: 2,
     });
+    const by = {
+      version: 1,
+      createdAt: 1,
+      createdByUserId: world.userA,
+      updatedAt: 1,
+      updatedByUserId: world.userA,
+    };
+    const warned = {
+      orgId,
+      employeeId: night!._id,
+      warehouseId: night!.warehouseId,
+      attachmentIds: [],
+      ...by,
+    };
+    await ctx.db.insert("hrWarningLetters", {
+      ...warned,
+      number: "W-1",
+      level: "WRITTEN",
+      incidentDate: "2026-01-05",
+      subject: "Written warning about a helmet",
+      details: "No helmet",
+      issuedDate: "2026-01-06",
+      validUntil: "2027-01-05",
+      status: "ISSUED",
+    });
+    await ctx.db.insert("hrEmployeeDocuments", {
+      ...warned,
+      type: "EMPLOYMENT_CONTRACT",
+      title: "สัญญาจ้าง",
+      visibleToEmployee: false,
+      status: "ACTIVE",
+    });
     const corrections = await ctx.db.query("hrCorrectionRequests").collect();
     const correction = corrections.find((row) => row.employeeId === me!._id)!;
     return {
@@ -478,6 +513,7 @@ async function open(
   query: string,
   ui: ReactNode,
   hrWorkflow?: HrMessageWorkflow,
+  locale: AppLocale = "th",
 ) {
   signIn(world, { subject: HR_USER, org_id: ORG_A });
   place.path = path;
@@ -495,6 +531,7 @@ async function open(
     </PageError>,
     {
       environment: configuredEnvironment,
+      locale,
       ...(hrWorkflow === undefined ? {} : { hrWorkflow }),
     },
   );
@@ -644,28 +681,70 @@ it.each([
 );
 
 it.each([
-  ["PAYROLL_APPROVER", { form: false, facts: true, bank: false }],
-  ["PAYROLL_OFFICER", { form: false, facts: true, bank: true }],
-  ["HR_OFFICER", { form: true, facts: false, bank: true }],
-])("%s sees of an employee: %o", async (role, sees) => {
-  await changeRole(role);
-  await open(
-    "/hr/employees",
-    `mode=edit&employee=${records.report}`,
-    <HrEmployeesScreen />,
-    "employees",
-  );
-  expect({
-    form: document.querySelector("form") !== null,
-    facts: screen.queryByTestId("hr-employee-summary") !== null,
-    bank: screen.queryByTestId("hr-employee-payment") !== null,
-  }).toEqual(sees);
-  // Readers change nothing, in no part of the record.
-  if (!sees.form)
-    expect(
-      within(screen.getByTestId("hr-employee-profile")).queryAllByRole(
-        "button",
-      ),
-    ).toEqual([]);
-  expect(asked.has("hr/employeeProfile:employeePayment")).toBe(sees.bank);
-});
+  ["PAYROLL_APPROVER", ["job", "shift"], false],
+  ["PAYROLL_OFFICER", ["job", "shift", "private", "files"], false],
+  ["HR_OFFICER", ["job", "shift", "private", "files", "access"], true],
+  ["HR_ADMIN", PERSON_TABS, true],
+] as const)(
+  "%s finds only these parts of an employee: %j",
+  async (role, parts, changes) => {
+    await changeRole(role);
+    const page = () => <HrPersonScreen employeeId={records.report} />;
+    for (const tab of PERSON_TABS) {
+      const path = `/hr/employees/${records.report}`;
+      await open(path, `tab=${tab}`, page(), "person");
+      const tabs = screen.getAllByRole("tab");
+      expect(tabs.map((one) => one.textContent)).toEqual(
+        parts.map((part) => messages.Hr.person.tab[part]),
+      );
+      // A link to a part that is not theirs opens the first one instead.
+      const open_ = (parts as readonly string[]).includes(tab) ? tab : "job";
+      expect(screen.getByRole("tab", { selected: true })).toHaveTextContent(
+        messages.Hr.person.tab[open_],
+      );
+      // Readers change nothing, in no part of the record.
+      if (!changes)
+        for (const button of screen.queryAllByRole("button"))
+          expect(button).toHaveAccessibleName(
+            /^(ย้อนกลับ|เปิด|แสดง|ประวัติ|สัญญาจ้าง)/,
+          );
+      expect(refused).toEqual([]);
+      cleanup();
+    }
+  },
+  30_000,
+);
+
+it.each(["th", "en"] as const)(
+  "an HR officer's page of a warned employee says nothing about warnings or pay (%s)",
+  async (locale) => {
+    await changeRole("HR_OFFICER");
+    for (const tab of PERSON_TABS) {
+      await open(
+        `/hr/employees/${records.report}`,
+        `tab=${tab}`,
+        <HrPersonScreen employeeId={records.report} />,
+        "person",
+        locale,
+      );
+      const words = [
+        document.body.textContent,
+        ...[...document.querySelectorAll("[aria-label], [title]")].flatMap(
+          (part) => [
+            part.getAttribute("aria-label"),
+            part.getAttribute("title"),
+          ],
+        ),
+      ].join(" ");
+      expect(words).toContain("EMP-DEMO");
+      expect(words).not.toMatch(/warning|salar|เตือน|เงินเดือน/i);
+      expect(JSON.stringify(told())).not.toMatch(/warning|salar|เตือน/i);
+      expect(
+        [...asked].filter((name) => /warning|payroll/i.test(name)),
+      ).toEqual([]);
+      expect(refused).toEqual([]);
+      cleanup();
+    }
+  },
+  30_000,
+);

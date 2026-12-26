@@ -160,6 +160,7 @@ export const rawListExceptions = [
   "src/components/ui/DescriptionList.tsx",
   "src/components/ui/StatStrip.tsx",
   "src/features/customers/CustomerTable.tsx",
+  "src/features/hr/person/FactRows.tsx",
   "src/features/inventoryDashboard/widgets/stats.tsx",
   "src/features/purchasing/PurchaseOrderDetail.tsx",
 ];
