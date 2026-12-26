@@ -31,6 +31,11 @@ vi.mock("@/i18n/navigation", () => ({
   Link: (props: ComponentProps<"a">) => <a {...props} />,
 }));
 
+const hr = vi.hoisted(() => ({ permissions: [] as string[] }));
+vi.mock("@/components/providers/HrAccessProvider", () => ({
+  useHrCan: (code: string) => hr.permissions.includes(code),
+}));
+
 import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { trackAppHistory } from "@/lib/browser/appHistory";
 import { chooseOption } from "@tests/fixtures/select-control";
@@ -666,6 +671,20 @@ describe("AccessScreen", () => {
         }),
       );
     });
+  });
+
+  it("leads whoever has HR to everything that waits for them", () => {
+    const link = () =>
+      screen.queryByRole("link", {
+        name: "See everything that waits for you",
+      });
+    const first = renderAccessScreen("approvals");
+    expect(link()).toBeNull();
+    first.unmount();
+    hr.permissions = ["hr.self.access"];
+    renderAccessScreen("approvals");
+    expect(link()).toHaveAttribute("href", "/hr/approvals");
+    hr.permissions = [];
   });
 
   describe("Approvals tab — self-approval disabled & decision confirm dialog (E6.1)", () => {
