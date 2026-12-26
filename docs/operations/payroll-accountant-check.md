@@ -89,3 +89,4 @@ arithmetic is `convex/model/hr/payrollCalc.ts`. A change needs a deploy.
   whether the company must also show its name and tax number, or give a PDF:
   payslips calculated here have none.
 - An imported payslip shows what its file says. Nothing is calculated again.
+  It gives the pay day of the file, never “paid”: no payment is recorded for it.

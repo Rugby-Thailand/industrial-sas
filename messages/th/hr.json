@@ -1609,7 +1609,7 @@
       "employerTaxId": "เลขประจำตัวผู้เสียภาษี",
       "employerAddress": "ที่อยู่",
       "paid": "จ่ายแล้ว",
-      "pays": "จ่าย {date}",
+      "pays": "วันจ่าย {date}",
       "corrected": "ฉบับแก้ไข",
       "dates": "งวด {range} · จ่าย {date}",
       "amounts": "สลิปเงินเดือน {month}",
