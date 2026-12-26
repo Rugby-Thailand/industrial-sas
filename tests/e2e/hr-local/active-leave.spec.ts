@@ -187,21 +187,25 @@ test("active illustrative leave submits in UI and claimed dates lock the real ro
     await query("hr/setup:employee", { employeeId: self.employeeId })
   ).employee;
   const warehouseId = employee.siteId;
-  await page.goto("/en/hr/roster");
+  await page.goto(`/en/hr/shifts?week=${date}`);
   await page.getByRole("combobox", { name: "Workplace", exact: true }).click();
   const site = access.sites.find((s: { id: string }) => s.id === warehouseId);
   await page
     .getByRole("option", { name: `${site.code} · ${site.name}`, exact: true })
     .click();
-  await page.getByLabel("Month", { exact: true }).fill(date.slice(0, 7));
-  await page
-    .getByLabel("Employee code or name", { exact: true })
-    .fill(employee.code);
-  await page
-    .getByRole("button", { name: "Assign shifts", exact: true })
-    .click();
-  const locked = page.getByRole("button", { name: new RegExp(`${date}:`) });
-  await expect(locked).toBeDisabled();
+  const spoken = new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  }).format(new Date(`${date}T00:00:00Z`));
+  const locked = page.getByRole("button", {
+    name: new RegExp(`^${employee.displayName}, \\w+ ${spoken}, On leave`),
+  });
+  await locked.click();
+  await expect(locked).not.toHaveAttribute("aria-pressed");
+  await expect(
+    page.getByText("On leave. Change the leave first.", { exact: true }),
+  ).toBeVisible();
   const roster = await query("hr/roster:roster", {
     warehouseId,
     month: date.slice(0, 7),

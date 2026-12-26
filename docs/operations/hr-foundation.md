@@ -21,13 +21,23 @@ The research specs are archived in [`docs/plans/hr-parity/`](https://github.com/
   (resignation/termination with reason and last working day) and
   reinstatement as dated employment intervals with an event history.
 - **Fixed shifts and dated roster (S04).** Up to 99 named fixed shifts per
-  workplace, and a monthly roster of SHIFT/OFF/Clear for up to 50 employees ×
-  31 days (1,550 cells) in one atomic, revision-checked save. Assigned dates
-  snapshot the shift version. Live plans (Today, period preview, paged draft
-  view, staged close) use: recorded day, then site holiday, then dated
-  assignment, then the weekly schedule. The 50-employee bound applies to all
-  eligible employees at the workplace before search or department filtering;
-  larger workplaces are refused rather than shown partially.
+  workplace, and a dated roster of SHIFT/OFF/Clear for up to 50 employees ×
+  31 days (1,550 cells) in one atomic, revision-checked save. A save holds the
+  days of one month. Assigned dates snapshot the shift version. Live plans
+  (Today, period preview, paged draft view, staged close) use: recorded day,
+  then site holiday, then dated assignment, then the weekly schedule. The
+  roster is read 50 people at a time; a read without a page size refuses a
+  workplace with more than 50 eligible employees.
+- **Shifts page.** `/hr/shifts` shows one week. HR taps days, a name (that
+  person's working days) or a date (everybody), then a shift, Off or Usual.
+  Usual clears the day back to the weekly hours. Each change is saved at once
+  and has an Undo. A week that touches two months is saved as one command per
+  month. A locked day says why when it is tapped, and a worked day opens its
+  correction, which previews and then recalculates. People per shift are
+  counted only when everybody in the department is on the page. The Repeat
+  view applies a cycle to at most 50 people and 62 days, skips locked days and
+  has no Undo. `/hr/roster` redirects here; the shift list is on
+  `/hr/settings/shifts`.
 
 ## Implemented without screens
 

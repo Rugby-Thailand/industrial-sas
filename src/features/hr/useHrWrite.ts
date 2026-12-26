@@ -25,7 +25,13 @@ export type HrWriteState<Value> =
   | { readonly kind: "IDLE" }
   | { readonly kind: "PENDING" }
   | { readonly kind: "SAVED"; readonly value: Value }
-  | { readonly kind: "REFUSED"; readonly code: string; readonly field?: string }
+  | {
+      readonly kind: "REFUSED";
+      readonly code: string;
+      readonly field?: string;
+      /** What exactly was refused, such as one day of a roster change. */
+      readonly reason?: string;
+    }
   | { readonly kind: "DENIED" }
   | {
       readonly kind: "UNCERTAIN";
@@ -160,7 +166,10 @@ function errorCode(error: unknown): string | null {
 export function classifyOutcome<Value>(outcome: unknown): HrWriteState<Value> {
   const result = outcome as {
     ok?: boolean;
-    value?: { written?: boolean; error?: { code?: string; field?: string } };
+    value?: {
+      written?: boolean;
+      error?: { code?: string; field?: string; reason?: string };
+    };
   } | null;
   if (result === null || typeof result !== "object")
     return { kind: "UNCERTAIN" };
@@ -175,6 +184,9 @@ export function classifyOutcome<Value>(outcome: unknown): HrWriteState<Value> {
       ...(result.value.error?.field === undefined
         ? {}
         : { field: result.value.error.field }),
+      ...(result.value.error?.reason === undefined
+        ? {}
+        : { reason: result.value.error.reason }),
     };
   return { kind: "UNCERTAIN" };
 }
@@ -191,6 +203,9 @@ function operationFor(intent: string): string | undefined {
     ["holiday:", "hr.holiday.save"],
     ["shift:", "hr.shift.save"],
     ["roster:", "hr.roster.assign"],
+    ["shift-pattern-save:", "hr.shiftPattern.save"],
+    ["shift-pattern-apply:", "hr.shiftPattern.apply"],
+    ["recalculate:", "hr.attendance.recalculate"],
     ["access:", "hr.access.set"],
     ["decision:", "hr.correction.decide"],
     ["dispose:", "hr.attendance.dispose"],

@@ -76,7 +76,8 @@ import { HrProfileScreen } from "./ProfileScreen";
 import { HrRequestsScreen } from "./RequestsScreen";
 import { HrReviewScreen } from "./ReviewScreen";
 import { HrSettingsScreen } from "./SettingsScreen";
-import { HrRosterScreen, HrShiftsScreen } from "./ShiftsRoster";
+import { HrShiftListScreen } from "./shifts/ShiftListScreen";
+import { HrShiftsScreen } from "./shifts/ShiftsScreen";
 import { HrTodayScreen } from "./TodayScreen";
 
 const SELF = "hr.self.access";
@@ -117,7 +118,7 @@ const SCREENS: readonly (readonly [string, ComponentType])[] = [
   ["/hr/periods", HrPeriodsScreen],
   ["/hr/settings", HrSettingsScreen],
   ["/hr/shifts", HrShiftsScreen],
-  ["/hr/roster", HrRosterScreen],
+  ["/hr/settings/shifts", HrShiftListScreen],
   ["/hr/time/periods", HrFrozenPeriodsScreen],
   [
     "/hr/time/periods/version-1",
@@ -173,7 +174,7 @@ describe("HR page Back", () => {
           "/hr/leave/request-1",
           "/hr/leave/review/request-1",
           "/hr/payslips/statement-1",
-          "/hr/roster",
+          "/hr/settings/shifts",
         ].includes(path),
     ),
   )(
@@ -187,7 +188,7 @@ describe("HR page Back", () => {
   );
 
   it.each([
-    ["/hr/roster", HrRosterScreen, "/hr/shifts"],
+    ["/hr/settings/shifts", HrShiftListScreen, "/hr/shifts"],
     [
       "/hr/announcements/manage",
       HrAnnouncementManageScreen,
