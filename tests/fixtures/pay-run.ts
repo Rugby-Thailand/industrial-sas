@@ -22,6 +22,7 @@ export const RUN = {
   leftOut: [],
   notices: [],
   owing: { people: [], more: 0 },
+  paidPastEnd: { people: [], more: 0 },
   bankFiles: [],
   chosen: null,
   people: [],

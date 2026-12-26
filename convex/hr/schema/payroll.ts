@@ -273,6 +273,21 @@ export const hrPayrollTables = {
           goneMore: v.optional(v.number()),
         }),
       ),
+      /** Paid for days after their last one, entered too late; no amount. */
+      paidPastEnd: v.optional(
+        v.object({
+          people: v.array(
+            v.object({
+              employeeId: v.id("hrEmployees"),
+              code: v.string(),
+              name: v.string(),
+              days: v.number(),
+            }),
+          ),
+          /** People beyond those kept in `people`. */
+          more: v.number(),
+        }),
+      ),
       /** How many rows carry each warning; no name and no amount. */
       cautions: v.optional(
         v.array(v.object({ code: v.string(), people: v.number() })),
@@ -323,6 +338,11 @@ export const hrPayrollTables = {
       taxYear: v.string(),
       from: v.string(),
       to: v.string(),
+      /**
+       * The last day it pays for: `to`, or the last day of employment as it
+       * was known then. Absent on a supplementary row and on older ones.
+       */
+      paidTo: v.optional(v.string()),
       salaries: v.array(
         v.object({
           effectiveDate: v.string(),

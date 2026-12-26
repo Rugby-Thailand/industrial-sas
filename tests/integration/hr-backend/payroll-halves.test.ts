@@ -176,6 +176,107 @@ describe("somebody who leaves in the first half", () => {
   });
 });
 
+describe("a last day entered after the days past it were paid", () => {
+  const pastEnd = async (
+    f: Awaited<ReturnType<typeof halves>>,
+    payMonth = "2026-11",
+    subject = HR_USER,
+  ) =>
+    ready(
+      await f.call(subject, reads.month, { payMonth, fallback: payMonth }),
+    ).runs.map((run) => run.paidPastEnd);
+  const none = { people: [], more: 0 };
+
+  it("is told with the next pay, by name and days, and only once", async () => {
+    const f = await halves();
+    const [left, stays] = [await f.employee("E001"), await f.employee("E002")];
+    for (const id of [left, stays]) await f.pay(id, 3_100_000);
+    await f.close({
+      // Not there on 5 and 6 November: those two were not paid.
+      [left]: {
+        "2026-11-05": { disposition: "ABSENT" },
+        "2026-11-06": { disposition: "ABSENT" },
+      },
+      [stays]: {},
+    });
+    await f.close({ [left]: {}, [stays]: {} }, 1, undefined, [
+      "2026-11-26",
+      "2026-12-25",
+    ]);
+    await f.half(1);
+    await f.ends(left, "2026-11-04");
+    await f.half(2);
+    // Paid to 10 November: six days, less the two that were cut.
+    expect(await pastEnd(f)).toEqual([
+      none,
+      {
+        people: [
+          { employeeId: left, code: "E001", name: "Employee E001", days: 4 },
+        ],
+        more: 0,
+      },
+    ]);
+    // An approver has it before them too, and no amount with it.
+    expect((await pastEnd(f, "2026-11", f.approver.subject))[1]).toMatchObject({
+      people: [{ days: 4 }],
+    });
+    const december = await f.create({ payMonth: "2026-12", part: 1 });
+    await f.calculate(december);
+    expect(await pastEnd(f, "2026-12")).toEqual([none]);
+  });
+
+  it("is told again when it moves to an earlier day", async () => {
+    const f = await halves();
+    const id = await f.employee("E001");
+    await f.pay(id, 3_100_000);
+    await f.close({ [id]: {} });
+    await f.ends(id, "2026-11-08");
+    await f.half(1);
+    const second = await f.create({ part: 2 });
+    await f.calculate(second);
+    // Known when the half was paid, so nothing went too far.
+    expect(await pastEnd(f)).toEqual([none, none]);
+    await f.ends(id, "2026-11-04");
+    await f.calculate(second);
+    expect((await pastEnd(f))[1]).toMatchObject({
+      people: [{ code: "E001", days: 4 }],
+    });
+  });
+
+  it("reads pays from before the day a pay goes to was kept", async () => {
+    const f = await halves();
+    const [whole, left] = [await f.employee("E001"), await f.employee("E002")];
+    for (const id of [whole, left]) await f.pay(id, 3_100_000);
+    await f.close({ [whole]: {}, [left]: {} });
+    await f.ends(left, "2026-11-08");
+    await f.half(1);
+    await f.world.t.run(async (ctx) => {
+      for (const row of await ctx.db.query("hrPayrollRows").collect())
+        await ctx.db.patch(row._id, { paidTo: undefined });
+    });
+    await f.ends(whole, "2026-11-04");
+    const second = await f.create({ part: 2 });
+    await f.calculate(second);
+    // Nobody is said to be paid too far on a guess: E002 was paid to the 8th.
+    expect((await pastEnd(f))[1]).toMatchObject({
+      people: [{ code: "E001", days: 6 }],
+    });
+  });
+
+  it("counts a daily wage by the days it paid", async () => {
+    const f = await halves();
+    const id = await f.employee("E001");
+    await f.pay(id, 100_000, "DAILY");
+    await f.close({ [id]: { "2026-11-06": { disposition: "ABSENT" } } });
+    await f.half(1);
+    await f.ends(id, "2026-11-04");
+    const second = await f.create({ part: 2 });
+    await f.calculate(second);
+    // 5, 9 and 10 November; not the absence or the weekend.
+    expect((await pastEnd(f))[1]).toMatchObject({ people: [{ days: 3 }] });
+  });
+});
+
 describe("the allowance for no absence or lateness", () => {
   const late = {
     result: {

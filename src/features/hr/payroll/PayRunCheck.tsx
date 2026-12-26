@@ -87,6 +87,7 @@ export function PayRunCheck({
       )}
       {approved ? null : <WithdrawnBankFile files={run.bankFiles} />}
       {approved ? null : <UnpaidDays run={run} work={work} />}
+      <PaidPastEnd run={run} />
       {access.shown === null ? (
         <PayLock
           access={access}
@@ -112,6 +113,31 @@ export function PayRunCheck({
       {/* All of it is decided by now: kept to be looked up. */}
       {approved ? <UnpaidDays run={run} work={work} /> : null}
       {run.status === "CALCULATED" ? <Again run={run} work={work} /> : null}
+    </div>
+  );
+}
+
+/**
+ * People an earlier run paid for days after their last one, because that was
+ * entered too late. Days only, so it needs no recent sign-in.
+ */
+function PaidPastEnd({ run }: { readonly run: PayRun }) {
+  const t = useTranslations("Hr.payRun.pastEnd");
+  const { people, more } = run.paidPastEnd;
+  if (people.length === 0) return null;
+  return (
+    <div className="flex gap-2 text-sm leading-6" data-testid="hr-pay-past-end">
+      <CircleAlert
+        aria-hidden="true"
+        className="mt-1 size-4 shrink-0 text-warning"
+      />
+      <Names label={t("title")} hint={t("hint")} more={more}>
+        {people.map((one) => (
+          <span key={one.employeeId}>
+            {t("person", { name: shortName(one.name), count: one.days })}
+          </span>
+        ))}
+      </Names>
     </div>
   );
 }
@@ -454,10 +480,12 @@ function Aside({
 
 function Names({
   label,
+  hint,
   more = 0,
   children,
 }: {
   readonly label: string;
+  readonly hint?: string;
   /** People who are only counted. */
   readonly more?: number | undefined;
   readonly children: ReactNode;
@@ -472,6 +500,9 @@ function Names({
           <span className="text-muted">{t("others", { count: more })}</span>
         )}
       </div>
+      {hint === undefined ? null : (
+        <p className="text-xs leading-5 text-muted">{hint}</p>
+      )}
     </section>
   );
 }

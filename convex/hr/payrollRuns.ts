@@ -28,6 +28,7 @@ import { addGone, compareRow, lastMonthOf, noChanges } from "./payrollCompare";
 import { bankFileOut, withdrawBankFiles } from "./payrollBankFiles";
 import { laterApproved } from "./payrollDates";
 import { evaluateEmployee, stepReads, type PayNotice } from "./payrollInputs";
+import { addPastEnd, type PastEnd } from "./payrollPastEnd";
 import { setPayrollLock } from "./payrollPeriodLock";
 import {
   chosenIds,
@@ -166,6 +167,10 @@ async function calculateStep(ctx: TenantFunctionContext, run: Run, work: Work) {
   const totals = { ...run.totals };
   const notices: PayNotice[] = [...(run.notices ?? [])];
   let noticesMore = run.noticesMore ?? 0;
+  const pastEnd: PastEnd = {
+    people: [...(run.paidPastEnd?.people ?? [])],
+    more: run.paidPastEnd?.more ?? 0,
+  };
   const cautions = new Map(
     (run.cautions ?? []).map(({ code, people }) => [code, people]),
   );
@@ -193,6 +198,7 @@ async function calculateStep(ctx: TenantFunctionContext, run: Run, work: Work) {
     }
     const result = await evaluateEmployee(ctx, run, reads, employee);
     await noteUnpaid(ctx, run, employee, result?.before ?? null);
+    await addPastEnd(ctx, run, reads, pastEnd, employee);
     if (result?.row === undefined) {
       // A run for chosen people leaves nobody else out of anything.
       if (
@@ -226,6 +232,7 @@ async function calculateStep(ctx: TenantFunctionContext, run: Run, work: Work) {
     totals,
     notices,
     ...(noticesMore === 0 ? {} : { noticesMore }),
+    ...(pastEnd.people.length === 0 ? {} : { paidPastEnd: pastEnd }),
     changes,
     cautions: [...cautions]
       .filter(([, people]) => people > 0)
@@ -403,6 +410,7 @@ async function begin(
       readonly totals?: Run["totals"];
       readonly notices?: Run["notices"];
       readonly noticesMore?: undefined;
+      readonly paidPastEnd?: undefined;
       readonly changes?: undefined;
       readonly cautions?: undefined;
       readonly calculations?: number;
@@ -532,6 +540,7 @@ export const calculate = mutationWithOrg({
         totals: NO_TOTALS,
         notices: [],
         noticesMore: undefined,
+        paidPastEnd: undefined,
         changes: undefined,
         cautions: undefined,
         calculations: (run.calculations ?? 0) + 1,

@@ -159,6 +159,23 @@ it("says how many more there are than it names", async () => {
   ).toHaveTextContent("Prasit N.404 more");
 });
 
+it("says who was paid past their last day, in days and without an amount", () => {
+  const person = { employeeId: "e8", code: "E8", name: "Prasit Noi", days: 6 };
+  live["hr/payrollReads:month"] = month({
+    ...RUN,
+    paidPastEnd: { people: [person], more: 2 },
+  });
+  renderPay(<HrPayrollScreen />);
+  // Before anybody signed in again: the page still holds no amount.
+  expect(
+    screen.getByRole("region", {
+      name: "Paid past their last day by an earlier run",
+    }),
+  ).toHaveTextContent("Prasit N. 6 days2 moreNothing is taken back by itself");
+  expect(document.body).not.toHaveTextContent("฿");
+  expect(names()).toEqual([]);
+});
+
 it("leaves somebody out and works the run out again", async () => {
   const sent: [string, unknown][] = [];
   const answer = (name: string, value: object) => (args: unknown) => {

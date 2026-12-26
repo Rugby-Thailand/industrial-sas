@@ -212,6 +212,8 @@ async function monthRun(ctx: TenantFunctionContext, run: Run) {
       ),
       more: Math.max(0, owing.length - MAX_BATCH) + (run.noticesMore ?? 0),
     },
+    /** Paid for days after their last one by an earlier run. */
+    paidPastEnd: run.paidPastEnd ?? { people: [], more: 0 },
     /** The first of the people a run is for; `chosen` counts them all. */
     people: await named(run.employeeIds?.slice(0, MAX_BATCH) ?? []),
   };

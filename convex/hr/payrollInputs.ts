@@ -110,7 +110,7 @@ function currentVersion(
 }
 
 /** One frozen row per date, from current closed versions only. */
-async function frozenRows(
+export async function frozenRows(
   ctx: TenantFunctionContext,
   reads: StepReads,
   range: { readonly from: string; readonly to: string },
@@ -141,7 +141,7 @@ async function frozenRows(
   return [...days.values()].map(({ row }) => row);
 }
 
-function payDay(
+export function payDay(
   row: PeriodRow,
   leave: LeaveFact | undefined,
 ): { day: PayDay; unknownLeave: boolean } {
@@ -664,6 +664,9 @@ export async function evaluateEmployee(
     ...(employee.departmentId === undefined
       ? {}
       : { departmentId: employee.departmentId }),
+    ...(regular
+      ? { paidTo: leaves ? employee.employmentEndDate : run.to }
+      : {}),
     payMonth: run.payMonth,
     payDateMonth: run.payDate.slice(0, 7),
     taxYear,
