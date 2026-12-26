@@ -391,6 +391,8 @@
   "hr/payrollSettings:save": "public",
   "hr/payrollSlips:open": "public",
   "hr/payrollSlips:self": "public",
+  "hr/payrollUnpaid:list": "public",
+  "hr/payrollUnpaid:settle": "public",
   "hr/payslipOverview:overview": "public",
   "hr/payslips:detail": "public",
   "hr/payslips:discard": "public",

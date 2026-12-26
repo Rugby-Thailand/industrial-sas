@@ -18,92 +18,45 @@
  * figures. Refusals and audit rows never carry an amount.
  */
 import { v } from "convex/values";
-import type { Id } from "../_generated/dataModel";
 import {
   mutationWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
-import { isIsoDate } from "../model/hr/calendar";
-import {
-  payDateOf,
-  payRange,
-  validPayRange,
-} from "../model/hr/payrollSchedule";
-import { nextDocumentNumber } from "./documentNumbers";
-import { addMonths, isPayMonth } from "./payAdjustments";
 import { addGone, compareRow, lastMonthOf, noChanges } from "./payrollCompare";
-import { deliverNotification } from "./notifications";
-import {
-  datesOf,
-  isWholeCompany,
-  laterApproved,
-  runsOfMonth,
-  sharePayType,
-} from "./payrollDates";
+import { laterApproved } from "./payrollDates";
 import { evaluateEmployee, stepReads, type PayNotice } from "./payrollInputs";
 import { setPayrollLock } from "./payrollPeriodLock";
 import {
-  created,
-  employeeOf,
-  scopeBlocker,
-  settingsOf,
-  stamp,
-  type Row,
-  type Run,
-  type Settings,
-} from "./payrollShared";
-import { releaseSlip } from "./payrollSlips";
+  chosenIds,
+  idleRun,
+  reasonOf,
+  refused,
+  runCommand,
+  runOf,
+  RUNS,
+  sentBack,
+  tellWhoCalculated,
+} from "./payrollRunCommand";
 import {
-  fail,
-  hrCommand,
-  isRefusal,
-  type Employee,
-  type Refusal,
-} from "./shared";
+  createRun,
+  currentDates,
+  NO_TOTALS,
+  validPayDate,
+  type RunMonth,
+} from "./payrollRunCreate";
+import { settingsOf, stamp, type Row, type Run } from "./payrollShared";
+import { releaseSlip } from "./payrollSlips";
+import { anyDaysOpen, noteUnpaid } from "./payrollUnpaidDays";
+import { fail, isRefusal, type Employee } from "./shared";
 
 /** People one calculate or confirm step evaluates. */
 const STEP_EMPLOYEES = 20;
 /** Employee documents one step examines; people the run skips are cheap. */
 const STEP_SCAN = 100;
-const MAX_CHOSEN = 500;
 /** Notices one run keeps; more would only repeat the waiting list. */
 const MAX_NOTICES = 500;
-const RUNS = { table: "hrPayrollRuns" } as const;
 type Work = NonNullable<Run["work"]>;
-
-const NO_TOTALS: Run["totals"] = {
-  employees: 0,
-  blocked: 0,
-  warned: 0,
-  paid: 0,
-  earnings: 0,
-  deductions: 0,
-  net: 0,
-  tax: 0,
-  ssoEmployee: 0,
-  ssoEmployer: 0,
-  pvdEmployee: 0,
-  pvdEmployer: 0,
-};
-
-export const runOf = async (ctx: TenantFunctionContext, id: string) =>
-  await ctx.tenantDb.get<Run>(RUNS.table, id);
-
-/** Where a run stands. Counts only: an amount never leaves a command. */
-async function progress(ctx: TenantFunctionContext, runId: string) {
-  const run = await runOf(ctx, runId);
-  return run === null
-    ? fail("NOT_FOUND", "runId")
-    : {
-        status: run.status,
-        version: run.version,
-        work: run.work ? { kind: run.work.kind, step: run.work.step } : null,
-        employees: run.totals.employees,
-        blocked: run.totals.blocked,
-        failure: run.failure ?? null,
-      };
-}
 
 /** Rows of the run after the cursor, in employee ID order. */
 const rowsAfter = async (ctx: TenantFunctionContext, run: Run, limit: number) =>
@@ -237,7 +190,8 @@ async function calculateStep(ctx: TenantFunctionContext, run: Run, work: Work) {
       await ctx.tenantDb.delete("hrPayrollRows", old._id);
     }
     const result = await evaluateEmployee(ctx, run, reads, employee);
-    if (result === null || result.notice !== undefined) {
+    await noteUnpaid(ctx, run, employee, result?.before ?? null);
+    if (result?.row === undefined) {
       await addGone(ctx, last, changes, employee);
       if (result?.notice !== undefined && notices.length < MAX_NOTICES)
         notices.push(result.notice);
@@ -344,6 +298,9 @@ async function confirmStep(ctx: TenantFunctionContext, run: Run, work: Work) {
       evaluateEmployee(ctx, run, reads, employee),
     ]);
     const fresh = live?.row;
+    // Days nobody has decided about came up since the calculation.
+    if (live?.before && live.before.dates.length > 0 && !live.before.here)
+      return await stale(ctx, run, work, employee._id);
     if (row === null && fresh === undefined) continue;
     if (row === null || fresh?.fingerprint !== row.fingerprint)
       return await stale(ctx, run, work, employee._id);
@@ -440,19 +397,18 @@ async function begin(
   ctx: TenantFunctionContext,
   run: Run,
   kind: Work["kind"],
-  fields: Partial<
-    Pick<Run, "from" | "to" | "usualFrom" | "month" | "parts">
-  > & {
-    readonly status?: "DRAFT";
-    readonly totals?: Run["totals"];
-    readonly notices?: Run["notices"];
-    readonly changes?: undefined;
-    readonly cautions?: undefined;
-    readonly calculations?: number;
-    readonly failure?: undefined;
-    readonly reopenReason?: string;
-    readonly sentBack?: Run["sentBack"];
-  } = {},
+  fields: Partial<Pick<Run, "from" | "to" | "part" | "parts">> &
+    RunMonth & {
+      readonly status?: "DRAFT";
+      readonly totals?: Run["totals"];
+      readonly notices?: Run["notices"];
+      readonly changes?: undefined;
+      readonly cautions?: undefined;
+      readonly calculations?: number;
+      readonly failure?: undefined;
+      readonly reopenReason?: string;
+      readonly sentBack?: Run["sentBack"];
+    } = {},
 ) {
   const work: Work = {
     kind,
@@ -462,76 +418,6 @@ async function begin(
   await ctx.tenantDb.patch("hrPayrollRuns", run._id, { ...fields, work });
   await STEPS[kind](ctx, { ...run, ...fields, work } as Run, work);
 }
-
-/** The audited envelope every run command shares. */
-const runCommand = async (
-  ctx: TenantFunctionContext,
-  operation: string,
-  args: { readonly requestId: string } & Record<string, unknown>,
-  run: () => Promise<
-    | Refusal
-    | {
-        documentId: string;
-        changes?: readonly { field: string; from?: string; to?: string }[];
-      }
-  >,
-) => {
-  const { requestId, ...payload } = args;
-  return await hrCommand(ctx, {
-    operation,
-    requestId,
-    payload,
-    table: RUNS.table,
-    replay: async (id) => await progress(ctx, id),
-    run: async () => {
-      const scope = scopeBlocker(ctx);
-      if (scope) return scope;
-      const result = await run();
-      if (isRefusal(result)) return result;
-      const extra = await progress(ctx, result.documentId);
-      return isRefusal(extra) ? extra : { ...result, extra };
-    },
-  });
-};
-
-/** The run at the version the caller saw, with no stage under way. */
-async function idleRun(
-  ctx: TenantFunctionContext,
-  runId: string,
-  expectedVersion: number,
-  statuses: readonly Run["status"][],
-): Promise<Run | Refusal> {
-  const run = await runOf(ctx, runId);
-  if (run === null) return fail("NOT_FOUND", "runId");
-  if (run.work !== undefined) return fail("PAYROLL_BUSY");
-  if (!statuses.includes(run.status)) return fail("PAYROLL_STATUS_INVALID");
-  return run.version === expectedVersion
-    ? run
-    : fail("VERSION_CONFLICT", "expectedVersion");
-}
-const refused = (value: Run | Refusal): value is Refusal => isRefusal(value);
-
-async function chosenIds(
-  ctx: TenantFunctionContext,
-  ids: readonly string[],
-  field: string,
-): Promise<readonly Id<"hrEmployees">[] | Refusal> {
-  if (ids.length > MAX_CHOSEN || new Set(ids).size !== ids.length)
-    return fail("PAYROLL_EMPLOYEES_INVALID", field);
-  const found: Id<"hrEmployees">[] = [];
-  for (const id of ids) {
-    const employee = await employeeOf(ctx, id);
-    if (employee === null) return fail("NOT_FOUND", field);
-    found.push(employee._id);
-  }
-  return found;
-}
-
-const isPart = (part: number): part is 1 | 2 => part === 1 || part === 2;
-const validPayDate = (payDate: string, payMonth: string) =>
-  isIsoDate(payDate) &&
-  payDate.slice(0, 7) >= payMonth &&
-  payDate.slice(0, 7) <= addMonths(payMonth, 2);
 
 export const create = mutationWithOrg({
   args: {
@@ -555,78 +441,12 @@ export const create = mutationWithOrg({
   permissionCode: CODE.hrPayroll.update,
   target: RUNS,
   handler: async (ctx, args) =>
-    await runCommand(ctx, "hr.payroll.run.create", args, async () => {
-      if (!isPayMonth(args.payMonth))
-        return fail("PAY_MONTH_INVALID", "payMonth");
-      const settings = await settingsOf(ctx);
-      if (settings === null) return fail("PAYROLL_SETTINGS_REQUIRED");
-      const regular = args.kind === "REGULAR";
-      const parts = regular && settings.frequency === "TWICE" ? 2 : 1;
-      const part = args.part ?? parts;
-      if (!isPart(part) || part > parts)
-        return fail("PAY_PART_INVALID", "part");
-      const ownDates = args.from !== undefined || args.to !== undefined;
-      const range = ownDates
-        ? { from: args.from ?? "", to: args.to ?? "" }
-        : regular
-          ? await datesOf(ctx, settings, { ...args, part })
-          : payRange({ ...settings, frequency: "ONCE" }, args.payMonth, 1);
-      if (isRefusal(range)) return range;
-      if (ownDates && !validPayRange(range.from, range.to))
-        return fail("PAY_RANGE_INVALID", "from");
-      const payDate = args.payDate ?? payDateOf(settings, args.payMonth);
-      if (!validPayDate(payDate, args.payMonth))
-        return fail("PAY_DATE_INVALID", "payDate");
-      const chosen =
-        args.employeeIds &&
-        (await chosenIds(ctx, args.employeeIds, "employeeIds"));
-      if (chosen !== undefined && isRefusal(chosen)) return chosen;
-      if (chosen?.length === 0)
-        return fail("PAYROLL_EMPLOYEES_INVALID", "employeeIds");
-      const excluded = await chosenIds(
-        ctx,
-        args.excludedEmployeeIds ?? [],
-        "excludedEmployeeIds",
-      );
-      if (isRefusal(excluded)) return excluded;
-      // One whole-company run per month, half and pay type. A run for
-      // chosen people is checked person by person when it calculates.
-      if (
-        regular &&
-        chosen === undefined &&
-        (await runsOfMonth(ctx, args.payMonth)).some(
-          (run) =>
-            isWholeCompany(run) &&
-            run.part === part &&
-            sharePayType(run.payType, args.payType),
-        )
-      )
-        return fail("PAYROLL_RUN_EXISTS", "payMonth");
-      const id = await ctx.tenantDb.insert("hrPayrollRuns", {
-        number: await nextDocumentNumber(ctx, "PAYROLL_RUN", payDate),
-        kind: args.kind,
-        status: "DRAFT",
-        payMonth: args.payMonth,
-        payType: args.payType,
-        part,
-        parts,
-        ...range,
-        ...(ownDates ? { ownDates } : {}),
-        payDate,
-        ...(chosen === undefined ? {} : { employeeIds: [...chosen] }),
-        excludedEmployeeIds: [...excluded],
-        totals: NO_TOTALS,
-        ...stamp(ctx, null),
-        ...created(ctx),
-      });
-      return {
-        documentId: id,
-        changes: [
-          { field: "payMonth", to: args.payMonth },
-          { field: "range", to: `${range.from}..${range.to}` },
-        ],
-      };
-    }),
+    await runCommand(
+      ctx,
+      "hr.payroll.run.create",
+      args,
+      async () => await createRun(ctx, args),
+    ),
 });
 
 /** Change the pay date or who is left out; the run must be recalculated. */
@@ -648,7 +468,9 @@ export const update = mutationWithOrg({
         "CALCULATED",
       ]);
       if (refused(run)) return run;
-      if (!validPayDate(args.payDate, run.payMonth))
+      if (
+        !validPayDate(args.payDate, run.payMonth, run.employeeIds !== undefined)
+      )
         return fail("PAY_DATE_INVALID", "payDate");
       const excluded = await chosenIds(
         ctx,
@@ -671,25 +493,6 @@ export const update = mutationWithOrg({
       };
     }),
 });
-
-/**
- * The dates a run gets when it is calculated: where the last approved run
- * ended and what the settings say now. Dates somebody gave the run stay.
- */
-async function currentDates(
-  ctx: TenantFunctionContext,
-  run: Run,
-  settings: Settings,
-) {
-  if (run.ownDates || run.kind !== "REGULAR") return null;
-  const parts = settings.frequency === "TWICE" ? 2 : 1;
-  if (!isPart(run.part) || run.part > parts)
-    return fail("PAY_PART_INVALID", "part");
-  const dates = await datesOf(ctx, settings, { ...run, part: run.part });
-  if (isRefusal(dates)) return dates;
-  const { payDate: _payDate, ...range } = dates;
-  return { parts, usualFrom: undefined, ...range };
-}
 
 /** Calculate or recalculate every row from live inputs. */
 export const calculate = mutationWithOrg({
@@ -779,46 +582,11 @@ export const confirm = mutationWithOrg({
         return fail("PAYROLL_APPROVER_REQUIRED");
       if (run.totals.employees === 0) return fail("PAYROLL_EMPTY");
       if (run.totals.blocked > 0) return fail("PAYROLL_HAS_ISSUES");
+      if (await anyDaysOpen(ctx, run._id)) return fail("PAYROLL_DAYS_OPEN");
       await begin(ctx, run, "CONFIRMING", { failure: undefined });
       return { documentId: run._id };
     }),
 });
-
-const reasonOf = (text: string): string | Refusal => {
-  const reason = text.trim();
-  return !reason || reason.length > 300
-    ? fail("REASON_REQUIRED", "reason")
-    : reason;
-};
-const sentBack = (ctx: TenantFunctionContext, reason: string) => ({
-  reason,
-  at: Date.now(),
-  byUserId: ctx.tenant.actor._id,
-});
-
-/**
- * Tell whoever calculated that the run is back with them. The notice names
- * the month only: the reason may speak of somebody's pay, and stays on the
- * payroll page.
- */
-async function tellWhoCalculated(ctx: TenantFunctionContext, run: Run) {
-  const userId = run.calculatedByUserId;
-  if (userId === undefined || userId === ctx.tenant.actor._id) return;
-  const employee = await ctx.tenantDb
-    .byIndex<Employee>("hrEmployees", "by_orgId_userId", [
-      { field: "userId", value: userId },
-    ])
-    .unique();
-  // Without an employee record there is nowhere to deliver a notice.
-  if (employee === null) return;
-  await deliverNotification(ctx, {
-    employeeId: employee._id,
-    event: "PAYROLL_SENT_BACK",
-    title: run.payMonth,
-    resourceId: run.payMonth,
-    eventKey: `payroll-sent-back:${run._id}:${run.version}`,
-  });
-}
 
 /** Give a calculated run back to whoever prepares pay, with the reason. */
 export const sendBack = mutationWithOrg({

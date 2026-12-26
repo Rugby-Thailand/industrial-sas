@@ -135,7 +135,7 @@ describe("somebody who leaves in the first half", () => {
     await f.close({ [leaver]: {}, [stays]: {} });
     await f.ends(leaver, "2026-11-10");
     const { rows } = await f.half(1);
-    const note = (row: (typeof rows)[number]) =>
+    const note = (row: (typeof rows)[number] | undefined) =>
       row!.lines.find((line: Line) => line.code === "TAX")!.note;
     expect(note(rows[0])).toContain("0 more pays");
     // This month's second half and both of December.

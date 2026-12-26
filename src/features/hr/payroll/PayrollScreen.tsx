@@ -19,6 +19,7 @@ import { HR_CODES, ROUTES } from "@/lib/navigation";
 import { PAYROLL_CODES } from "@/lib/navigationHr";
 
 import { HrGate, HrInlineError, HrQueryState, useHrBack } from "../HrShared";
+import { OwnRunHead, OwnRuns } from "./OwnRuns";
 import {
   payMonthName,
   readPayMonth,
@@ -54,11 +55,17 @@ function usePayMonth(live: string | undefined) {
   if (first === null && picked === null && live !== undefined) setFirst(live);
   return {
     payMonth: picked ?? first ?? undefined,
+    /** A run for just some people, opened from its month. */
+    ownRunId: params.get("run"),
     choose: (payMonth: string) => {
       setPicked(payMonth);
-      updateBrowserQuery((query) => query.set("month", payMonth), {
-        mode: "replace",
-      });
+      updateBrowserQuery(
+        (query) => {
+          query.set("month", payMonth);
+          query.delete("run");
+        },
+        { mode: "replace" },
+      );
     },
   };
 }
@@ -70,7 +77,7 @@ function PayRunMonth() {
   const { today, identityKey } = useHrAccess();
   const canRead = useHrCan(PAYROLL_CODES.read);
   const [opened, setOpened] = useState<string>();
-  const { payMonth, choose } = usePayMonth(opened);
+  const { payMonth, ownRunId, choose } = usePayMonth(opened);
   const outcome = useQuery(
     payrollRefs.month,
     canRead && today
@@ -89,7 +96,8 @@ function PayRunMonth() {
     payMonth ?? "",
   );
   const shown = payMonth ?? data?.payMonth;
-  const people = data?.runs.reduce(
+  const own = data?.own.find((run) => run._id === ownRunId);
+  const people = (own ? [own] : data?.runs)?.reduce(
     (most, run) => Math.max(most, run.totals.employees),
     0,
   );
@@ -101,6 +109,9 @@ function PayRunMonth() {
         }
         compact
         {...back}
+        {...(own === undefined
+          ? {}
+          : { backFallbackHref: `${ROUTES.hrPayroll}?month=${own.payMonth}` })}
       >
         {shown === undefined ? null : (
           <>
@@ -109,7 +120,7 @@ function PayRunMonth() {
                 {t("people", { count: people })}
               </span>
             ) : null}
-            <span className="-mr-2 flex">
+            <span className={own === undefined ? "-mr-2 flex" : "hidden"}>
               <IconButton
                 label={t("previous")}
                 onClick={() => choose(shiftMonth(shown, -1))}
@@ -137,8 +148,18 @@ function PayRunMonth() {
           </HrQueryState>
         ) : (
           <UpdatingRegion updating={stale} className="space-y-6">
-            <Runs key={data.payMonth} month={data} />
-            <Elsewhere />
+            <Runs
+              key={own?._id ?? data.payMonth}
+              month={data}
+              own={own}
+              onDropped={() => choose(data.payMonth)}
+            />
+            {own === undefined ? (
+              <>
+                <OwnRuns month={data} />
+                <Elsewhere />
+              </>
+            ) : null}
           </UpdatingRegion>
         )}
       </HrGate>
@@ -146,8 +167,16 @@ function PayRunMonth() {
   );
 }
 
-/** The run of the month, or of the half of it that is chosen. */
-function Runs({ month }: { readonly month: PayMonth }) {
+/** The run of the month, of the half of it that is chosen, or an own one. */
+function Runs({
+  month,
+  own,
+  onDropped,
+}: {
+  readonly month: PayMonth;
+  readonly own: PayRun | undefined;
+  readonly onDropped: () => void;
+}) {
   const t = useTranslations("Hr.payRun");
   const rules = useQuery(payrollRefs.settings, {});
   const settings =
@@ -163,6 +192,24 @@ function Runs({ month }: { readonly month: PayMonth }) {
   const [opened] = useState(unpaid ?? 1);
   const [picked, setPicked] = useState<number | null>(null);
   const part = Math.min(picked ?? opened, parts);
+  const shared = {
+    paymentsOn: month.paymentsOn,
+    hasFund:
+      settings != null &&
+      settings.pvdEmployeeBasisPoints + settings.pvdEmployerBasisPoints > 0,
+    timeRulesFrom:
+      rules?.ok && rules.value.ok ? rules.value.workRulesFrom : undefined,
+  };
+  if (own !== undefined)
+    return (
+      <OneRun
+        payMonth={own.payMonth}
+        part={own.part}
+        run={own}
+        onDropped={onDropped}
+        {...shared}
+      />
+    );
   return (
     <div className="space-y-5">
       {parts === 1 ? null : (
@@ -181,14 +228,7 @@ function Runs({ month }: { readonly month: PayMonth }) {
         payMonth={month.payMonth}
         part={part}
         run={month.runs.find((one) => one.part === part)}
-        paymentsOn={month.paymentsOn}
-        hasFund={
-          settings != null &&
-          settings.pvdEmployeeBasisPoints + settings.pvdEmployerBasisPoints > 0
-        }
-        timeRulesFrom={
-          rules?.ok && rules.value.ok ? rules.value.workRulesFrom : undefined
-        }
+        {...shared}
       />
     </div>
   );
@@ -202,6 +242,7 @@ function OneRun({
   timeRulesFrom,
   paymentsOn,
   hasFund,
+  onDropped,
 }: {
   readonly payMonth: string;
   readonly part: number;
@@ -209,24 +250,39 @@ function OneRun({
   readonly timeRulesFrom: string | null | undefined;
   readonly paymentsOn: boolean;
   readonly hasFund: boolean;
+  /** Only for a run for some people, which may be dropped again. */
+  readonly onDropped?: () => void;
 }) {
-  const work = useRunWork(payMonth, part);
-  return run === undefined || run.status === "DRAFT" ? (
-    <PayRunPrepare
-      payMonth={payMonth}
-      part={part}
-      run={run}
-      work={work}
-      timeRulesFrom={timeRulesFrom}
-    />
+  const work = useRunWork(
+    payMonth,
+    part,
+    onDropped === undefined ? undefined : run?._id,
+  );
+  const body =
+    run === undefined || run.status === "DRAFT" ? (
+      <PayRunPrepare
+        payMonth={payMonth}
+        part={part}
+        run={run}
+        work={work}
+        timeRulesFrom={timeRulesFrom}
+      />
+    ) : (
+      <PayRunCheck
+        key={run._id}
+        run={run}
+        work={work}
+        paymentsOn={paymentsOn}
+        hasFund={hasFund}
+      />
+    );
+  return onDropped === undefined || run === undefined ? (
+    body
   ) : (
-    <PayRunCheck
-      key={run._id}
-      run={run}
-      work={work}
-      paymentsOn={paymentsOn}
-      hasFund={hasFund}
-    />
+    <div className="space-y-5">
+      <OwnRunHead run={run} work={work} onDropped={onDropped} />
+      {body}
+    </div>
   );
 }
 

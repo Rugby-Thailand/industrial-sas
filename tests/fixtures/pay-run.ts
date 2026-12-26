@@ -21,6 +21,9 @@ export const RUN = {
   cautions: [{ code: "PAYMENT_DETAILS_MISSING", people: 1 }],
   leftOut: [],
   notices: [],
+  chosen: null,
+  people: [],
+  daysOpen: false,
   work: null,
   calculatedByMe: true,
 };
@@ -105,7 +108,7 @@ export const PLACES = {
 };
 
 export const monthWith = (runs: readonly object[], extra: object = {}) =>
-  ready({ payMonth: "2026-12", paymentsOn: false, runs, ...extra });
+  ready({ payMonth: "2026-12", paymentsOn: false, runs, own: [], ...extra });
 
 /** What the page's live queries answer for these runs. */
 export const liveMonth = (month: unknown): Record<string, unknown> => ({
@@ -116,6 +119,7 @@ export const liveMonth = (month: unknown): Record<string, unknown> => ({
     workRulesFrom: "2026-01-01",
   }),
   "hr/payrollSettings:proposal": ready(PLACES),
+  "hr/payrollUnpaid:list": ready({ items: [], nextCursor: null }),
 });
 
 /** What the audited commands answer: the total, the changes, everybody. */

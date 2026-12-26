@@ -422,6 +422,38 @@ export const hrPayrollTables = {
       "by_orgId_posted_taxYear_employeeId",
       byOrg("posted", "taxYear", "employeeId"),
     ),
+  /**
+   * Employed days no approved run paid, found by the run that names them.
+   * That run waits until somebody has said what becomes of each.
+   */
+  hrUnpaidDays: defineTable(
+    tenantFields({
+      runId: v.id("hrPayrollRuns"),
+      employeeId: v.id("hrEmployees"),
+      employeeCode: v.string(),
+      employeeName: v.string(),
+      /** The first and the last of the days, and how many there are. */
+      from: v.string(),
+      to: v.string(),
+      days: v.number(),
+      /** HERE: this run pays them. NOTHING: no pay is owed for them. */
+      status: v.union(
+        v.literal("OPEN"),
+        v.literal("HERE"),
+        v.literal("NOTHING"),
+      ),
+      reason: v.optional(v.string()),
+      decidedAt: v.optional(v.number()),
+      decidedByUserId: v.optional(v.id("users")),
+    }),
+  )
+    .index("by_orgId_runId_employeeCode", byOrg("runId", "employeeCode"))
+    .index("by_orgId_runId_employeeId", byOrg("runId", "employeeId"))
+    .index("by_orgId_runId_status", byOrg("runId", "status"))
+    .index(
+      "by_orgId_employeeId_status_to",
+      byOrg("employeeId", "status", "to"),
+    ),
   /** Bonus, commission or other one-off pay for many people, approved once. */
   hrPayBatches: defineTable(
     tenantFields({

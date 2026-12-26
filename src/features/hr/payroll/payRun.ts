@@ -33,13 +33,13 @@ export type PayStep = (typeof PAY_STEPS)[number];
 
 /** Where a run stands: the step to do next, or null when all are done. */
 export function payStep(
-  run: Pick<PayRun, "status" | "totals"> | undefined,
+  run: Pick<PayRun, "status" | "totals" | "daysOpen"> | undefined,
   /** Whether every workplace has closed the time the run pays. */
   timeClosed: boolean,
 ): PayStep | null {
   switch (run?.status) {
     case "CALCULATED":
-      return run.totals.blocked > 0 ? "CHECK" : "APPROVE";
+      return run.totals.blocked > 0 || run.daysOpen ? "CHECK" : "APPROVE";
     case "CONFIRMED":
       return "PAY";
     // The payslip of each person follows their payment by itself.
@@ -49,6 +49,14 @@ export function payStep(
       return timeClosed ? "CALCULATE" : "TIME";
   }
 }
+
+/** Calculated, with nothing left to settle before somebody approves it. */
+export const waitsForApproval = (run: PayRun) =>
+  run.status === "CALCULATED" &&
+  run.work === null &&
+  run.totals.blocked === 0 &&
+  run.totals.employees > 0 &&
+  !run.daysOpen;
 
 /** Closed attendance covers every day from `from` to `to`. */
 export function placeClosed(
@@ -107,6 +115,10 @@ export const payRangeText = (from: string, to: string, locale: string) =>
     month: "short",
     timeZone: "UTC",
   }).formatRange(new Date(`${from}T00:00:00Z`), new Date(`${to}T00:00:00Z`));
+
+/** Dates of its own: somebody gave them, or an earlier run had them. */
+export const hasOwnDates = (run: Pick<PayRun, "ownDates" | "chosen">) =>
+  run.ownDates === true || run.chosen !== null;
 
 /** What the line adds to the pay, or takes from it. */
 export const signedAmount = (line: PayLine) =>

@@ -1063,7 +1063,9 @@
       "PAYMENT_ALREADY_RECORDED": "Somebody already recorded this payment",
       "PAYMENT_TEXT_INVALID": "This is too long",
       "PAY_DAYS_NONE": "This cut-off leaves no days to pay, because they are already paid. Choose another day",
-      "PAY_MONTH_HALF_DONE": "The first half of the month is approved. Approve the second half, then change to once a month"
+      "PAY_MONTH_HALF_DONE": "The first half of the month is approved. Approve the second half, then change to once a month",
+      "PAYROLL_DAYS_OPEN": "Some days are not paid yet, and nobody has said what becomes of them",
+      "PAYROLL_DAYS_MANY": "More than 93 days. Use a separate run"
     },
     "selfService": {
       "title": "Your tasks",
@@ -3188,7 +3190,9 @@
         "open": "{count, plural, one {# workplace} other {# workplaces}} not closed",
         "check": "To check",
         "approve": "Waiting for you to approve",
-        "sentBack": "Sent back to fix"
+        "sentBack": "Sent back to fix",
+        "daysOpen": "Some days are not paid yet",
+        "own": "Separate run, {month}: {names}"
       },
       "sentBack": "{name} sent it back to fix",
       "youSentBack": "You sent it back to {name}",
@@ -3259,6 +3263,39 @@
       "dates": {
         "more": "{count, plural, one {# day} other {# days}} more than usual, because the cut-off changed",
         "fewer": "{count, plural, one {# day} other {# days}} fewer than usual, because they are already paid"
+      },
+      "unpaid": {
+        "title": "Earlier days not paid yet",
+        "settled": "Earlier days",
+        "days": "{count, plural, one {# day} other {# days}}",
+        "here": "Pay here",
+        "hereName": "Pay {name}’s unpaid days in this run",
+        "everybodyHere": "Pay everybody here",
+        "ownRun": "Separate run",
+        "nothing": "Nothing owed",
+        "why": "Why nothing is owed",
+        "others": "Other choices for {name}",
+        "again": "Choose again for {name}",
+        "inOwnRun": "Separate run, {month}",
+        "more": "Show more",
+        "is": {
+          "HERE": "Paid here",
+          "NOTHING": "Nothing owed"
+        }
+      },
+      "own": {
+        "title": "Separate runs",
+        "of": "For {month}",
+        "only": "Only {names}",
+        "drop": "Drop this run",
+        "keep": "Keep it",
+        "ask": "Drop this run and choose again how to pay?",
+        "is": {
+          "DRAFT": "Not calculated yet",
+          "CALCULATED": "Waiting for approval",
+          "CONFIRMED": "Approved",
+          "PAID": "Paid"
+        }
       }
     },
     "payRules": {

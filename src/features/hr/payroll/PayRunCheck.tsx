@@ -28,6 +28,7 @@ import { PayPeople, RowBars } from "./PayPeople";
 import { Standing, TotalAndApproval } from "./PayRunApproval";
 import { PaymentCount, RecordPayments } from "./PayRunPayments";
 import {
+  hasOwnDates,
   payRangeText,
   payStep,
   shortMonth,
@@ -36,6 +37,7 @@ import {
 } from "./payRun";
 import { PaySteps, Working } from "./PayRunPrepare";
 import { RunFiles } from "./RunFiles";
+import { UnpaidDays } from "./UnpaidDays";
 import type { RunWork } from "./useRunWork";
 
 /** What a check lets somebody do with the people it lists. */
@@ -80,6 +82,7 @@ export function PayRunCheck({
           onRetry={() => void work.retry()}
         />
       )}
+      <UnpaidDays run={run} work={work} />
       {access.shown === null ? (
         <PayLock
           access={access}
@@ -109,14 +112,14 @@ function Again({ run, work }: People) {
   const canManage = useHrCan(PAYROLL_CODES.manage);
   const outcome = useQuery(
     payrollRefs.proposal,
-    canManage ? { payMonth: run.payMonth, part: run.part } : "skip",
+    canManage && !hasOwnDates(run)
+      ? { payMonth: run.payMonth, part: run.part }
+      : "skip",
   );
   if (!canManage) return null;
   const dates = outcome?.ok && outcome.value.ok ? outcome.value : undefined;
   const moved =
-    dates !== undefined &&
-    run.ownDates !== true &&
-    (dates.from !== run.from || dates.to !== run.to);
+    dates !== undefined && (dates.from !== run.from || dates.to !== run.to);
   return (
     <div className="-ml-2 space-y-1">
       <Button

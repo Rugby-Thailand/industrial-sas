@@ -24,6 +24,8 @@ export const payrollRefs = Object.freeze({
   totals: clientRef(api.hr.payrollReads.totals),
   changes: clientRef(api.hr.payrollReads.changes),
   rows: clientRef(api.hr.payrollReads.rows),
+  unpaidDays: clientRef(api.hr.payrollUnpaid.list),
+  settleDays: clientRef(api.hr.payrollUnpaid.settle),
   createRun: clientRef(api.hr.payrollRuns.create),
   updateRun: clientRef(api.hr.payrollRuns.update),
   calculateRun: clientRef(api.hr.payrollRuns.calculate),

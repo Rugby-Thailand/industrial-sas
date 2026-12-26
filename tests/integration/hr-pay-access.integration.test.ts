@@ -678,6 +678,7 @@ describe("queries", () => {
         "hr/payrollReads:runs",
         "hr/payrollSettings:get",
         "hr/payrollSettings:proposal",
+        "hr/payrollUnpaid:list",
         "hr/payslips:imports",
         "hr/peopleReports:report",
         "hr/payViews:list",

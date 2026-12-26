@@ -22,6 +22,7 @@ import { StepTrack } from "../parts/StepTrack";
 import { dayInPeriod } from "../periods/month";
 import { DaysNote } from "./PayDates";
 import {
+  hasOwnDates,
   PAY_STEPS,
   payRangeText,
   payStep,
@@ -30,6 +31,7 @@ import {
   type PaySite,
   type PayStep,
 } from "./payRun";
+import { UnpaidDays } from "./UnpaidDays";
 import type { RunWork } from "./useRunWork";
 
 /** Where the run stands, on one line. */
@@ -117,7 +119,13 @@ export function PayRunPrepare({
   const t = useTranslations("Hr.payRun");
   const locale = useLocale();
   const canManage = useHrCan(PAYROLL_CODES.manage);
-  const outcome = useQuery(payrollRefs.proposal, { payMonth, part });
+  // Dates of its own stay; all others follow the settings.
+  const own = run !== undefined && hasOwnDates(run) ? run : undefined;
+  const outcome = useQuery(payrollRefs.proposal, {
+    payMonth,
+    part,
+    ...(own === undefined ? {} : { runId: own._id }),
+  });
   return (
     <HrQueryState outcome={outcome}>
       {() => {
@@ -129,9 +137,7 @@ export function PayRunPrepare({
           ) : (
             <HrInlineError code={value.code} />
           );
-        // Dates somebody gave the run stay; all others follow the settings.
-        const own = run?.ownDates === true ? run : undefined;
-        const { from, to } = own ?? value;
+        const { from, to } = value;
         const closed = value.sites.map((site) => placeClosed(site, from, to));
         return (
           <div className="space-y-5">
@@ -186,6 +192,7 @@ export function PayRunPrepare({
                 onRetry={() => void work.retry()}
               />
             )}
+            {run === undefined ? null : <UnpaidDays run={run} work={work} />}
             <Places sites={value.sites} closed={closed} from={from} />
             {timeRulesFrom === null ? (
               <Unset>{t("timeRulesUnset")}</Unset>

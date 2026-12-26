@@ -589,6 +589,7 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   })),
   example("hr/payrollSettings:get", "query", () => ({})),
   example("hr/payrollSlips:self", "query", () => ({})),
+  example("hr/payrollUnpaid:list", "query", () => ({ runId: "missing" })),
   example("hr/peoplePolicy:get", "query", () => ({})),
   example("hr/peopleReports:report", "query", () => ({
     report: "EXPENSES",

@@ -91,6 +91,7 @@ const OPERATIONS = new Map<string, readonly string[]>([
   ["hr.payroll.run.update", [CODE.hrPayroll.update]],
   ["hr.payroll.run.calculate", [CODE.hrPayroll.update]],
   ["hr.payroll.run.cancel", [CODE.hrPayroll.update]],
+  ["hr.payroll.unpaid.settle", [CODE.hrPayroll.update]],
   ["hr.payroll.run.confirm", [CODE.hrPayroll.approve]],
   ["hr.payroll.run.sendBack", [CODE.hrPayroll.approve]],
   ["hr.payroll.run.reopen", [CODE.hrPayroll.approve]],

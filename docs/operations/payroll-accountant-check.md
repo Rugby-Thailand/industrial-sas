@@ -49,6 +49,17 @@ arithmetic is `convex/model/hr/payrollCalc.ts`. A change needs a deploy.
   pays its days out of the days it usually has. Allowances that come every month
   follow the same rule. Check that this is what the company agreed with staff,
   and what it means for social security in that month.
+- Paid twice a month, somebody who leaves in the first half gets their final pay
+  with it: their days, their part of the monthly allowances, the repayments due
+  and the month's tax. An allowance for no absence or lateness looks at the whole
+  month, not at one half.
+- Days an earlier month missed, because somebody was entered late or left out,
+  are paid with the next run or in a run of their own. Each day earns what its own
+  month would have paid. With the next run they count as wage of that month, for
+  social security and its limit; in a run of their own they count for the month
+  they belong to. Tax follows the pay day in both. Check which of the two is right
+  for social security, and whether the return of the earlier month needs a
+  correction.
 - Overtime rates come from the approved overtime. Check which hours count as
   workday overtime, holiday work and holiday overtime, and at which rate.
 - Lateness takes nothing from the salary. It only ends an allowance that is for

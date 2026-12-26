@@ -12,7 +12,7 @@ import {
   type PayrollCalendar,
 } from "../model/hr/payrollSchedule";
 import { addMonths } from "./payAdjustments";
-import { MAX_BATCH, type Run } from "./payrollShared";
+import { MAX_BATCH, type Run, type Settings } from "./payrollShared";
 import { fail, isRefusal, type Refusal } from "./shared";
 
 /** Runs of one month: two halves, own runs and supplementary ones. */
@@ -38,6 +38,20 @@ export const runsOfMonth = async (
       { field: "payMonth", value: payMonth },
     ])
     .all(MAX_MONTH_RUNS);
+
+/** The runs of a month, read once however many people ask for them. */
+export type MonthRuns = (payMonth: string) => Promise<readonly Run[]>;
+export function monthRuns(ctx: TenantFunctionContext): MonthRuns {
+  const known = new Map<string, Promise<readonly Run[]>>();
+  return (payMonth) => {
+    let runs = known.get(payMonth);
+    if (runs === undefined) {
+      runs = runsOfMonth(ctx, payMonth);
+      known.set(payMonth, runs);
+    }
+    return runs;
+  };
+}
 
 /** Later pay months first, then the later half, then the later last day. */
 const newestFirst = (a: Run, b: Run) =>
@@ -142,6 +156,39 @@ export async function datesOf(
   return dates === null
     ? fail("PAY_DAYS_NONE", "payMonth")
     : { ...dates, payDate: payDateOf(settings, run.payMonth) };
+}
+
+/**
+ * The dates and the half of a regular run. A run for chosen people pays the
+ * days the company's own run of that half paid, whatever the settings say now.
+ */
+export async function regularDates(
+  ctx: TenantFunctionContext,
+  settings: Settings,
+  run: Pick<Run, "payMonth" | "payType"> & { readonly part?: number },
+  chosen: boolean,
+) {
+  const parts = settings.frequency === "TWICE" ? 2 : 1;
+  const part = run.part ?? parts;
+  const whole = chosen
+    ? (await runsOfMonth(ctx, run.payMonth)).find(
+        (one) =>
+          isWholeCompany(one) &&
+          isApproved(one) &&
+          one.part === part &&
+          sharePayType(one.payType, run.payType),
+      )
+    : undefined;
+  if (whole !== undefined) {
+    const { from, to, usualFrom, month } = whole;
+    return { part, parts: whole.parts, from, to, usualFrom, month };
+  }
+  if ((part !== 1 && part !== 2) || part > parts)
+    return fail("PAY_PART_INVALID", "part");
+  const dates = await datesOf(ctx, settings, { ...run, part });
+  if (isRefusal(dates)) return dates;
+  const { payDate: _payDate, ...range } = dates;
+  return { part, parts, usualFrom: undefined, ...range };
 }
 
 /** What the settings give the next pay, for the page that changes them. */

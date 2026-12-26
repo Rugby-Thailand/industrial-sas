@@ -26,7 +26,7 @@ import {
   scopeBlocker,
   type Row,
 } from "./payrollShared";
-import { runOf } from "./payrollRuns";
+import { runOf } from "./payrollRunCommand";
 import { providentOf } from "./salary";
 import { fail, holds, hrCommand, isRefusal, type Refusal } from "./shared";
 

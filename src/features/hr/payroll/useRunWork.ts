@@ -35,12 +35,25 @@ export interface PaymentResult {
 /** As many as the server takes in one command. */
 const PAYMENTS_AT_ONCE = 100;
 
+/** What becomes of days nobody was paid for. */
+export interface Settled {
+  readonly choice: "HERE" | "OWN_RUN" | "NOTHING" | "ASK";
+  /** Absent means everybody nobody has decided about yet. */
+  readonly employeeIds?: readonly string[];
+  readonly reason?: string;
+}
+
 /**
  * Starts work on a pay run and follows it to its end. The server works in
  * small steps; this page asks for the next one while it is open. Work that
  * was left half done goes on from where it stopped, here or in another tab.
  */
-export function useRunWork(payMonth: string, part: number) {
+export function useRunWork(
+  payMonth: string,
+  part: number,
+  /** A run for chosen people, beside the company's own of the month. */
+  ownRunId?: string,
+) {
   const create = useMutation(payrollRefs.createRun);
   const update = useMutation(payrollRefs.updateRun);
   const calculate = useMutation(payrollRefs.calculateRun);
@@ -49,7 +62,9 @@ export function useRunWork(payMonth: string, part: number) {
   const sendBack = useMutation(payrollRefs.sendBackRun);
   const reopen = useMutation(payrollRefs.reopenRun);
   const record = useMutation(payrollRefs.recordPayments);
-  const write = useHrWrite(`pay-run:${payMonth}:${part}`);
+  const settle = useMutation(payrollRefs.settleDays);
+  const cancel = useMutation(payrollRefs.cancelRun);
+  const write = useHrWrite(`pay-run:${ownRunId ?? `${payMonth}:${part}`}`);
   const open = useRef(true);
   useEffect(() => {
     open.current = true;
@@ -97,7 +112,8 @@ export function useRunWork(payMonth: string, part: number) {
       | "advance"
       | "confirm"
       | "sendBack"
-      | "reopen",
+      | "reopen"
+      | "cancel",
     send: (requestId: string) => Promise<Outcome>,
   ) => write.submit(send, undefined, `hr.payroll.run.${first}`);
   const seen = (run: PayRun) => ({
@@ -133,6 +149,24 @@ export function useRunWork(payMonth: string, part: number) {
             }),
           ),
       ),
+    /** Say what becomes of unpaid days; the run is calculated again after. */
+    settle: (run: PayRun, { employeeIds, ...settled }: Settled) =>
+      write.submit(
+        (requestId) =>
+          settle({
+            requestId,
+            ...seen(run),
+            ...settled,
+            ...(employeeIds === undefined
+              ? {}
+              : { employeeIds: [...employeeIds] }),
+          }),
+        undefined,
+        "hr.payroll.unpaid.settle",
+      ),
+    /** Drop a run nobody approved. */
+    drop: (run: PayRun) =>
+      submit("cancel", (requestId) => cancel({ requestId, ...seen(run) })),
     /** Approve what is on the page: the server checks every row again. */
     approve: (run: PayRun) =>
       submit("confirm", async (requestId) =>

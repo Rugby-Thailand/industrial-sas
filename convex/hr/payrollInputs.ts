@@ -14,12 +14,14 @@ import {
   salaryOn,
   type PayDay,
   type PayIssue,
+  type PayMonthItems,
 } from "../model/hr/payrollCalc";
 import { DEFAULT_ALLOWANCES } from "../model/hr/payrollStatutory";
 import { isEmployedOn } from "../model/hr/schedule";
 import { leaveFacts } from "./dayResults";
 import { manualLeavePay } from "./leavePay";
 import { itemsFor, itemsOfMonth } from "./payItems";
+import { monthRuns, type MonthRuns } from "./payrollDates";
 import { published } from "./periodData";
 import {
   salariesOf,
@@ -28,6 +30,13 @@ import {
   type Run,
   type Settings,
 } from "./payrollShared";
+import {
+  daysBefore,
+  earlierPays,
+  firstPaidDay,
+  type Before,
+  type EarlierPay,
+} from "./payrollUnpaidDays";
 import { profileOf, providentOf } from "./salary";
 import {
   employedInRange,
@@ -38,8 +47,8 @@ import {
 
 type PeriodRow = Doc<"hrPeriodRows">;
 
-/** Frozen rows of one employee range: 31 days in up to 32 versions. */
-const MAX_FROZEN = 992;
+/** Closings one day may have been in: each one keeps its own row. */
+const MAX_VERSIONS = 32;
 const MAX_OVERTIME = 500;
 const MAX_ADJUSTMENTS = 300;
 /** Posted pays in one year or month, supplementary runs included. */
@@ -50,6 +59,9 @@ export interface StepReads {
   readonly offset: number;
   readonly settings: Settings;
   readonly items: readonly Doc<"hrPayItems">[];
+  /** The first day this payroll covers; see `firstPaidDay`. */
+  readonly since: string | null;
+  readonly runsOf: MonthRuns;
   readonly versions: Map<string, Promise<Doc<"hrPeriodVersions"> | null>>;
 }
 export const stepReads = async (
@@ -63,6 +75,8 @@ export const stepReads = async (
     offset: orgClock(ctx)?.offset ?? 0,
     settings,
     items: await itemsOfMonth(ctx, run.payMonth),
+    since: run.kind === "REGULAR" ? await firstPaidDay(ctx, run.payType) : null,
+    runsOf: monthRuns(ctx),
     versions: new Map(),
   };
 };
@@ -113,7 +127,7 @@ async function frozenRows(
         upper: { value: range.to, inclusive: true },
       },
     )
-    .all(MAX_FROZEN);
+    .all(MAX_VERSIONS * datesInRange(range.from, range.to).length);
   const days = new Map<string, { row: PeriodRow; closedAt: number }>();
   for (const row of rows) {
     const version = await currentVersion(ctx, reads, row.versionId);
@@ -197,9 +211,12 @@ const postedRows = async (
  * first half gets the whole month with it; if that is entered late, or taken
  * back, the second half pays what is left and nothing twice.
  */
-function monthSoFar(rows: readonly Row[], run: Run) {
+function monthSoFar(
+  rows: readonly Row[],
+  { parts }: { readonly parts: number },
+) {
   const halves =
-    run.parts === 1 ? [] : rows.filter((row) => row.kind === "REGULAR");
+    parts === 1 ? [] : rows.filter((row) => row.kind === "REGULAR");
   const final = halves.find((row) => row.final === true);
   return {
     paidBefore: halves.length > 0,
@@ -221,15 +238,76 @@ export interface PayNotice {
 }
 
 /**
+ * Items of the earlier months that this pay takes along: those whose last pay
+ * the person missed. Their first half may have been paid already.
+ */
+async function earlierItems(
+  ctx: TenantFunctionContext,
+  run: Run,
+  employee: Employee,
+  pays: readonly EarlierPay[],
+  waived: (date: string) => boolean,
+): Promise<readonly PayMonthItems[]> {
+  const found: PayMonthItems[] = [];
+  const employment = employmentOf(employee);
+  const { employmentEndDate: end } = employee;
+  for (const pay of pays) {
+    if (pay.payMonth === run.payMonth) continue;
+    if (pay.part < pay.parts && !(end !== undefined && end <= pay.to)) continue;
+    const soFar = monthSoFar(
+      await postedRows(
+        ctx,
+        run,
+        employee._id,
+        "by_orgId_employeeId_posted_payMonth",
+        "payMonth",
+        pay.payMonth,
+      ),
+      pay,
+    );
+    found.push({
+      month: pay.month,
+      items: (
+        await itemsFor(ctx, await itemsOfMonth(ctx, pay.payMonth), employee._id)
+      ).filter((item) => !(item.fullMonth && soFar.itemIds.has(item.id))),
+      dates: datesInRange(
+        soFar.final === undefined ? pay.month.from : addDays(soFar.final.to, 1),
+        pay.month.to,
+      ).filter((date) => isEmployedOn(employment, date) && !waived(date)),
+    });
+  }
+  return found;
+}
+
+/** What a run finds out about one employee. */
+export interface Evaluated {
+  readonly row?: Omit<
+    Row,
+    | "_id"
+    | "_creationTime"
+    | "orgId"
+    | "attention"
+    | "change"
+    | "calculation"
+    | "posted"
+    | "payment"
+    | "releasedAt"
+  >;
+  readonly notice?: PayNotice;
+  readonly before: Before | null;
+}
+
+/**
  * The employee's row for this run, a notice when the run cannot pay them
- * but they still owe deductions, or null when the run does not concern them.
+ * but they still owe deductions, and earlier days nobody paid. Null when the
+ * run does not concern them.
  */
 export async function evaluateEmployee(
   ctx: TenantFunctionContext,
   run: Run,
   reads: StepReads,
   employee: Employee,
-) {
+): Promise<Evaluated | null> {
   const { settings } = reads;
   if (
     run.excludedEmployeeIds.includes(employee._id) ||
@@ -264,7 +342,11 @@ export async function evaluateEmployee(
     soFar.paidBefore &&
     soFar.final === undefined &&
     employedInRange(employee, wholeMonth.from, run.from);
-  const employed = regular && (inEmployment || closing);
+  const before = regular
+    ? await daysBefore(ctx, run, reads.since, employee)
+    : null;
+  const taken = before?.here ? before.dates : [];
+  const employed = regular && (inEmployment || closing || taken.length > 0);
   const readyAdjustments = (range: "DUE" | "LATER" | "ALL") =>
     ctx.tenantDb
       .byIndex<Doc<"hrPayAdjustments">>(
@@ -300,12 +382,14 @@ export async function evaluateEmployee(
   const earns =
     overtime.length > 0 ||
     adjustments.some((row) => row.direction === "EARNING");
-  if (!employed && !earns && (adjustments.length === 0 || inEmployment))
-    return null;
+  const nothing =
+    !employed && !earns && (adjustments.length === 0 || inEmployment);
+  if (nothing && (before === null || before.dates.length === 0)) return null;
   const salaries = await salariesOf(ctx, employee._id);
   const payType = (salaryOn(salaries, run.to) ?? salaries.at(-1))?.payType;
   if (run.payType !== "ALL" && payType !== undefined && payType !== run.payType)
     return null;
+  if (nothing) return { before };
   if (!employed && !earns) {
     const owed = await readyAdjustments("ALL");
     return {
@@ -319,6 +403,7 @@ export async function evaluateEmployee(
             .map((row) => row.amountSatang),
         ),
       } satisfies PayNotice,
+      before,
     };
   }
   const later =
@@ -336,16 +421,33 @@ export async function evaluateEmployee(
           (item) => !(item.fullMonth && soFar.itemIds.has(item.id)),
         )
       : [];
+  const pays =
+    taken.length === 0
+      ? []
+      : await earlierPays(reads.runsOf, settings, run.payType, taken);
+  const missed = await earlierItems(
+    ctx,
+    run,
+    employee,
+    pays,
+    before?.waived ?? (() => false),
+  );
+  /** The first day this row pays. */
+  const from = taken[0] ?? run.from;
   // The promise of no absence or lateness is for the month, not for a half.
-  const daysFrom = items.some((item) => item.perfectAttendance)
-    ? wholeMonth.from
-    : run.from;
+  const promised = (list: readonly { perfectAttendance: boolean }[]) =>
+    list.some((item) => item.perfectAttendance);
+  const daysFrom = [
+    from,
+    ...(promised(items) ? [wholeMonth.from] : []),
+    ...missed.flatMap((one) => (promised(one.items) ? [one.month.from] : [])),
+  ].sort()[0]!;
   const [frozen, leave, profile, provident, bank] = await Promise.all([
     employed
       ? frozenRows(ctx, reads, { from: daysFrom, to: run.to }, employee._id)
       : [],
     employed
-      ? leaveFacts(ctx, employee._id, run.from, run.to, reads.offset)
+      ? leaveFacts(ctx, employee._id, from, run.to, reads.offset)
       : new Map<string, LeaveFact>(),
     profileOf(ctx, employee._id),
     providentOf(ctx, employee._id),
@@ -393,13 +495,13 @@ export async function evaluateEmployee(
   for (const row of frozen) {
     const stated =
       leave.get(row.businessDate) ??
-      (row.disposition === "LEAVE" && row.businessDate >= run.from
+      (row.disposition === "LEAVE" && row.businessDate >= from
         ? await manualLeavePay(ctx, employee._id, row.businessDate)
         : undefined);
     const { day, unknownLeave } = payDay(row, stated);
     days.set(day.date, day);
-    // A day of the first half was settled with it, whatever it was.
-    if (unknownLeave && day.date >= run.from) issues.add("LEAVE_PAY_UNKNOWN");
+    // An earlier day this row does not pay was settled with its own pay.
+    if (unknownLeave && day.date >= from) issues.add("LEAVE_PAY_UNKNOWN");
   }
   if (
     overlap.some(
@@ -413,7 +515,7 @@ export async function evaluateEmployee(
   const member =
     provident !== null &&
     provident.joinDate <= run.to &&
-    (provident.leaveDate === undefined || provident.leaveDate >= run.from);
+    (provident.leaveDate === undefined || provident.leaveDate >= from);
   const pvd = member
     ? {
         employeeBasisPoints:
@@ -448,15 +550,14 @@ export async function evaluateEmployee(
     parts: run.parts,
     month: run.month,
     leaves,
-    // What the final pay of an earlier half already gave is not given again.
-    ...(soFar.final === undefined
-      ? {}
-      : {
-          itemDates: datesInRange(
-            addDays(soFar.final.to, 1),
-            wholeMonth.to,
-          ).filter((date) => isEmployedOn(employment, date)),
-        }),
+    // What the final pay of an earlier half already gave is not given again,
+    // and nothing is given for days somebody said are owed no pay.
+    itemDates: datesInRange(
+      soFar.final === undefined ? wholeMonth.from : addDays(soFar.final.to, 1),
+      wholeMonth.to,
+    ).filter((date) => isEmployedOn(employment, date) && !before?.waived(date)),
+    earlier: pays,
+    earlierItems: missed,
     monthDays: settings.monthDays,
     hoursPerDay: settings.hoursPerDay,
     salaries,
@@ -524,7 +625,7 @@ export async function evaluateEmployee(
     adjustmentIds: pay.takenAdjustmentIds as Id<"hrPayAdjustments">[],
   };
   // Only the salaries that could matter to this range are kept.
-  const opened = salaryOn(salaries, run.from)?.effectiveDate ?? "";
+  const opened = salaryOn(salaries, from)?.effectiveDate ?? "";
   const {
     issues: _issues,
     lines,
@@ -533,7 +634,7 @@ export async function evaluateEmployee(
     ...figures
   } = pay;
   const frozenPay = {
-    from: run.from,
+    from,
     to: run.to,
     payDate: run.payDate,
     salaries: salaries
@@ -577,5 +678,5 @@ export async function evaluateEmployee(
       ]),
     ),
   };
-  return { row };
+  return { row, before };
 }

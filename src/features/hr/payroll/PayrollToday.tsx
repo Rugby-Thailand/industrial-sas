@@ -10,11 +10,13 @@ import { payrollRefs } from "@/lib/convex/payrollApi";
 import { ROUTES } from "@/lib/navigation";
 import { PAYROLL_CODES } from "@/lib/navigationHr";
 
+import { namesOf, ownRunHref } from "./OwnRuns";
 import {
   payMonthName,
   placeClosed,
   shortMonth,
   type PayMonth,
+  waitsForApproval,
   type PayRun,
 } from "./payRun";
 
@@ -38,6 +40,56 @@ function PayRunRow({ today }: { readonly today: string }) {
   );
   const month = data?.ok && data.value.ok ? data.value : undefined;
   if (month === undefined) return null;
+  return (
+    <>
+      <CompanyRun month={month} today={today} />
+      <OwnRunRows month={month} />
+    </>
+  );
+}
+
+/** Runs for just some people that wait for the reader. */
+function OwnRunRows({ month }: { readonly month: PayMonth }) {
+  const t = useTranslations("Hr.payRun.today");
+  const locale = useLocale();
+  const canApprove = useHrCan(PAYROLL_CODES.approve);
+  const canManage = useHrCan(PAYROLL_CODES.manage);
+  const waiting = month.own.filter((run) =>
+    canApprove && waitsForApproval(run)
+      ? !run.calculatedByMe
+      : canManage && run.sentBack !== null,
+  );
+  if (waiting.length === 0) return null;
+  return (
+    <RowList flush>
+      {waiting.map((run) => (
+        <ListRow
+          key={run._id}
+          leading={
+            <Banknote
+              aria-hidden="true"
+              className="size-5 shrink-0 text-muted"
+            />
+          }
+          title={t("own", {
+            month: shortMonth(run.payMonth, locale),
+            names: namesOf(run),
+          })}
+          facts={t(run.sentBack === null ? "approve" : "sentBack")}
+          href={ownRunHref(run.payMonth, run._id)}
+        />
+      ))}
+    </RowList>
+  );
+}
+
+function CompanyRun({
+  month,
+  today,
+}: {
+  readonly month: PayMonth;
+  readonly today: string;
+}) {
   const run = month.runs.find((one) => one.status !== "PAID");
   if (run?.status === "CALCULATED")
     return <CheckRow month={month} run={run} today={today} />;
@@ -103,9 +155,10 @@ function CheckRow({
   const canApprove = useHrCan(PAYROLL_CODES.approve);
   const { changes } = run;
   const facts = [
-    canApprove && !run.calculatedByMe && run.totals.blocked === 0
+    canApprove && !run.calculatedByMe && waitsForApproval(run)
       ? t("approve")
       : null,
+    run.daysOpen ? t("daysOpen") : null,
     run.totals.blocked > 0 ? t("blocked", { count: run.totals.blocked }) : null,
     changes !== undefined && changes.changed > 0
       ? t("changed", {

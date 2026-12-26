@@ -101,6 +101,15 @@ commands, from clocking to an opened payslip. Start there.
   day to pay (`PAY_DAYS_NONE`). A run that is not approved moves to the new
   dates when somebody calculates it again; it stays the same run, with the same
   people left out.
+- Employed days that no approved run paid stand on the next run by name
+  (`convex/hr/payrollUnpaidDays.ts`, `hrUnpaidDays`), from the first day the
+  company's payroll here covers. The run is not approved (`PAYROLL_DAYS_OPEN`)
+  before whoever prepares pay has settled each of them (`payrollUnpaid.settle`):
+  paid in this run, paid in a run of their own, or nothing owed with a reason
+  that is kept. Somebody left out again is not asked about; the days come up in
+  the next run that covers the person. A run for chosen people takes the dates of
+  the company's own run of that month and is a page inside its month
+  (`?month=…&run=…`).
 - An approver confirms a calculated run or gives it back with a reason
   (`payrollRuns.sendBack`). The reason stands on the payroll page and in the
   history, not in the notice (`PAYROLL_SENT_BACK`), and opens without a recent

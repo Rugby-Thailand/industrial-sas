@@ -14,6 +14,7 @@ import { rulesOn } from "../model/hr/workRuleConfig";
 import { ruleVersions } from "./dayResults";
 import { isPayMonth } from "./payAdjustments";
 import { datesOf, nextDates } from "./payrollDates";
+import { runOf } from "./payrollRunCommand";
 import {
   created,
   readBlocked,
@@ -195,7 +196,12 @@ export const preview = queryWithOrg({
  * active site with people. The run itself checks each employee again.
  */
 export const proposal = queryWithOrg({
-  args: { payMonth: v.string(), part: v.optional(v.number()) },
+  args: {
+    payMonth: v.string(),
+    part: v.optional(v.number()),
+    /** A run whose dates are its own, such as one for chosen people. */
+    runId: v.optional(v.string()),
+  },
   returns: v.any(),
   permissionCode: CODE.hrPayroll.read,
   target: TABLE,
@@ -207,11 +213,13 @@ export const proposal = queryWithOrg({
     const settings = await settingsOf(ctx);
     if (settings === null)
       return { ok: false as const, code: "PAYROLL_SETTINGS_REQUIRED" };
-    const range = await datesOf(ctx, settings, {
-      payMonth: args.payMonth,
-      payType: "ALL",
-      part: args.part === 2 ? 2 : 1,
-    });
+    const range =
+      (args.runId === undefined ? null : await runOf(ctx, args.runId)) ??
+      (await datesOf(ctx, settings, {
+        payMonth: args.payMonth,
+        payType: "ALL",
+        part: args.part === 2 ? 2 : 1,
+      }));
     if (isRefusal(range)) return { ok: false as const, code: range.error.code };
     const active = (
       await ctx.tenantDb

@@ -207,6 +207,8 @@ const SINCE: Readonly<Record<string, readonly string[]>> = {
   "hr/payrollReads:totals": ["hr.payroll.read"],
   "hr/payrollRuns:sendBack": ["hr.payroll.approve"],
   "hr/payrollSettings:preview": ["hr.payroll.read"],
+  "hr/payrollUnpaid:list": ["hr.payroll.read"],
+  "hr/payrollUnpaid:settle": ["hr.payroll.manage"],
   "hr/payslipOverview:overview": ["hr.payslips.manage"],
   "hr/payslips:importAmounts": ["hr.payslips.manage"],
   "hr/payViews:list": ["access.roles.read"],

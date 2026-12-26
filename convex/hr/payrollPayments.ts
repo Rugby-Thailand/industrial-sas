@@ -10,7 +10,7 @@ import {
   stamp,
   type Row,
 } from "./payrollShared";
-import { runOf } from "./payrollRuns";
+import { runOf } from "./payrollRunCommand";
 import { releaseSlip } from "./payrollSlips";
 import { definedFields, fail, hrCommand } from "./shared";
 

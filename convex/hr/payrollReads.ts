@@ -3,7 +3,7 @@
  * covers; every amount comes from an audited command (`payAccess.ts`).
  */
 import { v } from "convex/values";
-import type { Doc } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
 import {
   mutationWithOrg,
   queryWithOrg,
@@ -22,7 +22,9 @@ import {
   type Row,
   type Run,
 } from "./payrollShared";
-import { runOf } from "./payrollRuns";
+import { isWholeCompany, runsOfMonth } from "./payrollDates";
+import { runOf } from "./payrollRunCommand";
+import { anyDaysOpen } from "./payrollUnpaidDays";
 import { payrollRunStatus } from "./schema/payroll";
 import { fail, hrCommand, memberName } from "./shared";
 
@@ -109,10 +111,85 @@ export const run = queryWithOrg({
 const monthAfter = ({ payMonth, status }: Run) =>
   status === "PAID" ? addMonths(payMonth, 1) : payMonth;
 
+const isOwnRun = (run: Run) =>
+  run.kind === "REGULAR" &&
+  run.status !== "CANCELLED" &&
+  run.employeeIds !== undefined;
+const byPart = (a: Run, b: Run) =>
+  a.payMonth.localeCompare(b.payMonth) || a.part - b.part;
+
+/** Runs for chosen people that an earlier month still waits for. */
+async function unfinishedOwnRuns(
+  ctx: TenantFunctionContext,
+  payMonth: string,
+  payments: boolean,
+) {
+  const found: Run[] = [];
+  for (const status of [
+    "DRAFT",
+    "CALCULATED",
+    // Approved is as far as a run goes while nothing is paid from here.
+    ...(payments ? (["CONFIRMED"] as const) : []),
+  ] as const)
+    found.push(
+      ...(
+        await ctx.tenantDb
+          .byIndex<Run>(
+            RUNS.table,
+            "by_orgId_status_payMonth",
+            [{ field: "status", value: status }],
+            {
+              field: "payMonth",
+              upper: { value: payMonth, inclusive: false },
+            },
+          )
+          .take(MAX_BATCH, "desc")
+      ).filter(isOwnRun),
+    );
+  return found;
+}
+
+/** A run on the page of its month: who did what, and what it waits for. */
+async function monthRun(ctx: TenantFunctionContext, run: Run) {
+  const named = async (ids: readonly Id<"hrEmployees">[]) =>
+    await Promise.all(
+      ids.map(async (id) => {
+        const employee = await employeeOf(ctx, id);
+        return {
+          employeeId: id,
+          code: employee?.code ?? "",
+          name: employee?.displayName ?? "",
+        };
+      }),
+    );
+  return {
+    ...runView(run),
+    calculatedBy: await memberName(ctx, run.calculatedByUserId),
+    confirmedBy: await memberName(ctx, run.confirmedByUserId),
+    /** Why the approver gave it back, until it is calculated again. */
+    sentBack: run.sentBack
+      ? {
+          reason: run.sentBack.reason,
+          by: await memberName(ctx, run.sentBack.byUserId),
+          byMe: run.sentBack.byUserId === ctx.tenant.actor._id,
+        }
+      : null,
+    /** The reader calculated it, so somebody else approves it. */
+    calculatedByMe: run.calculatedByUserId === ctx.tenant.actor._id,
+    confirmedByMe: run.confirmedByUserId === ctx.tenant.actor._id,
+    /** Somebody has to say what becomes of days nobody paid. */
+    daysOpen: await anyDaysOpen(ctx, run._id),
+    leftOut: await named(run.excludedEmployeeIds),
+    /** The first of the people a run is for; `chosen` counts them all. */
+    people: await named(run.employeeIds?.slice(0, MAX_BATCH) ?? []),
+  };
+}
+
 /**
- * One month's regular runs for the whole company, first half first. Without a
- * month it is the one to work on: the newest that is not paid, or the month
- * after it, or `fallback` where nothing was ever calculated.
+ * One month's regular runs: those for the whole company, first half first,
+ * and those for chosen people, with the ones earlier months still wait for.
+ * Without a month it is the one to work on: the newest that is not paid, or
+ * the month after it, or `fallback` where nothing was ever calculated.
  */
 export const month = queryWithOrg({
   args: { payMonth: v.optional(v.string()), fallback: v.string() },
@@ -124,59 +201,30 @@ export const month = queryWithOrg({
     if (blocked) return blocked;
     if (!isPayMonth(asked ?? fallback))
       return { ok: false as const, code: "PAY_MONTH_INVALID" };
-    const wholeCompany = (run: Run) =>
-      run.kind === "REGULAR" &&
-      run.status !== "CANCELLED" &&
-      run.employeeIds === undefined;
     const newest =
       asked === undefined
         ? (
             await ctx.tenantDb
               .byIndex<Run>(RUNS.table, "by_orgId_payMonth", [])
               .take(MAX_BATCH, "desc")
-          ).find(wholeCompany)
+          ).find(isWholeCompany)
         : undefined;
     const payMonth = asked ?? (newest ? monthAfter(newest) : fallback);
-    const found = await ctx.tenantDb
-      .byIndex<Run>(RUNS.table, "by_orgId_payMonth", [
-        { field: "payMonth", value: payMonth },
-      ])
-      .all(MAX_YEAR_RUNS);
+    const found = await runsOfMonth(ctx, payMonth);
+    const payments = await paymentsOn(ctx);
+    const view = async (runs: readonly Run[]) =>
+      await Promise.all(
+        [...runs].sort(byPart).map(async (run) => await monthRun(ctx, run)),
+      );
     return {
       ok: true as const,
       payMonth,
-      paymentsOn: await paymentsOn(ctx),
-      runs: await Promise.all(
-        found
-          .filter(wholeCompany)
-          .sort((a, b) => a.part - b.part)
-          .map(async (run) => ({
-            ...runView(run),
-            calculatedBy: await memberName(ctx, run.calculatedByUserId),
-            confirmedBy: await memberName(ctx, run.confirmedByUserId),
-            /** Why the approver gave it back, until it is calculated again. */
-            sentBack: run.sentBack
-              ? {
-                  reason: run.sentBack.reason,
-                  by: await memberName(ctx, run.sentBack.byUserId),
-                  byMe: run.sentBack.byUserId === ctx.tenant.actor._id,
-                }
-              : null,
-            /** The reader calculated it, so somebody else approves it. */
-            calculatedByMe: run.calculatedByUserId === ctx.tenant.actor._id,
-            confirmedByMe: run.confirmedByUserId === ctx.tenant.actor._id,
-            leftOut: await Promise.all(
-              run.excludedEmployeeIds.map(async (id) => {
-                const employee = await employeeOf(ctx, id);
-                return {
-                  employeeId: id,
-                  code: employee?.code ?? "",
-                  name: employee?.displayName ?? "",
-                };
-              }),
-            ),
-          })),
-      ),
+      paymentsOn: payments,
+      runs: await view(found.filter(isWholeCompany)),
+      own: await view([
+        ...(await unfinishedOwnRuns(ctx, payMonth, payments)),
+        ...found.filter(isOwnRun),
+      ]),
     };
   },
 });
