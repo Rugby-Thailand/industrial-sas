@@ -175,6 +175,7 @@ import type * as hr_outboxPolicy from "../hr/outboxPolicy.js";
 import type * as hr_overtime from "../hr/overtime.js";
 import type * as hr_overtimeEntries from "../hr/overtimeEntries.js";
 import type * as hr_overtimePayType from "../hr/overtimePayType.js";
+import type * as hr_ownJob from "../hr/ownJob.js";
 import type * as hr_ownStandIns from "../hr/ownStandIns.js";
 import type * as hr_pagination from "../hr/pagination.js";
 import type * as hr_payAdjustments from "../hr/payAdjustments.js";
@@ -740,6 +741,7 @@ declare const fullApi: ApiFromModules<{
   "hr/overtime": typeof hr_overtime;
   "hr/overtimeEntries": typeof hr_overtimeEntries;
   "hr/overtimePayType": typeof hr_overtimePayType;
+  "hr/ownJob": typeof hr_ownJob;
   "hr/ownStandIns": typeof hr_ownStandIns;
   "hr/pagination": typeof hr_pagination;
   "hr/payAdjustments": typeof hr_payAdjustments;
