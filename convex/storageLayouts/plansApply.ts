@@ -233,18 +233,19 @@ async function writePlace(
   return locationId as Id<"locations">;
 }
 
-async function archivePlace(
+/** Takes a place out of use, and the exact spots inside it. */
+export async function archivePlace(
   ctx: TenantFunctionContext,
-  assessment: PlanAssessment,
-  task: Extract<Task, { kind: "remove" }>,
+  zone: Doc<"storageZones">,
 ) {
   const db = ctx.tenantDb;
   const off = { status: "INACTIVE", updatedByUserId: ctx.tenant.actor._id };
-  const zone = assessment.stored.zones.get(task.stored.zoneId)!;
   const position = await defaultPosition(ctx, zone.locationId);
   const positions = [
     ...(position ? [position] : []),
-    ...(task.stored.spots ? await exactPositions(db, zone._id) : []),
+    ...((zone.mode ?? "SIMPLE") === "SIMPLE"
+      ? []
+      : await exactPositions(db, zone._id)),
   ];
   await db.patch("locations", zone.locationId, { status: "INACTIVE" });
   for (const spot of positions) {
@@ -349,7 +350,8 @@ export async function applyPlanStep(
   let pallets = 0;
   for (const task of tasks) {
     if (task.kind === "rename") await renamePlace(ctx, task.clash, now);
-    else if (task.kind === "remove") await archivePlace(ctx, assessment, task);
+    else if (task.kind === "remove")
+      await archivePlace(ctx, assessment.stored.zones.get(task.stored.zoneId)!);
     else {
       const was = task.stored?.locationId;
       const before = was && resized.has(was) ? await places.open(was) : null;

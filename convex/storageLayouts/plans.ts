@@ -349,34 +349,42 @@ export const setMeasures = mutationWithOrg({
   },
 });
 
-const member = {
+export const member = {
   ...site,
   clerkUserId: v.string(),
   clerkOrganizationId: v.string(),
 };
 
-/**
- * The next step of the first plan that is not up to date, as this member and
- * with their rights: the same functions, for a terminal without a browser.
- */
+/** Runs functions as this member and with their rights, without a browser. */
+export function asMember(
+  ctx: MutationCtx,
+  member: {
+    readonly clerkUserId: string;
+    readonly clerkOrganizationId: string;
+  },
+) {
+  const identity = {
+    subject: member.clerkUserId,
+    org_id: member.clerkOrganizationId,
+    issuer: "layout-plans",
+    tokenIdentifier: `layout-plans|${member.clerkUserId}`,
+  };
+  const source = { auth: { getUserIdentity: async () => identity } };
+  return async <Value>(ref: object, input: object) => {
+    const result = (await tenantHandler(ref)(ctx, source, input)) as
+      { ok: true; value: Value } | { ok: false };
+    if (!result.ok) throw new Error("This member may not change layouts");
+    return result.value;
+  };
+}
+
+/** The next step of the first plan that is not up to date. */
 export const applyNextAs = internalMutation({
   args: member,
   returns: v.union(v.null(), v.object({ key: v.string(), left: v.number() })),
   handler: async (ctx: MutationCtx, args) => {
     const { warehouseId } = args;
-    const identity = {
-      subject: args.clerkUserId,
-      org_id: args.clerkOrganizationId,
-      issuer: "layout-plans",
-      tokenIdentifier: `layout-plans|${args.clerkUserId}`,
-    };
-    const source = { auth: { getUserIdentity: async () => identity } };
-    const run = async <Value>(ref: object, input: object) => {
-      const result = (await tenantHandler(ref)(ctx, source, input)) as
-        { ok: true; value: Value } | { ok: false };
-      if (!result.ok) throw new Error("This member may not change layouts");
-      return result.value;
-    };
+    const run = asMember(ctx, args);
     const plans = await run<{ key: string; upToDate: boolean }[]>(list, {
       warehouseId,
     });

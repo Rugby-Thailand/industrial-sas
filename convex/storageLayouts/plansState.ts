@@ -257,8 +257,12 @@ function heldCounter(db: Db, warehouseId: string) {
   };
 }
 
-const LIVE = { field: "voided", value: undefined, missing: true } as const;
-const IN_STOCK = {
+export const LIVE = {
+  field: "voided",
+  value: undefined,
+  missing: true,
+} as const;
+export const IN_STOCK = {
   field: "shippedAt",
   value: undefined,
   missing: true,

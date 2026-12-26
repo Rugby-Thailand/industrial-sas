@@ -761,6 +761,8 @@
   "storageLayouts/plans:list": "public",
   "storageLayouts/plans:setMeasures": "public",
   "storageLayouts/plans:tryMeasures": "public",
+  "storageLayouts/replaceOld:prepareNextAs": "internal",
+  "storageLayouts/replaceOld:run": "internal",
   "storageLayouts/zoneOccupancyBackfill:health": "internal",
   "storageLayouts/zoneOccupancyBackfill:invalidate": "internal",
   "storageLayouts/zoneOccupancyBackfill:recheckOverflow": "internal",

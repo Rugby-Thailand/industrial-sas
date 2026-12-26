@@ -436,6 +436,7 @@ import type * as model_storageMap_layouts_mainHall from "../model/storageMap/lay
 import type * as model_storageMap_layouts_pd from "../model/storageMap/layouts/pd.js";
 import type * as model_storageMap_layouts_sampleOdd from "../model/storageMap/layouts/sampleOdd.js";
 import type * as model_storageMap_layouts_sampleRacks from "../model/storageMap/layouts/sampleRacks.js";
+import type * as model_storageMap_layouts_sb from "../model/storageMap/layouts/sb.js";
 import type * as model_storageMap_planChange from "../model/storageMap/planChange.js";
 import type * as model_storageMap_plans from "../model/storageMap/plans.js";
 import type * as model_storageMap_rows from "../model/storageMap/rows.js";
@@ -548,6 +549,7 @@ import type * as storageLayouts_plans from "../storageLayouts/plans.js";
 import type * as storageLayouts_plansApply from "../storageLayouts/plansApply.js";
 import type * as storageLayouts_plansState from "../storageLayouts/plansState.js";
 import type * as storageLayouts_plansWire from "../storageLayouts/plansWire.js";
+import type * as storageLayouts_replaceOld from "../storageLayouts/replaceOld.js";
 import type * as storageLayouts_zoneOccupancyBackfill from "../storageLayouts/zoneOccupancyBackfill.js";
 import type * as workspace_current from "../workspace/current.js";
 import type * as workspace_index from "../workspace/index.js";
@@ -988,6 +990,7 @@ declare const fullApi: ApiFromModules<{
   "model/storageMap/layouts/pd": typeof model_storageMap_layouts_pd;
   "model/storageMap/layouts/sampleOdd": typeof model_storageMap_layouts_sampleOdd;
   "model/storageMap/layouts/sampleRacks": typeof model_storageMap_layouts_sampleRacks;
+  "model/storageMap/layouts/sb": typeof model_storageMap_layouts_sb;
   "model/storageMap/planChange": typeof model_storageMap_planChange;
   "model/storageMap/plans": typeof model_storageMap_plans;
   "model/storageMap/rows": typeof model_storageMap_rows;
@@ -1100,6 +1103,7 @@ declare const fullApi: ApiFromModules<{
   "storageLayouts/plansApply": typeof storageLayouts_plansApply;
   "storageLayouts/plansState": typeof storageLayouts_plansState;
   "storageLayouts/plansWire": typeof storageLayouts_plansWire;
+  "storageLayouts/replaceOld": typeof storageLayouts_replaceOld;
   "storageLayouts/zoneOccupancyBackfill": typeof storageLayouts_zoneOccupancyBackfill;
   "workspace/current": typeof workspace_current;
   "workspace/index": typeof workspace_index;
