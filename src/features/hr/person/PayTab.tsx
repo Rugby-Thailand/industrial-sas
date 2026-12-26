@@ -20,5 +20,10 @@ export function PayTab({ employeeId }: { readonly employeeId: string }) {
 
 function OwnAccess({ employeeId }: { readonly employeeId: string }) {
   const access = useFreshAccess<PersonPayValue>(`pay:${employeeId}`);
-  return <PersonPay employeeId={employeeId} access={access} />;
+  return (
+    // The row of tabs draws the line that the lock has above it elsewhere.
+    <div className="*:border-t-0">
+      <PersonPay employeeId={employeeId} access={access} />
+    </div>
+  );
 }
