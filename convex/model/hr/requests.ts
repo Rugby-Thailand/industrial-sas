@@ -25,6 +25,8 @@ export type HrRequestKind = (typeof REQUEST_KINDS)[number];
 /** Kinds a flow can be configured for; leave keeps its own records. */
 export const FLOW_KINDS = [...REQUEST_KINDS, "LEAVE"] as const;
 export type HrFlowKind = (typeof FLOW_KINDS)[number];
+/** What a stand-in may cover; time has no approval flow of its own. */
+export type HrDelegationKind = HrFlowKind | "TIME";
 /** Requests that commit company money may never skip approval. */
 export const MONEY_KINDS: ReadonlySet<string> = new Set([
   "OVERTIME",

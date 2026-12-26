@@ -6,6 +6,7 @@ import { grantedPermissionsAmong } from "../lib/navigationGrants";
 import { ACCESS_PERMISSION, HR_PERMISSION } from "../lib/permissions";
 import { mutationWithOrg } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
+import { REVIEW_GATE } from "./reach";
 import { hrRequestFenceOperation, validHrRequestId } from "./shared";
 
 /** Each write's own gate: any one of these may ask what became of it. */
@@ -36,8 +37,8 @@ const OPERATIONS = new Map<string, readonly string[]>([
   ["hr.shiftPattern.apply", [HR_PERMISSION.scheduleManage]],
   ["hr.attendance.recalculate", [HR_PERMISSION.scheduleManage]],
   ["hr.access.set", [ACCESS_PERMISSION.basicRolesAssign]],
-  ["hr.correction.decide", [HR_PERMISSION.teamReview]],
-  ["hr.attendance.dispose", [HR_PERMISSION.teamReview]],
+  ["hr.correction.decide", REVIEW_GATE],
+  ["hr.attendance.dispose", REVIEW_GATE],
   ["hr.period.create", [HR_PERMISSION.periodClose]],
   ["hr.period.beginClose", [HR_PERMISSION.periodClose]],
   ["hr.period.closeVersion", [HR_PERMISSION.periodClose]],
@@ -49,7 +50,7 @@ const OPERATIONS = new Map<string, readonly string[]>([
   ["hr.leave.resubmit", [HR_PERMISSION.selfAccess]],
   ["hr.leave.cancel", [HR_PERMISSION.selfAccess]],
   ["hr.leave.renewEntitlements", [HR_PERMISSION.selfAccess]],
-  ["hr.leave.decide", [HR_PERMISSION.teamReview]],
+  ["hr.leave.decide", REVIEW_GATE],
   ["hr.leave.adjust", [HR_PERMISSION.requestsManage]],
   ["hr.leave.confirmCarryover", [HR_PERMISSION.rulesManage]],
   ["hr.leave.reconcileOpening", [HR_PERMISSION.rulesManage]],

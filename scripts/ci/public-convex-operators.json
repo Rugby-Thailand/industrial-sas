@@ -57,6 +57,8 @@
   "hr/holidayCalendars:save": "HR backend built before its screens (2026-12-19); the HR UI phase adds the caller.",
   "hr/holidayCalendars:saveDetails": "HR backend built before its screens (2026-12-19); the HR UI phase adds the caller.",
   "hr/holidayCalendars:siteHolidays": "HR backend built before its screens (2026-12-19); the HR UI phase adds the caller.",
+  "hr/inbox:count": "Read by the Approvals menu entry, which comes with the Approvals screen.",
+  "hr/inbox:page": "Read by the Approvals screen, which comes next.",
   "hr/leaveFlow:addAttachments": "HR backend built before its screens (2026-12-19); the HR UI phase adds the caller.",
   "hr/leaveFlow:decide": "HR backend built before its screens (2026-12-19); the HR UI phase adds the caller.",
   "hr/leaveFlow:openAttachment": "HR backend built before its screens (2026-12-19); the HR UI phase adds the caller.",

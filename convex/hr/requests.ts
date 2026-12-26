@@ -17,7 +17,12 @@ import {
   type HrRequestKind,
   type ResolvedStep,
 } from "../model/hr/requests";
-import { activeDelegators, resolveSteps } from "./approvalFlows";
+import {
+  delegationsToday,
+  delegatorsFor,
+  resolveSteps,
+  type Delegation,
+} from "./approvalFlows";
 import { attachmentRefusal, claimAttachments } from "./attachments";
 import { nextDocumentNumber } from "./documentNumbers";
 import { emitRequestEvent } from "./requestEvents";
@@ -39,11 +44,12 @@ import {
   type Employee,
   type OrgClock,
   type Refusal,
+  type SiteScope,
 } from "./shared";
 
 type Request = Doc<"hrRequests">;
 type Assignment = Doc<"hrRequestAssignments">;
-const HR_LANE = "HR";
+export const HR_LANE = "HR";
 /** The step in which the other employee of a swap agrees. */
 const COLLEAGUE = "COLLEAGUE";
 const MAX_HISTORY = 200;
@@ -83,12 +89,10 @@ async function conflictsOf(
   employee: Employee,
   submitterUserId: string,
   counterparty: Employee | null = null,
+  identitiesOf = (of: Employee) => employeeReviewIdentities(ctx, of),
 ): Promise<ReadonlySet<string> | null> {
-  const identities = await employeeReviewIdentities(ctx, employee);
-  const others =
-    counterparty === null
-      ? []
-      : await employeeReviewIdentities(ctx, counterparty);
+  const identities = await identitiesOf(employee);
+  const others = counterparty === null ? [] : await identitiesOf(counterparty);
   return identities === null || others === null
     ? null
     : new Set([...identities, ...others, submitterUserId]);
@@ -488,12 +492,36 @@ export const resubmit = mutationWithOrg({
     }),
 });
 
+/** What the actor may decide with: the same for every request. */
+export interface DecidingActor {
+  readonly today: string;
+  /** HR's sites when the actor may decide HR's steps, else null. */
+  readonly hrSites: SiteScope | null;
+  readonly delegations: readonly Delegation[];
+  readonly identitiesOf?: (
+    employee: Employee,
+  ) => ReturnType<typeof employeeReviewIdentities>;
+}
+
+export async function decidingActor(
+  ctx: TenantFunctionContext,
+  today: string,
+): Promise<DecidingActor> {
+  return {
+    today,
+    hrSites: (await holds(ctx, HR_PERMISSION.requestsManage))
+      ? await siteScope(ctx)
+      : null,
+    delegations: await delegationsToday(ctx, today),
+  };
+}
+
 /** Actor facts for deciding the request's current or final step. */
 async function decisionFacts(
   ctx: TenantFunctionContext,
   request: Request,
   employee: Employee,
-  today: string,
+  actor: DecidingActor,
 ) {
   const agreeing =
     request.status === "PENDING" &&
@@ -503,19 +531,57 @@ async function decisionFacts(
     employee,
     request.submittedByUserId,
     agreeing ? null : await counterpartyOf(ctx, request.details),
+    actor.identitiesOf,
   );
   if (conflicts === null) return null;
-  const actorIsHr =
-    (await holds(ctx, HR_PERMISSION.requestsManage)) &&
-    (await siteAllowed(ctx, await siteScope(ctx), employee.warehouseId));
   return {
     conflictedUserIds: conflicts,
-    actorIsHr,
+    actorIsHr:
+      actor.hrSites !== null &&
+      (await siteAllowed(ctx, actor.hrSites, employee.warehouseId)),
     actorUserId: ctx.tenant.actor._id,
     // Only the colleague can agree to their own change of shift.
     delegatorUserIds: agreeing
       ? []
-      : await activeDelegators(ctx, request.kind, today, conflicts),
+      : delegatorsFor(actor.delegations, request.kind, actor.today, conflicts),
+  };
+}
+
+/**
+ * The approver key under which the actor may decide this request now: their
+ * own, that of somebody they stand in for, or HR's. The rule is the one of
+ * `decide` and `decideCancellation`; null when the decision is not theirs.
+ */
+export async function decidableUnder(
+  ctx: TenantFunctionContext,
+  request: Request,
+  employee: Employee,
+  actor: DecidingActor,
+): Promise<{ readonly key: string } | null | "LIMIT_EXCEEDED"> {
+  const { status, version } = request;
+  if (status !== "PENDING" && status !== "CANCELLATION_REQUESTED") return null;
+  const facts = await decisionFacts(ctx, request, employee, actor);
+  if (facts === null) return "LIMIT_EXCEEDED";
+  const step =
+    status === "PENDING"
+      ? request.steps[request.currentStep]
+      : await cancellationStep(ctx, request);
+  const allowed = authorizeStep({
+    ...facts,
+    status,
+    expectedStatus: status,
+    version,
+    expectedVersion: version,
+    step,
+    reason: undefined,
+    reasonRequired: false,
+  });
+  if (!allowed.ok) return null;
+  return {
+    key:
+      step?.lane === "HR"
+        ? HR_LANE
+        : (allowed.value.onBehalfOfUserId ?? facts.actorUserId),
   };
 }
 
@@ -548,7 +614,12 @@ export const decide = mutationWithOrg({
           request === null ? null : await getEmployee(ctx, request.employeeId);
         if (request === null || employee === null)
           return fail("NOT_FOUND", "id");
-        const facts = await decisionFacts(ctx, request, employee, clock.today);
+        const facts = await decisionFacts(
+          ctx,
+          request,
+          employee,
+          await decidingActor(ctx, clock.today),
+        );
         if (facts === null) return fail("LIMIT_EXCEEDED");
         const allowed = authorizeStep({
           ...facts,
@@ -766,7 +837,12 @@ export const decideCancellation = mutationWithOrg({
           request === null ? null : await getEmployee(ctx, request.employeeId);
         if (request === null || employee === null)
           return fail("NOT_FOUND", "id");
-        const facts = await decisionFacts(ctx, request, employee, clock.today);
+        const facts = await decisionFacts(
+          ctx,
+          request,
+          employee,
+          await decidingActor(ctx, clock.today),
+        );
         if (facts === null) return fail("LIMIT_EXCEEDED");
         const allowed = authorizeStep({
           ...facts,

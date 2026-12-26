@@ -121,6 +121,7 @@ export const hrAttendanceTables = {
     .index("by_orgId_userId", byOrg("userId"))
     .index("by_orgId_warehouseId_code", byOrg("warehouseId", "code"))
     .index("by_orgId_supervisorUserId", byOrg("supervisorUserId"))
+    .index("by_orgId_departmentId", byOrg("departmentId"))
     .index("by_orgId_levelId", byOrg("levelId"))
     .index("by_orgId_positionId", byOrg("positionId")),
   hrShortcutPreferences: defineTable(

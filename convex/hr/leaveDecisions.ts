@@ -16,6 +16,7 @@ import {
 } from "./leaveLedger";
 import { pendingConflict } from "./leavePlan";
 import { deliverNotification } from "./notifications";
+import { leaveScope, noReach } from "./reach";
 import {
   dayOf,
   ensureDay,
@@ -25,7 +26,6 @@ import {
   periodLockReader,
   retainReviewer,
   reviewAccess,
-  reviewScope,
   type Employee,
 } from "./shared";
 
@@ -51,14 +51,14 @@ export async function reviewReceipt(ctx: TenantFunctionContext, id: string) {
     ? await ctx.tenantDb.get<Employee>("hrEmployees", row.employeeId)
     : null;
   if (!row || !employee) return fail("NOT_FOUND");
-  const scope = await reviewScope(ctx);
-  const blocker =
-    row.steps === undefined
+  const scope = await leaveScope(ctx);
+  if (await canReadLeave(ctx, scope, employee, row))
+    return { version: row.version, status: row.status };
+  return fail(
+    (row.steps === undefined
       ? await reviewAccess(ctx, scope, employee)
-      : (await canReadLeave(ctx, scope, employee, row))
-        ? null
-        : "NOT_FOUND";
-  return blocker ? fail(blocker) : { version: row.version, status: row.status };
+      : null) ?? "NOT_FOUND",
+  );
 }
 
 export const decideLeaveRequest = async (
@@ -84,7 +84,7 @@ export const decideLeaveRequest = async (
       if (!employee) return fail("NOT_FOUND");
       const blocker = await leaveBlocker(
         ctx,
-        await reviewScope(ctx),
+        await leaveScope(ctx),
         employee,
         row,
       );
@@ -247,3 +247,14 @@ export const decideLeaveRequest = async (
       };
     },
   });
+
+/** For whoever holds Team review, or stands in for somebody who does. */
+export const decideReviewedLeave = async (
+  ctx: TenantFunctionContext,
+  args: DecisionArgs,
+) => {
+  const scope = await leaveScope(ctx);
+  return scope.reviews || scope.standIns.length > 0
+    ? await decideLeaveRequest(ctx, args)
+    : noReach();
+};
