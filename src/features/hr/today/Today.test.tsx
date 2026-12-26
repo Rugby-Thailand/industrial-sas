@@ -258,7 +258,11 @@ describe("each role sees only what it can act on", () => {
       screen.getByRole("region", { name: "Your requests" }),
     ).getAllByRole("link");
     expect(
-      rows.map((row) => [row.textContent, row.getAttribute("href")]),
+      rows.map((row) => [
+        // A date stays on one line, with spaces that do not break.
+        row.textContent.replaceAll("\u00a0", " "),
+        row.getAttribute("href"),
+      ]),
     ).toEqual([
       ["OT 26 DecWith สมชาย ก.", "/hr/requests?view=sent"],
       ["Annual leave 2 Jan – 3 JanApproved", "/hr/leave/leave"],
