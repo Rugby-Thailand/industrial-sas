@@ -441,7 +441,8 @@ async function accessRanges(
       id: row._id,
       submittedAt: row.requestedAt,
       kind: row.kind,
-      roleName: role?.name ?? "",
+      // The stored name of a built-in role is English; screens go by the key.
+      role: role && { key: role.key, name: role.name, seeded: role.seeded },
       targetName: await read.name(target?.userId),
       requestedByName: await read.name(row.requestedByUserId),
       expiresAt: row.expiresAt,

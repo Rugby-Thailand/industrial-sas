@@ -48,6 +48,11 @@ describe("one list from four sources", () => {
     expect(answer.page).toMatchObject([
       {
         source: "ACCESS",
+        role: {
+          key: "ORG_ADMIN",
+          name: "Organization administrator",
+          seeded: true,
+        },
         requestedByName: "access",
         expiresAt: at(3, 0),
         addedCodes: ["hr.payroll.read"],

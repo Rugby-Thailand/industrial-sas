@@ -268,6 +268,24 @@ describe("money and access", () => {
     noButton(/^Undo/u);
   });
 
+  it("names a built-in role in the reader's language and a role of their own as it is called", async () => {
+    server.items = [
+      accessChange("a1", { targetName: null }),
+      accessChange("a2", {
+        targetName: null,
+        role: { key: "CUSTOM_1", name: "Night desk", seeded: false },
+      }),
+    ];
+    openApprovals("th");
+    const [builtIn, custom] = [/^เจ้าหน้าที่เงินเดือน/u, /^Night desk/u].map(
+      (name) => read(button(name).closest("li")!),
+    );
+    // As the row's name, and beside the picture.
+    expect(builtIn!.split("เจ้าหน้าที่เงินเดือน")).toHaveLength(3);
+    expect(builtIn).not.toMatch(/Payroll/iu);
+    expect(custom!.split("Night desk")).toHaveLength(3);
+  });
+
   it("an access change is turned down without a reason", async () => {
     server.items = [accessChange("a1")];
     openApprovals();

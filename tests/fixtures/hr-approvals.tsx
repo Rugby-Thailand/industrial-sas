@@ -216,7 +216,7 @@ export const accessChange = (id: string, over: Over = {}) =>
     id,
     submittedAt: NOW - HOUR,
     kind: "ROLE_ASSIGNMENT",
-    roleName: "Payroll officer",
+    role: { key: "PAYROLL_OFFICER", name: "Payroll Officer", seeded: true },
     targetName: "Nok Dee",
     requestedByName: "Wipa Jai",
     expiresAt: NOW + 5 * HOUR,

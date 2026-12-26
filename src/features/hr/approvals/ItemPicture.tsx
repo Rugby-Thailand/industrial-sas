@@ -91,7 +91,7 @@ export function ItemPicture({
     return (
       <span className={FACT}>
         <BriefcaseBusiness aria-hidden="true" className="size-[18px]" />
-        {item.roleName}
+        {label}
       </span>
     );
   if (item.source === "CORRECTION") {
