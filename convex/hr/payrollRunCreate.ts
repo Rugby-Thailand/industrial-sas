@@ -12,6 +12,7 @@ import { addMonths, isPayMonth } from "./payAdjustments";
 import {
   currentPayDate,
   isWholeCompany,
+  MAX_PAY_DELAY_MONTHS,
   regularDates,
   runsOfMonth,
   sharePayType,
@@ -49,7 +50,7 @@ export const validPayDate = (
 ) =>
   isIsoDate(payDate) &&
   payDate.slice(0, 7) >= payMonth &&
-  payDate.slice(0, 7) <= addMonths(payMonth, chosen ? 24 : 2);
+  payDate.slice(0, 7) <= addMonths(payMonth, chosen ? MAX_PAY_DELAY_MONTHS : 2);
 
 /** Dates a month may do without. */
 export interface RunMonth {

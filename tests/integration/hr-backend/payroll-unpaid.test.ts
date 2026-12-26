@@ -385,6 +385,65 @@ describe("paying them in a run of their own", () => {
   });
 });
 
+describe("opening the run at hand again", () => {
+  /** November's missed days of E002, approved after December was. */
+  const after = async (payDate?: string) => {
+    const f = await world();
+    const late = await f.person("E002", { employmentStartDate: "2026-11-26" });
+    await f.months(f.paid, late);
+    const november = await f.approved();
+    const december = await f.approved({ payMonth: "2026-12" });
+    await f.world.t.run((ctx) =>
+      ctx.db.patch(late, { employmentStartDate: "2026-11-16" }),
+    );
+    vi.setSystemTime(Date.now() + 60_000);
+    const own = await f.approved({
+      employeeIds: [late],
+      ...(payDate === undefined ? {} : { payDate }),
+    });
+    const reopen = async (runId: string) =>
+      f.call(f.approver.subject, payrollRuns.reopen, {
+        requestId: hrRequestId(),
+        runId,
+        expectedVersion: await f.version(runId),
+        reason: "Wrong",
+      });
+    return { ...f, late, november, december, own, reopen };
+  };
+  const LATER = { error: { code: "PAYROLL_LATER_RUN_CONFIRMED" } };
+
+  it("waits for an earlier month's own run that counted its tax", async () => {
+    const f = await after();
+    expect(await f.reopen(f.december)).toMatchObject(LATER);
+    // That one counted December and nothing counted it, so it goes first.
+    expect(await f.reopen(f.own)).toMatchObject({ status: "DRAFT" });
+    expect(await f.reopen(f.december)).toMatchObject({ status: "DRAFT" });
+    expect(await f.reopen(f.november)).toMatchObject({ status: "DRAFT" });
+  });
+
+  it("does not wait for one of another tax year", async () => {
+    const f = await after("2027-01-05");
+    expect(await f.reopen(f.december)).toMatchObject({ status: "DRAFT" });
+  });
+
+  it("does not wait for one of people it did not pay", async () => {
+    const f = await after();
+    await f.world.t.run(async (ctx) => {
+      for (const row of await ctx.db.query("hrPayrollRows").collect())
+        if (row.runId === f.december && row.employeeId === f.late)
+          await ctx.db.delete(row._id);
+    });
+    expect(await f.reopen(f.december)).toMatchObject({ status: "DRAFT" });
+  });
+
+  it("keeps an own run whose people a later month was worked out on", async () => {
+    const f = await after();
+    vi.setSystemTime(Date.now() + 60_000);
+    await f.approved({ payMonth: "2027-01" });
+    expect(await f.reopen(f.own)).toMatchObject(LATER);
+  });
+});
+
 it("asks again after the run for these people was dropped", async () => {
   const f = await world();
   const other = await f.person("E002");
