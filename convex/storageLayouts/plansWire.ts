@@ -76,14 +76,12 @@ const block = v.union(
     pallets: v.number(),
     reason: doesNotFit,
   }),
-  /** `apply` with `renameOld` gives that other place `newCode`. */
+  /** Another place has this code, in the building with that code if any. */
   v.object({
     kind: v.literal("CODE_USED"),
     code: v.string(),
     building: v.union(v.string(), v.null()),
-    newCode: v.string(),
   }),
-  v.object({ kind: v.literal("CODE_ON_OLD_SPOT"), code: v.string() }),
   v.object({ kind: v.literal("FLOOR_REMOVED"), floor: v.number() }),
   v.object({ kind: v.literal("LAYOUT_PROBLEM"), problem }),
   v.object({ kind: v.literal("CANNOT_DRAW") }),

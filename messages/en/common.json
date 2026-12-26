@@ -212,8 +212,6 @@
     "FG_DUPLICATE_KEY": "This SKU already exists. Open the existing product or choose another SKU.",
     "CAPACITY_DATA_LIMIT": "This warehouse exceeds the supported view limit. Contact your administrator before continuing.",
     "LOCATION_OCCUPIED": "Reserved or stored pallets must be reassigned before changing this location.",
-    "LOCATION_NOT_EMPTY": "Stock is still on hand in this location.",
-    "LOCATION_HAS_HISTORY": "Inventory history points at this location, so it cannot be deleted. Switch it off instead.",
     "FG_BATCH_MEASUREMENT_LOCKED": "Edit quantities and measurements in the preparation batch.",
     "FG_BATCH_NOT_EDITABLE": "This batch has reserved, moving or stored units. Finish the move or release reservations before changing eligible units.",
     "FG_BATCH_TOTAL_LOCKED": "Repacking must preserve the batch total. Prepare a new batch for additional goods.",

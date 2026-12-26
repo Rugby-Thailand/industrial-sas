@@ -15,7 +15,6 @@ import {
   mayNotFit,
   mustBeEmpty,
   newClash,
-  oldCode,
   planChange,
   stoppingProblems,
   type PlanChange,
@@ -44,15 +43,6 @@ const MAX_FLOORS = 50;
 /** A place's tickets are counted up to here: the number only informs. */
 const MAX_TICKETS = 100;
 
-/** A place of another building that uses a code of the plan. */
-export interface CodeClash {
-  readonly code: string;
-  readonly location: Location;
-  /** Null for a place that was only registered by name. */
-  readonly building: string | null;
-  readonly newCode: string;
-}
-
 export type PlanBlock =
   | {
       readonly kind: "HOLDS_PALLETS";
@@ -73,10 +63,9 @@ export type PlanBlock =
   | {
       readonly kind: "CODE_USED";
       readonly code: string;
+      /** Null for a place that was only registered by name. */
       readonly building: string | null;
-      readonly newCode: string;
     }
-  | { readonly kind: "CODE_ON_OLD_SPOT"; readonly code: string }
   | { readonly kind: "FLOOR_REMOVED"; readonly floor: number }
   | { readonly kind: "LAYOUT_PROBLEM"; readonly problem: LayoutProblem }
   | { readonly kind: "CANNOT_DRAW" };
@@ -110,7 +99,6 @@ export interface PlanAssessment {
     readonly problems: readonly LayoutProblem[];
   } | null;
   readonly blocks: readonly PlanBlock[];
-  readonly clashes: readonly CodeClash[];
   /** Places registered by name in this building that the plan now draws. */
   readonly registered: ReadonlyMap<string, Location>;
 }
@@ -257,12 +245,12 @@ function heldCounter(db: Db, warehouseId: string) {
   };
 }
 
-export const LIVE = {
+const LIVE = {
   field: "voided",
   value: undefined,
   missing: true,
 } as const;
-export const IN_STOCK = {
+const IN_STOCK = {
   field: "shippedAt",
   value: undefined,
   missing: true,
@@ -402,8 +390,6 @@ async function codeClashes(
   const floors = new Map(stored.floors.map((f) => [f._id, f.floorNumber]));
   const registered = new Map<string, Location>();
   const blocks: PlanBlock[] = [];
-  const clashes: CodeClash[] = [];
-  const given = new Set<string>();
   for (const { plan } of change.added)
     for (const location of byCode.get(plan.code) ?? []) {
       if (stored.locations.has(location._id)) continue;
@@ -428,34 +414,16 @@ async function codeClashes(
             .first();
       const buildingId =
         zone?.buildingId ?? position?.buildingId ?? location.buildingId;
-      if (buildingId && buildingId === stored.building?._id) {
-        blocks.push({ kind: "CODE_ON_OLD_SPOT", code: plan.code });
-        continue;
-      }
-      const other = buildingId
+      const used = buildingId
         ? await db.get<Building>("storageBuildings", buildingId)
         : null;
-      const newCode = oldCode(
-        plan.code,
-        (code) => byCode.has(code) || given.has(code),
-      );
-      given.add(newCode);
-      clashes.push({
+      blocks.push({
+        kind: "CODE_USED",
         code: plan.code,
-        location,
-        building: other?.code ?? null,
-        newCode,
+        building: used?.code ?? null,
       });
     }
-  blocks.push(
-    ...clashes.map(({ code, building, newCode }): PlanBlock => ({
-      kind: "CODE_USED",
-      code,
-      building,
-      newCode,
-    })),
-  );
-  return { blocks, clashes, registered };
+  return { blocks, registered };
 }
 
 /**
@@ -487,7 +455,6 @@ export async function assessPlan(
       ...base,
       drawn: null,
       blocks: [{ kind: "CANNOT_DRAW" }],
-      clashes: [],
       registered: new Map(),
     };
   const rows = planRows(layout);
@@ -509,7 +476,7 @@ export async function assessPlan(
   const problems = layoutProblems(layout);
   const drawn = { layout, rows, change, problems };
   if (change.upToDate)
-    return { ...base, drawn, blocks: [], clashes: [], registered: new Map() };
+    return { ...base, drawn, blocks: [], registered: new Map() };
   const [stock, codes] = await Promise.all([
     stockBlocks(ctx, warehouseId, stored, change),
     codeClashes(db, stored, change, locations),
@@ -517,7 +484,6 @@ export async function assessPlan(
   return {
     ...base,
     drawn,
-    clashes: codes.clashes,
     registered: codes.registered,
     blocks: [
       ...stoppingProblems(

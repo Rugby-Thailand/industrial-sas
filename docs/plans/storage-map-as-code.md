@@ -347,7 +347,8 @@ After the merge deployed:
 2. The occupancy of the zones is rebuilt by the hourly job. To have it at once, see
    [Storage zone occupancy](../operations/storage-zone-occupancy.md).
 3. An editor page that was open during the deploy has to be reloaded.
-4. Let the old buildings follow the code: [Remove the old layout code](remove-old-layout-code.md), step 1.
+4. Let the old buildings follow the code: [Remove the old layout code](remove-old-layout-code.md), step 1. Done on
+   2026-12-26.
 
 To go back:
 

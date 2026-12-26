@@ -1,10 +1,9 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useId, useState } from "react";
+import { useId } from "react";
 import { DataGate } from "@/components/system/DataGate";
 import { Button } from "@/components/ui/button";
-import { CheckboxField } from "@/components/ui/CheckboxControl";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorNotice } from "@/components/ui/Notice";
 import { SectionHeader } from "@/components/ui/SectionHeader";
@@ -62,15 +61,11 @@ function Plan({
   const id = useId();
   const words = useWords();
   const { open, tell } = useDesk();
-  const [renameOld, setRenameOld] = useState(false);
   const { key, blocks, blockCount, upToDate, inApp, measures } = plan;
   const name = labelIn(plan.name, locale);
   const mine = apply.key === key;
   const running = mine && apply.busy;
-  const used = blocks.filter((block) => block.kind === "CODE_USED");
-  /** The rest of the blocks is not listed, so nobody can say what they are. */
-  const onlyNames = used.length === blockCount && blockCount > 0;
-  const free = blockCount === 0 || (onlyNames && renameOld);
+  const free = blockCount === 0;
   const left = measures.filter(({ measured }) => measured === undefined).length;
   const changes = words.line(
     plan.added > 0 && t("added", { count: plan.added }),
@@ -122,15 +117,6 @@ function Plan({
             blocks={blocks}
             count={blockCount}
           />
-          {onlyNames ? (
-            <CheckboxField
-              label={t("rename")}
-              description={t("renameHelp")}
-              checked={renameOld}
-              disabled={apply.busy}
-              onChange={(event) => setRenameOld(event.target.checked)}
-            />
-          ) : null}
           {free ? (
             <p className="text-xs leading-4 text-muted">{t("noUndo")}</p>
           ) : null}
@@ -148,7 +134,7 @@ function Plan({
               disabled={apply.busy}
               pending={running}
               onClick={() =>
-                apply.start({ key, revision: plan.revision, renameOld }, () =>
+                apply.start({ key, revision: plan.revision }, () =>
                   tell({ text: t("done", { name }) }),
                 )
               }

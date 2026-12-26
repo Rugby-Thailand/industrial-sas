@@ -37,7 +37,7 @@ export function PlanBlocks({
       first={5}
     >
       {({ block }) => {
-        // A code of another building is not the spot of the same name here.
+        // The place that has the code is another one than the layout means.
         const here =
           "code" in block && block.kind !== "CODE_USED"
             ? board.stock.byCode.get(block.code)?.place.id
@@ -82,10 +82,7 @@ function useBlockText() {
         return t(block.building === null ? "CODE_USED_HERE" : block.kind, {
           spot: block.code,
           building: block.building ?? "",
-          name: block.newCode,
         });
-      case "CODE_ON_OLD_SPOT":
-        return t(block.kind, { spot: block.code });
       case "FLOOR_REMOVED":
         return t(block.kind, { floor: block.floor });
       case "LAYOUT_PROBLEM":
