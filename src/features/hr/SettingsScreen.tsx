@@ -29,6 +29,7 @@ import { HrInlineError, useHrBack, WriteFeedback } from "./HrShared";
 import { ApprovalSteps } from "./settings/ApprovalSteps";
 import { HolidaysSettings } from "./settings/HolidaysSettings";
 import { LateRules } from "./settings/LateRules";
+import { OvertimeRules } from "./settings/OvertimeRules";
 import { ReminderRules } from "./settings/ReminderRules";
 import { RequestTypes } from "./settings/RequestTypes";
 import { SettingsGate } from "./settings/SettingsGate";
@@ -111,6 +112,8 @@ function SettingsPage({ section }: { readonly section: HrSettingsSection }) {
       return <ApprovalSteps />;
     case "requests":
       return <RequestTypes />;
+    case "overtime":
+      return <OvertimeRules />;
     case "reminders":
       return <ReminderRules />;
     case "access":

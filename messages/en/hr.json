@@ -2042,7 +2042,14 @@
       "peopleHidden": "{count, plural, one {# person chosen} other {# people chosen}}",
       "alwaysOn": "Always on",
       "typesHint": "Staff see only the types that are on. Leave and time fix stay on.",
-      "moreLeave": "Leave the company adds"
+      "moreLeave": "Leave the company adds",
+      "rate": {
+        "workday": "OT, working day",
+        "holidayWork": "Day off, monthly staff",
+        "holidayWorkUnpaidDay": "Day off, daily staff",
+        "holidayOvertime": "OT on a day off"
+      },
+      "legalStop": "Stops at the legal minimum."
     }
   }
 }

@@ -49,6 +49,13 @@ export function useSettingsWords() {
         : [t("value.remindOut", { time: minutes(clockOut) })]),
     ].join(" · ") || t("off");
 
+  /** "1.5× · on a day off 3×": the two rates people ask about. */
+  const overtime = (rates: {
+    readonly workday: number;
+    readonly holidayOvertime: number;
+  }) =>
+    `${times(rates.workday)} · ${t("value.overtime", { rate: times(rates.holidayOvertime) })}`;
+
   /** "Team lead", or "Team lead · Money: Lead, then HR" where money differs. */
   const steps = ({ kinds, departments }: SettingsRules["approvals"]) => {
     const of = (money: boolean) => [
@@ -77,6 +84,7 @@ export function useSettingsWords() {
     times,
     late,
     reminders,
+    overtime,
     choice,
     steps,
   };

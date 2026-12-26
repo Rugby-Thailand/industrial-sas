@@ -154,7 +154,7 @@ export function SettingsList({ rest = false }: { readonly rest?: boolean }) {
 }
 
 function useRowValues(overview: SettingsOverview | undefined) {
-  const { t, date, times, late, reminders, steps } = useSettingsWords();
+  const { t, date, late, overtime, reminders, steps } = useSettingsWords();
   const { timezone } = useHrAccess();
   const rules = overview?.rules;
   const from = (day: string | null | undefined): RowValue =>
@@ -218,12 +218,7 @@ function useRowValues(overview: SettingsOverview | undefined) {
       case "overtime":
         return rules.overtime === null
           ? { text: t("value.legalRates"), set: true }
-          : {
-              text: `${times(rules.overtime.workday)} · ${t("value.overtime", {
-                rate: times(rules.overtime.holidayOvertime),
-              })}`,
-              set: true,
-            };
+          : { text: overtime(rules.overtime), set: true };
       case "leavers":
         return rules.leavers.from === null
           ? { text: t("notOn"), set: false }

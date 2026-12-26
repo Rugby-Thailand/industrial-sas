@@ -30,6 +30,7 @@ vi.mock("@/i18n/navigation", () => ({
 import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { guardedNavigate } from "@/lib/navigationGuard";
 import { LateRules } from "./LateRules";
+import { OvertimeRules } from "./OvertimeRules";
 import { ReminderRules } from "./ReminderRules";
 
 const saved = { ok: true, value: { written: true, documentId: "v1" } };
@@ -155,6 +156,8 @@ it("keeps the change after somebody else saved first, and saves it over the new 
   );
   expect(state.save.mock.calls[0]![0]).toMatchObject({ expectedVersion: 4 });
   expect(slider("Late after")).toHaveAttribute("aria-valuetext", "15 min");
+  // The refusal is shown first; what follows from it settles right after.
+  await act(async () => undefined);
   fireEvent.click(saveButton());
   await waitFor(() => expect(state.save).toHaveBeenCalledTimes(2));
   expect(state.save.mock.calls[1]![0]).toMatchObject({
@@ -197,4 +200,73 @@ it("sends reminders nowhere until lateness gives them a record", () => {
     "href",
     "/hr/settings?section=late",
   );
+});
+
+it("stops each overtime rate at the legal minimum and leaves the minimum unsaid", async () => {
+  const attendance = { lateAfterMinutes: 5 };
+  state.items = [
+    version(
+      "2026-01-01",
+      { attendance, overtime: { automaticCalculation: true } },
+      3,
+    ),
+  ];
+  show(<OvertimeRules />);
+  const value = (name: string) => slider(name).getAttribute("aria-valuetext");
+  expect(value("OT, working day")).toBe("1.5×");
+  expect(value("Day off, monthly staff")).toBe("1×");
+  expect(value("Day off, daily staff")).toBe("2×");
+  expect(value("OT on a day off")).toBe("3×");
+
+  fireEvent.change(slider("Day off, daily staff"), { target: { value: "0" } });
+  expect(value("Day off, daily staff")).toBe("2×");
+  expect(saveButton()).toBeDisabled();
+
+  fireEvent.change(slider("OT, working day"), { target: { value: "2" } });
+  expect(value("OT, working day")).toBe("2×");
+  fireEvent.click(saveButton());
+  await waitFor(() => expect(state.save).toHaveBeenCalledOnce());
+  expect(state.save.mock.calls[0]![0]).toMatchObject({
+    effectiveFrom: "2027-01-01",
+    rules: {
+      attendance,
+      overtime: {
+        automaticCalculation: true,
+        rates: {
+          workday: 20_000,
+          holidayWork: 10_000,
+          holidayWorkUnpaidDay: 20_000,
+          holidayOvertime: 30_000,
+        },
+      },
+    },
+  });
+});
+
+it("takes a coming rate back by removing its record when nothing else changes", async () => {
+  const attendance = { lateAfterMinutes: 5 };
+  state.items = [
+    version("2026-01-01", { attendance }),
+    version(
+      "2027-02-01",
+      {
+        attendance,
+        overtime: {
+          rates: {
+            workday: 20_000,
+            holidayWork: 10_000,
+            holidayWorkUnpaidDay: 20_000,
+            holidayOvertime: 30_000,
+          },
+        },
+      },
+      2,
+    ),
+  ];
+  show(<OvertimeRules />);
+  fireEvent.click(
+    screen.getByRole("button", { name: "Undo: 2× · on a day off 3×" }),
+  );
+  await waitFor(() => expect(state.remove).toHaveBeenCalledOnce());
+  expect(state.save).not.toHaveBeenCalled();
 });
