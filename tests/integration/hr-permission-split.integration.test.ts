@@ -216,6 +216,9 @@ const SINCE: Readonly<Record<string, readonly string[]>> = {
   "hr/payViews:list": ["access.roles.read"],
 };
 
+/** Functions that are no longer there, since nothing called them. */
+const REMOVED: readonly string[] = ["hr/payrollReads:defer"];
+
 const OPENS: Readonly<Record<string, readonly string[]>> = {
   ...recorded.opens,
   // Whoever held HR administration may do what its parts may do.
@@ -441,7 +444,7 @@ describe("every public HR function answers as it did before the split", () => {
     expect(Object.keys(recorded.opens)).toHaveLength(280);
     expect(
       Object.keys(OPENS).filter((name) => !PUBLIC_FUNCTIONS.includes(name)),
-    ).toEqual([]);
+    ).toEqual(REMOVED);
     expect(
       PUBLIC_FUNCTIONS.filter((name) => !((RENAMED[name] ?? name) in OPENS)),
     ).toEqual([]);

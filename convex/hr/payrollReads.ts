@@ -18,7 +18,6 @@ import {
   pageArgs,
   paymentsOn,
   readBlocked,
-  scopeBlocker,
   type Row,
   type Run,
 } from "./payrollShared";
@@ -27,7 +26,7 @@ import { isApproved, isWholeCompany, runsOfMonth } from "./payrollDates";
 import { runOf } from "./payrollRunCommand";
 import { anyDaysOpen } from "./payrollUnpaidDays";
 import { payrollRunStatus } from "./schema/payroll";
-import { fail, hrCommand, memberName } from "./shared";
+import { fail, memberName } from "./shared";
 
 type Adjustment = Doc<"hrPayAdjustments">;
 const RUNS = { table: "hrPayrollRuns" } as const;
@@ -442,51 +441,6 @@ export const waiting = mutationWithOrg({
             items,
             nextCursor: page.isDone ? null : page.continueCursor,
           },
-        };
-      },
-    }),
-});
-
-/** Move a waiting one-off to another month, such as a repayment too large
- * for this month's net pay. */
-export const defer = mutationWithOrg({
-  args: {
-    requestId: v.string(),
-    id: v.string(),
-    payMonth: v.string(),
-    expectedUpdatedAt: v.number(),
-  },
-  returns: v.any(),
-  permissionCode: CODE.hrPayroll.update,
-  target: { table: "hrPayAdjustments" },
-  handler: async (ctx, { requestId, ...args }) =>
-    await hrCommand(ctx, {
-      operation: "hr.payroll.adjustment.defer",
-      requestId,
-      payload: args,
-      table: "hrPayAdjustments",
-      run: async () => {
-        const scope = scopeBlocker(ctx);
-        if (scope) return scope;
-        const row = await ctx.tenantDb.get<Adjustment>(
-          "hrPayAdjustments",
-          args.id,
-        );
-        if (row === null) return fail("NOT_FOUND", "id");
-        if (row.status !== "READY") return fail("PAYROLL_LOCKED");
-        if (row.updatedAt !== args.expectedUpdatedAt)
-          return fail("VERSION_CONFLICT", "expectedUpdatedAt");
-        if (!isPayMonth(args.payMonth))
-          return fail("PAY_MONTH_INVALID", "payMonth");
-        await ctx.tenantDb.patch("hrPayAdjustments", row._id, {
-          payMonth: args.payMonth,
-          updatedAt: Math.max(Date.now(), row.updatedAt + 1),
-        });
-        return {
-          documentId: row._id,
-          changes: [
-            { field: "payMonth", from: row.payMonth, to: args.payMonth },
-          ],
         };
       },
     }),

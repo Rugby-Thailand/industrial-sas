@@ -274,18 +274,6 @@ it("blocks a run with missing salary, open attendance or negative net", async ()
     error: { code: "PAYROLL_HAS_ISSUES" },
   });
 
-  const { items: due } = await f.look(HR_USER, reads.waiting, {
-    payMonth: "2026-11",
-  });
-  const [waiting] = due!;
-  saved(
-    await f.call(HR_USER, reads.defer, {
-      requestId: hrRequestId(),
-      id: waiting!.id,
-      payMonth: "2026-12",
-      expectedUpdatedAt: waiting!.updatedAt,
-    }),
-  );
   saved(
     await f.call(HR_USER, runs.update, {
       requestId: hrRequestId(),
@@ -297,6 +285,11 @@ it("blocks a run with missing salary, open attendance or negative net", async ()
   );
   expect(await f.calculate(runId)).toMatchObject({ employees: 1, blocked: 0 });
   expect(await f.confirm(runId)).toMatchObject({ status: "CONFIRMED" });
+  // It is still owed: nobody can put it off by hand.
+  const { items: due } = await f.look(HR_USER, reads.waiting, {
+    payMonth: "2026-12",
+  });
+  expect(due).toMatchObject([{ amountSatang: 2_000_001 }]);
 });
 
 it("refuses a second run of the same people and range", async () => {

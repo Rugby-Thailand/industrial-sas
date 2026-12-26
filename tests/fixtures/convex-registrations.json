@@ -371,7 +371,6 @@
   "hr/payrollPayments:record": "public",
   "hr/payrollProvision:setPayments": "internal",
   "hr/payrollReads:changes": "public",
-  "hr/payrollReads:defer": "public",
   "hr/payrollReads:month": "public",
   "hr/payrollReads:rows": "public",
   "hr/payrollReads:run": "public",
