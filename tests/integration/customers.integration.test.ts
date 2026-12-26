@@ -2288,6 +2288,32 @@ describe("customer signs", () => {
     expect((await board()).others.map(({ name }) => name)).toEqual(["Second"]);
   });
 
+  it("lists a customer waiting for a colour behind many archived ones", async () => {
+    const { company, customer, put, board, row, t } = await wall();
+    const tg = await company("TG");
+    const holder = await customer("Holder");
+    const waiting = await customer("Waiting");
+    await put(holder, tg, 3);
+    const { _id, _creationTime, ...fields } = await row(waiting);
+    await t.run(async (ctx) => {
+      for (let index = 0; index < 120; index++)
+        await ctx.db.insert("customers", {
+          ...fields,
+          code: `GONE-${index}`,
+          companyId: tg,
+          status: "ARCHIVED",
+        });
+      await ctx.db.delete(_id);
+      await ctx.db.insert("customers", { ...fields, companyId: tg });
+    });
+    const { companies, moreCustomers } = await board();
+    expect(companies[0]!.customers.map(({ name }) => name)).toEqual([
+      "Holder",
+      "Waiting",
+    ]);
+    expect(moreCustomers).toBe(false);
+  });
+
   it("refuses the second of two people, and another organisation", async () => {
     const { company, customer, put, row, actorA, actorB } = await wall();
     const tg = await company("TG");

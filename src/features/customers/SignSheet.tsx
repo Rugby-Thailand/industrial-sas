@@ -7,6 +7,7 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { Sign } from "@/components/signs/Sign";
 import { Notice } from "@/components/ui/Notice";
 import { SearchField } from "@/components/ui/SearchField";
+import { useWorkflowStep } from "@/hooks/useWorkflowStep";
 import { useMutation } from "@/lib/convex/react";
 import {
   CustomerRecordSheet,
@@ -35,44 +36,73 @@ export function SignSheet({
   readonly customer: SignCustomer | undefined;
 }) {
   const t = useTranslations("Signs.page");
+  const [picked, setPicked] = useState<SignCustomer>();
+  // The colour of a picked customer is a step over the list. The sheet lets a
+  // later `overlay` step take Back first.
+  const step = useWorkflowStep(
+    "overlaySignPick",
+    "foreground:sign-pick",
+    control.open && adding && picked !== undefined,
+    undefined,
+    { priority: 101 },
+  );
+  const choosingColour = adding && step.active && picked !== undefined;
+  const sheet: RecordSheetControl = {
+    ...control,
+    // Closing from the colour step leaves the step first, or its history
+    // entry would stay on top of the sheet's and keep the sheet open.
+    onOpenChange: (open) => {
+      if (!open && choosingColour)
+        step.complete(() => control.onOpenChange(false));
+      else control.onOpenChange(open);
+    },
+  };
   return (
     <CustomerRecordSheet
-      {...control}
+      {...sheet}
       title={!adding && customer ? customer.name : t("addCustomer")}
       description={company.name}
     >
-      {adding ? (
-        <AddForm board={board} company={company} />
+      {choosingColour ? (
+        <ColourForm
+          key={picked.customerId}
+          board={board}
+          company={company}
+          customer={picked}
+          onCancel={() => step.back()}
+          finish={(close) => step.complete(close)}
+        />
+      ) : adding ? (
+        <CustomerChoice
+          board={board}
+          onPick={(next) => {
+            setPicked(next);
+            step.enter();
+          }}
+        />
       ) : customer ? (
         <ColourForm
           key={customer.customerId}
+          board={board}
           company={company}
           customer={customer}
-          member
+          removable
         />
       ) : null}
     </CustomerRecordSheet>
   );
 }
 
-/** Pick a customer of no company, then its colour. */
-function AddForm({
+/** The customers of no company, to pick one from. */
+function CustomerChoice({
   board,
-  company,
+  onPick,
 }: {
   readonly board: SignBoard;
-  readonly company: SignCompany;
+  readonly onPick: (customer: SignCustomer) => void;
 }) {
   const t = useTranslations("Signs.page");
-  const [picked, setPicked] = useState<SignCustomer>();
   const [search, setSearch] = useState("");
-  // The saved customer as it is now, so its version stays current.
-  const customer =
-    picked &&
-    (board.others.find((item) => item.customerId === picked.customerId) ??
-      picked);
-  if (customer)
-    return <ColourForm company={company} customer={customer} member={false} />;
   const wanted = search.trim().toLocaleLowerCase();
   const found = board.others.filter((item) =>
     item.name.toLocaleLowerCase().includes(wanted),
@@ -99,7 +129,7 @@ function AddForm({
               <button
                 type="button"
                 className="flex min-h-touch w-full cursor-pointer items-center px-1 text-left text-sm wrap-anywhere focus-ring hover:bg-raised"
-                onClick={() => setPicked(item)}
+                onClick={() => onPick(item)}
               >
                 {item.name}
               </button>
@@ -114,21 +144,61 @@ function AddForm({
 }
 
 function ColourForm({
+  board,
   company,
-  customer,
-  member,
+  customer: opened,
+  removable = false,
+  onCancel,
+  finish,
 }: {
+  readonly board: SignBoard;
   readonly company: SignCompany;
+  /** As it was when opened. */
   readonly customer: SignCustomer;
-  /** Already in this company, so it can be taken out. */
-  readonly member: boolean;
+  readonly removable?: boolean;
+  readonly onCancel?: () => void;
+  readonly finish?: (close: () => void) => void;
 }) {
   const t = useTranslations("Signs");
   const send = useMutation(api.customers.signs.setCustomerSign);
-  const command = useCustomerCommand(`sign:${customer.customerId}`);
+  const command = useCustomerCommand(`sign:${opened.customerId}`);
+  const same = (item: SignCustomer) => item.customerId === opened.customerId;
+  // Somebody else may have moved them meanwhile, so look everywhere.
+  const inCompany = company.customers.find(same);
+  const elsewhere = board.companies.find(
+    (item) => item.companyId !== company.companyId && item.customers.some(same),
+  );
+  const moved = elsewhere?.customers.find(same);
+  const customer: SignCustomer =
+    inCompany ??
+    board.others.find(same) ??
+    // A colour in another company says nothing about this one.
+    (moved
+      ? {
+          customerId: moved.customerId,
+          name: moved.name,
+          version: moved.version,
+        }
+      : opened);
+  const member = inCompany !== undefined;
   const draft = useRecordDraft(customer, (row) => ({
     colour: row.colour ?? null,
   }));
+  // Everybody a refused save could have been about, as they were when sent.
+  const seen = JSON.stringify(
+    [customer, ...company.customers].map((item) => [
+      item.customerId,
+      item.version,
+    ]),
+  );
+  const [sent, setSent] = useState<string>();
+  const latest = {
+    hasNewer: draft.hasNewer || (sent !== undefined && sent !== seen),
+    load: () => {
+      setSent(undefined);
+      draft.load();
+    },
+  };
   const chosen = draft.form.colour;
   const holderOf = (colour: number) =>
     company.customers.find(
@@ -148,7 +218,9 @@ function ColourForm({
       dirty={draft.dirty}
       discard={draft.reset}
       command={command}
-      latest={draft}
+      latest={latest}
+      {...(onCancel ? { onCancel } : {})}
+      {...(finish ? { finish } : {})}
       {...(holder ? { submitLabel: t(swaps ? "page.swap" : "page.take") } : {})}
       savable={draft.dirty && chosen !== null}
       onSubmit={(done) => {
@@ -166,6 +238,7 @@ function ColourForm({
               }
             : {}),
         };
+        setSent(seen);
         command.run(
           content,
           (requestId) => send({ requestId, ...content }),
@@ -173,7 +246,9 @@ function ColourForm({
         );
       }}
       secondary={
-        member ? (
+        // Not tied to who is a member now: the list loses them before our own
+        // removal has closed these sheets.
+        removable ? (
           <RemoveRecord
             scope={`sign:${customer.customerId}`}
             label={t("page.remove")}
@@ -184,11 +259,21 @@ function ColourForm({
         ) : undefined
       }
     >
+      {onCancel ? (
+        <p className="font-semibold wrap-break-word">{customer.name}</p>
+      ) : null}
+      {elsewhere ? (
+        <Notice
+          tone="warning"
+          title={t("page.nowIn", { company: elsewhere.name })}
+        />
+      ) : null}
       <SignColours
         legend={t("page.chooseColour")}
         value={chosen}
         onValueChange={(colour) => {
           command.clear();
+          setSent(undefined);
           draft.set({ colour });
         }}
         label={(colour) => {

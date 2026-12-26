@@ -46,10 +46,28 @@ const paint = (colour: number) => `var(--token-sign-${colour})`;
 const inkOn = (colour: number) => `var(--token-sign-${colour}-contrast)`;
 
 const STAR = Array.from({ length: 10 }, (_, index) => {
-  const radius = index % 2 ? 5.7 : 11.7;
+  const radius = index % 2 ? 6.4 : 11.7;
   const angle = (Math.PI * index) / 5 - Math.PI / 2;
   return `${(12 + radius * Math.cos(angle)).toFixed(2)},${(12.9 + radius * Math.sin(angle)).toFixed(2)}`;
 }).join(" ");
+/** Six petals as one outline, so no petal's edge crosses another. */
+const FLOWER = (() => {
+  // Where two neighbouring petals (radius 4.3, centres 6.6 out) meet outside.
+  const reach =
+    6.6 * Math.cos(Math.PI / 6) +
+    Math.sqrt(4.3 ** 2 - (6.6 * Math.sin(Math.PI / 6)) ** 2);
+  const meet = (index: number) => {
+    const angle = (Math.PI * index) / 3 - Math.PI / 6;
+    return `${(12 + reach * Math.cos(angle)).toFixed(2)} ${(12 + reach * Math.sin(angle)).toFixed(2)}`;
+  };
+  const petals = Array.from(
+    { length: 6 },
+    (_, index) => `A4.3 4.3 0 0 1 ${meet(index + 1)}`,
+  );
+  return `M${meet(0)}${petals.join("")}Z`;
+})();
+/** The widest a code of three or four letters may be inside each shape. */
+const CODE_WIDTH = { circle: 17, square: 18, heart: 15 } as const;
 const HEART =
   "M12 22C5 16.8 1 13 1 8.4C1 5 3.6 2.5 6.7 2.5c2.2 0 4.2 1.2 5.3 3.1c1.1-1.9 3.1-3.1 5.3-3.1C20.4 2.5 23 5 23 8.4C23 13 19 16.8 12 22z";
 
@@ -76,15 +94,7 @@ function shape(kind: Drawing["shape"], look: Record<string, string | number>) {
   if (kind === "heart") return <path d={HEART} {...look} />;
   if (kind === "star")
     return <polygon points={STAR} strokeLinejoin="round" {...look} />;
-  return Array.from({ length: 6 }, (_, index) => (
-    <circle
-      key={index}
-      cx={(12 + 6.6 * Math.cos((Math.PI * index) / 3)).toFixed(2)}
-      cy={(12 + 6.6 * Math.sin((Math.PI * index) / 3)).toFixed(2)}
-      r="4.3"
-      {...look}
-    />
-  ));
+  return <path d={FLOWER} strokeLinejoin="round" {...look} />;
 }
 
 export function Sign(props: SignProps) {
@@ -131,14 +141,14 @@ export function Sign(props: SignProps) {
         shape: "star" as const,
         fill: paint(6),
         ink: inkOn(6),
-        icon: { Icon: Scissors, x: 7.3, y: 8.3, size: 9.4 },
+        icon: { Icon: Scissors, x: 8.4, y: 9.2, size: 7.2 },
       },
       mix: { shape: "flower" as const, fill: paint(8), ink: inkOn(8) },
       ready: {
         shape: "star" as const,
         fill: `url(#${rainbow})`,
         ink: inkOn(9),
-        icon: { Icon: Truck, x: 7, y: 8, size: 10 },
+        icon: { Icon: Truck, x: 8.2, y: 9.2, size: 7.6 },
         solid: true,
       },
     }[props.kind];
@@ -161,9 +171,16 @@ export function Sign(props: SignProps) {
               ? 15
               : 15.2
         }
-        fontSize={code.length > 3 ? 6.4 : code.length > 2 ? 7.6 : 9.6}
+        fontSize={code.length > 3 ? 6.4 : code.length > 2 ? 7.2 : 9.6}
         fontWeight="800"
         textAnchor="middle"
+        // A long code is squeezed to the shape's width, whatever the letters.
+        {...(code.length > 2
+          ? {
+              textLength: CODE_WIDTH[drawing.shape as keyof typeof CODE_WIDTH],
+              lengthAdjust: "spacingAndGlyphs",
+            }
+          : {})}
         fill={ink}
       >
         {code}

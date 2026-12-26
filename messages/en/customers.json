@@ -899,7 +899,6 @@
     "page": {
       "title": "Customer colours",
       "help": "The colours and company codes of the factory's wall. In one company a colour belongs to one customer.",
-      "open": "Customer colours",
       "companies": "Companies",
       "addCompany": "Add company",
       "editCompany": "Edit company {company}",
@@ -907,7 +906,6 @@
       "noCompanies": "No companies yet",
       "noCompaniesBody": "Add the first company, then give its customers colours.",
       "cancelled": "Cancelled block",
-      "noColour": "No colour",
       "tile": "{name}, {colour}",
       "tileNone": "{name}, no colour",
       "chooseColour": "Choose a colour",
@@ -928,7 +926,8 @@
       "name": "Company name",
       "colour": "Company colour",
       "close": "Close",
-      "codeUsed": "Another company has this code."
+      "codeUsed": "Another company has this code.",
+      "nowIn": "Now in {company}. Saving moves them here."
     }
   }
 }

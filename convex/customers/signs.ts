@@ -33,7 +33,7 @@ type Company = Doc<"customerCompanies">;
 
 /** Far more than a factory has; `moreCustomers` says when it was not enough. */
 const MAX_LISTED_CUSTOMERS = 500;
-/** One page: fifteen have a colour, a few more may wait for one. */
+/** One page, far above the fifteen colours a company can give. */
 const MAX_PER_COMPANY = 100;
 const BY_SIGN = "by_orgId_companyId_signColour";
 
@@ -80,44 +80,45 @@ export const companies = queryWithOrg({
     const found = [...(await listCompanies(ctx))].sort(
       (a, b) => a.order - b.order,
     );
+    // Those waiting for a colour come from this list too: it holds active
+    // customers only, so archived ones can never push one out.
+    const active = await ctx.tenantDb
+      .byIndex<Customer>("customers", "by_orgId_status_normalizedName", [
+        { field: "status", value: "ACTIVE" },
+      ])
+      .upTo(MAX_LISTED_CUSTOMERS);
     const groups = await Promise.all(
       found.map(async (company) => {
-        const ofCompany = { field: "companyId", value: company._id };
-        // At most one active customer per colour, so this is never cut off.
+        // Archiving frees the colour, so every coloured row is active.
         const coloured = await ctx.tenantDb
-          .byIndex<Customer>("customers", BY_SIGN, [ofCompany], {
-            field: "signColour",
-            lower: { value: 1, inclusive: true },
-          })
+          .byIndex<Customer>(
+            "customers",
+            BY_SIGN,
+            [{ field: "companyId", value: company._id }],
+            { field: "signColour", lower: { value: 1, inclusive: true } },
+          )
           .take(MAX_PER_COMPANY);
-        const without = await ctx.tenantDb
-          .byIndex<Customer>("customers", BY_SIGN, [
-            ofCompany,
-            { field: "signColour", value: undefined, missing: true },
-          ])
-          .take(MAX_PER_COMPANY);
+        const without = active.rows.filter(
+          (customer) =>
+            customer.companyId === company._id &&
+            customer.signColour === undefined,
+        );
         return {
           companyId: company._id,
           code: company.code,
           name: company.name,
           colour: company.colour,
           version: company.version,
-          customers: [...coloured, ...without]
-            .filter((customer) => customer.status === "ACTIVE")
-            .map(row),
+          customers: [...coloured, ...without].map(row),
         };
       }),
     );
-    const active = await ctx.tenantDb
-      .byIndex<Customer>("customers", "by_orgId_status_normalizedName", [
-        { field: "status", value: "ACTIVE" },
-      ])
-      .upTo(MAX_LISTED_CUSTOMERS);
     return {
       companies: groups,
       others: active.rows
         .filter((customer) => customer.companyId === undefined)
         .map(row),
+      /** Some are not listed, here or among a company's waiting ones. */
       moreCustomers: active.truncated,
     };
   },

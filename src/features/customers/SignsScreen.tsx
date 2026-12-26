@@ -2,13 +2,14 @@
 
 import { Ban, Pencil, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { api } from "../../../convex/_generated/api";
 import { Sign } from "@/components/signs/Sign";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/IconButton";
+import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { TabList, tabPanelProps } from "@/components/ui/Tabs";
 import { useCan } from "@/hooks/useCan";
@@ -64,6 +65,9 @@ function Companies({ board }: { readonly board: SignBoard }) {
   );
   return (
     <div className="space-y-3">
+      {board.moreCustomers ? (
+        <Notice tone="warning" title={t("moreCustomers")} />
+      ) : null}
       {company ? (
         <>
           <div className="flex items-center gap-1">
@@ -185,8 +189,15 @@ function Tiles({
                   decorative
                 />
               )}
-              <span className="line-clamp-2 w-full wrap-anywhere">
-                {customer.name}
+              {/* A part between spaces stays whole unless it is wider than the tile:
+                  the browser's Thai dictionary cuts words it does not know. */}
+              <span className="line-clamp-2 w-full wrap-break-word">
+                {customer.name.split(" ").map((part, index) => (
+                  <Fragment key={index}>
+                    {index ? " " : null}
+                    <span className="inline-block max-w-full">{part}</span>
+                  </Fragment>
+                ))}
               </span>
             </>
           );

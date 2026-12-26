@@ -504,6 +504,11 @@ export const UNIQUENESS_CONTRACTS: readonly UniquenessContract[] = [
   { table: "warehouses", key: ["orgId", "code"], condition: ALWAYS },
   { table: "customers", key: ["orgId", "code"], condition: ALWAYS },
   {
+    table: "customers",
+    key: ["orgId", "companyId", "signColour"],
+    condition: whenPresent("companyId", "signColour"),
+  },
+  {
     table: "customerTags",
     key: ["orgId", "normalizedName"],
     condition: ALWAYS,
