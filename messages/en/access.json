@@ -212,6 +212,7 @@
       }
     },
     "approvals": {
+      "seeAll": "See everything that waits for you",
       "heading": "Pending approvals",
       "summary": "Sensitive role edits and assignments require a second administrator within 48 hours.",
       "tableLabel": "Pending role change approvals",

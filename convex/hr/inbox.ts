@@ -27,10 +27,12 @@ import {
 } from "../lib/tenantFunctions";
 import {
   inboxRanges,
+  waitingElsewhere,
   type InboxRange,
   type InboxRow,
   type StoredRow,
 } from "./inboxSources";
+import { INBOX_SOURCES, inboxOutcome } from "./inboxOutcome";
 import { hrListInput, hrPageArgs } from "./pagination";
 import { businessToday } from "./requestReads";
 
@@ -247,5 +249,37 @@ export const count = queryWithOrg({
           ? found.length
           : ("UNKNOWN" as const);
     return { ok: true as const, waiting };
+  },
+});
+
+/**
+ * What became of an item that left the list while the actor was deciding it:
+ * who decided, what and when. Whoever may not read the record learns nothing.
+ */
+export const outcome = queryWithOrg({
+  args: {
+    source: v.union(...INBOX_SOURCES.map((source) => v.literal(source))),
+    id: v.string(),
+    /** The version the actor saw; the same one means nobody decided. */
+    version: v.optional(v.number()),
+  },
+  returns: v.any(),
+  permissionCode: HR_PERMISSION.selfAccess,
+  target: { table: "hrRequestAssignments" },
+  handler: async (ctx, args) =>
+    await inboxOutcome(ctx, args.source, args.id, args.version),
+});
+
+/** Requests HR may move to another person, and who they wait for now. */
+export const elsewhere = queryWithOrg({
+  args: today,
+  returns: v.any(),
+  permissionCode: HR_PERMISSION.requestsManage,
+  target: { table: "hrRequests" },
+  handler: async (ctx, args) => {
+    const day = businessToday(ctx, args.today);
+    return day.ok
+      ? { ok: true as const, ...(await waitingElsewhere(ctx, day.today)) }
+      : day;
   },
 });

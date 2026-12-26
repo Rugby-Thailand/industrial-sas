@@ -57,6 +57,7 @@ export const HR_ROUTES = Object.freeze({
   hrPayslips: "/hr/payslips",
   hrPayslipImport: "/hr/payslips/import",
   hrFrozenPeriods: "/hr/time/periods",
+  hrApprovals: "/hr/approvals",
   hrReview: "/hr/review",
   hrEmployees: "/hr/employees",
   hrPeriods: "/hr/periods",
@@ -91,11 +92,13 @@ const STAND_INS = Object.freeze({
     labelKey: "hrTeam",
     permissionCodes: [HR_CODES.review],
   },
-  // PR 13: /hr/approvals, for [review, requests] with permissionMode "ANY"
+  // Shown to stand-ins and named approvers too, while something waits for
+  // them (`useVisibleNavigation`).
   "hr.approvals": {
-    href: HR_ROUTES.hrLeaveReview,
+    href: HR_ROUTES.hrApprovals,
     labelKey: "hrApprovals",
-    permissionCodes: [HR_CODES.review],
+    permissionCodes: [HR_CODES.review, HR_CODES.requests],
+    permissionMode: "ANY",
   },
   // PR 24: /hr/payroll, called "Payroll" for people who may read salaries
   "hr.payroll": {
@@ -182,6 +185,7 @@ export const HR_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
     kind: "PAGE",
     module: "hr",
     ...STAND_INS["hr.approvals"],
+    covers: [HR_ROUTES.hrLeaveReview],
     menuLabelKey: "menu.approvals",
     aliases: ["รออนุมัติ", "อนุมัติ", "approvals", "approve"],
     menu: true,

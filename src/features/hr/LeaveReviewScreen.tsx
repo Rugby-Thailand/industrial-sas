@@ -16,6 +16,7 @@ import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SectionHeader } from "@/components/ui/SectionHeader";
+import { TextLink } from "@/components/ui/TextLink";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { HR_CODES, ROUTES } from "@/lib/navigation";
 import {
@@ -39,7 +40,9 @@ export function HrLeaveReviewScreen() {
         title={t("reviewTitle")}
         helpText={t("reviewSummary")}
         {...back}
-      />
+      >
+        <TextLink href={ROUTES.hrApprovals}>{t("seeAll")}</TextLink>
+      </PageHeader>
       <HrGate code={HR_CODES.review}>
         <ReviewContent />
       </HrGate>

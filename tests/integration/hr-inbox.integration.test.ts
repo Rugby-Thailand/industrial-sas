@@ -5,280 +5,20 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Id } from "../../convex/_generated/dataModel";
-import * as approvalFlows from "../../convex/hr/approvalFlows";
 import * as inbox from "../../convex/hr/inbox";
-import * as leave from "../../convex/hr/leave";
 import * as requestReads from "../../convex/hr/requestReads";
 import * as requests from "../../convex/hr/requests";
-import { thailandDefaults } from "../../convex/model/hr/policy";
-import { hrRequestId, hrWorld, ready, saved } from "../fixtures/hr-backend";
-import { memberChanges } from "../fixtures/hr-members";
+import { hrRequestId, saved } from "../fixtures/hr-backend";
+import { ids, inboxClock, inboxWorld, TODAY } from "../fixtures/hr-inbox";
 import { at, dec } from "../fixtures/hr-time";
 import { measured } from "../fixtures/query-read-stats";
 
-type Row = {
-  source: "REQUEST" | "LEAVE" | "CORRECTION" | "ACCESS";
-  id: string;
-  submittedAt: number;
-};
-type Answer = {
-  ok: true;
-  status: "ready" | "scanning" | "reset";
-  page: Row[];
-  isDone: boolean;
-  continueCursor: string;
-  scanCursor?: string;
-};
-const TODAY = dec(22);
-
-beforeEach(() => {
-  vi.useFakeTimers({ toFake: ["Date"] });
-  vi.setSystemTime(at(22, 10));
-});
+beforeEach(inboxClock);
 afterEach(() => vi.useRealTimers());
-
-async function fixture() {
-  const hr = await hrWorld({
-    "hr/approvalFlows": approvalFlows,
-    "hr/inbox": inbox,
-    "hr/leave": leave,
-    "hr/requestReads": requestReads,
-    "hr/requests": requests,
-  });
-  const { world, call } = hr;
-  const boss = await hr.member("boss", "HR_SUPERVISOR");
-  const helper = await hr.member("helper");
-  const staff = await hr.member("staff");
-  await hr.employee("B001", { userId: boss.userId });
-  await hr.employee("H001", { userId: helper.userId });
-  const staffId = await hr.employee("E001", {
-    userId: staff.userId,
-    supervisorUserId: boss.userId,
-  });
-  const siteA = world.warehouses.alphaA as Id<"warehouses">;
-  const siteB = world.warehouses.alphaB as Id<"warehouses">;
-  const orgId = world.orgA;
-  let clock = 0;
-  /** Later rows were asked for later, whatever their kind. */
-  const asked = () => at(1, 8) + ++clock * 60_000;
-
-  const policyVersionId = await world.t.run((ctx) =>
-    ctx.db.insert("hrPolicyVersions", {
-      orgId,
-      capability: "LEAVE",
-      config: thailandDefaults(),
-      effectiveDate: "2026-01-01",
-      version: 1,
-      draftVersion: 1,
-      preset: "TEST",
-      coverageConfirmed: true,
-      existingBenefitsReviewed: true,
-      activatedAt: 0,
-      activatedByUserId: world.userA,
-    }),
-  );
-
-  /** A waiting request with one step, for these people or for HR. */
-  const request = (
-    approvers: readonly Id<"users">[] | "HR",
-    fields: {
-      employeeId?: Id<"hrEmployees">;
-      warehouseId?: Id<"warehouses">;
-    } = {},
-  ) =>
-    world.t.run(async (ctx) => {
-      const submittedAt = asked();
-      const warehouseId = fields.warehouseId ?? siteA;
-      const requestId = await ctx.db.insert("hrRequests", {
-        orgId,
-        number: `OF-202612-${String(clock).padStart(4, "0")}`,
-        kind: "OFFSITE",
-        employeeId: fields.employeeId ?? staffId,
-        warehouseId,
-        submittedByUserId: staff.userId,
-        status: "PENDING",
-        fromDate: dec(28),
-        toDate: dec(28),
-        reason: "Visit",
-        details: { kind: "OFFSITE", place: "HOME", from: dec(28), to: dec(28) },
-        attachmentIds: [],
-        steps: [
-          {
-            label: approvers === "HR" ? "HR" : "USERS",
-            lane: approvers === "HR" ? "HR" : "USERS",
-            approverUserIds: approvers === "HR" ? [] : [...approvers],
-          },
-        ],
-        currentStep: 0,
-        revision: 1,
-        version: 1,
-        history: [],
-        submittedAt,
-        updatedAt: submittedAt,
-      });
-      for (const approverKey of approvers === "HR" ? ["HR"] : approvers)
-        await ctx.db.insert("hrRequestAssignments", {
-          orgId,
-          requestId,
-          kind: "OFFSITE",
-          approverKey,
-          purpose: "DECISION",
-          submittedAt,
-          warehouseId,
-        });
-      return requestId;
-    });
-  const leaveRequest = (
-    employeeId: Id<"hrEmployees">,
-    fields: object = {},
-  ): Promise<Id<"hrLeaveRequests">> =>
-    world.t.run((ctx) => {
-      const submittedAt = asked();
-      return ctx.db.insert("hrLeaveRequests", {
-        orgId,
-        employeeId,
-        warehouseId: siteA,
-        type: "SICK",
-        from: dec(28),
-        to: dec(28),
-        dates: [dec(28)],
-        days: 1,
-        paidDays: 1,
-        payPercent: 100,
-        reason: "Operation",
-        policyVersionId,
-        policyConfig: thailandDefaults(),
-        status: "PENDING",
-        version: 1,
-        history: [],
-        daySnapshots: [],
-        submittedAt,
-        updatedAt: submittedAt,
-        ...fields,
-      });
-    });
-  const correction = (employeeId: Id<"hrEmployees">) =>
-    world.t.run(async (ctx) => {
-      const submittedAt = asked();
-      const dayId = await ctx.db.insert("hrAttendanceDays", {
-        orgId,
-        employeeId,
-        warehouseId: siteA,
-        businessDate: dec(21),
-        plan: {
-          kind: "SCHEDULED",
-          startAt: at(21, 8),
-          endAt: at(21, 17),
-          breakMinutes: 60,
-        },
-        clockInAt: at(21, 8, 2),
-        open: false,
-        revision: 1,
-        createdAt: 0,
-        updatedAt: 0,
-      });
-      return await ctx.db.insert("hrCorrectionRequests", {
-        orgId,
-        dayId,
-        employeeId,
-        warehouseId: siteA,
-        businessDate: dec(21),
-        status: "PENDING",
-        proposedStartAt: at(21, 8, 2),
-        proposedEndAt: at(21, 17, 30),
-        reason: "Forgot",
-        baseRevision: 1,
-        version: 1,
-        submittedByUserId: staff.userId,
-        submittedAt,
-        history: [],
-      });
-    });
-  const accessChange = (
-    requestedByUserId: Id<"users">,
-    requestedAt = at(22, 9),
-  ) =>
-    world.t.run(async (ctx) => {
-      const role = await ctx.db.query("roles").first();
-      return await ctx.db.insert("roleChangeApprovals", {
-        orgId,
-        kind: "ROLE_EDIT",
-        roleId: role!._id,
-        requestedByUserId,
-        requestedAt,
-        expiresAt: requestedAt + 48 * 3_600_000,
-        status: "PENDING",
-        addedCodes: ["hr.payroll.read"],
-      });
-    });
-
-  const page = async (subject: string, args: object = {}) =>
-    ready(
-      (await call(subject, inbox.page, { today: TODAY, ...args })) as Answer,
-    );
-  return {
-    ...hr,
-    ...memberChanges(world),
-    boss,
-    helper,
-    staff,
-    staffId,
-    siteA,
-    siteB,
-    request,
-    leaveRequest,
-    correction,
-    accessChange,
-    page,
-    /** Every row, how many requests it took, and how many found nothing yet. */
-    all: async (subject: string, first: object = {}) => {
-      const rows: Row[] = [];
-      let next: object = first;
-      let looking = 0;
-      for (let asks = 1; asks < 60; asks += 1) {
-        const answer = await page(subject, next);
-        expect(answer.status).not.toBe("reset");
-        rows.push(...answer.page);
-        if (answer.isDone) return { rows, looking, asks };
-        if (answer.status === "scanning") {
-          // Nothing yet is never shown as an empty list.
-          expect(answer.page).toEqual([]);
-          looking += 1;
-          next = { ...next, scanCursor: answer.scanCursor };
-        } else next = { ...first, cursor: answer.continueCursor };
-      }
-      throw new Error("the inbox did not end");
-    },
-    waiting: async (subject: string) =>
-      (
-        ready(
-          (await call(subject, inbox.count, { today: TODAY })) as {
-            ok: true;
-            waiting: unknown;
-          },
-        ) as { waiting: unknown }
-      ).waiting,
-    standIn: async (
-      kinds?: ("TIME" | "LEAVE" | "OFFSITE" | "OVERTIME")[],
-      toDate = TODAY,
-    ) =>
-      saved(
-        await call(boss.subject, approvalFlows.createDelegation, {
-          requestId: hrRequestId(),
-          delegateUserId: helper.userId,
-          fromDate: TODAY,
-          toDate,
-          reason: "Away",
-          ...(kinds ? { kinds } : {}),
-        }),
-      ),
-  };
-}
-const ids = (rows: readonly Row[]) => rows.map((row) => row.id);
 
 describe("one list from four sources", () => {
   it("shows a supervisor who is also HR everything once, oldest first", async () => {
-    const f = await fixture();
+    const f = await inboxWorld();
     const outsider = await f.employee("X001");
     const access = await f.member("access", "HR_ADMIN");
     const change = await f.accessChange(access.userId, at(1, 0));
@@ -311,13 +51,14 @@ describe("one list from four sources", () => {
         requestedByName: "access",
         expiresAt: at(3, 0),
         addedCodes: ["hr.payroll.read"],
+        blockedBy: null,
       },
       {
         source: "REQUEST",
         kind: "OFFSITE",
         purpose: "DECISION",
         version: 1,
-        onBehalfOf: null,
+        standsInFor: null,
         employee: { code: "E001" },
         details: { place: "HOME" },
       },
@@ -351,7 +92,7 @@ describe("one list from four sources", () => {
   });
 
   it("offers nobody their own requests, leave, time or access change", async () => {
-    const f = await fixture();
+    const f = await inboxWorld();
     await f.onlyCodes(f.staff.userId, [
       "hr.self.access",
       "hr.team.review",
@@ -371,8 +112,40 @@ describe("one list from four sources", () => {
     expect(await f.waiting(f.staff.subject)).toBe(0);
   });
 
+  it("says why an access change can only be turned down", async () => {
+    const f = await inboxWorld();
+    const asker = await f.member("asker", "HR_ADMIN");
+    const roleOf = (userId: Id<"users">) =>
+      f.world.t.run(async (ctx) => {
+        const member = await ctx.db
+          .query("memberships")
+          .filter((q) => q.eq(q.field("userId"), userId))
+          .first();
+        const held = await ctx.db
+          .query("membershipRoles")
+          .filter((q) => q.eq(q.field("membershipId"), member!._id))
+          .first();
+        return held!.roleId;
+      });
+    await f.onlyCodes(f.boss.userId, ["hr.self.access", "access.roles.manage"]);
+    const changes = [
+      [await f.accessChange(asker.userId, at(22, 7)), "SELF_ESCALATION"],
+      [await f.accessChange(asker.userId, at(22, 8)), "REQUESTER_HOLDS_ROLE"],
+    ] as const;
+    const roles = [await roleOf(f.boss.userId), await roleOf(asker.userId)];
+    await f.world.t.run(async (ctx) => {
+      for (const [index, [id]] of changes.entries())
+        await ctx.db.patch("roleChangeApprovals", id, {
+          roleId: roles[index]!,
+        });
+    });
+    expect((await f.page(f.boss.subject)).page).toMatchObject(
+      changes.map(([id, blockedBy]) => ({ id, blockedBy })),
+    );
+  });
+
   it("follows each row's own rule: a flow's step, Team review, the reach", async () => {
-    const f = await fixture();
+    const f = await inboxWorld();
     const steps = (lane: "HR" | "USERS", users: Id<"users">[] = []) => ({
       steps: [{ label: lane, lane, approverUserIds: users }],
       currentStep: 0,
@@ -400,7 +173,7 @@ describe("one list from four sources", () => {
 
 describe("paging", () => {
   it("lists more than 100 waiting requests once each, in order", async () => {
-    const f = await fixture();
+    const f = await inboxWorld();
     const expected: string[] = [];
     for (let index = 0; index < 120; index += 1)
       expected.push(
@@ -419,7 +192,7 @@ describe("paging", () => {
   });
 
   it("keeps rows asked for at the same moment apart", async () => {
-    const f = await fixture();
+    const f = await inboxWorld();
     for (let index = 0; index < 45; index += 1)
       await f.request([f.boss.userId]);
     await f.world.t.run(async (ctx) => {
@@ -434,7 +207,7 @@ describe("paging", () => {
   });
 
   it("goes on looking through 200 rows of others before one of theirs", async () => {
-    const f = await fixture();
+    const f = await inboxWorld();
     const outsider = await f.employee("X001");
     for (let index = 0; index < 200; index += 1) await f.correction(outsider);
     const mine = await f.correction(f.staffId);
@@ -459,7 +232,7 @@ describe("paging", () => {
   });
 
   it("skips nothing and repeats nothing when somebody else decides between pages", async () => {
-    const f = await fixture();
+    const f = await inboxWorld();
     const other = await f.member("other");
     const expected: Id<"hrRequests">[] = [];
     for (let index = 0; index < 30; index += 1)
@@ -486,7 +259,7 @@ describe("paging", () => {
   });
 
   it("starts again when a workplace is lost between pages", async () => {
-    const f = await fixture();
+    const f = await inboxWorld();
     await f.onlyCodes(f.boss.userId, ["hr.self.access", "hr.requests.manage"]);
     await f.onlySites(f.boss.userId, [f.siteA, f.siteB]);
     const elsewhere = await f.employee("X001", { warehouseId: f.siteB });
@@ -505,7 +278,7 @@ describe("paging", () => {
   });
 
   it("takes a cursor only from the same person, and only an intact one", async () => {
-    const f = await fixture();
+    const f = await inboxWorld();
     for (let index = 0; index < 25; index += 1)
       await f.request([f.boss.userId, f.helper.userId]);
     const { continueCursor } = await f.page(f.boss.subject);
@@ -527,7 +300,7 @@ describe("paging", () => {
 
 describe("a stand-in", () => {
   it("sees what they decide for the person away, by kind, and says for whom", async () => {
-    const f = await fixture();
+    const f = await inboxWorld();
     const visit = await f.request([f.boss.userId]);
     const away = await f.leaveRequest(f.staffId);
     const time = await f.correction(f.staffId);
@@ -537,7 +310,9 @@ describe("a stand-in", () => {
     await f.standIn(["LEAVE", "OFFSITE"]);
     const { page } = await f.page(f.helper.subject);
     expect(ids(page)).toEqual([visit, away, time]);
-    expect(page[0]).toMatchObject({ onBehalfOf: "boss" });
+    expect(page[0]).toMatchObject({
+      standsInFor: { name: "boss", until: TODAY },
+    });
     expect(await f.waiting(f.helper.subject)).toBe(3);
     // Overtime alone would not have covered the visit.
     await f.world.t.run(async (ctx) => {
@@ -550,7 +325,7 @@ describe("a stand-in", () => {
   });
 
   it("cannot go on reading with the date of a day they stood in", async () => {
-    const f = await fixture();
+    const f = await inboxWorld();
     await f.request([f.boss.userId]);
     await f.standIn();
     const read = (today: string) =>
@@ -578,7 +353,7 @@ describe("a stand-in", () => {
 describe("what the count reads", () => {
   /** Read as the fixture's own user, who gets exactly these codes. */
   const tables = async (
-    f: Awaited<ReturnType<typeof fixture>>,
+    f: Awaited<ReturnType<typeof inboxWorld>>,
     codes: readonly string[],
   ) => {
     await f.onlyCodes(f.world.userA, codes);
@@ -590,7 +365,7 @@ describe("what the count reads", () => {
     ].filter((table) => (stats.ranges[table] ?? 0) > 0);
   };
   const saveFlow = async (
-    f: Awaited<ReturnType<typeof fixture>>,
+    f: Awaited<ReturnType<typeof inboxWorld>>,
     node: { type: "SUPERVISOR" } | { type: "USERS"; userIds: Id<"users">[] },
   ) => {
     await f.world.t.run(async (ctx) => {
@@ -610,7 +385,7 @@ describe("what the count reads", () => {
   };
 
   it("leaves leave, time and access alone for ordinary staff", async () => {
-    const f = await fixture();
+    const f = await inboxWorld();
     const staff = ["hr.self.access"];
     expect(await tables(f, staff)).toEqual([]);
     await saveFlow(f, { type: "SUPERVISOR" });
@@ -629,7 +404,7 @@ describe("what the count reads", () => {
   });
 
   it("still lists leave for somebody who has left the post that named them", async () => {
-    const f = await fixture();
+    const f = await inboxWorld();
     await saveFlow(f, { type: "SUPERVISOR" });
     const id = await f.leaveRequest(f.staffId, {
       steps: [
