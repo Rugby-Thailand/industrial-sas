@@ -255,6 +255,8 @@ it("keeps a refused row and its reason, and saves over the newer version next", 
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "This changed while you were editing",
   );
+  // The reason shows a moment before the row lets go of the old version.
+  await act(async () => {});
   expect(radio("OT: Team lead")).toBeChecked();
   fireEvent.click(saveButton());
   await waitFor(() => expect(state.save).toHaveBeenCalledTimes(2));

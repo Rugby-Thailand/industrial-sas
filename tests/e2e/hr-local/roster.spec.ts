@@ -54,7 +54,7 @@ test("roster fixed shift UI saves and reloads while pristine Cancel consumes its
   await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(dialog).toBeHidden();
   await page.goBack();
-  await expect(page).toHaveURL(new RegExp(`${origin.replace(/[?]/g, "\\?")}$`));
+  await expect(page).toHaveURL(origin);
 });
 
 test("the week sets a shift, Off and Usual, undoes one, and lets go of a day that was recorded meanwhile", async ({
