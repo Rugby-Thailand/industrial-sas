@@ -72,10 +72,11 @@ export function PayRunCheck({
   return (
     <div className="space-y-5">
       <PaySteps current={payStep(run, true)} />
-      <div className="space-y-1 empty:hidden">
+      <div className="space-y-1">
         {run.work ? <Working run={run} work={work} /> : null}
         <Standing run={run} work={work} />
         {approved ? <PaymentCount run={run} paymentsOn={paymentsOn} /> : null}
+        <PayDay run={run} work={work} />
       </div>
       {work.pending ? null : (
         <WriteFeedback
@@ -84,9 +85,8 @@ export function PayRunCheck({
           onRetry={() => void work.retry()}
         />
       )}
-      <PayDay run={run} work={work} />
       {approved ? null : <WithdrawnBankFile files={run.bankFiles} />}
-      <UnpaidDays run={run} work={work} />
+      {approved ? null : <UnpaidDays run={run} work={work} />}
       {access.shown === null ? (
         <PayLock
           access={access}
@@ -109,6 +109,8 @@ export function PayRunCheck({
           hasFund={hasFund}
         />
       ) : null}
+      {/* All of it is decided by now: kept to be looked up. */}
+      {approved ? <UnpaidDays run={run} work={work} /> : null}
       {run.status === "CALCULATED" ? <Again run={run} work={work} /> : null}
     </div>
   );

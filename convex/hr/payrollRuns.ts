@@ -194,7 +194,12 @@ async function calculateStep(ctx: TenantFunctionContext, run: Run, work: Work) {
     const result = await evaluateEmployee(ctx, run, reads, employee);
     await noteUnpaid(ctx, run, employee, result?.before ?? null);
     if (result?.row === undefined) {
-      await addGone(ctx, last, changes, employee);
+      // A run for chosen people leaves nobody else out of anything.
+      if (
+        run.employeeIds === undefined ||
+        run.employeeIds.includes(employee._id)
+      )
+        await addGone(ctx, last, changes, employee);
       if (result?.notice === undefined) continue;
       if (notices.length < MAX_NOTICES) notices.push(result.notice);
       else noticesMore += 1;

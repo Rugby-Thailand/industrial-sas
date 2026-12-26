@@ -366,6 +366,23 @@ describe("paying them in a run of their own", () => {
     // The company's own dates do not move because of it.
     expect((await f.monthOf("2026-12")).runs).toHaveLength(1);
   });
+
+  it("compare a run of its own with last month for its people only", async () => {
+    const f = await world();
+    const late = await f.person("E002", { employmentStartDate: "2026-12-07" });
+    await f.months(f.paid, late);
+    await f.approved();
+    await f.approved({ payMonth: "2026-12", excludedEmployeeIds: [late] });
+    const own = await f.calculated({
+      payMonth: "2026-12",
+      employeeIds: [late],
+    });
+    const run = (await f.monthOf("2026-12")).own.find(
+      (one: { _id: string }) => one._id === own,
+    );
+    // Nobody expects the others in it, though November paid them.
+    expect(run).toMatchObject({ changes: { changed: 1, gone: [] } });
+  });
 });
 
 it("asks again after the run for these people was dropped", async () => {
