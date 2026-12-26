@@ -498,6 +498,7 @@
   "hr/self:today": "public",
   "hr/selfPeriods:detail": "public",
   "hr/selfPeriods:list": "public",
+  "hr/settingsOverview:current": "public",
   "hr/setup:accessMembers": "public",
   "hr/setup:accessMembersPage": "public",
   "hr/setup:deleteHoliday": "public",

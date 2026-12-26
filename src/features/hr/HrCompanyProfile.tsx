@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery } from "@/lib/convex/react";
-import { Building2, Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId, useState, type FormEvent } from "react";
 
@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/Notice";
-import { Panel } from "@/components/ui/Panel";
+import { SectionHeader } from "@/components/ui/SectionHeader";
 import { IconButton } from "@/components/ui/IconButton";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { FOCUS_TARGET_IDS } from "@/lib/navigation";
@@ -34,7 +34,6 @@ import {
   type FieldErrors,
 } from "./HrOrgShared";
 import { HrQueryState, useHrError, WriteFeedback } from "./HrShared";
-import { SettingsHeading } from "./HrSettingsHeading";
 import { useHrWrite, type HrWriteState } from "./useHrWrite";
 
 interface BankAccount {
@@ -92,16 +91,15 @@ export function CompanyProfilePanel() {
   const id = useId();
   const outcome = useQuery(hrRefs.companyProfile, {});
   return (
-    <Panel
+    <section
       id={FOCUS_TARGET_IDS.company}
       aria-labelledby={`${id}-title`}
-      className="space-y-4 xl:col-span-2"
+      className="min-w-0 space-y-4"
     >
-      <SettingsHeading
+      <SectionHeader
         id={`${id}-title`}
-        icon={<Building2 aria-hidden="true" className="size-5" />}
         title={t("company")}
-        description={t("companyIntro")}
+        helpText={t("companyIntro")}
       />
       <HrQueryState outcome={outcome}>
         {() => {
@@ -110,7 +108,7 @@ export function CompanyProfilePanel() {
           return <CompanyForm titleId={`${id}-title`} profile={profile} />;
         }}
       </HrQueryState>
-    </Panel>
+    </section>
   );
 }
 

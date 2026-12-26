@@ -29,8 +29,7 @@
     "src/features/hr/EmployeesScreen.tsx": 1095,
     "src/features/hr/PeriodDetailScreen.tsx": 1486,
     "src/features/purchasing/PurchaseOrderDetail.tsx": 1217,
-    "src/features/purchasing/PurchasingSettings.tsx": 1841,
-    "src/lib/navigation.ts": 1014
+    "src/features/purchasing/PurchasingSettings.tsx": 1841
   },
   "backendImports": [
     "convex/finishedGoods/batchManagement.ts → convex/customers/warehouseScope.ts",

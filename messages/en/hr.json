@@ -558,8 +558,6 @@
       "date": "Date"
     },
     "settings": {
-      "title": "HR settings",
-      "summary": "Company, organization, site holidays, access and pilot policy.",
       "holidays": "Workplace holidays",
       "holidaysIntro": "Holidays are nonworking days, not absence.",
       "site": "Workplace",
@@ -1026,12 +1024,6 @@
       }
     },
     "policy": {
-      "title": "Company HR policies",
-      "summary": "Review Thai defaults, save a draft, then activate each workflow separately.",
-      "capability": "Workflow",
-      "LEAVE": "Leave",
-      "ANNOUNCEMENTS": "Announcements",
-      "PAYSLIPS": "Payslips",
       "active": "Active policy version {version}",
       "inactive": "Not activated — employees continue using the company’s existing HR process.",
       "effectiveDate": "Effective from",
@@ -1736,8 +1728,6 @@
     "shifts": {
       "title": "Shifts",
       "summary": "Named fixed shifts for one site. Assigned dates keep the shift as it was when assigned.",
-      "settingsTitle": "Shifts and roster",
-      "settingsIntro": "Define named fixed shifts and plan them for employees by date.",
       "chooseSite": "Choose a workplace",
       "chooseSiteHint": "Shifts and rosters belong to one workplace.",
       "noSites": "No workplaces available",
@@ -1899,6 +1889,72 @@
           "OTHER": "locked"
         }
       }
+    },
+    "settingsPages": {
+      "list": "Settings",
+      "row": {
+        "late": "Late and absent",
+        "approvals": "Approval steps",
+        "requests": "Request types",
+        "places": "Clock places",
+        "overtime": "OT rules",
+        "leavers": "When people leave",
+        "rest": "Company and the rest",
+        "company": "Company and branches",
+        "organization": "Departments and positions",
+        "holidays": "Holidays",
+        "shifts": "Shift names and times",
+        "leave": "Leave rules",
+        "notices": "Notices",
+        "payslips": "Payslips",
+        "reminders": "Clock reminders",
+        "documents": "Document numbers",
+        "devices": "Fingerprint devices",
+        "access": "Basic roles",
+        "policy": "System facts"
+      },
+      "set": "Set",
+      "todo": "To do",
+      "notOn": "Not on yet",
+      "off": "Off",
+      "inUseFrom": "In use from {date}",
+      "minutes": "{amount} min",
+      "hours": "{amount} h",
+      "times": "{rate}×",
+      "choice": {
+        "LEAD": "Team lead",
+        "HR": "HR",
+        "LEAD_HR": "Lead, then HR",
+        "CUSTOM": "Custom"
+      },
+      "stepsMixed": "Different for each type",
+      "stepsMoney": "{work} · Money: {money}",
+      "stepsDepartments": "{count, plural, one {# department differs} other {# departments differ}}",
+      "value": {
+        "access": "Staff and Team lead",
+        "rest": "Holidays, departments, leave, devices",
+        "late": "Late after {time}",
+        "absent": "absent after {time}",
+        "requests": "{on} of {total} on",
+        "places": "Every workplace is set",
+        "noPlace": "No clock place yet",
+        "placeMissing": "{site} missing",
+        "placesMissing": "{count, plural, one {# workplace missing} other {# workplaces missing}}",
+        "legalRates": "The legal minimum",
+        "overtime": "on a day off {rate}",
+        "leavers": "{count, plural, one {Access closes # day after} other {Access closes # days after}}",
+        "leaversSameDay": "Access closes the same day",
+        "noCompany": "No company details yet",
+        "branches": "{count, plural, one {# branch} other {# branches}}",
+        "departments": "{count, plural, one {# department} other {# departments}}",
+        "positions": "{count, plural, one {# position} other {# positions}}",
+        "shifts": "{count, plural, one {# shift} other {# shifts}}",
+        "noHoliday": "No holiday ahead",
+        "remindIn": "No clock-in for {time}",
+        "remindOut": "no clock-out for {time}",
+        "devices": "{count, plural, =0 {None} one {# device} other {# devices}}"
+      },
+      "title": "Settings"
     }
   }
 }

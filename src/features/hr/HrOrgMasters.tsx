@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery } from "@/lib/convex/react";
-import { Network, Pencil, Plus } from "lucide-react";
+import { Pencil, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   useId,
@@ -26,7 +26,6 @@ import {
 } from "@/components/ui/dialog";
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/input";
-import { Panel } from "@/components/ui/Panel";
 import { FormSelect } from "@/components/ui/FormSelect";
 import { ListRow, RowList } from "@/components/ui/ListRow";
 import { IconButton } from "@/components/ui/IconButton";
@@ -49,7 +48,6 @@ import {
   type HrPageRow,
 } from "./HrPagedList";
 import { HrQueryState, WriteFeedback } from "./HrShared";
-import { SettingsHeading } from "./HrSettingsHeading";
 import { useHrWrite, type HrWriteState } from "./useHrWrite";
 
 type Kind = "department" | "position" | "level";
@@ -66,7 +64,6 @@ const LIST_REFS = {
 /** Departments (with an optional manager), positions and levels. */
 export function OrganizationPanel() {
   const t = useTranslations("Hr.settings");
-  const id = useId();
   const outcomes = {
     department: useQuery(LIST_REFS.department, {}),
     position: useQuery(LIST_REFS.position, {}),
@@ -86,18 +83,8 @@ export function OrganizationPanel() {
           (row) => row.id === target.id,
         );
   return (
-    <Panel
-      id={FOCUS_TARGET_IDS.organization}
-      aria-labelledby={`${id}-title`}
-      className="space-y-5 xl:col-span-2"
-    >
-      <SettingsHeading
-        id={`${id}-title`}
-        icon={<Network aria-hidden="true" className="size-5" />}
-        title={t("organization")}
-        description={t("organizationIntro")}
-      />
-      <div className="grid gap-5 lg:grid-cols-3">
+    <section id={FOCUS_TARGET_IDS.organization} aria-label={t("organization")}>
+      <div className="grid gap-x-8 gap-y-6 lg:grid-cols-3">
         {KINDS.map((kind) => (
           <MasterList
             key={kind}
@@ -114,7 +101,7 @@ export function OrganizationPanel() {
         row={editing}
         onOpenChange={(next) => setTarget(next ? last.current : null)}
       />
-    </Panel>
+    </section>
   );
 }
 

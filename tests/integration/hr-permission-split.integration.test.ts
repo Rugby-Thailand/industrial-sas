@@ -49,9 +49,18 @@ const modules = Object.fromEntries(
     module,
   ]),
 );
+/** Functions written after the split, and the codes that open each. */
+const ADDED_SINCE: Readonly<Record<string, readonly string[]>> = {
+  "hr/settingsOverview:current": [
+    "hr.rules.manage",
+    "hr.schedule.manage",
+    "access.basicRoles.assign",
+  ],
+};
 const PUBLIC_FUNCTIONS = Object.entries(snapshotOf(modules))
   .filter(([, contract]) => contract.visibility === "public")
-  .map(([name]) => name);
+  .map(([name]) => name)
+  .filter((name) => !(name in ADDED_SINCE));
 /** Functions that got another name since, and the name they had. */
 const RENAMED: Readonly<Record<string, string>> = {
   "hr/memberAccess:accessMembers": "hr/setup:accessMembers",
@@ -232,10 +241,13 @@ async function tenant() {
    * The public HR functions that let this member in. A handler that fails
    * after its gate still let them in. Nothing it writes stays.
    */
-  const opened = async (subject: string) => {
+  const opened = async (
+    subject: string,
+    functions: readonly string[] = PUBLIC_FUNCTIONS,
+  ) => {
     const client = world.t.withIdentity({ subject, org_id: "org_fixture_a" });
     const names: string[] = [];
-    for (const name of PUBLIC_FUNCTIONS) {
+    for (const name of functions) {
       const [path, key] = name.split(":") as [string, string];
       const fn = modules[path]![key] as RuntimeFunction;
       // This one looks at the date to choose between Create and Update.
@@ -408,6 +420,20 @@ describe("each new code on its own", () => {
       "hr/roster:shifts",
     ]);
   });
+
+  it.each(NEW_CODES)(
+    "%s opens what was added since only by its gate",
+    async (code) => {
+      const t = await tenant();
+      const person = await t.member("person", [
+        await t.storedRole("single", [code]),
+      ]);
+      const added = Object.keys(ADDED_SINCE);
+      expect(await t.opened(person.subject, added)).toEqual(
+        added.filter((name) => ADDED_SINCE[name]!.includes(code)),
+      );
+    },
+  );
 
   it.each(NEW_CODES)(
     "%s opens its own functions and no other",

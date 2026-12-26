@@ -332,7 +332,7 @@ export const FEATURE_REGISTRY = {
     scope: "ORG",
     modules: [hr("roster"), hr("shiftPatterns"), hr("recalculate")],
     cells: { update: "hr.schedule.manage" },
-    alsoGates: { update: [hr("org")] },
+    alsoGates: { update: [hr("org"), hr("settingsOverview")] },
   },
   hrWarnings: {
     route: "/hr/employees",
@@ -374,6 +374,7 @@ export const FEATURE_REGISTRY = {
       hr("clockPlaces"),
       hr("clockDevices"),
       hr("claims"),
+      hr("settingsOverview"),
     ],
     cells: { update: "hr.rules.manage" },
   },
@@ -385,6 +386,7 @@ export const FEATURE_REGISTRY = {
     scope: "ORG",
     modules: [hr("memberAccess")],
     cells: { update: "access.basicRoles.assign" },
+    alsoGates: { update: [hr("settingsOverview")] },
   },
   hrPeriods: {
     route: "/hr/periods",

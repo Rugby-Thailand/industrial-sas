@@ -1,0 +1,66 @@
+import { SETTINGS_SECTIONS } from "../../convex/model/search/intent";
+
+type ParamReader = { get(name: string): string | null };
+
+/** The rules a company sets first: their rows are on the settings list. */
+export const SETTINGS_RULES = [
+  "late",
+  "approvals",
+  "requests",
+  "places",
+  "overtime",
+  "leavers",
+] as const;
+export type SettingsRule = (typeof SETTINGS_RULES)[number];
+
+/** The list behind the row "Company and the rest". */
+export const SETTINGS_REST = "rest";
+
+/** Pages behind that row. The ones search names come from its contract. */
+const REST_SECTIONS = [
+  ...SETTINGS_SECTIONS,
+  "company",
+  "branches",
+  "organization",
+  "leave",
+  "notices",
+  "payslips",
+  "reminders",
+  "documents",
+  "devices",
+] as const;
+
+export type HrSettingsSection =
+  SettingsRule | typeof SETTINGS_REST | (typeof REST_SECTIONS)[number];
+
+const SECTIONS: readonly string[] = [
+  ...SETTINGS_RULES,
+  SETTINGS_REST,
+  ...REST_SECTIONS,
+];
+
+/** The settings page `?section=` names, or null for the list itself. */
+export function readSettingsSection(
+  params: ParamReader,
+): HrSettingsSection | null {
+  const section = params.get("section");
+  return section !== null && SECTIONS.includes(section)
+    ? (section as HrSettingsSection)
+    : null;
+}
+
+/** The list a settings page belongs to, as its `section`; null is the first. */
+export const settingsParent = (
+  section: HrSettingsSection,
+): typeof SETTINGS_REST | null =>
+  (REST_SECTIONS as readonly string[]).includes(section) ? SETTINGS_REST : null;
+
+/** What a settings page keeps in its address besides its section. */
+export const SETTINGS_LIST_DEFAULTS = {
+  hsite: "",
+  hyear: "",
+  mq: "",
+} as const;
+
+export const settingsPath = (section: HrSettingsSection) =>
+  `/hr/settings?section=${section}`;

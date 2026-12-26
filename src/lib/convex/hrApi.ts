@@ -21,6 +21,7 @@ export const hrRefs = Object.freeze({
   applyRecalculation: clientRef(api.hr.recalculate.apply),
   requests: clientRef(api.hr.self.requests),
   requestDetail: clientRef(api.hr.self.requestDetail),
+  settingsOverview: clientRef(api.hr.settingsOverview.current),
   shortcutPreferences: clientRef(api.hr.preferences.current),
   saveShortcutPreferences: clientRef(api.hr.preferences.save),
   policyCurrent: clientRef(api.hr.policies.current),

@@ -42,7 +42,7 @@ vi.mock("@/components/providers/HrAccessProvider", () => ({
   }),
 }));
 vi.mock("next/navigation", () => ({
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams("section=holidays"),
 }));
 vi.mock("@/i18n/navigation", () => ({
   Link: (props: ComponentProps<"a">) => <a {...props} />,
@@ -57,7 +57,7 @@ import { HrSettingsScreen } from "./SettingsScreen";
 beforeEach(() => {
   vi.clearAllMocks();
   sessionStorage.clear();
-  window.history.replaceState(null, "", "/en/hr/settings");
+  window.history.replaceState(null, "", "/en/hr/settings?section=holidays");
 });
 
 const saved = {
