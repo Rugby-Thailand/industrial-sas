@@ -179,7 +179,7 @@ async function subjectOf(
     return own === null
       ? fail("HR_NOT_LINKED")
       : { employee: own, onBehalf: false };
-  const employee = (await holds(ctx, HR_PERMISSION.adminManage))
+  const employee = (await holds(ctx, HR_PERMISSION.requestsManage))
     ? await getEmployee(ctx, employeeId)
     : null;
   if (
@@ -506,7 +506,7 @@ async function decisionFacts(
   );
   if (conflicts === null) return null;
   const actorIsHr =
-    (await holds(ctx, HR_PERMISSION.adminManage)) &&
+    (await holds(ctx, HR_PERMISSION.requestsManage)) &&
     (await siteAllowed(ctx, await siteScope(ctx), employee.warehouseId));
   return {
     conflictedUserIds: conflicts,
@@ -821,7 +821,7 @@ export const reassign = mutationWithOrg({
     expectedVersion: v.number(),
   },
   returns: v.any(),
-  permissionCode: HR_PERMISSION.adminManage,
+  permissionCode: HR_PERMISSION.requestsManage,
   target: { table: "hrRequests" },
   handler: async (ctx, args) =>
     await hrCommand(ctx, {

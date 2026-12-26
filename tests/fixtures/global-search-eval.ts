@@ -15,7 +15,10 @@ import type {
   IntentContextFlags,
   ModelIntent,
 } from "../../convex/model/search/intent";
-import { HR_PERMISSION } from "../../convex/model/authorization/navigationPermissions";
+import {
+  HR_PERMISSION,
+  withRetiredHrAdmin,
+} from "../../convex/model/authorization/navigationPermissions";
 import { MODULE_ENTRY_PERMISSION } from "../../convex/model/home/quickMenu";
 import { NAVIGATION_PERMISSION } from "../../convex/model/authorization/navigationPermissions";
 import { readReferences } from "../../convex/model/search/references";
@@ -34,7 +37,8 @@ export const EVAL_TODAY = "2026-10-09";
 export type Persona = "EMPLOYEE" | "SUPERVISOR" | "ADMIN" | "STORAGE";
 
 const SELF = HR_PERMISSION.selfAccess;
-const ALL_HR = Object.values(HR_PERMISSION);
+/** As the server answers it: the client still asks for HR administration. */
+const ALL_HR = withRetiredHrAdmin(Object.values(HR_PERMISSION));
 const STORAGE = [
   MODULE_ENTRY_PERMISSION.planner,
   NAVIGATION_PERMISSION.storageLayouts,
@@ -159,7 +163,7 @@ export function evalLookups(persona: Persona): IntentLookups {
         ? search(REVIEWABLE[persona], text, codes)
         : null,
     adminEmployees: async (text, codes) =>
-      granted.includes(HR_PERMISSION.adminManage)
+      granted.includes(HR_PERMISSION.peopleRead)
         ? search(EDITABLE[persona], text, codes)
         : null,
     periodsByRange: async (from, to) =>

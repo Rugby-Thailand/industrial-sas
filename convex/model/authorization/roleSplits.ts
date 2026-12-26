@@ -14,6 +14,11 @@
  * bridged role in production.
  */
 import { CODE, isTenantCode } from "./featureRegistry";
+import {
+  ACCESS_PERMISSION,
+  HR_AREA_CODES,
+  RETIRED_HR_ADMIN,
+} from "./navigationPermissions";
 
 /** The role fields that end a split's bridge for that role. */
 export interface SplitMarkers {
@@ -26,6 +31,13 @@ export interface RoleSplit {
   /** The stored code that also grants every target to a bridged role. */
   readonly source: string;
   readonly targets: readonly string[];
+  /**
+   * The source left the registry, and stays stored beside a complete set of
+   * targets. The version before the split reads only the source, so undoing
+   * the split keeps the access of whoever has all of it. It grants nothing
+   * to a role that is already split.
+   */
+  readonly mirrored?: true;
 }
 
 export const OPERATIONS_CODE = CODE.finishedGoodsOperations.update;
@@ -41,28 +53,27 @@ export const OPERATIONS_SPLIT: RoleSplit = {
   targets: [OPERATIONS_CODE],
 };
 
-export const ROLE_SPLITS: readonly RoleSplit[] = [OPERATIONS_SPLIT];
-
-/**
- * What HR administration is about to split into. The registry does not list
- * these yet; a role can still store them when a later version is undone.
- */
+/** The eleven codes HR administration became. */
 export const HR_SPLIT_CODES: readonly string[] = [
-  "hr.people.read",
-  "hr.people.manage",
-  "hr.private.read",
-  "hr.private.manage",
-  "hr.requests.manage",
-  "hr.schedule.manage",
-  "hr.warnings.manage",
-  "hr.announcements.manage",
-  "hr.payslips.manage",
-  "hr.rules.manage",
-  "access.basicRoles.assign",
+  ...HR_AREA_CODES,
+  ACCESS_PERMISSION.basicRolesAssign,
 ];
 
+/**
+ * HR administration opened everything about employees. Backfill and verify:
+ * `authorization/hrSplit.ts`.
+ */
+export const HR_SPLIT: RoleSplit = {
+  marker: "hrSplitAt",
+  source: RETIRED_HR_ADMIN,
+  targets: HR_SPLIT_CODES,
+  mirrored: true,
+};
+
+export const ROLE_SPLITS: readonly RoleSplit[] = [OPERATIONS_SPLIT, HR_SPLIT];
+
 /** Codes that leave the registry with their split and stay stored for a while. */
-export const RETIRED_CODES: readonly string[] = ["hr.admin.manage"];
+export const RETIRED_CODES: readonly string[] = [RETIRED_HR_ADMIN];
 
 /** Most rows a default role can hold on top of today's default codes. */
 export const UNLISTED_CODE_LIMIT = HR_SPLIT_CODES.length + RETIRED_CODES.length;
@@ -86,6 +97,24 @@ export function withBridgedCodes(
   ).flatMap(({ targets }) => targets.filter((code) => !codes.has(code)));
   return [...storedCodes, ...bridged];
 }
+
+/**
+ * The rows to store for a role that holds `codes`: with the source of every
+ * mirrored split the role holds completely. Every writer of a role's codes
+ * goes through here, so a stored source means a complete set.
+ */
+export const withMirrors = (codes: readonly string[]): string[] => {
+  const held = new Set(codes);
+  return [
+    ...codes,
+    ...ROLE_SPLITS.filter(
+      ({ mirrored, source, targets }) =>
+        mirrored === true &&
+        !held.has(source) &&
+        targets.every((code) => held.has(code)),
+    ).map(({ source }) => source),
+  ];
+};
 
 /** The markers a role still lacks, set to `now`: it leaves every bridge. */
 export const missingMarkers = (now: number, role: SplitMarkers = {}) =>

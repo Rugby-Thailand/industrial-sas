@@ -83,7 +83,7 @@ export async function nextDocumentNumber(
 export const formats = queryWithOrg({
   args: {},
   returns: v.any(),
-  permissionCode: HR_PERMISSION.adminManage,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrDocumentFormats" },
   handler: async (ctx) =>
     await Promise.all(
@@ -105,7 +105,7 @@ export const saveFormat = mutationWithOrg({
     expectedVersion: v.number(),
   },
   returns: v.any(),
-  permissionCode: HR_PERMISSION.adminManage,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrDocumentFormats" },
   handler: async (ctx, args) =>
     await hrCommand(ctx, {

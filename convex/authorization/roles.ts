@@ -38,6 +38,7 @@ import { CHAT_TOPIC_KEYS, topicEnabled, webLevel } from "../model/chat/topics";
 import {
   PROCUREMENT_ENTITLEMENT,
   STAFF_LINE_ENTITLEMENT,
+  withRetiredHrAdmin,
 } from "../model/authorization/navigationPermissions";
 import {
   HOME_ELIGIBILITY_PERMISSIONS,
@@ -130,7 +131,7 @@ export async function effectiveGrantsOf(ctx: TenantFunctionContext) {
     await grantedPermissionsAmong(ctx, TENANT_CODES),
   );
   return {
-    grantedCodes: [...grantedCodes].sort(),
+    grantedCodes: withRetiredHrAdmin(grantedCodes).sort(),
     canManageAccess: grantedCodes.includes(ROLES_MANAGE),
   };
 }

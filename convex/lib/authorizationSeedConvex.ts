@@ -8,6 +8,7 @@ import {
   comparableCodes,
   isBridged,
   missingMarkers,
+  withMirrors,
   type RoleSplit,
 } from "../model/authorization/roleSplits";
 import {
@@ -84,11 +85,18 @@ interface SplitResult {
   readonly complete: boolean;
 }
 
+/** More than any role can use: one past `ROLE_PERMISSION_LIMIT` grants nothing. */
+const ROLE_ROW_LIMIT = 500;
+
 /**
  * Every role of the organization still on a split's bridge that holds its
  * source code gets the codes that grant used to include, and is marked
  * split. The source stays. A role already split keeps its cells as an
  * administrator saved them. Idempotent.
+ *
+ * A split role that stores a mirrored source without all of its targets was
+ * saved by the version before the split, as a full grant, so it gets the
+ * targets back. This version stores the source only beside all of them.
  */
 export async function splitRoleGrants(
   ctx: GenericMutationCtx<DataModel>,
@@ -115,19 +123,18 @@ export async function splitRoleGrants(
       sourceGrants.slice(0, SPLIT_ROLE_LIMIT).map((row) => row.roleId),
     )) {
       const role = await ctx.db.get("roles", roleId);
-      if (role === null || role.orgId !== orgId || !isBridged(role, split))
-        continue;
+      if (role === null || role.orgId !== orgId) continue;
+      const bridged = isBridged(role, split);
+      if (!bridged && split.mirrored !== true) continue;
+      const rows = await ctx.db
+        .query("rolePermissions")
+        .withIndex("by_orgId_roleId_permissionCode", (q) =>
+          q.eq("orgId", orgId).eq("roleId", roleId),
+        )
+        .take(ROLE_ROW_LIMIT);
+      const stored = new Set(rows.map((row) => row.permissionCode));
       for (const permissionCode of split.targets) {
-        const existing = await ctx.db
-          .query("rolePermissions")
-          .withIndex("by_orgId_roleId_permissionCode", (q) =>
-            q
-              .eq("orgId", orgId)
-              .eq("roleId", roleId)
-              .eq("permissionCode", permissionCode),
-          )
-          .first();
-        if (existing !== null) continue;
+        if (stored.has(permissionCode)) continue;
         await ctx.db.insert("rolePermissions", {
           orgId,
           roleId,
@@ -135,6 +142,7 @@ export async function splitRoleGrants(
         });
         granted += 1;
       }
+      if (!bridged) continue;
       await ctx.db.patch("roles", roleId, { [split.marker]: now });
       marked += 1;
     }
@@ -177,7 +185,7 @@ export async function seedAuthorizationForOrganization(
       ...missingMarkers(Date.now()),
     });
     rolesInserted += 1;
-    for (const permissionCode of definition.permissionCodes) {
+    for (const permissionCode of withMirrors(definition.permissionCodes)) {
       await ctx.db.insert("rolePermissions", {
         orgId,
         roleId,
@@ -257,16 +265,21 @@ export async function provisionHrForOrganization(
     planner.every((code) => codes.has(code));
   if (!legacyDefault)
     return { ...seeded, orgAdmin: "CUSTOMIZED", hrPermissionsAdded: 0 };
-  let added = 0;
-  for (const permissionCode of HR_ADMIN_PERMISSION_CODES) {
+  for (const permissionCode of withMirrors(HR_ADMIN_PERMISSION_CODES))
     await ctx.db.insert("rolePermissions", {
       orgId,
       roleId: role._id,
       permissionCode,
     });
-    added += 1;
-  }
-  return { ...seeded, orgAdmin: "UPGRADED", hrPermissionsAdded: added };
+  // The upgraded role now holds the explicit codes, so it leaves the bridges.
+  const markers = missingMarkers(Date.now(), role);
+  if (Object.keys(markers).length > 0)
+    await ctx.db.patch("roles", role._id, { ...markers });
+  return {
+    ...seeded,
+    orgAdmin: "UPGRADED",
+    hrPermissionsAdded: HR_ADMIN_PERMISSION_CODES.length,
+  };
 }
 
 /**

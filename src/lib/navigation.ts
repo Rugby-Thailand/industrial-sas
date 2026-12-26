@@ -2,6 +2,7 @@ import {
   HR_PERMISSION,
   NAVIGATION_PERMISSION,
   PROCUREMENT_PERMISSION,
+  RETIRED_HR_ADMIN,
 } from "../../convex/model/authorization/navigationPermissions";
 import { CODE } from "../../convex/model/authorization/featureRegistry";
 import type { CustomerWorkspaceUrlState } from "./customerWorkspaceUrl";
@@ -25,14 +26,13 @@ import {
 export const HR_CODES = Object.freeze({
   self: HR_PERMISSION.selfAccess,
   review: HR_PERMISSION.teamReview,
-  admin: HR_PERMISSION.adminManage,
+  admin: RETIRED_HR_ADMIN,
   close: HR_PERMISSION.periodClose,
   export: HR_PERMISSION.periodExport,
 } as const);
 
 export interface NavigationItem {
   readonly href: string;
-
   readonly labelKey: string;
 
   readonly permissionCodes: readonly string[];

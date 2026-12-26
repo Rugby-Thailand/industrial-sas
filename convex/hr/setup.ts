@@ -1,6 +1,6 @@
 /**
- * HR administration: employee registry, schedules and site holidays. Each
- * needs `hr.admin.manage`, or a holiday's own cell; every referenced site,
+ * Employee registry, schedules and site holidays. Each needs its own code:
+ * people read or manage, or a holiday's cell. Every referenced site,
  * member and supervisor is re-validated against the active organization and
  * the administrator's site scope.
  */
@@ -53,7 +53,6 @@ import {
   type SiteScope,
 } from "./shared";
 
-const ADMIN = HR_PERMISSION.adminManage;
 const MAX_SITE_HOLIDAYS = 99;
 
 function employeeItemReaders(ctx: TenantFunctionContext) {
@@ -195,7 +194,7 @@ export const listEmployees = queryWithOrg({
     departmentId: v.optional(v.id("hrDepartments")),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.peopleRead,
   target: { table: "hrEmployees" },
   handler: async (ctx, args) => {
     const scope = await siteScope(ctx);
@@ -262,7 +261,7 @@ export const employeesPage = queryWithOrg({
     departmentId: v.optional(v.id("hrDepartments")),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.peopleRead,
   target: { table: "hrEmployees" },
   handler: async (ctx, args) => {
     const input = hrListInput(args);
@@ -364,7 +363,7 @@ function statusMatches(
 export const employee = queryWithOrg({
   args: { employeeId: v.string() },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.peopleRead,
   target: { table: "hrEmployees" },
   handler: async (ctx, args) => {
     const record = await ctx.tenantDb.get<Employee>(
@@ -397,7 +396,7 @@ export const employee = queryWithOrg({
 export const employeeHistory = queryWithOrg({
   args: { employeeId: v.id("hrEmployees") },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.peopleRead,
   target: { table: "hrEmployees" },
   handler: async (ctx, args) => {
     const employee = await ctx.tenantDb.get<Employee>(
@@ -451,7 +450,7 @@ export const employeeHistory = queryWithOrg({
 export const employeeHistoryPage = queryWithOrg({
   args: { ...hrPageArgs, employeeId: v.string() },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.peopleRead,
   target: { table: "hrEmployees" },
   handler: async (ctx, args) => {
     const input = hrListInput(args);
@@ -533,7 +532,7 @@ async function memberOption(
 export const memberOptionsPage = queryWithOrg({
   args: { ...hrPageArgs, search: v.optional(v.string()) },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.peopleRead,
   target: { table: "hrEmployees" },
   handler: async (ctx, args) => {
     const input = hrListInput(args);
@@ -554,7 +553,7 @@ export const memberOptionsPage = queryWithOrg({
 export const memberOptions = queryWithOrg({
   args: {},
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.peopleRead,
   target: { table: "hrEmployees" },
   handler: async (ctx) => {
     const members = await ctx.members.listActive(MAX_MEMBERS);
@@ -589,7 +588,7 @@ export const memberOptions = queryWithOrg({
 export const saveEmployee = mutationWithOrg({
   args: { ...employeeSaveArgs, requestId: v.string() },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.peopleManage,
   target: { table: "hrEmployees", id: (args) => args.employeeId },
   handler: async (ctx, args) =>
     hrCommand(ctx, {

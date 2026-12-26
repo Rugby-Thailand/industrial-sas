@@ -1,4 +1,5 @@
 import {
+  ACCESS_PERMISSION,
   CUSTOMER_LINE_PERMISSION,
   HR_PERMISSION,
   HR_PERMISSION_CODES,
@@ -7,7 +8,12 @@ import {
 import { CODE, FEATURE_CELLS } from "../model/authorization/featureRegistry";
 import type { DenialReason, MembershipScopeMode } from "./validators";
 
-export { HR_PERMISSION, HR_PERMISSION_CODES, type HrPermissionCode };
+export {
+  ACCESS_PERMISSION,
+  HR_PERMISSION,
+  HR_PERMISSION_CODES,
+  type HrPermissionCode,
+};
 
 export interface PermissionDefinition {
   readonly code: string;
@@ -89,10 +95,11 @@ export const STOCK_PERMISSION_CODES: readonly string[] = Object.freeze(
  */
 export const withoutStockRights = (codes: readonly string[]) =>
   codes.filter((code) => !STOCK_PERMISSION_CODES.includes(code));
-/** Every HR code, with the Company holidays cells. */
+/** Every HR code, with Company holidays and giving the basic roles. */
 export const HR_ADMIN_PERMISSION_CODES: readonly string[] = Object.freeze([
   ...HR_PERMISSION_CODES,
   ...Object.values(CODE.companyHolidays),
+  ACCESS_PERMISSION.basicRolesAssign,
 ]);
 /**
  * Salaries and payroll. Deliberately absent from DEFAULT_ROLES: pay is

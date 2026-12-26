@@ -663,6 +663,89 @@ describe("Permanent Delete and Access administration need a second administrator
   });
 });
 
+describe("private employee details need a second administrator too", () => {
+  it("holds them on a role, and the HR administrator role for somebody, but not the basic roles", async () => {
+    const env = await accessWorld({ secondAdmin: true });
+    const { adminA } = env;
+    const role = await env.customRole("PEOPLE", ["hr.people.read"]);
+    expect(
+      value(
+        await adminA.actor.mutation(roles.updateRoleCells, {
+          requestId: requestId("add-private"),
+          roleId: role,
+          permissionCodes: [
+            "hr.people.read",
+            "hr.people.manage",
+            "hr.private.read",
+            "hr.private.manage",
+          ],
+        }),
+      ),
+    ).toMatchObject({ ok: true, status: "PENDING_APPROVAL" });
+    // The ordinary code of the same save applies at once.
+    expect(await env.codesOf(role)).toEqual([
+      "hr.people.manage",
+      "hr.people.read",
+    ]);
+
+    const person = await env.addMember("person", []);
+    const give = async (...keys: string[]) =>
+      value(
+        await adminA.actor.mutation(roles.assignMemberRoles, {
+          requestId: requestId("give"),
+          membershipId: person.membershipId,
+          roleIds: keys.map(env.roleId),
+        }),
+      );
+    expect(await give("HR_EMPLOYEE", "HR_SUPERVISOR")).toMatchObject({
+      ok: true,
+      status: "APPLIED",
+    });
+    expect(
+      await give("HR_EMPLOYEE", "HR_SUPERVISOR", "HR_ADMIN"),
+    ).toMatchObject({ ok: true, status: "PENDING_APPROVAL" });
+    expect((await env.rolesHeld(person.membershipId)).sort()).toEqual(
+      [env.roleId("HR_EMPLOYEE"), env.roleId("HR_SUPERVISOR")].sort(),
+    );
+  });
+
+  it("keeps the older name beside a complete set only, and never shows it", async () => {
+    const env = await accessWorld({ secondAdmin: true });
+    const { adminA } = env;
+    const source = await env.customRole("HR_ALL", ["hr.admin.manage"]);
+    const shown = async () => {
+      const list = value(await adminA.actor.query(roles.listRoles, {}));
+      return list.roles.find(({ _id }) => _id === source)!.permissionCodes;
+    };
+    const all = await shown();
+    expect(all).toHaveLength(11);
+    expect(all).not.toContain("hr.admin.manage");
+    const save = async (permissionCodes: string[]) =>
+      value(
+        await adminA.actor.mutation(roles.updateRoleCells, {
+          requestId: requestId("save"),
+          roleId: source,
+          permissionCodes,
+        }),
+      );
+    // Nothing is added, so nothing waits for a second administrator.
+    expect(await save(all)).toMatchObject({ ok: true, status: "APPLIED" });
+    expect(await env.codesOf(source)).toEqual(
+      [...all, "hr.admin.manage"].sort(),
+    );
+
+    const fewer = all.filter((code) => !code.startsWith("hr.private."));
+    expect(await save(fewer)).toMatchObject({ ok: true, status: "APPLIED" });
+    expect(await env.codesOf(source)).toEqual([...fewer].sort());
+    expect(await shown()).toEqual(fewer);
+    // Nobody can ask for the retired code itself.
+    expect(await save([...fewer, "hr.admin.manage"])).toMatchObject({
+      ok: false,
+      code: "INVALID_PERMISSION_SELECTION",
+    });
+  });
+});
+
 describe("payroll needs a second administrator too", () => {
   const PAYROLL = [
     "hr.payroll.approve",
@@ -904,17 +987,19 @@ describe("nobody raises their own access, and someone can always administer (E6.
     ).toMatchObject({ ok: true, status: "APPLIED" });
     // An Access-only administrator delegates an HR role to another member.
     const member = await env.addMember("hr_member", []);
-    const hrAdmin = await env.customRole("HR_COPY", ["hr.admin.manage"]);
+    const requests = await env.customRole("HR_REQUESTS", [
+      "hr.requests.manage",
+    ]);
     expect(
       value(
         await env.adminA.actor.mutation(roles.assignMemberRoles, {
           requestId: requestId("delegate"),
           membershipId: member.membershipId,
-          roleIds: [hrAdmin],
+          roleIds: [requests],
         }),
       ),
     ).toMatchObject({ ok: true, status: "APPLIED" });
-    expect(await env.rolesHeld(member.membershipId)).toEqual([hrAdmin]);
+    expect(await env.rolesHeld(member.membershipId)).toEqual([requests]);
   });
 
   it("refuses to strip the last effective active access administrator; suspended and expired admins do not count", async () => {

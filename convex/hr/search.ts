@@ -292,7 +292,7 @@ export const reviewEmployees = queryWithOrg({
 export const adminEmployees = queryWithOrg({
   args: searchArgs,
   returns: v.any(),
-  permissionCode: HR_PERMISSION.adminManage,
+  permissionCode: HR_PERMISSION.peopleRead,
   target: { table: "hrEmployees" },
   handler: async (ctx, args): Promise<EmployeeSearchResult> => {
     const scope = await siteScope(ctx);

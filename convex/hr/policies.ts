@@ -33,7 +33,6 @@ import {
   siteScope,
   type Employee,
 } from "./shared";
-const ADMIN = HR_PERMISSION.adminManage;
 async function canReviewAs(
   ctx: TenantFunctionContext,
   userId: string,
@@ -71,7 +70,7 @@ async function canReviewAs(
     .take(32);
   for (const permissionCode of [
     HR_PERMISSION.teamReview,
-    ...(requireAdmin ? [ADMIN] : []),
+    ...(requireAdmin ? [HR_PERMISSION.requestsManage] : []),
   ]) {
     let held = false;
     for (const grant of grants) {
@@ -330,7 +329,7 @@ export const current = queryWithOrg({
     readinessAsOf: v.optional(v.string()),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrPolicyDrafts" },
   handler: async (ctx, args) => {
     const clock = orgClock(ctx);
@@ -373,7 +372,7 @@ export const saveDraft = mutationWithOrg({
     config: policyConfigValidator,
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrPolicyDrafts" },
   handler: async (ctx, args) =>
     hrCommand(ctx, {
@@ -451,7 +450,7 @@ export const activate = mutationWithOrg({
     existingBenefitsReviewed: v.boolean(),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrPolicyVersions" },
   handler: async (ctx, args) =>
     hrCommand(ctx, {
@@ -559,7 +558,7 @@ export const reconcileOpening = mutationWithOrg({
     expectedVersion: v.number(),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrLeaveAccounts" },
   handler: async (ctx, args) =>
     hrCommand(ctx, {
@@ -801,7 +800,7 @@ async function carryoverEmployee(ctx: TenantFunctionContext, id: string) {
 export const carryoverReview = queryWithOrg({
   args: { employeeId: v.id("hrEmployees") },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrEmployees", id: (args) => args.employeeId },
   handler: async (ctx, args) => {
     const employee = await carryoverEmployee(ctx, args.employeeId);
@@ -839,7 +838,7 @@ export const confirmCarryover = mutationWithOrg({
     included: v.boolean(),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrLeaveAccounts", id: (args) => args.accountId },
   handler: async (ctx, args) =>
     hrCommand(ctx, {

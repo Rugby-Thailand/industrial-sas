@@ -41,7 +41,6 @@ import {
   type Refusal,
 } from "./shared";
 
-const ADMIN = HR_PERMISSION.adminManage;
 const MAX_BULK_EMPLOYEES = 50;
 type Category = Doc<"hrExpenseCategories">;
 type Plan = Doc<"hrInstallmentPlans">;
@@ -65,7 +64,7 @@ export const saveCategory = mutationWithOrg({
     expectedVersion: v.number(),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrExpenseCategories", id: (args) => args.categoryId },
   handler: async (ctx, args) =>
     await hrCommand(ctx, {
@@ -144,7 +143,7 @@ export const saveAdvanceSettings = mutationWithOrg({
     expectedVersion: v.number(),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrAdvanceSettings" },
   handler: async (ctx, args) =>
     await hrCommand(ctx, {
@@ -231,7 +230,7 @@ export const createExpenses = mutationWithOrg({
     reason: v.string(),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.requestsManage,
   target: { table: "hrRequests" },
   handler: async (ctx, args) =>
     await hrCommand(ctx, {
@@ -301,7 +300,7 @@ export const installments = queryWithOrg({
     cursor: v.optional(v.string()),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.payslipsManage,
   target: { table: "hrInstallmentPlans" },
   handler: async (ctx, args) => {
     const scope = await siteScope(ctx);
@@ -333,7 +332,7 @@ export const createInstallments = mutationWithOrg({
     consentReference: v.string(),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.payslipsManage,
   target: { table: "hrInstallmentPlans" },
   handler: async (ctx, args) =>
     await hrCommand(ctx, {
@@ -414,7 +413,7 @@ export const cancelInstallments = mutationWithOrg({
     expectedVersion: v.number(),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.payslipsManage,
   target: { table: "hrInstallmentPlans", id: (args) => args.planId },
   handler: async (ctx, args) =>
     await hrCommand(ctx, {

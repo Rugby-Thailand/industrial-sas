@@ -14,6 +14,7 @@ import {
   missingMarkers,
   splitGranting,
   withBridgedCodes,
+  withMirrors,
 } from "./roleSplits";
 
 const READ = CODE.buildings.read;
@@ -44,6 +45,22 @@ describe("every split", () => {
       ]);
       expect(splitGranting(source)).toBeUndefined();
       for (const target of targets) expect(splitGranting(target)).toBe(split);
+    }
+  });
+
+  it("stores a source that left the registry beside a complete set of targets only", () => {
+    for (const { mirrored, source, targets } of ROLE_SPLITS) {
+      expect(isTenantCode(source)).toBe(mirrored !== true);
+      expect(withMirrors([READ, ...targets])).toEqual(
+        mirrored === true ? [READ, ...targets, source] : [READ, ...targets],
+      );
+      // Never twice, and never for a role that holds only some.
+      expect(withMirrors([...targets, source])).toEqual([...targets, source]);
+      if (targets.length > 1)
+        for (const missing of targets) {
+          const some = targets.filter((code) => code !== missing);
+          expect(withMirrors(some)).toEqual(some);
+        }
     }
   });
 

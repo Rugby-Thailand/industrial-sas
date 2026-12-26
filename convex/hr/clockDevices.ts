@@ -57,7 +57,6 @@ import {
   type OrgClock,
 } from "./shared";
 
-const ADMIN = HR_PERMISSION.adminManage;
 type Device = Doc<"hrClockDevices">;
 type Punch = Doc<"hrDevicePunches">;
 export const MAX_SITE_DEVICES = 99;
@@ -99,7 +98,7 @@ const enrollmentsOf = async (ctx: TenantFunctionContext, deviceId: string) =>
 export const list = queryWithOrg({
   args: { warehouseId: v.string() },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrClockDevices" },
   handler: async (ctx, args) => {
     const site = await siteOf(ctx, await siteScope(ctx), args.warehouseId);
@@ -136,7 +135,7 @@ export const saveDevice = mutationWithOrg({
     status: clockActiveStatus,
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrClockDevices", id: (args) => args.deviceId },
   handler: async (ctx, args) =>
     hrCommand(ctx, {
@@ -218,7 +217,7 @@ export const saveDevice = mutationWithOrg({
 export const enrollments = queryWithOrg({
   args: { deviceId: v.string() },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrDeviceEnrollments" },
   handler: async (ctx, args) => {
     const device = await scopedDevice(ctx, args.deviceId);
@@ -254,7 +253,7 @@ export const enroll = mutationWithOrg({
     employeeId: v.optional(v.id("hrEmployees")),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrClockDevices", id: (args) => args.deviceId },
   handler: async (ctx, args) =>
     hrCommand(ctx, {
@@ -527,7 +526,7 @@ export const importPunches = mutationWithOrg({
     ),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.requestsManage,
   target: { table: "hrClockDevices", id: (args) => args.deviceId },
   handler: async (ctx, args) =>
     hrCommand(ctx, {
@@ -658,7 +657,7 @@ export const importPunches = mutationWithOrg({
 export const punches = queryWithOrg({
   args: { deviceId: v.string(), cursor: v.optional(v.string()) },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.requestsManage,
   target: { table: "hrDevicePunches" },
   handler: async (ctx, args) => {
     const device = await scopedDevice(ctx, args.deviceId);

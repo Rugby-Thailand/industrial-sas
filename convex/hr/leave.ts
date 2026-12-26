@@ -1004,7 +1004,7 @@ export const adjust = mutationWithOrg({
     reason: v.string(),
   },
   returns: v.any(),
-  permissionCode: HR_PERMISSION.adminManage,
+  permissionCode: HR_PERMISSION.requestsManage,
   target: { table: "hrLeaveRequests" },
   handler: async (ctx, args) =>
     hrCommand(ctx, {
@@ -1030,7 +1030,7 @@ export const adjust = mutationWithOrg({
           employee,
         );
         if (blocker) return fail(blocker);
-        if (!(await holds(ctx, HR_PERMISSION.adminManage)))
+        if (!(await holds(ctx, HR_PERMISSION.requestsManage)))
           return fail("NOT_FOUND");
         if (
           row.version !== args.expectedVersion ||
@@ -1197,7 +1197,7 @@ export const detail = queryWithOrg({
         request.status === "PENDING" && clock
           ? await pendingConflict(ctx, employee, request, clock.offset)
           : null,
-      canAdjust: await holds(ctx, HR_PERMISSION.adminManage),
+      canAdjust: await holds(ctx, HR_PERMISSION.requestsManage),
       revisions: await requestRevisions(ctx, request._id),
     };
   },

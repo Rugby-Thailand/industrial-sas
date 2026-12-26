@@ -64,8 +64,11 @@ describe("every permission has exactly one cell (E1.1)", () => {
         "finishedGoodsOperations": {
           "update": "finishedGoods.operations.manage",
         },
-        "hrAdministration": {
-          "update": "hr.admin.manage",
+        "hrAnnouncements": {
+          "update": "hr.announcements.manage",
+        },
+        "hrBasicRoles": {
+          "update": "access.basicRoles.assign",
         },
         "hrPayroll": {
           "approve": "hr.payroll.approve",
@@ -73,15 +76,38 @@ describe("every permission has exactly one cell (E1.1)", () => {
           "recordPayment": "hr.payroll.pay",
           "update": "hr.payroll.manage",
         },
+        "hrPayslipFiles": {
+          "update": "hr.payslips.manage",
+        },
+        "hrPeople": {
+          "read": "hr.people.read",
+          "update": "hr.people.manage",
+        },
         "hrPeriods": {
           "closePeriod": "hr.period.close",
           "exportPeriod": "hr.period.export",
+        },
+        "hrPrivate": {
+          "read": "hr.private.read",
+          "update": "hr.private.manage",
+        },
+        "hrRequests": {
+          "update": "hr.requests.manage",
+        },
+        "hrRules": {
+          "update": "hr.rules.manage",
+        },
+        "hrSchedule": {
+          "update": "hr.schedule.manage",
         },
         "hrSelfService": {
           "read": "hr.self.access",
         },
         "hrTeamReview": {
           "reviewTeam": "hr.team.review",
+        },
+        "hrWarnings": {
+          "update": "hr.warnings.manage",
         },
         "inventoryDashboard": {
           "read": "finishedGoods.dashboard.read",
@@ -318,7 +344,7 @@ describe("the Delete column says what Delete does (E1.3)", () => {
     ]);
   });
 
-  it("asks a second administrator for Permanent Delete, payroll and Access administration (Q4)", () => {
+  it("asks a second administrator for Permanent Delete, payroll, private details and Access administration (Q4)", () => {
     expect([...SENSITIVE_PERMISSION_CODES]).toMatchInlineSnapshot(`
       [
         "access.roles.manage",
@@ -326,6 +352,8 @@ describe("the Delete column says what Delete does (E1.3)", () => {
         "hr.payroll.manage",
         "hr.payroll.approve",
         "hr.payroll.pay",
+        "hr.private.read",
+        "hr.private.manage",
         "finishedGoods.scanRecords.delete",
         "hr.holidays.delete",
       ]
@@ -410,6 +438,7 @@ describe("tenant roles hold only tenant codes (E6.3)", () => {
 const PERMISSION_OBJECTS: Readonly<Record<string, Record<string, string>>> = {
   NAVIGATION_PERMISSION: codes.NAVIGATION_PERMISSION,
   HR_PERMISSION: codes.HR_PERMISSION,
+  ACCESS_PERMISSION: codes.ACCESS_PERMISSION,
   CUSTOMER_LINE_PERMISSION: codes.CUSTOMER_LINE_PERMISSION,
   PROCUREMENT_PERMISSION: codes.PROCUREMENT_PERMISSION,
 };
@@ -438,6 +467,13 @@ function sourceFiles(directory: string): string[] {
     return path.endsWith(".ts") && !path.endsWith(".test.ts") ? [path] : [];
   });
 }
+
+/** The entries of an array literal's source. */
+const members = (body: string) =>
+  body
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter((entry) => entry !== "");
 
 function scanHandlerGates() {
   const procurementGates = new Map(
@@ -494,18 +530,31 @@ function scanHandlerGates() {
       return null;
     };
 
+    // `const ORG_OPTIONS = [HR_PERMISSION.x, …] as const;`.
+    const lists = new Map(
+      [...source.matchAll(/\bconst ([A-Z][A-Z0-9_]*)\s*=\s*\[([^\]]*)\]/g)].map(
+        ([, name, body]) => [name!, members(body!)],
+      ),
+    );
+
     const gates = new Set<string>();
-    for (const [, expression] of source.matchAll(
-      /\b(?:permissionCode|anyPermissionCodes)\s*:\s*([A-Za-z_][\w.]*|"[^"]+")/g,
-    )) {
+    const named = [
+      ...source.matchAll(
+        /\b(?:permissionCode|anyPermissionCodes)\s*:\s*([A-Za-z_][\w.]*|"[^"]+")/g,
+      ),
+    ].flatMap(([, expression]) => lists.get(expression!) ?? [expression!]);
+    const inline = [
+      ...source.matchAll(/\banyPermissionCodes\s*:\s*\[([^\]]*)\]/g),
+    ].flatMap(([, body]) => members(body!));
+    for (const expression of [...named, ...inline]) {
       // Runtime values (`ctx.permission.code`) echo a code already declared.
-      if (/^[a-z]/.test(expression!)) continue;
-      const entryGate = ENTRY_GATES[expression!];
+      if (/^[a-z]/.test(expression)) continue;
+      const entryGate = ENTRY_GATES[expression];
       if (entryGate !== undefined) {
         entryGateCodes.push(...entryGate);
         continue;
       }
-      const resolved = resolve(expression!);
+      const resolved = resolve(expression);
       if (resolved === null) unresolved.push(`${modulePath}: ${expression}`);
       else resolved.forEach((code) => gates.add(code));
     }

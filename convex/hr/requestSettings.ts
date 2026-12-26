@@ -198,7 +198,7 @@ export const save = mutationWithOrg({
     expectedVersion: v.number(),
   },
   returns: v.any(),
-  permissionCode: HR_PERMISSION.adminManage,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrRequestSettings" },
   handler: async (ctx, args) =>
     await hrCommand(ctx, {

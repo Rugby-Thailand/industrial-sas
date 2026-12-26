@@ -12,13 +12,13 @@ import { dueMilestone } from "../model/hr/milestones";
 import { peoplePolicyFields } from "./schema/people";
 import {
   fail,
+  holds,
   hrCommand,
   siteAllowed,
   siteScope,
   type Employee,
 } from "./shared";
 
-const ADMIN = HR_PERMISSION.adminManage;
 type Policy = Doc<"hrPeoplePolicies">;
 
 export const DEFAULT_PEOPLE_POLICY = {
@@ -49,7 +49,7 @@ export const policyRow = async (ctx: Pick<TenantFunctionContext, "tenantDb">) =>
 export const get = queryWithOrg({
   args: {},
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrPeoplePolicies" },
   handler: async (ctx) => {
     const row = await policyRow(ctx);
@@ -76,7 +76,7 @@ export const save = mutationWithOrg({
     ...peoplePolicyFields,
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.rulesManage,
   target: { table: "hrPeoplePolicies" },
   handler: async (ctx, args) =>
     await hrCommand(ctx, {
@@ -138,11 +138,17 @@ export const due = queryWithOrg({
     cursor: v.optional(v.string()),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.peopleRead,
   target: { table: "hrEmployees" },
   handler: async (ctx, args) => {
     if (!isIsoDate(args.today))
       return { ok: false as const, code: "DATE_INVALID" };
+    // Both age milestones give away the birth date, a private detail.
+    if (
+      args.kind !== "PROBATION" &&
+      !(await holds(ctx, HR_PERMISSION.privateRead))
+    )
+      return { ok: false as const, code: "PRIVATE_ACCESS_REQUIRED" };
     const policy = (await policyRow(ctx)) ?? DEFAULT_PEOPLE_POLICY;
     const until = addDays(args.today, policy.noticeDays);
     const scope = await siteScope(ctx);

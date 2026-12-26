@@ -1,6 +1,7 @@
 /** Internal-only due worker. Organization and publisher come from the saved job. */
 import { internalMutation } from "../_generated/server";
 import { v } from "convex/values";
+import { HR_PERMISSION } from "../lib/permissions";
 import { jobContext } from "./jobContext";
 import { publishAnnouncement, canManageAnnouncement } from "./announcements";
 import { hrCommand } from "./shared";
@@ -26,6 +27,7 @@ export const publishDue = internalMutation({
     const ctx = await jobContext(raw, {
       orgId: row.orgId,
       userId: row.scheduledByUserId,
+      permissionCode: HR_PERMISSION.announcementsManage,
       source: "announcement-scheduler",
       requestId,
     });

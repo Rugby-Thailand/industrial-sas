@@ -13,11 +13,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Id } from "../../convex/_generated/dataModel";
 import * as roles from "../../convex/authorization/roles";
+import * as access from "../../convex/hr/access";
 import * as announcements from "../../convex/hr/announcements";
 import * as approvalFlows from "../../convex/hr/approvalFlows";
+import * as employeeBulk from "../../convex/hr/employeeBulk";
+import * as employeeProfile from "../../convex/hr/employeeProfile";
 import * as leave from "../../convex/hr/leave";
 import * as lifecycleSchedules from "../../convex/hr/lifecycleSchedules";
 import * as overtime from "../../convex/hr/overtime";
+import * as peoplePolicy from "../../convex/hr/peoplePolicy";
+import * as peopleReports from "../../convex/hr/peopleReports";
 import * as policies from "../../convex/hr/policies";
 import * as recovery from "../../convex/hr/recovery";
 import * as requestReads from "../../convex/hr/requestReads";
@@ -25,6 +30,7 @@ import * as requests from "../../convex/hr/requests";
 import * as search from "../../convex/hr/search";
 import { thailandDefaults } from "../../convex/model/hr/policy";
 import type { DataModel } from "../../convex/schema";
+import * as bootstrap from "../../convex/session/bootstrap";
 import {
   createConvexTenantWorld,
   seedConvexAuthorization,
@@ -66,6 +72,91 @@ interface RuntimeFunction {
   ) => Promise<unknown>;
 }
 type Answer = { ok: boolean; value?: unknown; denial?: { code: string } };
+
+/**
+ * What each new code opens, by module: the plan's table of all 118 functions.
+ * A pick list or a report that several areas share stands under each of them.
+ */
+const OPENED_BY: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  "hr.people.read": {
+    employeeBulk: "exportEmployees",
+    employeeProfile: "employeeLifecycle",
+    lifecycleSchedules: "list",
+    org: "branchOptions departmentOptions positionOptions levelOptions managementView",
+    peoplePolicy: "due",
+    roster: "shifts",
+    search: "adminEmployees",
+    setup:
+      "listEmployees employeesPage employee employeeHistory employeeHistoryPage memberOptionsPage memberOptions",
+  },
+  "hr.people.manage": {
+    employeeBulk: "update importPreview importEmployees",
+    employeeProfile: "recordEmploymentEvent",
+    lifecycleSchedules: "plan cancel",
+    org: "suggestEmployeeCode",
+    setup: "saveEmployee",
+  },
+  "hr.private.read": {
+    employeeDocuments: "list expiring openFile",
+    employeeProfile: "employeeProfile employeePayment",
+  },
+  "hr.private.manage": {
+    employeeDocuments: "save remove",
+    employeeProfile: "saveEmployeeProfile saveEmployeePayment",
+  },
+  "hr.requests.manage": {
+    claims: "createExpenses",
+    clockDevices: "importPunches punches",
+    leave: "adjust",
+    peopleReports: "report download",
+    requestReads: "list",
+    requests: "reassign",
+  },
+  "hr.schedule.manage": {
+    org: "branchOptions departmentOptions positionOptions levelOptions",
+    recalculate: "preview apply",
+    roster: "shifts saveShift roster assignRoster",
+    shiftPatterns: "list save apply",
+  },
+  "hr.warnings.manage": {
+    peopleReports: "report download",
+    warnings: "list detail penaltyPoints issue cancel openFile",
+  },
+  "hr.announcements.manage": {
+    announcements:
+      "manage saveDraft publish archive receipts setPinned schedule cancelSchedule",
+  },
+  "hr.payslips.manage": {
+    claims: "installments createInstallments cancelInstallments",
+    payslips: "imports stage discard publish",
+    peopleReports: "report download",
+  },
+  "hr.rules.manage": {
+    approvalFlows: "flows saveFlow",
+    claims: "saveCategory saveAdvanceSettings",
+    clockDevices: "list saveDevice enrollments enroll",
+    clockPlaces: "list savePlace saveSettings qrCode",
+    documentNumbers: "formats saveFormat",
+    org: "getCompanyProfile getCompanyLogo saveCompanyLogo saveCompanyProfile listBranches listDepartments listPositions listLevels saveBranch saveDepartment savePosition saveLevel branchOptions departmentOptions positionOptions levelOptions",
+    peoplePolicy: "get save",
+    policies:
+      "current saveDraft activate reconcileOpening carryoverReview confirmCarryover",
+    requestEvents: "switches saveSwitch",
+    requestOutbox: "channels saveChannel failures",
+    requestSettings: "save",
+    workRules: "list save voidVersion",
+  },
+  "access.basicRoles.assign": {
+    memberAccess: "accessMembers accessMembersPage setMemberAccess",
+    // The names from before `memberAccess`, for tabs that are still open.
+    setup: "accessMembers accessMembersPage setMemberAccess",
+  },
+};
+const NEW_CODES = Object.keys(OPENED_BY);
+const openedBy = (code: string) =>
+  Object.entries(OPENED_BY[code]!).flatMap(([module, names]) =>
+    names.split(" ").map((name) => `hr/${module}:${name}`),
+  );
 
 const ADMIN_ONLY = ["hr.admin.manage"];
 const HR_LEAD = ["hr.self.access", "hr.team.review", "hr.admin.manage"];
@@ -245,6 +336,90 @@ describe("every public HR function answers as it did before the split", () => {
   });
 });
 
+describe("each new code on its own", () => {
+  it("covers every function that asked for HR administration, once unless shared", () => {
+    const all = NEW_CODES.flatMap(openedBy);
+    expect([...new Set(all)].sort()).toEqual(openedBefore(ADMIN_ONLY).sort());
+    const shared = [
+      ...new Set(all.filter((name, index) => all.indexOf(name) !== index)),
+    ];
+    expect(shared.sort()).toEqual([
+      "hr/org:branchOptions",
+      "hr/org:departmentOptions",
+      "hr/org:levelOptions",
+      "hr/org:positionOptions",
+      "hr/peopleReports:download",
+      "hr/peopleReports:report",
+      "hr/roster:shifts",
+    ]);
+  });
+
+  it.each(NEW_CODES)(
+    "%s opens its own functions and no other",
+    async (code) => {
+      const t = await tenant();
+      const person = await t.member("person", [
+        await t.storedRole("single", [code]),
+      ]);
+      expect((await t.opened(person.subject)).sort()).toEqual(
+        openedBy(code).sort(),
+      );
+    },
+  );
+
+  it("is stored once in every default role, with the older name beside a full set", async () => {
+    const t = await tenant();
+    const rows = await t.world.t.run((ctx) =>
+      ctx.db.query("rolePermissions").collect(),
+    );
+    for (const [key, roleId] of t.auth.rolesA) {
+      const codes = rows
+        .filter((row) => row.roleId === roleId)
+        .map((row) => row.permissionCode);
+      expect([key, new Set(codes).size]).toEqual([key, codes.length]);
+    }
+  });
+});
+
+describe("what the screens are told until they ask for the new codes", () => {
+  const TEN = NEW_CODES.filter((code) => code.startsWith("hr."));
+  const toldBy = async (codes: readonly string[]) => {
+    const t = await tenant();
+    const person = await t.member("person", [
+      await t.storedRole("person", ["hr.self.access", ...codes]),
+    ]);
+    const read = async (fn: unknown) =>
+      (await t.call(person.subject, fn, {})).value as {
+        permissions: string[];
+        grantedCodes: string[];
+      };
+    const shell = (await t.call(person.subject, bootstrap.current, {}))
+      .value as {
+      hrAccess: { value: { permissions: string[] } };
+      effectiveGrants: { value: { grantedCodes: string[] } };
+    };
+    return [
+      (await read(access.display)).permissions,
+      (await read(roles.getMyEffectiveGrants)).grantedCodes,
+      shell.hrAccess.value.permissions,
+      shell.effectiveGrants.value.grantedCodes,
+    ];
+  };
+
+  it("says HR administration to whoever holds all ten areas", async () => {
+    for (const codes of [ADMIN_ONLY, TEN])
+      for (const told of await toldBy(codes)) {
+        expect(told).toContain("hr.admin.manage");
+        for (const code of TEN) expect(told).toContain(code);
+      }
+  });
+
+  it("does not say it to somebody who lacks one", async () => {
+    for (const told of await toldBy(TEN.slice(1)))
+      expect(told).not.toContain("hr.admin.manage");
+  });
+});
+
 describe("the Access page and a role from before the split", () => {
   it.each([
     ["only HR administration", ADMIN_ONLY],
@@ -355,6 +530,30 @@ async function peopleWorld(roleA = "ORG_ADMIN") {
     });
     return person;
   };
+  const storedRow = async (ctx: GenericMutationCtx<DataModel>, name: string) =>
+    (await ctx.db
+      .query("roles")
+      .filter((q) => q.eq(q.field("key"), `stored_${name}`))
+      .unique())!._id;
+  const give = (name: string, codes: readonly string[]) =>
+    world.t.run(async (ctx) => {
+      const roleId = await storedRow(ctx, name);
+      for (const permissionCode of codes)
+        await ctx.db.insert("rolePermissions", {
+          orgId: world.orgA,
+          roleId,
+          permissionCode,
+        });
+    });
+  const take = (name: string, code: string) =>
+    world.t.run(async (ctx) => {
+      const roleId = await storedRow(ctx, name);
+      for (const row of await ctx.db
+        .query("rolePermissions")
+        .filter((q) => q.eq(q.field("roleId"), roleId))
+        .collect())
+        if (row.permissionCode === code) await ctx.db.delete(row._id);
+    });
   const boss = await hr.member("boss", "HR_SUPERVISOR");
   const staff = await hr.member("staff");
   const alone = await hr.member("alone");
@@ -365,7 +564,18 @@ async function peopleWorld(roleA = "ORG_ADMIN") {
   const aloneId = await hr.employee("E002", { userId: alone.userId });
   const job = (name: string, args: object) =>
     world.t.mutation(makeFunctionReference<"mutation">(name), args as never);
-  return { ...hr, withCodes, boss, staff, alone, staffId, aloneId, job };
+  return {
+    ...hr,
+    withCodes,
+    give,
+    take,
+    boss,
+    staff,
+    alone,
+    staffId,
+    aloneId,
+    job,
+  };
 }
 
 /** What a reviewer may do about people who do not report to them. */
@@ -698,5 +908,303 @@ describe("checks inside handlers, for a role from before the split", () => {
         code: "SCHEDULE_PUBLISHER_UNAVAILABLE",
       },
     });
+  });
+});
+
+describe("checks inside handlers, for the new codes on their own", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+  });
+  afterEach(() => vi.useRealTimers());
+  const without = (...codes: string[]) =>
+    NEW_CODES.filter((code) => !codes.includes(code));
+
+  it("reaches everybody's requests and time with hr.requests.manage only", async () => {
+    expect(await reachOverOthers([...REVIEWER, "hr.requests.manage"])).toEqual(
+      EVERYONE,
+    );
+    expect(
+      await reachOverOthers([...REVIEWER, ...without("hr.requests.manage")]),
+    ).toEqual(NOBODY);
+  });
+
+  it("counts hr.requests.manage with team review as an HR reviewer, nothing else", async () => {
+    expect(await countsAsHrReviewer([...REVIEWER, "hr.requests.manage"])).toBe(
+      true,
+    );
+    expect(
+      await countsAsHrReviewer([...REVIEWER, ...without("hr.requests.manage")]),
+    ).toBe(false);
+  });
+
+  it.each(NEW_CODES)(
+    "%s settles a lost answer only for its own commands",
+    async (code) => {
+      const { settled, allowed } = await settles(["hr.self.access", code]);
+      expect(settled).toEqual(allowed);
+    },
+  );
+
+  it("settles a holiday command with that holiday's own cell", async () => {
+    const t = await tenant();
+    const settled = async (name: string, codes: readonly string[]) => {
+      const person = await t.member(name, [
+        await t.storedRole(name, ["hr.self.access", ...codes]),
+      ]);
+      const answers = [];
+      for (const operation of ["hr.holiday.save", "hr.holiday.delete"])
+        answers.push(
+          (
+            (
+              await t.call(person.subject, recovery.reconcileRequest, {
+                operation,
+                requestId: hrRequestId(),
+              })
+            ).value as { resolved: boolean }
+          ).resolved,
+        );
+      return answers;
+    };
+    expect(await settled("creator", ["hr.holidays.create"])).toEqual([
+      true,
+      false,
+    ]);
+    expect(await settled("editor", ["hr.holidays.update"])).toEqual([
+      true,
+      false,
+    ]);
+    expect(await settled("remover", ["hr.holidays.delete"])).toEqual([
+      false,
+      true,
+    ]);
+    expect(await settled("admin", NEW_CODES)).toEqual([false, false]);
+  });
+
+  it("runs planned work while the planner holds the code of that work", async () => {
+    const change = { applied: true };
+    const announcement = { published: true };
+    const noPlanner = { applied: false, code: "SCHEDULE_PLANNER_UNAVAILABLE" };
+    const noPublisher = {
+      published: false,
+      code: "SCHEDULE_PUBLISHER_UNAVAILABLE",
+    };
+    const both = ["hr.people.manage", "hr.announcements.manage"];
+    expect(await plannedWorkRuns(both)).toEqual({ change, announcement });
+    expect(
+      await plannedWorkRuns(both, without("hr.announcements.manage")),
+    ).toEqual({ change, announcement: noPublisher });
+    expect(await plannedWorkRuns(both, without("hr.people.manage"))).toEqual({
+      change: noPlanner,
+      announcement,
+    });
+  });
+
+  it("exports personal columns with hr.private.read only, a repeated request too", async () => {
+    const f = await peopleWorld();
+    await f.world.t.run((ctx) =>
+      ctx.db.insert("hrEmployeeProfiles", {
+        orgId: f.world.orgA,
+        employeeId: f.staffId,
+        phone: "081-234-5678",
+        version: 1,
+        createdAt: 0,
+        createdByUserId: f.world.userA,
+        updatedAt: 0,
+        updatedByUserId: f.world.userA,
+      }),
+    );
+    const reader = await f.withCodes("reader", without("hr.private.read"));
+    const trusted = await f.withCodes("trusted", [
+      "hr.people.read",
+      "hr.private.read",
+    ]);
+    const ask = (
+      subject: string,
+      includePersonal: boolean,
+      requestId = hrRequestId(),
+    ) =>
+      f.call(subject, employeeBulk.exportEmployees, {
+        requestId,
+        includePersonal,
+      });
+    const refused = {
+      written: false,
+      error: { code: "PRIVATE_ACCESS_REQUIRED", field: "includePersonal" },
+    };
+    const plain = saved(await ask(reader.subject, false));
+    expect(plain.content).toContain("E001");
+    expect(plain.content).not.toContain("phone");
+    expect(await ask(reader.subject, true)).toMatchObject(refused);
+
+    const requestId = hrRequestId();
+    const full = saved(await ask(trusted.subject, true, requestId));
+    expect(full.content).toContain("081-234-5678");
+    await f.take("trusted", "hr.private.read");
+    expect(await ask(trusted.subject, true, requestId)).toMatchObject(refused);
+  });
+
+  it("imports personal columns with hr.private.manage only, and tells nothing about them otherwise", async () => {
+    const f = await peopleWorld();
+    const manager = await f.withCodes("manager", without("hr.private.manage"));
+    const trusted = await f.withCodes("trusted", [
+      "hr.people.manage",
+      "hr.private.manage",
+    ]);
+    const refusal = {
+      row: 1,
+      code: "PRIVATE_ACCESS_REQUIRED",
+      field: "national_id",
+    };
+    // An empty column counts as well: the file is one of private details.
+    for (const csv of [
+      "employee_code,national_id\nE001,1234567890123",
+      "employee_code,national_id\nE001,",
+    ]) {
+      expect(
+        await f.call(manager.subject, employeeBulk.importPreview, { csv }),
+      ).toEqual({ ready: false, errors: [refusal], rows: [] });
+      expect(
+        await f.call(manager.subject, employeeBulk.importEmployees, {
+          requestId: hrRequestId(),
+          csv,
+        }),
+      ).toMatchObject({
+        written: false,
+        error: {
+          code: "IMPORT_ROWS_INVALID",
+          field: "national_id",
+          reason: "1:PRIVATE_ACCESS_REQUIRED",
+        },
+      });
+    }
+    const names = "employee_code,display_name\nE001,Somchai";
+    expect(
+      await f.call(manager.subject, employeeBulk.importEmployees, {
+        requestId: hrRequestId(),
+        csv: names,
+      }),
+    ).toMatchObject({ written: true, updated: 1 });
+    expect(
+      await f.call(trusted.subject, employeeBulk.importEmployees, {
+        requestId: hrRequestId(),
+        csv: "employee_code,phone\nE001,0812345678",
+      }),
+    ).toMatchObject({ written: true, updated: 1 });
+  });
+
+  it("shows why somebody left, or will leave, to those who manage people only", async () => {
+    const f = await peopleWorld();
+    const reader = await f.withCodes("reader", without("hr.people.manage"));
+    const manager = await f.withCodes("manager", [
+      "hr.people.read",
+      "hr.people.manage",
+    ]);
+    saved(
+      await f.call(manager.subject, employeeProfile.recordEmploymentEvent, {
+        requestId: hrRequestId(),
+        employeeId: f.staffId,
+        expectedVersion: 1,
+        kind: "OFFBOARD",
+        separationType: "TERMINATION",
+        effectiveDate: "2026-12-18",
+        reason: "Theft",
+      }),
+    );
+    saved(
+      await f.call(manager.subject, lifecycleSchedules.plan, {
+        requestId: hrRequestId(),
+        employeeId: f.aloneId,
+        change: {
+          kind: "OFFBOARD",
+          separationType: "RESIGNATION",
+          reason: "Illness",
+        },
+        effectiveDate: "2026-12-30",
+      }),
+    );
+    const seen = async (subject: string) => {
+      const lifecycle = await f.call(
+        subject,
+        employeeProfile.employeeLifecycle,
+        { employeeId: f.staffId },
+      );
+      const planned = await f.call(subject, lifecycleSchedules.list, {});
+      expect(lifecycle.separation).toMatchObject({
+        type: "TERMINATION",
+        lastWorkingDate: "2026-12-18",
+      });
+      expect(planned.items).toHaveLength(1);
+      return JSON.stringify([lifecycle, planned]);
+    };
+    const all = await seen(manager.subject);
+    expect(all.match(/Theft/g)).toHaveLength(2);
+    expect(all).toContain("Illness");
+    expect(await seen(reader.subject)).not.toMatch(/Theft|Illness/);
+  });
+
+  it("opens each report with the code of its own area", async () => {
+    const f = await peopleWorld();
+    const range = { from: "2026-12-01", to: "2026-12-31" };
+    for (const [report, code] of [
+      ["EXPENSES", "hr.requests.manage"],
+      ["WARNINGS", "hr.warnings.manage"],
+      ["ADVANCES", "hr.payslips.manage"],
+    ] as const) {
+      const holder = await f.withCodes(`holder_${report}`, [code]);
+      const other = await f.withCodes(`other_${report}`, without(code));
+      const download = (subject: string, requestId = hrRequestId()) =>
+        f.call(subject, peopleReports.download, {
+          requestId,
+          report,
+          ...range,
+        });
+      expect(
+        await f.call(holder.subject, peopleReports.report, {
+          report,
+          ...range,
+        }),
+      ).toMatchObject({ ok: true });
+      expect(
+        await f.call(other.subject, peopleReports.report, { report, ...range }),
+      ).toEqual({ ok: false, code: "REPORT_ACCESS_REQUIRED" });
+      expect(await download(other.subject)).toMatchObject({
+        written: false,
+        error: { code: "REPORT_ACCESS_REQUIRED" },
+      });
+      const requestId = hrRequestId();
+      expect(await download(holder.subject, requestId)).toMatchObject({
+        written: true,
+      });
+      // The same request again answers the file again, so it checks again.
+      await f.take(`holder_${report}`, code);
+      await f.give(`holder_${report}`, [
+        report === "WARNINGS" ? "hr.requests.manage" : "hr.warnings.manage",
+      ]);
+      expect(await download(holder.subject, requestId)).toMatchObject({
+        written: false,
+        error: { code: "REPORT_ACCESS_REQUIRED" },
+      });
+    }
+  });
+
+  it("lists age milestones, which give away a birth date, with hr.private.read only", async () => {
+    const f = await peopleWorld();
+    const reader = await f.withCodes("reader", without("hr.private.read"));
+    const trusted = await f.withCodes("trusted", [
+      "hr.people.read",
+      "hr.private.read",
+    ]);
+    const due = (
+      subject: string,
+      kind: "PROBATION" | "RETIREMENT" | "SOCIAL_SECURITY",
+    ) => f.call(subject, peoplePolicy.due, { kind, today: TODAY });
+    expect(await due(reader.subject, "PROBATION")).toMatchObject({ ok: true });
+    for (const kind of ["RETIREMENT", "SOCIAL_SECURITY"] as const) {
+      expect(await due(reader.subject, kind)).toEqual({
+        ok: false,
+        code: "PRIVATE_ACCESS_REQUIRED",
+      });
+      expect(await due(trusted.subject, kind)).toMatchObject({ ok: true });
+    }
   });
 });

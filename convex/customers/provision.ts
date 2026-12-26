@@ -20,6 +20,7 @@ import {
 import {
   UNLISTED_CODE_LIMIT,
   comparableCodes,
+  withBridgedCodes,
 } from "../model/authorization/roleSplits";
 
 const BATCH_SIZE = 50;
@@ -91,8 +92,15 @@ async function readOrgAdminGrants(
         UNLISTED_CODE_LIMIT +
         1,
     );
+  // Today's defaults list the codes of every split, so an unsplit role is
+  // compared by what it grants.
   const granted = comparableCodes(
-    withoutStockRights(grants.map(({ permissionCode }) => permissionCode)),
+    withoutStockRights(
+      withBridgedCodes(
+        grants.map(({ permissionCode }) => permissionCode),
+        role,
+      ),
+    ),
   );
   const codes = new Set(granted);
   if (

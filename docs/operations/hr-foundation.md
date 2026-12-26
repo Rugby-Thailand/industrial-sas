@@ -110,9 +110,14 @@ not scope HR, so the shell hides it on `/hr` routes.
   without lifecycle fields keep their stored status and stay editable, and
   callers that omit new fields never erase them (only an explicit empty value
   clears).
-- HR admin functions require `hr.admin.manage` and the actor's site scope;
-  other tenants and out-of-scope sites read as not found. Payment details
-  never reach registry lists or audit payloads.
+- HR admin functions require the permission of their area (`HR_PERMISSION` in
+  `convex/model/authorization/navigationPermissions.ts`) and the actor's site
+  scope; other tenants and out-of-scope sites read as not found. Personal and
+  payment details need `hr.private.read` and never reach registry lists or
+  audit payloads.
+- `hr.admin.manage` was split into those permissions. No function asks for it.
+  A role without `hrSplitAt` that stores it holds all of them
+  (`convex/model/authorization/roleSplits.ts`).
 - Employee editor writes recover by request ID after reload without
   replaying private drafts; an expired write shows as unconfirmed (FENCED).
 - `staging/hrDemo` local-test mutations are internal and refuse outside the

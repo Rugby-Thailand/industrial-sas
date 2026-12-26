@@ -191,13 +191,25 @@ describe("built-in roles list their own cells (E2.1)", () => {
     const hrAdmin = [
       "hr.self.access",
       "hr.team.review",
-      "hr.admin.manage",
+      "hr.people.read",
+      "hr.people.manage",
+      "hr.private.read",
+      "hr.private.manage",
+      "hr.requests.manage",
+      "hr.schedule.manage",
+      "hr.warnings.manage",
+      "hr.announcements.manage",
+      "hr.payslips.manage",
+      "hr.rules.manage",
       "hr.period.close",
       "hr.period.export",
       "hr.holidays.read",
       "hr.holidays.create",
       "hr.holidays.update",
       "hr.holidays.delete",
+      "access.basicRoles.assign",
+      // Stored beside all of the above, so undoing the split keeps access.
+      "hr.admin.manage",
     ];
     const expected: Record<string, string[]> = {
       ORG_ADMIN: [

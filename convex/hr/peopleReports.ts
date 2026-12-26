@@ -4,7 +4,7 @@
  */
 import { v, type Infer } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
-import { HR_PERMISSION } from "../lib/permissions";
+import { HR_PERMISSION, type HrPermissionCode } from "../lib/permissions";
 import {
   mutationWithOrg,
   queryWithOrg,
@@ -23,6 +23,7 @@ import { paymentOf } from "./requestKinds/payments";
 import { requestStatusValidator } from "./schema/requests";
 import {
   fail,
+  holds,
   hrCommand,
   siteAllowed,
   siteScope,
@@ -30,7 +31,6 @@ import {
   type Refusal,
 } from "./shared";
 
-const ADMIN = HR_PERMISSION.adminManage;
 const PAGE = 50;
 type Request = Doc<"hrRequests">;
 
@@ -58,6 +58,19 @@ type Args = {
   readonly cursor?: string | undefined;
 };
 type Row = Readonly<Record<string, string | number>>;
+
+/** Each report opens with the code of the area whose records it lists. */
+const REPORT_PERMISSION = {
+  EXPENSES: HR_PERMISSION.requestsManage,
+  WARNINGS: HR_PERMISSION.warningsManage,
+  ADVANCES: HR_PERMISSION.payslipsManage,
+} as const satisfies Record<Args["report"], HrPermissionCode>;
+/** Any of them reaches the function; `reportPage` checks the one asked for. */
+const REPORT_CODES = [
+  HR_PERMISSION.requestsManage,
+  HR_PERMISSION.warningsManage,
+  HR_PERMISSION.payslipsManage,
+] as const;
 
 const PERSON = ["employee_code", "employee_name"] as const;
 const COLUMNS = {
@@ -176,10 +189,13 @@ async function claimRow(
   };
 }
 
+/** Every way to a report's rows comes through here, a repeated download too. */
 async function reportPage(
   ctx: TenantFunctionContext,
   args: Args,
 ): Promise<Refusal | { rows: Row[]; totals: Row; nextCursor: string | null }> {
+  if (!(await holds(ctx, REPORT_PERMISSION[args.report])))
+    return fail("REPORT_ACCESS_REQUIRED", "report");
   if (!isIsoDate(args.from) || !isIsoDate(args.to) || args.from > args.to)
     return fail("DATE_RANGE_INVALID", "from");
   const scope = await siteScope(ctx);
@@ -274,7 +290,7 @@ async function reportPage(
 export const report = queryWithOrg({
   args: reportArgs,
   returns: v.any(),
-  permissionCode: ADMIN,
+  anyPermissionCodes: REPORT_CODES,
   target: { table: "hrRequests" },
   handler: async (ctx, args) => {
     const page = await reportPage(ctx, args);
@@ -310,7 +326,7 @@ async function reportFile(ctx: TenantFunctionContext, args: Args) {
 export const download = mutationWithOrg({
   args: { requestId: v.string(), ...reportArgs },
   returns: v.any(),
-  permissionCode: ADMIN,
+  anyPermissionCodes: REPORT_CODES,
   target: { table: "hrRequests" },
   handler: async (ctx, { requestId, ...args }) =>
     await hrCommand(ctx, {

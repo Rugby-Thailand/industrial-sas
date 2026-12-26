@@ -26,8 +26,7 @@ import {
 
 type Announcement = Doc<"hrAnnouncements">;
 type Recipient = Doc<"hrAnnouncementRecipients">;
-const ADMIN = HR_PERMISSION.adminManage,
-  SELF = HR_PERMISSION.selfAccess;
+const SELF = HR_PERMISSION.selfAccess;
 const pageArgs = {
   cursor: v.optional(v.string()),
   limit: v.optional(v.number()),
@@ -73,7 +72,7 @@ async function recipientOf(
 export const manage = queryWithOrg({
   args: pageArgs,
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.announcementsManage,
   target: { table: "hrAnnouncements" },
   handler: async (ctx, args) => {
     const clock = orgClock(ctx);
@@ -204,7 +203,7 @@ export const saveDraft = mutationWithOrg({
     replacesId: v.optional(v.string()),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.announcementsManage,
   target: { table: "hrAnnouncements" },
   handler: async (ctx, args) =>
     hrCommand(ctx, {
@@ -318,7 +317,7 @@ export const publish = mutationWithOrg({
     expectedVersion: v.number(),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.announcementsManage,
   target: { table: "hrAnnouncements" },
   handler: async (ctx, args) =>
     hrCommand(ctx, {
@@ -433,7 +432,7 @@ export const archive = mutationWithOrg({
     expectedVersion: v.number(),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.announcementsManage,
   target: { table: "hrAnnouncements" },
   handler: async (ctx, args) =>
     hrCommand(ctx, {
@@ -547,7 +546,7 @@ export const recordReceipt = mutationWithOrg({
 export const receipts = queryWithOrg({
   args: { announcementId: v.string(), ...pageArgs },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.announcementsManage,
   target: { table: "hrAnnouncementRecipients" },
   handler: async (ctx, args) => {
     const announcement = await ctx.tenantDb.get<Announcement>(
@@ -583,7 +582,7 @@ export const setPinned = mutationWithOrg({
     pinned: v.boolean(),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.announcementsManage,
   target: { table: "hrAnnouncements" },
   handler: async (ctx, args) =>
     hrCommand(ctx, {
@@ -644,7 +643,7 @@ export const schedule = mutationWithOrg({
     publishTime: v.string(),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.announcementsManage,
   target: { table: "hrAnnouncements" },
   handler: async (ctx, args) =>
     hrCommand(ctx, {
@@ -729,7 +728,7 @@ export const cancelSchedule = mutationWithOrg({
     expectedVersion: v.number(),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.announcementsManage,
   target: { table: "hrAnnouncements" },
   handler: async (ctx, args) =>
     hrCommand(ctx, {

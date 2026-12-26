@@ -37,14 +37,32 @@ export const CUSTOMER_LINE_PERMISSION = Object.freeze({
 /**
  * HR module permission codes. Organization-scoped grants; each HR handler
  * additionally checks site scope and the reporting relationship.
+ *
+ * Everything here goes to the HR administrator and the organization
+ * administrator (`HR_ADMIN_PERMISSION_CODES`), so never add a payroll code.
  */
 export const HR_PERMISSION = Object.freeze({
   /** Reach the HR module and the actor's own linked attendance. */
   selfAccess: CODE.hrSelfService.read,
   /** Review exceptions and corrections of assigned direct reports. */
   teamReview: CODE.hrTeamReview.reviewTeam,
-  /** Maintain employees, schedules, holidays and HR access; review in scope. */
-  adminManage: CODE.hrAdministration.update,
+  /** Read the employee list, work details and organization structure. */
+  peopleRead: CODE.hrPeople.read,
+  /** Add, change, import and plan changes to employees. */
+  peopleManage: CODE.hrPeople.update,
+  /** Read private details, documents and payment details. */
+  privateRead: CODE.hrPrivate.read,
+  privateManage: CODE.hrPrivate.update,
+  /** Everyone's time and requests; decides the HR step. */
+  requestsManage: CODE.hrRequests.update,
+  /** Shifts, rosters, patterns and recalculation. */
+  scheduleManage: CODE.hrSchedule.update,
+  warningsManage: CODE.hrWarnings.update,
+  announcementsManage: CODE.hrAnnouncements.update,
+  /** Uploaded payslips, which show pay, and salary advances. */
+  payslipsManage: CODE.hrPayslipFiles.update,
+  /** Policies, work rules, approval flows and company settings. */
+  rulesManage: CODE.hrRules.update,
   /** Create, close and revise attendance periods. */
   periodClose: CODE.hrPeriods.closePeriod,
   /** Download a closed attendance period version. */
@@ -55,6 +73,46 @@ export type HrPermissionCode =
 export const HR_PERMISSION_CODES: readonly HrPermissionCode[] = Object.freeze(
   Object.values(HR_PERMISSION),
 );
+
+/** Reading and changing roles, and giving the two basic HR roles. */
+export const ACCESS_PERMISSION = Object.freeze({
+  rolesRead: CODE.accessAdministration.read,
+  rolesManage: CODE.accessAdministration.update,
+  /** Give Staff and Team lead from HR settings; no other role. */
+  basicRolesAssign: CODE.hrBasicRoles.update,
+} as const);
+
+/**
+ * What HR administration used to be, before it became the ten HR codes from
+ * `peopleRead` to `rulesManage`. No function asks for it and no role grid
+ * lists it. Screens still ask for it until they name the new codes, so
+ * whoever holds all ten is told they hold it (`withRetiredHrAdmin`).
+ */
+export const RETIRED_HR_ADMIN = "hr.admin.manage";
+
+/** The ten codes HR administration became, without the basic roles code. */
+export const HR_AREA_CODES: readonly HrPermissionCode[] = Object.freeze([
+  HR_PERMISSION.peopleRead,
+  HR_PERMISSION.peopleManage,
+  HR_PERMISSION.privateRead,
+  HR_PERMISSION.privateManage,
+  HR_PERMISSION.requestsManage,
+  HR_PERMISSION.scheduleManage,
+  HR_PERMISSION.warningsManage,
+  HR_PERMISSION.announcementsManage,
+  HR_PERMISSION.payslipsManage,
+  HR_PERMISSION.rulesManage,
+]);
+
+/**
+ * The held codes as open tabs and unchanged screens know them. Computed from
+ * what the member holds, never from a stored row, so somebody with only some
+ * of the areas is not shown the screens of all of them.
+ */
+export const withRetiredHrAdmin = (held: readonly string[]): string[] =>
+  HR_AREA_CODES.every((code) => held.includes(code))
+    ? [...held, RETIRED_HR_ADMIN]
+    : [...held];
 
 /**
  * Purchasing (PR/PO) grants, organization-scoped. Fresh `procurement.*`

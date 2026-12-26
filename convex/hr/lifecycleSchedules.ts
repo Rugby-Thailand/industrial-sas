@@ -24,6 +24,7 @@ import { plannedChangeValidator } from "./schema/people";
 import {
   definedFields,
   fail,
+  holds,
   hrCommand,
   orgClock,
   type AuditChange,
@@ -31,7 +32,6 @@ import {
   type Refusal,
 } from "./shared";
 
-const ADMIN = HR_PERMISSION.adminManage;
 const MAX_PLANNED = 20;
 const MAX_DAYS_AHEAD = 366;
 export type LifecycleSchedule = Doc<"hrLifecycleSchedules">;
@@ -79,7 +79,7 @@ export const list = queryWithOrg({
     cursor: v.optional(v.string()),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.peopleRead,
   target: { table: "hrLifecycleSchedules" },
   handler: async (ctx, args) => {
     const page = await ctx.tenantDb
@@ -90,6 +90,8 @@ export const list = queryWithOrg({
       )
       .page({ limit: 50, ...(args.cursor ? { cursor: args.cursor } : {}) });
     const items = [];
+    // As in `employeeLifecycle`: the reason only for those who manage people.
+    const reasons = await holds(ctx, HR_PERMISSION.peopleManage);
     for (const row of page.page) {
       const employee = await scopedEmployee(ctx, row.employeeId);
       if (employee === null) continue;
@@ -98,7 +100,10 @@ export const list = queryWithOrg({
         employeeId: employee._id,
         employeeCode: employee.code,
         employeeName: employee.displayName,
-        change: row.change,
+        change:
+          reasons || !("reason" in row.change)
+            ? row.change
+            : { ...row.change, reason: undefined },
         effectiveDate: row.effectiveDate,
         dueDate: row.dueDate,
         status: row.status,
@@ -120,7 +125,7 @@ export const plan = mutationWithOrg({
     effectiveDate: v.string(),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.peopleManage,
   target: { table: "hrLifecycleSchedules" },
   handler: async (ctx, args) =>
     await hrCommand(ctx, {
@@ -206,7 +211,7 @@ export const cancel = mutationWithOrg({
     expectedVersion: v.number(),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.peopleManage,
   target: { table: "hrLifecycleSchedules", id: (args) => args.scheduleId },
   handler: async (ctx, args) =>
     await hrCommand(ctx, {

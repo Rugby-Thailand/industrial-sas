@@ -96,10 +96,13 @@ const plain = (value: string) =>
   value.trim().replace(/^'(?=[=+\-@\uFF1D\uFF0B\uFF0D\uFF20])/, "");
 
 export function parseEmployeeCsv(text: string): {
+  /** The file's header, whether or not a row fills the column. */
+  readonly columns: readonly string[];
   readonly rows: readonly EmployeeCsvRow[];
   readonly errors: readonly CsvError[];
 } {
   const whole = (code: string, field?: string) => ({
+    columns: [],
     rows: [],
     errors: [{ row: 1, code, ...(field === undefined ? {} : { field }) }],
   });
@@ -148,5 +151,5 @@ export function parseEmployeeCsv(text: string): {
     seen.add(code);
     rows.push({ row, cells: { ...filled, employee_code: code } });
   }
-  return { rows, errors };
+  return { columns: header, rows, errors };
 }

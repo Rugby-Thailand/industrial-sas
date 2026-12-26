@@ -29,6 +29,7 @@ import {
   recordEntitlement,
   seedConvexAuthorization,
 } from "../fixtures/convex-tenant-world";
+import recorded from "../fixtures/hr-gates-before-split.json";
 
 const MODULES = {
   "../convex/aiUsage/provision.ts": () =>
@@ -62,23 +63,11 @@ async function splitWorld() {
   return { world, auth, store };
 }
 
-describe("a role compared with its defaults", () => {
-  /** What each upgrade makes of the seeded roles; `extra` is stored on top. */
-  async function outcomes(extra: readonly string[]) {
-    const { world, auth, store } = await splitWorld();
-    await recordEntitlement(world, {
-      orgId: world.orgA,
-      key: "staffLine",
-      enabled: true,
-    });
-    for (const key of ["ORG_ADMIN", "HR_ADMIN"]) {
-      const roleId = auth.rolesA.get(key)!;
-      await store(roleId, extra);
-      await world.t.run((ctx) =>
-        ctx.db.patch(roleId, { ...missingMarkers(1), hrSplitAt: 1 }),
-      );
-    }
-    const onboarding = await world.t
+/** What each upgrade makes of the seeded roles, one tool at a time. */
+type World = Awaited<ReturnType<typeof splitWorld>>;
+const TOOLS = {
+  onboarding: ({ world, auth }: World) =>
+    world.t
       .mutation(internal.onboarding.bootstrapOrganization.setMemberAccess, {
         orgId: world.orgA,
         membershipId: auth.identities.membershipA,
@@ -88,27 +77,47 @@ describe("a role compared with its defaults", () => {
       .then(
         ({ changed }) => (changed ? "given" : "unchanged"),
         (error: Error) => error.message,
+      ),
+  customers: async ({ world }: World) =>
+    (
+      await world.t.query(internal.customers.provision.verifyOrgAdminGrants, {})
+    ).page.find(({ orgId }) => orgId === world.orgA)!.status,
+  hr: async ({ world }: World) =>
+    (await world.t.run((ctx) => provisionHrForOrganization(ctx, world.orgA)))
+      .orgAdmin,
+  aiUsage: ({ world }: World) =>
+    world.t.mutation(internal.aiUsage.provision.organization, {
+      orgId: world.orgA,
+    }),
+  module: async ({ world }: World) => {
+    await recordEntitlement(world, {
+      orgId: world.orgA,
+      key: "staffLine",
+      enabled: true,
+    });
+    return (
+      await world.t.run((ctx) =>
+        grantModuleToOrgAdmin(ctx, world.orgA, "staffLine"),
+      )
+    ).orgAdmin;
+  },
+} satisfies Record<string, (state: World) => Promise<string>>;
+
+describe("a role compared with its defaults", () => {
+  /** `extra` is stored on top of the default codes of both administrators. */
+  async function outcomes(extra: readonly string[]) {
+    const state = await splitWorld();
+    for (const key of ["ORG_ADMIN", "HR_ADMIN"]) {
+      const roleId = state.auth.rolesA.get(key)!;
+      await state.store(roleId, extra);
+      await state.world.t.run((ctx) =>
+        ctx.db.patch(roleId, { ...missingMarkers(1), hrSplitAt: 1 }),
       );
-    const customers = await world.t.query(
-      internal.customers.provision.verifyOrgAdminGrants,
-      {},
-    );
-    return {
-      onboarding,
-      customers: customers.page.find(({ orgId }) => orgId === world.orgA)!
-        .status,
-      hr: (
-        await world.t.run((ctx) => provisionHrForOrganization(ctx, world.orgA))
-      ).orgAdmin,
-      aiUsage: await world.t.mutation(internal.aiUsage.provision.organization, {
-        orgId: world.orgA,
-      }),
-      module: (
-        await world.t.run((ctx) =>
-          grantModuleToOrgAdmin(ctx, world.orgA, "staffLine"),
-        )
-      ).orgAdmin,
-    };
+    }
+    const results: Record<string, string> = {};
+    for (const [name, run] of Object.entries(TOOLS))
+      results[name] = await run(state);
+    return results;
   }
 
   const UNTOUCHED = {
@@ -135,6 +144,28 @@ describe("a role compared with its defaults", () => {
       UNTOUCHED,
     );
   });
+
+  it.each(Object.entries(TOOLS))(
+    "is recognized by %s as it was stored before the HR split",
+    async (name, run) => {
+      const state = await splitWorld();
+      for (const key of ["ORG_ADMIN", "HR_ADMIN"] as const) {
+        const roleId = state.auth.rolesA.get(key)!;
+        await state.world.t.run(async (ctx) => {
+          for (const row of await ctx.db
+            .query("rolePermissions")
+            .withIndex("by_orgId_roleId_permissionCode", (q) =>
+              q.eq("orgId", state.world.orgA).eq("roleId", roleId),
+            )
+            .collect())
+            await ctx.db.delete(row._id);
+          await ctx.db.patch(roleId, { hrSplitAt: undefined });
+        });
+        await state.store(roleId, recorded.defaultRoles[key]);
+      }
+      expect(await run(state)).toBe(UNTOUCHED[name as keyof typeof UNTOUCHED]);
+    },
+  );
 
   it("still sees one code too many behind them", async () => {
     // The last code in index order: a bounded read must reach it.

@@ -5,7 +5,7 @@ import { byOrg, tenantFields } from "../../lib/tenantTable";
 /*
  * Calculated payroll. Amounts are integer satang and rates integer basis
  * points. Salary figures live only here: never copy one into an audit
- * change, a log or a list that `hr.admin.manage` alone can read.
+ * change, a log or a list that opens without a payroll permission.
  */
 
 export const payrollRunStatus = v.union(

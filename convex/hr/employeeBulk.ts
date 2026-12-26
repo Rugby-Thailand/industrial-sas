@@ -34,6 +34,7 @@ import { assignmentChangeFields } from "./schema/people";
 import {
   definedFields,
   fail,
+  holds,
   hrCommand,
   siteAllowed,
   siteScope,
@@ -42,7 +43,6 @@ import {
   type Refusal,
 } from "./shared";
 
-const ADMIN = HR_PERMISSION.adminManage;
 type ProfileChanges = Omit<
   Parameters<typeof planProfileSave>[2],
   "expectedVersion"
@@ -95,7 +95,7 @@ export const update = mutationWithOrg({
     ),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.peopleManage,
   target: { table: "hrEmployees" },
   handler: async (ctx, args) =>
     await hrCommand(ctx, {
@@ -343,8 +343,15 @@ async function planFile(ctx: TenantFunctionContext, csv: string) {
   const parsed = parseEmployeeCsv(csv);
   const errors: CsvError[] = [...parsed.errors];
   const planned = [];
+  // A file with a personal column changes private details. Without that
+  // permission no row is planned, so no row error tells what is stored.
+  const personal = parsed.columns.find((name) => name in PROFILE_COLUMNS);
+  const refused =
+    personal !== undefined && !(await holds(ctx, HR_PERMISSION.privateManage));
+  if (refused)
+    errors.push({ row: 1, code: "PRIVATE_ACCESS_REQUIRED", field: personal });
   const find = references(ctx);
-  for (const row of parsed.rows) {
+  for (const row of refused ? [] : parsed.rows) {
     const plan = await planRow(ctx, find, row);
     if ("write" in plan)
       planned.push({ row: row.row, code: row.cells.employee_code!, ...plan });
@@ -357,7 +364,7 @@ async function planFile(ctx: TenantFunctionContext, csv: string) {
 export const importPreview = queryWithOrg({
   args: { csv: v.string() },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.peopleManage,
   target: { table: "hrEmployees" },
   handler: async (ctx, args) => {
     const { errors, planned } = await planFile(ctx, args.csv);
@@ -373,7 +380,7 @@ export const importPreview = queryWithOrg({
 export const importEmployees = mutationWithOrg({
   args: { requestId: v.string(), csv: v.string() },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.peopleManage,
   target: { table: "hrEmployees" },
   handler: async (ctx, args) =>
     await hrCommand(ctx, {
@@ -412,11 +419,14 @@ export const importEmployees = mutationWithOrg({
     }),
 });
 
+/** One part of the file, for the first answer and for a repeated request. */
 async function exportPart(
   ctx: TenantFunctionContext,
   personal: boolean,
   cursor: string | undefined,
 ) {
+  if (personal && !(await holds(ctx, HR_PERMISSION.privateRead)))
+    return fail("PRIVATE_ACCESS_REQUIRED", "includePersonal");
   const scope = await siteScope(ctx);
   const page = await ctx.tenantDb
     .byIndex<Employee>("hrEmployees", "by_orgId_code", [])
@@ -512,12 +522,12 @@ async function exportPart(
 export const exportEmployees = mutationWithOrg({
   args: {
     requestId: v.string(),
-    /** Adds personal, contact and emergency columns. */
+    /** Adds personal, contact and emergency columns: private details. */
     includePersonal: v.boolean(),
     cursor: v.optional(v.string()),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.peopleRead,
   target: { table: "hrEmployees" },
   handler: async (ctx, { requestId, includePersonal, cursor }) =>
     await hrCommand(ctx, {
@@ -528,6 +538,7 @@ export const exportEmployees = mutationWithOrg({
       replay: async () => await exportPart(ctx, includePersonal, cursor),
       run: async () => {
         const extra = await exportPart(ctx, includePersonal, cursor);
+        if ("written" in extra) return extra;
         return {
           documentId: ctx.tenant.organization._id,
           extra,

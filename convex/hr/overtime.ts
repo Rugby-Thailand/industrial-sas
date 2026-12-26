@@ -76,7 +76,7 @@ export const check = queryWithOrg({
       );
       employee =
         found !== null &&
-        (await holds(ctx, HR_PERMISSION.adminManage)) &&
+        (await holds(ctx, HR_PERMISSION.requestsManage)) &&
         (await siteAllowed(ctx, await siteScope(ctx), found.warehouseId))
           ? found
           : null;

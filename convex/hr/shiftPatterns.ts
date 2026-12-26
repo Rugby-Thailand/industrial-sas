@@ -22,7 +22,6 @@ import {
 } from "./shared";
 import { shiftSnapshot } from "./shiftSnapshots";
 
-const ADMIN = HR_PERMISSION.adminManage;
 const MAX_PATTERNS = 99;
 /** Two months of dates; a longer roster is applied again later. */
 const MAX_APPLY_DAYS = 62;
@@ -58,7 +57,7 @@ async function slotShifts(
 export const list = queryWithOrg({
   args: { warehouseId: v.string() },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.scheduleManage,
   target: { table: "hrShiftPatterns" },
   handler: async (ctx, args) => {
     const site = await siteOf(ctx, await siteScope(ctx), args.warehouseId);
@@ -87,7 +86,7 @@ export const save = mutationWithOrg({
     slots: v.array(v.object({ shiftId: v.optional(v.id("hrShifts")) })),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.scheduleManage,
   target: { table: "hrShiftPatterns", id: (args) => args.patternId },
   handler: async (ctx, args) =>
     hrCommand(ctx, {
@@ -198,7 +197,7 @@ export const apply = mutationWithOrg({
     locked: v.union(v.literal("REFUSE"), v.literal("SKIP")),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: HR_PERMISSION.scheduleManage,
   target: { table: "hrRosterAssignments" },
   handler: async (ctx, args) =>
     hrCommand(ctx, {

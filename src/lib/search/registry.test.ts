@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { HR_PERMISSION } from "../../../convex/model/authorization/navigationPermissions";
+import {
+  HR_PERMISSION,
+  withRetiredHrAdmin,
+} from "../../../convex/model/authorization/navigationPermissions";
 import {
   availableQuickMenuKeys,
   QUICK_MENU_CATALOG,
@@ -196,7 +199,7 @@ describe("destination registry", () => {
 
 describe("menu matching", () => {
   const all = [
-    ...Object.values(HR_PERMISSION),
+    ...withRetiredHrAdmin(Object.values(HR_PERMISSION)),
     "masterData.warehouse.read",
     "masterData.storageLayout.read",
     "masterData.storageLayout.manage",

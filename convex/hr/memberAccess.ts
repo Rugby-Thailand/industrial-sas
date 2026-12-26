@@ -13,12 +13,11 @@ import {
   queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
-import { HR_PERMISSION } from "../model/authorization/navigationPermissions";
+import { ACCESS_PERMISSION } from "../model/authorization/navigationPermissions";
 import { activeMembersPage, MAX_MEMBERS } from "./memberLists";
 import { hrListInput, hrPageArgs } from "./pagination";
 import { fail, hrCommand } from "./shared";
 
-const ADMIN = HR_PERMISSION.adminManage;
 /** Both hold only basic HR codes, so this never gives a sensitive one. */
 const GRANTABLE_ROLES = ["HR_EMPLOYEE", "HR_SUPERVISOR"] as const;
 
@@ -38,7 +37,7 @@ async function hrRoles(ctx: TenantFunctionContext) {
 export const accessMembers = queryWithOrg({
   args: {},
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: ACCESS_PERMISSION.basicRolesAssign,
   target: { table: "membershipRoles" },
   handler: async (ctx) => {
     const members = await ctx.members.listActive(MAX_MEMBERS);
@@ -83,7 +82,7 @@ export const accessMembers = queryWithOrg({
 export const accessMembersPage = queryWithOrg({
   args: { ...hrPageArgs, search: v.optional(v.string()) },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: ACCESS_PERMISSION.basicRolesAssign,
   target: { table: "membershipRoles" },
   handler: async (ctx, args) => {
     const input = hrListInput(args);
@@ -132,7 +131,7 @@ export const setMemberAccess = mutationWithOrg({
     granted: v.boolean(),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  permissionCode: ACCESS_PERMISSION.basicRolesAssign,
   target: { table: "membershipRoles" },
   handler: async (ctx, args) =>
     hrCommand(ctx, {

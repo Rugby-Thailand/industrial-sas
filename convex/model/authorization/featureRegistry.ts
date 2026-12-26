@@ -287,46 +287,104 @@ export const FEATURE_REGISTRY = {
     cells: { reviewTeam: "hr.team.review" },
     alsoGates: { reviewTeam: [hr("search"), hr("clockPlaces")] },
   },
-  hrAdministration: {
-    route: "/hr/settings",
+  // HR administration, split by what it opens (`roleSplits.ts`). A pick list
+  // or a report one row's page shares with another opens from either grant.
+  hrPeople: {
+    route: "/hr/employees",
     section: "hr",
     scope: "ORG",
     modules: [
       hr("setup"),
-      hr("memberAccess"),
-      hr("org"),
-      hr("policies"),
-      hr("roster"),
       hr("employeeProfile"),
-      hr("documentNumbers"),
-      hr("requestEvents"),
-      hr("requestOutbox"),
-      hr("peoplePolicy"),
       hr("employeeBulk"),
       hr("lifecycleSchedules"),
+      hr("org"),
+      hr("search"),
+      hr("peoplePolicy"),
+    ],
+    cells: { read: "hr.people.read", update: "hr.people.manage" },
+    alsoGates: { read: [hr("roster")] },
+  },
+  hrPrivate: {
+    route: "/hr/employees",
+    section: "hr",
+    scope: "ORG",
+    modules: [hr("employeeProfile"), hr("employeeDocuments")],
+    cells: { read: "hr.private.read", update: "hr.private.manage" },
+  },
+  hrRequests: {
+    route: "/hr/review",
+    section: "hr",
+    scope: "ORG",
+    modules: [
+      hr("requests"),
+      hr("requestReads"),
+      hr("leave"),
+      hr("claims"),
+      hr("clockDevices"),
       hr("peopleReports"),
+    ],
+    cells: { update: "hr.requests.manage" },
+  },
+  hrSchedule: {
+    route: "/hr/shifts",
+    section: "hr",
+    scope: "ORG",
+    modules: [hr("roster"), hr("shiftPatterns"), hr("recalculate")],
+    cells: { update: "hr.schedule.manage" },
+    alsoGates: { update: [hr("org")] },
+  },
+  hrWarnings: {
+    route: "/hr/employees",
+    section: "hr",
+    scope: "ORG",
+    modules: [hr("warnings")],
+    cells: { update: "hr.warnings.manage" },
+    alsoGates: { update: [hr("peopleReports")] },
+  },
+  hrAnnouncements: {
+    route: "/hr/announcements/manage",
+    section: "hr",
+    scope: "ORG",
+    modules: [hr("announcements")],
+    cells: { update: "hr.announcements.manage" },
+  },
+  hrPayslipFiles: {
+    route: "/hr/payslips/import",
+    section: "hr",
+    scope: "ORG",
+    modules: [hr("payslips"), hr("claims")],
+    cells: { update: "hr.payslips.manage" },
+    alsoGates: { update: [hr("peopleReports")] },
+  },
+  hrRules: {
+    route: "/hr/settings",
+    section: "hr",
+    scope: "ORG",
+    modules: [
+      hr("policies"),
       hr("workRules"),
+      hr("peoplePolicy"),
+      hr("approvalFlows"),
+      hr("requestSettings"),
+      hr("requestEvents"),
+      hr("requestOutbox"),
+      hr("documentNumbers"),
+      hr("org"),
       hr("clockPlaces"),
       hr("clockDevices"),
-      hr("shiftPatterns"),
-      hr("recalculate"),
+      hr("claims"),
     ],
-    cells: { update: "hr.admin.manage" },
-    alsoGates: {
-      update: [
-        hr("announcements"),
-        hr("leave"),
-        hr("payslips"),
-        hr("search"),
-        hr("requests"),
-        hr("requestReads"),
-        hr("approvalFlows"),
-        hr("requestSettings"),
-        hr("claims"),
-        hr("employeeDocuments"),
-        hr("warnings"),
-      ],
-    },
+    cells: { update: "hr.rules.manage" },
+  },
+  // Its own row without a Read: on Access administration it would need
+  // `access.roles.read`, which HR does not have.
+  hrBasicRoles: {
+    route: "/hr/settings",
+    section: "hr",
+    scope: "ORG",
+    modules: [hr("memberAccess")],
+    cells: { update: "access.basicRoles.assign" },
   },
   hrPeriods: {
     route: "/hr/periods",
@@ -527,12 +585,13 @@ export const CODE = Object.fromEntries(
 export const isTenantCode = (code: string) => CELL_BY_CODE.has(code);
 
 /**
- * Permanent Delete, Access administration and payroll need a second admin
- * (Q4).
+ * Permanent Delete, Access administration, payroll and private employee
+ * details need a second admin (Q4).
  */
 export const SENSITIVE_PERMISSION_CODES: ReadonlySet<string> = new Set([
   CODE.accessAdministration.update,
   ...Object.values(CODE.hrPayroll),
+  ...Object.values(CODE.hrPrivate),
   ...FEATURE_CELLS.filter((cell) => cell.deleteMode === "permanent").map(
     (cell) => cell.code,
   ),

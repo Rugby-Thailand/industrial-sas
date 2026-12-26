@@ -84,7 +84,7 @@ async function othersManageEmployees(
 ): Promise<boolean> {
   const holders = await permissionHolders(
     tenantAccessAdministratorReader(ctx.tenantDb),
-    HR_PERMISSION.adminManage,
+    HR_PERMISSION.peopleManage,
     Date.now(),
   );
   return [...holders.keys()].some((id) => id !== ctx.tenant.membership._id);
