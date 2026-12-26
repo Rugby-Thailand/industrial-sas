@@ -6,6 +6,7 @@ import * as requestForm from "../../../convex/hr/requestForm";
 import * as requests from "../../../convex/hr/requests";
 import * as roster from "../../../convex/hr/roster";
 import { HR_USER, hrRequestId, ready, saved } from "../../fixtures/hr-backend";
+import { memberChanges } from "../../fixtures/hr-members";
 import { at, dec, timeWorld } from "../../fixtures/hr-time";
 
 /** Tuesday. */
@@ -210,7 +211,7 @@ describe("own days", () => {
 describe("who decides", () => {
   const steps = async (
     hr: Awaited<ReturnType<typeof fixture>>,
-    kind: "TIME_FIX" | "OVERTIME" | "EXPENSE",
+    kind: "TIME_FIX" | "OVERTIME" | "EXPENSE" | "LEAVE",
   ) =>
     (
       ready(
@@ -223,10 +224,11 @@ describe("who decides", () => {
     expect(await steps(hr, "TIME_FIX")).toEqual([
       { label: "SUPERVISOR", hr: true, names: [], more: 0 },
     ]);
+    const lead = await hr.member("lead", "HR_SUPERVISOR");
     await hr.world.t.run((ctx) =>
-      ctx.db.patch(hr.me.id, { supervisorUserId: hr.person("E002").userId }),
+      ctx.db.patch(hr.me.id, { supervisorUserId: lead.userId }),
     );
-    for (const kind of ["TIME_FIX", "OVERTIME"] as const)
+    for (const kind of ["TIME_FIX", "LEAVE", "OVERTIME"] as const)
       expect(await steps(hr, kind)).toMatchObject([
         { hr: false, names: [expect.any(String)] },
       ]);
@@ -235,6 +237,37 @@ describe("who decides", () => {
       ctx.db.patch(hr.me.id, { supervisorUserId: hr.me.userId }),
     );
     expect(await steps(hr, "TIME_FIX")).toMatchObject([{ hr: true }]);
+  });
+
+  it("names HR where the supervisor may not decide", async () => {
+    const hr = await fixture(2);
+    const { onlySites } = memberChanges(hr.world);
+    const named = async (userId: Id<"users">) => {
+      await hr.world.t.run((ctx) =>
+        ctx.db.patch(hr.me.id, { supervisorUserId: userId }),
+      );
+      const answers = [];
+      for (const kind of ["TIME_FIX", "LEAVE", "OVERTIME"] as const)
+        answers.push(
+          ...((await steps(hr, kind)) as { hr: boolean }[]).map((step) =>
+            step.hr ? "HR" : "SUPERVISOR",
+          ),
+        );
+      return answers;
+    };
+    // Only staff: a flow's step is theirs by name, time and leave are not.
+    expect(await named(hr.person("E002").userId)).toEqual([
+      "HR",
+      "HR",
+      "SUPERVISOR",
+    ]);
+    const lead = await hr.member("lead", "HR_SUPERVISOR");
+    expect(await named(lead.userId)).toEqual(Array(3).fill("SUPERVISOR"));
+    // A lead of another workplace does not reach this one.
+    await onlySites(lead.userId, [
+      hr.world.warehouses.alphaB as Id<"warehouses">,
+    ]);
+    expect(await named(lead.userId)).toEqual(["HR", "HR", "SUPERVISOR"]);
   });
 
   it("follows the flow of the kind, with at most three names a step", async () => {

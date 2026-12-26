@@ -401,6 +401,31 @@ describe("own requests", () => {
     expect(taken).not.toHaveProperty("note");
   });
 
+  it("names who decides a time fix and plain leave: the lead, or else HR", async () => {
+    const f = await fixture(2);
+    vi.setSystemTime(at(22, 9));
+    saved(
+      await f.call(f.person().subject, self.submitCorrection, {
+        requestId: hrRequestId(),
+        businessDate: dec(21),
+        start: { minute: 480, nextDay: false },
+        end: { minute: 1020, nextDay: false },
+        reason: "Forgot",
+      }),
+    );
+    const waits = async () => {
+      const [first] = (await f.list()).items;
+      return first!.waitingFor;
+    };
+    expect(await waits()).toEqual({ hr: true, names: [] });
+    // Named as the supervisor, but without the Team lead role.
+    await f.patch("E001", { supervisorUserId: f.person("E002").userId });
+    expect(await waits()).toEqual({ hr: true, names: [] });
+    const lead = await f.member("lead", "HR_SUPERVISOR");
+    await f.patch("E001", { supervisorUserId: lead.userId });
+    expect(await waits()).toEqual({ hr: false, names: ["lead"] });
+  });
+
   it("names the approver who has it now", async () => {
     const f = await fixture(2);
     await f.patch("E001", { supervisorUserId: f.person("E002").userId });

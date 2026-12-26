@@ -10,8 +10,11 @@ import {
   queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
+import { stepOf } from "./leaveApproval";
+import { plainStep } from "./reach";
 import { paymentOf } from "./requestKinds/payments";
 import {
+  employeeReviewIdentities,
   linkedEmployee,
   memberName,
   orgClock,
@@ -30,10 +33,36 @@ const MAX_ITEMS = 99;
 /** Names of approvers shown for one step; any of them may decide. */
 const MAX_NAMES = 2;
 
+/** What several entries of one list need, read once. */
+interface Shared {
+  readonly names: MemberNameCache;
+  /** Who decides what has no steps of its own. */
+  readonly plain: () => Promise<WaitingStep>;
+}
+
+type WaitingStep = Pick<Step, "lane"> & {
+  readonly approverUserIds: readonly string[];
+};
+
+function sharedReads(ctx: TenantFunctionContext, employee: Employee): Shared {
+  let step: Promise<WaitingStep> | undefined;
+  return {
+    names: new Map(),
+    plain: () =>
+      (step ??= employeeReviewIdentities(ctx, employee).then((identities) =>
+        plainStep(
+          ctx,
+          employee,
+          new Set<string>([...(identities ?? []), ctx.tenant.actor._id]),
+        ),
+      )),
+  };
+}
+
 /** Who decides next: names, or HR as a whole. */
 async function waitingFor(
   ctx: TenantFunctionContext,
-  step: Step | undefined,
+  step: WaitingStep | undefined,
   names: MemberNameCache,
 ) {
   if (step === undefined) return undefined;
@@ -78,7 +107,11 @@ const takenBack = (row: Correction) =>
   row.history.filter(({ action }) => action === "RETURNED").at(-1)
     ?.actorUserId === row.submittedByUserId;
 
-const correctionItem = (row: Correction) => ({
+const correctionItem = async (
+  ctx: TenantFunctionContext,
+  row: Correction,
+  { names, plain }: Shared,
+) => ({
   source: "CORRECTION" as const,
   id: row._id,
   kind: "TIME_FIX" as const,
@@ -99,12 +132,16 @@ const correctionItem = (row: Correction) => ({
       : undefined,
   submittedAt: row.submittedAt,
   version: row.version,
+  waitingFor:
+    row.status === "PENDING"
+      ? await waitingFor(ctx, await plain(), names)
+      : undefined,
 });
 
 async function leaveItem(
   ctx: TenantFunctionContext,
   row: Leave,
-  names: MemberNameCache,
+  { names, plain }: Shared,
 ) {
   return {
     source: "LEAVE" as const,
@@ -126,7 +163,11 @@ async function leaveItem(
     version: row.version,
     waitingFor:
       row.status === "PENDING"
-        ? await waitingFor(ctx, row.steps?.[row.currentStep ?? 0], names)
+        ? await waitingFor(
+            ctx,
+            (await stepOf(ctx, row)) ?? (await plain()),
+            names,
+          )
         : undefined,
   };
 }
@@ -145,7 +186,7 @@ async function paidDate(ctx: TenantFunctionContext, row: Request) {
 async function requestItem(
   ctx: TenantFunctionContext,
   row: Request,
-  names: MemberNameCache,
+  { names }: Shared,
 ) {
   const { details } = row;
   const shift =
@@ -230,7 +271,7 @@ export const list = queryWithOrg({
       ...leave.map((row) => ({ source: "LEAVE" as const, row })),
       ...requests.map((row) => ({ source: "REQUEST" as const, row })),
     ].sort((a, b) => b.row.submittedAt - a.row.submittedAt);
-    const names: MemberNameCache = new Map();
+    const shared = sharedReads(ctx, employee);
     return {
       ok: true as const,
       // Names a command's target, so its answer is found again after a reload.
@@ -242,10 +283,10 @@ export const list = queryWithOrg({
           .slice(0, limit)
           .map((entry) =>
             entry.source === "CORRECTION"
-              ? correctionItem(entry.row)
+              ? correctionItem(ctx, entry.row, shared)
               : entry.source === "LEAVE"
-                ? leaveItem(ctx, entry.row, names)
-                : requestItem(ctx, entry.row, names),
+                ? leaveItem(ctx, entry.row, shared)
+                : requestItem(ctx, entry.row, shared),
           ),
       ),
       complete: rows.length <= limit,

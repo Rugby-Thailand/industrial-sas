@@ -17,10 +17,10 @@ import {
   isIsoDate,
   type IsoDate,
 } from "../model/hr/calendar";
-import { buildSteps } from "../model/hr/requests";
 import { rosterPlanFor } from "../model/hr/roster";
 import { isEmployedOn } from "../model/hr/schedule";
-import { resolveSteps } from "./approvalFlows";
+import { configuredFlow, resolveSteps } from "./approvalFlows";
+import { plainStep } from "./reach";
 import { heldBy } from "./requestKinds/shiftSwap";
 import { overlappingRequests } from "./requestSettings";
 import { flowKindValidator } from "./schema/requests";
@@ -193,10 +193,7 @@ export const days = queryWithOrg({
   },
 });
 
-/**
- * Who decides a request of this kind from the caller, step by step. A time
- * fix has no flow of its own: the supervisor decides it, or else HR.
- */
+/** Who decides a request of this kind from the caller, step by step. */
 export const route = queryWithOrg({
   args: { kind: v.union(flowKindValidator, v.literal("TIME_FIX")) },
   returns: v.any(),
@@ -210,24 +207,14 @@ export const route = queryWithOrg({
       ...((await employeeReviewIdentities(ctx, employee)) ?? []),
       ctx.tenant.actor._id,
     ]);
-    const supervisor = employee.supervisorUserId;
-    const steps =
-      kind === "TIME_FIX"
-        ? buildSteps(
-            [
-              {
-                label: "SUPERVISOR",
-                lane: "USERS",
-                candidates:
-                  supervisor !== undefined &&
-                  (await ctx.members.get(supervisor))?.active === true
-                    ? [supervisor]
-                    : [],
-              },
-            ],
-            conflicts,
-          )
-        : await resolveSteps(ctx, kind, employee, conflicts);
+    // A time fix never has a flow of its own, and leave may have none.
+    const plain =
+      kind === "TIME_FIX" ||
+      (kind === "LEAVE" &&
+        (await configuredFlow(ctx, kind, employee.departmentId)) === null);
+    const steps = plain
+      ? [await plainStep(ctx, employee, conflicts)]
+      : await resolveSteps(ctx, kind, employee, conflicts);
     return {
       ok: true as const,
       steps: await Promise.all(
