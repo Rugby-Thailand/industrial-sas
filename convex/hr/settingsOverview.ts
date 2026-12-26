@@ -25,7 +25,7 @@ import { documentFormat } from "./documentNumbers";
 import { companyProfile } from "./org";
 import { policyRow } from "./peoplePolicy";
 import { activePolicy } from "./policies";
-import { requestSetting } from "./requestSettings";
+import { requestSetting, requestSettingRows } from "./requestSettings";
 import { scopedSites, siteScope } from "./shared";
 
 type Site = Doc<"warehouses">;
@@ -225,4 +225,20 @@ export const current = queryWithOrg({
     ]);
     return { ok: true as const, rules, shifts, holiday };
   },
+});
+
+/**
+ * What staff may ask for, to change it. `requestSettings.list` answers the
+ * same for the person asking; whoever keeps the rules may have no HR page of
+ * their own.
+ */
+export const requestTypes = queryWithOrg({
+  args: {},
+  returns: v.any(),
+  permissionCode: HR_PERMISSION.rulesManage,
+  target: { table: "hrRequestSettings" },
+  handler: async (ctx) => ({
+    ok: true as const,
+    items: await requestSettingRows(ctx),
+  }),
 });

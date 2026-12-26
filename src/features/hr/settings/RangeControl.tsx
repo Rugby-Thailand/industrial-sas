@@ -16,7 +16,7 @@ export function RangeControl<Value extends number | null>({
   onChange,
 }: {
   readonly label: string;
-  /** Allowed values in order; null means "never". */
+  /** Allowed values in order; null, "never" or "off", stands at one end. */
   readonly steps: readonly Value[];
   readonly value: Value;
   readonly format: (value: Value) => string;
@@ -24,11 +24,10 @@ export function RangeControl<Value extends number | null>({
   readonly onChange: (value: Value) => void;
 }) {
   const id = useId();
+  const never = steps[0] === null ? -1 : Number.MAX_VALUE;
   const values = steps.includes(value)
     ? steps
-    : [...steps, value].sort(
-        (a, b) => (a ?? Number.MAX_VALUE) - (b ?? Number.MAX_VALUE),
-      );
+    : [...steps, value].sort((a, b) => (a ?? never) - (b ?? never));
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 sm:grid-cols-[11rem_minmax(0,1fr)_6rem]">
       <label htmlFor={id} className="text-sm leading-6 text-text">

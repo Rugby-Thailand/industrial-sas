@@ -123,6 +123,17 @@ describe("the values beside the rows of HR settings", () => {
     expect(
       rules!.approvals.kinds.find(({ kind }) => kind === "EXPENSE"),
     ).toEqual({ kind: "EXPENSE", choice: "LEAD_HR" });
+    const types = ready(
+      await hr.call(HR_USER, settingsOverview.requestTypes, {}),
+    );
+    expect(types.items).toHaveLength(20);
+    expect(types.items.find(({ key }) => key === "ADVANCE")).toMatchObject({
+      enabled: false,
+      version: 1,
+    });
+    expect(
+      types.items.find(({ key }) => key === "LEAVE:ORDINATION"),
+    ).toMatchObject({ enabled: false, version: 0 });
     expect(rules!.places.filter(({ set }) => set)).toHaveLength(1);
     expect(rules!.places).toHaveLength(places.length);
     const before = ready(

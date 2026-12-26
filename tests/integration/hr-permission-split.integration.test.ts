@@ -56,6 +56,7 @@ const ADDED_SINCE: Readonly<Record<string, readonly string[]>> = {
     "hr.schedule.manage",
     "access.basicRoles.assign",
   ],
+  "hr/settingsOverview:requestTypes": ["hr.rules.manage"],
 };
 const PUBLIC_FUNCTIONS = Object.entries(snapshotOf(modules))
   .filter(([, contract]) => contract.visibility === "public")

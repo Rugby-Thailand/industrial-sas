@@ -867,7 +867,13 @@
       "PERIOD_NOT_DRAFT": "This period is no longer a draft",
       "WORK_RULES_INVALID": "These values cannot be used. Check them and save again.",
       "WORK_RULES_STALE": "These rules changed while you were editing. Check them and save again.",
-      "RETROACTIVE_CONFIRMATION_REQUIRED": "This day has passed. Confirm before past days change."
+      "RETROACTIVE_CONFIRMATION_REQUIRED": "This day has passed. Confirm before past days change.",
+      "VERSION_CONFLICT": "This changed while you were editing. Check it and save again.",
+      "FLOW_TOO_LONG": "There can be at most 6 steps.",
+      "FLOW_APPROVAL_REQUIRED": "This request needs at least one step.",
+      "FLOW_APPROVERS_INVALID": "Somebody in these steps no longer has an account. Choose again.",
+      "REQUEST_SETTING_INVALID": "This value cannot be used. Check it and save again.",
+      "STATUTORY_LEAVE_PROTECTED": "Leave the law grants cannot be switched off."
     },
     "selfService": {
       "title": "Your tasks",
@@ -1987,7 +1993,56 @@
         "spokenAbsent": "absent after {time}",
         "hours": "{count, plural, one {# hour} other {# hours}}",
         "minutes": "{count, plural, one {# minute} other {# minutes}}"
-      }
+      },
+      "close": "Close",
+      "done": "Done",
+      "allDepartments": "All departments",
+      "department": "Department",
+      "request": "Request",
+      "kind": {
+        "LEAVE": "Leave",
+        "TIME_FIX": "Time fix",
+        "OVERTIME": "OT",
+        "OFFSITE": "Off-site",
+        "SHIFT_SWAP": "Swap shift",
+        "SHIFT_CHANGE": "Change shift",
+        "HOLIDAY_CHANGE": "Move holiday",
+        "EXPENSE": "Expense",
+        "ADVANCE": "Advance"
+      },
+      "cell": "{request}: {choice}",
+      "cellFollows": "{request}: {choice}, same as all departments",
+      "ownSteps": "{request}: set your own steps",
+      "followAll": "{request}: same as all departments",
+      "atOnce": "Approved at once",
+      "pale": "Pale means the same as all departments.",
+      "tapName": "Tap a request to set your own steps.",
+      "newOnly": "New requests only",
+      "departmentOnly": "Only this department. New requests only.",
+      "peopleMissing": "Choose somebody for the step with named people",
+      "step": {
+        "SUPERVISOR": "Team lead",
+        "DEPARTMENT_MANAGER": "Department head",
+        "HR": "HR",
+        "USERS": "Named people",
+        "level": "Level: {name}",
+        "position": "Position: {name}",
+        "gone": "No longer in use",
+        "choose": "Choose who decides"
+      },
+      "stepNumber": "Step {step}",
+      "stepUp": "Move step {step} up",
+      "stepRemove": "Remove step {step}",
+      "stepAdd": "Add a step",
+      "noSteps": "No steps: a request is approved as soon as it is sent.",
+      "stepsHint": "In this order. With no steps, a request is approved at once.",
+      "stepsNeeded": "In this order. This request needs at least one step.",
+      "personAdd": "Add a person",
+      "personRemove": "Remove {name}",
+      "peopleHidden": "{count, plural, one {# person chosen} other {# people chosen}}",
+      "alwaysOn": "Always on",
+      "typesHint": "Staff see only the types that are on. Leave and time fix stay on.",
+      "moreLeave": "Leave the company adds"
     }
   }
 }

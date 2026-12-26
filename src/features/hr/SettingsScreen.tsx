@@ -26,9 +26,11 @@ import { OrganizationPanel } from "./HrOrgMasters";
 import { HrPagedState, HrSearchField, useHrPagedQuery } from "./HrPagedList";
 import { HrPolicySettings } from "./HrPolicySettings";
 import { HrInlineError, useHrBack, WriteFeedback } from "./HrShared";
+import { ApprovalSteps } from "./settings/ApprovalSteps";
 import { HolidaysSettings } from "./settings/HolidaysSettings";
 import { LateRules } from "./settings/LateRules";
 import { ReminderRules } from "./settings/ReminderRules";
+import { RequestTypes } from "./settings/RequestTypes";
 import { SettingsGate } from "./settings/SettingsGate";
 import { SettingsList } from "./settings/SettingsList";
 import { SystemFacts } from "./settings/SystemFacts";
@@ -105,6 +107,10 @@ function SettingsPage({ section }: { readonly section: HrSettingsSection }) {
       return <HrPolicySettings capability="PAYSLIPS" />;
     case "late":
       return <LateRules />;
+    case "approvals":
+      return <ApprovalSteps />;
+    case "requests":
+      return <RequestTypes />;
     case "reminders":
       return <ReminderRules />;
     case "access":

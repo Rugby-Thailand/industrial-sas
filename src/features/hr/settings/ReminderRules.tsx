@@ -10,7 +10,7 @@ interface Reminders {
   readonly clockOut: number | null;
 }
 
-const STEPS = [5, 10, 15, 30, 45, 60, 90, 120, null];
+const STEPS = [null, 5, 10, 15, 30, 45, 60, 90, 120];
 
 export const REMINDER_FIELD: RuleField<Reminders> = {
   name: "reminders",

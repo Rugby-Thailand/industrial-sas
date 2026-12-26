@@ -867,7 +867,13 @@
       "PERIOD_NOT_DRAFT": "งวดนี้ไม่ใช่ฉบับร่างแล้ว",
       "WORK_RULES_INVALID": "ค่าที่ตั้งใช้ไม่ได้ ตรวจแล้วบันทึกอีกครั้ง",
       "WORK_RULES_STALE": "มีคนแก้กฎนี้ระหว่างที่คุณแก้อยู่ ตรวจแล้วบันทึกอีกครั้ง",
-      "RETROACTIVE_CONFIRMATION_REQUIRED": "วันที่นี้ผ่านมาแล้ว ยืนยันก่อนเปลี่ยนวันที่ผ่านมา"
+      "RETROACTIVE_CONFIRMATION_REQUIRED": "วันที่นี้ผ่านมาแล้ว ยืนยันก่อนเปลี่ยนวันที่ผ่านมา",
+      "VERSION_CONFLICT": "มีคนแก้ค่านี้ระหว่างที่คุณแก้อยู่ ตรวจแล้วบันทึกอีกครั้ง",
+      "FLOW_TOO_LONG": "มีได้ไม่เกิน 6 ขั้น",
+      "FLOW_APPROVAL_REQUIRED": "คำขอนี้ต้องมีผู้อนุมัติอย่างน้อยหนึ่งขั้น",
+      "FLOW_APPROVERS_INVALID": "มีคนในขั้นที่ใช้บัญชีไม่ได้แล้ว เลือกใหม่",
+      "REQUEST_SETTING_INVALID": "ค่าที่ตั้งใช้ไม่ได้ ตรวจแล้วบันทึกอีกครั้ง",
+      "STATUTORY_LEAVE_PROTECTED": "การลาตามกฎหมายปิดไม่ได้"
     },
     "selfService": {
       "title": "งานของคุณ",
@@ -1927,7 +1933,7 @@
       "choice": {
         "LEAD": "หัวหน้างาน",
         "HR": "ฝ่าย HR",
-        "LEAD_HR": "หัวหน้า → HR",
+        "LEAD_HR": "หัวหน้า → HR",
         "CUSTOM": "กำหนดเอง"
       },
       "stepsMixed": "ต่างกันตามประเภทคำขอ",
@@ -1987,7 +1993,56 @@
         "spokenAbsent": "ขาดงานเมื่อเกิน {time}",
         "hours": "{count} ชั่วโมง",
         "minutes": "{count} นาที"
-      }
+      },
+      "close": "ปิด",
+      "done": "เสร็จ",
+      "allDepartments": "ทุกแผนก",
+      "department": "แผนก",
+      "request": "คำขอ",
+      "kind": {
+        "LEAVE": "ลา",
+        "TIME_FIX": "แก้เวลา",
+        "OVERTIME": "โอที",
+        "OFFSITE": "นอกสถานที่",
+        "SHIFT_SWAP": "สลับกะ",
+        "SHIFT_CHANGE": "เปลี่ยนกะ",
+        "HOLIDAY_CHANGE": "เลื่อนวันหยุด",
+        "EXPENSE": "เบิกค่าใช้จ่าย",
+        "ADVANCE": "เบิกเงินล่วงหน้า"
+      },
+      "cell": "{request} ให้{choice}อนุมัติ",
+      "cellFollows": "{request} ให้{choice}อนุมัติ เหมือนทุกแผนก",
+      "ownSteps": "{request}: กำหนดขั้นเอง",
+      "followAll": "{request}: ใช้แบบทุกแผนก",
+      "atOnce": "อนุมัติทันที",
+      "pale": "สีจางคือใช้แบบทุกแผนก",
+      "tapName": "แตะชื่อคำขอเพื่อกำหนดขั้นเอง",
+      "newOnly": "ใช้กับคำขอใหม่",
+      "departmentOnly": "เฉพาะแผนกนี้ ใช้กับคำขอใหม่",
+      "peopleMissing": "เลือกคนในขั้นที่ระบุคน",
+      "step": {
+        "SUPERVISOR": "หัวหน้างาน",
+        "DEPARTMENT_MANAGER": "หัวหน้าแผนก",
+        "HR": "ฝ่าย HR",
+        "USERS": "ระบุคน",
+        "level": "ระดับ {name}",
+        "position": "ตำแหน่ง {name}",
+        "gone": "ปิดใช้แล้ว",
+        "choose": "เลือกผู้อนุมัติ"
+      },
+      "stepNumber": "ขั้นที่ {step}",
+      "stepUp": "เลื่อนขั้นที่ {step} ขึ้น",
+      "stepRemove": "ลบขั้นที่ {step}",
+      "stepAdd": "เพิ่มขั้น",
+      "noSteps": "ไม่มีขั้นอนุมัติ คำขอผ่านทันทีที่ส่ง",
+      "stepsHint": "ทำตามลำดับ ถ้าไม่มีขั้นเลย คำขอผ่านทันที",
+      "stepsNeeded": "ทำตามลำดับ คำขอนี้ต้องมีผู้อนุมัติอย่างน้อยหนึ่งขั้น",
+      "personAdd": "เพิ่มคน",
+      "personRemove": "เอา {name} ออก",
+      "peopleHidden": "เลือกไว้แล้ว {count} คน",
+      "alwaysOn": "เปิดเสมอ",
+      "typesHint": "พนักงานเห็นเฉพาะประเภทที่เปิดไว้ ส่วนลาและแก้เวลาเปิดเสมอ",
+      "moreLeave": "ลาแบบอื่นที่บริษัทให้"
     }
   }
 }
