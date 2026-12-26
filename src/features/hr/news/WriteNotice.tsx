@@ -16,6 +16,7 @@ import { usePointInTimeQuery } from "@/hooks/usePointInTimeQuery";
 import { useMutation } from "@/lib/convex/react";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { useHrError, WriteFeedback } from "../HrShared";
+import { InlineAsk } from "../parts/InlineAsk";
 import { useHrWrite, type HrWriteState } from "../useHrWrite";
 import { AudiencePicker, countOf, type AudienceCount } from "./AudiencePicker";
 import type { NoticeAudience } from "./notice";
@@ -283,18 +284,8 @@ export function WriteNotice({
         />
       )}
       {asking ? (
-        <div
-          role="group"
-          aria-labelledby={`${formId}-ask`}
-          className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-3"
-        >
-          <p
-            id={`${formId}-ask`}
-            className="min-w-0 flex-[1_1_16rem] text-sm leading-6 font-medium text-text"
-          >
-            {t("ask", { count: people ?? 0 })}
-          </p>
-          <div className="flex gap-2">
+        <div className="border-t border-border pt-3">
+          <InlineAsk question={t("ask", { count: people ?? 0 })}>
             <Button
               type="button"
               variant="ghost"
@@ -306,7 +297,7 @@ export function WriteNotice({
               <Send aria-hidden="true" />
               {t("sendNow")}
             </Button>
-          </div>
+          </InlineAsk>
         </div>
       ) : (
         <div className="flex flex-wrap items-center justify-end gap-2">

@@ -65,7 +65,6 @@ export function ClosingControls({
           {view.state === "CANCELLING"
             ? t("closingDiscard")
             : t("closingProgress", {
-                version: view.version,
                 employees: view.employees,
                 days: view.days,
               })}
@@ -84,9 +83,7 @@ export function ClosingControls({
       aria-label={t("closeTitle", { version: view.version })}
       data-testid="hr-period-prepared"
     >
-      <p className="text-sm text-muted">
-        {t("closingReady", { version: view.version })}
-      </p>
+      <p className="text-sm text-muted">{t("closingReady")}</p>
       {totals === undefined ? null : <PeriodTotals view={{ totals }} />}
       <div className="flex flex-wrap items-center gap-3">
         <Button

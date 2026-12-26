@@ -35,7 +35,7 @@ The covered-date lookup now reads only the site's periods ending on or after the
 
 ## Interruption and recovery
 
-The UI drives `advance` from the displayed step. Reopening the period resumes an interrupted close, and **Continue** resends the current step. Concurrent drivers are safe: one step applies and the others are refused. A close left `CLOSING` keeps the period's attendance frozen until someone continues, publishes or cancels it. No server-side scheduler drives it, and no business recovery objective is implied.
+The UI drives `advance` from the displayed step, on Month end (`/hr/periods`, for the chosen workplace) and on the period's own page. Reopening the period resumes an interrupted close, and **Continue** resends the current step. Concurrent drivers are safe: one step applies and the others are refused. A close left `CLOSING` keeps the period's attendance frozen until someone continues, publishes or cancels it. No server-side scheduler drives it, and no business recovery objective is implied.
 
 ## Rollout
 

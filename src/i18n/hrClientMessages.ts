@@ -71,8 +71,19 @@ const WORKFLOWS = {
     shared: ["AuthorizationRefusal", "Table"],
   },
   periods: {
-    hr: ["periods", "form", ...siteFilters, "pager", "range", "write"],
-    shared: ["AuthorizationRefusal", "Table"],
+    hr: [
+      "monthEnd",
+      "ring",
+      "periods",
+      "period",
+      "duration",
+      "form",
+      ...siteFilters,
+      "pager",
+      "range",
+      "write",
+    ],
+    shared: ["AuthorizationRefusal"],
   },
   period: {
     hr: ["period", ...timeFacts, "form", "pager", "write"],

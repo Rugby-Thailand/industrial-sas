@@ -10,10 +10,18 @@ const state = vi.hoisted(() => ({
   replace: vi.fn(),
 }));
 vi.mock("convex/react", () => ({
+  useConvex: () => ({}),
   useQuery: () => ({
     ok: true,
     requestId: "query",
-    value: { items: [], complete: true },
+    value: {
+      ok: true,
+      status: "ready",
+      page: [],
+      isDone: true,
+      continueCursor: "",
+      sitesComplete: true,
+    },
   }),
   useMutation: (ref: Parameters<typeof getFunctionName>[0]) =>
     getFunctionName(ref).endsWith(":create") ? state.create : vi.fn(),
