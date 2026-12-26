@@ -1,4 +1,4 @@
-import { cleanup, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { getFunctionName } from "convex/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -10,9 +10,17 @@ const state = vi.hoisted(() => ({
   permissions: [] as string[],
   client: {} as { query?: unknown },
 }));
-vi.mock("convex/react", () => ({ useConvex: () => state.client }));
+vi.mock("convex/react", () => ({
+  useConvex: () => state.client,
+  // Nothing else waits: no stand-in, and no other permission to ask with.
+  useQuery: (_ref: unknown, args: unknown) =>
+    args === "skip" ? undefined : answer({ items: [] }),
+}));
 vi.mock("@/components/providers/HrAccessProvider", () => ({
-  useHrAccess: () => ({ today: "2026-12-26" }),
+  useHrAccess: () => ({
+    today: "2026-12-26",
+    permissions: state.permissions,
+  }),
   useHrCan: (code: string) => state.permissions.includes(code),
 }));
 vi.mock("@/i18n/navigation", () => ({
@@ -20,7 +28,7 @@ vi.mock("@/i18n/navigation", () => ({
     <a {...props}>{children}</a>
   ),
 }));
-import { PayrollToday } from "./PayrollToday";
+import { Waiting } from "../today/Waiting";
 
 const MONTH = "hr/payrollReads:month";
 const PLACES = "hr/payrollSettings:proposal";
@@ -39,7 +47,9 @@ const places = (to: string, status: string) =>
     to,
     sites: [{ periods: [{ from: "2026-11-26", to, status }] }],
   });
-const show = () => renderWithIntl(<PayrollToday />, { locale: "en" });
+/** The row as it stands on Today, in the one list of what waits. */
+const show = () => renderWithIntl(<Waiting />, { locale: "en" });
+const NOTHING = "Nothing is waiting for you";
 const answered = (count: number) =>
   waitFor(() => expect(state.asked).toHaveLength(count));
 
@@ -114,21 +124,43 @@ it.each([
   ["the company has not said how it pays", { ok: true, value: { ok: false } }],
 ])("shows nothing while %s", async (_, proposal) => {
   state.answers = { [MONTH]: month(), [PLACES]: proposal };
-  const { container } = show();
+  show();
   await answered(2);
-  expect(container).toBeEmptyDOMElement();
+  expect(await screen.findByText(NOTHING)).toBeInTheDocument();
+  expect(screen.queryByRole("link")).toBeNull();
 });
 
 it("shows nothing for a run that only waits for its payment", async () => {
   state.answers = { [MONTH]: month(run({ status: "CONFIRMED" })) };
-  const { container } = show();
+  show();
   await answered(1);
-  expect(container).toBeEmptyDOMElement();
+  expect(await screen.findByText(NOTHING)).toBeInTheDocument();
+  expect(screen.queryByRole("link")).toBeNull();
+});
+
+it("never says that nothing waits under a run that does, or before it is known", async () => {
+  state.answers = { [MONTH]: month(run()) };
+  show();
+  expect(screen.queryByText(NOTHING)).toBeNull();
+  await screen.findByRole("link");
+  expect(screen.queryByText(NOTHING)).toBeNull();
+});
+
+it("says when the pay run did not load, and asks again", async () => {
+  state.answers = {};
+  show();
+  const again = await screen.findByRole("button", { name: "Try again" });
+  expect(screen.queryByText(NOTHING)).toBeNull();
+  state.answers = { [MONTH]: month(run()) };
+  fireEvent.click(again);
+  expect(await screen.findByRole("link")).toHaveTextContent(
+    "Payroll for December",
+  );
 });
 
 it("asks nothing of a member who may not read pay", () => {
   state.permissions = ["hr.payslips.manage", "hr.self.access"];
-  const { container } = show();
-  expect(container).toBeEmptyDOMElement();
+  show();
+  expect(screen.queryByRole("link")).toBeNull();
   expect(state.asked).toEqual([]);
 });

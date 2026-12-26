@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Banknote,
   CalendarCheck,
   CircleAlert,
   ClockAlert,
@@ -29,6 +30,7 @@ import { Ring } from "../parts/Ring";
 import { RowIcon } from "../parts/RowIcon";
 import { shortDate } from "../parts/shortDate";
 import { shortName } from "../parts/shortName";
+import { usePayRunNews } from "../payroll/usePayRunNews";
 import { dayInPeriod, periodName } from "../periods/month";
 import { useReadThrough } from "./useReadThrough";
 
@@ -185,6 +187,18 @@ export function useOpenPeriods(): WaitingSource {
               href: ROUTES.hrPeriods,
             },
           ],
+  };
+}
+
+/** What the pay run waits for, for whoever may read pay. */
+export function usePayRun(): WaitingSource {
+  const { news, ...state } = usePayRunNews();
+  return {
+    ...state,
+    items:
+      news === null
+        ? []
+        : [{ key: "payRun", leading: <RowIcon icon={Banknote} />, ...news }],
   };
 }
 

@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import {
   useApprovals,
   useOpenPeriods,
+  usePayRun,
   usePeopleDue,
   useStandIns,
   useUnconfirmedNotice,
@@ -41,10 +42,11 @@ export function Waiting() {
   const approvals = useApprovals();
   const standIns = useStandIns();
   const periods = useOpenPeriods();
+  const payRun = usePayRun();
   const people = usePeopleDue();
   const notice = useUnconfirmedNotice();
   const [all, setAll] = useState(false);
-  const sources = [approvals, standIns, periods, people, notice];
+  const sources = [approvals, standIns, periods, payRun, people, notice];
   const loading = sources.some((source) => source.loading);
   const failed = sources.filter((source) => source.failed);
   const rest = people.items.length - FEW;
@@ -53,6 +55,7 @@ export function Waiting() {
     ...approvals.items,
     ...standIns.items,
     ...periods.items,
+    ...payRun.items,
     ...shown,
     ...notice.items,
   ].length;
@@ -63,6 +66,7 @@ export function Waiting() {
           {approvals.items.map(row)}
           {standIns.items.map(row)}
           {periods.items.map(row)}
+          {payRun.items.map(row)}
           {shown.map(row)}
           {rest > 0 && !all ? (
             <li>

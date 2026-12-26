@@ -116,6 +116,18 @@ const clockedIn = (extra: Record<string, unknown> = {}) =>
 /** What is read once on opening, by function name. */
 let once: Record<string, (args: Record<string, unknown>) => unknown>;
 
+/** A calculated month with two people who cannot be paid yet. */
+const PAY_TO_CHECK = {
+  ok: true,
+  payMonth: "2026-12",
+  runs: [
+    {
+      part: 1,
+      status: "CALCULATED",
+      totals: { employees: 64, blocked: 2, warned: 0, paid: 0 },
+    },
+  ],
+};
 const SELF = "hr.self.access";
 const LEAD = "hr.team.review";
 
@@ -349,7 +361,9 @@ describe("each role sees only what it can act on", () => {
       "area.peopleRead",
       "area.privateRead",
       "area.announcements",
+      "hr.payroll.read",
     ];
+    once["hr/payrollReads:month"] = () => PAY_TO_CHECK;
     answer(hrRefs.standIns, {
       ok: true,
       today: "2026-12-26",
@@ -407,12 +421,13 @@ describe("each role sees only what it can act on", () => {
     });
     open();
     await waitFor(() =>
-      expect(within(waiting()).getAllByRole("listitem")).toHaveLength(5),
+      expect(within(waiting()).getAllByRole("listitem")).toHaveLength(6),
     );
     const items = within(waiting()).getAllByRole("listitem");
     const words = [
       ["You also approve for สมชาย ก.", "Until 31 Dec"],
       ["Close December", "8 of 46 people left"],
+      ["Payroll for December", "2 people to fix"],
       ["อาทิตย์ ว.", "Probation ends 24 Dec"],
       ["พิมพ์ชนก บ.", "ใบขับขี่ ends 5 Jan"],
       ["Fire drill", "12 people have not confirmed"],
@@ -423,7 +438,7 @@ describe("each role sees only what it can act on", () => {
       "href",
       "/hr/periods",
     );
-    expect(within(items[4]!).getByRole("link")).toHaveAttribute(
+    expect(within(items[5]!).getByRole("link")).toHaveAttribute(
       "href",
       "/hr/announcements?notice=x%2Fy&waiting=1",
     );
@@ -431,6 +446,17 @@ describe("each role sees only what it can act on", () => {
 });
 
 describe("what waits", () => {
+  it("gives whoever may only read pay the pay run, in the list that says when nothing waits", async () => {
+    state.permissions = [SELF, "hr.payroll.read"];
+    once["hr/payrollReads:month"] = () => PAY_TO_CHECK;
+    open();
+    const row = await within(waiting()).findByRole("link");
+    expect(row).toHaveTextContent("Payroll for December");
+    expect(row).toHaveAttribute("href", "/hr/payroll?month=2026-12");
+    expect(waiting()).not.toHaveTextContent("Nothing is waiting");
+    expect(askedOnce()).toEqual(["hr/payrollReads:month"]);
+  });
+
   it.each([
     [
       "everybody confirmed",
