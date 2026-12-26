@@ -108,16 +108,15 @@ async function fixture() {
     sees: async (subject: string) => {
       const board = await hr.call(subject, timeResults.board, range(21, 22));
       // Helper has no review of their own: the menu tells them apart by this.
-      if (subject === helper.subject)
-        expect(
-          (
-            await hr.call(subject, inbox.count, {
-              today: new Date(Date.now() + 7 * 3_600_000)
-                .toISOString()
-                .slice(0, 10),
-            })
-          ).standsInForTime === true,
-        ).toBe(board.ok);
+      if (subject === helper.subject) {
+        const counted = await hr.call(subject, inbox.count, {
+          today: new Date(Date.now() + 7 * 3_600_000)
+            .toISOString()
+            .slice(0, 10),
+        });
+        expect(counted.ok && counted.standsInForTime === true).toBe(board.ok);
+        expect(counted.ok).toBe(true);
+      }
       const found = (await hr.call(subject, search.reviewEmployees, {
         text: "Employee",
       })) as unknown as { items: { code: string }[] };
