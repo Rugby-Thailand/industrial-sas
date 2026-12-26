@@ -373,3 +373,39 @@ it("tells the employee about a payroll slip with its own notice", async () => {
   expect(label(en)).toBeTruthy();
   expect(label(th as typeof en)).toBeTruthy();
 });
+
+it("keeps every person of a large save in the history", async () => {
+  const f = await payrollWorld();
+  const ids = [];
+  for (let index = 0; index < 50; index += 1)
+    ids.push(await f.employee(`E${String(index).padStart(3, "0")}`));
+  const requestId = hrRequestId();
+  saved(
+    await f.call(HR_USER, salary.saveMany, {
+      requestId,
+      rows: ids.map((employeeId) => ({
+        employeeId,
+        effectiveDate: "2026-01-01",
+        payType: "MONTHLY" as const,
+        amountSatang: 2_000_000,
+        reason: "Start",
+        expectedVersion: 0,
+      })),
+    }),
+  );
+  const entries = (
+    (await f.all("auditEvents")) as {
+      action: string;
+      requestId: string;
+      outcome: string;
+      changes?: { field: string }[];
+    }[]
+  ).filter(
+    (row) => row.requestId === requestId && row.action === "hr.salary.save",
+  );
+  // One entry holds 40 changes, so this took two.
+  expect(entries.map((entry) => entry.changes!.length)).toEqual([40, 10]);
+  expect(
+    entries.flatMap((entry) => entry.changes!.map(({ field }) => field)).sort(),
+  ).toEqual(ids.map((id) => `salary:${id}`).sort());
+});
