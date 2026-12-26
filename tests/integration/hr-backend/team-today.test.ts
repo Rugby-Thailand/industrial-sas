@@ -82,7 +82,7 @@ describe("groups", () => {
     await hr.world.t.run(async (ctx) => {
       const row = (await ctx.db.get(hr.person("E004").id))!;
       await ctx.db.patch(row._id, {
-        schedule: { ...row.schedule, startTime: "13:00", endTime: "22:00" },
+        schedule: { ...row.schedule!, startTime: "13:00", endTime: "22:00" },
       });
     });
     vi.setSystemTime(at(TODAY, 9, 14));

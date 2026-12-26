@@ -57,6 +57,18 @@ const WORKFLOWS = {
     ],
     shared: ["FilterCalendar"],
   },
+  team: {
+    hr: [
+      "team",
+      "groups",
+      "dayLine",
+      "leave",
+      "pager",
+      "sitePicker",
+      "form",
+      "write",
+    ],
+  },
   employees: {
     hr: [
       "employees",

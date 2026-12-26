@@ -194,6 +194,7 @@ function operationFor(intent: string): string | undefined {
     ["access:", "hr.access.set"],
     ["decision:", "hr.correction.decide"],
     ["dispose:", "hr.attendance.dispose"],
+    ["team-remind:", "hr.teamToday.remind"],
     ["correction:", "hr.correction.submit"],
     ["period:create:", "hr.period.create"],
     ["period:close:", "hr.period.beginClose"],

@@ -67,7 +67,7 @@ function standing(
 ): { readonly group: TimeGroup; readonly days: readonly TimeDay[] } | null {
   const open = days.filter((day) => groupOn(day) === "FIX");
   const now =
-    days.findLast((day) => day.status === "IN_PROGRESS") ??
+    days.filter((day) => day.status === "IN_PROGRESS").at(-1) ??
     days.find((day) => day.date === today);
   if (open.length > 0)
     return {

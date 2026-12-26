@@ -35,6 +35,7 @@ const OPERATIONS = new Map<string, readonly string[]>([
   ["hr.access.set", [ACCESS_PERMISSION.basicRolesAssign]],
   ["hr.correction.decide", [HR_PERMISSION.teamReview]],
   ["hr.attendance.dispose", [HR_PERMISSION.teamReview]],
+  ["hr.teamToday.remind", [HR_PERMISSION.teamReview]],
   ["hr.period.create", [HR_PERMISSION.periodClose]],
   ["hr.period.beginClose", [HR_PERMISSION.periodClose]],
   ["hr.period.closeVersion", [HR_PERMISSION.periodClose]],

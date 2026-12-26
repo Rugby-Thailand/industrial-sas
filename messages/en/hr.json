@@ -857,7 +857,10 @@
       "PERIOD_CLOSE_NOT_IN_PROGRESS": "No close is in progress for this period",
       "PERIOD_CLOSE_UNAVAILABLE": "The close in progress cannot be read. Contact the administrator",
       "PERIOD_PREVIEW_INCOMPLETE": "This period is too large for a single review. Close it from the paged view",
-      "PERIOD_NOT_DRAFT": "This period is no longer a draft"
+      "PERIOD_NOT_DRAFT": "This period is no longer a draft",
+      "REMIND_NO_ACCOUNT": "This person has no account yet, so there is nobody to remind",
+      "REMIND_NOT_NEEDED": "No reminder needed now. They may be in or on leave",
+      "GROUP_INVALID": "This status is not known. Choose again"
     },
     "selfService": {
       "title": "Your tasks",
@@ -1802,6 +1805,75 @@
         "FROZEN": "The attendance plan was frozen; roster changes are not supported",
         "LEAVE_CLAIMED": "A leave request covers this date; the plan is fixed"
       }
+    },
+    "team": {
+      "title": "Team today",
+      "titleEverybody": "Everyone today",
+      "people": "{count, plural, one {# person} other {# people}}",
+      "site": "Site",
+      "allSites": "All sites",
+      "loading": "Loading",
+      "nobody": "Nobody in this team yet",
+      "none": "Nothing here",
+      "pages": "Pages of people",
+      "fixed": "Time fixed for {name}",
+      "addEnd": "Add clock-out for {name}",
+      "addTimes": "Add times for {name}",
+      "remind": "Remind {name}",
+      "open": "Open {name}",
+      "status": {
+        "leave": "On leave",
+        "leaveWaiting": "{type}, not decided",
+        "fixWaiting": "Time fix, not decided",
+        "noEnd": "No clock-out",
+        "noRecord": "No times",
+        "notIn": "Not in yet",
+        "reminded": "Reminded {time}",
+        "unplanned": "Unplanned work",
+        "check": "Check times",
+        "absent": "Absent",
+        "left": "Left {time}",
+        "in": "In",
+        "off": "Day off"
+      },
+      "fix": {
+        "title": "Add times for {name}",
+        "start": "Clock-in",
+        "end": "Clock-out",
+        "reason": "Reason",
+        "other": "Other reason",
+        "save": "Save time",
+        "reasons": {
+          "forgot": "Forgot",
+          "broken": "Clock broken",
+          "absent": "Absent"
+        }
+      },
+      "moreDays": "{count, plural, one {# more day} other {# more days}} to fix"
+    },
+    "groups": {
+      "label": "Status today",
+      "nobody": "Nobody",
+      "spoken": "{name}: {count, plural, one {# person} other {# people}}",
+      "names": {
+        "ALL": "All",
+        "FIX": "To fix",
+        "LATE": "Late",
+        "IN": "In",
+        "AWAY": "Away",
+        "LATER": "Later"
+      }
+    },
+    "dayLine": {
+      "shift": "Shift {start}–{end}",
+      "noShift": "No shift",
+      "in": "In {time}",
+      "out": "Out {time}",
+      "noOut": "No clock-out",
+      "late": "Late {time}",
+      "minutes": "{minutes} min",
+      "hours": "{hours} h",
+      "hoursMinutes": "{hours} h {minutes} min"
     }
   }
 }

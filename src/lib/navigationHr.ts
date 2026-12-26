@@ -42,6 +42,7 @@ export const HR_ROUTES = Object.freeze({
   hrPayslips: "/hr/payslips",
   hrPayslipImport: "/hr/payslips/import",
   hrFrozenPeriods: "/hr/time/periods",
+  hrTeam: "/hr/team",
   hrReview: "/hr/review",
   hrEmployees: "/hr/employees",
   hrPeriods: "/hr/periods",
@@ -70,9 +71,8 @@ export const hrPeriodPath = (periodId: string) =>
  * page's address keeps working either way.
  */
 const STAND_INS = Object.freeze({
-  // PR 11: /hr/team
   "hr.team": {
-    href: HR_ROUTES.hrReview,
+    href: HR_ROUTES.hrTeam,
     labelKey: "hrTeam",
     permissionCodes: [HR_CODES.review],
   },
@@ -159,6 +159,7 @@ export const HR_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
     kind: "PAGE",
     module: "hr",
     ...STAND_INS["hr.team"],
+    covers: [HR_ROUTES.hrReview],
     aliases: ["ทีม", "ทีมวันนี้", "ลูกทีม", "team", "team today", "my team"],
     menu: true,
   },
