@@ -23,8 +23,8 @@ import {
 import * as workflow from "../finishedGoods/workflow";
 import { tenantHandler } from "../lib/tenantRegistry";
 import {
-  customerStemFields,
-  validateCustomerFields,
+  compactCustomerStem,
+  normalizeCustomerName,
 } from "../model/customers/customers";
 import { addDays, isIsoDate } from "../model/hr/calendar";
 import {
@@ -808,13 +808,12 @@ export const addCustomers = internalMutation({
     if (!warehouse || !user) throw new Error("Stock seed: no such member");
     const now = Date.now();
     const ids: Id<"customers">[] = [];
-    for (const [at, name] of names.entries()) {
-      const fields = validateCustomerFields({ name });
-      if (!fields.ok) throw new Error(`Stock seed: ${name}`);
+    for (const [at, name] of names.entries())
       ids.push(
         await db.insert("customers", {
-          ...fields.value,
-          ...customerStemFields(fields.value),
+          name,
+          normalizedName: normalizeCustomerName(name),
+          nameStem: compactCustomerStem(name),
           orgId: warehouse.orgId,
           code: `DEMO-${at + 1}`,
           status: "ACTIVE",
@@ -825,7 +824,6 @@ export const addCustomers = internalMutation({
           updatedByUserId: user._id,
         }),
       );
-    }
     return ids;
   },
 });
