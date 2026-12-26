@@ -507,6 +507,85 @@ describe("a workplace too large for one read", () => {
     expect(screen.getByTestId("hr-month-close")).toBeDisabled();
   });
 
+  /** One person whose day somebody else puts right meanwhile. */
+  const oneLeft = () => {
+    const server = {
+      fixed: false,
+      hold: undefined as Promise<void> | undefined,
+      readings: 0,
+    };
+    world(sites, { big: { kind: "PAGED", blocker: null } }, () => {
+      server.readings += 1;
+      const answer = ready([
+        person(1, server.fixed ? undefined : "MISSING_RECORD"),
+      ]);
+      return server.hold === undefined
+        ? answer
+        : server.hold.then(() => answer);
+    });
+    return server;
+  };
+  const comeBack = async () => {
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+      window.dispatchEvent(new Event("focus"));
+    });
+  };
+
+  it("counts again when the window comes back, and shows the last count until then", async () => {
+    const server = oneLeft();
+    open();
+    expect(
+      await screen.findByRole("img", { name: "0 of 1 people finished" }),
+    ).toBeVisible();
+    server.fixed = true;
+    // Going away for a moment is no reason to read everybody again.
+    await comeBack();
+    expect(server.readings).toBe(1);
+
+    const now = Date.now();
+    vi.spyOn(Date, "now").mockReturnValue(now + 60_000);
+    let answer!: () => void;
+    server.hold = new Promise((resolve) => (answer = resolve));
+    await comeBack();
+    expect(server.readings).toBe(2);
+    expect(
+      screen.getByRole("img", { name: "0 of 1 people finished" }),
+    ).toBeVisible();
+    expect(screen.getByTestId("hr-month-close")).toBeDisabled();
+    await act(async () => answer());
+    expect(
+      await screen.findByRole("img", { name: "1 of 1 people finished" }),
+    ).toBeVisible();
+    expect(screen.getByTestId("hr-month-close")).toBeEnabled();
+  });
+
+  it("has an icon that counts again at once, and keeps its focus", async () => {
+    const server = oneLeft();
+    open();
+    const again = await screen.findByRole("button", { name: "Count again" });
+    server.fixed = true;
+    again.focus();
+    fireEvent.click(again);
+    fireEvent.click(again);
+    expect(again).toHaveAttribute("aria-busy", "true");
+    expect(
+      await screen.findByRole("img", { name: "1 of 1 people finished" }),
+    ).toBeVisible();
+    expect(server.readings).toBe(2);
+    expect(again).toHaveFocus();
+    expect(again).not.toHaveAttribute("aria-busy");
+  });
+
+  it("needs no such icon where the count follows by itself", async () => {
+    world([{ id: "bn", name: "Bang Na" }], { bn: DONE });
+    open();
+    expect(
+      await screen.findByRole("img", { name: "3 of 3 people finished" }),
+    ).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Count again" })).toBeNull();
+  });
+
   it("offers to count again, and leaves closing to the server's own check", async () => {
     let refuse = true;
     world(sites, { big: { kind: "PAGED", blocker: null } }, () =>

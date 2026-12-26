@@ -1,9 +1,10 @@
 "use client";
 
-import { Check, Lock } from "lucide-react";
+import { Check, Lock, RefreshCw } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { IconButton } from "@/components/ui/IconButton";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePointInTimeQuery } from "@/hooks/usePointInTimeQuery";
 import { hrRefs } from "@/lib/convex/hrApi";
@@ -109,6 +110,8 @@ export function WorkplaceRing({
         </span>{" "}
         <span
           id={statusId}
+          // Counted again, it says what is new.
+          aria-live={chosen?.recount ? "polite" : undefined}
           className="block text-[0.8125rem] leading-5 text-muted"
         >
           {words ?? (
@@ -122,21 +125,38 @@ export function WorkplaceRing({
     </>
   );
   const shape = "flex min-w-0 items-center gap-3 text-left";
-  return onChoose === undefined ? (
-    <div className={shape}>{body}</div>
+  const ring =
+    onChoose === undefined ? (
+      <div className={shape}>{body}</div>
+    ) : (
+      <button
+        type="button"
+        aria-pressed={chosen !== undefined}
+        disabled={disabled}
+        onClick={onChoose}
+        className={cn(
+          shape,
+          "-m-2 cursor-pointer rounded-xl p-2 focus-ring transition-colors hover:bg-raised disabled:cursor-default",
+          chosen !== undefined && "bg-raised",
+        )}
+      >
+        {body}
+      </button>
+    );
+  return chosen?.recount === undefined || period.status !== "DRAFT" ? (
+    ring
   ) : (
-    <button
-      type="button"
-      aria-pressed={chosen !== undefined}
-      disabled={disabled}
-      onClick={onChoose}
-      className={cn(
-        shape,
-        "-m-2 cursor-pointer rounded-xl p-2 focus-ring transition-colors hover:bg-raised disabled:cursor-default",
-        chosen !== undefined && "bg-raised",
-      )}
-    >
-      {body}
-    </button>
+    <div className="flex min-w-0 items-center gap-3">
+      {ring}
+      <IconButton
+        label={t("recount")}
+        pending={chosen.recounting}
+        keepFocusWhilePending
+        disabled={disabled}
+        onClick={chosen.recount}
+      >
+        <RefreshCw aria-hidden="true" />
+      </IconButton>
+    </div>
   );
 }
