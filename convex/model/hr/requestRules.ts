@@ -30,13 +30,18 @@ export interface TimeRange {
   readonly startTime: string;
   readonly endTime: string;
   readonly endsNextDay: boolean;
+  readonly startsNextDay?: boolean;
 }
 /** Length in minutes, or null for a malformed, empty or over-a-day range. */
 export function rangeMinutes(range: TimeRange): number | null {
   const start = parseLocalTime(range.startTime);
   const end = parseLocalTime(range.endTime);
   if (start === null || end === null) return null;
-  const minutes = end - start + (range.endsNextDay ? 1440 : 0);
+  const minutes =
+    end -
+    start +
+    (range.endsNextDay ? 1440 : 0) -
+    (range.startsNextDay === true ? 1440 : 0);
   return minutes > 0 && minutes <= 1440 ? minutes : null;
 }
 

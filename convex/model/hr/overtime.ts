@@ -31,6 +31,8 @@ export interface OvertimeInterval {
   readonly startTime: string;
   readonly endTime: string;
   readonly endsNextDay: boolean;
+  /** Only with `endsNextDay`: both lie after the midnight of a night shift. */
+  readonly startsNextDay?: boolean;
 }
 export type RateClass = "WORKDAY_OT" | "HOLIDAY_WORK" | "HOLIDAY_OT";
 export type PayType = "MONTHLY" | "DAILY";
@@ -64,10 +66,12 @@ export function resolveIntervals(
     return fail({ code: "OT_INTERVALS_INVALID" });
   const rows = [];
   for (const interval of intervals) {
-    const start = parseLocalTime(interval.startTime);
+    const startOfDay = parseLocalTime(interval.startTime);
     const endOfDay = parseLocalTime(interval.endTime);
-    if (start === null || endOfDay === null)
+    if (startOfDay === null || endOfDay === null)
       return fail({ code: "OT_INTERVALS_INVALID" });
+    const startsNextDay = interval.startsNextDay === true;
+    const start = startOfDay + (startsNextDay ? MINUTES_PER_DAY : 0);
     const end = endOfDay + (interval.endsNextDay ? MINUTES_PER_DAY : 0);
     if (end <= start || end - start > MAX_PLAUSIBLE_MINUTES)
       return fail({ code: "OT_INTERVALS_INVALID" });
@@ -76,6 +80,7 @@ export function resolveIntervals(
         startTime: interval.startTime,
         endTime: interval.endTime,
         endsNextDay: interval.endsNextDay,
+        ...(startsNextDay ? { startsNextDay } : {}),
       },
       span: {
         startAt: fromLocal(date, start, offsetMinutes),
@@ -151,6 +156,45 @@ export function plannedSpan(
           MS_PER_MINUTE,
     };
   return { startAt: plan.startAt, endAt: plan.endAt };
+}
+
+/** Minutes that count after the minimum, the daily maximum and rounding. */
+function countedMinutes(
+  raw: number,
+  most: number,
+  rules: OvertimeRuleConfig | undefined,
+): number {
+  if (raw < Math.max(1, rules?.minimumMinutes ?? 0)) return 0;
+  const step = rules?.rounding?.intervalMinutes ?? 1;
+  return Math.floor(Math.min(raw, most) / step) * step;
+}
+
+/**
+ * Why a request can never pay a minute, whatever is worked. A day has one
+ * clock-in and one clock-out at most 16 hours apart, so times further from
+ * the shift belong to the shift of another date.
+ */
+export function unpayable(
+  plan: DayPlan,
+  spans: readonly TimeSpan[],
+  rules: OvertimeRuleConfig | undefined,
+): "OT_AWAY_FROM_SHIFT" | "OT_TOO_SHORT" | null {
+  // Work on a day off pays from its first minute.
+  if (plan.kind !== "SCHEDULED") return null;
+  const longest = MAX_PLAUSIBLE_MINUTES * MS_PER_MINUTE;
+  if (
+    plan.options?.mode !== "HOURS" &&
+    spans.some(
+      (span) =>
+        span.startAt - plan.startAt >= longest ||
+        plan.endAt - span.endAt >= longest,
+    )
+  )
+    return "OT_AWAY_FROM_SHIFT";
+  const most = rules?.maximumOutsideShiftMinutes ?? Number.MAX_SAFE_INTEGER;
+  return countedMinutes(spanMinutes(spans), most, rules) === 0
+    ? "OT_TOO_SHORT"
+    : null;
 }
 
 export interface DerivedOvertime {
@@ -254,10 +298,7 @@ export function deriveOvertime(input: {
   let capLeft = rules?.maximumOutsideShiftMinutes ?? Number.MAX_SAFE_INTEGER;
 
   const payable = (raw: number) => {
-    if (raw < Math.max(1, rules?.minimumMinutes ?? 0)) return 0;
-    const capped = Math.min(raw, capLeft);
-    const step = rules?.rounding?.intervalMinutes ?? 1;
-    const value = Math.floor(capped / step) * step;
+    const value = countedMinutes(raw, capLeft, rules);
     capLeft -= value;
     return value;
   };

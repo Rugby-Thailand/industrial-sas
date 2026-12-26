@@ -1,6 +1,10 @@
 import type { TenantFunctionContext } from "../../lib/tenantFunctions";
 import { addDays, isIsoDate } from "../../model/hr/calendar";
-import { resolveIntervals, spansOverlap } from "../../model/hr/overtime";
+import {
+  resolveIntervals,
+  spansOverlap,
+  unpayable,
+} from "../../model/hr/overtime";
 import type { DayPlan } from "../../model/hr/schedule";
 import { isEmployedOn } from "../../model/hr/schedule";
 import { workRulesOn } from "../dayResults";
@@ -43,7 +47,8 @@ export async function checkOvertime(
   if (!resolved.ok) return fail(resolved.error.code, "intervals");
   const locked = await periodLockCode(ctx, employee.warehouseId, date);
   if (locked !== null) return fail(locked, "date");
-  const ineligible = ineligibleOn(employee, await workRulesOn(ctx, date), date);
+  const rules = await workRulesOn(ctx, date);
+  const ineligible = ineligibleOn(employee, rules, date);
   if (ineligible !== null) return fail(ineligible);
   const saved = await dayOf(ctx, employee._id, date);
   if (saved?.approvedLeaveRequestId !== undefined)
@@ -61,6 +66,8 @@ export async function checkOvertime(
       return fail("OT_INSIDE_SHIFT", "intervals");
   } else if (plan.reason === "NO_SCHEDULE")
     return fail("OT_NO_SCHEDULE", "date");
+  const pointless = unpayable(plan, resolved.value.spans, rules?.overtime);
+  if (pointless !== null) return fail(pointless, "intervals");
   // Overnight intervals reach the neighbouring dates.
   const others = await overtimeRequests(
     ctx,

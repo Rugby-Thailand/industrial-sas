@@ -15,6 +15,7 @@ import {
   type OvertimeEntry,
 } from "./overtimeEntries";
 import { checkOvertime } from "./requestKinds/overtime";
+import { overtimeIntervalValidator } from "./schema/requests";
 import {
   holds,
   isRefusal,
@@ -51,13 +52,7 @@ export const check = queryWithOrg({
     /** HR only: the employee the request is for. */
     employeeId: v.optional(v.string()),
     date: v.string(),
-    intervals: v.array(
-      v.object({
-        startTime: v.string(),
-        endTime: v.string(),
-        endsNextDay: v.boolean(),
-      }),
-    ),
+    intervals: v.array(overtimeIntervalValidator),
     currentRequestId: v.optional(v.string()),
   },
   returns: v.any(),

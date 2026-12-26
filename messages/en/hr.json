@@ -944,6 +944,8 @@
       "SHIFT_CHANGE_NO_DATES": "There is no working day to change in this time.",
       "SHIFT_UNAVAILABLE": "This shift can no longer be used.",
       "OT_INSIDE_SHIFT": "The overtime is inside the shift.",
+      "OT_AWAY_FROM_SHIFT": "Too far from that day’s shift to count. Pick the day the shift started.",
+      "OT_TOO_SHORT": "Shorter than the company counts as OT",
       "OT_NO_SCHEDULE": "That day has no schedule yet",
       "OT_FREELANCE": "Freelancers cannot ask for OT",
       "ADVANCE_NOT_CONFIGURED": "Pay advances are not switched on.",

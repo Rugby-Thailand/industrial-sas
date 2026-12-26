@@ -62,6 +62,7 @@ export function detailsOf(
             startTime: time.start,
             endTime: time.end,
             endsNextDay: time.endsNextDay,
+            ...(time.startsNextDay ? { startsNextDay: true } : {}),
           },
         ],
       };

@@ -42,6 +42,21 @@ export const typedEnd = (minute: number, start: number): number =>
   minute +
   (Math.floor((start - minute) / MINUTES_PER_DAY) + 1) * MINUTES_PER_DAY;
 
+/** Overtime belongs to the end of the shift that it is nearer to. */
+export function typedOvertime(
+  minute: number,
+  length: number,
+  shift: ShiftMinutes | null,
+): number {
+  if (shift === null) return minute;
+  const gap = (start: number) =>
+    start >= shift.to
+      ? start - shift.to
+      : Math.max(0, shift.from - (start + length));
+  const next = minute + MINUTES_PER_DAY;
+  return gap(next) < gap(minute) ? next : minute;
+}
+
 /** Minutes of the date as a command sends them. */
 export const typedTime = (minutes: number): TypedTime => ({
   minute: ((minutes % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY,

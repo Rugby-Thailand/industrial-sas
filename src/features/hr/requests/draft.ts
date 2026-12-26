@@ -4,6 +4,7 @@ import type { FunctionArgs } from "convex/server";
 import type { RefValue } from "@/lib/convex/clientRef";
 import type { hrRefs } from "@/lib/convex/hrApi";
 import type { LeaveType } from "../../../../convex/model/hr/policy";
+import { typedOvertime } from "../../../../convex/model/hr/typedTime";
 import { parseTimeInput } from "../format";
 import type { MyRequest, RequestKind } from "./look";
 import type { UploadedFile } from "./useUploads";
@@ -119,7 +120,11 @@ export const clockText = (minutes: number): string => {
   return `${String(Math.floor(inDay / 60)).padStart(2, "0")}:${String(inDay % 60).padStart(2, "0")}`;
 };
 
-/** Overtime starts when the shift ends, or ends when a night shift starts. */
+/**
+ * Overtime starts when the shift ends, or ends when a night shift starts. A
+ * typed start goes to the nearer end of the shift: 05:00 after a night shift
+ * is the next morning.
+ */
 export function overtimeOf(
   draft: Pick<Draft, "otStart" | "otMinutes">,
   day: OwnDay | undefined,
@@ -127,6 +132,7 @@ export function overtimeOf(
   readonly start: string;
   readonly end: string;
   readonly endsNextDay: boolean;
+  readonly startsNextDay?: true;
 } {
   const suggested =
     day?.kind !== "WORK"
@@ -135,8 +141,23 @@ export function overtimeOf(
         ? clockText((parseTimeInput(day.startTime) ?? 0) - draft.otMinutes)
         : day.endTime;
   const start = draft.otStart ?? suggested;
-  const end = (parseTimeInput(start) ?? 0) + draft.otMinutes;
-  return { start, end: clockText(end), endsNextDay: end >= 1440 };
+  const from = typedOvertime(
+    parseTimeInput(start) ?? 0,
+    draft.otMinutes,
+    day?.kind === "WORK"
+      ? {
+          from: parseTimeInput(day.startTime) ?? 0,
+          to: (parseTimeInput(day.endTime) ?? 0) + (day.endsNextDay ? 1440 : 0),
+        }
+      : null,
+  );
+  const end = from + draft.otMinutes;
+  return {
+    start,
+    end: clockText(end),
+    endsNextDay: end >= 1440,
+    ...(from >= 1440 ? { startsNextDay: true } : {}),
+  };
 }
 
 /** The draft of a request that was sent back, to correct and send again. */
@@ -177,7 +198,8 @@ export function draftOf(
         otMinutes:
           (parseTimeInput(first.endTime) ?? 0) -
           (parseTimeInput(first.startTime) ?? 0) +
-          (first.endsNextDay ? 1440 : 0),
+          (first.endsNextDay ? 1440 : 0) -
+          (first.startsNextDay ? 1440 : 0),
       };
     }
     case "OFFSITE":

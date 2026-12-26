@@ -11,7 +11,7 @@ import {
 } from "./draft";
 import { fixOf } from "./fix";
 import type { MyRequest } from "./look";
-import { leavePayload, missingOf } from "./payload";
+import { detailsOf, leavePayload, missingOf } from "./payload";
 
 const ZONE = "Asia/Bangkok";
 const at = (date: string, time: string) => Date.parse(`${date}T${time}+07:00`);
@@ -180,6 +180,43 @@ describe("overtime", () => {
     expect(
       overtimeOf({ otStart: "22:30", otMinutes: 180 }, day()),
     ).toMatchObject({ end: "01:30", endsNextDay: true });
+  });
+  it("goes on after a night shift on the next day", () => {
+    const after = { start: "05:00", end: "07:00", endsNextDay: true };
+    expect(overtimeOf({ otStart: "05:00", otMinutes: 120 }, night())).toEqual({
+      ...after,
+      startsNextDay: true,
+    });
+    const evening = day({
+      startTime: "16:00",
+      endTime: "00:00",
+      endsNextDay: true,
+      startAt: at("2026-12-24", "16:00"),
+      endAt: at("2026-12-25", "00:00"),
+    });
+    expect(
+      overtimeOf({ otStart: "00:00", otMinutes: 120 }, evening),
+    ).toMatchObject({ end: "02:00", startsNextDay: true, endsNextDay: true });
+    expect(
+      detailsOf(
+        "OVERTIME",
+        { ...EMPTY, from: "2026-12-24", otStart: "05:00" },
+        night(),
+      ),
+    ).toMatchObject({
+      intervals: [
+        {
+          startTime: "05:00",
+          endTime: "07:00",
+          startsNextDay: true,
+          endsNextDay: true,
+        },
+      ],
+    });
+    // The hours before a shift stay on its own day.
+    expect(
+      overtimeOf({ otStart: "05:00", otMinutes: 120 }, day()),
+    ).not.toHaveProperty("startsNextDay");
   });
 });
 

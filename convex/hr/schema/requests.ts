@@ -49,12 +49,17 @@ const timeRange = {
   endTime: v.string(),
   endsNextDay: v.boolean(),
 };
+/** Overtime may begin only after midnight, when a night shift ends there. */
+export const overtimeIntervalValidator = v.object({
+  ...timeRange,
+  startsNextDay: v.optional(v.boolean()),
+});
 /** One member per kind; `kind` here always equals the request's own `kind`. */
 export const requestDetailsValidator = v.union(
   v.object({
     kind: v.literal("OVERTIME"),
     date: v.string(),
-    intervals: v.array(v.object(timeRange)),
+    intervals: v.array(overtimeIntervalValidator),
   }),
   v.object({
     kind: v.literal("OFFSITE"),
