@@ -576,11 +576,35 @@ describe("leave", () => {
     });
   });
 
-  it("does not let a supervisor without Team lead decide it", async () => {
+  it("does not let a supervisor without Team lead decide it, or open its files", async () => {
     const f = await withLeave();
-    expect((await f.open(f.boss.subject)).decide).toBe("LEAVE_STALE");
+    expect(await f.open(f.boss.subject)).toEqual({
+      decide: "LEAVE_STALE",
+      file: "OPEN",
+    });
     await f.onlyCodes(f.boss.userId, ["hr.self.access"]);
-    expect((await f.open(f.boss.subject)).decide).toBe("REVIEW_REACH_REQUIRED");
+    expect(await f.open(f.boss.subject)).toEqual({
+      decide: "REVIEW_REACH_REQUIRED",
+      file: "NOT_FOUND",
+    });
+    // HR for everyone's requests opens them without leading a team.
+    await f.onlyCodes(f.boss.userId, ["hr.self.access", "hr.requests.manage"]);
+    expect((await f.open(f.boss.subject)).file).toBe("OPEN");
+    // Named on a step they approve, so they may read what they decide.
+    await f.onlyCodes(f.boss.userId, ["hr.self.access"]);
+    await f.world.t.run((ctx) =>
+      ctx.db.patch("hrLeaveRequests", f.leaveId, {
+        steps: [
+          {
+            label: "SUPERVISOR",
+            lane: "USERS",
+            approverUserIds: [f.boss.userId],
+          },
+        ],
+        currentStep: 0,
+      }),
+    );
+    expect((await f.open(f.boss.subject)).file).toBe("OPEN");
   });
 
   it("shows no reason, file or report to a stand-in for time or a department manager", async () => {
