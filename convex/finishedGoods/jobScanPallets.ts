@@ -11,18 +11,23 @@ import { failure } from "./commands";
 
 type Ticket = Pick<Doc<"finishedGoodsJobScans">, "factoryOrder">;
 
+const keyOf = (ticket: Ticket) => numberKey(ticket.factoryOrder);
+
 /** Names the first sheet whose job is on pallets. */
 export async function palletJobRefusal(
   ctx: TenantFunctionContext,
   warehouseId: Id<"warehouses">,
   tickets: readonly Ticket[],
 ) {
+  // A job often has many sheets: one look for all of them.
+  const numbers = [...new Set(tickets.map(keyOf))];
   const jobs = await Promise.all(
-    tickets.map(({ factoryOrder }) =>
-      palletJobByNumber(ctx.tenantDb, warehouseId, factoryOrder),
+    numbers.map((number) =>
+      palletJobByNumber(ctx.tenantDb, warehouseId, number),
     ),
   );
-  const index = jobs.findIndex((job) => job !== null);
+  const onPallets = new Set(numbers.filter((_, i) => jobs[i] !== null));
+  const index = tickets.findIndex((ticket) => onPallets.has(keyOf(ticket)));
   return index < 0
     ? null
     : failure("JOB_ON_PALLETS", `items.${index}.factoryOrder`);

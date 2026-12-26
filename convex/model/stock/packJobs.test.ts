@@ -4,7 +4,6 @@ import {
   finished,
   isLate,
   numberKey,
-  numberSpellings,
   packedOf,
   palletsToMake,
   stateOf,
@@ -18,16 +17,6 @@ describe("the number of a job", () => {
     for (const typed of ["FO69120145", " fo69120145 ", "FO 6912 0145"])
       expect(numberKey(typed)).toBe("FO69120145");
     expect(numberKey("  ")).toBe("");
-  });
-
-  it("is looked for on paper as typed, and as it is usually written", () => {
-    expect(numberSpellings(" Fo 6912 ")).toEqual([
-      "Fo 6912",
-      "FO6912",
-      "fo6912",
-    ]);
-    expect(numberSpellings("6912")).toEqual(["6912"]);
-    expect(numberSpellings(" ")).toEqual([]);
   });
 });
 

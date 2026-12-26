@@ -68,7 +68,7 @@ import {
   validJobScanAiPrompt,
 } from "../model/finishedGoods/jobScans";
 import { validLocationImage } from "../model/finishedGoods/locationImage";
-import { withTicketDates } from "./jobScanDates";
+import { withReadText } from "./jobScanText";
 import {
   jobLocationReader,
   normalizeJobLocationCode,
@@ -533,7 +533,7 @@ export const saveJobScans = mutationWithOrg({
         const factoryOrder = item.factoryOrder.trim();
         const { aiRaw, ...ticket } = item;
         const id = (await ctx.tenantDb.insert(TABLE, {
-          ...withTicketDates(ticket, stamps),
+          ...withReadText(ticket, stamps),
           ...customerLink,
           ...(reviewPending === undefined
             ? {}
@@ -742,7 +742,7 @@ export const updateJobScan = mutationWithOrg({
       } else if (changes.length) {
         const now = Math.max(Date.now(), before.updatedAt + 1);
         await ctx.tenantDb.patch(TABLE, before._id, {
-          ...withTicketDates(fields, before),
+          ...withReadText(fields, before),
           ...locationPatch,
           ...(reviewCustomer
             ? { customerReviewPending: nextReviewPending }

@@ -50,6 +50,8 @@ export interface ChangeAnswer {
   readonly left?: number;
   /** Pallets left as they are, as they changed since they were counted. */
   readonly skipped?: number;
+  /** The revision of the record after this change. */
+  readonly rev?: number;
   /** Found on a place without room: they wait for another one. */
   readonly waiting?: number;
   /** The delivery note of what left. */

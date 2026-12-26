@@ -194,6 +194,7 @@
   "finishedGoods/jobScanLocations:page": "public",
   "finishedGoods/jobScanLocations:resolve": "public",
   "finishedGoods/jobScanLocations:searchPage": "public",
+  "finishedGoods/jobScanNumberKeys:fill": "internal",
   "finishedGoods/jobScans:assignJobScanLocation": "public",
   "finishedGoods/jobScans:deleteJobScans": "public",
   "finishedGoods/jobScans:extractJobTicket": "public",

@@ -10,15 +10,6 @@ import { roundPieces } from "./shipping";
 export const numberKey = (number: string) =>
   number.replace(/\s+/g, "").toUpperCase();
 
-/**
- * How the same number may be written on a paper sheet. Sheets keep what was
- * typed or read, and an index only finds a number that is written the same.
- */
-export const numberSpellings = (number: string) => {
-  const key = numberKey(number);
-  return [...new Set([number.trim(), key, key.toLowerCase()])].filter(Boolean);
-};
-
 /** Pieces of a job: what was ordered, what is packed and here, what left. */
 export interface JobPieces {
   readonly ordered: number;

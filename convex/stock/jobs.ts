@@ -88,6 +88,8 @@ function jobReader(ctx: TenantFunctionContext, warehouseId: string) {
     perPallet: job.perPallet,
     deliveryOn: job.deliveryOn,
     status: job.status,
+    // Its number is on the pallets, so that and the product stay as they are.
+    started: job.lastNo > 0,
     closedBecause: job.closedBecause ?? null,
     closedAt: job.closedAt ?? null,
     here: job.here,
@@ -184,8 +186,13 @@ async function jobProblem(
         { number: same.number, jobId: same._id },
         "number",
       );
-    if (await sheetsInStock(ctx.tenantDb, warehouseId, job.number))
-      return refused("JOB_HAS_SHEETS", { number: job.number.trim() }, "number");
+    const sheets = await sheetsInStock(ctx.tenantDb, warehouseId, job.number);
+    if (sheets !== "NONE")
+      return refused(
+        sheets === "HERE" ? "JOB_HAS_SHEETS" : "JOB_SHEETS_NOT_READY",
+        { number: job.number.trim() },
+        "number",
+      );
   }
   if (job.customerId !== was?.customerId) {
     const customer = await ctx.tenantDb.get<Doc<"customers">>(
@@ -309,8 +316,12 @@ async function onJob(
     updatedAt: now,
     updatedByUserId: ctx.tenant.actor._id,
   });
-  return { documentId: job._id };
+  // For Undo, which takes back this change and nobody else's.
+  return { documentId: job._id, answer: { rev: now } };
 }
+
+/** What its pallets and their stickers say. */
+const FIXED_ONCE_PACKED = ["number", "productId"] as const;
 
 /**
  * Sets what is given. A job that was cancelled comes back with it, if nobody
@@ -342,8 +353,11 @@ export const change = mutationWithOrg({
           perPallet: args.perPallet ?? was.perPallet,
           deliveryOn: args.deliveryOn ?? was.deliveryOn,
         });
-        if (job.productId !== was.productId && was.lastNo > 0)
-          return refused("JOB_IS_PACKED", { number: was.number }, "productId");
+        const fixed =
+          was.lastNo > 0 &&
+          FIXED_ONCE_PACKED.find((field) => job[field] !== was[field]);
+        if (fixed)
+          return refused("JOB_IS_PACKED", { number: was.number }, fixed);
         const problem = await jobProblem(inner, args.warehouseId, job, was);
         if (problem) return problem;
         const fewer = job.ordered < (was.orderedFirst ?? 0);

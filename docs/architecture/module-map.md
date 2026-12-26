@@ -98,6 +98,8 @@ A job (a factory order, `FO…`) is on paper sheets or on pallets, never both. `
 
 - `convex/stock/jobs.ts` reads and writes them. `convex/model/stock/packJobs.ts` has what the server and the page both work out: how a number is compared (`numberKey`), pallets still to make, late, closed. A cancelled job gives its number back, so it has no `numberKey`.
 - `convex/lib/palletJobs.ts` answers both sides of "never both": `palletJobByNumber` for a sheet that is saved, renumbered or comes back, `sheetsInStock` for a new job. It is in `convex/lib` for the same reason as `stockGuards.ts`. A new command that brings a sheet into stock asks it too.
+- A sheet has a `numberKey` as well: `withReadText` (`convex/finishedGoods/jobScanText.ts`) writes it with every `factoryOrder`, and `sheetsInStock` finds a sheet by it, however the number is written. Sheets from before that get theirs from `finishedGoods/jobScanNumberKeys:fill`, once per deployment. Until it has run, `sheetsInStock` compares the ones without a key itself, up to 2,000 in stock; with more it refuses the job (`JOB_SHEETS_NOT_READY`).
+- `change` and `finish` answer the job's new `rev`. Undo sends that one, so it never takes back what somebody else did since. Once a pallet was made (`lastNo`), the number and the product stay.
 - These commands go through `stockCommand()` for the audit and the request receipt. They change no stock, so they are not in `stockHistory`.
 - `src/features/storageKit` has what the map and the pages without a map share: `useStockCommand`, `useProducts`, `usePaged`, `ProductPicker`, `NumberBox` and the plain fields.
 

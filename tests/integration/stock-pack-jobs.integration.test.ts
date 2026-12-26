@@ -7,6 +7,7 @@ import * as jobShipments from "../../convex/finishedGoods/jobShipments";
 import * as jobs from "../../convex/stock/jobs";
 import { dashboardRows } from "../fixtures/dashboard-world";
 import { expectDenied, expectRefused } from "../fixtures/domain-results";
+import { measured, rerunsOn } from "../fixtures/query-read-stats";
 import {
   call,
   createStockWorld,
@@ -180,6 +181,40 @@ describe("adding a job", () => {
     expectWritten(await create());
   });
 
+  it.each([
+    ["FO 69120145", "FO69120145"],
+    ["Fo69120146", "FO69120146"],
+    ["fo 69120147", "FO 69120147"],
+  ])("finds the sheet %s for the job %s", async (paper, number) => {
+    const { create, sheet, onJob } = await jobWorld();
+    expectWritten(await sheet(paper));
+    expect(expectAllowed(await create({ number }))).toMatchObject({
+      written: false,
+      error: { code: "JOB_HAS_SHEETS", field: "number", values: { number } },
+    });
+    // The same for a job that takes the number later.
+    const other = expectWritten(await create({ number: "FO-2" }));
+    expectRefused(
+      await onJob(jobs.change, other, { number }),
+      "JOB_HAS_SHEETS",
+    );
+  });
+
+  it("follows the number of a sheet that is corrected", async () => {
+    const { create, sheet, ask, world } = await jobWorld();
+    expectWritten(await sheet("FO-WRONG"));
+    const [ticket] = await world.rows("finishedGoodsJobScans");
+    expectWritten(
+      await ask(jobScans.updateJobScan, {
+        jobScanId: ticket!._id,
+        expectedVersion: 1,
+        ticketPatch: { factoryOrder: "Fo 69120145" },
+      }),
+    );
+    expectRefused(await create(), "JOB_HAS_SHEETS");
+    expectWritten(await create({ number: "FO-WRONG" }));
+  });
+
   it("does not count a sheet that was deleted or is in another warehouse", async () => {
     const { create, sheet, world } = await jobWorld();
     expectWritten(await sheet("FO69120145"));
@@ -282,6 +317,68 @@ describe("changing a job", () => {
     expectWritten(await rename("FO69120145"));
   });
 
+  it("answers its revision, so Undo takes back this change and no other", async () => {
+    const { create, ask, onJob, row } = await jobWorld();
+    const jobId = expectWritten(await create());
+    const move = {
+      jobId,
+      rev: (await row(jobId)).updatedAt,
+      deliveryOn: isoDay(5),
+      requestId: "one-tap",
+    };
+    const moved = expectAllowed(await ask(jobs.change, move));
+    const { updatedAt: rev } = await row(jobId);
+    expect(moved).toMatchObject({ written: true, rev });
+    // Somebody else cancels the job. The tap that is sent again says the same.
+    expect(expectAllowed(await onJob(jobs.finish, jobId))).toMatchObject({
+      rev: (await row(jobId)).updatedAt,
+    });
+    expect(expectAllowed(await ask(jobs.change, move))).toMatchObject({
+      replayed: true,
+      rev,
+    });
+    const undo = { jobId, rev, deliveryOn: isoDay(1) };
+    expectRefused(await ask(jobs.change, undo), "CHANGED_MEANWHILE");
+    expect(await row(jobId)).toMatchObject({
+      closedBecause: "CANCELLED",
+      deliveryOn: isoDay(5),
+    });
+  });
+
+  it("keeps the number once something is packed, also when the job is closed", async () => {
+    const { create, onJob, packed, sheet, row, list } = await jobWorld();
+    const jobId = expectWritten(await create());
+    expect((await list()).items).toMatchObject([{ started: false }]);
+    await packed(jobId, 2310);
+    expect((await list()).items).toMatchObject([{ started: true }]);
+    const renamed = async () => {
+      const refused = expectAllowed(
+        await onJob(jobs.change, jobId, { number: "FO-NEW" }),
+      );
+      expect(refused).toMatchObject({
+        written: false,
+        error: {
+          code: "JOB_IS_PACKED",
+          field: "number",
+          values: { number: "FO69120145" },
+        },
+      });
+      expectRefused(await sheet("FO69120145"), "JOB_ON_PALLETS");
+    };
+    await renamed();
+    await packed(jobId, 0, 2310);
+    expectWritten(await onJob(jobs.finish, jobId));
+    expect(await row(jobId)).toMatchObject({ closedBecause: "ALL_LEFT" });
+    await renamed();
+    // Everything else can still be put right.
+    expectWritten(
+      await onJob(jobs.change, jobId, {
+        number: "FO69120145",
+        deliveryOn: isoDay(2),
+      }),
+    );
+  });
+
   it("keeps an archived customer, and refuses another product once packed", async () => {
     const { create, onJob, typed, world, packed } = await jobWorld();
     const jobId = expectWritten(await create());
@@ -376,6 +473,21 @@ describe("done, no more to make", () => {
 });
 
 describe("a paper sheet for a job on pallets", () => {
+  it("is looked up once for all the sheets of a job", async () => {
+    const { world } = await jobWorld();
+    const { stats } = await measured(world, jobScans.saveJobScans, {
+      warehouseId: world.warehouseId,
+      requestId: "many-sheets",
+      locationText: "Loose",
+      items: ["FO-1", "fo-1", "FO -1", "FO-2"].map((factoryOrder) => ({
+        factoryOrder,
+        productBarcodeText: "FILM",
+        source: "MANUAL",
+      })),
+    });
+    expect(stats.ranges).toMatchObject({ stockPackJobs: 2 });
+  });
+
   it("is refused while the job is open and after it closed, not once cancelled", async () => {
     const { create, onJob, packed, sheet } = await jobWorld();
     const jobId = expectWritten(await create());
@@ -386,9 +498,71 @@ describe("a paper sheet for a job on pallets", () => {
     expectRefused(await sheet("FO69120145"), "JOB_ON_PALLETS");
     const other = expectWritten(await create({ number: "FO-2" }));
     expectWritten(await onJob(jobs.finish, other));
-    expectWritten(await sheet("FO-2"));
+    expectWritten(await sheet("Fo -2"));
     expectRefused(await onJob(jobs.change, other), "JOB_HAS_SHEETS");
   });
+});
+
+it("reads each product once and no stock settings for the list", async () => {
+  const { create, world } = await jobWorld();
+  for (const number of ["FO-1", "FO-2", "FO-3"])
+    expectWritten(await create({ number }));
+  const { stats } = await measured(world, jobs.list, {
+    warehouseId: world.warehouseId,
+    status: "OPEN",
+  });
+  expect(stats.ranges).not.toHaveProperty("stockProducts");
+  expect(stats.gets).toMatchObject({ finishedGoodsProducts: 1, customers: 1 });
+});
+
+/**
+ * Convex runs a change again when something it looked for was written while it
+ * ran. So the one of two people who is second sees what the first one saved.
+ */
+it("lets only one of two people save a job and a sheet of one number at once", async () => {
+  const { world, typed, sheet, create } = await jobWorld();
+  const { warehouseId } = world;
+  const job = await measured(world, jobs.create, {
+    ...typed,
+    warehouseId,
+    requestId: "job",
+    number: "FO 69120145",
+  });
+  const paper = await measured(world, jobScans.saveJobScans, {
+    warehouseId,
+    requestId: "sheet",
+    locationText: "Loose",
+    items: [
+      { factoryOrder: "Fo-9", productBarcodeText: "FILM", source: "MANUAL" },
+    ],
+  });
+  /** The row the other person saves meanwhile. */
+  const written = async (table: "finishedGoodsJobScans" | "stockPackJobs") => {
+    const after = (await world.rows(table)).at(-1)!;
+    return [{ table, id: after._id, before: null, after }];
+  };
+  expectWritten(await create({ number: "fo -9x" }));
+  expect(rerunsOn(paper.readSet, await written("stockPackJobs"))).toHaveLength(
+    0,
+  );
+  expectWritten(await sheet("fO6912 0146"));
+  expect(
+    rerunsOn(job.readSet, await written("finishedGoodsJobScans")),
+  ).toHaveLength(0);
+  const as = async (
+    table: "finishedGoodsJobScans" | "stockPackJobs",
+    numberKey: string,
+  ) =>
+    (await written(table)).map((row) => ({
+      ...row,
+      after: { ...row.after, numberKey },
+    }));
+  expect(
+    rerunsOn(paper.readSet, await as("stockPackJobs", "FO-9")),
+  ).toHaveLength(1);
+  expect(
+    rerunsOn(job.readSet, await as("finishedGoodsJobScans", "FO69120145")),
+  ).toHaveLength(1);
 });
 
 describe("who sees and changes jobs", () => {
