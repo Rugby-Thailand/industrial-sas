@@ -44,6 +44,11 @@ arithmetic is `convex/model/hr/payrollCalc.ts`. A change needs a deploy.
   day. Both numbers are the company's own answers.
 - A part month pays the calendar days employed out of the days in the period.
   Unpaid absence and leave are cut by the company's days in a month instead.
+- After a change of cut-off the first month is longer or shorter once. Each added
+  day pays the monthly salary ÷ the company's days in a month. A shorter month
+  pays its days out of the days it usually has. Allowances that come every month
+  follow the same rule. Check that this is what the company agreed with staff,
+  and what it means for social security in that month.
 - Overtime rates come from the approved overtime. Check which hours count as
   workday overtime, holiday work and holiday overtime, and at which rate.
 - Lateness takes nothing from the salary. It only ends an allowance that is for

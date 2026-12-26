@@ -150,6 +150,35 @@ it("leaves somebody out and works the run out again", async () => {
   expect(sent[2]![1]).toMatchObject({ runId: "run-dec", step: 1 });
 });
 
+it("calculates the same run again on the new dates after a cut-off change", async () => {
+  live["hr/payrollSettings:proposal"] = ready({
+    ...PLACES,
+    to: "2026-12-31",
+    days: 36,
+    usual: 31,
+  });
+  const sent = registerTestMutation(
+    payrollRefs.calculateRun,
+    vi.fn(() => written({ documentId: "run-dec", work: null })),
+  );
+  renderPay(<HrPayrollScreen />);
+  expect(screen.getByText(/^The cut-off changed/)).toHaveTextContent(
+    /26 Nov.*31 Dec/,
+  );
+  // The run stays, and with it whoever was left out of it.
+  fireEvent.click(screen.getByTestId("hr-pay-again"));
+  await waitFor(() => expect(sent).toHaveBeenCalledOnce());
+  expect(sent).toHaveBeenCalledWith({
+    requestId: expect.any(String),
+    runId: "run-dec",
+  });
+  cleanup();
+  // A run on dates somebody chose does not follow the company's cut-off.
+  live["hr/payrollReads:month"] = month({ ...RUN, ownDates: true });
+  renderPay(<HrPayrollScreen />);
+  expect(screen.queryByText(/^The cut-off changed/)).not.toBeInTheDocument();
+});
+
 it("gives a reader of pay no way to change the run", async () => {
   pay.access.permissions = ["hr.payroll.read"];
   renderPay(<HrPayrollScreen />);

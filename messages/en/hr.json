@@ -1061,7 +1061,9 @@
       "PAYROLL_FILE_INCOMPLETE": "The file does not match this pay run, so it was not saved. Try again",
       "PAYMENT_ROWS_INVALID": "Check the people paid",
       "PAYMENT_ALREADY_RECORDED": "Somebody already recorded this payment",
-      "PAYMENT_TEXT_INVALID": "This is too long"
+      "PAYMENT_TEXT_INVALID": "This is too long",
+      "PAY_DAYS_NONE": "This cut-off leaves no days to pay, because they are already paid. Choose another day",
+      "PAY_MONTH_HALF_DONE": "The first half of the month is approved. Approve the second half, then change to once a month"
     },
     "selfService": {
       "title": "Your tasks",
@@ -3253,6 +3255,10 @@
         "failedWhy": "Why the transfer failed",
         "returnedWhy": "Why the money came back",
         "save": "Save"
+      },
+      "dates": {
+        "more": "{count, plural, one {# day} other {# days}} more than usual, because the cut-off changed",
+        "fewer": "{count, plural, one {# day} other {# days}} fewer than usual, because they are already paid"
       }
     },
     "payRules": {

@@ -91,6 +91,8 @@ export const PLACES = {
   from: RUN.from,
   to: RUN.to,
   payDate: RUN.payDate,
+  days: 30,
+  usual: 30,
   parts: 1,
   ratesKnown: true,
   sites: [

@@ -386,6 +386,7 @@
   "hr/payrollRuns:sendBack": "public",
   "hr/payrollRuns:update": "public",
   "hr/payrollSettings:get": "public",
+  "hr/payrollSettings:preview": "public",
   "hr/payrollSettings:proposal": "public",
   "hr/payrollSettings:save": "public",
   "hr/payrollSlips:open": "public",

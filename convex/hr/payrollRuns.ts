@@ -34,6 +34,12 @@ import { nextDocumentNumber } from "./documentNumbers";
 import { addMonths, isPayMonth } from "./payAdjustments";
 import { addGone, compareRow, lastMonthOf, noChanges } from "./payrollCompare";
 import { deliverNotification } from "./notifications";
+import {
+  datesOf,
+  isWholeCompany,
+  runsOfMonth,
+  sharePayType,
+} from "./payrollDates";
 import { evaluateEmployee, stepReads, type PayNotice } from "./payrollInputs";
 import { setPayrollLock } from "./payrollPeriodLock";
 import {
@@ -44,6 +50,7 @@ import {
   stamp,
   type Row,
   type Run,
+  type Settings,
 } from "./payrollShared";
 import { releaseSlip } from "./payrollSlips";
 import {
@@ -61,7 +68,6 @@ const STEP_SCAN = 100;
 const MAX_CHOSEN = 500;
 /** Notices one run keeps; more would only repeat the waiting list. */
 const MAX_NOTICES = 500;
-const MAX_MONTH_RUNS = 200;
 const RUNS = { table: "hrPayrollRuns" } as const;
 type Work = NonNullable<Run["work"]>;
 
@@ -433,7 +439,9 @@ async function begin(
   ctx: TenantFunctionContext,
   run: Run,
   kind: Work["kind"],
-  fields: {
+  fields: Partial<
+    Pick<Run, "from" | "to" | "usualFrom" | "month" | "parts">
+  > & {
     readonly status?: "DRAFT";
     readonly totals?: Run["totals"];
     readonly notices?: Run["notices"];
@@ -518,6 +526,7 @@ async function chosenIds(
   return found;
 }
 
+const isPart = (part: number): part is 1 | 2 => part === 1 || part === 2;
 const validPayDate = (payDate: string, payMonth: string) =>
   isIsoDate(payDate) &&
   payDate.slice(0, 7) >= payMonth &&
@@ -553,16 +562,16 @@ export const create = mutationWithOrg({
       const regular = args.kind === "REGULAR";
       const parts = regular && settings.frequency === "TWICE" ? 2 : 1;
       const part = args.part ?? parts;
-      if (part !== 1 && part !== parts) return fail("PAY_PART_INVALID", "part");
-      const range =
-        args.from === undefined && args.to === undefined
-          ? payRange(
-              parts === 1 ? { ...settings, frequency: "ONCE" } : settings,
-              args.payMonth,
-              part as 1 | 2,
-            )
-          : { from: args.from ?? "", to: args.to ?? "" };
-      if (!validPayRange(range.from, range.to))
+      if (!isPart(part) || part > parts)
+        return fail("PAY_PART_INVALID", "part");
+      const ownDates = args.from !== undefined || args.to !== undefined;
+      const range = ownDates
+        ? { from: args.from ?? "", to: args.to ?? "" }
+        : regular
+          ? await datesOf(ctx, settings, { ...args, part })
+          : payRange({ ...settings, frequency: "ONCE" }, args.payMonth, 1);
+      if (isRefusal(range)) return range;
+      if (ownDates && !validPayRange(range.from, range.to))
         return fail("PAY_RANGE_INVALID", "from");
       const payDate = args.payDate ?? payDateOf(settings, args.payMonth);
       if (!validPayDate(payDate, args.payMonth))
@@ -581,23 +590,14 @@ export const create = mutationWithOrg({
       if (isRefusal(excluded)) return excluded;
       // One whole-company run per month, half and pay type. A run for
       // chosen people is checked person by person when it calculates.
-      const existing = await ctx.tenantDb
-        .byIndex<Run>(RUNS.table, "by_orgId_payMonth", [
-          { field: "payMonth", value: args.payMonth },
-        ])
-        .all(MAX_MONTH_RUNS);
       if (
         regular &&
         chosen === undefined &&
-        existing.some(
+        (await runsOfMonth(ctx, args.payMonth)).some(
           (run) =>
-            run.kind === "REGULAR" &&
-            run.status !== "CANCELLED" &&
-            run.employeeIds === undefined &&
+            isWholeCompany(run) &&
             run.part === part &&
-            (run.payType === "ALL" ||
-              args.payType === "ALL" ||
-              run.payType === args.payType),
+            sharePayType(run.payType, args.payType),
         )
       )
         return fail("PAYROLL_RUN_EXISTS", "payMonth");
@@ -610,6 +610,7 @@ export const create = mutationWithOrg({
         part,
         parts,
         ...range,
+        ...(ownDates ? { ownDates } : {}),
         payDate,
         ...(chosen === undefined ? {} : { employeeIds: [...chosen] }),
         excludedEmployeeIds: [...excluded],
@@ -670,6 +671,25 @@ export const update = mutationWithOrg({
     }),
 });
 
+/**
+ * The dates a run gets when it is calculated: where the last approved run
+ * ended and what the settings say now. Dates somebody gave the run stay.
+ */
+async function currentDates(
+  ctx: TenantFunctionContext,
+  run: Run,
+  settings: Settings,
+) {
+  if (run.ownDates || run.kind !== "REGULAR") return null;
+  const parts = settings.frequency === "TWICE" ? 2 : 1;
+  if (!isPart(run.part) || run.part > parts)
+    return fail("PAY_PART_INVALID", "part");
+  const dates = await datesOf(ctx, settings, { ...run, part: run.part });
+  if (isRefusal(dates)) return dates;
+  const { payDate: _payDate, ...range } = dates;
+  return { parts, usualFrom: undefined, ...range };
+}
+
 /** Calculate or recalculate every row from live inputs. */
 export const calculate = mutationWithOrg({
   args: { requestId: v.string(), runId: v.string() },
@@ -682,12 +702,15 @@ export const calculate = mutationWithOrg({
       if (run === null) return fail("NOT_FOUND", "runId");
       if (run.status !== "DRAFT" && run.status !== "CALCULATED")
         return fail("PAYROLL_STATUS_INVALID");
-      if ((await settingsOf(ctx)) === null)
-        return fail("PAYROLL_SETTINGS_REQUIRED");
+      const settings = await settingsOf(ctx);
+      if (settings === null) return fail("PAYROLL_SETTINGS_REQUIRED");
       // An abandoned calculation may be started over; nothing else may.
       if (run.work !== undefined && run.work.kind !== "CALCULATING")
         return fail("PAYROLL_BUSY");
+      const dates = await currentDates(ctx, run, settings);
+      if (isRefusal(dates)) return dates;
       await begin(ctx, run, "CALCULATING", {
+        ...dates,
         status: "DRAFT",
         totals: NO_TOTALS,
         notices: [],
@@ -697,7 +720,20 @@ export const calculate = mutationWithOrg({
         failure: undefined,
         sentBack: undefined,
       });
-      return { documentId: run._id };
+      return {
+        documentId: run._id,
+        ...(dates !== null && (dates.from !== run.from || dates.to !== run.to)
+          ? {
+              changes: [
+                {
+                  field: "range",
+                  from: `${run.from}..${run.to}`,
+                  to: `${dates.from}..${dates.to}`,
+                },
+              ],
+            }
+          : {}),
+      };
     }),
 });
 

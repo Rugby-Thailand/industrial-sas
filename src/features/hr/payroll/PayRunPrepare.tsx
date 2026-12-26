@@ -20,6 +20,7 @@ import { HrInlineError, HrQueryState, WriteFeedback } from "../HrShared";
 import { keepWords } from "../parts/keepWords";
 import { StepTrack } from "../parts/StepTrack";
 import { dayInPeriod } from "../periods/month";
+import { DaysNote } from "./PayDates";
 import {
   PAY_STEPS,
   payRangeText,
@@ -128,9 +129,10 @@ export function PayRunPrepare({
           ) : (
             <HrInlineError code={value.code} />
           );
-        const { from, to } = value;
+        // Dates somebody gave the run stay; all others follow the settings.
+        const own = run?.ownDates === true ? run : undefined;
+        const { from, to } = own ?? value;
         const closed = value.sites.map((site) => placeClosed(site, from, to));
-        const moved = run !== undefined && (run.from !== from || run.to !== to);
         return (
           <div className="space-y-5">
             <PaySteps
@@ -146,9 +148,7 @@ export function PayRunPrepare({
                       type="button"
                       pending={work.pending}
                       disabled={work.locked}
-                      onClick={() =>
-                        void (moved ? work.startOver(run) : work.calculate(run))
-                      }
+                      onClick={() => void work.calculate(run)}
                       data-testid="hr-pay-calculate"
                     >
                       {t("calculate")}
@@ -158,11 +158,11 @@ export function PayRunPrepare({
               >
                 {t("range", {
                   range: payRangeText(from, to, locale),
-                  date: dayInPeriod(
-                    run && !moved ? run.payDate : value.payDate,
-                    locale,
-                  ),
+                  date: dayInPeriod(run?.payDate ?? value.payDate, locale),
                 })}
+                {own ? null : (
+                  <DaysNote days={value.days} usual={value.usual} />
+                )}
                 {canManage ? null : (
                   <span className="block text-muted">{t("notCalculated")}</span>
                 )}

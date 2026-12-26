@@ -1,0 +1,148 @@
+/**
+ * Which days a pay run covers. A run goes on where the last approved one
+ * ended, whatever the settings say since; the settings give where it ends.
+ */
+import type { TenantFunctionContext } from "../lib/tenantFunctions";
+import {
+  payAfter,
+  payDateOf,
+  payDates,
+  type PayBefore,
+  type PayDates,
+  type PayrollCalendar,
+} from "../model/hr/payrollSchedule";
+import { addMonths } from "./payAdjustments";
+import { MAX_BATCH, type Run } from "./payrollShared";
+import { fail, isRefusal, type Refusal } from "./shared";
+
+/** Runs of one month: two halves, own runs and supplementary ones. */
+export const MAX_MONTH_RUNS = 200;
+type PayType = Run["payType"];
+
+export const isApproved = ({ status }: Pick<Run, "status">) =>
+  status === "CONFIRMED" || status === "PAID";
+/** A regular run for everybody, and not one for chosen people. */
+export const isWholeCompany = (run: Run) =>
+  run.kind === "REGULAR" &&
+  run.status !== "CANCELLED" &&
+  run.employeeIds === undefined;
+export const sharePayType = (one: PayType, other: PayType) =>
+  one === "ALL" || other === "ALL" || one === other;
+
+export const runsOfMonth = async (
+  ctx: TenantFunctionContext,
+  payMonth: string,
+) =>
+  await ctx.tenantDb
+    .byIndex<Run>("hrPayrollRuns", "by_orgId_payMonth", [
+      { field: "payMonth", value: payMonth },
+    ])
+    .all(MAX_MONTH_RUNS);
+
+/** Later pay months first, then the later half, then the later last day. */
+const newestFirst = (a: Run, b: Run) =>
+  b.payMonth.localeCompare(a.payMonth) ||
+  b.part - a.part ||
+  b.to.localeCompare(a.to);
+
+/** The newest approved run for everybody, or null before the first one. */
+async function lastApproved(
+  ctx: TenantFunctionContext,
+): Promise<Run | null | Refusal> {
+  const found: Run[] = [];
+  for (const status of ["CONFIRMED", "PAID"] as const) {
+    const newest = await ctx.tenantDb
+      .byIndex<Run>("hrPayrollRuns", "by_orgId_status_payMonth", [
+        { field: "status", value: status },
+      ])
+      .take(MAX_BATCH, "desc");
+    const whole = newest.filter(isWholeCompany);
+    if (whole.length === 0 && newest.length === MAX_BATCH)
+      return fail("CAPACITY_DATA_LIMIT");
+    found.push(...whole);
+  }
+  return found.sort(newestFirst)[0] ?? null;
+}
+
+/**
+ * The approved run a pay goes on from: the newest one for everybody of its
+ * pay type in the same month or the one before. A run for chosen people
+ * never moves the company's dates.
+ */
+async function approvedBefore(
+  ctx: TenantFunctionContext,
+  run: Pick<Run, "payMonth" | "part" | "payType">,
+): Promise<Run | null> {
+  const months = await Promise.all(
+    [run.payMonth, addMonths(run.payMonth, -1)].map((payMonth) =>
+      runsOfMonth(ctx, payMonth),
+    ),
+  );
+  return (
+    months
+      .flat()
+      .filter(
+        (one) =>
+          isWholeCompany(one) &&
+          isApproved(one) &&
+          sharePayType(one.payType, run.payType) &&
+          (one.payMonth < run.payMonth || one.part < run.part),
+      )
+      .sort(newestFirst)[0] ?? null
+  );
+}
+
+/** The dates of a run as they are today, or why it has none. */
+export async function datesOf(
+  ctx: TenantFunctionContext,
+  settings: PayrollCalendar,
+  run: Pick<Run, "payMonth" | "payType"> & { readonly part: 1 | 2 },
+): Promise<(PayDates & { readonly payDate: string }) | Refusal> {
+  const dates = payDates(
+    settings,
+    run.payMonth,
+    run.part,
+    await approvedBefore(ctx, run),
+  );
+  return dates === null
+    ? fail("PAY_DAYS_NONE", "payMonth")
+    : { ...dates, payDate: payDateOf(settings, run.payMonth) };
+}
+
+/** What the settings give the next pay, for the page that changes them. */
+export async function nextDates(
+  ctx: TenantFunctionContext,
+  settings: PayrollCalendar,
+  /** The month to show while nothing was ever approved. */
+  fallback: string,
+) {
+  const last = await lastApproved(ctx);
+  if (isRefusal(last)) return last;
+  const next =
+    last === null
+      ? { payMonth: fallback, part: 1 as const }
+      : payAfter(last, settings.frequency);
+  if (next === null) return fail("PAY_MONTH_HALF_DONE", "frequency");
+  const parts: PayDates[] = [];
+  let before: PayBefore | null = last;
+  for (const part of settings.frequency === "TWICE" && next.part === 1
+    ? ([1, 2] as const)
+    : [next.part]) {
+    const dates = payDates(settings, next.payMonth, part, before);
+    if (dates === null)
+      return fail(
+        "PAY_DAYS_NONE",
+        settings.frequency === "TWICE" && part === 1
+          ? "midCutOffDay"
+          : "cutOffDay",
+      );
+    parts.push(dates);
+    before = { ...dates, payMonth: next.payMonth, part, parts: 2 };
+  }
+  return {
+    payMonth: next.payMonth,
+    after: last?.to ?? null,
+    parts,
+    payDate: payDateOf(settings, next.payMonth),
+  };
+}

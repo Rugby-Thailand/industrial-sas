@@ -19,6 +19,7 @@ export const payrollRefs = Object.freeze({
   settings: clientRef(api.hr.payrollSettings.get),
   saveSettings: clientRef(api.hr.payrollSettings.save),
   proposal: clientRef(api.hr.payrollSettings.proposal),
+  previewDates: clientRef(api.hr.payrollSettings.preview),
   month: clientRef(api.hr.payrollReads.month),
   totals: clientRef(api.hr.payrollReads.totals),
   changes: clientRef(api.hr.payrollReads.changes),

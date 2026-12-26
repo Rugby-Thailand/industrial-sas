@@ -47,6 +47,13 @@ const lineCategory = v.union(
   v.literal("TAX"),
   v.literal("PVD"),
 );
+/** Dates a monthly amount is worked out over; see `PayDays` in the model. */
+const payDays = {
+  from: v.string(),
+  to: v.string(),
+  /** Where a pay of the usual length would begin; absent: on `from`. */
+  usualFrom: v.optional(v.string()),
+};
 const versioned = {
   version: v.number(),
   createdAt: v.number(),
@@ -204,8 +211,11 @@ export const hrPayrollTables = {
       /** 1-based half of a twice-monthly pay month. */
       part: v.number(),
       parts: v.number(),
-      from: v.string(),
-      to: v.string(),
+      ...payDays,
+      /** The whole pay month, of which a half is a part. */
+      month: v.optional(v.object(payDays)),
+      /** Somebody gave these dates; no other run or setting moves them. */
+      ownDates: v.optional(v.boolean()),
       payDate: v.string(),
       /** Only these employees; absent means everyone the run covers. */
       employeeIds: v.optional(v.array(v.id("hrEmployees"))),

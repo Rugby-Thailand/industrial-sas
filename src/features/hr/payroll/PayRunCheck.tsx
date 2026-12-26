@@ -114,7 +114,9 @@ function Again({ run, work }: People) {
   if (!canManage) return null;
   const dates = outcome?.ok && outcome.value.ok ? outcome.value : undefined;
   const moved =
-    dates !== undefined && (dates.from !== run.from || dates.to !== run.to);
+    dates !== undefined &&
+    run.ownDates !== true &&
+    (dates.from !== run.from || dates.to !== run.to);
   return (
     <div className="-ml-2 space-y-1">
       <Button
@@ -122,7 +124,7 @@ function Again({ run, work }: People) {
         variant="ghost"
         pending={work.pending}
         disabled={work.locked}
-        onClick={() => void (moved ? work.startOver(run) : work.calculate(run))}
+        onClick={() => void work.calculate(run)}
         data-testid="hr-pay-again"
       >
         <RefreshCw aria-hidden="true" />

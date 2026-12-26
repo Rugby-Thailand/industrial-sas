@@ -15,7 +15,6 @@ import {
   type PayDay,
   type PayIssue,
 } from "../model/hr/payrollCalc";
-import { payRange } from "../model/hr/payrollSchedule";
 import { DEFAULT_ALLOWANCES } from "../model/hr/payrollStatutory";
 import { isEmployedOn } from "../model/hr/schedule";
 import { leaveFacts } from "./dayResults";
@@ -404,13 +403,10 @@ export async function evaluateEmployee(
     payDate: run.payDate,
     from: run.from,
     to: run.to,
+    usualFrom: run.usualFrom,
     part: run.part,
     parts: run.parts,
-    // Items are monthly: a second half prorates them over the whole month.
-    monthFrom:
-      run.parts > 1
-        ? payRange({ ...settings, frequency: "ONCE" }, run.payMonth, 1).from
-        : run.from,
+    month: run.month,
     monthDays: settings.monthDays,
     hoursPerDay: settings.hoursPerDay,
     salaries,

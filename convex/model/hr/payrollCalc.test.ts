@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { datesInRange, isoWeekday } from "./calendar";
 import { calculatePay, type PayDay, type PayInput } from "./payrollCalc";
-import { calendarError, payDateOf, payRange } from "./payrollSchedule";
+import {
+  calendarError,
+  payAfter,
+  payDateOf,
+  payDates,
+  payRange,
+  type PayBefore,
+  type PayrollCalendar,
+} from "./payrollSchedule";
 import {
   DEFAULT_ALLOWANCES,
   annualTax,
@@ -430,5 +438,137 @@ describe("pay calendar", () => {
     expect(calendarError({ ...calendar, frequency: "TWICE" })).toBe(
       "midCutOffDay",
     );
+  });
+});
+
+describe("dates after a change of cut-off", () => {
+  const cutOffs = [...Array.from({ length: 28 }, (_, day) => day + 1), 31];
+  const once = (cutOffDay: number): PayrollCalendar => ({
+    frequency: "ONCE",
+    cutOffDay,
+    payDate: { rule: "LAST_DAY" },
+  });
+  const approved = (
+    calendar: PayrollCalendar,
+    payMonth: string,
+    part: 1 | 2,
+    before: PayBefore | null,
+  ): PayBefore | null => {
+    const dates = payDates(calendar, payMonth, part, before);
+    return (
+      dates && {
+        ...dates,
+        payMonth,
+        part,
+        parts: calendar.frequency === "TWICE" ? 2 : 1,
+      }
+    );
+  };
+
+  it("leaves no day out and none in twice, whatever the change", () => {
+    for (const before of cutOffs)
+      for (const after of cutOffs) {
+        const first = approved(once(before), "2026-11", 1, null)!;
+        const next = approved(once(after), "2026-12", 1, first)!;
+        expect(next.from).toBe(datesInRange(first.to, next.from)[1]);
+        expect(next.to).toBe(payRange(once(after), "2026-12", 1).to);
+        // The month after a change is a usual one again.
+        const later = approved(once(after), "2027-01", 1, next)!;
+        expect(later).toMatchObject(payRange(once(after), "2027-01", 1));
+        expect(later).not.toHaveProperty("usualFrom");
+      }
+  });
+
+  it("pays the same for the same days before and after a change", () => {
+    const pay = (range: PayBefore) =>
+      calculatePay({
+        ...base,
+        ...range,
+        payMonth: range.payMonth,
+        days: new Map(
+          datesInRange(range.from, range.to).map((date) => [
+            date,
+            workday(date),
+          ]),
+        ),
+        items: [
+          {
+            id: "i",
+            code: "MEAL",
+            name: "Meal",
+            direction: "EARNING",
+            amountSatang: 300_000,
+            recurring: true,
+            taxable: true,
+            ssoWage: false,
+            perfectAttendance: false,
+          },
+          {
+            id: "j",
+            code: "GIFT",
+            name: "Gift",
+            direction: "EARNING",
+            amountSatang: 100_000,
+            recurring: false,
+            taxable: true,
+            ssoWage: false,
+            perfectAttendance: false,
+          },
+        ],
+      }).lines.map((one) => [one.code, one.amountSatang]);
+    const november = approved(once(25), "2026-11", 1, null)!;
+    // 26 to 30 November on top of December: five thirtieths of each amount
+    // that comes every month, and the gift of this month as it is.
+    const longer = approved(once(31), "2026-12", 1, november)!;
+    expect(pay(longer)).toEqual([
+      ["SALARY", 3_000_000],
+      ["SALARY", 500_000],
+      ["MEAL", 350_000],
+      ["GIFT", 100_000],
+    ]);
+    // Back again: the same five days are taken off.
+    const january = approved(once(31), "2027-01", 1, longer)!;
+    const shorter = approved(once(25), "2027-02", 1, january)!;
+    expect(shorter).toMatchObject({ from: "2027-02-01", to: "2027-02-25" });
+    // 26 January to 25 February has 31 days, and six are already paid.
+    expect(pay(shorter)).toEqual([
+      ["SALARY", Math.round((3_000_000 * 25) / 31)],
+      ["MEAL", Math.round((300_000 * 25) / 31)],
+      ["GIFT", 100_000],
+    ]);
+  });
+
+  it("keeps two halves together", () => {
+    const twice = (cutOffDay: number, midCutOffDay: number) => ({
+      ...once(cutOffDay),
+      frequency: "TWICE" as const,
+      midCutOffDay,
+    });
+    for (const [from, to] of [
+      [twice(25, 10), twice(31, 15)],
+      [twice(31, 15), twice(25, 10)],
+      [once(25), twice(31, 15)],
+    ] as const) {
+      let last = approved(from, "2026-11", 1, null)!;
+      if (from.frequency === "TWICE")
+        last = approved(from, "2026-11", 2, last)!;
+      for (const _ of [1, 2, 3, 4]) {
+        const { payMonth, part } = payAfter(last, "TWICE")!;
+        const next = approved(to, payMonth, part, last)!;
+        expect(datesInRange(last.to, next.from)).toHaveLength(2);
+        last = next;
+      }
+      expect(last).toMatchObject({ payMonth: "2027-01", part: 2 });
+    }
+    // Once a month cannot follow a first half on its own.
+    const half = approved(twice(25, 10), "2026-11", 1, null)!;
+    expect(payAfter(half, "ONCE")).toBeNull();
+    // A middle that lies before the first unpaid day leaves nothing to pay.
+    const whole = approved(once(31), "2026-11", 1, null)!;
+    expect(payDates(twice(10, 25), "2026-12", 1, whole)).toBeNull();
+    // A month without an approved pay between them starts afresh.
+    expect(payDates(once(25), "2027-01", 1, whole)).toMatchObject({
+      from: "2026-12-26",
+    });
   });
 });

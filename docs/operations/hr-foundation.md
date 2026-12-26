@@ -93,8 +93,14 @@ commands, from clocking to an opened payslip. Start there.
   answer has a default: until it is saved, nothing calculates
   (`PAYROLL_SETTINGS_REQUIRED`). Two answers are fixed on that page: whoever
   calculates cannot approve, and staff see a payslip once it is recorded as
-  paid. Changing the cut-off moves an unconfirmed run to the new dates only when
-  somebody calculates again.
+  paid.
+- A run starts the day after the last approved run for everybody and ends on the
+  cut-off (`convex/hr/payrollDates.ts`, `payDates`). A new cut-off therefore
+  makes one month longer or shorter and leaves no day out. The settings page
+  shows the dates before they are saved, and refuses a cut-off that leaves no
+  day to pay (`PAY_DAYS_NONE`). A run that is not approved moves to the new
+  dates when somebody calculates it again; it stays the same run, with the same
+  people left out.
 - An approver confirms a calculated run or gives it back with a reason
   (`payrollRuns.sendBack`). The reason stands on the payroll page and in the
   history, not in the notice (`PAYROLL_SENT_BACK`), and opens without a recent

@@ -139,3 +139,23 @@ export function rulesFrom(
     },
   };
 }
+
+type Calendar = FunctionArgs<typeof payrollRefs.previewDates>["calendar"];
+
+/** When the company pays, once those questions are answered; else null. */
+export function calendarFrom(draft: PayRulesDraft): Calendar | null {
+  const answer = rulesFrom({
+    ...draft,
+    monthDays: "30",
+    hoursPerDay: "8",
+    fund: "NONE",
+  });
+  if ("missing" in answer) return null;
+  const { frequency, cutOffDay, midCutOffDay, payDate } = answer.settings;
+  return {
+    frequency,
+    cutOffDay,
+    payDate,
+    ...(midCutOffDay === undefined ? {} : { midCutOffDay }),
+  };
+}

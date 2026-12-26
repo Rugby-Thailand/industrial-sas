@@ -7,15 +7,13 @@ import {
 } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
 import { BASIS_POINTS } from "../model/hr/money";
-import {
-  calendarError,
-  payDateOf,
-  payRange,
-} from "../model/hr/payrollSchedule";
+import { inclusiveDayCount } from "../model/hr/calendar";
+import { calendarError } from "../model/hr/payrollSchedule";
 import { ssoRuleFor } from "../model/hr/payrollStatutory";
 import { rulesOn } from "../model/hr/workRuleConfig";
 import { ruleVersions } from "./dayResults";
 import { isPayMonth } from "./payAdjustments";
+import { datesOf, nextDates } from "./payrollDates";
 import {
   created,
   readBlocked,
@@ -29,6 +27,7 @@ import {
   fail,
   holds,
   hrCommand,
+  isRefusal,
   orgClock,
   sitePeriodsEndingFrom,
   type Employee,
@@ -37,6 +36,8 @@ import type { Doc } from "../_generated/dataModel";
 
 const TABLE = { table: "hrPayrollSettings" } as const;
 const MAX_SITES = 200;
+/** Saving needs no month: nothing is paid yet, so nothing can be left out. */
+const NO_MONTH = "2026-01";
 
 export const get = queryWithOrg({
   args: {},
@@ -121,6 +122,8 @@ export const save = mutationWithOrg({
             ? null
             : "pvdEmployerBasisPoints");
         if (field !== null) return fail("PAYROLL_SETTING_INVALID", field);
+        const next = await nextDates(ctx, settings, NO_MONTH);
+        if (isRefusal(next)) return next;
         // Dropping the second pair of eyes is the approver's decision.
         if (
           (before?.requireSeparateApprover ?? true) &&
@@ -147,6 +150,46 @@ export const save = mutationWithOrg({
     }),
 });
 
+const { frequency, cutOffDay, midCutOffDay, payDate } = payrollSettingsFields;
+
+/**
+ * The days the next pay would cover with these answers, before anybody saves
+ * them: it goes on where the last approved run ended.
+ */
+export const preview = queryWithOrg({
+  args: {
+    /** Shown while no run was ever approved. */
+    payMonth: v.string(),
+    calendar: v.object({ frequency, cutOffDay, midCutOffDay, payDate }),
+  },
+  returns: v.any(),
+  permissionCode: CODE.hrPayroll.read,
+  target: TABLE,
+  handler: async (ctx, { payMonth, calendar }) => {
+    const blocked = readBlocked(ctx);
+    if (blocked) return blocked;
+    if (!isPayMonth(payMonth))
+      return { ok: false as const, code: "PAY_MONTH_INVALID" };
+    if (calendarError(calendar) !== null)
+      return { ok: false as const, code: "PAYROLL_SETTING_INVALID" };
+    const next = await nextDates(ctx, calendar, payMonth);
+    if (isRefusal(next)) return { ok: false as const, code: next.error.code };
+    return {
+      ok: true as const,
+      payMonth: next.payMonth,
+      /** The last day already paid for, or null before the first approval. */
+      after: next.after,
+      payDate: next.payDate,
+      parts: next.parts.map(({ from, to, usualFrom }) => ({
+        from,
+        to,
+        days: inclusiveDayCount(from, to),
+        usual: inclusiveDayCount(usualFrom ?? from, to),
+      })),
+    };
+  },
+});
+
 /**
  * The dates a new run would get, and the periods that cover them at every
  * active site with people. The run itself checks each employee again.
@@ -164,7 +207,12 @@ export const proposal = queryWithOrg({
     const settings = await settingsOf(ctx);
     if (settings === null)
       return { ok: false as const, code: "PAYROLL_SETTINGS_REQUIRED" };
-    const range = payRange(settings, args.payMonth, args.part === 2 ? 2 : 1);
+    const range = await datesOf(ctx, settings, {
+      payMonth: args.payMonth,
+      payType: "ALL",
+      part: args.part === 2 ? 2 : 1,
+    });
+    if (isRefusal(range)) return { ok: false as const, code: range.error.code };
     const active = (
       await ctx.tenantDb
         .byIndex<Doc<"warehouses">>("warehouses", "by_orgId_code", [])
@@ -176,8 +224,12 @@ export const proposal = queryWithOrg({
     const sites = active.filter((_, index) => people[index]);
     return {
       ok: true as const,
-      ...range,
-      payDate: payDateOf(settings, args.payMonth),
+      from: range.from,
+      to: range.to,
+      /** More or fewer days than a month usually has: the cut-off changed. */
+      days: inclusiveDayCount(range.from, range.to),
+      usual: inclusiveDayCount(range.usualFrom ?? range.from, range.to),
+      payDate: range.payDate,
       parts: settings.frequency === "TWICE" ? 2 : 1,
       ratesKnown: ssoRuleFor(args.payMonth) !== null,
       sites: await Promise.all(

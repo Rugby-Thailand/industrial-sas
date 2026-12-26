@@ -45,7 +45,6 @@ export function useRunWork(payMonth: string, part: number) {
   const update = useMutation(payrollRefs.updateRun);
   const calculate = useMutation(payrollRefs.calculateRun);
   const advance = useMutation(payrollRefs.advanceRun);
-  const cancel = useMutation(payrollRefs.cancelRun);
   const confirm = useMutation(payrollRefs.confirmRun);
   const sendBack = useMutation(payrollRefs.sendBackRun);
   const reopen = useMutation(payrollRefs.reopenRun);
@@ -94,7 +93,6 @@ export function useRunWork(payMonth: string, part: number) {
     first:
       | "create"
       | "calculate"
-      | "cancel"
       | "update"
       | "advance"
       | "confirm"
@@ -121,17 +119,6 @@ export function useRunWork(payMonth: string, part: number) {
           ? await recalculate(await begin(requestId))
           : await follow(await calculate({ requestId, runId: run._id })),
       ),
-    /** Another run in its place, for dates the company changed since. */
-    startOver: (run: PayRun) =>
-      submit("cancel", async (requestId) => {
-        const gone = await cancel({
-          requestId,
-          ...seen(run),
-        });
-        return went(gone) === null
-          ? gone
-          : await recalculate(await begin(newId()));
-      }),
     /** Change who the run leaves out, then calculate again. */
     leaveOut: (run: PayRun, excludedEmployeeIds: readonly string[]) =>
       submit(
