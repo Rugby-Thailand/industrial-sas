@@ -64,7 +64,7 @@ async function isEmpty(
 const prepare = mutationWithOrg({
   writer: inventoryWriter,
   args: { warehouseId: v.id("warehouses") },
-  returns: v.object({ left: v.number(), holds: v.optional(v.string()) }),
+  returns: v.object({ left: v.number(), stop: v.optional(v.string()) }),
   permissionCode: CODE.buildingLayouts.update,
   target: { table: "storageBuildings" },
   warehouseId: ({ warehouseId }) => warehouseId,
@@ -84,8 +84,12 @@ const prepare = mutationWithOrg({
     const work = [];
     for (const plan of warehousePlans(ctx)) {
       const old = OLD_CODES[plan.key];
-      const building =
-        (await saved(plan.buildingCode)) ?? (old ? await saved(old) : null);
+      const before = old ? await saved(old) : null;
+      const applied = await saved(plan.buildingCode);
+      // Somebody applied the plan as a new building beside the old one.
+      if (before && applied)
+        return { left: 0, stop: `${old} and ${plan.buildingCode} both exist` };
+      const building = applied ?? before;
       if (!building) continue;
       const codes = new Set(
         compilePlan(plan)?.places.map((place) => place.code),
@@ -107,7 +111,7 @@ const prepare = mutationWithOrg({
         if (!spots.length) continue;
         // Before anything is written, for the steps are kept one by one.
         if (!(await isEmpty(ctx, zone._id)))
-          return { left: 0, holds: zone.code };
+          return { left: 0, stop: `${zone.code} holds pallets or tickets` };
         racks.push({ zone, spots });
       }
       work.push({ plan, building, racks });
@@ -231,12 +235,12 @@ export const prepareNextAs = internalMutation({
   args: member,
   returns: v.object({ left: v.number() }),
   handler: async (ctx, args) => {
-    const { left, holds } = await asMember(ctx, args)<{
+    const { left, stop } = await asMember(ctx, args)<{
       left: number;
-      holds?: string;
+      stop?: string;
     }>(prepare, { warehouseId: args.warehouseId });
     // Thrown out here, so the text arrives and the whole step is undone.
-    if (holds) throw new Error(`${holds} holds pallets or tickets`);
+    if (stop) throw new Error(stop);
     return { left };
   },
 });

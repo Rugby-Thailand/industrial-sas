@@ -244,6 +244,14 @@ it("changes nothing for a rack with a ticket, or without the right", async () =>
       rows("storageFloorReservedBlocks"),
     ]),
   ).toEqual(before);
+  // The plan was applied as a second hall beside the old one.
+  const second = await world.t.run((ctx) =>
+    dashboardRows(ctx, world).building("F1-F2"),
+  );
+  await expect(run(replaceOld.prepareNextAs)).rejects.toThrow(
+    "F1-F2-SB and F1-F2 both exist",
+  );
+  await world.t.run((ctx) => ctx.db.delete(second.buildingId));
   // A ticket that left the warehouse does not stand there any more.
   await world.t.run((ctx) => ctx.db.patch(scan, { shippedAt: 2 }));
   expect(await run(replaceOld.prepareNextAs)).toEqual({ left: 16 });

@@ -31,13 +31,22 @@ npx convex run --prod storageLayouts/replaceOld:run \
   '{"warehouseId":"…","clerkUserId":"…","clerkOrganizationId":"…"}'
 ```
 
-It goes on where it stopped when it runs again. When a rack holds a ticket or a pallet it stops with the code of that
-rack before it changes anything. Afterwards `TG-OPT` has 751 places: 486 in `F1-F2`, 15 in `FG1`, 198 in `PD` and 52 in
-`SB`.
+It goes on where it stopped when it runs again. It stops before it changes anything when a rack holds a ticket or a
+pallet, or when somebody already applied the main hall as a second building. Afterwards `TG-OPT` has 751 places: 486 in
+`F1-F2`, 15 in `FG1`, 198 in `PD` and 52 in `SB`.
 
-What to check on site: the three tickets on F1 (`F1-L16-2` twice, `F1-L20-2`), and labels printed for F1 before that day.
-The racks `F1-RA`, `F1-RB` and the places `SB-L2-1` to `SB-L2-31` of the old plan are not in the new one. Nothing stood on
-them. If they exist, they are a few lines in `layouts/mainHall.ts` and come back with their old labels.
+What to check on site:
+
+- The three tickets on F1: `F1-L16-2` (two) and `F1-L20-2`.
+- Floor labels on F1 from before that day. A code that exists in both plans keeps its label, but most of them stand
+  somewhere else now: 211 of 234 by more than 3 m. Print F1 again when the labels still hang in the old order.
+- 194 old labels open nothing any more: 114 floor spots of F1, `SB-L2-1` to `SB-L2-31`, the 24 spots of the racks `F1-RA`
+  and `F1-RB`, and 25 labels of whole racks. Nothing stood on any of them. If one of these places exists, it is a few
+  lines in `layouts/mainHall.ts` and comes back with its old label.
+- Heights: the plan allows more than the old one did, on PD 3.3 m instead of 0.65 m.
+
+The way back is by hand, from the export: the old code of the hall, the changed rows under their ids, the 118 blocked
+areas, then rebuild search and occupancy. Tickets on a place the switch made have to be moved first.
 
 ## 2. Leftovers without a caller
 
