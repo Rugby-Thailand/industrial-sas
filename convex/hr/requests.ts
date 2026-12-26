@@ -51,7 +51,7 @@ type Request = Doc<"hrRequests">;
 type Assignment = Doc<"hrRequestAssignments">;
 export const HR_LANE = "HR";
 /** The step in which the other employee of a swap agrees. */
-const COLLEAGUE = "COLLEAGUE";
+export const COLLEAGUE = "COLLEAGUE";
 const MAX_HISTORY = 200;
 
 const handlerOf = (kind: HrRequestKind) =>

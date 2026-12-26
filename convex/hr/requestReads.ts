@@ -332,7 +332,7 @@ export const team = queryWithOrg({
  * The employee, their supervisor or department manager, anyone on the chain
  * or standing in, or HR in scope.
  */
-async function canRead(ctx: TenantFunctionContext, request: Request) {
+export async function canRead(ctx: TenantFunctionContext, request: Request) {
   const actor = ctx.tenant.actor._id;
   const own = await linkedEmployee(ctx);
   if (own?._id === request.employeeId || request.submittedByUserId === actor)

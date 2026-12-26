@@ -266,6 +266,7 @@ export const FEATURE_REGISTRY = {
       hr("requests"),
       hr("requestReads"),
       hr("inbox"),
+      hr("standIns"),
       hr("attachments"),
       hr("approvalFlows"),
       hr("requestSettings"),
@@ -297,7 +298,9 @@ export const FEATURE_REGISTRY = {
       hr("timeReports"),
     ],
     cells: { reviewTeam: "hr.team.review" },
-    alsoGates: { reviewTeam: [hr("search"), hr("clockPlaces")] },
+    alsoGates: {
+      reviewTeam: [hr("search"), hr("clockPlaces"), hr("standIns")],
+    },
   },
   // HR administration, split by what it opens (`roleSplits.ts`). A pick list
   // or a report one row's page shares with another opens from either grant.
@@ -331,6 +334,8 @@ export const FEATURE_REGISTRY = {
     modules: [
       hr("requests"),
       hr("requestReads"),
+      hr("inbox"),
+      hr("standIns"),
       hr("leave"),
       hr("claims"),
       hr("clockDevices"),
